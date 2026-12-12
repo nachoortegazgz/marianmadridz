@@ -37,6 +37,9 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
     assert.match(runner, /businessWritesInvoked:\s*false/);
     assert.match(runner, /bookingCreateRequestsObserved/);
     assert.match(runner, /bookings-service\/v2\/bookings/);
+    assert.match(runner, /page\\.route\\(/);
+    assert.match(runner, /route\\.abort\\("blockedbyclient"\\)/,
+        "unexpected booking-create POST must be blocked before network delivery");
     assert.match(runner, /days\.nth\(dayIndex\)\.click\(\)/,
         "the only interactive selection is a calendar-day availability read");
     assert.doesNotMatch(runner, /confirmButton\.click|btnConfirm[^\n]*\.click|\.submit\(/);
