@@ -31,7 +31,7 @@ Se conserva deliberadamente para no romper la recuperacion de pagos de reservas.
 - Se sustituye un `test.todo` por un contrato activo de pagos externos y writer fiscal bloqueado.
 - `aeatTpvEmission.contract.test.mjs` comprueba que la barrera se evalua antes de lectura CMS y escritura ledger.
 - Backend offline quality gates [run 48903443433](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903443433): SUCCESS; Layer 1/2, suite completa, validadores SDK Wix y ESLint SUCCESS. Gitleaks [run 48903443533](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903443533): SUCCESS.
-- `npm audit` se omite en pull_request; el primer push post-merge fue cancelado por commits posteriores. El workflow final de main [run 48903747680](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903747680) terminó SUCCESS, incluyendo npm audit, Layer 1/2, suite completa, SDK verifiers y ESLint. Gitleaks push [run 48903747612](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903747612): SUCCESS.
+- `npm audit` se omite en pull_request; el primer push post-merge fue cancelado por commits posteriores. El workflow final de main [run 48904127727](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48904127727) terminó SUCCESS, incluyendo npm audit, Layer 1/2, suite completa, SDK verifiers y ESLint. Gitleaks push [run 48904127749](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48904127749): SUCCESS.
 
 ## Gates para reactivar
 
