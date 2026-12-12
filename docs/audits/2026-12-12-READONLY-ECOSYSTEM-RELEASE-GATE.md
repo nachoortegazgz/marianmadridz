@@ -120,3 +120,16 @@ Hallazgo de consistencia documental corregido en main: `cleanAuditLogs` y `clean
 ## Regla de salida
 
 Mantener `EXTERNAL_INTEGRATION_READ_ONLY = true`. No habilitar preparación/entrega Capa 3 ni desplegar Wix; no cambiar permisos/configuraciones hasta cerrar los gates correspondientes. PR #1158 ya está fusionada en GitHub. El estado actual permite pruebas de lectura acotadas, no certifica un E2E de solo lectura global ni una puesta en producción.
+
+
+## Revalidación de conexión Wix — 2026-12-12 03:34 CET
+
+Se repitieron sondeos GET-only tras recuperar el vínculo correcto de Wix (cuenta `nach`). El contexto devuelve Marian Madrid Peluquería y Estética, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, Draft, Velo habilitado, Europe/Madrid y EUR.
+
+- CMS: HTTP 200; 42 colecciones, 13 NATIVE y 29 WIX_APP. No se leyeron items personales, reservas, fichajes ni movimientos económicos.
+- Permisos de 11 colecciones críticas: la definición de colección declara ADMIN para CRUD. Data Permissions API devuelve PRIVILEGED para MovimientosCaja, LibroAsientosContablesDetalle, CajaActual, RegistrosHorariosStaff, CitasF2, TransaccionesTPV, RegistroIntegracion y MapaStaff; CMS_EDITOR para lectura de HistoricoCierresZ y CRUD de ServiciosCatalogo y ControlOperativo. La identidad conectada tiene itemRead/itemInsert/itemUpdate/itemRemove=true en las 11. Esto solo describe la identidad conectada y no sustituye pruebas de visitantes, miembros, CMS editors o principals de aplicación. La discrepancia semántica entre ambos endpoints sigue abierta; no se modificaron permisos.
+- Catálogo y Bookings: ServiciosCatalogo devuelve 95 items, 94 con serviceId y una fila de pricing plan sin serviceId. Query Services V2 devuelve 94 servicios APPOINTMENT; 94/94 IDs enlazados, 94/94 duraciones nativas válidas y coincidentes con phase1Duration del catálogo; 0 discrepancias.
+- El inventario CMS no contiene AeatFiscalLedger, AeatFiscalOutbox ni CONFIG_SISTEMA_FISCAL. No se crean sin contrato AEAT aprobado.
+- Sin escrituras, cron, automatizaciones, reservas, pagos, notificaciones, publicación o cambios de permisos. No se leyó información personal.
+
+La revalidación no cierra los gates de identidad/permisos efectivos completos, sincronización Velo, Preview autenticado, aislamiento de cron/notificaciones, SharePoint/Graph ni conformidad AEAT. El dictamen continúa **NO-GO**.
