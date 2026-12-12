@@ -1,6 +1,6 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **Último HEAD de código revisado en `main`:** `45c141d8c0aa77c3d7a4d15c5e74d74c390161d3` (PR #1162 contiene solo documentación).. **HEAD funcional de `main` verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (baseline funcional previo a la barrera Capa 3). **Release comercial/fiscal:** **NO-GO**.
+**Corte:** 2026-12-12. **Último HEAD de código revisado en `main`:** `45c141d8c0aa77c3d7a4d15c5e74d74c390161d3` (PR #1162 contiene solo documentación). **HEAD funcional de `main` verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (baseline funcional previo a la barrera Capa 3). **Release comercial/fiscal:** **NO-GO**.
 
 Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento. GitHub `main` es SSOT del código versionado; un merge no publica ni sincroniza automáticamente código Velo de Wix.
 
