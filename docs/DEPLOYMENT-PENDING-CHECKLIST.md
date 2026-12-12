@@ -46,6 +46,7 @@
 - [ ] Completar el mapeo de campos obligatorios desde productores Wix reales; un campo existente no demuestra captura ni completitud.
 - [x] Mantener `AEAT_TPV_FISCAL_WRITES_ENABLED=false`: writer TPV local ledger/outbox bloqueado antes de lectura CMS y escritura.
 - [ ] Mantener `TEST_EXTERNAL` separado de `PRODUCTION`; producción y remisiones AEAT continúan deshabilitadas.
+- [ ] Auditar callers y efectos de `cajas.web.registerBookingPayment` (legacy reservas/compensaciones), incluidos signer y QR TEST_EXTERNAL; diseñar migración sin romper recuperación/idempotencia.
 - [ ] No crear colecciones, secretos, certificados o writers fiscales en CMS Live sin contrato aprobado y autorización.
 
 ## 5. Automatizaciones y continuidad
