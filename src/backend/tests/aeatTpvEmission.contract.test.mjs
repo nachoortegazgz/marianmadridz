@@ -3,6 +3,23 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const sourceUrl = new URL("../aeatTpvEmission.js", import.meta.url);
+const configUrl = new URL("../internalConfig.js", import.meta.url);
+
+test("AEAT TPV fiscal ledger/outbox writer is disabled before any CMS read or write", async () => {
+    const [source, config] = await Promise.all([
+        readFile(sourceUrl, "utf8"),
+        readFile(configUrl, "utf8"),
+    ]);
+    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED = false/);
+    const start = source.indexOf("export async function appendAeatFiscalRecordForTpvSale");
+    assert.ok(start >= 0);
+    const body = source.slice(start);
+    const gate = body.indexOf('if (AEAT_TPV_FISCAL_WRITES_ENABLED !== true)');
+    const cmsRead = body.indexOf("configRecord = await getItem");
+    const ledgerWrite = body.indexOf("const result = await appendAeatFiscalRecordFromBuilder");
+    assert.ok(gate >= 0 && cmsRead > gate && ledgerWrite > gate);
+    assert.match(body, /return deferred\("AEAT_TPV_FISCAL_WRITES_DISABLED", traceId\)/);
+});
 
 test("AEAT TPV writer defers missing config and CMS read failures without propagating", async () => {
     const source = await readFile(sourceUrl, "utf8");
