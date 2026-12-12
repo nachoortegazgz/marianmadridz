@@ -39,7 +39,6 @@ jobs:
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url || 'https://www.marianmadrid.es/?rc=test-site' }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
-      WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
       WIX_BOOKING_READONLY_REPORT: wix-booking-preview-authenticated-readonly-report.json
       PLAYWRIGHT_CHANNEL: msedge
 
@@ -67,6 +66,8 @@ jobs:
 
       - name: Validate and materialize private QA member state
         shell: bash
+        env:
+          WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
         run: |
           set -euo pipefail
           if [ -z "${WIX_BOOKING_STORAGE_STATE_JSON:-}" ]; then
