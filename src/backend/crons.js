@@ -45,9 +45,9 @@ CRON-14 (P2): Eliminación de referencia a COLLECTIONS.ALERTAS_OPERATIVAS
 (no existe en internalConfig v12).
 
 FIXES HEREDADOS v5009-FISCAL-V20.1: CRON-01..CRON-06.
-PENDIENTES:
-- Mantener paridad crons.js/jobs.config mediante CRON-PARITY-01.
-- Verificar operaciones de dataAccess en CI y runtime del sitio aislado.
+ESTADO DE VALIDACION:
+- CRON-PARITY-01: paridad cubierta por suite offline; conservar como gate CI.
+- dataAccess: suite offline PASS; Runtime Wix aislado sigue pendiente.
 =============================================================================
 */
 import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, removeById as dalRemoveById } from "backend/dataAccess";

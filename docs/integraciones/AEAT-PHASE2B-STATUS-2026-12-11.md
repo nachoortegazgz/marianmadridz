@@ -1,5 +1,8 @@
 # AEAT — estado de integración Fase 2B
 
+> **Addendum 2026-12-12:** el writer TPV local de ledger/outbox se encuentra fail-closed mediante `AEAT_TPV_FISCAL_WRITES_ENABLED=false`. Aunque la integración de builder y la llamada post-venta están implementadas, no se permite persistir `AeatFiscalLedger`/`AeatFiscalOutbox` desde TPV hasta verificar colecciones/permisos aislados, especificaciones oficiales y aprobar el release. No hay remisión AEAT ni QR productivo habilitados. Evidencia: [auditoría de barrera fiscal TPV](../audits/2026-12-12-TPV-FISCAL-WRITE-GATE.md).
+
+
 **Corte:** 2026-12-11 06:39 CET  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Main tras merge #1059:** `61295ae8a0da3dc2132ea76e612e7fa9a2f85475`  

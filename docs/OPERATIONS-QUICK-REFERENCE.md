@@ -16,6 +16,7 @@
 - Inventario online: 9 apps nativas y 42 colecciones CMS.
 - Colecciones operativas críticas incluyen `MovimientosCaja`, `LibroAsientosContablesDetalle`, `TransaccionesTPV`, `CajaActual`, `CitasF2`, `ControlOperativo` y `RegistroIntegracion`.
 - Capa 3: `EXTERNAL_INTEGRATION_READ_ONLY=true`. No preparar outbox ni entregar paquetes a Graph/SharePoint.
+- Fiscal TPV: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`. No se crea ledger/outbox AEAT desde ventas TPV hasta aprobar los gates fiscales.
 - SharePoint: sitio `MarianMadridCumplimiento`; bibliotecas `MarianMadrid_RegistroFiscal` y `Documentos`. La identidad efectiva Graph y los permisos efectivos siguen pendientes de verificación.
 - `jobs.config` declara 15 tareas. Varios cron jobs escriben operaciones/proyecciones; no certificar solo lectura global.
 
