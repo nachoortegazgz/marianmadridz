@@ -40,18 +40,18 @@ El esquema de capacidades devuelto por Wix establece por colección: **3 índice
 
 | Colección | Índice | Tipo | Estado observado |
 |---|---|---|---|
-| Ledger | `uq_aeat_ledger_transaction` (`transactionId`) | único | BUILDING |
-| Ledger | `ix_aeat_ledger_sequence` (`sequenceNumber`) | regular | BUILDING |
-| Ledger | `ix_aeat_ledger_record_id` (`ledgerRecordId`) | regular | BUILDING |
-| Outbox | `uq_aeat_outbox_ledger_id` (`ledgerRecordId`) | único | BUILDING |
-| Outbox | `ix_aeat_outbox_transaction_series` (`transactionId`, `numSerie`) | regular compuesto | BUILDING |
-| Outbox | `ix_aeat_outbox_delivery_consultation` (`deliveryStatus`, `consultationStatus`) | regular compuesto | BUILDING |
+| Ledger | `uq_aeat_ledger_transaction` (`transactionId`) | único | ACTIVE |
+| Ledger | `ix_aeat_ledger_sequence` (`sequenceNumber`) | regular | ACTIVE |
+| Ledger | `ix_aeat_ledger_record_id` (`ledgerRecordId`) | regular | ACTIVE |
+| Outbox | `uq_aeat_outbox_ledger_id` (`ledgerRecordId`) | único | ACTIVE |
+| Outbox | `ix_aeat_outbox_transaction_series` (`transactionId`, `numSerie`) | regular compuesto | ACTIVE |
+| Outbox | `ix_aeat_outbox_delivery_consultation` (`deliveryStatus`, `consultationStatus`) | regular compuesto | ACTIVE |
 
-**No considerar los índices operativos hasta que Wix devuelva ACTIVE.** La secuencia de Ledger mantiene además su lock de backend; no se pudo crear un segundo índice único para `sequenceNumber` debido al límite oficial de Wix. El control de unicidad de secuencia queda apoyado en lock + validación de secuencia; debe incluirse en la certificación de concurrencia.
+**Read-back posterior 2026-12-12:** los seis índices personalizados alcanzaron `ACTIVE`. La secuencia de Ledger mantiene además su lock de backend; no se pudo crear un segundo índice único para `sequenceNumber` debido al límite oficial de Wix. El control de unicidad de secuencia queda apoyado en lock + validación de secuencia; debe incluirse en la certificación de concurrencia.
 
 ## 4. Pendientes y bloqueos
 
-1. Confirmar que los seis índices alcanzan estado ACTIVE y verificar lectura posterior.
+1. **Completado en Wix:** seis índices `ACTIVE` confirmados por GET posterior.
 2. Verificar el esquema físico completo, hooks Velo desplegados, permisos efectivos por identidad y ausencia de acceso desde frontend.
 3. Probar en Preview/Sandbox aislado con fixtures sintéticos: append-only, idempotencia, concurrencia, fallo parcial ledger/outbox, retry y read-back. No escribir en LIVE.
 4. Formalizar el contrato fiscal con XSD/algoritmos/firma vigentes y completar mapeo de todos los flujos fuente; esta provisión CMS no certifica el esquema AEAT.
@@ -63,7 +63,7 @@ El esquema de capacidades devuelto por Wix establece por colección: **3 índice
 
 ## 5. Seguridad y resultado
 
-- Entorno CMS: sitio Wix asociado a Preview/Test Site en el contexto de la matriz; las colecciones se han creado en el CMS del siteId anterior. Confirmar en Wix el alcance Sandbox/Live de estas colecciones antes de cualquier dato.
+- Entorno CMS: las colecciones se han creado a nivel del siteId indicado. No se ha demostrado que la API de estructura haya escrito en una capa CMS Sandbox separada de Live. Confirmar en Wix el alcance Sandbox/Live antes de insertar cualquier dato; no inferir aislamiento solo por `rc=test-site`.
 - Cero escrituras de items en CMS; sí se crearon definiciones de colecciones, permisos e índices.
 - Cero operaciones de reservas, TPV, caja, pagos, cierres, notificaciones, Graph/SharePoint o AEAT.
 - No se cambió ningún secreto ni certificado.
