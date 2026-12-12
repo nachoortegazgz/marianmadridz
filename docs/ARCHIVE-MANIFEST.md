@@ -104,3 +104,10 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - La ruta raíz `bugstpv.md` se conserva como puntero de compatibilidad para los documentos que la citan.
 - El checklist histórico del 06-12 corrige su referencia rota y apunta directamente al archivo histórico en el mismo directorio.
 - La fuente de estado y contrato actuales continúa siendo `STATE-NOW.md` y `TPV-UNIFIED-FLOW.md`, no la tabla histórica.
+
+
+## Archivo del registro temporal de desbloqueo — 2026-12-12
+
+- El registro fechado 2026-11-28 se mueve de `docs/maintenance/` a `docs/archive/2026-11/2026-11-28-temporary-unblock-register.md`.
+- Se conserva el contenido íntegro y se reajustan sus tres enlaces relativos.
+- La ruta anterior permanece como puntero de compatibilidad; no se considera documentación de mantenimiento activa.
