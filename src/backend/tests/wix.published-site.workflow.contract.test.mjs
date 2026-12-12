@@ -27,6 +27,16 @@ test("published-site smoke is manual-only, anonymous and read-only", async () =>
     assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix preview|wix publish|wix-preview-pty|--publish|WIX_PREVIEW_URL/);
 });
 
+test("published-site runtime summary tolerates incomplete smoke reports", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    for (const field of ["bookingWidgetChecks", "bookingFailures", "navigationFailures", "resourceFailures"]) {
+        assert.ok(
+            workflow.includes("(report." + field + " || []).length"),
+            "runtime summary must default missing " + field + " to an empty array",
+        );
+    }
+});
+
 test("Wix Preview Sandbox workflow is manual-only, read-only and supports an explicit URL override", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
