@@ -111,3 +111,10 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - El registro fechado 2026-11-28 se mueve de `docs/maintenance/` a `docs/archive/2026-11/2026-11-28-temporary-unblock-register.md`.
 - Se conserva el contenido íntegro y se reajustan sus tres enlaces relativos.
 - La ruta anterior permanece como puntero de compatibilidad; no se considera documentación de mantenimiento activa.
+
+
+## Consolidación de notas Veri*Factu — 2026-12-12
+
+- `docs/qa/VERIFACTU-PRUEBA-PLACEHOLDERS.md` se reduce a un puntero hacia `VERIFACTU-PLACEHOLDER-INVENTORY.md`, que es la fuente canónica más completa.
+- La regla exclusiva de la nota corta —el NIF `PRUEBA-NIF-NO-VALIDO` debe ser rechazado por el validador compartido— se incorpora expresamente al inventario canónico y a su tabla de validaciones.
+- No se pierde ninguna instrucción operativa; la nota corta deja de duplicar la recopilación de datos y restricciones.
