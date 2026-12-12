@@ -29,6 +29,8 @@
 - [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — resolvedor puro; sin writer/ACL/creación de carpetas.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — precedencia y conservación histórica.
 
+- [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md) — recuperación de revisiones interrumpidas, estado de CI/Runtime y matriz predespliegue.
+
 ## Runtime y pruebas
 
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) — solo disponibilidad/renderizado público; no E2E autenticado.
