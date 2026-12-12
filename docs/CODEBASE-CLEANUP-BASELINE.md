@@ -59,3 +59,36 @@
 - CI offline no equivale a ejecución Wix Runtime.
 - No se ejecutó ni publicó Wix Runtime, Preview, CMS Live, M365/SharePoint, AEAT Runtime ni hardware.
 - El baseline offline de código queda cerrado en el SHA indicado. Wix Runtime, Preview, CMS Live, M365/SharePoint, AEAT Runtime y hardware continúan pendientes.
+
+## Segunda pasada — consolidación del ejecutor de suites offline — 2026-12-12
+
+**Base inspeccionada:** `main` en `6e138b218a6611241aa2466bd2d4a63388f15e65`.  
+**Rama de trabajo:** `cleanup/shared-offline-suite-runner-20261212`.
+
+### Hallazgo confirmado y cambio
+
+Los tres runners (`run-all.mjs`, `run-layer1.mjs` y `run-layer2.mjs`) repetían la misma implementación de:
+- construcción de URL del loader para compatibilidad Windows;
+- ejecución aislada de cada suite con Node;
+- interpretación del resumen TAP y condición de aceptación;
+- acumulación de resultados, anotaciones de error y salida de diagnósticos.
+
+Se extrae esa lógica a `src/backend/tests/suiteRunner.mjs`. Los tres entrypoints conservan sus listas de suites y su modo de salida. No se altera qué pruebas se ejecutan, el loader, los criterios de PASS/FAIL, los límites de diagnóstico ni los códigos de salida.
+
+### Elementos deliberadamente conservados
+
+- Los cinco archivos `#html*.txt` no se eliminan: el ADR `ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md` los sitúa dentro del repositorio de fuentes atómicas del sitio. Su retirada exige una migración de fuente aprobada, no una inferencia de código muerto.
+- `wix.lock` y los manifiestos de dependencias no se eliminan sin validar el contrato de Wix CLI y el estado de instalación.
+- `AUDITORI GEMINI H2O.md` y `bugstpv.md` no se tratan como código ejecutable. Su contenido es material de auditoría/histórico; cualquier retirada requiere reconciliar referencias y preservar evidencia útil.
+- No se retiran suites por solapamiento nominal: una misma suite puede formar parte intencionadamente de más de una capa de gate.
+- No se modifican writers económicos/fiscales, jobs, integraciones Wix/SharePoint/AEAT, contratos CMS, datos, secretos ni configuración del sitio.
+
+### Verificación
+
+- CI de PR debe ejecutar suite completa, Layer 1, Layer 2, validadores SDK, ESLint y secret scanning.
+- La ejecución local de esta sesión no está disponible; no se atribuye PASS hasta consultar los workflows del SHA de la PR.
+- El resultado offline no acredita Wix Preview/Runtime, SharePoint read-back, aceptación fiscal ni publicación.
+
+### Siguiente auditoría
+
+La detección de módulos huérfanos y exports sin consumidores requiere un grafo de dependencias que incluya imports dinámicos, exports de Velo, nombres de WebMethods, eventos, jobs, páginas Wix y referencias desde HTML. No se elimina ningún módulo por una búsqueda textual aislada. La revisión de duplicidad semántica debe seguir por dominio y micro-lotes con pruebas de contrato.

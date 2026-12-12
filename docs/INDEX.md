@@ -19,6 +19,7 @@
 - [STATE-NOW](STATE-NOW.md) — único estado vigente; los bloques posteriores son evidencias históricas fechadas.
 - [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md) — mapa operativo.
 - [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) — bloqueos y pendientes vivos.
+- [CODEBASE-CLEANUP-BASELINE](CODEBASE-CLEANUP-BASELINE.md) — auditoría de limpieza, cambios confirmados y deuda pendiente.
 
 ## Integraciones y arquitectura
 
@@ -41,4 +42,3 @@
 ## Históricos
 
 Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. No se cargan por defecto ni sus cifras/estados se presentan como actuales. [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define su precedencia.
-
