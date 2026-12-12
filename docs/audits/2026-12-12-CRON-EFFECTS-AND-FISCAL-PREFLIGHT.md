@@ -53,3 +53,13 @@ Corrección propuesta en esta rama: mover la lectura/validación canónica de SI
 - Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` y `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
 
 **Resultado:** la auditoría estática detecta escritores programados y una escritura auxiliar prematura en EventLog. La corrección del preflight reduce un efecto parcial; no certifica el ecosistema completo como read-only.
+
+## Wix Preview, test site y trabajos programados
+
+La documentación oficial de Wix añade una distinción importante para la ventana de QA:
+
+- Los jobs configurados en `jobs.config` requieren publicar el sitio para que los cambios de programación surtan efecto; no se ejecutan en Preview. Referencia: [Schedule recurring jobs](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/recurring-jobs/schedule-recurring-jobs) y [Developer Tools](https://dev.wix.com/docs/overview/platform-overview/developer-tools).
+- En Preview, el sandbox de colecciones es opcional y está desactivado por defecto. Incluso con sandbox habilitado, las colecciones de apps Wix solo tienen versión Live y las modificaciones hechas en ellas se reflejan en el sitio publicado. Referencia: [About Testing Your Code in Preview Mode](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/testing-troubleshooting/about-testing-your-code-in-preview-mode).
+- Un Release Candidate publicado usa los mismos datos Live que la versión principal; ponerlo al 0% de tráfico no lo convierte en un entorno de datos aislado. Referencia: [Testing and Debugging — Release Manager](https://dev.wix.com/docs/velo/articles/getting-started/testing-and-debugging).
+
+Por tanto, el enlace Preview/RC compartido no se usará para pruebas que escriban, cobren, creen/cancelen reservas o generen facturación hasta demostrar por separado la base de datos utilizada por cada app nativa y la separación de notificaciones/efectos externos. Que el sitio se haya reportado como Draft no demuestra que la URL RC esté aislada ni acredita que el código de GitHub esté sincronizado.
