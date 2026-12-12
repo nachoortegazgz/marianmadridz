@@ -1,0 +1,68 @@
+# Matriz E2E de reservas — Preview Sandbox
+
+Estado: preparada; ejecución autenticada pendiente de evidencia read-only.
+
+## Secuencia obligatoria
+
+1. Ejecutar `.github/workflows/wix-booking-preview-readonly-runtime.yml` mediante `workflow_dispatch`.
+2. Descargar el artefacto `wix-booking-preview-readonly-<run_id>`.
+3. Revisar `wix-booking-preview-readonly-report.json`. Solo aceptar rutas que aparezcan en `cases[].route` con `cases[].result=PASS` y tipo esperado.
+4. Introducir las URLs completas obtenidas en las entradas `simple_booking_url` y `dual_booking_url` del workflow autenticado. Mantener `rc=test-site`; no reconstruir rutas a partir de slugs supuestos.
+5. Antes de despachar el workflow autenticado, comprobar las dos confirmaciones requeridas, el secreto de sesión y el aislamiento real de notificaciones.
+
+## Evidencia read-only que debe conservarse
+
+| Campo | Criterio |
+|---|---|
+| `result` | `PASS_READ_ONLY` |
+| `discovery.result` | `PASS` |
+| `discovery.simpleRouteFound` | `true` |
+| `discovery.dualRouteFound` | `true` |
+| `cases[].route` | Ruta observada por Playwright, sin IDs ni datos personales |
+| `cases[].detectedType` | `simple` / `dual` según el caso |
+| `cases[].result` | `PASS` |
+| `bookingSubmissionAttempted` | `false` |
+| `bookingCreateRequestsObserved` | `0` |
+| `businessWritesInvoked` | `false` |
+
+No registrar URLs completas con parámetros sensibles ni datos personales en documentación versionada. Las rutas publicables son solo pathname; las URLs completas se transfieren directamente a los inputs protegidos del workflow, conservando el marcador Preview.
+
+## Matriz autenticada
+
+| Caso | Reserva simple | Reserva dual |
+|---|---|---|
+| Ruta | Input exacto read-only | Input exacto read-only |
+| Host y entorno | HTTPS, `www.marianmadrid.es`, `rc=test-site` | HTTPS, `www.marianmadrid.es`, `rc=test-site` |
+| Sesión | Storage state de miembro QA autorizado | Mismo miembro QA autorizado |
+| Datos QA | Perfil completo; marcador `PRUEBA-RUNTIME` | Perfil completo; marcador `PRUEBA-RUNTIME` |
+| Disponibilidad | Día y slot simple | Slot con segunda fase |
+| Canal y consentimiento | `PRESENCIAL`, RGPD marcado | `PRESENCIAL`, RGPD marcado |
+| Resultado bridge | `SUCCESS`, origen y correlación válidos | `SUCCESS`, origen y correlación válidos |
+| Reservas devueltas | Un UUID | Dos UUID distintos |
+| Pago | Sin solicitud de pago | Sin solicitud de pago |
+| Confirmación UI | Mensaje de confirmación | Mensaje de confirmación |
+| Persistencia | Pendiente de read-back independiente | Pendiente de read-back independiente |
+
+## Criterios adicionales de aceptación E2E
+
+El runner autenticado actual no demuestra por sí solo todos estos controles. Deben verificarse mediante lectura posterior en Wix Bookings/CMS antes de declarar E2E completo:
+
+- Reserva simple persistida y asociada al servicio, profesional y cliente esperados.
+- Reserva dual: F1 y F2 persistidas, IDs distintos, mismo cliente y profesional conforme a la regla de asignación.
+- Duración de cada fase y gap entre F1/F2 iguales a la configuración del servicio.
+- Ausencia de duplicados tras una única confirmación.
+- No se han generado cargos ni notificaciones reales.
+- No quedan locks o estados intermedios huérfanos.
+
+## Condiciones de ejecución
+
+El workflow autenticado exige `confirm_sandbox_writes=true` y `confirm_notifications_guarded=true`. La segunda confirmación requiere evidencia operativa de que las notificaciones/automatizaciones están aisladas; marcarla no las desactiva. El secreto `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON` debe configurarse en GitHub Actions y nunca pegarse en chat, documentación o commits.
+
+Las reservas sintéticas quedan retenidas en Preview Sandbox para inspección manual. No ejecutar contra el sitio publicado ni usar credenciales de cliente real.
+
+## Estado de esta matriz
+
+- Workflow read-only: configuración inspeccionada en el HEAD base; ejecución y artefacto aún no disponibles al preparar este documento.
+- Rutas simples/duales: no fijadas hasta observar el artefacto read-only.
+- Batería autenticada: especificada; no despachada.
+- Runtime Wix: no verificado.
