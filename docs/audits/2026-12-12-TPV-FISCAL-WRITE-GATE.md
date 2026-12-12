@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-12  
 **Alcance:** TPV → AEAT local ledger/outbox.  
-**Estado:** cambio preparado en rama de seguridad; pendiente de CI y merge.  
+**Estado:** PR [#1163](https://github.com/nachoortegazgz/marianmadridz/pull/1163) fusionada en `66395ee40634b4da46251b6bace17518aace726e`; CI de PR SUCCESS.  
 **Entorno:** sin escrituras online durante esta revision.
 
 ## Hallazgo
@@ -24,7 +24,7 @@ El sondeo Wix GET-only anterior no encontro la configuracion ni las colecciones 
 
 - Se sustituye un `test.todo` por un contrato activo de pagos externos y writer fiscal bloqueado.
 - `aeatTpvEmission.contract.test.mjs` comprueba que la barrera se evalua antes de lectura CMS y escritura ledger.
-- CI completo, auditoria npm, validadores Wix/TPV, ESLint y Gitleaks pendientes en esta rama.
+- Backend offline quality gates [run 48903443433](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903443433): SUCCESS; Layer 1/2, suite completa, validadores SDK Wix y ESLint SUCCESS. Gitleaks [run 48903443533](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903443533): SUCCESS.\n- `npm audit` se omite en pull_request; el workflow push post-merge [run 48903579267](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903579267) estaba en curso al actualizar este informe.
 
 ## Gates para reactivar
 
