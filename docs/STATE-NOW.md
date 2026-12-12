@@ -4,6 +4,17 @@
 
 Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento.
 
+## Revalidación M365 / SharePoint y secretos Wix — 2026-12-12
+
+- **[Verificado online GET-only]** SharePoint ADMIN `admin@marianmadrid.es` y Primary resuelven el mismo sitio `MarianMadridCumplimiento`, dos bibliotecas visibles y la biblioteca canónica `MarianMadrid_RegistroFiscal` con Drive ID contrastado. Se enumeran las ocho carpetas raíz y tres áreas de auditoría.
+- **[Verificado online GET-only]** Wix Secrets Manager List Secret Info: HTTP 200, 20 nombres; 5/5 secretos Graph presentes por nombre y `MM_GRAPH_FOLDER_PATH` presente. `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente. No se leyeron valores.
+- **[No evidenciado]** La respuesta de permisos de biblioteca contiene el grupo Integrantes con `roles: []`; no permite concluir ACL efectiva. No se confirmó grant `Sites.Selected` app-only `write` para el sitio. El consentimiento de tenant descrito en el informe histórico del 09-12 no prueba ese grant.
+- **[No disponible en conectores actuales]** Administración de Entra app registrations/grants, columnas de listas, Purview/retención/DLP y Power Automate. No se crearon ni activaron flujos.
+- **[Decisión raw-source vigente]** El exportador `sharePointGraph.js` es un paquete trimestral agregado/normalizado heredado; no cumple el ADR de eventos fuente atómicos y no se reutilizará como capturador raw.
+- **[Barreras intactas]** `EXTERNAL_INTEGRATION_READ_ONLY=true`; bandera QA sintética ausente; no se crearon carpetas, no se cargaron archivos, no se modificaron ACL/secretos, no se ejecutaron outbox/webhooks/cron ni envíos.
+- Evidencia detallada: [M365-READONLY-REVALIDATION-2026-12-12](audits/2026-12-12-M365-READONLY-REVALIDATION.md).
+- **Release M365 / capa externa:** **NO-GO para escrituras y automatización**. La lectura delegada está operativa; app-only, flujos y canal raw-source no están configurados/verificados.
+
 ## Intervención 2026-12-12 — provisión CMS AEAT y gates Playwright
 
 - **[Verificado en GitHub]** Base `main` al inicio de esta intervención: `43da1ff40a73b70cd0400630b3c4479d43ab3464`. PR [#1185](https://github.com/nachoortegazgz/marianmadridz/pull/1185) documental fusionada por squash en `541b08d6c19d1dfb006594d726ac30a24edc1602`.
