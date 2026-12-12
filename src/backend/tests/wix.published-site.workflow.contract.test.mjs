@@ -241,6 +241,24 @@ test("canonical npm test discovers offline test files only and never executes Ru
     assert.ok(suiteRunner.includes("tests > 0 && fail === 0 && pass > 0"));
 });
 
+test("Layer 1 and Layer 2 have disjoint suite membership; AEAT fiscal ledger runs in Layer 2", async () => {
+    const [layer1Source, layer2Source] = await Promise.all([
+        readFile(new URL("./run-layer1.mjs", import.meta.url), "utf8"),
+        readFile(new URL("./run-layer2.mjs", import.meta.url), "utf8"),
+    ]);
+    const extractSuites = (source, label) => {
+        const match = source.match(/const suites = \[([\s\S]*?)\];/);
+        assert.ok(match, label + " must declare its suite list");
+        return [...match[1].matchAll(/"([^"]+\.test\.mjs)"/g)].map(([, name]) => name);
+    };
+    const layer1Suites = extractSuites(layer1Source, "Layer 1");
+    const layer2Suites = extractSuites(layer2Source, "Layer 2");
+    const overlap = layer1Suites.filter((suite) => layer2Suites.includes(suite));
+    assert.deepEqual(overlap, [], "a test suite must execute in only one layer gate");
+    assert.ok(layer2Suites.includes("aeatFiscalLedger.test.mjs"));
+    assert.ok(!layer1Suites.includes("aeatFiscalLedger.test.mjs"));
+});
+
 test("backend offline quality workflow publishes per-check job summary without claiming Wix Runtime", async () => {
     const workflowUrl = new URL("../../../.github/workflows/backend-offline-quality.yml", import.meta.url);
     const workflow = await readFile(workflowUrl, "utf8");
