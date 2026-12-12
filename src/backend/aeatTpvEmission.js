@@ -1,4 +1,4 @@
-import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
+import { AEAT_TPV_FISCAL_WRITES_ENABLED, BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import { CONSISTENCY, getItem } from "backend/dataAccess";
 import { isValidNifOrEuVat } from "backend/validation";
 import { buildAeatSnapshotFromTpv } from "backend/aeatWixAdapter";
@@ -72,6 +72,9 @@ function buildRecipient(record) {
 }
 
 export async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
+    if (AEAT_TPV_FISCAL_WRITES_ENABLED !== true) {
+        return deferred("AEAT_TPV_FISCAL_WRITES_DISABLED", traceId);
+    }
     const id = String(saleRecord?._id || "").trim();
     if (!id || saleRecord?.status !== "CONFIRMADA" || saleRecord?.orderPaymentStatus !== "PAID" ||
         saleRecord?.requiresReconciliation === true) {
