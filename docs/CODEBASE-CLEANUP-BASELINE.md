@@ -196,3 +196,16 @@ Los archivos `src/pages/Calendario de reservas.zfv13.js` y `src/pages/Página de
 ### Última verificación main
 
 HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 48911184945](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48911184945), AEAT SUCCESS [run 48911184853](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48911184853), Gitleaks SUCCESS [run 48911184859](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48911184859). 51 suites/653 PASS en Layer 1; 27/318 en Layer 2; 146/1.284 en suite completa; 0 fallos.
+
+
+## Revalidación de limpieza sobre main — 2026-12-12 03:46 CET
+
+**HEAD auditado:** `43da1ff40a73b70cd0400630b3c4479d43ab3464`.
+
+- Árbol Git: 734 entradas, sin truncamiento.
+- Duplicación exacta por SHA: no hay grupos en módulos backend, scripts ni tests. Permanecen 3 grupos de stubs idénticos bajo `src/pages/` (13 + 5 + 7 = 25 archivos). Son stubs de páginas Wix; se preservan hasta confirmar su retirada en Editor/SEO/apps. El grupo de 3 páginas identificado en la pasada anterior dejó de ser idéntico tras los comentarios específicos de clasificación.
+- `#htmlWidgetCustomService.txt` está en uso: página `Pagina de servicio 2.xnfr4.js`, contrato `htmlComponents.source-contract.test.mjs` y flujo `booking.flow.retry.contract.test.mjs`. No es artefacto muerto.
+- Dependencias directas Wix comprobadas tienen usos en los módulos inspeccionados. React carece de import directo localizado, pero no se elimina hasta contrastar peer dependencies/contrato Wix CLI.
+- No se retiran ramas sin demostrar que sus commits estén integrados en main. El borrado de referencias con posibles commits únicos no es limpieza segura.
+- Post-merge main: Backend quality gates SUCCESS [run 48920530852], incluyendo npm audit, Layer 1/2, suite completa, validadores Wix SDK y ESLint; Secret scanning SUCCESS [run 48920530870].
+- Resultado: sin eliminación adicional de código ejecutable porque las únicas coincidencias exactas restantes son páginas Wix generadas cuya condición de huérfanas no está demostrada. Se mantiene la política de no inferir código muerto por similitud o ausencia en inventarios parciales.
