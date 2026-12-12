@@ -35,7 +35,7 @@ Las retiradas de caché/bloqueos son escrituras lógicas y no equivalen a borrad
 
 `registrarEventoEconomico` validaba importes y después ejecutaba `_upsertMapaStaff` antes de leer/validar `CONFIG_SISTEMA_FISCAL`. Si el SIF faltaba o era inválido, podía quedar creado un tercero auxiliar sin que el movimiento fiscal se registrase.
 
-Corrección propuesta en esta rama: mover la lectura/validación canónica de SIF antes del upsert de tercero. Se preservan validación de dominio, lock, secuencia, idempotencia y append-only; no se añade un kill switch global ni se deshabilita el writer comercial. Test de contrato nuevo: `eventLog.preflight-order.contract.test.mjs`.
+Corrección integrada en `main` mediante PR #1165: mover la lectura/validación canónica de SIF antes del upsert de tercero. Se preservan validación de dominio, lock, secuencia, idempotencia y append-only; no se añade un kill switch global ni se deshabilita el writer comercial. Test de contrato `eventLog.preflight-order.contract.test.mjs`; CI de PR y post-merge SUCCESS.
 
 ## Decisiones de seguridad
 

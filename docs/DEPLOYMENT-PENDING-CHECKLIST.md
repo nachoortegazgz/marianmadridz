@@ -17,7 +17,7 @@
 - [x] CI offline y Gitleaks SUCCESS para PR #1163 (runs 48903443433 y 48903443533).
 - [x] Push final de main SUCCESS [run 48904127727](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48904127727), incluyendo npm audit, Layer 1/2, suite completa, SDK verifiers y ESLint; Gitleaks [run 48904127749](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48904127749) SUCCESS.
 - [x] `EXTERNAL_INTEGRATION_READ_ONLY=true` y `AEAT_TPV_FISCAL_WRITES_ENABLED=false` permanecen activos.
-- [x] PR #1165 fusionada en `f6f9a9eb8425d60676f5a043ba5dac9ce4bf2589`; CI offline y Gitleaks de PR SUCCESS (runs 48906666168 y 48906666170).\n- [ ] Confirmar CI post-merge del SHA `f6f9a9eb8425d60676f5a043ba5dac9ce4bf2589` (backend run 48906850330 en ejecución; Gitleaks run 48906850406 SUCCESS).
+- [x] PR #1165 fusionada en `f6f9a9eb8425d60676f5a043ba5dac9ce4bf2589`; CI offline y Gitleaks de PR SUCCESS (runs 48906666168 y 48906666170).\n- [x] CI post-merge de `main` en SHA `19b13bc4e3a2fccb97927d8da7cee7aa94ff0ea4`: backend SUCCESS [run 48906964825](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48906964825), con npm audit, Layer 1/2, suite completa, verificadores SDK y ESLint; Gitleaks SUCCESS [run 48906964789](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48906964789).
 - [x] Revisar diff y checks del SHA exacto de PR #1165 antes de integrar.\n- [x] PR #1164 cerrada sin merge por supersesión; rama 81 commits detrás y contratos offline eliminados en su diff. La validación de duración F1 y sus pruebas ya están en `main`.
 - [x] Mantener fuera de `main` ramas divergentes sin contrato/pruebas; PR #1164 no se fusionó.\n- [ ] Mantener fuera de main ramas fiscales divergentes o cambios sin contrato oficial y pruebas suficientes.
 
