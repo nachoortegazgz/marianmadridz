@@ -1,8 +1,21 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12 03:46 CET. **Último SHA con cambios de código integrado:** `c84153c9f926bc6ac3bae7f979c26e90bbae5707` (PR #1188; Backend SUCCESS [run 48922203993](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48922203993), Gitleaks SUCCESS [run 48922205159](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48922205159)). CI: 146 suites / 1.286 PASS / 0 FAIL; Layer 1: 51/654/0; Layer 2: 27/318/0. La auditoría npm se omite en eventos pull_request; no inferir ausencia de advisories. Las actualizaciones documentales posteriores están integradas en `main`. TPV Preview read-only no alcanzó navegador por falta de `WIX_TPV_STORAGE_STATE_JSON`; Booking Sandbox E2E se omitió sin autorización de escrituras/guardia de notificaciones. **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. **Release comercial/fiscal:** **NO-GO**.
+**Corte documental:** 2026-12-12. **Último SHA con cambios de código integrado:** `c84153c9f926bc6ac3bae7f979c26e90bbae5707` (PR #1188; Backend SUCCESS [run 48922203993](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48922203993), Gitleaks SUCCESS [run 48922205159](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48922205159)). CI de ese SHA: 146 suites / 1.286 PASS / 0 FAIL; Layer 1: 51/654/0; Layer 2: 27/318/0. La auditoría npm se omite en eventos pull_request; no inferir ausencia de advisories. La cabeza documental de `main` puede ser posterior y no implica cambios de código. TPV Preview read-only no alcanzó navegador por falta de `WIX_TPV_STORAGE_STATE_JSON`; Booking Sandbox E2E no se ejecutó. **Release comercial/fiscal y M365:** **NO-GO**.
 
 Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento.
+
+## Consolidación documental M365 / capa externa — 2026-12-12
+
+La evidencia online de esta sesión está en [auditoría M365 read-only](audits/2026-12-12-M365-READONLY-REVALIDATION.md). Esta consolidación no representa una nueva configuración ni una prueba de entrega.
+
+- **PASS limitado:** acceso delegado ADMIN/Primary a SharePoint; sitio y biblioteca fiscal canónica resueltos; Drive ID y ocho carpetas raíz leídos; seis nombres de secretos Graph/ruta presentes por metadatos. Los valores secretos no se leyeron.
+- **BLOQUEADO:** MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY no existe; no se ha verificado token client-credentials, identidad app-only ni grant Sites.Selected al sitio. La respuesta ACL con roles vacíos no permite inferir permisos efectivos.
+- **NO CONFIGURADO/NO EVIDENCIADO:** flujos Power Automate, columnas y versionado efectivos, retención/Records Management/DLP, ACL por identidad, capturador raw y E2E con read-back/hash.
+- **Arquitectura:** el exportador trimestral heredado no es el canal raw-source. No se debe usar para custodiar hechos originales ni activar sus jobs. La autoridad permanece en Wix; SharePoint solo custodia copias y no escribe de vuelta.
+- **Barreras:** sin cambios de secretos/ACL, sin carpetas QA, cargas, flujos, cron, outbox, webhooks ni escrituras. No se ejecutó ninguna prueba de entrega.
+- **Acción inmediata:** resolver app registration/grant y ACL con administración M365; después cerrar contratos raw por dominio y desarrollar capturador independiente antes de cualquier PoC sintética.
+- **Estado de liberación:** READ-ONLY de inspección; **NO-GO** para ingesta automatizada, escrituras o despliegue.
+
 
 ## Revalidación M365 / SharePoint y secretos Wix — 2026-12-12
 
