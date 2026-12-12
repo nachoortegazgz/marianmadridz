@@ -1,8 +1,20 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **HEAD actual de `main` verificado:** `e01a0050a11b67a527f40b6f20f5ff383cd88380` (merge PR #1180; Backend y Gitleaks SUCCESS). TPV Preview read-only no alcanzó navegador por falta de `WIX_TPV_STORAGE_STATE_JSON`; Booking Sandbox E2E se omitió sin autorización de escrituras/guardia de notificaciones. **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (anterior a las barreras Capa 3 y AEAT TPV). **Release comercial/fiscal:** **NO-GO**.
+**Corte:** 2026-12-12. **HEAD actual de `main`:** `afc39d9cb1096867a8ba8224decde5645e793cc8` (merge PR #1182; Backend y Gitleaks de PR SUCCESS: runs 48913432206 y 48913432229). **Último SHA con cambios de código:** `3023583976c2a93291340e03f8066c5a51b65838` (Backend y Gitleaks push SUCCESS: runs 48913372799 y 48913372812; 146 suites / 1.285 PASS / 0 FAIL). TPV Preview read-only no alcanzó navegador por falta de `WIX_TPV_STORAGE_STATE_JSON`; Booking Sandbox E2E se omitió sin autorización de escrituras/guardia de notificaciones. **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. **Release comercial/fiscal:** **NO-GO**.
 
 Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento.
+
+
+## Reintento de conexión Wix y revalidación read-only — 2026-12-12 03:34 CET
+
+- **[Verificado en conector Wix]** Se recuperó el acceso usando la cuenta vinculada `nach`; `Primary` no contiene el sitio. Sitio: `Marian Madrid Peluquería y Estética`, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado **Draft**, Velo habilitado, zona `Europe/Madrid`, moneda EUR. No se publicó ni sincronizó código Velo.
+- **[Verificado online GET-only]** Inventario CMS HTTP 200: 42 colecciones (13 nativas y 29 Wix App). No se leyeron registros personales, reservas, fichajes ni movimientos económicos.
+- **[Verificado online GET-only]** Permisos de 11 colecciones críticas: la definición de colección devuelve ADMIN para CRUD; Data Permissions API devuelve PRIVILEGED en 8, CMS_EDITOR para lectura de `HistoricoCierresZ` y para CRUD de `ServiciosCatalogo` y `ControlOperativo`. La identidad conectada tiene itemRead/itemInsert/itemUpdate/itemRemove=true en las 11. Esto no acredita permisos efectivos de visitantes, miembros, CMS editors ni principales de aplicación; la reconciliación completa sigue pendiente. No se cambiaron permisos.
+- **[Verificado online GET-only]** `ServiciosCatalogo`: 95 items (94 con `serviceId`, 1 entrada de plan sin servicio). Bookings V2 devuelve 94 servicios APPOINTMENT. Los 94 IDs enlazan y las 94 duraciones nativas `sessionDurations` coinciden con `phase1Duration` del catálogo; 0 discrepancias y 0 duraciones inválidas. No se consultaron reservas ni se crearon slots/reservas.
+- **[Verificado online GET-only]** El inventario sigue sin `AeatFiscalLedger`, `AeatFiscalOutbox` ni `CONFIG_SISTEMA_FISCAL`. No crearlas hasta aprobar contratos y diseño AEAT.
+- **[Sin efectos laterales]** 0 escrituras Wix/Graph/SharePoint/AEAT; no se ejecutaron cron jobs, automatizaciones, cobros, notificaciones ni publicación.
+- **[CI verificado]** En el SHA de código `3023583976c2a93291340e03f8066c5a51b65838`: Backend SUCCESS, 146 suites / 1.285 PASS / 0 FAIL, Layer 1 (51/654), Layer 2 (27/318), npm audit gate, validadores SDK y ESLint; Gitleaks SUCCESS. En PR #1182, backend y Gitleaks SUCCESS. La matriz E2E de reservas quedó documentada y fusionada, pero no se ha ejecutado Runtime.
+- **Release:** **NO-GO**. Pendientes: sincronización SHA Velo, Preview/TPV autenticado con sesión QA privada, aislamiento real de notificaciones/cron, matriz de permisos por identidad, Graph/SharePoint y conformidad AEAT.
 
 ## Recuperación de revisiones y paquete predespliegue — 2026-12-12
 
