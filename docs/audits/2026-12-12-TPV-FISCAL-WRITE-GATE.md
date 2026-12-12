@@ -17,8 +17,14 @@ El sondeo Wix GET-only anterior no encontro la configuracion ni las colecciones 
 - `appendAeatFiscalRecordForTpvSale` devuelve `AEAT_TPV_FISCAL_WRITES_DISABLED` antes de leer configuracion CMS, adquirir secuencia o escribir ledger/outbox.
 - La barrera es independiente de `EXTERNAL_INTEGRATION_READ_ONLY`: una protege exportacion Capa 3; la otra protege el writer fiscal TPV.
 - No se desactiva el registro comercial de la venta ni la sesion/caja TPV.
-- No se activa remision AEAT, firma productiva ni QR. El codigo de builder local queda sin invocacion desde TPV mientras la barrera este cerrada.
+- Desde TPV v3 no se activa remision AEAT, firma ni QR: el builder local queda sin invocacion mientras la barrera este cerrada. La ausencia de envio AEAT no equivale a certificar toda la ruta fiscal legacy.
 - La adaptacion de pagos Wix es registro offline de un pago ya recibido, no cobro ni autorizacion de dinero. Tarjeta/Bizum requieren referencia externa y confirmacion explicita del operador.
+
+## Ruta legacy residual — fuera del alcance del gate TPV v3
+
+La barrera nueva protege `tpvVentas.web.js → aeatTpvEmission.js`. No desactiva `cajas.web.registerBookingPayment`, utilizado por el flujo legacy de pagos de reservas y por recuperaciones/compensaciones. Esa ruta puede persistir en `MovimientosCaja`, calcular hash/firma mediante el servicio signer y generar un QR de entorno TEST_EXTERNAL.
+
+Se conserva deliberadamente para no romper la recuperacion de pagos de reservas. No debe confundirse con el writer TPV v3 ni interpretarse como prueba de conformidad AEAT. Pendiente: mapear todos sus callers, definir sustitucion/migracion, validar firma y QR con contratos oficiales y crear una barrera independiente antes de retirar la compatibilidad legacy. No desactivar este writer sin probar compensaciones e idempotencia.
 
 ## Pruebas
 
