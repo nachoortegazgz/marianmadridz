@@ -29,6 +29,7 @@ Esta actualización prevalece sobre todos los bloques históricos posteriores de
 - **[Verificado por inspección estática]** Solo `cleanAuditLogs` y `cleanExpiredBookingControl` son scans observacionales de retención sin modificación/borrado.
 - **[Corrección en rama pendiente de CI/PR]** `eventLog.registrarEventoEconomico` validará `CONFIG_SISTEMA_FISCAL` antes de crear un tercero auxiliar en `MapaStaff`, evitando registros huérfanos si el preflight SIF falla. Test añadido: `eventLog.preflight-order.contract.test.mjs`.
 - **[Pendiente]** No se desactivan jobs ni automatizaciones del sitio conectado; antes se debe demostrar el aislamiento del entorno Preview/QA y un mecanismo de pausa específico por entorno con plan de reanudación. La certificación global read-only permanece bloqueada.
+- **[Verificado en documentación oficial Wix]** Los jobs programados requieren publicación y no corren en Preview; el sandbox de colecciones Preview es opcional y viene desactivado por defecto; las colecciones de apps Wix siguen usando Live incluso con sandbox. Un Release Candidate publicado comparte datos Live con la versión principal. La URL `?rc=test-site` no se considera sandbox de datos sin prueba explícita. Evidencia y enlaces: [auditoría cron/Preview](audits/2026-12-12-CRON-EFFECTS-AND-FISCAL-PREFLIGHT.md).
 - Informe: [auditoría de efectos cron y preflight fiscal](audits/2026-12-12-CRON-EFFECTS-AND-FISCAL-PREFLIGHT.md).
 
 ## Evidencia online Bookings — 2026-12-12
