@@ -177,3 +177,22 @@ Los grupos restantes son stubs de páginas Wix, no duplicados de lógica backend
 ## Corrección de clasificación de páginas Bookings — 2026-12-12
 
 Los archivos `src/pages/Calendario de reservas.zfv13.js` y `src/pages/Página de servicio.af54v.js` estaban etiquetados erróneamente como plantillas huérfanas. La auditoría QA de Wix Bookings identifica ambas como superficies nativas gestionadas por la app. Ricos Static/Dynamic Pages no enumera todas las páginas app-managed; se corrigen los comentarios para evitar futuras eliminaciones por inferencia. No se altera lógica ni se elimina ninguno de los dos archivos.
+
+
+## Limpieza de workflows y auditoría de ramas — 2026-12-12
+
+### Workflows
+
+- PR #1177 archiva `pin-aeat-schemas.yml`: su rama trigger `fix/aeat-xsd-validation-20261208` ya no existe y el marcador no está en main; los XSD/WSDL oficiales ya están fijados con manifest y SHA256SUMS. La ejecución one-shot fue SUCCESS [run 47977701798](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47977701798).
+- `aeat-validator-tests.yml` ejecuta en `main` y en la rama feature aún existente; se valida a sí mismo y cubre los paths del ledger AEAT. El commit `1313d832` añadió los paths de ledger y test a push/PR. Validación post-merge SUCCESS [run 48911184853](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48911184853).
+- PR #1178 elimina el trigger de `feat/aeat-phase3-gateway-worker`, rama inexistente, de `backend-offline-quality.yml`. Backend post-merge SUCCESS [run 48910982906](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48910982906).
+
+### Ramas Git
+
+- Inventario: 538 referencias de rama, 0 PR abiertas; `delete_branch_on_merge=true`.
+- No se borraron manualmente ramas restantes: no corresponden a PR fusionadas con el mismo HEAD y podrían contener commits no integrados. Se preservan hasta comparar cada rama con main y confirmar ausencia de commits únicos.
+- Se retiraron únicamente triggers de workflows para ramas cuya referencia Git ya no existe.
+
+### Última verificación main
+
+HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 48911184945](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48911184945), AEAT SUCCESS [run 48911184853](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48911184853), Gitleaks SUCCESS [run 48911184859](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48911184859). 51 suites/653 PASS en Layer 1; 27/318 en Layer 2; 146/1.284 en suite completa; 0 fallos.
