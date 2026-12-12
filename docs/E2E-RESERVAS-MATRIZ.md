@@ -67,7 +67,7 @@ Las reservas sintéticas quedan retenidas en Preview Sandbox para inspección ma
 ## Estado de esta matriz
 
 - Workflow read-only anónimo: configuración inspeccionada; ejecución y artefacto pendientes.
-- Workflow authenticated read-only: preparado en la rama `feat/booking-authenticated-readonly-20261212`; pendiente de CI/merge y posterior `workflow_dispatch` con secreto privado.
+- Workflow authenticated read-only: PR [#1188](https://github.com/nachoortegazgz/marianmadridz/pull/1188) fusionada; CI Backend (146 suites / 1.286 PASS / 0 FAIL) y Gitleaks SUCCESS. Pendiente `workflow_dispatch` con secreto privado y artefacto `PASS_READ_ONLY`.
 - Rutas simples/duales: no fijadas hasta observar el artefacto read-only.
 - Batería autenticada: especificada; no despachada.
 - Runtime Wix: no verificado.
