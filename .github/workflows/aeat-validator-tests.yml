@@ -3,9 +3,8 @@ name: AEAT XML validator and gateway tests
 on:
   push:
     branches:
-      - fix/aeat-xsd-validation-20261208
+      - main
       - feat/verifactu-v1-2-canonical-xml-builder-main
-      - feat/aeat-phase3-gateway-worker
     paths:
       - services/aeat_validator/**
       - services/aeat_gateway/**
@@ -26,7 +25,6 @@ on:
       - src/backend/tests/aeatRecordBuilder.contract.test.mjs
       - src/backend/aeatFiscalLedger.js
       - src/backend/tests/aeatFiscalLedger.test.mjs
-      - docs/CODEBASE-CLEANUP-BASELINE.md
 
 permissions:
   contents: read

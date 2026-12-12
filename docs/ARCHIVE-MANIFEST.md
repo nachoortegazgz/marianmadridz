@@ -125,3 +125,12 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - El documento histórico `docs/PLAN PROMPTS CHKLST.md` (57,9 KB) se mueve a `docs/archive/2026-12/PLAN-PROMPTS-CHKLST-HISTORY-2026-12-12.md`.
 - Se conserva el contenido y se reajustan sus tres enlaces relativos.
 - La ruta original permanece como puntero a fuentes vigentes y al archivo histórico; el checklist extenso deja de estar en el conjunto documental activo.
+
+
+## Retiro del workflow one-shot de pinning AEAT — 2026-12-12
+
+- `.github/workflows/pin-aeat-schemas.yml` era un workflow de una sola ejecución, limitado a la rama `fix/aeat-xsd-validation-20261208` y al marcador `FETCH_AEAT_XSD.trigger`.
+- La rama ya no existe y el marcador no está en `main`; el bundle oficial quedó fijado bajo `docs/integraciones/aeat-artifacts/2026-12-08/official/` con `manifest.json`, `SHA256SUMS` y XSD/WSDL versionados.
+- La ejecución de pinning [run 47977701798](https://github.com/nachoortegazgz/marianmadridz/actions/runs/47977701798) terminó SUCCESS; la validación offline de los artefactos queda cubierta por `aeat-validator-tests.yml`.
+- El workflow deja de estar activo y su definición se conserva como `docs/archive/2026-12/pin-aeat-schemas-one-shot-2026-12-08.yml`.
+- `aeat-validator-tests.yml` elimina triggers push de ramas borradas, mantiene la rama activa `feat/verifactu-v1-2-canonical-xml-builder-main` y añade `main` para validación post-merge. Se elimina el disparador innecesario por cambios del baseline de limpieza, que no afectan al validador.
