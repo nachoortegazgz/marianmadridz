@@ -44,7 +44,7 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the read-only probe must not enter customer data or submit consent fields");
     assert.match(runner, /WIX_BOOKING_STORAGE_STATE_PATH/);
     assert.match(runner, /readFile\(storageStatePath/);
-    assert.equal((runner.match(/createBrowserContext\(browser\)/g) || []).length, 2,
+    assert.equal((runner.match(/await createBrowserContext\(browser\)/g) || []).length, 2,
         "route discovery and each booking case must use the authenticated context factory");
     assert.match(runner, /authenticationMode: storageState \? "authenticated-qa-member" : "anonymous"/);
     assert.doesNotMatch(runner, /WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/,
