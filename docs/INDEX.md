@@ -32,6 +32,7 @@
 - [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md) — recuperación de revisiones interrumpidas, estado de CI/Runtime y matriz predespliegue.
 
 ## Runtime y pruebas
+- [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md) — secuencia read-only y gates de reserva autenticada Sandbox; no ejecutada.
 
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) — solo disponibilidad/renderizado público; no E2E autenticado.
 - [Preview Sandbox TPV](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md) — procedimiento manual/read-only del runner TPV; no equivale a GO.
