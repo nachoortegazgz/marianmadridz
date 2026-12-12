@@ -20,6 +20,22 @@ test("Bookings V2 create writer uses one elevated SDK method for F1 and F2", () 
     assert.doesNotMatch(saga, /bookingBodyF[12]\.internalBusinessNote\s*=/, "booking creation must not request the separately permissioned internal note field");
 });
 
+test("Appointment notes remain in CitasF2 metadata without requesting the native Bookings internal-note permission", () => {
+    const start = saga.indexOf("const writerIntentContext = {");
+    const end = saga.indexOf("const txResult = await _initTransaction", start);
+    assert.ok(start >= 0 && end > start, "writer intent context must be constructed before transaction initialization");
+    const writerIntent = saga.slice(start, end);
+
+    assert.doesNotMatch(saga, /internalBusinessNote/,
+        "Bookings V2 create payload must not request the separately permissioned internal note field");
+    assert.match(writerIntent, /appointmentNote: appointmentNote \\|\\| null/,
+        "appointment note must remain in the durable writer intent");
+    assert.match(writerIntent, /F1:[\\s\\S]*?meta:\\s*\\{[\\s\\S]*?appointmentNote: appointmentNote \\|\\| null/,
+        "F1 projection metadata must retain the appointment note");
+    assert.match(writerIntent, /F2:[\\s\\S]*?meta:\\s*\\{[\\s\\S]*?appointmentNote: appointmentNote \\|\\| null/,
+        "F2 projection metadata must retain the appointment note");
+});
+
 test("Dual booking saga forwards the selected slot resource to authoritative staff revalidation", () => {
     const resolverCall = saga.match(/_resolveStaffForSlotInternal\(\{([\s\S]*?)\}\)/);
     assert.ok(resolverCall, "staff resolver call must exist");
