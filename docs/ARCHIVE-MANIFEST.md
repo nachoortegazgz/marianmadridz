@@ -89,3 +89,10 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - Los informes extensos de campo destino/origen Wix y router mensual permanecen como auditorías específicas; no duplicar sus detalles en el estado breve.
 - Se conserva la evidencia histórica, pero se retiran del flujo consultivo por defecto los snapshots, handoffs y checklists fechados. La limpieza no borra evidencia fiscal, registros de negocio ni archivos originales de SharePoint.
 - Corte técnico de esta consolidación: main `eb9f0a12e77ee28eb9b5b20ba34bab049681e46f`; cambios propuestos en PR de documentación. No se modifican Wix CMS/Runtime, secretos, permisos, automatizaciones ni archivos históricos de negocio.
+
+
+## Archivo de auditoría Gemini — 2026-12-12
+
+- El informe histórico `AUDITORI GEMINI H2O.md` (108 KB) se mueve íntegro a `docs/archive/2026-12/AUDITORI-GEMINI-H2O-HISTORY-2026-12-04.md`; solo se reajustan sus dos enlaces relativos.
+- La ruta raíz se conserva como puntero de compatibilidad; la matriz viva de contraste permanece en `docs/GEMINI-AUDIT-TRACKER.md`.
+- El movimiento reduce el ruido de la raíz sin borrar evidencia. El informe archivado no es estado ni especificación vigente.

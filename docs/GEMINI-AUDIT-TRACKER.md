@@ -1,6 +1,6 @@
 # Seguimiento de auditoría — AUDITORI GEMINI H2O
 
-**Fuente:** archivo raíz `AUDITORI GEMINI H2O.md` (108 KB en el HEAD base).  
+**Fuente:** [original histórico archivado](archive/2026-12/AUDITORI-GEMINI-H2O-HISTORY-2026-12-04.md) (108 KB en el HEAD base). La ruta raíz `AUDITORI GEMINI H2O.md` se conserva como puntero de compatibilidad.  
 **Origen:** auditoría histórica contrastada inicialmente contra `6f3896d325fa24b03a3fbad4dba9d8b76e9974a9` (2026-12-04). Esta matriz no representa el HEAD actual ni sustituye [STATE-NOW](STATE-NOW.md). Cada estado histórico debe revalidarse antes de actuar.  
 **Estado del inventario:** las filas G/W/P/B/T/E/L/QA son hipótesis de la auditoría histórica, no bugs confirmados. Los estados de los puntos ya contrastados aparecen en cada fila y en los addenda fechados. Las filas que siguen como «Pendiente» no se han cerrado por inferencia ni por aparecer en la auditoría.
 
