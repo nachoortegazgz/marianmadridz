@@ -92,3 +92,33 @@ Se extrae esa lógica a `src/backend/tests/suiteRunner.mjs`. Los tres entrypoint
 ### Siguiente auditoría
 
 La detección de módulos huérfanos y exports sin consumidores requiere un grafo de dependencias que incluya imports dinámicos, exports de Velo, nombres de WebMethods, eventos, jobs, páginas Wix y referencias desde HTML. No se elimina ningún módulo por una búsqueda textual aislada. La revisión de duplicidad semántica debe seguir por dominio y micro-lotes con pruebas de contrato.
+
+
+## Cierre de la segunda pasada — 2026-12-12
+
+**Main integrado:** `cb6081df79a070ee3b0133dc1ccbd76a9c955112` · **PR:** [#1166](https://github.com/nachoortegazgz/marianmadridz/pull/1166).
+
+### Verificación ejecutada
+
+- PR CI Backend SUCCESS [run 48907580355](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48907580355).
+- PR CI AEAT validator/gateway SUCCESS [run 48907580294](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48907580294): 20 pruebas Python; validación XSD y pruebas de gateway/seguridad/transporte.
+- PR Gitleaks SUCCESS [run 48907580297](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48907580297).
+- Post-merge main Backend SUCCESS [run 48907734996](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48907734996): npm audit SUCCESS; Layer 1 52 suites/658 PASS/0 FAIL; Layer 2 27 suites/317 PASS/0 FAIL; suite completa 146 suites/1.283 PASS/0 FAIL; tres verificadores SDK Wix y ESLint SUCCESS.
+- Post-merge Gitleaks SUCCESS [run 48907735005](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48907735005).
+- La primera ejecución de la PR detectó un test contractual que buscaba `loaderUrl` dentro del entrypoint antiguo. Se corrigió el contrato para verificar el ejecutor compartido y la ubicación del loader; la segunda ejecución y el post-merge finalizaron SUCCESS.
+
+### Inventario de duplicados exactos
+
+El árbol de `main` en el SHA integrado contiene cuatro grupos de blobs idénticos, todos bajo `src/pages/`: 13, 5, 5 y 7 archivos (30 archivos en total).
+- 25 archivos son stubs de página sin lógica de negocio: manejadores `$w.onReady` vacíos con comentarios de plantilla.
+- 5 archivos son stubs idénticos que se identifican como plantillas huérfanas/despublicadas en Wix Editor.
+
+No se borran en este lote: la existencia del archivo puede formar parte del mapeo de páginas del proyecto Wix, y no se obtuvo un inventario de páginas del Editor que permita confirmar su retirada sin riesgo. La duplicidad física está confirmada; la obsolescencia funcional de cada página y la autorización para retirar su fuente requieren contraste de mapeo Wix. No se clasifica como duplicado funcional ningún módulo backend por semejanza de nombres o fragmentos.
+
+### Resultado y límites
+
+- La duplicación de la mecánica de ejecución de los tres runners se elimina y queda cubierta por CI.
+- No se ha demostrado ni ejecutado una eliminación segura de módulos backend, writers, WebMethods, eventos, jobs, dependencias npm o archivos de página Wix.
+- No se modifican lockfiles, fuentes HTML Wix, CMS, jobs, writers fiscales/económicos, integraciones ni datos.
+- CI confirma calidad offline del SHA; no acredita Wix Runtime, SharePoint read-back, aceptación fiscal ni publicación.
+- La auditoría de módulos huérfanos queda condicionada a construir el grafo completo de dependencias Velo (imports estáticos/dinámicos, exports, WebMethods, eventos, jobs, referencias desde HTML y mapeo Wix Editor).
