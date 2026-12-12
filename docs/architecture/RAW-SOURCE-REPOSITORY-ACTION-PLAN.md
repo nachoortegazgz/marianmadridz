@@ -124,3 +124,29 @@ Se añade una corrección limitada para impedir entregas productivas del exporta
 - No se han ejecutado WebMethods, crons, webhooks ni escrituras.
 - No se ha escrito en SharePoint ni se ha alterado el histórico.
 - No se ha habilitado producción ni AEAT.
+
+
+## Revalidación de conectividad M365 — 2026-12-12
+
+Se contrastó la arquitectura con el estado online read-only de SharePoint y Wix. Evidencia completa: [M365-READONLY-REVALIDATION-2026-12-12](../audits/2026-12-12-M365-READONLY-REVALIDATION.md).
+
+### Hechos verificados
+- La identidad delegada ADMIN y Primary puede leer el mismo sitio y la biblioteca canónica MarianMadrid_RegistroFiscal; se identificaron Site ID, Drive ID y ocho carpetas raíz.
+- Wix Secrets Manager devuelve HTTP 200 y los nombres MM_GRAPH_TENANT_ID, MM_GRAPH_CLIENT_ID, MM_GRAPH_CLIENT_SECRET, MM_GRAPH_SITE_ID, MM_GRAPH_DRIVE_ID y MM_GRAPH_FOLDER_PATH. No se recuperó ningún valor secreto.
+- La bandera MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY está ausente.
+
+### No acreditado / bloqueos
+- La presencia de secretos no acredita su validez ni autenticación OAuth app-only. El grant Sites.Selected a nivel de sitio no se revalidó; el consentimiento de tenant histórico no es prueba de ese grant.
+- La ACL observada devolvió roles vacíos y no permite concluir permisos efectivos. No se verificaron columnas, versionado, retención, Records Management, DLP ni permisos por identidad.
+- No se configuraron flujos Power Automate: las acciones administrativas necesarias no están disponibles en los conectores de esta sesión. No se debe confundir acceso delegado de SharePoint con la identidad de la aplicación Wix.
+- No se implementó ni ejecutó el capturador raw. El exportador sharePointGraph.js continúa siendo trimestral/agregado y queda excluido del canal de fuentes atómicas.
+
+### Restricciones y siguiente orden
+1. Mantener EXTERNAL_INTEGRATION_READ_ONLY=true; no añadir la bandera sintética ni habilitar writers.
+2. Obtener verificación administrativa de la app Entra, credencial vigente, consentimiento mínimo y grant site-specific; validar ACL aislada para QA.
+3. Completar inventario de productores Wix y contratos JSON Schema raw versionados, con minimización y tests round-trip por dominio.
+4. Implementar un transporte raw separado, append-only/idempotente, con SHA-256 pre/post y read-back; excluir transformaciones fiscales/contables.
+5. Configurar flujos auxiliares solo cuando exista conexión administrativa, con prohibición de modificar Wix o fuentes SharePoint.
+6. Ejecutar E2E sintético únicamente después de ACL, retención y aprobación específica. Sin AEAT, pagos ni notificaciones.
+
+**Resultado:** inspección read-only completada; integración automatizada no configurada ni certificada. No se hicieron escrituras, cambios de permisos/secretos, cargas ni activaciones. Estado **NO-GO**.
