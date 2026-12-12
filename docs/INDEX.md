@@ -36,6 +36,7 @@
 - [Auditoría de avance AEAT/Playwright 2026-12-12](audits/2026-12-12-AEAT-CMS-PLAYWRIGHT-PROVISIONING.md) — evidencia online y pendientes Runtime.
 
 ## Runtime y pruebas
+- [Playwright reservas autenticado read-only](../.github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml) — disponibilidad simple/dual con sesión QA privada; sin creación de reservas.
 - [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md) — secuencia read-only y gates de reserva autenticada Sandbox; no ejecutada.
 
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) — solo disponibilidad/renderizado público; no E2E autenticado.
