@@ -261,6 +261,13 @@ export const SDK_CONFIG = Object.freeze({
  */
 export const EXTERNAL_INTEGRATION_READ_ONLY = true;
 
+/**
+ * TPV fiscal ledger/outbox writes stay disabled until AEAT contracts, CMS
+ * collection readiness and isolated TEST_EXTERNAL write evidence are approved.
+ * This gate does not disable commercial sale recording or cash-session logic.
+ */
+export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
+
 export const PRODUCTION_CUTOVER_DATE = "2027-01-01";
 
 export function isProductionDate(value = new Date()) {
