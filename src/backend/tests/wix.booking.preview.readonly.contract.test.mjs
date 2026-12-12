@@ -69,7 +69,7 @@ test("Booking Preview authenticated read-only workflow requires private state an
     assert.match(authWorkflow, /Remove private QA member state/);
     assert.doesNotMatch(authWorkflow, /confirm_sandbox_writes|sandbox-write|WIX_BOOKING_E2E_MODE/);
     assert.match(authWorkflow, /permissions:\n  contents: read/);
-    const actions = [...authWorkflow.matchAll(/^\\s+uses:\\s+([^\\s]+)$/gm)].map((match) => match[1]);
+    const actions = [...authWorkflow.matchAll(/^\s+uses:\s+([^\s]+)$/gm)].map((match) => match[1]);
     assert.ok(actions.length >= 3);
     for (const action of actions) {
         assert.match(action, /@[0-9a-f]{40}$/);
