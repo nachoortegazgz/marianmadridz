@@ -14,7 +14,8 @@
 - [x] PR #1162 fusionada: fijación final del baseline y estado documental.
 - [x] CI offline y Gitleaks SUCCESS para PR #1162 (runs 48902540161 y 48902540322); suite completa, capas 1/2, validadores SDK y ESLint.
 - [x] PR #1163 fusionada: writer AEAT TPV fail-closed por defecto; el gate se ejecuta antes de cualquier lectura CMS/escritura ledger.
-- [x] CI offline y Gitleaks SUCCESS para PR #1163 (runs 48903443433 y 48903443533); npm audit se ejecuta en push post-merge.
+- [x] CI offline y Gitleaks SUCCESS para PR #1163 (runs 48903443433 y 48903443533).
+- [x] Push final de main SUCCESS [run 48903747680](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903747680), incluyendo npm audit, Layer 1/2, suite completa, SDK verifiers y ESLint; Gitleaks [run 48903747612](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48903747612) SUCCESS.
 - [x] `EXTERNAL_INTEGRATION_READ_ONLY=true` y `AEAT_TPV_FISCAL_WRITES_ENABLED=false` permanecen activos.
 - [ ] Ejecutar CI post-merge si el workflow no se dispara automáticamente para el merge SHA.
 - [ ] Revisar cualquier nuevo diff y checks del SHA exacto antes de integrar.
