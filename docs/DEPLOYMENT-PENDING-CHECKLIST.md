@@ -23,6 +23,9 @@
 
 ## 2. Wix Runtime, CMS y publicación
 
+- [x] Reintento de conexión Wix y sondeo GET-only: sitio correcto resuelto, inventario de 42 colecciones y esquemas/permisos consultados sin leer datos personales ni escribir.
+- [x] Revalidación Bookings V2 vs `ServiciosCatalogo`: 94/94 servicios enlazados y 94/94 duraciones coincidentes; 0 discrepancias. La matriz completa de permisos por identidad sigue pendiente.
+
 - [ ] Confirmar en Wix Dashboard el estado de publicación y asociación del dominio; el sitio consultado figura Draft y el smoke público previo devolvió HTTP 404.
 - [ ] Acreditar el SHA/versión Velo sincronizado con Wix Preview.
 - [ ] Ejecutar workflows manuales read-only con sesión QA privada; comprobar que se abren jobs reales y no se exponen storage state.
