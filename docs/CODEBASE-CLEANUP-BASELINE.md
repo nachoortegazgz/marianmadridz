@@ -131,3 +131,21 @@ La comparación de las listas explícitas de Layer 1 y Layer 2 encontró una ún
 - Se elimina la segunda ejecución de `aeatFiscalLedger.test.mjs` en Layer 1; permanece en Layer 2 y en la suite completa.
 - Se añade un contrato que exige listas Layer 1/Layer 2 disjuntas y fija la pertenencia de la suite AEAT a Layer 2.
 - No se elimina ninguna prueba del descubrimiento completo ni se cambia el código de producción.
+
+
+## Reconciliación live de páginas Wix — 2026-12-12
+
+**Sitio verificado:** Marian Madrid Peluquería y Estética, Editor clásico, Velo habilitado, estado global Draft. Apps relevantes: Bookings, Members Area, Gift Cards, Stores V3 e Invoices V1.
+
+**Lecturas Wix documentadas:**
+- Ricos Static Pages: 9 páginas (`b3z7b`, `d4fc7`, `cjg9`, `ly4ej`, `s7ap5`, `vd6cx`, `twv9b`, `yl5th`, `gn7mx`).
+- SEO `STATIC_PAGE`: 12 IDs (añade `is9jt`, `sodym`, `zhpcj`).
+- Ricos Dynamic Pages: 2 (`q39h6` y `xnfr4`).
+- Ricos advierte que no lista todas las páginas gestionadas por apps; la ausencia no prueba que una página Bookings/Members esté retirada.
+
+**Acciones seguras:**
+- Se corrigió el comentario de `src/pages/MUY PRONTO.ly4ej.js`: el ID `ly4ej` aparece en Ricos y SEO, aunque el sitio global esté Draft.
+- Se retiró `src/pages/Fullscreen Page.p92dv.js`: stub de 125 bytes, solo comentario, ausente de inventarios estático/dinámico/SEO y sin referencias en código/HTML.
+- Se conservaron los stubs de Bookings/Members y otras páginas no listadas por completo por las APIs Ricos. No se modificó Wix Editor.
+
+La verificación de páginas no enumeradas por las APIs requerirá inventario del Editor completo; no se eliminan por inferencia.

@@ -1,1 +1,1 @@
-// ARCHIVO PLANTILLA HUÉRFANO - Despublicado en Wix Editor. La lógica activa reside en su variante canónica correspondiente.
+// Página presente en inventarios Wix estático (Ricos y SEO, ID ly4ej). El sitio global está Draft; no hay lógica Velo personalizada.
