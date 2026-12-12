@@ -553,7 +553,12 @@ export async function registrarEventoEconomico(input) {
         };
     }
 
-    // 2. Resolver tercero después de validar importes.
+    // 2. Preflight de identidad del SIF antes de cualquier escritura auxiliar.
+    // Si la configuracion fiscal falta o es invalida, no crear terceros huerfanos
+    // en MapaStaff. La validacion de importes ya se completo arriba.
+    const sistemaInformatico = await _getFiscalSystemConfig(traceId);
+
+    // 3. Resolver tercero solo despues de validar el SIF.
     const thirdParty = await _upsertMapaStaff({
         taxId: input.nifDestinatario || input.nifEmisor,
         legalName: input.recipientLegalName || input.issuerLegalName,
@@ -563,9 +568,6 @@ export async function registrarEventoEconomico(input) {
         // SSOT-KEYFIELD: MapaStaff.address is the physical TEXT field.
         address: input.recipientAddress || null,
     }, traceId);
-
-    // 3. Sistema informatico (ALN-09)
-    const sistemaInformatico = await _getFiscalSystemConfig(traceId);
 
     // 4. Serializacion global del ledger: head hash + secuencia + insert
     // deben ejecutarse dentro de una misma seccion critica compartida con cajas.web.
