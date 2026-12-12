@@ -21,6 +21,16 @@ Esta actualización prevalece sobre todos los bloques históricos posteriores de
 - **[Riesgo operativo]** `jobs.config` declara 15 tareas. Varios cron jobs pueden escribir datos de negocio o mantenimiento. No se desactivaron ni ejecutaron manualmente; no se certifica solo lectura global mientras estén activos.
 - **[Limpieza documental/código]** Se corrigieron comentarios de retención en `crons.js` para reflejar que `cleanAuditLogs` y `cleanExpiredBookingControl` consultan y contabilizan evidencia retenida, sin borrarla. No se cambia comportamiento ni política de retención.
 
+
+## Auditoría ampliada de cron y preflight fiscal — 2026-12-12
+
+- **[Verificado por inspección estática]** Los 15 jobs de `jobs.config` no son read-only. `cleanupExpiredDualCache` incluye cancelación de reservas, cambios en `CitasF2` y rutas de registro económico; `runPendingCompensationsJob`, `retryCompletionRequired` y las reconciliaciones pueden cambiar estados/proyecciones; `systemHealthCheck` puede resolver alertas fiscales y `verifyNightlyZClosing` crea alertas operativas cuando falta el cierre.
+- **[Verificado por inspección estática]** `cleanExpiredLocks`, `cleanExpiredRateLimits`, `cleanExpiredDisplayTokens` y `cleanExpiredDaysCache` hacen retiradas lógicas de filas caducadas: son escrituras de mantenimiento, aunque no borren físicamente los registros.
+- **[Verificado por inspección estática]** Solo `cleanAuditLogs` y `cleanExpiredBookingControl` son scans observacionales de retención sin modificación/borrado.
+- **[Corrección en rama pendiente de CI/PR]** `eventLog.registrarEventoEconomico` validará `CONFIG_SISTEMA_FISCAL` antes de crear un tercero auxiliar en `MapaStaff`, evitando registros huérfanos si el preflight SIF falla. Test añadido: `eventLog.preflight-order.contract.test.mjs`.
+- **[Pendiente]** No se desactivan jobs ni automatizaciones del sitio conectado; antes se debe demostrar el aislamiento del entorno Preview/QA y un mecanismo de pausa específico por entorno con plan de reanudación. La certificación global read-only permanece bloqueada.
+- Informe: [auditoría de efectos cron y preflight fiscal](audits/2026-12-12-CRON-EFFECTS-AND-FISCAL-PREFLIGHT.md).
+
 ## Evidencia online Bookings — 2026-12-12
 
 
