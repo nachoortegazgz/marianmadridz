@@ -51,10 +51,12 @@
 
 ## 5. Automatizaciones y continuidad
 
-- [ ] Inventariar todos los cron jobs, webhooks, Wix Automations, apps nativas, notificaciones y rutas de escritura.
-- [ ] Clasificar cada trigger como lectura, escritura comercial, escritura de mantenimiento o efecto externo.
-- [ ] Definir ventana de pruebas, aislamiento de datos/notificaciones y procedimiento de reanudación. No desactivar procesos de producción por conveniencia de QA.
-- [ ] Recordar que `cleanAuditLogs` y `cleanExpiredBookingControl` son scans observacionales: cuentan evidencia retenida y no la eliminan.
+- [x] Inventario estático de los 15 jobs: `docs/audits/2026-12-12-CRON-EFFECTS-AND-FISCAL-PREFLIGHT.md`.
+- [x] Clasificación de jobs: escritores comerciales/fiscales, escritores de mantenimiento, reconciliadores, alertas y dos scans observacionales.
+- [ ] Confirmar en Wix Runtime el mecanismo soportado para aislar/pausar jobs solo en QA, con plan de reanudación. No desactivar procesos del sitio conectado.
+- [ ] Completar inventario de Wix Automations, webhooks, apps nativas, notificaciones y rutas de escritura.
+- [ ] Definir ventana de pruebas y demostrar aislamiento de datos/notificaciones antes de cualquier prueba con efectos.
+- [x] `cleanAuditLogs` y `cleanExpiredBookingControl` son scans observacionales; los jobs `cleanExpired*` restantes sí retiran lógicamente filas.
 
 ## 6. Aceptación final
 
