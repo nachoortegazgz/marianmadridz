@@ -1,6 +1,6 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12 03:46 CET. **HEAD actual de `main`:** `43da1ff40a73b70cd0400630b3c4479d43ab3464` (merge PR #1183; Backend post-merge SUCCESS [run 48920530852](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48920530852), Gitleaks SUCCESS [run 48920530870](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48920530870)). **Último SHA con cambios de código:** `3023583976c2a93291340e03f8066c5a51b65838` (Backend y Gitleaks push SUCCESS: runs 48913372799 y 48913372812; 146 suites / 1.285 PASS / 0 FAIL). TPV Preview read-only no alcanzó navegador por falta de `WIX_TPV_STORAGE_STATE_JSON`; Booking Sandbox E2E se omitió sin autorización de escrituras/guardia de notificaciones. **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. **Release comercial/fiscal:** **NO-GO**.
+**Corte:** 2026-12-12 03:46 CET. **HEAD actual de `main`:** `3490fd2bf42e0bf319dbca5d46ddd68077eb1531` (merge PR #1184; Backend post-merge SUCCESS [run 48921472869](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48921472869), Gitleaks SUCCESS [run 48921472834](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48921472834)). **Último SHA con cambios de código:** `3023583976c2a93291340e03f8066c5a51b65838` (Backend y Gitleaks push SUCCESS: runs 48913372799 y 48913372812; 146 suites / 1.285 PASS / 0 FAIL). TPV Preview read-only no alcanzó navegador por falta de `WIX_TPV_STORAGE_STATE_JSON`; Booking Sandbox E2E se omitió sin autorización de escrituras/guardia de notificaciones. **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. **Release comercial/fiscal:** **NO-GO**.
 
 Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento.
 
@@ -302,3 +302,10 @@ Auditoría completa: [docs/audits/2026-12-11-deep-state-and-runtime-gates.md](au
 - **[Dependencias]** Las dependencias directas Wix inspeccionadas tienen usos en backend/páginas; no se elimina ninguna dependencia por ausencia de resultados de búsqueda parcial. `react` no tiene import directo localizado, pero queda pendiente comprobar el contrato de Wix CLI/peer tooling antes de retirarlo.
 - **[Ramas]** No se borran ramas manualmente: el inventario histórico incluye referencias sin PR fusionada equivalente o sin igualdad de HEAD; borrar sin comparación de ancestros podría descartar commits únicos. Los triggers de ramas inexistentes sí se han retirado de los workflows activos.
 - **[Límite de cierre]** No se ha certificado ausencia global de deuda técnica ni se eliminan stubs Wix app-managed por inferencia. Las pruebas offline no sustituyen Preview/Runtime. Release comercial/fiscal sigue **NO-GO**.
+
+
+## CI post-merge del cierre de limpieza — 2026-12-12
+
+- PR #1184 integrada en `main` mediante squash; HEAD `3490fd2bf42e0bf319dbca5d46ddd68077eb1531`.
+- Backend Offline Quality Gates SUCCESS [run 48921472869]: package/lock, runners, instalación, dependencias, npm audit, compatibilidad VeriFactu Node, Layer 1, Layer 2, suite completa, verificadores Wix SDK y ESLint.
+- Secret scanning SUCCESS [run 48921472834].
