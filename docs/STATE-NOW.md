@@ -1,5 +1,15 @@
 # Estado operativo vigente — Marian Madrid
 
+## Estudio y diseño Power Automate Wix → SharePoint — 2026-12-12
+
+Se estudió documentación oficial de Microsoft Learn y Wix Developers y se versionó [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md).
+
+- **Diseño documentado:** solución `MM_RawSource_Integration`, cinco flujos PA-01..PA-05 para ingestión, conciliación, documentos, dead-letter y salud; trigger HTTP autenticado; gateway recomendado si Wix no puede obtener token válido para la audiencia Flow; idempotencia por clave única; creación sin overwrite; read-back SHA-256; scopes TRY/CATCH/FINALLY; Secure Inputs/Outputs; QA/Dev/Prod separados.
+- **Patrones oficiales revisados:** HTTP request trigger con autenticación Entra, SharePoint connector, solution-aware flows, connection references, environment variables, scopes/retry, secure inputs/outputs y límites/concurrencia. Wix documenta eventos/webhooks y HTTP functions/endpoints.
+- **No configurado:** no se creó solución ni flujo en Power Automate, no se establecieron conexiones, no se desplegó gateway/capturador, no se configuraron columnas/listas, triggers o recurrencias, ni se ejecutó E2E. No hay herramienta administrativa Power Automate disponible en esta sesión; no afirmar configuración real.
+- **Bloqueos intactos:** app-only Graph/grant site-specific, ACL efectiva, columnas/retención, entorno QA aislado, licencia/conectores y autenticación de Wix al trigger no están verificados. `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se habilitó entrega sintética.
+- **Estado:** diseño preparado; implementación tenant y E2E pendientes. **NO-GO** para automatización productiva.
+
 **Corte documental:** 2026-12-12. **Último SHA con cambios de código integrado:** `c84153c9f926bc6ac3bae7f979c26e90bbae5707` (PR #1188; Backend SUCCESS [run 48922203993](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48922203993), Gitleaks SUCCESS [run 48922205159](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48922205159)). CI de ese SHA: 146 suites / 1.286 PASS / 0 FAIL; Layer 1: 51/654/0; Layer 2: 27/318/0. La auditoría npm se omite en eventos pull_request; no inferir ausencia de advisories. La cabeza documental de `main` puede ser posterior y no implica cambios de código. TPV Preview read-only no alcanzó navegador por falta de `WIX_TPV_STORAGE_STATE_JSON`; Booking Sandbox E2E no se ejecutó. **Release comercial/fiscal y M365:** **NO-GO**.
 
 Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento.
