@@ -1,6 +1,6 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-12. **Último HEAD de código revisado en `main`:** `66395ee40634b4da46251b6bace17518aace726e` (PR #1163 incorpora el gate fiscal TPV). **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (anterior a las barreras Capa 3 y AEAT TPV). **Release comercial/fiscal:** **NO-GO**.
+**Corte:** 2026-12-12. **Último HEAD de código revisado en `main`:** `f6f9a9eb8425d60676f5a043ba5dac9ce4bf2589` (PR #1165 integra preflight fiscal y auditoría cron; CI post-merge en ejecución durante la actualización). **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (anterior a las barreras Capa 3 y AEAT TPV). **Release comercial/fiscal:** **NO-GO**.
 
 Esta actualización prevalece sobre todos los bloques históricos posteriores de este documento. GitHub `main` es SSOT del código versionado; un merge no publica ni sincroniza automáticamente código Velo de Wix.
 
@@ -21,6 +21,15 @@ Esta actualización prevalece sobre todos los bloques históricos posteriores de
 - **[Riesgo operativo]** `jobs.config` declara 15 tareas. Varios cron jobs pueden escribir datos de negocio o mantenimiento. No se desactivaron ni ejecutaron manualmente; no se certifica solo lectura global mientras estén activos.
 - **[Limpieza documental/código]** Se corrigieron comentarios de retención en `crons.js` para reflejar que `cleanAuditLogs` y `cleanExpiredBookingControl` consultan y contabilizan evidencia retenida, sin borrarla. No se cambia comportamiento ni política de retención.
 
+
+## Reinicio y consolidación de PR — 2026-12-12
+
+- **[Verificado en GitHub]** PR [#1165](https://github.com/nachoortegazgz/marianmadridz/pull/1165) fusionada por squash en `f6f9a9eb8425d60676f5a043ba5dac9ce4bf2589`. CI de PR: Backend offline quality gates SUCCESS [run 48906666168](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48906666168); secret scanning SUCCESS [run 48906666170](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48906666170).
+- **[Verificado en GitHub]** El push a `main` dispara backend offline quality gates [run 48906850330](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48906850330) y secret scanning SUCCESS [run 48906850406](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48906850406). La suite completa del run post-merge estaba en ejecución en el momento de esta actualización; consultar el SHA exacto antes de declarar el gate final.
+- **[Verificado en GitHub]** PR [#1164](https://github.com/nachoortegazgz/marianmadridz/pull/1164) cerrada sin merge por supersesión. La rama divergía 81 commits respecto de `main` y eliminaba contratos de workflow offline; la validación fail-closed de duración Bookings y sus pruebas ya están presentes en `main`.
+- **[Verificado en código]** `registrarEventoEconomico` ejecuta la lectura/validación SIF antes del upsert auxiliar de `MapaStaff`; test de orden incluido. El resumen del smoke Runtime usa arrays defensivos ante informes parciales.
+- **[Bloqueo de integración]** El conector Wix no permitió iniciar contexto ni listar sitios en esta sesión (`link_id must identify an eligible linked account`). No se han ejecutado cambios ni pruebas Wix online en esta iteración.
+- **[No-GO mantenido]** Los cron escritores siguen programados; no se ha demostrado aislamiento de CMS/apps/notificaciones. No se han realizado escrituras Wix, Graph, SharePoint, TPV o AEAT ni publicación.
 
 ## Auditoría ampliada de cron y preflight fiscal — 2026-12-12
 
