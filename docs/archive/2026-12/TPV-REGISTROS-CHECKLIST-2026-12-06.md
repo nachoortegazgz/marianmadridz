@@ -2,7 +2,7 @@
 
 # Checklist de cierre TPV y registros — Marian Madrid
 
-> Fuente de migración: [bugstpv.md](../bugstpv.md), con relectura Wix/CMS consistente del 06-12-2026. Este documento es la lista viva de cierre. No se elimina ningún hallazgo hasta demostrar su resolución en código, CI y, cuando afecte a Wix/CMS/pagos/caja, Runtime Preview.
+> Fuente de migración: [BUGSTPV-HISTORY-2026-11-28.md](BUGSTPV-HISTORY-2026-11-28.md), con relectura Wix/CMS consistente del 06-12-2026. Este documento es la lista viva de cierre. No se elimina ningún hallazgo hasta demostrar su resolución en código, CI y, cuando afecte a Wix/CMS/pagos/caja, Runtime Preview.
 >
 > **Regla de marcado:** `[x]` solo significa que el estado indicado está acreditado en el alcance señalado. Una corrección estática no equivale a Runtime PASS. Los elementos con proveedores no configurados permanecen pendientes y se documentan como tales; no se simulan como operaciones reales.
 
