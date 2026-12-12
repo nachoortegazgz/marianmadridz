@@ -36,11 +36,17 @@
 
 ## 3. M365 / SharePoint
 
-- [ ] Confirmar identidad efectiva del principal Graph y permisos site-specific mínimos.
-- [ ] Resolver membresía efectiva de Propietarios/Integrantes/Visitantes y ACL de la biblioteca fiscal.
-- [ ] Completar matriz campo-origen Wix → destino SharePoint, con tipos, obligatoriedad, transformaciones, clasificación, retención y evidencia.
-- [ ] Verificar rutas, ACL, idempotencia, metadatos, read-back y checksum en entorno sintético aislado.
-- [ ] No mover, fusionar ni borrar bibliotecas/carpetas hasta cerrar mapeo, retención y separación laboral.
+- [x] Revalidación online GET-only: identidad delegada ADMIN, sitio, dos bibliotecas, Drive ID canónico y ocho carpetas raíz; evidencia en [M365 revalidation](audits/2026-12-12-M365-READONLY-REVALIDATION.md).
+- [x] Verificar nombres de secretos Wix sin valores: 5/5 Graph presentes y `MM_GRAPH_FOLDER_PATH`; bandera `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente.
+- [ ] Confirmar identidad efectiva app-only y grant `Sites.Selected` con rol site-specific mínimo; el consentimiento de tenant histórico no acredita grant al sitio.
+- [ ] Resolver ACL efectiva por grupo/usuario/carpeta y principal de aplicación; Graph devolvió `roles: []` para Integrantes, resultado no interpretable.
+- [ ] Inspeccionar/confirmar columnas, tipos e índices reales de la biblioteca; el conector no expone schema de columnas en esta sesión.
+- [ ] Completar matriz evento/campo-origen Wix → destino SharePoint conforme ADR raw-source; no reutilizar el exportador trimestral agregado.
+- [ ] Diseñar e implementar JSON Schemas raw versionados, capturador por dominio, idempotencia, minimización y pruebas round-trip.
+- [ ] Verificar versionado, auditoría, retención, Records Management, DLP y protección de eliminación con evidencia del tenant/licencias.
+- [ ] Configurar flujos Power Automate/alternativa solo tras disponer de conector y revisión de todos los flujos existentes; limitar a recepción/validación/alertas/estado auxiliar, sin mutar fuentes ni Wix.
+- [ ] Ejecutar E2E sintético Wix Runtime → Graph app-only → SharePoint → read-back SHA-256 en ruta QA con ACL aislada y autorización específica.
+- [ ] No crear carpetas QA, habilitar bandera, subir archivos ni mover/fusionar/borrar histórico antes de ACL y retención verificadas.
 
 ## 4. Fiscalidad y AEAT
 
