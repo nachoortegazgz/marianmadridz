@@ -36,6 +36,21 @@
 
 ## 3. M365 / SharePoint
 
+**Diseño Power Automate documentado 2026-12-12:** [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md). Define solución y flujos PA-01..PA-05; no equivale a configuración en tenant.
+
+- [x] Estudiar documentación oficial de HTTP triggers OAuth, SharePoint connector, solution-aware flows, connection references, environment variables, secure inputs/outputs, retries y error handling.
+- [x] Estudiar eventos/webhooks y HTTP functions/endpoints oficiales Wix; diseñar frontera autenticada/gateway y contrato raw.
+- [x] Documentar arquitectura, responsabilidades, flujos, idempotencia, seguridad, recuperación, pruebas T01–T15 y bloqueos.
+- [ ] Obtener acceso administrativo real a Power Automate y confirmar entorno, licencia y conectores disponibles.
+- [ ] Crear solución `MM_RawSource_Integration` en Dev/QA y connection references.
+- [ ] Verificar autenticación Wix→trigger mediante service principal/audiencia Flow o desplegar gateway autenticado; no usar trigger “Anyone”.
+- [ ] Confirmar lista técnica con EventKey único/indexado, columnas, biblioteca QA y ACL efectiva.
+- [ ] Implementar capturador raw/outbox Wix y gateway; no usar `sharePointGraph.js` trimestral como raw.
+- [ ] Configurar PA-01..PA-05, Secure Inputs/Outputs, scopes TRY/CATCH/FINALLY, reintentos, dead-letter y alertas.
+- [ ] Ejecutar pruebas T01–T15 y E2E sintético con read-back/hash; exportar solución y adjuntar evidencias.
+- [ ] Mantener recurrencias, producción y escrituras reales deshabilitadas hasta autorización expresa.
+
+
 **Corte M365 read-only 2026-12-12:** acceso delegado y estructura de biblioteca verificados; presencia de nombres de secretos verificada sin leer valores. No marcar como completados app-only, grant al sitio, ACL, flujos, esquema de columnas, retención, capturador raw ni E2E. Evidencia: [auditoría fechada](audits/2026-12-12-M365-READONLY-REVALIDATION.md). El conector disponible no ofrece administración de Entra/Power Automate/Purview; requiere acceso administrativo apropiado fuera de esta sesión.
 
 
