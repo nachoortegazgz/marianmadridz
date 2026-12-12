@@ -31,6 +31,8 @@ Este fixture está en la rama de trabajo de PR #1045 (`feat/verifactu-integratio
 
 Los indicadores booleanos del fixture de configuración no son directamente el XML AEAT. El XML exige valores `S`/`N`; la traducción final debe proceder de la declaración técnica del productor y no de copiar estos ejemplos.
 
+**Validación obligatoria del fixture:** `taxId=PRUEBA-NIF-NO-VALIDO` es deliberadamente inválido y debe ser rechazado por el validador compartido del proyecto. Mantener una prueba que compruebe ese rechazo. Los NIF ficticios de nueve caracteres del fixture XML pueden superar únicamente la restricción léxica del XSD; eso no los convierte en NIF materialmente válidos.
+
 ### 1.2 Fixture XML local `aeat-reg-factu-prueba.xml`
 
 Se usa para probar serialización y XSD. Los NIF ficticios tienen nueve caracteres para superar únicamente la restricción léxica del XSD; no se afirma que sean NIF válidos ni deben remitirse a AEAT.
@@ -109,6 +111,7 @@ Las pruebas unitarias generan además un `RegistroAnulacion` enlazado a la huell
 | XSD local fijado, cardinalidad y namespaces | Sí | No |
 | Cálculo determinista de hash con vectores sintéticos | Sí | No |
 | Rechazo de campos ausentes/desconocidos | Sí | No |
+| Rechazo del NIF placeholder por el validador compartido | Sí | No |
 | Pruebas de idempotencia/outbox con claves sintéticas | Sí | No |
 | Validez material del NIF y coherencia censal | No | Sí |
 | Validaciones de negocio y aceptación por AEAT | No | Sí |
