@@ -5,6 +5,8 @@
 **Arquitectura externa:** [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).  
 **Auditoría vigente:** [Read-only ecosystem gate](audits/2026-12-12-READONLY-ECOSYSTEM-RELEASE-GATE.md).
 
+**Preflight de esta sesión:** [SESSION-PREFLIGHT-M365-REPO](audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md). Confirma checkout limpio, documentación revisada y ausencia de conector administrativo M365/Power Platform en esta ejecución; no equivale a una auditoría del tenant.
+
 ## 1. Código y control de cambios
 
 - [x] PR #1158 fusionada: barrera Capa 3, cuatro pruebas de contrato e informe de auditoría.
@@ -41,7 +43,11 @@
 - [x] Estudiar documentación oficial de HTTP triggers OAuth, SharePoint connector, solution-aware flows, connection references, environment variables, secure inputs/outputs, retries y error handling.
 - [x] Estudiar eventos/webhooks y HTTP functions/endpoints oficiales Wix; diseñar frontera autenticada/gateway y contrato raw.
 - [x] Documentar arquitectura, responsabilidades, flujos, idempotencia, seguridad, recuperación, pruebas T01–T15 y bloqueos.
-- [ ] Obtener acceso administrativo real a Power Automate y confirmar entorno, licencia y conectores disponibles.
+- [x] Obtener acceso de lectura al Power Platform admin center y confirmar el entorno `marianmadrid (default)` preparado, administrado, con Dataverse y región Europa.
+- [x] Confirmar que `marian@marianmadrid.onmicrosoft.com` está habilitado en el entorno y conserva `Environment Maker` y `Basic User`.
+- [x] Obtener una ruta de escritura autorizada para asignar roles: el propietario confirmó la asignación administrativa en Entra para `marian@` y `admin@`; la lectura posterior de la tabla de roles de marian@ mostró temporalmente error de recuperación y requiere relectura nominal.
+- [x] Asignar `Power Platform Administrator` a `marian@` y `admin@` sin retirar `Global Administrator` (confirmado por el propietario; read-back nominal pendiente).
+- [ ] Asignar y verificar `Environment Admin` o el rol de seguridad Dataverse equivalente para administración completa del entorno.
 - [ ] Crear solución `MM_RawSource_Integration` en Dev/QA y connection references.
 - [ ] Verificar autenticación Wix→trigger mediante service principal/audiencia Flow o desplegar gateway autenticado; no usar trigger “Anyone”.
 - [ ] Confirmar lista técnica con EventKey único/indexado, columnas, biblioteca QA y ACL efectiva.

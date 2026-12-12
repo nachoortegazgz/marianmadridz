@@ -5,6 +5,8 @@
 **Autoridad:** [ADR raw-source](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md), [contratos de eventos](RAW-SOURCE-EVENT-CONTRACTS.md), [plan de acción](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).  
 **Objetivo:** transportar automáticamente copias fieles de eventos y documentos de Wix a SharePoint, con evidencia de idempotencia e integridad, sin retorno ni escrituras operativas en Wix.
 
+**Preflight de sesión 2026-12-12:** se confirmó por inspección del entorno que no hay herramienta administrativa Power Platform/Power Automate/Graph disponible para esta ejecución y no se expusieron secretos de runtime. Por tanto, PA-01..PA-05 continúan como diseño; no se afirma creación, configuración, ejecución ni prueba de ningún flujo. Evidencia: [SESSION-PREFLIGHT-M365-REPO](../audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md).
+
 ## 1. Decisión de arquitectura
 
 Power Automate será **orquestador de recepción, validación de transporte, custodia, reintentos, conciliación y alertas**. No será el productor de hechos ni el sistema de registro. Wix conserva la autoridad sobre los datos y documentos originales. SharePoint recibe copias append-only; no se escribe de vuelta en Wix.

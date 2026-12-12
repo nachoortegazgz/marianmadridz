@@ -1,5 +1,23 @@
 # Estado operativo vigente — Marian Madrid
 
+## Preflight de sesión M365 y repositorio — 2026-12-12
+
+Se registró el preflight de esta sesión en [SESSION-PREFLIGHT-M365-REPO](audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md). El repositorio `nachoortegazgz/marianmadridz` se clonó en profundidad 1, la rama `main` estaba limpia al inicio y se revisó la documentación activa solicitada.
+
+### Reintento administrativo Entra / Power Platform — 2026-12-12
+
+- **[Confirmado por el propietario; lectura posterior parcial]** El propietario confirmó que se añadió la asignación `Administrador de Power Platform` a `marian@marianmadrid.onmicrosoft.com` y `admin@marianmadrid.es`. Al abrir los roles de marian@, Entra mostró `2` roles asignados, pero la tabla devolvió temporalmente `Error al recuperar los roles de directorio`; queda pendiente una relectura que muestre el nombre del rol.
+- **[Verificado online en My Browser; corte anterior]** `admin@marianmadrid.es` mostraba la asignación directa `Administrador global` en Entra; la acción `Agregar asignaciones` permaneció deshabilitada en ese corte. La nueva asignación de `Administrador de Power Platform` queda respaldada por la confirmación del propietario, con read-back nominal pendiente.
+- **[Verificado online en My Browser]** Power Platform admin center es accesible y muestra el entorno `marianmadrid (default)` preparado, administrado y con Dataverse. El usuario `marian@marianmadrid.onmicrosoft.com` está habilitado y conserva `Environment Maker` y `Basic User` como roles directos del entorno.
+- **[Bloqueo]** La administración de usuario en Dynamics 365 abrió el registro de marian@ en modo solo lectura para la sesión `admin@`; el portal mostró `Read-only: You don't have access to edit this record`.
+- **[Pendiente]** `Environment Admin` o el rol de seguridad Dataverse equivalente no tiene todavía evidencia de asignación. No se ha cambiado ninguna licencia, flujo o permiso existente; `Global Administrator` de marian@ se conserva sin modificaciones.
+
+- **Verificado:** GitHub está disponible para lectura/escritura del repositorio, pero esa autenticación no acredita ninguna capacidad M365.
+- **No disponible en esta sesión:** administración de Entra ID, licencias, MFA, roles efectivos, Power Platform/Power Automate, DLP, Graph app-only, `Sites.Selected`, ACL efectiva, retención, conexiones o ejecuciones de flujos.
+- **Sin efectos externos:** cero escrituras en Wix, SharePoint, Graph, Entra, Power Automate o producción; no se cambiaron secretos, permisos, licencias, entornos ni flujos.
+- **Banderas de sandbox:** no están presentes las variables Graph ni `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY`; no se activó entrega sintética ni se relajaron barreras.
+- **Clasificación:** documentación actualizada; implementación tenant y E2E siguen **bloqueados/no evidenciados**. Release M365: **NO-GO**.
+
 ## Estudio y diseño Power Automate Wix → SharePoint — 2026-12-12
 
 Se estudió documentación oficial de Microsoft Learn y Wix Developers y se versionó [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md).

@@ -9,6 +9,8 @@
 **Fuente operativa:** inventario de árbol SharePoint facilitado por el propietario y ADR alojado en SharePoint.  
 **Última comprobación de conexión y árbol:** 2026-12-07.
 
+**Preflight de sesión 2026-12-12:** el repositorio y la documentación se revisaron en modo seguro, pero esta sesión no expone administración de Graph/Entra/SharePoint ni credenciales de ejecución. No se reinterpreta la evidencia histórica como una verificación nueva: ACL efectiva, grant app-only, retención, DLP, versionado y read-back siguen pendientes. Detalle: [SESSION-PREFLIGHT-M365-REPO](../audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md).
+
 ## 1. Identidad y alcance
 
 - **Sitio:** Marian Madrid - Archivo de Cumplimiento.
