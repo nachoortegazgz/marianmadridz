@@ -118,3 +118,10 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - `docs/qa/VERIFACTU-PRUEBA-PLACEHOLDERS.md` se reduce a un puntero hacia `VERIFACTU-PLACEHOLDER-INVENTORY.md`, que es la fuente canónica más completa.
 - La regla exclusiva de la nota corta —el NIF `PRUEBA-NIF-NO-VALIDO` debe ser rechazado por el validador compartido— se incorpora expresamente al inventario canónico y a su tabla de validaciones.
 - No se pierde ninguna instrucción operativa; la nota corta deja de duplicar la recopilación de datos y restricciones.
+
+
+## Archivo del plan de prompts y checklist — 2026-12-12
+
+- El documento histórico `docs/PLAN PROMPTS CHKLST.md` (57,9 KB) se mueve a `docs/archive/2026-12/PLAN-PROMPTS-CHKLST-HISTORY-2026-12-12.md`.
+- Se conserva el contenido y se reajustan sus tres enlaces relativos.
+- La ruta original permanece como puntero a fuentes vigentes y al archivo histórico; el checklist extenso deja de estar en el conjunto documental activo.
