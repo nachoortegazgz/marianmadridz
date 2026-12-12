@@ -96,3 +96,11 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - El informe histórico `AUDITORI GEMINI H2O.md` (108 KB) se mueve íntegro a `docs/archive/2026-12/AUDITORI-GEMINI-H2O-HISTORY-2026-12-04.md`; solo se reajustan sus dos enlaces relativos.
 - La ruta raíz se conserva como puntero de compatibilidad; la matriz viva de contraste permanece en `docs/GEMINI-AUDIT-TRACKER.md`.
 - El movimiento reduce el ruido de la raíz sin borrar evidencia. El informe archivado no es estado ni especificación vigente.
+
+
+## Archivo de auditoría TPV histórica — 2026-12-12
+
+- El informe histórico `bugstpv.md` (61 KB) se mueve íntegro a `docs/archive/2026-12/BUGSTPV-HISTORY-2026-11-28.md`; se reajusta su enlace relativo a la matriz de alineación.
+- La ruta raíz `bugstpv.md` se conserva como puntero de compatibilidad para los documentos que la citan.
+- El checklist histórico del 06-12 corrige su referencia rota y apunta directamente al archivo histórico en el mismo directorio.
+- La fuente de estado y contrato actuales continúa siendo `STATE-NOW.md` y `TPV-UNIFIED-FLOW.md`, no la tabla histórica.
