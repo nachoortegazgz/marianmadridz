@@ -27,7 +27,7 @@ Estado: preparada; ejecución autenticada pendiente de evidencia read-only.
 
 No registrar URLs completas con parámetros sensibles ni datos personales en documentación versionada. Las rutas publicables son solo pathname; las URLs completas se transfieren directamente a los inputs protegidos del workflow, conservando el marcador Preview.
 
-## Matriz autenticada
+## Matriz sandbox-write autenticada (requiere aprobación independiente)
 
 | Caso | Reserva simple | Reserva dual |
 |---|---|---|
@@ -60,7 +60,7 @@ El workflow `.github/workflows/wix-booking-preview-authenticated-readonly-runtim
 
 ## Condiciones de ejecución
 
-El workflow autenticado exige `confirm_sandbox_writes=true` y `confirm_notifications_guarded=true`. La segunda confirmación requiere evidencia operativa de que las notificaciones/automatizaciones están aisladas; marcarla no las desactiva. El secreto `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON` debe configurarse en GitHub Actions y nunca pegarse en chat, documentación o commits.
+El workflow de escritura `.github/workflows/wix-booking-preview-runtime.yml` exige `confirm_sandbox_writes=true` y `confirm_notifications_guarded=true`. El workflow autenticado read-only descrito arriba no usa esas confirmaciones porque no crea reservas. La segunda confirmación requiere evidencia operativa de que las notificaciones/automatizaciones están aisladas; marcarla no las desactiva. El secreto `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON` debe configurarse en GitHub Actions y nunca pegarse en chat, documentación o commits.
 
 Las reservas sintéticas quedan retenidas en Preview Sandbox para inspección manual. No ejecutar contra el sitio publicado ni usar credenciales de cliente real.
 
