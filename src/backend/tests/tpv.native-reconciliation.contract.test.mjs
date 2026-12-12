@@ -320,7 +320,20 @@ test("TPV operational session contract exposes authenticated identity, Madrid ti
     assert.doesNotMatch(widget, /SIMULATED_SUCCESS/);
 });
 
-test.todo("Published negative test: native payments, fiscal writes and VeriFactu QR remain unavailable until their release gates are approved");
+test("TPV records external payments only after confirmation and keeps AEAT writes gated", async () => {
+    const [nativeCommerce, writeContract, emission, config] = await Promise.all([
+        source("tpv/tpvNativeCommerce.js"),
+        source("tpv/tpvWriteV1Contract.js"),
+        source("aeatTpvEmission.js"),
+        source("internalConfig.js"),
+    ]);
+    assert.match(nativeCommerce, /This operation does not collect or authorize money/);
+    assert.match(nativeCommerce, /TPV_EXTERNAL_PAYMENT_REFERENCE_REQUIRED/);
+    assert.match(writeContract, /externalPaymentConfirmed !== true/);
+    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED = false/);
+    assert.match(emission, /AEAT_TPV_FISCAL_WRITES_DISABLED/);
+    assert.doesNotMatch(emission, /wix\\.request|fetch\\(|qrCode|qrUrl/i);
+});
 
 
 test("TPV sale success reports and audits the verified cash, card or Bizum method", async () => {
