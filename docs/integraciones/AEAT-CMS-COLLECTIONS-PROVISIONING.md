@@ -102,7 +102,7 @@ La unicidad de la secuencia también se protege mediante el lock de ledger en ba
 
 La provisión se ejecutó en el sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`. Wix devolvió `AeatFiscalLedger` con 20 campos y `AeatFiscalOutbox` con 29 campos. Las definiciones de colección devolvieron ADMIN para las cuatro operaciones; el endpoint Data Permissions se ajustó y releyó con PRIVILEGED para read/insert/update/remove en ambas. No se insertó ningún item ni se creó `CONFIG_SISTEMA_FISCAL`.
 
-Wix informa `indexLimits`: 3 regulares, 1 único y 4 totales por colección. Se crearon un índice único y dos regulares por colección; los seis devolvieron `BUILDING` en la última lectura. La secuencia del Ledger conserva su lock backend; el índice único de `sequenceNumber` no se puede añadir con el límite de un índice único por colección. No marcar índices como activos hasta read-back `ACTIVE`.
+Wix informa `indexLimits`: 3 regulares, 1 único y 4 totales por colección. Se crearon un índice único y dos regulares por colección; el GET posterior confirmó los seis índices personalizados en estado `ACTIVE`. La secuencia del Ledger conserva su lock backend; el índice único de `sequenceNumber` no se puede añadir con el límite de un índice único por colección.
 
 El flag `AEAT_TPV_FISCAL_WRITES_ENABLED` permanece `false`. No se habilitó gateway/worker/cron, no hubo firma ni envío AEAT. La provisión estructural no es una certificación AEAT ni una autorización de escrituras fiscales.
 
