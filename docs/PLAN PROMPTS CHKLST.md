@@ -275,22 +275,24 @@ Tareas atómicas:
 4. Busca en todo src/ y #html*.txt cualquier resto de API deprecated (wix-users, *-backend legacy) y sustitúyelo por SDK v2/Velo vigente.
 ```
 
-#### Prompt 6 · Detectar referencias antes de despublicar páginas duplicadas
-```text
-Busca en todo src/ y #html*.txt cualquier referencia, enlace o ruta hacia estas páginas:
-- Calendario de reservas 2.q39h6.js
-- Pagina de servicio 2.xnfr4.js
-- Notifications.l8son.js
-- MUY PRONTO.ly4ej.js
-- Fullscreen Page.p92dv.js
+#### Prompt 6 · Reconciliación de páginas Wix — resultado verificado 2026-12-12
 
-Compara con Calendario de reservas.zfv13.js, Página de servicio.af54v.js y Notificaciones.iy7gn.js.
-Indícame con certeza:
-1. Cuál es la página activa en cada par.
-2. Si existe algún import, navigate/wix-location o test que apunte a las variantes duplicadas.
-3. Qué páginas puedo ocultar/despublicar de forma segura en el Editor Wix sin tocar código de producción.
-```
+**Contexto del sitio (lectura Wix):** Editor clásico, Velo habilitado, estado global Draft. Wix Bookings, Members Area, Gift Cards, Stores V3 y otras apps están instaladas. No se modificaron páginas ni configuración de Wix.
 
+**Inventarios read-only consultados:**
+- Ricos Static Pages: 9 IDs — `b3z7b`, `d4fc7`, `cjg9`, `ly4ej`, `s7ap5`, `vd6cx`, `twv9b`, `yl5th`, `gn7mx`.
+- SEO `STATIC_PAGE`: 12 IDs — los nueve anteriores más `is9jt`, `sodym` y `zhpcj`.
+- Ricos Dynamic Pages: 2 IDs — `q39h6` (Calendario de reservas 2) y `xnfr4` (Pagina de servicio 2).
+
+**Decisiones de limpieza:**
+1. `Calendario de reservas 2.q39h6.js` y `Pagina de servicio 2.xnfr4.js` son las páginas dinámicas actuales y están referenciadas por HTML/tests; conservar.
+2. `Calendario de reservas.zfv13.js`, `Página de servicio.af54v.js` y `Formulario de reserva.yfzoa.js` son superficies nativas de Wix Bookings documentadas en la auditoría QA; la ausencia en Ricos no demuestra que estén huérfanas. Conservar.
+3. `MUY PRONTO.ly4ej.js` sí aparece en los inventarios estático y SEO; se corrige su comentario de “huérfano” a “presente en Wix”.
+4. `Fidelización.is9jt.js`, `TARJETAS REGALO.sodym.js` y `Página de agradecimiento.zhpcj.js` aparecen en el inventario SEO estático; conservar.
+5. `Fullscreen Page.p92dv.js` no aparece en los inventarios estático, dinámico ni SEO; no tiene referencias en código/HTML y solo contenía un comentario de plantilla huérfana. Se retira únicamente ese stub del repositorio.
+6. `Notifications.l8son.js` y `Notificaciones.iy7gn.js` se conservan: Ricos no enumera todas las páginas gestionadas por apps y Members Area está instalado. No se presume que sean huérfanas.
+
+**Alcance:** se elimina un único archivo de código vacío del repositorio. No se despublica, elimina ni modifica ninguna página del sitio Wix.
 ---
 
 ### FASE 2 · Preparación del entorno vivo en Wix *(pasos manuales guiados por la IA)*
