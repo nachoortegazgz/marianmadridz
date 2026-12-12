@@ -37,13 +37,21 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
     assert.match(runner, /businessWritesInvoked:\s*false/);
     assert.match(runner, /bookingCreateRequestsObserved/);
     assert.match(runner, /bookings-service\/v2\/bookings/);
+    assert.ok(runner.includes("page.route("));
+    assert.ok(runner.includes('route.abort("blockedbyclient")'),
+        "unexpected booking-create POST must be blocked before network delivery");
     assert.match(runner, /days\.nth\(dayIndex\)\.click\(\)/,
         "the only interactive selection is a calendar-day availability read");
     assert.doesNotMatch(runner, /confirmButton\.click|btnConfirm[^\n]*\.click|\.submit\(/);
     assert.doesNotMatch(runner, /\.fill\(|\.check\(/,
         "the read-only probe must not enter customer data or submit consent fields");
-    assert.doesNotMatch(runner, /storageState|WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/,
-        "the read-only probe must not need a member session or private browser credentials");
+    assert.match(runner, /WIX_BOOKING_STORAGE_STATE_PATH/);
+    assert.match(runner, /readFile\(storageStatePath/);
+    assert.equal((runner.match(/await createBrowserContext\(browser\)/g) || []).length, 2,
+        "route discovery and both booking cases must use the authenticated context factory");
+    assert.match(runner, /authenticationMode: storageState \? "authenticated-qa-member" : "anonymous"/);
+    assert.doesNotMatch(runner, /WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/,
+        "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
@@ -51,4 +59,23 @@ test("Booking Preview read-only summary reports observed write boundaries", () =
     assert.match(workflow, /Booking create requests observed:/);
     assert.match(workflow, /Business writes invoked:/);
     assert.match(workflow, /no customer form submission, booking creation, cancellation, payment or notification request/);
+});
+
+test("Booking Preview authenticated read-only workflow requires private state and cannot submit", () => {
+    const authWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml"), "utf8");
+    assert.match(authWorkflow, /^  workflow_dispatch:/m);
+    assert.doesNotMatch(authWorkflow, /^  push:/m);
+    assert.doesNotMatch(authWorkflow, /^  pull_request:/m);
+    assert.match(authWorkflow, /WIX_BOOKING_RUNTIME_MODE: read-only/);
+    assert.match(authWorkflow, /WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
+    assert.match(authWorkflow, /WIX_BOOKING_STORAGE_STATE_PATH/);
+    assert.match(authWorkflow, /node scripts\/wix-booking-preview-readonly-e2e.mjs/);
+    assert.match(authWorkflow, /Remove private QA member state/);
+    assert.doesNotMatch(authWorkflow, /confirm_sandbox_writes|sandbox-write|WIX_BOOKING_E2E_MODE/);
+    assert.match(authWorkflow, /permissions:\n  contents: read/);
+    const actions = [...authWorkflow.matchAll(/^\s+uses:\s+([^\s]+)$/gm)].map((match) => match[1]);
+    assert.ok(actions.length >= 3);
+    for (const action of actions) {
+        assert.match(action, /@[0-9a-f]{40}$/);
+    }
 });

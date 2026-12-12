@@ -1,16 +1,30 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 
 const reportPath = process.env.WIX_BOOKING_READONLY_REPORT || "wix-booking-preview-readonly-report.json";
 const previewRootUrl = String(process.env.WIX_BOOKING_PREVIEW_ROOT_URL || "").trim();
 const simpleUrlOverride = String(process.env.WIX_BOOKING_SIMPLE_URL || "").trim();
 const dualUrlOverride = String(process.env.WIX_BOOKING_DUAL_URL || "").trim();
 const moduleRoot = String(process.env.PLAYWRIGHT_MODULE_ROOT || "").trim();
+const storageStatePath = String(process.env.WIX_BOOKING_STORAGE_STATE_PATH || "").trim();
 const runId = String(process.env.GITHUB_RUN_ID || "local-run").replace(/[^a-zA-Z0-9-]/g, "");
 
 assert.equal(process.env.WIX_BOOKING_RUNTIME_MODE, "read-only", "BOOKING_RUNTIME_MODE_MUST_BE_READ_ONLY");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
+
+const storageState = storageStatePath ? JSON.parse(await readFile(storageStatePath, "utf8")) : null;
+if (storageStatePath) {
+    assert.ok(storageState && typeof storageState === "object" && !Array.isArray(storageState),
+        "BOOKING_MEMBER_STORAGE_STATE_INVALID");
+    assert.ok(Array.isArray(storageState.cookies) && storageState.cookies.length > 0,
+        "BOOKING_MEMBER_COOKIES_REQUIRED");
+    assert.ok(Array.isArray(storageState.origins), "BOOKING_MEMBER_ORIGINS_REQUIRED");
+}
+
+function createBrowserContext(browser) {
+    return browser.newContext(storageState ? { storageState: JSON.parse(JSON.stringify(storageState)) } : {});
+}
 
 function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
     let url;
@@ -47,6 +61,7 @@ const report = {
     runtimeTarget: "WIX_EDITOR_PREVIEW_SANDBOX",
     dataEnvironment: "WIX_PREVIEW_SANDBOX",
     executionMode: "read-only",
+    authenticationMode: storageState ? "authenticated-qa-member" : "anonymous",
     runId,
     discovery: {
         result: "NOT_STARTED",
@@ -159,7 +174,7 @@ async function discoverRoutes(browser) {
         ];
     }
 
-    const context = await browser.newContext();
+    const context = await createBrowserContext(browser);
     const page = await context.newPage();
     const queue = [rootUrl];
     const visited = new Set();
@@ -233,19 +248,16 @@ async function discoverRoutes(browser) {
 }
 
 async function runCase(browser, testCase) {
-    const context = await browser.newContext();
+    const context = await createBrowserContext(browser);
     const page = await context.newPage();
 
-    page.on("request", (request) => {
-        if (request.method().toUpperCase() !== "POST") return;
-        try {
-            const url = new URL(request.url());
-            if (url.pathname.includes("/bookings-service/v2/bookings")) {
-                report.bookingCreateRequestsObserved += 1;
-            }
-        } catch {
-            // Non-URL request strings are ignored.
+    await page.route("**/bookings-service/v2/bookings**", async (route) => {
+        if (route.request().method().toUpperCase() === "POST") {
+            report.bookingCreateRequestsObserved += 1;
+            await route.abort("blockedbyclient");
+            return;
         }
+        await route.continue();
     });
 
     try {
