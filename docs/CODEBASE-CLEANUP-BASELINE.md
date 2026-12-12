@@ -172,3 +172,8 @@ Los grupos restantes son stubs de páginas Wix, no duplicados de lógica backend
 - Retirado un stub Velo vacío confirmado como huérfano; corregido un comentario de página que sí existe en Wix.
 - No se ha eliminado ningún módulo backend, WebMethod, evento, job ni dependencia npm por falta de evidencia de ausencia de consumidores.
 - Las pruebas offline y CI no certifican Wix Runtime, persistencia E2E, SharePoint read-back, aceptación fiscal ni publicación. Release comercial/fiscal continúa **NO-GO**.
+
+
+## Corrección de clasificación de páginas Bookings — 2026-12-12
+
+Los archivos `src/pages/Calendario de reservas.zfv13.js` y `src/pages/Página de servicio.af54v.js` estaban etiquetados erróneamente como plantillas huérfanas. La auditoría QA de Wix Bookings identifica ambas como superficies nativas gestionadas por la app. Ricos Static/Dynamic Pages no enumera todas las páginas app-managed; se corrigen los comentarios para evitar futuras eliminaciones por inferencia. No se altera lógica ni se elimina ninguno de los dos archivos.
