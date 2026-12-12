@@ -11,7 +11,7 @@
 
 ## Estado técnico verificado
 
-- Main tras PR #1161: `45c141d8c0aa77c3d7a4d15c5e74d74c390161d3`.
+- Último HEAD de código revisado en main tras PR #1163: `66395ee40634b4da46251b6bace17518aace726e`.
 - Wix Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`; estado devuelto: `Draft`; EUR; `Europe/Madrid`.
 - Inventario online: 9 apps nativas y 42 colecciones CMS.
 - Colecciones operativas críticas incluyen `MovimientosCaja`, `LibroAsientosContablesDetalle`, `TransaccionesTPV`, `CajaActual`, `CitasF2`, `ControlOperativo` y `RegistroIntegracion`.
