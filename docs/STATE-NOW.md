@@ -938,7 +938,7 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 
 ## Auditoría de concurrencia de reservas — 2026-12-13
 
-- **[Corrección en PR abierta]** `bookingCore.js::_getLock` ya no convierte fallos de lectura de ControlOperativo en ausencia de fila.
+- **[PR #1299 fusionada]** `bookingCore.js::_getLock` ya no convierte fallos de lectura de ControlOperativo en ausencia de fila.
 - La capa `dataAccess.getItem` ya devuelve `null` únicamente para un registro inexistente reconocido; los errores de almacenamiento se propagan.
 - `_unlockSlotKey` devuelve fallo explícito `LOCK_RELEASE_FAILED` con `errorCode` cuando no puede leer el lock; nunca declara `missing:true` por una caída de lectura.
 - `_lockSlotKeyOrFail` distingue el fallo de lectura tras colisión de inserción y devuelve `DATABASE_ERROR`, no `LOCK_HELD_BY_ANOTHER_OWNER`; `bookingSaga.js` conserva el código y `errorCode` original, no lo degrada a `TOKEN_BUSY`.
@@ -956,4 +956,4 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 - `ACC-LEDGER-13` rechaza también strings hexadecimales y exponenciales antes de crear claims o filas.
 - No se cambia la unidad monetaria almacenada ni la hash-chain: EUR decimal a dos posiciones sigue siendo el contrato. La migración a céntimos enteros necesita una tarea coordinada aparte.
 
-- **[PR #1302 en curso]** El parser numérico canónico se extiende a los límites de importe de reservas, agregación fiscal, caja y ledger contable. Los adaptadores conservan solo defaults de dominio explícitos; los valores presentes en notación hexadecimal/exponencial se rechazan.
+- **[PR #1302 fusionada]** El parser numérico canónico se extiende a los límites de importe de reservas, agregación fiscal, caja y ledger contable. Los adaptadores conservan solo defaults de dominio explícitos; los valores presentes en notación hexadecimal/exponencial se rechazan. CI completa PASS (Layer 1/2, suite offline, validadores SDK, ESLint, Gitleaks y documentación). Commit squash `e3f803e854b04cb7be43c8752b36c35b6aa123d8`.
