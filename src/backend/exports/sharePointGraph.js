@@ -300,7 +300,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     if (await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
     const segments = artifact.relativePath.split("/").filter(Boolean);
     if (!segments.length || segments.some((part) => part === "." || part === ".." || part.includes("\\") || part.includes(":")) ||
-        !/^[A-Za-z0-9._-]+\\.json$/.test(artifact.fileName)) throw fail("RAW_GRAPH_PATH_INVALID");
+        !/^[A-Za-z0-9._-]+\.json$/.test(artifact.fileName)) throw fail("RAW_GRAPH_PATH_INVALID");
     const relativePath = [SYNTHETIC_QA_ROOT, ...segments, artifact.fileName].join("/");
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID), secret(SECRETS.GRAPH_CLIENT_ID), secret(SECRETS.GRAPH_CLIENT_SECRET),
