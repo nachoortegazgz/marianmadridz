@@ -112,6 +112,7 @@ jobs:
           assert.ok(Array.isArray(state.origins), "BOOKING_MEMBER_ORIGINS_REQUIRED");
           await writeFile(process.env.WIX_BOOKING_STORAGE_STATE_PATH, JSON.stringify(state), { mode: 0o600 });
           console.log("BOOKING_MEMBER_STORAGE_STATE=VALIDATED");
+          console.log("BOOKING_TEST_IDENTITY_SECRETS=VALIDATED");
           NODE
 
       - name: Install isolated Playwright and Microsoft Edge
