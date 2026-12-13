@@ -106,6 +106,14 @@
 
 ## M365 / Power Automate — detalle complementario 2026-12-13
 
+### Revalidación de ejecución — 2026-12-13 (posterior al inventario anterior)
+- [x] Reconsultar Wix CMS: `RawSourceOutbox` revisión 16, 31 campos, 0 registros; la cifra anterior de 35 campos queda supersedida. No se insertaron fixtures.
+- [x] Revisar referencias estáticas al writer: no hay consumidores de dominio conectados a `writeRawSourceEvent`; webhooks Wix y jobs no lo invocan. La existencia de wrapper/core/outbox/tests no equivale a captura activa.
+- [x] Revisar CI de PR #1313: backend SUCCESS; Documentation quality SUCCESS; Gitleaks bloqueado antes del escaneo porque el historial PR contiene merge commits. No es un hallazgo de secreto confirmado, pero el gate requerido falla.
+- [ ] Reconciliar contrato físico de 31 campos con `rawSourceOutbox.js` y sus recibos, con matriz de tipos, nulabilidad, obligatoriedad, inmutabilidad e índices; añadir prueba contractual del esquema real.
+- [ ] Implementar wiring por productor de dominio solo después de cerrar contratos originales, empezando por Bookings V2, pagos y devoluciones; no activar eventos reales.
+- [ ] Corregir/recrear la rama documental con historial lineal desde `main` y volver a ejecutar Gitleaks antes de solicitar merge.
+
 - [x] Análisis documental de la propuesta PA-01..PA-05 y contraste con arquitectura RAW, licencias inventariadas, rutas y contratos; anexo: [POWER-AUTOMATE-PA01-PA05-DETAILS](architecture/POWER-AUTOMATE-PA01-PA05-DETAILS.md).
 - [x] Resolver la frontera de escritura: Wix/Graph es el único escritor RAW; Power Automate no crea ni modifica originales. El diseño anterior queda actualizado con esta decisión.
 - [ ] Inspeccionar en vivo todos los flujos existentes, propietarios, triggers, acciones, conexiones y estados antes de crear o modificar automatizaciones.
