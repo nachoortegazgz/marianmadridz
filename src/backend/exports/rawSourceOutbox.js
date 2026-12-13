@@ -11,44 +11,29 @@ function fail(code) {
 }
 
 function readEnvelope(record) {
+    if (typeof record?.serialized !== "string" || !record.serialized) {
+        throw fail("RAW_OUTBOX_SERIALIZED_ENVELOPE_REQUIRED");
+    }
     let envelope;
     try {
-        envelope = JSON.parse(record?.serialized);
-    } catch {
+        envelope = JSON.parse(record.serialized);
+    } catch (_) {
         throw fail("RAW_OUTBOX_SERIALIZED_ENVELOPE_INVALID");
     }
     if (!envelope || typeof envelope !== "object" || Array.isArray(envelope) ||
-        typeof envelope.schemaVersion !== "string" || !envelope.schemaVersion.trim() ||
-        typeof envelope.eventType !== "string" || !envelope.eventType.trim() ||
         !envelope.rawPayload || typeof envelope.rawPayload !== "object" ||
-        Array.isArray(envelope.rawPayload)) {
-        throw fail("RAW_OUTBOX_PHYSICAL_REQUIRED_FIELDS_MISSING");
+        Array.isArray(envelope.rawPayload) ||
+        typeof envelope.schemaVersion !== "string" ||
+        typeof envelope.eventType !== "string" || !envelope.eventType.trim()) {
+        throw fail("RAW_OUTBOX_ENVELOPE_FIELDS_INVALID");
     }
     return envelope;
-}
-
-function buildPhysicalFields(record, attempt, transportItemId) {
-    const envelope = readEnvelope(record);
-    return {
-        eventType: envelope.eventType,
-        idempotencyKey: record.eventKey,
-        schemaVersion: envelope.schemaVersion,
-        payload: envelope.rawPayload,
-        attempt,
-        transportItemId,
-    };
 }
 
 /**
  * Wix CMS append-only outbox. The event reservation uses a deterministic _id,
  * so only one concurrent insert can own the event. Delivery receipts are
  * separate immutable rows; the original event record is never overwritten.
- *
- * The physical CMS collection has required fields shared by event and receipt
- * rows. Pending events use attempt=0 and transportItemId="" to represent the
- * not-yet-delivered state; receipts carry the actual Graph item ID and attempt=1.
- * The rawPayload object is copied from the serialized v1 envelope without
- * classification, normalization, or projection.
  */
 export function createRawSourceOutboxAdapter({
     getItemFn = getItem,
@@ -120,16 +105,17 @@ export function createRawSourceOutboxAdapter({
                 !/^[a-f0-9]{64}$/.test(record.contentChecksum || "")) {
                 throw fail("RAW_OUTBOX_RESERVATION_INVALID");
             }
-            const physical = buildPhysicalFields(record, 0, "");
+            const envelope = readEnvelope(record);
             const digest = await hashFn(record.eventKey);
             const item = {
                 ...record,
-                ...physical,
                 _id: "raw_" + digest,
                 recordType: "RAW_SOURCE_EVENT",
+                eventType: record.eventType || envelope.eventType,
+                idempotencyKey: record.eventKey,
+                schemaVersion: envelope.schemaVersion,
+                payload: envelope.rawPayload,
                 status: "PENDING",
-                deliveryStatus: "PENDING",
-                deliveryAttempts: 0,
                 occurredAt: new Date(record.occurredAt),
                 createdAt: new Date(),
             };
@@ -140,15 +126,18 @@ export function createRawSourceOutboxAdapter({
         },
 
         async markDelivered(record) {
-            const transportItemId = String(record?.transport?.itemId || "").trim();
-            if (!transportItemId) throw fail("RAW_OUTBOX_TRANSPORT_ITEM_ID_REQUIRED");
-            const physical = buildPhysicalFields(record, 1, transportItemId);
+            const envelope = readEnvelope(record);
             const digest = await hashFn(record.eventKey);
+            const transportItemId = record.transport?.itemId;
+            if (typeof transportItemId !== "string" || !transportItemId) {
+                throw fail("RAW_OUTBOX_TRANSPORT_ITEM_ID_REQUIRED");
+            }
             const item = {
                 _id: "raw_" + digest + "_delivered_1",
                 recordType: "RAW_SOURCE_DELIVERY_RECEIPT",
                 eventKey: record.eventKey,
                 eventId: record.eventId,
+                eventType: record.eventType || envelope.eventType,
                 sourceDomain: record.sourceDomain,
                 environment: record.environment,
                 occurredAt: new Date(record.occurredAt),
@@ -156,13 +145,14 @@ export function createRawSourceOutboxAdapter({
                 fileName: record.fileName,
                 contentChecksum: record.contentChecksum,
                 serialized: record.serialized,
+                idempotencyKey: record.eventKey,
+                schemaVersion: envelope.schemaVersion,
+                payload: envelope.rawPayload,
                 status: "DELIVERED",
-                deliveryStatus: "DELIVERED",
-                deliveryAttempts: 1,
-                deliveredAt: new Date(),
+                transportItemId,
+                webUrl: record.transport?.webUrl || null,
+                attempt: 1,
                 createdAt: new Date(),
-                ...physical,
-                ...(record.transport?.webUrl ? { webUrl: record.transport.webUrl } : {}),
             };
             const result = await insertOrRead(item, record);
             if (!result.created && result.item.transportItemId !== item.transportItemId) {
