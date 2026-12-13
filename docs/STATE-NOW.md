@@ -929,3 +929,13 @@ PA-01..PA-05 siguen siendo diseños, no implementaciones certificadas. No se cre
 - El writer RAW ya no usa IDs hardcodeados del sitio QA externo ni `Documents`; obtiene `GRAPH_SITE_ID` y `GRAPH_DRIVE_ID` de Wix Secrets y valida que el drive se llame `MarianMadrid_RegistroFiscal`.
 - `_QA_SINTETICO` queda anidado bajo la raíz funcional pertinente para mantener exactamente ocho raíces. El script de provisión ya no crea una novena raíz.
 - La escritura continúa bloqueada por `EXTERNAL_INTEGRATION_READ_ONLY=true`. No se ha ejecutado E2E ni se han creado carpetas QA o archivos de negocio.
+
+
+## Capa 2 — P-A filename collision (2026-12-13)
+
+- Rama de trabajo: `fix/l2-raw-source-filename-collision`; `main` no se modifica.
+- En `src/backend/exports/rawSourceWriterCore.js`, cada nombre RAW incorpora ahora, sin condición, SHA-256 de `eventKey` después del identificador saneado. El prefijo se limita a 110 caracteres y el sufijo de 64 hex + separador + `.json` mantiene el nombre dentro del límite de 180 caracteres.
+- Motivo: el saneo sustituye caracteres distintos por `_`; por tanto, eventId diferentes podían producir el mismo nombre. El hash siempre presente liga el nombre al evento original sin alterar el envelope ni su payload.
+- Regresión añadida en `src/backend/tests/rawSourceWriter.test.mjs`: `same/name` y `same?name` deben producir dos nombres diferentes con el mismo prefijo saneado; también se actualizan las expectativas de nombres cortos y largos.
+- Commits de la rama: `dad8d9dc5a448a0f7ec985a6acf980c74a62131f`, `13c390f3933901b35cfab67e0a3d200f2e8d4994`, `8289f539996fe1a70e3216d52725d4d38c1c1113`.
+- Estado de validación: pendiente de ejecución del gate Layer 2 y de la suite RAW en CI. No se afirma PASS hasta disponer de logs. No se ejecutó Wix Runtime ni se habilitó transporte real.
