@@ -16,7 +16,11 @@ test("BOOKING-NOTIFICATIONS-01 only F1 enables notifications after cutover", asy
   const end = source.indexOf("// =============================================================================", start + 40);
   assert.ok(start >= 0 && end > start);
   const writer = source.slice(start, end);
-  assert.match(writer, /phase === "F1" && isProductionDate\(\)/);
+  const config = await readFile(new URL("../internalConfig.js", import.meta.url), "utf8");
+  assert.match(config, /export const BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false;/);
+  assert.match(writer, /BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true/);
+  assert.match(writer, /phase === "F1"/);
+  assert.match(writer, /isProductionDate\(\)/);
   assert.match(writer, /notifyParticipants: notificationsEnabled/);
   assert.match(writer, /safeOptions\.sendSmsReminder = notificationsEnabled/);
   assert.match(source, /bookingBodyF1,[\s\S]{0,80}"F1"/);

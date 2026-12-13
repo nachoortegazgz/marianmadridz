@@ -1,3 +1,10 @@
+## Guardia de notificaciones de reservas — 2026-12-13
+
+- **Código:** añadido `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false` en `internalConfig.js`. El writer de Bookings V2 solo puede habilitar notificaciones con gate explícito verdadero, fase F1 y fecha de producción alcanzada; F2 sigue sin notificar.
+- **Regresión:** `booking.elevated-writer.contract.test.mjs` y `external-effects-policy.test.mjs` exigen el gate en falso y que el writer lo consulte antes de enviar notificaciones/SMS.
+- **Alcance:** se cierra parcialmente el gate de código; no prueba el routing de automatizaciones nativas Wix ni sustituye la attestation de QA. No se ejecutó Wix Runtime, no se enviaron notificaciones y no se crearon reservas.
+- **Pendiente MVP-17:** interceptación de web-module en E2E readonly, limpieza post-test, escenario ONLINE y rechazo de `dateYmd` discrepante.
+
 ## Intervención de código MVP-15/16 — 2026-12-13
 
 - **PR #1259 integrada:** merge commit `105c7fa0e158e906d774f2677cd4dd2600beca15`. Backend offline quality gates, Documentation quality y secret scanning finalizaron SUCCESS en el HEAD de PR `64b66d6a09d5ba99bd031c7578d9c6b3da67b1b2`. La auditoría de dependencias y su informe no se ejecutaron en el workflow PR; no se contabilizan como aprobados.
