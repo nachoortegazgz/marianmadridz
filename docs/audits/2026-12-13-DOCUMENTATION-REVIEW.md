@@ -128,6 +128,12 @@ Se añadieron:
 - `.github/workflows/documentation-quality.yml`: comprobación incremental en PR y comprobación integral en pushes a `main` y ejecución manual.
 - Actualización de `docs/DOCUMENTATION-POLICY.md` para describir alcance y limitaciones del control.
 
-### Validación pendiente de esta iteración
+### Validación ejecutada y resultado
 
-El workflow se incorporó a la PR para que GitHub Actions lo ejecute con el SHA final. No se afirma que el script haya pasado localmente ni que se haya completado ya el barrido integral de 343 documentos. El workflow incremental validará los Markdown modificados; el barrido integral se ejecutará tras la integración en `main` o mediante ejecución manual. El control no consulta URLs externas ni cubre todas las formas complejas de referencias Markdown.
+- El árbol contiene 343 archivos Markdown/MDX; el control integral operativo excluye intencionadamente los snapshots bajo carpetas `archive/`, que se conservan como evidencia histórica y no son instrucciones vigentes.
+- El barrido integral de documentación activa comprobó 164 archivos Markdown/MDX y terminó con **0 incidencias de enlaces locales**.
+- La primera ejecución encontró 12 incidencias en documentación activa. Se corrigieron rutas de handoffs, runbooks retirados, referencias entre arquitectura/auditorías y un ancla de sección AEAT; la siguiente ejecución integral quedó limpia.
+- Ejecución integral SUCCESS: workflow `Documentation quality`, run `49056799853`, SHA `046cbee20bd6e846b34846bc7a981fa16982eb41`.
+- El workflow de PR comprueba incrementalmente los documentos modificados. El workflow de push a `main`/ramas `docs/**` y el despacho manual recorren la documentación activa completa.
+- No se hacen peticiones HTTP a URLs externas ni se validan referencias Markdown complejas de forma exhaustiva. Los archivos históricos de `archive/` no se incluyen en el gate automático; se mantienen para trazabilidad.
+- El control automático no sustituye revisión editorial, revisión de enlaces externos ni verificación de Runtime/tenant.
