@@ -21,7 +21,7 @@ import {
     ACCOUNTING_LEDGER_LOCK_CONFIG,
 } from "backend/internalConfig";
 import { hashSHA256, hashChain } from "backend/securityEngine";
-import { makeTraceId, _safeTrim } from "public/mmUtils";
+import { makeTraceId, _safeTrim, parseFiniteNumber } from "public/mmUtils";
 import { logger } from "backend/logger";
 
 const log = logger;
@@ -50,11 +50,9 @@ function _isNotFound(error) {
 }
 
 function _roundMoney(value) {
-    const validType = typeof value === "number" ||
-        (typeof value === "string" && value.trim() !== "");
-    const amount = validType ? Number(value) : Number.NaN;
-    if (!Number.isFinite(amount)) return Number.NaN;
-    return Math.round((amount + Number.EPSILON) * 100) / 100;
+    const amount = parseFiniteNumber(value);
+    if (amount === null) return Number.NaN;
+    return Math.round(amount * 100) / 100;
 }
 
 function _normalizeEntry(input, traceId) {
