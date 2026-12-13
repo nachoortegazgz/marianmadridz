@@ -1,3 +1,5 @@
+**Plan de ejecución MVP:** [MVP-DEPLOYMENT-MASTER-PLAN](MVP-DEPLOYMENT-MASTER-PLAN.md). La cola atómica, estados y dependencias vigentes están centralizados allí; esta página conserva los gates de aceptación.
+
 # Release readiness — Marian Madrid
 
 **Estado vivo y evidencia:** [STATE-NOW](STATE-NOW.md).  

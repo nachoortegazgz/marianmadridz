@@ -1,0 +1,151 @@
+# Plan maestro de despliegue MVP — Marian Madrid
+
+**Documento rector de ejecución:** consolida el plan MVP-01..MVP-34 recibido el 2026-12-13 con evidencia del repositorio y las últimas auditorías.
+**Baseline contrastado:** `main` incluye el merge de PR #1247 en `c8d3516b768bbd1897737811ac18a0f61f17390a`; PR #1245, #1246 y #1247 están fusionadas. PR #1247 superó Backend offline quality gates, Gitleaks y Documentation quality (runs 49099615337, 49099615339 y 49099615394).
+**Release actual:** **NO-GO** hasta superar los gates de Runtime, aceptación y publicación de este documento.
+
+Este plan sustituye como cola operativa a las listas históricas duplicadas. Las referencias T-xx y MVP-xx se conservan para trazabilidad. El estado se clasifica como: **HECHO** (evidencia explícita), **PARCIAL** (solo parte del criterio acreditado), **PENDIENTE** (sin evidencia suficiente), **CONDICIONADO** (solo aplica si se confirma la condición). Un merge, test offline, lectura de esquema o estado declarado no equivale a Runtime.
+
+## 1. Alcance y barreras de despliegue
+
+### MVP incluido
+- **Capa 0:** integridad de datos, DAL, auditoría, locks, rate limiting, secretos y jobs controlados.
+- **Capa 1:** catálogo Bookings sincronizado (último corte 94/94 IDs y duraciones), reservas simples y duales F1 + exposición + F2, checkout ONLINE y recorrido PRESENCIAL, confirmación, cancelación y reprogramación.
+- **Capa 2:** apertura de caja, TPV v3, pagos parciales/cancelación, devoluciones en efectivo, Ticket X, Cierre Z con doble recuento y panel ZONA MARIAN.
+
+### Barreras que permanecen apagadas
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `AEAT_ENVIRONMENT_CONFIG` en `TEST_EXTERNAL` y `PRODUCTION_APPROVED=false`. No firma/QR/remisión productiva.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar writer SharePoint ni desviar a `MarianMadrid_RegistroFiscal`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `ADJUSTMENTS_ENABLED=false`.
+- Power Automate no puede convertirse en escritor duplicado: Wix/Graph es el escritor único de datos/artefactos cuando la integración se autorice; Power Automate queda para alertas y conciliación.
+- No ejecutar cargos reales, publicaciones, escrituras de negocio ni mutaciones económicas históricas sin autorización y entorno de prueba validado.
+
+### Excepción TPV
+El canon documenta `Permissions.Anyone` en WebMethods TPV v3 bajo token Wix activo USER/MEMBER y aceptación previa del propietario. No se debe añadir RBAC paralelo por iniciativa propia. Antes de liberar, auditar permisos nativos de páginas `/tpv` y `/zona-marian`, confirmar que la excepción sigue aceptada para usuarios SiteMember y documentar el resultado.
+
+## 2. Cola maestra MVP — tareas atómicas
+
+### Fase MVP-1 — inspección técnica previa
+
+| ID | Trabajo consolidado | Estado y evidencia / criterio de cierre |
+|---|---|---|
+| MVP-01 / T-01 | Revisar todos los handlers de `src/backend/events.js`; identificar contrato Bookings V2 SDK Events frente a V1 Velo Events retirados. | **PARCIAL**: auditoría previa consideró compatibles los ocho handlers; falta verificar el tramo final y confirmar contrato SDK exacto + Runtime. Migrar solo si se demuestra V1. |
+| MVP-02 / T-02 | Completar mapa de `cajas.web.js`: `registerBookingPayment()`, `updateCajaActualFromMovement()`, `queueFiscalRecovery()`, cierre Z legacy y todos sus callers. | **PENDIENTE**: writer legacy de pagos de reservas sigue siendo riesgo de alcance; no tocar hasta mapa de callers y compensaciones. |
+| MVP-03 / T-03 | Revisar jobs 5–15 de `crons.js`, EOF de `internalConfig.js`, escrituras, alertas y dependencias. | **PARCIAL**: inventario estático de 15 jobs y clasificación ya documentados; falta cerrar revisión de tramos/callers y verificar comportamiento Runtime/aislamiento. |
+| MVP-04 / T-04/T-05 | Completar lectura de tramos no revisados de `bookingSaga.js`, `reservas.web.js`, `citasManager.web.js`, `bookingCore.js`, página Calendario; TPV web/repository/controller, HTML y runner E2E. | **PENDIENTE** como paquete de inspección final. Registrar por archivo los callers, efectos y pruebas requeridas; no repetir diagnósticos ya cerrados. |
+| MVP-05 / T-06 | Inventariar mocks de `src/backend/tests/` (d–z), límites y comportamiento Wix simulado/no simulado. | **PENDIENTE**. Resultado: matriz mock → API/efecto → cobertura real faltante. |
+
+### Fase MVP-2 — correcciones obligatorias de código y CI
+
+#### Capa 0 — datos, seguridad, locks y CI
+
+| ID | Trabajo consolidado | Estado y criterio |
+|---|---|---|
+| MVP-06 / T-14 | Verificar e implementar hooks de inmutabilidad `AeatFiscalLedger_beforeUpdate`, `AeatFiscalLedger_beforeRemove`, `LogsAuditoria_beforeUpdate` en `data.js`, con `IMMUTABILITY_VIOLATION`. | **PENDIENTE DE REVALIDACIÓN** contra HEAD actual; añadir pruebas de rechazo de update/remove. |
+| MVP-07 / T-16 | Alinear `audit.js::logAudit` con esquema real (`usuarioId`, no `usuario`) y tratamiento explícito de auditorías críticas. | **PENDIENTE DE REVALIDACIÓN**; cerrar con contrato de colección y test de persistencia/error. |
+| MVP-08 / T-17 | `consistentRead:true` en claims; migrar re-claim de lease y robo de lock a CAS condicional por versión/token mediante `bulkPatchItems`. | **PENDIENTE**; probar expiración concurrente y un único ganador. |
+| MVP-09 / T-19 | Prefiltro acotado en memoria en `security.js` antes de `ControlOperativo` para mitigar cuota Wix Data WDE0014 en endpoints públicos. | **PENDIENTE**; medir ráfagas y no sustituir el rate limiter durable. |
+| MVP-10 / T-21 | `consistentRead:true` para caché de `ControlOperativo` en `staff.js`. | **PENDIENTE DE REVALIDACIÓN**; prueba de lectura y comportamiento ante caché obsoleta. |
+| MVP-11 / T-44 | Corregir deadline en todas las ramas `continue` de `_acquireAccountingLedgerLock`; migrar `_markEntryClaim` a CAS. | **PENDIENTE**; prueba de timeout finito y carrera concurrente. |
+| MVP-12 / T-43 | Revisar `aeatGatewayBridge.web.js`: comprobar import/callers reales y restringir los cuatro WebMethods a Admin + `requireAdmin` si permanecen expuestos. | **CORRECCIÓN DEL PLAN ORIGINAL**: no dar por rota la importación; `aeatGatewayBridge.js` sí existe según inspección previa. El riesgo pendiente son permisos `Permissions.Anyone` y autorización efectiva. Si no tiene consumidores MVP, mantenerlo fuera del runtime MVP de forma documentada, sin borrado especulativo. |
+| MVP-13 / T-13/T-12 | Alinear Node 24, guardas de URL Preview y reglas ESLint. | **PARCIAL**: ajuste Node 24 integrado mediante PR #1247 con CI SUCCESS. No reactivar `@wix/cli/no-invalid-backend-import` mientras el plugin falle antes de analizar imports; mantener guardas propias y comprobar guard de URLs en CI. T-12 no se generaliza sin consumidores. |
+
+#### Capa 1 — reservas y UI
+
+| ID | Trabajo consolidado | Estado y criterio |
+|---|---|---|
+| MVP-14 / T-23 | Migrar handlers V1 solo si MVP-01 demuestra uso real de V1; idempotencia mediante `webhookEventClaims.js`. | **CONDICIONADO**: auditoría previa no encontró evidencia de handlers V1; confirmar SDK y no migrar por suposición. |
+| MVP-15 / T-24/T-25 | Resolver identidad de miembro antes de rate limit en `confirmPayment`; CAS en `bookingCore._writeTransaction`; lock en `rescheduleDualBookings`. | **PARCIAL**: PR #1247 ya integrada con guard fail-closed en `_completeTransaction` y read-back fuerte de duplicados. No equivale a CAS integral ni Runtime. Restan sesiónMemberId, CAS de escritura y lock reprogramación. |
+| MVP-16 / T-27/T-28 | Recuperar confirmación online sin contexto lightbox mediante query + WebMethod autenticado; reemplazar `innerHTML` de dual info por DOM/textContent. | **PENDIENTE**; probar retorno real de checkout y escape de texto. |
+| MVP-17 / T-29/T-30/T-31/T-33 | Guardia anti-notificación QA, interceptar web-module en E2E readonly, limpieza post-test, caso ONLINE y rechazo de `dateYmd` discrepante. | **PENDIENTE**; demostrar cero emails/SMS a destinatarios reales y limpieza idempotente. |
+
+#### Capa 2 — TPV, caja y Cierre Z
+
+| ID | Trabajo consolidado | Estado y criterio |
+|---|---|---|
+| MVP-18 / T-35 | Auditar y proteger `registerManualTransaction` con gate fiscal; aislar/migrar `registerBookingPayment()` preservando `ORDER-{orderId}`. | **PENDIENTE**; el writer legacy de reservas puede seguir generando signer/QR TEST_EXTERNAL. No deshabilitarlo sin plan de compensación y recuperación. |
+| MVP-19 / T-36 | Reconciliar `WIX_REFUND_STARTING` consultando `listTpvNativeOrderRefunds(sale.orderId)` antes de dejar devolución bloqueada. | **PENDIENTE**; tests de reintento, devolución completada externamente y cierre Z. |
+| MVP-20 / T-38/T-39 | Corregir protocolo `reply(type_RES,result,message)` y mapeo `mapTpvCashierState` (openingCash/openedBy/closedBy/ticketCount). | **PENDIENTE**; pruebas UI/backend de contrato. |
+| MVP-21 / T-40 | Sustituir prompts/confirmaciones de Cierre Z por modal accesible de doble recuento. | **PENDIENTE**; teclado, lector, accesibilidad y confirmación de dos recuentos. |
+| MVP-22 / T-41/T-42/T-53 | Desacoplar `paymentIntentId` de `saleId`; extender lock en operaciones largas; cerrar sesión ante fallo E2E; regresiones. | **PENDIENTE**; no liberar con lock expirado ni sesión residual. |
+
+### Fase MVP-3 — Wix Dashboard, Editor, CMS y gobernanza
+
+| ID | Trabajo consolidado | Estado y evidencia / criterio |
+|---|---|---|
+| MVP-23 / T-07/T-08 | Resolver estado Draft/HTTP 404 del sitio/dominio y plan de publicación controlada; documentar SHA Velo y política Test Site. | **PENDIENTE**: causa del Draft/404 y publicación no acreditadas. No publicar como atajo de diagnóstico. |
+| MVP-24 / T-09 | Verificar SHA Velo sincronizado y `uiVersion` 15941 frente a `wix.config.json`. | **PENDIENTE**; requiere read-back desde Wix Editor, no basta GitHub. |
+| MVP-25 / T-10/T-11/T-34 | Auditar permisos de páginas /tpv y /zona-marian, roles staff/propietario, colaboradores y páginas legacy; confirmar excepción TPV. | **PARCIAL**: PR #1247 corrige referencias de página en código, pero no acredita configuración Editor. Mantener Bookings nativo y no borrar páginas por heurística. |
+| MVP-26 / T-15/T-18 | Reconciliar permisos y esquema CMS por colección/operación/identidad; verificar índices reales. | **PARCIAL, con corrección al plan original**: PR #1244 documentó read-back de `ControlOperativo` y `HistoricoCierresZ` con acciones PRIVILEGED; `MovimientosCaja`, `LibroAsientosContablesDetalle`, `AeatFiscalLedger`, `AeatFiscalOutbox` ya figuraban PRIVILEGED. `LogsAuditoria` y `RawSourceOutbox` no existen en el sitio inspeccionado. No elevar todo a ADMIN ni afirmar que los índices completos están verificados. Reconciliar vocabulario de colección vs Data Permissions API y obtener matriz efectiva. |
+| MVP-27 / T-20 | Confirmar plan Wix para crons */15 y */30; inventariar Automations, webhooks y notificaciones nativas; aislar QA con plan de reanudación. | **PARCIAL**: inventario estático de 15 crons existe; plan contratado, automatizaciones y aislamiento Runtime siguen pendientes. |
+| MVP-28 | Verificar antes de publicar las tres barreras: AEAT false, SharePoint read-only true, clocking writes false/adjustments false. | **PENDIENTE DE READ-BACK FINAL** por SHA/entorno. No basta el valor histórico en documentación. |
+
+### Fase MVP-4 — Wix Runtime / Test Site
+
+| ID | Trabajo consolidado | Estado y criterio |
+|---|---|---|
+| MVP-29 / T-22/T-26/T-28/T-40/T-54 | Prueba controlada de Secrets Manager, node:crypto, event.origin en iframes y compatibilidad real backend. | **PENDIENTE**; registrar salida real por componente, sin secretos/PII. |
+| MVP-30 / T-29/T-31 | Ejecutar smoke Runtime, E2E readonly y E2E reservas simple/dual, ONLINE, cancelación y reprogramación. | **PENDIENTE / BLOQUEANTE**; pairToken, gap, add-ons, idempotencia, concurrencia, compensación, pagos aprobado/rechazado/abandono/reintento, read-back y notificaciones aisladas. |
+| MVP-31 / T-41/T-42/T-54 | E2E TPV autenticado QA: apertura, venta, pago parcial, timestamp transacción, reembolso, Ticket X y Cierre Z doble recuento. Reconciliar históricos #10032/#10033/#972. | **PENDIENTE / BLOQUEANTE**; no alterar/cerrar registros económicos históricos sin reconciliación y autorización. Probar primero en datos sintéticos aislados. |
+
+### Fase MVP-5 — gate de salida y despliegue
+
+| ID | Trabajo consolidado | Estado y criterio |
+|---|---|---|
+| MVP-32 / T-52 contención | Verificar que `FLUJO CIERRE Z DIARIO` y `FLUJO REGISTRO CONTA` siguen Off; inventariar flujos PA-01..05 y evitar escritores duplicados. | **PARCIAL**: STATE-NOW indica los dos flujos desactivados por decisión de arquitectura; falta read-back actual y auditoría de acciones. |
+| MVP-33 | Validar hardware, resolución, navegación TPV/ZONA MARIAN y notificaciones nativas en dispositivo real. | **PENDIENTE**. |
+| MVP-34 | CI completo verde en SHA final main, sincronización SHA en Wix Editor, publicación controlada y aceptación expresa del propietario. | **PENDIENTE / GATE FINAL**. No publicar antes de MVP-01..33 aplicables y evidencia de seguridad. |
+
+## 3. Post-MVP — no bloquea la primera salida MVP
+
+Estos trabajos se conservan en backlog separado y no deben mezclarse con los gates de reservas/TPV. Tampoco se habilitan automáticamente por desplegar el MVP.
+
+| ID | Trabajo | Estado consolidado |
+|---|---|---|
+| B6-01 / T-47 | Aprobar/provisionar colección CMS `RawSourceOutbox` en el sitio Wix destino. | **PENDIENTE**: no existe en el sitio inspeccionado; falta decisión final de ubicación/contrato. No reutilizar `RegistroIntegracion` ni `AeatFiscalOutbox`. |
+| B6-02 / T-49 | Fijar transporte binario RAW al sitio/biblioteca QA, allowlist, create-only, read-back y SHA-256. | **HECHO EN CÓDIGO**: PR #1245 fusionada. No significa writer habilitado ni E2E. |
+| B6-03 / T-48/T-50 | Cursor/recovery O(N), caché token Graph y manejo de `Retry-After`. | **PENDIENTE**: pruebas de paginación, throttling, retry/backoff y concurrencia. |
+| B6-04 / T-51 | Preparación física SharePoint QA y E2E Wix→Graph app-only→SharePoint→read-back SHA-256. | **PARCIAL**: sitio QA, biblioteca Documents, grant app-only Sites.Selected write y diez rutas terminales _QA_SINTETICO/2026/12 aparecen provisionadas/read-back en STATE-NOW. Falta adquirir/usar token desde Wix Runtime, outbox, ACL completa, retención y E2E. |
+| PA-01..PA-05 | Solución `MM_RawSource_Integration`, connection references, autenticación, alertas/conciliación, dead-letter y pruebas. | **PENDIENTE**: diseño existe; configuración/acciones no certificadas. Flujos existentes deben permanecer Off hasta auditoría. |
+| M365-SEC | Environment Admin, MFA, Break Glass, Exchange admin, ACL efectiva, auditoría/retención/DLP/protección borrado. | **PENDIENTE**; comprobar identidad y licencia en tenant con read-back nominal. |
+| B5-04 / T-45/T-46 | Fiscalidad AEAT/Veri*Factu, multi-IVA/céntimos, XSD, firma, hash, QR y PRs fiscales. | **DIFERIDO**; mantener TEST_EXTERNAL aislado y producción deshabilitada. Requiere revisión fiscal especializada y autorización. |
+| T-32 | Jornada laboral RD 8/2019, hash previo, secuencia y lock. | **DIFERIDO**; escrituras y ajustes apagados. |
+| T-37 | Devoluciones TPV en pagos mixtos/no efectivo. | **DIFERIDO** salvo cambio expreso de alcance MVP. |
+| Inventario / contabilidad | Escritor de inventario y proyecciones/documentos contables. | **DIFERIDO** hasta contrato aprobado; no crear colecciones ni writers por símbolos huérfanos. |
+
+## 4. Secuencia de ejecución y dependencias
+
+1. **Cerrar MVP-1** (MVP-01..05): inspección completa de callers, eventos, jobs y mocks; evita parches a ciegas.
+2. **Resolver seguridad/integridad Capa 0** (MVP-06..13), sin reactivar reglas Wix CLI defectuosas ni cambiar permisos por inferencia.
+3. **Cerrar reservas** (MVP-14..17), integrar y validar la corrección transaccional de PR #1247, después ejecutar Runtime simple/dual y checkout.
+4. **Cerrar TPV/caja** (MVP-18..22), preservando compensaciones y contratos de pagos legacy; no tocar históricos económicos.
+5. **Gobernanza Wix** (MVP-23..28): publicación, SHA Velo, permisos de páginas/CMS, crons y barreras con evidencia del entorno exacto.
+6. **Runtime** (MVP-29..31): solo en entorno sintético aislado, con limpieza y notificaciones protegidas.
+7. **Aceptación** (MVP-32..34): verificar flujos Off, hardware, CI SHA final, sincronización y aprobación.
+
+## 5. Criterios de cierre
+
+Cada tarea requiere evidencia apropiada y referencia al SHA/entorno:
+- **Código:** diff revisado y tests de regresión.
+- **CI:** Layer 1, Layer 2, suite completa, SDK verifiers, ESLint, secret scanning y auditoría de dependencias cuando el workflow la ejecute.
+- **Wix config/CMS:** read-back desde Editor/API con identidad, colección, operación y permiso efectivos.
+- **Runtime:** fecha, SHA Velo, entorno, caso, resultado, IDs sintéticos y trazas anonimizadas.
+- **Datos/finanzas:** reconciliación de origen/destino y aprobación antes de mutar.
+- No cerrar tarea por documentación, mock, test unitario, merge, HTTP smoke o lectura de esquema aislados.
+
+## 6. Bloqueos de salida vigentes
+
+1. Correcciones de PR #1247 integradas con Backend, Gitleaks y Documentation SUCCESS. Los tests offline no sustituyen Runtime ni cierran el resto de MVP-15.
+2. Reservas F1/F2 y checkout sin Runtime E2E.
+3. TPV/caja sin Runtime E2E.
+4. Wix Dashboard/Editor: Draft/404, SHA Velo, páginas y permisos pendientes de read-back.
+5. CMS y barreras requieren reconciliación final por entorno.
+6. Flujos/automatizaciones y notificaciones no tienen certificación de aislamiento.
+
+**Veredicto:** NO-GO hasta cerrar gates MVP aplicables. SharePoint/Power Automate RAW no bloquea la primera salida MVP según el alcance aprobado aquí; permanece Post-MVP y read-only.
+
+## 7. Historial de reconciliación
+- PR #1245 fusionada: transporte binario RAW fijado a QA; writer sigue apagado.
+- PR #1246 fusionada: checklist BUG-001..016 incorporada.
+- PR #1247 fusionada en `c8d3516b768bbd1897737811ac18a0f61f17390a`; Backend, Gitleaks y Documentation SUCCESS. Runtime sigue pendiente.
+- Evidencia más reciente de SharePoint QA: `docs/STATE-NOW.md` y `docs/operations/SHAREPOINT-RAW-QA-PROVISIONING.md`.
