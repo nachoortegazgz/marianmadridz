@@ -338,7 +338,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
 
     const segments = artifact.relativePath.split("/");
     if (!segments.length || segments.some((part) =>
-        !part || part === "." || part === ".." || part.includes("\\\\") ||
+        !part || part === "." || part === ".." || part.includes("\\") ||
         part.includes(":") || /[\\u0000-\\u001f]/.test(part)
     )) throw fail("RAW_GRAPH_PATH_INVALID");
     const normalizedPath = segments.join("/");
