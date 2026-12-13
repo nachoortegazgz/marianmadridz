@@ -223,5 +223,5 @@ HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 4891118494
 
 ### Evidencia
 - Tests de regresión añadidos en `mmUtils.money.contract`, `refundTransactions`, `orderLedgerAmount`, `fiscalAggregator.read`, `site.flows.offline`, `payment.status.guard.contract`, `events.backend-events.contract`, `tpv.qa.persistence.policy`, `tpv.caja-reconciliation.core`, `tpv.z-close-session.regression` y `fiscalLedgerLock`.
-- CI del HEAD `5a17319809669f602cf1a3f2b28c9bd73b1f8424` finalizó SUCCESS: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite completa 153 suites/1.433 PASS; tres validadores SDK Wix, ESLint, Gitleaks y Documentation quality SUCCESS. npm audit SKIPPED en evento pull_request.
+- PR #1310 fusionada mediante squash en `main`, commit `1f3eb630d59547305b0033bc2da4f992c10bedf6`. CI post-merge SUCCESS: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite completa 153 suites/1.433 PASS; tres validadores SDK Wix, ESLint, npm audit, Gitleaks y Documentation quality SUCCESS.
 - No se eliminan dependencias npm ni módulos Velo sin grafo de referencias que incluya eventos, WebMethods, jobs, imports dinámicos, HTML y mapeo de páginas Editor.
