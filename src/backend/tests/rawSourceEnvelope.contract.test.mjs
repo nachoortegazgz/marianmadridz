@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildRawSourceEnvelope, buildRawSourceEventKey } from "../rawSource/rawEnvelope.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const schema = JSON.parse(readFileSync(join(here, "../schemas/raw-source-envelope-1.0.0.schema.json"), "utf8"));
+const validInput = (overrides = {}) => ({
+  eventId: "native-event-1", eventType: "ORDER_TRANSACTION_UPDATED", sourceSystem: "WIX_ECOMMERCE",
+  sourceDomain: "payments", sourceRecordId: "transaction-1",
+  rawPayload: { amount: "12.3400", status: "PAID", nullable: null, nested: { ok: true } },
+  environment: "synthetic-qa", ...overrides,
+});
+
+test("preserves raw payload reference, exact types, nulls and absent properties", () => {
+  const rawPayload = validInput().rawPayload;
+  const envelope = buildRawSourceEnvelope(validInput({ rawPayload }));
+  assert.equal(envelope.rawPayload, rawPayload);
+  assert.equal(envelope.rawPayload.amount, "12.3400");
+  assert.equal(envelope.rawPayload.nullable, null);
+  assert.equal(Object.hasOwn(envelope.rawPayload, "missing"), false);
+  assert.equal(Object.isFrozen(envelope), true);
+  assert.equal(Object.isFrozen(rawPayload), false, "freeze is intentionally shallow");
+});
+test("rejects arrays, class instances and non-JSON payload values", () => {
+  assert.throws(() => buildRawSourceEnvelope(validInput({ rawPayload: [] })), /RAW_ENVELOPE_RAW_PAYLOAD_JSON_OBJECT_REQUIRED/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ rawPayload: new Date() })), /RAW_ENVELOPE_RAW_PAYLOAD_JSON_OBJECT_REQUIRED/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ rawPayload: { amount: undefined } })), /RAW_ENVELOPE_RAW_PAYLOAD_JSON_OBJECT_REQUIRED/);
+  const circular = {}; circular.self = circular;
+  assert.throws(() => buildRawSourceEnvelope(validInput({ rawPayload: circular })), /RAW_ENVELOPE_RAW_PAYLOAD_JSON_OBJECT_REQUIRED/);
+});
+test("validates identity, domain and environment without coercion", () => {
+  assert.throws(() => buildRawSourceEnvelope({}), /RAW_ENVELOPE_EVENTID_REQUIRED/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ sourceDomain: "unknown" })), /RAW_ENVELOPE_SOURCE_DOMAIN_INVALID/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ environment: "live-ish" })), /RAW_ENVELOPE_ENVIRONMENT_INVALID/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ eventType: "   " })), /RAW_ENVELOPE_EVENTTYPE_REQUIRED/);
+});
+test("validates optional field types", () => {
+  assert.throws(() => buildRawSourceEnvelope(validInput({ relatedEventIds: "evt-1" })), /RAW_ENVELOPE_RELATED_EVENT_IDS_INVALID/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ occurredAt: 123 })), /RAW_ENVELOPE_OCCURREDAT_INVALID/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ payloadContentType: "text/plain" })), /RAW_ENVELOPE_PAYLOAD_CONTENT_TYPE_INVALID/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ sourceDocument: [] })), /RAW_ENVELOPE_SOURCE_DOCUMENT_INVALID/);
+});
+test("schema is stable Draft 2020-12 and aligned with helper enums", () => {
+  assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
+  assert.equal(schema.$id, "urn:marianmadrid:raw-source-envelope:1.0.0");
+  assert.equal(schema.properties.rawPayload.type, "object");
+  assert.deepEqual(schema.properties.sourceDomain.enum, ["bookings", "orders", "payments", "tpv", "cash", "invoices", "refunds", "inventory", "labor", "documents"]);
+  assert.deepEqual(schema.properties.environment.enum, ["development", "synthetic-qa", "production"]);
+  assert.deepEqual(schema.required, ["schemaVersion", "eventId", "eventType", "sourceSystem", "sourceDomain", "sourceRecordId", "rawPayload", "environment"]);
+});
+test("event key is deterministic, delimiter-safe and revision-aware", () => {
+  const a = buildRawSourceEventKey({ sourceSystem: "WIX|A", sourceDomain: "orders", eventId: "event", sourceRevision: "1" });
+  const b = buildRawSourceEventKey({ sourceSystem: "WIX", sourceDomain: "A|orders", eventId: "event", sourceRevision: "1" });
+  assert.equal(a, buildRawSourceEventKey({ sourceSystem: "WIX|A", sourceDomain: "orders", eventId: "event", sourceRevision: "1" }));
+  assert.notEqual(a, b);
+  assert.notEqual(a, buildRawSourceEventKey({ sourceSystem: "WIX|A", sourceDomain: "orders", eventId: "event", sourceRevision: "2" }));
+});
+test("event key rejects absent identity and non-string revision", () => {
+  assert.throws(() => buildRawSourceEventKey({ sourceSystem: "WIX" }), /RAW_EVENT_KEY_COMPONENT_REQUIRED/);
+  assert.throws(() => buildRawSourceEventKey({ sourceSystem: "WIX", sourceDomain: "orders", eventId: "e", sourceRevision: 7 }), /RAW_EVENT_KEY_REVISION_INVALID/);
+});
