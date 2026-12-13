@@ -108,6 +108,7 @@ test("SharePoint target diagnostic confirms canonical IDs without returning secr
     assert.equal(isCanonicalSharePointTarget(CANONICAL_SITE_ID, CANONICAL_DRIVE_ID), true);
     assert.equal(isCanonicalSharePointTarget("revoked-site", CANONICAL_DRIVE_ID), false);
     assert.equal(isCanonicalSharePointTarget(CANONICAL_SITE_ID, "revoked-drive"), false);
+    assert.equal(isCanonicalSharePointTarget(` ${CANONICAL_SITE_ID} `, ` ${CANONICAL_DRIVE_ID} `), true);
     const status = await getSharePointConfigurationStatus();
     assert.equal(status.targetMatchesCanonical, true);
     assert.equal(status.configured, true);
