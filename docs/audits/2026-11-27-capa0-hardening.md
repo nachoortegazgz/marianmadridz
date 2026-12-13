@@ -104,3 +104,5 @@ Capa 0 solo podrá declararse COMPLETADA cuando:
 - Regresiones añadidas: booking total hexadecimal/exponente; IVA hexadecimal/exponente; fiscal aggregator taxBase/taxAmount hex/exponente; accounting ledger amount hex/exponente.
 - No se cambia la unidad monetaria almacenada: EUR decimal a dos posiciones. La migración a céntimos enteros sigue abierta y exige contrato versionado de hashes, replays, ledger y lectores.
 - Las políticas de frontera siguen siendo deliberadamente distintas donde el dominio las requiere (fallback para presentación/timeout, cero para campo opcional ausente, null/error para campo inválido); el parser primitivo es único y estricto.
+
+- Validación PR #1302: CI completa PASS (Layer 1/2, suite offline, validadores SDK, ESLint, Gitleaks y calidad documental). PR fusionada en `main` mediante squash `e3f803e854b04cb7be43c8752b36c35b6aa123d8`.
