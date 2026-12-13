@@ -37,7 +37,7 @@ Se añade `fiscalDateUtils.contract.test.mjs` al runner Layer 2 para probar form
 
 - Comprobación estática posterior: cero asignaciones `.innerHTML =`, `.outerHTML =`, `insertAdjacentHTML` o uso de `DOMParser` en `#htmlTPV.txt`.
 - Comprobación estática de helpers TPV: sin funciones locales no referenciadas y sin declaraciones duplicadas.
-- CI final sobre HEAD `c9bb7c55fc25698e86498cf4779b4c25e8d156be` (run 49157734932): Layer 1 **53 suites / 693 tests / 0 fallos**; Layer 2 **34 suites / 432 tests / 0 fallos**; suite offline **160 suites / 1.460 tests / 0 fallos**.
+- CI final sobre HEAD final rebased `bd715bf435c722b2943272176517153404254567` (run 49158150551): Layer 1 **53 suites / 693 tests / 0 fallos**; Layer 2 **34 suites / 432 tests / 0 fallos**; suite offline **160 suites / 1.460 tests / 0 fallos**.
 - Tests P0 modificados: PASS; Wix eCommerce Cart SDK, Transactions SDK y TPV SDK: PASS; ESLint y npx ESLint: PASS.
 - Secret scanning/Gitleaks sobre historia lineal: PASS. Documentation quality: PASS.
 - Auditoría npm: omitida por configuración del workflow; no se presenta como ejecutada.
