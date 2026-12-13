@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { _roundMoney } from "public/mmUtils";
+import { _roundMoney, _readPositiveAmount } from "public/mmUtils";
 
 test("MONEY-01 rounds finite numeric amounts using the canonical currency precision", () => {
     assert.equal(_roundMoney(12.345), 12.35);
@@ -32,32 +32,18 @@ test("MONEY-02 rejects invalid values instead of silently converting them to zer
     }
 });
 
-test("DATE-01 _readDate rejects impossible calendar dates", async () => {
-    const { _readDate, isDateYmd } = await import("public/mmUtils");
-    assert.equal(isDateYmd("2026-02-30"), false);
-    assert.equal(_readDate("2026-02-30"), null);
-    assert.equal(_readDate("2024-02-29"), "2024-02-29");
-});
 
-test("DATE-02 Madrid conversion rejects DST gaps and overlaps", async () => {
-    const { getUtcDateFromMadridLocal } = await import("public/mmUtils");
-    assert.equal(getUtcDateFromMadridLocal("2026-03-29T02:30"), null);
-    assert.equal(getUtcDateFromMadridLocal("2026-10-25T02:30"), null);
-    assert.equal(getUtcDateFromMadridLocal("2026-03-29T03:30")?.toISOString(), "2026-03-29T01:30:00.000Z");
-    assert.equal(getUtcDateFromMadridLocal("2026-10-25T03:30")?.toISOString(), "2026-10-25T02:30:00.000Z");
-});
-
-test("NUM-01 canonical parser rejects implicit coercions", async () => {
-    const { parseFiniteNumber, readNonNegativeMinutes, toFiniteNumber } = await import("public/mmUtils");
-    assert.equal(parseFiniteNumber("0x10"), null);
-    assert.equal(parseFiniteNumber("1e2"), null);
-    assert.equal(parseFiniteNumber("  "), null);
-    assert.equal(parseFiniteNumber("12.5"), 12.5);
-    assert.equal(readNonNegativeMinutes("1e2"), null);
-    assert.equal(toFiniteNumber("0x10", 7), 7);
-});
-
-test("MONEY-03 rejects coerced precision and non-decimal strings", () => {
-    for (const value of ["0x10", "1e2"]) assert.throws(() => _roundMoney(value), { code: "INVALID_MONEY_AMOUNT" });
-    for (const decimals of ["2", 1.5, -1, 16, Infinity]) assert.throws(() => _roundMoney(1.23, decimals), { code: "INVALID_MONEY_DECIMALS" });
+test("MONEY-03 positive amount reader rejects absent, non-finite, zero and non-positive values", () => {
+    assert.equal(_readPositiveAmount(12.34), 12.34);
+    assert.equal(_readPositiveAmount("12.34"), 12.34);
+    for (const value of [
+        null, undefined, "", "   ", "not-a-number", NaN, Infinity, -Infinity,
+        true, false, {}, [], 0, -0.01, "-12.34", "1e2", "12.345", 1.234,
+    ]) {
+        assert.throws(
+            () => _readPositiveAmount(value),
+            { code: "INVALID_POSITIVE_AMOUNT" },
+            "expected invalid positive amount to reject: " + String(value)
+        );
+    }
 });

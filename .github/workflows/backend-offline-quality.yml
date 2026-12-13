@@ -172,6 +172,15 @@ jobs:
         id: offline-suite
         run: npm test
 
+      - name: Run changed P0 tests with node:test
+        run: |
+          node --no-warnings --loader ./src/backend/tests/loader.mjs --test \
+            src/backend/tests/mmUtils.date.contract.test.mjs \
+            src/backend/tests/audit.alert.notifier.contract.test.mjs \
+            src/backend/tests/booking.availability.saga.test.mjs \
+            src/backend/tests/htmlComponents.source-contract.test.mjs \
+            src/backend/tests/mmUtils.money.contract.test.mjs
+
       - name: Verify Wix eCommerce cart SDK
         id: verify-cart
         run: npm run verify:wix-ecom-cart-v2
@@ -192,6 +201,9 @@ jobs:
       - name: Run ESLint
         id: eslint
         run: npm run lint
+
+      - name: Run npx ESLint
+        run: npx eslint .
 
       - name: Publish required commit status
         if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository

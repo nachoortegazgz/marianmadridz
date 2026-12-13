@@ -97,15 +97,19 @@ function _normalizeMessage(message) {
 }
 
 function _normalizeData(data) {
-    if (!data || typeof data !== "object") {
-        return {};
+    if (data === null || data === undefined) return {};
+    if (typeof data !== "object") {
+        const error = new TypeError("AUDIT_DATA_INVALID");
+        error.code = "AUDIT_DATA_INVALID";
+        throw error;
     }
     try {
         return _cloneDeep(data);
-    } catch {
-        return {
-            details: "Audit data could not be cloned safely.",
-        };
+    } catch (cause) {
+        const error = new TypeError("AUDIT_DATA_CLONE_FAILED");
+        error.code = "AUDIT_DATA_CLONE_FAILED";
+        error.cause = cause;
+        throw error;
     }
 }
 
@@ -192,13 +196,19 @@ async function _persistAuditRecord(record, timeoutLabel = null) {
         } else {
             await write();
         }
-    } catch (error) {
+    } catch (cause) {
         log.error("audit record persistence failed", {
             operation: timeoutLabel || "insert",
             eventType: record?.payload?.eventType || "UNKNOWN_EVENT",
             traceId: record?.traceId || null,
-            errorCode: error?.code || null,
+            errorCode: cause?.code || null,
         });
+        const error = new Error("AUDIT_PERSISTENCE_FAILED");
+        error.name = "AuditPersistenceError";
+        error.code = "AUDIT_PERSISTENCE_FAILED";
+        error.traceId = record?.traceId || null;
+        error.cause = cause;
+        throw error;
     }
 }
 

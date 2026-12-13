@@ -497,7 +497,20 @@ export const confirmPayment = webMethod(
                     )
                 )
                 : [];
-            const requestedAmount = _readPositiveAmount(payload?.amount);
+            let requestedAmount;
+            try {
+                requestedAmount = _readPositiveAmount(payload?.amount);
+            } catch (error) {
+                if (error?.code !== "INVALID_POSITIVE_AMOUNT") throw error;
+                return {
+                    status: "ERROR",
+                    data: null,
+                    error: {
+                        code: "INVALID_AMOUNT",
+                        message: "A positive payment amount is required.",
+                    },
+                };
+            }
 
             if (!orderId || bookingIds.length === 0) {
                 return {
@@ -586,7 +599,7 @@ export const confirmPayment = webMethod(
                     data: {
                         paymentStatus: PAYMENT_STATUS.PAID,
                         confirmed: true,
-                        amount: requestedAmount || 0,
+                        amount: requestedAmount,
                         idempotent: true,
                     },
                     error: null,

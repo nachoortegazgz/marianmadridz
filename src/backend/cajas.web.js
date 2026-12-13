@@ -672,9 +672,17 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
         await validateFiscalConfig(traceId);
         const { nifEmisor } = await _getFiscalKeys();
 
-        const amount = _readPositiveAmount(payload?.totalAmount);
-        if (!amount) {
-            return { status: "ERROR", data: null, error: { code: "INVALID_AMOUNT", message: "Importe positivo requerido" } };
+        let amount;
+        try {
+            amount = _readPositiveAmount(payload?.totalAmount);
+        } catch (error) {
+            if (error?.code !== "INVALID_POSITIVE_AMOUNT") throw error;
+            return {
+                status: "ERROR",
+                data: null,
+                error: { code: "INVALID_AMOUNT", message: "Importe positivo requerido" },
+                traceId,
+            };
         }
 
         const paymentMethod = _safeTrim(payload?.paymentMethod).toUpperCase();

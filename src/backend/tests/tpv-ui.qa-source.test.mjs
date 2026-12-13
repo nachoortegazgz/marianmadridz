@@ -54,7 +54,7 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     for (const dynamicId of ["searchCustomers", "customerResults", "clearCustomer", "variantChoice", "printOpeningTicket", "printTicketX"]) {
         assert.ok(html.includes('id="' + dynamicId + '"'), "missing dynamic POS control " + dynamicId);
     }
-    assert.match(script, /class="catalog-item"/);
+    assert.match(script, /element\.className\s*=\s*"catalog-item"/);
     assert.match(script, /function selectCatalogItem/);
     assert.match(script, /function refreshSaleQuote/);
     assert.match(html, /data-cash="exact"/);
@@ -117,7 +117,7 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(script, /response\.status === "PENDING"/);
     assert.match(script, /outcomeUnknown:\s*true/);
     assert.match(script, /operationMayContinue:\s*true/);
-    assert.match(script, /id="collectPendingPayment"/);
+    assert.match(script, /collect\.id = "collectPendingPayment"/);
     assert.match(script, /payload\.cashReceivedConfirmed = true/);
     assert.match(script, /payload\.externalPaymentConfirmed = true/);
     assert.match(script, /sale\.auditPersisted === false/);
