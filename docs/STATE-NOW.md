@@ -1,5 +1,16 @@
 # Estado operativo vigente — Marian Madrid
 
+## Actualización de gobernanza Wix — 2026-12-13
+
+- HEAD de `main` comprobado: `fe37c16edfd36482badc39c00f80e89a479468d3`. Este SHA acredita GitHub, no sincronización con Velo.
+- Wix `GetSiteContext` vuelve a confirmar Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado `Draft`, Editor clásico, Velo habilitado y dominio personalizado. La consulta no devuelve prueba de asignación DNS/host ni de SHA sincronizado.
+- El último smoke público anónimo/read-only documentado, run `48867793483` (2026-12-11), devolvió HTTP 404 en `/`; causa exacta no determinada. No se ha publicado el sitio ni modificado DNS.
+- Wix Help Center confirma que crear un Test Site requiere que el sitio haya sido publicado al menos una vez. No consta si esa precondición se cumplió históricamente. La ruta `?rc=test-site` no debe darse por operativa sin verificarla.
+- La política operativa vigente mantiene Wix CLI Preview prohibido y permite únicamente Editor Preview manual read-only. No confundir ambos flujos con Test Site.
+- No se ha verificado el SHA sincronizado en GitHub Integration ni la `uiVersion` activa del Editor frente a `wix.config.json` (`15941`). Tampoco se han inspeccionado permisos efectivos de páginas ni DNS.
+
+
+
 **Corte:** 2026-12-13 · **Rama:** `main` (consultar su HEAD directamente en GitHub; esta cabecera documental no acredita sincronización ni despliegue) · **Release:** **NO-GO**.
 
 ## Resumen vigente
