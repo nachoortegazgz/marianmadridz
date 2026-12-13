@@ -1,53 +1,27 @@
-# Índice documental — Marian Madrid
+# Índice mínimo — Marian Madrid
 
-**Entrada IA única:** [AGENTE](../AGENTE.md) → [AI-CONTEXT](AI-CONTEXT.md).  
-**Política documental:** [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md).  
-**Estado único:** [STATE-NOW](STATE-NOW.md).  
-**Guía rápida:** [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md).
+Entrada: README.md · AGENTE.md · AI-CONTEXT.md.
 
-## Contratos activos
+## Gobierno y estado
 
-- [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) — autoridad y reglas de intervención.
-- [PROJECT-CANON](PROJECT-CANON.md) — arquitectura e invariantes.
-- [QA-TESTING-POLICY](QA-TESTING-POLICY.md) — capas de prueba y efectos externos.
-- [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO.
-- [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — TPV, caja y Cierre Z.
-- [ESQUEMA_CMS](ESQUEMA_CMS.md) — diccionario; prevalece la lectura CMS live.
-- [Backend Velo](../src/backend/README.md) y [TPV v3](../src/backend/tpv/README.md) — mapa de WebMethods, eventos y operaciones TPV.
+- STATE-NOW.md — estado operativo único.
+- PROJECT-CANON.md — arquitectura e invariantes.
+- QA-TESTING-POLICY.md — niveles de prueba y efectos externos.
+- RELEASE-READINESS.md — gates GO/NO-GO.
+- DEPLOYMENT-PENDING-CHECKLIST.md — pendientes accionables.
 
-## Estado y operación
+## Producto y datos
 
-- [STATE-NOW](STATE-NOW.md) — único estado vigente; las auditorías fechadas son evidencia histórica.
-- [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md) — mapa operativo.
-- [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) — bloqueos y pendientes vivos.
-- [MVP-DEPLOYMENT-MASTER-PLAN](MVP-DEPLOYMENT-MASTER-PLAN.md) — backlog detallado MVP-01…MVP-34 y post-MVP; contrastar estados con STATE-NOW.
-- [CODEBASE-CLEANUP-BASELINE](CODEBASE-CLEANUP-BASELINE.md) — auditoría de limpieza y deuda técnica.
+- TPV-UNIFIED-FLOW.md · TPV-AUDIT-IMPLEMENTATION-BACKLOG.md.
+- E2E-RESERVAS-MATRIZ.md.
+- architecture/RAW-SOURCE-OUTBOX-CMS-CONTRACT.md · RAW-SOURCE-EVENT-CONTRACTS.md · RAW-SOURCE-ACCESS-MATRIX.md.
+- architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md · SHAREPOINT-REAL-ARCHITECTURE.md · POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md.
+- integraciones/AEAT-INTEGRATION-SSOT-2026-12-08.md · AEAT-CMS-COLLECTIONS-PROVISIONING.md.
 
-## Integraciones y arquitectura
+## Ejecución
 
-- [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
-- [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — orígenes, contratos RAW, outbox, rutas y brechas.
-- [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
-- [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01…PA-05; consultar STATE-NOW para configuración efectiva.
-- [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
-- [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — resolvedor puro; no habilita writer ni aprovisionamiento.
-- [RAW-SOURCE-EIGHT-ROOT-MAP](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) — mapa aprobado de ocho raíces.
-- [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — precedencia y conservación histórica.
+- OPERATIONS-QUICK-REFERENCE.md · PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md · PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md.
+- ../tests/runtime/RUNTIME-TEST-PLAN.md · ../tests/runtime/QA-EXECUTION-MATRIX.md.
+- ../src/backend/README.md · ../src/backend/tpv/README.md.
 
-## Integración AEAT
-
-- [Provisioning CMS AEAT](integraciones/AEAT-CMS-COLLECTIONS-PROVISIONING.md) — contrato y estado de colecciones; writers cerrados.
-- [Auditoría AEAT/Playwright](audits/2026-12-12-AEAT-CMS-PLAYWRIGHT-PROVISIONING.md) — evidencia online y pendientes Runtime.
-- [VERIFACTU-QR-IMPLEMENTATION-DOSSIER](architecture/VERIFACTU-QR-IMPLEMENTATION-DOSSIER.md) — referencia técnica; validar normativa vigente antes de actuar.
-
-## Runtime y pruebas
-
-- [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md) — secuencia read-only y gates de reserva autenticada Sandbox.
-- [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
-- [Preview Sandbox TPV](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md) — procedimiento manual/read-only; no equivale a GO.
-- [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
-- [Auditorías y evidencias fechadas](audits/) — cada archivo acredita solo su fecha, SHA y alcance.
-
-## Históricos
-
-Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. No se cargan por defecto ni sus cifras/estados se presentan como actuales. [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define su precedencia.
+Los snapshots y handoffs antiguos se retiran de la documentación activa. Se conservan contratos vigentes, esquemas fuente oficiales y evidencia actual necesaria para justificar gates abiertos.
