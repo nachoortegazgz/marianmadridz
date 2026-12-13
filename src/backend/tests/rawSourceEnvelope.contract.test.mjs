@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const schema = JSON.parse(readFileSync(join(here, "../schemas/raw-source-envelope-1.0.0.schema.json"), "utf8"));
 const validInput = (overrides = {}) => ({
   eventId: "native-event-1", eventType: "ORDER_TRANSACTION_UPDATED", sourceSystem: "WIX_ECOMMERCE",
-  sourceDomain: "payments", sourceRecordId: "transaction-1",
+  sourceDomain: "payments", sourceRecordId: "transaction-1", occurredAt: "2026-12-13T10:00:00Z",
   rawPayload: { amount: "12.3400", status: "PAID", nullable: null, nested: { ok: true } },
   environment: "synthetic-qa", ...overrides,
 });
@@ -35,7 +35,7 @@ test("validates identity, domain and environment without coercion", () => {
   assert.throws(() => buildRawSourceEnvelope({}), /RAW_ENVELOPE_EVENTID_REQUIRED/);
   assert.throws(() => buildRawSourceEnvelope(validInput({ sourceDomain: "unknown" })), /RAW_ENVELOPE_SOURCE_DOMAIN_INVALID/);
   assert.throws(() => buildRawSourceEnvelope(validInput({ environment: "live-ish" })), /RAW_ENVELOPE_ENVIRONMENT_INVALID/);
-  assert.throws(() => buildRawSourceEnvelope(validInput({ eventType: "   " })), /RAW_ENVELOPE_EVENTTYPE_REQUIRED/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ eventType: "   " })), /RAW_ENVELOPE_EVENTTYPE_INVALID/);
 });
 test("validates optional field types", () => {
   assert.throws(() => buildRawSourceEnvelope(validInput({ relatedEventIds: "evt-1" })), /RAW_ENVELOPE_RELATED_EVENT_IDS_INVALID/);
@@ -51,7 +51,7 @@ test("schema is stable Draft 2020-12 and aligned with helper enums", () => {
   assert.equal(schema.properties.rawPayload.type, "object");
   assert.deepEqual(schema.properties.sourceDomain.enum, ["bookings", "orders", "payments", "tpv", "cash", "invoices", "refunds", "inventory", "labor", "documents"]);
   assert.deepEqual(schema.properties.environment.enum, ["development", "synthetic-qa", "production"]);
-  assert.deepEqual(schema.required, ["schemaVersion", "eventId", "eventType", "sourceSystem", "sourceDomain", "sourceRecordId", "rawPayload", "environment"]);
+  assert.deepEqual(schema.required, ["schemaVersion", "eventId", "sourceDomain", "occurredAt", "sourceSystem", "rawPayload"]);
 });
 test("event key is deterministic, delimiter-safe and revision-aware", () => {
   const a = buildRawSourceEventKey({ sourceSystem: "WIX|A", sourceDomain: "orders", eventId: "event", sourceRevision: "1" });
@@ -63,4 +63,30 @@ test("event key is deterministic, delimiter-safe and revision-aware", () => {
 test("event key rejects absent identity and non-string revision", () => {
   assert.throws(() => buildRawSourceEventKey({ sourceSystem: "WIX" }), /RAW_EVENT_KEY_COMPONENT_REQUIRED/);
   assert.throws(() => buildRawSourceEventKey({ sourceSystem: "WIX", sourceDomain: "orders", eventId: "e", sourceRevision: 7 }), /RAW_EVENT_KEY_REVISION_INVALID/);
+});
+
+test("canonical v1 core builds without optional event metadata", () => {
+  const envelope = buildRawSourceEnvelope({
+    eventId: "source-event-001",
+    sourceDomain: "orders",
+    occurredAt: "2026-12-13T10:00:00Z",
+    sourceSystem: "WIX_STORES",
+    rawPayload: { status: "PAID", amount: "12.3400" },
+  });
+  assert.deepEqual(Object.keys(envelope), [
+    "schemaVersion", "eventId", "sourceDomain", "occurredAt", "sourceSystem", "rawPayload",
+  ]);
+  assert.equal(envelope.schemaVersion, "1.0.0");
+  assert.throws(() => buildRawSourceEnvelope({
+    eventId: "source-event-002", sourceDomain: "orders", sourceSystem: "WIX_STORES",
+    rawPayload: {},
+  }), /RAW_ENVELOPE_OCCURREDAT_REQUIRED/);
+});
+
+test("rejects unknown top-level fields and unsupported envelope schema versions", () => {
+  assert.throws(() => buildRawSourceEnvelope(validInput({ unexpectedField: "must-not-be-dropped" })),
+    /RAW_ENVELOPE_FIELD_NOT_ALLOWED/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ schemaVersion: "2.0.0" })),
+    /RAW_ENVELOPE_SCHEMA_VERSION_UNSUPPORTED/);
+  assert.doesNotThrow(() => buildRawSourceEnvelope(validInput({ schemaVersion: "1.0.0" })));
 });

@@ -2,10 +2,17 @@
  * Raw-source envelope v1. Pure contract helper; no projection, normalization,
  * calculation, cloning, hashing, network calls or I/O.
  */
-const REQUIRED_TEXT = ["eventId", "eventType", "sourceSystem", "sourceDomain", "sourceRecordId", "environment"];
+const REQUIRED_TEXT = ["eventId", "sourceSystem", "sourceDomain"];
 const SOURCE_DOMAINS = new Set(["bookings", "orders", "payments", "tpv", "cash", "invoices", "refunds", "inventory", "labor", "documents"]);
 const ENVIRONMENTS = new Set(["development", "synthetic-qa", "production"]);
-const OPTIONAL_TEXT = ["sourceCollection", "sourceRevision", "timeZone", "correlationId", "integrationId", "deliveryEventId"];
+const OPTIONAL_TEXT = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "timeZone", "correlationId", "integrationId", "deliveryEventId"];
+const INPUT_FIELDS = new Set([
+  "schemaVersion", "eventId", "eventType", "sourceSystem", "sourceDomain",
+  "sourceRecordId", "sourceCollection", "sourceRevision", "occurredAt",
+  "recordedAt", "exportedAt", "timeZone", "payloadContentType", "rawPayload",
+  "sourceDocument", "relatedEventIds", "correlationId", "environment",
+  "integrationId", "deliveryEventId",
+]);
 
 function hasText(value) {
   return typeof value === "string" && value.trim().length > 0;
@@ -29,16 +36,27 @@ function isJsonValue(value, seen = new Set()) {
 }
 function validateOptionalFields(input) {
   for (const field of OPTIONAL_TEXT) {
-    if (Object.prototype.hasOwnProperty.call(input, field) && typeof input[field] !== "string") {
+    if (!Object.prototype.hasOwnProperty.call(input, field)) continue;
+    if (typeof input[field] !== "string" ||
+        (["eventType", "sourceRecordId"].includes(field) && !hasText(input[field]))) {
       throw new TypeError("RAW_ENVELOPE_" + field.toUpperCase() + "_INVALID");
     }
+  }
+  if (!Object.prototype.hasOwnProperty.call(input, "occurredAt")) {
+    throw new TypeError("RAW_ENVELOPE_OCCURREDAT_REQUIRED");
   }
   for (const field of ["occurredAt", "recordedAt", "exportedAt"]) {
     if (!Object.prototype.hasOwnProperty.call(input, field)) continue;
     const value = input[field];
-    if (value !== null && (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || Number.isNaN(Date.parse(value)))) {
+    const nullable = field !== "occurredAt";
+    if (!(nullable && value === null) &&
+        (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || Number.isNaN(Date.parse(value)))) {
       throw new TypeError("RAW_ENVELOPE_" + field.toUpperCase() + "_INVALID");
     }
+  }
+  if (Object.prototype.hasOwnProperty.call(input, "environment") &&
+      (typeof input.environment !== "string" || !ENVIRONMENTS.has(input.environment))) {
+    throw new TypeError("RAW_ENVELOPE_ENVIRONMENT_INVALID");
   }
   if (Object.prototype.hasOwnProperty.call(input, "payloadContentType") && input.payloadContentType !== "application/json") {
     throw new TypeError("RAW_ENVELOPE_PAYLOAD_CONTENT_TYPE_INVALID");
@@ -53,11 +71,16 @@ function validateOptionalFields(input) {
 }
 export function buildRawSourceEnvelope(input) {
   if (!isPlainRecord(input)) throw new TypeError("RAW_ENVELOPE_INPUT_REQUIRED");
+  for (const field of Object.keys(input)) {
+    if (!INPUT_FIELDS.has(field)) throw new TypeError("RAW_ENVELOPE_FIELD_NOT_ALLOWED");
+  }
+  if (Object.prototype.hasOwnProperty.call(input, "schemaVersion") && input.schemaVersion !== "1.0.0") {
+    throw new TypeError("RAW_ENVELOPE_SCHEMA_VERSION_UNSUPPORTED");
+  }
   for (const field of REQUIRED_TEXT) {
     if (!hasText(input[field])) throw new TypeError("RAW_ENVELOPE_" + field.toUpperCase() + "_REQUIRED");
   }
   if (!SOURCE_DOMAINS.has(input.sourceDomain)) throw new TypeError("RAW_ENVELOPE_SOURCE_DOMAIN_INVALID");
-  if (!ENVIRONMENTS.has(input.environment)) throw new TypeError("RAW_ENVELOPE_ENVIRONMENT_INVALID");
   if (!Object.prototype.hasOwnProperty.call(input, "rawPayload")) throw new TypeError("RAW_ENVELOPE_RAW_PAYLOAD_REQUIRED");
   if (!isPlainRecord(input.rawPayload) || !isJsonValue(input.rawPayload)) {
     throw new TypeError("RAW_ENVELOPE_RAW_PAYLOAD_JSON_OBJECT_REQUIRED");
@@ -66,14 +89,12 @@ export function buildRawSourceEnvelope(input) {
   const envelope = {
     schemaVersion: "1.0.0",
     eventId: input.eventId,
-    eventType: input.eventType,
-    sourceSystem: input.sourceSystem,
     sourceDomain: input.sourceDomain,
-    sourceRecordId: input.sourceRecordId,
+    occurredAt: input.occurredAt,
+    sourceSystem: input.sourceSystem,
     rawPayload: input.rawPayload,
-    environment: input.environment,
   };
-  const optionalFields = ["sourceCollection", "sourceRevision", "occurredAt", "recordedAt", "exportedAt", "timeZone", "payloadContentType", "sourceDocument", "relatedEventIds", "correlationId", "integrationId", "deliveryEventId"];
+  const optionalFields = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "recordedAt", "exportedAt", "timeZone", "payloadContentType", "sourceDocument", "relatedEventIds", "environment", "correlationId", "integrationId", "deliveryEventId"];
   for (const field of optionalFields) {
     if (Object.prototype.hasOwnProperty.call(input, field)) envelope[field] = input[field];
   }
