@@ -2,11 +2,12 @@
 
 ## Corrección P0 del writer RAW — 2026-12-13
 
-- **[Código implementado en rama]** `writeRawSourceEvent()` aplica `EXTERNAL_INTEGRATION_READ_ONLY` antes de delegar al core. Con el latch activo devuelve `NOT_QUEUED / RAW_WRITER_EXTERNAL_READ_ONLY` sin procesar la reserva, llamar a `reserveEvent()` ni invocar transporte.
-- **[Separación]** La lógica de reserva/transporte se aisló en `rawSourceWriterCore.js` para conservar las pruebas del flujo permitido sin debilitar el gate de la frontera pública. El core solo se usa desde el wrapper y la suite offline; ningún productor de dominio está conectado en Runtime.
+- **[Código integrado en main]** PR [#1252](https://github.com/nachoortegazgz/marianmadridz/pull/1252) fusionada por squash, commit `e42902307628d2727a93c3cf4bb41fcd93ecbbe4`. `writeRawSourceEvent()` aplica `EXTERNAL_INTEGRATION_READ_ONLY` antes de delegar al core. Con el latch activo devuelve `NOT_QUEUED / RAW_WRITER_EXTERNAL_READ_ONLY` sin procesar la reserva, llamar a `reserveEvent()` ni invocar transporte.
+- **[Separación]** La lógica de reserva/transporte se aisló en `rawSourceWriterCore.js` para conservar las pruebas del flujo permitido sin debilitar el gate de la frontera pública. El wrapper es la única entrada de producción prevista; no se ha conectado ningún productor de dominio en Runtime.
+- **[CI PR verificado]** Backend offline quality gates SUCCESS (run `49103470566`: Layer 1, Layer 2, suite completa, verificadores SDK, ESLint); Documentation quality SUCCESS (run `49103470595`); Gitleaks SUCCESS (run `49103470600`). `npm audit` y subida de informe fueron omitidos por configuración del workflow PR.
 - **[Pruebas añadidas]** Casos negativos verifican cero reserva, cero transporte y que opciones/adapters del caller no pueden anular el latch. Los tests previos de idempotencia, reserva, checksum, timeout y recibo ejercitan el core aislado.
-- **[Pendiente de verificación]** Los cambios aún no tienen resultado CI en esta rama. No se afirma PASS hasta ejecutar Layer 2 y suite completa. Tampoco se ha ejecutado Wix Runtime ni se ha provisionado `RawSourceOutbox`.
-- **[Seguridad]** `EXTERNAL_INTEGRATION_READ_ONLY=true` se conserva. No se han cambiado secretos, permisos, CMS, SharePoint ni automatizaciones.
+- **[Pendiente]** No se ha ejecutado Wix Runtime ni se ha provisionado `RawSourceOutbox`. La colección sigue ausente según la última lectura CMS documentada. No se afirma integración E2E.
+- **[Seguridad]** `EXTERNAL_INTEGRATION_READ_ONLY=true` se conserva. No se han cambiado secretos, permisos, CMS, SharePoint ni automatizaciones. Los workflows post-merge para el squash commit no fueron devueltos por la consulta realizada; la evidencia CI citada corresponde a la PR.
 
 ## Matriz Wix–SharePoint — 2026-12-13
 
