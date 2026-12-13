@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 await import("./loader.mjs");
-const { uploadAndVerifySharePointPackage } = await import("../exports/sharePointGraph.js");
+const { uploadAndVerifySharePointPackage, uploadAndVerifyRawSourceArtifact } = await import("../exports/sharePointGraph.js");
 
 const originalFetch = globalThis.fetch;
 const originalGraphFlag = globalThis.__mmGraphFetchInstalled;
@@ -96,6 +96,33 @@ after(() => {
     globalThis.fetch = originalFetch;
     if (originalGraphFlag === undefined) delete globalThis.__mmGraphFetchInstalled;
     else globalThis.__mmGraphFetchInstalled = originalGraphFlag;
+});
+
+
+test("raw SharePoint transport stays blocked by the global read-only latch before Graph authentication", async () => {
+    const rawContent = JSON.stringify({ eventId: "raw-qa-blocked", sourceDomain: "orders" });
+    const rawChecksum = createHash("sha256").update(rawContent, "utf8").digest("hex");
+    let calls = 0;
+    const previousFetch = globalThis.fetch;
+    globalThis.fetch = async () => {
+        calls += 1;
+        throw new Error("RAW_QA_TRANSPORT_MUST_NOT_REACH_NETWORK");
+    };
+    try {
+        await assert.rejects(
+            uploadAndVerifyRawSourceArtifact({
+                environment: "synthetic-qa",
+                relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
+                fileName: "orders_ORDER_CREATED_raw-qa-blocked.json",
+                serialized: rawContent,
+                contentChecksum: rawChecksum,
+            }),
+            { code: "RAW_GRAPH_EXTERNAL_READ_ONLY" },
+        );
+        assert.equal(calls, 0);
+    } finally {
+        globalThis.fetch = previousFetch;
+    }
 });
 
 test("SharePoint upload creates the approved synthetic folder, uploads once and verifies bytes by SHA-256", async () => {

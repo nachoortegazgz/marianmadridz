@@ -10,10 +10,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $TenantId = 'f1524d4e-8509-4e25-b280-dc69d338c1f5'
-$SiteId = 'marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba'
+$SiteId = 'marianmadrid.sharepoint.com,88e0cd3b-cb87-4d13-bc20-18255b5b1378,65ce9319-d152-4a7a-a7ab-a02807e5f2cd'
 $ExpectedAccount = 'marian@marianmadrid.onmicrosoft.com'
-$DriveId = 'b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'
-$LibraryName = 'MarianMadrid_RegistroFiscal'
+$DriveId = 'b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC'
+$LibraryName = 'Documents'
 $QaRootName = '_QA_SINTETICO'
 $YearSegment = $Year.ToString('D4')
 $MonthSegment = $Month.ToString('D2')
@@ -45,13 +45,13 @@ if ($context.Account -cne $ExpectedAccount) {
 $siteDrives = Invoke-MgGraphRequest -Method GET -Uri "$BaseUri/sites/$SiteId/drives?%24select=id,name,webUrl"
 $siteDrive = @($siteDrives.value) | Where-Object { $_.id -ceq $DriveId -and $_.name -ceq $LibraryName } | Select-Object -First 1
 if (-not $siteDrive) {
-    throw 'El DriveId no corresponde a MarianMadrid_RegistroFiscal dentro del site canónico. No se ha escrito nada.'
+    throw 'El DriveId no corresponde a Documents dentro del sitio QA aislado. No se ha escrito nada.'
 }
 
 $driveUri = "$BaseUri/drives/$([uri]::EscapeDataString($DriveId))"
 $drive = Invoke-MgGraphRequest -Method GET -Uri "$driveUri?%24select=id,name,driveType,webUrl"
 if ($drive.id -cne $DriveId -or $drive.name -cne $LibraryName) {
-    throw 'La biblioteca verificada no coincide con MarianMadrid_RegistroFiscal.'
+    throw 'La biblioteca verificada no coincide con Documents del sitio QA.'
 }
 $root = Invoke-MgGraphRequest -Method GET -Uri "$driveUri/root?%24select=id"
 if (-not $root.id) { throw 'No se pudo verificar el ID de la raíz de la biblioteca.' }
