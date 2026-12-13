@@ -17,6 +17,13 @@ test("preserves the ISO timestamp calendar when source timezone is absent", () =
     }), "09_Eventos_Operativos_Raw/02_Pedidos/2026/01");
 });
 
+test("accepts fractional seconds in source ISO timestamps", () => {
+    assert.equal(resolveRawSourceMonthPath({
+        sourceDomain: "orders",
+        occurredAt: "2026-01-01T00:15:00.123456789+02:00",
+    }), "09_Eventos_Operativos_Raw/02_Pedidos/2026/01");
+});
+
 test("routes labor into its separate proposed hierarchy", () => {
     assert.equal(resolveRawSourceMonthPath({
         sourceDomain: "labor",
@@ -24,8 +31,12 @@ test("routes labor into its separate proposed hierarchy", () => {
     }), "07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales/04");
 });
 
-test("supports the complete allowlist and inventory route", () => {
-    assert.equal(getRawSourceRouteDomains().length, 9);
+test("supports the complete allowlist including invoices and inventory", () => {
+    assert.equal(getRawSourceRouteDomains().length, 10);
+    assert.equal(resolveRawSourceMonthPath({
+        sourceDomain: "invoices",
+        occurredAt: "2026-04-15T10:00:00Z",
+    }), "09_Eventos_Operativos_Raw/07_Facturas/2026/04");
     assert.equal(resolveRawSourceMonthPath({
         sourceDomain: "inventory",
         occurredAt: "2026-04-15T10:00:00Z",
