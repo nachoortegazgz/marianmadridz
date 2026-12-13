@@ -6,6 +6,13 @@
 
 > Este archivo es la única fuente del estado operativo vivo. Las auditorías fechadas conservan evidencia histórica, pero no son instrucciones vigentes cuando contradicen este documento, [AI-ENTRYPOINT](AI-ENTRYPOINT.md), [PROJECT-CANON](PROJECT-CANON.md) o [QA-TESTING-POLICY](QA-TESTING-POLICY.md).
 
+## 0. Baseline funcional histórica y restricciones de dominio
+
+**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Esta referencia es histórica; no representa el HEAD actual ni acredita sincronización con Wix Runtime.
+
+- **[Verificado en código]** Los pagos de reservas online mediante `cajas.web.js::registerBookingPayment()` y TPV v3 escriben en la misma colección física `MovimientosCaja`, pero usan contratos distintos. El writer legacy conserva su transacción fiscal/proyección `CajaActual`; TPV v3 emplea su propia secuencia, hash y lock append-only. No hay dos colecciones físicas ni una caja unificada.
+- **[No comprobado]** No se ha ejecutado Wix Editor Preview/Runtime, no se ha verificado read-back CMS, no se ha publicado/sincronizado Velo y el HTTP 404 del smoke público no tiene causa confirmada. Release comercial permanece **NO-GO**.
+
 ## 1. Destinos canónicos e invariantes
 
 - Wix: usar exclusivamente el sitio actual, en modo Preview/test. El propietario confirma sandbox en colecciones, pasarela desconectada y ausencia de actividad real hasta despliegue. Toda prueba debe usar registros sintéticos explícitamente marcados.
