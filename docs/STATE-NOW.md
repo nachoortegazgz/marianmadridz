@@ -4,6 +4,10 @@
 
 Esta referencia es una línea base histórica de funcionalidad previa a las barreras de seguridad; no representa el HEAD actual, no acredita sincronización con Wix Runtime ni modifica el estado de liberación **NO-GO**.
 
+## Reconciliación de bugs Perplexity — 2026-12-13
+
+Se contrastó la lista externa fechada 2026-12-04 con el HEAD auditado `5e553bd1f1a7f50b98d5a05d96682137d1399a4c`. La matriz vigente, con evidencia por archivo, estados separados entre código y Runtime y cola P0/P1, está en [PERPLEXITY-BUG-RECONCILIATION](audits/2026-12-13-PERPLEXITY-BUG-RECONCILIATION.md). No se modificó lógica ni se ejecutaron pruebas Runtime. El estado de liberación permanece **NO-GO**.
+
 ## Preflight de sesión M365 y repositorio — 2026-12-12
 
 Se registró el preflight de esta sesión en [SESSION-PREFLIGHT-M365-REPO](audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md). El repositorio `nachoortegazgz/marianmadridz` se clonó en profundidad 1, la rama `main` estaba limpia al inicio y se revisó la documentación activa solicitada.
