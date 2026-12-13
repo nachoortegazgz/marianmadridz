@@ -3,6 +3,7 @@
 # Checklist de despliegue y aceptación — Marian Madrid
 
 **Estado rector:** [STATE-NOW](STATE-NOW.md).  
+**Estado live de capa externa (2026-12-13):** [LIVE-EXTERNAL-CONFIGURATION-STATUS](audits/2026-12-13-LIVE-EXTERNAL-CONFIGURATION-STATUS.md). Registra la alineación aditiva de `RawSourceOutbox` y los bloqueos reales de ACL, rutas QA, app-only, publicación y Power Automate.  
 **Gates de liberación:** [RELEASE-READINESS](RELEASE-READINESS.md).  
 **Arquitectura externa:** [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).  
 **Auditoría vigente:** [Read-only ecosystem gate](audits/2026-12-12-READONLY-ECOSYSTEM-RELEASE-GATE.md).
