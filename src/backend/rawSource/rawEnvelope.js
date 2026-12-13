@@ -71,15 +71,16 @@ function validateOptionalFields(input) {
 }
 /** Canonical JSON bytes: UTF-8, no BOM, no trailing newline.
  * Object keys are sorted by UTF-16 code-unit order at every depth; array order
- * is preserved. Numbers use ECMAScript JSON.stringify finite-number formatting.
- * Strings/null/booleans use JSON escaping; unsupported/cyclic values are rejected.
+ * is preserved. Numbers use ECMAScript JSON.stringify finite-number formatting,
+ * except -0 is emitted as -0 to preserve its sign. Strings/null/booleans use JSON
+ * escaping; unsupported/cyclic values are rejected.
  */
 function canonicalJson(value, seen = new Set()) {
   if (value === null) return "null";
   if (typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new TypeError("RAW_ENVELOPE_SERIALIZATION_NUMBER_INVALID");
-    return JSON.stringify(value);
+    return Object.is(value, -0) ? "-0" : JSON.stringify(value);
   }
   if (Array.isArray(value)) {
     if (seen.has(value)) throw new TypeError("RAW_ENVELOPE_SERIALIZATION_CYCLE");

@@ -8,9 +8,9 @@
       "type": "object",
       "properties": {
         "sourceDomain": { "const": "refunds" },
-        "sourceSystem": { "enum": ["WIX_ECOMMERCE"] }
+        "sourceSystem": { "enum": ["WIX_ECOMMERCE", "WIX_CASHIER"] }
       }
     }
   ],
-  "$comment": "Familias contractuales objetivo (RAW-SOURCE-EVENT-CONTRACTS.md #3, fuente primaria Wix eCommerce / PSP): return requested/received/approved, refund requested/completed/failed/reversed. IDs/vinculos minimos: returnId, refundId, transactionId, orderId, lineItemId. Estos nombres son objetivo, no afirmacion de que el webhook correspondiente este configurado o disponible en este sitio. eventType no se restringe a un enum: el adaptador debe conservar el valor real de origen, nunca renombrarlo. No inferir una devolucion a partir de un reembolso parcial sin el evento fuente correspondiente."
+  "$comment": "Familias contractuales objetivo (RAW-SOURCE-EVENT-CONTRACTS.md #3, fuente primaria Wix eCommerce / Wix Cashier / PSP): return requested/received/approved, refund requested/completed/failed/reversed. IDs/vinculos minimos: returnId, refundId, transactionId, orderId, lineItemId. Estos nombres son objetivo, no afirmacion de que el webhook correspondiente este configurado o disponible en este sitio. eventType no se restringe a un enum: el adaptador debe conservar el valor real de origen, nunca renombrarlo. No inferir una devolucion a partir de un reembolso parcial sin el evento fuente correspondiente."
 }
