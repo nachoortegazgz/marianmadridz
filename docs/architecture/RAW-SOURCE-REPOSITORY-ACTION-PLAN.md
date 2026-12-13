@@ -161,3 +161,40 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 **Permisos:** la lectura de permisos devolvió grupos owner/write/read sin membresía individual; la ACL efectiva de gestoría, cuentas nominadas y principal de aplicación sigue sin verificarse. No conceder permisos ni activar escritores con esta evidencia.
 
 **Estado:** Fase 3 P1 (mapa físico/ACL) continúa abierta. Fase 4 P1 (writer raw/outbox y transporte) no debe empezar con escritura hasta cerrar Fase 3. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` y producción **NO-GO**.
+
+
+## Revalidación online SharePoint y Power Automate — 2026-12-13 07:07 CET
+
+### SharePoint: estado observado en vivo (solo lectura)
+- Identidad delegada devuelta por el conector: Marian Madrid, `marian@marianmadrid.onmicrosoft.com`.
+- Sitio: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`; Site ID `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Biblioteca fiscal exacta: `MarianMadrid_RegistroFiscal`; Drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- La raíz devuelve exactamente seis carpetas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock`, `08_Auditoria_y_Trazabilidad`.
+- No existen todavía en la raíz, según el listado online: `05_Paquetes_Gestoria_Trimestral`, `07_Laboral_RD8_2019`, `_QA_SINTETICO`.
+- `06_Inventario_y_Stock` contiene `Actas_Ajuste_Recuento` y `Cierres_Inventario_Anual`; no se observó el subárbol RAW aprobado.
+- `08_Auditoria_y_Trazabilidad` contiene `ADRs_Decisiones_Arquitectura`, `Alertas_Sistema`, `Logs_Integridad_HashChain`; no se observó el árbol `01_Fuentes_Atomicas_Raw`.
+- `04_Libros_Registro_AEAT` contiene `Libros_Bienes_Inversion`, `Libros_Facturas_Expedidas`, `Libros_Facturas_Recibidas`.
+- Se inspeccionaron las rutas 01 y 02 y se observó la carpeta `2026`; no se ha hecho inventario recursivo completo de todo el histórico.
+
+### Permisos: interpretación limitada
+- En la raíz de la biblioteca se observan grupos SharePoint Owners=owner, Members=write y Visitors=read.
+- En la carpeta `06_Inventario_y_Stock` aparece además un enlace `existingAccess` con rol read; en `08_Auditoria_y_Trazabilidad` también se devolvió `existingAccess` read.
+- Estos resultados no identifican la pertenencia individual de Marian, de la gestoría, de `admin@marianmadrid.es` ni del principal de aplicación. No demuestran permisos efectivos de escritura de la identidad operativa ni app-only Graph.
+- No se ha modificado ninguna ACL.
+
+### Power Automate: estado verificable en esta sesión
+- La propietaria ha confirmado que las conexiones administrativas Power Automate Management y Power Platform Admin V2 están creadas y autenticadas en su tenant. Esta confirmación se conserva; no se solicita reconexión.
+- La búsqueda de herramientas disponibles en esta sesión no encuentra acciones Power Automate/Power Platform para enumerar entornos, soluciones, cloud flows, connection references, ejecutar pruebas, exportar o modificar flujos.
+- La búsqueda del catálogo de plugins tampoco devuelve un conector Power Automate. Por ello no se ha podido consultar el tenant ni verificar si PA-01..PA-05 existen o su estado. No afirmar que las conexiones están desconectadas ni que los flujos están desplegados.
+- El diseño PA-01..PA-05 continúa siendo diseño documental; no hay evidencia online de despliegue o ejecuciones.
+
+### Corrección del orden de ejecución
+1. Ejecutar localmente `Provision-MarianaMadridFiscalFolders.ps1` en PowerShell 7 para crear/verificar las nueve carpetas raíz declaradas (ocho canónicas + `_QA_SINTETICO`) en el Drive exacto. No usar el conector genérico `create_folder`, porque no permite fijar el Drive ID y podría actuar sobre `Documentos`.
+2. Después ejecutar `Provision-MarianaMadridRawQaTree.ps1` para crear/verificar las diez rutas de dominio bajo `_QA_SINTETICO`.
+3. Devolver y conservar el JSON/tabla de IDs y URLs. Repetir el listado online para comprobar que las carpetas están físicamente presentes.
+4. Inspeccionar ACL de raíz, QA y laboral con identidades nominadas y principal de aplicación; no cambiar permisos hasta resolver el mapa de acceso aprobado.
+5. Para Power Automate, habilitar una superficie administrativa verificable en la sesión o proporcionar un export de Solution/flows. Inspeccionar primero environment, solutions, cloud flows, connection references, DLP y owners; no recrear conexiones ya confirmadas.
+6. No crear ni activar PA-01..PA-05 hasta validar contrato, autenticación del trigger, destino QA, idempotencia, secure inputs/outputs y manejo de errores.
+7. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; no ejecutar E2E ni activar Wix Runtime hasta que existan `_QA_SINTETICO`, colección outbox separada, permisos efectivos y aprobación de pruebas.
+
+**Resultado:** sitio y biblioteca accesibles por lectura; estructura física incompleta; ACL individual/app-only sin acreditar; Power Automate connections confirmadas por la propietaria, pero flows no inspeccionables desde esta sesión. Producción **NO-GO**.
