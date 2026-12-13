@@ -1,0 +1,90 @@
+# Auditoría de alineación M365, SharePoint y canal raw — 2026-12-13
+
+## Alcance y método
+
+Revisión GET-only de la biblioteca fiscal SharePoint, permisos visibles, contexto Wix y código/documentación de main. No se ejecutaron escrituras en Wix, SharePoint, Graph ni Power Automate. No se leyeron secretos ni registros personales/financieros.
+
+## Identidad y sistemas
+
+- SharePoint autenticado: marian@marianmadrid.onmicrosoft.com.
+- Sitio fiscal: https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento.
+- Biblioteca: MarianMadrid_RegistroFiscal.
+- Wix: Marian Madrid Peluquería y Estética, site ID 188bed94-177c-4bc9-a9f0-35080d874f3e; estado Draft, Velo habilitado, zona Europe/Madrid; Bookings, Forms & Payments, Wix Payments, Invoices V1 y Stores Catalog V3 instalados.
+
+## Hallazgos SharePoint
+
+### Estructura física observada
+
+Raíz de MarianMadrid_RegistroFiscal:
+- 01_Facturacion_Emitida
+- 02_Facturacion_Recibida_Proveedores
+- 03_Cierres_Z_Diarios
+- 04_Libros_Registro_AEAT
+- 06_Inventario_y_Stock
+- 08_Auditoria_y_Trazabilidad
+
+Inspección de subcarpetas:
+- Facturación emitida/recibida contiene jerarquía 2026/10 con carpetas Facturas_Completas_F1, Tickets_Simplificados_F2, Albaranes_Recepcion y Facturas_Proveedor; las cuatro carpetas terminales consultadas no devolvieron archivos.
+- 03_Cierres_Z_Diarios/2026/10 no devolvió elementos.
+- Las tres subcarpetas de 04_Libros_Registro_AEAT, las dos de 06_Inventario_y_Stock, y las carpetas Alertas_Sistema y Logs_Integridad_HashChain consultadas no devolvieron elementos.
+- 08_Auditoria_y_Trazabilidad/ADRs_Decisiones_Arquitectura contiene un archivo ADR de metadatos condicionales.
+- Esta inspección cubre las rutas enumeradas, no certifica el contenido de toda la biblioteca ni el histórico completo.
+
+### Permisos visibles
+
+La enumeración de permisos del root devolvió grupos SharePoint:
+- Propietarios: owner.
+- Integrantes: write.
+- Visitantes: read.
+
+No devolvió membresía de usuarios individuales. La consulta de permisos de una subcarpeta ADR devolvió un permiso existingAccess de tipo desconocido, sin principal identificable. Por tanto, no queda verificada la pertenencia efectiva de gestoría, admin@marianmadrid.es, marian@marianmadrid.onmicrosoft.com, ni el principal/app de integración. No cambiar ACL en esta fase.
+
+## Hallazgo crítico: rutas lógicas raw no alineadas con la biblioteca real
+
+El resolvedor src/backend/exports/rawSharePointRouting.js declara diez dominios y rutas relativas bajo:
+- 09_Eventos_Operativos_Raw/... para reservas, pedidos, pagos, TPV, caja, facturas, devoluciones y documentos.
+- 07_Laboral_RD8_2019/... para jornada laboral.
+- 06_Inventario_y_Stock/Movimientos_Fuente/... para inventario.
+
+Ninguna de las dos raíces 09_Eventos_Operativos_Raw y 07_Laboral_RD8_2019 aparece en la raíz física observada. Tampoco aparece Movimientos_Fuente bajo 06_Inventario_y_Stock. El documento RAW-SOURCE-MONTHLY-ROUTING.md ya califica estas rutas nuevas como propuestas lógicas pendientes de aprobación, colisión y ACL.
+
+**Decisión:** no crear automáticamente estas carpetas ni activar el resolvedor como writer hasta aprobar el mapa físico, aislamiento laboral, permisos y separación raw/derivados. No reutilizar las carpetas de facturación/libros como destino raw por similitud de nombre.
+
+## Hallazgo crítico: no existe aún un writer raw acreditado
+
+- rawSharePointRouting.js es un módulo puro de resolución de rutas; no realiza I/O.
+- integrationOutbox.js implementa eventos del paquete C3 (C3_PACKAGE_PREPARED y C3_PACKAGE_VERIFIED), no una outbox raw por evento fuente.
+- sharePointGraph.js usa serializeQuarterlyRegistryContent y entrega un paquete C3 trimestral; no conserva cada payload original por dominio. No usarlo como canal raw.
+- Los contratos JSON por dominio permanecen en estado borrador; los productores nativos, sus variantes reales y documentos binarios necesitan inventario/cobertura Runtime.
+
+## Power Automate y conectores
+
+- El propietario confirmó que Power Automate Management, Power Platform Admin V2 y SharePoint están conectados/autenticados en la interfaz Microsoft.
+- El catálogo de acciones invocables de esta sesión no contiene acciones administrativas Power Automate/Power Platform para inventariar o modificar flujos.
+- La búsqueda de plugins disponibles no encontró un conector Power Automate instalable. SharePoint ya está conectado y se utilizó para lectura.
+- No se afirma que el entorno esté vacío ni que PA-01..PA-05 estén creados. No se modificó ni activó ningún flujo.
+
+## GitHub y validación
+
+- La rama de auditoría se creó desde el main vigente en el inicio de esta intervención.
+- PR #1206: Gitleaks y Backend quality gates finalizaron SUCCESS; sin embargo, la rama divergió de main (dos commits ahead, uno behind) y GitHub indicó mergeable=false. No se forzó su fusión.
+- Esta auditoría es documental y no modifica código de producción.
+
+## Acciones siguientes ordenadas por dependencia
+
+1. Obtener inventario administrativo de Power Automate en marianmadrid (default) con las conexiones existentes; exportar definiciones sin secretos, owners, triggers, connection references, permisos e historial.
+2. Acordar con gestoría el mapa físico de originales/raw y derivados, y validar zona laboral con ACL separada.
+3. Verificar membresía efectiva de grupos y permisos del gestor, administradores y principal de integración; validar app-only y grant site-specific.
+4. Implementar schemas JSON por dominio y productores raw/outbox separados del paquete C3; tests round-trip y negativos contra normalizadores/agregadores.
+5. Solo en Dev/QA aislado, configurar PA-01..PA-05 inicialmente deshabilitados y ejecutar pruebas sintéticas con create-only, read-back y SHA-256.
+6. Mantener EXTERNAL_INTEGRATION_READ_ONLY=true; no activar writers, triggers, recurrencias ni producción hasta superar las pruebas y aprobación.
+
+## Resultado
+
+- Lectura SharePoint y estructura de carpetas consultadas: PASS limitado.
+- Alineación entre rutas raw lógicas y estructura física: FAIL / pendiente de diseño.
+- ACL por persona y principal de aplicación: NO VERIFICADA.
+- Wix site context: PASS (solo metadatos de contexto); código raw desplegado/runtime no acreditado.
+- Inventario/configuración Power Automate: BLOQUEADO por falta de acciones administrativas invocables.
+- Writer raw y E2E Wix → SharePoint: NO IMPLEMENTADOS / NO EJECUTADOS.
+- Producción: NO-GO.
