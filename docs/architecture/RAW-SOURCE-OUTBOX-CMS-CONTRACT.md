@@ -91,6 +91,7 @@ The application accesses the collection only through the elevated, allowlisted b
 - A reservation stays PENDING if transport, read-back, checksum verification or receipt insertion fails. A later recovery invocation may safely retry.
 - Concurrent recoveries may race. SharePoint create-only semantics plus exact read-back checksum and deterministic receipt ID make identical replays convergent; different bytes never overwrite the existing item.
 - No lease, retry schedule, maximum-attempt policy or automated cron registration is claimed. Those require a separate runtime deployment and QA-site validation.
+- Current receipt identity is fixed to `_delivered_1` and markDelivered writes attempt=1. Failed transport attempts do not yet create immutable attempt rows or increment a durable attempt counter. Do not enable automatic retry until this ledger is implemented and tested.
 
 ## Code-review corrections in this revision
 
