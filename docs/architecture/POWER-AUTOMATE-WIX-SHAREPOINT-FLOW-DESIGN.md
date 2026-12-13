@@ -101,8 +101,8 @@ No colocar secretos, tokens ni credenciales dentro del envelope. El payload debe
 ## 6. Seguridad, conexiones y configuración
 
 ### Connection references
-- SharePoint: conexión de identidad de servicio dedicada y limitada a la biblioteca/lista QA; no usar la conexión personal de un empleado para producción.
-- Gateway: conexión HTTP/Entra específica, con audiencia y principal permitidos explícitos.
+- SharePoint: conexión con permisos de solo lectura sobre los originales RAW. Cualquier lista auxiliar de alertas requiere permiso y contrato separados; no conceder escritura sobre archivos RAW.
+- No configurar conexión HTTP/Entra para entrada de eventos RAW: Power Automate no es el receptor ni el writer.
 - Alertas: destino interno de operaciones aprobado; no enviar datos fuente en correo/Teams.
 - No conectar el flujo a Wix mediante usuario/contraseña ni secretos embebidos.
 
@@ -125,19 +125,19 @@ Credenciales del gateway y certificados/secretos Entra en Key Vault o mecanismo 
 ### Permisos
 - Aplicar mínimo privilegio y aislamiento QA por biblioteca/carpeta/lista.
 - El principal de Wix solo entrega al endpoint autorizado; no recibe permiso de lectura/escritura general del sitio.
-- La conexión de SharePoint solo puede crear/leer copias y gestionar la lista técnica QA; no editar ni borrar originales.
+- La conexión de SharePoint para PA solo puede leer metadatos/contenido y generar alertas permitidas; no crear, editar, mover ni borrar originales RAW.
 - No conceder acceso a datos laborales hasta separar ACL.
 - Confirmar ACL efectiva, herencia, acceso externo, retención, versionado, DLP y Records Management antes de datos reales.
 
 ## 7. Errores, límites y operación
 
 - TRY/CATCH/FINALLY con scopes y “Configure run after”.
-- Retry exponencial para 408, 429 y 5xx; respetar Retry-After si la acción lo expone. No reintentar errores 4xx de validación sin corregir la causa.
-- Idempotencia obligatoria antes de cualquier reintento.
+- Para operaciones de lectura de PA, usar reintentos conservadores ante throttling/5xx y respetar Retry-After cuando el conector lo exponga. La reentrega/reintento de archivos corresponde al writer Wix, no a PA.
+- La idempotencia de escritura se garantiza y prueba en Wix/Graph. PA no realiza reintentos de escritura.
 - Alertas con IDs técnicos, acción fallida y clasificación; nunca payload sensible.
-- Registrar cada intento, estado y timestamps en lista técnica append-only. No confundir historial de ejecución de Power Automate con registro de custodia.
-- Control de concurrencia: diseñar primero unicidad en destino. Si se configura serialización, probar volumen/cola y documentar que el ajuste del trigger puede ser irreversible sin recrearlo.
-- Respetar límites de tamaño y paginación de conectores. Para documentos grandes, evaluar carga por Graph/gateway en lugar de forzar contenido binario por el conector.
+- Consultar el registro de entregas que ya haya escrito el productor; no convertir el historial de ejecución de PA en registro de custodia ni escribir eventos RAW desde PA.
+- Los triggers/lecturas PA deben limitar concurrencia y volumen para evitar alertas duplicadas; no implementan la reserva de EventKey ni controlan la concurrencia del writer.
+- Respetar límites de tamaño y paginación en lecturas PA. La carga binaria y el manejo de documentos grandes pertenecen al writer Wix/Graph; PA no carga archivos.
 - Retención y expiración de logs deben revisarse con privacidad/gestoría; no borrar evidencia fuente por automatización.
 
 ## 8. Plantillas y patrones de referencia estudiados
@@ -160,13 +160,13 @@ Las plantillas de “guardar adjunto”, “crear archivo desde formulario”, �
 | T01 | Archivo sintético creado por writer Wix | PA observa el archivo; no crea archivo ni ACK de writer |
 | T02 | Repetir el mismo EventKey por el writer | El flujo PA no crea duplicados ni modifica el archivo; observa la evidencia existente |
 | T03 | Dos entregas concurrentes por el writer | La unicidad/idempotencia se prueba en Wix/Graph; PA permanece read-only |
-| T04 | SchemaVersion desconocida | Rechazo 4xx y dead-letter sin persistir payload |
+| T04 | Metadato/schemaVersion desconocido en archivo ya depositado | Alertar y escalar; PA no acepta payload ni crea dead-letter RAW |
 | T05 | Token ausente/identidad no permitida | 401/403; cero escritura |
 | T06 | Timeout después de crear archivo | Recuperación/read-back a cargo de Wix/Graph; PA solo alerta sobre evidencia incompleta |
-| T07 | SharePoint 429/5xx | Backoff/retry; sin ACK prematuro |
+| T07 | SharePoint 429/5xx durante lectura PA | Reintento de lectura acotado; no modificar estado de entrega |
 | T08 | Hash/tamaño no coincide | Bloqueo, alerta, no ACK, no overwrite |
-| T09 | Nombre/ruta maliciosa | Sanitización/rechazo; ruta confinada a QA |
-| T10 | Documento con MIME/tamaño no permitido | Rechazo explícito |
+| T09 | Ruta o metadato fuera de allowlist | No seguir enlaces/rutas arbitrarias; alertar y no escribir ni mover archivos |
+| T10 | Documento con MIME/tamaño no permitido | Marcar observación/alerta; el writer valida y rechaza antes de escribir |
 | T11 | PII en inputs/outputs | Secure Inputs/Outputs y logs sanitizados |
 | T12 | Reconciliación de pendientes | Detecta discrepancias y alerta; no reintenta ni muta fuentes |
 | T13 | Identidad con permisos insuficientes | Fallo cerrado y evidencia 403 |
