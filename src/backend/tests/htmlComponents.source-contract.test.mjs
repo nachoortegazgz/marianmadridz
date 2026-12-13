@@ -102,6 +102,14 @@ test("booking calendar reports malformed availability slots instead of silently 
   assert.match(calendarHtml, /No hay horas disponibles para este día/);
 });
 
+test("dual booking confirmation renders dynamic text through DOM nodes, not innerHTML", () => {
+  assert.match(confirmationHtml, /txtDualInfo\.replaceChildren\(\)/);
+  assert.match(confirmationHtml, /phase1Label\.textContent/);
+  assert.match(confirmationHtml, /phase2Label\.textContent/);
+  assert.match(confirmationHtml, /dualNote\.textContent/);
+  assert.doesNotMatch(confirmationHtml, /txtDualInfo\.innerHTML\s*=/);
+});
+
 test("confirmation ticket shows one estimated total without tax breakdown", () => {
   const scripts = extractInlineScripts(confirmationHtml, "confirmation widget");
   for (const [index, source] of scripts.entries()) {
