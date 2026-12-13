@@ -228,7 +228,7 @@ export function _roundMoney(value, decimals = CURRENCY_CONFIG.DECIMALES) {
         error.code = "INVALID_MONEY_AMOUNT";
         throw error;
     }
-    const precision = parseFiniteNumber(decimals);
+    const precision = typeof decimals === "number" ? parseFiniteNumber(decimals) : null;
     if (precision === null || !Number.isInteger(precision) || precision < 0 || precision > 15) {
         const error = new TypeError("INVALID_MONEY_DECIMALS");
         error.code = "INVALID_MONEY_DECIMALS";
