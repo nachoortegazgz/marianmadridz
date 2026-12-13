@@ -2,7 +2,7 @@
 
 > **Directriz operativa vigente 2026-12-12:** no utilizar Wix CLI Preview ni fallback automatizado a ese mecanismo. Se permiten el smoke público LIVE anónimo/read-only y, separadamente, Wix Editor Preview autenticado mediante el workflow manual `workflow_dispatch` de [QA-TESTING-POLICY](QA-TESTING-POLICY.md), exclusivamente en modo read-only. El Preview manual no habilita escrituras ni acredita Runtime/producción.
 
-**Vigencia:** 2026-12-06. **Autoridad:** última instrucción explícita del propietario.  
+**Baseline de arquitectura e invariantes:** 2026-12-06. **Addenda operativas:** 2026-12-12 y posteriores, según la instrucción explícita más reciente del propietario. **Autoridad:** propietario.  
 **Repositorio:** `nachoortegazgz/marianmadridz` · `main` · Wix Editor clásico + Velo + JavaScript SDK V2.
 
 Este documento es la directriz operativa común para asistentes IA, agentes de código y colaboradores. Para estado, leer [STATE-NOW](STATE-NOW.md); para reglas de pruebas, [QA-TESTING-POLICY](QA-TESTING-POLICY.md); para arquitectura, [PROJECT-CANON](PROJECT-CANON.md); para cada hallazgo Gemini, [GEMINI-AUDIT-TRACKER](GEMINI-AUDIT-TRACKER.md).
