@@ -94,7 +94,7 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
                     status: "DELIVERED",
                     transport: delivered,
                 });
-            } catch (_) {
+            } catch (error) {
                 // Graph has verified the artifact; only the immutable CMS receipt failed.
                 // Keep the reservation PENDING so the recovery worker can replay create-only
                 // and verify the existing bytes before retrying the idempotent receipt.
@@ -105,6 +105,7 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
                     deliveryVerified: true,
                     transportItemId: delivered.itemId,
                     errorCode: "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED",
+                    causeCode: String(error?.code || "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED"),
                 };
             }
             return {
