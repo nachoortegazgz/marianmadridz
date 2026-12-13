@@ -218,12 +218,12 @@ test('FLOW-SEC-04 connected ADMIN and ESTILISTA identities pass the shared staff
   wixDataMock._reset();
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marian@test.local' });
-  assert.strictEqual(await security.requireStaffCollaboratorAccess(), true, 'ADMIN is an authorized TPV operator');
+  assert.ok(await security.requireStaffCollaboratorAccess(), 'ADMIN is an authorized staff collaborator');
 
   wixDataMock._reset();
   await seedStaff({ resourceId: GUID_RESOURCE });
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'andrea@test.local' });
-  assert.strictEqual(await security.requireStaffCollaboratorAccess(), true, 'ESTILISTA is an authorized TPV operator');
+  assert.ok(await security.requireStaffCollaboratorAccess(), 'ESTILISTA is an authorized staff collaborator');
 });
 
 // ===========================================================================
