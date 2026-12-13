@@ -24,6 +24,10 @@ El sobre transporta la identidad del evento y el payload original. No normaliza,
 - `npm audit` y subida de informe fueron omitidos por configuración del workflow para `pull_request`; no se infiere ausencia de advisories.
 - La validación es offline/contractual. No acredita ejecución Wix Runtime, webhooks registrados, escritura SharePoint, hash/read-back, ni pagos.
 
+## Contratos de productores — 2026-12-13
+
+La fase de descubrimiento/diseño de reservas, pedidos y pagos está documentada en [RAW-SOURCE-PRODUCER-CONTRACTS-READINESS](RAW-SOURCE-PRODUCER-CONTRACTS-READINESS.md). Distingue eventos Velo decodificados, REST webhooks JWT, snapshots GET y proyecciones; incorpora Wix Cashier Payment Event como productor de pagos cuya suscripción/delivery aún no está verificada. No se fabrican fixtures ni schemas internos sin capturas auténticas.
+
 ## Límites deliberados y siguientes gates
 
 No se conectan productores, handlers, writers ni transportes. No se calcula SHA-256 hasta definir bytes exactos en la frontera de transporte y comprobar read-back. No se declara cobertura por dominio ni E2E completado. No se deben fabricar payloads definitivos de eventos aún no obtenidos de cada productor.
