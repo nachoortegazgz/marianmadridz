@@ -88,6 +88,20 @@ La captura aportada por el propietario muestra la página **Certificados y secre
 
 **Conclusión:** queda identificado el nombre descriptivo de un client secret de la aplicación Entra. Esto no demuestra que exista una variable de entorno Secret en Power Platform, ni que Wix Secrets Manager contenga ese valor, ni que el secreto esté vigente/usable en runtime. Tampoco se ve en la captura un segundo secreto específico de SharePoint. Para la aplicación Graph, SharePoint normalmente se autoriza mediante permisos Graph y concesión al sitio; no se presupone una segunda credencial solo por el nombre del recurso.
 
+### 2.4.8 Identidad de Enterprise Application confirmada por URL del propietario
+
+El propietario facilitó el enlace directo de Entra ID a la hoja **Aplicaciones empresariales → Permisos**:
+
+- Enterprise Application object ID: `e4827abc-4389-4e7a-9b6f-0c0d908d9ccd`.
+- Application (client) ID: `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`.
+- El Client ID coincide exactamente con el registro de aplicación `wix-marianmadrid-capa3-sync`.
+
+Por tanto, el inventario de permisos de aplicación que el propietario transcribió corresponde a la Enterprise Application de Wix, no a Graph Explorer. Se rectifica la reserva de identidad expresada en la nota anterior: el enlace directo resuelve esa ambigüedad.
+
+El inventario transcrito contiene 65 entradas de permisos entre Microsoft Graph y SharePoint, con permisos de aplicación consentidos, incluidos permisos globales de sitios. Se debe conservar el inventario íntegro y analizarlo antes de revocar nada.
+
+**Estado actualizado:** identidad confirmada; consentimiento de `Sites.Selected` confirmado por la transcripción del propietario; grant de sitio `write` todavía no comprobado ni creado. La URL de la hoja de permisos no expone el contenido del grant de sitio y no sustituye la consulta `GET /sites/{site-id}/permissions`.
+
 ### 2.4.7 Verificación directa de SharePoint — sitio, biblioteca y ACL RAW
 
 Lectura realizada mediante la conexión SharePoint autenticada como `admin@marianmadrid.es`:
