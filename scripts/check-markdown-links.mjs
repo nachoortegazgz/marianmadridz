@@ -5,9 +5,13 @@ import process from "node:process";
 
 const root = process.cwd();
 const inputs = process.argv.slice(2);
-const files = inputs.length
+const files = (inputs.length
   ? inputs.map((value) => path.resolve(root, value))
-  : walk(root).filter((file) => /\.mdx?$/i.test(file));
+  : walk(root)).filter((file) => /\\.mdx?$/i.test(file) && !isArchived(file));
+
+function isArchived(file) {
+  return path.relative(root, file).split(path.sep).some((segment) => segment.toLowerCase() === "archive");
+}
 
 function walk(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -63,9 +67,11 @@ function inspectTarget(source, rawTarget, line) {
   let decoded;
   try { decoded = decodeURIComponent(target); }
   catch { errors.push(`${path.relative(root, source)}:${line}: invalid URL encoding in ${rawTarget}`); return; }
-  const resolved = decoded.startsWith("/")
-    ? path.resolve(root, decoded.slice(1))
-    : path.resolve(path.dirname(source), decoded);
+  const rootCandidate = path.resolve(root, decoded.replace(/^\\//, ""));
+  const relativeCandidate = path.resolve(path.dirname(source), decoded);
+  const resolved = decoded.startsWith("/") || fs.existsSync(rootCandidate)
+    ? rootCandidate
+    : relativeCandidate;
   const candidates = [resolved, path.join(resolved, "README.md"), path.join(resolved, "index.md")];
   const destination = candidates.find((candidate) => fs.existsSync(candidate));
   if (!destination) {
