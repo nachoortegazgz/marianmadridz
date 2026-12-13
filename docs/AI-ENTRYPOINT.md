@@ -1,19 +1,11 @@
-# Entrada IA — Marian Madrid
+# Entrada IA — compatibilidad
 
-Leer en este orden; no cargar el histórico completo:
+La entrada consultiva única es [AI-CONTEXT](AI-CONTEXT.md).
 
-1. [AGENTE](../AGENTE.md): rol, límites, comportamiento y flujo de trabajo.
-2. [AI-CONTEXT](AI-CONTEXT.md): autoridad, invariantes y mapa de consulta.
-3. [STATE-NOW](STATE-NOW.md): único estado operativo vivo; revalidar antes de actuar.
-4. [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md): arquitectura, accesos, gates y prioridades.
-5. Abrir solo el contrato/auditoría afectado desde [INDEX](INDEX.md).
+Orden de lectura:
+1. [AGENTE](../AGENTE.md): metodología, autonomía, invariantes y límites.
+2. [AI-CONTEXT](AI-CONTEXT.md): autoridad, mapa de documentos y protocolo.
+3. [STATE-NOW](STATE-NOW.md): estado vivo; revalidar PR, SHA y checks antes de actuar.
+4. Abrir únicamente el contrato, runbook o auditoría necesarios desde [INDEX](INDEX.md).
 
-## Reglas
-
-- La instrucción más reciente del propietario gobierna el alcance; BOE/AEAT y documentación oficial Wix/Microsoft gobiernan sus requisitos.
-- GitHub main no demuestra deploy Wix; CI offline no demuestra Runtime; tener campos no demuestra captura ni cumplimiento.
-- Nunca exponer secretos ni PII. No ejecutar cargos reales ni remisiones AEAT productivas en QA.
-- No escribir SharePoint sin verificar ACL, alcance y posibilidad de read-back.
-- No fusionar PR sin revisar diff y checks del SHA exacto y obtener autorización.
-- Documentos fechados/históricos son evidencia, no instrucciones operativas.
-- Aplicar [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) al crear o modificar documentación.
+Este archivo se conserva por compatibilidad con referencias heredadas. No contiene estado ni reglas independientes.
