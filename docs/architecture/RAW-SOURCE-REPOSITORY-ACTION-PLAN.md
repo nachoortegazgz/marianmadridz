@@ -34,7 +34,7 @@ Para cada proceso documentar: fuente autoritativa, writer/webhook/job, ID origin
 **Gate:** tests demuestran que la exportación no calcula, clasifica, redondea ni sustituye valores fuente.
 
 ### Fase 3 — Biblioteca, metadatos y permisos (P1)
-- Mantener la biblioteca existente MarianMadrid_RegistroFiscal y el árbol histórico.
+- Usar `Documentos` (nombre visible `Documentos compartidos`) como biblioteca objetivo raw, según corrección del propietario del 2026-12-13; preservar sin cambios la biblioteca separada `MarianMadrid_RegistroFiscal` y todo histórico.
 - Inventariar contenido real y metadatos antes de definir rutas fuente/derivados definitivas.
 - Gestor: lectura de fuentes y escritura solo en derivados.
 - Aplicación: crear nuevas fuentes, leer de vuelta y no editar/borrar fuentes previas si se pueden separar permisos.
@@ -161,3 +161,12 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 **Permisos:** la lectura de permisos devolvió grupos owner/write/read sin membresía individual; la ACL efectiva de gestoría, cuentas nominadas y principal de aplicación sigue sin verificarse. No conceder permisos ni activar escritores con esta evidencia.
 
 **Estado:** Fase 3 P1 (mapa físico/ACL) continúa abierta. Fase 4 P1 (writer raw/outbox y transporte) no debe empezar con escritura hasta cerrar Fase 3. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` y producción **NO-GO**.
+
+
+## Reconciliación física con la ubicación correcta — 2026-12-13
+
+El destino raw correcto es `Documentos` / `Documentos compartidos` en `/sites/MarianMadridCumplimiento`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. La biblioteca independiente `MarianMadrid_RegistroFiscal` no es el destino del canal raw.
+
+Se crearon ocho rutas de dominio bajo `09_Eventos_Operativos_Raw`, cada una con `2026/11`, y `06_Inventario_y_Stock/Movimientos_Fuente/2026/11`. Se eliminó únicamente la carpeta anidada vacía `Documentos/MarianMadrid_RegistroFiscal` y sus dos carpetas descendientes vacías. Se conservó `Documentos/2026/2026-11` y su estructura existente.
+
+No se creó la ruta laboral ni la zona de derivados: falta verificar ACL efectiva y segregación. Las carpetas nuevas están vacías; la provisión física no implica permiso para cargar datos, activar writers o usar producción. El secreto Wix `MM_GRAPH_DRIVE_ID` no se ha leído ni actualizado; el canal no debe ejecutarse hasta validar que apunte al drive `Documentos`.
