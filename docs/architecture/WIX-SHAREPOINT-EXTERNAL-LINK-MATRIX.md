@@ -82,9 +82,26 @@ MarianMadrid_RegistroFiscal/
 
 La biblioteca existente y su histórico se preservan. No mover, renombrar, reemplazar ni reclasificar documentos existentes como parte de esta integración.
 
-### 3.3 Entorno QA
+### 3.3 Entorno QA aislado y estado físico
 
-El contrato raw admite los entornos `development`, `synthetic-qa` y `production` en `rawEnvelope.js`. El uso de un sitio/biblioteca QA separado, sus secretos, IDs Graph y prefijo físico `_QA_SINTETICO/` debe verificarse contra el código de transporte y el tenant antes de tratarlo como topología operativa. Esta matriz no da por verificados esos IDs ni autoriza a mezclar datos QA y productivos.
+El repositorio distingue el sitio histórico de cumplimiento del destino RAW sintético. No son el mismo recurso ni comparten biblioteca:
+
+| Elemento | Destino histórico / cumplimiento | Destino RAW sintético QA |
+|---|---|---|
+| Sitio | `MarianMadridCumplimiento` | `marianmadrid-QA-Sintetico-Integraciones` |
+| Site ID | `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba` | `marianmadrid.sharepoint.com,88e0cd3b-cb87-4d13-bc20-18255b5b1378,65ce9319-d152-4a7a-a7ab-a02807e5f2cd` |
+| Biblioteca | `MarianMadrid_RegistroFiscal` | `Documents` |
+| Drive ID | `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B` | `b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC` |
+| Prefijo de datos RAW | No habilitado | `_QA_SINTETICO/` |
+
+**[Verificado en código]** `src/backend/exports/sharePointGraph.js` fija los IDs del sitio y drive QA y el nombre de biblioteca `Documents` en constantes `RAW_QA_SITE_ID`, `RAW_QA_DRIVE_ID` y `RAW_QA_LIBRARY_NAME`. No obtiene los IDs del sitio/drive de secretos llamados `RAW_QA_SITE_ID` o `RAW_QA_DRIVE_ID`. La autenticación sí utiliza secretos de tenant/client y la bandera `GRAPH_QA_DELIVERY_ENABLED`.
+
+**[Verificado en documentación de aprovisionamiento]** el árbol QA se creó mediante la identidad delegada Primary/Admin Marian Madrid. Se registraron 37 respuestas de creación y una lectura GET independiente verificó las tres ramas principales, los ocho subdirectorios de auditoría, la rama de inventario, la rama laboral y las diez rutas terminales `2026/12`. No se cargaron archivos RAW ni datos de negocio. El grant de aplicación `Sites.Selected: write` para el sitio QA tiene read-back documentado; esto no acredita que Wix Runtime obtenga un token ni que pueda ejecutar el transporte.
+
+**[Verificado en código]** el transporte raw antepone `_QA_SINTETICO`, restringe las rutas a los subárboles de auditoría, inventario y laboral y exige que las carpetas destino ya existan. No crea carpetas al llegar un evento.
+
+**[Bloqueo vigente]** `EXTERNAL_INTEGRATION_READ_ONLY=true` detiene el transporte antes de autenticarse y escribir. La existencia física del árbol y el grant del sitio no equivalen a E2E Runtime. La biblioteca histórica `MarianMadrid_RegistroFiscal` no es el destino del writer RAW QA y no debe recibir datos sintéticos.
+
 
 ## 4. Contrato transversal de sobre raw
 
@@ -149,37 +166,41 @@ No rellenar IDs, revisiones, timestamps, zona horaria o relaciones que la fuente
 
 ### 5.1 Colección CMS
 
-**[Verificado en código]** `src/backend/internalConfig.js` declara `BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX = "RawSourceOutbox"`. `dataAccessPolicy.js` incorpora esta colección a las colecciones append-only y valida en inserción, como mínimo:
+**[Verificado en código]** `src/backend/internalConfig.js` declara `BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX = "RawSourceOutbox"`. `dataAccessPolicy.js` incluye la colección en el conjunto append-only de la capa de aplicación y valida sus inserciones. El contrato de colección está documentado en [RAW-SOURCE-OUTBOX-CMS-CONTRACT](RAW-SOURCE-OUTBOX-CMS-CONTRACT.md).
 
-| Campo | Regla observada en policy |
-|---|---|
-| `_id` | `raw_[a-f0-9]{64}` con sufijo opcional `_delivered_N` o `_failed_N`. |
-| `recordType` | `RAW_SOURCE_EVENT` o `RAW_SOURCE_DELIVERY_RECEIPT`. |
-| `status` | `PENDING`, `DELIVERED` o `FAILED`. |
-| `environment` | Solo `synthetic-qa` en la validación de inserción actual. |
-| `eventKey`, `eventId`, `sourceDomain` | Obligatorios. |
-| `occurredAt` | Debe ser Date válido. |
-| `relativePath`, `fileName`, `contentChecksum` | Obligatorios; checksum de 64 caracteres hexadecimales minúsculos. |
-| `serialized` | String obligatorio para `RAW_SOURCE_EVENT`. |
+| Campo | Tipo/uso contractual | Regla observada |
+|---|---|---|
+| `_id` | TEXT | `raw_<sha256(eventKey)>` para reserva; `raw_<sha256(eventKey)>_delivered_1` para recibo. |
+| `recordType` | TEXT | `RAW_SOURCE_EVENT` o `RAW_SOURCE_DELIVERY_RECEIPT`. |
+| `eventKey` | TEXT | Identidad técnica length-prefixed a partir de `sourceSystem`, `sourceDomain`, `eventId` y `sourceRevision`. |
+| `eventId`, `sourceDomain`, `environment` | TEXT | Identidad y dominio; el adaptador y la policy de inserción exigen `synthetic-qa`. |
+| `occurredAt` | DATETIME | Instante original convertido a Date para Wix CMS. |
+| `relativePath`, `fileName` | TEXT | Ruta lógica sin prefijo QA y nombre determinista del artefacto. |
+| `contentChecksum` | TEXT | SHA-256 hexadecimal minúsculo de la serialización JSON exacta del envelope. |
+| `serialized` | TEXT | Sobre JSON serializado; obligatorio en la reserva `RAW_SOURCE_EVENT`. |
+| `status` | TEXT | Reserva `PENDING`; recibo `DELIVERED`. |
+| `transportItemId`, `webUrl` | TEXT | Identidad/URL de Graph persistidas en el recibo de entrega. |
+| `attempt` | NUMBER | El adaptador actual registra `1` en el recibo; no implementa una secuencia general de reintentos por recibo. |
+| `createdAt` | DATETIME | Inserción técnica de cada fila. |
 
-La validación de policy también limita el conjunto de dominios a los diez dominios del contrato. El patrón de `_id` y el formato de checksum se verifican en el código. Los campos adicionales, índices CMS, nulabilidad completa y estructura de los recibos deben cotejarse con el esquema físico live antes de provisionar o activar escritores.
+La policy de inserción comprueba los campos obligatorios, el patrón del ID, checksum, estados, entorno, tipo de registro y fecha. El adaptador actual solo crea la reserva determinista y el recibo `_delivered_1`; aunque la expresión de policy tolera un sufijo `_failed_N`, no se debe documentar como una clase de recibo que el adaptador produzca actualmente.
 
-**Estado CMS:** la existencia/provisión live de `RawSourceOutbox` y sus índices no queda acreditada por el código consultado. Tratar como pendiente hasta lectura de Wix Data Collections API. No confundir la constante de colección ni la policy con provisión física.
+**Estado físico CMS:** `RawSourceOutbox` no aparece en las 44 colecciones devueltas por la lectura Wix documentada en [SHAREPOINT-RAW-QA-PROVISIONING](../operations/SHAREPOINT-RAW-QA-PROVISIONING.md). No está provisionada en el sitio Marian Madrid inspeccionado y no se ha identificado un sitio Wix QA independiente en la cuenta conectada. Por tanto, el adaptador está implementado en código, pero no puede darse por conectado a una colección física disponible.
+
+**Permisos e inmutabilidad:** el contrato define permisos CMS ADMIN para read/insert/update/remove, mientras la capa de aplicación prohíbe update/remove y trata la colección como append-only. Esto es append-only frente a las rutas de aplicación protegidas, no WORM ni inmutabilidad frente a un administrador CMS/tenant. Deben auditarse las operaciones administrativas y la retención/versionado por separado. No afirmar protección legal o inmutabilidad absoluta.
+
 
 ### 5.2 Custodia y recibo de entrega
 
-El diseño de custodia exige separar el evento fuente de su estado de transporte. Como mínimo, el manifiesto/ledger técnico deberá permitir correlacionar:
+El adaptador actual separa dos filas append-only a nivel de aplicación:
 
-| Dato de transporte | Uso |
-|---|---|
-| `eventId`, `sourceRecordId`, `sourceDomain`, `schemaVersion` | Identidad y contrato de origen. |
-| `driveId`, `itemId`, `webUrl`, `eTag/versionId` | Identidad del objeto remoto y su versión. |
-| `relativePath`, `fileName` | Destino allowlisted. |
-| `payloadSha256` / `documentSha256` | Integridad del payload/bytes según corresponda. |
-| `readBackStatus` y resultado de comparación | Evidencia de lectura posterior. |
-| `attempt`, timestamps, error y `traceId` | Recuperación y diagnóstico. |
+- **Reserva:** guarda el evento, `eventKey`, `eventId`, `sourceDomain`, `environment`, `occurredAt`, `relativePath`, `fileName`, `contentChecksum`, `serialized`, `status=PENDING` y `createdAt`.
+- **Recibo:** inserta una fila distinta con el mismo `eventKey` y checksum, `status=DELIVERED`, `transportItemId`, `webUrl`, `attempt=1` y `createdAt`. La reserva original no se actualiza.
 
-Estos campos describen el manifiesto objetivo del ADR, no un esquema CMS confirmado. No guardar secretos, tokens ni credenciales en el manifiesto ni dentro del payload fuente.
+El recibo no guarda actualmente todos los campos de un manifiesto de custodia. En concreto, `driveId`, `eTag/versionId`, un campo independiente `readBackStatus`, hash remoto y `traceId` no forman parte del objeto de recibo construido por `rawSourceOutbox.js`. El transporte devuelve `itemId`, `webUrl`, `contentChecksum`, `readBackVerified` y `alreadyExisted`; el writer solo registra la entrega tras recibir `readBackVerified === true`.
+
+El ADR propone un manifiesto de IDs y versiones Graph más completo. Debe mantenerse como requisito de diseño pendiente, no describirse como un esquema CMS ya implementado.
+
 
 ### 5.3 Reglas de entrega
 
@@ -190,6 +211,21 @@ Estos campos describen el manifiesto objetivo del ADR, no un esquema CMS confirm
 - Una corrección crea un nuevo evento/documento relacionado; nunca reemplaza la fuente anterior.
 - No activar writer ni creación automática de carpetas por el mero hecho de que exista un router puro.
 - SharePoint append-only lógico no equivale a WORM ni a retención inmutable; versionado, auditoría, ACL, retención y protección contra eliminación requieren pruebas independientes.
+
+### 5.4 Implementación RAW presente en código y límites de integración
+
+| Archivo | Función comprobada en código | Estado operativo |
+|---|---|---|
+| `src/backend/rawSource/rawEnvelope.js` | Construye el sobre v1 y la clave técnica de evento. | Helper puro; no captura por sí solo eventos Wix. |
+| `src/backend/exports/rawSharePointRouting.js` | Resuelve diez dominios allowlisted y partición mensual desde `occurredAt`/`timeZone`. | Resolver puro; no crea carpetas ni escribe. |
+| `src/backend/exports/rawSourceWriter.js` | Reserva evento en outbox, calcula checksum de JSON serializado, llama al transporte y agrega recibo solo tras read-back verificado. | Función implementada; requiere adaptador inyectado. No prueba productores conectados. |
+| `src/backend/exports/rawSourceOutbox.js` | Inserta reserva determinista y recibo independiente; pagina pendientes y excluye eventos con recibo válido. | Adaptador implementado; colección CMS física ausente en el sitio consultado. |
+| `src/backend/exports/rawSourceRecovery.js` | Recupera reservas pendientes mediante llamadas explícitas e inyecta outbox/transporte. | No está registrado como cron ni worker automático. |
+| `src/backend/exports/sharePointGraph.js` | Incluye transporte raw separado del transporte C3; fija sitio/drive QA, valida allowlist, checksum, carpeta existente, create-only y read-back. | El gate `EXTERNAL_INTEGRATION_READ_ONLY=true` bloquea antes del token Graph; Runtime no ejecutado. |
+| `src/backend/exports/sharePointGraph.js` (binarios) | Incluye funciones para upload session y transporte binario RAW. | La existencia de helpers no acredita captura de documentos originales ni E2E binario. |
+
+**Conclusión:** el repositorio ya contiene un esqueleto funcional de envelope, routing, writer, outbox, recovery y transporte RAW sintético. No es correcto afirmar que “no existe writer raw” en el HEAD revisado. Sí es correcto afirmar que no hay integración Runtime operativa acreditada: falta provisionar `RawSourceOutbox` en un sitio Wix QA aislado, conectar productores fuente, comprobar token app-only desde Wix, y ejecutar E2E con read-back/hash. La auditoría [RAW-WRITER-DEPLOYMENT-REVIEW](../audits/2026-12-13-RAW-WRITER-DEPLOYMENT-REVIEW.md) contiene hallazgos de despliegue y límites de permisos que deben reconciliarse con la configuración más reciente; no sustituye la lectura del código actual.
+
 
 ## 6. Matriz de enlace por dominio
 
@@ -332,12 +368,14 @@ Un dominio solo se considera enlazado cuando se dispone de: origen autoritativo 
 | Recurso | Función |
 |---|---|
 | `src/backend/rawSource/rawEnvelope.js` | Constructor del sobre raw v1 y clave técnica del evento. |
-| `src/backend/internalConfig.js` | Nombres canónicos de colecciones CMS, incluida `RawSourceOutbox`. |
-| `src/backend/dataAccessPolicy.js` | Validaciones de inserción, append-only y reglas de colecciones. |
+| `src/backend/internalConfig.js` | Nombres canónicos de colecciones CMS, incluida `RawSourceOutbox`, y bandera `EXTERNAL_INTEGRATION_READ_ONLY`. |
+| `src/backend/dataAccessPolicy.js` | Validaciones de inserción, append-only a nivel de aplicación y reglas de colecciones. |
 | `docs/ESQUEMA_CMS.md` | Esquema físico documentado de colecciones Wix. |
 | `docs/architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md` | Decisión de custodia raw y separación de derivados. |
 | `docs/architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md` | Mapa lógico de ocho raíces y estado físico. |
 | `docs/architecture/RAW-SOURCE-EVENT-CONTRACTS.md` | Contrato común y reglas por dominio. |
+| `docs/architecture/RAW-SOURCE-OUTBOX-CMS-CONTRACT.md` | Campos, idempotencia, reserva y recibo de la colección RAW. |
+| `docs/operations/SHAREPOINT-RAW-QA-PROVISIONING.md` | Evidencia de provisión física del árbol QA y ausencia de la colección CMS. |
 | `docs/architecture/RAW-SOURCE-MONTHLY-ROUTING.md` | Allowlist de rutas y partición mensual. |
 | `docs/architecture/SHAREPOINT-REAL-ARCHITECTURE.md` | Arquitectura física, permisos y estado de capacidades. |
 | `docs/STATE-NOW.md` | Estado operativo vigente; prevalece para SHA, ejecución y bloqueos. |
