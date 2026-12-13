@@ -1,3 +1,11 @@
+## Cierre de cobertura de compensación dual F1/F2 — 2026-12-13
+
+- **[PR abierta]** [#1280](https://github.com/nachoortegazgz/marianmadridz/pull/1280) amplía `qa.dual-booking.writer.offline.test.mjs`, ya incluido en `run-layer1.mjs`.
+- **[QA-DUAL-BOOKING-02]** Ahora exige que el fallo de Writer F2 tras crear F1 deje ambos locks con `payload.lockStatus=RELEASED` y `expiresAt=epoch`, la transacción con `payload.status=FAILED_RETRYABLE`, F1 `COMPENSATED` y F2 `INTENT` (la llamada fallida queda explícita).
+- **[QA-DUAL-BOOKING-04]** Simula que también falla la lectura nativa necesaria para cancelar F1. Exige una fila `COMPENSATION/PENDING` con `payload.lastError`, conserva el error original de F2, deja F1 `COMPENSATION_PENDING` y confirma liberación de locks.
+- **[Alcance]** Solo mocks/offline. No modifica la saga productiva ni toca Wix CMS, Bookings, Payments o reservas reales. CI pendiente; no se declara PASS.
+- **[Runtime pendiente]** Sigue siendo necesaria una ejecución controlada en Wix QA para validar writer V2, persistencia, compensación y crons reales; la suite offline no la sustituye.
+
 ## Endurecimiento adicional de HTML en widgets — 2026-12-13
 
 - `#html2.txt` ya no usa `innerHTML` para los horarios duales (PR #1261).
