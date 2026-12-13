@@ -145,3 +145,10 @@ The observations above are historical snapshots. Later read-only checks establis
 - The Graph writer's actual Runtime target is still unproven because secret values GRAPH_SITE_ID/GRAPH_DRIVE_ID were not read. A code test that pins an injected/default QA target does not establish the values deployed in Wix Runtime.
 
 See docs/audits/2026-12-13-RAW-OUTBOX-LIVE-SCHEMA-RECONCILIATION.md and docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md for current evidence.
+
+
+## Addendum — exact current permissions (2026-12-13)
+
+Wix Data Permissions API now confirms RawSourceOutbox itemRead/itemInsert/itemUpdate/itemRemove = PRIVILEGED, changed from CMS_EDITOR and read back. Other sensitive CMS collections checked in the same session also return PRIVILEGED for all four actions. The backend dataAccess uses auth.elevate; no records were inserted and RawSourceOutbox remains at zero items.
+
+SharePoint direct folder enumeration confirms marian@... reads 01/02/03/04/06/08 but not 05/07 (404); admin@... reads all eight. Admin's permissions listing for 05 and 07 exposes Owners only. Gestoría access is unproven; no SharePoint ACL was modified.
