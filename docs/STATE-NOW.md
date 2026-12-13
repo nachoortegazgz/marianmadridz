@@ -412,3 +412,15 @@ Esta evidencia corrige el diagnóstico anterior que confundía la ausencia de ac
 - **Wix — contexto de sitio consultado:** `Marian Madrid Peluquería y Estética`, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; estado reportado `Draft`, Velo habilitado; apps instaladas incluyen Bookings, Forms & Payments, Invoices V1 y Stores Catalog V3. Este contexto no acredita que el código raw esté desplegado ni que webhooks/productores estén activos.
 - **Power Automate:** conexiones Power Automate Management, Power Platform para administradores V2 y SharePoint confirmadas como conectadas/autenticadas por el propietario. La invocación administrativa desde ChatGPT sigue no disponible en esta conversación; el inventario de flujos y sus definiciones continúa pendiente.
 - **Estado de seguridad:** sin escrituras SharePoint, sin cambios ACL, sin cambios de secretos, sin activación de flujos ni entregas. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; Dev/QA y producción separados; producción **NO-GO**.
+
+
+## Alineación física SharePoint y canal raw — 2026-12-13
+
+- **[Verificado GET-only]** Se inspeccionaron las rutas principales de la biblioteca fiscal y carpetas terminales de facturación, cierres, libros AEAT, inventario y auditoría. La evidencia distingue carpetas existentes de archivos realmente enumerados.
+- **[Hallazgo]** Las rutas lógicas del resolvedor raw (09_Eventos_Operativos_Raw, 07_Laboral_RD8_2019 y 06_Inventario_y_Stock/Movimientos_Fuente) no están presentes en la estructura física observada. No crear carpetas ni habilitar writers hasta aprobar mapa, ACL laboral y separación raw/derivados.
+- **[Hallazgo]** Los permisos del root muestran grupos Propietarios=owner, Integrantes=write y Visitantes=read; no devuelven membresía individual. Una subcarpeta devolvió existingAccess desconocido. La ACL efectiva de gestoría, cuentas nominadas y app sigue sin verificar.
+- **[Código]** rawSharePointRouting.js solo resuelve rutas; integrationOutbox.js es outbox C3, y sharePointGraph.js sigue siendo exportador trimestral agregado. No hay writer raw independiente acreditado.
+- **[Wix]** GetSiteContext confirma el sitio Draft, Velo habilitado y las apps Bookings, Forms & Payments, Payments, Invoices V1 y Stores Catalog V3; no acredita sincronización de código ni Runtime.
+- **[Power Automate]** Se conserva la confirmación del propietario sobre conexiones autenticadas; no hay acciones administrativas PA invocables en esta sesión ni plugin PA disponible en la búsqueda realizada. Inventario de flujos pendiente; no se afirma que el entorno esté vacío.
+- **[Seguridad]** Sin escrituras M365/Wix, cambios ACL/secretos, creación de carpetas, activación de flujos ni pruebas E2E. Mantener EXTERNAL_INTEGRATION_READ_ONLY=true; producción **NO-GO**.
+- **Evidencia detallada:** [auditoría de alineación física SharePoint y raw](audits/2026-12-13-M365-RAW-PHYSICAL-ALIGNMENT.md).
