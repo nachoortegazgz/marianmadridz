@@ -2669,7 +2669,7 @@ async function processCompletedEcommerceRefund(
         const refundedBeforeCents = priorRefundMovements.reduce((sum, movement) => {
             const rawAmount = movement?.accountingAmount ?? movement?.totalAmount;
             const cents = toMinorUnitsExact(Math.abs(parseFiniteNumber(rawAmount) ?? Number.NaN), 2, true) ?? Number.NaN;
-            if (!Number.isFinite(amount) || !Number.isSafeInteger(cents) ||
+            if (!Number.isSafeInteger(cents) ||
                 !Number.isSafeInteger(sum + cents)) {
                 throw new Error("REFUND_HISTORY_AMOUNT_INVALID");
             }
@@ -2679,7 +2679,7 @@ async function processCompletedEcommerceRefund(
         if (existingRefundMovement) {
             const rawExistingAmount = existingRefundMovement?.accountingAmount ?? existingRefundMovement?.totalAmount;
             const existingAmountCents = toMinorUnitsExact(Math.abs(parseFiniteNumber(rawExistingAmount) ?? Number.NaN), 2, true) ?? Number.NaN;
-            if (!Number.isFinite(existingAmount) || !Number.isSafeInteger(existingAmountCents)) {
+            if (!Number.isSafeInteger(existingAmountCents)) {
                 throw new Error("REFUND_HISTORY_AMOUNT_INVALID");
             }
             if (existingAmountCents !== refundAmountCents) {
