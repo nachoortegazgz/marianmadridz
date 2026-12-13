@@ -41,8 +41,9 @@ export function createRawSourceOutboxAdapter({
     }
 
     return Object.freeze({
-        async listPending({ limit = 25 } = {}) {
+        async listPending({ limit = 25, offset = 0 } = {}) {
             const boundedLimit = Math.max(1, Math.min(100, Number.isSafeInteger(limit) ? limit : 25));
+            const boundedOffset = Number.isSafeInteger(offset) && offset >= 0 ? offset : 0;
             const result = await queryItemsFn({
                 dataCollectionId: COLLECTION,
                 filter: wql.and(
@@ -52,10 +53,31 @@ export function createRawSourceOutboxAdapter({
                 ),
                 sort: [{ fieldName: "createdAt", order: "ASC" }],
                 limit: boundedLimit,
-                offset: 0,
+                offset: boundedOffset,
                 consistency: CONSISTENCY.STRONG,
             });
-            return Array.isArray(result?.items) ? result.items : [];
+            const records = Array.isArray(result?.items) ? result.items : [];
+            const pending = [];
+            for (const record of records) {
+                const digest = await hashFn(record.eventKey);
+                const receipt = await read("raw_" + digest + "_delivered_1");
+                if (receipt) {
+                    if (receipt.recordType !== "RAW_SOURCE_DELIVERY_RECEIPT" ||
+                        receipt.eventKey !== record.eventKey ||
+                        receipt.contentChecksum !== record.contentChecksum ||
+                        receipt.status !== "DELIVERED") {
+                        throw fail("RAW_OUTBOX_DELIVERY_RECEIPT_CONFLICT");
+                    }
+                    continue;
+                }
+                pending.push(record);
+            }
+            return {
+                items: pending,
+                scannedCount: records.length,
+                nextOffset: boundedOffset + records.length,
+                hasMore: result?.hasNext === true,
+            };
         },
 
         async reserveEvent(record) {
