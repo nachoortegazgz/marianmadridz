@@ -80,3 +80,18 @@ No se inspeccionaron ni activaron flujos Power Automate en esta intervención. L
 - Power Automate solo alertas/conciliación: **DECISIÓN APROBADA; CONFIGURACIÓN TENANT NO AUDITADA**.
 - `EXTERNAL_INTEGRATION_READ_ONLY=true`: **MANTENER**.
 - Producción y automatización: **NO-GO**.
+
+
+## Addendum vinculante — revalidación posterior a PR #1245 (2026-12-13)
+
+Este addendum supersede las conclusiones de implementación del apartado «Revisión del código y bloqueo de integración» y el estado de «Próximos gates» de este documento, que corresponden a un corte anterior a PR #1245.
+
+- HEAD actual revisado: `8e20469d3fe6ba0b4b1eea2a535aa9a276e15646`.
+- `src/backend/exports/sharePointGraph.js` contiene dos transportes separados. El transporte C3 heredado conserva `TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal"` y usa el perfil de secretos C3. El transporte RAW `uploadAndVerifyRawSourceArtifact` usa constantes independientes `RAW_QA_SITE_ID`, `RAW_QA_DRIVE_ID` y `RAW_QA_LIBRARY_NAME = "Documents"`; no consume `MM_GRAPH_SITE_ID` ni `MM_GRAPH_DRIVE_ID` del perfil C3.
+- El transporte RAW exige `environment === "synthetic-qa"`, checksum SHA-256 previo, allowlist de rutas, `EXTERNAL_INTEGRATION_READ_ONLY` desactivado, bandera `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY=true`, token app-only, resolución de carpetas ya existentes, creación de archivo con `conflictBehavior=fail` y read-back SHA-256. Devuelve `readBackVerified: true` solo tras coincidencia.
+- El código y el test contractual `raw Graph writer is pinned to the dedicated QA site and Documents drive` confirman que el nombre correcto de la biblioteca QA es `Documents`. Por tanto, la afirmación anterior de que el writer RAW exige `MarianMadrid_RegistroFiscal` queda obsoleta; esa biblioteca corresponde al transporte C3 del sitio histórico.
+- `rawSourceWriter.js`, `rawSourceOutbox.js` y `rawSourceRecovery.js` existen en el HEAD. La outbox usa reservas deterministas y recibos separados; no se ha demostrado ejecución Runtime.
+- Wix CMS consultado en vivo devuelve 44 colecciones y no incluye `RawSourceOutbox`. `RegistroIntegracion` y `AeatFiscalOutbox` no deben reutilizarse.
+- El árbol QA de SharePoint está documentado como provisionado; el conector de esta sesión no pudo reabrir el sitio QA (HTTP 403). La lectura del sitio histórico devolvió `roles: []`, por lo que la ACL efectiva sigue sin verificarse.
+
+**Estado corregido:** el bloqueo ya no es la discrepancia de nombre de biblioteca del código RAW. Los bloqueos son el acceso/read-back QA desde identidad autorizada, la colección CMS ausente y su destino Wix aún no decidido, la autenticación app-only desde Wix Runtime, ACL/retención y E2E. `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece activo; no se ejecutó ninguna escritura.
