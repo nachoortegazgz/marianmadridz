@@ -1,8 +1,8 @@
 # Capa 1 — reservas online: ronda de ejecución y contrato Wix
 
 **Fecha de consulta de documentación:** 2026-12-13  
-**Rama:** `fix/layer1-booking-lock-date-dst`  
-**Base:** `main` en `5f2190d65d2cc0e35701ecc6f2ade87cb2d75a58`  
+**Rama:** `fix/layer1-booking-execution-round2`  
+**Base inicial de la rama:** `main` en `5f2190d65d2cc0e35701ecc6f2ade87cb2d75a58`; `main` avanzó después con la unificación de parsing numérico y cierre documental, sin solapamiento funcional con el parche de fechas de esta rama.  
 **Alcance:** reserva online, Bookings V2, Cart V2/eCommerce, Wix Data y runtime Velo.  
 **Regla de seguridad:** no se han creado reservas, cobros, cancelaciones, notificaciones ni cambios de configuración en Wix. No se ha activado ningún cron, webhook o flag.
 
@@ -213,6 +213,12 @@ Regla de seguridad: nunca cancelar si el pedido está pagado o si el resultado d
 - Esta rama valida que un timestamp con offset numérico represente exactamente la misma hora de pared en `Europe/Madrid`. Un offset numérico contradictorio se rechaza; durante el solapamiento otoñal se aceptan los dos offsets que realmente corresponden a Madrid como desambiguación explícita.
 - Un sufijo `Z` se conserva como instante UTC absoluto en el helper genérico, necesario para timestamps nativos Wix; no se reinterpreta como hora de pared local. En la frontera pública de reserva, F1 y F2 invocan el helper con `rejectUtcZ: true`, por lo que un cliente no puede enviar `Z` como si fuera hora local Madrid.
 - Tests: primavera 2026, otoño 2026, offsets numéricos +01/+02 válidos/contradictorios, Z UTC interno y rechazo Z en entrada de cliente.
+
+### Limpieza de deuda aplicada
+
+- Eliminada la segunda validación de intervalo F1 basada en `Date.parse(f1LocalStart/f1LocalEnd)`. Era redundante y dependía de la zona horaria del runtime; la validación canónica ya convierte ambos extremos con `getUtcDateFromMadridLocal(..., { rejectUtcZ: true })` y compara instantes UTC reales.
+- Añadida regresión `BOOKING-DATE-INPUT-03`: exige comparación por `getTime()` de los instantes validados y prohíbe reintroducir `Date.parse` sobre las cadenas locales F1/F2.
+- No se retiraron locks, fencing, heartbeat, compensación, idempotencia, doble servicio ni guards de pago/ownership.
 
 ### Validación
 
