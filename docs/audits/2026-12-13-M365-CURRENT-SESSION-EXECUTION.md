@@ -116,3 +116,9 @@
 6. Solo después, provisionar `RawSourceOutbox` en un Wix QA independiente, conectar productores Runtime y ejecutar E2E sintético Wix → Graph → SharePoint → read-back SHA-256.
 
 **Dictamen de esta sesión:** lectura histórica parcial completada con identidad delegada Marian; QA 403 por desajuste de identidad/permisos; Purview y Power Automate sin superficie administrativa verificable. M365 sigue siendo prioridad P0 y el release permanece NO-GO. Sin escrituras externas.
+
+### Criterios técnicos oficiales para cerrar los bloqueos
+- Microsoft Graph Selected permissions requieren consentimiento del scope en Entra ID **y** asignación explícita de la aplicación al recurso con rol; un token con `Sites.Selected` sin grant al sitio no da acceso. El acceso delegado además intersecta los permisos de la aplicación y los del usuario. Referencia: https://learn.microsoft.com/graph/permissions-selected-overview
+- Para el writer RAW, mantener el scope `Sites.Selected` de aplicación y grant `write` únicamente sobre el sitio QA dedicado; verificar ambos lados y token real. No sustituirlo por `Sites.ReadWrite.All` ni por permisos tenant-wide. Referencia adicional: https://learn.microsoft.com/en-us/graph/permissions-reference
+- El conector oficial Power Automate Management soporta listar entornos, listar flows como administrador, obtener definiciones, owners y conexiones. Las acciones administrativas requieren rol admin y, si se usa service principal, la autenticación app-only solo está admitida para acciones administrativas. Referencia: https://learn.microsoft.com/en-us/connectors/flowmanagement/
+- La revisión de DLP y administración de entornos requiere roles de Power Platform Admin o Environment Admin según la operación; no se debe confundir Environment Maker con administrador de políticas. Referencia: https://learn.microsoft.com/en-us/power-platform/admin/environments-overview
