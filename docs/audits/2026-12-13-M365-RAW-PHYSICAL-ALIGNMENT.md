@@ -125,7 +125,7 @@ MarianMadrid_RegistroFiscal/
 ```
 
 - Raíz: 6 carpetas y ningún archivo enumerado.
-- Descendientes: 16 carpetas; 15 vacías y una carpeta de ADR con un archivo Markdown (1.713 bytes según metadatos de Graph).
+- Descendientes: 18 carpetas; 12 vacías y una carpeta de ADR con un archivo Markdown (1.713 bytes según metadatos de Graph).
 - No se observaron otros elementos en las carpetas listadas ni más descendientes. Las consultas devolvieron fin de lista sin cursor siguiente.
 - No se encontraron `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019` ni `06_Inventario_y_Stock/Movimientos_Fuente` en la enumeración recursiva completa de esta biblioteca.
 - No se encontró una zona `_QA_SINTETICO` en la raíz ni en el árbol enumerado.
