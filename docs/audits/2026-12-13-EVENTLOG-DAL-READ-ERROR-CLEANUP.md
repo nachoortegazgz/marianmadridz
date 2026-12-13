@@ -31,4 +31,4 @@ Rama: `fix/eventlog-dal-read-errors-20261213`
 
 ## Estado
 
-PR pendiente de creación/CI. No fusionar hasta que los gates automáticos terminen correctamente. Release NO-GO.
+PR #1338 creada; CI pendiente de inicio. No fusionar hasta que los gates automáticos terminen correctamente. Release NO-GO.
