@@ -60,3 +60,10 @@ Permisos de elementos leídos como PRIVILEGED para lectura, inserción, actualiz
 - audits/2026-12-13-BOE-FISCAL-LABOR-DATA-GATES.md.
 
 Etiquetas: [Verificado en código] solo para archivos/contratos inspeccionados; [Evidencia tenant] para lecturas CMS/SharePoint fechadas; [No comprobado] para Runtime/E2E, permisos no leídos, writers y despliegue.
+
+## Invariantes funcionales conservadas tras la compactación
+
+**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Esta referencia es histórica; no representa el HEAD actual ni acredita sincronización con Wix Runtime.
+
+- **[Verificado en código]** Los pagos de reservas online mediante `cajas.web.js::registerBookingPayment()` y TPV v3 escriben en la misma colección física `MovimientosCaja`, pero usan contratos distintos. El writer legacy conserva su transacción fiscal/proyección `CajaActual`; TPV v3 emplea su propia secuencia, hash y lock append-only. No hay dos colecciones físicas ni una caja unificada.
+- **[No comprobado]** No se ha ejecutado Wix Editor Preview/Runtime, no se ha verificado read-back CMS, no se ha publicado/sincronizado Velo. Release comercial permanece **NO-GO**.
