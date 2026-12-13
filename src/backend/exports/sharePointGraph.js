@@ -12,7 +12,8 @@ const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
 const RAW_QA_LIBRARY_NAME = TARGET_LIBRARY_NAME;
 
 export function isCanonicalSharePointTarget(siteId, driveId) {
-    return siteId === CANONICAL_SITE_ID && driveId === CANONICAL_DRIVE_ID;
+    return typeof siteId === "string" && typeof driveId === "string" &&
+        siteId.trim() === CANONICAL_SITE_ID && driveId.trim() === CANONICAL_DRIVE_ID;
 }
 
 function assertCanonicalSharePointTarget(siteId, driveId, errorCode) {
