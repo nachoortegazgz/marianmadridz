@@ -19,6 +19,7 @@ const sample = {
     eventKey: "6:WIX_V2|5:orders|8:event-001|0:",
     eventId: "event-001",
     sourceDomain: "orders",
+    environment: "synthetic-qa",
     occurredAt: "2026-12-13T10:00:00Z",
     relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
     fileName: "orders_CREATED_event-001.json",
