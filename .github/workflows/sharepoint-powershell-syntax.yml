@@ -1,4 +1,4 @@
-name: SharePoint PowerShell syntax
+name: SharePoint PowerShell lint and offline provisioner tests
 
 on:
   pull_request:
