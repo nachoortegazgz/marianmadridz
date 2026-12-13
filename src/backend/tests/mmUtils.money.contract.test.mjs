@@ -62,6 +62,7 @@ test("DATE-03 explicit numeric offsets must match Madrid; UTC Z remains absolute
     assert.equal(getUtcDateFromMadridLocal("2026-12-13T10:00+01:00")?.toISOString(), "2026-12-13T09:00:00.000Z");
     assert.equal(getUtcDateFromMadridLocal("2026-03-29T03:30+02:00")?.toISOString(), "2026-03-29T01:30:00.000Z");
     assert.equal(getUtcDateFromMadridLocal("2026-03-29T02:30Z")?.toISOString(), "2026-03-29T02:30:00.000Z");
+    assert.equal(getUtcDateFromMadridLocal("2026-03-29T02:30Z", { rejectUtcZ: true }), null);
 });
 
 test("NUM-01 canonical parser rejects implicit coercions", async () => {
