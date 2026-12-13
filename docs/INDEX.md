@@ -27,6 +27,7 @@
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01..PA-05, seguridad, idempotencia, QA y bloqueos; consultar STATE-NOW para configuración efectiva en tenant.
+- [Revalidación M365/Wix/Power Automate 2026-12-13](audits/2026-12-13-M365-WIX-POWER-AUTOMATE-PREFLIGHT.md) — identidad real, destino exacto SharePoint, acceso Wix Partner y límites de herramientas de escritura/flows.
 - [Auditoría M365 / SharePoint read-only 2026-12-12](audits/2026-12-12-M365-READONLY-REVALIDATION.md) — acceso delegado, secretos por metadatos y bloqueos app-only/ACL/flows.
 - [Preflight M365 y repositorio 2026-12-12](audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md) — alcance real, barreras conservadas y bloqueos de administración tenant.
 - [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md) — recuperación de revisiones interrumpidas y matriz predespliegue.
@@ -55,6 +56,5 @@
 
 Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. No se cargan por defecto ni sus cifras/estados se presentan como actuales. [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define su precedencia.
 
-
-- [RAW-SOURCE-EIGHT-ROOT-MAP](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) — mapa aprobado de ocho raíces, rutas raw mensuales, custodia, IDs técnicos y gates.
+- [RAW-SOURCE-EIGHT-ROOT-MAP](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) — mapa aprobado de ocho raíces, rutas mensuales, custodia, IDs técnicos y gates.
 - [Auditoría de alineación raw de ocho raíces](audits/2026-12-13-RAW-SOURCE-EIGHT-ROOT-ALIGNMENT.md) — cambios del router, pruebas y límites de provisión SharePoint.
