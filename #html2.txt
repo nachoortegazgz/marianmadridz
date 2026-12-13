@@ -390,38 +390,40 @@
 
         var badgeDual = document.getElementById("badgeDual");
         var txtDualInfo = document.getElementById("txtDualInfo");
-        if (esDual) {
+        if (badgeDual && txtDualInfo && esDual) {
             badgeDual.style.display = "block";
             txtDualInfo.replaceChildren();
+
             txtDualInfo.appendChild(document.createTextNode(
                 "Este servicio técnico requiere dos bloques de agenda sincronizados:"
             ));
             txtDualInfo.appendChild(document.createElement("br"));
             txtDualInfo.appendChild(document.createElement("br"));
 
-            var phase1Label = document.createElement("strong");
-            phase1Label.textContent = "Fase 1 (Aplicación):";
-            txtDualInfo.appendChild(document.createTextNode("• "));
-            txtDualInfo.appendChild(phase1Label);
-            txtDualInfo.appendChild(document.createTextNode(" " + hora));
-            txtDualInfo.appendChild(document.createElement("br"));
+            var phase1 = document.createElement("div");
+            phase1.appendChild(document.createTextNode("• Fase 1 (Aplicación): "));
+            var phase1Time = document.createElement("strong");
+            phase1Time.textContent = hora;
+            phase1.appendChild(phase1Time);
+            txtDualInfo.appendChild(phase1);
 
-            var phase2Label = document.createElement("strong");
-            phase2Label.textContent = "Fase 2 (Lavado/Peinado):";
-            txtDualInfo.appendChild(document.createTextNode("• "));
-            txtDualInfo.appendChild(phase2Label);
-            txtDualInfo.appendChild(document.createTextNode(" " + (horaF2 || "Siguiente bloque")));
-            txtDualInfo.appendChild(document.createElement("br"));
-            txtDualInfo.appendChild(document.createElement("br"));
+            var phase2 = document.createElement("div");
+            phase2.appendChild(document.createTextNode("• Fase 2 (Lavado/Peinado): "));
+            var phase2Time = document.createElement("strong");
+            phase2Time.textContent = horaF2 || "Siguiente bloque";
+            phase2.appendChild(phase2Time);
+            txtDualInfo.appendChild(phase2);
 
-            var dualNote = document.createElement("span");
-            dualNote.style.fontSize = "10.5px";
-            dualNote.style.display = "block";
-            dualNote.textContent =
+            txtDualInfo.appendChild(document.createElement("br"));
+            var restNote = document.createElement("span");
+            restNote.style.fontSize = "10.5px";
+            restNote.style.display = "block";
+            restNote.textContent =
                 "Durante la exposición intermedia de los productos podrá descansar cómodamente en las instalaciones del salón.";
-            txtDualInfo.appendChild(dualNote);
-        } else {
+            txtDualInfo.appendChild(restNote);
+        } else if (badgeDual && txtDualInfo) {
             badgeDual.style.display = "none";
+            txtDualInfo.replaceChildren();
         }
 
         /* Guardar para los botones de descarga */
