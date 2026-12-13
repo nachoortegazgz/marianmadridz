@@ -84,3 +84,35 @@
 - No habilitar producción por fusionar documentación o superar tests offline.
 
 **Dictamen:** inspección y reconciliación documental realizadas; configuración M365 y E2E siguen NO-GO.
+
+
+## Revalidación prioritaria M365 — 2026-12-13 (segunda sesión)
+
+### Identidad y permisos del conector
+- `get_profile` devuelve `marian@marianmadrid.onmicrosoft.com` (Marian Madrid). No es la identidad `admin@marianmadrid.es` que ejecutó el aprovisionamiento QA anterior.
+- La conexión SharePoint primaria expone scopes delegados `sites.read.all`, `files.read.all`, `files.readwrite.all` y scopes de perfil/grupo; esto no acredita pertenencia ni permisos efectivos sobre cada sitio. No se debe inferir el grant app-only Wix desde esta conexión delegada.
+- El sitio QA `/sites/marianmadrid-QA-Sintetico-Integraciones` devolvió HTTP 403 al resolverlo con la identidad actual. No se realizaron escrituras ni se intentó un workaround.
+- El sitio histórico `/sites/MarianMadridCumplimiento` sí es accesible en lectura. Sus bibliotecas visibles son `Documentos` y `MarianMadrid_RegistroFiscal`. No se modificaron.
+
+### Revisión física del Drive histórico (solo lectura)
+- La raíz de `MarianMadrid_RegistroFiscal` devuelve seis carpetas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`.
+- `04_Libros_Registro_AEAT` contiene las tres ramas existentes: bienes de inversión, facturas expedidas y facturas recibidas.
+- `06_Inventario_y_Stock` contiene `03_Fuentes_Atomicas_Raw`, `Actas_Ajuste_Recuento` y `Cierres_Inventario_Anual`.
+- `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` devuelve exactamente ocho dominios (reservas, pedidos, pagos/transacciones, TPV, caja, devoluciones/reembolsos, facturas y documentos); las ocho carpetas estaban vacías en esta lectura.
+- La biblioteca sigue sin mostrar las raíces canónicas `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`. No se crean en el histórico: la prioridad es desbloquear el sitio QA dedicado y verificar el mapa de destinos antes de cualquier aprovisionamiento.
+- `list_item_permissions` de la biblioteca devuelve entradas de grupos/usuarios con `roles: []`; no certifica ACL efectiva del gestor, cuentas nominadas ni aplicación.
+
+### Purview y Power Automate
+- `get_sensitivity_labels` devuelve un catálogo vacío. No equivale a demostrar que no haya políticas de retención, Records Management, auditoría o DLP; esas configuraciones no se han podido leer desde las acciones disponibles.
+- Búsqueda del directorio de plugins por `Power Automate` no devuelve un conector Power Automate/Power Platform. Tampoco hay acciones Microsoft Power Automate Management/Power Platform Admin disponibles en esta sesión. Las conexiones administrativas mencionadas en el historial no son invocables aquí; no se afirma que no existan.
+- No se crearon ni editaron flujos, conexiones, sitios, bibliotecas, carpetas, permisos, etiquetas, listas ni registros.
+
+### Prioridad de ejecución actual
+1. Recuperar la conexión SharePoint con `admin@marianmadrid.es` (o conceder acceso mínimo y documentado a `marian@marianmadrid.onmicrosoft.com` al sitio QA) y verificar QA Site ID, biblioteca `Documents`, Drive ID, diez rutas terminales y ACL; no crear un segundo sitio.
+2. Obtener una superficie administrativa verificable de Power Automate/Power Platform para leer Environment, Solutions, Cloud flows, Connection References, owners, DLP y run history. No activar ni duplicar flujos antes del inventario.
+3. Verificar en Entra ID el app registration `wix-marianmadrid-capa3-sync`: service principal, credencial vigente, consentimiento admin, grant `Sites.Selected: write` limitado al sitio QA y expiración/rotación. El grant previo documentado no sustituye un token y read/write de runtime.
+4. Inspeccionar SharePoint site/library settings con identidad administrativa: miembros/owners, herencia ACL, versionado, retención, auditoría, papelera/protección y acceso del gestor. No cambiar ACL ni políticas hasta comparar con matriz aprobada.
+5. Mantener el sitio histórico sin cambios; crear las raíces faltantes únicamente en el destino y fase que determine la arquitectura QA/producción, nunca por defecto en el Drive histórico.
+6. Solo después, provisionar `RawSourceOutbox` en un Wix QA independiente, conectar productores Runtime y ejecutar E2E sintético Wix → Graph → SharePoint → read-back SHA-256.
+
+**Dictamen de esta sesión:** lectura histórica parcial completada con identidad delegada Marian; QA 403 por desajuste de identidad/permisos; Purview y Power Automate sin superficie administrativa verificable. M365 sigue siendo prioridad P0 y el release permanece NO-GO. Sin escrituras externas.
