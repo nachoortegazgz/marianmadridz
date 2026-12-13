@@ -378,3 +378,26 @@ Auditoría completa: [docs/audits/2026-12-11-deep-state-and-runtime-gates.md](au
 - **[Verificado en GitHub]** PR #1185 y #1187 posteriores actualizaron el mismo documento de estado con evidencia AEAT; se reconciliaron los cambios sobre la base vigente. HEAD actual de `main`: `01a0e7103a0148a963eb32d5f7ac57d90de8fdd2`.
 - **[CI post-merge]** En el HEAD actual, Backend SUCCESS [run 48921657677] completó npm audit, Layer 1, Layer 2, suite completa, verificadores Wix SDK y ESLint; Gitleaks SUCCESS [run 48921657575].
 - **[PR obsoleta]** PR #1186 se cerró sin merge porque PR #1185 actualizó el mismo archivo y creó conflicto. Su contenido se reconciliará en este checkpoint; no se forzó la fusión.
+
+
+## Confirmación de conexiones Power Automate — 2026-12-13
+
+**Fuente de evidencia:** confirmación expresa del propietario en el chat del proyecto compartido, indicando que la interfaz de Power Automate muestra como conectadas y autenticadas estas conexiones:
+- **Power Automate Management** — cuenta mostrada: `marian@marianmadrid.es`.
+- **Power Platform para administradores V2** — conexión administrativa independiente.
+- **SharePoint** — conectado.
+
+Esta evidencia corrige el diagnóstico anterior que confundía la ausencia de acciones invocables desde ChatGPT con la inexistencia de conexiones en Power Automate. **Las conexiones existen y están autenticadas en el entorno Microsoft según la confirmación del propietario.**
+
+**Límite de verificación desde esta ejecución:** el catálogo de herramientas de esta conversación no expone acciones invocables de Power Automate Management ni Power Platform Admin V2. Por ello no se ha podido ejecutar `List Flows as Admin (V2)`, `Get Flow as Admin`, ni leer propietarios, connection references, permisos de ejecución, historial o definiciones. No se afirma que no existan flujos ni conexiones en el tenant.
+
+**Estado correcto:**
+- Conexiones de Power Automate autenticadas en la interfaz Microsoft: **confirmado por el propietario**.
+- Invocación administrativa de esas conexiones desde ChatGPT: **no disponible/no demostrada en esta conversación**.
+- Inventario y revisión de flujos: **pendiente de ejecución administrativa**.
+- Solución `MM_RawSource_Integration` y flujos PA-01..PA-05: su existencia/configuración/estado de ejecución no queda acreditada por la mera conexión de los conectores; verificar mediante inventario.
+- No se ha modificado ni activado ningún flujo, conexión, permiso, secreto o entorno.
+
+**Secuencia de auditoría cuando las acciones administrativas sean invocables:** (1) identificar el entorno y su ID; (2) ejecutar `List Flows as Admin (V2)`; (3) ejecutar `Get Flow as Admin` para cada flujo; (4) revisar propietarios, connection references, conexiones, permisos de ejecución, triggers, acciones, dependencias, estado y errores; (5) preparar cambios en borrador. Mantener Dev/QA separado de Prod y no activar ni modificar producción. La captura de conexiones no sustituye la lectura de inventario.
+
+**Seguridad:** mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar escritores, triggers públicos, recurrencias ni entregas reales. Producción continúa **NO-GO**.
