@@ -4,9 +4,11 @@ Sitio: https://www.marianmadrid.es/
 Repositorio: `nachoortegazgz/marianmadridz` · rama `main`  
 Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
-## Entrada para personas y modelos IA
+## Entrada para personas y agentes IA
 
-- **[AI-CONTEXT](docs/AI-CONTEXT.md):** fuente consultiva compacta; autoridad, invariantes, estado verificado y mapa documental.
+- **[AGENTE](AGENTE.md):** rol, expertises, reglas de comportamiento, flujos de trabajo y prompt negativo.
+- **[AI-CONTEXT](docs/AI-CONTEXT.md):** fuente consultiva compacta; autoridad, invariantes y mapa documental.
+- **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, lenguaje didáctico, evidencia y mantenimiento.
 - [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
 - [Directrices maestras](docs/PROJECT-DIRECTIVES.md): reglas de intervención y entrega.
 - [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
@@ -28,7 +30,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - [Plan Runtime](tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Smoke público read-only](docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
-- [TPV publicado autenticado](docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md).
+- [TPV publicado autenticado](docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 
 ## Estado
 

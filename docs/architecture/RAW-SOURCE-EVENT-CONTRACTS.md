@@ -2,7 +2,7 @@
 
 **Estado:** borrador técnico P0 para revisión; no desplegado.  
 **Autoridad:** [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](../architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md).  
-**Inventario:** [RAW-SOURCE-P0-INVENTORY-2026-12-11](RAW-SOURCE-P0-INVENTORY-2026-12-11.md).
+**Inventario:** [RAW-SOURCE-P0-INVENTORY-2026-12-11](../audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md).
 
 ## 1. Regla del contrato
 

@@ -5,7 +5,7 @@
 **Arquitectura externa:** [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).  
 **Auditoría vigente:** [Read-only ecosystem gate](audits/2026-12-12-READONLY-ECOSYSTEM-RELEASE-GATE.md).
 
-**Preflight de esta sesión:** [SESSION-PREFLIGHT-M365-REPO](audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md). Confirma checkout limpio, documentación revisada y ausencia de conector administrativo M365/Power Platform en esta ejecución; no equivale a una auditoría del tenant.
+**Preflight histórico (2026-12-12):** [SESSION-PREFLIGHT-M365-REPO](audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md). Describe las herramientas disponibles en aquella ejecución; no debe interpretarse como estado actual de las conexiones.
 
 ## 1. Código y control de cambios
 
@@ -38,7 +38,7 @@
 
 ## 3. M365 / SharePoint
 
-**Diseño Power Automate documentado 2026-12-12:** [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md). Define solución y flujos PA-01..PA-05; no equivale a configuración en tenant.
+**Diseño Power Automate:** [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md). Define solución y flujos PA-01..PA-05; no equivale a configuración en tenant. La confirmación de conexiones del 2026-12-13 está registrada en [auditoría de estado de conexiones](audits/2026-12-13-POWER-AUTOMATE-CONNECTION-STATUS.md); inventario y configuración de flujos siguen sin comprobarse.
 
 - [x] Estudiar documentación oficial de HTTP triggers OAuth, SharePoint connector, solution-aware flows, connection references, environment variables, secure inputs/outputs, retries y error handling.
 - [x] Estudiar eventos/webhooks y HTTP functions/endpoints oficiales Wix; diseñar frontera autenticada/gateway y contrato raw.
@@ -57,7 +57,7 @@
 - [ ] Mantener recurrencias, producción y escrituras reales deshabilitadas hasta autorización expresa.
 
 
-**Corte M365 read-only 2026-12-12:** acceso delegado y estructura de biblioteca verificados; presencia de nombres de secretos verificada sin leer valores. No marcar como completados app-only, grant al sitio, ACL, flujos, esquema de columnas, retención, capturador raw ni E2E. Evidencia: [auditoría fechada](audits/2026-12-12-M365-READONLY-REVALIDATION.md). El conector disponible no ofrece administración de Entra/Power Automate/Purview; requiere acceso administrativo apropiado fuera de esta sesión.
+**Corte M365 read-only 2026-12-12 (histórico):** acceso delegado y estructura de biblioteca verificados; presencia de nombres de secretos verificada sin leer valores. El 2026-12-13 el propietario confirmó conexiones autenticadas de Power Automate Management, Power Platform Admin V2 y SharePoint; esta confirmación no acredita inventario, permisos efectivos ni configuración de flujos. No marcar como completados app-only, grant al sitio, ACL, flujos, esquema de columnas, retención, capturador raw ni E2E. Evidencia: [auditoría fechada](audits/2026-12-12-M365-READONLY-REVALIDATION.md). El conector disponible no ofrece administración de Entra/Power Automate/Purview; requiere acceso administrativo apropiado fuera de esta sesión.
 
 
 - [x] Revalidación online GET-only: identidad delegada ADMIN, sitio, dos bibliotecas, Drive ID canónico y ocho carpetas raíz; evidencia en [M365 revalidation](audits/2026-12-12-M365-READONLY-REVALIDATION.md).

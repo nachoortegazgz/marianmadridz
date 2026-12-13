@@ -1,6 +1,6 @@
 # AI-CONTEXT — Marian Madrid
 
-**Entrada consultiva compacta.** El estado, SHA, ejecuciones, Wix CMS y pendientes se mantienen exclusivamente en [STATE-NOW](STATE-NOW.md). No dupliques métricas ni snapshots.
+**Entrada consultiva compacta.** El comportamiento del agente se define en [AGENTE](../AGENTE.md); las reglas de documentación en [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md). El estado, SHA, ejecuciones, Wix CMS y pendientes se mantienen exclusivamente en [STATE-NOW](STATE-NOW.md). No dupliques métricas ni snapshots.
 
 ## Autoridad
 
@@ -11,12 +11,12 @@
 5. Evidencia fechada de CI, Wix/CMS y proveedores para comportamiento observado.
 6. Documentación del repositorio como guía derivada, nunca superior a evidencia nueva.
 
-GitHub `main` es SSOT del código versionado, no acredita despliegue Wix. Wix Apps gobierna Bookings, Stores/Catalog, Orders y Payments; CMS propio gobierna ledgers, correlaciones y proyecciones propias.
+GitHub `main` es SSOT del código versionado, no acredita despliegue Wix. Wix Apps gobierna Bookings, Stores/Catalog, Orders y Payments; CMS propio gobierna ledgers, correlaciones y proyecciones propias. SharePoint es custodia documental/evidencial, no autoridad transaccional.
 
 ## Invariantes de intervención
 
 - Cero APIs, rutas, colecciones, cifras, estados o resultados inventados. Si no se inspeccionó o ejecutó, marcar `[No comprobado]`.
-- Diferenciar `[Verificado en código]`, `[Ejecutado en CI/offline]` y `[Ejecutado en Wix Runtime]`.
+- Diferenciar `[Verificado en código]`, `[Ejecutado en CI/offline]`, `[Ejecutado en Wix Runtime]`, `[Verificado en tenant]` y `[Desplegado]`.
 - Una sola lógica de dominio para pruebas y operación. Fixtures/adaptadores sustituyen dependencias y efectos externos, nunca reglas.
 - Importes en céntimos enteros; idempotencia, locks liberables, correlación y ledgers append-only. No asumir atomicidad multi-documento de Wix Data.
 - Wix Apps gobierna sus dominios nativos; no duplicar reservas, pedidos, pagos, catálogo o inventario en CMS propio.
@@ -30,6 +30,8 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue Wix. Wix Ap
 
 | Necesidad | Documento |
 |---|---|
+| Rol, expertises y comportamiento del agente | [AGENTE](../AGENTE.md) |
+| Política y mantenimiento documental | [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) |
 | Estado, SHA, CI, Wix y pendientes | [STATE-NOW](STATE-NOW.md) |
 | Directrices de ejecución | [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) |
 | Arquitectura e invariantes | [PROJECT-CANON](PROJECT-CANON.md) |
@@ -39,12 +41,12 @@ GitHub `main` es SSOT del código versionado, no acredita despliegue Wix. Wix Ap
 | Gates GO/NO-GO | [RELEASE-READINESS](RELEASE-READINESS.md) |
 | Pendientes operativos | [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) |
 | Smoke público | [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) |
-| TPV publicado autenticado | [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md) |
+| TPV publicado autenticado | [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md) |
 | Esquema CMS | [ESQUEMA_CMS](ESQUEMA_CMS.md) |
 
 ## Protocolo de trabajo
 
-1. Leer AI-CONTEXT y STATE-NOW; consultar estado vivo de PR, ramas, workflows e issues.
+1. Leer AGENTE, AI-CONTEXT y STATE-NOW; consultar estado vivo de PR, ramas, workflows e issues.
 2. Identificar archivo, símbolo, causa raíz y certeza.
 3. Inspeccionar productor, consumidor, persistencia y tests del contrato.
 4. Aplicar cambio mínimo; revisar diff real y ejecutar tests offline disponibles.

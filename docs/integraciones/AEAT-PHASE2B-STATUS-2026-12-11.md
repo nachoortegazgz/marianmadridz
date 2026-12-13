@@ -55,7 +55,7 @@ PR [#1063](https://github.com/nachoortegazgz/marianmadridz/pull/1063) se fusion�
 - La fecha de expedición se resuelve en `Europe/Madrid`; el registro anterior se consulta/verifica bajo `AEAT_LEDGER_LOCK`.
 - Falta de destinatario obligatorio, configuración fiscal, clasificación tributaria, formato VAT UE no soportado o fallo outbox genera estado diferido/pending. No se revierten cobros ni se modifican hashes históricos de `MovimientosCaja`.
 
-Los límites operativos, códigos diferidos y evidencia CI de 2B-1b se detallan en la [actualización de la sección 7](#7-actualizacion-tras-fase-2b-1b-y-pr-1065).
+Los límites operativos, códigos diferidos y evidencia CI de 2B-1b se detallan en la [actualización de la sección 7](#fase-2b-1b-pr-1065).
 
 ## 5. Fases 3 y 4
 
@@ -81,6 +81,8 @@ El estado global de ramas, PR, CI y operación se mantiene en [STATE-NOW](../STA
 
 
 ---
+
+<a id="fase-2b-1b-pr-1065"></a>
 
 ## 7. Actualización tras Fase 2B-1b y PR #1065 — 2026-12-11 08:04 CET
 
