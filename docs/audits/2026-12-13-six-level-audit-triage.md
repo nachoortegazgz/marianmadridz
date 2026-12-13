@@ -156,7 +156,9 @@
 12. `src/backend/tpv/tpvCierresCore.js` y `tpvCaja.web.js`: cuentan pagos por medio y los exponen al DTO de caja.
 13. Tests `admin-tpv-zclosing.contract` y `tpv.session-summary.core` amplían cobertura del bridge y recuentos.
 14. `src/backend/aeatGatewayBridge.web.js`: los cuatro WebMethods pasan a `Permissions.Admin` + `requireAdmin`; test contractual independiente añadido.
-15. No se modificaron CMS, datos, Wix Runtime, secretos almacenados, permisos externos, SharePoint, Graph, Power Automate, AEAT ni producción.
+15. `src/backend/booking/bookingUtils.js`: rechaza `dateYmd` discrepante con `f1Start` en el fingerprint dual; test de regresión añadido.
+16. `src/backend/citasManager.web.js`: no degrada la revisión live de Bookings a una revisión CMS obsoleta; falla cerrado si Wix no devuelve revisión; test contractual añadido.
+17. No se modificaron CMS, datos, Wix Runtime, secretos almacenados, permisos externos, SharePoint, Graph, Power Automate, AEAT ni producción.
 
 ## Validación
 
