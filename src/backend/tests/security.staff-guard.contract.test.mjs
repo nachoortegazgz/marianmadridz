@@ -22,7 +22,7 @@ test("STAFF-ACCESS-01 shares Bookings connected identity and structured guard", 
 
 test("STAFF-ACCESS-02 caja WebMethods require SiteMember and shared staff guard", async () => {
   const caja = await read("../cajas.web.js");
-  assert.match(caja, /registerManualTransaction = webMethod\\([\\s\\n]*Permissions\\.SiteMember/);
+  assert.match(caja, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
   assert.match(caja, /getMovimientoByBooking = webMethod\([\s\S]*?Permissions\.SiteMember/);
   assert.match(caja, /requireStaffCollaboratorAccess\(traceId\)/);
   assert.doesNotMatch(caja, /requireCajero/);
@@ -38,9 +38,9 @@ test("STAFF-ACCESS-02 caja WebMethods require SiteMember and shared staff guard"
 test("STAFF-ACCESS-03 internal booking writer stays non-WebMethod and uses guarded core only at public boundary", async () => {
   const caja = await read("../cajas.web.js");
   const internal = caja.slice(caja.indexOf("export async function registerBookingPayment"));
-  assert.match(internal, /_registerManualTransactionInternal\\(/);
-  assert.doesNotMatch(internal, /(?<!_)registerManualTransaction\\(/);
-  assert.match(caja, /registerManualTransaction = webMethod\\([\\s\\n]*Permissions\\.SiteMember/);
+  assert.match(internal, /_registerManualTransactionInternal\(/);
+  assert.doesNotMatch(internal, /(?<!_)registerManualTransaction\(/);
+  assert.match(caja, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
 });
 
 test("STAFF-ACCESS-04 fiscal report wrappers require staff; internal export readers remain available", async () => {
