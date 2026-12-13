@@ -8,12 +8,12 @@
 
 ## 1. Decisión de almacenamiento
 
-Se mantiene una única biblioteca para desarrollo, QA y producción, tal como ha confirmado el propietario. La separación se hará por rutas y ACL dentro de la biblioteca:
+Se mantiene una única biblioteca para desarrollo, QA y producción, tal como ha confirmado el propietario. La separación se diseñará por rutas y ACL dentro de la biblioteca, pero **no se presume que esas zonas existan físicamente**:
 
-- QA: `_QA_SINTETICO/` (solo fixtures sintéticos; permisos únicos, no heredados).
-- Fuentes reales: rutas de dominio descritas en §3; nunca se escriben desde pruebas.
-- Derivados profesionales: rutas históricas de `04_Libros_Registro_AEAT` y `05_Paquetes_Gestoria_Trimestral`, solo para entregables elaborados por gestoría, no para el canal raw.
-- Auditoría técnica: `08_Auditoria_y_Trazabilidad/`.
+- QA: `_QA_SINTETICO/` es una zona propuesta para fixtures sintéticos; su existencia y ACL única/no heredada no están acreditadas.
+- Fuentes reales: las rutas de dominio de §3 son destinos candidatos; no se escribirá hasta aprobar el mapa físico y permisos.
+- Derivados profesionales: las zonas de `04_Libros_Registro_AEAT` y cualquier área de paquetes/derivados deben validarse como tales con la gestoría; no asumir que el nombre histórico garantiza su contenido o clasificación.
+- Auditoría técnica: `08_Auditoria_y_Trazabilidad/` existe en raíz; subcarpetas y permisos se verifican por separado.
 
 No borrar ni reiniciar registros fuente, documentos, CMS o historial. Un reset QA futuro solo podrá borrar elementos dentro de `_QA_SINTETICO`, tras comprobar ruta, etiqueta `SYNTHETIC_TEST`, testRunId y ACL; nunca usar borrado recursivo sobre la biblioteca completa.
 
@@ -56,7 +56,7 @@ Reglas:
 
 ## 3. Mapa fuente → flujo → carpeta
 
-Las rutas mensuales existentes conservan `AAAA/MM`. La nueva zona `09_Eventos_Operativos_Raw` es una ampliación propuesta para dominios sin carpeta histórica propia; no crearla hasta aprobar ACL y esquema.
+Las rutas mensuales existentes conservan `AAAA/MM` donde se han verificado. La nueva zona `09_Eventos_Operativos_Raw` y las subrutas nuevas de inventario/laboral son propuestas lógicas, no carpetas constatadas. La auditoría live del 2026-12-13 no encontró `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019` ni `Movimientos_Fuente` en las ubicaciones consultadas. No crear ni escribir hasta completar inventario recursivo, resolver colisiones, aprobar esquema/mapa físico y ACL diferenciadas.
 
 | Flujo | Fuente autoritativa Wix | Hechos atómicos a conservar | Destino recomendado |
 |---|---|---|---|
