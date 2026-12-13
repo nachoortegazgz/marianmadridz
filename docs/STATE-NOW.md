@@ -1002,3 +1002,15 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 - Autorización independiente de producción; el sitio permanece NO-GO.
 
 Esta sección supersede las listas históricas de deuda Capa 0 que describían como pendientes secretos, Staff, DAL, duplicidad de configuración TPV y parsing positivo con fallback a cero. La auditoría específica conserva la trazabilidad de su estado anterior.
+
+
+## Limpieza de deuda residual TPV y utilidades fiscales — 2026-12-13
+
+- Los seis sinks residuales de `#htmlTPV.txt` se sustituyeron por un renderer DOM allowlisted; el contenido modal se construye con elementos y nodos de texto. No quedan asignaciones `.innerHTML =` ni uso de APIs de parsing HTML en ese widget.
+- `_getSessionDayKey` se eliminó de `cajas.web.js`: helper privado sin consumidores en el repositorio.
+- La copia sin consumidores de `_formatAEATDate` se eliminó de `eventLog.js`; las dos implementaciones consumidas de `cajas.web.js` y `fiscalHashPayload.js` se centralizaron en `backend/fiscalDateUtils.js`, conservando el contrato de formato y fallback.
+- Se añadieron pruebas contractuales para el renderer modal y el helper fiscal compartido, integrado en Layer 2.
+- No se eliminaron WebMethods, exports públicos ni otros helpers con posibles consumidores Velo/Editor. No se realizaron operaciones Runtime/Preview ni escrituras externas.
+- Gitleaks se ejecutó sobre la historia lineal de la PR y terminó PASS. CI final: Layer 1 53 suites/693 tests; Layer 2 34 suites/432 tests; suite offline 160 suites/1.460 tests, todos sin fallos; Wix Cart/Transactions/TPV SDK, ESLint y Documentation quality PASS. Auditoría npm omitida por configuración.
+
+Evidencia: `docs/audits/2026-12-13-modal-debt-duplication-cleanup.md`.

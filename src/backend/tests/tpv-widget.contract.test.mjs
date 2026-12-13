@@ -455,7 +455,7 @@ test("TPV widget actions are not gated by a static role-capability endpoint", as
     assert.match(html, /const outcome = await onConfirm\(\);[\s\S]*?catch \(e\) \{\s*error\(e\)/);
     assert.match(html, /call\("SALE_READBACK"/);
     assert.match(html, /TPV_SALE_NOT_PERSISTED/);
-    assert.match(html, /<span>Total de venta<\/span>/);
+    assert.match(html, /addTicketLine\("Total de venta", money\(sale\.totalVenta \|\| 0\)\)/);
     assert.match(html, /sessionStorage\.setItem\(storageKey, key\)/);
     assert.match(html, /if \(!saleError\?\.outcomeUnknown && !saleError\?\.operationMayContinue && !saleError\?\.requiresReconciliation && saleError\?\.code !== "TPV_TIMEOUT"\) throw saleError/);
     assert.match(html, /response\.status === "PENDING"[\s\S]*?resolve\(\{[\s\S]*?\.\.\.response,[\s\S]*?data: response\.data \?\? null/);

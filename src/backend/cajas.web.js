@@ -68,6 +68,7 @@ import {
 } from "public/mmUtils";
 
 import { logger } from "backend/logger";
+import { formatAEATDate } from "backend/fiscalDateUtils";
 import { normalizeError } from "backend/booking/bookingCore";
 import { _toPublicError } from "backend/responseUtils";
 import { logAuditEvent } from "backend/audit";
@@ -199,13 +200,6 @@ const CAJA_KEYS = Object.freeze({
 // ============================================================================
 // HELPERS
 // ============================================================================
-
-function _getSessionDayKey(openedAt) {
-    if (!openedAt) return null;
-    const date = openedAt instanceof Date ? openedAt : new Date(openedAt);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleDateString("sv-SE", { timeZone: SDK_CONFIG.TZ });
-}
 
 function _normalizeLinkedBookingIds(value) {
     const values = Array.isArray(value) ? value : String(value || "").split(",");
@@ -346,13 +340,6 @@ async function _getFiscalKeys() {
     return { fiscalKey: key, nifEmisor: _safeTrim(nif).toUpperCase() };
 }
 
-function _formatAEATDate(ymd) {
-    const clean = _safeTrim(ymd);
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(clean);
-    if (!match) return clean;
-    return `${match[3]}-${match[2]}-${match[1]}`;
-}
-
 function _formatAEATDateTimeMadrid(date) {
     const dt = date instanceof Date ? date : new Date();
     const parts = new Intl.DateTimeFormat("sv-SE", {
@@ -434,7 +421,7 @@ function _buildInternalFiscalChainPayload(movement, generatedAt) {
     const fields = [
         ["IDEmisorFactura", movement.nifEmisor || ""],
         ["NumSerieFactura", movement.numSerieFactura || ""],
-        ["FechaExpedicionFactura", _formatAEATDate(movement.fechaExpedicionFactura)],
+        ["FechaExpedicionFactura", formatAEATDate(movement.fechaExpedicionFactura)],
         ["TipoFactura", movement.tipoFactura || TIPO_FACTURA.F1],
         ["BaseImponibleOImporteNoSujeto", String(_readRequiredLedgerAmount(movement, "taxBase", movement.taxBase, "FISCAL_NUMERIC_FIELD_INVALID").toFixed(2))],
         ["CuotaRepercutida", String(_readRequiredLedgerAmount(movement, "taxAmount", movement.taxAmount, "FISCAL_NUMERIC_FIELD_INVALID").toFixed(2))],

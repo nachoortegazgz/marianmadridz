@@ -18,6 +18,7 @@ import {
     readRecipientTaxId,
 } from "backend/data";
 import { _safeTrim, parseFiniteNumber } from "public/mmUtils";
+import { formatAEATDate } from "backend/fiscalDateUtils";
 
 const VAT_ACCRUAL_APLICACION_ANTICIPO = "APLICACION_ANTICIPO";
 
@@ -32,13 +33,6 @@ function _readOptionalFiscalNumber(movement, field) {
         throw error;
     }
     return value;
-}
-
-function _formatAEATDate(ymd) {
-    const clean = _safeTrim(ymd);
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(clean);
-    if (!match) return clean;
-    return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
 function _formatAEATDateTimeMadrid(date) {
@@ -98,7 +92,7 @@ export function buildEventLogFiscalChainPayload(movement, generatedAt) {
     const fields = [
         ["IDEmisorFactura", nifEmisor || ""],
         ["NumSerieFactura", numSerieFactura || ""],
-        ["FechaExpedicionFactura", _formatAEATDate(fechaExpedicionFactura)],
+        ["FechaExpedicionFactura", formatAEATDate(fechaExpedicionFactura)],
         ["TipoFactura", tipoFactura],
         ["CuotaTotal", String(taxAmount.toFixed(2))],
         ["ImporteTotal", String(totalAmount.toFixed(2))],

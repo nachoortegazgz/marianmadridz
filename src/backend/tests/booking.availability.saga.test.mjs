@@ -538,12 +538,30 @@ test('BSAGA-ORCH-04 failing-step compensation errors do not mask the original fa
   assert.deepStrictEqual(trail, ['persist:F1', 'compensate:persist', 'unlock']);
 });
 
-test('BSAGA-ORCH-03 compensation failure is swallowed (best-effort) not masked', async () => {
+test('BSAGA-ORCH-03 compensation failure exposes recovery metadata without masking the original error', async () => {
   const o = new BS.BookingSagaOrchestrator('tr-o3');
   o.addStep('A', async () => 'ok', async () => { throw new Error('comp boom'); });
   o.addStep('B', async () => { throw new Error('orig'); });
-  await assert.rejects(() => o.execute(), /orig/, 'el error original propaga');
+  await assert.rejects(
+    () => o.execute(),
+    (error) => error?.message === 'orig'
+      && error?.recoveryRequired === true
+      && error?.recovery?.failedCompensations?.some((failure) => failure.step === 'A'),
+    'el error original y el estado de recuperación propagan'
+  );
 });
+
+test('BSAGA-ORCH-RECOVERY-01 _compensate returns structured failures for the caller', async () => {
+  const o = new BS.BookingSagaOrchestrator('tr-recovery-return');
+  o.addStep('A', async () => 'done', async () => { throw Object.assign(new Error('undo failed'), { code: 'UNDO_FAILED' }); });
+  await o.execute();
+  const failures = await o._compensate();
+  assert.ok(Array.isArray(failures));
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0].step, 'A');
+  assert.equal(failures[0].code, 'UNDO_FAILED');
+});
+
 
 // ---------------------------------------------------------------------------
 // META normalization (persisted meta string/object robustez)
