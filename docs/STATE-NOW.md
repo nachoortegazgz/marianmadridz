@@ -492,3 +492,6 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 
 - **[Payloads revisados]** Inventory V3 created/updated/updated-with-reason aportan envelopes de evento y estado de entidad; no asumir que `modifiedFields` siempre sea un before-image completo. Refund Created/Updated aportan refund ID, chargeId, importe, moneda, estado, revision y campos modificados; preservar ID/revision/event envelope.
 - **[Pagos]** El webhook Payment Event de Wix Cashier es la recomendación transversal para eventos de transacción de todos los PSP; Refund Created/Updated se capturan por separado.
+
+
+- **[Identidad app]** El `triggerAppId` `139ef4fa-c108-8f9a-c7be-d5f492a2c939` de las 24 automatizaciones APPLICATION programadas corresponde, según GET Get App, a la app de plataforma **Wix Automations** (ACTIVE; namespace `@triggers-group/automations`). No es evidencia de una app custom de Marian Madrid ni de un webhook receiver propio.
