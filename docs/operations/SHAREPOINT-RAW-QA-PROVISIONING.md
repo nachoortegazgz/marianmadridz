@@ -1,6 +1,6 @@
 # SharePoint RAW synthetic QA folder provisioning
 
-Status: **tree created through the connected SharePoint account; independent read-back pending**. No RAW event files or business records have been uploaded.
+Status: **tree creation and independent read-back verified**. No RAW event files or business records have been uploaded.
 
 ## Isolated target
 
@@ -40,7 +40,22 @@ _QA_SINTETICO/06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/2
 _QA_SINTETICO/07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/2026/Registros_Horarios_Mensuales/12
 ```
 
-The connector rate-limited the subsequent independent read-back requests (HTTP 429, Retry-After 62 seconds). Therefore the creation API responses are recorded, but a separate GET verification of all ten leaf paths is still pending. No file uploads were attempted.
+A subsequent independent GET read-back verified the three top-level branches, all eight audit domain folders, the inventory and labor branches, and the ten terminal `12` folders. Each of the ten parent paths returned exactly the expected `12` folder. No file uploads were attempted.
+
+## Wix CMS — revalidación read-only
+
+The Wix `Marian Madrid Peluquería y Estética` site (`188bed94-177c-4bc9-a9f0-35080d874f3e`) returned 44 CMS collections. No collection matched the ID `RawSourceOutbox` or display name `RAW Source Outbox`.
+
+Two superficially related collections were inspected:
+
+- `RegistroIntegracion` / `REGISTRO_INTEGRACION`: existing native collection with `eventId`, `eventType`, `sourceModule`, `sourceCollection`, `sourceItemId`, `occurredAt`, `traceId`, `correlationId`, `idempotencyKey`, `schemaVersion`, `payload`, `payloadHash`, `deliveryStatus`, `deliveryAttempts`, `nextAttemptAt`, `deliveredAt` and `lastDeliveryError`. It lacks the RAW adapter's deterministic reservation/receipt fields (`recordType`, `eventKey`, `environment`, `relativePath`, `fileName`, `contentChecksum`, immutable serialized envelope and separate receipt identity). Its CMS permissions are ADMIN for insert/update/remove/read. **Do not redirect the RAW adapter to this collection** without a separately designed migration and contract change.
+- `AeatFiscalOutbox`: separate fiscal delivery/reconciliation collection; its fields are AEAT-specific. It must not be reused for operational RAW source events.
+
+The repository adapter targets `BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX = "RawSourceOutbox"`; therefore it has no matching CMS collection on the current Wix site. No collection was created or modified. The connected Wix account lists only the Marian Madrid business site and the CV site; a separate Wix QA site has not been identified. This is a distinct blocker from the now-provisioned SharePoint QA folder tree.
+
+## SharePoint QA root permissions — read-only inspection
+
+The `_QA_SINTETICO` root folder's effective permissions returned the QA site groups: Owners = `owner`, Members = `write`, Visitors = `read`, plus Admin Marian Madrid as `owner`. The only sharing-link entry was scope `existingAccess` (it does not grant new access). No anonymous or organization-wide sharing link was returned. The app's `Sites.Selected: write` grant remains separately evidenced by the site-level `Get-MgSitePermission` result; it is not shown as a folder sharing permission in this listing.
 
 ## Code alignment
 
@@ -62,9 +77,9 @@ The connector rate-limited the subsequent independent read-back requests (HTTP 4
 | App-only `Sites.Selected: write` grant on QA site | Confirmed by PowerShell read-back |
 | QA `Documents` library and Drive ID | Confirmed |
 | Folder creation responses | 37 returned as `created` |
-| Independent GET of all ten leaf paths | Pending after connector rate limit |
-| Effective folder ACL / inheritance | Not independently checked |
-| Wix app-only token acquisition | Not tested |
+| Independent GET of all ten leaf paths | Verified: all ten parent paths returned `12` |
+| `_QA_SINTETICO` root permissions | Read: Owners/Admin owner, Members write, Visitors read; no anonymous/org link |
+| Wix `RawSourceOutbox` collection | Absent from 44 CMS collections; no collection created |\n| Wix app-only token acquisition | Not tested |
 | Wix Runtime raw upload + read-back SHA-256 | Not executed |
 | Raw outbox reservation and delivery receipt E2E | Not executed |
 | `EXTERNAL_INTEGRATION_READ_ONLY` | Keep `true` |
