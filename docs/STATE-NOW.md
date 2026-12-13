@@ -955,3 +955,5 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 - **[PR en curso]** `accountingLedger.js::_roundMoney` deja de duplicar coerción numérica y `Number.EPSILON`; reutiliza `parseFiniteNumber()` y conserva `NaN` como señal inválida del writer.
 - `ACC-LEDGER-13` rechaza también strings hexadecimales y exponenciales antes de crear claims o filas.
 - No se cambia la unidad monetaria almacenada ni la hash-chain: EUR decimal a dos posiciones sigue siendo el contrato. La migración a céntimos enteros necesita una tarea coordinada aparte.
+
+- **[PR #1302 en curso]** El parser numérico canónico se extiende a los límites de importe de reservas, agregación fiscal, caja y ledger contable. Los adaptadores conservan solo defaults de dominio explícitos; los valores presentes en notación hexadecimal/exponencial se rechazan.
