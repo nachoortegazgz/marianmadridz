@@ -11,7 +11,7 @@ export async function writeRawSourceEvent(input, adapters = {}) {
   let envelope = null, contentChecksum = null, eventKey = null;
   try {
     envelope = buildRawSourceEnvelope(input);
-    if (!envelope.occurredAt) throw Object.assign(new Error("RAW_WRITER_OCCURRED_AT_REQUIRED"), { code: "RAW_WRITER_OCCURRED_AT_REQUIRED" });
+    if (input?.environment !== "synthetic-qa") throw Object.assign(new Error("RAW_WRITER_ENVIRONMENT_NOT_ALLOWED"), { code: "RAW_WRITER_ENVIRONMENT_NOT_ALLOWED" });
     eventKey = buildRawSourceEventKey({ sourceSystem: envelope.sourceSystem,
       sourceDomain: envelope.sourceDomain, eventId: envelope.eventId,
       sourceRevision: envelope.sourceRevision || "" });
@@ -24,10 +24,10 @@ export async function writeRawSourceEvent(input, adapters = {}) {
     }
     const relativePath = resolveRawSourceMonthPath({ sourceDomain: envelope.sourceDomain,
       occurredAt: envelope.occurredAt, timeZone: envelope.timeZone || undefined });
-    const fileName = [envelope.sourceDomain, envelope.eventType, envelope.eventId]
+    const fileName = [envelope.sourceDomain, envelope.eventType || "EVENT", envelope.eventId]
       .map((part) => String(part).replace(/[^A-Za-z0-9._-]/g, "_")).join("_") + ".json";
     const pending = { eventId: envelope.eventId, eventKey,
-      sourceDomain: envelope.sourceDomain, environment: envelope.environment, occurredAt: envelope.occurredAt,
+      sourceDomain: envelope.sourceDomain, environment: input.environment, occurredAt: envelope.occurredAt,
       relativePath, fileName, contentChecksum, serialized, status: "PENDING" };
     if (typeof outbox.reserveEvent === "function") {
       const reservation = await outbox.reserveEvent(pending);
@@ -41,7 +41,7 @@ export async function writeRawSourceEvent(input, adapters = {}) {
     try {
       const transport = adapters.transport || uploadAndVerifyRawSourceArtifact;
       const delivered = await transport({ relativePath, fileName, serialized, contentChecksum,
-        eventId: envelope.eventId, environment: envelope.environment });
+        eventId: envelope.eventId, environment: input.environment });
       if (typeof outbox.markDelivered === "function") {
         await outbox.markDelivered({ ...pending, status: "DELIVERED", transport: delivered });
       }
