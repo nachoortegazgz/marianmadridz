@@ -16,8 +16,8 @@ test("STAFF-ACCESS-01 shares Bookings connected identity and structured guard", 
   assert.match(security, /findStaffByContactId\(contactId, traceId\)/);
   assert.doesNotMatch(security, /export async function requireCajero/);
   const wrapper = securityWeb.slice(securityWeb.indexOf("export const checkStaffCollaboratorAccess"));
-  assert.match(wrapper, /requireStaffCollaboratorAccess\(traceId\)/);
-  assert.doesNotMatch(wrapper, /isStaffCollaborator\(traceId\)/);
+  assert.match(wrapper, /getStaffCollaboratorAccessContext\(traceId\)/);
+  assert.doesNotMatch(wrapper, /requireStaffCollaboratorAccess\(traceId\)/);
 });
 
 test("STAFF-ACCESS-02 caja WebMethods require SiteMember and shared staff guard", async () => {
