@@ -338,3 +338,8 @@ El gestor/contable accede a las fuentes y genera libros, asientos, clasificacion
 Se preserva el árbol histórico. No mover, renombrar ni reclasificar documentos existentes sin inventario y aprobación. El gestor tendrá lectura sobre fuentes y escritura solo en derivados; los permisos reales, versionado, auditoría, retención y protección contra eliminación siguen pendientes de prueba. Append-only de aplicación no equivale a WORM de SharePoint.
 
 **Impacto:** los exportadores actuales que preparan paquetes agregados no se consideran canal suficiente para cumplir esta decisión. Antes de habilitar entregas debe inventariarse cobertura por writer/proceso, definir contratos raw versionados por dominio, probar igualdad/round-trip y read-back SHA-256, y separar claramente fuente, ledger de entrega y derivados profesionales. Ningún cambio activa por sí mismo Graph Runtime, crons, Power Automate, remisión AEAT o producción.
+
+
+## Corrección de destino SharePoint raw — 2026-12-13
+
+El destino operativo confirmado por el propietario es la biblioteca `Documentos` (nombre visible `Documentos compartidos`) del sitio `MarianMadridCumplimiento`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. Las menciones anteriores a `MarianMadrid_RegistroFiscal` describen el otro drive y quedan supersedidas como destino raw. La biblioteca separada no se eliminó ni se migró. La estructura y el estado de provisión están en [auditoría de corrección](../audits/2026-12-13-SHAREPOINT-DOCUMENTOS-LIBRARY-CORRECTION.md).
