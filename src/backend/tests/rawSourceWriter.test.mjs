@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { writeRawSourceEventCore } from "../exports/rawSourceWriterCore.js";
 import { writeRawSourceEvent } from "../exports/rawSourceWriter.js";
-import { buildRawSourceEventKey } from "../rawSource/rawEnvelope.js";
+import { buildRawSourceEventKey, buildRawSourceEnvelope, serializeRawSourceEnvelope } from "../rawSource/rawEnvelope.js";
 
 const event = (overrides = {}) => ({
   eventId: "evt-raw-001", eventType: "ORDER_CREATED", sourceSystem: "WIX_STORES",
@@ -48,7 +48,7 @@ test("dispatches canonical bytes and accepts a matching read-back checksum", asy
   }});
   assert.equal(result.status, "DELIVERED");
   assert.equal(sent.relativePath, "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12");
-  assert.equal(sent.fileName, "orders_ORDER_CREATED_evt-raw-001.json");
+  assert.match(sent.fileName, /^orders_ORDER_CREATED_evt-raw-001_[a-f0-9]{64}\.json$/);
 });
 
 test("queues a controlled checksum mismatch from Graph transport", async () => {
@@ -77,12 +77,9 @@ test("Graph network failure leaves the durable raw reservation PENDING", async (
     transport: async () => { throw Object.assign(new Error("offline"), { code: "GRAPH_TIMEOUT" }); } });
   assert.equal(result.status, "QUEUED_OFFLINE");
   assert.equal(ledger.rows.get(keyFor(event())).status, "PENDING");
-  assert.equal(ledger.rows.get(keyFor(event())).contentChecksum, sha(JSON.stringify({
-    schemaVersion: "1.0.0", eventId: "evt-raw-001", sourceDomain: "orders",
-    occurredAt: "2026-12-13T10:00:00Z", sourceSystem: "WIX_STORES",
-    rawPayload: { amount: "12.3400", status: "PAID" }, eventType: "ORDER_CREATED",
-    sourceRecordId: "order-001", environment: "synthetic-qa",
-  })));
+  const reservation = ledger.rows.get(keyFor(event()));
+  assert.equal(reservation.contentChecksum, sha(serializeRawSourceEnvelope(buildRawSourceEnvelope(event()))));
+  assert.equal(reservation.contentChecksum, sha(reservation.serialized));
 });
 
 test("invalid domain is contained as a controlled fail-safe result", async () => {
@@ -162,10 +159,10 @@ test("writer accepts the approved six-field envelope core with QA context kept o
     },
   });
   assert.equal(result.status, "DELIVERED");
-  assert.equal(sent.fileName, "orders_EVENT_evt-core-only.json");
+  assert.match(sent.fileName, /^orders_EVENT_evt-core-only_[a-f0-9]{64}\.json$/);
   const envelope = JSON.parse(sent.serialized);
   assert.deepEqual(Object.keys(envelope), [
-    "schemaVersion", "eventId", "sourceDomain", "occurredAt", "sourceSystem", "rawPayload", "environment",
+    "environment", "eventId", "occurredAt", "rawPayload", "schemaVersion", "sourceDomain", "sourceSystem",
   ]);
   assert.equal(Object.hasOwn(envelope, "eventType"), false);
   assert.equal(Object.hasOwn(envelope, "sourceRecordId"), false);
@@ -194,7 +191,7 @@ test("source revisions get distinct immutable artifact names without changing th
     },
   });
   assert.equal(result.status, "DELIVERED");
-  assert.equal(sent.fileName, "orders_ORDER_CREATED_evt-raw-001_revision_2.json");
+  assert.match(sent.fileName, /^orders_ORDER_CREATED_evt-raw-001_revision_2_[a-f0-9]{64}\.json$/);
   assert.equal(JSON.parse(sent.serialized).sourceRevision, "revision/2");
 });
 
@@ -218,6 +215,49 @@ test("long source identifiers use a bounded deterministic filename while preserv
   const envelope = JSON.parse(sent.serialized);
   assert.equal(envelope.eventId, longEventId);
   assert.equal(envelope.sourceRevision, longRevision);
+});
+
+test("sanitized event identifiers cannot collide or overwrite raw evidence", async () => {
+  const artifactsByName = new Map();
+  for (const eventId of ["same/name", "same?name"]) {
+    const result = await writeRawSourceEventCore(event({ eventId }), {
+      outbox: makeOutbox(),
+      transport: async (artifact) => {
+        artifactsByName.set(artifact.fileName, artifact.serialized);
+        return { itemId: "qa-" + artifactsByName.size, readBackVerified: true };
+      },
+    });
+    assert.equal(result.status, "DELIVERED");
+  }
+  assert.equal(artifactsByName.size, 2, "distinct source events must not overwrite one artifact path");
+  const artifactNames = [...artifactsByName.keys()];
+  assert.notEqual(artifactNames[0], artifactNames[1]);
+  for (const [fileName, serialized] of artifactsByName) {
+    assert.match(fileName, /^orders_ORDER_CREATED_same_name_[a-f0-9]{64}\.json$/);
+    assert.ok(JSON.parse(serialized).eventId === "same/name" ||
+      JSON.parse(serialized).eventId === "same?name");
+  }
+});
+
+test("reports verified delivery separately when the immutable receipt write fails", async () => {
+  const calls = [];
+  const result = await writeRawSourceEventCore(event(), {
+    outbox: {
+      async reserveEvent(record) { calls.push("reserve"); return { created: true, item: record }; },
+      async markDelivered() { calls.push("receipt"); throw Object.assign(new Error("CMS write timeout"), { code: "CMS_TIMEOUT" }); },
+    },
+    transport: async () => {
+      calls.push("transport");
+      return { itemId: "sp-verified-item", readBackVerified: true };
+    },
+  });
+  assert.equal(result.status, "DELIVERED_RECEIPT_UNCONFIRMED");
+  assert.equal(result.deliveryVerified, true);
+  assert.equal(result.receiptConfirmed, false);
+  assert.equal(result.transportItemId, "sp-verified-item");
+  assert.equal(result.errorCode, "RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED");
+  assert.equal(result.causeCode, "CMS_TIMEOUT");
+  assert.deepEqual(calls, ["reserve", "transport", "receipt"]);
 });
 
 test("global read-only latch rejects before any outbox reservation or transport", async () => {

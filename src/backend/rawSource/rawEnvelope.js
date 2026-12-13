@@ -69,6 +69,48 @@ function validateOptionalFields(input) {
     throw new TypeError("RAW_ENVELOPE_RELATED_EVENT_IDS_INVALID");
   }
 }
+/** Canonical JSON bytes: UTF-8, no BOM, no trailing newline.
+ * Object keys are sorted by UTF-16 code-unit order at every depth; array order
+ * is preserved. Numbers use ECMAScript JSON.stringify finite-number formatting.
+ * Strings/null/booleans use JSON escaping; unsupported/cyclic values are rejected.
+ */
+function canonicalJson(value, seen = new Set()) {
+  if (value === null) return "null";
+  if (typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError("RAW_ENVELOPE_SERIALIZATION_NUMBER_INVALID");
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    if (seen.has(value)) throw new TypeError("RAW_ENVELOPE_SERIALIZATION_CYCLE");
+    seen.add(value);
+    const parts = [];
+    for (let index = 0; index < value.length; index++) {
+      if (!Object.prototype.hasOwnProperty.call(value, index)) {
+        throw new TypeError("RAW_ENVELOPE_SERIALIZATION_ARRAY_HOLE");
+      }
+      parts.push(canonicalJson(value[index], seen));
+    }
+    seen.delete(value);
+    return "[" + parts.join(",") + "]";
+  }
+  if (isPlainRecord(value)) {
+    if (seen.has(value)) throw new TypeError("RAW_ENVELOPE_SERIALIZATION_CYCLE");
+    seen.add(value);
+    const parts = Object.keys(value).sort().map((key) =>
+      JSON.stringify(key) + ":" + canonicalJson(value[key], seen)
+    );
+    seen.delete(value);
+    return "{" + parts.join(",") + "}";
+  }
+  throw new TypeError("RAW_ENVELOPE_SERIALIZATION_VALUE_UNSUPPORTED");
+}
+
+export function serializeRawSourceEnvelope(envelope) {
+  if (!isPlainRecord(envelope)) throw new TypeError("RAW_ENVELOPE_SERIALIZATION_INPUT_INVALID");
+  return canonicalJson(envelope);
+}
+
 export function buildRawSourceEnvelope(input) {
   if (!isPlainRecord(input)) throw new TypeError("RAW_ENVELOPE_INPUT_REQUIRED");
   for (const field of Object.keys(input)) {

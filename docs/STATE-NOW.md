@@ -967,3 +967,16 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 - No se borran exports/helpers legacy con consumidores vivos ni código histórico archivado: su eliminación sería un cambio de contrato sin beneficio probado.
 - Deuda preexistente no cerrada: migración EUR decimal → céntimos enteros; armonización de defaults de dominio en adaptadores; validación Wix Runtime/Preview E2E; aprobación de formatos y mapeos PGC por gestoría.
 - No se generaron nuevas dependencias, colecciones, migraciones de datos ni escrituras externas.
+
+
+## Capa 2 — endurecimiento RAW y rectificación de estado — 2026-12-13
+
+- Auditoría y cambios en rama `fix/layer2-raw-evidence-hardening-final`; detalle técnico: [LAYER2-RAW-WRITER-HARDENING](audits/2026-12-13-LAYER2-RAW-WRITER-HARDENING.md).
+- P-A: nombres RAW siempre incorporan SHA-256 de `eventKey`; regresión para IDs que colisionan tras saneo.
+- P-B: no hay consumidores de dominio que llamen actualmente a `writeRawSourceEvent`; existe código de recuperación `rawSourceRecovery.js` + `rawSourceOutbox.listPending`, pero no se activa ningún cron en esta fase.
+- P-C: el transporte RAW compara el SHA-256 del read-back Graph con `contentChecksum`; test offline de divergencia añadido.
+- P-D: serialización canónica definida y probada entre productores. La secuencia global y el hash previo de cadena siguen abiertos: el outbox no dispone de un asignador/transacción atómica para reservarlos de forma segura.
+- P-E: se separa `DELIVERED_RECEIPT_UNCONFIRMED` de `QUEUED_OFFLINE`; recuperación conserva `deliveryVerified` y la causa del fallo del recibo.
+- **Rectificación de evidencia de código:** el texto histórico de este documento que afirma que `sharePointGraph.js` usa constantes `RAW_QA_SITE_ID` / `RAW_QA_DRIVE_ID` ya no describe el código en la base actual revisada. El código usa `SECRETS.GRAPH_SITE_ID`, `SECRETS.GRAPH_DRIVE_ID` y `RAW_QA_LIBRARY_NAME = TARGET_LIBRARY_NAME`. No se ha leído el valor de los secretos Runtime; el destino efectivo sigue sin acreditarse.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se conectan productores ni se activan cron, webhook, flags, writers o efectos externos. Sin escrituras reales ni modificación de históricos.
+- Estado de tests: pendiente de CI sobre el SHA final de la rama; no declarar PASS antes de revisar logs.
