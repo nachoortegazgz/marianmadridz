@@ -162,3 +162,122 @@ Estos handlers ejecutan lógica de negocio/proyección, conciliación y marcador
 ### Decisión de implementación
 
 No escribir todavía JSON Schemas definitivos para payloads de Wix que no se han obtenido ni inventar eventos para completar huecos. Siguiente paso P0: obtener, en modo lectura, la configuración de webhooks/automations y los contratos reales de cada fuente, junto con ejemplos sintéticos representativos de cada variante. Después fijar fixtures y esquemas versionados. Mantener raw writer/outbox separados del C3 y conservar el bloqueo `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+
+## Inventario real de Wix Automations y catálogo de triggers — 2026-12-13
+
+**Método:** consultas REST oficiales de Wix Automations V2 y Trigger Catalog, todas GET/POST de lectura. Sitio bloqueado: `188bed94-177c-4bc9-a9f0-35080d874f3e` (Marian Madrid Peluquería y Estética). Paginación completa verificada; no se modificó ninguna automatización.
+
+### Estado de automatizaciones
+
+- Query Automations devolvió **161 automatizaciones** en dos páginas; `hasNext=false`.
+- Estado: **10 ACTIVE / 151 INACTIVE**.
+- Origen: **120 PREINSTALLED, 34 APPLICATION, 6 USER, 1 RECIPE**. Ninguna estaba archivada en el resultado.
+- Las 10 activas son PREINSTALLED. No aparece una automatización propia de integración a SharePoint entre las activas.
+- Las seis automatizaciones `origin=USER` están INACTIVE:
+  - `Registro CRM - Nuevos Contactos` — `contacts-new_contact_was_created`
+  - `ALERTA FACTURAS VENCIDAS - Cobro Interno` — `wix_invoices-invoice_overdue`
+  - `REACTIVACION - Cliente Inactivo 60 dias` — `wix_bookings-session_ended`
+  - `Registro Contable - Pagos Recibidos` — `wix_bookings-booking_paid`
+  - `BIENVENIDA VIP - Nuevo Cliente` — `contacts-new_contact_was_created`
+  - `RECORDATORIO CHAT 2H - Cita Proxima` — `wix_bookings-session_starts`
+- Las 24 automatizaciones `origin=APPLICATION` con trigger programado (`wix_automations-scheduled_trigger`) están INACTIVE. Incluyen nombres de análisis de reservas, CMS, SSOT, predespliegue, control laboral, TPV física e informe laboral. Su nombre no prueba que ejecuten el trabajo descrito; están inactivas y no se ha inspeccionado su grafo/acción.
+- No se ejecutó Test Automation: esa operación ejecuta acciones reales incluso en automatizaciones inactivas.
+
+### Catálogo de triggers instalado
+
+- Resolve Triggers recorrió 4 páginas: **91 resultados únicos de 91** (coincidencia exacta con el total informado).
+- Triggers relevantes disponibles en las aplicaciones instaladas:
+  - **Bookings:** 18; incluye sesión reservada, reserva cancelada, solicitud aprobada/rechazada, actualización de sesión y otros eventos.
+  - **eCommerce:** 14; incluye pedido creado/actualizado/cancelado, estado de pago, pago añadido, refund completado, transacciones actualizadas y checkout abandonado.
+  - **Invoices V1:** 5; factura emitida/enviada/pagada/vencida y pago recibido.
+  - **Wix Payments:** 2 triggers de estado de cuenta del proveedor (PagarMe); no son el catálogo de transacciones de todos los PSP.
+  - **Stores Catalog V3:** 4; incluye producto creado, pero no se identificó un trigger genérico de cada cambio de existencias/movimiento de inventario.
+- Se leyeron payload schemas de triggers representativos. El trigger de Wix eCommerce `wix_e_commerce-order_placed` presenta un objeto pedido con IDs, estado, pagos, reembolsos, facturas, líneas y resúmenes. Los triggers de Bookings presentan campos de reserva y datos operativos; deben contrastarse con el objeto nativo de Booking antes de usarlos como contrato fuente.
+- **Limitación crítica de Invoices V1:** `invoice_issued`, `invoice_sent`, `invoice_paid` y `invoice_payment_received` exponen campos de automatización (invoice_id/number, fechas, total, contacto y resúmenes `item_1…item_10`, links de preview, etc.). No equivalen a los bytes del documento original ni prueban acceso a PDF/XML completo, todas las líneas o adjuntos. El payload de automatización no debe tratarse como copia íntegra de factura.
+- La disponibilidad de triggers demuestra capacidad de automatización dentro de Wix, no registro de webhooks externos, suscripción activa, entrega garantizada ni captura append-only en SharePoint. Las automatizaciones no sustituyen un raw event receiver ni un raw outbox.
+
+### Consecuencias para arquitectura y ejecución
+
+1. **No usar Wix Automations como transporte primario de datos atómicos a SharePoint.** Su función potencial es notificación/orquestación; conservar el canal de captura raw independiente y con control de idempotencia/read-back.
+2. **No activar las seis automatizaciones de usuario ni las 24 programadas.** No están validadas contra el diseño actual y algunas podrían duplicar lógica, alterar caja o emitir comunicaciones.
+3. **Facturas:** leer documentos por la API nativa de Invoices V1 y conservar los bytes/identificadores originales en un canal de documentos separado; no generar un archivo fiscal a partir de `item_1…item_10` ni de `preview_link`.
+4. **Devoluciones:** el catálogo sí dispone de `order_transactions-refund_completed`; obtener su schema completo y contrastarlo con las transacciones/refunds nativos y sus variantes PSP antes de contrato definitivo.
+5. **Inventario:** no confundir `Product Created` con movimientos de stock. Consultar API nativa de inventario y decidir si la fuente disponible es evento, registro de ajuste o snapshot; etiquetar el tipo de evidencia.
+6. **Power Automate:** no se ha verificado todavía el estado de flows/connections del tenant. No inferir su existencia/activación a partir de automatizaciones Wix.
+7. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; no crear automations, triggers, webhooks, carpetas ni writers.
+
+### Evidencia oficial
+
+- Wix Query Automations: https://dev.wix.com/docs/api-reference/business-management/automations/automations/automations-v2/query-automations
+- Wix Resolve Triggers: https://dev.wix.com/docs/api-reference/business-management/automations/triggers/trigger-catalog/resolve-triggers
+- Wix Get Trigger By App Id And Key: https://dev.wix.com/docs/api-reference/business-management/automations/triggers/trigger-catalog/get-trigger-by-app-id-and-key
+
+
+## Corrección/ampliación: Wix REST webhooks fuera del catálogo de Automations — 2026-12-13
+
+La conclusión anterior “no se encontró un trigger genérico de movimientos de inventario” se refería al **Trigger Catalog de Wix Automations** (91 entradas), no a todos los eventos REST de Wix. La documentación oficial confirma webhooks nativos REST de Catalog V3 que no aparecen como triggers de Automations.
+
+### Inventario V3: eventos REST disponibles
+
+La documentación de Wix identifica:
+- `inventory-item-created`
+- `inventory-item-updated`
+- `inventory-item-updated-with-reason`
+- `inventory-item-stock-status-updated`
+- `inventory-item-deleted`
+
+El ejemplo oficial de `inventory-item-updated-with-reason` contiene un sobre con `id`, `entityFqdn`, `slug`, `entityId`, `actionEvent.bodyAsJson.currentEntity`, `reason`, `appId`, `modifiedFields` y `eventTime`. El estado actual del inventario es por variante y ubicación (`variantId` + `locationId`). Esto abre una fuente de eventos para registrar cambios de inventario, pero el payload ejemplificado no debe presumirse como libro contable completo de movimientos ni como delta before/after: se conservará íntegro y se contrastará con las APIs nativas/ajustes operativos.
+- Documentación: https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/inventory-item-updated-with-reason
+- Introducción: https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/introduction
+- Modelo: https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/about-inventory-management
+
+### Pagos y devoluciones: webhook transversal recomendado
+
+La guía oficial de Wix “Working with Payments, Transactions, and Orders” distingue Orders de Payments/Transactions y recomienda Wix Cashier **Payment Event** para recibir eventos de transacciones de todos los PSP. Para refunds, la documentación dirige a **Refund Created** y **Refund Updated**. Los webhooks de Orders no sustituyen los de transacciones y viceversa.
+- Payment Event: https://dev.wix.com/docs/api-reference/business-management/payments/cashier/cashier-pay/payment-event/introduction
+- Guía de elección: https://dev.wix.com/docs/api-reference/business-management/payments/working-with-payments-transactions-and-orders
+- Refund Created / Updated: https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-created y https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-updated
+
+### Facturas: REST webhook v4 y API de documento
+
+La búsqueda oficial también localiza el webhook REST `invoice-created` de `wix.invoices.invoices.v4.invoice` y el API Invoices v4 `Generate PDF Document` + `Get Invoice.documentInfo.downloadUrl`. Sin embargo, la app instalada en el sitio se identifica como Wix Invoices V1, y la documentación advierte que Invoices API v4 puede responder 428 si el sitio aún no está migrado. Por tanto, V4 es una ruta candidata que requiere comprobar compatibilidad/migración real; no se ha llamado ni se afirma que esté disponible. No generar ni recuperar documentos hasta confirmar versión y permisos.
+- Invoice Created: https://dev.wix.com/docs/api-reference/business-management/get-paid/invoices/invoices/invoice-created
+- Invoices API introduction/migration notice: https://dev.wix.com/docs/api-reference/business-management/get-paid/invoices/invoices/introduction
+- Generate PDF: https://dev.wix.com/docs/api-reference/business-management/get-paid/invoices/invoices/generate-pdf-document
+- Get Invoice: https://dev.wix.com/docs/api-reference/business-management/get-paid/invoices/invoices/get-invoice
+
+### Suscripción y estado real: aún no verificados
+
+La existencia de una referencia webhook no demuestra que la aplicación de integración tenga la suscripción registrada ni que un endpoint receptor esté publicado y autenticado. La documentación de Wix describe la configuración de webhooks como parte de los componentes de una app; no se ha identificado/validado aquí la app propietaria, suscripciones, endpoint URL, entrega, reintentos o validación JWT. Tampoco se ha probado un callback.
+
+**Corrección de arquitectura:** los eventos REST de Inventory V3 y Payment/Refund pueden ser fuentes primarias candidatas de eventos; Wix Automations queda separado como orquestación de negocio. La siguiente tarea P0 es identificar la app propietaria de las suscripciones y hacer inventario GET-only de las suscripciones y endpoints; después implementar/revisar un receptor raw que almacene el sobre JWT/evento original sin transformación, y contrastar con lectura de la entidad nativa. No registrar ni activar webhooks hasta validar app, permisos, endpoint, firma, idempotencia, seguridad y destino raw.
+
+
+### Payloads REST contrastados con ejemplos completos — ampliación
+
+- **Inventory Item Created (Catalog V3):** `entityAsJson` + `eventTime`, `triggeredByAnonymizeRequest`, `entityEventSequence`; el objeto contiene ID, revision, created/updated, variant/location/product, tracking/quantity/status y preorder.
+- **Inventory Item Updated (Catalog V3):** `updatedEvent.currentEntityAsJson` + `modifiedFields`, eventTime y secuencia. El ejemplo de `modifiedFields` no permite asumir que siempre contenga un before-image íntegro.
+- **Inventory Item Updated With Reason:** `actionEvent.bodyAsJson.currentEntity`, `reason`, `appId`, `modifiedFields` y eventTime. Conservar el sobre completo; el motivo es evidencia de origen, no una clasificación añadida por la integración.
+- **Refund Created:** objeto con refund ID, revision, fechas, chargeId, currencyCode, amount, full y status.
+- **Refund Updated:** `updatedEvent.currentEntity` más `modifiedFields`, que en el ejemplo incluye status anterior y providerRefundId; evento con eventTime. No se debe deduplicar solo por chargeId: preservar refund ID, revision y envelope/event identity.
+- **Payments:** la guía oficial recomienda Payment Event de Wix Cashier para eventos de transacción de todos los PSP. Refund Created/Updated son webhooks independientes. El inventario de Wix Automations (161) no sustituye este canal de webhook REST.
+- **Inventario:** API Inventory Items V3 representa un estado por variante+ubicación y ofrece Query/Get; los webhooks de cambio aportan eventos. La API de lectura de estado no sustituye los eventos ni acredita un historial completo anterior a la suscripción.
+
+Referencias:
+- https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/inventory-item-created
+- https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/inventory-item-updated
+- https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/inventory-item-updated-with-reason
+- https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-created
+- https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-updated
+
+
+### Identificación de la app propietaria de las automatizaciones programadas
+
+La appId `139ef4fa-c108-8f9a-c7be-d5f492a2c939`, asociada como `triggerAppId` a las 24 automatizaciones APPLICATION con trigger programado, se consultó con **Get App** (GET, sin secretos). Wix devolvió:
+- `name = Wix Automations`
+- `status = ACTIVE`
+- `namespace = @triggers-group/automations`
+- `codeIdentifier = TriggersGroupAutomations`
+- `hasSecretsReturned = false`
+
+Por tanto, esas 24 automatizaciones son de la app de plataforma Wix Automations, no evidencia de una app de integración Marian Madrid ni de un receptor propio de webhooks. No se debe usar esta appId como propietario de suscripciones de la integración.
