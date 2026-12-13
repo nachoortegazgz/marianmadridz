@@ -1,5 +1,7 @@
 # Ejecución M365 — provisión de carpetas SharePoint (2026-12-13)
 
+> **AVISO DE SUPERSESIÓN (2026-12-13):** Este procedimiento es histórico y no debe ejecutarse. El script `Provision-MarianaMadridFiscalFolders.ps1` apunta al sitio histórico `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`; no aprovisiona el sitio QA RAW. El árbol QA separado está documentado en [SHAREPOINT-RAW-QA-PROVISIONING](../operations/SHAREPOINT-RAW-QA-PROVISIONING.md) y consta como creado/read-back. El transporte RAW actual usa el sitio QA dedicado, biblioteca `Documents` y grant `Sites.Selected: write`; el transporte C3 histórico es independiente. No crear `_QA_SINTETICO` ni nuevas raíces en la biblioteca histórica. Completar inventario recursivo, mapa raw/derivados y ACL antes de cualquier cambio. Ver [auditoría de ejecución M365 2026-12-13](../audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md).
+
 ## Estado real
 
 **Vía seleccionada: PowerShell 7 + Microsoft Graph.** El script está preparado para provisionar y verificar las ocho raíces canónicas en la biblioteca exacta. Esta sesión no ha escrito en SharePoint: no se afirma que las carpetas estén creadas.
