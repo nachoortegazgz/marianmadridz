@@ -8,8 +8,9 @@ test("STAFF-ACCESS-01 shares Bookings connected identity and structured guard", 
   const security = await read("../security.js");
   const securityWeb = await read("../security.web.js");
   assert.match(security, /export async function requireStaffCollaboratorAccess\(traceId/);
-  assert.match(security, /error\.code = "UNAUTHORIZED"/);
-  assert.match(security, /error\.code = "FORBIDDEN"/);
+  assert.match(security, /error\.code = code/);
+  assert.match(security, /_createStaffCollaboratorAccessError\("UNAUTHORIZED", traceId\)/);
+  assert.match(security, /_createStaffCollaboratorAccessError\("FORBIDDEN", traceId\)/);
   assert.match(security, /error\.traceId = traceId/);
   assert.match(security, /memberInfo\.memberId/);
   assert.match(security, /candidate\.memberId !== currentMemberId/);
