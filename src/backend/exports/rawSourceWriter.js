@@ -18,7 +18,8 @@ export async function writeRawSourceEvent(input, adapters = {}) {
     const serialized = JSON.stringify(envelope);
     contentChecksum = await hashSHA256(serialized);
     const outbox = adapters.outbox;
-    if (!outbox || typeof outbox.findByEventId !== "function" || typeof outbox.appendPending !== "function") {
+    if (!outbox || (typeof outbox.reserveEvent !== "function" &&
+      (typeof outbox.findByEventId !== "function" || typeof outbox.appendPending !== "function"))) {
       throw Object.assign(new Error("RAW_OUTBOX_ADAPTER_REQUIRED"), { code: "RAW_OUTBOX_ADAPTER_REQUIRED" });
     }
     const relativePath = resolveRawSourceMonthPath({ sourceDomain: envelope.sourceDomain,
@@ -53,7 +54,7 @@ export async function writeRawSourceEvent(input, adapters = {}) {
       return { status: "QUEUED_OFFLINE", eventId: envelope.eventId, contentChecksum };
     }
   } catch (error) {
-    if (envelope && contentChecksum && adapters.outbox?.appendPending) {
+    if (envelope && contentChecksum && typeof adapters.outbox?.reserveEvent !== "function" && adapters.outbox?.appendPending) {
       try {
         await adapters.outbox.appendPending({ eventId: envelope.eventId, eventKey,
           contentChecksum, serialized: JSON.stringify(envelope), status: "PENDING",
