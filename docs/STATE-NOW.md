@@ -1,6 +1,6 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-13 · **HEAD de main:** `ac73c08e88aca66e9e133ed5fee22dd3b0f1d807` · **Release:** **NO-GO**.
+**Corte:** 2026-12-13 · **Rama:** `main` (consultar su HEAD directamente en GitHub; esta cabecera documental no acredita sincronización ni despliegue) · **Release:** **NO-GO**.
 
 ## Resumen vigente
 

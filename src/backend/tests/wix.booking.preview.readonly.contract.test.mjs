@@ -54,6 +54,16 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
+test("Booking Preview sandbox-write workflow passes the notification attestation under the runner contract", () => {
+    const sandboxWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
+    const sandboxRunner = readFileSync(join(root, "scripts/wix-booking-preview-runtime-e2e.mjs"), "utf8");
+
+    assert.match(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
+    assert.match(sandboxWorkflow, /test "\$WIX_BOOKING_NOTIFICATIONS_ATTESTED" = "YES"/);
+    assert.match(sandboxRunner, /WIX_BOOKING_NOTIFICATIONS_ATTESTED/);
+    assert.doesNotMatch(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_GUARDED/);
+});
+
 test("Booking Preview read-only summary reports observed write boundaries", () => {
     assert.match(workflow, /Booking submission attempted:/);
     assert.match(workflow, /Booking create requests observed:/);
