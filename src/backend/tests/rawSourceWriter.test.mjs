@@ -254,10 +254,11 @@ test("reports verified delivery separately when the immutable receipt write fail
       return { itemId: "sp-verified-item", readBackVerified: true };
     },
   });
-  assert.equal(result.status, "DELIVERED_RECEIPT_PENDING");
+  assert.equal(result.status, "DELIVERED_RECEIPT_UNCONFIRMED");
   assert.equal(result.deliveryVerified, true);
+  assert.equal(result.receiptConfirmed, false);
   assert.equal(result.transportItemId, "sp-verified-item");
-  assert.equal(result.errorCode, "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED");
+  assert.equal(result.errorCode, "RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED");
   assert.equal(result.causeCode, "CMS_TIMEOUT");
   assert.deepEqual(calls, ["reserve", "transport", "receipt"]);
 });
