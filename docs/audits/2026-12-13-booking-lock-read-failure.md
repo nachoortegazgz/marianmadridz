@@ -41,3 +41,12 @@
 - CI de PR #1299 completada con PASS: Layer 1, Layer 2, suite offline completa, validadores SDK, ESLint, Gitleaks y calidad documental.
 - No ejecutados Wix Runtime, Preview E2E, Graph, SharePoint ni operaciones con reservas reales.
 - No se modifican reservas, CMS real, permisos ni datos históricos.
+
+
+## Hallazgo adicional de compensación — SAGA-COMP-01 (P1)
+
+La rama de error de `_compensateCreatedBookings` intentaba actualizar `writerIntent` antes de insertar la fila durable `COMPENSATION/PENDING`. Si la lectura de la transacción fallaba lanzando una excepción, la función podía salir antes de intentar encolar la compensación.
+
+Corrección: la actualización de `writerIntent` queda aislada en try/catch best-effort; se registra su fallo, pero no impide intentar la cola durable. Si devuelve `ok:false`, también se registra la causa y se continúa.
+
+Regresión estructural `COMPENSATION-QUEUE-02`: exige que el intento de cola esté después del try/catch del intent y no pueda quedar omitido por esa excepción.
