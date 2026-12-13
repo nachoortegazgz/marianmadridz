@@ -79,7 +79,8 @@ The `_QA_SINTETICO` root folder's effective permissions returned the QA site gro
 | Folder creation responses | 37 returned as `created` |
 | Independent GET of all ten leaf paths | Verified: all ten parent paths returned `12` |
 | `_QA_SINTETICO` root permissions | Read: Owners/Admin owner, Members write, Visitors read; no anonymous/org link |
-| Wix `RawSourceOutbox` collection | Absent from 44 CMS collections; no collection created |\n| Wix app-only token acquisition | Not tested |
+| Wix `RawSourceOutbox` collection | Absent from 44 CMS collections; no collection created |
+| Wix app-only token acquisition | Not tested |
 | Wix Runtime raw upload + read-back SHA-256 | Not executed |
 | Raw outbox reservation and delivery receipt E2E | Not executed |
 | `EXTERNAL_INTEGRATION_READ_ONLY` | Keep `true` |
