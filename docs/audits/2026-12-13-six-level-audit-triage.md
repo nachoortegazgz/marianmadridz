@@ -65,7 +65,7 @@
 ## Nivel 2 — Duplicidad y lógica paralela
 
 - [ ] **2.1 Serializadores deterministas:** REVISAR equivalencia de bytes, tipos, ciclos y claves; no unificar hasta definir contrato de canonicalización y compatibilidad histórica de hashes.
-- [ ] **2.2 Configuración fiscal:** el resolver canónico ya está en uso en consumidores principales; revisar `events.js` y retirar secretos antiguos solo tras búsqueda completa de referencias.
+- [ ] **2.2 Configuración fiscal: ABIERTA.** `eventLog.js` y `fiscalAggregator.web.js` leen `MapaStaff::CONFIG_SISTEMA_FISCAL`, pero `events.js::_getEmisorFiscal` sigue leyendo `SECRETS.FISCAL_NIF_EMISOR`; `cajas.web.js` también conserva consumidor legacy. No retirar el secreto. Próximo cambio: extraer resolver canónico compartido, migrar `events.js` y probar sus ocho handlers antes de retirar el último uso.
 - [ ] **2.3 Fechas Madrid/AEAT:** PARCIAL. Capa 0 ya usa `formatToParts`; localizar cálculos manuales restantes y migrar con tests DST y compatibilidad de formatos.
 - [x] **2.4 Dinero:** PARCIALMENTE CERRADO EN MAIN. `parseFiniteNumber`, `toMinorUnitsExact` y `roundMoney` se consolidaron; persistencia EUR decimal e históricos se mantienen. No cambiar esquema físico a minor units sin migración coordinada.
 - [ ] **2.5 Caché de secretos:** REVISAR TTL y políticas de invalidación. No unificar hasta confirmar todos los consumidores y semántica de rotación.
@@ -102,7 +102,7 @@
 - [ ] **4.1.3 Compensaciones y transacciones antiguas:** reconciliación manual/controlada; no borrar ni reintentar efectos económicos reales desde CI.
 - [ ] **4.1.4 `ControlOperativo` heterogénea:** estudiar volumen, índices y cuotas antes de separar colecciones; requiere decisión de esquema CMS y migración.
 - [ ] **4.1.5 `RawSourceOutbox` / ledgers CMS:** verificar definición física actual, tipos, permisos y campos contra el adaptador; discrepancia bloquea writers.
-- [ ] **4.2.6 `events.js` y jobs 5–15:** cerrar lectura completa y call graph. La ausencia de verificación previa no acredita bug.
+- [x] **4.2.6 `events.js` y jobs 5–15: INSPECCIÓN ESTÁTICA CERRADA.** Se leyó el archivo completo (`events.js`, 157 KB) y `crons.js` completo (102 KB). Los 8 handlers Wix exportados adquieren claim mediante `_runClaimedWixEvent`; los 15 nombres de `jobs.config` existen como funciones exportadas en `crons.js`. `inspectDualRescheduleJournalsReadOnly` es diagnóstico no programado. La revisión de efectos confirma que varios crons son escritores de reservas/proyecciones/ledger y no deben ejecutarse contra la BD compartida sin aislamiento. Sigue pendiente validar activación y ejecución Runtime. Riesgo conservado: `runPendingCompensationsJob` alcanza un writer que exige contexto `requireCajero`; requiere actor server-only/ADR antes de corregir. No se encontró export Bookings V1 que justifique migración.
 - [ ] **4.2.7 E2E ONLINE y notificaciones:** ampliar tests con QA aislado, limpieza y no envío real; Runtime externo pendiente.
 - [ ] **4.3.8 Alcance TPV V1:** documentar límites de devoluciones, descuentos, bonos, pagos mixtos y anticipos. No habilitar capacidades sin contratos de cobro/contabilidad.
 - [ ] **4.3.9 UX de cierre Z:** sustituir prompts por modal accesible; pruebas de doble recuento y teclado.
