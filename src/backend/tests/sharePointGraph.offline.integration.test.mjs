@@ -107,11 +107,25 @@ after(() => {
 test("SharePoint target diagnostic confirms canonical IDs without returning secret values", async () => {
     assert.equal(isCanonicalSharePointTarget(CANONICAL_SITE_ID, CANONICAL_DRIVE_ID), true);
     assert.equal(isCanonicalSharePointTarget("revoked-site", CANONICAL_DRIVE_ID), false);
+    assert.equal(isCanonicalSharePointTarget(CANONICAL_SITE_ID, "revoked-drive"), false);
     const status = await getSharePointConfigurationStatus();
     assert.equal(status.targetMatchesCanonical, true);
     assert.equal(status.configured, true);
     assert.equal(JSON.stringify(status).includes(CANONICAL_SITE_ID), false);
     assert.equal(JSON.stringify(status).includes(CANONICAL_DRIVE_ID), false);
+});
+
+test("configuration status fails closed for a noncanonical drive without exposing the value", async () => {
+    const originalDriveId = secretState._map.MM_GRAPH_DRIVE_ID;
+    secretState._map.MM_GRAPH_DRIVE_ID = "revoked-drive-id";
+    try {
+        const status = await getSharePointConfigurationStatus();
+        assert.equal(status.targetMatchesCanonical, false);
+        assert.equal(status.configured, false);
+        assert.equal(JSON.stringify(status).includes("revoked-drive-id"), false);
+    } finally {
+        secretState._map.MM_GRAPH_DRIVE_ID = originalDriveId;
+    }
 });
 
 test("C3 transport rejects a noncanonical secret destination before Graph authentication", async () => {
