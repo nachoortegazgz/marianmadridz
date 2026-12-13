@@ -65,3 +65,4 @@ Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. N
 
 - [RAW-SOURCE-EIGHT-ROOT-MAP](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) — mapa aprobado de ocho raíces, rutas raw mensuales, custodia, IDs técnicos y gates.
 - [Auditoría de alineación raw de ocho raíces](audits/2026-12-13-RAW-SOURCE-EIGHT-ROOT-ALIGNMENT.md) — cambios del router, pruebas y límites de provisión SharePoint.
+- [Confirmación sin lightbox y DOM dual seguro MVP-16](audits/2026-12-13-CONFIRMATION-QUERY-AND-DUAL-DOM.md) — fallback por query y validación server-side; renderizado dual con DOM seguro.
