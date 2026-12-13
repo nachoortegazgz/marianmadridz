@@ -984,7 +984,7 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 
 ## Cierre de deuda Capa 0 y limpieza monetaria — 2026-12-13
 
-**Estado de código:** correcciones aplicadas en rama `fix/close-capa0-money-and-deadcode-20261213`; PR/CI pendientes de apertura y validación.
+**Estado de código:** PR #1310 abierta; CI del HEAD `5a17319809669f602cf1a3f2b28c9bd73b1f8424` PASS: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite completa 153 suites/1.433 PASS; Wix Cart/Transactions/TPV SDK, ESLint, Gitleaks y Documentation quality SUCCESS. npm audit SKIPPED por configuración del workflow pull_request. El merge queda pendiente de esta última consolidación documental y su nueva ejecución CI.
 
 - Secretos, Staff y DAL: contratos fail-closed ya implementados y cubiertos por pruebas; los errores técnicos no se convierten en ausencia legítima.
 - TPV currency/timezone: `SDK_CONFIG.CURRENCY_CODE` y `SDK_CONFIG.TZ` son la fuente canónica; alias duplicados retirados.
