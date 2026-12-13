@@ -21,23 +21,35 @@ export async function writeRawSourceEvent(input, adapters = {}) {
     if (!outbox || typeof outbox.findByEventId !== "function" || typeof outbox.appendPending !== "function") {
       throw Object.assign(new Error("RAW_OUTBOX_ADAPTER_REQUIRED"), { code: "RAW_OUTBOX_ADAPTER_REQUIRED" });
     }
-    const existing = await outbox.findByEventId(envelope.eventId);
-    if (existing) return { status: "DUPLICATE", eventId: envelope.eventId, contentChecksum,
-      existingStatus: existing.status || "UNKNOWN" };
     const relativePath = resolveRawSourceMonthPath({ sourceDomain: envelope.sourceDomain,
       occurredAt: envelope.occurredAt, timeZone: envelope.timeZone || undefined });
     const fileName = [envelope.sourceDomain, envelope.eventType, envelope.eventId]
       .map((part) => String(part).replace(/[^A-Za-z0-9._-]/g, "_")).join("_") + ".json";
+    const pending = { eventId: envelope.eventId, eventKey,
+      sourceDomain: envelope.sourceDomain, occurredAt: envelope.occurredAt,
+      relativePath, fileName, contentChecksum, serialized, status: "PENDING" };
+    if (typeof outbox.reserveEvent === "function") {
+      const reservation = await outbox.reserveEvent(pending);
+      if (!reservation?.created) return { status: "DUPLICATE", eventId: envelope.eventId,
+        contentChecksum, existingStatus: reservation?.item?.status || "UNKNOWN" };
+    } else {
+      const existing = await outbox.findByEventId(envelope.eventId);
+      if (existing) return { status: "DUPLICATE", eventId: envelope.eventId, contentChecksum,
+        existingStatus: existing.status || "UNKNOWN" };
+    }
     try {
       const transport = adapters.transport || uploadAndVerifyRawSourceArtifact;
       const delivered = await transport({ relativePath, fileName, serialized, contentChecksum,
         eventId: envelope.eventId, environment: envelope.environment });
+      if (typeof outbox.markDelivered === "function") {
+        await outbox.markDelivered({ ...pending, status: "DELIVERED", transport: delivered });
+      }
       return { status: "DELIVERED", eventId: envelope.eventId, contentChecksum, ...delivered };
     } catch (error) {
-      await outbox.appendPending({ eventId: envelope.eventId, eventKey,
-        sourceDomain: envelope.sourceDomain, occurredAt: envelope.occurredAt,
-        relativePath, fileName, contentChecksum, serialized, status: "PENDING",
-        errorCode: String(error?.code || "RAW_GRAPH_DELIVERY_FAILED") });
+      if (typeof outbox.reserveEvent !== "function") {
+        await outbox.appendPending({ ...pending,
+          errorCode: String(error?.code || "RAW_GRAPH_DELIVERY_FAILED") });
+      }
       return { status: "QUEUED_OFFLINE", eventId: envelope.eventId, contentChecksum };
     }
   } catch (error) {
