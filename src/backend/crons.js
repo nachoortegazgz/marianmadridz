@@ -157,7 +157,9 @@ const ORDER_RECONCILIATION_MAX_PAGES = 20;
 const ORDER_MARKER_PAGE_LIMIT = 500;
 const ORDER_MARKER_MAX_PAGES = 20;
 const ABANDONED_CHECKOUT_PAGE_LIMIT = 100;
-const ABANDONED_CHECKOUT_MAX_PAGES = 20;
+const ABANDONED_CHECKOUT_MAX_PAGES = 3;
+const ABANDONED_CHECKOUT_MAX_MATCHED_PER_RUN = 3;
+const ABANDONED_CHECKOUT_API_TIMEOUT_MS = 5000;
 const ABANDONED_BOOKING_TTL_MS = 10 * 60 * 1000;
 const ORDER_RECONCILIATION_MARKER_TTL_HOURS = 72;
 
@@ -2635,7 +2637,7 @@ export async function reconcileAbandonedBookingCheckouts() {
                 };
             const response = await withTimeout(
                 () => queryAbandonedCheckoutsElevated(query),
-                API_TIMEOUT_MS,
+                ABANDONED_CHECKOUT_API_TIMEOUT_MS,
                 "cron:queryAbandonedCheckouts"
             );
             const pageRows = Array.isArray(response?.abandonedCheckouts) ? response.abandonedCheckouts : [];
@@ -2681,6 +2683,10 @@ export async function reconcileAbandonedBookingCheckouts() {
             if (!matches.length) {
                 result.unmatched++;
                 continue;
+            }
+            if (result.matched >= ABANDONED_CHECKOUT_MAX_MATCHED_PER_RUN) {
+                result.truncated = true;
+                break;
             }
             result.matched++;
             if (matches.length !== 1) {
@@ -2738,7 +2744,7 @@ export async function reconcileAbandonedBookingCheckouts() {
             try {
                 const orderResponse = await withTimeout(
                     () => getOrderElevated(orderId),
-                    API_TIMEOUT_MS,
+                    ABANDONED_CHECKOUT_API_TIMEOUT_MS,
                     "cron:getAbandonedCheckoutOrder"
                 );
                 order = orderResponse?.order || orderResponse?.data?.order || orderResponse?.data || orderResponse;
@@ -2789,7 +2795,7 @@ export async function reconcileAbandonedBookingCheckouts() {
                     if (!_looksLikeGuid(bookingId)) throw new Error("ABANDONED_CHECKOUT_BOOKING_ID_INVALID");
                     const nativeResponse = await withTimeout(
                         () => getBookingElevated(bookingId),
-                        API_TIMEOUT_MS,
+                        ABANDONED_CHECKOUT_API_TIMEOUT_MS,
                         "cron:getAbandonedCheckoutBooking"
                     );
                     const nativeBooking = nativeResponse?.booking || nativeResponse?.data?.booking || nativeResponse?.data || nativeResponse;
