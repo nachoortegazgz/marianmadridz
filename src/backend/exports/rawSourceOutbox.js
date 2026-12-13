@@ -10,6 +10,26 @@ function fail(code) {
     return error;
 }
 
+function readEnvelope(record) {
+    if (typeof record?.serialized !== "string" || !record.serialized) {
+        throw fail("RAW_OUTBOX_SERIALIZED_ENVELOPE_REQUIRED");
+    }
+    let envelope;
+    try {
+        envelope = JSON.parse(record.serialized);
+    } catch (_) {
+        throw fail("RAW_OUTBOX_SERIALIZED_ENVELOPE_INVALID");
+    }
+    if (!envelope || typeof envelope !== "object" || Array.isArray(envelope) ||
+        !envelope.rawPayload || typeof envelope.rawPayload !== "object" ||
+        Array.isArray(envelope.rawPayload) ||
+        typeof envelope.schemaVersion !== "string" ||
+        typeof envelope.eventType !== "string" || !envelope.eventType.trim()) {
+        throw fail("RAW_OUTBOX_ENVELOPE_FIELDS_INVALID");
+    }
+    return envelope;
+}
+
 /**
  * Wix CMS append-only outbox. The event reservation uses a deterministic _id,
  * so only one concurrent insert can own the event. Delivery receipts are
@@ -85,11 +105,16 @@ export function createRawSourceOutboxAdapter({
                 !/^[a-f0-9]{64}$/.test(record.contentChecksum || "")) {
                 throw fail("RAW_OUTBOX_RESERVATION_INVALID");
             }
+            const envelope = readEnvelope(record);
             const digest = await hashFn(record.eventKey);
             const item = {
                 ...record,
                 _id: "raw_" + digest,
                 recordType: "RAW_SOURCE_EVENT",
+                eventType: record.eventType || envelope.eventType,
+                idempotencyKey: record.eventKey,
+                schemaVersion: envelope.schemaVersion,
+                payload: envelope.rawPayload,
                 status: "PENDING",
                 occurredAt: new Date(record.occurredAt),
                 createdAt: new Date(),
@@ -101,20 +126,30 @@ export function createRawSourceOutboxAdapter({
         },
 
         async markDelivered(record) {
+            const envelope = readEnvelope(record);
             const digest = await hashFn(record.eventKey);
+            const transportItemId = record.transport?.itemId;
+            if (typeof transportItemId !== "string" || !transportItemId) {
+                throw fail("RAW_OUTBOX_TRANSPORT_ITEM_ID_REQUIRED");
+            }
             const item = {
                 _id: "raw_" + digest + "_delivered_1",
                 recordType: "RAW_SOURCE_DELIVERY_RECEIPT",
                 eventKey: record.eventKey,
                 eventId: record.eventId,
+                eventType: record.eventType || envelope.eventType,
                 sourceDomain: record.sourceDomain,
                 environment: record.environment,
                 occurredAt: new Date(record.occurredAt),
                 relativePath: record.relativePath,
                 fileName: record.fileName,
                 contentChecksum: record.contentChecksum,
+                serialized: record.serialized,
+                idempotencyKey: record.eventKey,
+                schemaVersion: envelope.schemaVersion,
+                payload: envelope.rawPayload,
                 status: "DELIVERED",
-                transportItemId: record.transport?.itemId || null,
+                transportItemId,
                 webUrl: record.transport?.webUrl || null,
                 attempt: 1,
                 createdAt: new Date(),
