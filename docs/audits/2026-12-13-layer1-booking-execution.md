@@ -155,38 +155,22 @@ Todas las fuentes siguientes fueron consultadas el **2026-12-13**. “Abierto”
 
 **Respuesta directa:** el nuevo cron sí busca checkouts `ABANDONED`, cruza `cartId` con F1, aplica TTL, verifica pedido y reservas y abre una alerta manual deduplicada. No ejecuta cancelaciones automáticas. El job de compensaciones sigue procesando solo fallos explícitos encolados por la saga.
 
-### Tabla cruzada
+### Tabla de decisión del reconciliador
 
-Regla de seguridad: nunca cancelar si el pedido está pagado o si el resultado del pedido es desconocido. Una lectura fallida del pedido o de la reserva equivale a desconocido, nunca a impagado.
+Regla: nunca cancelar si el pedido está pagado, parcialmente pagado o si el estado del pedido/reserva no puede leerse. `CREATED` no bloquea disponibilidad nativa según W1.
 
-| Pedido F1 | F2 nativa | TTL | Qué hace el nuevo reconciliador | Decisión segura | Límite residual |
-|---|---|---|---|---|---|
-| Impagado | CREATED | No vencido | Consulta abandono, cruza cartId y crea alerta manual; no cancela. | Mantener F1/F2; sin acción hasta TTL. | Sin acción antes del TTL. |
-| Impagado | CREATED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Leer abandono, pedido y ambas reservas; abrir alerta manual, no cancelar. | No cancela automáticamente; requiere revisión manual. |
-| Impagado | CONFIRMED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1/F2; no liberar antes del TTL. | No existe selector de pares por TTL. |
-| Impagado | CONFIRMED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Consultar abandono real, pedido y ambas reservas; cancelar F1+F2 solo si impago y abandono están confirmados. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
-| Impagado | CANCELED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Verificar cancelación existente; no mutar. | No existe selector de pares por TTL. |
-| Impagado | CANCELED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Verificar estado nativo y abrir alerta manual; no repetir cancelación. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
-| Impagado | DESCONOCIDO | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1/F2; no liberar antes del TTL. | No existe selector de pares por TTL. |
-| Impagado | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; alerta de revisión y retención. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
-| Pagado | CREATED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y alertar la divergencia. | El pago confirmado se preserva y se alerta. |
-| Pagado | CREATED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
-| Pagado | CONFIRMED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
-| Pagado | CONFIRMED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
-| Pagado | CANCELED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar pago confirmado y alertar la divergencia. | El cron no cruza el estado del pedido con el par. |
-| Pagado | CANCELED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
-| Pagado | DESCONOCIDO | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
-| Pagado | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
-| Desconocido | CREATED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; estado desconocido, alerta y retención. | El estado desconocido se retiene y se alerta. |
-| Desconocido | CREATED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | CONFIRMED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | CONFIRMED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | CANCELED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | CANCELED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | DESCONOCIDO | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
+| Condición observada | Acción del cron | Mutación Wix/Citas |
+|---|---|---|
+| TTL menor de 10 minutos | Mantener; no crear alerta. | Ninguna. |
+| `ABANDONED` + cartId correlacionado + TTL vencido + pedido `NOT_PAID` + F1/F2 `CREATED` y `NOT_PAID` + pareja íntegra | Crear alerta interna deduplicada para revisión manual. | Ninguna; no cancela ni modifica CitasF2. |
+| Pedido `PAID`, `PARTIALLY_PAID`, `REFUNDED` o `PARTIALLY_REFUNDED` | Crear alerta de estado protegido. | Ninguna; pago/reserva se preservan. |
+| Pedido sin ID, lectura fallida o estado distinto de `NOT_PAID` | Crear alerta de estado desconocido. | Ninguna; nunca se interpreta como impagado. |
+| Reserva nativa `CONFIRMED`, `PENDING`, `CANCELED`, no encontrada o con pago desconocido | Crear alerta de revisión de estado nativo. | Ninguna; no intenta revertir estados. |
+| F1/F2 ausente, pairToken/linkedF1BookingId inconsistente o más de una F1 para el mismo cartId | Crear alerta de integridad. | Ninguna; no adivina la pareja. |
+| Checkout sin cartId o cartId sin F1 correlacionada en CitasF2 | Contabilizar como no correlacionado. | Ninguna; no usa email, nombre, importe ni aproximaciones. |
 
 **Importante sobre las compensaciones explícitas:** `runPendingCompensationsJob()` ejecuta filas `CANCEL_BOOKING` ya encoladas por fallos explícitos previos a devolver el checkout; verifica el estado nativo de la reserva, pero no consulta el pedido. El nuevo reconciliador de abandono NO reutiliza esa ruta. Si se pretendiera ampliar el worker a abandonos, antes habría que añadir una guard autoritativa de pago y resolver la carrera Orders↔Bookings.
+
 **Conclusión:** L1-03 queda cubierto para detección, correlación y escalado manual. La cancelación automática permanece bloqueada intencionadamente: Wix Bookings exige `revision`, `waiveCharges` puede afectar al pedido eCommerce y no existe transacción atómica que cierre la carrera entre pago y cancelación. Las reservas `CREATED` no bloquean disponibilidad según W1, por lo que no se justifica cancelar para liberar capacidad.
 
 ## 4. Recurso real protegido por cada lock
