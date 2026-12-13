@@ -49,6 +49,20 @@ test("keeps a reservation pending when delivery or checksum verification fails",
     assert.equal(receipts, 0);
 });
 
+test("recovery marks a verified delivery with a failed receipt as deliveryVerified", async () => {
+    const result = await recoverPendingRawSourceEvents({
+        outbox: {
+            async listPending() { return { items: [pending], scannedCount: 1, nextOffset: 1, hasMore: false }; },
+            async markDelivered() { throw Object.assign(new Error("receipt timeout"), { code: "CMS_TIMEOUT" }); },
+        },
+        transport: async () => ({ itemId: "sp-item-receipt-pending", readBackVerified: true }),
+    });
+    assert.equal(result.status, "PARTIAL");
+    assert.equal(result.pending, 1);
+    assert.equal(result.failures[0].deliveryVerified, true);
+    assert.equal(result.failures[0].errorCode, "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED");
+});
+
 test("refuses non-QA and malformed records without calling transport", async () => {
     let calls = 0;
     const result = await recoverPendingRawSourceEvents({
