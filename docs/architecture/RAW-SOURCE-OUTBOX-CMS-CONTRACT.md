@@ -28,6 +28,7 @@ The application accesses the collection only through the elevated, allowlisted b
 | `eventKey` | TEXT | yes | Length-prefixed canonical source identity |
 | `eventId` | TEXT | yes | Original source event identifier |
 | `sourceDomain` | TEXT | yes | Canonical raw domain |
+| `environment` | TEXT | yes | Must equal `synthetic-qa`; production reservations are rejected |
 | `occurredAt` | DATETIME | yes | Original event occurrence instant |
 | `relativePath` | TEXT | yes | Canonical logical SharePoint path, excluding QA root |
 | `fileName` | TEXT | yes | Deterministic artifact filename |
