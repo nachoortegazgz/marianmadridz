@@ -60,7 +60,8 @@ El propietario confirma que ambos secretos están creados dentro de Power Platfo
 
 | Campo que debe registrarse | Variable A — client secret | Variable B — SharePoint secret |
 |---|---|---|
-| Evidencia aportada: app registration `wix-marianmadrid-capa3-sync` | `MM_GRAPH_CLIENT_SECRET` (descripción visible del client secret en Entra; no es una variable de entorno Power Platform) | No aparece en la captura; pendiente de identificar si existe otra credencial/variable distinta |\n| Display name | Pendiente | Pendiente |
+| Evidencia aportada: app registration `wix-marianmadrid-capa3-sync` | `MM_GRAPH_CLIENT_SECRET` (descripción visible del client secret en Entra; no es una variable de entorno Power Platform) | No aparece en la captura; pendiente de identificar si existe otra credencial/variable distinta |
+| Display name | Pendiente | Pendiente |
 | Schema name / unique name | Pendiente | Pendiente |
 | Data type | Confirmado por el propietario como Secret; lectura pendiente | Confirmado por el propietario como Secret; lectura pendiente |
 | Secret Store | Confirmar Azure Key Vault | Confirmar Azure Key Vault |
