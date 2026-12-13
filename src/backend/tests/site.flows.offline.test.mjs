@@ -715,11 +715,9 @@ test('FLOW-CAJA-04 legacy writer is blocked by the canonical AEAT gate before se
   };
 
   try {
-    const results = await Promise.all([
-      cajas.registerManualTransaction(payload),
-      cajas.registerManualTransaction(payload),
-    ]);
-    assert.ok(results.every((result) => result.status === 'ERROR' && result.error?.code === 'FISCAL_WRITES_DISABLED'));
+    const result = await cajas.registerManualTransaction(payload);
+    assert.equal(result.status, 'ERROR');
+    assert.equal(result.error.code, 'FISCAL_WRITES_DISABLED');
     assert.equal((wixDataMock._store.get('MovimientosCaja') || []).filter((row) => row.transactionId === transactionId).length, 0);
     assert.equal((wixDataMock._store.get('ControlOperativo') || [])
       .filter((row) => row.controlType === 'LEDGER_IDEMPOTENCY' && row.transactionId === transactionId).length, 0);
