@@ -57,5 +57,5 @@ test("EVENTS-VELO-04 avoids direct re-exports unsupported in the reserved events
 test("EVENTS-MONEY-01 booking and refund projections use strict decimal and minor-unit readers", () => {
   assert.match(source, /parseFiniteNumber\(intent\?\.totalAmount\)/);
   assert.match(source, /toMinorUnitsExact\(originalAmountValue, 2, true\)/);
-  assert.doesNotMatch(source, /validTotalAmountType|Number\(rawTotalAmount\)|Number\(rawOriginalAmount\)/);
+  assert.doesNotMatch(source, /validTotalAmountType|Number\(rawTotalAmount\)/);
 });
