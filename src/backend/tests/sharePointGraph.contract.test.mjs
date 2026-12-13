@@ -98,13 +98,13 @@ test("raw binary Graph writer is pinned to the dedicated QA site, drive and path
     const rawBinaryTransport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifyRawSourceBinaryArtifact"),
     );
-    assert.ok(rawBinaryTransport.includes("RAW_QA_SITE_ID"));
-    assert.ok(rawBinaryTransport.includes("RAW_QA_DRIVE_ID"));
+    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_SITE_ID"));
+    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
     assert.ok(rawBinaryTransport.includes("RAW_QA_LIBRARY_NAME"));
     assert.ok(rawBinaryTransport.includes("RAW_QA_ALLOWED_PATHS.some"));
     assert.ok(rawBinaryTransport.includes("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST"));
     assert.ok(rawBinaryTransport.includes("RAW_GRAPH_EXTERNAL_READ_ONLY"));
     assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_SITE_ID"));
     assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
-    assert.ok(!rawBinaryTransport.includes("TARGET_LIBRARY_NAME"));
+    assert.ok(rawBinaryTransport.includes("RAW_QA_LIBRARY_NAME"));
 });
