@@ -24,7 +24,7 @@ No hay en el catálogo de herramientas de esta sesión operaciones de administra
 
 ## Wix — contexto accesible
 
-El contexto Wix devuelve el espacio Partner `Nacho Ortega WORKSPACE` (`nachoortegazgz@gmail.com`) y el sitio gestionado `Marian Madrid Peluquería y Estética`:
+El contexto autenticado del espacio Wix Partner resuelve el sitio gestionado `Marian Madrid Peluquería y Estética`:
 - Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`.
 - Velo: habilitado.
 - Editor: clásico.
