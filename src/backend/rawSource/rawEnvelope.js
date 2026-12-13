@@ -36,7 +36,7 @@ function validateOptionalFields(input) {
   for (const field of ["occurredAt", "recordedAt", "exportedAt"]) {
     if (!Object.prototype.hasOwnProperty.call(input, field)) continue;
     const value = input[field];
-    if (value !== null && (typeof value !== "string" || Number.isNaN(Date.parse(value)))) {
+    if (value !== null && (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value) || Number.isNaN(Date.parse(value)))) {
       throw new TypeError("RAW_ENVELOPE_" + field.toUpperCase() + "_INVALID");
     }
   }
