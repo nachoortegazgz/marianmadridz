@@ -39,7 +39,7 @@ test("STAFF-ACCESS-03 internal booking writer stays non-WebMethod and uses guard
   const caja = await read("../cajas.web.js");
   const internal = caja.slice(caja.indexOf("export async function registerBookingPayment"));
   assert.match(internal, /_registerManualTransaction\(/);
-  assert.doesNotMatch(internal, /(?<!_)registerManualTransaction\\(/);
+  assert.doesNotMatch(internal, /registerManualTransaction\(/);
   assert.match(caja, /registerManualTransaction = webMethod\(Permissions\.SiteMember/);
 });
 
