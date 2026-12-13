@@ -1013,7 +1013,7 @@ export const getEventoPorId = webMethod(
             if (!_looksLikeGuid(eventoId)) {
                 return { status: "ERROR", data: null, error: { code: "INVALID_ID" } };
             }
-            const evento = await dalGet(MOVIMIENTOS_CAJA_COL, eventoId, "strong").catch(() => null);
+            const evento = await dalGet(MOVIMIENTOS_CAJA_COL, eventoId, "strong");
             if (!evento) {
                 return { status: "ERROR", data: null, error: { code: "NOT_FOUND" } };
             }
@@ -1034,7 +1034,7 @@ export const getEventoPorId = webMethod(
             };
         } catch (error) {
             log.error("getEventoPorId fallo", { traceId, message: error?.message });
-            return { status: "ERROR", data: null, error: { code: "LOOKUP_FAILED" } };
+            return { status: "ERROR", data: null, error: { code: "LOOKUP_FAILED", traceId } };
         }
     }
 );

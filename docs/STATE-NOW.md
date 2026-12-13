@@ -1,6 +1,29 @@
+## Ejecución P0 raw-source — 2026-12-13
+
+- **P0-01 PASS documental:** inventario de 45 colecciones Wix, productores y fuentes SSOT; no es prueba Runtime. Ver [informe P0-01](audits/2026-12-13-P0-01-WIX-SSOT-PRODUCER-INVENTORY.md).
+- **P0-02 PASS contractual:** eCommerce Orders queda como autoridad del canal eCommerce; pagos, transacciones y refunds se separan de estados de pedido; Wix recomienda Cashier Payment Event para eventos de pago transversales a PSP. Suscripciones y delivery del sitio siguen pendientes. Ver [informe P0-02](audits/2026-12-13-P0-02-ORDER-PAYMENT-AUTHORITY.md).
+- **P0-03 pendiente:** conectar la captura en el borde de los productores antes de normalización; no hay consumidores RAW actuales.
+- **P0-05 pendiente:** RawSourceOutbox tiene 31 campos físicos en la revalidación más reciente; falta reconciliación exacta con el adaptador. Mantener el writer bloqueado.
+
 ## Rectificación documental y estado de accesos comunicado por el propietario — 2026-12-13
 
 > **Esta rectificación prevalece sobre snapshots anteriores de permisos, conexiones, sitios QA y procedimientos SharePoint.** El registro histórico se conserva para auditoría; no debe ejecutarse como instrucción vigente.
+
+### P1-01 — lectura física de separación RAW / derivados (2026-12-13)
+- El perfil administrador enumera las ocho raíces 01–08; el perfil operativo enumera 01/02/03/04/06/08 y no ve 05/07 por ACL, aunque ambas existen.
+- 08/01_Fuentes_Atomicas_Raw tiene ocho carpetas de dominio; 06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente existe; 07/01_Fuentes_Atomicas_Raw existe; 05/2026-T4 contiene tres subcarpetas de derivados.
+- Las carpetas de origen/derivados inspeccionadas estaban vacías. No se movió ni transformó histórico.
+- Faltan `_QA_SINTETICO` y los segmentos año/mes bajo 05/06/07/08 que exige el transporte. No crear hasta cerrar ACL.
+- ACL leída: 05/07 Owners; RAW 08 Owners + Members lectura; RAW 06 Owners + Visitors lectura + Members escritura. P1-02 debe resolver privilegios e identidad del gestor.
+- Auditoría: `docs/audits/2026-12-13-P1-01-SHAREPOINT-PHYSICAL-SEPARATION-READBACK.md`.
+
+### P1-02 — permisos SharePoint (lectura, 2026-12-13)
+- 05/07: Owners y buzón del sitio con owner; gestoría no acreditada. El perfil operativo no enumera 05/07.
+- RAW 08: Owners owner, Members read. RAW 06: Owners owner, Visitors read, Members write. Permisos demasiado amplios para RAW.
+- `admin@` enumera las ocho raíces; `marian@` solo seis. No se ha probado asignación directa ni membresía de grupos. El buzón del sitio no equivale a `marian@`.
+- Grant app-only `Sites.Selected` en sitio canónico no verificado. Catálogo de etiquetas de sensibilidad vacío; retención, auditoría y protección contra borrado no verificables con el conector actual.
+- Sin correo exacto del gestor no se pueden aplicar ACL nominales. No se modificaron permisos.
+- Informe: `docs/audits/2026-12-13-P1-02-SHAREPOINT-PERMISSIONS-AUDIT.md`.
 
 ### Destino único y regla documental
 - Único sitio del proyecto: `MarianMadridCumplimiento`.
@@ -16,14 +39,17 @@
 - **Pendiente de evidencia técnica específica:** lectura actual de permisos efectivos de ambas identidades sobre el sitio canónico; confirmación del principal/grant `Sites.Selected` en ese sitio; token app-only desde Wix Runtime; operación autorizada y read-back. Registrar resultados nuevos con identidad, recurso, operación, fecha y respuesta.
 - Los 403 de auditorías antiguas se mantienen como observaciones históricas, con su identidad/recurso originales; no usarlos como diagnóstico vigente sin reproducirlos en el destino canónico y con perfiles reconectados.
 
-### Discrepancia crítica del transporte RAW en código
-- En el código inspeccionado, `src/backend/exports/sharePointGraph.js` conserva `RAW_QA_SITE_ID` y `RAW_QA_DRIVE_ID` del sitio QA externo revocado y `RAW_QA_LIBRARY_NAME="Documents"`. La constante `TARGET_LIBRARY_NAME="MarianMadrid_RegistroFiscal"` no corrige esta ruta RAW: el transporte utiliza los valores `RAW_QA_*`. Es un bloqueo P0 de código; corregirlo antes de habilitar cualquier entrega.
+### Rectificación del destino Graph RAW — 2026-12-13
+- Relectura del código actual: `sharePointGraph.js` no contiene constantes `RAW_QA_SITE_ID` ni `RAW_QA_DRIVE_ID`, y no usa `RAW_QA_LIBRARY_NAME="Documents"`. Lee `SECRETS.GRAPH_SITE_ID` y `SECRETS.GRAPH_DRIVE_ID`; `RAW_QA_LIBRARY_NAME` es alias de `TARGET_LIBRARY_NAME="MarianMadrid_RegistroFiscal"`.
+- Los valores de esos secretos no se han leído. Por tanto, el destino efectivo de Wix Runtime continúa sin acreditarse; no afirmar que apunta al sitio canónico ni al sitio revocado.
+- PR #1333 está mergeada en main (`d30262dcd4af9e9b2e0c832f9374ca304dcf6cba`) y CI pre/post-merge pasó. El código compara fail-closed ambos secretos contra los IDs canónicos verificados por lectura SharePoint. `getSharePointConfigurationStatus()` devuelve solo el booleano `targetMatchesCanonical`, sin revelar valores. Falta desplegar y leer ese estado desde Wix Runtime.
+- El transporte antepone `_QA_SINTETICO` a las rutas permitidas y exige que las carpetas existan. La lectura física actual no encuentra ese subárbol en 05/06/07/08; no se crearán carpetas ni se habilitarán writers hasta cerrar ACL y aprovisionamiento seguro.
 
 ### Datos ya verificados que evitan repetir trabajo
 - Sitio canónico y Drive ID de `MarianMadrid_RegistroFiscal` identificados y contrastados mediante lecturas Graph previas.
 - Ocho raíces funcionales aprobadas y árbol histórico inventariado en lectura; no mover ni recrear históricos.
 - Wix Preview usa el sandbox de las colecciones para registros de prueba según confirmación del propietario; la pasarela permanece desconectada y no existe actividad real hasta despliegue. Mantener los registros sintéticos marcados.
-- `RawSourceOutbox` existe en el sitio Wix actual, revisión 1, permisos CMS ADMIN, conteo consultado cero. Su esquema debe mapearse al adaptador antes de conectar productores.
+- La primera lectura de RawSourceOutbox (revisión 1) es histórica y queda supersedida: el último GET devuelve revisión 19, 35 campos, cero items; serialized cifrado/inmutable, payload no cifrado usado solo como puntero técnico; permisos itemRead/itemInsert/itemUpdate/itemRemove = PRIVILEGED. Ver auditoría de consolidación vigente.
 - La bandera `EXTERNAL_INTEGRATION_READ_ONLY=true` continúa activa. No realizar escritura E2E hasta cerrar gates y contar con autorización expresa.
 - Los flujos Power Automate siguen sin acreditación de despliegue; no confundir conexiones autenticadas con flujos implementados.
 
@@ -208,7 +234,7 @@
 
 ## Revalidación M365 y capa externa — 2026-12-13
 
-Auditoría: [M365-CURRENT-SESSION-EXECUTION](audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md). Wix CMS: 44 colecciones, sin `RawSourceOutbox`; no reutilizar `RegistroIntegracion` ni `AeatFiscalOutbox`. SharePoint histórico: seis raíces visibles frente a las ocho aprobadas; faltan `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`; `09_Eventos_Operativos_Raw` prohibida. QA permanece aislado en sitio SharePoint dedicado, con árbol creado/read-back previo; la identidad disponible en esta sesión devolvió 403. El writer público RAW ya aplica el latch antes de reservar; no hay productor conectado a Wix Runtime ni E2E. Power Automate no es administrativamente inspeccionable en esta sesión. No hubo escrituras externas; `EXTERNAL_INTEGRATION_READ_ONLY=true`; release NO-GO.
+Auditoría inicial: [M365-CURRENT-SESSION-EXECUTION](audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md). Esa lectura de 44 colecciones/seis raíces es histórica y queda supersedida: RawSourceOutbox existe en revisión 19, cero items; ambos perfiles enumeran las ocho raíces SharePoint. El perfil principal puede leer 01/02/03/04/06/08, pero no 05_Paquetes_Gestoria_Trimestral ni 07_Laboral_RD8_2019; el perfil admin lee las ocho. No se ha probado el destino Graph Runtime ni el app-only grant. No hay productor RAW conectado ni E2E. Power Automate sigue sin inspección administrativa. Se mantiene EXTERNAL_INTEGRATION_READ_ONLY=true y release NO-GO.
 
 ## Corrección P0 del writer RAW — 2026-12-13
 
@@ -235,7 +261,7 @@ Auditoría: [M365-CURRENT-SESSION-EXECUTION](audits/2026-12-13-M365-CURRENT-SESS
 - No se ha verificado el SHA sincronizado en GitHub Integration ni la `uiVersion` activa del Editor frente a `wix.config.json` (`15941`). Tampoco se han inspeccionado permisos efectivos de páginas ni DNS.
 - Data Permissions API read-back (2026-12-13): `ControlOperativo` y `HistoricoCierresZ` quedan con itemRead/itemInsert/itemUpdate/itemRemove = `PRIVILEGED`. `MovimientosCaja` y `LibroAsientosContablesDetalle` ya estaban `PRIVILEGED`; `LogsAuditoria` no existe como colección en el sitio.
 - Índices de `ControlOperativo`: se eliminó `idxcontrolretry` sobre `nextRetryAt` (campo ausente y sin consumidores); read-back confirma `idxcontrolexpires` y `idxcontrolstatus` como los dos únicos índices de usuario ACTIVE. Wix devuelve límite `regular=3`, `unique=1`, `total=4`; queda un índice regular disponible. La colección mantiene 34 campos físicos (inventario comparado campo a campo con el CMS) y revisión 97. Count Data Items devuelve 128; Query Data Items (solo `controlType`/`status`, sin payloads ni IDs) devuelve RATE_LIMIT ACTIVE=7, SLOT_LOCK sin status=21, IDEMPOTENCY sin status=12, DAYS_CACHE sin status=8/INVALIDATED=3, TPV_TEST_RUN OPEN=9/READY=1/COMPLETED=3, WEBHOOK_EVENT COMPLETED=19, WEBHOOK_CLAIM COMPLETED=37, TPV_FUNCTIONAL_TEST COMPLETED=5 y COMPENSATION PENDING_RECOVERY=3.
-- `AeatFiscalLedger` ya dispone de hooks `beforeUpdate` y `beforeRemove` en `data.js`; `AeatFiscalLedger` y `AeatFiscalOutbox` tienen itemRead/itemInsert/itemUpdate/itemRemove = `PRIVILEGED`. `RawSourceOutbox` no está provisionada en el CMS; sus hooks no pueden validarse en Runtime. La auditoría general se persiste en `ControlOperativo`, no en `LogsAuditoria`.
+- `AeatFiscalLedger` ya dispone de hooks `beforeUpdate` y `beforeRemove` en `data.js`; `AeatFiscalLedger` y `AeatFiscalOutbox` tienen itemRead/itemInsert/itemUpdate/itemRemove = `PRIVILEGED`. `RawSourceOutbox` sí está provisionada (último read-back revisión 19); los hooks y el insert/read-back no pueden validarse en Runtime porque el latch read-only permanece activo. La auditoría general se persiste en `ControlOperativo`, no en `LogsAuditoria`.
 - T-02: el escritor legacy `cajas.web.js::registerManualTransaction` conserva escrituras fiscales fuera del gate TPV v3 `AEAT_TPV_FISCAL_WRITES_ENABLED`. `registerBookingPayment` se invoca desde `citasManager.confirmPayment` y como fallback de compensación cron. El mismo escritor exige `requireCajero`, que resuelve `auth` a un miembro con `contactId` y rol de caja en `MapaStaff`; Wix documenta que el Scheduled Job se ejecuta con la plataforma como caller y sin miembro actual (`https://dev.wix.com/docs/overview/backend-services/recurring-tasks`). Por tanto, el fallback `FISCAL_LEDGER` de `runPendingCompensationsJob` falla estructuralmente al entrar en `requireCajero`. Lectura sanitizada actual de las 3 compensaciones PENDING_RECOVERY: 1 `WIX_ECOM_PAYMENT_WEBHOOK` con `EVENT_LOG_ORDER` (ruta automática condicionada a validar payload y pedido), 1 `WIX_ECOM_PAYMENT_WEBHOOK` con `MANUAL` (manual), y 1 `WIX_ECOM_REFUND_WEBHOOK` sin processor (manual). Ninguna de las tres está clasificada como `FISCAL_LEDGER`; el fallback defectuoso es latente, no la ruta de estas tres entradas. `citasManager.confirmPayment` también exige propiedad de la reserva y termina en ese guard. No modificar en este PR: alcance fiscal pausado; requiere migración específica.
 - T-04: `bookingCore._completeTransaction` ahora rechaza completar una transacción sin claim previo (`TRANSACTION_NOT_INITIALIZED`) y verifica read-back fuerte cuando un duplicate es tratado como idempotencia. Corrección y prueba incluidas en PR #1247; Backend offline quality gates, Documentation quality y Secret scanning terminaron SUCCESS en el head `5c127c0ff43dacda561ba6eb4dde6c1de94d28ea`. No acredita Wix Runtime.
 - T-13: Node ESLint se ejecuta en `24.22.1`. Al activar `@wix/cli/no-invalid-backend-import`, `@wix/eslint-plugin-cli@1.0.2` aborta al inicializar la regla con `ERR_INVALID_ARG_TYPE` en `build/index.cjs:129`, antes de evaluar imports. Se revierte la regla a `off`; el contrato de frontera propio continúa como gate.
@@ -347,7 +373,7 @@ La evidencia online de esta sesión está en [auditoría M365 read-only](audits/
 
 - **[Verificado en conector Wix]** Se recuperó el acceso usando la cuenta vinculada `nach`; `Primary` no contiene el sitio. Sitio: `Marian Madrid Peluquería y Estética`, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado **Draft**, Velo habilitado, zona `Europe/Madrid`, moneda EUR. No se publicó ni sincronizó código Velo.
 - **[Verificado online GET-only]** Inventario CMS HTTP 200: 42 colecciones (13 nativas y 29 Wix App). No se leyeron registros personales, reservas, fichajes ni movimientos económicos.
-- **[Verificado online GET-only]** Permisos de 11 colecciones críticas: la definición de colección devuelve ADMIN para CRUD; Data Permissions API devuelve PRIVILEGED en 8, CMS_EDITOR para lectura de `HistoricoCierresZ` y para CRUD de `ServiciosCatalogo` y `ControlOperativo`. La identidad conectada tiene itemRead/itemInsert/itemUpdate/itemRemove=true en las 11. Esto no acredita permisos efectivos de visitantes, miembros, CMS editors ni principales de aplicación; la reconciliación completa sigue pendiente. No se cambiaron permisos.
+- **[Verificado online GET-only]** Permisos de 11 colecciones críticas en el corte inicial: la definición de colección devuelve ADMIN para CRUD; la lectura posterior confirma PRIVILEGED en RawSourceOutbox, ControlOperativo, AeatFiscalLedger, AeatFiscalOutbox, MovimientosCaja, LibroAsientosContablesDetalle, RegistrosHorariosStaff, HistoricoCierresZ, MapaStaff y CitasF2. ServiciosCatalogo permanece CMS_EDITOR. RawSourceOutbox se cambió de CMS_EDITOR a PRIVILEGED y se verificó por read-back; no se cambiaron los permisos de las otras colecciones.
 - **[Verificado online GET-only]** `ServiciosCatalogo`: 95 items (94 con `serviceId`, 1 entrada de plan sin servicio). Bookings V2 devuelve 94 servicios APPOINTMENT. Los 94 IDs enlazan y las 94 duraciones nativas `sessionDurations` coinciden con `phase1Duration` del catálogo; 0 discrepancias y 0 duraciones inválidas. No se consultaron reservas ni se crearon slots/reservas.
 - **[Verificado online GET-only]** El inventario sigue sin `AeatFiscalLedger`, `AeatFiscalOutbox` ni `CONFIG_SISTEMA_FISCAL`. No crearlas hasta aprobar contratos y diseño AEAT.
 - **[Sin efectos laterales]** 0 escrituras Wix/Graph/SharePoint/AEAT; no se ejecutaron cron jobs, automatizaciones, cobros, notificaciones ni publicación.
@@ -1014,3 +1040,30 @@ Esta sección supersede las listas históricas de deuda Capa 0 que describían c
 - Gitleaks se ejecutó sobre la historia lineal de la PR y terminó PASS. CI final: Layer 1 53 suites/693 tests; Layer 2 34 suites/432 tests; suite offline 160 suites/1.460 tests, todos sin fallos; Wix Cart/Transactions/TPV SDK, ESLint y Documentation quality PASS. Auditoría npm omitida por configuración.
 
 Evidencia: `docs/audits/2026-12-13-modal-debt-duplication-cleanup.md`.
+
+
+## Consolidación vigente de gates — 2026-12-13 (última lectura)
+
+La referencia operativa más reciente es [CURRENT-GATE-CONSOLIDATION](audits/2026-12-13-CURRENT-GATE-CONSOLIDATION.md).
+
+- RawSourceOutbox revisión 19, 35 campos, cero registros. serialized cifrado/inmutable contiene el envelope RAW completo; payload no cifrado contiene solo puntero técnico/checksum. Permisos efectivos PRIVILEGED en las cuatro acciones. No se ha hecho insert/read-back Runtime.
+- El commit main 98644f0 corrigió la duplicación del rawPayload en el campo no cifrado. Esta implementación supersede el mapping anterior de PR #1323.
+- SharePoint: las ocho raíces existen; el perfil principal no puede enumerar 05 ni 07; el perfil admin sí. No se han cambiado ACL. Identidad de gestoría y permisos efectivos siguen pendientes.
+- El inventario Q2 de ocho handlers está documentado. Captura RAW de eventos aún no conectada.
+- El secuenciador global sequence/previousHash no está implementado ni probado en Wix Runtime.
+- N1–N5 y plazos BOE 2026 están documentados; falta aceptación de gestoría y confirmación del obligado/sistema SIF.
+- PA-01…PA-05, app-only Graph, retención/auditoría/borrado, E2E y aprobación de producción siguen abiertos.
+- EXTERNAL_INTEGRATION_READ_ONLY=true; RELEASE NO-GO.
+
+---
+
+## Limpieza de código y actualización de estado — 2026-12-13
+
+- Rama de trabajo: `chore/cleanup-obsolete-debt-20261213`, basada en `main` `57c9b487f94bc8c9720e514a419f9240e1a609af`.
+- `src/backend/securityEngine.js`: eliminado `_bytesToHex`, helper privado con una sola aparición en el repositorio (su declaración) y sin consumidores.
+- No se han retirado exports, WebMethods, handlers Wix ni contratos públicos.
+- No se han modificado datos históricos, CMS, Wix Runtime, SharePoint/Graph, permisos ni secretos.
+- RawSourceOutbox conserva el contrato de privacidad vigente: envelope en `serialized` cifrado/inmutable y `payload` como puntero técnico no sensible.
+- Verificación de esta limpieza: [Verificado en código] eliminación exacta del helper; [No comprobado] CI/tests/ESLint de la rama y Wix Runtime.
+- Informe: [CODE-CLEANUP-AND-STATE-UPDATE](audits/2026-12-13-CODE-CLEANUP-AND-STATE-UPDATE.md).
+- Release: NO-GO; no se habilitan writers ni efectos externos.

@@ -44,3 +44,13 @@ Estado: diseño y resolvedor integrados en main mediante PR #1226 (squash `c08dc
 ## Integración en main
 
 PR #1226 fusionada por squash en `c08dc8befe1082a9e96f878c36a53d2ec8fea0b7`. CI del PR: Layer 1, Layer 2, suite offline completa, validadores SDK Cart V2/eCommerce Transactions/TPV, ESLint, Gitleaks y calidad documental SUCCESS. `npm audit` fue omitido por configuración de workflow PR. Validación post-merge de push a main iniciada; no se declara terminada hasta observar conclusión final.
+
+
+## Latest addendum — current eight-root access matrix (2026-12-13)
+
+Both connected profiles enumerate all eight approved root folders in MarianMadrid_RegistroFiscal. Direct reads show:
+- Primary profile: 01, 02, 03, 04, 06 and 08 succeed; 05_Paquetes_Gestoria_Trimestral and 07_Laboral_RD8_2019 return 404 itemNotFound.
+- Admin profile: all eight succeed.
+- Permission listing on 05 and 07 exposes Owners and tenant owner/app principal only; gestor membership is not proven.
+
+The folders exist; earlier six-root snapshots are superseded. No folders or ACLs were created/changed. Do not treat library-root enumeration as proof of direct access to restricted child folders.

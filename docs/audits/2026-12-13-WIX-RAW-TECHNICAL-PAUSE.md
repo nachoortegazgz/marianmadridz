@@ -147,3 +147,12 @@ Wix añadió los campos de sistema habituales (`_id`, `_createdDate`, `_updatedD
 - SharePoint canónico: https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento
 - Repositorio: https://github.com/nachoortegazgz/marianmadridz
 - Estado histórico y trazabilidad: [STATE-NOW](../STATE-NOW.md)
+
+
+## Latest addendum — revision 19, encryption and effective item permissions (2026-12-13)
+
+- RawSourceOutbox now reads revision 19, 35 fields, zero items. serialized is encrypted and immutable; payload is unencrypted and stores only a non-sensitive pointer/checksum. The rawPayload remains exclusively inside serialized.
+- Data Permissions API confirms PRIVILEGED for itemRead/itemInsert/itemUpdate/itemRemove, specialPermissions empty. This was changed from CMS_EDITOR and read back. No records were inserted or modified.
+- The other sensitive collections reviewed (ControlOperativo, AeatFiscalLedger, AeatFiscalOutbox, MovimientosCaja, LibroAsientosContablesDetalle, RegistrosHorariosStaff, HistoricoCierresZ, MapaStaff, CitasF2) also return PRIVILEGED for all four item actions. ServiciosCatalogo remains CMS_EDITOR by observed current read.
+- SharePoint roots: both profiles enumerate eight. Primary profile cannot enumerate 05_Paquetes_Gestoria_Trimestral or 07_Laboral_RD8_2019; admin can enumerate all. No ACL changes.
+- P0-03 still BLOCKED: no Wix Runtime insert/read-back, no binary outbox/recovery, no producers or authentic fixtures. Keep read-only latch and NO-GO.

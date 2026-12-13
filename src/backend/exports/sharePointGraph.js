@@ -6,8 +6,19 @@ import { SECRETS } from "backend/mmSecrets";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
+const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
+const CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B";
 const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
 const RAW_QA_LIBRARY_NAME = TARGET_LIBRARY_NAME;
+
+export function isCanonicalSharePointTarget(siteId, driveId) {
+    return typeof siteId === "string" && typeof driveId === "string" &&
+        siteId.trim() === CANONICAL_SITE_ID && driveId.trim() === CANONICAL_DRIVE_ID;
+}
+
+function assertCanonicalSharePointTarget(siteId, driveId, errorCode) {
+    if (!isCanonicalSharePointTarget(siteId, driveId)) throw fail(errorCode);
+}
 
 function syntheticQaPath(relativePath) {
     const segments = String(relativePath || "").split("/").filter(Boolean);
@@ -20,7 +31,7 @@ const RAW_QA_ALLOWED_PATHS = Object.freeze([
     "07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/",
 ]);
 
-/** Checks secret presence without returning or logging any secret value. */
+/** Checks secret presence and canonical destination without returning secret values. */
 export async function getSharePointConfigurationStatus() {
     const requiredNames = [
         SECRETS.GRAPH_TENANT_ID,
@@ -29,23 +40,32 @@ export async function getSharePointConfigurationStatus() {
         SECRETS.GRAPH_SITE_ID,
         SECRETS.GRAPH_DRIVE_ID,
     ];
-    const [checks, qaDeliveryFlag] = await Promise.all([
+    const [secretResults, qaDeliveryFlag] = await Promise.all([
         Promise.all(requiredNames.map(async (name) => {
             try {
                 const value = await getSecretValue(name);
-                return typeof value === "string" && value.trim().length > 0;
+                return {
+                    present: typeof value === "string" && value.trim().length > 0,
+                    value: typeof value === "string" ? value.trim() : null,
+                };
             } catch (_) {
-                return false;
+                return { present: false, value: null };
             }
         })),
         getSecretValue(SECRETS.GRAPH_QA_DELIVERY_ENABLED).catch(() => null),
     ]);
+    const checks = secretResults.map((result) => result.present);
     const qaDeliveryEnabled = qaDeliveryFlag === "true";
+    const targetMatchesCanonical = isCanonicalSharePointTarget(
+        secretResults[3].value,
+        secretResults[4].value
+    );
     const missingSecrets = requiredNames.filter((name, index) => !checks[index]);
     if (!qaDeliveryEnabled) missingSecrets.push(SECRETS.GRAPH_QA_DELIVERY_ENABLED);
     return {
-        configured: checks.every(Boolean) && qaDeliveryEnabled,
+        configured: checks.every(Boolean) && qaDeliveryEnabled && targetMatchesCanonical,
         qaDeliveryEnabled,
+        targetMatchesCanonical,
         missingSecrets,
     };
 }
@@ -69,7 +89,11 @@ export async function verifyRawSourceReadBackChecksum(readback, expectedChecksum
 
 async function secret(name) {
     try {
-        return await getSecretValue(name);
+        const value = await getSecretValue(name);
+        if (name === SECRETS.GRAPH_SITE_ID || name === SECRETS.GRAPH_DRIVE_ID) {
+            return typeof value === "string" ? value.trim() : value;
+        }
+        return value;
     } catch (_) {
         throw fail("C3_GRAPH_CONFIGURATION_UNAVAILABLE");
     }
@@ -171,6 +195,7 @@ export async function uploadAndVerifySharePointPackage(artifact) {
         secret(SECRETS.GRAPH_SITE_ID),
         secret(SECRETS.GRAPH_DRIVE_ID),
     ]);
+    assertCanonicalSharePointTarget(siteId, driveId, "C3_GRAPH_NONCANONICAL_TARGET");
     const folderPath = targetFolderPath(artifact.manifest);
     const normalizedFolderPath = String(folderPath).trim().replace(/^\/+|\/+$/g, "");
     if (!normalizedFolderPath || normalizedFolderPath.split("/").some((part) =>
@@ -310,6 +335,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         secret(SECRETS.GRAPH_SITE_ID),
         secret(SECRETS.GRAPH_DRIVE_ID),
     ]);
+    assertCanonicalSharePointTarget(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET");
     const tokenResponse = await wixFetch.fetch(
         "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
         {
@@ -483,9 +509,14 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     if (expectedChecksum !== artifact.contentChecksum) throw fail("RAW_GRAPH_BINARY_CHECKSUM_MISMATCH");
     const qaRelativePath = syntheticQaPath(normalizedPath);
     const relativePath = [qaRelativePath, artifact.fileName].join("/");
-    const [tenantId, clientId, clientSecret] = await Promise.all([
-        secret(SECRETS.GRAPH_TENANT_ID), secret(SECRETS.GRAPH_CLIENT_ID), secret(SECRETS.GRAPH_CLIENT_SECRET),
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
+        secret(SECRETS.GRAPH_TENANT_ID),
+        secret(SECRETS.GRAPH_CLIENT_ID),
+        secret(SECRETS.GRAPH_CLIENT_SECRET),
+        secret(SECRETS.GRAPH_SITE_ID),
+        secret(SECRETS.GRAPH_DRIVE_ID),
     ]);
+    assertCanonicalSharePointTarget(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET");
     const tokenResponse = await wixFetch.fetch(
         "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
         { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -495,7 +526,6 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     const tokenData = await readJson(tokenResponse, "RAW_GRAPH_AUTH_FAILED");
     const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
     if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
-    const [siteId, driveId] = await Promise.all([secret(SECRETS.GRAPH_SITE_ID), secret(SECRETS.GRAPH_DRIVE_ID)]);
     const drives = await graphRequest(`${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name`,
         token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
     const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId && drive?.name === RAW_QA_LIBRARY_NAME);

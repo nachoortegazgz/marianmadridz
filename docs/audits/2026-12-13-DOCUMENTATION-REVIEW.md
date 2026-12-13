@@ -137,3 +137,59 @@ Se añadieron:
 - El workflow de PR comprueba incrementalmente los documentos modificados. El workflow de push a `main`/ramas `docs/**` y el despacho manual recorren la documentación activa completa.
 - No se hacen peticiones HTTP a URLs externas ni se validan referencias Markdown complejas de forma exhaustiva. Los archivos históricos de `archive/` no se incluyen en el gate automático; se mantienen para trazabilidad.
 - El control automático no sustituye revisión editorial, revisión de enlaces externos ni verificación de Runtime/tenant.
+
+
+## Consolidación de agente y navegación — 2026-12-13
+
+**Base inspeccionada:** `main` en `57c9b487f94bc8c9720e514a419f9240e1a609af`.  
+**Rama:** `docs/consolidate-agent-and-current-state-20261213`.
+
+### Cambios aplicados
+
+- `AGENTE.md` se reescribió como contrato operativo conciso: autoridad por dominio, invariantes, iteraciones inteligentes, autonomía, límites de actuación, niveles de prueba y cierre obligatorio.
+- El método ahora obliga a actualizar el estado vivo, acotar lotes, trazar productores/consumidores, formular hipótesis verificables, corregir causa raíz, probar en el nivel correcto, revisar diff y cerrar con evidencia.
+- Se explicita que la autonomía cubre investigación, análisis, pruebas sintéticas y cambios reversibles; los efectos externos, permisos, datos reales, despliegues y merges mantienen sus gates.
+- `AI-CONTEXT.md` queda como única entrada consultiva compacta. `AI-ENTRYPOINT.md` y `AI-INDEX.md` pasan a ser redirecciones mínimas de compatibilidad.
+- `docs/INDEX.md` se reduce a navegación temática y elimina entradas duplicadas o referencias redundantes a snapshots concretos.
+
+### Decisiones de conservación
+
+No se borraron documentos históricos ni contratos profundos en esta pasada. Los cinco documentos raíz históricos son punteros de compatibilidad y el manifiesto documenta referencias heredadas; eliminarlos ahora rompería navegación sin reducir contenido sustancial. Las auditorías fechadas preservan evidencia única. La siguiente limpieza debe ser por lotes, con referencias entrantes y contenido contrastado, no por antigüedad o tamaño.
+
+### Reconciliación código / estado GitHub
+
+En el corte consultado, `main` sigue en `57c9b487f94bc8c9720e514a419f9240e1a609af`. Las PR #1337, #1338 y #1339 están abiertas y no fusionadas; por tanto, sus cambios **no forman parte del código de main**.
+
+- PR #1337, head `4041421dc07745905ae5c5e64e064847b329b038`: Secret scanning, Documentation quality y Backend offline quality gates finalizaron SUCCESS (runs 49161902794, 49161902793 y 49161902873).
+- PR #1338, head `0613d46f92e38cc2ba6e13af87b0395f1580743d`: los tres workflows anteriores finalizaron SUCCESS (runs 49162204873, 49162204927 y 49162204935).
+- PR #1339, head `44e8dc2dbd014a6f08e87ffd383f22208edfd458`: los tres workflows anteriores finalizaron SUCCESS (runs 49162630770, 49162630675 y 49162630723).
+
+Estos resultados acreditan únicamente los checks ejecutados en cada head de PR. No acreditan merge, Wix Preview/Runtime, tenant, E2E externo ni GO comercial. No se fusionó ninguna PR ni se modificó Wix, CMS, SharePoint, Power Automate o producción.
+
+### Verificación de esta consolidación
+
+- [Verificado en código/documentación] archivos rectores leídos desde GitHub y cambios escritos en rama.
+- [Ejecutado offline/CI] Documentation quality SUCCESS, workflow run `49163262799`, SHA `8f2ae6bac92a0e0574976495154a89bb742c218e`. Este check valida la calidad documental automatizada, no Runtime ni el contenido semántico completo.
+- [No ejecutado] runtime Wix, smoke, tenant M365, escrituras externas y E2E.
+- [No realizado] borrado masivo de documentación: la inspección identificó compatibilidad e historial probatorio que deben conservarse.
+
+### Siguiente criterio de limpieza
+
+Auditar por función los documentos activos de estado/plan/checklist y fusionar únicamente duplicados demostrables. Mantener contratos de arquitectura, esquema CMS, matriz de enlace, runbooks y auditorías que aporten evidencia no sustituida. No convertir una reducción de archivos en pérdida de contexto técnico.
+
+
+## Corrección de deriva documental en el plan MVP — 2026-12-13
+
+Se contrastó `docs/MVP-DEPLOYMENT-MASTER-PLAN.md` con `src/backend/exports/sharePointGraph.js`, `src/backend/exports/rawSourceOutbox.js` y la auditoría de gates vigente.
+
+- Corregida la afirmación obsoleta de que el código mantenía `RAW_QA_SITE_ID`/`RAW_QA_DRIVE_ID` del sitio revocado. El código leído usa `SECRETS.GRAPH_SITE_ID`/`GRAPH_DRIVE_ID` y un guard contra los IDs canónicos; los valores de Secrets Manager no se han leído y Runtime sigue sin acreditar destino.
+- Actualizado el gate SharePoint: quedan ACL, subárbol sintético, grant app-only en sitio canónico, read-back de `targetMatchesCanonical` en Wix Runtime y E2E; no queda pendiente corregir constantes que no existen.
+- Corregido el estado de `RawSourceOutbox`: existe y el corte vigente documentado es revisión 19, 35 campos, cero registros y permisos de elementos PRIVILEGED. `serialized` conserva el envelope cifrado/inmutable; `payload` contiene solo el puntero técnico.
+- Corregida la descripción de `LogsAuditoria`: no existe en el sitio inspeccionado; no debe agruparse con `RawSourceOutbox`.
+- El índice enlaza el plan MVP detallado como backlog, subordinando los estados volátiles a STATE-NOW.
+
+**Evidencia:** lectura de código en main `57c9b487f94bc8c9720e514a419f9240e1a609af`; `sharePointGraph.js` blob `b33009a739bc38f2c731c0795ef5331acf681fb5`; `rawSourceOutbox.js` blob `e7f29a4f7bcb75c484d42f63db35631a0d1294b7`; auditoría `2026-12-13-CURRENT-GATE-CONSOLIDATION.md`.
+
+- [Verificado en código] ausencia de las constantes revocadas y presencia del guard por IDs canónicos.
+- [Verificado en documentación] esquema y permisos según el read-back documentado; no se repitió una consulta CMS en esta intervención.
+- [No ejecutado] Runtime Wix, lectura de secretos, SharePoint write/read-back y E2E.

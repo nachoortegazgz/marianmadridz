@@ -134,3 +134,13 @@ El core mantiene la secuencia reserve-before-transport para garantizar reserva a
 El contrato `buildRawSourceEnvelope` conserva la referencia `rawPayload`, sus tipos, nulls y propiedades ausentes; no proyecta ni normaliza el payload. El checksum se calcula sobre la serialización exacta del envelope y queda fuera del envelope. El C3 trimestral es un derivado separado y no puede sustituir el RAW atómico.
 
 **Pendiente:** ejecución Wix Runtime en QA, provisionamiento de `RawSourceOutbox`, productor de dominio, token app-only, read-back y verificación SHA-256. El código y las pruebas offline no equivalen a integración E2E.
+
+
+## Latest addendum — current Wix outbox, SharePoint roots and ACL (2026-12-13)
+
+The earlier statements that RawSourceOutbox was absent and that 05/07 were missing are superseded:
+- Wix RawSourceOutbox exists at revision 19, has 35 fields and zero records. The full raw envelope is held only in encrypted immutable serialized; the unencrypted payload field contains a non-sensitive pointer. Item permissions are PRIVILEGED for read/insert/update/remove.
+- Both SharePoint profiles enumerate all eight approved roots. The primary profile can read 01/02/03/04/06/08 but not 05_Paquetes_Gestoria_Trimestral or 07_Laboral_RD8_2019; the admin profile reads all eight.
+- Admin's permission listing for 05 and 07 exposes Owners and tenant owner/app principal, not a gestor identity. No SharePoint ACL was changed.
+- Wix Runtime Graph target remains unverified because deployed secret values GRAPH_SITE_ID/GRAPH_DRIVE_ID were not read. No separate Wix QA site is established.
+- No records/files were written. P0-03 remains BLOCKED pending synthetic Wix insert/read-back, binary outbox/recovery, authentic fixtures, producer connection and E2E.

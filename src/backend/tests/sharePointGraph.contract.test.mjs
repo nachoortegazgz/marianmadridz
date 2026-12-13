@@ -66,10 +66,21 @@ test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic Q
     assert.match(secretsSource, /GRAPH_QA_DELIVERY_ENABLED: "MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY"/);
     assert.match(graphSource, /getSecretValue\(SECRETS\.GRAPH_QA_DELIVERY_ENABLED\)/);
     assert.match(graphSource, /qaDeliveryFlag === "true"/);
-    assert.match(graphSource, /configured: checks\.every\(Boolean\) && qaDeliveryEnabled/);
+    assert.match(graphSource, /configured: checks\.every\(Boolean\) && qaDeliveryEnabled && targetMatchesCanonical/);
     assert.doesNotMatch(graphSource, /PRODUCTION_PACKAGE_ROOT|PRODUCTION_CANDIDATE/);
 });
 
+
+test("all Graph transports pin secret destination to the canonical SharePoint site and drive", () => {
+    assert.match(graphSource, /CANONICAL_SITE_ID = "marianmadrid\.sharepoint\.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba"/);
+    assert.match(graphSource, /CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B"/);
+    assert.match(graphSource, /export function isCanonicalSharePointTarget/);
+    assert.match(graphSource, /targetMatchesCanonical/);
+    assert.match(graphSource, /configured: checks\.every\(Boolean\) && qaDeliveryEnabled && targetMatchesCanonical/);
+    assert.match(graphSource, /assertCanonicalSharePointTarget\(siteId, driveId, "C3_GRAPH_NONCANONICAL_TARGET"\)/);
+    assert.match(graphSource, /assertCanonicalSharePointTarget\(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET"\)/);
+    assert.equal((graphSource.match(/assertCanonicalSharePointTarget\(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET"\)/g) || []).length, 2);
+});
 
 test("RAW Graph transport uses canonical SharePoint site and library secrets", () => {
     const rawTransport = graphSource.slice(
@@ -92,7 +103,7 @@ test("RAW Graph transport uses canonical SharePoint site and library secrets", (
     }
     assert.doesNotMatch(graphSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe/);
 });
-test("raw binary Graph writer is pinned to the dedicated QA site, drive and path allowlist", () => {
+test("raw binary Graph writer is pinned to the canonical site, drive and QA path allowlist", () => {
     const rawBinaryTransport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifyRawSourceBinaryArtifact"),
     );
