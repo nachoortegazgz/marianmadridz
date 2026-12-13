@@ -60,7 +60,7 @@ El propietario confirma que ambos secretos están creados dentro de Power Platfo
 
 | Campo que debe registrarse | Variable A — client secret | Variable B — SharePoint secret |
 |---|---|---|
-| Display name | Pendiente | Pendiente |
+| Alias citado por el propietario | `MM_CLIENT_SECRET` (no se ha confirmado que sea el Schema name) | “secreto SharePoint” (nombre exacto no facilitado) |\n| Display name | Pendiente | Pendiente |
 | Schema name / unique name | Pendiente | Pendiente |
 | Data type | Confirmado por el propietario como Secret; lectura pendiente | Confirmado por el propietario como Secret; lectura pendiente |
 | Secret Store | Confirmar Azure Key Vault | Confirmar Azure Key Vault |
