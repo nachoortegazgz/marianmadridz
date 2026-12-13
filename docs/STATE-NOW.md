@@ -1,8 +1,20 @@
 # Estado operativo vigente — Marian Madrid
 
-**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`.
+**Corte:** 2026-12-13 · **HEAD main:** `4514f873398b27c0ad1483996a59bc70aa20471a` · **Release:** **NO-GO**.
 
-Esta referencia es una línea base histórica de funcionalidad previa a las barreras de seguridad; no representa el HEAD actual, no acredita sincronización con Wix Runtime ni modifica el estado de liberación **NO-GO**.
+## Resumen vigente
+
+- **Código consolidado:** PR #1226 (ocho raíces raw + SSOT de IDs Wix), squash `c08dc8befe1082a9e96f878c36a53d2ec8fea0b7`; PR #1227 (guardas Preview QA), squash `3b0ceb7c37e63cbb037081bae71bb987ebc3358a`.
+- **CI de main en HEAD indicado:** backend offline SUCCESS [run 49062334547], incluidos npm audit/upload, Layer 1, Layer 2, suite completa, SDK Cart V2/eCommerce Transactions/TPV y ESLint; Gitleaks SUCCESS [49062334493]; documentación/Markdown links SUCCESS [49062334486].
+- **PR antiguas:** #1220, #1224, #1200 y #1201 cerradas sin fusionar sus ramas desfasadas; su contenido útil fue reaplicado o ya estaba presente en versiones actuales de main. No hay PR abiertas en el último chequeo.
+- **Raw-source:** envelope v1 y routing lógico de diez dominios integrados. Captura raw conectada, fixtures auténticos, writer append-only, SHA-256/read-back y E2E Wix→SharePoint siguen pendientes.
+- **SharePoint:** no se modificó. Lectura GET-only disponible confirma seis raíces físicas; 05 y 07 siguen sin provisionar. ACL, retención, aislamiento laboral y writer no aprobados.
+- **Preview reservas:** workflow manual con doble confirmación, identidad QA por secretos y guardas integradas. No se ha despachado; solo valida PRESENCIAL sin pago. Checkout online F1/F2 y notificaciones nativas siguen sin prueba Runtime.
+- **Seguridad:** `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se han realizado escrituras externas, pagos, reservas de QA ni notificaciones en esta intervención.
+
+**Dictamen:** fase de diseño/routing y guardas de código consolidadas; captura raw, pruebas Runtime/SharePoint y producción siguen **NO-GO**.
+
+**Antecedente histórico:** la línea base funcional previa a las barreras de seguridad fue `b4c6b495c49b4bcf462686b06608d0c91e8d7220`; no representa el HEAD actual ni acredita sincronización con Wix Runtime.
 
 ## Reconciliación de bugs Perplexity — 2026-12-13
 
@@ -578,4 +590,4 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Pago y notificaciones]** Runner permanece PRESENCIAL y exige `requiresPayment=false`; reporta `PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE`. No implementa simulador de pago Wix. La segunda confirmación es atestación manual; notificaciones nativas de Bookings no están verificadas.
 - **[No ejecutado]** No se despachó workflow, no se crearon reservas ni se enviaron notificaciones o pagos. No es Runtime E2E ni valida checkout online F1/F2.
 - **[CI PR #1227]** Layer 1, Layer 2, suite offline completa, SDK Cart V2/eCommerce Transactions/TPV y ESLint SUCCESS (run 49062179200); Gitleaks SUCCESS (49062179208); Documentation quality SUCCESS (49062179222). `npm audit` fue omitido por configuración de workflow PR.
-- **[CI post-merge]** Runs de push a main 49062291199 (backend), 49062291179 (Gitleaks) y 49062291180 (documentación) iniciados; pendientes de conclusión.
+- **[CI post-merge #1227]** Backend offline quality gates SUCCESS (run 49062334547, incluye npm audit, Layer 1, Layer 2, suite completa, SDKs y ESLint); Gitleaks SUCCESS (49062334493); Documentation quality SUCCESS (49062334486). Son los workflows de push asociados al HEAD actual de main.
