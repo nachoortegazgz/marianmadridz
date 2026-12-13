@@ -7,7 +7,10 @@ const root = process.cwd();
 const inputs = process.argv.slice(2);
 const files = (inputs.length
   ? inputs.map((value) => path.resolve(root, value))
-  : walk(root)).filter((file) => /\\.mdx?$/i.test(file) && !isArchived(file));
+  : walk(root)).filter((file) => {
+    const lower = file.toLowerCase();
+    return (lower.endsWith(".md") || lower.endsWith(".mdx")) && !isArchived(file);
+  });
 
 function isArchived(file) {
   return path.relative(root, file).split(path.sep).some((segment) => segment.toLowerCase() === "archive");
@@ -67,7 +70,7 @@ function inspectTarget(source, rawTarget, line) {
   let decoded;
   try { decoded = decodeURIComponent(target); }
   catch { errors.push(`${path.relative(root, source)}:${line}: invalid URL encoding in ${rawTarget}`); return; }
-  const rootCandidate = path.resolve(root, decoded.replace(/^\\//, ""));
+  const rootCandidate = path.resolve(root, decoded.startsWith("/") ? decoded.slice(1) : decoded);
   const relativeCandidate = path.resolve(path.dirname(source), decoded);
   const resolved = decoded.startsWith("/") || fs.existsSync(rootCandidate)
     ? rootCandidate
