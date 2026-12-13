@@ -4,6 +4,8 @@
 
 ## Resumen vigente
 
+**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Esta referencia es histórica; no representa el HEAD actual ni acredita sincronización con Wix Runtime.
+
 - **Código consolidado:** PR #1236 (fixture determinista `occurredAt`); #1237 (auditoría grant SharePoint QA y escritor único); #1238 (RAW Graph writer fijado al sitio QA, allowlist de rutas y guardas); #1239 (evidencia de aprovisionamiento QA y auditoría CMS); #1240 (corrección del rango histórico de Gitleaks y validación de historial lineal). Todas figuran fusionadas en `main`.
 - **CI post-merge del HEAD actual:** Backend offline quality gates SUCCESS [run 49092695714], Gitleaks SUCCESS [run 49092695723] y Documentation quality SUCCESS [run 49092695713]. La PR #1240 también completó backend, Gitleaks y documentación en SUCCESS [runs 49092556138, 49092556105 y 49092556150]. La corrección Gitleaks resuelve el error previo `Invalid revision range`; no se interpreta el escaneo fallido anterior como limpio.
 - **SharePoint QA:** sitio dedicado `marianmadrid-QA-Sintetico-Integraciones`, biblioteca `Documents`, Site ID/Drive ID exactos registrados en `docs/operations/SHAREPOINT-RAW-QA-PROVISIONING.md`. Grant app-only `Sites.Selected: write` para `wix-marianmadrid-capa3-sync` confirmado mediante read-back PowerShell.
