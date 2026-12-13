@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { hashSHA256Bytes } from "../securityEngine.js";
-import { uploadAndVerifyRawSourceArtifact } from "../exports/sharePointGraph.js";
+import { uploadAndVerifyRawSourceArtifact, uploadGraphBinaryInChunks } from "../exports/sharePointGraph.js";
 
 test("SHA-256 hashes the original binary bytes without text conversion", async () => {
     const bytes = new Uint8Array([0, 255, 1, 128, 10, 13, 0, 42]);
@@ -39,5 +39,55 @@ test("raw SharePoint transport rejects path-bearing filenames before network acc
             fileName: "../escape.json",
         }),
         { code: "RAW_GRAPH_ARTIFACT_INVALID" },
+    );
+});
+
+test("Graph upload session sends sequential 320 KiB-aligned chunks and returns the final item", async () => {
+    const bytes = new Uint8Array(700 * 1024);
+    const calls = [];
+    const item = await uploadGraphBinaryInChunks({
+        uploadUrl: "https://upload.example.test/session",
+        bytes,
+        chunkSize: 640 * 1024,
+        fetchFn: async (_url, init) => {
+            calls.push({
+                method: init.method,
+                range: init.headers["Content-Range"],
+                length: init.headers["Content-Length"],
+                bodyLength: init.body.byteLength,
+                authorization: init.headers.Authorization,
+            });
+            if (calls.length === 1) return { status: 202, text: async () => "" };
+            return { status: 201, text: async () => JSON.stringify({ id: "large-item-1" }) };
+        },
+    });
+    assert.equal(item.id, "large-item-1");
+    assert.deepEqual(calls.map((call) => call.range), [
+        "bytes 0-655359/716800",
+        "bytes 655360-716799/716800",
+    ]);
+    assert.deepEqual(calls.map((call) => call.length), ["655360", "61440"]);
+    assert.ok(calls.every((call) => call.method === "PUT" && call.authorization === undefined));
+});
+
+test("Graph upload session rejects invalid chunk alignment and incomplete final responses", async () => {
+    const bytes = new Uint8Array(640 * 1024);
+    await assert.rejects(
+        uploadGraphBinaryInChunks({
+            uploadUrl: "https://upload.example.test/session",
+            bytes,
+            chunkSize: 500000,
+            fetchFn: async () => ({ status: 201, text: async () => JSON.stringify({ id: "unexpected" }) }),
+        }),
+        { code: "RAW_GRAPH_UPLOAD_SESSION_CHUNK_SIZE_INVALID" },
+    );
+    await assert.rejects(
+        uploadGraphBinaryInChunks({
+            uploadUrl: "https://upload.example.test/session",
+            bytes,
+            chunkSize: 640 * 1024,
+            fetchFn: async () => ({ status: 202, text: async () => "" }),
+        }),
+        { code: "RAW_GRAPH_UPLOAD_SESSION_FINAL_RESPONSE_INVALID" },
     );
 });
