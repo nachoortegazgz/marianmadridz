@@ -1047,3 +1047,16 @@ La referencia operativa más reciente es [CURRENT-GATE-CONSOLIDATION](audits/202
 - N1–N5 y plazos BOE 2026 están documentados; falta aceptación de gestoría y confirmación del obligado/sistema SIF.
 - PA-01…PA-05, app-only Graph, retención/auditoría/borrado, E2E y aprobación de producción siguen abiertos.
 - EXTERNAL_INTEGRATION_READ_ONLY=true; RELEASE NO-GO.
+
+---
+
+## Limpieza de código y actualización de estado — 2026-12-13
+
+- Rama de trabajo: `chore/cleanup-obsolete-debt-20261213`, basada en `main` `57c9b487f94bc8c9720e514a419f9240e1a609af`.
+- `src/backend/securityEngine.js`: eliminado `_bytesToHex`, helper privado con una sola aparición en el repositorio (su declaración) y sin consumidores.
+- No se han retirado exports, WebMethods, handlers Wix ni contratos públicos.
+- No se han modificado datos históricos, CMS, Wix Runtime, SharePoint/Graph, permisos ni secretos.
+- RawSourceOutbox conserva el contrato de privacidad vigente: envelope en `serialized` cifrado/inmutable y `payload` como puntero técnico no sensible.
+- Verificación de esta limpieza: [Verificado en código] eliminación exacta del helper; [No comprobado] CI/tests/ESLint de la rama y Wix Runtime.
+- Informe: [CODE-CLEANUP-AND-STATE-UPDATE](audits/2026-12-13-CODE-CLEANUP-AND-STATE-UPDATE.md).
+- Release: NO-GO; no se habilitan writers ni efectos externos.
