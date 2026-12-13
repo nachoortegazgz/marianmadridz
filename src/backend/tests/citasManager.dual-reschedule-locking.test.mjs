@@ -48,11 +48,12 @@ test('CM-DUAL-RESCHEDULE-REVISION-01 fails closed instead of falling back to sta
   const end = source.indexOf('\\nfunction _assertReschedulableCita', start);
   assert.ok(start >= 0 && end > start, 'live revision helper must exist');
   const helper = source.slice(start, end);
-  assert.match(helper, /getBookingElevated\\(id\\)/);
-  assert.match(helper, /throw createBookingError\\(\\s*ERROR_CODES\\.DATABASE_ERROR/s);
-  assert.match(helper, /BOOKING_REVISION_MISSING/);
-  assert.doesNotMatch(helper, /fallback to cita\\.revision/);
-  assert.doesNotMatch(helper, /cita\\?\\.revision/);
+  assert.ok(helper.includes("getBookingElevated(id)"));
+  assert.ok(helper.includes("throw createBookingError("));
+  assert.ok(helper.includes("ERROR_CODES.DATABASE_ERROR"));
+  assert.ok(helper.includes("BOOKING_REVISION_MISSING"));
+  assert.ok(!helper.includes("fallback to cita.revision"));
+  assert.ok(!helper.includes("cita?.revision"));
 });
 
 // Guard against stale CMS revisions when the native Bookings read-back is unavailable.
