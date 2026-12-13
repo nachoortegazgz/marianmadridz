@@ -1,6 +1,10 @@
 # Raw Source Outbox — Wix CMS Contract
 
-Status: implementation contract for the isolated RAW writer. The CMS collection is not provisioned in the live site by this change.
+> **RECTIFICACIÓN 2026-12-13:** el esquema físico real usa `eventId`, `eventType`, `payload` (OBJECT), `idempotencyKey`, `deliveryStatus`, `deliveryAttempts`, `payloadHash` y `contentChecksum`, entre otros campos. El esquema de reserva/recibo descrito abajo (`recordType`, `eventKey`, `serialized`, `relativePath`, `fileName`, `status`) es el modelo interno del adaptador, no el esquema CMS provisionado. Hace falta un mapeo explícito sin transformar el payload atómico.
+
+---
+
+Status: code contract under reconciliation. The owner confirmed the Wix site currently contains `RawSourceOutbox` (schema revision 1, ADMIN CRUD/read permissions, zero items at the last GET). This physical CMS schema does **not** match the adapter fields documented below. Do not treat this file's adapter schema as the provisioned CMS schema; reconcile the mapping before connecting producers.
 
 ## Collection identity
 
@@ -50,10 +54,10 @@ The application accesses the collection only through the elevated, allowlisted b
 
 ## Safety boundary
 
-- This contract does not create the collection in the live Wix site.
+- The collection already exists in the current Wix site; do not create a duplicate or change its schema until all callers, Preview/Live scope and field mappings are reviewed.
 - `EXTERNAL_INTEGRATION_READ_ONLY=true` remains unchanged.
 - No production SharePoint writes, Wix producer hooks, AEAT calls or historical data migrations are enabled.
-- The collection must be provisioned in an isolated synthetic QA site/environment before runtime activation.
+- The current Wix site remains in test; owner confirms Preview records are stored in the collections sandbox and are synthetic-marked. Verify external side effects separately. Do not create a second Wix site.
 
 ## Recovery and retry semantics
 
