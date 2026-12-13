@@ -29,3 +29,21 @@ test("CITAS-IDENTITY-02 staff provider errors are not swallowed during admin own
     const ownership = source.slice(ownerStart, ownerEnd);
     assert.ok(ownership.indexOf("MEMBER_ID_MATCH") < ownership.indexOf("_getStaffAccess("));
 });
+
+
+test("CITAS-IDENTITY-03 confirmPayment resolves the session member before rate limiting", async () => {
+    const source = await readFile(new URL("../citasManager.web.js", import.meta.url), "utf8");
+    const start = source.indexOf("export const confirmPayment");
+    const end = source.indexOf("export const rescheduleDualBookings", start);
+    assert.ok(start >= 0 && end > start);
+    const handler = source.slice(start, end);
+
+    const memberResolution = handler.indexOf("const sessionMember = await _getCurrentMemberInfo()");
+    const memberIdResolution = handler.indexOf("const sessionMemberId = _getMemberId(sessionMember)");
+    const rateLimit = handler.indexOf("_rateLimitOrThrow(");
+    assert.ok(memberResolution >= 0 && memberResolution < memberIdResolution);
+    assert.ok(memberIdResolution < rateLimit, "identity must be resolved before consuming the rate-limit bucket");
+    assert.match(handler, /"citasManager\.confirmPayment",\s*sessionMemberId/);
+    assert.match(handler, /_assertBookingOwner\(cita, traceId, sessionMember\)/);
+    assert.doesNotMatch(handler, /_safeTrim\(payload\?\.orderId\)\s*\|\|\s*"anon"/);
+});

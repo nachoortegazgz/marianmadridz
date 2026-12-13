@@ -28,9 +28,28 @@ test("CM-DRJ-03 a nonterminal replay fails closed and does not blindly repeat a 
     assert.doesNotMatch(source, /_rescheduleBookingNative\(\s*\{\s*\.\.\.f1Cita,\s*revision:\s*liveF1Revision/);
 });
 
-test("CM-DRJ-04 reschedule locks run a heartbeat and wait for it before release", () => {
-    assert.match(source, /lockHeartbeat = _startLockHeartbeat\(/);
-    assert.match(source, /monitor\.stop\(\);[\s\S]*await monitor\.wait;[\s\S]*_unlockSlotKey\(lockKey, lockOwnerId/);
+test("CM-DRJ-04 dual reschedule locks original and target intervals in canonical order", () => {
+    const start = source.indexOf("export const rescheduleDualBookings");
+    const nextExport = source.indexOf("\\nexport const ", start + 20);
+    const end = nextExport >= 0 ? nextExport : source.length;
+    assert.ok(start >= 0 && end > start);
+    const handler = source.slice(start, end);
+
+    assert.match(handler, /const lockCandidates = \[/);
+    assert.match(handler, /originalF1Slot\.serviceId/);
+    assert.match(handler, /originalF2Slot\.serviceId/);
+    assert.match(handler, /slotF1Input\.localStartDate/);
+    assert.match(handler, /dualF2Slot\.localStartDate/);
+    assert.match(handler, /Array\.from\(lockServiceByKey\.keys\(\)\)\.sort\(\)/);
+    assert.match(handler, /_lockSlotKeyOrFail\(\s*key,\s*lockOwnerId,\s*300000/);
+    assert.match(handler, /lockHeartbeat = _startLockHeartbeat\(/);
+    assert.match(handler, /lockTokens: acquiredLockTokens/);
+    assert.match(handler, /lockVersions: acquiredLockVersions/);
+    assert.match(handler, /lockHeartbeat\.assertHealthy\(\)/);
+    assert.match(handler, /for \(let i = acquiredLockKeys\.length - 1; i >= 0; i -= 1\)/);
+    assert.match(handler, /expectedVersion: acquiredLockVersions\[lockKey\]/);
+    assert.match(handler, /expectedLockToken: acquiredLockTokens\[lockKey\]/);
+    assert.match(handler, /monitor\.stop\(\);[\s\S]*await monitor\.wait;[\s\S]*_unlockSlotKey\(lockKey, lockOwnerId/);
 });
 
 test("CM-DRJ-05 CMS projection is idempotent and rejects unexpected slot changes", () => {
