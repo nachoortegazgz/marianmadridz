@@ -166,8 +166,10 @@ test("admin widget actions are explicitly allowlisted and match implemented page
   }
 });
 
-test("admin widget requires its negotiated bridge ID after READY", () => {
-  assert.match(adminPage, /allowOpaqueOrigin:\s*true/);
+test("admin widget requires its negotiated bridge ID and session nonce after READY", () => {
+  assert.match(adminPage, /transport:\s*"wix-html-component"/);
+  assert.doesNotMatch(adminPage, /allowOpaqueOrigin:\s*true/);
+  assert.match(adminPage, /requireNonce:\s*true/);
   assert.match(adminPage, /requireBridgeId:\s*true/);
   assert.match(bridge, /const requireBridgeId = settings\.requireBridgeId === true/);
   assert.match(bridge, /safeMessageId\(source\.bridgeId\) !== bridgeId/);
@@ -176,6 +178,8 @@ test("admin widget requires its negotiated bridge ID after READY", () => {
   assert.doesNotMatch(adminHtml, /PARENT_ORIGIN \|\| '\*'/);
   assert.match(adminHtml, /function resolveParentOrigin\(\)/);
   assert.match(adminHtml, /HANDSHAKE_NONCE/);
+  assert.match(adminHtml, /new Uint8Array\(32\)/);
+  assert.match(adminHtml, /payload:\s*\{ \.\.\.payload, nonce: HANDSHAKE_NONCE, traceId \}/);
   assert.match(adminHtml, /context\.nonce !== HANDSHAKE_NONCE/);
   assert.match(adminPage, /nonce: handshakeNonce/);
 });

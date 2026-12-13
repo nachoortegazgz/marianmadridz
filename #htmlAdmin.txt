@@ -234,7 +234,7 @@
         if (!cryptoApi || typeof cryptoApi.getRandomValues !== 'function') {
           throw new Error('ADMIN_SECURE_RANDOM_UNAVAILABLE');
         }
-        const bytes = new Uint8Array(24);
+        const bytes = new Uint8Array(32);
         cryptoApi.getRandomValues(bytes);
         return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
       }
@@ -290,7 +290,7 @@
             messageId,
             requestId: messageId,
             ...(bridgeId ? { bridgeId } : {}),
-            payload: { ...payload, traceId }
+            payload: { ...payload, nonce: HANDSHAKE_NONCE, traceId }
           }, PARENT_ORIGIN);
         } catch (error) {
           console.error('[admin-widget] No se pudo enviar mensaje al controlador Velo.', error);

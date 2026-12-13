@@ -237,6 +237,21 @@ test("service widget bridge rejects nonce-less BOOK and echoes the session nonce
   }
 });
 
+test("admin widget bridge enforces the cryptographic session nonce on every message", () => {
+  const adminPage = readFileSync(resolve(process.cwd(), "src/pages/ZONA MARIAN.gn7mx.js"), "utf8");
+  const adminWidget = readFileSync(resolve(process.cwd(), "#htmlAdmin.txt"), "utf8");
+
+  assert.match(adminPage, /transport:\s*"wix-html-component"/);
+  assert.match(adminPage, /requireBridgeId:\s*true/);
+  assert.match(adminPage, /requireNonce:\s*true/);
+  assert.doesNotMatch(adminPage, /allowOpaqueOrigin:\s*true/);
+  assert.match(adminWidget, /function createHandshakeNonce\(\)/);
+  assert.match(adminWidget, /cryptoApi\.getRandomValues\(bytes\)/);
+  assert.match(adminWidget, /new Uint8Array\(32\)/);
+  assert.match(adminWidget, /payload:\s*\{ \.\.\.payload, nonce: HANDSHAKE_NONCE, traceId \}/);
+  assert.match(adminWidget, /context\.nonce !== HANDSHAKE_NONCE/);
+});
+
 test("admin page verifies postMessage capability before using the fallback widget selector", () => {
   const adminPage = readFileSync(resolve(process.cwd(), "src/pages/ZONA MARIAN.gn7mx.js"), "utf8");
   assert.match(adminPage, /typeof primaryWidget\.postMessage === "function"/);
