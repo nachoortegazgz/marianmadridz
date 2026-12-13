@@ -48,7 +48,7 @@
 
 - [x] **1.4.18 `aeatGatewayBridge.web.js`: RECTIFICADO PARCIALMENTE.** La afirmación de import inexistente queda contradicha por documentación actual que registra `aeatGatewayBridge.js`. Sigue pendiente revisar sus cuatro WebMethods y autorización efectiva; no cambiar permisos sin verificar consumidores y contrato.
 - [x] **1.4.19 Deadline de `_acquireAccountingLedgerLock`: FIX EN RAMA.** Se añadió comprobación del deadline tras fallo de CAS y tras perder la verificación de propiedad del lock. Se incorporó prueba contractual estática. **Pendiente:** ejecutar CI y añadir prueba dinámica de timeout/concurrencia; migrar `_markEntryClaim` a CAS sigue abierto.
-- [ ] **1.4.20 Desglose `transferencia`: REVALIDAR.** Comparar acumulador y DTO público; añadir prueba de conservación de todas las formas de pago.
+- [x] **1.4.20 Desglose `transferencia`: FIX EN RAMA.** El acumulador ya incluía transferencias, pero el DTO trimestral las omitía. Se añade `desgloseFormaPago.transferencia`, prueba de salida con 5 EUR y propagación al paquete C3 en céntimos. El contrato C3 sube de `1.0.0` a `1.1.0`; CI del HEAD nuevo pendiente.
 
 ### 1.5 M365 / SharePoint RAW
 
@@ -77,10 +77,10 @@
 
 ## Nivel 3 — Código muerto, imports y documentación
 
-- [ ] **3.1.1 `eventLog.js`:** comprobar import sin uso, validación repetida y stub de proyección con grafo de referencias y tests.
-- [ ] **3.1.2 Set de campos duplicado:** limpieza mecánica de `recordTimestamp` solo tras confirmar archivo/HEAD y mantener tests de esquema.
+- [x] **3.1.1 `eventLog.js`: LIMPIEZA PARCIAL.** Eliminado el import sin uso `readFiscalPayload` y la segunda validación idéntica e inalcanzable de NIF. Se conserva `_proyectarSegunTipoEvento`: tiene dos call sites y su comportamiento de rechazo de `CIERRE_Z` afecta al flujo de reconciliación; no se borra hasta resolver la proyección secundaria y sus consumidores.
+- [x] **3.1.2 Set de campos duplicado: LIMPIADO.** Eliminada la segunda entrada literal `recordTimestamp` de `CONTROL_OPERATIVO_PHYSICAL_FIELDS`; `Set` ya deduplicaba en runtime, por lo que el cambio es de higiene y no altera el contrato.
 - [ ] **3.1.3 WebMethod de configuración TPV:** revisar invocadores en todas las páginas y módulos; eliminar solo con prueba de cero consumidores y revisión del contrato público.
-- [ ] **3.1.4 `FISCAL_NIF_EMISOR`:** buscar en el repositorio completo y documentación; retirar constante/comentario solo si no existe consumidor activo ni contrato de despliegue.
+- [x] **3.1.4 `FISCAL_NIF_EMISOR`: REVALIDADO; SE CONSERVA.** La búsqueda encontró consumidores activos en `cajas.web.js` y `events.js`; no se elimina el secreto. Se corrige el comentario obsoleto que atribuía su consumo a `fiscalAggregator`.
 - [ ] **3.1.5 Páginas Wix legacy/stubs:** no borrar desde Git por inferencia; verificar visibilidad, rutas, SEO y estado del Editor.
 - [ ] **3.1.6 Texto `TPV_AUTHENTICATION_REQUIRED`:** corregir mensaje solo tras verificar el mecanismo real de identidad de todos los endpoints.
 - [ ] **3.1.7 Comentario de `security.web.js`:** corrección documental simple, pendiente de verificar el encabezado actual.
@@ -132,7 +132,7 @@
 - [ ] **6.1.1 Rate limiter LRU local:** medir antes; una caché local solo puede ser rechazo anticipado conservador y nunca sustituir la autoridad durable ni permitir bypass distribuido.
 - [ ] **6.1.2 Outbox O(N):** priorizar tras verificar esquema y cursor. Evitar lecturas individuales y barridos desde cero; preservar orden y recuperación.
 - [ ] **6.1.3 Consultas TPV/fiscal:** medir ventanas de Orders y filtros/índices antes de optimizar. No cambiar paginación sin prueba de cobertura.
-- [x] **6.1.4 Buckets de rate limit: FIX EN RAMA.** `fiscalAggregator.web.js` limita por `identity.operatorId` tras autorizar; prueba contractual añadida. Pendiente CI y test con dos identidades en el harness.
+- [x] **6.1.4 Buckets de rate limit: FIX EN RAMA.** `fiscalAggregator.web.js` limita por `identity.operatorId` después de autorización; prueba contractual añadida. El workflow CI del SHA `a151ce4` pasó; el HEAD con las correcciones posteriores debe volver a validarse.
 - [ ] **6.2.5 Graph token/cache/retries:** no cachear tokens ni modificar transporte hasta verificar alcance, expiración, create-only y recuperación 429/503. Todo permanece read-only.
 - [ ] **6.2.6 Micro-lotes y Power Automate:** diseño aceptado como desacoplamiento; flows no desplegados. PA no escribe ni transforma RAW.
 - [ ] **6.3.7 Renovación de locks/watchdogs:** medir duración real, renovar con fencing token y devolver estado recuperable antes de timeout. No ampliar TTL sin heartbeat y test de expiración.
@@ -142,19 +142,27 @@
 
 ## Cambios aplicados en esta rama
 
-1. `src/backend/accountingLedger.js`: se comprueba `Date.now() >= deadline` después de que falle el CAS de robo de lock expirado y después de que la lectura fuerte no confirme la propiedad.
-2. `src/backend/tests/accountingLedger.lock-deadline.contract.test.mjs`: prueba contractual estática que exige ambos chequeos.
-3. `src/backend/fiscalAggregator.web.js`: los rate limits de resumen trimestral y libro de facturas se aíslan por identidad autenticada (`operatorId`), después de autorizar al cajero/admin.
-4. `src/backend/tests/fiscalAggregator.rate-limit-identity.contract.test.mjs`: prueba contractual de orden y clave por operador.
-5. No se han modificado datos, CMS, Wix Runtime, secretos, permisos, SharePoint, Graph, Power Automate, AEAT ni producción.
+1. `src/backend/accountingLedger.js`: deadline verificado tras contención CAS y verificación de propiedad no concluyente.
+2. `src/backend/tests/accountingLedger.lock-deadline.contract.test.mjs`: contrato de no-bucle tras expirar el plazo.
+3. `src/backend/fiscalAggregator.web.js`: rate limits por `identity.operatorId`, después de autorizar.
+4. `src/backend/tests/fiscalAggregator.rate-limit-identity.contract.test.mjs`: contrato de orden autorización → identidad → rate limit.
+5. `src/backend/fiscalAggregator.web.js`: añade transferencias al DTO trimestral.
+6. `src/backend/exports/exportContract.js`: preserva transferencias en minor units y versiona C3 como `1.1.0`.
+7. `src/backend/tests/fiscalAggregator.read.test.mjs` y `tpv.web-modules.contract.test.mjs`: pruebas de transferencia en informe y exportación.
+8. `src/backend/eventLog.js`: elimina import sin uso y validación fiscal duplicada.
+9. `src/backend/validation.js`: elimina entrada repetida en el Set de campos físicos.
+10. `src/backend/mmSecrets.js`: corrige inventario documental del consumidor activo; el secreto no se elimina.
+11. No se modificaron CMS, datos, Wix Runtime, secretos almacenados, permisos, SharePoint, Graph, Power Automate, AEAT ni producción.
 
-## Validación pendiente de esta rama
+## Validación
 
-- [ ] Ejecutar test contractual nuevo mediante `npm test`.
-- [ ] Ejecutar suite offline completa, Layer 1/2 y ESLint.
-- [ ] Revisar diff y resultado de CI sobre el HEAD final de la rama.
+- [x] CI completo en SHA `a151ce4b53a22ca5b8a87f8a6976e23c42f4fd92`: Backend offline quality gates, Layer 1, Layer 2, suite offline, tres verificadores Wix SDK y ESLint: PASS.
+- [x] Gitleaks full-history scan y Documentation quality en ese mismo SHA: PASS.
+- [ ] Repetir todos los gates sobre el HEAD actual, que incorpora transferencia, versión C3 1.1.0 y limpieza adicional.
 - [ ] Añadir prueba dinámica de timeout/concurrencia del lock si el harness permite controlar reloj y CAS.
-- [ ] Actualizar este documento con resultados exactos; no marcar PASS antes de tener run/SHA.
+- [ ] Actualizar el cierre con SHA y resultados exactos del nuevo run.
+
+**Nota:** `npm audit` fue SKIPPED por la condición del workflow; no se contabiliza como PASS. No se ha ejecutado Wix Runtime.
 
 ## Gates externos y dictamen
 
