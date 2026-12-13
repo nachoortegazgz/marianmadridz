@@ -656,21 +656,6 @@ async function _registerManualTransactionInternal(payload, { requireStaffAccess 
         if (requireStaffAccess) {
             await requireStaffCollaboratorAccess(traceId);
         }
-        if (AEAT_TPV_FISCAL_WRITES_ENABLED !== true) {
-            return {
-                status: "ERROR",
-                data: null,
-                error: {
-                    code: "FISCAL_WRITES_DISABLED",
-                    message: "El writer fiscal legacy permanece deshabilitado por el gate AEAT.",
-                },
-                traceId,
-            };
-        }
-        const fiscalEnvironment = resolveAeatEnvironment("TEST_EXTERNAL");
-        if (fiscalEnvironment !== "TEST_EXTERNAL") {
-            throw new Error("AEAT_ENVIRONMENT_NOT_ENABLED");
-        }
         const transactionId = _safeTrim(payload?.transactionId);
         if (!transactionId || transactionId.length > 128) {
             return {
@@ -915,6 +900,25 @@ async function _registerManualTransactionInternal(payload, { requireStaffAccess 
 
         const taxableBaseOrNonSubjectAmount = fiscalCalc.base;
         const taxAmount = fiscalCalc.taxAmount;
+
+        // The legacy writer must not allocate a fiscal sequence, acquire the
+        // ledger lock, sign, create a Veri*Factu QR or persist a parallel record
+        // while the canonical AEAT TPV write gate is closed.
+        if (AEAT_TPV_FISCAL_WRITES_ENABLED !== true) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: {
+                    code: "FISCAL_WRITES_DISABLED",
+                    message: "El writer fiscal legacy permanece deshabilitado por el gate AEAT.",
+                },
+                traceId,
+            };
+        }
+        const fiscalEnvironment = resolveAeatEnvironment("TEST_EXTERNAL");
+        if (fiscalEnvironment !== "TEST_EXTERNAL") {
+            throw new Error("AEAT_ENVIRONMENT_NOT_ENABLED");
+        }
 
         const ledgerLock = await acquireFiscalLedgerLock(traceId);
         let retainLedgerLock = false;
