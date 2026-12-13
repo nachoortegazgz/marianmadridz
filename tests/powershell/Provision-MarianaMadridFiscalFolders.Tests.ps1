@@ -18,13 +18,13 @@ BeforeAll {
     Mock Invoke-MgGraphRequest {
         param($Method, $Uri, $ContentType, $Body)
         if ($Method -eq 'GET' -and $Uri -match '/sites/.+/drives\?') {
-            return @{ value = @(@{ id=$script:ExpectedDriveId; name='MarianMadrid_RegistroFiscal' }) }
+            return @{ value = @(@{ id='b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'; name='MarianMadrid_RegistroFiscal' }) }
         }
         if ($Method -eq 'GET' -and $Uri -match '/root/children\?') {
             return @{ value = @($script:FolderStore.Values) }
         }
         if ($Method -eq 'GET' -and $Uri -match '/drives/[^?]+\?') {
-            return @{ id=$script:ExpectedDriveId; name='MarianMadrid_RegistroFiscal' }
+            return @{ id='b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'; name='MarianMadrid_RegistroFiscal' }
         }
         if ($Method -eq 'POST' -and $Uri -match '/root/children$') {
             $script:PostCount++
