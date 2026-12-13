@@ -16,6 +16,9 @@
 - **Pendiente de evidencia técnica específica:** lectura actual de permisos efectivos de ambas identidades sobre el sitio canónico; confirmación del principal/grant `Sites.Selected` en ese sitio; token app-only desde Wix Runtime; operación autorizada y read-back. Registrar resultados nuevos con identidad, recurso, operación, fecha y respuesta.
 - Los 403 de auditorías antiguas se mantienen como observaciones históricas, con su identidad/recurso originales; no usarlos como diagnóstico vigente sin reproducirlos en el destino canónico y con perfiles reconectados.
 
+### Discrepancia crítica del transporte RAW en código
+- En el código inspeccionado, `src/backend/exports/sharePointGraph.js` conserva `RAW_QA_SITE_ID` y `RAW_QA_DRIVE_ID` del sitio QA externo revocado y `RAW_QA_LIBRARY_NAME="Documents"`. La constante `TARGET_LIBRARY_NAME="MarianMadrid_RegistroFiscal"` no corrige esta ruta RAW: el transporte utiliza los valores `RAW_QA_*`. Es un bloqueo P0 de código; corregirlo antes de habilitar cualquier entrega.
+
 ### Datos ya verificados que evitan repetir trabajo
 - Sitio canónico y Drive ID de `MarianMadrid_RegistroFiscal` identificados y contrastados mediante lecturas Graph previas.
 - Ocho raíces funcionales aprobadas y árbol histórico inventariado en lectura; no mover ni recrear históricos.
