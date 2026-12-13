@@ -19,7 +19,13 @@ test("Admin cash panel uses TPV v3 state and the canonical Z writer", async () =
     assert.match(page, /import \{ obtenerEstadoCaja \} from "backend\/tpv\/tpvCaja\.web"/);
     assert.match(page, /import \{ generarCierreZ \} from "backend\/tpv\/tpvCierres\.web"/);
     assert.match(page, /CASHIER_STATE: async \(\) => mapTpvCashierState\(await obtenerEstadoCaja\(\)\)/);
+    assert.match(page, /openingCash: data\.openingCash \?\? data\.nextSessionPreview\?\.openingCash/);
+    assert.match(page, /ticketCount: data\.paymentCountByMethod\?\.EFECTIVO/);
+    assert.match(page, /ticketCount: data\.paymentCountByMethod\?\.TARJETA/);
+    assert.match(page, /ticketCount: data\.paymentCountByMethod\?\.BIZUM/);
     assert.match(page, /Z_CLOSING: \(\{ payload \}\) => generarCierreZ\(/);
+    assert.match(page, /reply\(`\$\{type\}_RES`, result, message\)/);
+    assert.doesNotMatch(page, /reply\(`\$\{type\}_RES`, result, payload\)/);
     assert.doesNotMatch(page, /registerZClosing|getCashierState/);
     assert.match(cash, /export const obtenerEstadoCaja = webMethod\(\s*Permissions\.Anyone/);
     assert.match(cash, /export const obtenerEstadoCaja = webMethod[\s\S]*?resolveTpvContext\(traceId\)/);
