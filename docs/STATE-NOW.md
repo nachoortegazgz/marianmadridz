@@ -437,3 +437,14 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - Los permisos visibles son de grupos y no verifican membresía individual ni permisos efectivos del principal de aplicación.
 
 **Estado:** corrección documental y comentario de seguridad del resolvedor; no se modifica la lógica funcional del router. Fase 3 P1 abierta; Fase 4 P1 bloqueada por su gate. Sin writers, flujos, cambios ACL o secretos. `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción **NO-GO**.
+
+
+## Inventario recursivo SharePoint y merge de alineación raw — 2026-12-13
+
+- **[Verificado GET-only]** Se completó la enumeración recursiva de todos los elementos expuestos por la raíz de `MarianMadrid_RegistroFiscal`: seis carpetas raíz, dieciséis carpetas descendientes y un archivo Markdown de ADR. Quince carpetas descendientes estaban vacías; las carpetas de facturación, cierres, libros AEAT, inventario y auditoría se enumeraron hasta el último nivel.
+- **[Hallazgo confirmado]** No existen en el árbol enumerado `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019`, `06_Inventario_y_Stock/Movimientos_Fuente` ni `_QA_SINTETICO`. No se crearon carpetas ni se modificó ningún elemento.
+- **[Limitación]** La enumeración prueba estructura y metadatos, no contenido interno de los documentos ni ACL efectiva por persona/app. Siguen pendientes permisos de gestoría, `admin@marianmadrid.es`, `marian@marianmadrid.onmicrosoft.com`, principal de aplicación, retención y auditoría.
+- **[GitHub]** PR #1208 fusionada en `main`, merge commit `7f6a3c49da2c304a5a98fcf1e5374631fc59aefd`; Gitleaks y Backend offline quality gates SUCCESS. La rama de PR #1208 ya no está pendiente.
+- **[Siguiente gate]** Acordar con gestoría el mapa físico de originales/raw y derivados, validar segregación laboral y revisar ACL nominal. No implementar ni habilitar writer raw/outbox hasta cerrar ese gate.
+- **[Seguridad]** Sin escrituras SharePoint/Wix/Graph/Power Automate, cambios ACL/secretos, creación de carpetas ni activación de flujos. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción **NO-GO**.
+- **Evidencia detallada:** [auditoría física y árbol recursivo](audits/2026-12-13-M365-RAW-PHYSICAL-ALIGNMENT.md).
