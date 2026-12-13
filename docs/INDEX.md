@@ -21,6 +21,7 @@
 - [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md) — mapa operativo.
 - [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) — bloqueos y pendientes vivos.
 - [EXTERNAL-LAYER-COMPLETION-CHECKLIST](EXTERNAL-LAYER-COMPLETION-CHECKLIST.md) — criterios de aceptación para cerrar la capa externa Wix → SharePoint.
+- [Auditoría Ronda 3 — M365 read-only y normativa](audits/2026-12-13-ROUND3-EXTERNAL-LAYER-M365-READONLY.md) — matriz Graph G1–G6, ACL de ocho raíces, normativa N1–N7 y correcciones E1–E7.
 - [CODEBASE-CLEANUP-BASELINE](CODEBASE-CLEANUP-BASELINE.md) — auditoría de limpieza, cambios confirmados y deuda pendiente.
 
 ## Integraciones y arquitectura
