@@ -752,3 +752,61 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece activo. No se hicieron escrituras, cambios de ACL, movimientos ni modificaciones/eliminaciones de históricos.
 
 **Dictamen:** la biblioteca canónica está identificada y sus ocho raíces están presentes; la ruta física QA dentro de ella, el permiso de aplicación sobre el sitio canónico y el read-back SHA-256 siguen pendientes. Producción NO-GO.
+
+
+## Punto de pausa técnica profesional — 2026-12-13
+
+### Resumen ejecutivo
+- **Estado global: NO-GO para producción y para escrituras E2E.** No se ha demostrado el recorrido Wix Runtime → SharePoint canónico → lectura posterior → SHA-256.
+- **Destino único:** sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`. La biblioteca `Documentos` no forma parte del proyecto.
+- **Protección activa:** `EXTERNAL_INTEGRATION_READ_ONLY=true`. No desactivar por esta autorización de actualización documental.
+- **RAW:** conservar payload original íntegro, sin cálculos, clasificación, normalización, filtrado ni pérdida de campos. Wix backend → Microsoft Graph es el escritor único de artefactos RAW. Gestoría trabaja con los datos atómicos y genera derivados fuera de la capa de captura.
+- **Históricos:** antes de producción se permiten pruebas sintéticas controladas y reversibles. Una vez en producción real, no mover, editar ni eliminar históricos.
+
+### Evidencia confirmada
+1. Lectura de la raíz de `MarianMadrid_RegistroFiscal`: ocho carpetas raíz funcionales presentes: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `05_Paquetes_Gestoria_Trimestral`, `06_Inventario_y_Stock`, `07_Laboral_RD8_2019`, `08_Auditoria_y_Trazabilidad`.
+2. Ramas RAW de dominios consultadas estaban vacías en la lectura de la sesión; no se inspeccionó contenido documental. La raíz `_QA_SINTETICO` no existe en la biblioteca canónica.
+3. `src/backend/exports/sharePointGraph.js` todavía contiene constantes de transporte RAW dirigidas al sitio externo `marianmadrid-QA-Sintetico-Integraciones` / biblioteca `Documents`; los tests contractuales reflejan el destino incorrecto. Writer bloqueado: no ejecutar ni activar hasta corregir código, tests, allowlist y permisos.
+4. La limpieza del sitio externo fue intentada mediante SharePoint. La primera ruta devolvió 404; el intento con la ruta corregida devolvió 429 con Retry-After de 62 segundos. No hay confirmación de borrado; **no afirmar eliminado**. No reintentar sin volver a enumerar contenido y obtener respuesta del servicio.
+5. `RawSourceOutbox` Wix CMS no fue encontrada en el inventario de colecciones consultadas. Su creación/esquema siguen pendientes de revisar contra `BUSINESS_COLLECTIONS` y contrato CMS.
+6. La sesión no dispone de acciones administrativas Power Platform invocables para listar, exportar, crear, editar o activar cloud flows. Esto no demuestra que el tenant carezca de flujos ni que las conexiones estén desconectadas.
+7. PR #1284 fue fusionada (corrección de destino canónico). PR #1285 corrige referencias obsoletas del diseño Power Automate; checks de documentación y secret scanning pasaron, backend offline quality gate seguía en curso en el último sondeo. No darla por fusionada sin comprobar estado final.
+
+### Power Automate — estado exacto
+PA-01..PA-05 son diseños pendientes, no implementaciones certificadas. No se crearon ni activaron flujos en esta sesión. Mantener `FLUJO CIERRE Z DIARIO` y `FLUJO REGISTRO CONTA` Off hasta inventario y revisión. Power Automate no será escritor de artefactos RAW, no duplicará Graph, no mutará payload ni actualizará Wix. Sin HTTP trigger público `Anyone`.
+
+| ID | Responsabilidad auxiliar | Estado |
+|---|---|---|
+| PA-01 | Recepción/validación auxiliar de eventos | Diseño; no desplegado |
+| PA-02 | Conciliación de estado y entregas | Diseño; no desplegado |
+| PA-03 | Orquestación auxiliar de documentos/avisos internos | Diseño; no desplegado |
+| PA-04 | Dead-letter, diagnóstico y recuperación controlada | Diseño; no desplegado |
+| PA-05 | Salud, supervisión y alertas internas | Diseño; no desplegado |
+
+### Bloqueos priorizados al reanudar
+**P0**
+1. Obtener inventario administrativo exportable del entorno Power Platform: environment ID, solutions, flows, estados, owners, triggers, acciones, connection references, conexiones, DLP y ejecuciones recientes. No recrear conexiones ya autenticadas por la propietaria.
+2. Verificar identidad de aplicación, permisos Graph y grant app-only mínimo `Sites.Selected: write` exclusivamente sobre el sitio canónico; revisar ACL efectiva y entradas de acceso desconocidas.
+3. Corregir `RAW_QA_SITE_ID`, `RAW_QA_DRIVE_ID`, `RAW_QA_LIBRARY_NAME` y tests para destino canónico, pero solo tras fijar y aprobar ruta QA aislada dentro de `MarianMadrid_RegistroFiscal`. No reutilizar el sitio externo ni crear árbol en la raíz sin control de allowlist.
+4. Revisar/provisionar `RawSourceOutbox` con esquema exacto y contrato Wix CMS; verificar idempotencia, retención y recuperación sin mutar payload.
+
+**P1**
+5. Prueba sintética controlada Wix → RAW envelope → outbox → Graph → read-back; comparar SHA-256 del payload/bytes exactos y probar duplicados, fallos, reintentos y dead-letter. No pagos, reservas reales ni notificaciones.
+6. Inventariar y reparar PA-01..PA-05 existentes o crear solo los ausentes; conexión de mínimo privilegio, trigger autenticado, concurrencia/idempotencia, scopes y alertas internas. Confirmar que no hay escritor paralelo.
+7. Probar Wix Runtime real para confirmación Cart V2 y carreras de reservas dobles; las pruebas offline no sustituyen runtime.
+8. Completar auditoría de interpolaciones/HTML sinks restantes de `#htmlTPV.txt` y revisar vulnerabilidades moderadas sin upgrades ciegos.
+
+**P2**
+9. Acordar con gestoría formatos de trabajo y documentos derivados; separar físicamente datos originales y derivados.
+10. Repetir limpieza del sitio externo solo tras inventario completo, respuesta no limitada por rate limit y verificación de impacto; nunca tocar el sitio canónico.
+
+### Condiciones de salida de la pausa
+- PR #1285 con todos los checks verdes y estado de merge comprobado.
+- Repositorio y constantes/tests coherentes con el único destino canónico.
+- Grant app-only y ACL canónica demostrados por evidencia.
+- Contrato RAW y outbox aprobados; read-back SHA-256 sintético satisfactorio.
+- Inventario Power Platform y PA-01..PA-05 con evidencia de configuración y pruebas.
+- Sin notificaciones externas ni escritores duplicados.
+- Aprobación explícita de despliegue separada; esta pausa no equivale a autorización de producción.
+
+**Última acción de esta pausa:** consolidación documental. No se hicieron escrituras en SharePoint/Wix, no se activaron flujos, no se alteraron ACL ni históricos.
