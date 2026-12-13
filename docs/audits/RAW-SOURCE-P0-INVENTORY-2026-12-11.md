@@ -76,3 +76,42 @@ No aparecieron en esa enumeración raíz `05_Paquetes_Gestoria_Trimestral` ni `_
 2. Implementar los sobres y JSON Schemas de [RAW-SOURCE-EVENT-CONTRACTS](RAW-SOURCE-EVENT-CONTRACTS.md).
 3. Separar el exportador C3 legado del nuevo canal raw y mantenerlo bloqueado para producción.
 4. Solo después, preparar el mapa físico fuente/derivados y las ACL de desarrollo/producción.
+
+
+## Revalidación de código y estado operativo — 2026-12-13
+
+Esta sección actualiza los hallazgos del inventario estático del 2026-12-11. No sustituye una inspección de Wix Runtime ni acredita que los eventos estén configurados en el sitio.
+
+### Canal raw y exportador C3
+
+- `src/backend/exports/rawSharePointRouting.js` es un resolvedor puro de rutas allowlisted; su comentario y API no realizan I/O. PR #1194 integró diez dominios, incluido `invoices`, y la aceptación de segundos fraccionarios ISO hasta nueve dígitos. La ruta `invoices` es solo una ruta lógica: no demuestra que exista un productor de facturas ni un evento nativo configurado.
+- No se ha localizado un raw writer ni un raw outbox independiente. `src/backend/exports/integrationOutbox.js` implementa `appendC3PreparedEvent` y `appendC3VerifiedEvent` para el paquete C3, con `EVENT_TYPE = C3_PACKAGE_PREPARED`; no debe reutilizarse como outbox raw.
+- `src/backend/exports/exportCore.js` obtiene datos de `fiscalAggregator.web.js` mediante `getQuarterlyTaxSummaryInternal` y `getLibroRegistroFacturasExpedidasInternal`, y construye `ACCOUNTING_QUARTERLY`. `exportContract.js` normaliza registros, convierte importes a unidades menores, tasas a basis points y genera recuentos/totales/desgloses. Se confirma que el exportador C3 no cumple el contrato de fuente atómica y permanece excluido del canal raw.
+- `src/backend/exports/sharePointGraph.js` sigue siendo el transporte del paquete C3: exige `dataClassification=SYNTHETIC_TEST`, la bandera `GRAPH_QA_DELIVERY_ENABLED=true` y limita la ruta a `_QA_SINTETICO`. No es un writer raw por dominio.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece en `internalConfig.js`; bloquea la preparación y entrega C3 en los límites de dominio. No se ha activado la bandera sintética ni se ha ejecutado ninguna entrega.
+
+### Fuentes con bloqueo o cobertura parcial
+
+- **Facturas emitidas:** la ruta raw `invoices` está en el resolvedor, pero no se ha acreditado un productor Wix Invoices. Los writers `registrarEventoEconomico` y `registerManualTransaction` generan registros fiscales propios; no equivalen automáticamente al documento/factura original. La emisión y los bytes originales requieren verificación específica.
+- **Facturas recibidas:** sigue sin identificarse el canal real de recepción/carga del documento original. No derivar facturas recibidas desde pagos o proveedores.
+- **Jornada laboral:** `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `ADJUSTMENTS_ENABLED=false` en `internalConfig.js`. `horario.web.js::registrarFichaje` falla cerrado con `CLOCKING_WRITES_DISABLED` mientras la bandera esté cerrada. No se debe inferir fichaje desde agenda ni activar writers durante esta auditoría.
+- **Devoluciones:** `refundTransactions.js::resolveCompletedRefunds` reconcilia estados terminales e importes; es lógica de interpretación/conciliación para el writer fiscal, no sustituto del payload original del evento refund. Capturar el evento fuente y sus transacciones originales por separado.
+- **Reservas, pedidos, pagos, TPV y caja:** continúan identificados en el inventario original, pero falta completar el mapa de todos los callers, transiciones nativas, payloads exactos, documentos y revisiones. El inventario de código no demuestra webhooks activos ni ejecución runtime.
+
+### SharePoint y Power Automate
+
+- La revalidación SharePoint 2026-12-13 está en `docs/audits/2026-12-13-SHAREPOINT-POWER-AUTOMATE-READONLY-AUDIT.md`. La biblioteca fiscal no presenta todavía una zona raw, una zona de derivados ni una zona QA separada; no se ha creado ni movido contenido.
+- El propietario confirma que Power Automate Management, Power Platform para administradores V2 y SharePoint están conectados/autenticados en la interfaz Microsoft. Esta confirmación no acredita flujos, solution connection references ni permisos de ejecución.
+- No hay acciones administrativas Power Automate invocables en esta conversación; `List Flows as Admin (V2)` y `Get Flow as Admin` no se han ejecutado. El inventario de flujos queda pendiente, sin inferir que el entorno esté vacío.
+- Wix site context consultado: sitio `Marian Madrid Peluquería y Estética` en estado `Draft`, Velo habilitado. No se ha demostrado sincronización del código raw con Runtime ni activación de productores.
+
+### Gates P0 que permanecen abiertos
+
+1. Leer en Wix Runtime los eventos nativos y sus payloads por dominio, sin disparar operaciones reales.
+2. Identificar productores/callers y documentos originales, incluyendo Wix Invoices y recepción de facturas proveedor.
+3. Definir JSON Schemas por dominio y pruebas round-trip que conserven tipos, ausencia/null, precisión, estados e IDs.
+4. Implementar raw outbox y raw writer independientes del C3, con idempotencia, create-only, read-back y SHA-256 de bytes originales.
+5. Ejecutar el inventario administrativo de Power Automate cuando las acciones estén invocables y comparar flujos/conexiones con el diseño PA-01..PA-05.
+6. No crear carpetas/listas en la biblioteca fiscal real hasta aprobar el entorno QA aislado y la matriz ACL.
+
+**Resultado:** el inventario P0 está ampliado con verificaciones estáticas actuales; la cobertura de procesos, productores runtime y entrega raw siguen incompletas. Producción permanece **NO-GO**.
