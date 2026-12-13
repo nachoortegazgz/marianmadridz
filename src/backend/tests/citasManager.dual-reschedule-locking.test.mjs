@@ -42,3 +42,15 @@ test('CM-DUAL-RESCHEDULE-LOCK-03 never locks the exposure gap', () => {
 test('CM-PAYMENT-ORDER-ID-01 reads canonical root orderId before meta fallback', () => {
   assert.match(source, /cita\?\.\[FIELD_ORDER_ID\] \|\| meta\.orderId \|\| ""/);
 });
+
+test('CM-DUAL-RESCHEDULE-REVISION-01 fails closed instead of falling back to stale CMS revision', () => {
+  const start = source.indexOf('async function _fetchLiveRevision(');
+  const end = source.indexOf('\\nfunction _assertReschedulableCita', start);
+  assert.ok(start >= 0 && end > start, 'live revision helper must exist');
+  const helper = source.slice(start, end);
+  assert.match(helper, /getBookingElevated\\(id\\)/);
+  assert.match(helper, /throw createBookingError\\(\\s*ERROR_CODES\\.DATABASE_ERROR/s);
+  assert.match(helper, /BOOKING_REVISION_MISSING/);
+  assert.doesNotMatch(helper, /fallback to cita\\.revision/);
+  assert.doesNotMatch(helper, /cita\\?\\.revision/);
+});
