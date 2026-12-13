@@ -2825,7 +2825,7 @@ body {
               <p>La apertura fue aceptada para la sesión <strong>${esc(openedSessionId)}</strong>.</p>
               <p>No se ha podido confirmar toda la proyección o el ticket: ${esc(publicErrorMessage(operationError))}</p>
               <p>No repitas la apertura con una clave nueva. Comprueba MovimientosCaja y CajaActual antes de continuar.</p>
-            `;
+            `);
             $("modalConfirm").textContent = "Cerrar";
             $("modalCancel").classList.add("hidden");
             $("modalConfirm").onclick = closeModal;

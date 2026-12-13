@@ -498,11 +498,13 @@ test("TPV receipt HTML builders escape dynamic text before modal HTML insertion"
 
 
 test("TPV modal content uses an allowlisted DOM builder and no HTML parsing sinks", () => {
-  assert.match(tpvHtml, /function renderModalMarkup\\(markup\\)/);
-  assert.match(tpvHtml, /document\\.createElement\\(tag\\)/);
-  assert.match(tpvHtml, /document\\.createTextNode\\(decodeModalText/);
-  assert.match(tpvHtml, /allowedTags = new Set/);
-  assert.match(tpvHtml, /allowedAttributes = new Set/);
-  assert.match(tpvHtml, /name\\.startsWith\\("on"\\)/);
-  assert.doesNotMatch(tpvHtml, /\\.innerHTML\\s*=|\\.outerHTML\\s*=|insertAdjacentHTML|DOMParser/);
+  assert.ok(tpvHtml.includes("function renderModalMarkup(markup)"));
+  assert.ok(tpvHtml.includes("document.createElement(tag)"));
+  assert.ok(tpvHtml.includes("document.createTextNode(decodeModalText(token[3]))"));
+  assert.ok(tpvHtml.includes("allowedTags = new Set"));
+  assert.ok(tpvHtml.includes("allowedAttributes = new Set"));
+  assert.ok(tpvHtml.includes('name.startsWith("on")'));
+  for (const sink of [".innerHTML =", ".outerHTML =", "insertAdjacentHTML", "DOMParser"]) {
+    assert.equal(tpvHtml.includes(sink), false, "forbidden modal rendering sink: " + sink);
+  }
 });

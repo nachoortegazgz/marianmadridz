@@ -451,7 +451,7 @@ test("TPV widget actions are not gated by a static role-capability endpoint", as
     assert.match(html, /await keyedAction\("REFUND_" \+ saleId, "REFUND"/);
     assert.match(html, /state\.saleQuote\.saleReady !== true/);
     assert.match(html, /saleData\?\.persisted !== true/);
-    assert.match(html, /function openModal\(title, bodyHtml, onConfirm\)/);
+    assert.match(html, /function openModal\(title, bodyMarkup, onConfirm\)/);
     assert.match(html, /const outcome = await onConfirm\(\);[\s\S]*?catch \(e\) \{\s*error\(e\)/);
     assert.match(html, /call\("SALE_READBACK"/);
     assert.match(html, /TPV_SALE_NOT_PERSISTED/);
