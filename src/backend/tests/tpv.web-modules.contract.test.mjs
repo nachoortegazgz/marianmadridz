@@ -798,7 +798,7 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
     };
     const first = buildQuarterlyRegistryPackage(input);
     const second = buildQuarterlyRegistryPackage(input);
-    assert.equal(first.manifest.exportId, "MM-C3-ACCOUNTING-2026-Q4-V1.0.0");
+    assert.equal(first.manifest.exportId, "MM-C3-ACCOUNTING-2026-Q4-V1.1.0");
     assert.equal(first.manifest.artifactId, second.manifest.artifactId);
     assert.equal(first.manifest.contentChecksum, second.manifest.contentChecksum);
     assert.equal(first.manifest.recordCount, 1);
