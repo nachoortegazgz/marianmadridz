@@ -115,6 +115,13 @@ test('UNIT-RESERVATION-CONFIG-01 canonical reservation values are centralized', 
   assert.ok(Object.isFrozen(IC.RATE_LIMITS.PUBLIC_BOOKING));
 });
 
+test('UNIT-TPV-CATALOG-IDS-01 TPV app ID names derive from canonical Wix catalog IDs', () => {
+  assert.equal(IC.TPV_CATALOG_APP_IDS.WIX_BOOKINGS, IC.WIX_CATALOG_APP_IDS.BOOKINGS);
+  assert.equal(IC.TPV_CATALOG_APP_IDS.WIX_STORES, IC.WIX_CATALOG_APP_IDS.STORES);
+  assert.ok(Object.isFrozen(IC.TPV_CATALOG_APP_IDS));
+  assert.ok(Object.isFrozen(IC.WIX_CATALOG_APP_IDS));
+});
+
 test('UNIT-ENUM-01B data exports only canonical movement hash reader', async () => {
   const DATA = await import('backend/data');
   assert.equal(typeof DATA.readMovementHash, 'function');
