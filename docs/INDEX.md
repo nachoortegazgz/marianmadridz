@@ -68,3 +68,8 @@ Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. N
 - [Confirmación sin lightbox y DOM dual seguro MVP-16](audits/2026-12-13-CONFIRMATION-QUERY-AND-DUAL-DOM.md) — fallback por query y validación server-side; renderizado dual con DOM seguro.
 
 - [Reservas ONLINE, notificaciones y dateYmd — MVP-17](audits/2026-12-13-BOOKING-ONLINE-NOTIFICATION-DATE.md) — Cart V2 offline, gate de notificaciones, dateYmd Europe/Madrid y guard read-only del puente BOOK.
+
+
+## Reconciliación documental M365 (2026-12-13)
+- [Auditoría de reconciliación documental](audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md) — destinos, permisos confirmados, evidencia reutilizable y verificaciones pendientes.
+- [Guía operativa rápida](OPERATIONS-QUICK-REFERENCE.md) — consultar estado y accesos antes de repetir auditorías.
