@@ -82,7 +82,9 @@ El estado global de ramas, PR, CI y operación se mantiene en [STATE-NOW](../STA
 
 ---
 
-<a id="fase-2b-1b-pr-1065"></a>\n\n## 7. Actualización tras Fase 2B-1b y PR #1065 — 2026-12-11 08:04 CET
+<a id="fase-2b-1b-pr-1065"></a>
+
+## 7. Actualización tras Fase 2B-1b y PR #1065 — 2026-12-11 08:04 CET
 
 ### Fase 2B-1b integrada
 
