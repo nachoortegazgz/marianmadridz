@@ -155,9 +155,8 @@ $w.onReady(async () => {
 
     createWidgetBridge(widget, {
     component: "htmlAdmin",
-        transport: "wix-html-component",
+        allowOpaqueOrigin: true,
         requireBridgeId: true,
-        requireNonce: true,
         allowedTypes: [
             MESSAGE_TYPES.READY,
             MESSAGE_TYPES.CONTEXT,
