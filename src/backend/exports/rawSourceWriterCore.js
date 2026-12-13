@@ -1,5 +1,5 @@
 import { hashSHA256 } from "backend/securityEngine";
-import { buildRawSourceEnvelope, buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
+import { buildRawSourceEnvelope, buildRawSourceEventKey, serializeRawSourceEnvelope } from "backend/rawSource/rawEnvelope";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { uploadAndVerifyRawSourceArtifact } from "backend/exports/sharePointGraph";
 
@@ -25,7 +25,7 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
             eventId: envelope.eventId,
             sourceRevision: envelope.sourceRevision || "",
         });
-        const serialized = JSON.stringify(envelope);
+        const serialized = serializeRawSourceEnvelope(envelope);
         contentChecksum = await hashSHA256(serialized);
         const outbox = adapters.outbox;
         if (!outbox || typeof outbox.reserveEvent !== "function" ||
@@ -46,9 +46,10 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
             envelope.eventId,
             ...(envelope.sourceRevision ? [envelope.sourceRevision] : []),
         ].map((part) => String(part).replace(/[^A-Za-z0-9._-]/g, "_")).join("_");
-        const fileName = fileNameBase.length <= 180
-            ? fileNameBase + ".json"
-            : fileNameBase.slice(0, 110) + "_" + (await hashSHA256(eventKey)) + ".json";
+        // Sanitization is lossy: distinct source IDs can collapse to the same
+        // visible filename. Always bind the artifact name to the original event key.
+        const fileName = fileNameBase.slice(0, 110) + "_" +
+            (await hashSHA256(eventKey)) + ".json";
         const pending = {
             eventId: envelope.eventId,
             eventKey,
@@ -87,11 +88,26 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
                     code: "RAW_GRAPH_DELIVERY_UNVERIFIED",
                 });
             }
-            await outbox.markDelivered({
-                ...pending,
-                status: "DELIVERED",
-                transport: delivered,
-            });
+            try {
+                await outbox.markDelivered({
+                    ...pending,
+                    status: "DELIVERED",
+                    transport: delivered,
+                });
+            } catch (error) {
+                // Graph has verified the artifact; only the immutable CMS receipt failed.
+                // Keep the reservation PENDING so the recovery worker can replay create-only
+                // and verify the existing bytes before retrying the idempotent receipt.
+                return {
+                    status: "DELIVERED_RECEIPT_PENDING",
+                    eventId: envelope.eventId,
+                    contentChecksum,
+                    deliveryVerified: true,
+                    transportItemId: delivered.itemId,
+                    errorCode: "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED",
+                    causeCode: String(error?.code || "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED"),
+                };
+            }
             return {
                 status: "DELIVERED",
                 eventId: envelope.eventId,
