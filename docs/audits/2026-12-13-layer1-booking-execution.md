@@ -179,8 +179,6 @@ Regla de seguridad: nunca cancelar si el pedido está pagado o si el resultado d
 | Desconocido | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
 
 **Importante sobre las compensaciones explícitas:** `runPendingCompensationsJob()` ejecuta las filas `CANCEL_BOOKING` que ya existen y verifica el estado nativo de la reserva; no consulta el pedido ni el estado de pago. La saga genera esas filas al compensar fallos explícitos antes de devolver el checkout al cliente, pero la condición de “todavía no pagado” no está codificada como guard dentro del worker. El nuevo reconciliador de abandono no debe reutilizar esta ruta sin añadir primero la lectura autoritativa del pedido y fallar cerrado ante pago/estado desconocido.
-La tabla agrupa los estados no pagados/pagados/desconocidos con los estados F2 indicados; cualquier lectura fallida de pedido o reserva se trata como **desconocida**, nunca como impagada.
-
 **Conclusión:** L1-03 sigue abierto con mecanismo demostrado. La política segura está especificada en `docs/audits/2026-12-11-dual-checkout-abandonment.md`, pero no está implementada en el cron actual. No se aplica P-D: W1/W2 no establecen la semántica de OFFLINE, liberación inmediata ni idempotencia de cancelación necesaria para una cancelación automática segura.
 
 ## 4. Recurso real protegido por cada lock
