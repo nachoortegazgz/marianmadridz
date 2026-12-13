@@ -1023,3 +1023,12 @@ Esta sección supersede las listas históricas de deuda Capa 0 que describían c
 - CitasF2 es proyección; Wix Catalog V3 es autoridad de stock; ORDER_CREATED solo correlaciona orderId; pagos y reembolsos tienen rutas fiscales diferenciadas; cancelaciones/rectificaciones generan nuevos movimientos o recuperación, sin mutar el original en el flujo normal.
 - No hay consumidor productivo de writeRawSourceEvent; el fallback marker de _runClaimedWixEvent es metadato y no copia RAW completa. Captura RAW previa a normalización permanece abierta.
 - No se conectaron suscripciones ni writers; EXTERNAL_INTEGRATION_READ_ONLY=true y RELEASE NO-GO.
+
+
+## Permisos efectivos — cierre parcial P1 (2026-12-13)
+
+- Wix Data Permissions API: RawSourceOutbox itemRead/itemInsert/itemUpdate/itemRemove cambiados de CMS_EDITOR a PRIVILEGED y verificados por read-back. La colección sigue con cero registros. No se activó writer.
+- ControlOperativo, AeatFiscalLedger, AeatFiscalOutbox, MovimientosCaja, LibroAsientosContablesDetalle, RegistrosHorariosStaff, HistoricoCierresZ, MapaStaff y CitasF2 ya devuelven PRIVILEGED para las cuatro acciones. dataAccess usa auth.elevate.
+- SharePoint: marian@marianmadrid.onmicrosoft.com puede enumerar 01/02/03/04/06/08; no puede enumerar 05_Paquetes_Gestoria_Trimestral ni 07_Laboral_RD8_2019 (404). admin@marianmadrid.es puede enumerar las ocho.
+- Permisos de 05 y 07 leídos con admin: solo grupo Owners y principal de tenant/owner; no se ha identificado principal de gestoría ni membresía efectiva. Sin cambios ACL.
+- P1 de Wix CMS queda cerrado para el conjunto revisado; P1 de SharePoint permanece abierto hasta confirmar identidad/rol de gestoría y acceso legal a la raíz laboral.
