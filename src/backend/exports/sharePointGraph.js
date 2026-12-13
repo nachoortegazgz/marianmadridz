@@ -1,6 +1,6 @@
 import wixFetch from "wix-fetch";
 import { getSecretValue } from "backend/secretAccess";
-import { hashSHA256 } from "backend/securityEngine";
+import { hashSHA256, hashSHA256Bytes } from "backend/securityEngine";
 import { serializeQuarterlyRegistryContent } from "backend/exports/exportContract";
 import { SECRETS } from "backend/mmSecrets";
 
@@ -171,6 +171,28 @@ async function ensureTargetFolder(driveId, folderPath, token) {
     return parentId;
 }
 
+/** Resolve an already-provisioned folder tree without creating SharePoint folders. */
+async function resolveExistingFolder(driveId, folderPath, token) {
+    const root = await graphRequest(
+        `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root?$select=id`,
+        token,
+        { method: "GET" },
+        "RAW_GRAPH_DRIVE_ROOT_READ_FAILED"
+    );
+    if (!root.body?.id) throw fail("RAW_GRAPH_DRIVE_ROOT_ID_MISSING");
+    const segments = String(folderPath || "").split("/").filter(Boolean);
+    if (!segments.length) throw fail("RAW_GRAPH_FOLDER_PATH_INVALID");
+    let parentId = String(root.body.id);
+    for (const segment of segments) {
+        const children = await listFolderChildren(driveId, parentId, token);
+        const existing = children.find((item) => item?.name === segment);
+        if (!existing) throw fail("RAW_GRAPH_TARGET_FOLDER_NOT_PROVISIONED");
+        if (!existing.folder || !existing.id) throw fail("RAW_GRAPH_TARGET_FOLDER_TYPE_INVALID");
+        parentId = String(existing.id);
+    }
+    return parentId;
+}
+
 export async function uploadAndVerifySharePointPackage(artifact) {
     if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
     if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST") {
@@ -285,4 +307,260 @@ export async function uploadAndVerifySharePointPackage(artifact) {
         responseStatus: alreadyExisted ? 200 : uploadResponse.status,
         alreadyExisted,
     };
+}
+
+/** Raw-source transport isolated from the C3 quarterly package contract. */
+export async function uploadAndVerifyRawSourceArtifact(artifact) {
+    if (!artifact || artifact.environment !== "synthetic-qa" ||
+        typeof artifact.serialized !== "string" || !artifact.serialized ||
+        typeof artifact.contentChecksum !== "string" || !/^[a-f0-9]{64}$/.test(artifact.contentChecksum) ||
+        typeof artifact.relativePath !== "string" ||
+        typeof artifact.fileName !== "string" || !/^[A-Za-z0-9._-]+\.json$/.test(artifact.fileName)) {
+        throw fail("RAW_GRAPH_ARTIFACT_INVALID");
+    }
+    const expectedChecksum = await hashSHA256(artifact.serialized);
+    if (expectedChecksum !== artifact.contentChecksum) {
+        throw fail("RAW_GRAPH_ARTIFACT_CHECKSUM_MISMATCH");
+    }
+    const { EXTERNAL_INTEGRATION_READ_ONLY } = await import("backend/internalConfig");
+    if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
+    if (await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
+    const segments = artifact.relativePath.split("/").filter(Boolean);
+    if (!segments.length || segments.some((part) => part === "." || part === ".." || part.includes("\\") || part.includes(":")) ||
+        !/^[A-Za-z0-9._-]+\.json$/.test(artifact.fileName)) throw fail("RAW_GRAPH_PATH_INVALID");
+    const relativePath = [SYNTHETIC_QA_ROOT, ...segments, artifact.fileName].join("/");
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
+        secret(SECRETS.GRAPH_TENANT_ID), secret(SECRETS.GRAPH_CLIENT_ID), secret(SECRETS.GRAPH_CLIENT_SECRET),
+        secret(SECRETS.GRAPH_SITE_ID), secret(SECRETS.GRAPH_DRIVE_ID),
+    ]);
+    const tokenResponse = await wixFetch.fetch(
+        "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
+        { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret,
+            scope: "https://graph.microsoft.com/.default", grant_type: "client_credentials" }).toString() }
+    ).catch(() => { throw fail("RAW_GRAPH_AUTH_UNAVAILABLE"); });
+    const tokenData = await readJson(tokenResponse, "RAW_GRAPH_AUTH_FAILED");
+    const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
+    if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
+    const drives = await graphRequest(`${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name`,
+        token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
+    const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId);
+    if (!selected || selected.name !== TARGET_LIBRARY_NAME) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
+    await resolveExistingFolder(driveId, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
+    const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
+    let upload;
+    let item;
+    let alreadyExisted = false;
+    try {
+        upload = await wixFetch.fetch(itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail", {
+            method: "PUT", headers: { Authorization: "Bearer " + token,
+                "Content-Type": "application/json; charset=utf-8", Accept: "application/json" },
+            body: artifact.serialized,
+        });
+        if (upload.status === 409 || upload.status === 412) {
+            alreadyExisted = true;
+            const existing = await graphRequest(itemUrl, token, { method: "GET" },
+                "RAW_GRAPH_EXISTING_ITEM_READ_FAILED");
+            item = existing.body;
+        } else {
+            item = await readJson(upload, "RAW_GRAPH_UPLOAD_FAILED");
+        }
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+    }
+    if (!item?.id) throw fail("RAW_GRAPH_ITEM_ID_MISSING");
+    let readback;
+    try {
+        const response = await wixFetch.fetch(`${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(item.id)}/content`,
+            { method: "GET", headers: { Authorization: "Bearer " + token } });
+        if (!response.ok) throw fail("RAW_GRAPH_READBACK_FAILED");
+        readback = await response.text();
+    } catch (error) { if (error?.code) throw error; throw fail("RAW_GRAPH_READBACK_FAILED"); }
+    const actualChecksum = await hashSHA256(readback);
+    if (actualChecksum !== artifact.contentChecksum) {
+        throw fail(alreadyExisted ? "RAW_GRAPH_EXISTING_ITEM_CHECKSUM_MISMATCH" : "CHECKSUM_MISMATCH");
+    }
+    return { itemId: String(item.id), webUrl: typeof item.webUrl === "string" ? item.webUrl : null,
+        fileName: artifact.fileName, contentChecksum: actualChecksum, readBackVerified: true, alreadyExisted };
+}
+
+
+/**
+ * Upload a binary payload through a pre-authorized Graph upload session.
+ * Chunk size follows Graph's 320 KiB alignment and 60 MiB upper bound.
+ */
+export async function uploadGraphBinaryInChunks({
+    uploadUrl,
+    bytes,
+    fetchFn = wixFetch.fetch,
+    chunkSize = 10 * 1024 * 1024,
+} = {}) {
+    if (typeof uploadUrl !== "string" || !/^https:\/\/[^\s]+$/.test(uploadUrl) ||
+        !(bytes instanceof Uint8Array) || bytes.byteLength === 0 ||
+        typeof fetchFn !== "function") {
+        throw fail("RAW_GRAPH_UPLOAD_SESSION_INPUT_INVALID");
+    }
+    const alignment = 320 * 1024;
+    if (!Number.isSafeInteger(chunkSize) || chunkSize < alignment ||
+        chunkSize > 60 * 1024 * 1024 || chunkSize % alignment !== 0) {
+        throw fail("RAW_GRAPH_UPLOAD_SESSION_CHUNK_SIZE_INVALID");
+    }
+
+    for (let start = 0; start < bytes.byteLength; start += chunkSize) {
+        const endExclusive = Math.min(start + chunkSize, bytes.byteLength);
+        const chunk = bytes.slice(start, endExclusive);
+        const isFinal = endExclusive === bytes.byteLength;
+        let response;
+        try {
+            response = await fetchFn(uploadUrl, {
+                method: "PUT",
+                headers: {
+                    "Content-Length": String(chunk.byteLength),
+                    "Content-Range": `bytes ${start}-${endExclusive - 1}/${bytes.byteLength}`,
+                    "Content-Type": "application/octet-stream",
+                },
+                body: chunk,
+            });
+        } catch (_) {
+            throw fail("RAW_GRAPH_UPLOAD_SESSION_OUTCOME_UNCERTAIN");
+        }
+
+        if (response.status === 409 || response.status === 412) {
+            throw fail("RAW_GRAPH_UPLOAD_SESSION_CREATE_ONLY_CONFLICT");
+        }
+        if (response.status === 202 && !isFinal) continue;
+        if ((response.status === 200 || response.status === 201) && isFinal) {
+            let item;
+            try {
+                const text = await response.text();
+                item = text ? JSON.parse(text) : {};
+            } catch (_) {
+                throw fail("RAW_GRAPH_UPLOAD_SESSION_FINAL_RESPONSE_INVALID");
+            }
+            if (!item?.id) throw fail("RAW_GRAPH_UPLOAD_SESSION_ITEM_ID_MISSING");
+            return item;
+        }
+        throw fail(isFinal
+            ? "RAW_GRAPH_UPLOAD_SESSION_FINAL_RESPONSE_INVALID"
+            : "RAW_GRAPH_UPLOAD_SESSION_CHUNK_RESPONSE_INVALID");
+    }
+    throw fail("RAW_GRAPH_UPLOAD_SESSION_ITEM_UNCONFIRMED");
+}
+
+/** Binary-safe RAW transport. The supplied bytes are uploaded and hashed unchanged. */
+export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
+    if (!artifact || artifact.environment !== "synthetic-qa" ||
+        (!(artifact.bytes instanceof Uint8Array) && !(artifact.bytes instanceof ArrayBuffer)) ||
+        typeof artifact.contentChecksum !== "string" || !/^[a-f0-9]{64}$/.test(artifact.contentChecksum) ||
+        typeof artifact.relativePath !== "string" ||
+        typeof artifact.fileName !== "string" || !/^[A-Za-z0-9._-]+$/.test(artifact.fileName)) {
+        throw fail("RAW_GRAPH_BINARY_ARTIFACT_INVALID");
+    }
+    const bytes = artifact.bytes instanceof Uint8Array ? artifact.bytes : new Uint8Array(artifact.bytes);
+    if (!bytes.byteLength) throw fail("RAW_GRAPH_BINARY_SIZE_UNSUPPORTED");
+    const { EXTERNAL_INTEGRATION_READ_ONLY } = await import("backend/internalConfig");
+    if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
+    if (await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
+    const segments = artifact.relativePath.split("/").filter(Boolean);
+    if (!segments.length || segments.some((part) => part === "." || part === ".." || part.includes("\\") || part.includes(":"))) {
+        throw fail("RAW_GRAPH_PATH_INVALID");
+    }
+    const expectedChecksum = await hashSHA256Bytes(bytes);
+    if (expectedChecksum !== artifact.contentChecksum) throw fail("RAW_GRAPH_BINARY_CHECKSUM_MISMATCH");
+    const relativePath = [SYNTHETIC_QA_ROOT, ...segments, artifact.fileName].join("/");
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
+        secret(SECRETS.GRAPH_TENANT_ID), secret(SECRETS.GRAPH_CLIENT_ID), secret(SECRETS.GRAPH_CLIENT_SECRET),
+        secret(SECRETS.GRAPH_SITE_ID), secret(SECRETS.GRAPH_DRIVE_ID),
+    ]);
+    const tokenResponse = await wixFetch.fetch(
+        "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
+        { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret,
+            scope: "https://graph.microsoft.com/.default", grant_type: "client_credentials" }).toString() }
+    ).catch(() => { throw fail("RAW_GRAPH_AUTH_UNAVAILABLE"); });
+    const tokenData = await readJson(tokenResponse, "RAW_GRAPH_AUTH_FAILED");
+    const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
+    if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
+    const drives = await graphRequest(`${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name`,
+        token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
+    const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId);
+    if (!selected || selected.name !== TARGET_LIBRARY_NAME) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
+    await resolveExistingFolder(driveId, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
+    const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
+    let item;
+    let alreadyExisted = false;
+    try {
+        if (bytes.byteLength <= 4 * 1024 * 1024) {
+            const upload = await wixFetch.fetch(itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail", {
+                method: "PUT",
+                headers: { Authorization: "Bearer " + token,
+                    "Content-Type": artifact.contentType || "application/octet-stream", Accept: "application/json" },
+                body: bytes,
+            });
+            if (upload.status === 409 || upload.status === 412) {
+                alreadyExisted = true;
+                const existing = await graphRequest(itemUrl, token, { method: "GET" }, "RAW_GRAPH_EXISTING_ITEM_READ_FAILED");
+                item = existing.body;
+            } else {
+                item = await readJson(upload, "RAW_GRAPH_BINARY_UPLOAD_FAILED");
+            }
+        } else {
+            const sessionResponse = await wixFetch.fetch(itemUrl + ":/createUploadSession", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + token,
+                    "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({
+                    item: {
+                        name: artifact.fileName,
+                        "@microsoft.graph.conflictBehavior": "fail",
+                    },
+                }),
+            });
+            if (sessionResponse.status === 409 || sessionResponse.status === 412) {
+                alreadyExisted = true;
+                const existing = await graphRequest(itemUrl, token, { method: "GET" }, "RAW_GRAPH_EXISTING_ITEM_READ_FAILED");
+                item = existing.body;
+            } else {
+                const session = await readJson(sessionResponse, "RAW_GRAPH_UPLOAD_SESSION_CREATE_FAILED");
+                if (typeof session.uploadUrl !== "string" || !session.uploadUrl.startsWith("https://")) {
+                    throw fail("RAW_GRAPH_UPLOAD_SESSION_URL_INVALID");
+                }
+                try {
+                    item = await uploadGraphBinaryInChunks({
+                        uploadUrl: session.uploadUrl,
+                        bytes,
+                        fetchFn: wixFetch.fetch,
+                    });
+                } catch (error) {
+                    if (error?.code !== "RAW_GRAPH_UPLOAD_SESSION_CREATE_ONLY_CONFLICT") throw error;
+                    alreadyExisted = true;
+                    const existing = await graphRequest(itemUrl, token, { method: "GET" }, "RAW_GRAPH_EXISTING_ITEM_READ_FAILED");
+                    item = existing.body;
+                }
+            }
+        }
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+    }
+    if (!item?.id) throw fail("RAW_GRAPH_ITEM_ID_MISSING");
+    let readback;
+    try {
+        const response = await wixFetch.fetch(
+            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(item.id)}/content`,
+            { method: "GET", headers: { Authorization: "Bearer " + token } }
+        );
+        if (!response.ok) throw fail("RAW_GRAPH_READBACK_FAILED");
+        readback = new Uint8Array(await response.arrayBuffer());
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("RAW_GRAPH_READBACK_FAILED");
+    }
+    const actualChecksum = await hashSHA256Bytes(readback);
+    if (actualChecksum !== expectedChecksum) throw fail(alreadyExisted
+        ? "RAW_GRAPH_EXISTING_BINARY_CHECKSUM_MISMATCH"
+        : "RAW_GRAPH_BINARY_READBACK_CHECKSUM_MISMATCH");
+    return { itemId: String(item.id), webUrl: typeof item.webUrl === "string" ? item.webUrl : null,
+        fileName: artifact.fileName, contentChecksum: actualChecksum, readBackVerified: true, alreadyExisted };
 }

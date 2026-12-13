@@ -11,7 +11,9 @@
 
 Power Automate será **orquestador de recepción, validación de transporte, custodia, reintentos, conciliación y alertas**. No será el productor de hechos ni el sistema de registro. Wix conserva la autoridad sobre los datos y documentos originales. SharePoint recibe copias append-only; no se escribe de vuelta en Wix.
 
-No se reutiliza el exportador trimestral agregado/normalizado `sharePointGraph.js` para el canal raw. El transporte raw debe ser independiente del agregador fiscal.
+No se reutiliza la función de exportación trimestral C3 ni su agregador fiscal para el canal raw. La PR Draft #1233 añade funciones de transporte RAW dedicadas dentro de `sharePointGraph.js`; comparten el módulo contenedor, pero no el contrato ni las funciones C3.
+
+**Decisión pendiente antes de desplegar Power Automate:** el código RAW de PR #1233 propone Wix backend → Microsoft Graph → SharePoint como writer único. PA-01..PA-05 siguen siendo diseño. No activar un segundo flujo que cree el mismo archivo para el mismo evento. Antes de desplegar, elegir explícitamente si Power Automate será el writer único o si quedará limitado a orquestación, conciliación y alertas alrededor del writer Graph.
 
 ### Camino lógico
 
@@ -59,13 +61,20 @@ PA-03/04 pueden ser child flows dentro de la misma solución. No duplicar la ló
 
 ## 3. Contrato de entrada
 
-El trigger recibe exclusivamente el envelope definido en [RAW-SOURCE-EVENT-CONTRACTS](RAW-SOURCE-EVENT-CONTRACTS.md). Campos mínimos técnicos a validar:
+El trigger recibe el envelope v1 definido en [RAW-SOURCE-EVENT-CONTRACTS](RAW-SOURCE-EVENT-CONTRACTS.md) y validado por `src/backend/rawSource/rawEnvelope.js`.
 
-- `schemaVersion`, `eventId`, `eventType`, `sourceSystem`, `sourceDomain`, `sourceRecordId`, `exportedAt`, `environment`, `deliveryEventId`.
-- `rawPayload` debe conservar el payload fuente y su tipado. No recalcular importes ni transformar estados.
-- Para documentos: referencia de contenido, MIME, nombre original, tamaño y SHA-256 de los bytes originales.
-- La identidad de entrega es `sourceSystem + sourceDomain + eventId + sourceRevision` (o la identidad determinista documentada si Wix no entrega event ID/revisión). No usar solo timestamp.
-- Rechazar ambiente distinto de `synthetic-qa` en la primera instalación. Rechazar esquema desconocido, payload excesivo, IDs vacíos y tipos no permitidos.
+**Núcleo obligatorio del envelope v1:**
+- `schemaVersion` (constante `1.0.0`, generada por el builder).
+- `eventId`, `sourceDomain`, `occurredAt`, `sourceSystem`, `rawPayload`.
+
+**Metadatos opcionales, solo cuando la fuente los proporciona:** `eventType`, `sourceRecordId`, `sourceCollection`, `sourceRevision`, `recordedAt`, `exportedAt`, `timeZone`, `payloadContentType`, `sourceDocument`, `relatedEventIds`, `correlationId`, `integrationId` y `deliveryEventId`. No exigir ni inventar `eventType`, `sourceRecordId`, `exportedAt` o `deliveryEventId` si la fuente no los entrega.
+
+El writer de la PR #1233 requiere además `environment=synthetic-qa` como contexto de transporte/outbox para esta primera instalación. Ese gate no convierte `environment` en uno de los seis campos obligatorios del núcleo v1. El transporte productivo permanece bloqueado.
+
+- `rawPayload` conserva la estructura, valores, tipos, ausentes/null y precisión fuente. No recalcular importes ni transformar estados.
+- Para documentos, `sourceDocument` es opcional; la referencia debe resolver a los bytes originales y el hash se calcula sobre esos bytes, no sobre un PDF regenerado.
+- La identidad de entrega es `sourceSystem + sourceDomain + eventId + sourceRevision` (revisión vacía si la fuente no la proporciona). No usar solo timestamp ni `deliveryEventId` como identidad de negocio.
+- Rechazar ambiente distinto de `synthetic-qa` en la primera instalación. Rechazar esquema desconocido, payload excesivo y tipos no permitidos.
 
 No colocar secretos, tokens ni credenciales dentro del envelope. El payload debe aplicar la política de minimización aprobada; no registrar datos personales en acciones de diagnóstico.
 
@@ -169,7 +178,7 @@ Las plantillas de “guardar adjunto”, “crear archivo desde formulario”, �
 
 **Gate de aceptación:** todos los casos T01–T15 superados en QA aislado, evidencias sanitizadas, lectura posterior y hashes coincidentes; permisos/retención aprobados; revisión de código del capturador Wix y del gateway; aprobación explícita para el siguiente paso. Un test local/offline no equivale a Runtime.
 
-## 10. Estado real al 2026-12-12
+## 10. Estado real al 2026-12-13
 
 ### Verificado
 - Sitio Wix y biblioteca SharePoint canónica existen; acceso delegado de lectura verificado.
@@ -181,7 +190,7 @@ Las plantillas de “guardar adjunto”, “crear archivo desde formulario”, �
 - No se ha creado una solución ni flujos Power Automate.
 - No hay conexión administrativa Power Automate disponible en las herramientas de esta sesión; no se ha podido abrir ni modificar el entorno.
 - No se verificó app-only Graph, grant site-specific, ACL efectiva, columnas/índices, retención, DLP ni Records Management.
-- No se implementó el capturador raw/outbox Wix ni el gateway.
+- PR #1233 Draft contiene el builder de envelope v1, outbox RAW Wix CMS, writer JSON RAW, transporte Graph create-only con read-back SHA-256, carga binaria por upload session y función explícita de recuperación de reservas PENDING. La CI del HEAD de esa PR está verificada; el código no está fusionado ni desplegado en Wix Runtime.
 - No existe E2E Wix Runtime → Power Automate → SharePoint con read-back/hash.
 - No se activaron triggers, recurrencias, alertas, cron ni writers.
 

@@ -41,7 +41,11 @@ test("C3 SharePoint routing follows observed folders and isolates synthetic expo
     assert.doesNotMatch(graphSource, /allowCreate/);
     assert.match(graphSource, /method: "POST"/);
     assert.match(graphSource, /children\?%40microsoft\.graph\.conflictBehavior=fail/);
-    assert.doesNotMatch(graphSource, /"@microsoft\.graph\.conflictBehavior": "fail"/);
+    const c3Transport = graphSource.slice(
+        graphSource.indexOf("export async function uploadAndVerifySharePointPackage"),
+        graphSource.indexOf("/** Raw-source transport")
+    );
+    assert.doesNotMatch(c3Transport, /"@microsoft\.graph\.conflictBehavior": "fail"/);
     assert.doesNotMatch(graphSource, /SECRETS\.GRAPH_FOLDER_PATH/);
 });
 
