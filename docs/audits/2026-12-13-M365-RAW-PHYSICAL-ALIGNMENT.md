@@ -66,9 +66,11 @@ Ninguna de las dos raíces 09_Eventos_Operativos_Raw y 07_Laboral_RD8_2019 apare
 
 ## GitHub y validación
 
-- La rama de auditoría se creó desde el main vigente en el inicio de esta intervención.
-- PR #1206: Gitleaks y Backend quality gates finalizaron SUCCESS; sin embargo, la rama divergió de main (dos commits ahead, uno behind) y GitHub indicó mergeable=false. No se forzó su fusión.
-- Esta auditoría es documental y no modifica código de producción.
+- PR #1208 (`docs(raw-source): gate SharePoint routing on approved physical map`) se fusionó en `main` el 2026-12-13 mediante merge commit `7f6a3c49da2c304a5a98fcf1e5374631fc59aefd`.
+- Antes del merge, Gitleaks full-history scan y Backend offline quality gates finalizaron SUCCESS; diff revisado: 7 archivos, 150 adiciones y 13 eliminaciones.
+- La rama de auditoría estaba 8 commits ahead y 2 behind de `main`; GitHub informó `mergeable=true` y la fusión se ejecutó con SHA esperado, sin force push. Verificación posterior: PR cerrada/merged y `main` idéntica al merge commit.
+- PR #1206 previa no se fusionó; se mantuvo fuera de este cambio por su divergencia y falta de validación de integración.
+- Esta auditoría y los cambios asociados son documentales/comentario preventivo; no modifican código funcional de producción ni sincronizan código con Wix Runtime.
 
 ## Acciones siguientes ordenadas por dependencia
 
@@ -88,3 +90,49 @@ Ninguna de las dos raíces 09_Eventos_Operativos_Raw y 07_Laboral_RD8_2019 apare
 - Inventario/configuración Power Automate: BLOQUEADO por falta de acciones administrativas invocables.
 - Writer raw y E2E Wix → SharePoint: NO IMPLEMENTADOS / NO EJECUTADOS.
 - Producción: NO-GO.
+
+
+## Inventario recursivo de la biblioteca — 2026-12-13
+
+**Método:** enumeración GET-only de la raíz y de cada carpeta descendiente de `MarianMadrid_RegistroFiscal`, siguiendo los identificadores de carpeta y comprobando los hijos inmediatos. No se descargaron documentos ni se inspeccionó su contenido. El inventario confirma la jerarquía física consultada en esta ejecución; no certifica el contenido interno de ficheros ni ACL por usuario.
+
+### Árbol enumerado
+
+```text
+MarianMadrid_RegistroFiscal/
+├── 01_Facturacion_Emitida/
+│   └── 2026/10/
+│       ├── Facturas_Completas_F1/                 [vacía]
+│       └── Tickets_Simplificados_F2/              [vacía]
+├── 02_Facturacion_Recibida_Proveedores/
+│   └── 2026/10/
+│       ├── Albaranes_Recepcion/                   [vacía]
+│       └── Facturas_Proveedor/                    [vacía]
+├── 03_Cierres_Z_Diarios/
+│   └── 2026/10/                                   [vacía]
+├── 04_Libros_Registro_AEAT/
+│   ├── Libros_Bienes_Inversion/                   [vacía]
+│   ├── Libros_Facturas_Expedidas/                 [vacía]
+│   └── Libros_Facturas_Recibidas/                 [vacía]
+├── 06_Inventario_y_Stock/
+│   ├── Actas_Ajuste_Recuento/                     [vacía]
+│   └── Cierres_Inventario_Anual/                  [vacía]
+└── 08_Auditoria_y_Trazabilidad/
+    ├── ADRs_Decisiones_Arquitectura/
+    │   └── ADR-2026-10-04-001-Metadatos-Condicionales.md
+    ├── Alertas_Sistema/                           [vacía]
+    └── Logs_Integridad_HashChain/                  [vacía]
+```
+
+- Raíz: 6 carpetas y ningún archivo enumerado.
+- Descendientes: 16 carpetas; 15 vacías y una carpeta de ADR con un archivo Markdown (1.713 bytes según metadatos de Graph).
+- No se observaron otros elementos en las carpetas listadas ni más descendientes. Las consultas devolvieron fin de lista sin cursor siguiente.
+- No se encontraron `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019` ni `06_Inventario_y_Stock/Movimientos_Fuente` en la enumeración recursiva completa de esta biblioteca.
+- No se encontró una zona `_QA_SINTETICO` en la raíz ni en el árbol enumerado.
+- No se movió, renombró, creó ni borró ningún elemento.
+
+### Reconciliación del alcance
+
+La inspección previa de rutas terminales era parcial. Esta pasada amplía la evidencia a todo el árbol expuesto por la biblioteca y confirma que las carpetas físicas actuales se limitan a las seis raíces anteriores y sus descendientes enumerados. El hallazgo sigue sin autorizar provisionamiento: la decisión del mapa raw/derivados, la ACL efectiva, la segregación laboral y el QA aislado continúan pendientes.
+
+**Estado:** inventario estructural recursivo de la biblioteca completado en modo lectura; contenido de documentos, ACL nominal y principales de aplicación, retención y configuración Power Automate siguen pendientes.
