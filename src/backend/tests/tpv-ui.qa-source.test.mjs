@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
+import { toMinorUnitsExact } from "public/mmUtils";
 
 const repoRoot = new URL("../../../", import.meta.url);
 const read = (path) => readFile(new URL(path, repoRoot), "utf8");
