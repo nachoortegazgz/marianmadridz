@@ -79,9 +79,9 @@ Un nivel no sustituye al siguiente. Un test estático no demuestra ejecución; u
 
 - Mantener una fuente canónica por tipo de información. Enlaces antes que duplicados.
 - `docs/STATE-NOW.md` es el único estado operativo vivo; auditorías fechadas son evidencia histórica, no instrucciones.
-- `docs/AI-CONTEXT.md` es la única entrada consultiva compacta. `AI-ENTRYPOINT.md` y `AI-INDEX.md` son compatibilidad, no fuentes paralelas.
+- `docs/AI-CONTEXT.md` es la única entrada consultiva compacta; no mantener wrappers o índices IA redundantes.
 - Arquitectura y contratos viven en canon/ADR y documentación junto al módulo; procedimientos ejecutables, en runbooks.
-- No borrar evidencia, ADR, contratos, históricos o artefactos fuente por antigüedad o tamaño. Antes de retirar, comprobar referencias entrantes y preservar lo irreemplazable en archivo con manifiesto actualizado.
+- Conservar contratos vigentes, ADR no supersedidos, esquemas fuente oficiales y evidencia necesaria para gates abiertos. Eliminar handoffs, snapshots, históricos redundantes y documentos de enlace tras comprobar referencias y actualizar las fuentes canónicas. No preservar por defecto archivos históricos ni mantener manifiestos de archivos eliminados.
 - Escribir para comprensión rápida: propósito, flujo, prerrequisitos, pasos, resultado, validación, recuperación y referencias; omitir secciones vacías y repeticiones.
 - Etiquetar lo diseñado, implementado, probado y desplegado por separado. Fechar auditorías y asociarlas a rama/SHA.
 
