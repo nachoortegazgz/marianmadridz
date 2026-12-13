@@ -231,3 +231,21 @@ Las once rutas de destino canónicas son:
 11. `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/08_Documentos/2026/12`
 
 Operación solicitada: crear únicamente los segmentos de carpeta que falten para que existan esas 11 rutas completas, dentro del Site ID y Drive ID indicados en §2; no sobrescribir, renombrar, mover ni borrar ningún elemento existente. La creación es reversible mientras las carpetas permanezcan vacías; una vez que contengan datos no se eliminarán automáticamente. Evidencia: lectura Graph pre/post de cada ruta, IDs Graph, identidad app, timestamp, salida del runbook y SHA-256 del manifiesto de resultados. La autorización no incluye cambios de ACL, grant app-only, retención ni escritura de archivos.
+
+
+### N7 — base jurídica y minimización por dominio (matriz de trabajo)
+
+| Dominio | Base jurídica candidata (RGPD art. 6) | Minimización / límite | Estado |
+|---|---|---|---|
+| Reservas | 6.1.b cuando el interesado es parte o solicita medidas precontractuales; 6.1.f solo para prevención de abuso/seguridad tras ponderación | Datos de contacto y prestación necesarios; no copiar notas libres ni datos sensibles no necesarios | PENDIENTE de validar finalidad y textos de información |
+| Pedidos | 6.1.b para ejecución del pedido; 6.1.c para registros exigidos por obligaciones fiscales/mercantiles | Mantener líneas, cantidades, precios y estados fuente; separar datos de entrega de datos fiscales | PENDIENTE |
+| Pagos | 6.1.b para cobrar/reembolsar; 6.1.c para obligaciones contables/fiscales; 6.1.f para antifraude solo con evaluación | No almacenar PAN/CVV ni credenciales de pago; conservar identificadores de transacción y estado necesarios | PENDIENTE |
+| TPV / caja | 6.1.b para el pago; 6.1.c para contabilidad/fiscalidad; 6.1.f para seguridad cuando proceda | Conservar el evento mínimo necesario y recibos; separar registros fiscales de telemetría | PENDIENTE |
+| Facturas emitidas/recibidas | 6.1.c obligación legal; 6.1.b cuando corresponda a la relación contractual | Conservar documento y campos exigidos; limitar accesos a gestoría/administración | PENDIENTE |
+| Devoluciones | 6.1.b para gestionar devolución; 6.1.c para rectificación/abono y contabilidad | Relacionar con pedido/pago/factura; no sobrescribir la transacción original | PENDIENTE |
+| Inventario | 6.1.c cuando soporte contabilidad/valoración fiscal; 6.1.f para control interno solo tras ponderación | Identificadores de producto y movimientos; evitar datos de clientes salvo necesidad documentada | PENDIENTE |
+| Jornada laboral | 6.1.c obligación laboral; 6.1.b en aspectos de relación laboral cuando proceda | Identidad, inicio/fin y correcciones; evitar diagnósticos/salud en el registro horario | PENDIENTE |
+| Auditoría / seguridad | 6.1.f interés legítimo tras prueba de ponderación, o 6.1.c si una norma exige el evento | Retención breve por tipo de evento; acceso restringido; evitar copiar payloads completos si basta un identificador/hash | PENDIENTE |
+| Documentos adjuntos | La base sigue la finalidad y dominio del documento (contrato, obligación legal o reclamación) | MIME, bytes originales y metadatos estrictamente necesarios; no indexar adjuntos irrelevantes | PENDIENTE |
+
+Esta matriz no declara una base jurídica definitiva. La decisión corresponde al responsable del tratamiento, con asesoramiento de gestoría/privacidad, tras revisar contratos, avisos de privacidad, registro de actividades, encargados y finalidades reales. El art. 17.3.b RGPD limita el derecho de supresión cuando el tratamiento sea necesario para cumplir una obligación legal; art. 17.3.e cubre reclamaciones. El art. 32 LO 3/2018 regula el bloqueo cuando proceda rectificación o supresión, impidiendo otros usos durante el plazo de responsabilidades.
