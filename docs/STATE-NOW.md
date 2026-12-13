@@ -1,25 +1,23 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-13 · **Último merge de código:** `3b0ceb7c37e63cbb037081bae71bb987ebc3358a` · **Release:** **NO-GO**.
+**Corte:** 2026-12-13 · **HEAD de main:** `ac73c08e88aca66e9e133ed5fee22dd3b0f1d807` · **Release:** **NO-GO**.
 
 ## Resumen vigente
 
-**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`.
+- **Código consolidado:** PR #1236 (fixture determinista `occurredAt`); #1237 (auditoría grant SharePoint QA y escritor único); #1238 (RAW Graph writer fijado al sitio QA, allowlist de rutas y guardas); #1239 (evidencia de aprovisionamiento QA y auditoría CMS); #1240 (corrección del rango histórico de Gitleaks y validación de historial lineal). Todas figuran fusionadas en `main`.
+- **CI post-merge del HEAD actual:** Backend offline quality gates SUCCESS [run 49092695714], Gitleaks SUCCESS [run 49092695723] y Documentation quality SUCCESS [run 49092695713]. La PR #1240 también completó backend, Gitleaks y documentación en SUCCESS [runs 49092556138, 49092556105 y 49092556150]. La corrección Gitleaks resuelve el error previo `Invalid revision range`; no se interpreta el escaneo fallido anterior como limpio.
+- **SharePoint QA:** sitio dedicado `marianmadrid-QA-Sintetico-Integraciones`, biblioteca `Documents`, Site ID/Drive ID exactos registrados en `docs/operations/SHAREPOINT-RAW-QA-PROVISIONING.md`. Grant app-only `Sites.Selected: write` para `wix-marianmadrid-capa3-sync` confirmado mediante read-back PowerShell.
+- **Árbol RAW QA:** `_QA_SINTETICO` y diez rutas terminales `2026/12` creadas mediante la conexión delegada Primary/Admin Marian Madrid. SharePoint devolvió `created` para 37 carpetas; las lecturas independientes confirmaron las diez carpetas terminales y sus ramas. Permisos del root: Owners/Admin owner, Members write, Visitors read; sin enlace anónimo ni de organización. No se cargaron archivos ni datos de negocio.
+- **Wix CMS:** inventario read-only del sitio Marian Madrid: 44 colecciones. `RawSourceOutbox` / `RAW Source Outbox` no existe. `RegistroIntegracion` no cumple el contrato de reservas deterministas y recibos append-only; `AeatFiscalOutbox` es fiscal y no se reutiliza. No se creó ni modificó ninguna colección. La cuenta Wix conectada solo lista el sitio Marian Madrid y el sitio CV; no hay un Wix QA independiente identificado.
+- **RAW writer:** `sharePointGraph.js` dirige el transporte RAW al Site ID/Drive ID QA y biblioteca `Documents`, sin consumir el perfil de destino C3. Rutas restringidas a los subárboles RAW de auditoría, inventario y laboral. Create-only, read-back y SHA-256 se conservan.
+- **Bloqueos de integración:** no existe la colección CMS requerida; no se ha adquirido token app-only desde Wix ni ejecutado el writer, outbox, recuperación, concurrencia o read-back SHA-256 desde Wix Runtime. El grant del sitio no demuestra autenticación ni escritura desde Wix.
+- **Arquitectura de escritor único:** decisión aprobada: Wix → Graph es el único escritor directo de datos/artefactos; Power Automate se limita a alertas y conciliación. `FLUJO CIERRE Z DIARIO` y `FLUJO REGISTRO CONTA` permanecen desactivados hasta auditar acciones y demostrar ausencia de escrituras duplicadas. El inventario Power Automate en tenant sigue sin verificación.
+- **Seguridad:** `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se habilitó entrega sintética, no se modificaron secretos Wix, no se activaron flujos ni se escribieron datos en el sitio histórico de cumplimiento. C3 trimestral no se redirigió.
+- **Reservas / TPV / fiscalidad:** la auditoría y los merges descritos no prueban Wix Runtime ni publicación/sincronización Velo. La línea fiscal Veri*Factu permanece separada y pausada; producción comercial/fiscal no está autorizada.
 
-Esta referencia es histórica; no representa el HEAD de código actual ni acredita sincronización con Wix Runtime.
+**Dictamen:** repositorio y contratos offline consolidados; SharePoint QA físico provisionado y leído; CMS outbox Wix ausente; integración app-only Wix→Graph y E2E Runtime pendientes. **NO-GO** para activar escritores, automatización o producción.
 
-- **Código consolidado:** PR #1226 (ocho raíces raw + SSOT de IDs Wix), squash `c08dc8befe1082a9e96f878c36a53d2ec8fea0b7`; PR #1227 (guardas Preview QA), squash `3b0ceb7c37e63cbb037081bae71bb987ebc3358a`.
-- **CI de main en HEAD indicado:** backend offline SUCCESS [run 49062334547], incluidos npm audit/upload, Layer 1, Layer 2, suite completa, SDK Cart V2/eCommerce Transactions/TPV y ESLint; Gitleaks SUCCESS [49062334493]; documentación/Markdown links SUCCESS [49062334486].
-- **PR antiguas:** #1220, #1224, #1200, #1201 y #1228 cerradas sin fusionar sus ramas desfasadas; su contenido útil fue reaplicado o ya estaba presente en versiones actuales de main. PR #1229 integra la auditoría M365 vigente.
-- **M365/Wix/Power Automate:** auditoría read-only integrada por PR #1229, squash `dc43017316656f77e1df3d38e9cd422945a80692`; identidad SharePoint y biblioteca fiscal exacta documentadas, seis raíces físicas observadas (05 y 07 ausentes), acción path-based de escritura no usada por no aceptar driveId, y PA-01..PA-05 siguen diseño sin flujos desplegados. Sin cambios externos.
-- **Raw-source:** envelope v1 y routing lógico de diez dominios integrados. Captura raw conectada, fixtures auténticos, writer append-only, SHA-256/read-back y E2E Wix→SharePoint siguen pendientes.
-- **SharePoint:** no se modificó. Lectura GET-only disponible confirma seis raíces físicas; 05 y 07 siguen sin provisionar. ACL, retención, aislamiento laboral y writer no aprobados.
-- **Preview reservas:** workflow manual con doble confirmación, identidad QA por secretos y guardas integradas. No se ha despachado; solo valida PRESENCIAL sin pago. Checkout online F1/F2 y notificaciones nativas siguen sin prueba Runtime.
-- **Seguridad:** `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se han realizado escrituras externas, pagos, reservas de QA ni notificaciones en esta intervención.
-
-**Dictamen:** fase de diseño/routing y guardas de código consolidadas; captura raw, pruebas Runtime/SharePoint y producción siguen **NO-GO**.
-
-**Antecedente histórico:** la línea base funcional previa a las barreras de seguridad fue `b4c6b495c49b4bcf462686b06608d0c91e8d7220`; no representa el HEAD actual ni acredita sincronización con Wix Runtime.
+**Siguiente decisión bloqueante:** autorizar dónde provisionar `RawSourceOutbox`: en el sitio Marian Madrid actual (Draft) o en un sitio Wix QA independiente que habría que crear primero. No se creará en ninguno hasta fijar el destino.
 
 ## Reconciliación de bugs Perplexity — 2026-12-13
 
