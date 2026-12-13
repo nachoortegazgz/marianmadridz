@@ -30,6 +30,7 @@
 - [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01..PA-05, seguridad, idempotencia, QA y bloqueos; consultar STATE-NOW para configuración efectiva en tenant.
 - [Auditoría M365 / SharePoint read-only 2026-12-12](audits/2026-12-12-M365-READONLY-REVALIDATION.md) — acceso delegado, secretos por metadatos y bloqueos app-only/ACL/flows.
 - [Preflight M365 y repositorio 2026-12-12](audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md) — alcance real, barreras conservadas y bloqueos de administración tenant.
+- [M365-CURRENT-SESSION-EXECUTION](audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md) — comprobaciones en vivo de Wix/SharePoint, código RAW y bloqueos Power Automate.
 - [Preflight M365/Wix/Power Automate 2026-12-13](audits/2026-12-13-M365-WIX-POWER-AUTOMATE-PREFLIGHT.md) — identidad SharePoint, biblioteca fiscal exacta, contexto Wix Partner y límites reales de Power Automate.
 - [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md) — recuperación de revisiones interrumpidas y matriz predespliegue.
 - [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
