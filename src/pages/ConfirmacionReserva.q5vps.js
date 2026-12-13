@@ -5,7 +5,7 @@ VERSION: v1.4-NAV-TARGETS-MY-BOOKINGS
 BASE: v1.3-HANDSHAKE-RACE-SAFE
 RESPONSIBILITY: Mostrar confirmación de reserva tras éxito presencial u online.
 STANDARDS: G10 ASCII Strict. Uso estricto de APIs Velo actuales.
-CONTRATO: Recibe datos via lightbox.getContext(): { booking, bookingId, service, traceId }.
+CONTRATO: Recibe contexto de lightbox o recupera bookingId desde la query URL; el backend valida ownership.
 =============================================================================
 
 CORRECCIONES v1.4:
@@ -110,6 +110,35 @@ function _safeSetText(selector, value) {
     } catch (_) {
         /* elemento inexistente: ignorar */
     }
+}
+
+async function _resolveConfirmationContext() {
+    let context = {};
+    try {
+        const lightboxContext = await lightbox.getContext();
+        if (lightboxContext && typeof lightboxContext === "object") {
+            context = lightboxContext;
+        }
+    } catch (error) {
+        console.warn("[ConfirmacionReserva] No lightbox context; trying URL query.", {
+            error: error && error.message,
+        });
+    }
+
+    if (!_safeTrim(context.bookingId, 120)) {
+        try {
+            const query = await location.query();
+            const bookingId = _safeTrim(query && query.bookingId, 120);
+            if (bookingId) {
+                context = { ...context, bookingId };
+            }
+        } catch (error) {
+            console.warn("[ConfirmacionReserva] URL query could not be read.", {
+                error: error && error.message,
+            });
+        }
+    }
+    return context;
 }
 
 /* CONF-08: envío centralizado del payload al HTML. Solo se llama cuando
@@ -218,14 +247,14 @@ $w.onReady(async function () {
         }
     }
 
-    const context = await lightbox.getContext();
+    const context = await _resolveConfirmationContext();
 
-    if (!context || !context.bookingId) {
+    if (!context || !_safeTrim(context.bookingId, 120)) {
         showError("No se pudo cargar la información de la reserva.");
         return;
     }
 
-    const { bookingId } = context;
+    const bookingId = _safeTrim(context.bookingId, 120);
 
     try {
         let displayData;
