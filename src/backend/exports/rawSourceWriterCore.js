@@ -1,5 +1,5 @@
 import { hashSHA256 } from "backend/securityEngine";
-import { buildRawSourceEnvelope, buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
+import { buildRawSourceEnvelope, buildRawSourceEventKey, serializeRawSourceEnvelope } from "backend/rawSource/rawEnvelope";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { uploadAndVerifyRawSourceArtifact } from "backend/exports/sharePointGraph";
 
@@ -25,7 +25,7 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
             eventId: envelope.eventId,
             sourceRevision: envelope.sourceRevision || "",
         });
-        const serialized = JSON.stringify(envelope);
+        const serialized = serializeRawSourceEnvelope(envelope);
         contentChecksum = await hashSHA256(serialized);
         const outbox = adapters.outbox;
         if (!outbox || typeof outbox.reserveEvent !== "function" ||
