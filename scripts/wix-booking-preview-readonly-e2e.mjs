@@ -73,6 +73,7 @@ const report = {
     cases: [],
     bookingSubmissionAttempted: false,
     bookingCreateRequestsObserved: 0,
+    bookingWebModuleSubmitMessagesBlocked: 0,
     businessWritesInvoked: false,
     timestamp: new Date().toISOString(),
 };
@@ -250,6 +251,42 @@ async function discoverRoutes(browser) {
 async function runCase(browser, testCase) {
     const context = await createBrowserContext(browser);
     const page = await context.newPage();
+    let blockedBookingMessages = 0;
+    let blockedBookingMessagesRecorded = false;
+
+    await page.addInitScript(() => {
+        const guard = { blocked: 0 };
+        Object.defineProperty(window, "__MM_BOOKING_READONLY_GUARD__", {
+            value: guard,
+            configurable: false,
+            enumerable: false,
+            writable: false,
+        });
+        window.addEventListener("message", (event) => {
+            const message = event && event.data;
+            if (message && typeof message === "object" && message.type === "MM_BOOK") {
+                guard.blocked += 1;
+                event.stopImmediatePropagation();
+            }
+        }, true);
+    });
+
+    const recordBlockedBookingMessages = async () => {
+        if (blockedBookingMessagesRecorded) return blockedBookingMessages;
+        const state = await page.evaluate(() => {
+            const guard = window.__MM_BOOKING_READONLY_GUARD__;
+            return {
+                installed: Boolean(guard),
+                blocked: guard && Number.isFinite(guard.blocked) ? guard.blocked : 0,
+            };
+        }).catch(() => ({ installed: false, blocked: 0 }));
+        assert.ok(state.installed, "READONLY_BOOKING_MESSAGE_GUARD_NOT_INSTALLED");
+        blockedBookingMessages = state.blocked;
+        report.bookingWebModuleSubmitMessagesBlocked += blockedBookingMessages;
+        if (blockedBookingMessages > 0) report.bookingSubmissionAttempted = true;
+        blockedBookingMessagesRecorded = true;
+        return blockedBookingMessages;
+    };
 
     await page.route("**/bookings-service/v2/bookings**", async (route) => {
         if (route.request().method().toUpperCase() === "POST") {
@@ -281,6 +318,9 @@ async function runCase(browser, testCase) {
         const inspected = await inspectServiceType(frame);
         assert.equal(inspected.detectedType, testCase.expectedType,
             testCase.name.toUpperCase() + "_BOOKING_TYPE_MISMATCH");
+        const blockedMessages = await recordBlockedBookingMessages();
+        assert.equal(blockedMessages, 0,
+            testCase.name.toUpperCase() + "_BOOKING_WEBMODULE_SUBMIT_MESSAGE_OBSERVED");
         assert.equal(report.bookingCreateRequestsObserved, 0,
             testCase.name.toUpperCase() + "_UNEXPECTED_BOOKING_CREATE_REQUEST");
 
@@ -293,19 +333,22 @@ async function runCase(browser, testCase) {
             availableDayCount: inspected.availableDayCount,
             visibleSlotCount: inspected.visibleSlotCount,
             firstSlotHasPhase2: inspected.firstSlotHasPhase2,
-            bookingSubmissionAttempted: false,
+            bookingSubmissionAttempted: blockedMessages > 0,
+            bookingWebModuleSubmitMessagesBlocked: blockedMessages,
             bookingCreateRequestsObserved: report.bookingCreateRequestsObserved,
         };
         report.cases.push(result);
         await persistReport();
         return result;
     } catch (error) {
+        await recordBlockedBookingMessages().catch(() => 0);
         report.cases.push({
             name: testCase.name,
             result: "FAIL",
             route: safeRoute(page.url()),
             error: safeError(error),
-            bookingSubmissionAttempted: false,
+            bookingSubmissionAttempted: blockedBookingMessages > 0,
+            bookingWebModuleSubmitMessagesBlocked: blockedBookingMessages,
         });
         await persistReport();
         throw error;
