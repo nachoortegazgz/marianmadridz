@@ -426,6 +426,9 @@ export async function uploadGraphBinaryInChunks({
             throw fail("RAW_GRAPH_UPLOAD_SESSION_OUTCOME_UNCERTAIN");
         }
 
+        if (response.status === 409 || response.status === 412) {
+            throw fail("RAW_GRAPH_UPLOAD_SESSION_CREATE_ONLY_CONFLICT");
+        }
         if (response.status === 202 && !isFinal) continue;
         if ((response.status === 200 || response.status === 201) && isFinal) {
             let item;
@@ -523,11 +526,18 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
                 if (typeof session.uploadUrl !== "string" || !session.uploadUrl.startsWith("https://")) {
                     throw fail("RAW_GRAPH_UPLOAD_SESSION_URL_INVALID");
                 }
-                item = await uploadGraphBinaryInChunks({
-                    uploadUrl: session.uploadUrl,
-                    bytes,
-                    fetchFn: wixFetch.fetch,
-                });
+                try {
+                    item = await uploadGraphBinaryInChunks({
+                        uploadUrl: session.uploadUrl,
+                        bytes,
+                        fetchFn: wixFetch.fetch,
+                    });
+                } catch (error) {
+                    if (error?.code !== "RAW_GRAPH_UPLOAD_SESSION_CREATE_ONLY_CONFLICT") throw error;
+                    alreadyExisted = true;
+                    const existing = await graphRequest(itemUrl, token, { method: "GET" }, "RAW_GRAPH_EXISTING_ITEM_READ_FAILED");
+                    item = existing.body;
+                }
             }
         }
     } catch (error) {
