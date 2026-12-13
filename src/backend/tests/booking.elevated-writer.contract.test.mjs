@@ -55,7 +55,11 @@ test("Bookings V2 create writer disables participant notifications and SMS remin
     const start = saga.indexOf("async function _createBookingElevated(");
     const end = saga.indexOf("\n// =============================================================================", start);
     const writer = saga.slice(start, end);
-    assert.match(writer, /phase === "F1" && isProductionDate\(\)/);
+    const config = readFileSync(join(root, "src/backend/internalConfig.js"), "utf8");
+    assert.match(config, /export const BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false;/);
+    assert.match(writer, /BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true/);
+    assert.match(writer, /phase === "F1"/);
+    assert.match(writer, /isProductionDate\(\)/);
     assert.match(writer, /notifyParticipants: notificationsEnabled/);
     assert.match(writer, /safeOptions\.sendSmsReminder = notificationsEnabled/);
     assert.match(writer, /: \{\};/);
