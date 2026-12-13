@@ -29,14 +29,22 @@ function readEnvelope(record) {
 
 function buildPhysicalFields(record, attempt, transportItemId) {
     const envelope = readEnvelope(record);
-    return {
+    const physical = {
         eventType: envelope.eventType,
         idempotencyKey: record.eventKey,
         schemaVersion: envelope.schemaVersion,
-        payload: envelope.rawPayload,
-        attempt,
-        transportItemId,
+        // The CMS payload field is unencrypted. Keep only a non-sensitive pointer;
+        // the complete source payload remains in the encrypted serialized field.
+        payload: {
+            storageField: "serialized",
+            contentChecksum: record.contentChecksum,
+        },
     };
+    if (Number.isSafeInteger(attempt) && attempt > 0) physical.attempt = attempt;
+    if (typeof transportItemId === "string" && transportItemId.trim()) {
+        physical.transportItemId = transportItemId.trim();
+    }
+    return physical;
 }
 
 /**
@@ -45,10 +53,10 @@ function buildPhysicalFields(record, attempt, transportItemId) {
  * separate immutable rows; the original event record is never overwritten.
  *
  * The physical CMS collection has required fields shared by event and receipt
- * rows. Pending events use attempt=0 and transportItemId="" to represent the
- * not-yet-delivered state; receipts carry the actual Graph item ID and attempt=1.
- * The rawPayload object is copied from the serialized v1 envelope without
- * classification, normalization, or projection.
+ * rows. Receipt-only fields (attempt and transportItemId) are omitted from
+ * pending reservations and populated only on the immutable receipt row.
+ * The complete rawPayload remains inside the encrypted serialized envelope;
+ * the unencrypted CMS payload OBJECT contains only a checksum pointer.
  */
 export function createRawSourceOutboxAdapter({
     getItemFn = getItem,
@@ -120,7 +128,7 @@ export function createRawSourceOutboxAdapter({
                 !/^[a-f0-9]{64}$/.test(record.contentChecksum || "")) {
                 throw fail("RAW_OUTBOX_RESERVATION_INVALID");
             }
-            const physical = buildPhysicalFields(record, 0, "");
+            const physical = buildPhysicalFields(record);
             const digest = await hashFn(record.eventKey);
             const item = {
                 ...record,
