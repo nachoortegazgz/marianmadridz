@@ -488,3 +488,7 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Pendiente crítico]** No está verificado que las suscripciones REST de webhooks estén registradas, qué app es propietaria, URL receptora, validación JWT, reintentos ni entrega. La documentación de un evento no demuestra una suscripción activa.
 - **[Siguiente P0]** Identificar app y consultar suscripciones/configuración de webhooks en modo GET-only; luego revisar receptor raw sin transformar el sobre original. No registrar ni activar webhooks hasta cerrar los gates de seguridad e idempotencia.
 - **[Evidencia oficial]** Secciones “Corrección/ampliación: Wix REST webhooks fuera del catálogo de Automations” y “Inventario real de Wix Automations…” en `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`.
+
+
+- **[Payloads revisados]** Inventory V3 created/updated/updated-with-reason aportan envelopes de evento y estado de entidad; no asumir que `modifiedFields` siempre sea un before-image completo. Refund Created/Updated aportan refund ID, chargeId, importe, moneda, estado, revision y campos modificados; preservar ID/revision/event envelope.
+- **[Pagos]** El webhook Payment Event de Wix Cashier es la recomendación transversal para eventos de transacción de todos los PSP; Refund Created/Updated se capturan por separado.
