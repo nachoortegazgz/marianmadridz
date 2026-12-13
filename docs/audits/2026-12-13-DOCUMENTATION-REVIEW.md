@@ -63,3 +63,35 @@ Se inspeccionó el árbol recursivo del repositorio y se leyeron documentos de e
 ## Criterio de cierre de esta iteración
 
 La capa de entrada y las reglas de documentación/agente quedan propuestas en una PR revisable. La limpieza destructiva del histórico y la certificación de enlaces/CI quedan pendientes; no se declara finalizada la auditoría global.
+
+## Pasada 2 ampliada — revisión de coherencia y vigencia (2026-12-13)
+
+Se revisaron además los documentos rectores y de cierre (PROJECT-DIRECTIVES, PROJECT-CANON, DEPLOYMENT-PENDING-CHECKLIST, SEVEN-MILESTONE-CLOSEOUT-PLAN), el plan y contrato raw-source, el diseño Power Automate y el estado operativo. Se aplicaron estas correcciones acotadas:
+
+- Se repararon secuencias literales `\\n` que estaban contaminando el formato Markdown del checklist de despliegue.
+- Se separó el preflight M365 del 12-12 (corte histórico de herramientas) de la confirmación del propietario del 13-12 de que Power Automate Management, Power Platform Admin V2 y SharePoint aparecen conectados/autenticados.
+- Se explicitó que la confirmación de conexiones no demuestra inventario ni configuración de PA-01..PA-05; la lectura administrativa de flujos sigue pendiente.
+- Se distinguió el corte del diseño técnico Power Automate (12-12) de la revalidación de conectores (13-12).
+- Se aclaró en PROJECT-DIRECTIVES que 2026-12-06 es el baseline de arquitectura/invariantes y que existen addenda operativas posteriores.
+
+### Resultado de coherencia
+
+- El plan de cierre y el checklist mantienen NO-GO comercial/fiscal y separan código, Wix Runtime, M365, fiscalidad y aceptación; no se encontró base para marcar esos gates como completados.
+- Los contratos raw-source continúan siendo borrador técnico: el propio documento advierte que no se emiten desde Wix Runtime. El diseño Power Automate no acredita flujos creados o ejecutados.
+- STATE-NOW es una cronología de evidencias de 415 líneas (~61 KB), no un resumen compacto. Se conserva para evitar pérdida de trazabilidad; las entradas más recientes del 13-12 deben leerse como actualizaciones posteriores a los cortes históricos que contiene.
+- Se conservaron planes, contratos y documentos históricos sin borrado. No se realizó una migración masiva ni se cambió la arquitectura.
+
+### Validación de esta iteración
+
+- Secret scanning: SUCCESS, workflow run `49054490589`.
+- Backend offline quality gates: SUCCESS, workflow run `49054490731`, job `150891121044`; suite offline, Layer 1/2, verificadores SDK y ESLint completados correctamente.
+- SHA validado por CI: `b205e8d448925462d709cd97fe8cf0fb669ff1f2`. Las correcciones documentales posteriores de esta sección requieren su propia ejecución CI antes de considerarse validadas.
+- No se ejecutó Wix Runtime, no se inspeccionó ni modificó tenant M365/Power Automate, no se escribieron datos externos y no se fusionó la PR.
+
+### Pendientes explícitos
+
+1. Reejecutar CI sobre el SHA final de esta PR después de las correcciones documentales posteriores.
+2. Ejecutar un link-checker integral y revisar los enlaces de todos los documentos activos, no solo entradas principales.
+3. Revisar por lotes los documentos extensos y handoffs para consolidar duplicidades concretas sin eliminar evidencias.
+4. Inspeccionar flujos Power Automate y connection references mediante acciones administrativas invocables; la conexión autenticada por sí sola no acredita su configuración.
+5. Mantener sin cambios Wix Runtime, CMS, SharePoint, permisos, secretos, automatizaciones y producción.
