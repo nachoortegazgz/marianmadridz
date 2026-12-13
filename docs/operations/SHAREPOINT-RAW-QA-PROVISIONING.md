@@ -1,3 +1,5 @@
+> **SUPERSEDIDO / NO VÁLIDO PARA ESTE PROYECTO (2026-12-13):** el sitio `marianmadrid-QA-Sintetico-Integraciones` y la biblioteca `Documents` no son el destino SharePoint del proyecto Marian Madrid. No usar este árbol, sus carpetas ni su grant como evidencia para `MarianMadrid_RegistroFiscal`. El destino canónico es el sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`. La ruta `_QA_SINTETICO` todavía no existe en esa biblioteca; el transporte RAW está bloqueado hasta corregir código, aprobar/provisionar el subárbol allí y verificar el grant app-only específico del sitio canónico. Este documento se conserva solo como registro histórico de una provisión realizada en el destino equivocado.
+
 # SharePoint RAW synthetic QA folder provisioning
 
 Status: **tree creation and independent read-back verified**. No RAW event files or business records have been uploaded.
