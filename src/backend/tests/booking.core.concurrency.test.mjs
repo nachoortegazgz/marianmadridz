@@ -581,6 +581,30 @@ test('BCORE-PER-04 non-GUID scheduleId rejected before write', async () => {
   assert.strictEqual(rows.length, 0, 'fail-closed: nada escrito');
 });
 
+test('BCORE-PER-07 supplied dateYmd must match slotStart in Europe/Madrid', async () => {
+  wixDataMock._reset();
+  const startDate = new Date('2026-12-13T23:30:00.000Z');
+  const endDate = new Date('2026-12-14T00:30:00.000Z');
+
+  await assert.rejects(
+    () => BC._persistBooking(baseParams({
+      startDate,
+      endDate,
+      dateYmd: '2026-12-13',
+    }), 'tr-dateymd-mismatch'),
+    (error) => error.code === BC.ERROR_CODES.INVALID_DATES
+  );
+  assert.equal((wixDataMock._store.get(CITAS) || []).length, 0,
+    'mismatched local date must fail before persistence');
+
+  const valid = await BC._persistBooking(baseParams({
+    startDate,
+    endDate,
+    dateYmd: '2026-12-14',
+  }), 'tr-dateymd-match');
+  assert.equal(valid.item.dateYmd, '2026-12-14');
+});
+
 test('BCORE-PER-05 same bookingId upsert keeps single row; lower revision rejected', async () => {
   wixDataMock._reset();
   const duplicateBookingId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
