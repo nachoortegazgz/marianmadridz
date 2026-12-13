@@ -1753,10 +1753,18 @@ export async function executeBookingSaga(unsafePayload) {
                         lockServiceIds.get(lockKeys[li])
                     );
                     if (!lockResult || !lockResult.ok) {
+                        const lockFailureCode =
+                            lockResult?.message === ERROR_CODES.DATABASE_ERROR
+                                ? ERROR_CODES.DATABASE_ERROR
+                                : ERROR_CODES.TOKEN_BUSY;
                         throw createBookingError(
-                            ERROR_CODES.TOKEN_BUSY,
+                            lockFailureCode,
                             "Lock failed: " + ((lockResult && lockResult.message) || "unknown"),
-                            { traceId: traceId, lockKey: lockKeys[li] }
+                            {
+                                traceId: traceId,
+                                lockKey: lockKeys[li],
+                                lockErrorCode: lockResult?.errorCode || null,
+                            }
                         );
                     }
                     if (lockResult.version !== undefined) {
