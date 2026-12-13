@@ -71,6 +71,17 @@ test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic Q
 });
 
 
+test("all Graph transports pin secret destination to the canonical SharePoint site and drive", () => {
+    assert.match(graphSource, /CANONICAL_SITE_ID = "marianmadrid\.sharepoint\.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba"/);
+    assert.match(graphSource, /CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B"/);
+    assert.match(graphSource, /export function isCanonicalSharePointTarget/);
+    assert.match(graphSource, /targetMatchesCanonical/);
+    assert.match(graphSource, /configured: checks\.every\(Boolean\) && qaDeliveryEnabled && targetMatchesCanonical/);
+    assert.match(graphSource, /assertCanonicalSharePointTarget\(siteId, driveId, "C3_GRAPH_NONCANONICAL_TARGET"\)/);
+    assert.match(graphSource, /assertCanonicalSharePointTarget\(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET"\)/);
+    assert.equal((graphSource.match(/assertCanonicalSharePointTarget\(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET"\)/g) || []).length, 2);
+});
+
 test("RAW Graph transport uses canonical SharePoint site and library secrets", () => {
     const rawTransport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifyRawSourceArtifact"),
