@@ -48,16 +48,16 @@ Las rutas corresponden al contrato implementado en
 | Uso | Ruta relativa a la raíz de `MarianMadrid_RegistroFiscal` |
 |---|---|
 | C3 sintético derivado | `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` |
-| RAW inventario | `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` |
-| RAW laboral | `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` |
-| RAW operativo y auditoría | `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` |
+| RAW inventario | `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/{AAAA}/{MM}` |
+| RAW laboral | `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/{AAAA}/Registros_Horarios_Mensuales/{MM}` |
+| RAW operativo y auditoría | `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/{dominio}/{AAAA}/{MM}` (ocho dominios allowlisted) |
 
 La función `syntheticQaPath()` inserta `_QA_SINTETICO` inmediatamente después
 de la raíz funcional (primer segmento). No mover históricos ni crear una novena
 raíz. La raíz 05 sigue reservada a derivados; nunca se almacena allí un envelope
 RAW. El inventario y la jornada laboral conservan sus raíces específicas.
 
-El provisionador `scripts/m365/Provision-MarianaMadridRawQaTree.ps1` debe
+El árbol contiene cuatro carpetas raíz `_QA_SINTETICO` y once destinos terminales para el periodo sintético seleccionado: un destino C3, ocho dominios operativos, inventario y jornada laboral. El provisionador acepta `-Year` y `-Month` (por defecto 2026/12) para crear también los segmentos mensuales; no basta con crear las cuatro carpetas raíz. El provisionador `scripts/m365/Provision-MarianaMadridRawQaTree.ps1` debe
 validar explícitamente Site ID y Drive ID canónicos antes de crear carpetas por
 Graph `/drives/{driveId}/items/{parentId}/children`. No usar acciones de creación
 que resuelvan la biblioteca predeterminada del sitio: podrían escribir en
