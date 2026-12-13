@@ -386,6 +386,65 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
 }
 
 
+/**
+ * Upload a binary payload through a pre-authorized Graph upload session.
+ * Chunk size follows Graph's 320 KiB alignment and 60 MiB upper bound.
+ */
+export async function uploadGraphBinaryInChunks({
+    uploadUrl,
+    bytes,
+    fetchFn = wixFetch.fetch,
+    chunkSize = 10 * 1024 * 1024,
+} = {}) {
+    if (typeof uploadUrl !== "string" || !/^https:\/\/[^\s]+$/.test(uploadUrl) ||
+        !(bytes instanceof Uint8Array) || bytes.byteLength === 0 ||
+        typeof fetchFn !== "function") {
+        throw fail("RAW_GRAPH_UPLOAD_SESSION_INPUT_INVALID");
+    }
+    const alignment = 320 * 1024;
+    if (!Number.isSafeInteger(chunkSize) || chunkSize < alignment ||
+        chunkSize > 60 * 1024 * 1024 || chunkSize % alignment !== 0) {
+        throw fail("RAW_GRAPH_UPLOAD_SESSION_CHUNK_SIZE_INVALID");
+    }
+
+    for (let start = 0; start < bytes.byteLength; start += chunkSize) {
+        const endExclusive = Math.min(start + chunkSize, bytes.byteLength);
+        const chunk = bytes.slice(start, endExclusive);
+        const isFinal = endExclusive === bytes.byteLength;
+        let response;
+        try {
+            response = await fetchFn(uploadUrl, {
+                method: "PUT",
+                headers: {
+                    "Content-Length": String(chunk.byteLength),
+                    "Content-Range": `bytes ${start}-${endExclusive - 1}/${bytes.byteLength}`,
+                    "Content-Type": "application/octet-stream",
+                },
+                body: chunk,
+            });
+        } catch (_) {
+            throw fail("RAW_GRAPH_UPLOAD_SESSION_OUTCOME_UNCERTAIN");
+        }
+
+        if (response.status === 202 && !isFinal) continue;
+        if ((response.status === 200 || response.status === 201) && isFinal) {
+            let item;
+            try {
+                const text = await response.text();
+                item = text ? JSON.parse(text) : {};
+            } catch (_) {
+                throw fail("RAW_GRAPH_UPLOAD_SESSION_FINAL_RESPONSE_INVALID");
+            }
+            if (!item?.id) throw fail("RAW_GRAPH_UPLOAD_SESSION_ITEM_ID_MISSING");
+            return item;
+        }
+        throw fail(isFinal
+            ? "RAW_GRAPH_UPLOAD_SESSION_FINAL_RESPONSE_INVALID"
+            : "RAW_GRAPH_UPLOAD_SESSION_CHUNK_RESPONSE_INVALID");
+    }
+    throw fail("RAW_GRAPH_UPLOAD_SESSION_ITEM_UNCONFIRMED");
+}
+
 /** Binary-safe RAW transport. The supplied bytes are uploaded and hashed unchanged. */
 export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     if (!artifact || artifact.environment !== "synthetic-qa" ||
@@ -396,9 +455,7 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
         throw fail("RAW_GRAPH_BINARY_ARTIFACT_INVALID");
     }
     const bytes = artifact.bytes instanceof Uint8Array ? artifact.bytes : new Uint8Array(artifact.bytes);
-    if (!bytes.byteLength || bytes.byteLength > 4 * 1024 * 1024) {
-        throw fail("RAW_GRAPH_BINARY_SIZE_UNSUPPORTED");
-    }
+    if (!bytes.byteLength) throw fail("RAW_GRAPH_BINARY_SIZE_UNSUPPORTED");
     const { EXTERNAL_INTEGRATION_READ_ONLY } = await import("backend/internalConfig");
     if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
     if (await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
@@ -430,20 +487,48 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
     let item;
     let alreadyExisted = false;
-    let upload;
     try {
-        upload = await wixFetch.fetch(itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail", {
-            method: "PUT",
-            headers: { Authorization: "Bearer " + token,
-                "Content-Type": artifact.contentType || "application/octet-stream", Accept: "application/json" },
-            body: bytes,
-        });
-        if (upload.status === 409 || upload.status === 412) {
-            alreadyExisted = true;
-            const existing = await graphRequest(itemUrl, token, { method: "GET" }, "RAW_GRAPH_EXISTING_ITEM_READ_FAILED");
-            item = existing.body;
+        if (bytes.byteLength <= 4 * 1024 * 1024) {
+            const upload = await wixFetch.fetch(itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail", {
+                method: "PUT",
+                headers: { Authorization: "Bearer " + token,
+                    "Content-Type": artifact.contentType || "application/octet-stream", Accept: "application/json" },
+                body: bytes,
+            });
+            if (upload.status === 409 || upload.status === 412) {
+                alreadyExisted = true;
+                const existing = await graphRequest(itemUrl, token, { method: "GET" }, "RAW_GRAPH_EXISTING_ITEM_READ_FAILED");
+                item = existing.body;
+            } else {
+                item = await readJson(upload, "RAW_GRAPH_BINARY_UPLOAD_FAILED");
+            }
         } else {
-            item = await readJson(upload, "RAW_GRAPH_BINARY_UPLOAD_FAILED");
+            const sessionResponse = await wixFetch.fetch(itemUrl + ":/createUploadSession", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + token,
+                    "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify({
+                    item: {
+                        name: artifact.fileName,
+                        "@microsoft.graph.conflictBehavior": "fail",
+                    },
+                }),
+            });
+            if (sessionResponse.status === 409 || sessionResponse.status === 412) {
+                alreadyExisted = true;
+                const existing = await graphRequest(itemUrl, token, { method: "GET" }, "RAW_GRAPH_EXISTING_ITEM_READ_FAILED");
+                item = existing.body;
+            } else {
+                const session = await readJson(sessionResponse, "RAW_GRAPH_UPLOAD_SESSION_CREATE_FAILED");
+                if (typeof session.uploadUrl !== "string" || !session.uploadUrl.startsWith("https://")) {
+                    throw fail("RAW_GRAPH_UPLOAD_SESSION_URL_INVALID");
+                }
+                item = await uploadGraphBinaryInChunks({
+                    uploadUrl: session.uploadUrl,
+                    bytes,
+                    fetchFn: wixFetch.fetch,
+                });
+            }
         }
     } catch (error) {
         if (error?.code) throw error;
