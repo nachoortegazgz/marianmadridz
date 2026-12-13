@@ -241,6 +241,24 @@ test('BCORE-LOCK-05 invalid slot key or empty owner rejected without DB touch', 
   assert.strictEqual((wixDataMock._calls || []).length, before, 'fail-fast sin operaciones DB');
 });
 
+test('BCORE-LOCK-07 DAL read failure aborts acquisition and never treats the lock as missing', async () => {
+  wixDataMock._reset();
+  const key = BC.generateSlotKey(SVC, RES_A, new Date('2026-10-15T08:00:00Z'), new Date('2026-10-15T09:00:00Z'));
+  const first = await BC._lockSlotKeyOrFail(key, 'owner-1', 60000, SVC);
+  assert.strictEqual(first.ok, true);
+
+  const injected = new Error('INJECTED_DAL_GET_FAILURE');
+  wixDataMock._getErrors.set(CONTROL, injected);
+  await assert.rejects(
+    () => BC._lockSlotKeyOrFail(key, 'owner-2', 60000, SVC),
+    (error) => error === injected
+  );
+
+  const rows = wixDataMock._store.get(CONTROL) || [];
+  assert.strictEqual(rows.length, 1, 'failed DAL read must not create or replace a lock');
+  assert.strictEqual(rows[0].payload.lockOwnerId, 'owner-1', 'original lock owner remains unchanged');
+});
+
 test('BCORE-LOCK-06 unlock only by owner; foreign unlock skipped, missing ok', async () => {
   wixDataMock._reset();
   const key = BC.generateSlotKey(SVC, RES_A, new Date('2026-10-15T08:00:00Z'), new Date('2026-10-15T09:00:00Z'));
