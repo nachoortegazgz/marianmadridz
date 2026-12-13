@@ -130,7 +130,7 @@ RegistroIntegracion
 Motor de validación documental
    │
    ▼
-SharePoint — MarianMadrid_RegistroFiscal
+SharePoint — Documentos (Documentos compartidos)
 ```
 
 - Wix es la fuente de verdad de los datos operativos y transaccionales.
@@ -146,7 +146,7 @@ El contrato previsto debe bloquear documentos incompletos para su tipo, verifica
 | Capacidad | Estado documentado |
 |---|---|
 | Sitio SharePoint | Existencia y nombre confirmados mediante Microsoft Graph |
-| Biblioteca `MarianMadrid_RegistroFiscal` | Existencia confirmada mediante Microsoft Graph |
+| Biblioteca `Documentos` (Documentos compartidos) | Destino raw confirmado mediante Microsoft Graph el 2026-12-13 |
 | Árbol de carpetas | Inventario aportado por el propietario; no reenumerado íntegramente en esta intervención |
 | 13 columnas de metadatos | Declaradas creadas por el ADR; aplicación provisional |
 | Índices de siete campos | Declarados creados por el ADR |
@@ -181,7 +181,7 @@ La presencia de código de transporte en el repositorio no demuestra que las cre
 5. Dossiers Capa Externa/Capa 3: detalle técnico, subordinado al ADR raw-source.
 6. `docs/STATE-NOW.md`: evidencia y estado operativo fechado.
 
-**Esquemas sustituidos:** quedan descartadas como diseños vigentes las propuestas de sitio `MarianMadrid-Administracion`, biblioteca `MarianMadrid-Evidencias`, bibliotecas paralelas `01-Fiscal`…`05-Auditoria-Sistema` y el árbol `Archivo Documental/Documentos` como destino alternativo. No deben reaparecer en documentos activos ni usarse para crear estructura duplicada.
+**Esquemas sustituidos:** quedan descartadas como diseños vigentes las propuestas de sitio `MarianMadrid-Administracion`, biblioteca `MarianMadrid-Evidencias`, bibliotecas paralelas `01-Fiscal`…`05-Auditoria-Sistema` y el árbol `Archivo Documental/Documentos` como destino alternativo. No deben reaparecer en documentos activos ni usarse para crear estructura duplicada. La confirmación del propietario del 2026-12-13 fija `Documentos` / `Documentos compartidos` como destino raw; no es una recuperación del diseño histórico `Archivo Documental/Documentos`.
 
 # Actualización de evidencia técnica — 2026-12-07
 
@@ -217,7 +217,7 @@ Hallazgo pendiente: el constructor de manifest inspeccionado en `src/backend/exp
 ## 9. Comprobación administrativa adicional — 2026-12-07
 
 - [Verificado en Entra portal] La app `wix-marianmadrid-capa3-sync` (Client ID `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`) tiene Microsoft Graph `Sites.Selected` tipo Application con admin consent Granted.
-- [Verificado mediante SharePoint connector] El sitio y la biblioteca de destino existen; Site ID y Drive ID coinciden con los registrados en la sección 1. La biblioteca `Documentos` es distinta y no debe sustituir a `MarianMadrid_RegistroFiscal`.
+- [Verificado mediante SharePoint connector] El sitio y la biblioteca de destino existen; Site ID y Drive ID coinciden con los registrados en la sección 1. La biblioteca `Documentos` es el destino raw-source confirmado por el propietario; `MarianMadrid_RegistroFiscal` es un drive separado que se conserva intacto y no se usa como destino raw.
 - [No verificado] El grant de recurso `write` para esta app. La ficha de permisos de Enterprise Application no mostró un contexto de sitio, pero esa observación no sustituye `GET /sites/{site-id}/permissions`. Registrar el grant como pendiente de consulta autoritativa, no como inexistencia demostrada.
 - [Pendiente] Consultar `GET /sites/{site-id}/permissions`; comprobar `application.id` igual al Client ID de Wix y `roles` que incluya `write`. Si falta, crear el grant con `POST /sites/{site-id}/permissions`, rol `write`, usando identidad de aprovisionamiento separada. No añadir `Sites.ReadWrite.All` ni `Sites.FullControl.All` a la app Wix.
 - [Pendiente] Confirmar los cinco secretos Wix, resolver clasificación productiva y metadatos, y ejecutar upload/read-back SHA-256 desde Wix Runtime con datos sintéticos. No activar cron antes de completar la prueba.
@@ -229,7 +229,7 @@ La sesión administrativa y la lectura del conector no han modificado SharePoint
 
 La decisión actualizada está definida en [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y su ejecución en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md). Esta decisión prevalece sobre cualquier descripción anterior de la biblioteca como destino de registros contables/fiscales ya agregados o transformados.
 
-`MarianMadrid_RegistroFiscal` conservará hechos fuente independientes y documentos originales, con sus IDs, procedencia, fechas diferenciadas, versiones y hashes. No se infieren hechos ni se convierten reservas, pedidos, pagos, devoluciones, facturas, fichajes o movimientos en otros tipos de hecho. Las correcciones son nuevos eventos/documentos relacionados. Wix Apps/CMS sigue siendo SSOT de cada dominio; SharePoint es custodia complementaria y no escribe de vuelta en Wix.
+`Documentos` (nombre visible `Documentos compartidos`) conservará hechos fuente independientes y documentos originales, con sus IDs, procedencia, fechas diferenciadas, versiones y hashes. No se infieren hechos ni se convierten reservas, pedidos, pagos, devoluciones, facturas, fichajes o movimientos en otros tipos de hecho. Las correcciones son nuevos eventos/documentos relacionados. Wix Apps/CMS sigue siendo SSOT de cada dominio; SharePoint es custodia complementaria y no escribe de vuelta en Wix.
 
 El gestor/contable accede a las fuentes y genera libros, asientos, clasificaciones, conciliaciones, declaraciones e informes en zona derivada separada. La aplicación no decide cuentas PGC, deducibilidad, devengo ni tratamiento fiscal en el registro fuente. Power Automate se limita a validar recepción, alertar y mantener estados auxiliares; no modifica la fuente ni los ledgers Wix.
 
