@@ -8,6 +8,9 @@
 - Wix Help Center confirma que crear un Test Site requiere que el sitio haya sido publicado al menos una vez. No consta si esa precondición se cumplió históricamente. La ruta `?rc=test-site` no debe darse por operativa sin verificarla.
 - La política operativa vigente mantiene Wix CLI Preview prohibido y permite únicamente Editor Preview manual read-only. No confundir ambos flujos con Test Site.
 - No se ha verificado el SHA sincronizado en GitHub Integration ni la `uiVersion` activa del Editor frente a `wix.config.json` (`15941`). Tampoco se han inspeccionado permisos efectivos de páginas ni DNS.
+- Data Permissions API read-back (2026-12-13): `ControlOperativo` y `HistoricoCierresZ` quedan con itemRead/itemInsert/itemUpdate/itemRemove = `PRIVILEGED`. `MovimientosCaja` y `LibroAsientosContablesDetalle` ya estaban `PRIVILEGED`; `LogsAuditoria` no existe como colección en el sitio.
+- Índices de `ControlOperativo`: se eliminó `idxcontrolretry` sobre `nextRetryAt` (campo ausente y sin consumidores); read-back confirma `idxcontrolexpires` y `idxcontrolstatus` como los dos únicos índices de usuario ACTIVE. La colección mantiene 34 campos físicos y revisión 96.
+- `AeatFiscalLedger` ya dispone de hooks `beforeUpdate` y `beforeRemove` en `data.js`. `RawSourceOutbox` no está provisionada en el CMS; sus hooks no pueden validarse en Runtime. La auditoría general se persiste en `ControlOperativo`, no en `LogsAuditoria`.
 
 
 
