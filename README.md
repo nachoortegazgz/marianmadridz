@@ -4,10 +4,12 @@ Sitio: https://www.marianmadrid.es/
 Repositorio: `nachoortegazgz/marianmadridz` · rama `main`  
 Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
-## Entrada para personas y modelos IA
+## Entrada para personas y agentes
 
-- **[AI-CONTEXT](docs/AI-CONTEXT.md):** fuente consultiva compacta; autoridad, invariantes, estado verificado y mapa documental.
-- [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
+- **[AGENTE.md](AGENTE.md):** rol, expertises, comportamiento, límites, flujos respaldados por evidencia y prompt negativo.
+- **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, evidencia, revisión profunda y conservación histórica.
+- **[AI-CONTEXT](docs/AI-CONTEXT.md):** contexto consultivo compacto, autoridad e invariantes.
+- [Estado operativo](docs/STATE-NOW.md): estado y bloqueadores; revalidar antes de actuar.
 - [Directrices maestras](docs/PROJECT-DIRECTIVES.md): reglas de intervención y entrega.
 - [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
 
@@ -28,17 +30,15 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - [Plan Runtime](tests/runtime/RUNTIME-TEST-PLAN.md).
 - [Matriz QA E2E](tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Smoke público read-only](docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
-- [TPV publicado autenticado](docs/PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK.md).
 
 ## Estado
 
-**NO-GO comercial.** Consultar [STATE-NOW](docs/STATE-NOW.md). CI offline SUCCESS no acredita Runtime autenticado, persistencia E2E, conciliación CMS, SharePoint write/read-back, aceptación fiscal ni hardware.
+**NO-GO comercial/fiscal y para escrituras externas** según la última evidencia documental disponible. Consultar [STATE-NOW](docs/STATE-NOW.md) y revalidar HEAD/CI/Runtime antes de decidir. CI offline SUCCESS no acredita Runtime autenticado, persistencia E2E, conciliación CMS, SharePoint write/read-back, aceptación fiscal ni hardware.
 
 ## Invariantes
 
 - Wix Apps gobierna sus dominios nativos; Wix CMS gobierna entidades propias; GitHub gobierna código versionado; SharePoint custodia evidencias.
 - Frontend presenta/orquesta; backend valida y persiste según los contratos vigentes.
 - Una sola lógica de dominio para pruebas y operación; fixtures/adaptadores sustituyen solo dependencias/efectos externos.
-- El smoke del sitio publicado es público y read-only. No ejecuta reservas, ventas, pagos ni escrituras.
 - No borrar ledgers ni cierres; rectificaciones trazables y append-only.
-- No inferir despliegue Wix desde GitHub ni GO comercial desde CI.
+- No inferir despliegue Wix ni GO comercial desde CI.
