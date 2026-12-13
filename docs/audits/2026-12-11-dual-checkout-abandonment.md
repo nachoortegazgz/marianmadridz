@@ -1,18 +1,32 @@
 # Reserva dual: trazabilidad de checkout abandonado
 
-**Fecha:** 2026-12-11  
-**Estado:** enlace de carrito implementado en rama de corrección; compensación automática pendiente de política de expiración.
+**Fecha de decisión:** 2026-12-13  
+**Política aprobada:** ventana de retención de 10 minutos desde el inicio del checkout.  
+**Estado:** política funcional fijada; se ha completado la revisión de contratos SDK. La cancelación automática sigue bloqueada por una condición de seguridad pendiente de validar en Runtime.
 
 ## Diagnóstico verificado en código
 
 - `src/backend/booking/bookingSaga.js` crea F1 y F2 como dos reservas nativas independientes. Para canal `ONLINE`, crea un Cart V2 que contiene exclusivamente F1.
 - `src/backend/booking/bookingCore.js:createBookingCartCheckout()` devuelve el `cartId` exacto de Cart V2.
-- La saga ya propagaba el `cartId` en la respuesta al cliente, pero no lo persistía en la proyección F1 de `CitasF2`. Una consulta posterior de checkouts abandonados no podía enlazarlos inequívocamente con la pareja dual.
+- La saga persiste el `cartId` en la metadata de la proyección F1 de `CitasF2`; F2 se relaciona mediante `pairToken` y `linkedF1BookingId`.
 - `reconcileInconsistentDualPairs()` procesa flags de inconsistencia y no constituye un reconciliador de abandono ordinario.
+- No se ha verificado un mecanismo completo que libere ambas reservas cuando el checkout no se paga.
 
-## Corrección de esta rama
+## Política aprobada: 10 minutos
 
-Persistir `cartId` en `CitasF2.meta` de F1 junto a `checkoutUrl`. La identidad del carrito es la clave de unión exacta con el objeto Abandoned Checkout de Wix; F2 sigue vinculada por `pairToken` y `linkedF1BookingId`. No se copia el carrito a F2 ni se crea un segundo checkout.
+El periodo empieza cuando el backend crea el checkout Cart V2 y entrega al cliente el acceso al checkout. No empieza cuando Wix termina clasificándolo como `ABANDONED`, porque ese estado puede aparecer después y no representa el momento en que comenzó la retención.
+
+Contrato requerido para F1:
+
+- Persistir `cartId` y `checkoutStartedAt` (timestamp UTC generado por backend al crear Cart V2).
+- F2 no recibe un segundo carrito ni genera otro checkout; se vincula a F1 por `pairToken`.
+- F1 y F2 permanecen bloqueadas durante 10 minutos completos desde `checkoutStartedAt`.
+- Al superar los 10 minutos, el reconciliador debe consultar de nuevo el estado actual del checkout/carrito y del pedido/pago antes de tomar cualquier decisión.
+- Si el checkout está recuperado, existe un pedido pagado, el pago está en curso/resultado incierto o no se puede verificar el estado, conservar las dos reservas y reintentar la reconciliación; nunca liberar por incertidumbre.
+- Solo si se verifica que no hay pedido/pago completado ni recuperación y que el checkout sigue abandonado/no recuperado, cancelar F1 y F2 nativamente, de forma coordinada e idempotente.
+- Verificar por lectura posterior que ambas reservas nativas están canceladas y que ambas proyecciones CMS reflejan el estado correcto. Si solo una fase se cancela o la lectura falla, marcar `REPAIR_REQUIRED`, alertar y no declarar liberado el hueco.
+- Una llegada tardía de pago o recuperación debe bloquear la cancelación si se detecta antes de ejecutar el cambio nativo. Si el pago se confirma después de una cancelación ya completada, escalar a recuperación operativa; no recrear reservas automáticamente sin revalidar disponibilidad.
+- El estado comercial de pago de la venta dual no debe confundirse con el estado de pago nativo de F2: F1 contiene el importe completo; F2 es técnica y `NO_FEE`, sin segundo cargo.
 
 ## Contrato oficial Wix SDK
 
@@ -20,22 +34,45 @@ Persistir `cartId` en `CitasF2.meta` de F1 junto a `checkoutUrl`. La identidad d
 - [Query Abandoned Checkouts](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts?apiView=SDK): SDK `@wix/ecom`, namespace `abandonedCheckouts`; permite consultar por estado y paginar.
 - [Get Abandoned Checkout](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/get-abandoned-checkout?apiView=SDK): la entidad expone `cartId` y estado `ABANDONED` / `RECOVERED`.
 - Los callbacks SDK `abandonedCheckouts.onAbandonedCheckoutCreated/Recovered/Updated/Deleted` existen para apps; la documentación oficial indica que, al extender un sitio Wix, se debe usar Velo backend events y que el registro de callbacks SDK no está soportado para sitios.
-- Velo documenta `wixEcom_onAbandonedCheckoutRecovered`, en Developer Preview, para la recuperación; los backend events solo se ejecutan en sitios publicados y no funcionan en Preview. No he encontrado un handler Velo `wixEcom_onAbandonedCheckoutCreated` en el catálogo oficial. Por tanto, en Wix Classic la detección de abandono debe apoyarse en `abandonedCheckouts.queryAbandonedCheckouts` SDK desde backend; no inventar un handler `onCreated`.
+- Velo documenta `wixEcom_onAbandonedCheckoutRecovered`, en Developer Preview, para la recuperación; los backend events solo se ejecutan en sitios publicados y no funcionan en Preview. No se debe inventar un handler Velo `wixEcom_onAbandonedCheckoutCreated`. La detección debe apoyarse en las capacidades SDK efectivamente disponibles en el sitio Wix Classic.
 
-## Política de compensación pendiente
+## Hallazgos adicionales de contrato (revisión 2026-12-13)
 
-No cancelar F1/F2 únicamente porque Bookings muestre `CREATED`, `PENDING` o `NOT_PAID`. Tampoco cancelar inmediatamente al detectar `ABANDONED`: Wix permite recuperar el checkout y el estado puede pasar a `RECOVERED`.
+- `abandonedCheckouts.queryAbandonedCheckouts()` devuelve hasta 100 registros por página y permite filtrar por estado/fechas y paginar con cursor. **No declara `cartId` como campo filtrable**; el enlace exacto requiere recorrer resultados candidatos y comparar `abandonedCheckout.cartId` en código.
+- `abandonedCheckouts.getAbandonedCheckout(abandonedCheckoutId)` vuelve a leer el estado actual por ID propio del abandono. Ese ID no es el `cartId`.
+- El objeto Abandoned Checkout contiene `lineItems[].catalogReference.appId` y `catalogItemId`; la verificación debe exigir Wix Bookings (`13d21c63-b5ec-5912-8397-c3a5ddb27a97`) y el booking ID F1, no solo el carrito.
+- `orders.searchOrders()` permite filtrar por `lineItems.catalogReference.appId`, `lineItems.catalogReference.catalogItemId` y `paymentStatus`. La búsqueda excluye por defecto órdenes con `status=PENDING` o `REJECTED`, que deben solicitarse expresamente. **Nunca devuelve órdenes `INITIALIZED`**, incluso con filtro; Wix indica que para leer una orden INITIALIZED se necesita su order ID.
+- El código actual no persiste un order ID al recibir `ORDER_CREATED`: ese webhook solo registra el marcador idempotente. Por tanto, no existe una vía comprobada para recuperar por ID una orden INITIALIZED asociada al carrito desde el reconciliador.
+- Cart V2 unifica carrito y checkout; no existe una entidad checkout independiente. `cartV2.deleteCart(cartId)` elimina el carrito, pero la documentación consultada no garantiza que invalide un intento de pago/checkout que ya esté en curso ni que impida una confirmación tardía.
+- Por estas razones, no es seguro cancelar F1/F2 solo porque no aparezca una orden en `searchOrders` o porque exista un registro `ABANDONED`. La ausencia en búsqueda no prueba ausencia de una orden INITIALIZED o de una operación de pago en vuelo.
 
-Antes de automatizar cancelaciones, el propietario debe fijar el periodo de gracia desde la creación del abandono. El proceso deberá volver a consultar el estado actual inmediatamente antes de cancelar, verificar que no existe pedido/pago completado y comprobar la pareja completa por `pairToken`, F1 y F2. La cancelación debe ser idempotente, nativa en Bookings V2, sin notificación al cliente durante el periodo de QA y con read-back de ambas reservas y CMS.
+### Bloqueo de seguridad para la cancelación automática
 
-## Verificación
+Antes de activar el borrado del carrito y la cancelación nativa, hace falta una prueba controlada en el sitio Wix (no producción) que demuestre, con Cart V2 real, que:
+1. Al vencer 10 minutos, el checkout ya no puede iniciar/completar un pago después de eliminar el carrito.
+2. Una operación de pago que empezó antes del vencimiento no puede terminar cobrándose después de la cancelación de F1/F2.
+3. El estado de la orden creada desde Bookings puede recuperarse sin depender de un evento tardío; si se crea una orden INITIALIZED, el sistema obtiene y persiste su ID o dispone de un método oficial para consultarla.
+4. El proceso soporta recuperación de checkout, webhook duplicado, respuesta incierta y cancelación parcial.
 
-- [Verificado en código] `cartId` se obtiene de Cart V2 y se añade a la metadata de F1 en esta rama.
-- [Verificado en CI] Backend offline quality gates SUCCESS (run `48784409607`): Layer 1, Layer 2, suite offline completa, tres verificadores SDK y ESLint SUCCESS. `npm audit` y su carga de informe quedaron SKIPPED.
-- [Verificado en Runtime read-only] Query Abandoned Checkouts devolvió 1 checkout `ABANDONED`. El `Get Abandoned Checkout` read-only mostró que sus dos líneas pertenecen a Wix Stores (`appId=215238eb-22a5-4c36-9e7b-e7c08025e04e`), no a Wix Bookings (`appId=13d21c63-b5ec-5912-8397-c3a5ddb27a97`); no es un checkout de reserva dual. No se solicitaron ni devolvieron datos del comprador.
-- [Verificado en Runtime read-only] `CitasF2`: 17 registros, 0 con `meta.cartId` y 11 con `pairToken`. Las proyecciones históricas no permiten correlacionar por carrito; la persistencia añadida en esta rama habilita la correlación futura. No se atribuye el checkout de Stores a una reserva.
-- [Verificado en Runtime read-only] CMS F1: `phase1Duration=30`, `exposureDuration=30`, `phase2Duration=40`, `totalDuration=100`, visible, `allowCombine=true`, online/in-person payment true. CMS F2: duración 40, `clientHidden=true`, online/in-person payment false.
-- [Verificado en Runtime read-only] Bookings V2 F1: 30 min, visible, online booking enabled, precio fijo 42 EUR, revisión 25. F2: 40 min, hidden, online booking disabled, `NO_FEE`, revisión 18. El 12-12-2026 F1 08:30–09:00 y F2 09:30–10:10 comparten los mismos tres recursos y mantienen el gap exacto de 30 min. F2 no es reservable online.
-- [Verificado en Wix] `GetSiteContext` informa estado Draft. No se acredita que el HEAD GitHub esté sincronizado/desplegado en Wix.
-- [No comprobado] Ejecución del handler SDK en Runtime, browser/TPV autenticado y compensación automática de abandono.
-- No se ejecutan reservas, pagos, crons ni automatizaciones en esta intervención.
+Hasta que se demuestre lo anterior, el comportamiento correcto es **fail closed**: mantener F1/F2 bloqueadas, marcar la pareja para revisión/alerta y no liberar slots automáticamente. No se debe simular que los 10 minutos son un TTL duro si Wix aún permite completar el pago.
+
+## Implementación pendiente
+
+1. Diseñar y ejecutar la prueba Runtime controlada descrita arriba. No habilitar cancelación automática hasta demostrar invalidación efectiva del checkout y ausencia de pagos tardíos.
+2. Persistir `checkoutStartedAt` en F1 antes de devolver el checkout al cliente, con escritura idempotente y zona UTC.
+3. Añadir un job de reconciliación frecuente (objetivo: cada minuto; la precisión real depende del scheduler Wix) que seleccione parejas vencidas por `checkoutStartedAt + 10 min`.
+4. Comprobar pedido/pago, estado de recuperación, pairToken y las dos reservas nativas inmediatamente antes de cancelar.
+5. Cancelar F1 y F2 con control de concurrencia, idempotencia y compensación; confirmar por read-back las dos reservas y sus proyecciones CMS.
+6. Si la consulta externa es ambigua, el pedido está en estado intermedio, la pareja está incompleta o falla una escritura/lectura, conservar el bloqueo y abrir reparación/alerta.
+7. Añadir pruebas para: pago antes de 10 min, pago justo al vencer, checkout recuperado, abandono real, duplicado de job, webhook duplicado, respuesta Wix incierta, cancelación parcial y pago tardío.
+8. No notificar al cliente ni ejecutar reservas/pagos reales durante QA; usar datos sintéticos y Preview/runtime seguro.
+
+## Verificación y límites
+
+- [Verificado en código] `cartId` se obtiene de Cart V2 y se añade a la metadata de F1 en la rama de corrección.
+- [Verificado en Runtime read-only] Una consulta anterior devolvió un checkout `ABANDONED` cuyas líneas pertenecían a Wix Stores, no a Wix Bookings; no era un checkout de reserva dual. No se atribuye ese checkout a una reserva.
+- [Verificado en Runtime read-only] Las configuraciones observadas de F1/F2 eran F1 con precio y F2 oculta `NO_FEE`; esto no demuestra por sí solo el comportamiento de la saga completa.
+- [Verificado en documentación SDK] La búsqueda de órdenes no devuelve estados `INITIALIZED`; el filtro por `cartId` no está disponible en Query Abandoned Checkouts; `deleteCart` no documenta invalidación de pagos en vuelo.
+- [No comprobado] Que eliminar Cart V2 impida una finalización tardía de pago en un checkout abierto; este es el bloqueo P0.
+- [No comprobado] Ejecución del reconciliador propuesto en Runtime, expiración real, cancelación nativa coordinada y read-back.
+- Esta decisión documenta la política; no declara implementada la liberación automática.
