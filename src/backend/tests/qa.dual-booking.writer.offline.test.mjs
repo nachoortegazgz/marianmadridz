@@ -231,6 +231,8 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.deepEqual(result.data.bookingIds, [BOOKING_F1_ID, BOOKING_F2_ID]);
   assert.equal(writerCalls.length, 2, 'dual booking must create two independent native bookings');
   assert.equal(confirmationCalls.length, 2, 'both independent bookings must be confirmed');
+  assert.ok(confirmationCalls.every((call) => call.options.participantNotification.notifyParticipants === false));
+  assert.ok(confirmationCalls.every((call) => call.options.sendSmsReminder === false));
   assert.ok(slotsState.calls.some((call) => call.serviceId === F1_SERVICE_ID), 'F1 native availability must be queried');
   assert.ok(slotsState.calls.some((call) => call.serviceId === F2_SERVICE_ID), 'F2 native availability must be queried');
 
@@ -243,9 +245,9 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(bodyF2.selectedPaymentOption, 'OFFLINE');
   assert.equal(Object.hasOwn(bodyF1, 'internalBusinessNote'), false, 'F1 must not request the separately permissioned internal note');
   assert.equal(Object.hasOwn(bodyF2, 'internalBusinessNote'), false, 'F2 must not request the separately permissioned internal note');
-  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, IC.isProductionDate(),
+  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, IC.BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true && IC.isProductionDate(),
     'F1 follows the centralized production cutover policy');
-  assert.equal(writerCalls[0].options.sendSmsReminder, IC.isProductionDate(),
+  assert.equal(writerCalls[0].options.sendSmsReminder, IC.BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true && IC.isProductionDate(),
     'F1 native SMS reminders follow the centralized production cutover policy');
   assert.equal(writerCalls[1].options.participantNotification.notifyParticipants, false,
     'F2 creation must suppress customer notifications');

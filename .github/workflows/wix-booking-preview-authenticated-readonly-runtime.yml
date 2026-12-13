@@ -136,6 +136,7 @@ jobs:
           console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
           console.log("- Booking submission attempted: " + report.bookingSubmissionAttempted);
           console.log("- Booking create requests observed: " + report.bookingCreateRequestsObserved);
+          console.log("- Booking WebModule submit messages blocked: " + report.bookingWebModuleSubmitMessagesBlocked);
           console.log("- Business writes invoked: " + report.businessWritesInvoked);
           console.log("- Scope: availability reads only; no booking create/cancel, payment or notification.");
           NODE
