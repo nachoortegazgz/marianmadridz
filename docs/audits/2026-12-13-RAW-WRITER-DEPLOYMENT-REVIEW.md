@@ -88,3 +88,34 @@ https://community.powerplatform.com/forums/thread/details/?threadid=8f11676b-313
 ## Límites de esta revisión
 
 No se modificaron Wix, SharePoint, Power Automate, secretos, permisos, datos históricos ni configuración de producción. No se ejecutó carga Graph ni se activó ningún flujo. El CI offline acredita calidad estática/unitaria del commit consultado, no despliegue ni funcionamiento en Runtime.
+
+
+## Addendum — revalidación posterior (2026-12-13 09:23 CET)
+
+Este addendum supersede los estados anteriores de aprovisionamiento físico SharePoint, pero no cambia la conclusión **NO-GO para despliegue Runtime**.
+
+### SharePoint QA
+
+- El sitio aislado `marianmadrid-QA-Sintetico-Integraciones` está identificado y su biblioteca `Documents` está verificada.
+- El grant app-only `Sites.Selected: write` para `wix-marianmadrid-capa3-sync` está confirmado mediante el read-back del propietario con `Get-MgSitePermission`.
+- El árbol `_QA_SINTETICO` y las diez rutas RAW de `2026/12` se crearon mediante el conector SharePoint usando la identidad delegada Primary/Admin Marian Madrid. La identidad conectada `marian@` recibió 403 en una lectura y no se utilizó para escribir.
+- SharePoint devolvió `created` para 37 carpetas. Lecturas independientes confirmaron las tres ramas raíz, ocho subcarpetas RAW de auditoría, la rama de inventario, la rama laboral y las diez carpetas terminales `12`.
+- La lectura de permisos del root mostró Owners/Admin = owner, Members = write y Visitors = read; no apareció enlace anónimo ni de organización. El permiso de la app es un grant de sitio separado y no aparece en la lista de permisos de sharing del folder.
+- No se subieron archivos RAW ni datos de negocio.
+
+### Wix CMS
+
+- La cuenta Wix conectada devuelve solo dos sitios: Marian Madrid y el sitio CV. No hay un sitio Wix QA independiente identificado.
+- La lista read-only de CMS devolvió 44 colecciones. `RawSourceOutbox` / `RAW Source Outbox` no existe en el sitio Marian Madrid.
+- `RegistroIntegracion` existe, pero no satisface el contrato del adaptador RAW: faltan `recordType`, `eventKey`, `environment`, `relativePath`, `fileName`, `contentChecksum`, el payload serializado inmutable y la identidad de recibo separado. Además, sus permisos CMS declaran ADMIN para insert/update/remove/read.
+- `AeatFiscalOutbox` es fiscal y no debe reutilizarse como outbox operativo.
+- No se creó ni modificó ninguna colección Wix.
+
+### Bloqueos actuales
+
+1. Decidir y aprobar dónde provisionar `RawSourceOutbox`: el sitio Marian Madrid actual (Draft) o un sitio Wix QA separado que aún no existe en la cuenta conectada. No crear la colección hasta resolver el destino.
+2. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se ha adquirido token app-only desde Wix.
+3. No se ha ejecutado writer, recuperación, concurrencia, read-back ni SHA-256 desde Wix Runtime.
+4. Power Automate sigue sin auditar y los flujos de escritura permanecen desactivados.
+
+**Estado actualizado:** SharePoint QA folder tree = provisionado y leído; Wix CMS outbox = ausente; Wix Runtime Graph = no probado; producción = NO-GO.
