@@ -78,6 +78,7 @@ test("delivery receipt is a separate immutable row", async () => {
     const adapter = createRawSourceOutboxAdapter({
         getItemFn: store.getItem,
         insertItemFn: store.insertItem,
+        queryItemsFn: async () => ({ items: [...store.rows.values()].filter((row) => row.recordType === "RAW_SOURCE_EVENT" && row.status === "PENDING") }),
         hashFn: async () => "f".repeat(64),
     });
     await adapter.reserveEvent(sample);
@@ -90,4 +91,22 @@ test("delivery receipt is a separate immutable row", async () => {
     assert.equal(receipt.transportItemId, "graph-item-1");
     assert.equal(store.rows.size, 2);
     assert.equal(store.rows.get("raw_" + "f".repeat(64)).status, "PENDING");
+});
+
+test("lists only pending RAW reservations from the synthetic QA ledger", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        queryItemsFn: async (query) => {
+            assert.equal(query.limit, 10);
+            assert.equal(query.consistency.consistentRead, true);
+            return { items: [...store.rows.values()].filter((row) => row.recordType === "RAW_SOURCE_EVENT" && row.status === "PENDING" && row.environment === "synthetic-qa") };
+        },
+        hashFn: async () => "a".repeat(64),
+    });
+    await adapter.reserveEvent(sample);
+    const rows = await adapter.listPending({ limit: 10 });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].eventId, sample.eventId);
 });
