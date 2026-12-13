@@ -1,3 +1,10 @@
+## Reconciliación del dossier Power Automate — 2026-12-13
+
+- Portado el contraste de contratos Wix/RAW a [POWER-AUTOMATE-DOSSIER-RECONCILIATION](audits/2026-12-13-POWER-AUTOMATE-DOSSIER-RECONCILIATION.md), eliminando la repetición del estado M365 intermedio ya superado.
+- Confirmados: envelope `schemaVersion=1.0.0`, checksum en outbox/recibo, nulabilidad real del contrato C3, diez destinos terminales en ocho raíces funcionales y brecha del emitter de Cierre Z.
+- PA-01/PA-04 son diseños independientes próximos; PA-02/03/05 siguen bloqueados por outbox/productores/contratos. No se activó ningún flujo ni escritor.
+- QA SharePoint conserva su sitio dedicado; diez rutas terminales tienen read-back. App-only Wix Runtime y acceso administrativo Power Automate/Outlook siguen sin demostración. `EXTERNAL_INTEGRATION_READ_ONLY=true`; históricos de producción sin cambios.
+
 ## Intervención de código MVP-15/16 — 2026-12-13
 
 - **PR #1259 integrada:** merge commit `105c7fa0e158e906d774f2677cd4dd2600beca15`. Backend offline quality gates, Documentation quality y secret scanning finalizaron SUCCESS en el HEAD de PR `64b66d6a09d5ba99bd031c7578d9c6b3da67b1b2`. La auditoría de dependencias y su informe no se ejecutaron en el workflow PR; no se contabilizan como aprobados.
