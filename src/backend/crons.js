@@ -2660,7 +2660,11 @@ export async function reconcileAbandonedBookingCheckouts() {
         const abandonedByCartId = new Map();
         for (const checkout of abandonedRows) {
             const cartId = _safeTrim(checkout?.cartId);
-            if (cartId && !abandonedByCartId.has(cartId)) abandonedByCartId.set(cartId, checkout);
+            if (!cartId) {
+                result.unmatched++;
+                continue;
+            }
+            if (!abandonedByCartId.has(cartId)) abandonedByCartId.set(cartId, checkout);
         }
         const f1RowsByCartId = new Map();
         for (const row of citasRows) {
@@ -2710,12 +2714,20 @@ export async function reconcileAbandonedBookingCheckouts() {
                     continue;
                 }
                 bookingRows = [f1Row, f2Rows[0]];
-            } else if (bookingType !== BOOKING_TYPE.SIMPLE) {
+            } else if (bookingType === BOOKING_TYPE.SIMPLE) {
+                const pairRows = pairToken
+                    ? citasRows.filter((row) => _safeTrim(row?.pairToken) === pairToken)
+                    : [f1Row];
+                if (pairRows.length !== 1) {
+                    await queueReview({ checkout, cartId, f1Row, bookingRows: pairRows, reason: "SIMPLE_BOOKING_PAIR_INTEGRITY_MISMATCH" });
+                    continue;
+                }
+            } else {
                 await queueReview({ checkout, cartId, f1Row, bookingRows: [f1Row], reason: "BOOKING_TYPE_UNSUPPORTED" });
                 continue;
             }
 
-            const orderId = _safeTrim(f1Row?.orderId || f1Meta.orderId);
+            const orderId = _safeTrim(f1Row?.orderId || f1Meta.orderId || bookingRows.find((row) => _safeTrim(row?.orderId))?.orderId || bookingRows.map(readMeta).find((meta) => _safeTrim(meta.orderId))?.orderId);
             if (!orderId || !_looksLikeGuid(orderId)) {
                 result.unknownPayment++;
                 await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "ORDER_ID_NOT_LINKED" });
