@@ -69,7 +69,7 @@ El canon documenta `Permissions.Anyone` en WebMethods TPV v3 bajo token Wix acti
 |---|---|---|
 | MVP-18 / T-35 | Auditar y proteger `registerManualTransaction` con gate fiscal; aislar/migrar `registerBookingPayment()` preservando `ORDER-{orderId}`. | **PENDIENTE**; el writer legacy de reservas puede seguir generando signer/QR TEST_EXTERNAL. No deshabilitarlo sin plan de compensación y recuperación. |
 | MVP-19 / T-36 | Reconciliar `WIX_REFUND_STARTING` consultando `listTpvNativeOrderRefunds(sale.orderId)` antes de dejar devolución bloqueada. | **PENDIENTE**; tests de reintento, devolución completada externamente y cierre Z. |
-| MVP-20 / T-38/T-39 | Corregir protocolo `reply(type_RES,result,message)` y mapeo `mapTpvCashierState` (openingCash/openedBy/closedBy/ticketCount). | **PENDIENTE**; pruebas UI/backend de contrato. |
+| MVP-20 / T-38/T-39 | Corregir protocolo `reply(type_RES,result,message)` y mapeo `mapTpvCashierState` (openingCash/openedBy/closedBy/ticketCount). | **PARCIAL — corrección en rama**: `reply()` correlaciona con el objeto `message`; `openingCash` toma el valor de sesión abierta y `ticketCount` por medio procede de `paymentCountByMethod` calculado desde pagos. `openedBy` usa la identidad del DTO/proyección. `closedBy` sigue sin fuente en el DTO y no se inventa. Tests offline añadidos; runtime y read-back visual pendientes. |
 | MVP-21 / T-40 | Sustituir prompts/confirmaciones de Cierre Z por modal accesible de doble recuento. | **PENDIENTE**; teclado, lector, accesibilidad y confirmación de dos recuentos. |
 | MVP-22 / T-41/T-42/T-53 | Desacoplar `paymentIntentId` de `saleId`; extender lock en operaciones largas; cerrar sesión ante fallo E2E; regresiones. | **PENDIENTE**; no liberar con lock expirado ni sesión residual. |
 
