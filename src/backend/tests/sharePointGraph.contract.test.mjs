@@ -76,7 +76,7 @@ test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic Q
 test("raw Graph writer is pinned to the dedicated QA site and Documents drive, never C3 production routing", () => {
     const rawTransport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifyRawSourceArtifact"),
-        graphSource.indexOf("/**\\n * Upload a binary payload")
+        graphSource.indexOf("export async function uploadGraphBinaryInChunks")
     );
     assert.ok(graphSource.includes('RAW_QA_SITE_ID = "marianmadrid.sharepoint.com,88e0cd3b-cb87-4d13-bc20-18255b5b1378,65ce9319-d152-4a7a-a7ab-a02807e5f2cd"'));
     assert.ok(graphSource.includes('RAW_QA_DRIVE_ID = "b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC"'));
@@ -88,7 +88,9 @@ test("raw Graph writer is pinned to the dedicated QA site and Documents drive, n
     assert.ok(rawTransport.includes("RAW_QA_ALLOWED_PATHS.some"));
     assert.ok(rawTransport.includes("conflictBehavior=fail"));
     assert.ok(rawTransport.includes("readBackVerified: true"));
-    assert.ok(!/SECRETS\\.GRAPH_SITE_ID|SECRETS\\.GRAPH_DRIVE_ID|TARGET_LIBRARY_NAME/.test(rawTransport));
+    assert.ok(!rawTransport.includes("SECRETS.GRAPH_SITE_ID"));
+    assert.ok(!rawTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
+    assert.ok(!rawTransport.includes("TARGET_LIBRARY_NAME"));
     assert.ok(rawTransport.includes("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST"));
 });
 
