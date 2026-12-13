@@ -304,21 +304,20 @@ test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 bo
   assert.equal(cancellationCalls[0].options.revision, '2', 'compensation uses the freshly-read native revision');
   assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0, 'persistence is not reached when F2 Writer fails');
 
-  const controls = wixDataMock._store.get('ControlOperativo') || [];
+  const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
   const locks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
-  assert.ok(locks.length >= 2, 'both phase slot locks are represented');
+  assert.equal(locks.length, 2, 'both F1 and F2 slot locks must have been acquired');
   assert.ok(locks.every((row) =>
-    row.payload?.lockStatus === 'RELEASED' && new Date(row.expiresAt).getTime() === 0
-  ), 'both slot locks are released with the epoch expiry sentinel');
+    row.payload?.lockStatus === 'RELEASED' && row.expiresAt instanceof Date && row.expiresAt.getTime() === 0
+  ), 'both slot locks must be released with the epoch expiry sentinel');
 
-  const transaction = controls.find((row) =>
-    row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY &&
-    row.payload?.ownerTraceId === 'trace-qa-dual-f2-failure-001'
-  );
-  assert.ok(transaction, 'the saga transaction remains auditable');
-  assert.equal(transaction.payload.status, 'FAILED_RETRYABLE');
-  assert.equal(transaction.payload.writerIntent.phases.F1.status, 'COMPENSATED');
-  assert.equal(transaction.payload.writerIntent.phases.F2.status, 'INTENT');
+  const transactions = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
+  assert.equal(transactions.length, 1, 'one durable transaction claim must be retained');
+  const transaction = transactions[0];
+  assert.equal(transaction.payload?.status, 'FAILED_RETRYABLE');
+  assert.equal(transaction.payload?.ownerTraceId, 'trace-qa-dual-f2-failure-001');
+  assert.equal(transaction.payload?.writerIntent?.phases?.F1?.status, 'COMPENSATED');
+  assert.equal(transaction.payload?.writerIntent?.phases?.F2?.status, 'INTENT');
   assert.ok(slotsState.calls.some((call) => call.serviceId === F1_SERVICE_ID));
   assert.ok(slotsState.calls.some((call) => call.serviceId === F2_SERVICE_ID));
 
