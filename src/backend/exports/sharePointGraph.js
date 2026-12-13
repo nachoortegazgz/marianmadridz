@@ -89,7 +89,11 @@ export async function verifyRawSourceReadBackChecksum(readback, expectedChecksum
 
 async function secret(name) {
     try {
-        return await getSecretValue(name);
+        const value = await getSecretValue(name);
+        if (name === SECRETS.GRAPH_SITE_ID || name === SECRETS.GRAPH_DRIVE_ID) {
+            return typeof value === "string" ? value.trim() : value;
+        }
+        return value;
     } catch (_) {
         throw fail("C3_GRAPH_CONFIGURATION_UNAVAILABLE");
     }
