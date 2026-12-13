@@ -45,7 +45,7 @@ export async function getSharePointConfigurationStatus() {
                 const value = await getSecretValue(name);
                 return {
                     present: typeof value === "string" && value.trim().length > 0,
-                    value: typeof value === "string" ? value : null,
+                    value: typeof value === "string" ? value.trim() : null,
                 };
             } catch (_) {
                 return { present: false, value: null };
