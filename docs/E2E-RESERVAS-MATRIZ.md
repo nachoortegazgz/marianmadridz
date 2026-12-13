@@ -140,4 +140,4 @@ La documentación de Wix indica que no se puede previsualizar el checkout de ser
 
 La trazabilidad de cartId en F1 permite correlacionar el checkout con Wix Abandoned Checkouts; F2 se enlaza por pairToken/linkedF1BookingId. La compensación automática de reservas abandonadas sigue pendiente de definir periodo de gracia y política de recuperación. No cancelar por estado CREATED, PENDING, NOT_PAID ni por una primera lectura ABANDONED; volver a consultar el checkout y el pedido antes de cualquier futura compensación. Esta PR no implementa ni ejecuta cancelaciones.
 
-Resultado de revisión: el diseño de cobro F1/validación de pareja es coherente en el código inspeccionado, pero su aceptación Runtime no está demostrada. Se mantiene la PR en borrador y no se modifica la lógica de reservas ni de pagos en esta intervención.
+Resultado de revisión: el diseño de cobro F1/validación de pareja es coherente en el código inspeccionado, pero su aceptación Runtime no está demostrada. Las guardas de Preview e identidad QA quedaron integradas por PR #1227; el workflow no se ha despachado. No se modifica la lógica de reservas ni de pagos en esta intervención.
