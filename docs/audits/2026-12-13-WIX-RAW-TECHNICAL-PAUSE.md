@@ -156,3 +156,12 @@ Wix añadió los campos de sistema habituales (`_id`, `_createdDate`, `_updatedD
 - A later read-only SharePoint enumeration by both connected profiles found all eight approved root folders in MarianMadrid_RegistroFiscal, including 05_Paquetes_Gestoria_Trimestral and 07_Laboral_RD8_2019. This supersedes older snapshots in this file that reported only six root folders or described 05/07 as missing.
 - Folder-level access remains different: marian@marianmadrid.onmicrosoft.com cannot enumerate 07_Laboral_RD8_2019; admin@marianmadrid.es can enumerate its two immediate subfolders. No ACL was changed.
 - No changes were made to the site's schema or records during this later read. EXTERNAL_INTEGRATION_READ_ONLY=true and RELEASE NO-GO remain in force.
+
+
+## Addendum — Wix item permissions and SharePoint restricted roots (2026-12-13)
+
+- RawSourceOutbox item permissions were tightened from CMS_EDITOR to PRIVILEGED for read/insert/update/remove using Wix Data Permissions API; read-back confirms all four values and no special permissions. Strongly consistent item count remains zero.
+- The other sensitive CMS collections audited (ControlOperativo, AeatFiscalLedger, AeatFiscalOutbox, MovimientosCaja, LibroAsientosContablesDetalle, RegistrosHorariosStaff, HistoricoCierresZ, MapaStaff, CitasF2) already return PRIVILEGED for all four item actions.
+- Backend dataAccess uses auth.elevate for Wix Data operations; this change does not enable a writer or create data.
+- SharePoint direct read tests now show marian@... can read roots 01, 02, 03, 04, 06 and 08, but cannot enumerate roots 05_Paquetes_Gestoria_Trimestral or 07_Laboral_RD8_2019 (404 itemNotFound). admin@... can read all eight. Permissions on 05/07 expose Owners only; gestor membership is not verified.
+- No SharePoint ACL or Wix CMS records were changed by these read tests. Only the RawSourceOutbox item-permission policy was tightened.
