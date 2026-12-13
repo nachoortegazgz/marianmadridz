@@ -101,7 +101,7 @@ Se abrió [issue #1210](https://github.com/nachoortegazgz/marianmadridz/issues/1
 
 ### Estado y límites
 
-- [En PR #1209, pendiente de CI/merge] Persistencia temprana de `orderId` en la fila CitasF2 de la reserva incluida en el pedido.
+- [Implementado y fusionado en PR #1209, commit `774bda421aac77d69076950cc3d89a92e374e03f`] Persistencia temprana de `orderId` en la fila CitasF2 de la reserva incluida en el pedido. CI offline completo, verificadores SDK Cart V2/eCommerce transactions/TPV y ESLint: éxito; secret scanning: éxito. `npm audit` y carga del informe permanecieron omitidos por configuración del workflow.
 - [Pendiente de Runtime] Probar lectura de Cart V2 al vencer la ventana, orden `INITIALIZED`, checkout recuperado y pago en vuelo.
 - [Pendiente de Runtime] Probar que borrar el carrito no permite un pago tardío.
 - [Pendiente de Runtime] Demostrar que F2 pasa al estado nativo correcto tras el pago de F1.
