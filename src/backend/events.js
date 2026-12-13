@@ -2658,7 +2658,7 @@ async function processCompletedEcommerceRefund(
         if (reusedRefundId) throw new Error("REFUND_ID_REUSED_ACROSS_ORDERS");
 
         const refundAmountCents = Math.round(refundAmount * 100);
-        const originalAmountCents = toMinorUnitsExact(originalAmountValue, 2, true) ?? Number.NaN;
+        const originalAmountCents = toMinorUnitsExact(Math.abs(originalAmountValue), 2, true) ?? Number.NaN;
         if (!Number.isSafeInteger(refundAmountCents) || refundAmountCents <= 0 ||
             !Number.isSafeInteger(originalAmountCents) || originalAmountCents <= 0) {
             throw new Error("REFUND_AMOUNT_PRECISION_INVALID");
