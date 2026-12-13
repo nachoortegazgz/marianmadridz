@@ -31,8 +31,8 @@
 - [x] **1.2.6 Rate limit de `confirmPayment`: YA CORREGIDO EN `main`.** Relectura actual: primero `_getCurrentMemberInfo()` y valida `sessionMemberId`; después `_rateLimitOrThrow(..., sessionMemberId)`. No existe bucket `anon` ni se consume rate limit antes de autenticar. No requiere parche adicional.
 - [ ] **1.2.7 Retorno checkout / Lightbox / HTML: REVALIDAR.** Comprobar navegación por URL y estado del checkout. Revisar los sinks HTML actuales; las limpiezas DOM/`textContent` ya integradas no deben revertirse.
 - [ ] **1.2.8 `event.origin === "null"`: DECISIÓN DE SEGURIDAD PENDIENTE.** No permitir origen opaco por conveniencia. Validar handshake en Preview/iframe real y diseñar canal autenticado y acotado antes de cambiar la política.
-- [ ] **1.2.9 Fallback de revisión de Bookings: REVALIDAR.** Ante fallo transitorio de API no degradar silenciosamente a una revisión obsoleta. Definir error recuperable y compensación.
-- [ ] **1.2.10 Fingerprint fecha/slot: REVALIDAR.** Rechazar discrepancia entre fecha declarada y comienzo real; no corregir entrada silenciosamente.
+- [x] **1.2.9 Fallback de revisión de Bookings: FIX EN RAMA.** `_fetchLiveRevision` rechaza IDs inválidos y falla con `DATABASE_ERROR` si `getBooking` falla o no devuelve `revision`; ya no vuelve a `cita.revision`/`writerRevision`. Se añaden pruebas contractuales. Runtime y prueba de recuperación siguen pendientes.
+- [x] **1.2.10 Fingerprint fecha/slot: FIX EN RAMA.** `_buildPairFingerprint` ahora rechaza `dateYmd` no válido o distinto de la fecha derivada de `f1Start`; solo deriva cuando el campo no se suministra. Test de regresión añadido.
 - [ ] **1.2.11 Interceptores E2E: REVALIDAR.** Asegurar que interceptan Bookings y Web Modules; demostrar que ninguna llamada externa real atraviesa el test.
 - [ ] **1.2.12 Aislamiento de notificaciones QA: CONFIRMADO COMO GATE PENDIENTE.** Separar flag de QA de fecha de producción. Ningún test debe enviar SMS/email ni dejar citas sintéticas residuales en un dataset compartido.
 
