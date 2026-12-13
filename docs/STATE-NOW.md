@@ -401,3 +401,14 @@ Esta evidencia corrige el diagnóstico anterior que confundía la ausencia de ac
 **Secuencia de auditoría cuando las acciones administrativas sean invocables:** (1) identificar el entorno y su ID; (2) ejecutar `List Flows as Admin (V2)`; (3) ejecutar `Get Flow as Admin` para cada flujo; (4) revisar propietarios, connection references, conexiones, permisos de ejecución, triggers, acciones, dependencias, estado y errores; (5) preparar cambios en borrador. Mantener Dev/QA separado de Prod y no activar ni modificar producción. La captura de conexiones no sustituye la lectura de inventario.
 
 **Seguridad:** mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar escritores, triggers públicos, recurrencias ni entregas reales. Producción continúa **NO-GO**.
+
+
+## Integración raw-source y revalidación de conectores — 2026-12-13
+
+- **Código integrado:** PR #1194 (`fix(raw-source): complete invoice routing and ISO timestamps`) fusionado en `main`, commit `aae339dee53a117095663fffd9472bbff98e1b3b`. El resolvedor incorpora el dominio `invoices` y acepta timestamps ISO con segundos fraccionarios de hasta nueve dígitos. La ruta de facturas es lógica/propuesta; no se ha creado físicamente en SharePoint.
+- **CI del PR #1194:** Backend SUCCESS, Gitleaks SUCCESS; 146 suites / 1.287 PASS / 0 FAIL; Layer 1: 51 suites / 654 PASS; Layer 2: 27 suites / 319 PASS. Son pruebas offline; no acreditan Wix Runtime, escritura SharePoint ni E2E.
+- **Documentación integrada:** PR #1192 restaura el marcador de baseline sin cambiar NO-GO; PR #1193 corrige el estado de las conexiones administrativas. La auditoría SharePoint actualizada está en revisión en PR #1196.
+- **PR antiguo #1189:** cerrado como supersedido por #1194 después de reaplicar sus cambios sobre la cabeza actual de `main` y pasar CI. El PR #1191 y su duplicado #1195 quedan supersedidos por la auditoría corregida que se tramita en #1196.
+- **Wix — contexto de sitio consultado:** `Marian Madrid Peluquería y Estética`, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; estado reportado `Draft`, Velo habilitado; apps instaladas incluyen Bookings, Forms & Payments, Invoices V1 y Stores Catalog V3. Este contexto no acredita que el código raw esté desplegado ni que webhooks/productores estén activos.
+- **Power Automate:** conexiones Power Automate Management, Power Platform para administradores V2 y SharePoint confirmadas como conectadas/autenticadas por el propietario. La invocación administrativa desde ChatGPT sigue no disponible en esta conversación; el inventario de flujos y sus definiciones continúa pendiente.
+- **Estado de seguridad:** sin escrituras SharePoint, sin cambios ACL, sin cambios de secretos, sin activación de flujos ni entregas. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; Dev/QA y producción separados; producción **NO-GO**.
