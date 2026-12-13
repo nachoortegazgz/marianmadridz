@@ -533,3 +533,15 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **PR #1206:** su segunda comprobación GET-only de SharePoint se conserva como auditoría fechada; se integra junto con el estado operativo vigente. No se fusiona su rama obsoleta.
 - **Código funcional:** no se eliminó código de producto en esta reconciliación porque las dos PR antiguas aportan documentación, no demuestran funciones muertas. No se borra lógica de reservas, pagos, TPV, caja, jornada ni exportadores sin análisis de callers y pruebas. La deuda raw está identificada y bloqueada para diseño/implementación posterior.
 - **Límites:** sin cambios Wix/SharePoint/Power Automate, ACL, secretos, automatizaciones, webhooks ni datos. `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción **NO-GO**.
+
+## Integración del contrato raw-source envelope v1 — 2026-12-13
+
+- **[Código integrado]** PR [#1223](https://github.com/nachoortegazgz/marianmadridz/pull/1223) fusionada por squash en `main`, commit `6b070b8a58b1c72272fcf3acf8f7b0646286f95d`.
+- **[Implementado]** `src/backend/rawSource/rawEnvelope.js`: helper puro que preserva `rawPayload` por referencia, valida objeto JSON plano, dominios y entornos permitidos, tipos opcionales y timestamps RFC 3339; clave técnica determinista length-prefixed con revisión.
+- **[Contrato]** `src/backend/schemas/raw-source-envelope-1.0.0.schema.json`: JSON Schema Draft 2020-12 con URN estable. La prueba `src/backend/tests/rawSourceEnvelope.contract.test.mjs` se ejecuta desde Layer 2 y desde la suite completa automática.
+- **[Documentación]** Alcance, límites y gates siguientes en [RAW-SOURCE-ENVELOPE-IMPLEMENTATION](architecture/RAW-SOURCE-ENVELOPE-IMPLEMENTATION.md).
+- **[CI PR verificado]** Backend offline quality gates SUCCESS [run 49060389024]: Layer 1, Layer 2, suite offline completa, validadores SDK Cart V2/eCommerce Transactions/TPV y ESLint SUCCESS. Gitleaks SUCCESS [run 49060389051]. Document quality SUCCESS [run 49060389104]. `npm audit` y subida de informe se omitieron por configuración del workflow `pull_request`.
+- **[Corrección del trabajo previo]** PR #1190 no se fusiona: su helper permitía arrays en `rawPayload`, no alineaba todos los campos con el schema, usaba un `$id` de ejemplo y no registraba la prueba en Layer 2. Su contenido útil se reaplicó y corrigió sobre la cabeza actual en #1223.
+- **[No implementado]** No hay captura raw conectada a productores, handlers, CMS, Graph, Power Automate o SharePoint; no hay SHA-256/read-back ni fixtures reales/sintéticos completos por dominio. No se modificaron Wix, SharePoint, ACL, secretos, webhooks ni flujos.
+- **[Siguiente P0]** Obtener fixtures de eventos originales por dominio, cerrar idempotencia/reintentos y definición de bytes para SHA-256/read-back; después implementar writer append-only independiente de C3 bajo gates de ubicación física, ACL, retención y QA.
+- **[Seguridad]** `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar writers ni side effects. Wix Runtime, SharePoint E2E y producción permanecen **NO-GO**.
