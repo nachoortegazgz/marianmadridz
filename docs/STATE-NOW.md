@@ -1,3 +1,13 @@
+## Cierre MVP-16 / avance MVP-17 — 2026-12-13
+
+- **[PR #1271 integrada]** La página de confirmación recupera `bookingId` o `displayToken` desde `location.query()` cuando no hay contexto lightbox. El WebMethod conserva validación de propietario MEMBER o consumo de token de un solo uso. CI post-merge: Backend, Documentation y Gitleaks SUCCESS (runs `49106854299`, `49106854271`, `49106854302`).
+- **[PR #1282 integrada]** `bookingCore` rechaza `dateYmd` discrepante con `slotStart` en `Europe/Madrid` antes de persistir; BCORE-PER-07 cubre el cruce de medianoche UTC/Madrid. `QA-ONLINE-BOOKING-01` cubre Cart V2 create/calculate/checkout URL y confirma que el flujo ONLINE no llama manualmente a ConfirmOrDeclineBooking.
+- **[Notificaciones]** `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false` sigue activo. La confirmación presencial fuerza `participantNotification.notifyParticipants=false` y `sendSmsReminder=false`; el flujo Wix eCommerce ONLINE no llama ConfirmOrDeclineBooking. La documentación enlaza el contrato oficial Wix.
+- **[E2E read-only]** El runner aborta POST nativo de creación Bookings y bloquea `MM_BOOK` en captura antes del handler Velo; el contador `bookingWebModuleSubmitMessagesBlocked` debe ser cero. Los contextos Playwright se cierran y el workflow elimina el storage state privado.
+- **[Limpieza pendiente]** Las reservas sintéticas del workflow sandbox-write se retienen en Preview para inspección manual. No se cancelan automáticamente hasta verificar que cancelación y automatizaciones nativas no emiten notificaciones externas.
+- **[CI PR #1282]** Backend offline quality gates SUCCESS (run `49108124924`: Layer 1, Layer 2, suite completa, Wix SDK verifiers, ESLint); Documentation quality SUCCESS (`49108124791`); Gitleaks SUCCESS (`49108124841`). `npm audit` y subida de informe fueron omitidos por configuración de PR; no se contabilizan como PASS.
+- **[Runtime pendiente]** No se ejecutó Wix Preview/Runtime, no se creó ni canceló ninguna reserva real, no se hizo checkout ni pago, y no se verificó routing email/SMS nativo. MVP-16 queda implementado en código pero el retorno Cart V2 sigue sin aceptación Runtime; MVP-17 queda PARCIAL hasta validar el runner read-only y el flujo sandbox-write de forma controlada.
+
 ## Cierre de cobertura de compensación dual F1/F2 — 2026-12-13
 
 - **[PR abierta]** [#1280](https://github.com/nachoortegazgz/marianmadridz/pull/1280) amplía `qa.dual-booking.writer.offline.test.mjs`, ya incluido en `run-layer1.mjs`.
