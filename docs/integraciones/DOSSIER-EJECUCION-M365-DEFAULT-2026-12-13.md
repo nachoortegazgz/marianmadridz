@@ -60,7 +60,7 @@ El propietario confirma que ambos secretos están creados dentro de Power Platfo
 
 | Campo que debe registrarse | Variable A — client secret | Variable B — SharePoint secret |
 |---|---|---|
-| Alias citado por el propietario | `MM_CLIENT_SECRET` (no se ha confirmado que sea el Schema name) | “secreto SharePoint” (nombre exacto no facilitado) |\n| Display name | Pendiente | Pendiente |
+| Evidencia aportada: app registration `wix-marianmadrid-capa3-sync` | `MM_GRAPH_CLIENT_SECRET` (descripción visible del client secret en Entra; no es una variable de entorno Power Platform) | No aparece en la captura; pendiente de identificar si existe otra credencial/variable distinta |\n| Display name | Pendiente | Pendiente |
 | Schema name / unique name | Pendiente | Pendiente |
 | Data type | Confirmado por el propietario como Secret; lectura pendiente | Confirmado por el propietario como Secret; lectura pendiente |
 | Secret Store | Confirmar Azure Key Vault | Confirmar Azure Key Vault |
@@ -75,6 +75,18 @@ El propietario confirma que ambos secretos están creados dentro de Power Platfo
 **No se necesitan los valores de los secretos.** Para el inventario bastan los metadatos de la tabla. Si el portal muestra un valor enmascarado, no intentar revelarlo ni exportarlo.
 
 **Importante sobre la tecnología:** Microsoft Learn indica que Azure Key Vault es actualmente el almacén compatible para variables de entorno Secret. Power Automate puede recuperar el secreto con Dataverse → Perform an unbound action → `RetrieveEnvironmentVariableSecretValue`, pasando el nombre único/esquema de la variable. Configurar Secure Outputs en esa acción y Secure Inputs/Outputs en las acciones HTTP que consuman el valor. La característica está limitada a flujos, agentes Copilot Studio y conectores personalizados; no es una API general para Wix.
+
+### 2.3.1 Evidencia visual aportada — Entra app registration
+
+La captura aportada por el propietario muestra la página **Certificados y secretos** de la aplicación `wix-marianmadrid-capa3-sync`, pestaña **Secretos de los clientes (1)**, con estos datos visibles:
+
+- Descripción del secreto: `MM_GRAPH_CLIENT_SECRET`.
+- Caducidad mostrada: `6/12/2028` (formato de fecha de la interfaz; conservar tal como aparece hasta confirmar locale).
+- Existe un secreto de cliente listado (contador 1).
+- El valor está enmascarado. No se ha leído ni copiado.
+- El identificador del secreto aparece truncado; no registrar el fragmento como identificador completo.
+
+**Conclusión:** queda identificado el nombre descriptivo de un client secret de la aplicación Entra. Esto no demuestra que exista una variable de entorno Secret en Power Platform, ni que Wix Secrets Manager contenga ese valor, ni que el secreto esté vigente/usable en runtime. Tampoco se ve en la captura un segundo secreto específico de SharePoint. Para la aplicación Graph, SharePoint normalmente se autoriza mediante permisos Graph y concesión al sitio; no se presupone una segunda credencial solo por el nombre del recurso.
 
 ### 2.4 Aplicación Microsoft Entra / Microsoft Graph
 
