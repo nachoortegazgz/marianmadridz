@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: "24.22.1"
 
-      - name: Check changed Markdown links
+      - name: Validate checker syntax\n        run: node --check scripts/check-markdown-links.mjs\n\n      - name: Check changed Markdown links
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
