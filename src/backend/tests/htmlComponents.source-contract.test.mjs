@@ -21,6 +21,7 @@ function extractInlineScripts(html, label) {
 const serviceHtml = read("#htmlWidgetCustomService.txt");
 const tpvHtml = read("#htmlTPV.txt");
 const confirmationHtml = read("#html2.txt");
+const confirmationPage = read("src/pages/ConfirmacionReserva.q5vps.js");
 const calendarHtml = read("#html1.txt");
 const adminHtml = read("#htmlAdmin.txt");
 const bridge = read("src/public/widgetBridge.js");
@@ -100,14 +101,6 @@ test("booking calendar reports malformed availability slots instead of silently 
   assert.match(calendarHtml, /La disponibilidad devolvió/);
   assert.match(calendarHtml, /Las demás horas siguen disponibles/);
   assert.match(calendarHtml, /No hay horas disponibles para este día/);
-});
-
-test("dual booking confirmation renders dynamic text through DOM nodes, not innerHTML", () => {
-  assert.match(confirmationHtml, /txtDualInfo\.replaceChildren\(\)/);
-  assert.match(confirmationHtml, /phase1Label\.textContent/);
-  assert.match(confirmationHtml, /phase2Label\.textContent/);
-  assert.match(confirmationHtml, /dualNote\.textContent/);
-  assert.doesNotMatch(confirmationHtml, /txtDualInfo\.innerHTML\s*=/);
 });
 
 test("confirmation ticket shows one estimated total without tax breakdown", () => {
@@ -410,4 +403,23 @@ test("legacy CajaActual reconciliation is visible only for the unverified projec
   assert.ok(writeStart >= 0 && writeEnd > writeStart);
   assert.ok(tpvHtml.slice(writeStart, writeEnd).includes("SESSION_RECONCILE"));
   assert.ok(tpvHtml.slice(synchronizedStart, synchronizedEnd).includes("SESSION_RECONCILE"));
+});
+
+
+test("confirmation page recovers bookingId from URL query when lightbox context is absent", () => {
+  assert.match(confirmationPage, /async function _resolveConfirmationContext\(\)/);
+  assert.match(confirmationPage, /await lightbox\.getContext\(\)/);
+  assert.match(confirmationPage, /await location\.query\(\)/);
+  assert.match(confirmationPage, /query && query\.bookingId/);
+  assert.match(confirmationPage, /getConfirmedBookingForDisplay\(\{ bookingId \}\)/);
+  assert.doesNotMatch(confirmationPage, /const context = await lightbox\.getContext\(\);/);
+});
+
+test("dual confirmation details are built with DOM nodes and textContent, never dynamic innerHTML", () => {
+  assert.doesNotMatch(confirmationHtml, /txtDualInfo\.innerHTML\s*=/);
+  assert.match(confirmationHtml, /txtDualInfo\.replaceChildren\(\)/);
+  assert.match(confirmationHtml, /document\.createTextNode\("• Fase 1 \(Aplicación\): "\)/);
+  assert.match(confirmationHtml, /phase1Time\.textContent\s*=\s*hora/);
+  assert.match(confirmationHtml, /phase2Time\.textContent\s*=\s*horaF2/);
+  assert.match(confirmationHtml, /restNote\.textContent\s*=/);
 });
