@@ -2,10 +2,13 @@
 
 Leer en este orden; no cargar el histórico completo:
 
-1. [AI-CONTEXT](AI-CONTEXT.md): autoridad, invariantes y evidencia.
-2. [STATE-NOW](STATE-NOW.md): único estado operativo vivo; revalidar antes de actuar.
-3. [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md): arquitectura, accesos, gates y prioridades.
-4. Abrir solo el contrato/auditoría afectado desde [INDEX](INDEX.md).
+1. [AGENTE](../AGENTE.md): misión, comportamiento, límites y protocolo.
+2. [AI-CONTEXT](AI-CONTEXT.md): autoridad, invariantes y evidencia.
+3. [STATE-NOW](STATE-NOW.md): único estado operativo vivo; revalidar antes de actuar.
+4. [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md): arquitectura, accesos, gates y prioridades.
+5. Abrir solo el contrato/auditoría afectado desde [INDEX](INDEX.md).
+
+Al editar documentación, aplicar [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md).
 
 ## Reglas
 - La instrucción más reciente del propietario gobierna el alcance; BOE/AEAT y documentación oficial Wix/Microsoft gobiernan sus requisitos.
