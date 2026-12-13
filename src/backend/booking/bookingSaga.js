@@ -470,11 +470,36 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
             });
         } catch (cancelErr) {
             if (pairToken && booking?.phase) {
-                await updateBookingWriterIntent(pairToken, booking.phase, "COMPENSATION_PENDING", {
-                    bookingId: String(bookingId),
-                    compensationError: (cancelErr && cancelErr.message) || "UNKNOWN",
-                    compensationPendingAt: new Date().toISOString(),
-                }, traceId);
+                try {
+                    const intentUpdate = await updateBookingWriterIntent(
+                        pairToken,
+                        booking.phase,
+                        "COMPENSATION_PENDING",
+                        {
+                            bookingId: String(bookingId),
+                            compensationError: (cancelErr && cancelErr.message) || "UNKNOWN",
+                            compensationPendingAt: new Date().toISOString(),
+                        },
+                        traceId
+                    );
+                    if (!intentUpdate?.ok) {
+                        log.warn("Compensation intent update was not confirmed", {
+                            bookingId: String(bookingId),
+                            phase: booking.phase,
+                            reason: intentUpdate?.reason || "UNKNOWN",
+                            traceId,
+                        });
+                    }
+                } catch (intentError) {
+                    // The durable compensation queue must still be attempted if
+                    // the transaction intent store is temporarily unavailable.
+                    log.warn("Compensation intent update failed; continuing queue attempt", {
+                        bookingId: String(bookingId),
+                        phase: booking.phase,
+                        errorCode: intentError?.code || null,
+                        traceId,
+                    });
+                }
             }
             log.error("Compensation cancel failed; queuing in ControlOperativo", {
                 bookingId: bookingId,
