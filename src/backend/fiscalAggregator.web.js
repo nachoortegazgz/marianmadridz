@@ -46,7 +46,7 @@ import {
   TPV_LEDGER_SOURCE,
 } from "backend/internalConfig";
 
-import { makeTraceId, _safeTrim, _roundMoney, withTimeout } from "public/mmUtils";
+import { makeTraceId, _safeTrim, _roundMoney, parseFiniteNumber, withTimeout } from "public/mmUtils";
 import { requireCajero, requireAdmin, rateLimiter } from "backend/security";
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
@@ -68,10 +68,8 @@ const MAPA_STAFF_COL = BUSINESS_COLLECTIONS.MAPA_STAFF;
 // =============================================================================
 
 function _num(value, field) {
-  const validType = typeof value === "number" ||
-    (typeof value === "string" && value.trim() !== "");
-  const parsed = validType ? Number(value) : Number.NaN;
-  if (!Number.isFinite(parsed)) {
+  const parsed = parseFiniteNumber(value);
+  if (parsed === null) {
     const error = new Error(`FISCAL_LEDGER_NUMERIC_FIELD_INVALID:${field}`);
     error.code = "FISCAL_LEDGER_NUMERIC_FIELD_INVALID";
     error.meta = { field };
