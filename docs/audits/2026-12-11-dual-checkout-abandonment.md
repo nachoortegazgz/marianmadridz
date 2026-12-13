@@ -2,7 +2,7 @@
 
 **Fecha de decisión:** 2026-12-13  
 **Política aprobada:** ventana de retención de 10 minutos desde el inicio del checkout.  
-**Estado:** política funcional fijada; compensación automática aún no implementada ni validada en Runtime.
+**Estado:** política funcional fijada; se ha completado la revisión de contratos SDK. La cancelación automática sigue bloqueada por una condición de seguridad pendiente de validar en Runtime.
 
 ## Diagnóstico verificado en código
 
@@ -36,9 +36,29 @@ Contrato requerido para F1:
 - Los callbacks SDK `abandonedCheckouts.onAbandonedCheckoutCreated/Recovered/Updated/Deleted` existen para apps; la documentación oficial indica que, al extender un sitio Wix, se debe usar Velo backend events y que el registro de callbacks SDK no está soportado para sitios.
 - Velo documenta `wixEcom_onAbandonedCheckoutRecovered`, en Developer Preview, para la recuperación; los backend events solo se ejecutan en sitios publicados y no funcionan en Preview. No se debe inventar un handler Velo `wixEcom_onAbandonedCheckoutCreated`. La detección debe apoyarse en las capacidades SDK efectivamente disponibles en el sitio Wix Classic.
 
+## Hallazgos adicionales de contrato (revisión 2026-12-13)
+
+- `abandonedCheckouts.queryAbandonedCheckouts()` devuelve hasta 100 registros por página y permite filtrar por estado/fechas y paginar con cursor. **No declara `cartId` como campo filtrable**; el enlace exacto requiere recorrer resultados candidatos y comparar `abandonedCheckout.cartId` en código.
+- `abandonedCheckouts.getAbandonedCheckout(abandonedCheckoutId)` vuelve a leer el estado actual por ID propio del abandono. Ese ID no es el `cartId`.
+- El objeto Abandoned Checkout contiene `lineItems[].catalogReference.appId` y `catalogItemId`; la verificación debe exigir Wix Bookings (`13d21c63-b5ec-5912-8397-c3a5ddb27a97`) y el booking ID F1, no solo el carrito.
+- `orders.searchOrders()` permite filtrar por `lineItems.catalogReference.appId`, `lineItems.catalogReference.catalogItemId` y `paymentStatus`. La búsqueda excluye por defecto órdenes con `status=PENDING` o `REJECTED`, que deben solicitarse expresamente. **Nunca devuelve órdenes `INITIALIZED`**, incluso con filtro; Wix indica que para leer una orden INITIALIZED se necesita su order ID.
+- El código actual no persiste un order ID al recibir `ORDER_CREATED`: ese webhook solo registra el marcador idempotente. Por tanto, no existe una vía comprobada para recuperar por ID una orden INITIALIZED asociada al carrito desde el reconciliador.
+- Cart V2 unifica carrito y checkout; no existe una entidad checkout independiente. `cartV2.deleteCart(cartId)` elimina el carrito, pero la documentación consultada no garantiza que invalide un intento de pago/checkout que ya esté en curso ni que impida una confirmación tardía.
+- Por estas razones, no es seguro cancelar F1/F2 solo porque no aparezca una orden en `searchOrders` o porque exista un registro `ABANDONED`. La ausencia en búsqueda no prueba ausencia de una orden INITIALIZED o de una operación de pago en vuelo.
+
+### Bloqueo de seguridad para la cancelación automática
+
+Antes de activar el borrado del carrito y la cancelación nativa, hace falta una prueba controlada en el sitio Wix (no producción) que demuestre, con Cart V2 real, que:
+1. Al vencer 10 minutos, el checkout ya no puede iniciar/completar un pago después de eliminar el carrito.
+2. Una operación de pago que empezó antes del vencimiento no puede terminar cobrándose después de la cancelación de F1/F2.
+3. El estado de la orden creada desde Bookings puede recuperarse sin depender de un evento tardío; si se crea una orden INITIALIZED, el sistema obtiene y persiste su ID o dispone de un método oficial para consultarla.
+4. El proceso soporta recuperación de checkout, webhook duplicado, respuesta incierta y cancelación parcial.
+
+Hasta que se demuestre lo anterior, el comportamiento correcto es **fail closed**: mantener F1/F2 bloqueadas, marcar la pareja para revisión/alerta y no liberar slots automáticamente. No se debe simular que los 10 minutos son un TTL duro si Wix aún permite completar el pago.
+
 ## Implementación pendiente
 
-1. Confirmar el contrato real de `abandonedCheckouts.queryAbandonedCheckouts` y cómo obtener el estado más reciente por `cartId` en la versión SDK instalada; no asumir que el objeto Abandoned Checkout existe exactamente al crear Cart V2.
+1. Diseñar y ejecutar la prueba Runtime controlada descrita arriba. No habilitar cancelación automática hasta demostrar invalidación efectiva del checkout y ausencia de pagos tardíos.
 2. Persistir `checkoutStartedAt` en F1 antes de devolver el checkout al cliente, con escritura idempotente y zona UTC.
 3. Añadir un job de reconciliación frecuente (objetivo: cada minuto; la precisión real depende del scheduler Wix) que seleccione parejas vencidas por `checkoutStartedAt + 10 min`.
 4. Comprobar pedido/pago, estado de recuperación, pairToken y las dos reservas nativas inmediatamente antes de cancelar.
@@ -52,5 +72,7 @@ Contrato requerido para F1:
 - [Verificado en código] `cartId` se obtiene de Cart V2 y se añade a la metadata de F1 en la rama de corrección.
 - [Verificado en Runtime read-only] Una consulta anterior devolvió un checkout `ABANDONED` cuyas líneas pertenecían a Wix Stores, no a Wix Bookings; no era un checkout de reserva dual. No se atribuye ese checkout a una reserva.
 - [Verificado en Runtime read-only] Las configuraciones observadas de F1/F2 eran F1 con precio y F2 oculta `NO_FEE`; esto no demuestra por sí solo el comportamiento de la saga completa.
+- [Verificado en documentación SDK] La búsqueda de órdenes no devuelve estados `INITIALIZED`; el filtro por `cartId` no está disponible en Query Abandoned Checkouts; `deleteCart` no documenta invalidación de pagos en vuelo.
+- [No comprobado] Que eliminar Cart V2 impida una finalización tardía de pago en un checkout abierto; este es el bloqueo P0.
 - [No comprobado] Ejecución del reconciliador propuesto en Runtime, expiración real, cancelación nativa coordinada y read-back.
 - Esta decisión documenta la política; no declara implementada la liberación automática.
