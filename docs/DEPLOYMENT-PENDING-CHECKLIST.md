@@ -102,3 +102,19 @@
 - [ ] Aprobación expresa del propietario antes de publicación, escrituras comerciales, cargos o remisiones fiscales.
 
 **Estado vigente: NO-GO comercial y fiscal.** El merge de GitHub no publica ni sincroniza Velo en Wix. CI offline no acredita Runtime, persistencia Live, permisos efectivos ni conformidad fiscal.
+
+
+## P0-05 — corrección del contrato físico RawSourceOutbox — 2026-12-13
+
+- [x] Reconciliar esquema live revision 16 (31 campos de aplicación) con reserva y recibo.
+- [x] Cambiar `attempt.required=false` y `transportItemId.required=false` mediante el endpoint oficial Wix Update Data Collection Field; revision **18**. No había registros; no se alteraron items.
+- [x] Corregir adaptador para mapear `payload`, `schemaVersion`, `eventType`, `idempotencyKey` y `serialized` en ambas clases de fila, sin alterar el payload original.
+- [x] Añadir tests offline para mapeo físico, recibo con Graph ID y rechazo de recibo sin Graph ID.
+- [ ] CI de la rama y ejecución real de tests.
+- [ ] Insert/read-back sintético aislado contra Wix CMS y SHA-256; no se ejecutó en esta intervención.
+- [ ] E2E SharePoint read-back y SHA-256; writer continúa bloqueado.
+
+Evidencia: [contrato RawSourceOutbox](architecture/RAW-SOURCE-OUTBOX-CMS-CONTRACT.md). Colección sigue con cero registros.
+
+- [x] Revalidar ruta QA SharePoint: `_QA_SINTETICO` no existe bajo `08_Auditoria_y_Trazabilidad`; las ocho carpetas RAW existen y están vacías.
+- [ ] Provisionar subárbol QA bajo la biblioteca canónica únicamente después de verificar ACL efectiva, retención, auditoría y protección de eliminación. No crear sitio/biblioteca ni raíz 09.
