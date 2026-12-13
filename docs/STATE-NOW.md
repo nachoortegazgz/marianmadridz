@@ -568,4 +568,14 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - [Gates] ACL por identidad, aislamiento laboral, retención/auditoría, writer raw independiente, fixtures y E2E sintético siguen pendientes. EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO.
 
 - [CI PR #1226] Backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, SDK Cart V2/eCommerce Transactions/TPV, ESLint); Gitleaks SUCCESS; Documentation quality SUCCESS. `npm audit` y su informe fueron omitidos por configuración de workflow en `pull_request`.
-- [CI post-merge] Gitleaks y backend offline quality gates de push a main lanzados en runs 49061988652 y 49061988636; estado pendiente de finalización en el último chequeo.
+- [CI post-merge #1226] Backend offline quality gates SUCCESS (run 49062018276: npm audit, Layer 1, Layer 2, suite completa, SDK Cart V2/eCommerce Transactions/TPV y ESLint); Gitleaks SUCCESS (49062018279); Documentation quality SUCCESS (49062018258). El primer backend run de push fue cancelado por pushes sucesivos; se reejecutó y finalizó SUCCESS.
+
+
+## Guardas de Preview E2E — 2026-12-13
+
+- **[Código integrado]** PR #1227 fusionada por squash en `3b0ceb7c37e63cbb037081bae71bb987ebc3358a`. Workflow `.github/workflows/wix-booking-preview-runtime.yml` manual-only; ambas confirmaciones (`confirm_sandbox_writes`, `confirm_notifications_guarded`) false por defecto y requeridas simultáneamente.
+- **[Identidad QA]** Runner usa secretos dedicados para nombre/email/teléfono, valida formato, sobrescribe valores precargados y verifica igualdad; el informe solo conserva booleano de verificación, no PII.
+- **[Pago y notificaciones]** Runner permanece PRESENCIAL y exige `requiresPayment=false`; reporta `PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE`. No implementa simulador de pago Wix. La segunda confirmación es atestación manual; notificaciones nativas de Bookings no están verificadas.
+- **[No ejecutado]** No se despachó workflow, no se crearon reservas ni se enviaron notificaciones o pagos. No es Runtime E2E ni valida checkout online F1/F2.
+- **[CI PR #1227]** Layer 1, Layer 2, suite offline completa, SDK Cart V2/eCommerce Transactions/TPV y ESLint SUCCESS (run 49062179200); Gitleaks SUCCESS (49062179208); Documentation quality SUCCESS (49062179222). `npm audit` fue omitido por configuración de workflow PR.
+- **[CI post-merge]** Runs de push a main 49062291199 (backend), 49062291179 (Gitleaks) y 49062291180 (documentación) iniciados; pendientes de conclusión.
