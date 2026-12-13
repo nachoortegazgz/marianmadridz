@@ -4,7 +4,7 @@
 **Estado:** READ-ONLY GRAPH COMPLETADO EN LO EXPUESTO POR EL CONECTOR · NO-GO PARA ESCRITURAS / PRODUCCIÓN  
 **Rama:** `docs/external-layer-closeout-checklist`  
 **SHA de referencia del cambio de ruta (pendiente CI de esta rama):** `6d0960333728c9831bab3c6640d169688b0f7122`  
-**Último commit de esta rama al redactar este informe:** `c08053eac624e3b3f380d092ca808f910294413e`
+**Último commit de esta rama al redactar este informe:** actualizado en el registro de PR; SHA de cabeza consultado en GitHub.
 
 ## 1. Resultado ejecutivo
 
@@ -177,8 +177,8 @@ Fuentes Microsoft:
 
 ### (A) CAPACIDAD — prueba del límite
 
-- G1: no existe acción expuesta para llamar `GET /sites/{site-id}/permissions` ni request Graph genérico. Las acciones de carpeta solo leen permisos de drive items.
-- G3: no existe acción de lectura de retention policies/labels asignadas a biblioteca, ni de configuración de regulatory records.
+- G1: no existe acción expuesta para llamar `GET /sites/{site-id}/permissions` ni request Graph genérico. Prueba literal: `tools.mcp__Microsoft_SharePoint__graph_request({})` → `TypeError: mcp__Microsoft_SharePoint__graph_request is not a function`; `tools.mcp__Microsoft_SharePoint__get_site_permissions({})` → `TypeError: mcp__Microsoft_SharePoint__get_site_permissions is not a function`. Las acciones de carpeta solo leen permisos de drive items.
+- G3: no existe acción de lectura de retention policies/labels asignadas a biblioteca, ni de configuración de regulatory records. Prueba literal: `tools.mcp__Microsoft_Purview__get_retention_policies({})` → `TypeError: mcp__Microsoft_Purview__get_retention_policies is not a function`.
 - G4: no existe acción Purview/Unified Audit Log.
 - G5: no existe acción de configuración de versionado, papelera, Preservation Hold Library ni consulta de roles de borrado.
 - G6: no existe acción de Microsoft 365 tenant data location / Multi-Geo / EU Data Boundary.
