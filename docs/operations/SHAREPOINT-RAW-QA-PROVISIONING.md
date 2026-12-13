@@ -1,28 +1,58 @@
-# Registro histórico revocado — provisión SharePoint QA externa
+# Provisión de SharePoint QA — destino canónico
 
-**HISTÓRICO — NO EJECUTAR**
+**Estado:** procedimiento vigente para preparar estructura; la ejecución física y las ACL deben acreditarse por separado.  
+**Autoridad:** [STATE-NOW](../STATE-NOW.md), [QA-TESTING-POLICY](../QA-TESTING-POLICY.md), [PROJECT-CANON](../PROJECT-CANON.md).
 
-**Estado:** destino revocado el 2026-12-13. Este archivo ya no es un runbook ni una especificación de infraestructura vigente.
+## Destino invariable
 
-## Rectificación vinculante
-El sitio `marianmadrid-QA-Sintetico-Integraciones` y su biblioteca `Documents` NO pertenecen al destino autorizado del proyecto. No se debe utilizar, consultar como destino actual, ampliar, borrar ni replicar su árbol como parte de esta integración.
+- Sitio: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`.
+- Site ID: `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Biblioteca: `MarianMadrid_RegistroFiscal`.
+- Drive ID: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- Identidad delegada prevista para provisión: `admin@marianmadrid.es`; el script comprueba la identidad de sesión antes de escribir.
+- No usar la biblioteca `Documentos`, el sitio `marianmadrid-QA-Sintetico-Integraciones`, ni ningún ID/grant asociado a esos recursos.
 
-Destino único: [MarianMadridCumplimiento](https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento) / biblioteca `MarianMadrid_RegistroFiscal`. La separación QA/desarrollo debe definirse dentro de ese sitio y biblioteca, con rutas y ACL aprobadas, sin crear otro sitio o biblioteca.
+## Rutas físicas compatibles con el código
 
-## Evidencia histórica que se conserva
-El registro anterior documentó creación de carpetas en el sitio externo y un grant app-only `Sites.Selected: write` para ESE sitio. Esa evidencia:
-- solo se refiere al sitio QA externo;
-- no concede ni demuestra permisos sobre `MarianMadridCumplimiento`;
-- no demuestra token desde Wix Runtime ni E2E;
-- no autoriza el uso actual del árbol externo.
+El contrato vigente `src/backend/exports/sharePointGraph.js` inserta `_QA_SINTETICO` después de la raíz funcional. El provisionador crea/verifica estas cuatro rutas, sin archivos ni registros de negocio:
 
-El registro histórico también consignó una respuesta 403 de `marian@marianmadrid.onmicrosoft.com` en ese recurso. El propietario comunicó posteriormente que ambos perfiles SharePoint fueron reconectados y sus permisos aumentados. El 403 no debe tratarse como bloqueo vigente sin una nueva prueba en el sitio canónico.
+| Dominio | Ruta |
+|---|---|
+| C3 sintético derivado | `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` |
+| RAW inventario | `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` |
+| RAW laboral | `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` |
+| RAW operativo | `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` |
 
-## Estado vigente y siguientes verificaciones
-- Consultar permisos efectivos de `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` en el sitio canónico.
-- Verificar por separado el grant app-only `Sites.Selected` sobre el sitio canónico.
-- Acordar y comprobar el subárbol sintético dentro de `MarianMadrid_RegistroFiscal`.
-- Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` hasta superar E2E y read-back SHA-256.
-- No ejecutar el antiguo script de aprovisionamiento ni los comandos descritos en versiones históricas de este documento.
+La raíz 05 se reserva a derivados C3 y no debe recibir envelopes RAW. Los eventos RAW de inventario y laboral permanecen bajo 06 y 07; el resto de eventos RAW bajo 08. `_QA_SINTETICO` no es una novena raíz. No mover, renombrar ni reclasificar datos históricos.
 
-Para el estado actual consultar [STATE-NOW](../STATE-NOW.md), [guía operativa](../OPERATIONS-QUICK-REFERENCE.md) y [auditoría de reconciliación](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).
+## Ejecución controlada
+
+Desde PowerShell 7 con el módulo `Microsoft.Graph.Authentication`:
+
+```powershell
+./scripts/m365/Provision-MarianaMadridRawQaTree.ps1
+```
+
+El script:
+1. inicia sesión en el tenant esperado y exige la cuenta administrativa prevista;
+2. enumera las bibliotecas del Site ID canónico y compara el Drive ID exacto y el nombre;
+3. opera únicamente mediante `/drives/{DriveId}/items/{ParentId}/children`;
+4. crea solo carpetas ausentes, y lee de vuelta cada carpeta por ID;
+5. aborta ante discrepancia de sitio, drive, biblioteca, padre o tipo de elemento.
+
+No sustituirlo por acciones de creación por ruta que usen la biblioteca predeterminada del sitio. No ejecutar la provisión desde una operación que no acepte el Drive ID exacto.
+
+## Gates posteriores obligatorios
+
+La creación de carpetas **no configura ACL** ni acredita permisos. Antes de E2E:
+
+- [ ] Enumerar permisos heredados y efectivos de cada ruta.
+- [ ] Definir ACL únicas y retirar herencia solo tras inventariar todas las identidades que deben conservar acceso.
+- [ ] Confirmar gestoría, administración, cuenta operativa y principal de aplicación.
+- [ ] Confirmar grant app-only `Sites.Selected: write` para el sitio canónico, no para el sitio revocado.
+- [ ] Probar lectura/read-back con las identidades previstas.
+- [ ] Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` hasta que los gates estén acreditados y el propietario autorice el E2E sintético.
+
+## Registro de resultado
+
+No marcar este procedimiento como ejecutado por el mero hecho de que el script exista o compile. Adjuntar salida del script, cuatro rutas leídas de vuelta, identidad usada, fecha y evidencia de permisos. Nunca registrar tokens, secretos ni payloads personales.
