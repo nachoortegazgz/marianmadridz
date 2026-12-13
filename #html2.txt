@@ -392,11 +392,34 @@
         var txtDualInfo = document.getElementById("txtDualInfo");
         if (esDual) {
             badgeDual.style.display = "block";
-            txtDualInfo.innerHTML =
-                "Este servicio técnico requiere dos bloques de agenda sincronizados:<br><br>" +
-                "• <strong>Fase 1 (Aplicación):</strong> " + hora + "<br>" +
-                "• <strong>Fase 2 (Lavado/Peinado):</strong> " + (horaF2 || "Siguiente bloque") + "<br><br>" +
-                '<span style="font-size:10.5px; display:block;">Durante la exposición intermedia de los productos podrá descansar cómodamente en las instalaciones del salón.</span>';
+            txtDualInfo.replaceChildren();
+            txtDualInfo.appendChild(document.createTextNode(
+                "Este servicio técnico requiere dos bloques de agenda sincronizados:"
+            ));
+            txtDualInfo.appendChild(document.createElement("br"));
+            txtDualInfo.appendChild(document.createElement("br"));
+
+            var phase1Label = document.createElement("strong");
+            phase1Label.textContent = "Fase 1 (Aplicación):";
+            txtDualInfo.appendChild(document.createTextNode("• "));
+            txtDualInfo.appendChild(phase1Label);
+            txtDualInfo.appendChild(document.createTextNode(" " + hora));
+            txtDualInfo.appendChild(document.createElement("br"));
+
+            var phase2Label = document.createElement("strong");
+            phase2Label.textContent = "Fase 2 (Lavado/Peinado):";
+            txtDualInfo.appendChild(document.createTextNode("• "));
+            txtDualInfo.appendChild(phase2Label);
+            txtDualInfo.appendChild(document.createTextNode(" " + (horaF2 || "Siguiente bloque")));
+            txtDualInfo.appendChild(document.createElement("br"));
+            txtDualInfo.appendChild(document.createElement("br"));
+
+            var dualNote = document.createElement("span");
+            dualNote.style.fontSize = "10.5px";
+            dualNote.style.display = "block";
+            dualNote.textContent =
+                "Durante la exposición intermedia de los productos podrá descansar cómodamente en las instalaciones del salón.";
+            txtDualInfo.appendChild(dualNote);
         } else {
             badgeDual.style.display = "none";
         }
