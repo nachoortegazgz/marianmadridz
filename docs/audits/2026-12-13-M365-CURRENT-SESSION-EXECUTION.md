@@ -101,3 +101,13 @@ La biblioteca correcta es `MarianMadrid_RegistroFiscal` en el sitio `MarianMadri
 La evidencia inicial de esta auditoría indicaba que `RawSourceOutbox` no aparecía en las 44 colecciones enumeradas. Esa observación corresponde al estado anterior a su creación. La colección fue creada y confirmada posteriormente por Wix el 2026-12-13T12:29:59.603Z; la evidencia y sus límites se documentan en [Pausa técnica RAW Wix–M365](2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md) (PR #1287, integrada en `9f9d9be7b32027cbb39bb97fb3984c097c76310d`).
 
 La creación del esquema no demuestra aislamiento Preview/Live, conexión de productores, registros reales, escritura en SharePoint ni read-back SHA-256. Se mantiene NO-GO para E2E y producción. El enlace se resuelve dentro de `docs/audits/` y apunta al archivo versionado existente.
+
+
+## Latest addendum — current Wix and SharePoint read-back (2026-12-13)
+
+The earlier 44-collection/no-outbox and six-root observations above are historical snapshots and are superseded:
+- Wix RawSourceOutbox now reads revision 19, 35 fields, zero items. serialized is encrypted/immutable; payload is unencrypted and used only as a non-sensitive pointer. Item permissions read back PRIVILEGED for all four actions.
+- Both SharePoint profiles enumerate all eight roots in MarianMadrid_RegistroFiscal. Direct folder reads: the primary profile succeeds on 01/02/03/04/06/08 and receives 404 on 05_Paquetes_Gestoria_Trimestral and 07_Laboral_RD8_2019; the admin profile reads all eight.
+- The 05/07 permission listing shows Owners and tenant owner/app principal; gestor identity/membership is not evidenced.
+- The Graph writer's deployed GRAPH_SITE_ID/GRAPH_DRIVE_ID values remain unread, so the canonical library discovery does not prove the actual Runtime target.
+- No records/files were written and no SharePoint ACL changed. Only the RawSourceOutbox Data Permissions policy was tightened to PRIVILEGED. EXTERNAL_INTEGRATION_READ_ONLY=true.
