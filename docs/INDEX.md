@@ -30,6 +30,8 @@
 - [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01…PA-05; consultar STATE-NOW para configuración efectiva.
 - [Dossier de ejecución M365 Default](integraciones/DOSSIER-EJECUCION-M365-DEFAULT-2026-12-13.md) — inventario, permisos, secretos y gates; estado NO-GO hasta completar evidencias de tenant.
+- [Detalle PA-01..PA-05](architecture/POWER-AUTOMATE-PA01-PA05-DETAILS.md) — propuesta de automatización subordinada al writer RAW único.
+- [Estado live de configuración externa](audits/2026-12-13-LIVE-EXTERNAL-CONFIGURATION-STATUS.md) — evidencia histórica con rectificación de esquema posterior.
 - [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
 - [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — resolvedor puro; no habilita writer ni aprovisionamiento.
 - [RAW-SOURCE-EIGHT-ROOT-MAP](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) — mapa aprobado de ocho raíces.
