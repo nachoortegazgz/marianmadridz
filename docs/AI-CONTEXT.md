@@ -11,7 +11,7 @@
 5. Evidencia fechada de CI, Wix/CMS y proveedores para comportamiento observado.
 6. Documentación del repositorio como guía derivada, nunca superior a evidencia nueva.
 
-GitHub `main` es SSOT del código versionado, no acredita despliegue Wix. Wix Apps gobierna Bookings, Stores/Catalog, Orders y Payments; CMS propio gobierna ledgers, correlaciones y proyecciones propias. SharePoint es custodia documental/evidencial, no autoridad transaccional.
+GitHub `main` es SSOT del código versionado, no acredita despliegue Wix. Wix Apps gobierna Bookings, Stores/Catalog, Orders y Payments; CMS propio gobierna ledgers, correlaciones y proyecciones propias. SharePoint es custodia documental/evidencial, no autoridad transaccional. El único destino SharePoint es `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`; `Documentos` y `marianmadrid-QA-Sintetico-Integraciones` están revocados. El QA vive en subcarpetas `_QA_SINTETICO` dentro de las ocho raíces aprobadas, según `QA-TESTING-POLICY` y el código inspeccionado.
 
 ## Invariantes de intervención
 
