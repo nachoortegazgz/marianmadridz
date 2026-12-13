@@ -46,3 +46,18 @@ SHA-256 se calcula sobre los bytes originales antes del envío y se verifica tra
 La raíz física actualmente leída contiene seis carpetas: 01, 02, 03, 04, 06, 08. Las carpetas 05 y 07 del mapa aprobado están pendientes de provisión. No se crean en esta intervención porque el conector disponible no expone creación de carpeta por driveId exacto; el método path-based puede seleccionar la biblioteca predeterminada Documentos, que está descartada como destino.
 
 No se ha escrito ningún evento de negocio, no se ha movido histórico, no se han modificado ACL ni secretos, y no se ha activado Wix/Power Automate. EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO hasta ACL, retención, writer raw, QA sintético y E2E con read-back/hash.
+
+
+## Rectificación de estado físico y rutas — Ronda 3 · 2026-12-13
+
+**Estado físico actualizado mediante Graph read-only:** PROVISIONED las ocho raíces funcionales indicadas arriba. La lectura anterior que contaba seis raíces queda supersedida por esta comprobación posterior. No se han movido ni creado raíces.
+
+**QA:** PLANNED / NOT PROVISIONED. No existen aún:
+- `05_Paquetes_Gestoria_Trimestral/2026-T4/_QA_SINTETICO`
+- `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/_QA_SINTETICO`
+- `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/_QA_SINTETICO`
+- `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO`
+
+**ACL:** P0, no uniforme. 01–04 y 06 heredan grupos del sitio (Owners owner, Visitors read, Members write). 05 y 07 muestran permisos directos con Owner; 08 muestra permisos directos con Owner y Members read. La raíz 07 requiere segregación laboral. Ver auditoría Ronda 3.
+
+**Ruta RAW corregida en rama:** insertar `_QA_SINTETICO` después del segundo segmento (carpeta RAW base), no inmediatamente después de la raíz funcional. Plantillas y tests en `sharePointGraph.js` y `sharePointGraph.offline.integration.test.mjs`. 05 C3 se resuelve de forma independiente. 01–04 no están en la allowlist RAW.
