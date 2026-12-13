@@ -1,44 +1,40 @@
 # Guía operativa rápida — Marian Madrid
 
-**Revisión documental:** 2026-12-13. Estado y evidencias operativas: [STATE-NOW](STATE-NOW.md). Los datos Wix/M365 de esta guía son el último corte registrado el 2026-12-12 y no se han revalidado en esta pasada.
+**Estado rector:** [STATE-NOW](STATE-NOW.md). **Plan operativo:** [MVP-DEPLOYMENT-MASTER-PLAN](MVP-DEPLOYMENT-MASTER-PLAN.md). Esta guía no sustituye las evidencias fechadas ni autoriza mutaciones.
 
 ## Autoridad y arquitectura
-
-- Wix es SSOT de operaciones y datos nativos: Bookings, Stores, Payments, Invoices, catálogo y CMS.
-- Wix CMS contiene entidades propias, ledger y proyecciones. Los esquemas no prueban que todos los datos legales se capturen.
-- SharePoint es la capa externa de archivo/consulta y evidencia; no origina ni corrige operaciones Wix.
+- Wix es el sistema de origen de las operaciones y datos nativos.
 - GitHub `main` gobierna el código versionado, no el despliegue Velo ni el estado de Wix.
+- SharePoint es custodia documental y de datos atómicos originales; la gestoría transforma RAW y genera documentos derivados en zonas separadas.
+- Único destino del proyecto: sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`.
+- No usar la biblioteca `Documentos`/`Documents`, ni el sitio `marianmadrid-QA-Sintetico-Integraciones`. Los documentos históricos que mencionan esos destinos no son procedimientos ejecutables.
 
-## Última evidencia técnica disponible (corte 2026-12-12; no revalidada contra Wix/M365)
-
-- HEAD actual observado en GitHub `main` durante la revisión documental del 2026-12-13: `bbc453958ca2014c12cfc08190ada83f85876177`. Esto identifica el código versionado, no la revisión desplegada en Wix.
-- Último corte de inventario Wix/M365 descrito en STATE-NOW: 2026-12-12. Los datos siguientes son históricos hasta una nueva lectura live.
-- Wix Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`; estado devuelto: `Draft`; EUR; `Europe/Madrid`.
-- Inventario online: 9 apps nativas y 42 colecciones CMS.
-- Colecciones operativas críticas incluyen `MovimientosCaja`, `LibroAsientosContablesDetalle`, `TransaccionesTPV`, `CajaActual`, `CitasF2`, `ControlOperativo` y `RegistroIntegracion`.
-- Capa 3: `EXTERNAL_INTEGRATION_READ_ONLY=true`. No preparar outbox ni entregar paquetes a Graph/SharePoint.
-- Fiscal TPV v3: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`. No se crea ledger/outbox AEAT desde ventas TPV v3 hasta aprobar los gates fiscales.
-- Writer legacy de reservas: `cajas.web.registerBookingPayment` sigue activo para recuperaciones; puede escribir `MovimientosCaja` y generar firma/QR TEST_EXTERNAL. No confundir con TPV v3 ni desactivarlo sin migracion y pruebas.
-- SharePoint: sitio `MarianMadridCumplimiento`; bibliotecas `MarianMadrid_RegistroFiscal` y `Documentos`. La identidad efectiva Graph y los permisos efectivos siguen pendientes de verificación.
-- `jobs.config` declara 15 tareas. Varios cron jobs escriben operaciones/proyecciones; no certificar solo lectura global.
+## Estado y accesos que no deben confundirse
+- Wix actual: Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; estado conocido Draft; `Europe/Madrid`. El propietario confirma que el sitio sigue en test, la pasarela está desconectada y los registros de Preview se anotan en sandbox con marcas sintéticas.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true`: mantener activo hasta gates.
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; producción fiscal no aprobada.
+- **Confirmado por el propietario en chats 2026-12-13:** perfiles SharePoint `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` reconectados y permisos aumentados. No reutilizar errores 403 anteriores como estado actual sin repetir prueba en el sitio canónico.
+- **Confirmado previamente por el propietario:** consentimiento de aplicación, permisos app-only y `Sites.Selected: write` verificados. El grant documentado en el sitio QA externo no demuestra grant en `MarianMadridCumplimiento`.
+- **Confirmadas por el propietario:** conexiones Power Automate Management, Power Platform Admin V2 y SharePoint autenticadas. Esto no demuestra que existan flujos desplegados.
+- Pendiente distinto: read-back de permisos efectivos actuales en el sitio canónico, grant app-only específico del sitio canónico, token desde Wix Runtime y E2E con read-back SHA-256.
+- `RawSourceOutbox` existe en el CMS Wix actual, revisión 1, permisos ADMIN y conteo consultado 0. No conectar el writer hasta reconciliar el esquema físico con el adaptador y revisar Preview/Live.
 
 ## Reglas de seguridad
-
 - No ejecutar cron jobs manualmente como test.
 - No desactivar automatizaciones/notificaciones de negocio sin ventana aprobada y plan de continuidad.
-- No tratar Wix Preview como sandbox sin verificar datos y efectos.
-- No escribir CMS/SharePoint, crear reservas/pedidos/pagos/facturas, ni enviar datos AEAT durante pruebas read-only.
+- No tratar Preview como sandbox por su nombre: el propietario confirma el aislamiento de registros en colecciones sandbox; verificar efectos nativos externos antes de acciones con notificaciones.
+- No escribir en SharePoint ni habilitar Graph desde Runtime mientras el latch read-only siga activo.
+- No activar pagos, remisiones AEAT ni producción.
+- No mover, editar ni borrar históricos reales. CRUD solo en registros sintéticos aislados durante desarrollo.
 - No exponer secretos, storage state ni datos personales en logs/evidencias.
-- Mantener `TEST_EXTERNAL` aislado; `PRODUCTION` no aprobado.
-- La retención de `ControlOperativo` es observacional: `cleanAuditLogs` y `cleanExpiredBookingControl` cuentan candidatos, no purgan filas.
 
 ## Próximas prioridades
+1. Reconciliar contrato CMS `RawSourceOutbox` y adaptador.
+2. Corregir el código Graph para el sitio/biblioteca canónicos.
+3. Verificar permisos actuales de ambos perfiles y grant app-only en el sitio canónico, aprovechando las reconexiones ya realizadas.
+4. Completar el inventario de productores RAW y contratos por dominio.
+5. Conectar Wix Runtime y certificar E2E sintético con idempotencia, read-back y SHA-256.
+6. Inventariar Power Automate mediante las conexiones ya autenticadas; PA no será escritor RAW.
+7. Completar aceptación funcional y fiscal antes de cualquier GO productivo.
 
-1. Reconciliar permisos CMS y SharePoint/Graph por identidad y operación.
-2. Auditar cron jobs, webhooks, Wix Automations, apps nativas y notificaciones.
-3. Completar matriz de campos Wix→SharePoint y evidencias legales.
-4. Acreditar publicación/Preview y SHA Velo; resolver el HTTP 404 público sin inferir su causa.
-5. Validar AEAT/Veri*Factu contra contratos oficiales en TEST_EXTERNAL, sin activar producción.
-6. Diseñar por separado la migración de pagos de reservas al contrato TPV v3.
-
-Consultar [INDEX](INDEX.md) para contratos y auditorías especializadas. No usar snapshots históricos como estado actual.
+Consultar [INDEX](INDEX.md) y [auditoría de reconciliación documental](audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md). Los informes fechados de otros destinos o permisos describen solo el recurso y momento que indican.
