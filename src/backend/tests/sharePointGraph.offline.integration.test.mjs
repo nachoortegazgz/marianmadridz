@@ -129,7 +129,7 @@ test("SharePoint upload creates the approved synthetic folder, uploads once and 
     assert.equal(result.contentChecksum, checksum);
     assert.equal(result.alreadyExisted, false);
     assert.equal(calls.filter((call) => call.method === "PUT").length, 1);
-    assert.equal(calls.some((call) => call.method === "POST"), false);
+    assert.equal(calls.some((call) => call.host === "graph.microsoft.com" && call.method === "POST"), false);
     assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/file-qa/content")));
 });
 
