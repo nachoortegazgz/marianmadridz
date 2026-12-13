@@ -28,7 +28,7 @@ Recuento actual: **45 colecciones**. Los recuentos son los devueltos por Wix en 
 | Reservas | Bookings / Staff | 3 | Recursos de personal Bookings. |
 | Reservas | `CITAS_F2` | 20 | Proyección interna de reservas; no sustituye al evento Bookings original. |
 | Personal | `MAPA_STAFF` | 7 | Maestro de identidades/relaciones; no evento transaccional. |
-| Pedidos | eCommerce / Orders | 1 | Registro de pedido eCommerce; conservar también eventos y revisiones fuente. |
+| Pedidos | eCommerce / Orders | 34 | Colección CMS que coincide por ID con la Orders API en la relectura P0-02; la API/eventos siguen siendo la autoridad. |
 | Pedidos | Stores / Orders | 1 | Colección Orders de Stores; no se ha probado que sea intercambiable con eCommerce Orders. |
 | Pagos | Sin colección CMS de transacciones/pagos identificada | — | Fuente nativa: eCommerce Order Transactions / Wix Cashier Payment Events / PSP según operación. |
 | TPV | `TRANSACCIONES_TPV` | 1 | Intención/registro operativo TPV; no acredita por sí solo cobro externo ni es copia raw del DTO. |
@@ -51,6 +51,8 @@ Recuento actual: **45 colecciones**. Los recuentos son los devueltos por Wix en 
 | Clientes/miembros | `FullData` | 13 | Datos de perfil/contacto; no usar como sustituto de los hechos de cada operación. |
 | Clientes/miembros | `PrivateMembersData` | 13 | Datos privados de miembros. |
 | Clientes/miembros | `PublicData` | 9 | Datos públicos de miembros. |
+
+**Corrección posterior P0-02:** la cifra inicial de eCommerce/Orders (1) se sustituye por 34 tras Count Data Items + Query Data Items con consistentRead y Search Orders (34); los 34 IDs CMS coinciden con los 34 IDs de Orders API. Véase [P0-02 — autoridad de pedidos y pagos](2026-12-13-P0-02-WIX-ORDERS-PAYMENTS-SOURCE-AUTHORITY.md). Stores/Orders permanece en 1 y es una colección de sistema read-only.
 
 Las otras colecciones corresponden a contenido, blog, campañas, cupones, categorías, productos, variantes, ubicaciones y configuración de aplicaciones Wix. No se clasifican como eventos transaccionales raw.
 
