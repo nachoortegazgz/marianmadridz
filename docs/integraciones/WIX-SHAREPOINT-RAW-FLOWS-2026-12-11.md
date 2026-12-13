@@ -56,7 +56,7 @@ Reglas:
 
 ## 3. Mapa fuente → flujo → carpeta
 
-Las rutas mensuales existentes conservan `AAAA/MM` donde se han verificado. La nueva zona `09_Eventos_Operativos_Raw` y las subrutas nuevas de inventario/laboral son propuestas lógicas, no carpetas constatadas. La auditoría live del 2026-12-13 no encontró `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019` ni `Movimientos_Fuente` en las ubicaciones consultadas. No crear ni escribir hasta completar inventario recursivo, resolver colisiones, aprobar esquema/mapa físico y ACL diferenciadas.
+La estructura raw se ha provisionado parcialmente en la raíz de `Documentos`: ocho dominios bajo `09_Eventos_Operativos_Raw` con `2026/11`, y `06_Inventario_y_Stock/Movimientos_Fuente/2026/11`. Las carpetas están vacías. No se creó `07_Laboral_RD8_2019` por falta de ACL laboral segregada, ni la zona de derivados por falta de mapa/ACL aprobados. No cargar datos ni habilitar writers hasta verificar permisos efectivos, aislamiento, contratos y destino del secreto Graph.
 
 | Flujo | Fuente autoritativa Wix | Hechos atómicos a conservar | Destino recomendado |
 |---|---|---|---|
@@ -65,8 +65,8 @@ Las rutas mensuales existentes conservan `AAAA/MM` donde se han verificado. La n
 | F03 Pagos y transacciones | Wix Order Transactions y PSP | intento, autorización, captura, pago confirmado, fallo, reversión, liquidación solo si la fuente la ofrece; paymentId, transactionId, PSP ref | `09_Eventos_Operativos_Raw/03_Pagos_Transacciones/AAAA/MM/` |
 | F04 TPV | TPV CMS + Orders/Transactions; `tpvVentas.web.js`, `tpvNativeCommerce.js` | intención de venta, líneas, parciales, confirmación del medio, Ticket X, vínculo explícito orderId/transactionId | `09_Eventos_Operativos_Raw/04_TPV/AAAA/MM/` |
 | F05 Caja y movimientos | `MovimientosCaja`; `CajaActual` es proyección; Cierre Z canónico TPV v3 | cada entrada/salida, apertura/cierre, arqueo, Ticket X/Z, secuencia y hashes | `03_Cierres_Z_Diarios/AAAA/MM/` para cierre y `09_Eventos_Operativos_Raw/05_Caja_Movimientos/AAAA/MM/` para movimientos |
-| F06 Facturas emitidas | Wix Invoices cuando exista emisión real y writer fiscal validado | documento original emitido, alta/publicación/anulación y rectificativa como hecho independiente | `01_Facturacion_Emitida/AAAA/MM/Facturas_Completas_F1/` o `Tickets_Simplificados_F2/` |
-| F07 Facturas recibidas | archivo original del proveedor + canal de recepción real | bytes originales, recepción, versión, justificantes; no inferir desde pago | `02_Facturacion_Recibida_Proveedores/AAAA/MM/Facturas_Proveedor/` y `Albaranes_Recepcion/` |
+| F06 Facturas emitidas | Wix Invoices cuando exista emisión real y writer fiscal validado | documento original emitido, alta/publicación/anulación y rectificativa como hecho independiente | `09_Eventos_Operativos_Raw/07_Facturas/AAAA/MM/` (conservando tipo e ID original) |
+| F07 Facturas recibidas | archivo original del proveedor + canal de recepción real | bytes originales, recepción, versión, justificantes; no inferir desde pago | `09_Eventos_Operativos_Raw/07_Facturas/AAAA/MM/` (tipo de origen separado, sin clasificación del integrador) |
 | F08 Devoluciones | Wix Orders/refund transactions y PSP; `refundTransactions.js` resuelve estados terminales | solicitud, refundId, transacciones, completada/fallida/revertida, importe/moneda fuente, líneas devueltas | `09_Eventos_Operativos_Raw/06_Devoluciones_Reembolsos/AAAA/MM/` |
 | F09 Inventario | Wix Stores Catalog V3 Inventory | cambio nativo de item/variante/cantidad/availability; snapshots etiquetados | `06_Inventario_y_Stock/Movimientos_Fuente/AAAA/MM/` (subcarpeta nueva propuesta); actas/cierres anuales siguen siendo documentos separados |
 | F10 Jornada | `RegistrosHorariosStaff` y `ConfigRegistroJornada`, solo tras habilitar y validar writer | fichaje original, actor, timestamps, hash/firma, corrección como nuevo evento relacionado | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM/` |
