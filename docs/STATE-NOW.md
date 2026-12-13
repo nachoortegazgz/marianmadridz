@@ -478,3 +478,13 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Decisión]** Wix Automations no será el transporte primario raw a SharePoint. No activar automatizaciones existentes ni ejecutar Test Automation: puede producir efectos reales. Mantener raw receiver/outbox independiente.
 - **[Pendiente]** Leer schema refund completo y API nativa de transacciones/inventario/documentos; verificar Power Automate flows y conexiones con herramientas administrativas autorizadas.
 - **[Evidencia]** `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`, sección “Inventario real de Wix Automations y catálogo de triggers — 2026-12-13”.
+
+
+## Aclaración Wix REST webhooks — 2026-12-13
+
+- **[Corrección]** “No hay trigger de stock” se refería solo a Wix Automations Trigger Catalog. Wix Catalog V3 sí documenta webhooks REST de inventory item created/updated/updated-with-reason/stock-status-updated/deleted. El evento updated-with-reason aporta currentEntity, reason, modifiedFields y eventTime; no asumir que por sí solo sea libro completo before/after.
+- **[Pagos]** Wix recomienda Payment Event de Cashier para transacciones de todos los PSP; refunds requieren Refund Created/Updated. Orders y Transactions son fuentes distintas y complementarias.
+- **[Facturas]** Se localizó Invoice Created v4 y generación/descarga PDF v4, pero el sitio tiene Wix Invoices V1. La API v4 puede devolver 428 en sitios no migrados. Compatibilidad real pendiente; no llamar ni usar v4 hasta verificar migración.
+- **[Pendiente crítico]** No está verificado que las suscripciones REST de webhooks estén registradas, qué app es propietaria, URL receptora, validación JWT, reintentos ni entrega. La documentación de un evento no demuestra una suscripción activa.
+- **[Siguiente P0]** Identificar app y consultar suscripciones/configuración de webhooks en modo GET-only; luego revisar receptor raw sin transformar el sobre original. No registrar ni activar webhooks hasta cerrar los gates de seguridad e idempotencia.
+- **[Evidencia oficial]** Secciones “Corrección/ampliación: Wix REST webhooks fuera del catálogo de Automations” y “Inventario real de Wix Automations…” en `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`.
