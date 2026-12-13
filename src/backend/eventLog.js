@@ -65,7 +65,7 @@ import {
     normalizeMovementKeys,
 } from "backend/internalConfig";
 
-import { readFiscalPayload, readMovementField, readMovementHash } from "backend/data";
+import { readMovementField, readMovementHash } from "backend/data";
 import { assertFiscalMovementInputEnums, isValidNifOrEuVat } from "backend/validation";
 
 import { hashChain } from "backend/securityEngine";
@@ -214,9 +214,6 @@ function _buildFiscalSystemConfig(config) {
         .map(([key]) => key);
     if (missing.length) {
         throw createActionableError({ code: "FISCAL_CONFIG_INCOMPLETE", userMessage: "La configuración fiscal está incompleta. Contacta al responsable legal.", technicalDetail: "Faltan campos fiscales obligatorios: " + missing.join(", "), remediation: ["Revisar el contrato fiscal aprobado y los campos obligatorios de CONFIG_SISTEMA_FISCAL.", "Completar únicamente datos respaldados por documentación legal.", "Validar el NIF con AEAT y completar los campos obligatorios antes de repetir la operación."], contextSnapshot: { collection: MAPA_STAFF_COL, configId: config?._id || null, missingFields: missing }, retryable: false });
-    }
-    if (!isValidNifOrEuVat(resolved.nifProductor)) {
-        throw new Error("FISCAL_CONFIG_INVALID_TAX_ID: MapaStaff CONFIG_SISTEMA taxId debe ser un NIF/NIE/CIF/VAT-UE valido");
     }
     return Object.freeze(resolved);
 }
