@@ -112,3 +112,6 @@ No folder was created. Historical records, RAW folders and ACLs were not modifie
 ## CI correction note — 2026-12-13
 
 The first backend workflow attempt found an invalid JSON string literal in the new negative test. The fixture was corrected to use a single-quoted JSON literal. The failed run is retained as audit evidence; validation must be repeated on the current PR head.
+
+
+Validation branch marker: this file is part of PR #1328; all executable changes are in rawSourceOutbox.js and rawSourceOutbox.test.mjs.
