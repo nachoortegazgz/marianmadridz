@@ -46,14 +46,29 @@ La lectura Graph recursiva del 2026-12-13 enumeró seis raíces físicas en la b
 
 Las ocho raíces funcionales son las definidas en STATE-NOW. `_QA_SINTETICO` es una subcarpeta técnica bajo la raíz funcional correspondiente, nunca una novena raíz. C3 se ubica bajo `05_Paquetes_Gestoria_Trimestral`; RAW, bajo `06`, `07` y `08`. La existencia física y ACL separada deben verificarse antes de habilitar cargas.
 
-## 4. Discrepancia crítica del código actual
+## 4. Estado del código y rutas QA
 
-En el SHA de base revisado, `src/backend/exports/sharePointGraph.js` declara:
-- `TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal"` para una ruta;
-- `RAW_QA_SITE_ID` y `RAW_QA_DRIVE_ID` correspondientes al sitio QA externo revocado;
-- `RAW_QA_LIBRARY_NAME = "Documents"`.
+La corrección de transporte RAW está integrada en PR #1293 mediante squash,
+commit `2493206648305e69bdc20925584af006264f3ce8`. En el SHA integrado,
+`src/backend/exports/sharePointGraph.js`:
+- usa `SECRETS.GRAPH_SITE_ID` y `SECRETS.GRAPH_DRIVE_ID` para el transporte RAW;
+- exige que el drive pertenezca al sitio configurado y que su nombre sea
+  `MarianMadrid_RegistroFiscal`;
+- conserva la allowlist RAW para 06, 07 y 08;
+- inserta `_QA_SINTETICO` después del primer segmento (raíz funcional);
+- exige que las carpetas destino existan antes de subir;
+- conserva create-only, read-back y SHA-256; no transforma el payload original.
 
-El nombre de biblioteca canónico en otra constante no corrige el destino RAW: el transporte RAW utiliza las constantes `RAW_QA_*`. Por tanto, el código RAW no está alineado con el destino autorizado. Es un bloqueo P0; no habilitar writer ni retirar `EXTERNAL_INTEGRATION_READ_ONLY=true` hasta corregir y probarlo.
+Rutas físicas que debe preparar el provisionador:
+- C3 sintético derivado: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO`.
+- RAW inventario: `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.
+- RAW laboral: `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw`.
+- RAW operativo: `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw`.
+
+El script `scripts/m365/Provision-MarianaMadridRawQaTree.ps1` valida Site ID,
+Drive ID y nombre de biblioteca exactos, y crea/verifica solo estas cuatro
+ramas. Su existencia en Git no acredita que se haya ejecutado en el tenant.
+La creación de carpetas tampoco configura ACL.
 
 ## 5. Accesos y evidencia
 - El propietario confirmó reconexión y ampliación de permisos de `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` el 2026-12-13.
@@ -63,7 +78,7 @@ El nombre de biblioteca canónico en otra constante no corrige el destino RAW: e
 
 ## 6. Gates
 1. Reconciliar contrato físico `RawSourceOutbox` con adaptador.
-2. Corregir `RAW_QA_SITE_ID`, `RAW_QA_DRIVE_ID`, nombre de biblioteca y allowlist para el destino canónico.
+2. Ejecutar el provisionador corregido y verificar las cuatro rutas QA en el Drive ID canónico.
 3. Verificar físicamente QA y ACL dentro de la biblioteca canónica.
 4. Probar ambos perfiles reconectados y el grant app-only del sitio canónico.
 5. Conectar productores por dominio sin alterar payload.
