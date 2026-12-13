@@ -60,3 +60,8 @@ La conexión delegada usada para consultar SharePoint no prueba que la aplicaci�
 ## Fuera de alcance
 
 No incluye flujos Power Automate, remisión AEAT/VERI*FACTU, firma XAdES, clasificación productiva, publicación Wix ni activación comercial. Power Automate sigue siendo opcional para notificaciones y conciliación documental posterior; no sustituye al transporte Graph.
+
+
+## Corrección de destino SharePoint — 2026-12-13
+
+El destino correcto para el trabajo raw-source y QA futuro es la biblioteca `Documentos` (nombre visible `Documentos compartidos`) en `MarianMadridCumplimiento`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. Cualquier mención anterior a `MarianMadrid_RegistroFiscal` en este procedimiento queda supersedida para el destino. El secreto Wix `MM_GRAPH_DRIVE_ID` no se ha leído ni actualizado; la entrega continúa bloqueada.
