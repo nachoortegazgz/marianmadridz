@@ -1,5 +1,13 @@
 # Estado operativo vigente — Marian Madrid
 
+## Matriz Wix–SharePoint y validación documental — 2026-12-13
+
+- **[Documentación en PR #1250]** Se añadió [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md), enlazada desde [INDEX](INDEX.md). La matriz corrige los contratos RAW y distingue código, CMS, SharePoint físico, permisos, productores y evidencia Runtime.
+- **[CI de PR #1250]** Backend quality gates SUCCESS (run 49101750365: Layer 1, Layer 2, suite offline completa, verificadores SDK y ESLint); Documentation quality SUCCESS (run 49101750349); Gitleaks SUCCESS (run 49101750330). Estos checks no ejecutan Wix Runtime ni escriben CMS/SharePoint.
+- **[Brecha P0 confirmada en código]** `writeRawSourceEvent()` reserva `RawSourceOutbox` antes de llamar a `uploadAndVerifyRawSourceArtifact()`; el gate `EXTERNAL_INTEGRATION_READ_ONLY` se aplica dentro del transporte Graph. En consecuencia, con la bandera activa se puede crear una reserva `PENDING` si el writer llega a invocarse. No hay evidencia de que haya ocurrido: la colección `RawSourceOutbox` no está provisionada y no se ha ejecutado el writer en Wix Runtime.
+- **[Decisión de seguridad]** No se modifica la bandera ni se provisiona la outbox para resolver esta brecha. El arreglo de código debe añadir un gate de dominio anterior a `reserveEvent()` y una prueba que demuestre cero reserva/cero transporte; debe preservar las pruebas de idempotencia y recuperación bajo una configuración de test controlada, sin introducir una vía de bypass en producción.
+- **[Estado]** PR #1250 permanece abierta y sin merge. No se modificaron backend, CMS, ACL, secretos, flujos ni datos externos. Integración Wix→SharePoint y E2E Runtime: **NO-GO / no ejecutados**.
+
 ## Actualización de gobernanza Wix — 2026-12-13
 
 - HEAD de `main` comprobado: `27270d17f3156054e008565c4bdb4499dd88e8bc`. Este SHA acredita GitHub, no sincronización con Velo.
