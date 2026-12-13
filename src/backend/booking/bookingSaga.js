@@ -2058,6 +2058,10 @@ export async function executeBookingSaga(unsafePayload) {
                                 function () {
                                     return confirmOrDeclineBookingElevated(booking.bookingId, {
                                         paymentStatus: PAYMENT_STATUS_NOT_PAID,
+                                        participantNotification: {
+                                            notifyParticipants: false,
+                                        },
+                                        sendSmsReminder: false,
                                     });
                                 },
                                 API_TIMEOUT_MS,
