@@ -118,3 +118,16 @@ Se contrastó la política documental con fuentes metodológicas y contratos ofi
 ### Límite de validación
 
 Las fuentes se usaron para fortalecer criterios generales y documentar contratos. No constituyen verificación del tenant M365, permisos, configuración de flujos, versión del sitio Wix ni comportamiento Runtime. Los cambios de esta revisión requieren CI sobre el SHA final resultante.
+
+
+## Iteración de automatización documental
+
+Se añadieron:
+
+- `scripts/check-markdown-links.mjs`: comprobador sin dependencias para destinos locales en Markdown/MDX, incluyendo rutas relativas/desde raíz y fragmentos de encabezado.
+- `.github/workflows/documentation-quality.yml`: comprobación incremental en PR y comprobación integral en pushes a `main` y ejecución manual.
+- Actualización de `docs/DOCUMENTATION-POLICY.md` para describir alcance y limitaciones del control.
+
+### Validación pendiente de esta iteración
+
+El workflow se incorporó a la PR para que GitHub Actions lo ejecute con el SHA final. No se afirma que el script haya pasado localmente ni que se haya completado ya el barrido integral de 343 documentos. El workflow incremental validará los Markdown modificados; el barrido integral se ejecutará tras la integración en `main` o mediante ejecución manual. El control no consulta URLs externas ni cubre todas las formas complejas de referencias Markdown.
