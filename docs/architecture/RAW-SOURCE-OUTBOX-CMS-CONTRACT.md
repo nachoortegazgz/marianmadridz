@@ -111,3 +111,16 @@ The application accesses the collection only through the elevated, allowlisted b
 - The Wix RawSourceOutbox collection is not provisioned in a separate synthetic QA site.
 - EXTERNAL_INTEGRATION_READ_ONLY=true remains in force; Graph writes are blocked.
 - No live Wix, SharePoint, Power Automate, AEAT or historical-data side effects were executed.
+
+
+## Addendum — live schema revision 19 and effective permissions (2026-12-13, latest read-back)
+
+The latest authenticated Wix Get Data Collection read supersedes the revision-18 snapshot above:
+- RawSourceOutbox revision 19, 35 fields, NATIVE, strongly consistent count 0.
+- serialized is TEXT, required, encrypted and immutable; it holds the complete canonical envelope and original rawPayload.
+- payload is OBJECT, required, unencrypted; current adapter stores only {storageField:"serialized", contentChecksum}. Never duplicate personal/raw source values into this field.
+- attempt and transportItemId are optional, immutable receipt-only fields.
+- Data Permissions API read-back: itemRead/itemInsert/itemUpdate/itemRemove = PRIVILEGED; specialPermissions empty. This supersedes the earlier CMS_EDITOR observation.
+- No Wix item insert/read-back was performed. The collection remains empty.
+
+The current main implementation in commit 98644f0 aligns with this privacy boundary. Offline memoryStore tests do not prove Wix Runtime/CMS insertion. P0-03 remains BLOCKED until synthetic insert/read-back, binary outbox/recovery, authentic fixtures and producers are verified.
