@@ -54,6 +54,19 @@ Límites:
 - Los valores de SECRETS.GRAPH_SITE_ID y SECRETS.GRAPH_DRIVE_ID no se han leído; no se afirma que el Graph writer esté apuntando a MarianMadrid_RegistroFiscal.
 - No están acreditadas políticas de retención, auditoría, bloqueo de borrado ni permisos efectivos del gestor, trabajadores o representantes.
 
+## 2 bis. Graph destination guard — follow-up de código (2026-12-13)
+
+La inspección de `sharePointGraph.js` confirma que el código usa `SECRETS.GRAPH_SITE_ID` y `SECRETS.GRAPH_DRIVE_ID`; no contiene constantes `RAW_QA_SITE_ID`/`RAW_QA_DRIVE_ID`. `RAW_QA_LIBRARY_NAME` apunta a `TARGET_LIBRARY_NAME = MarianMadrid_RegistroFiscal`. Los valores de Secrets Manager no se han leído y no se afirma que el destino Runtime esté probado.
+
+Los IDs canónicos se verificaron de forma independiente mediante `get_site` y `list_site_drives`:
+- Site ID: `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Drive ID: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- Biblioteca: `MarianMadrid_RegistroFiscal`.
+
+El PR de guardia P0 añade comparación exacta de los secretos contra esos IDs antes de solicitar token Graph en C3, RAW JSON y binario. `getSharePointConfigurationStatus()` devolverá únicamente `targetMatchesCanonical` (booleano), nunca los valores secretos. Hasta merge, despliegue y lectura de ese estado en Wix Runtime, el destino efectivo sigue OPEN.
+
+La inspección física con perfil admin confirma que `_QA_SINTETICO` no existe bajo 05, 06, 07 ni 08. El transporte usa `syntheticQaPath()` y `resolveExistingFolder()`; por tanto, debe fallar cerrado hasta que se apruebe ACL y se provisionen esas rutas. No se crearon carpetas ni se hicieron escrituras Graph.
+
 ## 3. Secuenciador RAW
 
 Contrato objetivo: sequence monotónica, eventKey, eventChecksum, previousHash, entryHash versionado, reserva idempotente y recuperación fenced.
