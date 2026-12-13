@@ -58,7 +58,7 @@ function installGraphMock({ readback = serialized, conflictFolder = false } = {}
             throw new Error("TEST_UNEXPECTED_HOST:" + url.hostname);
         }
         if (url.pathname === "/v1.0/sites/site-qa/drives" && method === "GET") {
-            return response(200, { value: [{ id: "drive-qa", name: "MarianMadrid_RegistroFiscal" }] });
+            return response(200, { value: [{ id: "drive-qa", name: "Documentos" }] });
         }
         if (url.pathname === "/v1.0/drives/drive-qa/root" && method === "GET") {
             return response(200, { id: "root-qa" });
