@@ -28,7 +28,7 @@
 
 ### 1.2 Reservas online, sagas y UI
 
-- [ ] **1.2.6 Rate limit antes de autenticación en `confirmPayment`: REVALIDAR.** Revisar orden de autenticación, clave de identidad y protección contra UUID arbitrarios. No usar bucket global `anon`.
+- [x] **1.2.6 Rate limit de `confirmPayment`: YA CORREGIDO EN `main`.** Relectura actual: primero `_getCurrentMemberInfo()` y valida `sessionMemberId`; después `_rateLimitOrThrow(..., sessionMemberId)`. No existe bucket `anon` ni se consume rate limit antes de autenticar. No requiere parche adicional.
 - [ ] **1.2.7 Retorno checkout / Lightbox / HTML: REVALIDAR.** Comprobar navegación por URL y estado del checkout. Revisar los sinks HTML actuales; las limpiezas DOM/`textContent` ya integradas no deben revertirse.
 - [ ] **1.2.8 `event.origin === "null"`: DECISIÓN DE SEGURIDAD PENDIENTE.** No permitir origen opaco por conveniencia. Validar handshake en Preview/iframe real y diseñar canal autenticado y acotado antes de cambiar la política.
 - [ ] **1.2.9 Fallback de revisión de Bookings: REVALIDAR.** Ante fallo transitorio de API no degradar silenciosamente a una revisión obsoleta. Definir error recuperable y compensación.
@@ -46,7 +46,7 @@
 
 ### 1.4 AEAT y contabilidad
 
-- [x] **1.4.18 `aeatGatewayBridge.web.js`: RECTIFICADO PARCIALMENTE.** La afirmación de import inexistente queda contradicha por documentación actual que registra `aeatGatewayBridge.js`. Sigue pendiente revisar sus cuatro WebMethods y autorización efectiva; no cambiar permisos sin verificar consumidores y contrato.
+- [x] **1.4.18 `aeatGatewayBridge.web.js`: FIX EN RAMA.** La importación `backend/aeatGatewayBridge` resuelve al módulo `.js` existente; no estaba rota. Sí estaba expuesto con `Permissions.Anyone` y `getTpvIdentityContext` solo exige USER/MEMBER. Los cuatro WebMethods pasan ahora a `Permissions.Admin` y ejecutan `requireAdmin`; se añade test contractual. Falta CI del HEAD y validación Runtime. El cron interno conserva el actor `system` y no pasa por la superficie pública.
 - [x] **1.4.19 Deadline de `_acquireAccountingLedgerLock`: FIX EN RAMA.** Se añadió comprobación del deadline tras fallo de CAS y tras perder la verificación de propiedad del lock. Se incorporó prueba contractual estática. **Pendiente:** ejecutar CI y añadir prueba dinámica de timeout/concurrencia; migrar `_markEntryClaim` a CAS sigue abierto.
 - [x] **1.4.20 Desglose `transferencia`: FIX EN RAMA.** El acumulador ya incluía transferencias, pero el DTO trimestral las omitía. Se añade `desgloseFormaPago.transferencia`, prueba de salida con 5 EUR y propagación al paquete C3 en céntimos. El contrato C3 sube de `1.0.0` a `1.1.0`; CI del HEAD nuevo pendiente.
 
