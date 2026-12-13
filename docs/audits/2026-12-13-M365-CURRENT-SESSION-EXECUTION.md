@@ -84,3 +84,8 @@
 - No habilitar producción por fusionar documentación o superar tests offline.
 
 **Dictamen:** inspección y reconciliación documental realizadas; configuración M365 y E2E siguen NO-GO.
+
+
+## Rectificación posterior: biblioteca SharePoint del proyecto — 2026-12-13
+
+La biblioteca correcta es `MarianMadrid_RegistroFiscal` en el sitio `MarianMadridCumplimiento`; `Documentos` no se utiliza en este proyecto. La revisión de la sesión que enumeró el sitio QA separado y su biblioteca `Documents` no constituye verificación del destino del proyecto. La raíz canónica se leyó correctamente y contiene las ocho raíces aprobadas. La carpeta `_QA_SINTETICO` no existe allí. El código RAW sigue apuntando al sitio/biblioteca equivocados y queda bloqueado por `EXTERNAL_INTEGRATION_READ_ONLY=true`. No se crearon carpetas ni archivos, no se alteraron ACL y no se tocaron históricos. Corregir el destino de código y aprobar el grant app-only del sitio canónico antes de cualquier prueba de escritura.

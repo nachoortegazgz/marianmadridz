@@ -737,3 +737,18 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[CI post-merge final #1227]** Backend offline quality gates SUCCESS (run 49062637085: npm audit/upload, Layer 1, Layer 2, suite completa, SDK Cart V2/eCommerce Transactions/TPV y ESLint); Gitleaks SUCCESS (49062637080); Documentation quality SUCCESS (49062637084). Un push previo (49062545281) falló Layer 2 porque el resumen operativo sustituyó una etiqueta histórica que un test de contrato exige; se restauró la etiqueta exacta y la repetición final pasó. No se ocultó ni se ignoró el fallo.
 
 - **[CI post-merge #1229]** Backend offline quality gates SUCCESS (run 49063088754: Layer 1, Layer 2, suite completa, SDKs y ESLint); Gitleaks SUCCESS (49063088752); Documentation quality SUCCESS (49063088748). En PR el workflow omitió npm audit por configuración; la ejecución post-merge lo ejecutó y terminó correctamente.
+
+
+## Corrección crítica del destino SharePoint RAW — 2026-12-13
+
+**Rectificación de evidencia de esta sesión:** la biblioteca que pertenece a este proyecto es exclusivamente `MarianMadrid_RegistroFiscal`, dentro del sitio canónico `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`. La biblioteca general `Documentos` no se utiliza en este proyecto y no debe presentarse como destino RAW, QA ni fiscal.
+
+- Se resolvió el sitio canónico con Graph y se enumeraron sus dos bibliotecas. El drive fiscal correcto es `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- La raíz de `MarianMadrid_RegistroFiscal` devuelve las ocho raíces aprobadas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `05_Paquetes_Gestoria_Trimestral`, `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_Auditoria_y_Trazabilidad`.
+- Se confirmó `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`, `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw` y los ocho directorios de dominio bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`. Los ocho directorios de dominio y la raíz laboral estaban vacíos en la lectura inmediata; no se inspeccionó contenido documental.
+- `_QA_SINTETICO` no existe en la raíz de la biblioteca canónica. No se creó durante esta revisión.
+- El sitio `marianmadrid-QA-Sintetico-Integraciones` y su biblioteca `Documents` son un destino ajeno al proyecto. La afirmación previa de que su árbol era el QA RAW válido queda **revocada**; no usar ni extender ese árbol para este proyecto.
+- El código `src/backend/exports/sharePointGraph.js` todavía fija el transporte RAW a ese sitio QA/`Documents`. Es un desalineamiento bloqueante: no activar ni ejecutar el writer. Corregirlo requiere aprobar el subárbol sintético dentro de `MarianMadrid_RegistroFiscal` y verificar el grant app-only `Sites.Selected: write` para el sitio canónico; el grant sobre el sitio ajeno no sirve.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece activo. No se hicieron escrituras, cambios de ACL, movimientos ni modificaciones/eliminaciones de históricos.
+
+**Dictamen:** la biblioteca canónica está identificada y sus ocho raíces están presentes; la ruta física QA dentro de ella, el permiso de aplicación sobre el sitio canónico y el read-back SHA-256 siguen pendientes. Producción NO-GO.
