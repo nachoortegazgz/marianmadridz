@@ -2,16 +2,40 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { writeRawSourceEvent } from "../exports/rawSourceWriter.js";
+import { buildRawSourceEventKey } from "../rawSource/rawEnvelope.js";
 
 const event = (overrides = {}) => ({
   eventId: "evt-raw-001", eventType: "ORDER_CREATED", sourceSystem: "WIX_STORES",
   sourceDomain: "orders", sourceRecordId: "order-001", occurredAt: "2026-12-13T10:00:00Z",
   environment: "synthetic-qa", rawPayload: { amount: "12.3400", status: "PAID" }, ...overrides,
 });
+const keyFor = (value) => buildRawSourceEventKey({
+  sourceSystem: value.sourceSystem,
+  sourceDomain: value.sourceDomain,
+  eventId: value.eventId,
+  sourceRevision: value.sourceRevision || "",
+});
 function makeOutbox() {
   const rows = new Map();
-  return { rows, async findByEventId(id) { return rows.get(id) || null; },
-    async appendPending(row) { if (!rows.has(row.eventId)) rows.set(row.eventId, row); return rows.get(row.eventId); } };
+  return {
+    rows,
+    async reserveEvent(record) {
+      const existing = rows.get(record.eventKey);
+      if (existing) {
+        if (existing.contentChecksum !== record.contentChecksum) {
+          throw Object.assign(new Error("RAW_OUTBOX_IDEMPOTENCY_CONFLICT"), { code: "RAW_OUTBOX_IDEMPOTENCY_CONFLICT" });
+        }
+        return { created: false, item: existing };
+      }
+      rows.set(record.eventKey, record);
+      return { created: true, item: record };
+    },
+    async markDelivered(record) {
+      const receipt = { eventKey: record.eventKey, status: "DELIVERED", transportItemId: record.transport.itemId };
+      rows.set(record.eventKey + "#receipt", receipt);
+      return receipt;
+    },
+  };
 }
 const sha = (value) => createHash("sha256").update(value, "utf8").digest("hex");
 
@@ -31,13 +55,13 @@ test("queues a controlled checksum mismatch from Graph transport", async () => {
   const result = await writeRawSourceEvent(event(), { outbox: ledger,
     transport: async () => { throw Object.assign(new Error("mismatch"), { code: "CHECKSUM_MISMATCH" }); } });
   assert.equal(result.status, "QUEUED_OFFLINE");
-  assert.equal(ledger.rows.get("evt-raw-001").status, "PENDING");
+  assert.equal(ledger.rows.get(keyFor(event())).status, "PENDING");
   assert.equal(ledger.rows.get("evt-raw-001").errorCode, "CHECKSUM_MISMATCH");
 });
 
 test("deduplicates an existing eventId before attempting transport", async () => {
   const ledger = makeOutbox(); let calls = 0;
-  ledger.rows.set("evt-raw-001", { status: "PENDING" });
+  ledger.rows.set(keyFor(event()), { status: "PENDING", contentChecksum: "already-reserved" });
   const result = await writeRawSourceEvent(event(), { outbox: ledger,
     transport: async () => { calls++; return {}; } });
   assert.equal(result.status, "DUPLICATE"); assert.equal(calls, 0);
