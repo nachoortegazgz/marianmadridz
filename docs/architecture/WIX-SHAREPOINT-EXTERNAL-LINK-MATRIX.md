@@ -226,6 +226,10 @@ El ADR propone un manifiesto de IDs y versiones Graph más completo. Debe manten
 
 **Conclusión:** el repositorio ya contiene un esqueleto funcional de envelope, routing, writer, outbox, recovery y transporte RAW sintético. No es correcto afirmar que “no existe writer raw” en el HEAD revisado. Sí es correcto afirmar que no hay integración Runtime operativa acreditada: falta provisionar `RawSourceOutbox` en un sitio Wix QA aislado, conectar productores fuente, comprobar token app-only desde Wix, y ejecutar E2E con read-back/hash. La auditoría [RAW-WRITER-DEPLOYMENT-REVIEW](../audits/2026-12-13-RAW-WRITER-DEPLOYMENT-REVIEW.md) contiene hallazgos de despliegue y límites de permisos que deben reconciliarse con la configuración más reciente; no sustituye la lectura del código actual.
 
+**Hallazgo de seguridad P0 — orden de la barrera:** en `writeRawSourceEvent()`, la reserva CMS `outbox.reserveEvent(pending)` ocurre antes de llamar a `uploadAndVerifyRawSourceArtifact()`. La comprobación de `EXTERNAL_INTEGRATION_READ_ONLY` está dentro del transporte Graph, después de la reserva. Por tanto, si un futuro productor invoca el writer con la barrera activa, el evento puede quedar persistido como `PENDING` en Wix CMS aunque SharePoint no reciba nada. No afirmar que esta bandera bloquea actualmente la persistencia del outbox. No hay productor conectado en el código inspeccionado, por lo que el riesgo es de activación futura, no evidencia de una escritura ya ocurrida.
+
+**Corrección requerida antes de conectar productores:** comprobar `EXTERNAL_INTEGRATION_READ_ONLY` en el límite de `writeRawSourceEvent()` antes de reservar en CMS, o introducir un gate equivalente en el servicio invocable que no pueda omitirse por callers internos. Añadir prueba negativa que demuestre cero llamadas a `reserveEvent` y cero llamadas a transporte con la bandera activa. Mantener el gate Graph como defensa adicional.
+
 
 ## 6. Matriz de enlace por dominio
 
@@ -349,6 +353,7 @@ Las diez rutas anteriores pertenecen al resolvedor documentado en `RAW-SOURCE-MO
 | LNK-10 | Jornada con writer deshabilitado y ACL separada pendiente. | Corregir cadena de integridad, validar concurrencia/idempotencia, retención y permisos antes de habilitar. |
 | LNK-11 | Facturas recibidas sin productor Wix identificado. | Definir canal de recepción original y custodia documental; registrar procedencia y bytes. |
 | LNK-12 | Contrato raw no incorpora hashes en el sobre; hash/entrega pertenecen al transporte. | Mantener separación; definir y probar manifiesto técnico versionado sin mutar el payload. |
+| LNK-13 | El writer reserva en Wix CMS antes de que el transporte Graph compruebe `EXTERNAL_INTEGRATION_READ_ONLY`; la bandera no bloquea la reserva outbox en el código actual. | Mover/complementar el gate al inicio de `writeRawSourceEvent()` y añadir prueba negativa de cero reserva/cero transporte con la bandera activa. |
 
 ### Criterio de aceptación de cada dominio
 
