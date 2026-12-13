@@ -47,7 +47,7 @@ import {
 } from "backend/internalConfig";
 
 import { makeTraceId, _safeTrim, _roundMoney, parseFiniteNumber, withTimeout } from "public/mmUtils";
-import { requireCajero, requireAdmin, rateLimiter } from "backend/security";
+import { requireCajero, requireAdmin, getTpvIdentityContext, rateLimiter } from "backend/security";
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
 
@@ -495,8 +495,9 @@ async function _getBusinessTaxId() {
 export const getQuarterlyTaxSummary = webMethod(Permissions.SiteMember, async (year, quarter, options = {}) => {
   const traceId = options.traceId || makeTraceId("tax-303");
   try {
-    await _rateLimitOrThrow("fiscal.getQuarterlyTaxSummary", "staff", traceId);
     await requireCajero(traceId);
+    const identity = await getTpvIdentityContext(traceId);
+    await _rateLimitOrThrow("fiscal.getQuarterlyTaxSummary", identity.operatorId, traceId);
     return await getQuarterlyTaxSummaryInternal(year, quarter, { ...options, traceId });
   } catch (err) {
     log.error("getQuarterlyTaxSummary failed", { error: err?.message, traceId });
@@ -507,9 +508,10 @@ export const getQuarterlyTaxSummary = webMethod(Permissions.SiteMember, async (y
 export const getLibroRegistroFacturasExpedidas = webMethod(Permissions.Admin, async (year, quarter, options = {}) => {
   const traceId = options.traceId || makeTraceId("libro-registro");
   try {
-    await _rateLimitOrThrow("fiscal.getLibroRegistroFacturasExpedidas", "admin", traceId);
     await requireAdmin(traceId);
-    return await getLibroRegistroFacturasExpedidasInternal(year, quarter, { ...options, traceId, rateLimitKey: "admin" });
+    const identity = await getTpvIdentityContext(traceId);
+    await _rateLimitOrThrow("fiscal.getLibroRegistroFacturasExpedidas", identity.operatorId, traceId);
+    return await getLibroRegistroFacturasExpedidasInternal(year, quarter, { ...options, traceId });
   } catch (err) {
     log.error("getLibroRegistroFacturasExpedidas authorization failed", { error: err?.message, traceId });
     return { status: "ERROR", data: null, error: _toPublicError(err, "LIBRO_REGISTRO_FAIL") };
