@@ -29,7 +29,9 @@ function isJsonValue(value, seen = new Set()) {
 }
 function validateOptionalFields(input) {
   for (const field of OPTIONAL_TEXT) {
-    if (Object.prototype.hasOwnProperty.call(input, field) && typeof input[field] !== "string") {
+    if (!Object.prototype.hasOwnProperty.call(input, field)) continue;
+    if (typeof input[field] !== "string" ||
+        (["eventType", "sourceRecordId"].includes(field) && !hasText(input[field]))) {
       throw new TypeError("RAW_ENVELOPE_" + field.toUpperCase() + "_INVALID");
     }
   }
