@@ -1,5 +1,14 @@
 # Estado operativo vigente — Marian Madrid
 
+## Concurrencia de reservas — MVP-15 — 2026-12-13
+
+- **[Código integrado]** PR [#1258](https://github.com/nachoortegazgz/marianmadridz/pull/1258) fusionada por squash, commit `761b688d4572fec61c088bf9d9b2d1c075dccce2`. `bookingCore._writeTransaction()`, `updateBookingWriterIntent()` y `claimTransaction()` usan CAS condicionado mediante `bulkPatchItems()`; nuevas transacciones llevan `version: 0`, las transiciones incrementan la versión y los registros históricos sin versión usan heartbeat CAS con fallo cerrado si falta la evidencia.
+- **[CI PR #1258]** Backend offline quality gates SUCCESS (run `49105005129`: Layer 1, Layer 2, suite completa, SDK verifiers y ESLint); Documentation quality SUCCESS (run `49105005193`, enlaces modificados); Gitleaks SUCCESS (run `49105005114`). `npm audit`, subida del informe y escaneo global de enlaces se omitieron por configuración del workflow PR.
+- **[Pruebas añadidas]** BCORE-TX-10..15: versión/CAS, concurrencia F1/F2, claims rivales, fila legacy, metadatos inválidos y reparación de heartbeat.
+- **[Código verificado, test pendiente]** `rescheduleDualBookings` ya bloquea intervalos originales y destino, adquiere claves en orden canónico, mantiene heartbeat y libera con token/versión. Falta test dedicado de concurrencia y validación Runtime.
+- **[Pendiente]** `confirmPayment` todavía aplica rate limit por `orderId` antes de resolver `sessionMemberId`/ownership. No se cambia identidad ni permisos en esta intervención.
+- **[Runtime]** No se ha ejecutado Wix Runtime, no se han creado reservas nativas y no se ha modificado CMS/Bookings/Payments. La suite offline no acredita comportamiento real de Wix.
+
 ## Revalidación M365 y capa externa — 2026-12-13
 
 Auditoría: [M365-CURRENT-SESSION-EXECUTION](audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md). Wix CMS: 44 colecciones, sin `RawSourceOutbox`; no reutilizar `RegistroIntegracion` ni `AeatFiscalOutbox`. SharePoint histórico: seis raíces visibles frente a las ocho aprobadas; faltan `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`; `09_Eventos_Operativos_Raw` prohibida. QA permanece aislado en sitio SharePoint dedicado, con árbol creado/read-back previo; la identidad disponible en esta sesión devolvió 403. El writer público RAW ya aplica el latch antes de reservar; no hay productor conectado a Wix Runtime ni E2E. Power Automate no es administrativamente inspeccionable en esta sesión. No hubo escrituras externas; `EXTERNAL_INTEGRATION_READ_ONLY=true`; release NO-GO.
