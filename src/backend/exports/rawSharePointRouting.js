@@ -4,18 +4,22 @@
  * IMPORTANT: returned paths are logical candidates, not proof of physical folders
  * or ACL approval. This module performs no I/O and is not a writer authorization.
  * Do not provision folders on first event; require the physical-map/ACL gate first.
+ *
+ * The approved logical layout has exactly eight first-level folders. Raw operational
+ * envelopes live in a dedicated subtree below 08_Auditoria_y_Trazabilidad; labor
+ * remains in its own 07_ root for future ACL isolation. No 09_ root is permitted.
  */
 const DOMAIN_ROOTS = Object.freeze({
-    bookings: "09_Eventos_Operativos_Raw/01_Reservas",
-    orders: "09_Eventos_Operativos_Raw/02_Pedidos",
-    payments: "09_Eventos_Operativos_Raw/03_Pagos_Transacciones",
-    tpv: "09_Eventos_Operativos_Raw/04_TPV",
-    cash: "09_Eventos_Operativos_Raw/05_Caja_Movimientos",
-    invoices: "09_Eventos_Operativos_Raw/07_Facturas",
-    refunds: "09_Eventos_Operativos_Raw/06_Devoluciones_Reembolsos",
-    inventory: "06_Inventario_y_Stock/Movimientos_Fuente",
-    labor: "07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales",
-    documents: "09_Eventos_Operativos_Raw/08_Documentos",
+    bookings: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas",
+    orders: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos",
+    payments: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones",
+    tpv: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV",
+    cash: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos",
+    invoices: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas",
+    refunds: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos",
+    inventory: "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente",
+    labor: "07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/Registros_Horarios_Mensuales",
+    documents: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos",
 });
 const ISO_TIMESTAMP_WITH_OFFSET = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})$/;
 
@@ -95,7 +99,7 @@ export function resolveRawSourceMonthPath({ sourceDomain, occurredAt, timeZone }
     const { year, month } = calendarParts(occurredAt, timeZone);
     const root = DOMAIN_ROOTS[sourceDomain];
     if (sourceDomain === "labor") {
-        return root.replace("/AAAA/", "/" + year + "/") + "/" + month;
+        return root.replace("/Registros_Horarios_Mensuales", "/" + year + "/Registros_Horarios_Mensuales") + "/" + month;
     }
     return root + "/" + year + "/" + month;
 }

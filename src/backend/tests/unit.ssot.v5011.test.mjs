@@ -303,3 +303,11 @@ test('SSOT-12 retired correction reason is not exported', () => {
 test('SSOT-13 unused inventory-closure collection key stays retired until an active writer exists', () => {
   assert.strictEqual(IC.BUSINESS_COLLECTIONS.HISTORICO_CIERRES_INVENTARIO, undefined);
 });
+
+
+test('UNIT-TPV-CATALOG-IDS-01 TPV app ID names derive from canonical Wix catalog IDs', () => {
+  assert.equal(IC.TPV_CATALOG_APP_IDS.WIX_BOOKINGS, IC.WIX_CATALOG_APP_IDS.BOOKINGS);
+  assert.equal(IC.TPV_CATALOG_APP_IDS.WIX_STORES, IC.WIX_CATALOG_APP_IDS.STORES);
+  assert.ok(Object.isFrozen(IC.TPV_CATALOG_APP_IDS));
+  assert.ok(Object.isFrozen(IC.WIX_CATALOG_APP_IDS));
+});

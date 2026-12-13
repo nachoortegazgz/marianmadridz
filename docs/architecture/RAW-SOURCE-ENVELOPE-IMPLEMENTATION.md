@@ -28,6 +28,10 @@ El sobre transporta la identidad del evento y el payload original. No normaliza,
 
 La fase de descubrimiento/diseño de reservas, pedidos y pagos está documentada en [RAW-SOURCE-PRODUCER-CONTRACTS-READINESS](RAW-SOURCE-PRODUCER-CONTRACTS-READINESS.md). Distingue eventos Velo decodificados, REST webhooks JWT, snapshots GET y proyecciones; incorpora Wix Cashier Payment Event como productor de pagos cuya suscripción/delivery aún no está verificada. No se fabrican fixtures ni schemas internos sin capturas auténticas.
 
+## Enrutamiento físico lógico — mapa aprobado de ocho raíces
+
+El resolvedor puro y su matriz de rutas están documentados en [RAW-SOURCE-EIGHT-ROOT-MAP](RAW-SOURCE-EIGHT-ROOT-MAP.md) y [RAW-SOURCE-MONTHLY-ROUTING](RAW-SOURCE-MONTHLY-ROUTING.md). La raíz `05_Paquetes_Gestoria_Trimestral` queda reservada a derivados; inventario y jornada laboral tienen subárboles separados, y no existe una novena raíz raw. Esto sigue siendo un mapa lógico: no provisiona SharePoint ni habilita un writer. La lectura GET-only encontró seis raíces físicas; 05 y 07 siguen sin provisionar. La operación disponible de creación no permite fijar el `driveId` exacto, por lo que no se usa.
+
 ## Límites deliberados y siguientes gates
 
 No se conectan productores, handlers, writers ni transportes. No se calcula SHA-256 hasta definir bytes exactos en la frontera de transporte y comprobar read-back. No se declara cobertura por dominio ni E2E completado. No se deben fabricar payloads definitivos de eventos aún no obtenidos de cada productor.

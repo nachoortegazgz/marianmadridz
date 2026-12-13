@@ -556,3 +556,13 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Validación de baseline]** En el HEAD anterior c968bd1fc3be53bc578c77c9018dd57434cf7d07, los workflows post-merge fueron SUCCESS: Backend offline quality gates [run 49060543316], Gitleaks [run 49060543371] y Documentation quality [run 49060543355]. La suite completa, Layer 1, Layer 2, validadores SDK y ESLint finalizaron correctamente.
 - **[Cierre de fase]** Descubrimiento y diseño contractual P0 inicial: **COMPLETADO**. Captura raw, fixtures auténticos, schemas internos, writer append-only, SHA-256/read-back y E2E Wix→SharePoint: **PENDIENTES / NO-GO**.
 - **[Seguridad]** `EXTERNAL_INTEGRATION_READ_ONLY=true`; sin cambios en Wix, SharePoint, Power Automate, ACL, secretos, automatizaciones, webhooks ni datos. Producción sigue **NO-GO**.
+
+
+## Mapa raw de ocho raíces — 2026-12-13
+
+- [Decisión del propietario] Se aplica el esquema de exactamente ocho carpetas de primer nivel; se elimina la novena raíz 09_Eventos_Operativos_Raw del diseño.
+- [Código en rama de trabajo] El resolvedor raw se adapta a las ocho raíces: eventos operativos bajo 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw, inventario bajo 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw y laboral bajo 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw para ACL segregada. 05_Paquetes_Gestoria_Trimestral queda solo para derivados.
+- [SharePoint GET-only] Sitio y biblioteca canónicos confirmados; siteId, driveId y listId registrados en RAW-SOURCE-EIGHT-ROOT-MAP.md. La raíz física leída sigue mostrando seis carpetas (01, 02, 03, 04, 06, 08); 05 y 07 pendientes de provisionar.
+- [Sin escritura] No se crearon carpetas porque la acción disponible no permite fijar driveId exacto y podría usar la biblioteca predeterminada Documentos. No se usó. No se tocaron datos, histórico, ACL, secretos ni automatizaciones.
+- [Integridad] Payload original sin transformación semántica; documentos byte a byte; SHA-256 preenvío/read-back; IDs Graph y estado de transporte en ledger/manifiesto separado. Correcciones como nuevos eventos enlazados, nunca overwrite.
+- [Gates] ACL por identidad, aislamiento laboral, retención/auditoría, writer raw independiente, fixtures y E2E sintético siguen pendientes. EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO.

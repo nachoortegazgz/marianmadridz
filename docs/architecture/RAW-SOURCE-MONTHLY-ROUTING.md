@@ -1,45 +1,80 @@
 # Enrutamiento raw mensual por calendario fuente
 
-**Estado:** resolvedor lógico puro implementado (incluye `invoices`, integrado en main por PR #1194); rutas exclusivamente propuestas, sin aprobación física, sin writer ni despliegue Runtime.
-**Autoridad:** ADR-2026-12-11-RAW-SOURCE-REPOSITORY y RAW-SOURCE-EVENT-CONTRACTS.
-**Biblioteca:** MarianMadrid_RegistroFiscal (única).
+Estado: resolvedor lógico puro actualizado al mapa de ocho raíces; no es writer, no crea carpetas y no acredita despliegue Runtime.
+Autoridad: ADR-2026-12-11-RAW-SOURCE-REPOSITORY y RAW-SOURCE-EVENT-CONTRACTS.
+Biblioteca: MarianMadrid_RegistroFiscal (única).
+Regla de estructura: exactamente ocho carpetas de primer nivel; queda prohibida la raíz 09_Eventos_Operativos_Raw.
 
 ## Regla de calendario
 
-Cada evento se archiva según occurredAt, la fecha/hora del hecho declarada por el sistema fuente. Nunca se usa la fecha del worker, recordedAt ni exportedAt como sustituto. El año y mes se calculan en timeZone si la fuente lo proporciona; si no existe, se conserva el año/mes expresado por el propio timestamp ISO con offset, sin inventar una zona horaria. Se rechazan fechas ambiguas, imposibles o sin offset. Se aceptan segundos fraccionarios ISO con hasta nueve dígitos.
+Cada evento se archiva según occurredAt, la fecha/hora del hecho declarada por el sistema fuente. Nunca se usa la fecha del worker, recordedAt ni exportedAt como sustituto. El año y mes se calculan en timeZone si la fuente lo proporciona; si no existe, se conserva el año/mes expresado por el timestamp ISO con offset, sin inventar una zona horaria. Se rechazan fechas ambiguas, imposibles o sin offset. Se aceptan segundos fraccionarios ISO con hasta nueve dígitos.
 
-Un evento recibido en diciembre con occurredAt de noviembre vuelve a noviembre; un evento próximo al cambio de mes usa el mes del calendario fuente. El mes se escribe con dos dígitos.
+Un evento recibido en diciembre con occurredAt de noviembre vuelve a noviembre; el mes se expresa con dos dígitos (MM). Las carpetas anuales y mensuales se crearán de forma dinámica solo cuando el provisionador controlado esté autorizado; nunca como efecto implícito de un webhook.
 
-## Rutas allowlist
+## Esquema físico lógico aprobado: ocho raíces
+
+MarianMadrid_RegistroFiscal/
+├── 01_Facturacion_Emitida/                  # histórico/documentos fiscales existentes
+├── 02_Facturacion_Recibida_Proveedores/     # histórico/documentos de proveedor existentes
+├── 03_Cierres_Z_Diarios/                    # cierres y evidencias existentes
+├── 04_Libros_Registro_AEAT/                 # zona de derivados profesionales/libros
+├── 05_Paquetes_Gestoria_Trimestral/         # SOLO derivados creados por gestoría
+├── 06_Inventario_y_Stock/
+│   └── 03_Fuentes_Atomicas_Raw/
+│       └── Movimientos_Fuente/AAAA/MM/
+├── 07_Laboral_RD8_2019/                     # raíz separada para ACL laboral
+│   └── 01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM/
+└── 08_Auditoria_y_Trazabilidad/
+    ├── ADRs_Decisiones_Arquitectura/        # existente
+    ├── Alertas_Sistema/                     # existente
+    ├── Logs_Integridad_HashChain/           # existente
+    └── 01_Fuentes_Atomicas_Raw/
+        ├── 01_Reservas/AAAA/MM/
+        ├── 02_Pedidos/AAAA/MM/
+        ├── 03_Pagos_Transacciones/AAAA/MM/
+        ├── 04_TPV/AAAA/MM/
+        ├── 05_Caja_Movimientos/AAAA/MM/
+        ├── 06_Devoluciones_Reembolsos/AAAA/MM/
+        ├── 07_Facturas/AAAA/MM/
+        └── 08_Documentos/AAAA/MM/
+
+La raíz 05_Paquetes_Gestoria_Trimestral se reserva a derivados; nunca recibe envelopes raw. Las raíces 01–04 y 06 conservan su contenido histórico sin migración ni reclasificación. Los eventos raw de inventario se guardan bajo 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw; la jornada laboral queda bajo la raíz 07 independiente para poder aplicar ACL específica. Los otros ocho dominios operativos se agrupan bajo el subárbol raw dedicado de 08, sin crear una novena raíz.
+
+## Rutas allowlist por dominio
 
 | Dominio | Ruta base mensual |
 |---|---|
-| bookings | 09_Eventos_Operativos_Raw/01_Reservas/AAAA/MM |
-| orders | 09_Eventos_Operativos_Raw/02_Pedidos/AAAA/MM |
-| payments | 09_Eventos_Operativos_Raw/03_Pagos_Transacciones/AAAA/MM |
-| tpv | 09_Eventos_Operativos_Raw/04_TPV/AAAA/MM |
-| cash | 09_Eventos_Operativos_Raw/05_Caja_Movimientos/AAAA/MM |
-| invoices | 09_Eventos_Operativos_Raw/07_Facturas/AAAA/MM |
-| refunds | 09_Eventos_Operativos_Raw/06_Devoluciones_Reembolsos/AAAA/MM |
-| inventory | 06_Inventario_y_Stock/Movimientos_Fuente/AAAA/MM |
-| labor | 07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM |
-| documents | 09_Eventos_Operativos_Raw/08_Documentos/AAAA/MM |
+| bookings | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/AAAA/MM |
+| orders | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/AAAA/MM |
+| payments | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones/AAAA/MM |
+| tpv | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV/AAAA/MM |
+| cash | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/AAAA/MM |
+| refunds | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos/AAAA/MM |
+| invoices | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/AAAA/MM |
+| documents | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/AAAA/MM |
+| inventory | 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM |
+| labor | 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM |
 
-La ruta de facturas es una propuesta lógica dentro del área raw, pendiente de comprobar colisiones y aprobar ACL/estructura antes de crear carpetas. Facturas emitidas y recibidas conservan sus tipos y referencias originales; no se fusionan ni se clasifican por el enrutador. Las rutas son relativas a la biblioteca fiscal existente. Los nombres nuevos son propuesta de estructura: no se crearán hasta aprobar ACL diferenciadas, especialmente para datos laborales, y verificar colisiones con el histórico.
+## Custodia de los datos originales
 
-## Puerta de aprobación física (bloqueante)
+- Un evento fuente por registro/evento original; conservar eventId, eventType, IDs de origen, revisión, valores, tipos, ausentes/null, arrays, precisión, timestamps y zona horaria tal como los proporciona el sistema.
+- Conservar los bytes exactos de documentos originales; calcular SHA-256 sobre esos bytes antes de enviar y comprobar el mismo hash después de read-back.
+- Los metadatos técnicos de transporte (Graph driveId, itemId, webUrl, estado de entrega, reintentos, hash remoto y traceId) van en un manifiesto/ledger técnico separado; no se insertan ni alteran el payload fuente.
+- Correcciones y rectificaciones se añaden como nuevos eventos/documentos relacionados. Nunca sobrescribir ni borrar una fuente verificada.
+- No calcular impuestos, totales, bases, cuotas, importes netos, cuentas PGC, deducibilidad, devengo, conciliaciones ni clasificaciones dentro de la zona raw.
+- La minimización de datos se define por finalidad y versión antes de captura; no se alteran registros en Wix ni se exportan secretos, PAN/CVV, tokens o credenciales.
+- La gestoría tiene lectura de fuentes y escritura únicamente en derivados. La raíz laboral necesita ACL separada; no habilitar allí escritura de la aplicación hasta probar permisos.
 
-Las rutas de esta tabla son un **mapa lógico propuesto**, no un inventario de carpetas existentes ni una autorización de escritura. La inspección GET-only del 2026-12-13 confirmó en la raíz únicamente `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`. No aparecieron `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019` ni `06_Inventario_y_Stock/Movimientos_Fuente`.
+## IDs técnicos y manifiesto de rutas
 
-Por tanto:
-- El resolvedor solo calcula una ruta candidata; no prueba que exista ni que sea autorizada.
-- No se permite que el primer evento cree carpetas automáticamente.
-- Antes de habilitar un writer, completar inventario recursivo de contenido/metadatos, colisiones y documentos históricos; aprobar mapa físico raw/derivados; verificar ACL de aplicación, gestoría y zona laboral; y validar que QA esté aislado.
-- Solo después de ese gate, un provisionador controlado podrá crear explícitamente la estructura aprobada, con conflicto `fail`, relectura tras 409/412 y verificación de tipo carpeta. La creación no se dispara por la llegada de un evento.
-- El writer posterior solo podrá crear archivos nuevos con semántica create-only; nunca sobrescribir originales ni aceptar rutas libres.
+El provisionador, una vez habilitado, debe resolver y persistir un manifiesto versionado por entorno/biblioteca con tenantId, siteId, driveId y listId de la biblioteca; driveItemId de cada carpeta raíz y subcarpeta; ruta relativa canónica, sourceDomain, schemaVersion, createdAt, versión del manifiesto y estado de validación.
 
-La jerarquía histórica de facturación y libros no se reutiliza automáticamente como raw por similitud de nombre. Los derivados de gestoría permanecen separados.
+Por archivo se registra eventId, sourceRecordId, driveId, itemId, webUrl, payloadSha256, documentSha256, eTag/versionId y estado de read-back. Los IDs Graph son opacos y no se derivan de nombres. No se hardcodean en el router. Resolver por ruta allowlist y almacenar los IDs devueltos tras creación/lectura. Crear con conflicto fail, tratar 409/412 con relectura y verificación de tipo, y nunca usar replace para fuentes. El manifiesto no contiene secretos ni payloads personales.
 
-## Límites
+## Estado físico y gates
 
-La corrección del resolvedor y sus pruebas se limita a lógica pura. No modifica sharePointGraph.js, no crea carpetas online, no escribe archivos, no altera ACL, no activa secretos ni automatizaciones y no habilita producción. La integración con el capturador raw F00/F12 queda pendiente porque aún no existe un writer raw operativo acreditado. La zona laboral requiere carpeta y ACL separadas antes de habilitar entregas.
+La relectura GET-only de esta sesión confirma el sitio Marian Madrid - Archivo de Cumplimiento, biblioteca MarianMadrid_RegistroFiscal, y seis raíces físicas existentes: 01, 02, 03, 04, 06, 08. Las raíces 05 y 07 todavía no aparecen en la enumeración actual. No se crean carpetas en esta intervención porque la acción disponible de creación es path-based y no permite fijar explícitamente el driveId; usarla podría volver a escribir en la biblioteca por defecto Documentos. No se utilizará.
+
+Antes de provisionar: verificar ACL por persona/app, aislamiento laboral, versionado, auditoría, retención y protección de borrado; completar inventario de fuentes/productores; validar QA sintético separado; y disponer de una operación de creación dirigida al drive ID exacto. La creación mensual se habilita solo tras esos gates.
+
+El router solo calcula rutas. No existe aún un writer raw independiente acreditado ni E2E Wix Runtime → Graph app-only → SharePoint → read-back SHA-256. Mantener EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO.
