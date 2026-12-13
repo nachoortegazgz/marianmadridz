@@ -98,8 +98,11 @@ function Ensure-ChildFolder {
     if ($verified.id -cne $candidate.id -or $verified.name -cne $Name -or -not $verified.folder) {
         throw "Falló la lectura posterior de la carpeta '$Name'."
     }
-    if ($verified.parentReference.driveId -and $verified.parentReference.driveId -cne $DriveId) {
+    if ($verified.parentReference.driveId -cne $DriveId) {
         throw "La carpeta '$Name' no pertenece al drive fiscal canónico."
+    }
+    if ($verified.parentReference.id -cne $ParentId) {
+        throw "La carpeta '$Name' no pertenece al padre solicitado."
     }
     return [pscustomobject]@{ Item = $verified; Status = $status }
 }
