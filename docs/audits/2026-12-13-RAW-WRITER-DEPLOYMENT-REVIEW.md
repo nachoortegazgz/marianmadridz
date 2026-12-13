@@ -134,3 +134,14 @@ El core mantiene la secuencia reserve-before-transport para garantizar reserva a
 El contrato `buildRawSourceEnvelope` conserva la referencia `rawPayload`, sus tipos, nulls y propiedades ausentes; no proyecta ni normaliza el payload. El checksum se calcula sobre la serialización exacta del envelope y queda fuera del envelope. El C3 trimestral es un derivado separado y no puede sustituir el RAW atómico.
 
 **Pendiente:** ejecución Wix Runtime en QA, provisionamiento de `RawSourceOutbox`, productor de dominio, token app-only, read-back y verificación SHA-256. El código y las pruebas offline no equivalen a integración E2E.
+
+
+## Addendum — later Wix and SharePoint observations (2026-12-13)
+
+The observations above are historical snapshots. Later read-only checks establish:
+- RawSourceOutbox exists on the current Wix Draft site at revision 16; a strongly consistent item query returned zero records. It is not absent from the current site. The collection was not populated and no Wix Runtime E2E was run.
+- Both SharePoint profiles enumerate all eight approved root folders in the canonical MarianMadrid_RegistroFiscal library, including 05 and 07; the earlier six-root snapshot is superseded.
+- The primary Marian identity still cannot enumerate 07_Laboral_RD8_2019; the admin identity can. No ACL changes were made.
+- The Graph writer's actual Runtime target is still unproven because secret values GRAPH_SITE_ID/GRAPH_DRIVE_ID were not read. A code test that pins an injected/default QA target does not establish the values deployed in Wix Runtime.
+
+See docs/audits/2026-12-13-RAW-OUTBOX-LIVE-SCHEMA-RECONCILIATION.md and docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md for current evidence.
