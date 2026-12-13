@@ -467,3 +467,14 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Brechas P0]** No acreditado productor Wix Invoices ni recepción de facturas proveedor; no se encontró webhook de inventario en `events.js`; falta verificar eventos refund nativos/PSP y documentos originales.
 - **[Decisión]** No fabricar schemas ni fixtures definitivos sin payloads reales. Primero inspeccionar configuración de eventos/automations y obtener payloads sintéticos representativos por fuente. Raw writer/outbox debe ser independiente de C3.
 - **[Evidencia]** `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`, sección “Inventario puntual de productores y handlers — 2026-12-13”.
+
+
+## Wix Automations — inventario GET-only — 2026-12-13
+
+- **[Verificado]** 161 automatizaciones (2 páginas completas): 10 ACTIVE y 151 INACTIVE; 120 PREINSTALLED, 34 APPLICATION, 6 USER y 1 RECIPE. Las 10 activas son PREINSTALLED; no se encontró writer de integración a SharePoint activo.
+- **[Verificado]** Las seis automatizaciones de usuario están INACTIVE. Las 24 automatizaciones APPLICATION con trigger programado también están INACTIVE (incluyen tareas nombradas para reservas, CMS, SSOT, predespliegue, control laboral, TPV e informes).
+- **[Verificado]** Trigger Catalog: 91 triggers únicos de 91. Bookings 18; eCommerce 14; Invoices V1 5; Wix Payments 2; Stores Catalog V3 4.
+- **[Brecha]** Los triggers de factura V1 exponen campos de automatización y hasta diez resúmenes de línea; no son el PDF/XML/documento íntegro. El trigger de producto creado no representa movimientos de stock.
+- **[Decisión]** Wix Automations no será el transporte primario raw a SharePoint. No activar automatizaciones existentes ni ejecutar Test Automation: puede producir efectos reales. Mantener raw receiver/outbox independiente.
+- **[Pendiente]** Leer schema refund completo y API nativa de transacciones/inventario/documentos; verificar Power Automate flows y conexiones con herramientas administrativas autorizadas.
+- **[Evidencia]** `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`, sección “Inventario real de Wix Automations y catálogo de triggers — 2026-12-13”.
