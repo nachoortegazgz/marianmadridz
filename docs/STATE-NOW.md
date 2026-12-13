@@ -655,3 +655,14 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[CI post-merge final #1227]** Backend offline quality gates SUCCESS (run 49062637085: npm audit/upload, Layer 1, Layer 2, suite completa, SDK Cart V2/eCommerce Transactions/TPV y ESLint); Gitleaks SUCCESS (49062637080); Documentation quality SUCCESS (49062637084). Un push previo (49062545281) falló Layer 2 porque el resumen operativo sustituyó una etiqueta histórica que un test de contrato exige; se restauró la etiqueta exacta y la repetición final pasó. No se ocultó ni se ignoró el fallo.
 
 - **[CI post-merge #1229]** Backend offline quality gates SUCCESS (run 49063088754: Layer 1, Layer 2, suite completa, SDKs y ESLint); Gitleaks SUCCESS (49063088752); Documentation quality SUCCESS (49063088748). En PR el workflow omitió npm audit por configuración; la ejecución post-merge lo ejecutó y terminó correctamente.
+
+
+## Reconciliación del dossier Power Automate — 2026-12-13
+
+- Se incorporó [la auditoría del dossier PA y contratos Wix](audits/2026-12-13-POWER-AUTOMATE-DOSSIER-RECONCILIATION.md).
+- Contraste literal: envelope RAW usa `schemaVersion: "1.0.0"`; `contentChecksum` reside en RawSourceOutbox/recibo, no en rawEnvelope.
+- Corrección importante del dossier: el contrato C3 actual no admite `issuerTaxId=null` ni `recordHash=null` (ambos pasan por `requiredString`); `correctionReference` sí puede ser null. PA-03 debe seguir el normalizador real.
+- PA-02B es un esquema de resumen/lectura de Cierre Z, no una copia literal del payload RAW íntegro ni de los 66 campos físicos CMS. No convertir cálculos de `tpvCierresCore.js` en sustituto de la fuente atómica.
+- Brecha confirmada: falta emitter desde `tpvCierres.web.js::generarCierreZ` hacia RawSourceOutbox/writer único. La colección outbox sigue sin provisionar en CMS y no hay productor Runtime conectado.
+- PA-01 y PA-04 quedan como candidatos prioritarios de configuración, no desplegados. PA-04 requiere autorización para mutar SharePoint y debe apuntar solo a QA `Documents/_QA_SINTETICO/`, nunca a la biblioteca histórica.
+- No se crearon flujos/carpetas/colecciones ni se habilitó escritura. `EXTERNAL_INTEGRATION_READ_ONLY=true`; release NO-GO.
