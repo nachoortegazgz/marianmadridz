@@ -309,7 +309,21 @@ async function _queueCompensation(params) {
         const saved = await dalInsert(CONTROL_OPERATIVO_COL, record);
         return { created: true, duplicate: false, id: saved?._id || record._id };
     } catch (insertError) {
-        const existing = await dalGet(CONTROL_OPERATIVO_COL, record._id, "strong").catch(() => null);
+        let existing;
+        try {
+            existing = await dalGet(CONTROL_OPERATIVO_COL, record._id, "strong");
+        } catch (readError) {
+            const error = new Error("COMPENSATION_RESULT_UNKNOWN");
+            error.code = "COMPENSATION_RESULT_UNKNOWN";
+            error.traceId = traceId;
+            log.error("COMPENSATION_INSERT_RESULT_UNKNOWN", {
+                traceId,
+                compensationId: record._id,
+                insertError: insertError?.message,
+                readError: readError?.message,
+            });
+            throw error;
+        }
         if (existing?.dedupeKey === record.dedupeKey) {
             return { created: false, duplicate: true, id: record._id };
         }
@@ -384,7 +398,7 @@ function _manualTransactionFingerprint(movement) {
 
 async function _matchesManualTransactionReplay(existingMovement, transactionId, requestFingerprint) {
     const claimId = `LEDGER_TX_${await hashSHA256(transactionId)}`;
-    const existingClaim = await dalGet(CONTROL_OPERATIVO_COL, claimId, "strong").catch(() => null);
+    const existingClaim = await dalGet(CONTROL_OPERATIVO_COL, claimId, "strong");
     const existingFingerprint = existingClaim?.payload?.requestFingerprint ||
         await hashSHA256(_stableSerialize(_manualTransactionFingerprint(existingMovement)));
     return existingFingerprint === requestFingerprint;
@@ -1145,17 +1159,102 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                     _createdDate: new Date(),
                 });
             } catch (claimError) {
-                const existingMovement = await dalQuery(MOVIMIENTOS_CAJA_COL)
-                    .eq("transactionId", transactionId)
-                    .limit(1)
-                    .find(STRONG_READ)
-                    .catch(() => ({ items: [] }));
+                let existingMovement;
+                try {
+                    existingMovement = await dalQuery(MOVIMIENTOS_CAJA_COL)
+                        .eq("transactionId", transactionId)
+                        .limit(2)
+                        .find(STRONG_READ);
+                } catch (readError) {
+                    retainLedgerLock = true;
+                    log.error("MANUAL_LEDGER_CLAIM_RECOVERY_UNKNOWN", {
+                        traceId,
+                        transactionId,
+                        claimError: claimError?.message,
+                        readError: readError?.message,
+                        phase: "MOVEMENT_LOOKUP",
+                    });
+                    return {
+                        status: "ERROR",
+                        data: null,
+                        error: { code: "LEDGER_RESULT_UNKNOWN", traceId },
+                    };
+                }
+                if (existingMovement?.items?.length > 1) {
+                    retainLedgerLock = true;
+                    log.error("MANUAL_LEDGER_TRANSACTION_ID_AMBIGUOUS", {
+                        traceId,
+                        transactionId,
+                        matches: existingMovement.items.length,
+                    });
+                    return {
+                        status: "ERROR",
+                        data: null,
+                        error: { code: "LEDGER_REPAIR_REQUIRED", traceId },
+                    };
+                }
                 if (existingMovement?.items?.length === 1) {
-                    await rollbackFiscalSequence(ledgerLock, seq);
+                    let replayMatches;
+                    try {
+                        replayMatches = await _matchesManualTransactionReplay(
+                            existingMovement.items[0],
+                            transactionId,
+                            transactionFingerprint,
+                        );
+                    } catch (readError) {
+                        const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
+                        if (!rolledBack) retainLedgerLock = true;
+                        log.error("MANUAL_LEDGER_REPLAY_CHECK_UNKNOWN", {
+                            traceId,
+                            transactionId,
+                            readError: readError?.message,
+                        });
+                        return {
+                            status: "ERROR",
+                            data: null,
+                            error: {
+                                code: rolledBack ? "LEDGER_RESULT_UNKNOWN" : "LEDGER_REPAIR_REQUIRED",
+                                traceId,
+                            },
+                        };
+                    }
+                    const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
+                    if (!rolledBack) {
+                        retainLedgerLock = true;
+                        return {
+                            status: "ERROR",
+                            data: null,
+                            error: { code: "LEDGER_REPAIR_REQUIRED", traceId },
+                        };
+                    }
+                    if (!replayMatches) {
+                        return {
+                            status: "ERROR",
+                            data: null,
+                            error: { code: "TRANSACTION_ID_PAYLOAD_CONFLICT", traceId },
+                        };
+                    }
                     log.info("Ledger duplicate recovered after atomic claim", { transactionId, traceId });
                     return { status: "SUCCESS", data: existingMovement.items[0], error: null, idempotent: true };
                 }
-                const existingClaim = await dalGet(CONTROL_OPERATIVO_COL, claimId, "strong").catch(() => null);
+                let existingClaim;
+                try {
+                    existingClaim = await dalGet(CONTROL_OPERATIVO_COL, claimId, "strong");
+                } catch (readError) {
+                    retainLedgerLock = true;
+                    log.error("MANUAL_LEDGER_CLAIM_RECOVERY_UNKNOWN", {
+                        traceId,
+                        transactionId,
+                        claimError: claimError?.message,
+                        readError: readError?.message,
+                        phase: "CLAIM_LOOKUP",
+                    });
+                    return {
+                        status: "ERROR",
+                        data: null,
+                        error: { code: "LEDGER_RESULT_UNKNOWN", traceId },
+                    };
+                }
                 if (existingClaim) {
                     const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
                     if (!rolledBack) retainLedgerLock = true;
@@ -1165,7 +1264,22 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                         error: {
                             code: rolledBack ? "IDEMPOTENCY_IN_PROGRESS" : "LEDGER_REPAIR_REQUIRED",
                             message: "La transaccion ya esta reservada; requiere reconciliacion antes de reintentar.",
+                            traceId,
                         },
+                    };
+                }
+                const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
+                if (!rolledBack) {
+                    retainLedgerLock = true;
+                    log.error("MANUAL_LEDGER_CLAIM_ROLLBACK_FAILED", {
+                        traceId,
+                        transactionId,
+                        claimError: claimError?.message,
+                    });
+                    return {
+                        status: "ERROR",
+                        data: null,
+                        error: { code: "LEDGER_REPAIR_REQUIRED", traceId },
                     };
                 }
                 throw claimError;
