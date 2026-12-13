@@ -37,7 +37,7 @@ $base = 'https://graph.microsoft.com/v1.0'
 $siteDrives = Invoke-MgGraphRequest -Method GET -Uri "$base/sites/$SiteId/drives?%24select=id,name,webUrl"
 $siteDrive = @($siteDrives.value) | Where-Object { $_.id -ceq $DriveId } | Select-Object -First 1
 if (-not $siteDrive) { throw 'El drive ID no pertenece al site canónico MarianMadridCumplimiento. No se ha escrito nada.' }
-$drive = Invoke-MgGraphRequest -Method GET -Uri "$base/drives/$DriveId?%24select=id,name,driveType,webUrl"
+$drive = Invoke-MgGraphRequest -Method GET -Uri "$base/drives/${DriveId}?%24select=id,name,driveType,webUrl"
 if ($drive.id -ne $DriveId -or $drive.name -ne 'MarianMadrid_RegistroFiscal') { throw 'El drive no coincide con la biblioteca MarianMadrid_RegistroFiscal.' }
 
 function Get-RootChildren {
