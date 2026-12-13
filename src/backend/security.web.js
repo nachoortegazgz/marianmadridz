@@ -3,7 +3,7 @@
 MODULE: backend/security.web.js
 RESPONSIBILITY: webMethod de consulta de identidad/rol para la zona de
 administración. No implementa ni controla el acceso a la página TPV.
-CONSUMER: src/pages/ADMINISTRACION.gn7mx.js
+CONSUMER: src/pages/ZONA MARIAN.gn7mx.js
 =============================================================================
 */
 import { webMethod, Permissions } from "wix-web-module";
