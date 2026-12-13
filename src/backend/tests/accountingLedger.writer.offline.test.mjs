@@ -77,7 +77,7 @@ describe("accounting ledger writer", () => {
   });
 
   it("ACC-LEDGER-13 rejects absent, blank and boolean line amounts before creating an idempotency claim", async () => {
-    for (const [index, invalidAmount] of [null, "", true].entries()) {
+    for (const [index, invalidAmount] of [null, "", true, "0x10", "1e2"].entries()) {
       const payload = entry(`ACC-QA-ENTRY-013-${index}`);
       payload.lines[0].debitAmount = invalidAmount;
       const result = await appendAccountingEntry(payload, `trace-acc-013-${index}`);
