@@ -1923,11 +1923,16 @@ export const getMovimientoByBooking = webMethod(
                 bookingId: cleanId,
                 error: err?.message,
             });
+            const accessDenied = err?.code === "FORBIDDEN" || err?.code === "UNAUTHORIZED";
             return {
                 status: "ERROR",
                 meta: { traceId },
                 data: null,
-                error: { code: "LEDGER_LOOKUP_FAILED", message: "Ledger lookup failed", traceId },
+                error: {
+                    code: accessDenied ? err.code : "LEDGER_LOOKUP_FAILED",
+                    message: accessDenied ? err.message : "Ledger lookup failed",
+                    traceId,
+                },
             };
         }
     }
