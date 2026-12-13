@@ -28,17 +28,25 @@ test("STAFF-ACCESS-02 caja WebMethods require SiteMember and shared staff guard"
   assert.doesNotMatch(caja, /requireCajero/);
   assert.match(caja, /AEAT_TPV_FISCAL_WRITES_ENABLED/);
   assert.match(caja, /resolveAeatEnvironment\("TEST_EXTERNAL"\)/);
+  const writerStart = caja.indexOf("async function _registerManualTransactionInternal");
+  const gateIndex = caja.indexOf("if (AEAT_TPV_FISCAL_WRITES_ENABLED !== true)", writerStart);
+  assert.ok(gateIndex > writerStart);
+  assert.ok(gateIndex < caja.indexOf("const ledgerLock = await acquireFiscalLedgerLock(traceId)", writerStart));
+  assert.ok(gateIndex < caja.indexOf("digitalSignature = await _computeSignature", writerStart));
+  assert.ok(gateIndex < caja.indexOf("const verificationQR = _generateVerificationQR", writerStart));
   assert.match(caja, /LEDGER_RESULT_UNKNOWN/);
   assert.match(caja, /LEDGER_REPAIR_REQUIRED/);
   assert.match(caja, /_queueCompensation/);
   assert.match(caja, /_matchesManualTransactionReplay/);
   assert.match(caja, /export async function updateCajaActualFromMovement/);
+  assert.match(caja, /accessDenied = err\?\.code === "FORBIDDEN" \|\| err\?\.code === "UNAUTHORIZED"/);
 });
 
 test("STAFF-ACCESS-03 internal booking writer stays non-WebMethod and uses guarded core only at public boundary", async () => {
   const caja = await read("../cajas.web.js");
   const internal = caja.slice(caja.indexOf("export async function registerBookingPayment"));
   assert.match(internal, /_registerManualTransactionInternal\(/);
+  assert.match(internal, /requireStaffAccess: false/);
   assert.doesNotMatch(internal, /(?<!_)registerManualTransaction\(/);
   assert.match(caja, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
 });
