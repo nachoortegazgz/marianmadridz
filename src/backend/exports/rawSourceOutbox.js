@@ -41,7 +41,7 @@ export function createRawSourceOutboxAdapter({
 
     return Object.freeze({
         async reserveEvent(record) {
-            if (!record || typeof record.eventKey !== "string" ||
+            if (!record || record.environment !== "synthetic-qa" || typeof record.eventKey !== "string" ||
                 !/^[a-f0-9]{64}$/.test(record.contentChecksum || "")) {
                 throw fail("RAW_OUTBOX_RESERVATION_INVALID");
             }
@@ -68,6 +68,7 @@ export function createRawSourceOutboxAdapter({
                 eventKey: record.eventKey,
                 eventId: record.eventId,
                 sourceDomain: record.sourceDomain,
+                environment: record.environment,
                 occurredAt: new Date(record.occurredAt),
                 relativePath: record.relativePath,
                 fileName: record.fileName,
