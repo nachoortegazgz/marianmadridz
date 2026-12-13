@@ -338,3 +338,13 @@ El gestor/contable accede a las fuentes y genera libros, asientos, clasificacion
 Se preserva el árbol histórico. No mover, renombrar ni reclasificar documentos existentes sin inventario y aprobación. El gestor tendrá lectura sobre fuentes y escritura solo en derivados; los permisos reales, versionado, auditoría, retención y protección contra eliminación siguen pendientes de prueba. Append-only de aplicación no equivale a WORM de SharePoint.
 
 **Impacto:** los exportadores actuales que preparan paquetes agregados no se consideran canal suficiente para cumplir esta decisión. Antes de habilitar entregas debe inventariarse cobertura por writer/proceso, definir contratos raw versionados por dominio, probar igualdad/round-trip y read-back SHA-256, y separar claramente fuente, ledger de entrega y derivados profesionales. Ningún cambio activa por sí mismo Graph Runtime, crons, Power Automate, remisión AEAT o producción.
+
+
+## Estado operativo y de provisión actualizado — Ronda 3 · 2026-12-13
+
+- **PROVISIONED:** sitio canónico, biblioteca `MarianMadrid_RegistroFiscal` y ocho raíces físicas, confirmadas mediante Graph read-only.
+- **PLANNED / NOT PROVISIONED:** cuatro carpetas QA anidadas, ACL únicas verificadas por identidad, grant app-only del sitio canónico, retención Purview, Unified Audit Log, PHL, residencia y E2E Runtime.
+- **P0:** cinco raíces heredan Members write y tres tienen permisos directos. La raíz laboral 07 tiene ACL directa, pero su permiso efectivo y la ausencia de accesos compartidos deben validarse.
+- **No usar** el antiguo script `Provision-MarianaMadridRawQaTree.ps1`: quedó retirado y fail-closed porque apuntaba al sitio externo/`Documents`.
+- La corrección de `syntheticQaPath()` y pruebas de provisionador están en rama Ronda 3, pendientes de CI; no describir como desplegadas en `main`.
+- E2E externo: solo published-site runtime; el workflow disponible es smoke anónimo read-only, no entrega Graph ni prueba hash read-back.
