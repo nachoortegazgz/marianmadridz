@@ -44,7 +44,7 @@ La lectura Graph recursiva del 2026-12-13 enumeró seis raíces físicas en la b
 | Inventario | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/{AAAA}/{MM}` |
 | Jornada laboral | `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/{AAAA}/Registros_Horarios_Mensuales/{MM}` |
 
-Las ocho raíces funcionales son las definidas en STATE-NOW. `_QA_SINTETICO` es un prefijo técnico de pruebas, no una novena raíz de negocio. Su existencia física y ACL en el destino canónico deben verificarse antes de habilitar cargas.
+Las ocho raíces funcionales son las definidas en STATE-NOW. `_QA_SINTETICO` es una subcarpeta técnica bajo la raíz funcional correspondiente, nunca una novena raíz. C3 se ubica bajo `05_Paquetes_Gestoria_Trimestral`; RAW, bajo `06`, `07` y `08`. La existencia física y ACL separada deben verificarse antes de habilitar cargas.
 
 ## 4. Discrepancia crítica del código actual
 
