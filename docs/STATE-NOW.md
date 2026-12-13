@@ -545,3 +545,13 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[No implementado]** No hay captura raw conectada a productores, handlers, CMS, Graph, Power Automate o SharePoint; no hay SHA-256/read-back ni fixtures reales/sintéticos completos por dominio. No se modificaron Wix, SharePoint, ACL, secretos, webhooks ni flujos.
 - **[Siguiente P0]** Obtener fixtures de eventos originales por dominio, cerrar idempotencia/reintentos y definición de bytes para SHA-256/read-back; después implementar writer append-only independiente de C3 bajo gates de ubicación física, ACL, retención y QA.
 - **[Seguridad]** `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar writers ni side effects. Wix Runtime, SharePoint E2E y producción permanecen **NO-GO**.
+
+
+## Mapa raw de ocho raíces — 2026-12-13
+
+- [Decisión del propietario] Se aplica el esquema de exactamente ocho carpetas de primer nivel; se elimina la novena raíz 09_Eventos_Operativos_Raw del diseño.
+- [Código en rama de trabajo] El resolvedor raw se adapta a las ocho raíces: eventos operativos bajo 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw, inventario bajo 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw y laboral bajo 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw para ACL segregada. 05_Paquetes_Gestoria_Trimestral queda solo para derivados.
+- [SharePoint GET-only] Sitio y biblioteca canónicos confirmados; siteId, driveId y listId registrados en RAW-SOURCE-EIGHT-ROOT-MAP.md. La raíz física leída sigue mostrando seis carpetas (01, 02, 03, 04, 06, 08); 05 y 07 pendientes de provisionar.
+- [Sin escritura] No se crearon carpetas porque la acción disponible no permite fijar driveId exacto y podría usar la biblioteca predeterminada Documentos. No se usó. No se tocaron datos, histórico, ACL, secretos ni automatizaciones.
+- [Integridad] Payload original sin transformación semántica; documentos byte a byte; SHA-256 preenvío/read-back; IDs Graph y estado de transporte en ledger/manifiesto separado. Correcciones como nuevos eventos enlazados, nunca overwrite.
+- [Gates] ACL por identidad, aislamiento laboral, retención/auditoría, writer raw independiente, fixtures y E2E sintético siguen pendientes. EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO.
