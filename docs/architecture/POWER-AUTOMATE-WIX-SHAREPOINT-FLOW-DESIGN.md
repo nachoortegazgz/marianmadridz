@@ -1,4 +1,4 @@
-> **RECTIFICACIÓN VIGENTE 2026-12-13:** usar exclusivamente `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. Cualquier referencia posterior a sitio QA externo, biblioteca `Documents` o 403 de perfiles como bloqueo actual queda supersedida. El propietario confirmó conexiones autenticadas de Power Automate Management, Power Platform Admin V2 y SharePoint, y reconexión/aumento de permisos de ambos perfiles SharePoint. Los flujos siguen sin despliegue acreditado. No recrear conexiones ni activar flujos sin inventario. Ver [STATE-NOW](../STATE-NOW.md) y [auditoría documental](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).
+> **RECTIFICACIÓN VIGENTE 2026-12-13:** Wix backend/Graph es el único escritor de archivos y paquetes RAW. Power Automate no crea ni modifica archivos RAW, no invoca Wix/Graph por HTTP y queda limitado a lectura, validación de metadatos, conciliación de evidencias ya depositadas y alertas. Esta decisión sustituye cualquier párrafo, diagrama, tabla o paso posterior de este documento que asigne a Power Automate la creación de archivos, la reserva del EventKey de negocio o la escritura de metadatos sobre archivos RAW. La antigua alternativa de sitio QA externo/biblioteca `Documents` está revocada.  usar exclusivamente `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. Cualquier referencia posterior a sitio QA externo, biblioteca `Documents` o 403 de perfiles como bloqueo actual queda supersedida. El propietario confirmó conexiones autenticadas de Power Automate Management, Power Platform Admin V2 y SharePoint, y reconexión/aumento de permisos de ambos perfiles SharePoint. Los flujos siguen sin despliegue acreditado. No recrear conexiones ni activar flujos sin inventario. Ver [STATE-NOW](../STATE-NOW.md) y [auditoría documental](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).
 
 ---
 
@@ -17,7 +17,7 @@ Power Automate será **orquestador de recepción, validación de transporte, cus
 
 No se reutiliza la función de exportación trimestral C3 ni su agregador fiscal para el canal raw. La PR Draft #1233 añade funciones de transporte RAW dedicadas dentro de `sharePointGraph.js`; comparten el módulo contenedor, pero no el contrato ni las funciones C3.
 
-**Decisión pendiente antes de desplegar Power Automate:** el código RAW de PR #1233 propone Wix backend → Microsoft Graph → SharePoint como writer único. PA-01..PA-05 siguen siendo diseño. No activar un segundo flujo que cree el mismo archivo para el mismo evento. Antes de desplegar, elegir explícitamente si Power Automate será el writer único o si quedará limitado a orquestación, conciliación y alertas alrededor del writer Graph.
+**Decisión cerrada 2026-12-13:** Wix backend → Microsoft Graph → SharePoint es el único camino de escritura RAW. Power Automate solo consume evidencias ya escritas. No existe alternativa de writer Power Automate en este proyecto.
 
 ### Camino lógico
 
@@ -55,11 +55,11 @@ Crear una solución Power Platform **`MM_RawSource_Integration`** en un entorno 
 
 | ID | Flujo | Disparador | Responsabilidad | Resultado |
 |---|---|---|---|---|
-| PA-01 | `MM-Raw-Ingest` | HTTP request autenticado desde gateway / SPN permitido | Validar envelope, reservar clave única, crear copia y verificar read-back | ACK verificable o error recuperable |
-| PA-02 | `MM-Raw-Reconcile` | Recurrence en QA, inicialmente manual | Consultar entregas pendientes/expiradas y comparar con outbox Wix vía API read-only | Reintento controlado o incidencia |
-| PA-03 | `MM-Raw-Document` | Llamado hijo desde PA-01 cuando el evento contiene documento | Validar metadatos, preservar bytes originales, crear archivo sin overwrite y verificar hash | Referencia y hash remoto |
-| PA-04 | `MM-Raw-DeadLetter` | Child flow / llamada de error desde PA-01/02 | Registrar error técnico, categoría, correlación, intentos y siguiente acción | Incidencia recuperable; nunca descartar silenciosamente |
-| PA-05 | `MM-Raw-Health` | Recurrence en QA | Detectar antigüedad de pendientes, errores, falta de read-back y desviación de conteos | Alerta técnica a canal interno aprobado |
+| PA-01 | `MM-Raw-Receipt-Check` | SharePoint: archivo creado (solo propiedades) | Leer metadatos y comprobar presencia de campos de entrega; no crea ni modifica archivo | Alerta de validación o confirmación observacional |
+| PA-02 | `MM-Raw-Reconcile` | Recurrence QA, inicialmente manual | Conciliar únicamente metadatos/evidencias ya depositados en SharePoint; sin llamadas HTTP a Wix/Graph | Informe de discrepancias; no reintenta escrituras |
+| PA-03 | `MM-Raw-Document-Review` | Child flow desde PA-01 o trigger acotado | Revisar tipo, tamaño y metadatos de referencia; conservar bytes sin alteración | Alerta/documento pendiente de revisión |
+| PA-04 | `MM-Raw-DeadLetter-Alert` | Trigger sobre registro técnico de error escrito por el productor | Notificar error ya registrado, sin reescribir RAW ni alterar outbox Wix | Incidencia/alerta técnica |
+| PA-05 | `MM-Raw-Health` | Recurrence QA | Detectar antigüedad, conteos y señales de error disponibles en SharePoint | Alerta técnica a canal interno aprobado |
 
 PA-03/04 pueden ser child flows dentro de la misma solución. No duplicar la lógica de escritura de archivos en múltiples flujos.
 
@@ -96,11 +96,11 @@ No colocar secretos, tokens ni credenciales dentro del envelope. El payload debe
 ## 5. PA-02: conciliación y recuperación
 
 - Recurrence solo en QA, inicialmente deshabilitada hasta completar configuración y pruebas manuales.
-- Obtener del outbox Wix únicamente registros de transporte; no leer ni actualizar colecciones comerciales.
+- Consultar únicamente la evidencia de transporte ya depositada en SharePoint; PA no llama a endpoints Wix/Graph ni lee/actualiza colecciones CMS.
 - Para cada EventKey pendiente/expirado, consultar la lista técnica SharePoint y el archivo.
 - Si existe ACK y hash coincide, reconciliar estado de transporte.
-- Si falta archivo y no existe reserva, volver a enviar.
-- Si hay reserva sin archivo, reanudar con la misma clave, sin crear otra.
+- Si falta un archivo esperado, notificar la discrepancia al responsable; el reintento lo ejecuta el productor Wix según su propio protocolo.
+- Si hay evidencia de reserva sin archivo, abrir incidencia; no recrear ni modificar desde Power Automate.
 - Si existe archivo con hash distinto, bloquear y escalar: nunca sobrescribir.
 - Si el resultado de una llamada fue timeout incierto, hacer GET/read-back antes de reintentar.
 - Lotes paginados, topes y backoff; no procesar toda la biblioteca en un único bucle.
@@ -164,20 +164,20 @@ Las plantillas de “guardar adjunto”, “crear archivo desde formulario”, �
 
 | ID | Caso | Resultado requerido |
 |---|---|---|
-| T01 | Payload sintético válido | Archivo y metadatos creados; ACK solo tras read-back/hash |
-| T02 | Repetir el mismo EventKey | No crea segundo archivo ni sobrescribe; devuelve estado existente |
-| T03 | Dos entregas concurrentes mismo EventKey | Una sola reserva por unicidad |
+| T01 | Archivo sintético creado por writer Wix | PA observa el archivo; no crea archivo ni ACK de writer |
+| T02 | Repetir el mismo EventKey por el writer | El flujo PA no crea duplicados ni modifica el archivo; observa la evidencia existente |
+| T03 | Dos entregas concurrentes por el writer | La unicidad/idempotencia se prueba en Wix/Graph; PA permanece read-only |
 | T04 | SchemaVersion desconocida | Rechazo 4xx y dead-letter sin persistir payload |
 | T05 | Token ausente/identidad no permitida | 401/403; cero escritura |
-| T06 | Timeout después de crear archivo | GET/read-back; no duplicar ni sobrescribir |
+| T06 | Timeout después de crear archivo | Recuperación/read-back a cargo de Wix/Graph; PA solo alerta sobre evidencia incompleta |
 | T07 | SharePoint 429/5xx | Backoff/retry; sin ACK prematuro |
 | T08 | Hash/tamaño no coincide | Bloqueo, alerta, no ACK, no overwrite |
 | T09 | Nombre/ruta maliciosa | Sanitización/rechazo; ruta confinada a QA |
 | T10 | Documento con MIME/tamaño no permitido | Rechazo explícito |
 | T11 | PII en inputs/outputs | Secure Inputs/Outputs y logs sanitizados |
-| T12 | Reconciliación de pendientes | Recupera sin alterar evento fuente |
+| T12 | Reconciliación de pendientes | Detecta discrepancias y alerta; no reintenta ni muta fuentes |
 | T13 | Identidad con permisos insuficientes | Fallo cerrado y evidencia 403 |
-| T14 | Read-only de Wix | Ninguna llamada de escritura a colecciones operativas |
+| T14 | Read-only de Power Automate sobre RAW | Ninguna creación, modificación, eliminación ni llamada HTTP a Wix/Graph |
 | T15 | Entorno production enviado a QA | Rechazo fail-closed |
 
 **Gate de aceptación:** todos los casos T01–T15 superados en QA aislado, evidencias sanitizadas, lectura posterior y hashes coincidentes; permisos/retención aprobados; revisión de código del capturador Wix y del gateway; aprobación explícita para el siguiente paso. Un test local/offline no equivale a Runtime.
@@ -258,3 +258,4 @@ La propuesta funcional PA-01..PA-05 recibida el 2026-12-13 se conserva como aná
 
 Véase el anexo [POWER-AUTOMATE-PA01-PA05-DETAILS](POWER-AUTOMATE-PA01-PA05-DETAILS.md), que registra el análisis de licencias, contratos, rutas, disparadores, CSV y ALM, junto con las correcciones necesarias y los gates pendientes.
 
+\n
