@@ -4,23 +4,23 @@
 
 ---
 
-Status: code contract under reconciliation. The owner confirmed the Wix site currently contains `RawSourceOutbox` (schema revision 16, privileged CRUD/read permissions, zero items at the P0-03 read-back). This physical CMS schema does **not** match the adapter fields documented below. Do not treat this file's adapter schema as the provisioned CMS schema; reconcile the mapping before connecting producers.
+Status: code contract under reconciliation. The owner confirmed the Wix site currently contains `RawSourceOutbox` (schema revision 18, privileged CRUD/read permissions, zero items at the latest P0-03 read-back). This physical CMS schema does **not** match the adapter fields documented below. Do not treat this file's adapter schema as the provisioned CMS schema; reconcile the mapping before connecting producers.
 
 ## Live schema read-back — P0-03 (2026-12-13)
 
-A read-only Wix Get Data Collection + Get Permissions check returned collection revision **16**, type **NATIVE**, 35 fields, and **0 items** (consistent Count). The collection metadata reports ADMIN for read/insert/update/remove; the separate Get Permissions endpoint reports CMS_EDITOR for itemRead/itemInsert/itemUpdate/itemRemove. Reconcile this role-label difference before production; neither response grants public access.
+Read-only Wix Get Data Collection + Get Permissions, revalidated after the first P0-03 read:
+- Collection revision **18**, type **NATIVE**, 35 fields, **0 items** (Count with consistentRead).
+- Required fields: recordType, contentChecksum, occurredAt, eventId, createdAt, environment, status, serialized, fileName, relativePath, sourceDomain, eventKey, eventType, idempotencyKey, schemaVersion and payload (OBJECT).
+- attempt and transportItemId are now optional and immutable; they are receipt-only fields.
+- serialized is TEXT, required, encrypted and immutable.
+- payload is OBJECT, required, currently unencrypted.
+- Collection metadata reports ADMIN for read/insert/update/remove; Get Permissions reports CMS_EDITOR for itemRead/itemInsert/itemUpdate/itemRemove. Reconcile this role-label difference before production; neither response grants public access.
 
-The physical collection has these required fields relevant to the writer:
-- recordType, contentChecksum, occurredAt, eventId, attempt, transportItemId, createdAt, environment, status, serialized, fileName, relativePath, sourceDomain, eventKey, eventType, idempotencyKey, schemaVersion and payload (OBJECT).
-- payloadHash, deliveryStatus, deliveryAttempts, nextAttemptAt, deliveredAt, lastDeliveryError, testRunId and provenance fields are also present.
+**Adapter mapping:** the full current rawSourceOutbox.js implementation already maps eventType, idempotencyKey, schemaVersion and the CMS payload field; reservation and receipt records are separate. The first P0-03 report incorrectly stated that these required fields were missing because it did not inspect the complete adapter/test. That finding is withdrawn.
 
-**Confirmed incompatibility with the current adapter (no live insert was attempted):**
-- reserveEvent() currently omits required attempt, transportItemId, eventType, idempotencyKey, schemaVersion and payload.
-- It writes eventKey but does not map it to idempotencyKey, and writes serialized but does not provide the required payload OBJECT.
-- markDelivered() adds transportItemId and attempt, but still does not provide all required fields; it also models a separate receipt row while the physical collection requires transportItemId/attempt even on a reservation.
-- The adapter's internal status and receipt model is not mapped to the physical deliveryStatus/deliveryAttempts fields.
+**Privacy correction in progress:** the adapter previously copied the complete rawPayload object into the unencrypted payload field while also storing the full envelope in encrypted serialized. The adapter is being changed so payload contains only non-sensitive pointer metadata (storageField + contentChecksum). The complete rawPayload remains unchanged inside serialized. Pending reservations omit receipt-only attempt/transportItemId; receipts contain the actual attempt and Graph item ID.
 
-This is not safe to fix with invented placeholder values (for example a fake transportItemId) or by silently changing append-only semantics. Before any producer is connected, choose and test one explicit design: revise the physical schema in the development scope to support immutable reservation + receipt rows; or design a separately provisioned append-only collection with the required fields; or approve a different outbox lifecycle and update its threat model. Preserve the original serialized envelope and raw payload without projecting one into the other. The collection is empty, so no migration is required at this cut.
+No live insert has been attempted. The physical collection remains empty. The adapter is covered by memoryStore tests; those tests do not prove Wix Runtime/CMS insertion. A synthetic live insert remains blocked by EXTERNAL_INTEGRATION_READ_ONLY=true.
 
 ## Collection identity
 
@@ -32,10 +32,9 @@ This is not safe to fix with invented placeholder values (for example a fake tra
 
 ## Permissions
 
-- Read: ADMIN
-- Insert: ADMIN
-- Update: ADMIN
-- Remove: ADMIN
+- Collection metadata: read/insert/update/remove = ADMIN.
+- Get Permissions endpoint: itemRead/itemInsert/itemUpdate/itemRemove = CMS_EDITOR.
+- The role-label discrepancy is unresolved; treat the collection as privileged-only and reconcile effective access before production.
 
 The application accesses the collection only through the elevated, allowlisted backend data-access boundary. The collection must not be exposed to site visitors, members or public APIs.
 
@@ -53,7 +52,10 @@ The application accesses the collection only through the elevated, allowlisted b
 | `relativePath` | TEXT | yes | Canonical logical SharePoint path, excluding QA root |
 | `fileName` | TEXT | yes | Deterministic artifact filename |
 | `contentChecksum` | TEXT | yes | SHA-256 of exact serialized JSON bytes |
-| `serialized` | TEXT | event only | Exact immutable serialized envelope |
+| `serialized` | TEXT | event and receipt | Exact immutable serialized envelope; encrypted at rest and immutable |
+| `payload` | OBJECT | yes | Non-sensitive pointer to the encrypted serialized field; must not duplicate personal/raw source values |
+| `attempt` | NUMBER | receipt | Immutable delivery attempt number; absent on reservation |
+| `transportItemId` | TEXT | receipt | Actual Microsoft Graph item ID; absent on reservation |
 | `status` | TEXT | yes | `PENDING` for reservation; `DELIVERED` for receipt |
 | `transportItemId` | TEXT | receipt | SharePoint driveItem ID returned by Graph |
 | `webUrl` | TEXT | receipt | Graph-provided item URL |
