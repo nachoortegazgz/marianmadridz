@@ -153,3 +153,17 @@ test("writer rejects non-QA delivery environment before reservation or transport
   assert.equal(reservations, 0);
   assert.equal(transports, 0);
 });
+
+test("source revisions get distinct immutable artifact names without changing the source value", async () => {
+  let sent;
+  const result = await writeRawSourceEvent(event({ sourceRevision: "revision/2" }), {
+    outbox: makeOutbox(),
+    transport: async (artifact) => {
+      sent = artifact;
+      return { itemId: "qa-revision-2", readBackVerified: true };
+    },
+  });
+  assert.equal(result.status, "DELIVERED");
+  assert.equal(sent.fileName, "orders_ORDER_CREATED_evt-raw-001_revision_2.json");
+  assert.equal(JSON.parse(sent.serialized).sourceRevision, "revision/2");
+});
