@@ -21,7 +21,7 @@
 - **Naturaleza:** repositorio de custodia de eventos fuente atómicos y documentos originales, junto con un área diferenciada para derivados profesionales; no es un registro contable transformado ni un repositorio temporal de pruebas.
 - **Alcance:** evidencias originales de facturación y proveedores, eventos de caja/cierres, fuentes de inventario y laboral, trazabilidad técnica y entregables derivados separados.
 
-La consulta de Microsoft Graph confirmó el sitio y devolvió dos bibliotecas: `Documentos` y `MarianMadrid_RegistroFiscal`. Se enumeró la raíz de la biblioteca de cumplimiento y se recorrieron sus ocho áreas y las subcarpetas descritas en el árbol siguiente. La estructura de primer y segundo nivel queda contrastada con el inventario facilitado por el propietario.
+La consulta de Microsoft Graph confirmó el sitio y devolvió dos bibliotecas: `Documentos` y `MarianMadrid_RegistroFiscal`. El árbol de ocho áreas que sigue recoge el esquema documental facilitado por el propietario y el diseño histórico. La reenumeración recursiva GET-only del 2026-12-13, que prevalece sobre inventarios anteriores, encontró físicamente seis raíces (01, 02, 03, 04, 06 y 08); las raíces 05 y 07 del esquema siguen pendientes de provisión.
 
 **Regla de preservación:** conservar `MarianMadrid_RegistroFiscal` y su contenido histórico. No crear una biblioteca paralela para sustituirla, no migrar, renombrar ni borrar su contenido como parte de la integración. Cualquier futura migración requerirá una decisión explícita, inventario, correspondencia, verificación de integridad y plan de reversión.
 
@@ -84,7 +84,7 @@ El informe de inventario propone estudiar `AAAAMM` (por ejemplo, `202610`) como 
 | `07_Laboral_RD8_2019` | Registros horarios mensuales |
 | `08_Auditoria_y_Trazabilidad` | ADRs, alertas del sistema y logs de integridad/hash-chain |
 
-La enumeración Graph confirma la existencia de las ocho carpetas raíz, las carpetas `2026/10` de facturación y cierres, las subcarpetas de libros, paquetes, inventario, laboral y auditoría, así como el ADR histórico de metadatos en su ubicación indicada. La existencia física de una carpeta o documento no acredita que su contenido sea fuente original ni que esté correctamente clasificado bajo el nuevo modelo. La carpeta `03_Cierres_Z_Diarios/2026/10` aparece sin hijos en la lectura consultada. El inventario facilitado también menciona `Plantillas de formulario` y `Páginas del sitio`; Graph no las devolvió como elementos raíz de esta biblioteca, por lo que se consideran recursos del sitio/elementos de interfaz y no carpetas confirmadas de `MarianMadrid_RegistroFiscal`. La ubicación de un artefacto no cambia su naturaleza ni lo convierte por sí sola en factura emitida, asiento contable, presentación AEAT o registro laboral legalmente validado. La SSOT transaccional permanece en Wix y sus aplicaciones nativas según el dominio; SharePoint conserva copias fuente sin alteración y derivados en área separada. El gestor tendrá lectura sobre fuentes y escritura solo en derivados. No mover ni reclasificar el histórico hasta inventariar contenido y aprobar un plan.
+La enumeración Graph recursiva del 2026-12-13 confirma seis raíces físicas y sus descendientes enumerados; no encontró 05_Paquetes_Gestoria_Trimestral ni 07_Laboral_RD8_2019. El árbol de ocho áreas es el esquema lógico aprobado, no una afirmación de que las ocho estén ya creadas. La existencia física de una carpeta o documento no acredita que su contenido sea fuente original ni que esté correctamente clasificado bajo el nuevo modelo. La carpeta `03_Cierres_Z_Diarios/2026/10` aparece sin hijos en la lectura consultada. El inventario facilitado también menciona `Plantillas de formulario` y `Páginas del sitio`; Graph no las devolvió como elementos raíz de esta biblioteca, por lo que se consideran recursos del sitio/elementos de interfaz y no carpetas confirmadas de `MarianMadrid_RegistroFiscal`. La ubicación de un artefacto no cambia su naturaleza ni lo convierte por sí sola en factura emitida, asiento contable, presentación AEAT o registro laboral legalmente validado. La SSOT transaccional permanece en Wix y sus aplicaciones nativas según el dominio; SharePoint conserva copias fuente sin alteración y derivados en área separada. El gestor tendrá lectura sobre fuentes y escritura solo en derivados. No mover ni reclasificar el histórico hasta inventariar contenido y aprobar un plan.
 
 ## 4. ADR de metadatos condicionales
 
@@ -145,7 +145,7 @@ El contrato previsto debe bloquear documentos incompletos para su tipo, verifica
 |---|---|
 | Sitio SharePoint | Existencia y nombre confirmados mediante Microsoft Graph |
 | Biblioteca `MarianMadrid_RegistroFiscal` | Existencia confirmada mediante Microsoft Graph |
-| Árbol de carpetas | Inventario aportado por el propietario; no reenumerado íntegramente en esta intervención |
+| Árbol de carpetas | GET-only recursivo 2026-12-13: seis raíces físicas (01, 02, 03, 04, 06, 08); 05 y 07 pendientes de provisión |
 | 13 columnas de metadatos | Declaradas creadas por el ADR; aplicación provisional |
 | Índices de siete campos | Declarados creados por el ADR |
 | Vista `All Documents` | Declarada creada por el ADR |
