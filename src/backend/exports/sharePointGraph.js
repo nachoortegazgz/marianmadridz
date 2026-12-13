@@ -286,3 +286,61 @@ export async function uploadAndVerifySharePointPackage(artifact) {
         alreadyExisted,
     };
 }
+
+/** Raw-source transport isolated from the C3 quarterly package contract. */
+export async function uploadAndVerifyRawSourceArtifact(artifact) {
+    if (!artifact || artifact.environment !== "synthetic-qa" ||
+        typeof artifact.serialized !== "string" || !artifact.serialized ||
+        typeof artifact.contentChecksum !== "string" || !/^[a-f0-9]{64}$/.test(artifact.contentChecksum) ||
+        typeof artifact.relativePath !== "string" || typeof artifact.fileName !== "string") {
+        throw fail("RAW_GRAPH_ARTIFACT_INVALID");
+    }
+    const { EXTERNAL_INTEGRATION_READ_ONLY } = await import("backend/internalConfig");
+    if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
+    if (await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
+    const segments = artifact.relativePath.split("/").filter(Boolean);
+    if (!segments.length || segments.some((part) => part === "." || part === ".." || part.includes("\\") || part.includes(":")) ||
+        !/^[A-Za-z0-9._-]+\\.json$/.test(artifact.fileName)) throw fail("RAW_GRAPH_PATH_INVALID");
+    const relativePath = [SYNTHETIC_QA_ROOT, ...segments, artifact.fileName].join("/");
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
+        secret(SECRETS.GRAPH_TENANT_ID), secret(SECRETS.GRAPH_CLIENT_ID), secret(SECRETS.GRAPH_CLIENT_SECRET),
+        secret(SECRETS.GRAPH_SITE_ID), secret(SECRETS.GRAPH_DRIVE_ID),
+    ]);
+    const tokenResponse = await wixFetch.fetch(
+        "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
+        { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret,
+            scope: "https://graph.microsoft.com/.default", grant_type: "client_credentials" }).toString() }
+    ).catch(() => { throw fail("RAW_GRAPH_AUTH_UNAVAILABLE"); });
+    const tokenData = await readJson(tokenResponse, "RAW_GRAPH_AUTH_FAILED");
+    const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
+    if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
+    const drives = await graphRequest(`${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name`,
+        token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
+    const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId);
+    if (!selected || selected.name !== TARGET_LIBRARY_NAME) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
+    await ensureTargetFolder(driveId, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
+    const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
+    let upload;
+    try {
+        upload = await wixFetch.fetch(itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail", {
+            method: "PUT", headers: { Authorization: "Bearer " + token,
+                "Content-Type": "application/json; charset=utf-8", Accept: "application/json" },
+            body: artifact.serialized,
+        });
+    } catch (_) { throw fail("RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN"); }
+    if (upload.status === 409 || upload.status === 412) throw fail("RAW_GRAPH_CREATE_ONLY_CONFLICT");
+    const item = await readJson(upload, "RAW_GRAPH_UPLOAD_FAILED");
+    if (!item?.id) throw fail("RAW_GRAPH_ITEM_ID_MISSING");
+    let readback;
+    try {
+        const response = await wixFetch.fetch(`${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(item.id)}/content`,
+            { method: "GET", headers: { Authorization: "Bearer " + token } });
+        if (!response.ok) throw fail("RAW_GRAPH_READBACK_FAILED");
+        readback = await response.text();
+    } catch (error) { if (error?.code) throw error; throw fail("RAW_GRAPH_READBACK_FAILED"); }
+    const actualChecksum = await hashSHA256(readback);
+    if (actualChecksum !== artifact.contentChecksum) throw fail("CHECKSUM_MISMATCH");
+    return { itemId: String(item.id), webUrl: typeof item.webUrl === "string" ? item.webUrl : null,
+        fileName: artifact.fileName, contentChecksum: actualChecksum, readBackVerified: true };
+}
