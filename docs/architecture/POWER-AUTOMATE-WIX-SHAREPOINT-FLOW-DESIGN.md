@@ -1,4 +1,4 @@
-> **RECTIFICACIÓN VIGENTE 2026-12-13:** Wix backend/Graph es el único escritor de archivos y paquetes RAW. Power Automate no crea ni modifica archivos RAW, no invoca Wix/Graph por HTTP y queda limitado a lectura, validación de metadatos, conciliación de evidencias ya depositadas y alertas. Esta decisión sustituye cualquier párrafo, diagrama, tabla o paso posterior de este documento que asigne a Power Automate la creación de archivos, la reserva del EventKey de negocio o la escritura de metadatos sobre archivos RAW. La antigua alternativa de sitio QA externo/biblioteca `Documents` está revocada.  usar exclusivamente `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. Cualquier referencia posterior a sitio QA externo, biblioteca `Documents` o 403 de perfiles como bloqueo actual queda supersedida. El propietario confirmó conexiones autenticadas de Power Automate Management, Power Platform Admin V2 y SharePoint, y reconexión/aumento de permisos de ambos perfiles SharePoint. Los flujos siguen sin despliegue acreditado. No recrear conexiones ni activar flujos sin inventario. Ver [STATE-NOW](../STATE-NOW.md) y [auditoría documental](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).
+> **RECTIFICACIÓN VIGENTE 2026-12-13:** Wix backend/Graph es el único escritor de archivos y paquetes RAW. Power Automate no crea ni modifica archivos RAW, no invoca Wix/Graph por HTTP y queda limitado a lectura, validación de metadatos, conciliación de evidencias ya depositadas y alertas. Esta decisión sustituye cualquier párrafo, diagrama, tabla o paso posterior de este documento que asigne a Power Automate la creación de archivos, la reserva del EventKey de negocio o la escritura de metadatos sobre archivos RAW. Usar exclusivamente `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`; la antigua alternativa de sitio QA externo/biblioteca `Documents` está revocada. El propietario confirmó conexiones autenticadas de Power Automate Management, Power Platform Admin V2 y SharePoint. No recrear conexiones ni activar flujos sin inventario. Ver [STATE-NOW](../STATE-NOW.md) y [auditoría documental](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).
 
 ---
 
@@ -23,30 +23,25 @@ No se reutiliza la función de exportación trimestral C3 ni su agregador fiscal
 
 ```text
 Wix (event handlers / fuentes nativas)
-  └─ Capturador raw + outbox técnico (Wix)
-       ├─ envelope versionado, payload fiel, IDs fuente
-       ├─ SHA-256 de bytes y clave de idempotencia
-       └─ estado PENDING / SENT / ACK / RETRY / DEAD_LETTER
-            ↓ HTTPS autenticado
-       Gateway de integración (recomendado: Azure Function / API Management)
-            ├─ valida identidad, firma, timestamp, replay y tamaño
-            ├─ valida esquema/versión y límites de datos
-            └─ invoca endpoint Power Automate con token Entra
-                 ↓
-       Power Automate — solución MM_RawSource_Integration
-            ├─ reserva EventKey único
-            ├─ crea archivo sin sobrescritura
-            ├─ escribe metadatos técnicos permitidos
-            ├─ lee de vuelta y compara SHA-256
-            └─ ACK / error / alerta (sin mutar el hecho fuente)
+  └─ Capturador RAW + outbox técnico (Wix)
+       ├─ envelope versionado y payload fuente fiel
+       ├─ EventKey / SHA-256 / estados de entrega
+       └─ Microsoft Graph: create-only → SharePoint
+            └─ read-back y confirmación de integridad
                  ↓
        SharePoint MarianMadrid_RegistroFiscal
-            ├─ biblioteca de copias fuente
-            └─ lista técnica de entregas / idempotencia
+            ├─ originales RAW / documentos originales
+            └─ metadatos de entrega generados por el writer Wix
+
+Power Automate (conectores estándar; solo lectura sobre RAW)
+  ├─ PA-01: observar archivo creado y validar metadatos permitidos
+  ├─ PA-02: conciliar evidencias existentes sin llamar a Wix/Graph
+  ├─ PA-03: revisar metadatos de documentos y notificar incidencias
+  ├─ PA-04: alertar errores/dead-letter ya registrados por el writer
+  └─ PA-05: health/antigüedad/conteos y alertas
 ```
 
-**Alternativa solo si se valida técnicamente:** Wix obtiene token de aplicación Entra y llama directamente al HTTP request trigger configurado para aceptar exclusivamente el service principal Wix. Microsoft documenta el modo “Specific users in my tenant” con object IDs de service principals. Antes de adoptarlo hay que demostrar que el token para la audiencia del servicio Flow se puede obtener desde el runtime Wix con la credencial y permisos correctos. No usar el modo heredado “Anyone” como solución productiva. Si no se puede demostrar el token/audiencia, mantener el gateway como frontera.
-
+**Autenticación:** la entrega RAW se realiza por el writer Wix/Graph ya definido. Power Automate no expone un HTTP request trigger para recibir eventos ni un gateway de escritura. Cualquier futura necesidad de autenticación de un flujo auxiliar debe revisarse por separado y no ampliar sus permisos de escritura RAW.
 La acción SharePoint “Send an HTTP request” no es necesaria para el CRUD normal de listas y bibliotecas. Usar el conector SharePoint estándar y reservar REST para requisitos no cubiertos por acciones estándar.
 
 ## 2. Solución y flujos
@@ -82,16 +77,14 @@ El writer de la PR #1233 requiere además `environment=synthetic-qa` como contex
 
 No colocar secretos, tokens ni credenciales dentro del envelope. El payload debe aplicar la política de minimización aprobada; no registrar datos personales en acciones de diagnóstico.
 
-## 4. Secuencia detallada PA-01
+## 4. Secuencia detallada PA-01 — observación read-only
 
-1. **Trigger HTTP:** restringido a identidad Entra autenticada, preferentemente service principal concreto. Nunca “Anyone” para producción. Configurar Secure Inputs/Outputs en trigger y acciones que contengan payload personal o documento.
-2. **Validación inicial:** método, content-type, tamaño, ambiente QA, versión de esquema, campos requeridos, timestamp tolerado y límites anti-replay.
-3. **Idempotencia:** calcular/recibir `EventKey` determinista. Crear una reserva en lista técnica con columna `EventKey` única e indexada. La unicidad en SharePoint es la defensa ante concurrencia; una consulta previa por sí sola no evita carreras. Si ya existe, recuperar su estado y verificar el archivo/hash existente; nunca reemplazarlo.
-4. **Archivo:** construir ruta determinista con dominio/fecha/ID técnico sanitizado. Crear archivo con acción que falle si el nombre ya existe. No usar “Create or overwrite”. No interpolar nombres de cliente ni datos personales en rutas.
-5. **Metadatos:** registrar solo columnas aprobadas: EventKey, sourceDomain, eventType, sourceRecordId, sourceRevision, occurredAt, exportedAt, schemaVersion, SHA-256, estado, correlationId, environment. La lista/columnas reales deben inspeccionarse y aprobarse antes de configurar.
-6. **Read-back:** recuperar bytes/contenido del archivo recién creado y recalcular SHA-256 con una implementación probada. Comparar hash y tamaño con el origen. Si no hay forma nativa fiable de calcular SHA-256 en Power Automate, hacerlo en el gateway/Azure Function y verificar la respuesta de lectura; no sustituir SHA-256 por ETag/QuickXorHash.
-7. **ACK:** solo tras confirmar archivo, metadatos y hash. Responder al gateway con EventKey, SharePoint item/file ID, hash remoto, estado y fecha.
-8. **Error:** scopes `TRY`, `CATCH`, `FINALLY`; capturar código HTTP, acción, correlationId y clase de error, sin volcar payload/secretos. Mantener estado pendiente/reintentable o DEAD_LETTER. No marcar ACK si el resultado es incierto.
+1. **Trigger:** usar trigger SharePoint de biblioteca `When a file is created (properties only)` solo tras probar el comportamiento en subcarpetas y capturar el payload real del trigger. No usar triggers de carpeta deprecated.
+2. **Filtro:** limitar por biblioteca, raíz RAW canónica, extensión/tipo y ambiente QA. Las expresiones de ruta se derivan de una ejecución de prueba, no de nombres de propiedades supuestos.
+3. **Lectura:** obtener metadatos y, si hace falta, contenido para inspección técnica. El flujo no transforma, vuelve a serializar, renombra, mueve ni sobrescribe el archivo.
+4. **Validación:** comprobar presencia/tipos de metadatos y contrastar el checksum de origen con el valor registrado por el writer Wix. No declarar SHA-256 verificado si el flujo no recalcula de forma fiable los bytes.
+5. **Resultado:** emitir notificación mínima de validación o incidencia. No crear archivos, reservar EventKey, escribir metadatos de archivo ni enviar ACK al productor.
+6. **Errores:** scopes TRY/CATCH/FINALLY y alertas sanitizadas. No incluir payload sensible ni datos personales en correo/Teams.
 
 ## 5. PA-02: conciliación y recuperación
 
