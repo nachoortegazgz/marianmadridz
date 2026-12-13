@@ -46,7 +46,7 @@ function mapTpvCashierState(result) {
             cashRegisterStatus: closePending ? "CIERRE_PENDIENTE" : (open ? "ABIERTA" : "CERRADA"),
             closePending,
             openingCash: data.openingCash ?? data.nextSessionPreview?.openingCash ?? null,
-            openingCashSource: data.nextSessionPreview?.openingCashSource || data.cajaActual?.snapshotSource || null,
+            openingCashSource: data.openingCashSource || data.nextSessionPreview?.openingCashSource || null,
             netAmount: amounts.reduce((sum, value) => sum + value, 0),
             totalOperations: data.totalOperations ?? 0,
             operationDate,
