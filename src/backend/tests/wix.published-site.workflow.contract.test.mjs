@@ -198,6 +198,8 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.match(workflow, /secrets\.WIX_BOOKING_TEST_EMAIL/);
     assert.match(workflow, /secrets\.WIX_BOOKING_TEST_PHONE/);
     assert.match(workflow, /BOOKING_TEST_IDENTITY_SECRETS=VALIDATED/);
+    assert.match(workflow, /Payment mode: .*report\.paymentMode/);
+    assert.match(workflow, /Test identity verified: .*report\.testIdentityVerified/);
     assert.match(workflow, /Remove private QA member state/);
     assert.match(workflow, /Initialize private QA member state path/);
     assert.match(workflow, /WIX_BOOKING_STORAGE_STATE_PATH=\$RUNNER_TEMP\/mm-booking-preview\/storage-state\.json/);
@@ -225,7 +227,7 @@ test("booking Runtime runner is Preview-only, discovers both service types and e
     assert.match(runner, /BOOKING_TEST_EMAIL_SECRET_INVALID/);
     assert.match(runner, /BOOKING_TEST_PHONE_SECRET_INVALID/);
     assert.match(runner, /_QA_IDENTITY_MISMATCH/);
-    assert.match(runner, /paymentMode: "NO_CHARGE_ONLY; BOOKING_PAYMENT_SIMULATOR_NOT_IMPLEMENTED"/);
+    assert.match(runner, /paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE"/);
     assert.match(runner, /BOOKING_PAYMENT_SIMULATOR_NOT_IMPLEMENTED/);
     assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
     assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
