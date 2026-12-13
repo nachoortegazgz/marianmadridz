@@ -2,7 +2,7 @@
 
 **Estado:** propuesta P1; no aplicada en tenant.  
 **Fecha de revisión:** 2026-12-11.  
-**Biblioteca objetivo:** `MarianMadrid_RegistroFiscal`.
+**Biblioteca objetivo corregida:** `Documentos` (nombre visible `Documentos compartidos`), drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`.
 
 ## 1. Regla por entorno
 
@@ -80,3 +80,10 @@ No afirmar WORM, inmutabilidad ni cumplimiento legal hasta demostrarlo con confi
 6. No mover, renombrar, reescribir ni borrar el histórico hasta inventario, aceptación del gestor y plan aprobado.
 
 La creación de las zonas de desarrollo y producción queda pendiente de confirmar cuál es el sitio/biblioteca de desarrollo aislado. No crear carpetas de desarrollo dentro de la biblioteca fiscal real por error.
+
+
+## Corrección de destino y provisión — 2026-12-13
+
+El propietario confirma que el canal raw debe usar la biblioteca `Documentos` / `Documentos compartidos`, no el drive independiente `MarianMadrid_RegistroFiscal`. La carpeta `Documentos/MarianMadrid_RegistroFiscal` creada anteriormente por confusión se eliminó tras comprobar que solo contenía una cadena de carpetas vacías. La biblioteca independiente `MarianMadrid_RegistroFiscal` no se borró ni modificó.
+
+Se provisionaron carpetas raw vacías para ocho dominios y stock en `Documentos`. No se provisionó la raíz laboral `07_Laboral_RD8_2019` ni la zona de derivados porque la matriz ACL efectiva, en especial segregación laboral y escritura de gestoría solo en derivados, sigue sin verificarse. Las carpetas nuevas heredan permisos existentes hasta que se demuestre lo contrario; **no cargar datos reales ni sintéticos** en ellas hasta probar ACL con identidades efectivas.
