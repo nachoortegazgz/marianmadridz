@@ -145,8 +145,8 @@ El control automático no debe afirmar que un enlace externo funciona si solo co
 
 El repositorio incorpora `scripts/check-markdown-links.mjs` y el workflow `.github/workflows/documentation-quality.yml`:
 
-- En PR, comprueba los enlaces locales de los archivos Markdown/MDX modificados, resolviendo destinos relativos, rutas absolutas desde la raíz del repositorio y fragmentos de encabezado.
-- En `push` a `main` y ejecución manual, recorre todos los Markdown/MDX del repositorio.
+- En PR, comprueba los enlaces locales de los archivos Markdown/MDX modificados, resolviendo destinos relativos, rutas usadas desde la raíz del repositorio y fragmentos de encabezado.
+- En `push` a `main`/ramas `docs/**` y ejecución manual, recorre todos los Markdown/MDX activos; excluye carpetas `archive/` para no convertir referencias históricas deliberadamente congeladas en bloqueos de cambios actuales.
 - No hace peticiones HTTP a enlaces externos: no confunde sintaxis correcta con disponibilidad, autenticación o vigencia de una web.
 - No sustituye una revisión editorial ni una validación de enlaces referenciados indirectamente mediante definiciones Markdown complejas.
 - Los enlaces externos se revisan por separado y con cautela ante rate limits, autenticación y restricciones de red.
