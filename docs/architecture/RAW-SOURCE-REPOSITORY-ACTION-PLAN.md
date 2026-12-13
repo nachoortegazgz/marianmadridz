@@ -189,12 +189,12 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 - El diseño PA-01..PA-05 continúa siendo diseño documental; no hay evidencia online de despliegue o ejecuciones.
 
 ### Corrección del orden de ejecución
-1. Ejecutar localmente `Provision-MarianaMadridFiscalFolders.ps1` en PowerShell 7 para crear/verificar las nueve carpetas raíz declaradas (ocho canónicas + `_QA_SINTETICO`) en el Drive exacto. No usar el conector genérico `create_folder`, porque no permite fijar el Drive ID y podría actuar sobre `Documentos`.
-2. Después ejecutar `Provision-MarianaMadridRawQaTree.ps1` para crear/verificar las diez rutas de dominio bajo `_QA_SINTETICO`.
-3. Devolver y conservar el JSON/tabla de IDs y URLs. Repetir el listado online para comprobar que las carpetas están físicamente presentes.
-4. Inspeccionar ACL de raíz, QA y laboral con identidades nominadas y principal de aplicación; no cambiar permisos hasta resolver el mapa de acceso aprobado.
-5. Para Power Automate, habilitar una superficie administrativa verificable en la sesión o proporcionar un export de Solution/flows. Inspeccionar primero environment, solutions, cloud flows, connection references, DLP y owners; no recrear conexiones ya confirmadas.
-6. No crear ni activar PA-01..PA-05 hasta validar contrato, autenticación del trigger, destino QA, idempotencia, secure inputs/outputs y manejo de errores.
-7. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; no ejecutar E2E ni activar Wix Runtime hasta que existan `_QA_SINTETICO`, colección outbox separada, permisos efectivos y aprobación de pruebas.
+1. **No ejecutar** el legado `Provision-MarianaMadridFiscalFolders.ps1`: apunta al sitio histórico de cumplimiento y no es el provisionador del QA RAW. El árbol QA de 37 carpetas y diez rutas terminales consta como creado y leído de vuelta en `SHAREPOINT-RAW-QA-PROVISIONING.md`; no duplicar carpetas.
+2. Mantener el destino RAW fijado en código al sitio QA dedicado, biblioteca `Documents` y su Drive ID exacto. No cambiarlo al Drive de `MarianMadrid_RegistroFiscal` ni reutilizar el perfil C3.
+3. Revalidar desde una identidad autorizada el acceso al sitio QA y hacer read-back de las diez rutas terminales, metadatos y ACL. En la sesión del 2026-12-13 el sitio QA devolvió HTTP 403; hasta recuperar acceso, el estado es NO VERIFICADO EN VIVO.
+4. Completar inventario recursivo del histórico y de las ramas RAW/derivadas antes de aprobar nuevas rutas. No crear carpetas por llegada de eventos ni mover, renombrar o reclasificar histórico.
+5. Inspeccionar ACL efectiva para gestoría, `admin@marianmadrid.es`, `marian@marianmadrid.onmicrosoft.com`, sistema y principal de aplicación; la lectura actual con `roles: []` no acredita permisos efectivos. No cambiar permisos hasta aprobar la matriz.
+6. Para Power Automate, utilizar las conexiones administrativas ya autenticadas y habilitar una superficie invocable verificable o importar el export de Solution/flows. Inspeccionar environment, solutions, cloud flows, connection references, DLP y owners; no recrear conexiones confirmadas.
+7. No crear ni activar PA-01..PA-05 ni habilitar entrega Graph hasta validar contrato, autenticación, destino QA, idempotencia, secure inputs/outputs, ACL, retención y aprobación específica. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`.
 
 **Resultado:** sitio y biblioteca accesibles por lectura; estructura física incompleta; ACL individual/app-only sin acreditar; Power Automate connections confirmadas por la propietaria, pero flows no inspeccionables desde esta sesión. Producción **NO-GO**.
