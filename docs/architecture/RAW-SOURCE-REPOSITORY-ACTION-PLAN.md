@@ -188,5 +188,5 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 ### Controles que permanecen vigentes
 - `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar escrituras reales.
 - No tocar Wix Live, SharePoint histórico, pagos, reservas, AEAT, certificados ni datos personales de producción.
-- No fusionar PR #1233 hasta CI del último HEAD, revisión y evidencia QA aislada.
+- CI offline completa del HEAD `7f2acb3e0dd884478b9a4c6e63e6adedd7c49abc`: SUCCESS (Layer 1, Layer 2, suite offline completa, Wix SDK checks y ESLint). PR #1233 sigue Draft y no se fusiona hasta revisión de código y evidencia QA aislada.
 - No fusionar ni ejecutar scripts de provisión hasta revisión de su contenido y autorización operativa local.
