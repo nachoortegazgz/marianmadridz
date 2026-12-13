@@ -31,6 +31,20 @@ test("EVENT-ORDER-NATIVE-STOCK-01 order-created webhook records idempotency with
 });
 
 
+test("EVENT-ORDER-INITIALIZED-01 order-created webhook persists the Wix order ID to the tracked F1 projection before acknowledging", () => {
+    const start = source.indexOf("async function _handleWixEcom_onOrderCreated");
+    const end = source.indexOf("// WEBHOOK: ORDER PAYMENT STATUS UPDATED", start);
+    assert.ok(start >= 0 && end > start, "order-created handler must remain discoverable");
+    const handler = source.slice(start, end);
+    assert.match(handler, /catalogReference\?\.appId === WIX_CATALOG_APP_IDS\.BOOKINGS/);
+    assert.match(handler, /catalogReference\?\.catalogItemId/);
+    assert.match(handler, /_updateCitaSafe\([\s\S]*?BOOKING_FIELDS\.ORDER_ID/);
+    assert.match(handler, /ORDER_CREATED_CITAS_ORDER_ID_CONFLICT/);
+    assert.match(handler, /ORDER_CREATED_CITAS_ORDER_ID_PERSIST_FAILED/);
+    assert.match(handler, /linkedCitasOrderIds/);
+    assert.doesNotMatch(handler, /BOOKING_FIELDS\.PAYMENT_STATUS\]\s*:\s*PAYMENT_STATUS\.PAID/);
+});
+
 test("EVENT-WEBHOOK-CLAIM-01 all eight Wix event exports acquire a metadata.id claim before domain handling", () => {
     const eventHandlers = [
         ["wixBookingsV2_onBookingConfirmed", "BOOKING_CONFIRMED", "_handleWixBookingsV2_onBookingConfirmed"],
