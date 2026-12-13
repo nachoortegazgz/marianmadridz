@@ -1,3 +1,10 @@
+## Guardia de notificaciones de reservas — 2026-12-13
+
+- **Código:** añadido `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false` en `internalConfig.js`. El writer de Bookings V2 solo puede habilitar notificaciones con gate explícito verdadero, fase F1 y fecha de producción alcanzada; F2 sigue sin notificar.
+- **Regresión:** `booking.elevated-writer.contract.test.mjs` exige el gate en falso y que el writer lo consulte antes de enviar notificaciones/SMS.
+- **Alcance:** se cierra parcialmente el gate de código; no prueba el routing de automatizaciones nativas Wix ni sustituye la attestation de QA. No se ejecutó Wix Runtime, no se enviaron notificaciones y no se crearon reservas.
+- **Pendiente MVP-17:** interceptación de web-module en E2E readonly, limpieza post-test, escenario ONLINE y rechazo de `dateYmd` discrepante.
+
 # Estado operativo vigente — Marian Madrid
 
 ## Reservas — concurrencia e identidad de pago — 2026-12-13
