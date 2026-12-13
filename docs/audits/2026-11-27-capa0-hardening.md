@@ -84,4 +84,4 @@ Capa 0 solo podrá declararse COMPLETADA cuando:
 - `_roundMoney` valida importe y precisión (tipo number entero entre 0 y 15) sin coerción silenciosa; conserva retorno EUR decimal para compatibilidad con reservas, caja y fiscalidad. No se convierte a céntimos en este cambio.
 - Pruebas añadidas para calendario, DST, parsing numérico y precisión monetaria.
 - Pendiente: política unificada de ausencia/error en todos los adaptadores y migración de importes a céntimos enteros con actualización coordinada de consumidores.
-- Validación CI/local pendiente; no se declara PASS.
+- Validación CI de PR #1298 completada: suite offline, Layer 1/2, validadores SDK, ESLint, Gitleaks y calidad documental PASS. PR #1298 fusionada en `main` (`d31f9e300878a3d42ab260318fdf17e8e2c688ba`).
