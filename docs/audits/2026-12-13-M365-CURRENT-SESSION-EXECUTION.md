@@ -101,3 +101,12 @@ La biblioteca correcta es `MarianMadrid_RegistroFiscal` en el sitio `MarianMadri
 La evidencia inicial de esta auditoría indicaba que `RawSourceOutbox` no aparecía en las 44 colecciones enumeradas. Esa observación corresponde al estado anterior a su creación. La colección fue creada y confirmada posteriormente por Wix el 2026-12-13T12:29:59.603Z; la evidencia y sus límites se documentan en [Pausa técnica RAW Wix–M365](2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md) (PR #1287, integrada en `9f9d9be7b32027cbb39bb97fb3984c097c76310d`).
 
 La creación del esquema no demuestra aislamiento Preview/Live, conexión de productores, registros reales, escritura en SharePoint ni read-back SHA-256. Se mantiene NO-GO para E2E y producción. El enlace se resuelve dentro de `docs/audits/` y apunta al archivo versionado existente.
+
+
+## Addendum — later live Wix/SharePoint read-back supersedes earlier inventory (2026-12-13)
+
+The earlier 44-collection enumeration did not include RawSourceOutbox. A later direct Wix Get Data Collection call returned RawSourceOutbox successfully (revision 16, type NATIVE); a strongly consistent query returned zero records. Therefore EXT-02 is no longer blocked by collection absence. It remains blocked for Runtime integration/read-back, field mapping verification in Wix, and isolation proof. PR #1323 merged the physical required-field mapping and offline tests.
+
+The current Wix site ID is 188bed94-177c-4bc9-a9f0-35080d874f3e and its observed state is Draft. No separate Wix QA site is claimed or created.
+
+The earlier SharePoint six-root snapshot is superseded by later root enumeration: both connected profiles now enumerate all eight approved roots in MarianMadrid_RegistroFiscal. Labor-folder access is still not proven for the primary Marian identity.
