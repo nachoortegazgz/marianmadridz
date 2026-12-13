@@ -8,6 +8,8 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 const root = join(here, "..", "..", "..");
 const workflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-readonly-runtime.yml"), "utf8");
 const runner = readFileSync(join(root, "scripts/wix-booking-preview-readonly-e2e.mjs"), "utf8");
+const widgetBridge = readFileSync(join(root, "src/public/widgetBridge.js"), "utf8");
+const calendarPage = readFileSync(join(root, "src/pages/Calendario de reservas 2.q39h6.js"), "utf8");
 
 test("Booking Preview read-only Runtime workflow is manual-only and least-privilege", () => {
     assert.match(workflow, /^  workflow_dispatch:/m);
@@ -36,6 +38,13 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
     assert.match(runner, /bookingSubmissionAttempted:\s*false/);
     assert.match(runner, /businessWritesInvoked:\s*false/);
     assert.match(runner, /bookingCreateRequestsObserved/);
+    assert.match(runner, /bookingWebModuleSubmitMessagesBlocked/);
+    assert.match(runner, /page\.addInitScript\(/);
+    assert.match(runner, /window\.addEventListener\("message"/);
+    assert.match(runner, /message\.type === "MM_BOOK"/);
+    assert.match(runner, /event\.stopImmediatePropagation\(\)/);
+    assert.match(widgetBridge, /BOOK:\s*"MM_BOOK"/);
+    assert.match(calendarPage, /MESSAGE_TYPES\.BOOK/);
     assert.match(runner, /bookings-service\/v2\/bookings/);
     assert.ok(runner.includes("page.route("));
     assert.ok(runner.includes('route.abort("blockedbyclient")'),
@@ -67,6 +76,7 @@ test("Booking Preview sandbox-write workflow passes the notification attestation
 test("Booking Preview read-only summary reports observed write boundaries", () => {
     assert.match(workflow, /Booking submission attempted:/);
     assert.match(workflow, /Booking create requests observed:/);
+    assert.match(workflow, /Booking WebModule submit messages blocked:/);
     assert.match(workflow, /Business writes invoked:/);
     assert.match(workflow, /no customer form submission, booking creation, cancellation, payment or notification request/);
 });
