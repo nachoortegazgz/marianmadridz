@@ -218,22 +218,49 @@ $w.onReady(async function () {
         }
     }
 
-    const context = await lightbox.getContext();
+    let context = null;
+    try {
+        context = await lightbox.getContext();
+    } catch (_) {
+        // This page may also be reached directly after checkout, outside a lightbox.
+    }
 
-    if (!context || !context.bookingId) {
+    let query = {};
+    if (!context?.bookingId) {
+        try {
+            const queryResult = typeof location.query === "function"
+                ? await location.query()
+                : location.query;
+            if (queryResult && typeof queryResult === "object" && !Array.isArray(queryResult)) {
+                query = queryResult;
+            }
+        } catch (error) {
+            console.warn("[ConfirmacionReserva] No se pudo leer la query de retorno", {
+                message: error?.message,
+            });
+        }
+    }
+
+    const bookingId = _safeTrim(context?.bookingId || query?.bookingId || "");
+    const displayToken = _safeTrim(query?.displayToken || "");
+    if (!bookingId && !displayToken) {
         showError("No se pudo cargar la información de la reserva.");
         return;
     }
 
-    const { bookingId } = context;
+    const displayContext = context && typeof context === "object"
+        ? { ...context, bookingId: context.bookingId || bookingId }
+        : { bookingId };
 
     try {
         let displayData;
 
-        if (context.booking && context.service) {
+        if (context?.booking && context?.service) {
             displayData = mapContextToUI(context.booking, context.service);
         } else {
-            const result = await getConfirmedBookingForDisplay({ bookingId });
+            // The server verifies the authenticated member owns bookingId,
+            // or consumes the one-time displayToken for an anonymous return.
+            const result = await getConfirmedBookingForDisplay({ bookingId, displayToken });
             if (!result.ok) {
                 throw new Error(result.error || "Reserva no encontrada");
             }
@@ -241,7 +268,7 @@ $w.onReady(async function () {
         }
 
         confirmationWidgetPayload = buildConfirmationWidgetPayload(
-            context,
+            displayContext,
             displayData
         );
         renderConfirmation(displayData);
@@ -287,6 +314,7 @@ function buildConfirmationWidgetPayload(context, displayData) {
             booking.bookingId ||
             booking.id ||
             bookingIdsArr[0] ||
+            displayData?.bookingId ||
             context.bookingId,
         120
     );
