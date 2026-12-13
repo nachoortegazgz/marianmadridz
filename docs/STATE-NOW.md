@@ -946,3 +946,5 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 - Revisión de `bookingSaga.js`: liberación centralizada en `finally`; la compensación del paso `LockSlots` solo detiene heartbeat, evitando doble liberación. La prueba `BOOKING-LOCK-UNLOCK-01` ya protege esa invariante.
 - `audit.js`: persistencia general es best-effort y registra el fallo en logger; no se cambia a fail-closed sin un contrato de negocio/retención que autorice bloquear reservas por indisponibilidad de auditoría.
 - CI del cambio de lock en PR #1299: PASS (suite offline completa, Layer 1/2, validadores SDK, ESLint, Gitleaks y calidad documental). No se ejecutan operaciones Wix Runtime ni datos externos.
+
+- **[SAGA-COMP-01 / P1, corregido en PR #1299]** Un fallo al persistir `writerIntent=COMPENSATION_PENDING` ya no impide intentar insertar la cola durable `COMPENSATION/PENDING`; se aísla como best-effort y se añade `COMPENSATION-QUEUE-02`.
