@@ -23,7 +23,7 @@
 - [x] **1.1.1 `audit.js::logAudit` / esquema `LogsAuditoria`: NO VIGENTE / RECTIFICADO.** La implementación actual persiste auditoría general en `ControlOperativo` mediante el contrato de `OPERATIONAL_COLLECTIONS`; no debe restaurarse el antiguo campo `usuario` ni inventarse una colección `LogsAuditoria`. La persistencia general es best-effort por decisión documentada; alertas operativas tienen ruta propia.
 - [x] **1.1.2 Inmutabilidad `AeatFiscalLedger` / `LogsAuditoria`: PARCIAL / RECTIFICADO.** `STATE-NOW.md` registra hooks `beforeUpdate` y `beforeRemove` para `AeatFiscalLedger`. `LogsAuditoria` no existe como colección del sitio; la auditoría vive en `ControlOperativo`. Revalidar protección real de CMS y pruebas de hooks, sin añadir hooks a una entidad inexistente.
 - [ ] **1.1.3 Atomicidad de locks/claims: CONFIRMADO PARCIAL.** `webhookEventClaims.js` ya usa lectura fuerte y CAS condicional por estado/trace/version. Booking tiene operaciones condicionales. Revisar por separado `fiscalLedgerLock.js`, `accountingLedger.js` y cada transición; no afirmar atomicidad transaccional de Wix Data ni sustituir CAS por `updateItem`.
-- [ ] **1.1.4 Rate limit fiscal con buckets compartidos: CONFIRMADO.** `fiscalAggregator.web.js` todavía pasa la clave literal `admin` a `getLibroRegistroFacturasExpedidas`. Cambiar a identidad autenticada estable solo después de comprobar el contrato de `requireAdmin` y preservar la separación de superficies. Añadir prueba de aislamiento entre dos operadores.
+- [x] **1.1.4 Rate limit fiscal con buckets compartidos: FIX EN RAMA.** Los dos WebMethods autorizan primero (`requireCajero`/`requireAdmin`), resuelven `getTpvIdentityContext` y usan `identity.operatorId` como clave. Se añadió prueba contractual de orden de autorización/identidad/rate-limit y ausencia de buckets globales. Pendiente CI y prueba funcional de dos identidades distintas.
 - [ ] **1.1.5 Caché `staff.js` / `ControlOperativo`: REVALIDAR.** La caché LRU y límites ya existen. Comprobar consistencia del origen y la invalidación; no asumir que la ausencia de `consistentRead` se resuelve añadiéndolo a todas las lecturas.
 
 ### 1.2 Reservas online, sagas y UI
@@ -132,7 +132,7 @@
 - [ ] **6.1.1 Rate limiter LRU local:** medir antes; una caché local solo puede ser rechazo anticipado conservador y nunca sustituir la autoridad durable ni permitir bypass distribuido.
 - [ ] **6.1.2 Outbox O(N):** priorizar tras verificar esquema y cursor. Evitar lecturas individuales y barridos desde cero; preservar orden y recuperación.
 - [ ] **6.1.3 Consultas TPV/fiscal:** medir ventanas de Orders y filtros/índices antes de optimizar. No cambiar paginación sin prueba de cobertura.
-- [ ] **6.1.4 Buckets de rate limit:** corregir identidad compartida en fiscalAggregator y añadir pruebas de independencia por operador.
+- [x] **6.1.4 Buckets de rate limit: FIX EN RAMA.** `fiscalAggregator.web.js` limita por `identity.operatorId` tras autorizar; prueba contractual añadida. Pendiente CI y test con dos identidades en el harness.
 - [ ] **6.2.5 Graph token/cache/retries:** no cachear tokens ni modificar transporte hasta verificar alcance, expiración, create-only y recuperación 429/503. Todo permanece read-only.
 - [ ] **6.2.6 Micro-lotes y Power Automate:** diseño aceptado como desacoplamiento; flows no desplegados. PA no escribe ni transforma RAW.
 - [ ] **6.3.7 Renovación de locks/watchdogs:** medir duración real, renovar con fencing token y devolver estado recuperable antes de timeout. No ampliar TTL sin heartbeat y test de expiración.
@@ -142,9 +142,11 @@
 
 ## Cambios aplicados en esta rama
 
-1. `src/backend/accountingLedger.js`: se comprueba `Date.now() >= deadline` después de que falle el CAS de robo de lock expirado y después de que la lectura fuerte no confirme la propiedad. La contención ya no puede repetir esas ramas `continue` indefinidamente.
+1. `src/backend/accountingLedger.js`: se comprueba `Date.now() >= deadline` después de que falle el CAS de robo de lock expirado y después de que la lectura fuerte no confirme la propiedad.
 2. `src/backend/tests/accountingLedger.lock-deadline.contract.test.mjs`: prueba contractual estática que exige ambos chequeos.
-3. No se han modificado datos, CMS, Wix Runtime, secretos, permisos, SharePoint, Graph, Power Automate, AEAT ni producción.
+3. `src/backend/fiscalAggregator.web.js`: los rate limits de resumen trimestral y libro de facturas se aíslan por identidad autenticada (`operatorId`), después de autorizar al cajero/admin.
+4. `src/backend/tests/fiscalAggregator.rate-limit-identity.contract.test.mjs`: prueba contractual de orden y clave por operador.
+5. No se han modificado datos, CMS, Wix Runtime, secretos, permisos, SharePoint, Graph, Power Automate, AEAT ni producción.
 
 ## Validación pendiente de esta rama
 
