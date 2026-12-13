@@ -1,3 +1,40 @@
+## Rectificación documental y estado de accesos comunicado por el propietario — 2026-12-13
+
+> **Esta rectificación prevalece sobre snapshots anteriores de permisos, conexiones, sitios QA y procedimientos SharePoint.** El registro histórico se conserva para auditoría; no debe ejecutarse como instrucción vigente.
+
+### Destino único y regla documental
+- Único sitio del proyecto: `MarianMadridCumplimiento`.
+- Única biblioteca: `MarianMadrid_RegistroFiscal`. La biblioteca `Documentos`/ `Documents` no se usa en este proyecto.
+- El sitio `marianmadrid-QA-Sintetico-Integraciones` y su biblioteca `Documents` quedan revocados como destino, QA o workaround. Sus carpetas, IDs, permisos y grant no se trasladan ni se presumen válidos para el sitio canónico.
+- El QA sintético debe resolverse dentro del sitio y biblioteca canónicos, mediante subárbol/rutas y ACL separadas; no crear otro sitio ni biblioteca.
+- No ejecutar scripts o runbooks históricos que apunten a los destinos revocados.
+
+### Accesos y conexiones — separar confirmación del propietario de prueba técnica
+- **Confirmación del propietario, chats del proyecto 2026-12-13:** los perfiles SharePoint `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` fueron reconectados y sus permisos aumentados. Esta actualización debe evitar que errores 403 anteriores se presenten como bloqueo actual universal.
+- **Confirmación previa del propietario:** consentimiento de aplicación, permisos app-only y configuración/grant `Sites.Selected: write` fueron verificados en conversaciones anteriores. La evidencia histórica identifica el grant de un sitio QA distinto; no extender ese grant al sitio canónico.
+- **Conexiones autenticadas confirmadas por el propietario:** Power Automate Management, Power Platform Admin V2 y SharePoint aparecen conectados/autenticados. Esto no demuestra que PA-01…PA-05 estén creados, configurados o ejecutándose.
+- **Pendiente de evidencia técnica específica:** lectura actual de permisos efectivos de ambas identidades sobre el sitio canónico; confirmación del principal/grant `Sites.Selected` en ese sitio; token app-only desde Wix Runtime; operación autorizada y read-back. Registrar resultados nuevos con identidad, recurso, operación, fecha y respuesta.
+- Los 403 de auditorías antiguas se mantienen como observaciones históricas, con su identidad/recurso originales; no usarlos como diagnóstico vigente sin reproducirlos en el destino canónico y con perfiles reconectados.
+
+### Datos ya verificados que evitan repetir trabajo
+- Sitio canónico y Drive ID de `MarianMadrid_RegistroFiscal` identificados y contrastados mediante lecturas Graph previas.
+- Ocho raíces funcionales aprobadas y árbol histórico inventariado en lectura; no mover ni recrear históricos.
+- Wix Preview usa el sandbox de las colecciones para registros de prueba según confirmación del propietario; la pasarela permanece desconectada y no existe actividad real hasta despliegue. Mantener los registros sintéticos marcados.
+- `RawSourceOutbox` existe en el sitio Wix actual, revisión 1, permisos CMS ADMIN, conteo consultado cero. Su esquema debe mapearse al adaptador antes de conectar productores.
+- La bandera `EXTERNAL_INTEGRATION_READ_ONLY=true` continúa activa. No realizar escritura E2E hasta cerrar gates y contar con autorización expresa.
+- Los flujos Power Automate siguen sin acreditación de despliegue; no confundir conexiones autenticadas con flujos implementados.
+
+### Próxima secuencia M365
+1. No repetir consentimiento ni reconexión si no cambia principal, aplicación o tenant.
+2. Consultar permisos efectivos actuales de ambos perfiles en `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`.
+3. Verificar el grant app-only específicamente en ese sitio; no reutilizar la evidencia del sitio QA revocado.
+4. Confirmar ubicación QA sintética, separación de históricos y ACL dentro de la biblioteca canónica.
+5. Validar token Runtime y solo después ejecutar E2E sintético autorizado con read-back SHA-256.
+6. Inventariar los flujos Power Automate usando las conexiones administrativas ya autenticadas; no recrearlas ni activar flujos por inferencia.
+
+
+---
+
 ## Consolidación para pausa técnica profesional — 2026-12-13 (estado al cierre)
 
 > Esta sección prevalece sobre cualquier nota histórica anterior que identifique como destino RAW/QA la biblioteca `Documents` o el sitio `marianmadrid-QA-Sintetico-Integraciones`. Esas referencias quedan revocadas para este proyecto; se conservan solo como historial de auditoría.
