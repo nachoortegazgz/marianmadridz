@@ -2,7 +2,7 @@
 
 **Tipo:** referencia técnica de arquitectura y mapeo por capas.  
 **Estado:** diseño documental; no habilita escritores ni acredita ejecución Runtime.  
-**Revisión del repositorio:** rama base `main`, HEAD consultado `27270d17f3156054e008565c4bdb4499dd88e8bc`; archivos de código y documentación citados inspeccionados en esa revisión.  
+**Revisión del repositorio:** rama base `main`, HEAD de `main` consultado `8e20469d3fe6ba0b4b1eea2a535aa9a276e15646`; archivos de código y documentación citados inspeccionados en esa revisión.  
 **Autoridad:** [ADR raw-source](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md), [mapa de ocho raíces](RAW-SOURCE-EIGHT-ROOT-MAP.md), [contratos de eventos](RAW-SOURCE-EVENT-CONTRACTS.md), [enrutamiento mensual](RAW-SOURCE-MONTHLY-ROUTING.md), [esquema CMS](../ESQUEMA_CMS.md) y [estado vigente](../STATE-NOW.md).
 
 ## 1. Propósito y límites
