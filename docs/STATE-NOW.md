@@ -1,3 +1,16 @@
+## Auditorías técnicas consolidadas — 2026-12-13
+
+### Dependencias npm
+- El workflow post-merge de `main` ejecutó `npm audit`: 13 avisos Moderate, 0 High, 0 Critical.
+- Tres paquetes directos afectados: `@wix/eslint-plugin-cli`, `@wix/essentials`, `eslint`; el resto son transitivos.
+- Las rutas de corrección de npm implican cambios major/downgrade en paquetes Wix/ESLint. No se aplicó `npm audit fix` automático. Evidencia: [auditoría npm](audits/2026-12-13-NPM-DEPENDENCY-AUDIT.md).
+
+### Power Automate / RAW
+- Portado el contraste de contratos Wix/RAW: envelope `schemaVersion=1.0.0`, checksum en outbox/recibo, nulabilidad real del contrato C3, diez destinos terminales en ocho raíces funcionales y brecha del emitter de Cierre Z.
+- PA-01/PA-04 son diseños independientes próximos; PA-02/03/05 siguen bloqueados por outbox/productores/contratos. No se activó ningún flujo ni escritor.
+- QA SharePoint conserva su sitio dedicado; diez rutas terminales tienen read-back. App-only Wix Runtime y acceso administrativo Power Automate/Outlook siguen sin demostración. `EXTERNAL_INTEGRATION_READ_ONLY=true`; históricos de producción sin cambios.
+- Evidencia: [reconciliación del dossier PA](audits/2026-12-13-POWER-AUTOMATE-DOSSIER-RECONCILIATION.md).
+
 ## Guardia de notificaciones de reservas — 2026-12-13
 
 - **Código:** añadido `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false` en `internalConfig.js`. El writer de Bookings V2 solo puede habilitar notificaciones con gate explícito verdadero, fase F1 y fecha de producción alcanzada; F2 sigue sin notificar.
