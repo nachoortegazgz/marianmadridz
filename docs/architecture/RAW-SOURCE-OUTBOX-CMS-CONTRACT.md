@@ -46,7 +46,7 @@ The application accesses the collection only through the elevated, allowlisted b
 3. On an insert conflict, read the same ID with strong consistency. Matching key and checksum means duplicate; a mismatch is an idempotency conflict.
 4. Only the winning invocation may dispatch the SharePoint request.
 5. On verified delivery, insert a separate immutable receipt. Never overwrite the original reservation or raw payload.
-6. A pending reservation is durable across worker termination. createRawSourceOutboxAdapter().listPending() reads only RAW_SOURCE_EVENT records in PENDING and synthetic-qa, ordered by creation time, with a bounded page size. recoverPendingRawSourceEvents() replays those records and appends the immutable delivery receipt only after SharePoint read-back verification. The reservation itself is never updated.
+6. A pending reservation is durable across worker termination. createRawSourceOutboxAdapter().listPending() pages only RAW_SOURCE_EVENT records in PENDING and synthetic-qa, ordered by creation time. It checks the deterministic receipt ID and excludes reservations that already have a matching immutable DELIVERED receipt. It returns scannedCount/nextOffset/hasMore so recovery can advance past delivered rows. recoverPendingRawSourceEvents() replays unresolved records and appends the immutable delivery receipt only after SharePoint read-back verification. The reservation itself is never updated.
 
 ## Safety boundary
 
@@ -68,7 +68,7 @@ The application accesses the collection only through the elevated, allowlisted b
 ## Code-review corrections in this revision
 
 - Added bounded, strongly consistent enumeration of pending synthetic-QA reservations.
-- Added a recovery function that replays immutable payload bytes and appends a receipt only after verified delivery.
+- Added a recovery function that replays immutable payload bytes, pages past delivered reservations using deterministic receipt lookups, returns a continuation offset, and appends a receipt only after verified delivery.
 - Changed Graph conflict handling from unconditional failure to exact existing-item read-back and checksum comparison, resolving the lost-response retry case without overwrite.
 - Added pre-upload SHA-256 validation and a strict JSON filename allowlist to prevent corrupted outbox records or path-bearing filenames from creating unusable SharePoint artifacts.
 - Added Microsoft Graph upload-session support for binary payloads above 4 MiB, using sequential 10 MiB chunks (320 KiB alignment) and a final binary read-back SHA-256 check.
