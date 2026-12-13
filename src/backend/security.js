@@ -571,9 +571,29 @@ async function _resolveStaffCollaboratorContext(traceId = null) {
     return { memberInfo, staff };
 }
 
+export async function getStaffCollaboratorAccessContext(traceId = null) {
+    const { memberInfo, staff } = await _resolveStaffCollaboratorContext(traceId);
+    const authenticated = Boolean(memberInfo?.memberId);
+    const authorized = Boolean(
+        authenticated &&
+        staff &&
+        ALLOWED_STAFF_ROLES.includes(_readStaffRole(staff))
+    );
+    return Object.freeze({
+        authenticated,
+        authorized,
+        memberId: memberInfo?.memberId || null,
+        contactId: memberInfo?.contactId || null,
+        resourceId: authorized ? staff.resourceId : null,
+        staffMemberId: authorized ? staff.staffMemberId : null,
+        displayName: authorized ? staff.displayName : null,
+        roleWebsite: authorized ? _readStaffRole(staff) : null,
+    });
+}
+
 export async function isStaffCollaborator(traceId = null) {
-    const { staff } = await _resolveStaffCollaboratorContext(traceId);
-    return Boolean(staff && ALLOWED_STAFF_ROLES.includes(_readStaffRole(staff)));
+    const context = await getStaffCollaboratorAccessContext(traceId);
+    return context.authorized === true;
 }
 
 function _createStaffCollaboratorAccessError(code, traceId) {
@@ -593,22 +613,14 @@ function _createStaffCollaboratorAccessError(code, traceId) {
  * both memberId and contactId. Email and MapaStaff are not authorization keys.
  */
 export async function requireStaffCollaboratorAccess(traceId = null) {
-    const { memberInfo, staff } = await _resolveStaffCollaboratorContext(traceId);
-    if (!memberInfo?.memberId) {
+    const context = await getStaffCollaboratorAccessContext(traceId);
+    if (!context.authenticated) {
         throw _createStaffCollaboratorAccessError("UNAUTHORIZED", traceId);
     }
-    if (!staff || !ALLOWED_STAFF_ROLES.includes(_readStaffRole(staff))) {
+    if (!context.authorized) {
         throw _createStaffCollaboratorAccessError("FORBIDDEN", traceId);
     }
-
-    return Object.freeze({
-        memberId: memberInfo.memberId,
-        contactId: memberInfo.contactId,
-        resourceId: staff.resourceId,
-        staffMemberId: staff.staffMemberId,
-        displayName: staff.displayName,
-        roleWebsite: _readStaffRole(staff),
-    });
+    return context;
 }
 
 // =============================================================================
