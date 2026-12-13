@@ -60,5 +60,5 @@ test("Graph network failure appends a PENDING raw outbox row without throwing", 
 test("invalid domain is contained as a controlled fail-safe result", async () => {
   const result = await writeRawSourceEvent(event({ sourceDomain: "invalid" }), { outbox: makeOutbox() });
   assert.equal(result.status, "NOT_QUEUED");
-  assert.match(result.errorCode, /SOURCE_DOMAIN_INVALID/);
+  assert.match(result.errorCode, /RAW_ENVELOPE_SOURCE_DOMAIN_INVALID/);
 });
