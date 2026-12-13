@@ -1002,3 +1002,15 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 - Autorización independiente de producción; el sitio permanece NO-GO.
 
 Esta sección supersede las listas históricas de deuda Capa 0 que describían como pendientes secretos, Staff, DAL, duplicidad de configuración TPV y parsing positivo con fallback a cero. La auditoría específica conserva la trazabilidad de su estado anterior.
+
+
+## Cierre de reconciliación RAW, SharePoint y gates normativos — 2026-12-13
+
+- PR #1323 fusionada por squash: `f7c941605085edc8add502115ed3e679438c3317`. Mapea los campos físicos obligatorios de RawSourceOutbox a partir del envelope original y añade tests offline. CI de PR: backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, SDK Wix Cart/Transactions/TPV y ESLint); Documentation quality SUCCESS; secret scanning SUCCESS. npm audit quedó SKIPPED por la configuración del evento pull_request. El mapeo offline no equivale a insert/read-back real de Wix Runtime.
+- PR #1309 cerrada como obsoleta/sustituida por #1323. No se fusionó.
+- Wix GET Data Collection: RawSourceOutbox revisión 16, colección NATIVE, permisos de colección ADMIN, y consulta fuerte con cero registros. No se insertó ni modificó ningún registro. El adaptador falla cerrado si falta eventType, obligatorio en el esquema físico.
+- SharePoint: ambos perfiles enumeran las ocho raíces de MarianMadrid_RegistroFiscal. El perfil marian@marianmadrid.onmicrosoft.com no puede enumerar el contenido de 07_Laboral_RD8_2019; el perfil admin sí. No se cambió ACL ni se concedió acceso.
+- Normativa: el RDL 43/2026 (en vigor 26-11-2026) modifica la fecha límite de adaptación SIF del RD 1007/2023 por referencia al plazo de 24 meses del RD 238/2026. La Orden HAC/1028/2026 entró en vigor 06-10-2026; fecha resultante SIF: 06-10-2028. Factura electrónica B2B: 06-10-2027 para el grupo de volumen >8M y 06-10-2028 para el resto. Aplicabilidad y sujeto deben confirmarse con gestoría. Ver auditoría N1–N5.
+- El secuenciador RAW global y previousHash siguen sin implementación/wiring; el contrato Wix CAS requiere carrera sintética real y prueba de recuperación/fencing. La cadena RAW no sustituye la cadena fiscal SIF.
+- Q2 efectos por handler, Wix Runtime, BOE/gestoría, ACL efectiva de gestor y trabajadores, Power Automate PA-01…PA-05, grant app-only y E2E Wix→Graph permanecen abiertos o no verificables. No se dispone en esta sesión de acciones administrativas Power Platform; se requiere export de solución/flows o acceso de administración.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se activaron productores, writers, cron, webhooks, flujos, pagos, reembolsos, AEAT ni producción. No se movieron ni modificaron históricos. RELEASE NO-GO.
