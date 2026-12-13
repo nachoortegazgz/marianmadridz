@@ -16,7 +16,7 @@
 ### SharePoint histórico
 - Sitio `MarianMadridCumplimiento` y biblioteca `MarianMadrid_RegistroFiscal` localizados.
 - Raíz: seis carpetas (`01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock`, `08_Auditoria_y_Trazabilidad`).
-- Inspección de hijos inmediatos: `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw` existe; `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` existe con ocho subcarpetas.
+- Inspección de hijos inmediatos: `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw` existe; `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` existe con ocho subcarpetas (`01_Reservas`…`08_Documentos`), todas con `childCount=0`. `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` también devuelve `childCount=0`. No se observó `07_Laboral_RD8_2019` como raíz de la biblioteca histórica.
 - Las consultas recursivas posteriores encontraron throttling HTTP 429; el inventario completo queda PARCIAL. No se modificaron carpetas ni archivos.
 - La lectura de permisos de biblioteca devolvió grupos/identidades con `roles: []`; no certifica acceso efectivo del gestor, cuentas nominadas ni principal app-only.
 
