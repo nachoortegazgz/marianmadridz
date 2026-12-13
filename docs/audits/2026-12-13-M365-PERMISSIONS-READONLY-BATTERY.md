@@ -41,7 +41,7 @@ Estos IDs son identificadores de perfil de conexión del conector. No se han equ
 | Marian / marian@marianmadrid.onmicrosoft.com (siteUser id 10) | write | VERIFICADO en biblioteca |
 | Admin Marian / admin@marianmadrid.es (siteUser id 6) | owner | VERIFICADO en lectura administrativa; no devuelto por la conexión Primary |
 
-Las dos conexiones devolvieron el mismo conjunto de permisos para la raíz de Documents. La consulta de permisos no enumera miembros de los grupos ni sus roles Entra.
+Ambas conexiones devolvieron Owners, Members, Visitors y Marian. La conexión administrativa devolvió además la entrada individual de admin=`owner`; Primary no la devolvió. La consulta no enumera miembros de los grupos ni sus roles Entra.
 
 ### Muestreo de carpetas
 
