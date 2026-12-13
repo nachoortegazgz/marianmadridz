@@ -76,7 +76,7 @@ function validateOptionalFields(input) {
  */
 function canonicalJson(value, seen = new Set()) {
   if (value === null) return "null";
-  if (typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (typeof value === "string" || typeof value === "boolean") return Object.is(value, -0) ? "-0" : JSON.stringify(value);
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new TypeError("RAW_ENVELOPE_SERIALIZATION_NUMBER_INVALID");
     return JSON.stringify(value);
