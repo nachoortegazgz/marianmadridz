@@ -162,31 +162,39 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 
 **Estado:** Fase 3 P1 (mapa físico/ACL) continúa abierta. Fase 4 P1 (writer raw/outbox y transporte) no debe empezar con escritura hasta cerrar Fase 3. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` y producción **NO-GO**.
 
- 
-## Estado de ejecución y bloqueos — 2026-12-13
 
-### Código RAW propuesto
-- PR #1233 (`feat/raw-source-writer`) permanece Draft. Incluye envelope v1 con núcleo obligatorio de seis campos, outbox CMS dedicado con reserva atómica, receipts append-only, recuperación paginada receipt-aware, transporte Graph create-only, read-back SHA-256, carga binaria por upload session y pruebas offline.
-- El writer solo acepta el adaptador atómico `reserveEvent/markDelivered`; se retiró la vía heredada no atómica `findByEventId/appendPending`.
-- El writer exige `environment=synthetic-qa` en la frontera de transporte, pero no convierte campos de procedencia opcionales en obligatorios ni los inventa.
-- El writer no crea carpetas SharePoint: exige la ruta física QA preexistente.
-- La recuperación es una función explícita, no un cron desplegado ni una integración conectada a productores Wix.
+## Revalidación online SharePoint y Power Automate — 2026-12-13 07:07 CET
 
-### Preparación SharePoint QA
-- PR #1234 (`ops/sharepoint-raw-qa-tree-20261213`) se fusionó en `main` mediante squash commit `baf0c55dbde282a37e8ad075f9bb70d14228146d`. Añade un script local para provisionar diez destinos RAW bajo `_QA_SINTETICO` para un periodo año/mes, con cuenta/tenant/site/drive exactos, create-only y read-back por ID.
-- CI de PR #1234 y parser PowerShell 7: SUCCESS. El script no se ha ejecutado y no se afirma que las carpetas existan físicamente.
-- La ejecución debe realizarse localmente en PowerShell 7 por `marian@marianmadrid.onmicrosoft.com`; conservar la salida con IDs y webUrls como evidencia.
+### SharePoint: estado observado en vivo (solo lectura)
+- Identidad delegada devuelta por el conector: Marian Madrid, `marian@marianmadrid.onmicrosoft.com`.
+- Sitio: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`; Site ID `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Biblioteca fiscal exacta: `MarianMadrid_RegistroFiscal`; Drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- La raíz devuelve exactamente seis carpetas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock`, `08_Auditoria_y_Trazabilidad`.
+- No existen todavía en la raíz, según el listado online: `05_Paquetes_Gestoria_Trimestral`, `07_Laboral_RD8_2019`, `_QA_SINTETICO`.
+- `06_Inventario_y_Stock` contiene `Actas_Ajuste_Recuento` y `Cierres_Inventario_Anual`; no se observó el subárbol RAW aprobado.
+- `08_Auditoria_y_Trazabilidad` contiene `ADRs_Decisiones_Arquitectura`, `Alertas_Sistema`, `Logs_Integridad_HashChain`; no se observó el árbol `01_Fuentes_Atomicas_Raw`.
+- `04_Libros_Registro_AEAT` contiene `Libros_Bienes_Inversion`, `Libros_Facturas_Expedidas`, `Libros_Facturas_Recibidas`.
+- Se inspeccionaron las rutas 01 y 02 y se observó la carpeta `2026`; no se ha hecho inventario recursivo completo de todo el histórico.
 
-### Bloqueos externos que siguen abiertos
-1. No existe un sitio Wix QA aislado identificado en la cuenta conectada; no crear ni reutilizar el sitio comercial o el sitio CV como QA.
-2. La colección Wix `RawSourceOutbox` no está provisionada en un sitio QA aislado.
-3. No se ha verificado el permiso app-only Graph desde Wix Runtime ni la ACL efectiva sobre los destinos QA.
-4. No hay flujos PA-01..PA-05 creados o desplegados; las conexiones administrativas constan como conectadas según confirmación del propietario, pero las acciones administrativas no están expuestas en esta sesión.
-5. No se ha ejecutado el E2E Wix Runtime → SharePoint → read-back → SHA-256.
-6. No se han completado las pruebas de permisos de gestoría, retención, auditoría y protección contra eliminación.
+### Permisos: interpretación limitada
+- En la raíz de la biblioteca se observan grupos SharePoint Owners=owner, Members=write y Visitors=read.
+- En la carpeta `06_Inventario_y_Stock` aparece además un enlace `existingAccess` con rol read; en `08_Auditoria_y_Trazabilidad` también se devolvió `existingAccess` read.
+- Estos resultados no identifican la pertenencia individual de Marian, de la gestoría, de `admin@marianmadrid.es` ni del principal de aplicación. No demuestran permisos efectivos de escritura de la identidad operativa ni app-only Graph.
+- No se ha modificado ninguna ACL.
 
-### Controles que permanecen vigentes
-- `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar escrituras reales.
-- No tocar Wix Live, SharePoint histórico, pagos, reservas, AEAT, certificados ni datos personales de producción.
-- CI offline completa del HEAD `7f2acb3e0dd884478b9a4c6e63e6adedd7c49abc`: SUCCESS (Layer 1, Layer 2, suite offline completa, Wix SDK checks y ESLint). PR #1233 sigue Draft y no se fusiona hasta revisión de código y evidencia QA aislada.
-- PR #1234 ya está fusionada como código; la ejecución física de scripts de provisión sigue pendiente de autorización y ejecución local por Marian.
+### Power Automate: estado verificable en esta sesión
+- La propietaria ha confirmado que las conexiones administrativas Power Automate Management y Power Platform Admin V2 están creadas y autenticadas en su tenant. Esta confirmación se conserva; no se solicita reconexión.
+- La búsqueda de herramientas disponibles en esta sesión no encuentra acciones Power Automate/Power Platform para enumerar entornos, soluciones, cloud flows, connection references, ejecutar pruebas, exportar o modificar flujos.
+- La búsqueda del catálogo de plugins tampoco devuelve un conector Power Automate. Por ello no se ha podido consultar el tenant ni verificar si PA-01..PA-05 existen o su estado. No afirmar que las conexiones están desconectadas ni que los flujos están desplegados.
+- El diseño PA-01..PA-05 continúa siendo diseño documental; no hay evidencia online de despliegue o ejecuciones.
+
+### Corrección del orden de ejecución
+1. Ejecutar localmente `Provision-MarianaMadridFiscalFolders.ps1` en PowerShell 7 para crear/verificar las nueve carpetas raíz declaradas (ocho canónicas + `_QA_SINTETICO`) en el Drive exacto. No usar el conector genérico `create_folder`, porque no permite fijar el Drive ID y podría actuar sobre `Documentos`.
+2. Después ejecutar `Provision-MarianaMadridRawQaTree.ps1` para crear/verificar las diez rutas de dominio bajo `_QA_SINTETICO`.
+3. Devolver y conservar el JSON/tabla de IDs y URLs. Repetir el listado online para comprobar que las carpetas están físicamente presentes.
+4. Inspeccionar ACL de raíz, QA y laboral con identidades nominadas y principal de aplicación; no cambiar permisos hasta resolver el mapa de acceso aprobado.
+5. Para Power Automate, habilitar una superficie administrativa verificable en la sesión o proporcionar un export de Solution/flows. Inspeccionar primero environment, solutions, cloud flows, connection references, DLP y owners; no recrear conexiones ya confirmadas.
+6. No crear ni activar PA-01..PA-05 hasta validar contrato, autenticación del trigger, destino QA, idempotencia, secure inputs/outputs y manejo de errores.
+7. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; no ejecutar E2E ni activar Wix Runtime hasta que existan `_QA_SINTETICO`, colección outbox separada, permisos efectivos y aprobación de pruebas.
+
+**Resultado:** sitio y biblioteca accesibles por lectura; estructura física incompleta; ACL individual/app-only sin acreditar; Power Automate connections confirmadas por la propietaria, pero flows no inspeccionables desde esta sesión. Producción **NO-GO**.

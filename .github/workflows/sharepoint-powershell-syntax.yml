@@ -1,0 +1,37 @@
+name: SharePoint PowerShell syntax
+
+on:
+  pull_request:
+    paths:
+      - "scripts/m365/**/*.ps1"
+      - ".github/workflows/sharepoint-powershell-syntax.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem -Path 'scripts/m365' -Filter '*.ps1' -Recurse)
+          if ($files.Count -eq 0) { throw 'No PowerShell scripts found under scripts/m365.' }
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              $file.FullName,
+              [ref]$tokens,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | Format-List
+              throw "PowerShell parse failed: $($file.FullName)"
+            }
+            Write-Host "OK PowerShell parse: $($file.FullName)"
+          }
