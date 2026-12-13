@@ -34,6 +34,7 @@ Rutas objetivo exactas:
 3. `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` — RAW laboral.
 4. `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` — RAW operativo.
 
+- Lectura de permisos de solo lectura sobre las cuatro raíces (cuenta `admin@marianmadrid.es`): 05 devolvió Owners y una entrada `existingAccess/read`; 06 devolvió Owners, Visitors/read, Members/write y `existingAccess/read`; 07 devolvió Owners y `existingAccess/read`; 08 devolvió Owners, Members/read y `existingAccess/read`. Los resultados no acreditan ACL únicas ni el acceso directo del gestor o del principal app-only; tampoco permiten inferir de forma concluyente la herencia. No modificar estos permisos sin inventario completo.
 - La cuenta administrativa SharePoint y la cuenta primaria fueron reconectadas por el propietario; no repetir consentimiento ni reconexión sin cambio de principal/tenant.
 - El grant `Sites.Selected` confirmado anteriormente pertenecía a otro sitio; no demuestra grant para `MarianMadridCumplimiento`.
 - ACL efectivas, ACL únicas en las cuatro rutas y grant app-only del sitio canónico siguen **pendientes de verificación**. No usar `invite_item_recipients` para romper herencia ni retirar permisos heredados sin inventario completo de identidades.
