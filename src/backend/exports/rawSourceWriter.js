@@ -1,0 +1,55 @@
+import { hashSHA256 } from "backend/securityEngine";
+import { buildRawSourceEnvelope, buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
+import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
+import { uploadAndVerifyRawSourceArtifact } from "backend/exports/sharePointGraph";
+
+/**
+ * The raw retry ledger is an injected append-only adapter. RegistroIntegracion
+ * is C3-contract-bound and is intentionally not reused for raw payloads.
+ */
+export async function writeRawSourceEvent(input, adapters = {}) {
+  let envelope = null, contentChecksum = null, eventKey = null;
+  try {
+    envelope = buildRawSourceEnvelope(input);
+    if (!envelope.occurredAt) throw Object.assign(new Error("RAW_WRITER_OCCURRED_AT_REQUIRED"), { code: "RAW_WRITER_OCCURRED_AT_REQUIRED" });
+    eventKey = buildRawSourceEventKey({ sourceSystem: envelope.sourceSystem,
+      sourceDomain: envelope.sourceDomain, eventId: envelope.eventId,
+      sourceRevision: envelope.sourceRevision || "" });
+    const serialized = JSON.stringify(envelope);
+    contentChecksum = await hashSHA256(serialized);
+    const outbox = adapters.outbox;
+    if (!outbox || typeof outbox.findByEventId !== "function" || typeof outbox.appendPending !== "function") {
+      throw Object.assign(new Error("RAW_OUTBOX_ADAPTER_REQUIRED"), { code: "RAW_OUTBOX_ADAPTER_REQUIRED" });
+    }
+    const existing = await outbox.findByEventId(envelope.eventId);
+    if (existing) return { status: "DUPLICATE", eventId: envelope.eventId, contentChecksum,
+      existingStatus: existing.status || "UNKNOWN" };
+    const relativePath = resolveRawSourceMonthPath({ sourceDomain: envelope.sourceDomain,
+      occurredAt: envelope.occurredAt, timeZone: envelope.timeZone || undefined });
+    const fileName = [envelope.sourceDomain, envelope.eventType, envelope.eventId]
+      .map((part) => String(part).replace(/[^A-Za-z0-9._-]/g, "_")).join("_") + ".json";
+    try {
+      const transport = adapters.transport || uploadAndVerifyRawSourceArtifact;
+      const delivered = await transport({ relativePath, fileName, serialized, contentChecksum,
+        eventId: envelope.eventId, environment: envelope.environment });
+      return { status: "DELIVERED", eventId: envelope.eventId, contentChecksum, ...delivered };
+    } catch (error) {
+      await outbox.appendPending({ eventId: envelope.eventId, eventKey,
+        sourceDomain: envelope.sourceDomain, occurredAt: envelope.occurredAt,
+        relativePath, fileName, contentChecksum, serialized, status: "PENDING",
+        errorCode: String(error?.code || "RAW_GRAPH_DELIVERY_FAILED") });
+      return { status: "QUEUED_OFFLINE", eventId: envelope.eventId, contentChecksum };
+    }
+  } catch (error) {
+    if (envelope && contentChecksum && adapters.outbox?.appendPending) {
+      try {
+        await adapters.outbox.appendPending({ eventId: envelope.eventId, eventKey,
+          contentChecksum, serialized: JSON.stringify(envelope), status: "PENDING",
+          errorCode: String(error?.code || "RAW_WRITER_FAILURE") });
+        return { status: "QUEUED_OFFLINE", eventId: envelope.eventId, contentChecksum };
+      } catch (_) { /* explicit not-queued result below */ }
+    }
+    return { status: "NOT_QUEUED", eventId: envelope?.eventId || input?.eventId || null,
+      contentChecksum, errorCode: String(error?.code || "RAW_WRITER_FAILURE") };
+  }
+}
