@@ -109,14 +109,23 @@ test("raw binary Graph writer uses the canonical project site, drive and path al
 });
 
 
-test("SharePoint QA provisioner is pinned to the canonical fiscal drive and four code-compatible paths", () => {
+test("SharePoint QA provisioner is pinned to the canonical fiscal drive and monthly domain routes", () => {
     assert.match(qaProvisionerSource, /marianmadrid\.sharepoint\.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba/);
     assert.match(qaProvisionerSource, /b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B/);
     assert.match(qaProvisionerSource, /LibraryName = 'MarianMadrid_RegistroFiscal'/);
     assert.match(qaProvisionerSource, /05_Paquetes_Gestoria_Trimestral\/\$QaRootName/);
-    assert.match(qaProvisionerSource, /06_Inventario_y_Stock\/\$QaRootName\/03_Fuentes_Atomicas_Raw\/Movimientos_Fuente/);
-    assert.match(qaProvisionerSource, /07_Laboral_RD8_2019\/\$QaRootName\/01_Fuentes_Atomicas_Raw/);
-    assert.match(qaProvisionerSource, /08_Auditoria_y_Trazabilidad\/\$QaRootName\/01_Fuentes_Atomicas_Raw/);
+    assert.match(qaProvisionerSource, /08_Auditoria_y_Trazabilidad\/\$QaRootName\/01_Fuentes_Atomicas_Raw\/01_Reservas\/\$YearSegment\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /02_Pedidos\/\$YearSegment\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /03_Pagos_Transacciones\/\$YearSegment\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /04_TPV\/\$YearSegment\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /05_Caja_Movimientos\/\$YearSegment\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /06_Devoluciones_Reembolsos\/\$YearSegment\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /07_Facturas\/\$YearSegment\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /08_Documentos\/\$YearSegment\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /06_Inventario_y_Stock\/\$QaRootName\/03_Fuentes_Atomicas_Raw\/Movimientos_Fuente\/\$YearSegment\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /07_Laboral_RD8_2019\/\$QaRootName\/01_Fuentes_Atomicas_Raw\/\$YearSegment\/Registros_Horarios_Mensuales\/\$MonthSegment/);
+    assert.match(qaProvisionerSource, /ValidateRange\(1, 12\)/);
+    assert.match(qaProvisionerSource, /Count -ne 11/);
     assert.match(qaProvisionerSource, /\/drives\/\$\(\[uri\]::EscapeDataString\(\$DriveId\)\)/);
     assert.doesNotMatch(qaProvisionerSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe|LibraryName = 'Documents'/);
 });
