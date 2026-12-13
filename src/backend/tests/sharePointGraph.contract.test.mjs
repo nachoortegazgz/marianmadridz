@@ -72,6 +72,26 @@ test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic Q
     assert.doesNotMatch(graphSource, /PRODUCTION_PACKAGE_ROOT|PRODUCTION_CANDIDATE/);
 });
 
+
+test("raw Graph writer is pinned to the dedicated QA site and Documents drive, never C3 production routing", () => {
+    const rawTransport = graphSource.slice(
+        graphSource.indexOf("export async function uploadAndVerifyRawSourceArtifact"),
+        graphSource.indexOf("/**\n * Upload a binary payload")
+    );
+    assert.match(graphSource, /RAW_QA_SITE_ID = "marianmadrid\\.sharepoint\\.com,88e0cd3b-cb87-4d13-bc20-18255b5b1378,65ce9319-d152-4a7a-a7ab-a02807e5f2cd"/);
+    assert.match(graphSource, /RAW_QA_DRIVE_ID = "b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC"/);
+    assert.match(graphSource, /RAW_QA_LIBRARY_NAME = "Documents"/);
+    assert.match(rawTransport, /RAW_QA_SITE_ID/);
+    assert.match(rawTransport, /RAW_QA_DRIVE_ID/);
+    assert.match(rawTransport, /RAW_QA_LIBRARY_NAME/);
+    assert.match(rawTransport, /RAW_GRAPH_EXTERNAL_READ_ONLY/);
+    assert.match(rawTransport, /RAW_QA_ALLOWED_PATHS\.some/);
+    assert.match(rawTransport, /conflictBehavior=fail/);
+    assert.match(rawTransport, /readBackVerified: true/);
+    assert.doesNotMatch(rawTransport, /SECRETS\.GRAPH_SITE_ID|SECRETS\.GRAPH_DRIVE_ID|TARGET_LIBRARY_NAME/);
+    assert.match(rawTransport, /RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST/);
+});
+
 test("C3 automatic preparation and delivery crons remain disabled until manual synthetic E2E acceptance", () => {
     assert.doesNotMatch(jobsSource, /"name": "prepareC3QuarterlyPackage"/);
     assert.doesNotMatch(jobsSource, /"name": "deliverPendingC3Packages"/);
