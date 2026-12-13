@@ -121,3 +121,11 @@ Para cada evento sintético de fixture:
 ## 7. Estado de implementación
 
 No existen todavía evidencias de que estos sobres se emitan desde Wix Runtime. El exportador C3 trimestral actual es un paquete contable agregado y normalizado, y no satisface este contrato. Este documento define el objetivo para el canal raw nuevo; no autoriza a conectar el exportador existente ni a desplegar código.
+
+
+## Estado de implementación — Ronda 3 · 2026-12-13
+
+- **PLANNED / CONTRACT DESIGN:** los contratos documentan la estructura de eventos por dominio; no equivalen a captura Runtime validada de todos los productores.
+- **PLANNED:** evidencias de payloads originales Wix, comparación campo a campo, tests round-trip por dominio y lectura posterior Graph.
+- **PROVISIONED:** solo la estructura de ocho raíces de SharePoint está confirmada físicamente.
+- El canal RAW no puede calcular, clasificar, resumir ni normalizar semánticamente el payload original. Los hash/checksums se conservan en metadatos/ledger técnico separado.
