@@ -195,3 +195,13 @@ Las plantillas de “guardar adjunto”, “crear archivo desde formulario”, �
 7. Mantener producción bloqueada hasta aprobación explícita.
 
 **Resultado de esta sesión:** estudio de documentación oficial y diseño de arquitectura/flows documentado. No se afirma que Power Automate esté configurado ni que haya entregas funcionales. Release M365: **NO-GO**.
+
+
+## Revalidación de herramientas y estado operativo — 2026-12-13
+
+- La propietaria confirma que Power Automate Management y Power Platform Admin V2 están conectados y autenticados en Microsoft 365. No se debe pedir reconexión ni tratar la ausencia de acciones en ChatGPT como desconexión del tenant.
+- En la sesión actual no hay acciones invocables para listar entornos, solutions, cloud flows, connection references, owners, DLP, ejecuciones, ni para crear/editar/activar/exportar flows. La búsqueda de plugins tampoco encuentra Power Automate.
+- Por tanto, el estado real de PA-01..PA-05 en el tenant es **no inspeccionable desde esta sesión**, no “desconectado” ni “fallido”. El diseño de este documento no acredita despliegue.
+- Próximo trabajo seguro: obtener un mecanismo administrativo observable para el entorno correcto (acciones Power Platform disponibles o export de solución/flows), inventariar primero y solo después reparar diferencias. No recrear conexiones administrativas que la propietaria ya confirmó.
+- La revalidación SharePoint del 2026-12-13 confirma que el Drive fiscal existe pero solo tiene seis raíces; faltan `05_Paquetes_Gestoria_Trimestral`, `07_Laboral_RD8_2019` y `_QA_SINTETICO`. Sin el árbol QA no se puede desplegar ni probar PA-01..PA-05 contra un destino seguro.
+- No activar triggers, recurrencias ni conexiones a datos de negocio hasta que la estructura QA, ACL, contrato raw, autenticación del trigger y pruebas T01–T15 estén aprobados.
