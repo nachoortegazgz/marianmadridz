@@ -71,6 +71,8 @@ The application accesses the collection only through the elevated, allowlisted b
 - Added a recovery function that replays immutable payload bytes and appends a receipt only after verified delivery.
 - Changed Graph conflict handling from unconditional failure to exact existing-item read-back and checksum comparison, resolving the lost-response retry case without overwrite.
 - Added pre-upload SHA-256 validation and a strict JSON filename allowlist to prevent corrupted outbox records or path-bearing filenames from creating unusable SharePoint artifacts.
+- Added Microsoft Graph upload-session support for binary payloads above 4 MiB, using sequential 10 MiB chunks (320 KiB alignment) and a final binary read-back SHA-256 check.
+- Changed RAW folder resolution to read-only: the writer now requires `_QA_SINTETICO` and the complete domain/year/month folder path to exist before upload; it no longer creates folders on first event.
 - Added offline tests for recovery success/failure, QA-only filtering, outbox enumeration, checksum mismatch and filename traversal rejection.
 
 ## Remaining gates
