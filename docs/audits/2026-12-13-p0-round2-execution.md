@@ -1,5 +1,10 @@
 # Cierre de ejecución P0 — Ronda 2
 
+> **Reconciliación posterior con main — 2026-12-14**
+>
+> Este informe conserva la evidencia de la rama #1305 y sus límites; no describe el estado exacto del código actual. La auditoría de persistencia (AUDIT_DATA_INVALID, AUDIT_DATA_CLONE_FAILED, AUDIT_PERSISTENCE_FAILED) y las pruebas correspondientes están ya en main; el módulo src/backend/audit.js y audit.alert.notifier.contract.test.mjs coinciden con la versión inspeccionada en esta reconciliación. La saga actual conserva metadatos de recuperación y sus pruebas contractuales. Los adaptadores monetarios actuales ya no usan _readPositiveAmount: cajas.web.js y citasManager.web.js validan con parseFiniteNumber y rechazan valores ausentes/no positivos mediante INVALID_AMOUNT; no se debe restaurar el helper antiguo de la rama. El parser monetario canónico actual es parseFiniteNumber / toMinorUnitsExact en public/mmUtils.js. Las listas dinámicas TPV inspeccionadas usan nodos DOM/textContent en la versión actual, pero C4.3 sigue siendo parcial: los sinks de modal señalados en el informe histórico requieren revisión independiente. Las pruebas actuales y el CI de #1305 pertenecen a SHA históricos; no se atribuyen al SHA actual de main. Runtime Wix y pruebas Python QR siguen sin acreditarse aquí.
+
+
 **Fecha:** 2026-12-13  
 **PR:** [#1305](https://github.com/nachoortegazgz/marianmadridz/pull/1305)  
 **Rama:** `fix/p0-error-propagation-time-locks-20261213`  
