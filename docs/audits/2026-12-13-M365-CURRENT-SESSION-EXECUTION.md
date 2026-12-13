@@ -2,7 +2,7 @@
 
 ## Baseline
 - Repositorio: `nachoortegazgz/marianmadridz`.
-- HEAD de `main`: `8e20469d3fe6ba0b4b1eea2a535aa9a276e15646` (PR #1249).
+- HEAD de `main`: `6110f9d49d4f6126fae6d8cbdf2276f537d38105` (incluye PR #1250).
 - Intervención externa: solo lectura. No se modificaron secretos, permisos, listas, carpetas, colecciones, flujos, datos ni históricos.
 
 ## Resultados
