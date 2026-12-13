@@ -102,3 +102,19 @@ test("C3 automatic preparation and delivery crons remain disabled until manual s
     assert.match(serviceSource, /export const deliverExternalRegistryPackage = webMethod/);
     assert.match(serviceSource, /await requireMarianManager\(traceId\)/);
 });
+
+
+test("raw binary Graph writer is pinned to the dedicated QA site, drive and path allowlist", () => {
+    const rawBinaryTransport = graphSource.slice(
+        graphSource.indexOf("export async function uploadAndVerifyRawSourceBinaryArtifact"),
+    );
+    assert.ok(rawBinaryTransport.includes("RAW_QA_SITE_ID"));
+    assert.ok(rawBinaryTransport.includes("RAW_QA_DRIVE_ID"));
+    assert.ok(rawBinaryTransport.includes("RAW_QA_LIBRARY_NAME"));
+    assert.ok(rawBinaryTransport.includes("RAW_QA_ALLOWED_PATHS.some"));
+    assert.ok(rawBinaryTransport.includes("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST"));
+    assert.ok(rawBinaryTransport.includes("RAW_GRAPH_EXTERNAL_READ_ONLY"));
+    assert.ok(!rawBinaryTransport.includes("SECRETS.GRAPH_SITE_ID"));
+    assert.ok(!rawBinaryTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
+    assert.ok(!rawBinaryTransport.includes("TARGET_LIBRARY_NAME"));
+});
