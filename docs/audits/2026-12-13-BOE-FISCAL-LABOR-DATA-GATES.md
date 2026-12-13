@@ -91,7 +91,7 @@
 - Conservar los registros durante cuatro años.
 - Mantenerlos a disposición de las personas trabajadoras, sus representantes legales y la Inspección de Trabajo y Seguridad Social.
 - La carpeta laboral requiere un modelo de permisos que permita el acceso legalmente debido sin exponer los expedientes individuales de todos los trabajadores entre sí.
-- La lectura actual muestra que el perfil marian@marianmadrid.onmicrosoft.com no puede enumerar 07_Laboral_RD8_2019; el perfil admin sí. Esto no cierra el gate laboral ni demuestra acceso de cada trabajador/representante.
+- La lectura actual muestra que el perfil perfil principal Marian no puede enumerar 07_Laboral_RD8_2019; el perfil admin sí. Esto no cierra el gate laboral ni demuestra acceso de cada trabajador/representante.
 
 ### Protección de datos
 
