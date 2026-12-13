@@ -163,6 +163,8 @@ jobs:
           console.log("- Target: " + report.runtimeTarget);
           console.log("- Discovery: " + report.discovery.result);
           console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
+          console.log("- Payment mode: " + report.paymentMode);
+          console.log("- Test identity verified: " + report.testIdentityVerified);
           console.log("- External payments observed: " + report.externalPaymentsObserved);
           console.log("- QA bookings retained in Preview Sandbox for manual inspection.");
           NODE
