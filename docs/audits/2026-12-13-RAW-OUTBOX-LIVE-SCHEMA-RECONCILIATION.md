@@ -3,7 +3,7 @@
 Date: 2026-12-13  
 Wix site: `Marian Madrid Peluquería y Estética` (`188bed94-177c-4bc9-a9f0-35080d874f3e`)  
 Repository base: `004a246ed87e14730f9a2bef4ba4aa7100775555`  
-Status: LIVE READ-ONLY SCHEMA VERIFIED · ADAPTER MAPPING PATCHED OFFLINE · SEQUENCER NOT YET WIRED · RELEASE NO-GO
+Status: LIVE READ-ONLY SCHEMA VERIFIED · ADAPTER MAPPING MERGED AFTER OFFLINE CI PASS · SEQUENCER NOT YET WIRED · RELEASE NO-GO
 
 ## 1. Live Wix read-back
 
@@ -121,4 +121,4 @@ This is a material permission/access difference. Do not interpret the primary pr
 - No SharePoint files, folders, ACLs or historical records were modified.
 - No Power Automate flows, webhooks, cron, payments, refunds, AEAT or production writers were activated.
 - No historical ledger, fiscal movement, labor record or finalized close was edited, moved or deleted.
-- Git `main` is unchanged by this branch.
+- PR #1323 was squash-merged; merge commit `f7c941605085edc8add502115ed3e679438c3317`. The merge changed code/docs only; no Wix or SharePoint data was written. PR #1309 was closed as superseded.
