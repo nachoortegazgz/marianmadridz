@@ -13,6 +13,7 @@ const suites = [
   "sharePointGraph.offline.integration.test.mjs",
   "rawSharePointRouting.test.mjs",
   "rawSourceWriter.test.mjs",
+  "rawSourceOutbox.test.mjs",
   "tpv.caja-reconciliation.core.test.mjs",
   "compensation.qa-synthetic-disposition.test.mjs",
   "tpv.admin-migrations.contract.test.mjs",
