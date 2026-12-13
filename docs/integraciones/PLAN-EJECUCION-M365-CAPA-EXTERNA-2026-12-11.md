@@ -1,6 +1,6 @@
 # Procedimiento histórico supersedido — provisión SharePoint
 
-<badge>NO EJECUTAR</badge>
+**NO EJECUTAR**
 
 Este documento se conserva únicamente por trazabilidad de una propuesta anterior de provisión. Sus comandos, cuenta prevista, scripts, supuestos de permisos y afirmaciones de creación de carpetas no son instrucciones vigentes.
 
