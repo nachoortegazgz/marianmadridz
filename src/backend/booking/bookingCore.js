@@ -125,6 +125,7 @@ export const ERROR_CODES = Object.freeze({
     LOCK_RELEASE_FAILED: "LOCK_RELEASE_FAILED",
     LOCK_CONFLICT: "LOCK_CONFLICT",
     TRANSACTION_TIMEOUT: "TRANSACTION_TIMEOUT",
+    TRANSACTION_NOT_INITIALIZED: "TRANSACTION_NOT_INITIALIZED",
     PAIR_TOKEN_PAYLOAD_MISMATCH: "PAIR_TOKEN_PAYLOAD_MISMATCH",
     TRANSACTION_PREVIOUSLY_FAILED: "TRANSACTION_PREVIOUSLY_FAILED",
     INVALID_SLOT_RECHECK: "INVALID_SLOT_RECHECK",
@@ -1292,6 +1293,21 @@ async function _writeTransaction(pairToken, state, existingDoc, throwOnError) {
                 error: error && error.message,
             });
         }
+        if (isDup && throwOnError) {
+            const persisted = _readTransaction(await _getTransactionById(pairToken));
+            const expectedStatus = _safeTrim(state?.status);
+            const expectedPayloadHash = _safeTrim(state?.payloadHash);
+            if (
+                persisted &&
+                persisted.status === expectedStatus &&
+                persisted.payloadHash === expectedPayloadHash
+            ) {
+                return;
+            }
+            const conflict = new Error("TRANSACTION_WRITE_CONFLICT");
+            conflict.code = "TRANSACTION_WRITE_CONFLICT";
+            throw conflict;
+        }
         if (throwOnError && !isDup) {
             throw error;
         }
@@ -1530,7 +1546,10 @@ export async function _completeTransaction(pairToken, result, traceId) {
     const id = _safeTrim(pairToken);
     if (!id) return { ok: false, error: "INVALID_PAIR_TOKEN" };
     const current = _readTransaction(await _getTransactionById(id));
-    if (current && current.status === "COMPLETED") {
+    if (!current) {
+        return { ok: false, error: ERROR_CODES.TRANSACTION_NOT_INITIALIZED };
+    }
+    if (current.status === "COMPLETED") {
         return { ok: true, alreadyCompleted: true };
     }
     try {

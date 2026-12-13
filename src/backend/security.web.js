@@ -43,7 +43,7 @@ function _handleSecurityError(error, fallbackCode) {
 }
 
 // =============================================================================
-// CHECK STAFF COLLABORATOR ACCESS (CONTRATO ADMINISTRACION)
+// CHECK STAFF COLLABORATOR ACCESS (CONTRATO ZONA MARIAN)
 // Devuelve { isMarianManager, isAdmin, isCajero }.
 // isMarianManager: miembro autenticado cuyo contactId coincide con la
 // identidad Wix conectada del recurso Marian en Bookings Staff API.
@@ -94,7 +94,7 @@ export const checkStaffCollaboratorAccess = webMethod(
                 : false;
 
             return successResponse({
-                // Contrato consumido por ADMINISTRACION.gn7mx.js (C-02):
+                // Contrato consumido por ZONA MARIAN.gn7mx.js (C-02):
                 isMarianManager: marianManager === true,
                 isAdmin: admin === true,
                 isCajero: cashier === true,
