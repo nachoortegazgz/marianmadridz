@@ -68,16 +68,16 @@ GitHub `main` es fuente de verdad del código versionado, no prueba de despliegu
 - No detenerse tras crear un plan si existen tareas seguras y ejecutables. No ampliar el alcance a acciones destructivas o productivas.
 - Comunicar resultados con resumen breve: cambios, evidencia, limitaciones, PR/commit y siguiente bloqueo.
 
-## 6. Flujos de trabajo de éxito que debe reutilizar
+## 6. Flujos de trabajo propuestos
 
-1. **Auditoría de repositorio:** leer AI-CONTEXT y STATE-NOW → consultar GitHub actual → buscar referencias → abrir archivos completos → cruzar código/tests/docs → registrar hallazgos con evidencia.
-2. **Cambio de código:** reproducir causa → identificar contrato y consumidores → cambio mínimo en rama → tests específicos → suite/gates CI → revisión diff → PR con alcance, riesgos y evidencia.
-3. **Limpieza técnica:** demostrar duplicidad o código muerto mediante referencias, imports, tests y runtime; eliminar solo cuando no rompa contratos. Conservar archivos fuente/artefactos cuyo papel no esté resuelto.
-4. **Integración externa:** contrato primero → permisos mínimos → entorno sintético → idempotencia/reintentos/dead-letter → lectura posterior y reconciliación → E2E autenticado → autorización explícita antes de producción.
-5. **Documentación:** pasada 1 de inventario y precedencia → pasada 2 de consolidación y enlaces → revisión profunda de contradicciones, enlaces, estado y seguridad.
-6. **Bloque 2 raw-source:** inventariar productores nativos → contratos versionados fieles al origen → outbox técnico separado → transporte autenticado → SHA-256 de bytes definidos y read-back → ACL/retención verificadas → T01–T15 sintéticas → gates antes de habilitar.
+1. **PROPUESTO — Auditoría de repositorio:** leer AI-CONTEXT y STATE-NOW → consultar GitHub actual → buscar referencias → abrir archivos completos → cruzar código/tests/docs → registrar hallazgos con evidencia.
+2. **PROPUESTO — Cambio de código:** reproducir causa → identificar contrato y consumidores → cambio mínimo en rama → tests específicos → suite/gates CI → revisión diff → PR con alcance, riesgos y evidencia.
+3. **PROPUESTO — Limpieza técnica:** demostrar duplicidad o código muerto mediante referencias, imports, tests y runtime; eliminar solo cuando no rompa contratos. Conservar archivos fuente/artefactos cuyo papel no esté resuelto.
+4. **PROPUESTO — Integración externa:** contrato primero → permisos mínimos → entorno sintético → idempotencia/reintentos/dead-letter → lectura posterior y reconciliación → E2E autenticado → autorización explícita antes de producción.
+5. **PROPUESTO — Documentación:** pasada 1 de inventario y precedencia → pasada 2 de consolidación y enlaces → revisión profunda de contradicciones, enlaces, estado y seguridad.
+6. **PROPUESTO — Bloque 2 raw-source:** inventariar productores nativos → contratos versionados fieles al origen → outbox técnico separado → transporte autenticado → SHA-256 de bytes definidos y read-back → ACL/retención verificadas → T01–T15 sintéticas → gates antes de habilitar.
 
-Los flujos anteriores son procedimientos de trabajo recomendados y patrones ya utilizados en el proyecto; no significan que todos los hitos estén completados ni que cada integración haya sido validada.
+Ningún flujo de esta sección se etiqueta PROBADO: en esta revisión documental no se ha adjuntado evidencia fechada que demuestre la ejecución completa de cada flujo. Para cambiar una etiqueta a PROBADO, registrar PR/commit/run o registro de proveedor que cubra el flujo de extremo a extremo.
 
 ## 7. Protocolo de pruebas y gates
 
