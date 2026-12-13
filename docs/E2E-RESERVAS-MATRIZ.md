@@ -1,6 +1,6 @@
 # Matriz E2E de reservas — Preview Sandbox
 
-Estado: preparada; ejecución autenticada pendiente de evidencia read-only.
+Estado: controles de código reforzados en rama; ejecución autenticada NO autorizada hasta verificar routing real de notificaciones, secretos y pago sin cargo.
 
 ## Secuencia obligatoria
 
@@ -60,7 +60,7 @@ El workflow `.github/workflows/wix-booking-preview-authenticated-readonly-runtim
 
 ## Condiciones de ejecución
 
-El workflow de escritura `.github/workflows/wix-booking-preview-runtime.yml` exige `confirm_sandbox_writes=true` y `confirm_notifications_guarded=true`. El workflow autenticado read-only descrito arriba no usa esas confirmaciones porque no crea reservas. La segunda confirmación requiere evidencia operativa de que las notificaciones/automatizaciones están aisladas; marcarla no las desactiva. El secreto `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON` debe configurarse en GitHub Actions y nunca pegarse en chat, documentación o commits.
+El workflow de escritura `.github/workflows/wix-booking-preview-runtime.yml` exige `confirm_sandbox_writes=true` y `confirm_notifications_guarded=true`. El workflow autenticado read-only descrito arriba no usa esas confirmaciones porque no crea reservas. La segunda confirmación requiere evidencia operativa de que todas las automatizaciones email/SMS de Wix están limitadas al destinatario QA y no incluyen personal ni terceros; marcarla no las desactiva ni demuestra su configuración. Este conector no puede inspeccionar ese routing. Los secretos `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON`, `WIX_BOOKING_TEST_NAME`, `WIX_BOOKING_TEST_EMAIL` y `WIX_BOOKING_TEST_PHONE` deben configurarse en GitHub Actions y nunca pegarse en chat, documentación o commits. El runner sobrescribe los campos de formulario con la identidad protegida y compara los valores antes de confirmar; no confía en el perfil precargado de Wix.
 
 Las reservas sintéticas quedan retenidas en Preview Sandbox para inspección manual. No ejecutar contra el sitio publicado ni usar credenciales de cliente real.
 
@@ -71,3 +71,73 @@ Las reservas sintéticas quedan retenidas en Preview Sandbox para inspección ma
 - Rutas simples/duales: no fijadas hasta observar el artefacto read-only.
 - Batería autenticada: especificada; no despachada.
 - Runtime Wix: no verificado.
+
+
+## Correcciones de seguridad del workflow sandbox-write (13-12-2026)
+
+- El workflow sigue siendo exclusivamente manual (`workflow_dispatch`) y ambas confirmaciones permanecen `false` por defecto. Sin las dos confirmaciones, el job autorizado no se ejecuta y no accede al sitio.
+- La identidad del cliente QA procede de secretos separados (`WIX_BOOKING_TEST_NAME`, `WIX_BOOKING_TEST_EMAIL`, `WIX_BOOKING_TEST_PHONE`). El runner sustituye los valores precargados y verifica igualdad exacta antes de enviar la reserva. El informe solo conserva el booleano de verificación, nunca nombre, email ni teléfono.
+- El workflow comprueba presencia/formato de los secretos y el runner vuelve a validarlos.
+- Pago: el runner solo acepta servicios que devuelvan `requiresPayment=false` y falla si observa solicitudes de checkout/pago durante el envío. **No existe un simulador de pago conectado al flujo nativo de Wix Bookings**. El simulador TPV existente no autoriza ni liquida reservas; por tanto, el informe declara `NO_CHARGE_ONLY; BOOKING_PAYMENT_SIMULATOR_NOT_IMPLEMENTED`. No afirmar que se probó un pago simulado.
+- Notificaciones: el workflow exige confirmación manual de aislamiento, pero no puede inspeccionar ni modificar las automatizaciones de Wix. Antes de despachar hay que aportar evidencia de que email/SMS solo se dirigen al cliente QA. Si no puede demostrarse, no ejecutar.
+- El workflow no cancela reservas. Las reservas que se creen quedan retenidas en Preview Sandbox para inspección manual.
+- La corrección de código no constituye autorización de ejecución. No se ha despachado el workflow ni creado reservas.
+
+
+## Verificación conectada de notificaciones y límites de pago (13-12-2026)
+
+### Wix Automations — lectura real del sitio Draft
+
+Consulta de solo lectura sobre el sitio Marian Madrid (188bed94-177c-4bc9-a9f0-35080d874f3e), filtrando el appId de Wix Bookings y leyendo cada automatización completa:
+
+- 46 automatizaciones con trigger de Wix Bookings.
+- 45 en estado INACTIVE.
+- 1 en estado ACTIVE: Send SMS to clients when there's a change to their course, trigger wix_bookings-course_sessions_updated.
+- La única activa dirige el SMS al teléfono del contacto de la reserva (booking_contact_phone); no es un trigger de creación/confirmación de cita ni un aviso a personal.
+- Las automatizaciones de cita/reserva nueva, confirmación y recordatorios relevantes para la prueba simple/dual están inactivas. No se modificó ninguna automatización.
+
+**Límite de evidencia:** esta consulta confirma el estado y las asignaciones de Wix Automations. No demuestra el comportamiento de notificaciones nativas de Wix Bookings que no se expongan en esta API; no se declara aislamiento absoluto de todas las notificaciones del producto. La confirmación manual del workflow sigue siendo una atestación, no una lectura automática de esas preferencias nativas.
+
+### Pago — límite del entorno Preview
+
+El runner actual selecciona PRESENCIAL, exige requiresPayment=false y falla si observa peticiones de checkout/pago. Esto valida únicamente la reserva offline; no valida el precio/cobro de F1 ni una pasarela simulada. El informe declara ahora:
+
+    PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE
+
+La documentación de Wix indica que no se puede previsualizar el checkout de servicios Wix Bookings en el Editor Preview. La función de test order se realiza desde el sitio publicado; el modo de prueba general puede convertir en pruebas las compras de cualquier persona que alcance checkout durante su ventana temporal. Por tanto, no se activa Test mode ni se usa LIVE para esta prueba. Fuentes:
+- https://support.wix.com/en/article/previewing-the-checkout-process-2
+- https://support.wix.com/en/article/placing-a-test-order
+
+**Resultado:** el workflow de Preview puede validar la creación de reservas simples/duales sin cobro real, pero no puede declararse una prueba E2E completa del pago online. No se ha despachado el workflow, no se han creado reservas y no se han enviado notificaciones.
+
+## Revisión técnica del contrato de pago dual F1/F2 (13-12-2026)
+
+### Flujo verificado en código
+
+- bookingSaga.js crea dos reservas nativas independientes para el servicio dual. F1 es la fase visible y tarifada; F2 se crea como fase interna vinculada por pairToken / linkedF1BookingId.
+- Para ONLINE, bookingCore.js:createBookingCartCheckout() crea un Cart V2 que contiene exactamente un elemento de Wix Bookings: la reserva F1. Comprueba identidad de miembro/contacto, que el carrito calculado conserva un único elemento correspondiente a F1, que no hay violaciones y que Wix devuelve una URL HTTPS.
+- citasManager.web.js:confirmPayment parte del bookingId recibido, valida titularidad, amplía el conjunto mediante pairToken y valida también la titularidad de la reserva emparejada.
+- La confirmación consulta el pedido Wix y exige estado pagado. El pedido debe contener la reserva indicada; el importe y los datos fiscales se obtienen del pedido, no de un importe calculado por el navegador.
+- El registro fiscal/ledger se hace una sola vez por ORDER-{orderId} con los IDs de ambas fases. Después se actualiza el estado de pago de las filas F1/F2. Hay tratamiento de idempotencia y recuperación de escritura parcial.
+- Por tanto, el contrato de negocio es: se cobra F1 una sola vez; F2 no se añade al carrito ni genera un segundo cargo; el pago confirmado del pedido F1 valida el conjunto dual correlacionado.
+
+### Lo que NO demuestra el workflow actual
+
+- El workflow Preview de PR #1200 selecciona PRESENCIAL, exige requiresPayment=false y falla si observa tráfico de checkout/pago. No atraviesa createBookingCartCheckout, el checkout online de Wix, orders.getOrder en estado pagado ni confirmPayment.
+- El simulador TPV histórico es un doble determinista sin proveedor, persistencia ni efectos externos. No crea un pedido Wix pagado, no invoca confirmPayment y no puede utilizarse para marcar F1/F2 como cobradas.
+- La documentación oficial consultada para Wix Editor Preview indica que el checkout de servicios Wix Bookings no se puede previsualizar. No se habilita el sitio LIVE ni el modo de prueba global de pagos para salvar esa limitación.
+
+### Pruebas necesarias antes de declarar E2E de pago aprobado
+
+1. Contrato offline con mocks aislados: Cart V2 debe contener solo F1; F2 debe seguir NO_FEE/oculta; mismo profesional, pairToken y separación exacta por exposureDuration.
+2. Confirmación con pedido sintético en tests: simular orders.getOrder como PAID, con una única línea Wix Bookings de F1 y total igual al precio de F1; invocar confirmPayment bajo identidad SiteMember simulada.
+3. Aserciones de pareja: el ledger recibe ambos booking IDs una sola vez; F1 y F2 quedan vinculadas al mismo orderId y estado de pago; el importe registrado es exclusivamente el total del pedido F1, nunca la suma de dos fases.
+4. Casos negativos: pedido NOT_PAID, línea de otro booking, booking de otro miembro, pairToken incompleto/duplicado, F2 sin F1, importe/currency incoherentes y pedido reutilizado con otra pareja deben fallar sin escribir un ledger nuevo.
+5. Idempotencia/recuperación: repetir la misma confirmación no duplica el ledger; una actualización parcial de F1/F2 se repara con el mismo ORDER-{orderId}.
+6. Prueba Runtime separada: solo en un sitio Wix de QA aislado, con proveedor y destinatarios controlados, cuando exista autorización explícita y una vía de pago de prueba compatible con Wix Bookings. No usar LIVE del negocio ni el modo global de pruebas de la cuenta para esta fase.
+
+### Hallazgo relacionado: checkout abandonado
+
+La trazabilidad de cartId en F1 permite correlacionar el checkout con Wix Abandoned Checkouts; F2 se enlaza por pairToken/linkedF1BookingId. La compensación automática de reservas abandonadas sigue pendiente de definir periodo de gracia y política de recuperación. No cancelar por estado CREATED, PENDING, NOT_PAID ni por una primera lectura ABANDONED; volver a consultar el checkout y el pedido antes de cualquier futura compensación. Esta PR no implementa ni ejecuta cancelaciones.
+
+Resultado de revisión: el diseño de cobro F1/validación de pareja es coherente en el código inspeccionado, pero su aceptación Runtime no está demostrada. Se mantiene la PR en borrador y no se modifica la lógica de reservas ni de pagos en esta intervención.

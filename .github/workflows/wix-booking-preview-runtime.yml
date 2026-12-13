@@ -23,7 +23,7 @@ on:
         type: boolean
         default: false
       confirm_notifications_guarded:
-        description: "Confirm Wix booking notifications and automations are disabled or isolated for QA; this workflow cannot disable them"
+        description: "Attest that you reviewed the Wix automation audit and verified native Wix Bookings notification settings are restricted to the QA recipient; this workflow cannot inspect or change routing"
         required: true
         type: boolean
         default: false
@@ -49,8 +49,9 @@ jobs:
       - name: Record safe skip
         run: |
           echo "## Wix Booking Preview Runtime" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Result: SKIPPED — confirm_sandbox_writes was not enabled." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: SKIPPED — both explicit approvals are required: confirm_sandbox_writes and confirm_notifications_guarded." >> "$GITHUB_STEP_SUMMARY"
           echo "- No Wix site or booking data was accessed." >> "$GITHUB_STEP_SUMMARY"
+          echo "- No booking, notification, or payment action was performed." >> "$GITHUB_STEP_SUMMARY"
 
   booking-preview-sandbox:
     if: inputs.confirm_sandbox_writes == true && inputs.confirm_notifications_guarded == true
@@ -60,11 +61,14 @@ jobs:
     env:
       WIX_BOOKING_TARGET: preview
       WIX_BOOKING_E2E_MODE: sandbox-write
-      WIX_BOOKING_NOTIFICATIONS_GUARDED: YES
+      WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
       WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
+      WIX_BOOKING_TEST_NAME: ${{ secrets.WIX_BOOKING_TEST_NAME }}
+      WIX_BOOKING_TEST_EMAIL: ${{ secrets.WIX_BOOKING_TEST_EMAIL }}
+      WIX_BOOKING_TEST_PHONE: ${{ secrets.WIX_BOOKING_TEST_PHONE }}
       WIX_BOOKING_E2E_REPORT: wix-booking-preview-runtime-report.json
       PLAYWRIGHT_CHANNEL: msedge
 
@@ -95,6 +99,10 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${WIX_BOOKING_STORAGE_STATE_JSON:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_MEMBER_STORAGE_STATE_JSON is missing."; exit 1; }
+          test -n "${WIX_BOOKING_TEST_NAME:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_NAME is missing."; exit 1; }
+          test -n "${WIX_BOOKING_TEST_EMAIL:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_EMAIL is missing."; exit 1; }
+          test -n "${WIX_BOOKING_TEST_PHONE:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_PHONE is missing."; exit 1; }
+          node --input-type=module -e 'import assert from "node:assert/strict"; assert.match(process.env.WIX_BOOKING_TEST_EMAIL, /^[^\s@]+@[^\s@]+\.[^\s@]+$/); assert.match(process.env.WIX_BOOKING_TEST_PHONE, /^\+?[0-9][0-9 ()-]{6,20}$/); assert.ok(process.env.WIX_BOOKING_TEST_NAME.trim().length >= 2);'
           mkdir -p "$(dirname "$WIX_BOOKING_STORAGE_STATE_PATH")"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
@@ -104,6 +112,7 @@ jobs:
           assert.ok(Array.isArray(state.origins), "BOOKING_MEMBER_ORIGINS_REQUIRED");
           await writeFile(process.env.WIX_BOOKING_STORAGE_STATE_PATH, JSON.stringify(state), { mode: 0o600 });
           console.log("BOOKING_MEMBER_STORAGE_STATE=VALIDATED");
+          console.log("BOOKING_TEST_IDENTITY_SECRETS=VALIDATED");
           NODE
 
       - name: Install isolated Playwright and Microsoft Edge
@@ -154,6 +163,9 @@ jobs:
           console.log("- Target: " + report.runtimeTarget);
           console.log("- Discovery: " + report.discovery.result);
           console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
+          console.log("- Payment mode: " + report.paymentMode);
+          console.log("- Test identity verified: " + report.testIdentityVerified);
+          console.log("- Notification routing: " + report.notificationRouting);
           console.log("- External payments observed: " + report.externalPaymentsObserved);
           console.log("- QA bookings retained in Preview Sandbox for manual inspection.");
           NODE

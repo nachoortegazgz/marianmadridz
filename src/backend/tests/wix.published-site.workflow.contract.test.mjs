@@ -186,26 +186,33 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.match(workflow, /confirm_sandbox_writes:/);
     assert.match(workflow, /confirm_notifications_guarded:/);
-    assert.match(workflow, /this workflow cannot disable them/);
+    assert.match(workflow, /this workflow cannot inspect or change routing/);
     assert.match(workflow, /default: false/);
     assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true && inputs\.confirm_notifications_guarded == true/);
-    assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_GUARDED: YES/);
+    assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
     assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
     assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
     assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_TEST_NAME/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_TEST_EMAIL/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_TEST_PHONE/);
+    assert.match(workflow, /BOOKING_TEST_IDENTITY_SECRETS=VALIDATED/);
+    assert.match(workflow, /Payment mode: .*report\.paymentMode/);
+    assert.match(workflow, /Test identity verified: .*report\.testIdentityVerified/);
+    assert.match(workflow, /Notification routing: .*report\.notificationRouting/);
     assert.match(workflow, /Remove private QA member state/);
     assert.match(workflow, /Initialize private QA member state path/);
     assert.match(workflow, /WIX_BOOKING_STORAGE_STATE_PATH=\$RUNNER_TEMP\/mm-booking-preview\/storage-state\.json/);
     assert.doesNotMatch(workflow, /WIX_BOOKING_STORAGE_STATE_PATH:\s*\$\{\{\s*runner\.temp/);
-    assert.doesNotMatch(workflow, /WIX_BOOKING_QA_CUSTOMER_(NAME|EMAIL|PHONE)|wix publish|--publish|WIX_RUNTIME_URL|WIX_TPV_E2E_ALLOW_WRITES/);
+    assert.doesNotMatch(workflow, /wix publish|--publish|WIX_RUNTIME_URL|WIX_TPV_E2E_ALLOW_WRITES/);
 });
 
-test("booking Runtime runner is Preview-only, discovers both service types and uses the QA member profile", async () => {
+test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
     assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
     assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
-    assert.match(runner, /BOOKING_RUNTIME_NOTIFICATIONS_MUST_BE_GUARDED/);
+    assert.match(runner, /BOOKING_RUNTIME_NOTIFICATION_ROUTING_NOT_ATTESTED/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
     assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
     assert.match(runner, /async function discoverBookingRoutes/);
@@ -217,10 +224,16 @@ test("booking Runtime runner is Preview-only, discovers both service types and u
     assert.match(runner, /message\.bookingIds\.length, testCase\.dual \? 2 : 1/);
     assert.match(runner, /message\.requiresPayment, false/);
     assert.match(runner, /message\.channelType, "PRESENCIAL"/);
-    assert.match(runner, /_QA_MEMBER_PROFILE_INCOMPLETE/);
+    assert.match(runner, /BOOKING_TEST_NAME_SECRET_REQUIRED/);
+    assert.match(runner, /BOOKING_TEST_EMAIL_SECRET_INVALID/);
+    assert.match(runner, /BOOKING_TEST_PHONE_SECRET_INVALID/);
+    assert.match(runner, /_QA_IDENTITY_MISMATCH/);
+    assert.match(runner, /paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE"/);
+    assert.match(runner, /PAYMENT_FLOW_NOT_TESTED/);
+    assert.match(runner, /MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED/);
     assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
     assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
-    assert.doesNotMatch(runner, /WIX_BOOKING_QA_CUSTOMER_|value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
+    assert.doesNotMatch(runner, /value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
 });
 
 test("canonical npm test discovers offline test files only and never executes Runtime runners through Wix mocks", async () => {
