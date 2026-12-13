@@ -93,3 +93,14 @@ Capa 0 solo podrá declararse COMPLETADA cuando:
 - Usa `parseFiniteNumber()` compartido y mantiene el contrato local de retorno `NaN` para valores inválidos, que el writer convierte en `ACCOUNTING_LINE_INVALID`.
 - `ACC-LEDGER-13` amplía casos inválidos con notación hexadecimal y exponencial.
 - No se cambia unidad ni escala del ledger: sigue almacenando importes EUR decimales a dos posiciones. La migración a céntimos enteros queda separada por su impacto en contratos, hash-chain y lectores.
+
+
+## Ampliación de parsing estricto en writers monetarios — 2026-12-13
+
+- `bookingCore.js` valida `totalAmount` con `parseFiniteNumber()` antes de redondear; los strings hexadecimales/exponenciales no se convierten silenciosamente en importes.
+- `fiscalAggregator.web.js::_num` usa el parser compartido y mantiene su error tipado `FISCAL_LEDGER_NUMERIC_FIELD_INVALID`.
+- `cajas.web.js` usa el parser compartido para importes de ledger obligatorios, desglose fiscal, tipo impositivo, retenciones/recargos y monto de recuperación. Los campos opcionales ausentes conservan el default de dominio 0; los valores presentes no decimales se rechazan.
+- `accountingLedger.js::_roundMoney` usa el parser compartido, conserva `NaN` como señal inválida del writer y elimina el duplicado `Number.EPSILON`.
+- Regresiones añadidas: booking total hexadecimal/exponente; IVA hexadecimal/exponente; fiscal aggregator taxBase/taxAmount hex/exponente; accounting ledger amount hex/exponente.
+- No se cambia la unidad monetaria almacenada: EUR decimal a dos posiciones. La migración a céntimos enteros sigue abierta y exige contrato versionado de hashes, replays, ledger y lectores.
+- Las políticas de frontera siguen siendo deliberadamente distintas donde el dominio las requiere (fallback para presentación/timeout, cero para campo opcional ausente, null/error para campo inválido); el parser primitivo es único y estricto.
