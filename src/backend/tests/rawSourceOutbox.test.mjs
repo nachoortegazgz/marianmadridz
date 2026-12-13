@@ -16,6 +16,35 @@ function memoryStore() {
     };
 }
 
+// Required fields captured from the live Wix RawSourceOutbox schema revision 18
+// (2026-12-13). attempt and transportItemId are optional receipt-only fields.
+const PHYSICAL_REQUIRED_FIELDS = [
+    "recordType",
+    "contentChecksum",
+    "occurredAt",
+    "eventId",
+    "createdAt",
+    "environment",
+    "status",
+    "serialized",
+    "fileName",
+    "relativePath",
+    "sourceDomain",
+    "eventKey",
+    "eventType",
+    "idempotencyKey",
+    "schemaVersion",
+    "payload",
+];
+
+function assertPhysicalRequiredFields(item) {
+    for (const field of PHYSICAL_REQUIRED_FIELDS) {
+        assert.ok(Object.hasOwn(item, field), `missing physical CMS field: ${field}`);
+        assert.notEqual(item[field], undefined, `undefined physical CMS field: ${field}`);
+        assert.notEqual(item[field], null, `null physical CMS field: ${field}`);
+    }
+}
+
 const sampleEnvelope = {
     schemaVersion: "1.0.0",
     eventId: "event-001",
@@ -53,6 +82,7 @@ test("raw outbox reservation satisfies the live Wix CMS required field contract"
     });
     const result = await adapter.reserveEvent(sample);
     assert.equal(result.created, true);
+    assertPhysicalRequiredFields(result.item);
     assert.equal(result.item._id, "raw_" + "b".repeat(64));
     assert.equal(result.item.status, "PENDING");
     assert.equal(result.item.recordType, "RAW_SOURCE_EVENT");
@@ -128,6 +158,7 @@ test("delivery receipt is a separate immutable row with the physical required fi
         ...sample,
         transport: { itemId: "graph-item-1", webUrl: "https://example.invalid/item" },
     });
+    assertPhysicalRequiredFields(receipt);
     assert.equal(receipt._id, "raw_" + "f".repeat(64) + "_delivered_1");
     assert.equal(receipt.recordType, "RAW_SOURCE_DELIVERY_RECEIPT");
     assert.equal(receipt.transportItemId, "graph-item-1");
