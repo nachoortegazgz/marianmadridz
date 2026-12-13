@@ -5,7 +5,7 @@
 
 ## Resultado
 
-<badge>NO-GO — incompatibilidad reproducible por contrato</badge>
+**NO-GO — incompatibilidad reproducible por contrato.**
 
 La colección live `RawSourceOutbox` existe en revisión **16**, contiene **0 registros** y tiene permisos CMS `ADMIN` para read/insert/update/remove. La definición devuelve 31 campos de aplicación más los campos de sistema de Wix. El writer/adaptador actual no puede satisfacer los campos obligatorios de ambas clases de fila (evento pendiente y recibo de entrega).
 
