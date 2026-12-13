@@ -1,25 +1,38 @@
 # Raw-source envelope v1 — contrato aislado
 
-**Estado:** corrección en rama; pendiente CI y revisión antes de integrar. No conectado a Wix Runtime, CMS, outbox, Graph, Power Automate ni SharePoint.
+**Estado:** integrado en main mediante PR #1223 (squash `6b070b8a58b1c72272fcf3acf8f7b0646286f95d`). CI de PR superado. No conectado a Wix Runtime, CMS, outbox, Graph, Power Automate ni SharePoint.
 
 ## Decisión
 
-El sobre transporta la identidad del evento y el payload original. No normaliza, calcula importes, clasifica, recorta, convierte estados, clona ni calcula hashes. rawPayload se conserva por referencia; el freeze del sobre es superficial deliberadamente y no modifica el objeto de origen.
+El sobre transporta la identidad del evento y el payload original. No normaliza, calcula importes, clasifica, recorta, convierte estados, clona ni calcula hashes. `rawPayload` se conserva por referencia; el freeze del sobre es superficial deliberadamente y no modifica el objeto de origen.
 
 ## Contrato y validación
 
-- sourceDomain se limita al inventario vigente: bookings, orders, payments, tpv, cash, invoices, refunds, inventory, labor y documents.
-- environment: development, synthetic-qa o production.
-- rawPayload debe ser un objeto JSON plano (no array, instancia de clase, valor no JSON ni referencia circular).
-- Los campos opcionales se validan por tipo; no se convierten ni se inventan.
+- `sourceDomain` se limita al inventario vigente: bookings, orders, payments, tpv, cash, invoices, refunds, inventory, labor y documents.
+- `environment`: development, synthetic-qa o production.
+- `rawPayload` debe ser un objeto JSON plano (no array, instancia de clase, valor no JSON ni referencia circular).
+- Los campos opcionales se validan por tipo y las fechas por formato RFC 3339; no se convierten ni se inventan.
 - La clave técnica length-prefixed incluye sistema, dominio, eventId y revisión; no reemplaza el ID nativo.
-- JSON Schema Draft 2020-12 usa URN estable: urn:marianmadrid:raw-source-envelope:1.0.0.
-- Pruebas registradas en Layer 2 y en la suite completa automática.
+- JSON Schema Draft 2020-12 usa URN estable: `urn:marianmadrid:raw-source-envelope:1.0.0`.
+- La suite contractual está registrada en Layer 2 y la suite completa automática.
 
-## Límites deliberados
+## Validación observada
 
-No se conectan productores, handlers, writers ni transportes. No se calcula SHA-256 hasta definir bytes canónicos exactos en la frontera de transporte y comprobar read-back. No se declara cobertura por dominio ni E2E completado. No se deben fabricar payloads definitivos de eventos aún no obtenidos de cada productor.
+- PR #1223: Backend offline quality gates SUCCESS [run 49060389024](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49060389024): Layer 1, Layer 2, suite offline completa, validadores SDK Cart V2/eCommerce Transactions/TPV y ESLint SUCCESS.
+- Secret scanning/Gitleaks SUCCESS [run 49060389051](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49060389051).
+- Document quality SUCCESS [run 49060389104](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49060389104).
+- `npm audit` y subida de informe fueron omitidos por configuración del workflow para `pull_request`; no se infiere ausencia de advisories.
+- La validación es offline/contractual. No acredita ejecución Wix Runtime, webhooks registrados, escritura SharePoint, hash/read-back, ni pagos.
 
-## Validación requerida
+## Límites deliberados y siguientes gates
 
-CI debe ejecutar la prueba contractual nueva en Layer 2 y suite completa, además de Layer 1/2, ESLint, secret scanning y los validadores SDK existentes. Runtime, SharePoint y pagos siguen fuera de alcance.
+No se conectan productores, handlers, writers ni transportes. No se calcula SHA-256 hasta definir bytes exactos en la frontera de transporte y comprobar read-back. No se declara cobertura por dominio ni E2E completado. No se deben fabricar payloads definitivos de eventos aún no obtenidos de cada productor.
+
+Siguiente secuencia P0:
+1. Obtener y versionar fixtures representativos de productores reales/sintéticos por dominio, conservando el evento recibido íntegro.
+2. Verificar identidad nativa, revisión, entrega/reintentos e idempotencia de cada productor.
+3. Definir bytes exactos para hashing y read-back antes de implementar el transport writer.
+4. Mantener el writer bloqueado hasta aprobar ubicación física, ACL nominal/app-only, retención, segregación laboral y entorno QA.
+5. Conectar captura append-only dentro del claim del evento solo después de cerrar esos gates; si la persistencia raw falla, liberar/reintentar y no ejecutar side effects de dominio.
+
+`EXTERNAL_INTEGRATION_READ_ONLY=true` permanece intacto. Producción y escrituras SharePoint siguen **NO-GO**.
