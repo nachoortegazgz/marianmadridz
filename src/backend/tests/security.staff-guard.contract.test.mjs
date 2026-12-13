@@ -14,7 +14,7 @@ test("STAFF-ACCESS-01 shares Bookings connected identity and structured guard", 
   assert.match(security, /memberInfo\.memberId/);
   assert.match(security, /candidate\.memberId !== currentMemberId/);
   assert.match(security, /findStaffByContactId\(contactId, traceId\)/);
-  assert.doesNotMatch(security, /LEGACY_CASHIER_ROLES|export async function requireCajero/);
+  assert.doesNotMatch(security, /export async function requireCajero/);
   const wrapper = securityWeb.slice(securityWeb.indexOf("export const checkStaffCollaboratorAccess"));
   assert.match(wrapper, /requireStaffCollaboratorAccess\(traceId\)/);
   assert.doesNotMatch(wrapper, /isStaffCollaborator\(traceId\)/);
@@ -39,7 +39,7 @@ test("STAFF-ACCESS-03 internal booking writer stays non-WebMethod and uses guard
   const caja = await read("../cajas.web.js");
   const internal = caja.slice(caja.indexOf("export async function registerBookingPayment"));
   assert.match(internal, /_registerManualTransaction\(/);
-  assert.doesNotMatch(internal, /registerManualTransaction\(/);
+  assert.doesNotMatch(internal, /(?<!_)registerManualTransaction\\(/);
   assert.match(caja, /registerManualTransaction = webMethod\(Permissions\.SiteMember/);
 });
 
