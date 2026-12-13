@@ -34,7 +34,7 @@ export async function recoverPendingRawSourceEvents({
             });
             if (!page || !Array.isArray(page.items) ||
                 !Number.isSafeInteger(page.scannedCount) || page.scannedCount < 0 ||
-                !Number.isSafeInteger(page.nextOffset) || page.nextOffset < nextOffset ||
+                !Number.isSafeInteger(page.nextOffset) || page.nextOffset !== nextOffset + page.scannedCount ||
                 typeof page.hasMore !== "boolean") {
                 return {
                     status: "OUTBOX_READ_FAILED", attempted: 0, delivered: 0, pending: 0,
