@@ -88,6 +88,20 @@ La captura aportada por el propietario muestra la página **Certificados y secre
 
 **Conclusión:** queda identificado el nombre descriptivo de un client secret de la aplicación Entra. Esto no demuestra que exista una variable de entorno Secret en Power Platform, ni que Wix Secrets Manager contenga ese valor, ni que el secreto esté vigente/usable en runtime. Tampoco se ve en la captura un segundo secreto específico de SharePoint. Para la aplicación Graph, SharePoint normalmente se autoriza mediante permisos Graph y concesión al sitio; no se presupone una segunda credencial solo por el nombre del recurso.
 
+### 2.4.5 Evidencia visual aportada — Enterprise application → Usuarios y grupos
+
+La captura de **Aplicaciones empresariales → `wix-marianmadrid-capa3-sync` → Usuarios y grupos** muestra tres asignaciones de tipo **User**:
+
+- `Admin Marian Madrid`
+- `Marian Madrid`
+- `nachoortegazgz@gmail.com`
+
+La vista no muestra grupos asignados. La barra de acciones permite agregar usuario/grupo, editar o quitar asignaciones. Un aviso indica que la aplicación no aparecerá en “Mis aplicaciones” para los usuarios asignados si no se habilita esa visibilidad en Propiedades.
+
+**Alcance de esta evidencia:** confirma asignaciones de usuarios a la Enterprise Application. No demuestra que esos usuarios sean administradores globales, que tengan permisos SharePoint, que la identidad de aplicación tenga un rol `Sites.Selected` sobre el sitio ni que el permiso de aplicación funcione. Tampoco se debe interpretar esta lista como una ACL de la biblioteca.
+
+**Acción:** no añadir ni quitar asignaciones por ahora. Revisar la sección **Permisos** de la Enterprise Application para conocer qué representa en este tenant y, por separado, comprobar el grant `Sites.Selected` en el sitio SharePoint canónico. Mantener el inventario de usuarios asignados como evidencia de asignación, no como prueba de autorización Graph.
+
 ### 2.4.4 Evidencia visual aportada — Permisos de API
 
 La captura de **Registros de aplicaciones → `wix-marianmadrid-capa3-sync` → Permisos de API** muestra una única entrada configurada:
