@@ -1,5 +1,7 @@
 # Arquitectura documental real de SharePoint — Marian Madrid
 
+> **Corrección de destino raw 2026-12-13:** la biblioteca indicada por el propietario es `Documentos` (nombre visible `Documentos compartidos`), drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. La biblioteca `MarianMadrid_RegistroFiscal` es independiente y no es destino del canal raw. El árbol de la sección 2 y los metadatos/ADR que describen `MarianMadrid_RegistroFiscal` son evidencia histórica de ese otro drive, no deben aplicarse a `Documentos`. El estado físico vigente y la provisión están en [auditoría de corrección](../audits/2026-12-13-SHAREPOINT-DOCUMENTOS-LIBRARY-CORRECTION.md).
+
 > **Decisión vinculante 2026-12-11:** esta biblioteca conserva datos fuente atómicos y documentos originales, sin interpretación contable/fiscal por la aplicación. La gestoría produce los derivados en una zona separada. Las rutas históricas de paquetes trimestrales descritas abajo son ubicaciones de entregables derivados; no definen el registro fuente ni autorizan a sustituir los eventos originales. El detalle está en [ADR raw-source](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y [plan de acción](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 >
 > **Nota técnica histórica 2026-12-07:** el código de aquella revisión contemplaba creación de carpetas cerradas `_QA_SINTETICO` y `05_Paquetes_Gestoria_Trimestral/{year}-T{quarter}`. Esa capacidad se verificó estáticamente, no en Runtime; no implica que dichos paquetes cumplan el nuevo contrato raw-source. La entrega productiva sigue deshabilitada hasta superar gates.
@@ -15,9 +17,9 @@
 
 - **Sitio:** Marian Madrid - Archivo de Cumplimiento.
 - **URL del sitio:** https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento
-- **Biblioteca documental:** `MarianMadrid_RegistroFiscal`.
+- **Biblioteca destino raw-source:** `Documentos` (nombre visible `Documentos compartidos`).
 - **Microsoft Graph site ID:** `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
-- **Microsoft Graph drive ID de la biblioteca:** `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- **Microsoft Graph drive ID de la biblioteca destino:** `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`.
 - **Naturaleza:** repositorio de custodia de eventos fuente atómicos y documentos originales, junto con un área diferenciada para derivados profesionales; no es un registro contable transformado ni un repositorio temporal de pruebas.
 - **Alcance:** evidencias originales de facturación y proveedores, eventos de caja/cierres, fuentes de inventario y laboral, trazabilidad técnica y entregables derivados separados.
 
@@ -25,7 +27,7 @@ La consulta de Microsoft Graph confirmó el sitio y devolvió dos bibliotecas: `
 
 **Regla de preservación:** conservar `MarianMadrid_RegistroFiscal` y su contenido histórico. No crear una biblioteca paralela para sustituirla, no migrar, renombrar ni borrar su contenido como parte de la integración. Cualquier futura migración requerirá una decisión explícita, inventario, correspondencia, verificación de integridad y plan de reversión.
 
-## 2. Árbol documental existente
+## 2. Árbol histórico de la biblioteca separada `MarianMadrid_RegistroFiscal` (no destino raw)
 
 ```text
 MarianMadrid_RegistroFiscal
