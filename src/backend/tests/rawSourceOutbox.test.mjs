@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRawSourceOutboxAdapter } from "../exports/rawSourceOutbox.js";
+
+function memoryStore() {
+    const rows = new Map();
+    return {
+        rows,
+        async getItem(_collection, id) { return rows.get(id) || null; },
+        async insertItem(_collection, item) {
+            if (rows.has(item._id)) throw Object.assign(new Error("duplicate"), { code: "WDE0009" });
+            rows.set(item._id, structuredClone(item));
+            return item;
+        },
+    };
+}
+
+const sample = {
+    eventKey: "6:WIX_V2|5:orders|8:event-001|0:",
+    eventId: "event-001",
+    sourceDomain: "orders",
+    occurredAt: "2026-12-13T10:00:00Z",
+    relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
+    fileName: "orders_CREATED_event-001.json",
+    contentChecksum: "a".repeat(64),
+    serialized: "{\"schemaVersion\":\"1.0.0\"}",
+    status: "PENDING",
+};
+
+test("raw outbox reserves event with deterministic ID and append-only pending record", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async () => "b".repeat(64),
+    });
+    const result = await adapter.reserveEvent(sample);
+    assert.equal(result.created, true);
+    assert.equal(result.item._id, "raw_" + "b".repeat(64));
+    assert.equal(result.item.status, "PENDING");
+    assert.equal(result.item.recordType, "RAW_SOURCE_EVENT");
+    assert.ok(result.item.occurredAt instanceof Date);
+});
+
+test("concurrent reservations produce one owner and one duplicate", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async () => "c".repeat(64),
+    });
+    const results = await Promise.all([
+        adapter.reserveEvent(sample),
+        adapter.reserveEvent(sample),
+    ]);
+    assert.equal(results.filter((result) => result.created).length, 1);
+    assert.equal(results.filter((result) => !result.created).length, 1);
+    assert.equal(store.rows.size, 1);
+});
+
+test("same deterministic key with different bytes is rejected", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async () => "d".repeat(64),
+    });
+    await adapter.reserveEvent(sample);
+    await assert.rejects(
+        adapter.reserveEvent({ ...sample, contentChecksum: "e".repeat(64) }),
+        (error) => error.code === "RAW_OUTBOX_IDEMPOTENCY_CONFLICT"
+    );
+});
+
+test("delivery receipt is a separate immutable row", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async () => "f".repeat(64),
+    });
+    await adapter.reserveEvent(sample);
+    const receipt = await adapter.markDelivered({
+        ...sample,
+        transport: { itemId: "graph-item-1", webUrl: "https://example.invalid/item" },
+    });
+    assert.equal(receipt._id, "raw_" + "f".repeat(64) + "_delivered_1");
+    assert.equal(receipt.recordType, "RAW_SOURCE_DELIVERY_RECEIPT");
+    assert.equal(receipt.transportItemId, "graph-item-1");
+    assert.equal(store.rows.size, 2);
+    assert.equal(store.rows.get("raw_" + "f".repeat(64)).status, "PENDING");
+});
