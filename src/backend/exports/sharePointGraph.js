@@ -293,7 +293,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         typeof artifact.serialized !== "string" || !artifact.serialized ||
         typeof artifact.contentChecksum !== "string" || !/^[a-f0-9]{64}$/.test(artifact.contentChecksum) ||
         typeof artifact.relativePath !== "string" ||
-        typeof artifact.fileName !== "string" || !/^[A-Za-z0-9._-]+\\.json$/.test(artifact.fileName)) {
+        typeof artifact.fileName !== "string" || !/^[A-Za-z0-9._-]+\.json$/.test(artifact.fileName)) {
         throw fail("RAW_GRAPH_ARTIFACT_INVALID");
     }
     const expectedChecksum = await hashSHA256(artifact.serialized);
