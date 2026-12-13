@@ -1,26 +1,10 @@
 # Raw Source Outbox — Wix CMS Contract
 
-> **RECTIFICACIÓN 2026-12-13:** el esquema físico real usa `eventId`, `eventType`, `payload` (OBJECT), `idempotencyKey`, `deliveryStatus`, `deliveryAttempts`, `payloadHash` y `contentChecksum`, entre otros campos. El esquema de reserva/recibo descrito abajo (`recordType`, `eventKey`, `serialized`, `relativePath`, `fileName`, `status`) es el modelo interno del adaptador, no el esquema CMS provisionado. Hace falta un mapeo explícito sin transformar el payload atómico.
+> **RECTIFICACIÓN 2026-12-13:** el esquema live de revisión 18 usa 31 campos de aplicación. El adaptador mapea el envelope serializado a `serialized`, `payload`, `schemaVersion`, `eventType` e `idempotencyKey`; los campos técnicos `eventKey`, `recordType`, `status`, `relativePath`, `fileName` y `contentChecksum` se mantienen separados. `attempt` y `transportItemId` son opcionales en la colección porque solo existen en el recibo de entrega; el código los valida/añade en ese momento.
 
 ---
 
-Status: code contract under reconciliation. The owner confirmed the Wix site currently contains `RawSourceOutbox` (schema revision 16, privileged CRUD/read permissions, zero items at the P0-03 read-back). This physical CMS schema does **not** match the adapter fields documented below. Do not treat this file's adapter schema as the provisioned CMS schema; reconcile the mapping before connecting producers.
-
-## Live schema read-back — P0-03 (2026-12-13)
-
-A read-only Wix Get Data Collection + Get Permissions check returned collection revision **16**, type **NATIVE**, 35 fields, and **0 items** (consistent Count). The collection metadata reports ADMIN for read/insert/update/remove; the separate Get Permissions endpoint reports CMS_EDITOR for itemRead/itemInsert/itemUpdate/itemRemove. Reconcile this role-label difference before production; neither response grants public access.
-
-The physical collection has these required fields relevant to the writer:
-- recordType, contentChecksum, occurredAt, eventId, attempt, transportItemId, createdAt, environment, status, serialized, fileName, relativePath, sourceDomain, eventKey, eventType, idempotencyKey, schemaVersion and payload (OBJECT).
-- payloadHash, deliveryStatus, deliveryAttempts, nextAttemptAt, deliveredAt, lastDeliveryError, testRunId and provenance fields are also present.
-
-**Confirmed incompatibility with the current adapter (no live insert was attempted):**
-- reserveEvent() currently omits required attempt, transportItemId, eventType, idempotencyKey, schemaVersion and payload.
-- It writes eventKey but does not map it to idempotencyKey, and writes serialized but does not provide the required payload OBJECT.
-- markDelivered() adds transportItemId and attempt, but still does not provide all required fields; it also models a separate receipt row while the physical collection requires transportItemId/attempt even on a reservation.
-- The adapter's internal status and receipt model is not mapped to the physical deliveryStatus/deliveryAttempts fields.
-
-This is not safe to fix with invented placeholder values (for example a fake transportItemId) or by silently changing append-only semantics. Before any producer is connected, choose and test one explicit design: revise the physical schema in the development scope to support immutable reservation + receipt rows; or design a separately provisioned append-only collection with the required fields; or approve a different outbox lifecycle and update its threat model. Preserve the original serialized envelope and raw payload without projecting one into the other. The collection is empty, so no migration is required at this cut.
+Status: physical schema reconciled in Wix live revision 18; adapter mapping implemented in branch `fix/raw-outbox-physical-schema-20261213`. Collection remains empty and no producer is connected. CI and a real isolated insert/read-back are still required before activation.
 
 ## Collection identity
 
@@ -53,9 +37,14 @@ The application accesses the collection only through the elevated, allowlisted b
 | `relativePath` | TEXT | yes | Canonical logical SharePoint path, excluding QA root |
 | `fileName` | TEXT | yes | Deterministic artifact filename |
 | `contentChecksum` | TEXT | yes | SHA-256 of exact serialized JSON bytes |
-| `serialized` | TEXT | event only | Exact immutable serialized envelope |
+| `serialized` | TEXT | yes | Exact immutable serialized envelope, retained on both event and receipt rows |
+| `payload` | OBJECT | yes | Original `rawPayload` object extracted from the serialized envelope without semantic transformation |
+| `schemaVersion` | TEXT | yes | Envelope schema version |
+| `eventType` | TEXT | yes | Native producer event type |
+| `idempotencyKey` | TEXT | yes | Exact same technical key as `eventKey` |
 | `status` | TEXT | yes | `PENDING` for reservation; `DELIVERED` for receipt |
-| `transportItemId` | TEXT | receipt | SharePoint driveItem ID returned by Graph |
+| `transportItemId` | TEXT | receipt only; optional in CMS | SharePoint driveItem ID returned by Graph |
+| `attempt` | NUMBER | receipt only; optional in CMS | Attempt number; receipt logic writes `1` |
 | `webUrl` | TEXT | receipt | Graph-provided item URL |
 | `createdAt` | DATETIME | yes | Technical ledger insertion time |
 
@@ -100,6 +89,29 @@ The application accesses the collection only through the elevated, allowlisted b
 ## Remaining gates
 
 - The recovery function is not scheduled or wired to a Wix runtime producer.
-- The Wix RawSourceOutbox collection is not provisioned in a separate synthetic QA site.
+- The Wix RawSourceOutbox collection is provisioned in the current site; its 31-field physical schema was reconciled in revision 18. QA remains an isolated subfolder tree inside the canonical SharePoint library, not a separate site.
 - EXTERNAL_INTEGRATION_READ_ONLY=true remains in force; Graph writes are blocked.
 - No live Wix, SharePoint, Power Automate, AEAT or historical-data side effects were executed.
+
+
+## Physical schema reconciliation — 2026-12-13
+
+- Wix live revision 16 was read-only inspected: both `attempt` and `transportItemId` were required although they belong only to the DELIVERED receipt. Their required flags were safely relaxed to false through the official Update Data Collection Field endpoint; revision advanced to **18**. No items existed and none were inserted.
+- The adapter now parses the exact serialized envelope and writes its `rawPayload`, `schemaVersion`, `eventType` and `idempotencyKey` into their physical CMS fields for both reservation and receipt rows, while preserving `serialized` unchanged. The receipt requires a non-empty Graph `transportItemId` before insertion.
+- Unit tests now assert the physical mapping, pending-vs-receipt semantics, and rejection when the Graph item ID is missing. CI must pass before this correction is considered code-validated.
+- The Wix collection remains at zero items. No live insert, Graph upload, producer wiring or writer enablement was performed.
+
+
+## SharePoint QA path verification — 2026-12-13
+
+Read-only enumeration using the canonical library `MarianMadrid_RegistroFiscal` found the approved RAW root `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` and its eight domain folders, all empty. The parent `08_Auditoria_y_Trazabilidad` contains the RAW root, ADRs, alerts and hash-chain logs; it does **not** contain `_QA_SINTETICO`. Therefore the current `syntheticQaPath()` target `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/...` is not provisioned and the resolver will fail closed.
+
+No folder was created. Historical records, RAW folders and ACLs were not modified. Creating the QA subtree remains blocked until effective ACL, retention/audit and deletion-protection controls are verified for the canonical library. Do not enable the writer or producers.
+
+
+## CI correction note — 2026-12-13
+
+The first backend workflow attempt found an invalid JSON string literal in the new negative test. The fixture was corrected to use a single-quoted JSON literal. The failed run is retained as audit evidence; validation must be repeated on the current PR head.
+
+
+Validation branch marker: this file is part of PR #1328; all executable changes are in rawSourceOutbox.js and rawSourceOutbox.test.mjs.
