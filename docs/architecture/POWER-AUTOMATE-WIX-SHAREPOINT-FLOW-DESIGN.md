@@ -248,3 +248,11 @@ Esta sección prevalece sobre cualquier referencia anterior de este documento a 
 **PA-01..PA-05 no están implementados ni certificados.** En esta sesión no hay acciones administrativas invocables para inspeccionar o modificar Power Platform. La ausencia de esas acciones no prueba que el tenant carezca de flujos. El siguiente paso obligatorio es obtener inventario exportado/observable del entorno real (soluciones, flujos, estados, propietarios, triggers, acciones, connection references, conexiones, DLP y ejecuciones), sin recrear las conexiones administrativas ya autenticadas por la propietaria. Solo después se podrá decidir qué reparar o crear.
 
 **Acciones prohibidas:** no usar el antiguo sitio QA, no usar `Documents`, no crear un segundo árbol QA, no activar `Anyone` en HTTP trigger, no habilitar writers paralelos, no tocar históricos ni datos reales. La limpieza del sitio externo queda pendiente y no se considera realizada.
+
+
+## Estado de despliegue — Ronda 3 · 2026-12-13
+
+- **PLANNED / NOT DEPLOYED:** PA-01, PA-02, PA-03, PA-04 y PA-05 continúan siendo diseños. No afirmar que existen o están activos.
+- La conexión autenticada de Power Automate Management / Power Platform Admin V2 / SharePoint comunicada por el propietario no prueba que los flows estén desplegados.
+- En esta sesión no hay acción conectada para inventariar solutions, flows, connection references, owners, triggers, acciones ni ejecuciones; la inspección de tenant queda clasificada (A) CAPACIDAD.
+- Power Automate no será escritor RAW ni transformador de los eventos originales.
