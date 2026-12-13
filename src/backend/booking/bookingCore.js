@@ -1317,20 +1317,19 @@ async function _writeTransaction(pairToken, state, existingDoc) {
         throw new Error("TRANSACTION_CONTROL_TYPE_INVALID");
     }
     const expectedHeartbeatAt = _toDateSafe(existingDoc.heartbeatAt);
-    if (!expectedHeartbeatAt) {
-        throw new Error("TRANSACTION_CAS_HEARTBEAT_REQUIRED");
-    }
-
     const rawVersion = existingDoc.version;
     const hasVersion = rawVersion !== undefined && rawVersion !== null;
     const expectedVersion = rawVersion;
     if (hasVersion && (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0)) {
         throw new Error("TRANSACTION_CAS_VERSION_INVALID");
     }
+    if (!hasVersion && !expectedHeartbeatAt) {
+        throw new Error("TRANSACTION_CAS_HEARTBEAT_REQUIRED");
+    }
 
     const nextHeartbeatAt = new Date(Math.max(
         Date.now(),
-        expectedHeartbeatAt.getTime() + 1
+        (expectedHeartbeatAt?.getTime() || 0) + 1
     ));
     doc.heartbeatAt = nextHeartbeatAt;
     doc.payload.heartbeatAt = nextHeartbeatAt;
