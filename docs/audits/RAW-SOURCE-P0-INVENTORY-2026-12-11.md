@@ -307,3 +307,8 @@ Hallazgos:
 4. Los handlers actuales procesan reservas, pedidos, pagos y refunds en proyecciones/ledgers. No se encontró una escritura append-only del objeto `eventPayload` completo a un almacén raw ni a SharePoint. Los marcadores `WEBHOOK_EVENT`/claims son metadatos de idempotencia, no copias del evento fuente.
 
 Consecuencia: hoy existe una buena base de claim/retry por `metadata.id`, pero el evento original no se archiva íntegro. La futura captura debe ejecutarse como primera operación dentro del bloque con claim y antes de cualquier normalización/efecto de negocio, con escritura raw idempotente por identidad del evento. Si raw write tiene éxito y falla después el handler, el replay debe detectar el mismo evento y no crear una segunda copia. Si raw write falla, el handler debe fallar para liberar/reintentar el claim. Mantener el raw receiver/outbox independiente de los marcadores y proyecciones existentes. Esto es diseño propuesto; no se modificó código.
+
+
+## Corrección de biblioteca objetivo — 2026-12-13
+
+La auditoría inicial de este inventario inspeccionó `MarianMadrid_RegistroFiscal`; ese drive no es el destino correcto del canal raw. El propietario confirmó `Documentos` / `Documentos compartidos`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. En esa biblioteca se provisionaron ocho rutas raw por dominio con `2026/11` y la ruta de inventario `06_Inventario_y_Stock/Movimientos_Fuente/2026/11`. Se eliminó una carpeta anidada vacía `Documentos/MarianMadrid_RegistroFiscal` y sus dos descendientes vacíos. Se preservó `Documentos/2026/2026-11`. No se creó la ruta laboral ni la zona de derivados por falta de ACL diferenciada. Ver [auditoría de corrección](2026-12-13-SHAREPOINT-DOCUMENTOS-LIBRARY-CORRECTION.md).
