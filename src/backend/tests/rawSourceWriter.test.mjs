@@ -162,7 +162,7 @@ test("writer accepts the approved six-field envelope core with QA context kept o
   assert.match(sent.fileName, /^orders_EVENT_evt-core-only_[a-f0-9]{64}\.json$/);
   const envelope = JSON.parse(sent.serialized);
   assert.deepEqual(Object.keys(envelope), [
-    "schemaVersion", "eventId", "sourceDomain", "occurredAt", "sourceSystem", "rawPayload", "environment",
+    "environment", "eventId", "occurredAt", "rawPayload", "schemaVersion", "sourceDomain", "sourceSystem",
   ]);
   assert.equal(Object.hasOwn(envelope, "eventType"), false);
   assert.equal(Object.hasOwn(envelope, "sourceRecordId"), false);
