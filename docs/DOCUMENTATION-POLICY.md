@@ -141,6 +141,18 @@ Evolucionar hacia controles automáticos en CI, incorporados gradualmente y sin 
 
 El control automático no debe afirmar que un enlace externo funciona si solo comprueba su sintaxis. Los enlaces externos pueden fallar por autenticación, rate limits o políticas de red; reportar por separado los resultados locales y externos. Mantener excepciones justificadas y con propietario.
 
-## 11. Regla de brevedad
+## 11. Controles automáticos implantados
+
+El repositorio incorpora `scripts/check-markdown-links.mjs` y el workflow `.github/workflows/documentation-quality.yml`:
+
+- En PR, comprueba los enlaces locales de los archivos Markdown/MDX modificados, resolviendo destinos relativos, rutas absolutas desde la raíz del repositorio y fragmentos de encabezado.
+- En `push` a `main` y ejecución manual, recorre todos los Markdown/MDX del repositorio.
+- No hace peticiones HTTP a enlaces externos: no confunde sintaxis correcta con disponibilidad, autenticación o vigencia de una web.
+- No sustituye una revisión editorial ni una validación de enlaces referenciados indirectamente mediante definiciones Markdown complejas.
+- Los enlaces externos se revisan por separado y con cautela ante rate limits, autenticación y restricciones de red.
+
+El alcance incremental de PR evita bloquear cambios por deuda histórica ajena al diff. El barrido integral de `main` permite medir la deuda global y corregirla por lotes. Cualquier excepción debe documentarse con motivo y responsable.
+
+## 12. Regla de brevedad
 
 La documentación de entrada debe caber en una lectura rápida. Los detalles profundos viven en el contrato o runbook del área. Si un párrafo ya existe en una fuente canónica, sustituir la copia por un enlace. La brevedad nunca justifica eliminar una condición de seguridad, una decisión o una evidencia necesaria.
