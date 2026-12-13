@@ -768,7 +768,7 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 2. Ramas RAW de dominios consultadas estaban vacías en la lectura; no se inspeccionó contenido documental. `_QA_SINTETICO` no existe en la biblioteca canónica.
 3. `src/backend/exports/sharePointGraph.js` conserva constantes RAW hacia el sitio externo `marianmadrid-QA-Sintetico-Integraciones` / `Documents`; los tests contractuales reflejan el destino incorrecto. Writer bloqueado hasta corregir código, tests, allowlist y permisos.
 4. Limpieza del sitio externo: primera ruta 404; ruta corregida 429 con Retry-After 62 s. No hay confirmación de borrado; no afirmar eliminado.
-5. `RawSourceOutbox` Wix CMS no fue encontrada en el inventario de colecciones consultadas. Crear/revisar su esquema solo tras contrastar `BUSINESS_COLLECTIONS` y contrato CMS.
+5. **Actualización posterior:** `RawSourceOutbox` fue creada y confirmada por Wix en el sitio Marian Madrid existente el 2026-12-13T12:29:59.603Z; PR #1287 integrada (merge `9f9d9be7b32027cbb39bb97fb3984c097c76310d`). La creación cubre el esquema, no demuestra aislamiento Preview/Live, conexión de productores, escritura de registros ni E2E. La lectura inicial que no la encontró corresponde al estado anterior a su creación.
 6. No hay acciones administrativas Power Platform invocables en esta sesión para inventariar, exportar, crear, editar o activar flows. Esto no demuestra que el tenant carezca de flows ni que las conexiones estén desconectadas.
 7. PR #1284 fusionada. PR #1285 (rectificación Power Automate / destino canónico) superó documentación, secret scanning y backend offline quality gates; fusionada en commit `f59ac63764f361a70a8210a5569c921dacaad7fd`.
 
@@ -788,7 +788,7 @@ PA-01..PA-05 siguen siendo diseños, no implementaciones certificadas. No se cre
 1. Obtener inventario administrativo exportable del entorno Power Platform: environment ID, solutions, flows, estados, owners, triggers, acciones, connection references, conexiones, DLP y ejecuciones. No recrear conexiones ya autenticadas.
 2. Verificar identidad de aplicación, permisos Graph y grant app-only mínimo `Sites.Selected: write` solo en el sitio canónico; revisar ACL efectiva y entradas desconocidas.
 3. Corregir `RAW_QA_SITE_ID`, `RAW_QA_DRIVE_ID`, `RAW_QA_LIBRARY_NAME` y tests para destino canónico, después de aprobar ruta QA aislada y allowlist dentro de `MarianMadrid_RegistroFiscal`. No usar sitio externo ni crear árbol en raíz sin control.
-4. Revisar/provisionar `RawSourceOutbox` con esquema exacto y contrato Wix CMS; verificar idempotencia, retención y recuperación sin mutar payload.
+4. Leer de vuelta la definición real de `RawSourceOutbox` y contrastar campos/tipos/permisos con `BUSINESS_COLLECTIONS`, `rawSourceOutbox.js` y `rawEnvelope.js`; resolver discrepancias sin ampliar silenciosamente el contrato. Después conectar productores solo bajo autorización E2E específica.
 
 **P1**
 5. Ejecutar round-trip sintético Wix → RAW envelope → outbox → Graph → read-back; comparar SHA-256 exacto y probar duplicados, fallos, reintentos y dead-letter. Sin pagos, reservas reales ni notificaciones.
@@ -801,7 +801,7 @@ PA-01..PA-05 siguen siendo diseños, no implementaciones certificadas. No se cre
 10. Reintentar limpieza del sitio externo solo tras inventario completo, respuesta no limitada por rate limit y verificación del impacto; nunca tocar el sitio canónico.
 
 ### Condiciones de salida de la pausa
-- PR #1286 (checkpoint documental) con checks verdes y merge comprobado.
+- PR #1287 integrada (`9f9d9be7b32027cbb39bb97fb3984c097c76310d`); PR #1288 contiene este checkpoint complementario y sus checks PR terminaron SUCCESS. La integración documental no habilita producción.
 - Repositorio y constantes/tests coherentes con el único destino canónico.
 - Grant app-only y ACL canónica demostrados.
 - Contrato RAW y outbox aprobados; read-back SHA-256 sintético satisfactorio.
