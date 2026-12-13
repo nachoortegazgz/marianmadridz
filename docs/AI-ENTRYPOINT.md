@@ -6,7 +6,7 @@ Leer en este orden; no cargar el histórico completo:
 2. [AI-CONTEXT](AI-CONTEXT.md): autoridad, invariantes y mapa de consulta.
 3. [STATE-NOW](STATE-NOW.md): único estado operativo vivo; revalidar antes de actuar.
 4. [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md): arquitectura, accesos, gates y prioridades.
-5. Abrir solo el contrato/auditoría afectado desde [INDEX](INDEX.md).
+5. Abrir solo el contrato/auditoría afectado desde [INDEX](INDEX.md). Para SharePoint/RAW, aplicar siempre [PROJECT-CANON](PROJECT-CANON.md), [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y el mapa de ocho raíces; no ejecutar documentación histórica que apunte a `Documents` o al sitio QA revocado.
 
 ## Reglas
 
