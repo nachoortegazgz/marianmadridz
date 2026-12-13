@@ -42,7 +42,7 @@ test("canonical serialization is reproducible across producer key insertion orde
   const serializedSecond = serializeRawSourceEnvelope(second);
   assert.equal(serializedFirst, serializedSecond);
   assert.deepEqual(JSON.parse(serializedFirst), JSON.parse(serializedSecond));
-  assert.equal(serializedFirst.endsWith("\\n"), false);
+  assert.equal(serializedFirst.endsWith("\n"), false);
   assert.equal(serializedFirst.charCodeAt(0) === 0xFEFF, false);
   assert.match(serializedFirst, /"10":"ten","2":"two"/);
 });
