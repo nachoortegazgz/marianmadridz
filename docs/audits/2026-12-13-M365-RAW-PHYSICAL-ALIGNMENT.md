@@ -136,3 +136,28 @@ MarianMadrid_RegistroFiscal/
 La inspección previa de rutas terminales era parcial. Esta pasada amplía la evidencia a todo el árbol expuesto por la biblioteca y confirma que las carpetas físicas actuales se limitan a las seis raíces anteriores y sus descendientes enumerados. El hallazgo sigue sin autorizar provisionamiento: la decisión del mapa raw/derivados, la ACL efectiva, la segregación laboral y el QA aislado continúan pendientes.
 
 **Estado:** inventario estructural recursivo de la biblioteca completado en modo lectura; contenido de documentos, ACL nominal y principales de aplicación, retención y configuración Power Automate siguen pendientes.
+
+
+## Observaciones de permisos en carpetas raíz — 2026-12-13
+
+**Método:** lectura Graph `list_item_permissions` sobre las seis carpetas raíz de la biblioteca. No se modificaron permisos.
+
+### Respuesta observada
+
+- En `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT` y `06_Inventario_y_Stock`, Graph devolvió los grupos SharePoint:
+  - `Propietarios Marian Madrid - Archivo de Cumplimiento`: rol `owner`.
+  - `Integrantes de la Marian Madrid - Archivo de Cumplimiento`: rol `write`.
+  - `Visitantes de la Marian Madrid - Archivo de Cumplimiento`: rol `read`.
+  - Además, cada respuesta incluyó una entrada `existingAccess` con rol `read`, pero sin identidad resoluble en `grantedTo`/`grantedToV2`.
+- En `08_Auditoria_y_Trazabilidad`, la respuesta incluyó una entrada `existingAccess` con rol `read` y sin identidad resoluble; no devolvió en esa respuesta las tres entradas de grupos anteriores.
+- La identidad del conector SharePoint fue confirmada mediante `get_profile`: `marian@marianmadrid.onmicrosoft.com` (Marian Madrid).
+
+### Interpretación y límites
+
+- Los nombres y roles anteriores son asignaciones a grupos; no acreditan quién integra cada grupo.
+- No se puede concluir que la gestoría, `admin@marianmadrid.es` o la cuenta conectada tengan el acceso requerido solo por el nombre del grupo o por el perfil del conector.
+- Las entradas `existingAccess` no identifican el principal. Deben resolverse en SharePoint Admin Center o mediante una API administrativa con permisos suficientes antes de aprobar el acceso.
+- La lectura cubrió las seis carpetas raíz; no constituye un inventario de permisos de cada subcarpeta ni del principal de aplicación.
+- No se ha comprobado membresía individual, permisos efectivos de app-only, políticas de acceso condicional, retención ni auditoría.
+
+**Decisión:** ACL nominal y de aplicación sigue siendo un gate bloqueante. No cambiar grupos, compartir enlaces ni modificar ACL durante esta auditoría. Mantener el modo read-only.
