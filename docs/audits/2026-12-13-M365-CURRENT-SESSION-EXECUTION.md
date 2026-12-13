@@ -156,3 +156,10 @@
 5. Obtener export o acceso invocable a Power Automate Management y auditar antes de modificar flujos.
 
 **Dictamen:** acceso QA recuperado y permiso de escritura Wix confirmado por el propietario. Integración efectiva y despliegue siguen NO-GO; sin escrituras externas.
+
+
+### Read-back adicional de las diez rutas terminales QA — 2026-12-13
+- Se inspeccionaron las ocho carpetas de dominio RAW y las dos ramas especiales (inventario y laboral): las diez rutas responden correctamente.
+- Cada uno de los ocho dominios (reservas, pedidos, pagos/transacciones, TPV, caja, devoluciones/reembolsos, facturas y documentos) contiene la carpeta anual 2026.
+- Inventario: Movimientos_Fuente contiene 2026. Laboral: 2026 contiene Registros_Horarios_Mensuales.
+- El resultado confirma estructura de carpetas, no la existencia de registros; los nodos devueltos son carpetas vacías en la lectura actual. No se crearon ni modificaron elementos.
