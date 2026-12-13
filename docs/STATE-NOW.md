@@ -1,5 +1,9 @@
 # Estado operativo vigente — Marian Madrid
 
+**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`.
+
+Esta referencia es una línea base histórica de funcionalidad previa a las barreras de seguridad; no representa el HEAD actual, no acredita sincronización con Wix Runtime ni modifica el estado de liberación **NO-GO**.
+
 ## Preflight de sesión M365 y repositorio — 2026-12-12
 
 Se registró el preflight de esta sesión en [SESSION-PREFLIGHT-M365-REPO](audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md). El repositorio `nachoortegazgz/marianmadridz` se clonó en profundidad 1, la rama `main` estaba limpia al inicio y se revisó la documentación activa solicitada.
