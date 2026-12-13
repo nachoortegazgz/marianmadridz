@@ -258,6 +258,7 @@ test("reports verified delivery separately when the immutable receipt write fail
   assert.equal(result.deliveryVerified, true);
   assert.equal(result.transportItemId, "sp-verified-item");
   assert.equal(result.errorCode, "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED");
+  assert.equal(result.causeCode, "CMS_TIMEOUT");
   assert.deepEqual(calls, ["reserve", "transport", "receipt"]);
 });
 
