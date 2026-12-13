@@ -675,3 +675,12 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - No existe en la sesión una acción invocable para Power Automate/Power Platform Management/Outlook, y la búsqueda de plugins no encuentra un conector Power Automate disponible. Por tanto, PA-01…PA-05 no se han creado/editado/activado ni se puede inspeccionar su run history desde aquí.
 - Auditoría ampliada: [reintento de configuración M365](audits/2026-12-13-POWER-AUTOMATE-DOSSIER-RECONCILIATION.md).
 - Sin mutaciones externas. Se mantiene `EXTERNAL_INTEGRATION_READ_ONLY=true`; no hay autorización para activar E2E ni tocar históricos.
+
+
+## Recuperación de acceso SharePoint QA con perfil admin — 2026-12-13
+
+- **[Flujo operativo exitoso y repetible]** Para resolver el 403 de la identidad operativa, usar la conexión SharePoint admin@marianmadrid.es con invite_item_recipients sobre la raíz de la biblioteca QA Documents (drive b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC), destinatario marian@marianmadrid.onmicrosoft.com, rol write, require_sign_in=true y conservar permisos heredados. No conceder acceso anónimo ni modificar históricos.
+- **[Cambio confirmado]** Microsoft Graph devolvió permiso directo write para Marian (siteUser ID 10). La consulta list_item_permissions con admin confirmó la asignación y los permisos preexistentes Owners/Visitors/Members, sin retirar ni degradar ninguno.
+- **[Read-back independiente]** La conexión primaria de marian@ pasó a resolver el sitio QA, enumerar Documents y leer _QA_SINTETICO con las raíces 06 Inventario, 07 Laboral y 08 Auditoría. El HTTP 403 anterior dejó de reproducirse.
+- **[Lección reutilizable]** Conceder write en el root de la biblioteca con la identidad admin puede restaurar el acceso efectivo de la cuenta operativa aunque la herramienta no administre directamente la pertenencia al grupo Members. Verificar siempre con la conexión objetivo; el éxito de la invitación por sí solo no basta.
+- **[Alcance]** Esto corrige el acceso delegado de Marian a SharePoint QA; no demuestra el grant app-only de Wix (Sites.Selected), no provisiona RawSourceOutbox, no habilita escritores ni prueba Wix Runtime. EXTERNAL_INTEGRATION_READ_ONLY=true permanece activo; históricos intactos; release NO-GO.
