@@ -45,7 +45,7 @@ export async function writeRawSourceEvent(input, adapters = {}) {
       try {
         await adapters.outbox.appendPending({ eventId: envelope.eventId, eventKey,
           contentChecksum, serialized: JSON.stringify(envelope), status: "PENDING",
-          errorCode: String(error?.code || "RAW_WRITER_FAILURE") });
+          errorCode: String(error?.code || (/^RAW_[A-Z0-9_]+$/.test(error?.message || "") ? error.message : "RAW_WRITER_FAILURE")) });
         return { status: "QUEUED_OFFLINE", eventId: envelope.eventId, contentChecksum };
       } catch (_) { /* explicit not-queued result below */ }
     }
