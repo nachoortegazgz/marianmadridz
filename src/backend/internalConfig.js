@@ -565,6 +565,21 @@ export const WEBHOOK_CLAIM_STATUS = Object.freeze({
 // deliberately excluded.
 export const DATA_ACCESS_BULK_PATCH_POLICY = Object.freeze({
   [OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO]: Object.freeze({
+    [CONTROL_TYPE.IDEMPOTENCY]: Object.freeze({
+      requiredConditionFields: Object.freeze(["controlType"]),
+      anyConditionFields: Object.freeze(["heartbeatAt", "version"]),
+      allowedConditionFields: Object.freeze(["controlType", "heartbeatAt", "version"]),
+      fields: Object.freeze({
+        payload: Object.freeze(["SET_FIELD"]),
+        expiresAt: Object.freeze(["SET_FIELD"]),
+        heartbeatAt: Object.freeze(["SET_FIELD"]),
+        attempts: Object.freeze(["SET_FIELD"]),
+        serviceId: Object.freeze(["SET_FIELD"]),
+        traceId: Object.freeze(["SET_FIELD"]),
+        version: Object.freeze(["SET_FIELD", "INCREMENT_FIELD"]),
+        bookingId: Object.freeze(["SET_FIELD", "REMOVE_FIELD"]),
+      }),
+    }),
     [CONTROL_TYPE.RATE_LIMIT]: Object.freeze({
       requiredConditionFields: Object.freeze(["controlType", "version"]),
       anyConditionFields: Object.freeze([]),

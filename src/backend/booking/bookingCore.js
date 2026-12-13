@@ -126,6 +126,7 @@ export const ERROR_CODES = Object.freeze({
     LOCK_CONFLICT: "LOCK_CONFLICT",
     TRANSACTION_TIMEOUT: "TRANSACTION_TIMEOUT",
     TRANSACTION_NOT_INITIALIZED: "TRANSACTION_NOT_INITIALIZED",
+    TRANSACTION_WRITE_CONFLICT: "TRANSACTION_WRITE_CONFLICT",
     PAIR_TOKEN_PAYLOAD_MISMATCH: "PAIR_TOKEN_PAYLOAD_MISMATCH",
     TRANSACTION_PREVIOUSLY_FAILED: "TRANSACTION_PREVIOUSLY_FAILED",
     INVALID_SLOT_RECHECK: "INVALID_SLOT_RECHECK",
@@ -1249,6 +1250,13 @@ function _buildTransactionControl(pairToken, state, existingDoc) {
     const serviceId = _safeTrim(payload.serviceId || (existingDoc && existingDoc.serviceId));
     if (serviceId) payload.serviceId = serviceId;
     const now = new Date();
+    const heartbeatAt =
+        _toDateSafe(payload.heartbeatAt || (existingDoc && existingDoc.heartbeatAt)) || now;
+    payload.heartbeatAt = heartbeatAt;
+    const existingVersion = existingDoc && existingDoc.version;
+    const version = Number.isSafeInteger(existingVersion) && existingVersion >= 0
+        ? existingVersion
+        : 0;
     const doc = {
         _id: String(pairToken),
         controlType: CONTROL_TYPE.IDEMPOTENCY,
@@ -1259,59 +1267,122 @@ function _buildTransactionControl(pairToken, state, existingDoc) {
             payload.expiresAt ||
             (existingDoc && existingDoc.expiresAt) ||
             null,
-        heartbeatAt:
-            payload.heartbeatAt ||
-            (existingDoc && existingDoc.heartbeatAt) ||
-            now,
+        heartbeatAt,
         attempts: payload.attempts || (existingDoc && existingDoc.attempts) || 1,
+        version,
         traceId:
             _safeTrim(existingDoc && existingDoc.traceId) ||
             _safeTrim(state.ownerTraceId) ||
             makeTraceId("tx"),
     };
-    if (existingDoc && existingDoc._revision !== undefined) {
-        doc._revision = existingDoc._revision;
-    }
     const bookingId = _safeTrim(payload.bookingId);
     if (bookingId) doc.bookingId = bookingId;
     return doc;
 }
 
-async function _writeTransaction(pairToken, state, existingDoc, throwOnError) {
+function _transactionPayloadsMatch(left, right) {
+    if (!left || typeof left !== "object" || !right || typeof right !== "object") {
+        return false;
+    }
+    const a = { ...left };
+    const b = { ...right };
+    delete a.heartbeatAt;
+    delete b.heartbeatAt;
+    return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function _transactionWriteConflict() {
+    const error = new Error(ERROR_CODES.TRANSACTION_WRITE_CONFLICT);
+    error.code = ERROR_CODES.TRANSACTION_WRITE_CONFLICT;
+    return error;
+}
+
+async function _writeTransaction(pairToken, state, existingDoc) {
     const doc = _buildTransactionControl(pairToken, state, existingDoc);
-    try {
-        if (existingDoc && existingDoc._id) {
-            await elevatedUpdate(TRANSACTIONS_COL, doc);
-        } else {
+    if (!existingDoc || !existingDoc._id) {
+        try {
             await elevatedInsert(TRANSACTIONS_COL, doc);
-        }
-    } catch (error) {
-        const isDup = _isDuplicateItemError(error);
-        if (!isDup) {
-            log.error("_writeTransaction failed", {
-                pairToken: pairToken,
-                error: error && error.message,
-            });
-        }
-        if (isDup && throwOnError) {
-            const persisted = _readTransaction(await _getTransactionById(pairToken));
-            const expectedStatus = _safeTrim(state?.status);
-            const expectedPayloadHash = _safeTrim(state?.payloadHash);
-            if (
-                persisted &&
-                persisted.status === expectedStatus &&
-                persisted.payloadHash === expectedPayloadHash
-            ) {
-                return;
+            return { ok: true, version: 0 };
+        } catch (error) {
+            if (!_isDuplicateItemError(error)) throw error;
+            const persistedDoc = await _getTransactionById(pairToken);
+            if (_transactionPayloadsMatch(_readControlPayload(persistedDoc), doc.payload)) {
+                return { ok: true, idempotent: true, version: Number(persistedDoc?.version) || 0 };
             }
-            const conflict = new Error("TRANSACTION_WRITE_CONFLICT");
-            conflict.code = "TRANSACTION_WRITE_CONFLICT";
-            throw conflict;
-        }
-        if (throwOnError && !isDup) {
-            throw error;
+            throw _transactionWriteConflict();
         }
     }
+
+    if (existingDoc.controlType !== CONTROL_TYPE.IDEMPOTENCY) {
+        throw new Error("TRANSACTION_CONTROL_TYPE_INVALID");
+    }
+    const expectedHeartbeatAt = _toDateSafe(existingDoc.heartbeatAt);
+    const rawVersion = existingDoc.version;
+    const hasVersion = rawVersion !== undefined && rawVersion !== null;
+    const expectedVersion = rawVersion;
+    if (hasVersion && (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0)) {
+        throw new Error("TRANSACTION_CAS_VERSION_INVALID");
+    }
+    if (!hasVersion && !expectedHeartbeatAt) {
+        throw new Error("TRANSACTION_CAS_HEARTBEAT_REQUIRED");
+    }
+
+    const nextHeartbeatAt = new Date(Math.max(
+        Date.now(),
+        (expectedHeartbeatAt?.getTime() || 0) + 1
+    ));
+    doc.heartbeatAt = nextHeartbeatAt;
+    doc.payload.heartbeatAt = nextHeartbeatAt;
+
+    const modifications = [
+        { fieldPath: "payload", action: "SET_FIELD", value: doc.payload },
+        { fieldPath: "expiresAt", action: "SET_FIELD", value: doc.expiresAt },
+        { fieldPath: "heartbeatAt", action: "SET_FIELD", value: nextHeartbeatAt },
+        { fieldPath: "attempts", action: "SET_FIELD", value: doc.attempts },
+        { fieldPath: "serviceId", action: "SET_FIELD", value: doc.serviceId },
+        { fieldPath: "traceId", action: "SET_FIELD", value: doc.traceId },
+        {
+            fieldPath: "version",
+            action: hasVersion ? "INCREMENT_FIELD" : "SET_FIELD",
+            value: 1,
+        },
+    ];
+    if (doc.bookingId) {
+        modifications.push({ fieldPath: "bookingId", action: "SET_FIELD", value: doc.bookingId });
+    } else if (Object.prototype.hasOwnProperty.call(existingDoc, "bookingId")) {
+        modifications.push({ fieldPath: "bookingId", action: "REMOVE_FIELD" });
+    }
+
+    const conditionFilter = {
+        controlType: { $eq: CONTROL_TYPE.IDEMPOTENCY },
+        ...(hasVersion
+            ? { version: { $eq: expectedVersion } }
+            : { heartbeatAt: { $eq: existingDoc.heartbeatAt } }),
+    };
+    const patch = await bulkPatchItems(
+        TRANSACTIONS_COL,
+        [String(pairToken)],
+        modifications,
+        { condition: { filter: conditionFilter } }
+    );
+    if (Array.isArray(patch?.updatedItemIds) && patch.updatedItemIds.includes(String(pairToken))) {
+        return {
+            ok: true,
+            version: hasVersion ? expectedVersion + 1 : 1,
+        };
+    }
+
+    // A lost response after a successful patch is idempotent only when the
+    // complete persisted transaction payload matches (ignoring heartbeat).
+    const persistedDoc = await _getTransactionById(pairToken);
+    if (_transactionPayloadsMatch(_readControlPayload(persistedDoc), doc.payload)) {
+        return {
+            ok: true,
+            idempotent: true,
+            version: Number(persistedDoc?.version) || 0,
+        };
+    }
+    throw _transactionWriteConflict();
 }
 
 function _evaluatePendingTransaction(current, payloadHash) {
@@ -1467,9 +1538,8 @@ export async function updateBookingWriterIntent(pairToken, phase, status, metada
             updatedAt: new Date().toISOString(),
         };
         const nextPayload = { ...payload, writerIntent: updatedWriterIntent };
-        const nextDoc = _buildTransactionControl(id, nextPayload, doc);
         try {
-            await elevatedUpdate(TRANSACTIONS_COL, nextDoc);
+            await _writeTransaction(id, nextPayload, doc);
             return { ok: true, writerIntent: updatedWriterIntent };
         } catch (error) {
             if (_isRevisionConflictError(error)) continue;
@@ -1522,10 +1592,7 @@ export async function claimTransaction(
     };
 
     try {
-        await elevatedUpdate(
-            TRANSACTIONS_COL,
-            _buildTransactionControl(id, newState, current)
-        );
+        await _writeTransaction(id, newState, current);
         return {
             ok: true,
             transaction: _readTransaction(await _getTransactionById(id)),
@@ -1565,8 +1632,7 @@ export async function _completeTransaction(pairToken, result, traceId) {
                 result: result === undefined ? null : result,
                 terminalAt: new Date().toISOString(),
             },
-            current ? current.doc : null,
-            true
+            current ? current.doc : null
         );
         return { ok: true };
     } catch (err) {

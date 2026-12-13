@@ -835,3 +835,133 @@ test("BOOKING-LOCATION-01 documents the SDK V2 _id contract used by the writer",
   assert.match(source, /BookedSlot\.Location usa `_id`/);
   assert.doesNotMatch(source, /BookedSlot\.Location usa `id`, no `_id`/);
 });
+
+
+test('BCORE-TX-10 idempotency transaction writes advance a conditional CAS version', async () => {
+  wixDataMock._reset();
+  await BC._initTransaction('pt-cas-version', 'hash-cas', 'tr-cas', SVC);
+  let row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-version');
+  assert.equal(row.version, 0);
+  assert.ok(row.heartbeatAt instanceof Date);
+
+  const update = await BC.updateBookingWriterIntent(
+    'pt-cas-version', 'F1', 'CREATED',
+    { bookingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, 'tr-cas'
+  );
+  assert.equal(update.ok, true);
+  row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-version');
+  assert.equal(row.version, 1);
+  assert.equal(row.payload.writerIntent.phases.F1.status, 'CREATED');
+  assert.ok(row.heartbeatAt instanceof Date);
+  assert.ok(row.payload.heartbeatAt instanceof Date);
+});
+
+test('BCORE-TX-11 concurrent F1/F2 writer-intent patches preserve both phases', async () => {
+  wixDataMock._reset();
+  const intent = {
+    schemaVersion: 1,
+    bookingType: 'DUAL',
+    isDual: true,
+    phases: {
+      F1: { phase: 'F1', status: 'PREPARED', serviceId: SVC },
+      F2: { phase: 'F2', status: 'PREPARED', serviceId: RES_B },
+    },
+  };
+  await BC._initTransaction('pt-cas-dual', 'hash-cas-dual', 'tr-cas-dual', SVC, 'owner-cas', intent);
+
+  const results = await Promise.all([
+    BC.updateBookingWriterIntent(
+      'pt-cas-dual', 'F1', 'CREATED',
+      { bookingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, 'tr-cas-f1'
+    ),
+    BC.updateBookingWriterIntent(
+      'pt-cas-dual', 'F2', 'CREATED',
+      { bookingId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' }, 'tr-cas-f2'
+    ),
+  ]);
+  assert.ok(results.every(result => result.ok), JSON.stringify(results));
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-dual');
+  assert.equal(row.version, 2);
+  assert.equal(row.payload.writerIntent.phases.F1.status, 'CREATED');
+  assert.equal(row.payload.writerIntent.phases.F2.status, 'CREATED');
+  assert.equal(row.payload.writerIntent.phases.F1.bookingId, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(row.payload.writerIntent.phases.F2.bookingId, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+});
+
+test('BCORE-TX-12 concurrent transaction claims allow only one new owner', async () => {
+  wixDataMock._reset();
+  await BC._initTransaction('pt-cas-claim', 'hash-cas-claim', 'tr-cas-init', SVC);
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-claim');
+  row.expiresAt = new Date(Date.now() - 1000);
+  row.payload.expiresAt = row.expiresAt;
+
+  const claims = await Promise.all([
+    BC.claimTransaction('pt-cas-claim', 'owner-A', 'trace-A'),
+    BC.claimTransaction('pt-cas-claim', 'owner-B', 'trace-B'),
+  ]);
+  assert.equal(claims.filter(result => result.ok).length, 1);
+  assert.equal(claims.filter(result => !result.ok).length, 1);
+  const saved = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-claim');
+  assert.equal(saved.version, 1);
+  assert.ok(['owner-A', 'owner-B'].includes(saved.payload.ownerExecutionId));
+});
+
+test('BCORE-TX-13 legacy transaction without version is upgraded using heartbeat CAS', async () => {
+  wixDataMock._reset();
+  await BC._initTransaction('pt-cas-legacy', 'hash-cas-legacy', 'tr-cas-legacy', SVC);
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-legacy');
+  delete row.version;
+
+  const completed = await BC._completeTransaction(
+    'pt-cas-legacy',
+    { bookingId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' },
+    'tr-cas-legacy'
+  );
+  assert.equal(completed.ok, true);
+  const saved = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-legacy');
+  assert.equal(saved.version, 1);
+  assert.equal(saved.payload.status, 'COMPLETED');
+});
+
+
+test('BCORE-TX-14 malformed CAS metadata fails closed without changing transaction state', async () => {
+  for (const mutation of [
+    row => { row.version = "0"; },
+    row => { delete row.heartbeatAt; delete row.version; },
+  ]) {
+    wixDataMock._reset();
+    await BC._initTransaction('pt-cas-invalid', 'hash-cas-invalid', 'tr-cas-invalid', SVC);
+    const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-invalid');
+    mutation(row);
+
+    const result = await BC._completeTransaction(
+      'pt-cas-invalid',
+      { bookingId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' },
+      'tr-cas-invalid'
+    );
+    assert.equal(result.ok, false);
+    assert.ok([
+      'TRANSACTION_CAS_VERSION_INVALID',
+      'TRANSACTION_CAS_HEARTBEAT_REQUIRED',
+    ].includes(result.error));
+    assert.equal(row.payload.status, 'IN_PROGRESS');
+  }
+});
+
+
+test('BCORE-TX-15 versioned transaction uses version CAS even if root heartbeat needs repair', async () => {
+  wixDataMock._reset();
+  await BC._initTransaction('pt-cas-heartbeat-repair', 'hash-cas-heartbeat-repair', 'tr-cas-heartbeat-repair', SVC);
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-heartbeat-repair');
+  delete row.heartbeatAt;
+
+  const completed = await BC._completeTransaction(
+    'pt-cas-heartbeat-repair',
+    { bookingId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' },
+    'tr-cas-heartbeat-repair'
+  );
+  assert.equal(completed.ok, true);
+  assert.equal(row.version, 1);
+  assert.ok(row.heartbeatAt instanceof Date);
+  assert.ok(row.payload.heartbeatAt instanceof Date);
+});
