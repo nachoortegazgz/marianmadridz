@@ -37,6 +37,6 @@
 
 ## Validación
 
-- Pendiente de CI del commit final de esta PR: suite offline, ESLint, validadores SDK, Gitleaks y calidad documental.
+- CI de PR #1299 completada con PASS: Layer 1, Layer 2, suite offline completa, validadores SDK, ESLint, Gitleaks y calidad documental.
 - No ejecutados Wix Runtime, Preview E2E, Graph, SharePoint ni operaciones con reservas reales.
 - No se modifican reservas, CMS real, permisos ni datos históricos.
