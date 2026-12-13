@@ -39,11 +39,6 @@ function _toString(value) {
 }
 
 
-function _bytesToHex(bytes) {
-    return Array.from(bytes)
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
-}
 
 
 
