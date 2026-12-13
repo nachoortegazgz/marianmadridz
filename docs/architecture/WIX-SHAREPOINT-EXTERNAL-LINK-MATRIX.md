@@ -355,7 +355,7 @@ Las diez rutas anteriores pertenecen al resolvedor documentado en `RAW-SOURCE-MO
 | LNK-10 | Jornada con writer deshabilitado y ACL separada pendiente. | Corregir cadena de integridad, validar concurrencia/idempotencia, retención y permisos antes de habilitar. |
 | LNK-11 | Facturas recibidas sin productor Wix identificado. | Definir canal de recepción original y custodia documental; registrar procedencia y bytes. |
 | LNK-12 | Contrato raw no incorpora hashes en el sobre; hash/entrega pertenecen al transporte. | Mantener separación; definir y probar manifiesto técnico versionado sin mutar el payload. |
-| LNK-13 | El writer reserva en Wix CMS antes de que el transporte Graph compruebe `EXTERNAL_INTEGRATION_READ_ONLY`; la bandera no bloquea la reserva outbox en el código actual. | Mover/complementar el gate al inicio de `writeRawSourceEvent()` y añadir prueba negativa de cero reserva/cero transporte con la bandera activa. |
+| LNK-13 | [Corregido en código, pendiente CI/Runtime] El writer reserva en Wix CMS antes de que el transporte Graph compruebe `EXTERNAL_INTEGRATION_READ_ONLY`. | `writeRawSourceEvent()` consulta ahora la bandera global antes de delegar al core; con la bandera activa devuelve `NOT_QUEUED` sin validar/reservar ni invocar transporte. Pruebas negativas comprueban cero reserva/cero transporte y que los adapters no pueden anular el gate. Runtime sigue pendiente. |
 
 ### Criterio de aceptación de cada dominio
 
@@ -376,6 +376,8 @@ Un dominio solo se considera enlazado cuando se dispone de: origen autoritativo 
 |---|---|
 | `src/backend/rawSource/rawEnvelope.js` | Constructor del sobre raw v1 y clave técnica del evento. |
 | `src/backend/internalConfig.js` | Nombres canónicos de colecciones CMS, incluida `RawSourceOutbox`, y bandera `EXTERNAL_INTEGRATION_READ_ONLY`. |
+| `src/backend/exports/rawSourceWriter.js` | Frontera pública del writer; aplica el gate read-only antes de cualquier reserva. |
+| `src/backend/exports/rawSourceWriterCore.js` | Implementación interna de reserva idempotente, transporte y recibo; no debe ser llamada por productores directamente. |
 | `src/backend/dataAccessPolicy.js` | Validaciones de inserción, append-only a nivel de aplicación y reglas de colecciones. |
 | `docs/ESQUEMA_CMS.md` | Esquema físico documentado de colecciones Wix. |
 | `docs/architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md` | Decisión de custodia raw y separación de derivados. |
