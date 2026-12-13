@@ -886,9 +886,7 @@ export function _buildSlotLockControl(slotClave, lockOwnerId, ttlMs, serviceId) 
 async function _getLock(slotClave) {
     const id = safeLockId(slotClave);
     if (!id) return null;
-    const item = await elevatedGet(LOCKS_COL, id).catch(function () {
-        return null;
-    });
+    const item = await elevatedGet(LOCKS_COL, id);
     if (!item || item.controlType !== CONTROL_TYPE.SLOT_LOCK) return null;
     if (item.expiresAt) item.expiresAt = _toDateSafe(item.expiresAt);
     return item;
