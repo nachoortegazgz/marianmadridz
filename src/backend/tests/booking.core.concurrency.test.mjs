@@ -947,3 +947,21 @@ test('BCORE-TX-14 malformed CAS metadata fails closed without changing transacti
     assert.equal(row.payload.status, 'IN_PROGRESS');
   }
 });
+
+
+test('BCORE-TX-15 versioned transaction uses version CAS even if root heartbeat needs repair', async () => {
+  wixDataMock._reset();
+  await BC._initTransaction('pt-cas-heartbeat-repair', 'hash-cas-heartbeat-repair', 'tr-cas-heartbeat-repair', SVC);
+  const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-heartbeat-repair');
+  delete row.heartbeatAt;
+
+  const completed = await BC._completeTransaction(
+    'pt-cas-heartbeat-repair',
+    { bookingId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' },
+    'tr-cas-heartbeat-repair'
+  );
+  assert.equal(completed.ok, true);
+  assert.equal(row.version, 1);
+  assert.ok(row.heartbeatAt instanceof Date);
+  assert.ok(row.payload.heartbeatAt instanceof Date);
+});
