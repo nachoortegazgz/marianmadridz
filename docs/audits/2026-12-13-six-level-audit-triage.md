@@ -24,7 +24,7 @@
 - [x] **1.1.2 Inmutabilidad `AeatFiscalLedger` / `LogsAuditoria`: PARCIAL / RECTIFICADO.** `STATE-NOW.md` registra hooks `beforeUpdate` y `beforeRemove` para `AeatFiscalLedger`. `LogsAuditoria` no existe como colección del sitio; la auditoría vive en `ControlOperativo`. Revalidar protección real de CMS y pruebas de hooks, sin añadir hooks a una entidad inexistente.
 - [ ] **1.1.3 Atomicidad de locks/claims: CONFIRMADO PARCIAL.** `webhookEventClaims.js` ya usa lectura fuerte y CAS condicional por estado/trace/version. Booking tiene operaciones condicionales. Revisar por separado `fiscalLedgerLock.js`, `accountingLedger.js` y cada transición; no afirmar atomicidad transaccional de Wix Data ni sustituir CAS por `updateItem`.
 - [x] **1.1.4 Rate limit fiscal con buckets compartidos: FIX EN RAMA.** Los dos WebMethods autorizan primero (`requireCajero`/`requireAdmin`), resuelven `getTpvIdentityContext` y usan `identity.operatorId` como clave. Se añadió prueba contractual de orden de autorización/identidad/rate-limit y ausencia de buckets globales. Pendiente CI y prueba funcional de dos identidades distintas.
-- [ ] **1.1.5 Caché `staff.js` / `ControlOperativo`: REVALIDAR.** La caché LRU y límites ya existen. Comprobar consistencia del origen y la invalidación; no asumir que la ausencia de `consistentRead` se resuelve añadiéndolo a todas las lecturas.
+- [x] **1.1.5 Caché `staff.js` / `ControlOperativo`: HALLAZGO NO VIGENTE.** Relectura completa de `staff.js`: usa un LRU en memoria de instancia y consulta Bookings Staff Members / Contacts API; no lee `ControlOperativo` ni `MapaStaff` para el cache miss, por lo que `consistentRead` no aplica a este módulo. La caché se invalida mediante `invalidateStaffCache()`. Si existe otro `staffCache` persistido, es un control separado y debe auditarse en su módulo propietario.
 
 ### 1.2 Reservas online, sagas y UI
 
@@ -34,7 +34,7 @@
 - [x] **1.2.9 Fallback de revisión de Bookings: FIX EN RAMA.** `_fetchLiveRevision` rechaza IDs inválidos y falla con `DATABASE_ERROR` si `getBooking` falla o no devuelve `revision`; ya no vuelve a `cita.revision`/`writerRevision`. Se añaden pruebas contractuales. Runtime y prueba de recuperación siguen pendientes.
 - [x] **1.2.10 Fingerprint fecha/slot: FIX EN RAMA.** `_buildPairFingerprint` ahora rechaza `dateYmd` no válido o distinto de la fecha derivada de `f1Start`; solo deriva cuando el campo no se suministra. Test de regresión añadido.
 - [ ] **1.2.11 Interceptores E2E: REVALIDAR.** Asegurar que interceptan Bookings y Web Modules; demostrar que ninguna llamada externa real atraviesa el test.
-- [ ] **1.2.12 Aislamiento de notificaciones QA: CONFIRMADO COMO GATE PENDIENTE.** Separar flag de QA de fecha de producción. Ningún test debe enviar SMS/email ni dejar citas sintéticas residuales en un dataset compartido.
+- [x] **1.2.12 Notificaciones QA: PARCIALMENTE RESUELTO EN `main`.** `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false` existe en `internalConfig.js`; el writer exige bandera explícita, fase F1 y fecha productiva; F2 y confirmación presencial no notifican. Tests offline verifican el gate. Permanece pendiente la limpieza/aislamiento de reservas sintéticas del E2E (se retienen para inspección manual) y la validación real de automatizaciones/notificaciones en Wix Runtime.
 
 ### 1.3 TPV, caja y UI Admin
 
