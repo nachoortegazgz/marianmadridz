@@ -2,7 +2,7 @@
 
 **Estado:** resolvedor lógico puro implementado (incluye `invoices`, integrado en main por PR #1194); rutas exclusivamente propuestas, sin aprobación física, sin writer ni despliegue Runtime.
 **Autoridad:** ADR-2026-12-11-RAW-SOURCE-REPOSITORY y RAW-SOURCE-EVENT-CONTRACTS.
-**Biblioteca:** MarianMadrid_RegistroFiscal (única).
+**Biblioteca destino:** `Documentos` (nombre visible `Documentos compartidos`), drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. `MarianMadrid_RegistroFiscal` es una biblioteca distinta y no es destino de este enrutador.
 
 ## Regla de calendario
 
@@ -43,3 +43,12 @@ La jerarquía histórica de facturación y libros no se reutiliza automáticamen
 ## Límites
 
 La corrección del resolvedor y sus pruebas se limita a lógica pura. No modifica sharePointGraph.js, no crea carpetas online, no escribe archivos, no altera ACL, no activa secretos ni automatizaciones y no habilita producción. La integración con el capturador raw F00/F12 queda pendiente porque aún no existe un writer raw operativo acreditado. La zona laboral requiere carpeta y ACL separadas antes de habilitar entregas.
+
+
+## Estado físico provisionado — 2026-12-13
+
+La ubicación correcta se corrigió a la biblioteca `Documentos` / `Documentos compartidos`. Se crearon en su raíz `09_Eventos_Operativos_Raw` y las ocho carpetas de dominio definidas en la tabla, con `2026/11` bajo cada una. También se creó `06_Inventario_y_Stock/Movimientos_Fuente/2026/11`.
+
+No se creó `07_Laboral_RD8_2019`: permanece bloqueado hasta verificar y separar ACL laboral. Tampoco se creó la zona de derivados de gestoría: falta aprobar su ruta física y ACL diferenciada. Todas las carpetas nuevas están vacías. La estructura histórica `2026/2026-11` no se modificó y no debe confundirse con las rutas raw `.../2026/11`.
+
+El resolvedor sigue siendo puro y no escribe ni crea carpetas automáticamente. No habilitar writers hasta verificar ACL de aplicación/gestoría, aislamiento laboral, destino del secreto `MM_GRAPH_DRIVE_ID`, contrato raw y prueba E2E.
