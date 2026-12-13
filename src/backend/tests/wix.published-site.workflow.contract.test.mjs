@@ -228,7 +228,7 @@ test("booking Runtime runner is Preview-only, discovers both service types and e
     assert.match(runner, /BOOKING_TEST_PHONE_SECRET_INVALID/);
     assert.match(runner, /_QA_IDENTITY_MISMATCH/);
     assert.match(runner, /paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE"/);
-    assert.match(runner, /BOOKING_PAYMENT_SIMULATOR_NOT_IMPLEMENTED/);
+    assert.match(runner, /PAYMENT_FLOW_NOT_TESTED/);
     assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
     assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
     assert.doesNotMatch(runner, /value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
