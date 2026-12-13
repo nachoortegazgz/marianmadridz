@@ -36,3 +36,28 @@ En `src/backend/exports/sharePointGraph.js`, el transporte RAW sigue configurado
 
 ## Criterio de seguridad
 Esta rama modifica únicamente documentación. No se cambiaron permisos, conexiones, carpetas, archivos, Wix, SharePoint, Power Automate ni datos. No se afirma que las pruebas pendientes se hayan ejecutado. Los documentos históricos conservados no son instrucciones operativas.
+
+
+---
+
+## Addendum de cierre de la discrepancia de transporte — 2026-12-13
+
+Esta auditoría describe el corte anterior a PR #1293. Su diagnóstico P0 de
+`RAW_QA_SITE_ID` / `RAW_QA_DRIVE_ID` quedó **resuelto en código** mediante
+PR #1293, fusionada por squash en
+`2493206648305e69bdc20925584af006264f3ce8`.
+
+El writer RAW ahora toma `GRAPH_SITE_ID` y `GRAPH_DRIVE_ID`, valida
+`MarianMadrid_RegistroFiscal` y resuelve las rutas QA dentro de la biblioteca
+canónica. No reutiliza el sitio QA externo ni la biblioteca `Documents`.
+
+La discrepancia residual ya no es de constantes del writer: es de provisión
+física y seguridad del subárbol QA. El script
+`scripts/m365/Provision-MarianaMadridRawQaTree.ps1` fue corregido en la rama
+`fix/canonical-qa-sharepoint-schema` para usar Site ID/Drive ID canónicos y
+las cuatro rutas de [QA-TESTING-POLICY](../QA-TESTING-POLICY.md). La ejecución
+en tenant, la lectura de vuelta, las ACL únicas y el grant app-only del sitio
+canónico siguen pendientes hasta obtener evidencia directa.
+
+Los datos históricos de esta auditoría se conservan como evidencia del estado
+anterior; no deben interpretarse como descripción del código vigente.
