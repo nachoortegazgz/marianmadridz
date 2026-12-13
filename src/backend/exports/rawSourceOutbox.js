@@ -51,7 +51,7 @@ export function createRawSourceOutboxAdapter({
                     wql.eq("status", "PENDING"),
                     wql.eq("environment", "synthetic-qa")
                 ),
-                sort: [{ fieldName: "createdAt", order: "ASC" }],
+                sort: [{ fieldName: "createdAt", order: "ASC" }, { fieldName: "eventKey", order: "ASC" }],
                 limit: boundedLimit,
                 offset: boundedOffset,
                 consistency: CONSISTENCY.STRONG,
