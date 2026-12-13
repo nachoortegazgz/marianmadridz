@@ -1,7 +1,8 @@
 # Mapa físico de ocho raíces para custodia raw — 2026-12-13
 
-Estado: mapa lógico aprobado por el propietario para guiar el código; provisionamiento físico y writer raw todavía bloqueados por ACL/operación exacta de drive.
-Biblioteca: MarianMadrid_RegistroFiscal, sitio Marian Madrid - Archivo de Cumplimiento.
+Estado: mapa canónico aprobado y ocho raíces funcionales presentes en la biblioteca según inventario reconciliado 2026-12-13; el subárbol QA y sus ACL siguen pendientes de provisión/verificación.
+Sitio: https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento.
+Biblioteca: MarianMadrid_RegistroFiscal.
 Regla cardinal: exactamente ocho carpetas de primer nivel. No crear ni utilizar 09_Eventos_Operativos_Raw. No crear `_QA_SINTETICO` como raíz novena.
 
 ## Ocho carpetas de primer nivel
@@ -25,7 +26,7 @@ Regla cardinal: exactamente ocho carpetas de primer nivel. No crear ni utilizar 
 
 ## Aislamiento sintético
 
-`_QA_SINTETICO` es una subcarpeta dentro de la raíz funcional correspondiente, nunca una novena raíz: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` para C3 y bajo las raíces `06`, `07` y `08` para RAW. Los escritores deben resolver carpetas preexistentes; no crear automáticamente subcarpetas QA. Su existencia física y ACL separada se verifican antes de cualquier habilitación de escritura.
+`_QA_SINTETICO` es una subcarpeta dentro de la raíz funcional correspondiente, nunca una novena raíz. El código `syntheticQaPath()` la inserta inmediatamente después de la primera raíz. Las cuatro rutas canónicas son: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` para C3; `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`; `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw`; y `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` para RAW. Los escritores resuelven carpetas preexistentes; el provisionador controlado crea/verifica esas rutas con el Drive ID explícito. Su existencia física y ACL separada deben comprobarse antes de cualquier habilitación de escritura.
 
 ## Contrato de preservación
 
@@ -43,6 +44,6 @@ SHA-256 se calcula sobre los bytes originales antes del envío y se verifica tra
 
 ## Estado de provisión y límites
 
-La raíz física actualmente leída contiene seis carpetas: 01, 02, 03, 04, 06, 08. Las carpetas 05 y 07 del mapa aprobado están pendientes de provisión. No se crean en esta intervención porque el conector disponible no expone creación de carpeta por driveId exacto; el método path-based puede seleccionar la biblioteca predeterminada Documentos, que está descartada como destino.
+La última reconciliación de inventario confirmó las ocho raíces funcionales en la biblioteca canónica. La lectura directa de los cuatro padres 05–08 realizada el 2026-12-13 confirma que `_QA_SINTETICO` todavía no existe en ninguno de ellos. El provisionador `scripts/m365/Provision-MarianaMadridRawQaTree.ps1` ya opera por `/drives/{DriveId}` y valida Site ID, Drive ID, nombre de biblioteca y padre; su ejecución real en tenant y el read-back de las cuatro rutas siguen pendientes. No usar acciones path-based que puedan resolver la biblioteca predeterminada `Documentos`.
 
 No se ha escrito ningún evento de negocio, no se ha movido histórico, no se han modificado ACL ni secretos, y no se ha activado Wix/Power Automate. EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO hasta ACL, retención, writer raw, QA sintético y E2E con read-back/hash.
