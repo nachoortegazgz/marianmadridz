@@ -9,12 +9,13 @@ const DOMAIN_ROOTS = Object.freeze({
     payments: "09_Eventos_Operativos_Raw/03_Pagos_Transacciones",
     tpv: "09_Eventos_Operativos_Raw/04_TPV",
     cash: "09_Eventos_Operativos_Raw/05_Caja_Movimientos",
+    invoices: "09_Eventos_Operativos_Raw/07_Facturas",
     refunds: "09_Eventos_Operativos_Raw/06_Devoluciones_Reembolsos",
     inventory: "06_Inventario_y_Stock/Movimientos_Fuente",
     labor: "07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales",
     documents: "09_Eventos_Operativos_Raw/08_Documentos",
 });
-const ISO_TIMESTAMP_WITH_OFFSET = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})$/;
+const ISO_TIMESTAMP_WITH_OFFSET = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})$/;
 
 function invalid(code) {
     const error = new Error(code);
