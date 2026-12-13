@@ -2,7 +2,7 @@
 
 **Corte:** 2026-12-13  
 **Base:** `main` después de PR #1255.  
-**Estado:** implementación en rama; pendiente CI y Runtime.
+**Estado:** integrado en `main`; CI offline SUCCESS; Runtime pendiente.
 
 ## Diagnóstico
 
@@ -10,7 +10,7 @@
 
 Los mismos registros IDEMPOTENCY también se modificaban desde `updateBookingWriterIntent()` y `claimTransaction()`; parchear solo `_writeTransaction()` dejaría escritores paralelos sobre el mismo control.
 
-## Corrección implementada en la rama
+## Corrección integrada en `main`
 
 - Cada control IDEMPOTENCY nuevo incluye `version: 0` y `heartbeatAt` en la raíz y en `payload`.
 - Todas las transiciones de estado pasan por `_writeTransaction()`, que usa `bulkPatchItems()` con condición de tipo y versión esperada; el patch incrementa la versión de forma atómica.
@@ -39,6 +39,7 @@ Los mismos registros IDEMPOTENCY también se modificaban desde `updateBookingWri
 ## Límites
 
 - **[Verificado en código]** Las transiciones de IDEMPOTENCY inspeccionadas ya no usan `elevatedUpdate(TRANSACTIONS_COL,...)`; todas delegan en el patch condicionado.
-- **[No comprobado]** La suite offline aún no ha finalizado en CI de esta rama. No se ha ejecutado Wix Runtime ni se ha probado el comportamiento real de los hooks del sitio con esta ruta.
-- **[Pendiente en MVP-15]** Identidad `sessionMemberId` en `confirmPayment` y exclusión mutua de `rescheduleDualBookings` siguen fuera de este cambio.
+- **[CI verificado en PR #1258]** Backend offline quality gates SUCCESS (run `49105005129`: Layer 1, Layer 2, suite completa, SDK verifiers y ESLint); Documentation quality SUCCESS (run `49105005193`, changed links); Gitleaks SUCCESS (run `49105005114`). `npm audit`, su informe y el escaneo de todos los enlaces del repositorio se omitieron por configuración del workflow PR.
+- **[No comprobado]** No se ha ejecutado Wix Runtime ni se ha probado el comportamiento real de los hooks del sitio con esta ruta.
+- **[Pendiente en MVP-15]** Identidad `sessionMemberId` antes del rate limit de `confirmPayment` sigue pendiente. `rescheduleDualBookings` ya contiene locks de intervalos originales y destino, orden canónico, heartbeat y liberación con token/versión; falta prueba dedicada de concurrencia y Runtime.
 - **[Seguridad]** No se cambia autenticación de miembros, permisos, reservas nativas, pagos, CMS físico ni configuración de Wix.
