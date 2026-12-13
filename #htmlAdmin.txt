@@ -290,7 +290,7 @@
             messageId,
             requestId: messageId,
             ...(bridgeId ? { bridgeId } : {}),
-            payload: { ...payload, traceId }
+            payload: { ...payload, nonce: HANDSHAKE_NONCE, traceId }
           }, PARENT_ORIGIN);
         } catch (error) {
           console.error('[admin-widget] No se pudo enviar mensaje al controlador Velo.', error);
