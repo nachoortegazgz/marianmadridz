@@ -158,3 +158,15 @@ No se insertaron ni actualizaron items Wix, no hubo escrituras Graph/SharePoint 
 7. Mantener el exportador C3 como derivado separado y mantener todos los gates de producción cerrados.
 
 **Conclusión:** el serializador raw JSON está orientado a no transformar y se ha corregido el caso -0. El mapping de outbox coincide estructuralmente con los campos obligatorios del schema observado y el rawPayload ya no se duplica en el campo no cifrado. Aun así, no existe cadena de custodia end-to-end demostrada: falta insert/read-back Runtime, el binario no tiene outbox/recovery y no hay productores ni fixtures auténticas. P0-03 sigue BLOCKED hasta cerrar los puntos 1–6.
+
+
+## Latest live read-back — revision 19 and privileged item permissions (2026-12-13)
+
+This addendum supersedes the revision-18 / CMS_EDITOR read-back above:
+- RawSourceOutbox is revision 19, 35 fields, zero records.
+- serialized is encrypted and immutable; payload is unencrypted and contains only a technical pointer plus checksum. The current main adapter preserves the original rawPayload only inside serialized.
+- attempt and transportItemId are optional, immutable receipt-only fields.
+- itemRead/itemInsert/itemUpdate/itemRemove now read back as PRIVILEGED with no special permissions. This policy was tightened from CMS_EDITOR; no item records were inserted, updated or removed.
+- The current adapter's mapping and privacy change are covered by offline tests; no Wix Runtime insert/read-back has been performed.
+
+The remaining P0-03 blockers are unchanged: no binary outbox/recovery, no producers, no authentic Wix Runtime fixtures, no attempt ledger per delivery retry, no app-only target proof and no E2E. Keep EXTERNAL_INTEGRATION_READ_ONLY=true.
