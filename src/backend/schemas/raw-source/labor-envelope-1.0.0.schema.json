@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:marianmadrid:raw-source-envelope:labor:1.0.0",
+  "title": "Marian Madrid Raw Source Envelope - Jornada laboral",
+  "allOf": [
+    { "$ref": "urn:marianmadrid:raw-source-envelope:1.0.0" },
+    {
+      "type": "object",
+      "properties": {
+        "sourceDomain": { "const": "labor" },
+        "sourceSystem": { "enum": ["MARIAN_LABOR"] }
+      }
+    }
+  ],
+  "$comment": "Familias contractuales objetivo (RAW-SOURCE-EVENT-CONTRACTS.md #3, fuente primaria RegistrosHorariosStaff): clock-in, clock-out, correction requested/approved/rejected. IDs/vinculos minimos: laborRecordId, staff/member ID, original record ID, signature/hash. Estos nombres son objetivo, no afirmacion de que el productor correspondiente este configurado o disponible en este sitio. eventType no se restringe a un enum: el adaptador debe conservar el valor real de origen, nunca renombrarlo. Este dominio requiere segregacion ACL propia (07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw) y no exige NIFEmisor ni NumSerieFactura segun el ADR de metadatos condicionales."
+}

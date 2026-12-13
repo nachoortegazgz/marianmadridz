@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:marianmadrid:raw-source-envelope:refunds:1.0.0",
+  "title": "Marian Madrid Raw Source Envelope - Devoluciones",
+  "allOf": [
+    { "$ref": "urn:marianmadrid:raw-source-envelope:1.0.0" },
+    {
+      "type": "object",
+      "properties": {
+        "sourceDomain": { "const": "refunds" },
+        "sourceSystem": { "enum": ["WIX_ECOMMERCE"] }
+      }
+    }
+  ],
+  "$comment": "Familias contractuales objetivo (RAW-SOURCE-EVENT-CONTRACTS.md #3, fuente primaria Wix eCommerce / PSP): return requested/received/approved, refund requested/completed/failed/reversed. IDs/vinculos minimos: returnId, refundId, transactionId, orderId, lineItemId. Estos nombres son objetivo, no afirmacion de que el webhook correspondiente este configurado o disponible en este sitio. eventType no se restringe a un enum: el adaptador debe conservar el valor real de origen, nunca renombrarlo. No inferir una devolucion a partir de un reembolso parcial sin el evento fuente correspondiente."
+}

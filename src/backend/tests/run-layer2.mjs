@@ -8,6 +8,7 @@ const root = join(here, "..", "..", "..");
 const suites = [
   "accountingLedger.writer.offline.test.mjs",
   "rawSourceEnvelope.contract.test.mjs",
+  "rawSourceDomainSchemas.contract.test.mjs",
   "crons.jobsConfigParity.test.mjs",
   "sharePointGraph.contract.test.mjs",
   "sharePointGraph.offline.integration.test.mjs",
