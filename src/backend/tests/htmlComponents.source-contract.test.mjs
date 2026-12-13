@@ -21,6 +21,7 @@ function extractInlineScripts(html, label) {
 const serviceHtml = read("#htmlWidgetCustomService.txt");
 const tpvHtml = read("#htmlTPV.txt");
 const confirmationHtml = read("#html2.txt");
+const confirmationPage = read("src/pages/ConfirmacionReserva.q5vps.js");
 const calendarHtml = read("#html1.txt");
 const adminHtml = read("#htmlAdmin.txt");
 const bridge = read("src/public/widgetBridge.js");
@@ -410,4 +411,23 @@ test("legacy CajaActual reconciliation is visible only for the unverified projec
   assert.ok(writeStart >= 0 && writeEnd > writeStart);
   assert.ok(tpvHtml.slice(writeStart, writeEnd).includes("SESSION_RECONCILE"));
   assert.ok(tpvHtml.slice(synchronizedStart, synchronizedEnd).includes("SESSION_RECONCILE"));
+});
+
+
+test("confirmation page recovers bookingId from URL query when lightbox context is absent", () => {
+  assert.match(confirmationPage, /async function _resolveConfirmationContext\(\)/);
+  assert.match(confirmationPage, /await lightbox\.getContext\(\)/);
+  assert.match(confirmationPage, /await location\.query\(\)/);
+  assert.match(confirmationPage, /query && query\.bookingId/);
+  assert.match(confirmationPage, /getConfirmedBookingForDisplay\(\{ bookingId \}\)/);
+  assert.doesNotMatch(confirmationPage, /const context = await lightbox\.getContext\(\);/);
+});
+
+test("dual confirmation details use safe DOM nodes and textContent", () => {
+  assert.doesNotMatch(confirmationHtml, /txtDualInfo\.innerHTML\s*=/);
+  assert.match(confirmationHtml, /txtDualInfo\.replaceChildren\(\)/);
+  assert.match(confirmationHtml, /document\.createTextNode\(" " \+ hora\)/);
+  assert.match(confirmationHtml, /phase1Label\.textContent\s*=/);
+  assert.match(confirmationHtml, /phase2Label\.textContent\s*=/);
+  assert.match(confirmationHtml, /dualNote\.textContent\s*=/);
 });
