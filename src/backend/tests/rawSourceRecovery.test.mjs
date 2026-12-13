@@ -60,7 +60,7 @@ test("recovery marks a verified delivery with a failed receipt as deliveryVerifi
     assert.equal(result.status, "PARTIAL");
     assert.equal(result.pending, 1);
     assert.equal(result.failures[0].deliveryVerified, true);
-    assert.equal(result.failures[0].errorCode, "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED");
+    assert.equal(result.failures[0].errorCode, "RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED");
     assert.equal(result.failures[0].causeCode, "CMS_TIMEOUT");
 });
 
