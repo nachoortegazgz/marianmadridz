@@ -10,6 +10,14 @@
 - ACL leída: 05/07 Owners; RAW 08 Owners + Members lectura; RAW 06 Owners + Visitors lectura + Members escritura. P1-02 debe resolver privilegios e identidad del gestor.
 - Auditoría: `docs/audits/2026-12-13-P1-01-SHAREPOINT-PHYSICAL-SEPARATION-READBACK.md`.
 
+### P1-02 — permisos SharePoint (lectura, 2026-12-13)
+- 05/07: Owners y buzón del sitio con owner; gestoría no acreditada. El perfil operativo no enumera 05/07.
+- RAW 08: Owners owner, Members read. RAW 06: Owners owner, Visitors read, Members write. Permisos demasiado amplios para RAW.
+- `admin@` enumera las ocho raíces; `marian@` solo seis. No se ha probado asignación directa ni membresía de grupos. El buzón del sitio no equivale a `marian@`.
+- Grant app-only `Sites.Selected` en sitio canónico no verificado. Catálogo de etiquetas de sensibilidad vacío; retención, auditoría y protección contra borrado no verificables con el conector actual.
+- Sin correo exacto del gestor no se pueden aplicar ACL nominales. No se modificaron permisos.
+- Informe: `docs/audits/2026-12-13-P1-02-SHAREPOINT-PERMISSIONS-AUDIT.md`.
+
 ### Destino único y regla documental
 - Único sitio del proyecto: `MarianMadridCumplimiento`.
 - Única biblioteca: `MarianMadrid_RegistroFiscal`. La biblioteca `Documentos`/ `Documents` no se usa en este proyecto.
