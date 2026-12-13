@@ -52,6 +52,8 @@
 - [Auditoría de preparación read-only Capa 3](audits/2026-12-12-READONLY-ECOSYSTEM-RELEASE-GATE.md) — barrera externa activa y límites de certificación.
 - [Barrera fiscal TPV](audits/2026-12-12-TPV-FISCAL-WRITE-GATE.md) — writer fiscal bloqueado por defecto hasta aprobar gates AEAT.
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
+- [Revalidación de contratos de eventos Wix MVP-01](audits/2026-12-13-WIX-EVENTS-CONTRACT-REVALIDATION.md) — nombres Velo Bookings V2/eCommerce, wrappers e idempotencia; Runtime pendiente.
+- [Mapa de writers legacy MVP-02](audits/2026-12-13-LEGACY-CASH-WRITER-CALLGRAPH.md) — call graph de pagos de reservas, ledger legacy, proyección de caja y recuperación.
 - [Auditorías y evidencias fechadas](audits/) — evidencia de una ejecución concreta, nunca sustituto del estado live.
 
 ## Históricos
