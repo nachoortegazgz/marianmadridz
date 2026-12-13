@@ -1,3 +1,73 @@
+## Consolidación para pausa técnica profesional — 2026-12-13 (estado al cierre)
+
+> Esta sección prevalece sobre cualquier nota histórica anterior que identifique como destino RAW/QA la biblioteca `Documents` o el sitio `marianmadrid-QA-Sintetico-Integraciones`. Esas referencias quedan revocadas para este proyecto; se conservan solo como historial de auditoría.
+
+### Destinos canónicos e invariantes
+
+- **SharePoint canónico único:** sitio `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`; biblioteca `MarianMadrid_RegistroFiscal`; drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- **No usar:** biblioteca general `Documents` ni el sitio `marianmadrid-QA-Sintetico-Integraciones`. No crear ni reutilizar destinos externos al sitio canónico.
+- **Ocho raíces aprobadas:** `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `05_Paquetes_Gestoria_Trimestral`, `06_Inventario_y_Stock`, `07_Laboral_RD8_2019`, `08_Auditoria_y_Trazabilidad`. La raíz `09_Eventos_Operativos_Raw` está prohibida.
+- RAW conserva cada dato atómico y documento original sin cálculos, clasificación, normalización semántica ni proyección de la capa de integración. El gestor/contable transforma RAW y genera derivados en zona separada.
+- QA debe estar aislado del histórico. En producción real, los históricos no se mueven, modifican ni eliminan. Antes del despliegue real se permiten altas, cambios y borrados solo en pruebas sintéticas controladas y aisladas.
+- Un solo escritor RAW: Wix → Graph → SharePoint. Power Automate no será segundo escritor RAW.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece activo. Sin E2E, escrituras externas ni publicación/activación de producción hasta gates y autorización explícita.
+
+### Wix CMS — RawSourceOutbox
+
+- Sitio Wix actual: `Marian Madrid Peluquería y Estética`, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; estado conocido: Draft, Velo habilitado, región ES, zona horaria Europe/Madrid. No crear un segundo sitio.
+- El usuario autorizó provisionar `RawSourceOutbox` en el CMS del sitio actual. La comprobación de existencia encontró que **ya estaba creada**; por tanto, no se creó ni alteró el esquema.
+- Verificación GET del esquema: colección `RawSourceOutbox`, displayName `RAW Source Outbox — eventos originales`, revisión `1`; permisos `insert/update/remove/read=ADMIN`.
+- Campos de negocio confirmados: `eventId` TEXT requerido; `eventType` TEXT requerido; `sourceModule` TEXT; `sourceCollection` TEXT; `sourceItemId` TEXT; `occurredAt` DATETIME; `traceId` TEXT; `correlationId` TEXT; `idempotencyKey` TEXT requerido; `schemaVersion` TEXT requerido; `payload` OBJECT requerido; `payloadHash` TEXT; `contentChecksum` TEXT; `deliveryStatus` TEXT; `deliveryAttempts` NUMBER; `nextAttemptAt` DATETIME; `deliveredAt` DATETIME; `lastDeliveryError` TEXT; `environment` TEXT; `testRunId` TEXT; `createdAt` DATETIME.
+- Conteo de elementos consultado en CMS: **0**. No se insertaron fixtures ni registros durante esta intervención.
+- Importante: el esquema real usa `payload` OBJECT (no campos separados `rawEnvelope`/`rawPayload`) y `contentChecksum` adicional. Antes de conectar el writer, reconciliar el mapeo de `rawEnvelope.js`/outbox con este esquema; no renombrar ni ampliar campos sin revisar callers, contratos y alcance de Preview/Live.
+- El usuario confirma que las escrituras de registros desde Wix Preview quedan en sandbox; la inspección de la API de colecciones no demuestra por sí sola el aislamiento de datos. El esquema de colección puede compartirse con Live: no modificar esquema sin revisar impacto Live. La pasarela sigue desconectada y no hay actividad real hasta despliegue.
+
+### SharePoint / M365 — estado verificado y límites
+
+- Consentimiento de aplicación, permisos app-only y `Sites.Selected` con grant específico `write` para el sitio QA fueron confirmados por el usuario como verificados previamente. Esto **no** demuestra token adquirido desde Wix Runtime ni escritura/read-back contra el sitio canónico.
+- La evidencia ACL antigua del sitio QA externo no es evidencia aplicable al sitio canónico y no debe reutilizarse como autorización.
+- Las ocho raíces están documentadas en la biblioteca canónica. La existencia de rutas sintéticas bajo una ubicación QA dentro de esta biblioteca, aislamiento QA, permisos de aplicación sobre el sitio canónico y read-back SHA-256 siguen sin certificación.
+- No se hicieron escrituras, cambios de ACL, movimientos ni eliminaciones en SharePoint. No se tocaron históricos.
+
+### Integración RAW — código y gates
+
+- `rawEnvelope.js` preserva `rawPayload` por referencia y el envelope v1 usa `schemaVersion=1.0.0`. `contentChecksum` no es propiedad del envelope; es metadato de outbox/recibo.
+- El contrato C3 derivado (`exportContract.js`) es independiente y no sustituye al payload RAW. `recordHash` C3 es SHA-256 hexadecimal de 64 caracteres; `issuerTaxId` no admite null; `correctionReference` sí puede ser null.
+- El resolvedor RAW tiene diez destinos terminales en ocho raíces; Laboral mantiene su jerarquía especial. Inventario y Laboral se alojan bajo sus raíces segregadas.
+- La colección `RawSourceOutbox` existe, pero no se ha demostrado el productor Runtime conectado ni el transporte Graph al sitio canónico. El wiring del writer a productores Wix Runtime, el mapeo CMS real, la idempotencia end-to-end, el SHA-256 preenvío/read-back y las pruebas sintéticas siguen pendientes.
+- El cierre Z dispone de lógica de cálculo pura y WebMethod `generarCierreZ`, pero no emitter RAW conectado. PA-02B es resumen/lectura de Cierre Z, no copia literal del payload RAW ni de los 66 campos físicos CMS.
+- No hay evidencia suficiente para declarar E2E Wix → SharePoint completado. Mantener el gate read-only.
+
+### Power Automate
+
+- No se desplegó ni activó PA-01…PA-05. Las definiciones continúan como diseños/documentación.
+- No hay acciones invocables de Power Automate Management/Power Platform/Outlook en esta sesión; por tanto, no se pudieron crear, modificar ni verificar flujos o connection references.
+- PA-01 (facturas recibidas) y PA-04 (rutas mensuales QA) son candidatos iniciales, pero PA-04 debe apuntar exclusivamente a `MarianMadrid_RegistroFiscal` y nunca a `Documents`.
+- PA-02/03/05 permanecen bloqueados por productores, contratos, outbox, evidencia y gates de seguridad. PA no escribe RAW.
+
+### Estado de la ejecución y CI
+
+- No se modificaron registros Wix, colecciones, reservas, pedidos, pagos, TPV, caja, facturas, inventario, jornada, SharePoint, ACL, secretos ni históricos.
+- La comprobación de `RawSourceOutbox` fue GET + count; resultado: existe, revisión 1, cero elementos.
+- El último estado de PRs y CI previamente consolidado está en las secciones históricas de este archivo y en las auditorías enlazadas. Esta pausa no debe inferir nuevos checks, merges ni Runtime PASS.
+- Producción: **NO-GO**. E2E externo: **NO-GO**. Captura RAW Runtime: **NO-GO hasta completar gates**.
+
+### Próxima sesión — orden de reanudación
+
+1. Releer este documento y `docs/audits/2026-12-13-RAW-PAUSE-STATE.md`; tomar `MarianMadrid_RegistroFiscal` como única biblioteca de proyecto.
+2. Inspeccionar en código todos los callers de `RawSourceOutbox`, el writer y los adaptadores; comparar el contrato de datos con los campos reales de la colección. Resolver explícitamente `payload` vs envelope/payload, `payloadHash` vs `contentChecksum`, y política de idempotencia sin alterar datos.
+3. Inspeccionar el estado Preview/sandbox y comprobar la no contaminación de Live sin insertar datos ni cambiar el esquema.
+4. Cerrar el mapa físico de QA sintético bajo el sitio y biblioteca canónicos, las ACL y el grant app-only del sitio canónico; no usar el sitio QA externo.
+5. Conectar los productores originales por dominio sin transformar payloads. Capturar fixtures sintéticos representativos en Preview y comprobar preservación, idempotencia, reintentos y SHA-256.
+6. Verificar token app-only desde Wix Runtime y solo después, con autorización explícita E2E, ejecutar read-back contra SharePoint canónico.
+7. Reanudar Power Automate cuando estén disponibles las acciones administrativas; desplegar primero PA-01/PA-04 solo tras confirmar rutas, conexiones y ausencia de escrituras RAW duplicadas.
+8. Registrar cada cambio en auditoría fechada, abrir PR contra `main`, revisar CI y fusionar únicamente con checks requeridos satisfactorios.
+
+**Punto exacto de pausa:** colección Wix existente y vacía; ningún escritor Runtime conectado ni prueba E2E externa acreditada; biblioteca SharePoint canónica identificada, pero QA físico/grant/read-back aún no cerrados; Power Automate no desplegado. No repetir auditorías ya verificadas sin cambios de principal, aplicación, sitio o permisos.
+
+
+---
+
 ## Cierre MVP-16 / avance MVP-17 — 2026-12-13
 
 - **[PR #1271 integrada]** La página de confirmación recupera `bookingId` o `displayToken` desde `location.query()` cuando no hay contexto lightbox. El WebMethod conserva validación de propietario MEMBER o consumo de token de un solo uso. CI post-merge: Backend, Documentation y Gitleaks SUCCESS (runs `49106854299`, `49106854271`, `49106854302`).
