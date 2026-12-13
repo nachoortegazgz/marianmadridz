@@ -270,3 +270,15 @@ Referencias:
 - https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/inventory-item-updated-with-reason
 - https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-created
 - https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-updated
+
+
+### Identificación de la app propietaria de las automatizaciones programadas
+
+La appId `139ef4fa-c108-8f9a-c7be-d5f492a2c939`, asociada como `triggerAppId` a las 24 automatizaciones APPLICATION con trigger programado, se consultó con **Get App** (GET, sin secretos). Wix devolvió:
+- `name = Wix Automations`
+- `status = ACTIVE`
+- `namespace = @triggers-group/automations`
+- `codeIdentifier = TriggersGroupAutomations`
+- `hasSecretsReturned = false`
+
+Por tanto, esas 24 automatizaciones son de la app de plataforma Wix Automations, no evidencia de una app de integración Marian Madrid ni de un receptor propio de webhooks. No se debe usar esta appId como propietario de suscripciones de la integración.
