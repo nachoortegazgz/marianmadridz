@@ -1539,7 +1539,7 @@ export async function updateBookingWriterIntent(pairToken, phase, status, metada
             updatedAt: new Date().toISOString(),
         };
         const nextPayload = { ...payload, writerIntent: updatedWriterIntent };
-            try {
+        try {
             await _writeTransaction(id, nextPayload, doc);
             return { ok: true, writerIntent: updatedWriterIntent };
         } catch (error) {
