@@ -296,6 +296,23 @@ test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 bo
   assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0, 'persistence is not reached when F2 Writer fails');
   assert.ok(slotsState.calls.some((call) => call.serviceId === F1_SERVICE_ID));
   assert.ok(slotsState.calls.some((call) => call.serviceId === F2_SERVICE_ID));
+
+  const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
+  const slotLocks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
+  assert.equal(slotLocks.length, 2, 'both F1 and F2 locks must have been acquired');
+  assert.ok(slotLocks.every((row) => row.payload?.lockStatus === 'RELEASED'),
+    'both slot locks must be released after the failed dual saga');
+  assert.ok(slotLocks.every((row) => row.expiresAt instanceof Date && row.expiresAt.getTime() === 0),
+    'released lock leases must be expired');
+
+  const transactions = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
+  assert.equal(transactions.length, 1, 'one durable transaction claim must be retained');
+  assert.equal(transactions[0].payload?.status, 'FAILED_RETRYABLE',
+    'the failed saga must not leave its idempotency transaction IN_PROGRESS');
+  assert.equal(transactions[0].payload?.writerIntent?.phases?.F1?.status, 'COMPENSATED',
+    'the F1 writer intent must record verified compensation');
+  assert.equal(transactions[0].payload?.writerIntent?.phases?.F2?.status, 'INTENT',
+    'the F2 writer intent must preserve that its create attempt began but returned no booking');
 });
 
 test.after(() => {
@@ -340,4 +357,52 @@ test('QA-DUAL-BOOKING-03 partial CitasF2 persistence marks the written projectio
   assert.equal(citas[0].bookingStatus, IC.CITAS_BOOKING_STATUS.CANCELED);
   assert.equal(citas[0].meta.compensated, true);
   assert.equal(citas[0].meta.compensationTraceId, 'trace-qa-dual-cms-partial-001');
+});
+
+
+
+test('QA-DUAL-BOOKING-04 failed native cancellation queues recovery without masking the original F2 Writer failure', async () => {
+  seedCatalog();
+  slotsState.failAt = 2;
+  const bookingsSdk = mocks.sdk['@wix/bookings::bookings'];
+  const originalGetBooking = bookingsSdk.getBooking;
+  bookingsSdk.getBooking = async () => {
+    throw new Error('synthetic compensation read failure');
+  };
+
+  let result;
+  try {
+    result = await executeBookingSaga(bookingPayload('trace-qa-dual-compensation-pending-001'));
+  } finally {
+    bookingsSdk.getBooking = originalGetBooking;
+  }
+
+  assert.equal(result.status, 'ERROR');
+  assert.ok(result.error?.code, 'the original booking failure remains a structured error');
+  assert.match(result.error?.message || '', /synthetic F2 Writer failure/,
+    'the compensation read failure must not replace the original F2 Writer error');
+  assert.equal(writerCalls.length, 2);
+  assert.equal(cancellationCalls.length, 0, 'native cancellation is not attempted without a fresh booking read');
+  assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0,
+    'no active projection is fabricated when F2 creation failed and F1 cancellation is unverified');
+
+  const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
+  const queued = controls.find((row) =>
+    row.controlType === IC.CONTROL_TYPE.COMPENSATION &&
+    row.bookingId === BOOKING_F1_ID &&
+    row.kind === IC.COMPENSATION_KIND.CANCEL_BOOKING
+  );
+  assert.ok(queued, 'failed compensation must be durably queued for recovery');
+  assert.equal(queued.status, 'PENDING');
+  assert.match(queued.payload?.lastError || '', /synthetic compensation read failure/);
+
+  const transaction = controls.find((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
+  assert.equal(transaction?.payload?.status, 'FAILED_RETRYABLE',
+    'the transaction must be terminal for replay while compensation is separately recoverable');
+  assert.equal(transaction?.payload?.writerIntent?.phases?.F1?.status, 'COMPENSATION_PENDING',
+    'writer intent must expose the unresolved F1 compensation');
+  const locks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
+  assert.equal(locks.length, 2);
+  assert.ok(locks.every((row) => row.payload?.lockStatus === 'RELEASED'),
+    'slot locks must be released even when native compensation needs recovery');
 });
