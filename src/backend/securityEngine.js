@@ -53,6 +53,22 @@ function _bytesToHex(bytes) {
 // BLOQUE 2 - HASH SHA-256
 // =============================================================================
 
+export async function hashSHA256Bytes(input) {
+    if (!(input instanceof Uint8Array) && !(input instanceof ArrayBuffer)) {
+        throw new TypeError("HASH_BYTES_INPUT_REQUIRED");
+    }
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+    if (bytes.byteLength === 0) throw new TypeError("HASH_INPUT_REQUIRED");
+    try {
+        return createHash("sha256").update(bytes).digest("hex");
+    } catch (error) {
+        log.error("hashSHA256Bytes failed", {
+            message: error?.message || String(error),
+        });
+        throw new Error("HASH_UNAVAILABLE");
+    }
+}
+
 export async function hashSHA256(input) {
     const value = _toString(input);
 
