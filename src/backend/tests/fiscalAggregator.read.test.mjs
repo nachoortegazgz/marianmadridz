@@ -81,6 +81,8 @@ test('NUM-01 numeric fiscal fields reject missing or invalid values without mask
     [T.readTaxableAmount, null, 'taxBase'],
     [T.readTaxAmount, '', 'taxAmount'],
     [T.readTaxRate, 'not-a-number', 'tipoImpositivo'],
+    [T.readTaxableAmount, '0x10', 'taxBase'],
+    [T.readTaxAmount, '1e2', 'taxAmount'],
   ]) {
     assert.throws(
       () => reader({ taxBase: value, taxAmount: value, tipoImpositivo: value }),
