@@ -202,3 +202,12 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 7. No crear ni activar PA-01..PA-05 ni habilitar entrega Graph hasta validar contrato, autenticación, destino QA, idempotencia, secure inputs/outputs, ACL, retención y aprobación específica. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`.
 
 **Resultado:** sitio y biblioteca accesibles por lectura; estructura física incompleta; ACL individual/app-only sin acreditar; Power Automate connections confirmadas por la propietaria, pero flows no inspeccionables desde esta sesión. Producción **NO-GO**.
+
+
+## Estado de provisión y gates — Ronda 3 · 2026-12-13
+
+- **PROVISIONED:** ocho raíces físicas en la biblioteca canónica.
+- **PLANNED:** subárbol QA en 05/06/07/08; grants app-only; ACL por identidad; retención/auditoría; E2E published-site; PA-01…PA-05.
+- **P0 confirmado:** ACL heredadas con Members write en 01–04 y 06; 05/07/08 tienen ACL directas no uniformes.
+- `syntheticQaPath()` tiene corrección de ruta y test en rama no fusionada. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+- No ejecutar writer ni script antiguo de QA. El script `Provision-MarianaMadridRawQaTree.ps1` está retirado y falla cerrado.
