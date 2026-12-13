@@ -339,3 +339,8 @@ El gestor/contable accede a las fuentes y genera libros, asientos, clasificacion
 Se preserva el árbol histórico. No mover, renombrar ni reclasificar documentos existentes sin inventario y aprobación. El gestor tendrá lectura sobre fuentes y escritura solo en derivados; los permisos reales, versionado, auditoría, retención y protección contra eliminación siguen pendientes de prueba. Append-only de aplicación no equivale a WORM de SharePoint.
 
 **Impacto:** los exportadores actuales que preparan paquetes agregados no se consideran canal suficiente para cumplir esta decisión. Antes de habilitar entregas debe inventariarse cobertura por writer/proceso, definir contratos raw versionados por dominio, probar igualdad/round-trip y read-back SHA-256, y separar claramente fuente, ledger de entrega y derivados profesionales. Ningún cambio activa por sí mismo Graph Runtime, crons, Power Automate, remisión AEAT o producción.
+
+
+## Corrección de ubicación raw-source — 2026-12-13
+
+La biblioteca de destino correcta es `Documentos` / `Documentos compartidos`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. La biblioteca `MarianMadrid_RegistroFiscal` es independiente y no es destino del canal raw. La estructura raw provisionada está en la raíz de Documentos; las referencias históricas anteriores a la otra biblioteca quedan supersedidas en cuanto al destino, no en cuanto a hechos de inventario de aquella biblioteca.
