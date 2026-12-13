@@ -14,6 +14,7 @@ const suites = [
   "rawSharePointRouting.test.mjs",
   "rawSourceWriter.test.mjs",
   "rawSourceOutbox.test.mjs",
+  "rawSourceRecovery.test.mjs",
   "rawSourceBinary.test.mjs",
   "tpv.caja-reconciliation.core.test.mjs",
   "compensation.qa-synthetic-disposition.test.mjs",
