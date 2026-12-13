@@ -768,7 +768,7 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
             totalPropinasSeparadas: 0,
             totalAjustesSeparados: 0,
         },
-        desgloseFormaPago: { efectivo: 121, tarjeta: 0, bizum: 0, online: 0 },
+        desgloseFormaPago: { efectivo: 121, tarjeta: 0, bizum: 0, online: 0, transferencia: 7.25 },
     };
     const rows = [{
         invoiceNumber: "MM-2026-0001",
@@ -824,6 +824,7 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
     assert.equal(first.content.records[0].taxRateBasisPoints, 2100);
     assert.equal(first.content.records[0].taxAmountMinor, 2100);
     assert.equal(first.content.records[0].totalAmountMinor, 12100);
+    assert.equal(first.content.issuer.paymentBreakdownMinor.transferencia, 725);
     assert.throws(() => buildQuarterlyRegistryPackage({
         ...input,
         summary: { ...summary, nifEmisor: null },
@@ -877,7 +878,7 @@ test("Capa 3 export rejects incomplete fiscal source rows", () => {
             totalVentasBrutas: 0, totalReembolsos: 0, totalFacturadoNeto: 0,
             totalPropinasSeparadas: 0, totalAjustesSeparados: 0,
         },
-        desgloseFormaPago: { efectivo: 0, tarjeta: 0, bizum: 0, online: 0 },
+        desgloseFormaPago: { efectivo: 0, tarjeta: 0, bizum: 0, online: 0, transferencia: 0 },
     };
     const row = {
         invoiceNumber: "QA-1",
