@@ -15,6 +15,7 @@ const SLOT_END = '2026-11-04T11:00:00';
 
 const writerCalls = [];
 const confirmationCalls = [];
+const cartCalls = [];
 const slotsState = { calls: [], getCalls: [], failAvailability: false };
 const staffMember = {
   _id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
@@ -158,9 +159,12 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
   assert.deepEqual(result.data.bookingIds, [BOOKING_ID]);
   assert.equal(result.data.requiresPayment, false);
   assert.equal(writerCalls.length, 1, 'simple booking must call Bookings Writer V2 exactly once');
-  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, IC.isProductionDate());
-  assert.equal(writerCalls[0].options.sendSmsReminder, IC.isProductionDate());
+  const notificationsEnabled = IC.BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true && IC.isProductionDate();
+  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, notificationsEnabled);
+  assert.equal(writerCalls[0].options.sendSmsReminder, notificationsEnabled);
   assert.equal(confirmationCalls.length, 1, 'in-person booking must confirm exactly once');
+  assert.equal(confirmationCalls[0].options.participantNotification.notifyParticipants, false);
+  assert.equal(confirmationCalls[0].options.sendSmsReminder, false);
   assert.ok(slotsState.calls.length > 0, 'real availability adapter must be consulted');
   assert.ok(slotsState.calls.some((call) => call.serviceId === SERVICE_ID), 'availability must be queried for the selected canonical service');
 
@@ -211,6 +215,112 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
   assert.equal((wixDataMock._store.get('CitasF2') || []).length, 1, 'idempotent replay must not duplicate CitasF2');
 });
 
+
+test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms the native booking', async () => {
+  wixDataMock._reset();
+  writerCalls.length = 0;
+  confirmationCalls.length = 0;
+  cartCalls.length = 0;
+  slotsState.calls.length = 0;
+  slotsState.getCalls.length = 0;
+  slotsState.failAvailability = false;
+
+  wixDataMock._seed('ServiciosCatalogo', [{
+    _id: SERVICE_ID,
+    serviceId: SERVICE_ID,
+    slug: 'qa-corte-online',
+    title: 'QA Corte Online',
+    price: 50,
+    currency: 'EUR',
+    location: 'QA Salon',
+    locationId: LOCATION_ID,
+    totalDuration: 60,
+    phase1Duration: 60,
+    phase2Duration: 0,
+    exposureDuration: 0,
+    allowCombine: false,
+    linkedPhases: null,
+    clientHidden: false,
+    addOnOptions: [],
+    onlinePayment: true,
+    inPersonPayment: true,
+  }]);
+
+  const cartId = '99999999-9999-4999-8999-999999999999';
+  mocks.sdk['@wix/ecom::cartV2'] = {
+    createCart: async (payload) => {
+      cartCalls.push({ method: 'createCart', payload });
+      return {
+        _id: cartId,
+        customerInfo: {
+          memberId: '11111111-1111-4111-8111-111111111111',
+          contactId: '22222222-2222-4222-8222-222222222222',
+          openAccess: false,
+        },
+      };
+    },
+    calculateCart: async (requestedCartId, options) => {
+      cartCalls.push({ method: 'calculateCart', cartId: requestedCartId, options });
+      return {
+        cart: {
+          _id: requestedCartId,
+          lineItems: [{
+            source: {
+              catalogReference: {
+                appId: IC.WIX_CATALOG_APP_IDS.BOOKINGS,
+                catalogItemId: BOOKING_ID,
+              },
+            },
+            status: 'IN_STOCK',
+          }],
+          businessInfo: { currencyCode: 'EUR' },
+        },
+        summary: {
+          priceSummary: { total: { amount: '50.00' } },
+          violations: [],
+        },
+      };
+    },
+    getCheckoutUrl: async (requestedCartId) => {
+      cartCalls.push({ method: 'getCheckoutUrl', cartId: requestedCartId });
+      return { checkoutUrl: 'https://checkout.example.test/' + requestedCartId };
+    },
+    deleteCart: async (requestedCartId) => {
+      cartCalls.push({ method: 'deleteCart', cartId: requestedCartId });
+      return { deleted: true };
+    },
+  };
+
+  const result = await executeBookingSaga({
+    traceId: 'trace-qa-online-001',
+    firstName: 'Cliente',
+    lastName: 'QA Online',
+    email: 'qa.online@example.test',
+    memberId: '11111111-1111-4111-8111-111111111111',
+    contactId: '22222222-2222-4222-8222-222222222222',
+    rgpdConsent: true,
+    serviceId: SERVICE_ID,
+    channelType: IC.CHANNEL_TYPE.ONLINE,
+    slotF1: {
+      localStartDate: SLOT_START,
+      localEndDate: SLOT_END,
+    },
+  });
+
+  assert.equal(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.equal(result.data.requiresPayment, true);
+  assert.equal(result.data.bookingId, BOOKING_ID);
+  assert.deepEqual(result.data.bookingIds, [BOOKING_ID]);
+  assert.match(result.data.checkoutUrl, /^https:\/\/checkout\.example\.test\//);
+  assert.equal(writerCalls.length, 1);
+  assert.equal(confirmationCalls.length, 0, 'Wix eCommerce checkout owns the payment/status transition; no manual confirm call');
+  assert.deepEqual(cartCalls.map((call) => call.method), ['createCart', 'calculateCart', 'getCheckoutUrl']);
+  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, false);
+  assert.equal(writerCalls[0].options.sendSmsReminder, false);
+  const citas = wixDataMock._store.get('CitasF2') || [];
+  assert.equal(citas.length, 1);
+  assert.notEqual(citas[0].paymentStatus, IC.CITAS_PAYMENT_STATUS.PAID);
+});
 
 test('QA-LEGACY-BOOKING-01 blocks a prior same-customer slot before querying staff or creating another booking', async () => {
   wixDataMock._reset();
@@ -279,4 +389,5 @@ test.after(() => {
   mocks.webMethods.clear();
   mocks.sdk['bookings::staffMembers'] = {};
   mocks.sdk['@wix/bookings::bookings'] = {};
+  mocks.sdk['@wix/ecom::cartV2'] = {};
 });
