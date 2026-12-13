@@ -10,6 +10,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - **[AI-CONTEXT](docs/AI-CONTEXT.md):** fuente consultiva compacta; autoridad, invariantes y mapa documental.
 - **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, lenguaje didáctico, evidencia y mantenimiento.
 - [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
+- [Pausa técnica RAW Wix–M365](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md): estado consolidado, colección CMS provisionada, invariantes y checklist exacta de reanudación.
 - [Directrices maestras](docs/PROJECT-DIRECTIVES.md): reglas de intervención y entrega.
 - [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
 
@@ -34,7 +35,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Estado
 
-**NO-GO comercial.** Consultar [STATE-NOW](docs/STATE-NOW.md). CI offline SUCCESS no acredita Runtime autenticado, persistencia E2E, conciliación CMS, SharePoint write/read-back, aceptación fiscal ni hardware.
+**NO-GO comercial.** Consultar [STATE-NOW](docs/STATE-NOW.md) y, para el frente de integración RAW, la [pausa técnica consolidada](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md). CI offline SUCCESS no acredita Runtime autenticado, persistencia E2E, conciliación CMS, SharePoint write/read-back, aceptación fiscal ni hardware.
 
 ## Invariantes
 
