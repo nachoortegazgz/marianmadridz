@@ -252,3 +252,21 @@ La búsqueda oficial también localiza el webhook REST `invoice-created` de `wix
 La existencia de una referencia webhook no demuestra que la aplicación de integración tenga la suscripción registrada ni que un endpoint receptor esté publicado y autenticado. La documentación de Wix describe la configuración de webhooks como parte de los componentes de una app; no se ha identificado/validado aquí la app propietaria, suscripciones, endpoint URL, entrega, reintentos o validación JWT. Tampoco se ha probado un callback.
 
 **Corrección de arquitectura:** los eventos REST de Inventory V3 y Payment/Refund pueden ser fuentes primarias candidatas de eventos; Wix Automations queda separado como orquestación de negocio. La siguiente tarea P0 es identificar la app propietaria de las suscripciones y hacer inventario GET-only de las suscripciones y endpoints; después implementar/revisar un receptor raw que almacene el sobre JWT/evento original sin transformación, y contrastar con lectura de la entidad nativa. No registrar ni activar webhooks hasta validar app, permisos, endpoint, firma, idempotencia, seguridad y destino raw.
+
+
+### Payloads REST contrastados con ejemplos completos — ampliación
+
+- **Inventory Item Created (Catalog V3):** `entityAsJson` + `eventTime`, `triggeredByAnonymizeRequest`, `entityEventSequence`; el objeto contiene ID, revision, created/updated, variant/location/product, tracking/quantity/status y preorder.
+- **Inventory Item Updated (Catalog V3):** `updatedEvent.currentEntityAsJson` + `modifiedFields`, eventTime y secuencia. El ejemplo de `modifiedFields` no permite asumir que siempre contenga un before-image íntegro.
+- **Inventory Item Updated With Reason:** `actionEvent.bodyAsJson.currentEntity`, `reason`, `appId`, `modifiedFields` y eventTime. Conservar el sobre completo; el motivo es evidencia de origen, no una clasificación añadida por la integración.
+- **Refund Created:** objeto con refund ID, revision, fechas, chargeId, currencyCode, amount, full y status.
+- **Refund Updated:** `updatedEvent.currentEntity` más `modifiedFields`, que en el ejemplo incluye status anterior y providerRefundId; evento con eventTime. No se debe deduplicar solo por chargeId: preservar refund ID, revision y envelope/event identity.
+- **Payments:** la guía oficial recomienda Payment Event de Wix Cashier para eventos de transacción de todos los PSP. Refund Created/Updated son webhooks independientes. El inventario de Wix Automations (161) no sustituye este canal de webhook REST.
+- **Inventario:** API Inventory Items V3 representa un estado por variante+ubicación y ofrece Query/Get; los webhooks de cambio aportan eventos. La API de lectura de estado no sustituye los eventos ni acredita un historial completo anterior a la suscripción.
+
+Referencias:
+- https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/inventory-item-created
+- https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/inventory-item-updated
+- https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/inventory-item-updated-with-reason
+- https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-created
+- https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-updated
