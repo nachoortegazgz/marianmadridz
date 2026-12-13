@@ -86,7 +86,7 @@ test("Graph network failure leaves the durable raw reservation PENDING", async (
 });
 
 test("invalid domain is contained as a controlled fail-safe result", async () => {
-  const result = await writeRawSourceEvent(event({ sourceDomain: "invalid" }), { outbox: makeOutbox() });
+  const result = await writeRawSourceEventCore(event({ sourceDomain: "invalid" }), { outbox: makeOutbox() });
   assert.equal(result.status, "NOT_QUEUED");
   assert.match(result.errorCode, /RAW_ENVELOPE_SOURCE_DOMAIN_INVALID/);
 });
@@ -174,7 +174,7 @@ test("writer accepts the approved six-field envelope core with QA context kept o
 test("writer rejects non-QA delivery environment before reservation or transport", async () => {
   let reservations = 0;
   let transports = 0;
-  const result = await writeRawSourceEvent(event({ environment: "production" }), {
+  const result = await writeRawSourceEventCore(event({ environment: "production" }), {
     outbox: { async reserveEvent() { reservations++; return { created: true }; } },
     transport: async () => { transports++; return {}; },
   });
@@ -186,7 +186,7 @@ test("writer rejects non-QA delivery environment before reservation or transport
 
 test("source revisions get distinct immutable artifact names without changing the source value", async () => {
   let sent;
-  const result = await writeRawSourceEvent(event({ sourceRevision: "revision/2" }), {
+  const result = await writeRawSourceEventCore(event({ sourceRevision: "revision/2" }), {
     outbox: makeOutbox(),
     transport: async (artifact) => {
       sent = artifact;
@@ -202,7 +202,7 @@ test("long source identifiers use a bounded deterministic filename while preserv
   const longEventId = "event-" + "x".repeat(300);
   const longRevision = "revision-" + "y".repeat(120);
   let sent;
-  const result = await writeRawSourceEvent(event({
+  const result = await writeRawSourceEventCore(event({
     eventId: longEventId,
     sourceRevision: longRevision,
   }), {
