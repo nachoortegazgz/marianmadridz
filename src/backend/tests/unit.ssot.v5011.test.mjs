@@ -241,14 +241,30 @@ test('SSOT-08 ITEM_NATURE present', () => {
 // (R1/R5), so any call-site passing this flag is dead code that misleads
 // auditors about the effective identity of the operation. Guard reads the
 // real module sources (no mocks) and asserts zero active occurrences.
-import {readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-test('SSOT-09 suppressAuth eliminated from active backend modules', () => {
+function listRuntimeBackendFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = resolve(directory, entry.name);
+    if (entry.isDirectory()) {
+      return entry.name === 'tests' ? [] : listRuntimeBackendFiles(fullPath);
+    }
+    return entry.isFile() && /\.m?js$/.test(entry.name) ? [fullPath] : [];
+  });
+}
+
+test('SSOT-09 legacy Wix Data APIs and auth bypass options absent from every active backend module', () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  for (const f of ['crons.js', 'fiscalAggregator.web.js']) {
-    const src = readFileSync(resolve(root, f), 'utf8');
-    assert.ok(!/suppressAuth\s*:/.test(src), `${f} reintroduced suppressAuth option`);
+  const files = listRuntimeBackendFiles(root);
+  assert.ok(files.length > 0, 'active backend source inventory must not be empty');
+  for (const file of files) {
+    const source = readFileSync(file, 'utf8');
+    const executableSource = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const relativePath = file.slice(root.length + 1);
+    assert.doesNotMatch(executableSource, /from\s*["']wix-data["']/, relativePath + ' imports legacy wix-data');
+    assert.doesNotMatch(executableSource, /\b(?:suppressAuth|suppressHooks)\s*:/, relativePath + ' uses a legacy auth/hooks bypass option');
+    assert.doesNotMatch(executableSource, /\bwixData\s*\.\s*(?:query|get|insert|update|save|remove|bulkInsert|bulkUpdate)\s*\(/, relativePath + ' calls legacy wixData APIs directly');
   }
 });
 
@@ -282,4 +298,8 @@ test('SSOT-11 checkout timeout is centralized in SDK_CONFIG', () => {
 test('SSOT-12 retired correction reason is not exported', () => {
   assert.deepStrictEqual(Object.keys(IC.CORRECTION_REASON), ['OTRAS']);
   assert.strictEqual(IC.CORRECTION_REASON.NUMERO_SERIE, undefined);
+});
+
+test('SSOT-13 unused inventory-closure collection key stays retired until an active writer exists', () => {
+  assert.strictEqual(IC.BUSINESS_COLLECTIONS.HISTORICO_CIERRES_INVENTARIO, undefined);
 });
