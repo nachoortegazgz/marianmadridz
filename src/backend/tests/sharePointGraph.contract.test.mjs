@@ -9,6 +9,7 @@ const cronsSource = await readFile(new URL("../crons.js", import.meta.url), "utf
 const serviceSource = await readFile(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
 const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
+const qaProvisionerSource = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
 
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
     assert.match(graphSource, /import wixFetch from "wix-fetch"/);
@@ -92,7 +93,7 @@ test("RAW Graph transport uses canonical SharePoint site and library secrets", (
     }
     assert.doesNotMatch(graphSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe/);
 });
-test("raw binary Graph writer is pinned to the dedicated QA site, drive and path allowlist", () => {
+test("raw binary Graph writer uses the canonical project site, drive and path allowlist", () => {
     const rawBinaryTransport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifyRawSourceBinaryArtifact"),
     );
@@ -105,4 +106,17 @@ test("raw binary Graph writer is pinned to the dedicated QA site, drive and path
     assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_SITE_ID"));
     assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
     assert.ok(rawBinaryTransport.includes("RAW_QA_LIBRARY_NAME"));
+});
+
+
+test("SharePoint QA provisioner is pinned to the canonical fiscal drive and four code-compatible paths", () => {
+    assert.match(qaProvisionerSource, /marianmadrid\.sharepoint\.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba/);
+    assert.match(qaProvisionerSource, /b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B/);
+    assert.match(qaProvisionerSource, /LibraryName = 'MarianMadrid_RegistroFiscal'/);
+    assert.match(qaProvisionerSource, /05_Paquetes_Gestoria_Trimestral\/\$QaRootName/);
+    assert.match(qaProvisionerSource, /06_Inventario_y_Stock\/\$QaRootName\/03_Fuentes_Atomicas_Raw\/Movimientos_Fuente/);
+    assert.match(qaProvisionerSource, /07_Laboral_RD8_2019\/\$QaRootName\/01_Fuentes_Atomicas_Raw/);
+    assert.match(qaProvisionerSource, /08_Auditoria_y_Trazabilidad\/\$QaRootName\/01_Fuentes_Atomicas_Raw/);
+    assert.match(qaProvisionerSource, /\/drives\/\$\(\[uri\]::EscapeDataString\(\$DriveId\)\)/);
+    assert.doesNotMatch(qaProvisionerSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe|LibraryName = 'Documents'/);
 });
