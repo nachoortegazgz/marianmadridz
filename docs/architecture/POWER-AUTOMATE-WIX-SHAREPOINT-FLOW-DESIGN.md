@@ -248,3 +248,13 @@ Esta sección prevalece sobre cualquier referencia anterior de este documento a 
 **PA-01..PA-05 no están implementados ni certificados.** En esta sesión no hay acciones administrativas invocables para inspeccionar o modificar Power Platform. La ausencia de esas acciones no prueba que el tenant carezca de flujos. El siguiente paso obligatorio es obtener inventario exportado/observable del entorno real (soluciones, flujos, estados, propietarios, triggers, acciones, connection references, conexiones, DLP y ejecuciones), sin recrear las conexiones administrativas ya autenticadas por la propietaria. Solo después se podrá decidir qué reparar o crear.
 
 **Acciones prohibidas:** no usar el antiguo sitio QA, no usar `Documents`, no crear un segundo árbol QA, no activar `Anyone` en HTTP trigger, no habilitar writers paralelos, no tocar históricos ni datos reales. La limpieza del sitio externo queda pendiente y no se considera realizada.
+
+
+## Resolución de arquitectura y detalle complementario — 2026-12-13
+
+**Decisión vigente:** Wix backend/Graph es el único escritor de archivos RAW en SharePoint. Power Automate queda limitado a observación, validación de transporte, conciliación, alertas y aprobaciones explícitas de artefactos derivados. Ningún flujo PA puede crear, reemplazar, editar ni borrar archivos RAW. Esta decisión resuelve la alternativa de writer único que figuraba como pendiente en la versión anterior de este documento.
+
+La propuesta funcional PA-01..PA-05 recibida el 2026-12-13 se conserva como análisis de automatizaciones administrativas candidatas, pero **no sustituye** la nomenclatura PA-01..PA-05 del diseño raw-source existente. Para evitar colisión de IDs, las candidatas administrativas se identifican aquí como **PA-OPS-01..PA-OPS-05** y no se consideran configuradas ni aprobadas.
+
+Véase el anexo [POWER-AUTOMATE-PA01-PA05-DETAILS](POWER-AUTOMATE-PA01-PA05-DETAILS.md), que registra el análisis de licencias, contratos, rutas, disparadores, CSV y ALM, junto con las correcciones necesarias y los gates pendientes.
+
