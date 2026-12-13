@@ -27,7 +27,7 @@ export async function writeRawSourceEvent(input, adapters = {}) {
     const fileName = [envelope.sourceDomain, envelope.eventType, envelope.eventId]
       .map((part) => String(part).replace(/[^A-Za-z0-9._-]/g, "_")).join("_") + ".json";
     const pending = { eventId: envelope.eventId, eventKey,
-      sourceDomain: envelope.sourceDomain, occurredAt: envelope.occurredAt,
+      sourceDomain: envelope.sourceDomain, environment: envelope.environment, occurredAt: envelope.occurredAt,
       relativePath, fileName, contentChecksum, serialized, status: "PENDING" };
     if (typeof outbox.reserveEvent === "function") {
       const reservation = await outbox.reserveEvent(pending);
