@@ -12,7 +12,7 @@ Entregar al gestor/contable acceso directo a los hechos y documentos originales,
 ### Fase 0 — Congelar el significado del repositorio (P0)
 - Adoptar el ADR raw-source como autoridad.
 - Marcar como supersedidas las descripciones anteriores que presenten el paquete agregado como registro fuente.
-- Mantener la biblioteca existente y el histórico; no migrar, renombrar ni borrar.
+- Mantener la biblioteca objetivo `Documentos` y su histórico; preservar también sin cambios la biblioteca separada `MarianMadrid_RegistroFiscal`; no migrar, renombrar ni borrar históricos.
 
 **Gate:** documentos rectores enlazan el ADR y no hay contradicciones de responsabilidad.
 
@@ -154,9 +154,9 @@ Se contrastó la arquitectura con el estado online read-only de SharePoint y Wix
 
 ## Reconciliación con estructura física SharePoint — 2026-12-13
 
-La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid_RegistroFiscal` y seis carpetas en su raíz: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`. No se observaron `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019` ni `06_Inventario_y_Stock/Movimientos_Fuente` en la raíz/rutas inspeccionadas. El alcance consultado no certifica el inventario recursivo completo.
+La inspección previa de `MarianMadrid_RegistroFiscal` no es inventario de la biblioteca raw correcta. La ubicación correcta es `Documentos` / `Documentos compartidos`; su raíz y el mes `2026/2026-11` se inspeccionaron el 2026-12-13. Se provisionaron ocho rutas raw por dominio con `2026/11` y `06_Inventario_y_Stock/Movimientos_Fuente/2026/11`; la ruta laboral y derivados permanecen pendientes de ACL.
 
-**Corrección vinculante del plan:** el resolvedor mensual es únicamente un cálculo de ruta candidata. La tabla de rutas de `RAW-SOURCE-MONTHLY-ROUTING.md` no es una declaración de estructura física aprobada. Queda prohibido crear carpetas por llegada del primer evento. Primero se completa el inventario recursivo de carpetas, archivos y metadatos; después se aprueba mapa físico de raw/derivados, colisiones, ACL por identidad y aislamiento laboral/QA. Solo tras ese gate se podrá provisionar de forma controlada la estructura aprobada. No mover, renombrar ni reclasificar histórico.
+**Corrección vinculante del plan:** el resolvedor mensual es únicamente un cálculo de ruta candidata. La tabla de rutas de `RAW-SOURCE-MONTHLY-ROUTING.md` no es una declaración de estructura física aprobada. Queda prohibido crear carpetas por llegada del primer evento. El propietario autorizó explícitamente la provisión estructural vacía en Documentos, sin carga de datos. Antes de escribir, se deben cerrar mapa de derivados, colisiones, ACL por identidad y aislamiento laboral/QA. No se habilita el provisionamiento automático por llegada de eventos. No mover, renombrar ni reclasificar histórico.
 
 **Permisos:** la lectura de permisos devolvió grupos owner/write/read sin membresía individual; la ACL efectiva de gestoría, cuentas nominadas y principal de aplicación sigue sin verificarse. No conceder permisos ni activar escritores con esta evidencia.
 
