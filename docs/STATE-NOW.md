@@ -1,3 +1,10 @@
+## Ejecución P0 raw-source — 2026-12-13
+
+- **P0-01 PASS documental:** inventario de 45 colecciones Wix, productores y fuentes SSOT; no es prueba Runtime. Ver [informe P0-01](audits/2026-12-13-P0-01-WIX-SSOT-PRODUCER-INVENTORY.md).
+- **P0-02 PASS contractual:** eCommerce Orders queda como autoridad del canal eCommerce; pagos, transacciones y refunds se separan de estados de pedido; Wix recomienda Cashier Payment Event para eventos de pago transversales a PSP. Suscripciones y delivery del sitio siguen pendientes. Ver [informe P0-02](audits/2026-12-13-P0-02-ORDER-PAYMENT-AUTHORITY.md).
+- **P0-03 pendiente:** conectar la captura en el borde de los productores antes de normalización; no hay consumidores RAW actuales.
+- **P0-05 pendiente:** RawSourceOutbox tiene 31 campos físicos en la revalidación más reciente; falta reconciliación exacta con el adaptador. Mantener el writer bloqueado.
+
 ## Rectificación documental y estado de accesos comunicado por el propietario — 2026-12-13
 
 > **Esta rectificación prevalece sobre snapshots anteriores de permisos, conexiones, sitios QA y procedimientos SharePoint.** El registro histórico se conserva para auditoría; no debe ejecutarse como instrucción vigente.
