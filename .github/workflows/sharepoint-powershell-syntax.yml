@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Parse PowerShell scripts
+      - name: Parse PowerShell scripts (lint)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -35,3 +35,14 @@ jobs:
             }
             Write-Host "OK PowerShell parse: $($file.FullName)"
           }
+
+      - name: Install pinned Pester
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module -Name Pester -RequiredVersion 5.7.1 -Force -Scope CurrentUser -SkipPublisherCheck
+      - name: Run offline provisioning safety tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-Pester -Path 'tests/powershell/Provision-MarianaMadridFiscalFolders.Tests.ps1' -CI
