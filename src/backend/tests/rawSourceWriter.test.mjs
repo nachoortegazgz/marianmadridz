@@ -233,7 +233,8 @@ test("sanitized event identifiers cannot collide or overwrite raw evidence", asy
     assert.equal(result.status, "DELIVERED");
   }
   assert.equal(artifactsByName.size, 2, "distinct source events must not overwrite one artifact path");
-  assert.notEqual(...artifactsByName.keys());
+  const artifactNames = [...artifactsByName.keys()];
+  assert.notEqual(artifactNames[0], artifactNames[1]);
   for (const [fileName, serialized] of artifactsByName) {
     assert.match(fileName, /^orders_ORDER_CREATED_same_name_[a-f0-9]{64}\.json$/);
     assert.ok(JSON.parse(serialized).eventId === "same/name" ||
