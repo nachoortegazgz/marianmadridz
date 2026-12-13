@@ -103,3 +103,8 @@ Consulta GET-only en el sitio y las dos bibliotecas visibles:
 - Estos datos no identifican miembros concretos de los grupos ni acreditan acceso efectivo de gestoría, `admin@marianmadrid.es` o la aplicación Wix.
 
 **Conclusión:** todavía no hay una zona QA separada, un área raw física ni un área de derivados confirmadas en la biblioteca fiscal. No crear carpetas ni listas hasta aprobar ubicación, ACL y separación de datos laborales. El histórico permanece intacto.
+
+
+## Corrección de biblioteca objetivo — 2026-12-13
+
+La auditoría inicial se centró en la biblioteca separada `MarianMadrid_RegistroFiscal`. El propietario confirma que el destino correcto es `Documentos` / `Documentos compartidos`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. No atribuir a Documentos los recuentos, estructura ni permisos observados en la otra biblioteca. La carpeta anidada errónea fue eliminada y la estructura raw vacía se provisionó en Documentos; detalles en [auditoría de corrección](2026-12-13-SHAREPOINT-DOCUMENTOS-LIBRARY-CORRECTION.md).
