@@ -229,7 +229,7 @@ export function _roundMoney(value, decimals = CURRENCY_CONFIG.DECIMALES) {
         throw error;
     }
     const precision = parseFiniteNumber(decimals);
-    if (precision === null || !Number.isInteger(precision) || precision < 0 || precision > 6) {
+    if (precision === null || !Number.isInteger(precision) || precision < 0 || precision > 15) {
         const error = new TypeError("INVALID_MONEY_DECIMALS");
         error.code = "INVALID_MONEY_DECIMALS";
         throw error;
