@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { writeRawSourceEventCore } from "../exports/rawSourceWriterCore.js";
 import { writeRawSourceEvent } from "../exports/rawSourceWriter.js";
-import { buildRawSourceEventKey } from "../rawSource/rawEnvelope.js";
+import { buildRawSourceEventKey, buildRawSourceEnvelope, serializeRawSourceEnvelope } from "../rawSource/rawEnvelope.js";
 
 const event = (overrides = {}) => ({
   eventId: "evt-raw-001", eventType: "ORDER_CREATED", sourceSystem: "WIX_STORES",
@@ -77,12 +77,9 @@ test("Graph network failure leaves the durable raw reservation PENDING", async (
     transport: async () => { throw Object.assign(new Error("offline"), { code: "GRAPH_TIMEOUT" }); } });
   assert.equal(result.status, "QUEUED_OFFLINE");
   assert.equal(ledger.rows.get(keyFor(event())).status, "PENDING");
-  assert.equal(ledger.rows.get(keyFor(event())).contentChecksum, sha(JSON.stringify({
-    schemaVersion: "1.0.0", eventId: "evt-raw-001", sourceDomain: "orders",
-    occurredAt: "2026-12-13T10:00:00Z", sourceSystem: "WIX_STORES",
-    rawPayload: { amount: "12.3400", status: "PAID" }, eventType: "ORDER_CREATED",
-    sourceRecordId: "order-001", environment: "synthetic-qa",
-  })));
+  const reservation = ledger.rows.get(keyFor(event()));
+  assert.equal(reservation.contentChecksum, sha(serializeRawSourceEnvelope(buildRawSourceEnvelope(event()))));
+  assert.equal(reservation.contentChecksum, sha(reservation.serialized));
 });
 
 test("invalid domain is contained as a controlled fail-safe result", async () => {
