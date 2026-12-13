@@ -55,7 +55,13 @@ $global:MMProvisionerTestStore = @{
     '2025_HISTORICAL' = @{ id='historic-1'; name='2025_HISTORICAL'; folder=@{childCount=0}; webUrl='https://example.test/historical' }
 }
 $global:MMProvisionerPostCount = 0
-& $script:ProvisionerPath -Execute -Confirm:$false | Out-Null
+try {
+    & $script:ProvisionerPath -Execute -Confirm:$false | Out-Null
+} catch {
+    Write-Output ("PROVISIONER_STACKTRACE=" + $_.ScriptStackTrace)
+    Write-Output ("PROVISIONER_POSITION=" + $_.InvocationInfo.PositionMessage)
+    throw
+}
 Assert-Equal $global:MMProvisionerPostCount 8 'first run creates exactly eight missing roots'
 $firstNames = @($global:MMProvisionerTestStore.Keys)
 & $script:ProvisionerPath -Execute -Confirm:$false | Out-Null
