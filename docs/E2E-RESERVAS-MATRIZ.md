@@ -82,3 +82,30 @@ Las reservas sintéticas quedan retenidas en Preview Sandbox para inspección ma
 - Notificaciones: el workflow exige confirmación manual de aislamiento, pero no puede inspeccionar ni modificar las automatizaciones de Wix. Antes de despachar hay que aportar evidencia de que email/SMS solo se dirigen al cliente QA. Si no puede demostrarse, no ejecutar.
 - El workflow no cancela reservas. Las reservas que se creen quedan retenidas en Preview Sandbox para inspección manual.
 - La corrección de código no constituye autorización de ejecución. No se ha despachado el workflow ni creado reservas.
+
+
+## Verificación conectada de notificaciones y límites de pago (13-12-2026)
+
+### Wix Automations — lectura real del sitio Draft
+
+Consulta de solo lectura sobre el sitio Marian Madrid (188bed94-177c-4bc9-a9f0-35080d874f3e), filtrando el appId de Wix Bookings y leyendo cada automatización completa:
+
+- 46 automatizaciones con trigger de Wix Bookings.
+- 45 en estado INACTIVE.
+- 1 en estado ACTIVE: Send SMS to clients when there's a change to their course, trigger wix_bookings-course_sessions_updated.
+- La única activa dirige el SMS al teléfono del contacto de la reserva (booking_contact_phone); no es un trigger de creación/confirmación de cita ni un aviso a personal.
+- Las automatizaciones de cita/reserva nueva, confirmación y recordatorios relevantes para la prueba simple/dual están inactivas. No se modificó ninguna automatización.
+
+**Límite de evidencia:** esta consulta confirma el estado y las asignaciones de Wix Automations. No demuestra el comportamiento de notificaciones nativas de Wix Bookings que no se expongan en esta API; no se declara aislamiento absoluto de todas las notificaciones del producto. La confirmación manual del workflow sigue siendo una atestación, no una lectura automática de esas preferencias nativas.
+
+### Pago — límite del entorno Preview
+
+El runner actual selecciona PRESENCIAL, exige requiresPayment=false y falla si observa peticiones de checkout/pago. Esto valida únicamente la reserva offline; no valida el precio/cobro de F1 ni una pasarela simulada. El informe declara ahora:
+
+    PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE
+
+La documentación de Wix indica que no se puede previsualizar el checkout de servicios Wix Bookings en el Editor Preview. La función de test order se realiza desde el sitio publicado; el modo de prueba general puede convertir en pruebas las compras de cualquier persona que alcance checkout durante su ventana temporal. Por tanto, no se activa Test mode ni se usa LIVE para esta prueba. Fuentes:
+- https://support.wix.com/en/article/previewing-the-checkout-process-2
+- https://support.wix.com/en/article/placing-a-test-order
+
+**Resultado:** el workflow de Preview puede validar la creación de reservas simples/duales sin cobro real, pero no puede declararse una prueba E2E completa del pago online. No se ha despachado el workflow, no se han creado reservas y no se han enviado notificaciones.
