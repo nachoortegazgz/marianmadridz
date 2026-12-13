@@ -98,3 +98,12 @@ Este addendum supersede las conclusiones de implementación del apartado «Revis
 - El árbol QA de SharePoint está documentado como provisionado; el conector de esta sesión no pudo reabrir el sitio QA (HTTP 403). La lectura del sitio histórico devolvió `roles: []`, por lo que la ACL efectiva sigue sin verificarse.
 
 **Estado corregido:** el bloqueo ya no es la discrepancia de nombre de biblioteca del código RAW. Los bloqueos son el acceso/read-back QA desde identidad autorizada, la colección CMS ausente y su destino Wix aún no decidido, la autenticación app-only desde Wix Runtime, ACL/retención y E2E. `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece activo; no se ejecutó ninguna escritura.
+
+
+## Addendum — current Wix CMS and target identity reconciliation (2026-12-13)
+
+- The earlier Wix CMS statement that RawSourceOutbox was absent is superseded: later authenticated Get Data Collection returned revision 16; strong query returned zero items. PR #1323 merged the physical field mapping; Runtime insert/read-back remains untested.
+- The current SharePoint connector can enumerate the canonical MarianMadrid_RegistroFiscal library and all eight roots. This does not prove that the Graph writer uses that library.
+- The code path reads SECRETS.GRAPH_SITE_ID and SECRETS.GRAPH_DRIVE_ID. Their deployed Wix Runtime values have not been read. The contract test's QA-site/Documents expectation is a code-level assertion, not proof of actual secret values or live target.
+- The separate QA site grant previously documented must not be assumed to apply to MarianMadridCumplimiento. The canonical site app-only grant and token acquisition from Wix Runtime remain unverified.
+- No SharePoint files, ACLs, secrets or Wix records were changed by the later read-only checks.
