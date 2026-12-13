@@ -25,6 +25,8 @@ Los mismos registros IDEMPOTENCY también se modificaban desde `updateBookingWri
 - `BCORE-TX-11`: escrituras concurrentes de F1 y F2 conservan ambas fases tras reintento CAS.
 - `BCORE-TX-12`: dos claims concurrentes no asignan la misma lease a dos propietarios.
 - `BCORE-TX-13`: una fila legacy sin versión se actualiza una vez mediante heartbeat CAS y se inicializa en versión 1.
+- `BCORE-TX-14`: versión tipada incorrectamente o ausencia simultánea de versión/heartbeat se rechaza sin mutación.
+- `BCORE-TX-15`: una fila versionada puede reparar un heartbeat raíz ausente usando la versión como CAS.
 - `dataAccess.bulkPatch.policy.test.mjs`: solo acepta condiciones versionadas o el fallback heartbeat y rechaza escrituras sin condición.
 
 ## Evidencia oficial Wix
