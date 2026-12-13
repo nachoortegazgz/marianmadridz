@@ -1002,3 +1002,11 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 - Autorización independiente de producción; el sitio permanece NO-GO.
 
 Esta sección supersede las listas históricas de deuda Capa 0 que describían como pendientes secretos, Staff, DAL, duplicidad de configuración TPV y parsing positivo con fallback a cero. La auditoría específica conserva la trazabilidad de su estado anterior.
+
+
+### Revalidación física de ruta QA — 2026-12-13
+
+- Lectura SharePoint del directorio `08_Auditoria_y_Trazabilidad`: no existe `_QA_SINTETICO`.
+- Lectura de `01_Fuentes_Atomicas_Raw`: existen las ocho carpetas de dominio, vacías; no se creó subárbol QA.
+- El resolver `syntheticQaPath()` requiere `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/...` y falla cerrado si falta. QA E2E no puede ejecutarse aún.
+- Crear ese subárbol queda pendiente de verificación ACL efectiva, retención/auditoría y protección de borrado en la biblioteca canónica. No tocar históricos ni habilitar writer.
