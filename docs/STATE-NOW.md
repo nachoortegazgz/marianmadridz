@@ -1,5 +1,17 @@
 # Estado operativo vigente — Marian Madrid
 
+## Ejecución M365 / capa externa — 2026-12-13 (revalidación)
+
+Auditoría de sesión: [M365-CURRENT-SESSION-EXECUTION](audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md). HEAD de main consultado: `6110f9d49d4f6126fae6d8cbdf2276f537d38105`.
+
+- Wix CMS: GET HTTP 200, 44 colecciones; `RawSourceOutbox` ausente. No reutilizar `RegistroIntegracion` ni `AeatFiscalOutbox`.
+- SharePoint histórico: seis raíces visibles; el mapa aprobado exige exactamente ocho, con `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019` pendientes de provisión en el Drive exacto. `09_Eventos_Operativos_Raw` está prohibida.
+- QA SharePoint: sitio aislado, biblioteca `Documents`, 37 carpetas creadas y diez destinos terminales con read-back previo documentado. La identidad disponible en esta sesión devolvió 403; no duplicar el árbol.
+- ACL nominal, inventario recursivo completo, retención y auditoría siguen pendientes.
+- El código RAW está separado del C3, pero no está conectado a productores Wix Runtime. Outbox CMS ausente; app-only Runtime y E2E no probados.
+- Power Automate: conexiones administrativas confirmadas por el propietario; inventario de entornos/flows no inspeccionable desde las acciones disponibles. No crear duplicados ni activar flows.
+- Sin escrituras externas en esta sesión. `EXTERNAL_INTEGRATION_READ_ONLY=true`; release NO-GO.
+
 ## Matriz Wix–SharePoint y validación documental — 2026-12-13
 
 - **[Documentación en PR #1250]** Se añadió [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md), enlazada desde [INDEX](INDEX.md). La matriz corrige los contratos RAW y distingue código, CMS, SharePoint físico, permisos, productores y evidencia Runtime.
