@@ -200,6 +200,21 @@ test("SharePoint upload creates the approved synthetic folder, uploads once and 
     assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/file-qa/content")));
 });
 
+test("C3 transport trims whitespace from canonical site and drive secrets", async () => {
+    const originalSiteId = secretState._map.MM_GRAPH_SITE_ID;
+    const originalDriveId = secretState._map.MM_GRAPH_DRIVE_ID;
+    secretState._map.MM_GRAPH_SITE_ID = ` ${CANONICAL_SITE_ID} `;
+    secretState._map.MM_GRAPH_DRIVE_ID = ` ${CANONICAL_DRIVE_ID} `;
+    try {
+        installGraphMock();
+        const result = await uploadAndVerifySharePointPackage(artifact);
+        assert.equal(result.itemId, "file-qa");
+    } finally {
+        secretState._map.MM_GRAPH_SITE_ID = originalSiteId;
+        secretState._map.MM_GRAPH_DRIVE_ID = originalDriveId;
+    }
+});
+
 test("SharePoint C3 writer fails closed when the canonical nested QA folder is absent", async () => {
     const calls = installGraphMock({ qaFolderMissing: true });
     await assert.rejects(uploadAndVerifySharePointPackage(artifact), { code: "RAW_GRAPH_TARGET_FOLDER_NOT_PROVISIONED" });
