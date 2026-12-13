@@ -131,6 +131,7 @@ test("round-trip: building an envelope per domain preserves rawPayload reference
       sourceSystem: representativeSourceSystem[domain],
       sourceDomain: domain,
       sourceRecordId: "record-" + domain,
+      occurredAt: "2026-12-13T00:00:00.000Z", // deterministic synthetic fixture timestamp; not a Wix Runtime capture
       rawPayload,
       environment: "synthetic-qa",
     });
