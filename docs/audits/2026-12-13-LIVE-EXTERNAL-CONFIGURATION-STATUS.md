@@ -8,7 +8,7 @@ Comprobación de solo lectura de Wix, Microsoft 365 y SharePoint, más cambios a
 - `RawSourceOutbox` existe en CMS, tipo `NATIVE`; antes de esta intervención tenía 25 campos y cero registros.
 - Se añadieron de forma aditiva diez campos que consume el adaptador actual: `recordType`, `eventKey`, `sourceDomain`, `relativePath`, `fileName`, `serialized`, `status`, `transportItemId`, `webUrl`, `attempt`.
 - Se endurecieron `eventId`, `occurredAt`, `contentChecksum`, `environment` y `createdAt` como obligatorios e inmutables. Los campos nuevos de identidad, ruta y recibo son obligatorios/inmutables salvo `webUrl`, que es opcional e inmutable. `serialized` está marcado cifrado.
-- Estado final verificado: revisión 16, 35 campos, permisos CMS `insert/update/remove/read=ADMIN`, cero registros. No se han creado fixtures.
+- Estado final verificado en la comprobación original: revisión 16, 35 campos, permisos CMS `insert/update/remove/read=ADMIN`, cero registros. No se han creado fixtures.
 - La colección sigue protegida por permisos ADMIN; el gestor no debe recibir acceso CMS directo. Su acceso de trabajo se realiza en SharePoint conforme a la separación RAW/derivados.
 
 ## Wix Secrets Manager
@@ -36,3 +36,16 @@ Comprobación de solo lectura de Wix, Microsoft 365 y SharePoint, más cambios a
 - No se habilitó la bandera de entrega sintética, no se activaron cron, productores ni webhooks.
 - El sitio Wix continúa Draft; no se publicó.
 - Estado global: **NO-GO para producción y para E2E externo** hasta corregir ACL, provisionar QA sintético dentro de la biblioteca canónica, verificar grant/app-only desde Runtime, disponer de administración Power Automate y aprobar las pruebas sintéticas con read-back/hash.
+
+
+## Revalidación posterior — 2026-12-13
+
+Una consulta Wix CMS posterior en esta sesión devolvió `RawSourceOutbox` revisión 16, **31 campos físicos**, cero registros y permisos ADMIN. Esta lectura más reciente supersede el recuento de 35 campos de la comprobación original de este documento. No se insertaron fixtures ni se modificaron registros.
+
+La inspección estática del repositorio confirma que `writeRawSourceEvent` no tiene consumidores de dominio: solo aparecen el wrapper/core, recuperación, pruebas y documentación. No hay wiring acreditado desde los handlers de Wix Bookings/eCommerce ni desde un job Runtime. Por tanto, el capturador RAW no está operativo aunque existan módulos y tests offline.
+
+El adaptador `src/backend/exports/rawSourceOutbox.js` consume campos de reserva y recibo (`eventKey`, `recordType`, `relativePath`, `fileName`, `serialized`, `status`, `transportItemId`, `webUrl`, `attempt`, entre otros). El esquema físico actual debe reconciliarse campo a campo con el adaptador; la diferencia de recuento impide afirmar compatibilidad hasta completar matriz de nombres, tipos, nulabilidad, obligatoriedad, inmutabilidad e índices y probarla en sandbox.
+
+En PR #1313, backend offline quality gates y Documentation quality están SUCCESS. Gitleaks no llegó a ejecutar el escaneo: el paso de preparación rechazó el historial porque contiene merge commits (`PR history contains merge commits`). El estado del check es FAILURE; no se ha reportado un secreto concreto en este run. La rama debe recrearse/rebasarse linealmente y volver a escanearse antes de merge.
+
+No se habilitó el writer, no se conectaron productores, no se activaron jobs/webhooks, no se publicaron sitios ni se modificaron ACL o datos SharePoint. Estado sigue NO-GO E2E/producción.
