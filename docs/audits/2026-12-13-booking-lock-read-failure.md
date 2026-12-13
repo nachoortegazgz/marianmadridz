@@ -27,6 +27,7 @@
 3. Comprueba que liberar devuelve fallo explícito, no `missing:true`.
 4. Comprueba que un segundo intento de adquisición no se clasifica como conflicto de propietario.
 5. Comprueba que el registro permanece `ACTIVE` y que su versión no cambia.
+6. Contrato de saga comprueba que un error de almacenamiento se propaga como `DATABASE_ERROR`, no como slot ocupado.
 
 ## Revisión complementaria
 
