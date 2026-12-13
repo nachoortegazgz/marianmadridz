@@ -68,13 +68,20 @@ async function _isMarianManagerIdentity(traceId) {
         error.traceId = traceId;
         throw error;
     }
+    const memberId = String(member?._id || member?.id || member?.memberId || "").trim();
     const contactId = String(member?.contactId || "").trim();
-    if (!contactId) return false;
+    if (!memberId || !contactId) return false;
 
     const marian = await findMarianStaff(traceId);
     if (!marian) return false;
+    const marianMemberId = String(marian.memberId || "").trim();
     const marianContactId = String(marian.contactId || "").trim();
-    return Boolean(marianContactId && marianContactId === contactId);
+    return Boolean(
+        marianMemberId &&
+        marianMemberId === memberId &&
+        marianContactId &&
+        marianContactId === contactId
+    );
 }
 
 export const checkStaffCollaboratorAccess = webMethod(
