@@ -42,4 +42,6 @@ Rama: `fix/layer2-raw-evidence-hardening`
 
 ## Validación pendiente
 
-No se declara PASS sin ejecutar CI sobre el SHA final. Deben pasar el gate Layer 2, suite offline completa, Layer 1, verificadores SDK y ESLint. Ese CI offline no acredita Wix Runtime, tenant, ACL, aceptación fiscal ni el funcionamiento de un cron real.
+CI pre-merge PASS sobre `24c40d52f2018be3a0d4f0b61d5d171e62d9001b`: Layer 1 53 suites/683 PASS; Layer 2 33 suites/424 PASS; suite offline completa 153 suites/1424 PASS; Wix Cart/Transactions/TPV SDK, ESLint, Gitleaks y Documentation quality SUCCESS. npm audit SKIPPED por configuración pull_request. PR #1308 fusionada por squash en `61f545893738b18588b057e5fb789ff455537398`. CI post-merge se inició en `main`.
+
+Este CI offline no acredita Wix Runtime, tenant, ACL, aceptación fiscal ni el funcionamiento de un cron real.
