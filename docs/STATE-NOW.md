@@ -1,3 +1,13 @@
+## Revalidación tras desbloqueo QA — 2026-12-13
+
+- Acceso SharePoint QA recuperado con admin@marianmadrid.es; sitio marianmadrid-QA-Sintetico-Integraciones y biblioteca Documents accesibles. Drive ID: b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC.
+- Ramas QA 06 Inventario, 07 Laboral y 08 Auditoría inspeccionadas; 08 contiene las ocho carpetas de dominio RAW.
+- El propietario confirma permiso de escritura de Wix. Pendiente probar el principal/token app-only real desde Runtime; la ACL delegada de la cuenta administrativa no demuestra esa prueba.
+- Se omite temporalmente la comprobación de permisos de gestoría por instrucción del propietario; no es bloqueo actual.
+- No se han realizado escrituras ni cambios en históricos. EXTERNAL_INTEGRATION_READ_ONLY=true; E2E y release siguen NO-GO.
+- Próximos P0: terminar read-back de diez rutas terminales; verificar Entra app-only/grant QA; inspeccionar retención/auditoría; provisionar outbox únicamente en Wix QA; obtener acceso/export de Power Automate para inventario.
+- Evidencia: [auditoría M365 de sesión](audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md).
+
 # Estado operativo vigente — Marian Madrid
 
 ## Prioridad P0 — configuración M365 y capa externa (2026-12-13)
