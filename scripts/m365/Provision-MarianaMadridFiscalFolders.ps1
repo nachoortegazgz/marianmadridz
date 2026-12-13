@@ -12,7 +12,7 @@ $Folders = @('_QA_SINTETICO','01_Cierres_Diarios_Z','02_Transacciones_TPV_Raw','
 Connect-MgGraph -TenantId $TenantId -Scopes 'Sites.ReadWrite.All' -NoWelcome
 $context = Get-MgContext
 if (-not $context -or $context.TenantId -ne $TenantId) { throw 'La sesión Graph no corresponde al tenant esperado.' }
-if ($context.Account -and $context.Account -ne $ExpectedAccount) { throw "Cuenta inesperada: $($context.Account). Se esperaba $ExpectedAccount. No se ha escrito nada." }
+if ($context.Account -ne $ExpectedAccount) { throw "Cuenta no verificada o inesperada: '$($context.Account)'. Se esperaba $ExpectedAccount. No se ha escrito nada." }
 
 $base = 'https://graph.microsoft.com/v1.0'
 $siteDrives = Invoke-MgGraphRequest -Method GET -Uri "$base/sites/$SiteId/drives?%24select=id,name,webUrl"
