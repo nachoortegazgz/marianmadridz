@@ -71,3 +71,22 @@ test("Admin Z close requires a physical count, reason field and stable idempoten
     assert.match(html, /idempotencyKey/);
     assert.doesNotMatch(html, /Z_CLOSING,\s*\{\s*confirm:\s*true\s*\}/);
 });
+
+test("AEAT gateway public WebMethods require Wix Admin and the application admin guard", async () => {
+    const source = await read("src/backend/aeatGatewayBridge.web.js");
+    assert.match(source, /import \{ requireAdmin \} from "backend\/security"/);
+    for (const name of [
+        "submitAeatFiscalRecord",
+        "refreshAeatFiscalDelivery",
+        "requestAeatConsulta",
+        "refreshAeatConsulta",
+    ]) {
+        const start = source.indexOf(`export const ${name} = webMethod(`);
+        const end = source.indexOf("\\n);", start);
+        assert.ok(start >= 0 && end > start, name + " WebMethod exists");
+        const block = source.slice(start, end);
+        assert.match(block, /Permissions\\.Admin/);
+        assert.match(block, /await requireAdmin\\(options\\?\\.traceId \\|\\| null\\)/);
+        assert.doesNotMatch(block, /Permissions\\.Anyone/);
+    }
+});
