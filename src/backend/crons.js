@@ -3,7 +3,7 @@
 MODULE: backend/crons.js
 VERSION: v5012-DUAL-PAIR-STRICT-RECONCILIATION
 BASE: v5010-TELEMETRY-ATOMIC + correcciones auditoria P0 (jobs huerfanos)
-RESPONSIBILITY: Jobs programados (cron). 15 jobs wired en jobs.config + 2 de
+RESPONSIBILITY: Jobs programados (cron). 16 jobs wired en jobs.config + 2 de
 reconciliacion interna (reconcileUnknownTransactions / InconsistentDualPairs).
 STANDARDS: G10 ASCII Strict. Cero suppressAuth. Cero COLLECTIONS alias.
 
@@ -43,6 +43,10 @@ CRON-13 (P1): Nuevo job retryCompletionRequired para reintentar
 _completeTransaction en transacciones COMPLETION_RETRY_REQUIRED.
 CRON-14 (P2): Eliminación de referencia a COLLECTIONS.ALERTAS_OPERATIVAS
 (no existe en internalConfig v12).
+CRON-15 (P1): reconcileAbandonedBookingCheckouts cruza cartId de Wix
+Abandoned Checkouts con CitasF2 y emite ALERT deduplicada de revision.
+No cancela reservas ni modifica pagos: Orders y Bookings no ofrecen una
+transaccion atomica entre ambos dominios; cualquier estado desconocido se retiene.
 
 FIXES HEREDADOS v5009-FISCAL-V20.1: CRON-01..CRON-06.
 ESTADO DE VALIDACION:
