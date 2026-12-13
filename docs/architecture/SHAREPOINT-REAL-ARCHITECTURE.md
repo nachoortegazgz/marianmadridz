@@ -7,7 +7,7 @@
 
 **Estado:** estructura física identificada; integración Wix → SharePoint diseñada, no activada.  
 **Fuente operativa:** inventario de árbol SharePoint facilitado por el propietario y ADR alojado en SharePoint.  
-**Última comprobación de conexión y árbol:** 2026-12-07.
+**Última comprobación de árbol histórico:** 2026-12-07. Reconciliación de raíces y QA: 2026-12-13.
 
 **Preflight de sesión 2026-12-12:** el repositorio y la documentación se revisaron en modo seguro, pero esta sesión no expone administración de Graph/Entra/SharePoint ni credenciales de ejecución. No se reinterpreta la evidencia histórica como una verificación nueva: ACL efectiva, grant app-only, retención, DLP, versionado y read-back siguen pendientes. Detalle: [SESSION-PREFLIGHT-M365-REPO](../audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md).
 
@@ -21,7 +21,7 @@
 - **Naturaleza:** repositorio de custodia de eventos fuente atómicos y documentos originales, junto con un área diferenciada para derivados profesionales; no es un registro contable transformado ni un repositorio temporal de pruebas.
 - **Alcance:** evidencias originales de facturación y proveedores, eventos de caja/cierres, fuentes de inventario y laboral, trazabilidad técnica y entregables derivados separados.
 
-La consulta de Microsoft Graph confirmó el sitio y devolvió dos bibliotecas: `Documentos` y `MarianMadrid_RegistroFiscal`. El árbol de ocho áreas que sigue recoge el esquema documental facilitado por el propietario y el diseño histórico. La reenumeración recursiva GET-only del 2026-12-13, que prevalece sobre inventarios anteriores, encontró físicamente seis raíces (01, 02, 03, 04, 06 y 08); las raíces 05 y 07 del esquema siguen pendientes de provisión.
+La consulta de Microsoft Graph confirmó el sitio y devolvió las bibliotecas `Documentos` y `MarianMadrid_RegistroFiscal`; solo la segunda pertenece al proyecto. La reconciliación posterior del 2026-12-13 confirmó las ocho raíces funcionales del esquema en `MarianMadrid_RegistroFiscal`, incluidas 05 y 07. El snapshot anterior de seis raíces queda como evidencia histórica, no como estado vigente. Las cuatro subcarpetas `_QA_SINTETICO` todavía no están creadas.
 
 **Regla de preservación:** conservar `MarianMadrid_RegistroFiscal` y su contenido histórico. No crear una biblioteca paralela para sustituirla, no migrar, renombrar ni borrar su contenido como parte de la integración. Cualquier futura migración requerirá una decisión explícita, inventario, correspondencia, verificación de integridad y plan de reversión.
 
@@ -257,3 +257,24 @@ El mapa aprobado por el propietario y el código de enrutamiento se consolidan e
 - La acción de creación de carpetas disponible en esta sesión no permite fijar driveId exacto. No se invocó para evitar que la biblioteca predeterminada Documentos vuelva a ser destino. SharePoint no ha cambiado.
 
 El detalle de ocho raíces, rutas mensuales, metadatos/IDs técnicos y gates se encuentra en el mapa enlazado. La producción permanece NO-GO y EXTERNAL_INTEGRATION_READ_ONLY=true hasta completar ACL, retención, writer raw y E2E sintético.
+
+
+## Addendum vigente — aislamiento QA canónico (2026-12-13)
+
+La arquitectura de dos sitios/bibliotecas no está autorizada. El único destino
+es `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. El sitio
+`marianmadrid-QA-Sintetico-Integraciones` y la biblioteca `Documentos` quedan
+revocados para el proyecto.
+
+Las rutas QA implementadas en el writer son:
+- C3 derivado: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO`.
+- RAW inventario: `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.
+- RAW laboral: `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw`.
+- RAW operativo: `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw`.
+
+La comprobación de solo lectura del 2026-12-13 encontró los cuatro padres
+funcionales, pero ninguna carpeta `_QA_SINTETICO`. El provisionador exact-drive
+está actualizado en `scripts/m365/Provision-MarianaMadridRawQaTree.ps1`;
+ejecución, read-back, ACL únicas y grant app-only canónico permanecen gates
+pendientes. Este addendum prevalece sobre cualquier nota técnica histórica
+2026-12-07 relativa a provisionamiento QA.
