@@ -71,3 +71,13 @@ El nombre de biblioteca canónico en otra constante no corrige el destino RAW: e
 7. Inventariar y desplegar Power Automate tras verificar conexiones, sin convertirlo en escritor RAW.
 
 No mover, modificar ni borrar históricos. Producción y E2E permanecen NO-GO hasta superar los gates y obtener autorización expresa.
+
+
+## Estado actualizado de provisión — Ronda 3 · 2026-12-13
+
+- **PROVISIONED:** ocho raíces funcionales físicas confirmadas por lectura Graph posterior en la biblioteca canónica. Cualquier recuento previo de seis raíces queda supersedido.
+- **PLANNED / NOT PROVISIONED:** las cuatro carpetas QA anidadas en 05, 06, 07 y 08 no existen. Las carpetas de dominio existentes bajo 08 no implican que existan sus copias QA.
+- **P0 ACL:** cinco raíces heredan Members write (01–04,06); tres son directas (05,07,08), con diferencias entre ellas. No se modificó ninguna ACL.
+- **Código:** PR #1293 corrigió destino de sitio/biblioteca; la corrección de posición de `_QA_SINTETICO` y su test están en la rama Ronda 3, pendientes CI.
+- **E2E:** NO RUN. El workflow publicado es smoke anónimo read-only, no prueba Wix Runtime → Graph → SharePoint → read-back SHA-256.
+- **Retención/auditoría/residencia:** PLANNED; no se han leído configuraciones Purview/tenant.
