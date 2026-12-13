@@ -26,3 +26,5 @@ test("AEAT gateway WebMethods require Wix Admin and the application admin guard"
         assert.ok(!block.includes("Permissions.Anyone"), name + " must not be public");
     }
 });
+
+// This contract guards the public authorization boundary; the system cron stays internal.
