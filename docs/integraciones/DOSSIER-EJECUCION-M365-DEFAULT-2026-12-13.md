@@ -88,12 +88,23 @@ La captura aportada por el propietario muestra la página **Certificados y secre
 
 **Conclusión:** queda identificado el nombre descriptivo de un client secret de la aplicación Entra. Esto no demuestra que exista una variable de entorno Secret en Power Platform, ni que Wix Secrets Manager contenga ese valor, ni que el secreto esté vigente/usable en runtime. Tampoco se ve en la captura un segundo secreto específico de SharePoint. Para la aplicación Graph, SharePoint normalmente se autoriza mediante permisos Graph y concesión al sitio; no se presupone una segunda credencial solo por el nombre del recurso.
 
+### 2.4.1 Evidencia visual aportada — listado de App registrations
+
+La segunda captura confirma en **Entra ID → Registros de aplicaciones → Todas las aplicaciones**:
+
+- Nombre para mostrar: `wix-marianmadrid-capa3-sync`.
+- Application (client) ID: `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`.
+- Fecha de creación mostrada: `7/12/2026` (formato de la interfaz; no reinterpretar hasta confirmar configuración regional).
+- Columna de certificados y secretos: indicador verde `Current`.
+
+Esta evidencia enlaza la credencial `MM_GRAPH_CLIENT_SECRET` de la captura anterior con la aplicación identificada por su client ID. No muestra el Directory (tenant) ID, el Service Principal Object ID, los permisos Graph concedidos ni el grant sobre el sitio SharePoint canónico. El indicador `Current` no sustituye la comprobación de token en runtime ni prueba que Wix tenga disponible el valor del secreto.
+
 ### 2.4 Aplicación Microsoft Entra / Microsoft Graph
 
 | Dato | Estado | Acción |
 |---|---|---|
 | Directory (tenant) ID | Pendiente de incorporar a este dossier | Leer en Overview de la aplicación / tenant. |
-| Application (client) ID | Pendiente de incorporar | Leer en App registrations → aplicación. |
+| Application (client) ID | `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef` | Visible en la captura de la lista de App registrations para `wix-marianmadrid-capa3-sync`. |
 | Nombre de aplicación | Pendiente | Confirmar aplicación exacta que corresponde a las variables Secret. |
 | Service principal object ID | Pendiente | Leer Enterprise applications / service principal. |
 | Certificado/secret credential ID y expiración | Pendiente | Registrar solo identificador y expiración; nunca valor. |
