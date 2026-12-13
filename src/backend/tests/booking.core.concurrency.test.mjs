@@ -706,6 +706,15 @@ test('BCORE-PAIR-02 inverted phase order fails closed', () => {
   }));
 });
 
+test('BCORE-PAIR-03 dateYmd mismatch fails closed instead of being silently overwritten', () => {
+  assert.throws(() => BU._buildPairFingerprint({
+    serviceId: SVC, linkedPhases: 'F1+F2', dateYmd: '2026-10-16',
+    f1Start: '2026-10-15T09:00:00', f1End: '2026-10-15T10:00:00',
+    f2Start: '2026-10-15T10:15:00', f2End: '2026-10-15T11:15:00',
+    resourceId: RES_A,
+  }), /dateYmd must match f1Start date/);
+});
+
 
 // ---------------------------------------------------------------------------
 // LOCATION CONTRACT (CORE-53..57)
