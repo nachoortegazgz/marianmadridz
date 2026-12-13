@@ -424,3 +424,16 @@ Esta evidencia corrige el diagnóstico anterior que confundía la ausencia de ac
 - **[Power Automate]** Se conserva la confirmación del propietario sobre conexiones autenticadas; no hay acciones administrativas PA invocables en esta sesión ni plugin PA disponible en la búsqueda realizada. Inventario de flujos pendiente; no se afirma que el entorno esté vacío.
 - **[Seguridad]** Sin escrituras M365/Wix, cambios ACL/secretos, creación de carpetas, activación de flujos ni pruebas E2E. Mantener EXTERNAL_INTEGRATION_READ_ONLY=true; producción **NO-GO**.
 - **Evidencia detallada:** [auditoría de alineación física SharePoint y raw](audits/2026-12-13-M365-RAW-PHYSICAL-ALIGNMENT.md).
+
+
+## Corrección de desalineación del plan raw y rutas físicas — 2026-12-13
+
+Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción aprobado:
+
+- El resolvedor `rawSharePointRouting.js` calcula rutas candidatas; no acredita carpetas, ACL ni permiso para escribir.
+- La auditoría live encontró seis carpetas raíz en `MarianMadrid_RegistroFiscal`; no encontró `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019` ni `06_Inventario_y_Stock/Movimientos_Fuente` en las ubicaciones inspeccionadas.
+- Se elimina la instrucción ambigua de crear automáticamente carpetas con la llegada del primer evento. La provisión física queda bloqueada hasta inventario recursivo, mapa raw/derivados aprobado, revisión de colisiones y ACL efectiva, con segregación laboral y QA.
+- No se reutiliza el exportador trimestral C3 ni se reubica/mueve histórico. No se crea ni modifica nada en SharePoint.
+- Los permisos visibles son de grupos y no verifican membresía individual ni permisos efectivos del principal de aplicación.
+
+**Estado:** corrección documental y comentario de seguridad del resolvedor; no se modifica la lógica funcional del router. Fase 3 P1 abierta; Fase 4 P1 bloqueada por su gate. Sin writers, flujos, cambios ACL o secretos. `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción **NO-GO**.
