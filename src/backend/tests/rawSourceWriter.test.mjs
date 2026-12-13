@@ -48,7 +48,7 @@ test("dispatches canonical bytes and accepts a matching read-back checksum", asy
   }});
   assert.equal(result.status, "DELIVERED");
   assert.equal(sent.relativePath, "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12");
-  assert.equal(sent.fileName, "orders_ORDER_CREATED_evt-raw-001.json");
+  assert.match(sent.fileName, /^orders_ORDER_CREATED_evt-raw-001_[a-f0-9]{64}\.json$/);
 });
 
 test("queues a controlled checksum mismatch from Graph transport", async () => {
@@ -162,7 +162,7 @@ test("writer accepts the approved six-field envelope core with QA context kept o
     },
   });
   assert.equal(result.status, "DELIVERED");
-  assert.equal(sent.fileName, "orders_EVENT_evt-core-only.json");
+  assert.match(sent.fileName, /^orders_EVENT_evt-core-only_[a-f0-9]{64}\.json$/);
   const envelope = JSON.parse(sent.serialized);
   assert.deepEqual(Object.keys(envelope), [
     "schemaVersion", "eventId", "sourceDomain", "occurredAt", "sourceSystem", "rawPayload", "environment",
@@ -194,7 +194,7 @@ test("source revisions get distinct immutable artifact names without changing th
     },
   });
   assert.equal(result.status, "DELIVERED");
-  assert.equal(sent.fileName, "orders_ORDER_CREATED_evt-raw-001_revision_2.json");
+  assert.match(sent.fileName, /^orders_ORDER_CREATED_evt-raw-001_revision_2_[a-f0-9]{64}\.json$/);
   assert.equal(JSON.parse(sent.serialized).sourceRevision, "revision/2");
 });
 
@@ -218,6 +218,27 @@ test("long source identifiers use a bounded deterministic filename while preserv
   const envelope = JSON.parse(sent.serialized);
   assert.equal(envelope.eventId, longEventId);
   assert.equal(envelope.sourceRevision, longRevision);
+});
+
+test("sanitized event identifiers cannot collide or overwrite raw evidence", async () => {
+  const artifactsByName = new Map();
+  for (const eventId of ["same/name", "same?name"]) {
+    const result = await writeRawSourceEventCore(event({ eventId }), {
+      outbox: makeOutbox(),
+      transport: async (artifact) => {
+        artifactsByName.set(artifact.fileName, artifact.serialized);
+        return { itemId: "qa-" + artifactsByName.size, readBackVerified: true };
+      },
+    });
+    assert.equal(result.status, "DELIVERED");
+  }
+  assert.equal(artifactsByName.size, 2, "distinct source events must not overwrite one artifact path");
+  assert.notEqual(...artifactsByName.keys());
+  for (const [fileName, serialized] of artifactsByName) {
+    assert.match(fileName, /^orders_ORDER_CREATED_same_name_[a-f0-9]{64}\.json$/);
+    assert.ok(JSON.parse(serialized).eventId === "same/name" ||
+      JSON.parse(serialized).eventId === "same?name");
+  }
 });
 
 test("global read-only latch rejects before any outbox reservation or transport", async () => {
