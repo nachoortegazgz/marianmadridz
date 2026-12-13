@@ -82,3 +82,11 @@ test("canonical v1 core builds without optional event metadata", () => {
     rawPayload: {},
   }), /RAW_ENVELOPE_OCCURREDAT_REQUIRED/);
 });
+
+test("rejects unknown top-level fields and unsupported envelope schema versions", () => {
+  assert.throws(() => buildRawSourceEnvelope(validInput({ unexpectedField: "must-not-be-dropped" })),
+    /RAW_ENVELOPE_FIELD_NOT_ALLOWED/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ schemaVersion: "2.0.0" })),
+    /RAW_ENVELOPE_SCHEMA_VERSION_UNSUPPORTED/);
+  assert.doesNotThrow(() => buildRawSourceEnvelope(validInput({ schemaVersion: "1.0.0" })));
+});
