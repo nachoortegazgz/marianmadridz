@@ -54,3 +54,5 @@ test('CM-DUAL-RESCHEDULE-REVISION-01 fails closed instead of falling back to sta
   assert.doesNotMatch(helper, /fallback to cita\\.revision/);
   assert.doesNotMatch(helper, /cita\\?\\.revision/);
 });
+
+// Guard against stale CMS revisions when the native Bookings read-back is unavailable.
