@@ -1658,6 +1658,7 @@ export async function _failTransaction(pairToken, errorMessage, retryable) {
             payloadHash: current ? current.payloadHash : "",
             ownerTraceId: current ? current.ownerTraceId : "",
             error: String(errorMessage || ERROR_CODES.UNKNOWN_ERROR),
+            writerIntent: current ? current.writerIntent : null,
             terminalAt: isRetryable ? null : new Date().toISOString(),
         },
         current ? current.doc : null
