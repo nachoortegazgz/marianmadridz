@@ -69,6 +69,6 @@ The output contains the ten verified logical paths, item IDs and Graph web URLs.
 
 La lectura online del sitio histórico MarianMadridCumplimiento mostró seis carpetas raíz; esa observación no se traslada al nuevo sitio QA. En el sitio QA, la biblioteca `Documents` estaba vacía en la consulta delegada previa. El provisionador de este documento queda ahora fijado al Site ID y Drive ID exactos del sitio QA aislado; **no se ha ejecutado** en el tenant.
 
-El script de subárbol RAW tampoco se ha ejecutado: no se observan los diez destinos bajo `_QA_SINTETICO`. La ejecución debe hacerse en PowerShell 7 con la cuenta `marian@marianmadrid.onmicrosoft.com`, primero con `Provision-MarianaMadridFiscalFolders.ps1` y después con `Provision-MarianaMadridRawQaTree.ps1`.
+El script de subárbol RAW tampoco se ha ejecutado: no se observan los diez destinos bajo `_QA_SINTETICO`. La ejecución debe hacerse en PowerShell 7 con la cuenta `marian@marianmadrid.onmicrosoft.com`, usando únicamente `Provision-MarianaMadridRawQaTree.ps1`. No ejecutar `Provision-MarianaMadridFiscalFolders.ps1`: pertenece al sitio histórico de cumplimiento y no forma parte del aprovisionamiento QA.
 
 La sesión actual puede listar contenido por Drive ID exacto, pero las acciones de creación del conector SharePoint seleccionan la biblioteca predeterminada del sitio, sin permitir fijar el Drive ID. No se usará esa vía para crear rutas si no se ha verificado previamente que el destino es `Documents` del sitio QA. No se ha hecho ninguna escritura desde esta revalidación.
