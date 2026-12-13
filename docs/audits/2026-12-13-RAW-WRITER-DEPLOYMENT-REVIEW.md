@@ -119,3 +119,14 @@ Este addendum supersede los estados anteriores de aprovisionamiento físico Shar
 4. Power Automate sigue sin auditar y los flujos de escritura permanecen desactivados.
 
 **Estado actualizado:** SharePoint QA folder tree = provisionado y leído; Wix CMS outbox = ausente; Wix Runtime Graph = no probado; producción = NO-GO.
+
+
+## Addendum — corrección de la barrera pública y preservación RAW (2026-12-13)
+
+La observación histórica sobre reserva antes de transporte queda superada por PR #1252. La entrada pública `writeRawSourceEvent()` comprueba `EXTERNAL_INTEGRATION_READ_ONLY` antes de delegar al core; con el latch activo no procesa el envelope, no reserva outbox y no invoca Graph. La suite `rawSourceWriter.test.mjs` cubre cero reservas/cero transportes y evita que adapters del caller anulen el latch.
+
+El core mantiene la secuencia reserve-before-transport para garantizar reserva atómica y recuperación offline. No debe invocarse como writer público de producción; la frontera pública aplica la política global.
+
+El contrato `buildRawSourceEnvelope` conserva la referencia `rawPayload`, sus tipos, nulls y propiedades ausentes; no proyecta ni normaliza el payload. El checksum se calcula sobre la serialización exacta del envelope y queda fuera del envelope. El C3 trimestral es un derivado separado y no puede sustituir el RAW atómico.
+
+**Pendiente:** ejecución Wix Runtime en QA, provisionamiento de `RawSourceOutbox`, productor de dominio, token app-only, read-back y verificación SHA-256. El código y las pruebas offline no equivalen a integración E2E.

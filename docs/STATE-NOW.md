@@ -1,3 +1,11 @@
+## Revalidación de contratos RAW y barrera de escritura — 2026-12-13
+
+- `buildRawSourceEnvelope` conserva `rawPayload` por referencia: tipos, nulls y propiedades ausentes se mantienen; no hay proyección, cálculo, clonación ni normalización del payload.
+- `rawSourceWriter.js` comprueba `EXTERNAL_INTEGRATION_READ_ONLY` antes de llamar al core. Con el latch activo no hay procesamiento, reserva CMS ni transporte; tests verifican cero llamadas y que adapters no pueden anular el gate. La advertencia anterior en la matriz de enlace era obsoleta y se corrige.
+- El core serializa el envelope, calcula SHA-256 fuera del envelope y reserva evento antes del transporte para mantener outbox atómico. La frontera pública es la única entrada de producción prevista.
+- `exportContract.js` es un contrato C3 derivado/minimizado distinto; no se usa como sustituto del RAW ni se mezcla con la captura atómica.
+- **Pendiente:** provisionar RawSourceOutbox en Wix QA aprobado, conectar productores por dominio, verificar app-only desde Wix Runtime, read-back y SHA-256. Sin productor ni E2E acreditados. `EXTERNAL_INTEGRATION_READ_ONLY=true`; históricos de producción sin cambios.
+
 ## Confirmación de reservas fuera de lightbox — 2026-12-13
 
 - La página `ConfirmacionReserva.q5vps.js` ahora intenta primero el contexto de lightbox y, si no existe, lee `location.query` para obtener `bookingId` o `displayToken`.
