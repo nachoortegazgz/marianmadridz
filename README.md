@@ -8,6 +8,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 - **[AGENTE](AGENTE.md):** rol, expertises, reglas de comportamiento, flujos de trabajo y prompt negativo.
 - [Capacidades y límites verificables](docs/AGENT-CAPABILITIES.md).
+- [Informe ejecutado de enlaces locales](docs/LINK-CHECK-REPORT-2026-12-13.md).
 - **[AI-CONTEXT](docs/AI-CONTEXT.md):** fuente consultiva compacta; autoridad, invariantes y mapa documental.
 - **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, lenguaje didáctico, evidencia y mantenimiento.
 - [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
