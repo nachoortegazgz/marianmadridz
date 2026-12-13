@@ -1,7 +1,7 @@
 # P0 — Graph destination canonical guard
 
 **Date:** 2026-12-13  
-**Status:** code correction implemented in branch; merge, Wix deployment and Runtime status read-back pending.  
+**Status:** merged in PR #1333 (`d30262dcd4af9e9b2e0c832f9374ca304dcf6cba`); PR CI and post-merge CI passed. Wix deployment and Runtime status read-back remain pending.  
 **Production:** NO-GO. `EXTERNAL_INTEGRATION_READ_ONLY=true`.
 
 ## Finding

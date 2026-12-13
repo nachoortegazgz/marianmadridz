@@ -63,7 +63,7 @@ Los IDs canónicos se verificaron de forma independiente mediante `get_site` y `
 - Drive ID: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
 - Biblioteca: `MarianMadrid_RegistroFiscal`.
 
-El PR de guardia P0 añade comparación exacta de los secretos contra esos IDs antes de solicitar token Graph en C3, RAW JSON y binario. `getSharePointConfigurationStatus()` devolverá únicamente `targetMatchesCanonical` (booleano), nunca los valores secretos. Hasta merge, despliegue y lectura de ese estado en Wix Runtime, el destino efectivo sigue OPEN.
+El PR #1333 está mergeado en main (`d30262dcd4af9e9b2e0c832f9374ca304dcf6cba`): comparación exacta de los secretos contra esos IDs antes de solicitar token Graph en C3, RAW JSON y binario. `getSharePointConfigurationStatus()` devuelve únicamente `targetMatchesCanonical` (booleano), nunca los valores secretos. CI de PR y post-merge pasó. Falta desplegar el código en Wix y leer ese estado en Runtime; hasta entonces el destino efectivo sigue OPEN.
 
 La inspección física con perfil admin confirma que `_QA_SINTETICO` no existe bajo 05, 06, 07 ni 08. El transporte usa `syntheticQaPath()` y `resolveExistingFolder()`; por tanto, debe fallar cerrado hasta que se apruebe ACL y se provisionen esas rutas. No se crearon carpetas ni se hicieron escrituras Graph.
 

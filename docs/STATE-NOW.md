@@ -19,7 +19,7 @@
 ### Rectificación del destino Graph RAW — 2026-12-13
 - Relectura del código actual: `sharePointGraph.js` no contiene constantes `RAW_QA_SITE_ID` ni `RAW_QA_DRIVE_ID`, y no usa `RAW_QA_LIBRARY_NAME="Documents"`. Lee `SECRETS.GRAPH_SITE_ID` y `SECRETS.GRAPH_DRIVE_ID`; `RAW_QA_LIBRARY_NAME` es alias de `TARGET_LIBRARY_NAME="MarianMadrid_RegistroFiscal"`.
 - Los valores de esos secretos no se han leído. Por tanto, el destino efectivo de Wix Runtime continúa sin acreditarse; no afirmar que apunta al sitio canónico ni al sitio revocado.
-- Este PR añade una comparación interna fail-closed de ambos secretos contra los IDs canónicos verificados por lectura SharePoint. `getSharePointConfigurationStatus()` devuelve solo el booleano `targetMatchesCanonical`, sin revelar valores. Tras merge y despliegue, ese estado debe leerse desde Wix Runtime.
+- PR #1333 está mergeada en main (`d30262dcd4af9e9b2e0c832f9374ca304dcf6cba`) y CI pre/post-merge pasó. El código compara fail-closed ambos secretos contra los IDs canónicos verificados por lectura SharePoint. `getSharePointConfigurationStatus()` devuelve solo el booleano `targetMatchesCanonical`, sin revelar valores. Falta desplegar y leer ese estado desde Wix Runtime.
 - El transporte antepone `_QA_SINTETICO` a las rutas permitidas y exige que las carpetas existan. La lectura física actual no encuentra ese subárbol en 05/06/07/08; no se crearán carpetas ni se habilitarán writers hasta cerrar ACL y aprovisionamiento seguro.
 
 ### Datos ya verificados que evitan repetir trabajo
