@@ -133,6 +133,7 @@ test("confirmation page supports direct query return with server-side booking au
   assert.match(confirmationPage, /const displayToken = _safeTrim\(query\?\.displayToken/);
   assert.match(confirmationPage, /getConfirmedBookingForDisplay\(\{ bookingId, displayToken \}\)/);
   assert.match(confirmationPage, /buildConfirmationWidgetPayload\(\s*displayContext/);
+  assert.match(confirmationPage, /displayData\?\.bookingId/);
   assert.match(bookingDisplayBackend, /getConfirmedBookingForDisplay = webMethod\(\s*Permissions\.Anyone/);
   assert.match(bookingDisplayBackend, /_validateAndConsumeDisplayToken\(displayToken/);
   assert.match(bookingDisplayBackend, /ownerId !== visitor\.memberId/);
