@@ -212,5 +212,20 @@ Las plantillas de “guardar adjunto”, “crear archivo desde formulario”, �
 - En la sesión actual no hay acciones invocables para listar entornos, solutions, cloud flows, connection references, owners, DLP, ejecuciones, ni para crear/editar/activar/exportar flows. La búsqueda de plugins tampoco encuentra Power Automate.
 - Por tanto, el estado real de PA-01..PA-05 en el tenant es **no inspeccionable desde esta sesión**, no “desconectado” ni “fallido”. El diseño de este documento no acredita despliegue.
 - Próximo trabajo seguro: obtener un mecanismo administrativo observable para el entorno correcto (acciones Power Platform disponibles o export de solución/flows), inventariar primero y solo después reparar diferencias. No recrear conexiones administrativas que la propietaria ya confirmó.
-- La revalidación SharePoint del 2026-12-13 confirma que el Drive fiscal existe pero solo tiene seis raíces; faltan `05_Paquetes_Gestoria_Trimestral`, `07_Laboral_RD8_2019` y `_QA_SINTETICO`. Sin el árbol QA no se puede desplegar ni probar PA-01..PA-05 contra un destino seguro.
+- La revalidación SharePoint del 2026-12-13 confirma seis raíces visibles en el Drive fiscal histórico. El esquema aprobado mantiene exactamente ocho raíces funcionales: faltan físicamente `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`; `09_Eventos_Operativos_Raw` está prohibida. `_QA_SINTETICO` no pertenece a esas ocho raíces: el QA RAW está aislado en el sitio `marianmadrid-QA-Sintetico-Integraciones`, biblioteca `Documents`, con 37 carpetas creadas y read-back previo verificado. La identidad delegada disponible en la sesión actual no pudo revalidar el sitio QA (403); no se debe crear un segundo árbol ni aprovisionar en el Drive histórico por defecto.
 - No activar triggers, recurrencias ni conexiones a datos de negocio hasta que la estructura QA, ACL, contrato raw, autenticación del trigger y pruebas T01–T15 estén aprobados.
+
+## Addendum vinculante — escritor único aprobado (2026-12-13)
+
+Este addendum sustituye el párrafo anterior «Decisión pendiente antes de desplegar Power Automate» y cualquier formulación que deje abierta la elección entre Wix y Power Automate como escritor del mismo artefacto.
+
+**Decisión del propietario:** Wix backend → Microsoft Graph es el único escritor directo de datos/artefactos en SharePoint. Power Automate queda limitado a recepción/validación auxiliar cuando corresponda, alertas, conciliación, dead-letter y estado auxiliar. No puede crear el mismo archivo, modificar fuentes, actualizar Wix ni duplicar el writer Graph.
+
+Consecuencias operativas:
+- PA-01..PA-05 siguen siendo diseño, no flujos certificados. Primero inventariar el entorno y los flows existentes, incluyendo triggers, acciones, connection references, owners, DLP y estados.
+- Mantener `FLUJO CIERRE Z DIARIO` y `FLUJO REGISTRO CONTA` Off hasta completar auditoría y read-back.
+- No crear una solución ni flows nuevos hasta conocer el inventario existente, verificar autenticación del trigger y aprobar contratos/ACL/destino QA.
+- No usar trigger HTTP público `Anyone`; no habilitar escritores paralelos.
+- La falta de herramientas administrativas invocables en una sesión no demuestra que el tenant esté vacío ni que los flows no existan.
+
+La decisión no habilita por sí misma Power Automate, Graph, Wix Runtime, notificaciones ni producción. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` hasta superar los gates de QA y autorización específica.
