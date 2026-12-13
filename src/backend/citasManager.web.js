@@ -472,9 +472,18 @@ export const confirmPayment = webMethod(
     async (payload) => {
         const traceId = payload?.traceId || makeTraceId("confirm-pay");
         try {
+            const sessionMember = await _getCurrentMemberInfo();
+            const sessionMemberId = _getMemberId(sessionMember);
+            if (!sessionMemberId) {
+                throw createBookingError(
+                    ERROR_CODES.AUTH_REQUIRED,
+                    "Authenticated member is required for payment confirmation.",
+                    { traceId }
+                );
+            }
             await _rateLimitOrThrow(
                 "citasManager.confirmPayment",
-                _safeTrim(payload?.orderId) || "anon",
+                sessionMemberId,
                 traceId
             );
 
@@ -517,7 +526,7 @@ export const confirmPayment = webMethod(
                         },
                     };
                 }
-                await _assertBookingOwner(cita, traceId);
+                await _assertBookingOwner(cita, traceId, sessionMember);
                 citas.push(cita);
             }
 
@@ -960,7 +969,7 @@ async function _setCitasPaymentState(
 // =============================================================================
 // OWNERSHIP
 // =============================================================================
-async function _assertBookingOwner(cita, traceId) {
+async function _assertBookingOwner(cita, traceId, sessionMember = null) {
     if (!cita) {
         throw createBookingError(
             ERROR_CODES.AUTH_REQUIRED,
@@ -969,7 +978,7 @@ async function _assertBookingOwner(cita, traceId) {
         );
     }
 
-    const member = await _getCurrentMemberInfo();
+    const member = sessionMember || await _getCurrentMemberInfo();
     if (!member) {
         throw createBookingError(
             ERROR_CODES.AUTH_REQUIRED,
@@ -1771,7 +1780,7 @@ export const rescheduleExistingBooking = webMethod(
                 );
             }
 
-            await _assertBookingOwner(cita, traceId);
+            await _assertBookingOwner(cita, traceId, sessionMember);
             _assertReschedulableCita(cita, traceId);
 
             const citaServiceId = _safeTrim(
@@ -1906,7 +1915,7 @@ export const rescheduleDualBookings = webMethod(
             }
 
             for (const cita of matched) {
-                await _assertBookingOwner(cita, traceId);
+                await _assertBookingOwner(cita, traceId, sessionMember);
                 _assertReschedulableCita(cita, traceId);
             }
 
