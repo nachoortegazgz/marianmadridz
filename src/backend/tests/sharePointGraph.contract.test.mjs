@@ -66,7 +66,7 @@ test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic Q
     assert.match(secretsSource, /GRAPH_QA_DELIVERY_ENABLED: "MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY"/);
     assert.match(graphSource, /getSecretValue\(SECRETS\.GRAPH_QA_DELIVERY_ENABLED\)/);
     assert.match(graphSource, /qaDeliveryFlag === "true"/);
-    assert.match(graphSource, /configured: checks\\.every\\(Boolean\\) && qaDeliveryEnabled && targetMatchesCanonical/);
+    assert.match(graphSource, /configured: checks\.every\(Boolean\) && qaDeliveryEnabled && targetMatchesCanonical/);
     assert.doesNotMatch(graphSource, /PRODUCTION_PACKAGE_ROOT|PRODUCTION_CANDIDATE/);
 });
 
