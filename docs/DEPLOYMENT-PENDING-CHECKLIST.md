@@ -3,6 +3,7 @@
 # Checklist de despliegue y aceptación — Marian Madrid
 
 **Estado rector:** [STATE-NOW](STATE-NOW.md).  
+**Estado live de capa externa:** [LIVE-EXTERNAL-CONFIGURATION-STATUS](audits/2026-12-13-LIVE-EXTERNAL-CONFIGURATION-STATUS.md); detalle propuesto PA-01..PA-05: [POWER-AUTOMATE-PA01-PA05-DETAILS](architecture/POWER-AUTOMATE-PA01-PA05-DETAILS.md).  
 **Gates de liberación:** [RELEASE-READINESS](RELEASE-READINESS.md).  
 **Arquitectura externa:** [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).  
 **Auditoría vigente:** [Read-only ecosystem gate](audits/2026-12-12-READONLY-ECOSYSTEM-RELEASE-GATE.md).
