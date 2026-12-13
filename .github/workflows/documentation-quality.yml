@@ -9,7 +9,7 @@ on:
       - "scripts/check-markdown-links.mjs"
       - ".github/workflows/documentation-quality.yml"
   push:
-    branches: [main]
+    branches: [main, "docs/**"]
     paths:
       - "**/*.md"
       - "**/*.mdx"
