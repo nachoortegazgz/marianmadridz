@@ -26,7 +26,7 @@
 
 ## 3. SharePoint — estado físico y ACL
 
-**Última verificación física registrada:** la raíz de la biblioteca canónica mostraba ocho raíces funcionales. Las cuatro carpetas QA específicas no estaban creadas en la última comprobación documentada. No declarar el árbol QA provisionado hasta ejecutar el provisionador corregido y leer de vuelta cada ruta.
+**Verificación de solo lectura ejecutada en esta sesión (2026-12-13):** se consultaron los cuatro padres directamente por el Drive ID canónico. `05_Paquetes_Gestoria_Trimestral` contiene `2026-T4` y no `_QA_SINTETICO`; `06_Inventario_y_Stock` contiene `03_Fuentes_Atomicas_Raw` y no `_QA_SINTETICO`; `07_Laboral_RD8_2019` contiene `01_Fuentes_Atomicas_Raw` y `2026`, pero no `_QA_SINTETICO`; `08_Auditoria_y_Trazabilidad` contiene `01_Fuentes_Atomicas_Raw` y carpetas de auditoría, pero no `_QA_SINTETICO`. Las cuatro rutas QA siguen ausentes. No se creó ni modificó contenido. No declarar el árbol QA provisionado hasta ejecutar el provisionador corregido y leer de vuelta cada ruta.
 
 Rutas objetivo exactas:
 1. `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` — C3 sintético derivado.
