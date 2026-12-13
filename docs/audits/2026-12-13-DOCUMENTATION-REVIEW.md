@@ -169,7 +169,7 @@ Estos resultados acreditan únicamente los checks ejecutados en cada head de PR.
 ### Verificación de esta consolidación
 
 - [Verificado en código/documentación] archivos rectores leídos desde GitHub y cambios escritos en rama.
-- [No comprobado] workflow de esta PR documental hasta que GitHub Actions termine sobre su SHA final.
+- [Ejecutado offline/CI] Documentation quality SUCCESS, workflow run `49163262799`, SHA `8f2ae6bac92a0e0574976495154a89bb742c218e`. Este check valida la calidad documental automatizada, no Runtime ni el contenido semántico completo.
 - [No ejecutado] runtime Wix, smoke, tenant M365, escrituras externas y E2E.
 - [No realizado] borrado masivo de documentación: la inspección identificó compatibilidad e historial probatorio que deben conservarse.
 
