@@ -467,3 +467,11 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Brechas P0]** No acreditado productor Wix Invoices ni recepción de facturas proveedor; no se encontró webhook de inventario en `events.js`; falta verificar eventos refund nativos/PSP y documentos originales.
 - **[Decisión]** No fabricar schemas ni fixtures definitivos sin payloads reales. Primero inspeccionar configuración de eventos/automations y obtener payloads sintéticos representativos por fuente. Raw writer/outbox debe ser independiente de C3.
 - **[Evidencia]** `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`, sección “Inventario puntual de productores y handlers — 2026-12-13”.
+
+## Limpieza de interfaz de reserva dual — 2026-12-13
+
+- **[Código]** Los botones de `#html1` muestran solo la hora de inicio F1; se retiran el markup secundario F2 y el CSS sin uso.
+- **[Contrato preservado]** La selección sigue conservando `slotF1`, `slotF2` y `pairToken`; el payload mantiene ambas fases. `slotGapMinutes()` permanece porque se usa en el resumen de la reserva.
+- **[Tests]** Se actualizan los contratos HTML/handshake para afirmar la etiqueta F1-only y la conservación del payload dual.
+- **[Evidencia]** [Auditoría de limpieza de interfaz dual](audits/2026-12-13-DUAL-BOOKING-UI-CLEANUP.md).
+- **[Límite]** CI offline pendiente para la rama; no se ha sincronizado/publicado el HTML en Wix ni ejecutado Runtime, reservas o pagos.
