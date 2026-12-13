@@ -107,6 +107,7 @@ export async function recoverPendingRawSourceEvents({
             failures.push({
                 eventId: record.eventId,
                 deliveryVerified,
+                ...(deliveryVerified ? { causeCode: String(error?.code || "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED") } : {}),
                 errorCode: deliveryVerified
                     ? "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED"
                     : String(error?.code || "RAW_RECOVERY_DELIVERY_FAILED"),
