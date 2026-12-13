@@ -1,5 +1,14 @@
 # Estado operativo vigente — Marian Madrid
 
+## Reservas — concurrencia e identidad de pago — 2026-12-13
+
+- **[CAS integrado]** PR [#1258](https://github.com/nachoortegazgz/marianmadridz/pull/1258), commit `761b688d4572fec61c088bf9d9b2d1c075dccce2`: estados de transacción de reserva, writer intent F1/F2 y claims usan CAS versionado con fallback legacy heartbeat.
+- **[Rate limit integrado]** PR [#1259](https://github.com/nachoortegazgz/marianmadridz/pull/1259), commit `105c7fa0e158e906d774f2677cd4dd2600beca15`: `confirmPayment` resuelve `sessionMemberId` antes del rate limit y reutiliza el contexto en la comprobación de propiedad. El bucket ya no depende del `orderId` controlado por el cliente.
+- **[CI PR #1259]** Backend offline quality gates SUCCESS (run `49105426634`: Layer 1, Layer 2, suite completa, SDK verifiers y ESLint); Documentation quality SUCCESS (run `49105426703`); Gitleaks SUCCESS (run `49105426650`). `npm audit` y su informe se omitieron por configuración del workflow PR.
+- **[Locks duales]** `rescheduleDualBookings` mantiene locks de intervalos originales y destino F1/F2, orden canónico, heartbeat y release con owner/token/version. El contrato se protege con `CM-DRJ-04`; no es todavía una prueba de concurrencia Runtime.
+- **[Límite de identidad]** `Permissions.SiteMember` se mantiene en la confirmación de pago. No se habilita identidad USER colaborador porque el repositorio no acredita una correlación oficial `USER subjectId → MapaStaff/contactId`.
+- **[Runtime pendiente]** No se ha ejecutado Wix Runtime ni se han creado, reprogramado o cobrado reservas reales.
+
 ## Concurrencia de reservas — MVP-15 — 2026-12-13
 
 - **[Código integrado]** PR [#1258](https://github.com/nachoortegazgz/marianmadridz/pull/1258) fusionada por squash, commit `761b688d4572fec61c088bf9d9b2d1c075dccce2`. `bookingCore._writeTransaction()`, `updateBookingWriterIntent()` y `claimTransaction()` usan CAS condicionado mediante `bulkPatchItems()`; nuevas transacciones llevan `version: 0`, las transiciones incrementan la versión y los registros históricos sin versión usan heartbeat CAS con fallo cerrado si falta la evidencia.
