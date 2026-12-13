@@ -156,13 +156,14 @@ export function assertInsertAllowed(collection, item) {
     }
 
     if (collection === BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX) {
-        const required = ["eventKey", "eventId", "sourceDomain", "occurredAt", "relativePath", "fileName", "contentChecksum", "status", "recordType"];
+        const required = ["eventKey", "eventId", "sourceDomain", "environment", "occurredAt", "relativePath", "fileName", "contentChecksum", "status", "recordType"];
         if (required.some((field) => item[field] === undefined || item[field] === null)) {
             throw _policyError("RAW_SOURCE_OUTBOX_REQUIRED_FIELD");
         }
         if (!/^raw_[a-f0-9]{64}(?:_(?:delivered|failed)_[0-9]+)?$/.test(item._id || "") ||
             !/^[a-f0-9]{64}$/.test(item.contentChecksum) ||
             !["PENDING", "DELIVERED", "FAILED"].includes(item.status) ||
+            item.environment !== "synthetic-qa" ||
             !["RAW_SOURCE_EVENT", "RAW_SOURCE_DELIVERY_RECEIPT"].includes(item.recordType) ||
             (item.recordType === "RAW_SOURCE_EVENT" && typeof item.serialized !== "string") ||
             typeof item.eventKey !== "string" ||
