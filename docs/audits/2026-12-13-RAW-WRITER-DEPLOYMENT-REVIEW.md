@@ -7,9 +7,19 @@
 ## Evidencia del repositorio
 
 - Base `main` consultada: `f29bfa03d9e9b7150f38c107ef2b255d972e1ecd`.
-- Branch `feat/raw-source-writer` comparada con `main`: 80 commits ahead, 4 behind; merge-base `65f162a5208da69f109a5eccb9c1d6bf94e871a1`.
+- Head de auditoría de la PR: `b7ee8150b113263e167782c4977d17eb4e696b47`.
+- Branch `feat/raw-source-writer` comparada con `main`: 81 commits ahead, 4 behind; merge-base `65f162a5208da69f109a5eccb9c1d6bf94e871a1`.
 - Los cuatro commits posteriores de `main` afectan documentación de arquitectura y `src/backend/dataAccessPolicy.js`; requieren reconciliación explícita. No fusionar por fast-forward ni sobrescribir el estado actual de `main`.
-- No hay comentarios inline de revisión existentes en PR #1233. Se añadió una revisión general con los bloqueos descritos abajo.
+- No hay comentarios inline de revisión existentes en PR #1233. Se añadieron dos revisiones generales con los bloqueos descritos abajo.
+- El commit documental `b7ee815...` no tiene todavía ejecuciones GitHub Actions visibles (eventos `pull_request` ni `push`); el CI SUCCESS citado corresponde solo a `bd71bf5...`.
+
+## Revalidación online read-only — 2026-12-13 07:15 CET
+
+- SharePoint devolvió el perfil `marian@marianmadrid.onmicrosoft.com`.
+- Se consultó la raíz de la biblioteca exacta `MarianMadrid_RegistroFiscal` usando el drive ID fiscal canónico. La respuesta contiene exactamente seis carpetas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`.
+- Por tanto, en esta lectura siguen ausentes `05_Paquetes_Gestoria_Trimestral`, `07_Laboral_RD8_2019` y `_QA_SINTETICO`. No se inició ninguna escritura ni se alteró la biblioteca.
+- Wix `ListWixSites` en la cuenta conectada devolvió solo dos sitios: `Marian Madrid Peluquería y Estética` y `ortega nacho cv web`. No hay sitio QA aislado identificado; ninguno se ha reutilizado para pruebas.
+- La revalidación no inspecciona el entorno Power Platform ni acredita PA-01..PA-05.
 
 ## Hallazgo 1 — El outbox no es WORM frente a administradores CMS
 
@@ -57,7 +67,7 @@ https://community.powerplatform.com/forums/thread/details/?threadid=8f11676b-313
 
 ## Bloqueos externos de despliegue
 
-1. SharePoint: los scripts de aprovisionamiento fusionados no acreditan creación física. La última inspección registrada encontró ausentes `05_Paquetes_Gestoria_Trimestral`, `07_Laboral_RD8_2019` y `_QA_SINTETICO`; no se ha certificado el árbol QA.
+1. SharePoint: los scripts de aprovisionamiento fusionados no acreditan creación física; la lectura de las 07:15 confirma que faltan las tres carpetas anteriores.
 2. Wix: no hay sitio QA aislado identificado en la cuenta conectada; no crear ni reutilizar el sitio comercial o el sitio CV como QA.
 3. Wix CMS: `RawSourceOutbox` no está provisionada en QA.
 4. Entra/Graph: identidad app-only, permiso efectivo y grant del recurso no verificados desde Wix Runtime.
