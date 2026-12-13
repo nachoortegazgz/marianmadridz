@@ -1,6 +1,6 @@
 # Registro histórico revocado — provisión SharePoint QA externa
 
-<badge>HISTÓRICO — NO EJECUTAR</badge>
+**HISTÓRICO — NO EJECUTAR**
 
 **Estado:** destino revocado el 2026-12-13. Este archivo ya no es un runbook ni una especificación de infraestructura vigente.
 
