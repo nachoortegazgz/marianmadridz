@@ -16,6 +16,11 @@
 - T-04: `bookingCore._completeTransaction` ahora rechaza completar una transacción sin claim previo (`TRANSACTION_NOT_INITIALIZED`) y verifica read-back fuerte cuando un duplicate es tratado como idempotencia. Corrección y prueba incluidas en PR #1244; CI pendiente.
 - T-13: Node ESLint se ejecuta en `24.22.1`. Al activar `@wix/cli/no-invalid-backend-import`, `@wix/eslint-plugin-cli@1.0.2` aborta al inicializar la regla con `ERR_INVALID_ARG_TYPE` en `build/index.cjs:129`, antes de evaluar imports. Se revierte la regla a `off`; el contrato de frontera propio continúa como gate.
 - T-20: Wix devuelve plan `Premium`. La documentación oficial consultada no establece un requisito de plan Elite para las expresiones `*/15`/`*/30`; sí confirma que los crons solo corren en la revisión publicada y que Test Site comparte la misma base CMS.
+- T-16: el código vigente no tiene `logAudit()` ni colección `LogsAuditoria`; usa `logAuditEvent`/`notifyOperationalAlert` y persiste alertas en `ControlOperativo`. Los niveles ERROR/CRITICAL devuelven el resultado estructurado de `notifyOperationalAlert`; no procede renombrar un campo `usuario` inexistente.
+- T-18: los campos `claimStatus`, `leaseToken` y `eventScope` no aparecen en el código activo; `payloadFingerprint` aparece en `tpvRepository.js`, no como campo raíz de `ControlOperativo`. El inventario físico de sus 34 campos coincide con `docs/ESQUEMA_CMS.md`.
+- T-19: el GCRA ejecuta lectura fuerte por petición; las peticiones bloqueadas retornan antes de `bulkPatchItems`, por lo que no todas generan una escritura. No se añadió caché local.
+- T-21: `staff.js::findMarianStaff` utiliza caché en memoria con TTL; no consulta caché CMS en `ControlOperativo`. No procede añadir `consistentRead` a una consulta que no existe.
+- T-22: `secretAccess.js` no implementa caché de 60 s; la caché fiscal de 60 s está en `cajas.web.js`. La lectura real de Secrets Manager desde el módulo del sitio sigue pendiente de Runtime.
 
 
 
