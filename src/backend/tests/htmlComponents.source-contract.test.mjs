@@ -434,3 +434,64 @@ test("legacy CajaActual reconciliation is visible only for the unverified projec
   assert.ok(tpvHtml.slice(writeStart, writeEnd).includes("SESSION_RECONCILE"));
   assert.ok(tpvHtml.slice(synchronizedStart, synchronizedEnd).includes("SESSION_RECONCILE"));
 });
+
+
+test("TPV customer, catalog, payment and refund lists render dynamic values with DOM text nodes", () => {
+  const customerStart = tpvHtml.indexOf("async function searchCustomers()");
+  const customerEnd = tpvHtml.indexOf('\n  $("selectClient")', customerStart);
+  const customerRenderer = tpvHtml.slice(customerStart, customerEnd);
+  assert.ok(customerStart >= 0 && customerEnd > customerStart);
+  assert.doesNotMatch(customerRenderer, /\.innerHTML\s*=/);
+  assert.match(customerRenderer, /container\.replaceChildren\(\)/);
+  assert.match(customerRenderer, /button\.textContent = String\(item\.displayName/);
+
+  const catalogStart = tpvHtml.indexOf("function renderCatalog(items)");
+  const catalogEnd = tpvHtml.indexOf("\n  async function loadCatalog", catalogStart);
+  const catalogRenderer = tpvHtml.slice(catalogStart, catalogEnd);
+  assert.ok(catalogStart >= 0 && catalogEnd > catalogStart);
+  assert.doesNotMatch(catalogRenderer, /\.innerHTML\s*=/);
+  assert.match(catalogRenderer, /name\.textContent = String\(item\.concepto/);
+  assert.match(catalogRenderer, /price\.textContent = priceLabel/);
+
+  const paymentStart = tpvHtml.indexOf("const paymentList = $(\"paymentList\")");
+  const paymentEnd = tpvHtml.indexOf("updateControlAvailability();", paymentStart);
+  const paymentRenderer = tpvHtml.slice(paymentStart, paymentEnd);
+  assert.ok(paymentStart >= 0 && paymentEnd > paymentStart);
+  assert.doesNotMatch(paymentRenderer, /\.innerHTML\s*=/);
+  assert.match(paymentRenderer, /method\.textContent = String\(payment\.method/);
+  assert.match(paymentRenderer, /details\.textContent =/);
+
+  const refundStart = tpvHtml.indexOf('const refundLineItems = $("refundLineItems")');
+  const refundEnd = tpvHtml.indexOf('$("refundAmountPreview").textContent', refundStart);
+  const refundRenderer = tpvHtml.slice(refundStart, refundEnd);
+  assert.ok(refundStart >= 0 && refundEnd > refundStart);
+  assert.doesNotMatch(refundRenderer, /\.innerHTML\s*=/);
+  assert.match(refundRenderer, /checkbox\.dataset\.lineItemId = String\(item\.lineItemId/);
+  assert.match(refundRenderer, /label\.appendChild\(document\.createTextNode/);
+  assert.doesNotMatch(tpvHtml, /\$\("refundLineItems"\)\.innerHTML\\s*=/);
+
+  const pendingSaleStart = tpvHtml.indexOf("const canResolveSaleStatus =");
+  const pendingSaleEnd = tpvHtml.indexOf('const collectButton = $("collectPendingPayment")', pendingSaleStart);
+  const pendingSaleRenderer = tpvHtml.slice(pendingSaleStart, pendingSaleEnd);
+  assert.ok(pendingSaleStart >= 0 && pendingSaleEnd > pendingSaleStart);
+  assert.doesNotMatch(pendingSaleRenderer, /\.innerHTML\s*=/);
+  assert.match(pendingSaleRenderer, /addTicketLine\("Referencia", saleReference\)/);
+  assert.match(pendingSaleRenderer, /valueNode\.textContent = String\(value/);
+});
+
+test("TPV receipt HTML builders escape dynamic text before modal HTML insertion", () => {
+  for (const name of [
+    "saleReceiptHtml",
+    "refundReceiptHtml",
+    "ticketXReceiptHtml",
+    "ticketZReceiptHtml",
+    "openingReceiptHtml",
+    "zFirstCountSummaryHtml",
+  ]) {
+    const start = tpvHtml.indexOf("function " + name + "(");
+    assert.ok(start >= 0, name + " must exist");
+    const next = tpvHtml.indexOf("\n  function ", start + 10);
+    const body = tpvHtml.slice(start, next < 0 ? tpvHtml.length : next);
+    assert.match(body, /esc\(/, name + " must escape dynamic display text");
+  }
+});

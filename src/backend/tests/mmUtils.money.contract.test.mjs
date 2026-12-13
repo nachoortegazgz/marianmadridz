@@ -61,3 +61,17 @@ test("MONEY-03 rejects coerced precision and non-decimal strings", () => {
     for (const value of ["0x10", "1e2"]) assert.throws(() => _roundMoney(value), { code: "INVALID_MONEY_AMOUNT" });
     for (const decimals of ["2", 1.5, -1, 16, Infinity]) assert.throws(() => _roundMoney(1.23, decimals), { code: "INVALID_MONEY_DECIMALS" });
 });
+
+test("MONEY-04 positive amount reader rejects absent, non-finite, zero and non-positive values", () => {
+    assert.equal(_readPositiveAmount(12.34), 12.34);
+    assert.equal(_readPositiveAmount("12.34"), 12.34);
+    for (const value of [
+        null, undefined, "", "   ", "not-a-number", NaN, Infinity, -Infinity,
+        true, false, {}, [], 0, -0.01, "-12.34", "1e2", "12.345", 1.234,
+    ]) {
+        assert.throws(
+            () => _readPositiveAmount(value),
+            { code: "INVALID_POSITIVE_AMOUNT" },
+            "expected invalid positive amount to reject: " + String(value)
+        );
+    }

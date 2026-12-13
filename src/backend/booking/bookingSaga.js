@@ -1053,65 +1053,70 @@ export class BookingSagaOrchestrator {
     }
 
     addStep(name, executeFn, compensateFn) {
-        this.steps.push({
-            name: name,
-            executeFn: executeFn,
-            compensateFn: compensateFn,
-        });
+        this.steps.push({ name, executeFn, compensateFn });
     }
 
     async execute() {
         for (let i = 0; i < this.steps.length; i++) {
             const step = this.steps[i];
             try {
-                log.info("Saga step: " + step.name, {
-                    traceId: this.traceId,
-                });
+                log.info("Saga step: " + step.name, { traceId: this.traceId });
                 const result = await step.executeFn();
-                this.completedSteps.push(Object.assign({}, step, { result: result }));
+                this.completedSteps.push(Object.assign({}, step, { result }));
             } catch (error) {
                 log.error("Saga step failed: " + step.name, {
                     traceId: this.traceId,
                     error: error && error.message,
                 });
-
-                // A step may perform external side effects before rejecting.
-                // Compensate that partial execution first, then completed steps
-                // in reverse order. Compensation handlers must be idempotent.
+                const compensationFailures = [];
                 if (step.compensateFn) {
                     try {
-                        log.info("Saga compensating partially executed step: " + step.name, {
-                            traceId: this.traceId,
-                        });
+                        log.info("Saga compensating partially executed step: " + step.name, { traceId: this.traceId });
                         await step.compensateFn(undefined);
                     } catch (compErr) {
+                        compensationFailures.push({
+                            step: step.name,
+                            code: compErr?.code || "COMPENSATION_FAILED",
+                            message: compErr?.message || String(compErr),
+                            partial: true,
+                        });
                         log.error("Saga partial-step compensation failed: " + step.name, {
                             traceId: this.traceId,
                             error: compErr && compErr.message,
                         });
                     }
                 }
-
-                await this._compensate();
-                throw error;
+                compensationFailures.push(...await this._compensate());
+                const originalError = error instanceof Error ? error : new Error(String(error));
+                originalError.recovery = {
+                    traceId: this.traceId,
+                    required: compensationFailures.length > 0,
+                    status: compensationFailures.length > 0 ? "COMPENSATION_REQUIRED" : "COMPENSATED",
+                    failedCompensations: compensationFailures,
+                };
+                originalError.recoveryRequired = compensationFailures.length > 0;
+                throw originalError;
             }
         }
-        return this.completedSteps.map(function (s) {
-            return s.result;
-        });
+        return this.completedSteps.map((step) => step.result);
     }
 
     async _compensate() {
+        const failures = [];
         const reversed = [].concat(this.completedSteps).reverse();
         for (let i = 0; i < reversed.length; i++) {
             const step = reversed[i];
             if (step.compensateFn) {
                 try {
-                    log.info("Saga compensating: " + step.name, {
-                        traceId: this.traceId,
-                    });
+                    log.info("Saga compensating: " + step.name, { traceId: this.traceId });
                     await step.compensateFn(step.result);
                 } catch (compErr) {
+                    failures.push({
+                        step: step.name,
+                        code: compErr?.code || "COMPENSATION_FAILED",
+                        message: compErr?.message || String(compErr),
+                        partial: false,
+                    });
                     log.error("Saga compensation failed: " + step.name, {
                         traceId: this.traceId,
                         error: compErr && compErr.message,
@@ -1119,6 +1124,7 @@ export class BookingSagaOrchestrator {
                 }
             }
         }
+        return failures;
     }
 }
 
@@ -2524,6 +2530,18 @@ export async function executeBookingSaga(unsafePayload) {
                 message: resultUncertain
                     ? "Booking result is uncertain; reconciliation is required."
                     : norm.message,
+                recoveryRequired: Boolean(error?.recoveryRequired),
+                recovery: error?.recovery
+                    ? {
+                        traceId: error.recovery.traceId,
+                        status: error.recovery.status,
+                        failedCompensations: (error.recovery.failedCompensations || []).map((failure) => ({
+                            step: failure.step,
+                            code: failure.code,
+                            partial: failure.partial === true,
+                        })),
+                    }
+                    : null,
             },
         };
     } finally {

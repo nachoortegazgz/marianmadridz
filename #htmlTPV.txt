@@ -1286,13 +1286,26 @@ body {
     const result = await call("CUSTOMERS_SEARCH", { search }, "CUSTOMERS_SEARCH_RES");
     const items = Array.isArray(result?.items) ? result.items : [];
     const container = $("customerResults");
-    container.innerHTML = items.length
-      ? items.map((item, index) => `
-          <button type="button" class="btn" data-customer-index="${index}" style="display:block;width:100%;text-align:left;margin:6px 0;">
-            ${esc(item.displayName)}${item.emailHint ? " · " + esc(item.emailHint) : ""}
-          </button>
-        `).join("")
-      : "<p>No se encontraron clientes.</p>";
+    container.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No se encontraron clientes.";
+      container.appendChild(empty);
+      return;
+    }
+    items.forEach((item, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.dataset.customerIndex = String(index);
+      button.style.display = "block";
+      button.style.width = "100%";
+      button.style.textAlign = "left";
+      button.style.margin = "6px 0";
+      button.textContent = String(item.displayName || "") +
+        (item.emailHint ? " · " + String(item.emailHint) : "");
+      container.appendChild(button);
+    });
     container.querySelectorAll("[data-customer-index]").forEach((button) => {
       button.onclick = () => {
         const selected = items[Number(button.dataset.customerIndex)];
@@ -1587,11 +1600,14 @@ body {
 
   function renderCatalog(items) {
     const list = $("catalogList");
+    list.replaceChildren();
     if (!Array.isArray(items) || !items.length) {
-      list.innerHTML = "<p>No hay elementos disponibles.</p>";
+      const empty = document.createElement("p");
+      empty.textContent = "No hay elementos disponibles.";
+      list.appendChild(empty);
       return;
     }
-    list.innerHTML = items.map((item, index) => {
+    items.forEach((item, index) => {
       const priceMinor = Number.isSafeInteger(item.precioMinor)
         ? item.precioMinor
         : (item.precioFijo !== null && item.precioFijo !== undefined
@@ -1600,13 +1616,17 @@ body {
       const priceLabel = item.requiereSeleccionVariante === true
         ? "Seleccionar variante"
         : (Number.isSafeInteger(priceMinor) ? money(priceMinor / 100) : "Precio no configurado");
-      return `
-        <div class="catalog-item" data-index="${index}">
-          <span>${esc(item.concepto || "Artículo")}</span>
-          <span class="price">${esc(priceLabel)}</span>
-        </div>
-      `;
-    }).join("");
+      const element = document.createElement("div");
+      element.className = "catalog-item";
+      element.dataset.index = String(index);
+      const name = document.createElement("span");
+      name.textContent = String(item.concepto || "Artículo");
+      const price = document.createElement("span");
+      price.className = "price";
+      price.textContent = priceLabel;
+      element.append(name, price);
+      list.appendChild(element);
+    });
     list.querySelectorAll(".catalog-item").forEach((element) => {
       element.onclick = () => {
         const item = items[Number(element.dataset.index)];
@@ -2018,53 +2038,100 @@ body {
         state.session?.operationalStatus === "ABIERTA" &&
         (hasPaymentIntent || sale.requiresReconciliation === true ||
           (paymentStatus !== "PAID" && pendingBalanceMinor > 0));
-      container.innerHTML = `
-        <div class="ticket-line"><strong>${sale.status === "CANCELADA" ? "VENTA CANCELADA" : "VENTA"}</strong></div>
-        <div class="ticket-line"><span>Referencia</span><strong>${esc(saleReference)}</strong></div>
-        <div class="ticket-line"><span>Total de venta</span><strong>${money(sale.totalVenta || 0)}</strong></div>
-        ${sale.status ? `<div class="ticket-line"><span>Estado de venta</span><strong>${esc(sale.status)}</strong></div>` : ''}
-        ${sale.orderStatus ? `<div class="ticket-line"><span>Estado del pedido Wix</span><strong>${esc(sale.orderStatus)}</strong></div>` : ''}
-        <div class="ticket-line"><span>Medio declarado</span><strong>${esc(methods)}</strong></div>
-        <div class="ticket-line"><span>Estado de cobro</span><strong>${esc(paymentStatus)}</strong></div>
-        <div class="ticket-line"><span>Pagado</span><strong>${money(amountPaidMinor / 100)}</strong></div>
-        <div class="ticket-line"><span>Pendiente</span><strong>${money(pendingBalanceMinor / 100)}</strong></div>
-        ${paymentId ? `<div class="ticket-line"><span>Último pago</span><strong>${esc(paymentId)}</strong></div>` : ''}
-        <div class="ticket-line"><span>Ledger TPV</span><strong>${sale.ledgerPersisted === true ? "Registrado" : "Pendiente"}</strong></div>
-        <div class="ticket-line"><span>Conciliación</span><strong>${sale.requiresReconciliation === true ? "Requerida; no repetir" : "Sin incidencias notificadas"}</strong></div>
-        <div class="ticket-line"><span>Auditoría</span><strong>${sale.auditPersisted === true ? "Registrada" : sale.auditPersisted === false ? "PENDIENTE" : "No verificada"}</strong></div>
-        ${sale.auditPersisted === false && sale.auditErrorCode ? `<div class="ticket-line"><span>Detalle técnico</span><strong>${esc(sale.auditErrorCode)}</strong></div>` : ''}
-        ${sale.paymentErrorCode ? `<div class="ticket-line"><span>Error de pago</span><strong>${esc(sale.paymentErrorCode)}</strong></div>` : ''}
-        ${sale.orderErrorCode ? `<div class="ticket-line"><span>Error del pedido</span><strong>${esc(sale.orderErrorCode)}</strong></div>` : ''}
-        ${sale.resolutionErrorCode ? `<div class="ticket-line"><span>Resolución</span><strong>${esc(sale.resolutionErrorCode)}</strong></div>` : ''}
-        ${canResolvePayment ? `<button id="collectPendingPayment" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>${sale.requiresReconciliation === true && !hasPaymentIntent ? "Reconciliar pagos" : hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar pago restante"}</button>` : ''}
-        ${canCancelPending ? `<button id="cancelPendingSale" type="button" class="btn danger" ${state.busy ? "disabled" : ""}>Cancelar pedido pendiente</button>` : ''}
-        ${hasProducts ? '<div class="ticket-line"><span>Stock</span><strong>No consultado ni modificado</strong></div>' : ''}
-      `;
+      container.replaceChildren();
+      const addTicketLine = (label, value) => {
+        const row = document.createElement("div");
+        row.className = "ticket-line";
+        const labelNode = document.createElement("span");
+        labelNode.textContent = label;
+        const valueNode = document.createElement("strong");
+        valueNode.textContent = String(value ?? "");
+        row.append(labelNode, valueNode);
+        container.appendChild(row);
+      };
+      const titleRow = document.createElement("div");
+      titleRow.className = "ticket-line";
+      const titleNode = document.createElement("strong");
+      titleNode.textContent = sale.status === "CANCELADA" ? "VENTA CANCELADA" : "VENTA";
+      titleRow.appendChild(titleNode);
+      container.appendChild(titleRow);
+      addTicketLine("Referencia", saleReference);
+      addTicketLine("Total de venta", money(sale.totalVenta || 0));
+      if (sale.status) addTicketLine("Estado de venta", sale.status);
+      if (sale.orderStatus) addTicketLine("Estado del pedido Wix", sale.orderStatus);
+      addTicketLine("Medio declarado", methods);
+      addTicketLine("Estado de cobro", paymentStatus);
+      addTicketLine("Pagado", money(amountPaidMinor / 100));
+      addTicketLine("Pendiente", money(pendingBalanceMinor / 100));
+      if (paymentId) addTicketLine("Último pago", paymentId);
+      addTicketLine("Ledger TPV", sale.ledgerPersisted === true ? "Registrado" : "Pendiente");
+      addTicketLine("Conciliación", sale.requiresReconciliation === true ? "Requerida; no repetir" : "Sin incidencias notificadas");
+      addTicketLine("Auditoría", sale.auditPersisted === true ? "Registrada" : sale.auditPersisted === false ? "PENDIENTE" : "No verificada");
+      if (sale.auditPersisted === false && sale.auditErrorCode) addTicketLine("Detalle técnico", sale.auditErrorCode);
+      if (sale.paymentErrorCode) addTicketLine("Error de pago", sale.paymentErrorCode);
+      if (sale.orderErrorCode) addTicketLine("Error del pedido", sale.orderErrorCode);
+      if (sale.resolutionErrorCode) addTicketLine("Resolución", sale.resolutionErrorCode);
+      if (canResolvePayment) {
+        const collect = document.createElement("button");
+        collect.id = "collectPendingPayment";
+        collect.type = "button";
+        collect.className = "btn danger";
+        collect.disabled = state.busy;
+        collect.textContent = sale.requiresReconciliation === true && !hasPaymentIntent
+          ? "Reconciliar pagos"
+          : hasPaymentIntent ? "Reintentar registro y conciliación" : "Registrar pago restante";
+        container.appendChild(collect);
+      }
+      if (canCancelPending) {
+        const cancel = document.createElement("button");
+        cancel.id = "cancelPendingSale";
+        cancel.type = "button";
+        cancel.className = "btn danger";
+        cancel.disabled = state.busy;
+        cancel.textContent = "Cancelar pedido pendiente";
+        container.appendChild(cancel);
+      }
+      if (hasProducts) addTicketLine("Stock", "No consultado ni modificado");
       const collectButton = $("collectPendingPayment");
       if (collectButton) collectButton.onclick = () => collectPendingSale(sale);
       const cancelButton = $("cancelPendingSale");
       if (cancelButton) cancelButton.onclick = () => cancelPendingSale(sale);
     } else if (!state.items.length) {
-      container.innerHTML = '<p style="color:var(--muted);">Añade conceptos del catálogo.</p>';
+      container.replaceChildren();
+      const empty = document.createElement("p");
+      empty.style.color = "var(--muted)";
+      empty.textContent = "Añade conceptos del catálogo.";
+      container.appendChild(empty);
     } else {
-      container.innerHTML = state.items.map((item, i) => {
+      container.replaceChildren();
+      state.items.forEach((item, i) => {
         const lineTotal = quoteLines[i]?.totalLinea;
         const displayName = quoteLines[i]?.concepto || item.name;
         const displayTotal = lineTotal !== undefined
           ? money(lineTotal)
           : (state.quoteLoading ? "Calculando…" : "No disponible");
-        return `
-          <div class="ticket-line">
-            <span>${esc(displayName)}</span>
-            <span class="qty">
-              <button data-action="minus" data-idx="${i}">−</button>
-              <span>${item.qty}</span>
-              <button data-action="plus" data-idx="${i}">+</button>
-            </span>
-            <span>${displayTotal}</span>
-          </div>
-        `;
-      }).join("");
+        const row = document.createElement("div");
+        row.className = "ticket-line";
+        const name = document.createElement("span");
+        name.textContent = String(displayName || "");
+        const quantity = document.createElement("span");
+        quantity.className = "qty";
+        const minus = document.createElement("button");
+        minus.dataset.action = "minus";
+        minus.dataset.idx = String(i);
+        minus.textContent = "−";
+        const count = document.createElement("span");
+        count.textContent = String(item.qty);
+        const plus = document.createElement("button");
+        plus.dataset.action = "plus";
+        plus.dataset.idx = String(i);
+        plus.textContent = "+";
+        quantity.append(minus, count, plus);
+        const total = document.createElement("span");
+        total.textContent = displayTotal;
+        row.append(name, quantity, total);
+        container.appendChild(row);
+      });
       container.querySelectorAll("button[data-action]").forEach((btn) => {
         btn.onclick = () => {
           const idx = Number(btn.dataset.idx);
@@ -2215,23 +2282,49 @@ body {
     $("change").textContent = money(changeMinor / 100);
 
     const totals = paymentTotals();
-    const rows = state.payments.map((payment, index) => {
-      const externalLabel = payment.externalReference ? " · Ref.: " + esc(payment.externalReference) : "";
-      const changeLabel = payment.changeMinor ? " · Cambio: " + money(payment.changeMinor / 100) : "";
-      return '<div class="payment-row" style="display:flex;align-items:center;gap:8px;padding:6px 0;">' +
-        '<span style="flex:1;">' + esc(payment.method) + '</span>' +
-        '<strong>' + money(payment.amountMinor / 100) + '</strong>' +
-        '<small>Aplicado: ' + money((payment.amountMinor - payment.changeMinor) / 100) + changeLabel + externalLabel + '</small>' +
-        '<button type="button" class="btn danger" data-remove-payment="' + index + '">Quitar</button>' +
-        '</div>';
-    }).join("");
-    const breakdown = Object.entries(totals)
-      .filter(([, amount]) => amount > 0)
-      .map(([method, amount]) => '<div>' + esc(method) + ': ' + money(amount) + '</div>')
-      .join("");
-    $("paymentList").innerHTML = rows
-      ? rows + (breakdown ? '<hr><strong>Desglose aplicado:</strong>' + breakdown : "")
-      : "Sin pagos añadidos.";
+    const paymentList = $("paymentList");
+    paymentList.replaceChildren();
+    if (!state.payments.length) {
+      paymentList.textContent = "Sin pagos añadidos.";
+    } else {
+      state.payments.forEach((payment, index) => {
+        const row = document.createElement("div");
+        row.className = "payment-row";
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.gap = "8px";
+        row.style.padding = "6px 0";
+        const method = document.createElement("span");
+        method.style.flex = "1";
+        method.textContent = String(payment.method || "");
+        const amount = document.createElement("strong");
+        amount.textContent = money(payment.amountMinor / 100);
+        const details = document.createElement("small");
+        const changeLabel = payment.changeMinor ? " · Cambio: " + money(payment.changeMinor / 100) : "";
+        const externalLabel = payment.externalReference ? " · Ref.: " + String(payment.externalReference) : "";
+        details.textContent = "Aplicado: " +
+          money((payment.amountMinor - payment.changeMinor) / 100) + changeLabel + externalLabel;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn danger";
+        remove.dataset.removePayment = String(index);
+        remove.textContent = "Quitar";
+        row.append(method, amount, details, remove);
+        paymentList.appendChild(row);
+      });
+      const breakdown = Object.entries(totals).filter(([, amount]) => amount > 0);
+      if (breakdown.length) {
+        paymentList.appendChild(document.createElement("hr"));
+        const heading = document.createElement("strong");
+        heading.textContent = "Desglose aplicado:";
+        paymentList.appendChild(heading);
+        breakdown.forEach(([method, amount]) => {
+          const line = document.createElement("div");
+          line.textContent = String(method) + ": " + money(amount);
+          paymentList.appendChild(line);
+        });
+      }
+    }
     $("paymentList").querySelectorAll("[data-remove-payment]").forEach((button) => {
       button.onclick = () => {
         state.payments.splice(Number(button.dataset.removePayment), 1);
@@ -2819,16 +2912,33 @@ body {
           sessionId: state.session?.sessionId,
         }, "REFUND_OPTIONS_RES");
         const rows = Array.isArray(options.lineItems) ? options.lineItems : [];
-        $("refundLineItems").innerHTML = rows.map((item) => {
-          const lineItemId = esc(item.lineItemId);
-          const name = esc(item.name || "Línea de pedido");
+        const refundLineItems = $("refundLineItems");
+        refundLineItems.replaceChildren();
+        rows.forEach((item) => {
           const maximum = Number(item.availableRefundQuantity);
-          return '<div data-refund-row class="row">' +
-            '<label><input type="checkbox" data-refund-line data-line-item-id="' + lineItemId + '"> ' +
-            name + ' · disponible ' + maximum + '</label>' +
-            '<input class="field" type="number" min="1" max="' + maximum +
-            '" value="1" data-refund-quantity disabled></div>';
-        }).join("");
+          const row = document.createElement("div");
+          row.dataset.refundRow = "";
+          row.className = "row";
+          const label = document.createElement("label");
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.dataset.refundLine = "";
+          checkbox.dataset.lineItemId = String(item.lineItemId || "");
+          label.appendChild(checkbox);
+          label.appendChild(document.createTextNode(
+            " " + String(item.name || "Línea de pedido") + " · disponible " + String(maximum)
+          ));
+          const quantity = document.createElement("input");
+          quantity.className = "field";
+          quantity.type = "number";
+          quantity.min = "1";
+          quantity.max = String(maximum);
+          quantity.value = "1";
+          quantity.dataset.refundQuantity = "";
+          quantity.disabled = true;
+          row.append(label, quantity);
+          refundLineItems.appendChild(row);
+        });
         $("refundAmountPreview").textContent =
           "Máximo reembolsable: " + new Intl.NumberFormat("es-ES", {
             style: "currency",
@@ -2893,7 +3003,7 @@ body {
     });
     $("refundSaleId").addEventListener("input", () => {
       refundQuote = null;
-      $("refundLineItems").innerHTML = "";
+      $("refundLineItems").replaceChildren();
       $("refundCalculate").disabled = true;
       $("refundAmountPreview").textContent = "Consulta la venta para ver las líneas reembolsables";
       $("modalConfirm").disabled = true;
