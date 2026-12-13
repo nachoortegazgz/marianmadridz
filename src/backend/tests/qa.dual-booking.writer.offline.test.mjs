@@ -19,6 +19,7 @@ const F2_END = '2026-11-10T10:40:00';
 const writerCalls = [];
 const confirmationCalls = [];
 const cancellationCalls = [];
+let failGetBookingForId = null;
 const slotsState = { calls: [], failAt: null };
 
 const staffMember = {
@@ -105,13 +106,18 @@ mocks.sdk['@wix/bookings::bookings'] = {
       },
     };
   },
-  getBooking: async (bookingId) => ({
-    booking: {
-      id: bookingId,
-      revision: 2,
-      status: cancellationCalls.some((call) => call.bookingId === bookingId) ? 'CANCELED' : 'CONFIRMED',
-    },
-  }),
+  getBooking: async (bookingId) => {
+    if (failGetBookingForId === bookingId) {
+      throw new Error('synthetic native booking read failure');
+    }
+    return {
+      booking: {
+        id: bookingId,
+        revision: 2,
+        status: cancellationCalls.some((call) => call.bookingId === bookingId) ? 'CANCELED' : 'CONFIRMED',
+      },
+    };
+  },
   cancelBooking: async (bookingId, options) => {
     cancellationCalls.push({ bookingId, options });
     return { booking: { id: bookingId, status: 'CANCELED' } };
@@ -152,6 +158,7 @@ function seedCatalog() {
   writerCalls.length = 0;
   confirmationCalls.length = 0;
   cancellationCalls.length = 0;
+  failGetBookingForId = null;
   slotsState.calls.length = 0;
   slotsState.failAt = null;
   nativeServiceLookups.length = 0;
@@ -296,6 +303,22 @@ test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 bo
   assert.equal(cancellationCalls[0].bookingId, BOOKING_F1_ID);
   assert.equal(cancellationCalls[0].options.revision, '2', 'compensation uses the freshly-read native revision');
   assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0, 'persistence is not reached when F2 Writer fails');
+
+  const controls = wixDataMock._store.get('ControlOperativo') || [];
+  const locks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
+  assert.ok(locks.length >= 2, 'both phase slot locks are represented');
+  assert.ok(locks.every((row) =>
+    row.payload?.lockStatus === 'RELEASED' && new Date(row.expiresAt).getTime() === 0
+  ), 'both slot locks are released with the epoch expiry sentinel');
+
+  const transaction = controls.find((row) =>
+    row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY &&
+    row.payload?.ownerTraceId === 'trace-qa-dual-f2-failure-001'
+  );
+  assert.ok(transaction, 'the saga transaction remains auditable');
+  assert.equal(transaction.payload.status, 'FAILED_RETRYABLE');
+  assert.equal(transaction.payload.writerIntent.phases.F1.status, 'COMPENSATED');
+  assert.equal(transaction.payload.writerIntent.phases.F2.status, 'INTENT');
   assert.ok(slotsState.calls.some((call) => call.serviceId === F1_SERVICE_ID));
   assert.ok(slotsState.calls.some((call) => call.serviceId === F2_SERVICE_ID));
 
