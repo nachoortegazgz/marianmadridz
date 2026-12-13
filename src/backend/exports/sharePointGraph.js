@@ -370,7 +370,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
 
     const drives = await graphRequest(
-        "${GRAPH_ROOT}/sites/" + encodeURIComponent(RAW_QA_SITE_ID) + "/drives?$select=id,name,webUrl",
+        GRAPH_ROOT + "/sites/" + encodeURIComponent(RAW_QA_SITE_ID) + "/drives?$select=id,name,webUrl",
         token,
         { method: "GET" },
         "RAW_GRAPH_SITE_ACCESS_DENIED"
@@ -380,7 +380,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     if (!selected) throw fail("RAW_GRAPH_QA_DRIVE_SITE_MISMATCH");
 
     await resolveExistingFolder(RAW_QA_DRIVE_ID, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
-    const itemUrl = "${GRAPH_ROOT}/drives/" + encodeURIComponent(RAW_QA_DRIVE_ID) + "/root:/" + encodePath(relativePath);
+    const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(RAW_QA_DRIVE_ID) + "/root:/" + encodePath(relativePath);
     let upload;
     let item;
     let alreadyExisted = false;
@@ -412,7 +412,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     let readback;
     try {
         const response = await wixFetch.fetch(
-            "${GRAPH_ROOT}/drives/" + encodeURIComponent(RAW_QA_DRIVE_ID) + "/items/" + encodeURIComponent(item.id) + "/content",
+            GRAPH_ROOT + "/drives/" + encodeURIComponent(RAW_QA_DRIVE_ID) + "/items/" + encodeURIComponent(item.id) + "/content",
             { method: "GET", headers: { Authorization: "Bearer " + token } }
         );
         if (!response.ok) throw fail("RAW_GRAPH_READBACK_FAILED");
