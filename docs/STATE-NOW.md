@@ -476,3 +476,10 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Evidencia]** [Auditoría de limpieza de interfaz dual](audits/2026-12-13-DUAL-BOOKING-UI-CLEANUP.md).
 - **[Validación]** CI offline y secret scanning superados en PR #1215; merge squash en `main` (`b03f57e835ecbc2e2d23097714d17edfa370020c`). `npm audit` y report upload se omitieron por configuración.
 - **[Límite]** No se ha sincronizado/publicado el HTML en Wix ni ejecutado Runtime, reservas o pagos.
+
+## Consolidación verificada de PRs — 2026-12-13
+
+- **PR #1213 — auditoría M365/SharePoint y productores Wix:** integrada en `main` mediante squash, commit `d227b72a271179a236bb45a0d1bde9bece4f5eff`. Gitleaks y backend offline quality gates: **SUCCESS**. Solo documentación y evidencia GET-only; no se modificaron ACL, secretos, flujos, carpetas ni datos.
+- **PR #1215 — limpieza de interfaz dual:** integrada en `main` mediante squash, commit `b03f57e835ecbc2e2d23097714d17edfa370020c`. Suite offline, Layer 1/2, verificadores SDK Cart V2/eCommerce transactions/TPV, ESLint y secret scanning: **SUCCESS**. `npm audit` y subida de informe fueron omitidos por configuración.
+- **PR #1199:** cerrada sin merge por quedar sustituida por la corrección actualizada de PR #1215.
+- **Límite operativo:** estos merges no prueban Wix Runtime, checkout dual, liquidación de pago, estados nativos F2 ni sincronización/publicación del HTML al sitio. Se mantienen los gates P0 y `EXTERNAL_INTEGRATION_READ_ONLY=true`.
