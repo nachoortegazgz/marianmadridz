@@ -1,3 +1,10 @@
+## Auditoría de dependencias npm — 2026-12-13
+
+- El workflow post-merge de `main` ejecutó `npm audit` y subió el artefacto `npm-dependency-audit`: 13 avisos Moderate, 0 High, 0 Critical.
+- Tres paquetes directos afectados: `@wix/eslint-plugin-cli`, `@wix/essentials`, `eslint`; el resto son transitivos.
+- Las rutas de corrección de npm implican cambios major/downgrade en paquetes Wix/ESLint. No se aplicó `npm audit fix` automático. Evidencia y plan: [auditoría npm](audits/2026-12-13-NPM-DEPENDENCY-AUDIT.md).
+- Deuda pendiente: remediación controlada por grupos, compatibilidad Wix SDK, lockfile, suite completa y nuevo audit.
+
 ## Intervención de código MVP-15/16 — 2026-12-13
 
 - **PR #1259 integrada:** merge commit `105c7fa0e158e906d774f2677cd4dd2600beca15`. Backend offline quality gates, Documentation quality y secret scanning finalizaron SUCCESS en el HEAD de PR `64b66d6a09d5ba99bd031c7578d9c6b3da67b1b2`. La auditoría de dependencias y su informe no se ejecutaron en el workflow PR; no se contabilizan como aprobados.
