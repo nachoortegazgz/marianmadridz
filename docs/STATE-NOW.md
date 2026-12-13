@@ -1,3 +1,10 @@
+## Endurecimiento adicional de HTML en widgets — 2026-12-13
+
+- `#html2.txt` ya no usa `innerHTML` para los horarios duales (PR #1261).
+- Esta rama elimina las dos asignaciones `innerHTML` de `#html1.txt` para complementos vacíos y mensajes de disponibilidad; usa `createElement`, `textContent` y `replaceChildren`.
+- El contrato fuente ahora prohíbe asignaciones `.innerHTML =` en el widget calendario y verifica el guard de ownership real (`citaMemberId !== guardMemberId`) en la consulta de confirmación.
+- `#htmlTPV.txt` conserva plantillas HTML en varios recibos/modales y listas. No se ha hecho una sustitución global: requiere revisión individual de cada interpolación y helper de escape; no se declara auditado ni libre de riesgo. No cambiarlo sin pruebas visuales/funcionales.
+
 ## Auditoría de permisos M365 — 2026-12-13
 
 - Añadida batería de permisos de solo lectura para el sitio QA SharePoint, biblioteca Documents y tres carpetas muestreadas.

@@ -104,6 +104,13 @@ test("booking calendar reports malformed availability slots instead of silently 
   assert.match(calendarHtml, /No hay horas disponibles para este día/);
 });
 
+test("calendar addon and slot hints render through DOM text, not innerHTML", () => {
+  assert.doesNotMatch(calendarHtml, /\.innerHTML\s*=/);
+  assert.match(calendarHtml, /hint\.textContent="No hay complementos adicionales para este servicio\."/);
+  assert.match(calendarHtml, /hint\.textContent=m/);
+  assert.match(calendarHtml, /replaceChildren\(hint\)/);
+});
+
 test("dual booking confirmation renders dynamic text through DOM nodes, not innerHTML", () => {
   assert.match(confirmationHtml, /txtDualInfo\.replaceChildren\(\)/);
   assert.match(confirmationHtml, /phase1Label\.textContent/);
@@ -136,7 +143,9 @@ test("confirmation page supports direct query return with server-side booking au
   assert.match(confirmationPage, /displayData\?\.bookingId/);
   assert.match(bookingDisplayBackend, /getConfirmedBookingForDisplay = webMethod\(\s*Permissions\.Anyone/);
   assert.match(bookingDisplayBackend, /_validateAndConsumeDisplayToken\(displayToken/);
-  assert.match(bookingDisplayBackend, /ownerId !== visitor\.memberId/);
+  assert.match(bookingDisplayBackend, /citaMemberId !== guardMemberId/);
+  assert.match(bookingDisplayBackend, /const visitor = await _getVisitorIdentity\(\)/);
+  assert.match(bookingDisplayBackend, /guardMemberId = visitor\.memberId/);
 });
 
 test("confirmation navigation uses canonical URL constants re-exported by mmUtils", () => {
