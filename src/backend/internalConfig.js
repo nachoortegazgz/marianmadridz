@@ -271,6 +271,13 @@ export const EXTERNAL_INTEGRATION_READ_ONLY = true;
  */
 export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
 
+/**
+ * Booking participant notifications remain disabled until a separately reviewed
+ * production release explicitly enables the customer-notification path.
+ * QA/Preview bookings must never inherit notifications from the cutover date.
+ */
+export const BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false;
+
 export const PRODUCTION_CUTOVER_DATE = "2027-01-01";
 
 export function isProductionDate(value = new Date()) {
