@@ -59,11 +59,7 @@ commit `2493206648305e69bdc20925584af006264f3ce8`. En el SHA integrado,
 - exige que las carpetas destino existan antes de subir;
 - conserva create-only, read-back y SHA-256; no transforma el payload original.
 
-Rutas físicas que debe preparar el provisionador:
-- C3 sintético derivado: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO`.
-- RAW inventario: `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.
-- RAW laboral: `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw`.
-- RAW operativo: `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw`.
+El provisionador prepara cuatro raíces `_QA_SINTETICO` y once destinos terminales del periodo: C3 en `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO`; inventario en `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/{AAAA}/{MM}`; laboral en `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/{AAAA}/Registros_Horarios_Mensuales/{MM}`; y los ocho dominios operativos en `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/{dominio}/{AAAA}/{MM}`.
 
 El script `scripts/m365/Provision-MarianaMadridRawQaTree.ps1` valida Site ID,
 Drive ID y nombre de biblioteca exactos, y crea/verifica solo estas cuatro
