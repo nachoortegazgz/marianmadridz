@@ -37,6 +37,8 @@ test("session summary reconciles cash/card tender and confirmed physical cash mo
     assert.equal(summary.grossSalesMinor, 15000);
     assert.equal(summary.cashMinor, 10000);
     assert.equal(summary.cardMinor, 5000);
+    assert.equal(summary.paymentCountByMethod.EFECTIVO, 1);
+    assert.equal(summary.paymentCountByMethod.TARJETA, 1);
     assert.equal(summary.totalCollectedMinor, 15000);
     assert.equal(summary.cashInMinor, 1000);
     assert.equal(summary.cashOutMinor, 500);
@@ -63,6 +65,8 @@ test("confirmed cash refund reduces tender and expected cash exactly once", () =
     assert.equal(summary.netSalesMinor, 12500);
     assert.equal(summary.cashMinor, 7500);
     assert.equal(summary.cardMinor, 5000);
+    assert.equal(summary.paymentCountByMethod.EFECTIVO, 2);
+    assert.equal(summary.paymentCountByMethod.TARJETA, 1);
     assert.equal(summary.totalCollectedMinor, 12500);
     assert.equal(summary.expectedCashMinor, 37500);
     assert.equal(summary.reconciliationOk, true);

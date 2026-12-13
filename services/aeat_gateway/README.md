@@ -18,7 +18,7 @@ Servicio de transporte aislado para el ledger fiscal Wix. Wix conserva la SSOT f
 ## Integración Wix implementada en código
 
 - `src/backend/aeatGatewayBridge.js`: consulta el ledger y la outbox por `ledgerRecordId`, comprueba hashes y vínculo transaccional, firma HMAC con `node:crypto`, obtiene secretos mediante `backend/secretAccess.js` y actualiza la outbox usando `backend/dataAccess.js`.
-- `src/backend/aeatGatewayBridge.web.js`: WebMethods para envío, consulta de estado y reconciliación ConsultaLR. La identidad `USER`/`MEMBER` se usa solo para atribución; no introduce filtros de rol adicionales a los controles de acceso Wix existentes.
+- `src/backend/aeatGatewayBridge.web.js`: WebMethods para envío, consulta de estado y reconciliación ConsultaLR. Los cuatro endpoints públicos exigen `Permissions.Admin` y `requireAdmin`; la identidad autenticada se conserva para atribución. El worker interno usa un actor `WIX_SYSTEM_CRON` y no atraviesa la superficie pública.
 - `syncAeatFiscalGatewayInternal` implementa el barrido interno por lotes de envío, polling y ConsultaLR. El cron no está activado: las colecciones Wix requeridas no existen en el catálogo actual y no se debe ejecutar hasta provisionarlas y validar el esquema.
 - Un envío HTTP ambiguo al gateway se repite con la misma clave idempotente; el gateway devuelve el trabajo ya creado. No se repite un envío AEAT cuando el worker lo deja en `OUTCOME_UNKNOWN`.
 - ConsultaLR solo se admite para el trabajo original incierto y se vincula con el XML original cifrado, su hash, NIF, número y fecha. `SinDatos` no permite reenvío automático; queda en revisión manual.

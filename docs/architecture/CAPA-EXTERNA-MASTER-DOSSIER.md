@@ -23,7 +23,7 @@ Decisión documental vigente: preservar el sitio y la biblioteca existente; no c
 ## 2. Estado real y evidencias
 
 ### 2.1 Verificado en repositorio/código
-- Existe src/backend/exports/exportContract.js: contrato JSON 1.0.0, serialización determinista, SHA-256, IDs deterministas y minimización.
+- Existe src/backend/exports/exportContract.js: contrato JSON 1.1.0, serialización determinista, SHA-256, IDs deterministas y minimización. La versión 1.1.0 incorpora `transferencia` en `paymentBreakdownMinor`; 1.0.0 queda como versión histórica.
 - Existe src/backend/exports/exportService.web.js: WebMethod SiteMember con requireMarianManager, rate limit, preparación trimestral y alta idempotente de metadatos en RegistroIntegracion.
 - Existe src/backend/fiscalAggregator.web.js: agregación trimestral y generación de filas de un libro interno.
 - Existe src/backend/accountingLedger.js: primitiva append-only de líneas contables equilibradas, idempotencia, hash-chain y lock. No tiene mapeo automático de eventos a cuentas.

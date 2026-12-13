@@ -195,12 +195,13 @@ export function _buildPairFingerprint(input) {
     }
 
     const candidateDateYmd = _safeTrim(src.dateYmd).slice(0, 10);
-    const dateYmd = (
-        _isValidDateYmd(candidateDateYmd) &&
-        candidateDateYmd === derivedDateYmd
-    )
-        ? candidateDateYmd
-        : derivedDateYmd;
+    if (candidateDateYmd && (
+        !_isValidDateYmd(candidateDateYmd) ||
+        candidateDateYmd !== derivedDateYmd
+    )) {
+        throw new Error("PAIR_FINGERPRINT dateYmd must match f1Start date");
+    }
+    const dateYmd = candidateDateYmd || derivedDateYmd;
 
     const values = {
         serviceId: _safeTrim(src.serviceId),

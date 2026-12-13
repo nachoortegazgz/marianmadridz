@@ -1,4 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
+import { requireAdmin } from "backend/security";
 import {
     submitAeatFiscalRecordInternal,
     refreshAeatFiscalDeliveryInternal,
@@ -15,32 +16,36 @@ function invalid(traceId) {
 }
 
 export const submitAeatFiscalRecord = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (ledgerRecordId, options = {}) => {
+        await requireAdmin(options?.traceId || null);
         if (!validLedgerRecordId(ledgerRecordId)) return invalid(options?.traceId);
         return submitAeatFiscalRecordInternal(ledgerRecordId, { traceId: options?.traceId });
     },
 );
 
 export const refreshAeatFiscalDelivery = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (ledgerRecordId, options = {}) => {
+        await requireAdmin(options?.traceId || null);
         if (!validLedgerRecordId(ledgerRecordId)) return invalid(options?.traceId);
         return refreshAeatFiscalDeliveryInternal(ledgerRecordId, { traceId: options?.traceId });
     },
 );
 
 export const requestAeatConsulta = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (ledgerRecordId, options = {}) => {
+        await requireAdmin(options?.traceId || null);
         if (!validLedgerRecordId(ledgerRecordId)) return invalid(options?.traceId);
         return requestAeatConsultaInternal(ledgerRecordId, { traceId: options?.traceId });
     },
 );
 
 export const refreshAeatConsulta = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (ledgerRecordId, options = {}) => {
+        await requireAdmin(options?.traceId || null);
         if (!validLedgerRecordId(ledgerRecordId)) return invalid(options?.traceId);
         return refreshAeatConsultaInternal(ledgerRecordId, { traceId: options?.traceId });
     },

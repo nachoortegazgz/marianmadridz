@@ -12,7 +12,7 @@ CAMBIOS DE ALINEACION v5015-ALIGNED:
   ALN-01: Sin cambios funcionales respecto a v5009. Todos los nombres
           referenciados por los consumidores v5015 existen:
             - SECRETS.FISCAL_KEY (cajas.web, securityEngine)
-            - SECRETS.FISCAL_NIF_EMISOR (cajas.web, events, fiscalAggregator)
+            - SECRETS.FISCAL_NIF_EMISOR (cajas.web, events)
             - SECRETS.FISCAL_SIGNER_ENDPOINT / _BEARER (cajas.web)
           CERO-DEUDA ZC-07: AUTH_JWT_KEY, ADMIN_EMAILS y CAJERO_EMAILS
           eliminados del mapa SECRETS (consumidor null verificado).
