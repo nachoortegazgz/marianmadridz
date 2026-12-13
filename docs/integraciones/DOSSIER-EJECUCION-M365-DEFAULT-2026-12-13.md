@@ -88,6 +88,50 @@ La captura aportada por el propietario muestra la página **Certificados y secre
 
 **Conclusión:** queda identificado el nombre descriptivo de un client secret de la aplicación Entra. Esto no demuestra que exista una variable de entorno Secret en Power Platform, ni que Wix Secrets Manager contenga ese valor, ni que el secreto esté vigente/usable en runtime. Tampoco se ve en la captura un segundo secreto específico de SharePoint. Para la aplicación Graph, SharePoint normalmente se autoriza mediante permisos Graph y concesión al sitio; no se presupone una segunda credencial solo por el nombre del recurso.
 
+### 2.4.6 Evidencia textual aportada — inventario ampliado de permisos API (13/12/2026, 20:21)
+
+El propietario ha transcrito la vista **`wix-marianmadrid-capa3-sync` → Permisos de API**, que indica que el consentimiento de administrador se ha concedido correctamente y enumera:
+
+- **Microsoft Graph (45)** permisos configurados.
+- **SharePoint (20)** permisos configurados.
+- Los permisos mostrados son de tipo **Aplicación** y figuran como concedidos para el tenant.
+
+Entre los permisos identificables por sus nombres/descripciones en la transcripción aparecen:
+
+**Microsoft Graph**
+- `Sites.Archive.All` — Archive/reactivate Site Collections.
+- `Sites.Create.All` — Create Site Collections.
+- `Sites.FullControl.All` — Have full control of all site collections.
+- `Sites.Manage.All` — Create, edit, and delete items and lists in all site collections.
+- `Sites.Read.All` — Read items in all site collections.
+- `Sites.ReadWrite.All` — Read and write items in all site collections.
+- `Sites.Selected` — Access selected site collections.
+- `User.Read.All` — Read user profiles.
+- `User.ReadWrite.All` — Read and write user profiles.
+- Además, la transcripción muestra múltiples permisos amplios de administración de Access Reviews, Administrative Units, Agent identities/collections/communications/registrations, API connectors y App Catalog.
+
+**SharePoint**
+- `Sites.FullControl.All` — Have full control of all site collections.
+- `Sites.Manage.All` — Read/write/manage items and lists across site collections.
+- `Sites.Read.All` — Read items in all site collections.
+- `Sites.ReadWrite.All` — Read/write items in all site collections.
+- `Sites.Selected` — Access selected site collections.
+- También aparecen permisos de migración, aprovisionamiento OneDrive, administración cross-tenant, metadatos de sitios, informes de tenant y Term Store.
+
+**Hallazgo crítico de seguridad:** el inventario transcrito es incompatible con el principio de mínimo privilegio previsto para esta integración. La presencia y consentimiento de permisos de aplicación como `Sites.FullControl.All`, `Sites.ReadWrite.All` y `Sites.Manage.All` concede un alcance potencial mucho más amplio que un acceso limitado mediante `Sites.Selected`. La presencia simultánea de `Sites.Selected` no restringe ni neutraliza los permisos amplios concedidos. Los permisos amplios deben tratarse como efectivos mientras sigan concedidos.
+
+**Discrepancia documental que requiere resolución:** una captura anterior mostraba únicamente `Microsoft Graph (1) → Sites.Selected`; la transcripción posterior muestra `Microsoft Graph (45)` y `SharePoint (20)`. No asumir que una vista reemplaza a la otra. Antes de cambios, exportar la lista completa actual de permisos de la App Registration y contrastarla con el manifiesto/estado real de la aplicación y los registros de auditoría de consentimiento.
+
+**Acciones P0 antes de cualquier prueba con datos reales o habilitación de Wix writer:**
+1. Mantener el writer deshabilitado y no habilitar producción.
+2. Exportar el inventario completo de permisos Graph y SharePoint, incluyendo nombre completo, tipo, descripción, admin consent y estado.
+3. Identificar qué componente/flujo usa realmente cada permiso y cuáles fueron añadidos por error o por pruebas.
+4. Revisar sign-in logs de service principal y audit logs de cambios/consentimiento para identificar uso y origen de las concesiones.
+5. Preparar una reducción controlada al mínimo imprescindible: conservar únicamente `Sites.Selected` en la API que realmente use el código, más el grant explícito `write` sobre el sitio requerido; no conservar permisos amplios por comodidad.
+6. No revocar permisos todavía sin inventario, análisis de dependencias y aprobación del propietario; su revocación puede interrumpir otras integraciones que compartan la app.
+
+**Estado:** riesgo alto documentado; remediación pendiente. El consentimiento administrativo confirma concesión, no que todos los permisos sean necesarios ni que la integración esté operativa.
+
 ### 2.4.5 Evidencia visual aportada — Enterprise application → Usuarios y grupos
 
 La captura de **Aplicaciones empresariales → `wix-marianmadrid-capa3-sync` → Usuarios y grupos** muestra tres asignaciones de tipo **User**:
