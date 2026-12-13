@@ -102,7 +102,7 @@ jobs:
           test -n "${WIX_BOOKING_TEST_NAME:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_NAME is missing."; exit 1; }
           test -n "${WIX_BOOKING_TEST_EMAIL:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_EMAIL is missing."; exit 1; }
           test -n "${WIX_BOOKING_TEST_PHONE:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_PHONE is missing."; exit 1; }
-          node --input-type=module -e 'import assert from "node:assert/strict"; assert.match(process.env.WIX_BOOKING_TEST_EMAIL, /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/); assert.match(process.env.WIX_BOOKING_TEST_PHONE, /^\\+?[0-9][0-9 ()-]{6,20}$/); assert.ok(process.env.WIX_BOOKING_TEST_NAME.trim().length >= 2);'
+          node --input-type=module -e 'import assert from "node:assert/strict"; assert.match(process.env.WIX_BOOKING_TEST_EMAIL, /^[^\s@]+@[^\s@]+\.[^\s@]+$/); assert.match(process.env.WIX_BOOKING_TEST_PHONE, /^\+?[0-9][0-9 ()-]{6,20}$/); assert.ok(process.env.WIX_BOOKING_TEST_NAME.trim().length >= 2);'
           mkdir -p "$(dirname "$WIX_BOOKING_STORAGE_STATE_PATH")"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
