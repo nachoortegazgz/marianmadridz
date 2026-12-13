@@ -12,7 +12,7 @@ import { makeTraceId } from "public/mmUtils";
 import {
     isAdmin,
     isCajero,
-    isStaffCollaborator,
+    requireStaffCollaboratorAccess,
 } from "backend/security";
 import { findMarianStaff } from "backend/staff";
 import {
@@ -35,19 +35,19 @@ function _resolveTraceId(options, prefix) {
     return suppliedTraceId || makeTraceId(prefix);
 }
 
-function _handleSecurityError(error, fallbackCode) {
+function _handleSecurityError(error, fallbackCode, traceId) {
     return errorResponse(
         error?.code || fallbackCode,
-        error?.message || "No se pudo verificar el acceso."
+        error?.message || "No se pudo verificar el acceso.",
+        { traceId: error?.traceId || traceId || null }
     );
 }
 
 // =============================================================================
 // CHECK STAFF COLLABORATOR ACCESS (CONTRATO ZONA MARIAN)
-// Devuelve { isMarianManager, isAdmin, isCajero }.
-// isMarianManager: miembro autenticado cuyo contactId coincide con la
-// identidad Wix conectada del recurso Marian en Bookings Staff API.
-// Fail-closed: cualquier duda deniega.
+// Mantiene el DTO histórico { isMarianManager, isAdmin, isCajero }.
+// La autorización efectiva procede exclusivamente del guard compartido
+// requireStaffCollaboratorAccess; isCajero es un indicador legacy informativo.
 // =============================================================================
 
 /* La identidad de Marian se resuelve en backend/staff.js. */
@@ -83,15 +83,12 @@ export const checkStaffCollaboratorAccess = webMethod(
         const traceId = _resolveTraceId(options, "sec-staff");
 
         try {
-            const [collaborator, admin, cashier] = await Promise.all([
-                isStaffCollaborator(traceId),
+            await requireStaffCollaboratorAccess(traceId);
+            const [admin, cashier] = await Promise.all([
                 isAdmin(traceId),
                 isCajero(traceId),
             ]);
-
-            const marianManager = collaborator === true
-                ? await _isMarianManagerIdentity(traceId)
-                : false;
+            const marianManager = await _isMarianManagerIdentity(traceId);
 
             return successResponse({
                 // Contrato consumido por ZONA MARIAN.gn7mx.js (C-02):
@@ -99,14 +96,12 @@ export const checkStaffCollaboratorAccess = webMethod(
                 isAdmin: admin === true,
                 isCajero: cashier === true,
                 // Campos informativos retrocompatibles:
-                isStaffCollaborator: collaborator === true,
-                authorized: collaborator === true,
-                role: collaborator === true
-                    ? (marianManager ? "ADMIN" : (cashier ? "GESTION" : "ESTILISTA"))
-                    : null,
-            });
+                isStaffCollaborator: true,
+                authorized: true,
+                role: marianManager ? "ADMIN" : (cashier ? "GESTION" : "ESTILISTA"),
+            }, { traceId });
         } catch (error) {
-            return _handleSecurityError(error, "SEC_STAFF_FAIL");
+            return _handleSecurityError(error, "SEC_STAFF_FAIL", traceId);
         }
     }
 );
