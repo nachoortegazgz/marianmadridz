@@ -2,7 +2,7 @@
 
 - **Estado:** decisión aprobada por el propietario; implementación pendiente.
 - **Ámbito:** Wix Apps/CMS, Capa 3, Microsoft Graph y SharePoint.
-- **Destino:** biblioteca existente `MarianMadrid_RegistroFiscal`.
+- **Destino corregido por instrucción del propietario (2026-12-13):** biblioteca `Documentos` (nombre visible: `Documentos compartidos`) del sitio `MarianMadridCumplimiento`. La biblioteca separada `MarianMadrid_RegistroFiscal` no es el destino operativo de este canal.
 
 ## 1. Decisión
 
@@ -106,3 +106,12 @@ Este diseño mejora integridad, trazabilidad y separación de funciones; no gara
 Este ADR prevalece sobre dossiers anteriores cuando describan la biblioteca fuente como destino de datos agregados o transformados. El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` permanece como antecedente de metadatos opcionales por tipo, no como definición de la naturaleza del dato.
 
 Documentos rectores relacionados: `PROJECT-CANON.md`, `SHAREPOINT-REAL-ARCHITECTURE.md`, `CAPA-EXTERNA-MASTER-DOSSIER.md`, `CAPA3-REGISTRO-EXTERNO-DOSSIER.md` y `STATE-NOW.md`.
+
+
+## 7. Corrección de ubicación física — 2026-12-13
+
+El propietario ha confirmado como ubicación correcta la biblioteca **Documentos / Documentos compartidos**, dentro de `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`. Microsoft Graph la resolvió como drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S` (list ID `61bcaeac-71b4-41fb-9ece-6dcacce05d12`). La biblioteca `MarianMadrid_RegistroFiscal` es otro drive distinto y no debe usarse como destino raw.
+
+La ubicación mensual seleccionada por el propietario es `Documentos/2026/2026-11`; esa carpeta es estructura histórica/operativa y no sustituye las rutas raw por dominio. El resolvedor mantiene sus rutas relativas a la raíz de `Documentos`, con calendario `AAAA/MM` debajo de cada dominio.
+
+La corrección física se registra en `../audits/2026-12-13-SHAREPOINT-DOCUMENTOS-LIBRARY-CORRECTION.md`. No se movió ni reclasificó el contenido histórico. La creación de carpetas no activa writers ni acredita ACL efectiva.
