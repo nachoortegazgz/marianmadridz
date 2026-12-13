@@ -6,6 +6,13 @@ const REQUIRED_TEXT = ["eventId", "sourceSystem", "sourceDomain"];
 const SOURCE_DOMAINS = new Set(["bookings", "orders", "payments", "tpv", "cash", "invoices", "refunds", "inventory", "labor", "documents"]);
 const ENVIRONMENTS = new Set(["development", "synthetic-qa", "production"]);
 const OPTIONAL_TEXT = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "timeZone", "correlationId", "integrationId", "deliveryEventId"];
+const INPUT_FIELDS = new Set([
+  "schemaVersion", "eventId", "eventType", "sourceSystem", "sourceDomain",
+  "sourceRecordId", "sourceCollection", "sourceRevision", "occurredAt",
+  "recordedAt", "exportedAt", "timeZone", "payloadContentType", "rawPayload",
+  "sourceDocument", "relatedEventIds", "correlationId", "environment",
+  "integrationId", "deliveryEventId",
+]);
 
 function hasText(value) {
   return typeof value === "string" && value.trim().length > 0;
@@ -64,6 +71,12 @@ function validateOptionalFields(input) {
 }
 export function buildRawSourceEnvelope(input) {
   if (!isPlainRecord(input)) throw new TypeError("RAW_ENVELOPE_INPUT_REQUIRED");
+  for (const field of Object.keys(input)) {
+    if (!INPUT_FIELDS.has(field)) throw new TypeError("RAW_ENVELOPE_FIELD_NOT_ALLOWED");
+  }
+  if (Object.prototype.hasOwnProperty.call(input, "schemaVersion") && input.schemaVersion !== "1.0.0") {
+    throw new TypeError("RAW_ENVELOPE_SCHEMA_VERSION_UNSUPPORTED");
+  }
   for (const field of REQUIRED_TEXT) {
     if (!hasText(input[field])) throw new TypeError("RAW_ENVELOPE_" + field.toUpperCase() + "_REQUIRED");
   }
