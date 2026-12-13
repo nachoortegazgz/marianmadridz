@@ -1,0 +1,215 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { wixDataMock, mocks } from "./loader.mjs";
+
+const CR = await import("backend/crons.js");
+const IC = await import("backend/internalConfig.js");
+const CRONS_PATH = fileURLToPath(new URL("../crons.js", import.meta.url));
+
+const CART_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
+const F1_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2";
+const F2_ID = "cccccccc-cccc-4ccc-8ccc-ccccccccccc3";
+const ORDER_ID = "dddddddd-dddd-4ddd-8ddd-ddddddddddd4";
+const PAIR_TOKEN = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee5";
+const ABANDONED_ID = "ffffffff-ffff-4fff-8fff-fffffffffff6";
+
+function seedDualPair(overrides = {}) {
+  const checkoutStartedAt = new Date(Date.now() - 20 * 60 * 1000).toISOString();
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [
+    {
+      _id: "cita-f1",
+      bookingId: F1_ID,
+      bookingType: IC.BOOKING_TYPE.DUAL_F1,
+      pairToken: PAIR_TOKEN,
+      orderId: ORDER_ID,
+      bookingStatus: "PENDING_PAYMENT",
+      paymentStatus: "PENDING_PAYMENT",
+      totalAmount: 55,
+      meta: { cartId: CART_ID, checkoutStartedAt },
+      ...overrides.f1,
+    },
+    {
+      _id: "cita-f2",
+      bookingId: F2_ID,
+      bookingType: IC.BOOKING_TYPE.DUAL_F2,
+      pairToken: PAIR_TOKEN,
+      bookingStatus: "PENDING_PAYMENT",
+      paymentStatus: "PENDING_PAYMENT",
+      totalAmount: 0,
+      meta: { linkedF1BookingId: F1_ID },
+      ...overrides.f2,
+    },
+  ]);
+}
+
+function configureMocks({
+  abandoned = [{ id: ABANDONED_ID, cartId: CART_ID, status: "ABANDONED", createdDate: new Date().toISOString() }],
+  orderPaymentStatus = "NOT_PAID",
+  orderError = null,
+  bookingStatus = "CREATED",
+  bookingPaymentStatus = "NOT_PAID",
+} = {}) {
+  const abandonedQueries = [];
+  let orderReads = 0;
+  let bookingReads = 0;
+  let cancelCalls = 0;
+
+  mocks.sdk["@wix/ecom::abandonedCheckouts"] = {
+    queryAbandonedCheckouts: async (query) => {
+      abandonedQueries.push(query);
+      return {
+        abandonedCheckouts: abandoned,
+        metadata: { cursors: { next: null } },
+      };
+    },
+  };
+  mocks.sdk["@wix/ecom::orders"] = {
+    getOrder: async (id) => {
+      orderReads++;
+      if (orderError) throw orderError;
+      return { order: { id, paymentStatus: orderPaymentStatus } };
+    },
+  };
+  mocks.sdk["bookings::getBooking"] = async (id) => {
+    bookingReads++;
+    return { booking: { id, status: bookingStatus, paymentStatus: bookingPaymentStatus } };
+  };
+  mocks.sdk["bookings::cancelBooking"] = async () => {
+    cancelCalls++;
+    throw new Error("CANCEL_BOOKING_MUST_NEVER_BE_CALLED");
+  };
+
+  return {
+    abandonedQueries,
+    get orderReads() { return orderReads; },
+    get bookingReads() { return bookingReads; },
+    get cancelCalls() { return cancelCalls; },
+    clear() {
+      delete mocks.sdk["@wix/ecom::abandonedCheckouts"];
+      delete mocks.sdk["@wix/ecom::orders"];
+      delete mocks.sdk["bookings::getBooking"];
+      delete mocks.sdk["bookings::cancelBooking"];
+    },
+  };
+}
+
+test("CRON-ABANDONED-01 expired abandoned checkout is correlated and routed to a deduplicated manual review without canceling", async () => {
+  wixDataMock._reset();
+  seedDualPair();
+  const sdk = configureMocks();
+
+  const first = await CR.reconcileAbandonedBookingCheckouts();
+  const second = await CR.reconcileAbandonedBookingCheckouts();
+
+  assert.equal(first.abandonedScanned, 1);
+  assert.equal(first.matched, 1);
+  assert.equal(first.ttlExpired, 1);
+  assert.equal(first.reviewRequired, 1);
+  assert.equal(first.failed, 0);
+  assert.equal(second.alreadyFlagged, 1);
+  assert.equal(sdk.orderReads, 2);
+  assert.equal(sdk.bookingReads, 4);
+  assert.equal(sdk.cancelCalls, 0);
+
+  const alerts = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
+    .filter(row => row.eventType === "BOOKING_ABANDONED_CHECKOUT_REVIEW_REQUIRED");
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].status, IC.CONTROL_STATUS.OPEN);
+  assert.equal(alerts[0].payload.data.automaticCancellation, false);
+
+  const citas = wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.CITAS_F2) || [];
+  assert.equal(citas.find(row => row.bookingId === F1_ID).bookingStatus, "PENDING_PAYMENT");
+  assert.equal(citas.find(row => row.bookingId === F2_ID).bookingStatus, "PENDING_PAYMENT");
+  sdk.clear();
+});
+
+test("CRON-ABANDONED-02 paid order is protected and no native cancellation is attempted", async () => {
+  wixDataMock._reset();
+  seedDualPair();
+  const sdk = configureMocks({ orderPaymentStatus: "PAID" });
+
+  const result = await CR.reconcileAbandonedBookingCheckouts();
+
+  assert.equal(result.protectedPaid, 1);
+  assert.equal(result.reviewRequired, 1);
+  assert.equal(sdk.bookingReads, 0);
+  assert.equal(sdk.cancelCalls, 0);
+  sdk.clear();
+});
+
+test("CRON-ABANDONED-03 missing order identity and failed order reads remain unknown", async () => {
+  wixDataMock._reset();
+  seedDualPair({ f1: { orderId: null } });
+  const missingOrderSdk = configureMocks();
+
+  const missing = await CR.reconcileAbandonedBookingCheckouts();
+  assert.equal(missing.unknownPayment, 1);
+  assert.equal(missing.reviewRequired, 1);
+  assert.equal(missingOrderSdk.orderReads, 0);
+  assert.equal(missingOrderSdk.cancelCalls, 0);
+  missingOrderSdk.clear();
+
+  wixDataMock._reset();
+  seedDualPair();
+  const failedOrderSdk = configureMocks({ orderError: new Error("ORDER_READ_UNAVAILABLE") });
+  const failed = await CR.reconcileAbandonedBookingCheckouts();
+  assert.equal(failed.unknownPayment, 1);
+  assert.equal(failed.reviewRequired, 1);
+  assert.equal(failedOrderSdk.bookingReads, 0);
+  assert.equal(failedOrderSdk.cancelCalls, 0);
+  failedOrderSdk.clear();
+});
+
+test("CRON-ABANDONED-04 TTL is enforced and unmatched carts do not create booking alerts", async () => {
+  wixDataMock._reset();
+  seedDualPair({ f1: { meta: { cartId: CART_ID, checkoutStartedAt: new Date().toISOString() } } });
+  const sdk = configureMocks();
+  const notExpired = await CR.reconcileAbandonedBookingCheckouts();
+  assert.equal(notExpired.notExpired, 1);
+  assert.equal(notExpired.reviewRequired, 0);
+  assert.equal(sdk.orderReads, 0);
+
+  wixDataMock._reset();
+  seedDualPair();
+  const unmatchedSdk = configureMocks({
+    abandoned: [{ id: ABANDONED_ID, cartId: "99999999-9999-4999-8999-999999999999", status: "ABANDONED" }],
+  });
+  const unmatched = await CR.reconcileAbandonedBookingCheckouts();
+  assert.equal(unmatched.unmatched, 1);
+  assert.equal(unmatched.reviewRequired, 0);
+  assert.equal(unmatchedSdk.orderReads, 0);
+  assert.equal(unmatchedSdk.cancelCalls, 0);
+  sdk.clear();
+  unmatchedSdk.clear();
+});
+
+test("CRON-ABANDONED-05 recovered checkouts are excluded by the provider query and never mutate bookings", async () => {
+  wixDataMock._reset();
+  seedDualPair();
+  const sdk = configureMocks({ abandoned: [] });
+
+  const result = await CR.reconcileAbandonedBookingCheckouts();
+
+  assert.equal(result.abandonedScanned, 0);
+  assert.equal(result.citasScanned, 0);
+  assert.equal(result.reviewRequired, 0);
+  assert.equal(sdk.orderReads, 0);
+  assert.equal(sdk.bookingReads, 0);
+  assert.equal(sdk.cancelCalls, 0);
+  assert.equal(sdk.abandonedQueries[0].filter.status, "ABANDONED");
+  sdk.clear();
+});
+
+test("CRON-ABANDONED-06 cron has no cancellation, refund, or Citas projection writer", async () => {
+  const source = await readFile(CRONS_PATH, "utf8");
+  const start = source.indexOf("export async function reconcileAbandonedBookingCheckouts()");
+  const handler = source.slice(start);
+  assert.ok(start >= 0);
+  assert.match(handler, /automaticCancellation:\s*false/);
+  assert.match(handler, /Intentionally no CANCEL_BOOKING call/);
+  assert.doesNotMatch(handler, /cancelBookingElevated\(/);
+  assert.doesNotMatch(handler, /_updateCitaSafe\(/);
+  assert.doesNotMatch(handler, /refund/i);
+});
