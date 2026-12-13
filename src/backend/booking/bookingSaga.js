@@ -1302,13 +1302,12 @@ export async function executeBookingSaga(unsafePayload) {
                 { traceId: traceId }
             );
         }
-
-        const f1StartMs = Date.parse(f1LocalStart);
-        const f1EndMs = Date.parse(f1LocalEnd);
-        if (Number.isNaN(f1StartMs) || Number.isNaN(f1EndMs) || !(f1EndMs > f1StartMs)) {
+        const f1StartUtcInput = getUtcDateFromMadridLocal(f1LocalStart, { rejectUtcZ: true });
+        const f1EndUtcInput = getUtcDateFromMadridLocal(f1LocalEnd, { rejectUtcZ: true });
+        if (!f1StartUtcInput || !f1EndUtcInput || f1EndUtcInput.getTime() <= f1StartUtcInput.getTime()) {
             throw createBookingError(
                 ERROR_CODES.INVALID_DATES,
-                "F1 slot has invalid or non-positive duration",
+                "F1 slot must resolve to a valid Madrid local interval",
                 { traceId: traceId }
             );
         }
@@ -1370,6 +1369,15 @@ export async function executeBookingSaga(unsafePayload) {
                 f2LocalEnd = getMadridLocalStringNoZ(f2EndUtc);
             }
 
+            const f2StartUtcInput = getUtcDateFromMadridLocal(f2LocalStart, { rejectUtcZ: true });
+            const f2EndUtcInput = getUtcDateFromMadridLocal(f2LocalEnd, { rejectUtcZ: true });
+            if (!f2StartUtcInput || !f2EndUtcInput || f2EndUtcInput.getTime() <= f2StartUtcInput.getTime()) {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_DATES,
+                    "F2 slot must resolve to a valid Madrid local interval",
+                    { traceId: traceId }
+                );
+            }
             _validateDualGap(
                 f1LocalEnd,
                 f2LocalStart,
