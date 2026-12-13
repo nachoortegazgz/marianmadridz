@@ -503,3 +503,12 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 
 
 - **[Identidad app]** El `triggerAppId` `139ef4fa-c108-8f9a-c7be-d5f492a2c939` de las 24 automatizaciones APPLICATION programadas corresponde, según GET Get App, a la app de plataforma **Wix Automations** (ACTIVE; namespace `@triggers-group/automations`). No es evidencia de una app custom de Marian Madrid ni de un webhook receiver propio.
+
+
+## Límite de captura en Velo events.js — 2026-12-13
+
+- **[Código]** `_readWixBackendEvent` devuelve el objeto de evento sin transformarlo; Velo recibe el objeto decodificado por Wix, no el JWT REST original.
+- **[Código]** Los ocho exports llaman primero a `_runClaimedWixEvent`, que adquiere un claim durable antes del handler de dominio. Claim COMPLETED produce duplicate; BUSY falla; si el handler falla, el claim se libera para reintento; se completa al terminar handler.
+- **[Brecha]** No hay persistencia append-only del `eventPayload` íntegro. `WEBHOOK_EVENT` y los claims son marcadores de idempotencia, no raw source records.
+- **[Diseño siguiente]** Primera operación dentro del claim: escribir envelope íntegro en raw store idempotente por event ID, antes de normalización/side effects. Si falla raw, liberar/reintentar; si falla después el handler, replay debe reconocer que raw ya existe. No se modificó código.
+- **[Evidencia]** `events.js` SHA `2a532599e05fc88494c57d88a0ab88804bc38efe`; `webhookEventClaims.js` SHA `9ad986825a47ec319bc8a13362c91330fa8d2a2e`.
