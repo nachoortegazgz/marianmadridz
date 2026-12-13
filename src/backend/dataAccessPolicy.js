@@ -164,7 +164,8 @@ export function assertInsertAllowed(collection, item) {
             !/^[a-f0-9]{64}$/.test(item.contentChecksum) ||
             !["PENDING", "DELIVERED", "FAILED"].includes(item.status) ||
             !["RAW_SOURCE_EVENT", "RAW_SOURCE_DELIVERY_RECEIPT"].includes(item.recordType) ||
-            typeof item.serialized !== "string" || typeof item.eventKey !== "string" ||
+            (item.recordType === "RAW_SOURCE_EVENT" && typeof item.serialized !== "string") ||
+            typeof item.eventKey !== "string" ||
             !(item.occurredAt instanceof Date) || !Number.isFinite(item.occurredAt.getTime())) {
             throw _policyError("RAW_SOURCE_OUTBOX_RECORD_INVALID");
         }
