@@ -20,9 +20,9 @@ const runId = String(process.env.GITHUB_RUN_ID || ("local-" + Date.now())).repla
 assert.equal(runtimeTarget, "preview", "BOOKING_RUNTIME_TARGET_MUST_BE_PREVIEW");
 assert.equal(executionMode, "sandbox-write", "BOOKING_RUNTIME_MODE_MUST_BE_SANDBOX_WRITE");
 assert.equal(
-    String(process.env.WIX_BOOKING_NOTIFICATIONS_GUARDED || "").trim(),
+    String(process.env.WIX_BOOKING_NOTIFICATIONS_ATTESTED || "").trim(),
     "YES",
-    "BOOKING_RUNTIME_NOTIFICATIONS_MUST_BE_GUARDED",
+    "BOOKING_RUNTIME_NOTIFICATION_ROUTING_NOT_ATTESTED",
 );
 assert.ok(statePath, "BOOKING_MEMBER_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
@@ -80,6 +80,7 @@ const report = {
     externalPaymentsObserved: false,
     paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE",
     testIdentityVerified: false,
+    notificationRouting: "MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED",
     participantNotificationsRequested: false,
     smsRemindersRequested: false,
     cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION",
