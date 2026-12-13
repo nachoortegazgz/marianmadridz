@@ -4,7 +4,7 @@
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - SHA: `004a246ed87e14730f9a2bef4ba4aa7100775555`.
-- Workflow: Documentation quality, run [49156816918](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49156072442).
+- Workflow: Documentation quality, run [49156816918](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49156816918).
 - Job: Markdown local links, ID `151216195081`.
 - Comando literal: `node scripts/check-markdown-links.mjs`.
 - Salida literal: `Checked 203 Markdown files; found 0 local-link issues.`
@@ -14,7 +14,7 @@ El evento fue `push` a `main`: el paso de enlaces modificados quedó SKIPPED y e
 
 ## Alcance
 
-- Los 202 archivos son los que recorre el checker activo; no equivalen al total histórico de Markdown.
+- Los 203 archivos son los que recorre el checker activo; no equivalen al total histórico de Markdown.
 - Se comprueban enlaces locales según el script. No se valida HTTP, autenticación ni vigencia de enlaces externos.
 - No se infiere que los archivos archivados excluidos por el checker estén libres de enlaces rotos.
 - El recuento 375 de la PR #1297 pertenece al árbol anterior `aa2842e49f9f82e080cf96ade9882ec7fd483463`; no se reutiliza como recuento actual.
