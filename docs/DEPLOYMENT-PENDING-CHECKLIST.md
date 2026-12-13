@@ -115,3 +115,6 @@
 - [ ] E2E SharePoint read-back y SHA-256; writer continúa bloqueado.
 
 Evidencia: [contrato RawSourceOutbox](architecture/RAW-SOURCE-OUTBOX-CMS-CONTRACT.md). Colección sigue con cero registros.
+
+- [x] Revalidar ruta QA SharePoint: `_QA_SINTETICO` no existe bajo `08_Auditoria_y_Trazabilidad`; las ocho carpetas RAW existen y están vacías.
+- [ ] Provisionar subárbol QA bajo la biblioteca canónica únicamente después de verificar ACL efectiva, retención, auditoría y protección de eliminación. No crear sitio/biblioteca ni raíz 09.
