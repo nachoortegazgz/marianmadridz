@@ -57,7 +57,7 @@ function mapTpvCashierState(result) {
                 BIZUM: { amount: data.bizumAmount ?? null, ticketCount: data.paymentCountByMethod?.BIZUM ?? null },
             },
             openedBy: data.openedBy || data.operatorId || data.actorId || data.cajaActual?.openedBy || null,
-            openedByName: data.operatorDisplayName || data.authenticatedDisplayName || data.openedByName || data.cajaActual?.openedBy || null,
+            openedByName: data.operatorDisplayName || data.openedByName || data.cajaActual?.openedBy || null,
             openedAt: data.openedAt || null,
             closedBy: data.closedBy || data.cajaActual?.closedBy || null,
             closedByName: data.closedByName || data.cajaActual?.closedByName || null,
