@@ -391,6 +391,16 @@ test('BCORE-TX-05 empty pairToken rejected immediately', async () => {
   assert.strictEqual(res.error, 'INVALID_PAIR_TOKEN');
 });
 
+test('BCORE-TX-09 completion without an initialized transaction fails closed', async () => {
+  wixDataMock._reset();
+  const result = await BC._completeTransaction('pt-missing', { bookingId: 'BK-MISSING' }, 'tr-missing');
+  assert.deepStrictEqual(result, {
+    ok: false,
+    error: BC.ERROR_CODES.TRANSACTION_NOT_INITIALIZED,
+  });
+  assert.equal((wixDataMock._store.get(CONTROL) || []).length, 0, 'must not create a terminal transaction without its claim');
+});
+
 test('BCORE-TX-08 missing idempotency lookup uses a strong query, not get', async () => {
   wixDataMock._reset();
   const result = await BC._inspectTransactionReplay('pt-first-read', 'hashA');
