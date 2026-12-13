@@ -75,3 +75,5 @@ Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. N
 - [Guía operativa rápida](OPERATIONS-QUICK-REFERENCE.md) — consultar estado y accesos antes de repetir auditorías.
 
 - [Contraste BOE fiscal, laboral y protección de datos N1–N5](audits/2026-12-13-BOE-FISCAL-LABOR-DATA-GATES.md) — ámbito SIF, plazos vigentes de 2026, facturación, jornada y privacidad; requiere validación de gestoría.
+
+- [Matriz de efectos de eventos Wix Q2](audits/2026-12-13-Q2-WIX-EVENT-EFFECT-MATRIX.md) — inventario estático de ocho handlers, claims, efectos fiscales/operativos y brecha de captura RAW.
