@@ -5,7 +5,7 @@
 
 ## Objetivo
 
-Permitir una prueba manual controlada Wix → Microsoft Graph → `MarianMadrid_RegistroFiscal`, sin habilitar entregas productivas ni trabajos programados.
+Permitir una prueba manual controlada Wix → Microsoft Graph → `Documentos` (nombre visible `Documentos compartidos`), sin habilitar entregas productivas ni trabajos programados.
 
 ## Cambios de seguridad en esta rama
 
@@ -13,13 +13,13 @@ Permitir una prueba manual controlada Wix → Microsoft Graph → `MarianMadrid_
 - Se incorpora el secreto-bandera `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY`. La entrega exige que su valor sea exactamente `true`; por defecto ausente o cualquier otro valor bloquea la carga.
 - El estado de configuración Graph informa de la bandera ausente sin revelar valores de secretos.
 - Se retiran de `jobs.config` los trabajos programados de preparación y entrega C3. Las funciones internas y WebMethods protegidos para administrador siguen disponibles para ejecución manual controlada.
-- La ruta de escritura queda limitada a `_QA_SINTETICO` dentro de la biblioteca existente `MarianMadrid_RegistroFiscal`. No se crean bibliotecas nuevas ni se habilita una ruta de producción.
+- La ruta de escritura queda limitada a `_QA_SINTETICO` dentro de la biblioteca existente `Documentos` (nombre visible `Documentos compartidos`). No se crean bibliotecas nuevas ni se habilita una ruta de producción.
 
 ## Estado de las dependencias externas
 
 Verificado en lectura mediante Microsoft Graph:
 - Sitio: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`.
-- Biblioteca destino: `MarianMadrid_RegistroFiscal`.
+- Biblioteca destino: `Documentos` (nombre visible `Documentos compartidos`).
 - ID de biblioteca contrastado con el ID documentado en el repositorio.
 - Carpetas de raíz visibles: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock`, `08_Auditoria_y_Trazabilidad`.
 
