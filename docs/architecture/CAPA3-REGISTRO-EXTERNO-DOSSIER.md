@@ -5,7 +5,7 @@
 **Estado global:** DISEÑO CONSOLIDADO / TRANSPORTE EXTERNO PENDIENTE  
 **Rama de referencia inspeccionada:** `main` · HEAD documentado `944eb225b63260353cf283c87b0c0b6f07af6caf`  
 **Propietario transaccional:** Wix Apps nativas + Wix CMS propio, según dominio  
-**Repositorio documental identificado:** SharePoint · sitio `Marian Madrid - Archivo de Cumplimiento` · biblioteca `MarianMadrid_RegistroFiscal`  
+**Repositorio documental identificado:** SharePoint · sitio `Marian Madrid - Archivo de Cumplimiento` · biblioteca `Documentos` (nombre visible `Documentos compartidos`)  
 **Estado de identificación:** existencia confirmada mediante Microsoft Graph; permisos y entrega no comprobados
 
 > Este dossier consolida decisiones, contratos y hallazgos encontrados en el repositorio. No constituye dictamen fiscal, aprobación del PGC, certificación SIF/VERI*FACTU, ni evidencia de que SharePoint, Microsoft 365 o Power Automate estén conectados.
@@ -184,7 +184,7 @@ No marcar `DELIVERED` por el mero hecho de recibir HTTP 2xx. Exigir confirmació
 La identidad del sitio, la biblioteca existente, el árbol documental y el ADR se consolidan en [SHAREPOINT-REAL-ARCHITECTURE](SHAREPOINT-REAL-ARCHITECTURE.md).
 
 - Sitio: **Marian Madrid - Archivo de Cumplimiento**.
-- Biblioteca: **`MarianMadrid_RegistroFiscal`**.
+- Biblioteca: **`Documentos` (nombre visible `Documentos compartidos`)**.
 - Naturaleza: repositorio de custodia de eventos fuente atómicos y documentos originales, más zona separada para derivados profesionales; preservar histórico sin migración ni duplicación.
 - El inventario del propietario describe ocho áreas funcionales: facturación emitida, facturación recibida/proveedores, cierres Z, libros AEAT, paquetes de gestoría, inventario/stock, laboral y auditoría/trazabilidad.
 - El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` declara 13 columnas opcionales, siete índices y la vista `All Documents`. La obligatoriedad se valida en la ingesta por tipo documental.
@@ -195,7 +195,7 @@ La secuencia futura es Wix SSOT → `RegistroIntegracion` → motor de validaci�
 
 **No activado:** ingesta automática Wix → SharePoint, creación automática de carpetas, Power Automate para esta ingesta, retención Purview y DLP. El diseño no acredita certificación Veri*Factu, remisión AEAT ni cumplimiento legal.
 
-**Estado físico:** el conector Microsoft Graph confirmó el sitio y la existencia de la biblioteca `MarianMadrid_RegistroFiscal`; el árbol de carpetas se basa en el inventario aportado por el propietario y no fue reenumerado íntegramente en esta revisión. La existencia de la biblioteca no acredita que el transporte Graph de la aplicación esté operativo.
+**Estado físico:** el conector Microsoft Graph confirmó el sitio y la existencia de la biblioteca `Documentos` (nombre visible `Documentos compartidos`); el árbol de carpetas se basa en el inventario aportado por el propietario y no fue reenumerado íntegramente en esta revisión. La existencia de la biblioteca no acredita que el transporte Graph de la aplicación esté operativo.
  
 ## 8. Matriz de correspondencia técnica
 
@@ -332,7 +332,7 @@ El código de exportación/paquetes anterior es un antecedente técnico y no dem
 
 La decisión actualizada está definida en [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y su ejecución en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md). Esta decisión prevalece sobre cualquier descripción anterior de la biblioteca como destino de registros contables/fiscales ya agregados o transformados.
 
-`MarianMadrid_RegistroFiscal` conservará hechos fuente independientes y documentos originales, con sus IDs, procedencia, fechas diferenciadas, versiones y hashes. No se infieren hechos ni se convierten reservas, pedidos, pagos, devoluciones, facturas, fichajes o movimientos en otros tipos de hecho. Las correcciones son nuevos eventos/documentos relacionados. Wix Apps/CMS sigue siendo SSOT de cada dominio; SharePoint es custodia complementaria y no escribe de vuelta en Wix.
+`Documentos` (nombre visible `Documentos compartidos`) conservará hechos fuente independientes y documentos originales, con sus IDs, procedencia, fechas diferenciadas, versiones y hashes. No se infieren hechos ni se convierten reservas, pedidos, pagos, devoluciones, facturas, fichajes o movimientos en otros tipos de hecho. Las correcciones son nuevos eventos/documentos relacionados. Wix Apps/CMS sigue siendo SSOT de cada dominio; SharePoint es custodia complementaria y no escribe de vuelta en Wix.
 
 El gestor/contable accede a las fuentes y genera libros, asientos, clasificaciones, conciliaciones, declaraciones e informes en zona derivada separada. La aplicación no decide cuentas PGC, deducibilidad, devengo ni tratamiento fiscal en el registro fuente. Power Automate se limita a validar recepción, alertar y mantener estados auxiliares; no modifica la fuente ni los ledgers Wix.
 
