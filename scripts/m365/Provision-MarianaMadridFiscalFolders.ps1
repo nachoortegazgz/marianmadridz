@@ -55,7 +55,7 @@ $results = foreach ($name in $Folders) {
     $existing = Get-RootChildren | Where-Object { $_.name -ceq $name -and $_.folder } | Select-Object -First 1
     if ($existing) { $item = $existing; $status = 'Ya existía' }
     else {
-        if (-not $PSCmdlet.ShouldProcess("/MarianMadrid_RegistroFiscal/$name", 'Create missing canonical root folder')) {
+        if ($WhatIfPreference) {
             [pscustomobject]@{ Carpeta=$name; Estado='WhatIf / no creada'; IdGraph=$null; RutaAbsoluta="/MarianMadrid_RegistroFiscal/$name"; WebUrl=$null }
             continue
         }
