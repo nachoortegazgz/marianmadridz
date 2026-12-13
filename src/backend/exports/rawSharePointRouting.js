@@ -1,7 +1,9 @@
 /**
- * Deterministic raw-source SharePoint routing.
+ * Proposal-only deterministic raw-source SharePoint path resolver.
  * Month derives from source occurrence time, never worker clock/exportedAt.
- * This module resolves allowlisted paths only; it performs no I/O.
+ * IMPORTANT: returned paths are logical candidates, not proof of physical folders
+ * or ACL approval. This module performs no I/O and is not a writer authorization.
+ * Do not provision folders on first event; require the physical-map/ACL gate first.
  */
 const DOMAIN_ROOTS = Object.freeze({
     bookings: "09_Eventos_Operativos_Raw/01_Reservas",
