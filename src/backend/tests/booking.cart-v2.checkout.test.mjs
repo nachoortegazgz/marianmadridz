@@ -419,5 +419,8 @@ test('CARTV2-16 persists the exact Cart V2 ID only in the F1 CitasF2 projection'
   assert.ok(f2Start > f1Start, 'F2 persistence must follow F1 persistence');
   const f1Projection = sagaSource.slice(f1Start, f2Start);
   assert.match(f1Projection, /\.\.\.\(resolvedCartId \? \{ cartId: resolvedCartId \} : \{\}\)/);
+  assert.match(f1Projection, /\.\.\.\(resolvedCheckoutStartedAt \? \{ checkoutStartedAt: resolvedCheckoutStartedAt \} : \{\}\)/);
   assert.match(sagaSource, /const resolvedCartId =\s*\(checkoutStepResult && checkoutStepResult\.cartId\) \|\| null;/);
+  assert.match(sagaSource, /const resolvedCheckoutStartedAt =\s*\(checkoutStepResult && checkoutStepResult\.checkoutStartedAt\) \|\| null;/);
+  assert.match(sagaSource, /const checkoutStartedAt = new Date\(\)\.toISOString\(\);/);
 });
