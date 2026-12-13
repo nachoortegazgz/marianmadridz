@@ -314,6 +314,7 @@ function buildConfirmationWidgetPayload(context, displayData) {
             booking.bookingId ||
             booking.id ||
             bookingIdsArr[0] ||
+            displayData?.bookingId ||
             context.bookingId,
         120
     );
