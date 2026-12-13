@@ -39,7 +39,7 @@
 ### 1.3 TPV, caja y UI Admin
 
 - [ ] **1.3.13 Reconciliación de reembolsos `WIX_REFUND_STARTING`: REVALIDAR.** El cierre Z bloquea devoluciones pendientes, pero falta demostrar reconciliación automática del estado remoto. Añadir lectura idempotente del refund nativo y pruebas de timeout/reintento antes de liberar el lock.
-- [ ] **1.3.14 Bridge UI `ZONA MARIAN`: REVALIDAR.** Comprobar correlación `messageId/requestId` y DTO real de caja con pruebas de contrato. No asumir nombres de campos a partir del informe.
+- [x] **1.3.14 Bridge UI `ZONA MARIAN`: FIX EN RAMA.** Los tres `reply()` pasaban `payload` en vez del objeto `message`, rompiendo la correlación. Se corrige a `message`. `mapTpvCashierState` ahora usa `data.openingCash` para sesiones abiertas y recibe `paymentCountByMethod` del resumen real; se conserva `openedBy` desde los campos disponibles. `closedBy` no se inventa: el DTO actual no lo expone. Tests contractuales y de resumen añadidos; runtime pendiente.
 - [ ] **1.3.15 Idempotencia de pagos nativos: REVALIDAR.** Separar identidad de pago de `saleId` y no depender de una marca temporal al milisegundo salvo garantía explícita del SDK. Verificar con contrato SDK y pruebas repetidas.
 - [ ] **1.3.16 Gate fiscal del escritor legacy: CONFIRMADO EN ESTADO DOCUMENTAL.** `registerManualTransaction` conserva un camino fiscal legacy fuera del gate TPV v3. No habilitarlo ni retirarlo de forma aislada: requiere migración del escritor y de sus consumidores/compensaciones, con fiscalidad real apagada.
 - [ ] **1.3.17 Orígenes opacos / `window.prompt`: REVALIDAR.** Sustituir prompts por diálogo accesible y testeable. No relajar validación de origen sin autenticación y pruebas de mensajes.
@@ -152,7 +152,10 @@
 8. `src/backend/eventLog.js`: elimina import sin uso y validación fiscal duplicada.
 9. `src/backend/validation.js`: elimina entrada repetida en el Set de campos físicos.
 10. `src/backend/mmSecrets.js`: corrige inventario documental del consumidor activo; el secreto no se elimina.
-11. No se modificaron CMS, datos, Wix Runtime, secretos almacenados, permisos, SharePoint, Graph, Power Automate, AEAT ni producción.
+11. `src/pages/ZONA MARIAN.gn7mx.js`: repara correlación de respuestas y mapeo de efectivo/movimientos por medio de pago.
+12. `src/backend/tpv/tpvCierresCore.js` y `tpvCaja.web.js`: cuentan pagos por medio y los exponen al DTO de caja.
+13. Tests `admin-tpv-zclosing.contract` y `tpv.session-summary.core` amplían cobertura del bridge y recuentos.
+14. No se modificaron CMS, datos, Wix Runtime, secretos almacenados, permisos, SharePoint, Graph, Power Automate, AEAT ni producción.
 
 ## Validación
 
