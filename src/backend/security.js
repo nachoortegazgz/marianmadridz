@@ -554,20 +554,61 @@ export async function isEstilista(traceId = null) {
     return _readStaffRole(staff) === ROL_WEBSITE.ESTILISTA;
 }
 
-export async function isStaffCollaborator(traceId = null) {
+async function _resolveStaffCollaboratorContext(traceId = null) {
     const memberInfo = await _getCurrentMemberInfo(traceId);
-
-    if (!memberInfo?.contactId) {
-        return false;
+    if (!memberInfo?.memberId) {
+        return { memberInfo: null, staff: null };
     }
 
+    const contactId = _safeString(memberInfo.contactId);
+    if (!isValidGuid(contactId)) {
+        return { memberInfo, staff: null };
+    }
+
+    // Authorization is bound to the current memberId + connected Bookings
+    // contactId. Email and CMS MapaStaff data are never identity authorities.
     const staff = await _resolveStaffByIdentity(memberInfo, traceId);
+    return { memberInfo, staff };
+}
 
-    if (!staff) {
-        return false;
+export async function isStaffCollaborator(traceId = null) {
+    const { staff } = await _resolveStaffCollaboratorContext(traceId);
+    return Boolean(staff && ALLOWED_STAFF_ROLES.includes(_readStaffRole(staff)));
+}
+
+function _createStaffCollaboratorAccessError(code, traceId) {
+    const message = code === "UNAUTHORIZED"
+        ? "Se requiere una identidad de miembro autenticada."
+        : "Se requiere una identidad de colaborador conectada de Bookings Staff.";
+    const error = new Error(message);
+    error.code = code;
+    error.traceId = traceId || null;
+    error.meta = { traceId: traceId || null };
+    return error;
+}
+
+/**
+ * Shared authorization boundary for staff-only WebMethods.
+ * The current Wix member must match a CONNECTED Bookings Staff identity by
+ * both memberId and contactId. Email and MapaStaff are not authorization keys.
+ */
+export async function requireStaffCollaboratorAccess(traceId = null) {
+    const { memberInfo, staff } = await _resolveStaffCollaboratorContext(traceId);
+    if (!memberInfo?.memberId) {
+        throw _createStaffCollaboratorAccessError("UNAUTHORIZED", traceId);
+    }
+    if (!staff || !ALLOWED_STAFF_ROLES.includes(_readStaffRole(staff))) {
+        throw _createStaffCollaboratorAccessError("FORBIDDEN", traceId);
     }
 
-    return ALLOWED_STAFF_ROLES.includes(_readStaffRole(staff));
+    return Object.freeze({
+        memberId: memberInfo.memberId,
+        contactId: memberInfo.contactId,
+        resourceId: staff.resourceId,
+        staffMemberId: staff.staffMemberId,
+        displayName: staff.displayName,
+        roleWebsite: _readStaffRole(staff),
+    });
 }
 
 // =============================================================================
@@ -649,16 +690,6 @@ export async function getTpvIdentityContext(traceId = null) {
         siteId: _safeString(tokenInfo.siteId) || null,
         identityResolved: true,
     });
-}
-
-export async function requireCajero(traceId = null) {
-    const authorized = await isCajero(traceId);
-
-    if (!authorized) {
-        throw _createAccessDeniedError("CAJERO");
-    }
-
-    return true;
 }
 
 // Test harness resets the mocked ControlOperativo store directly.
