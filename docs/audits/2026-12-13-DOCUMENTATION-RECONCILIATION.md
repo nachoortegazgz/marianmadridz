@@ -7,6 +7,9 @@
 ## Resultado
 Se detectaron procedimientos y guías que seguían exponiendo como válidos un sitio QA externo y la biblioteca `Documents`, pese a que la decisión vigente fija un único destino: `MarianMadridCumplimiento / MarianMadrid_RegistroFiscal`. También había diferencias entre los permisos históricos y las confirmaciones posteriores del propietario.
 
+## Discrepancia P0 de código detectada durante la revisión
+En `src/backend/exports/sharePointGraph.js`, el transporte RAW sigue configurado con `RAW_QA_SITE_ID` y `RAW_QA_DRIVE_ID` del sitio QA externo revocado y `RAW_QA_LIBRARY_NAME="Documents"`. La constante `TARGET_LIBRARY_NAME="MarianMadrid_RegistroFiscal"` corresponde a otra ruta y no corrige las constantes usadas por RAW. La documentación no modifica código funcional: esta discrepancia queda destacada como P0 para una corrección de código separada, con pruebas de contrato y CI.
+
 ## Rectificaciones aplicadas en esta rama
 - `STATE-NOW.md`: nueva rectificación de autoridad, registra reconexión y aumento de permisos de ambos perfiles comunicados por el propietario, consentimiento/app-only previamente confirmado, conexiones administrativas autenticadas y distingue lo confirmado de lo pendiente de probar.
 - `OPERATIONS-QUICK-REFERENCE.md`: elimina la presentación de `Documents` como biblioteca del proyecto; destaca los accesos ya confirmados y el trabajo que falta sin repetir verificaciones completadas.
