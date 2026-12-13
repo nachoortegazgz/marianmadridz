@@ -76,3 +76,33 @@ Hasta que se demuestre lo anterior, el comportamiento correcto es **fail closed*
 - [No comprobado] Que eliminar Cart V2 impida una finalización tardía de pago en un checkout abierto; este es el bloqueo P0.
 - [No comprobado] Ejecución del reconciliador propuesto en Runtime, expiración real, cancelación nativa coordinada y read-back.
 - Esta decisión documenta la política; no declara implementada la liberación automática.
+
+## Actualización de revisión oficial y correlación de Order ID (2026-12-13)
+
+### Contratos oficiales Wix contrastados
+
+- [Get Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/get-order) permite recuperar un pedido por su **ID**, no por número. La consulta de pedidos no sustituye esta lectura cuando el estado es `INITIALIZED`.
+- [Get Cart V2](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/cart-v2/get-cart) devuelve el carrito por `cartId`; la entidad incluye `orderPlaced` y `orderId` cuando el pedido está asociado. Debe usarse como correlación complementaria, validando identidad y estado, no como prueba de que un pago en curso no pueda liquidarse.
+- [Delete Cart V2](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/cart-v2/delete-cart) documenta la eliminación del carrito. No promete invalidar una URL de checkout ya abierta ni cancelar un intento de pago iniciado. Sigue siendo obligatorio el test de carrera en Runtime.
+- [Confirm Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/confirm-booking) y [Confirm Or Decline Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/confirm-or-decline-booking) indican expresamente que solo deben usarse con checkout personalizado, no con Wix eCommerce checkout. En eCommerce, Wix sincroniza el estado de la reserva con el `paymentStatus` del pedido correspondiente.
+- [Cancel Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/cancel-booking) es la operación nativa para cancelar una cita; la liberación coordinada del par requiere ejecutar ambas cancelaciones, verificar por lectura posterior y tratar el resultado parcial como reparación, no como liberación completa.
+
+### Cambio de código propuesto en PR #1209
+
+- El evento Wix `ORDER_CREATED` contiene el ID nativo del pedido y sus líneas de catálogo.
+- Antes de marcar el evento como procesado, el handler identifica líneas cuyo `catalogReference.appId` es Wix Bookings, localiza la proyección `CitasF2` del booking y persiste el `orderId` canónico.
+- El cambio es solo de correlación. No marca el pedido como pagado, no cambia `bookingStatus`, no altera inventario y no escribe un segundo pago.
+- Conflicto de pedido existente, fila CMS ambigua o error de escritura propagan fallo para que el evento pueda reintentarse.
+- Esto permite consultar posteriormente un pedido `INITIALIZED` por su ID; no elimina la necesidad de probar qué ocurre cuando el evento llega tarde o no llega antes de expirar la retención.
+
+### Segundo bloqueo P0: ciclo de vida nativo de F2
+
+Se abrió [issue #1210](https://github.com/nachoortegazgz/marianmadridz/issues/1210). Solo F1 está incluido en el Cart V2 y en el pedido. F2 es técnica, `NO_FEE`, y no genera una línea de pedido ni un segundo checkout. Por ello, no se puede asumir que Wix la confirme automáticamente al pagarse F1. Tampoco se debe llamar a los dos métodos de confirmación anteriores dentro del flujo eCommerce, porque Wix lo prohíbe expresamente para ese tipo de checkout. La prueba requerida es crear un par sintético en entorno no productivo, pagar únicamente F1 con método de prueba y leer el estado nativo de ambas reservas.
+
+### Estado y límites
+
+- [En PR #1209, pendiente de CI/merge] Persistencia temprana de `orderId` en la fila CitasF2 de la reserva incluida en el pedido.
+- [Pendiente de Runtime] Probar lectura de Cart V2 al vencer la ventana, orden `INITIALIZED`, checkout recuperado y pago en vuelo.
+- [Pendiente de Runtime] Probar que borrar el carrito no permite un pago tardío.
+- [Pendiente de Runtime] Demostrar que F2 pasa al estado nativo correcto tras el pago de F1.
+- No se activa reconciliador de expiración ni cancelación automática. Hasta superar ambos bloqueos P0, la pareja permanece bloqueada ante cualquier estado ambiguo.
