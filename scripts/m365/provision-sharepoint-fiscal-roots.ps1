@@ -2,8 +2,7 @@
 param(
     [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$TenantHost,
     [string]$SitePath = '/sites/MarianMadrid_RegistroFiscal',
-    [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
-    [switch]$WhatIf
+    [string]$LibraryName = 'MarianMadrid_RegistroFiscal'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -66,7 +65,7 @@ $results = foreach ($name in $canonicalRoots) {
         continue
     }
     $body = @{name=$name;folder=@{};'@microsoft.graph.conflictBehavior'='fail'}
-    if ($WhatIf -or -not $PSCmdlet.ShouldProcess(($drive.webUrl + '/' + $name),'Create SharePoint folder')) {
+    if (-not $PSCmdlet.ShouldProcess(($drive.webUrl + '/' + $name),'Create SharePoint folder')) {
         [pscustomobject]@{'Root Name'=$name;Status='NotCreated';'Graph ID'='';WebUrl=''}
         continue
     }
