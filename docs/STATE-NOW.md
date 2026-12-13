@@ -19,7 +19,7 @@
 - Evidencia: Marian (Primary) tiene write visible en la biblioteca y carpetas muestreadas; Admin Marian (conexión administrativa) devuelve owner. Owners/Members/Visitors se observaron como owner/write/read.
 - Tres entradas `existingAccess` con `type=unknown` requieren investigación; no se atribuyen a una identidad sin evidencia.
 - El usuario confirma que el consentimiento de la aplicación, los permisos app-only y `Sites.Selected` con concesión específica `write` limitada al sitio QA ya se verificaron en conversaciones previas; se consideran **VERIFICADOS PREVIAMENTE** y no se repite esa auditoría. La evidencia ACL delegada de esta sesión se mantiene separada. Pendiente distinto: comprobar token y escritura/read-back desde Wix Runtime en un QA Wix aislado.
-- No se modificaron ACLs, usuarios, grupos, consents, archivos ni históricos. Pendiente acceso administrativo Graph/Entra y prueba app-only desde Wix Runtime.
+- No se modificaron ACLs, usuarios, grupos, consents, archivos ni históricos. Sigue pendiente el inventario tenant-wide (usuarios, grupos, roles, asignaciones y credenciales) mediante Graph/Entra administrativo, además de la prueba de token y recorrido desde Wix Runtime; esto no reabre la verificación previa del consentimiento ni del grant QA.
 
 ## Revalidación de contratos RAW y barrera de escritura — 2026-12-13
 
