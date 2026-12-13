@@ -44,7 +44,7 @@ La lectura posterior de la raíz de Documentos confirmó que la carpeta anidada 
 
 ## Carpetas raw provisionadas en Documentos
 
-Se crearon 27 carpetas vacías: dos raíces, nueve subcarpetas funcionales, nueve carpetas `2026` y nueve carpetas mensuales `11`.
+Se crearon 29 carpetas vacías: dos raíces, nueve subcarpetas funcionales, nueve carpetas `2026` y nueve carpetas mensuales `11`.
 
 ```text
 Documentos/
