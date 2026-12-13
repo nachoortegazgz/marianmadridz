@@ -162,13 +162,14 @@
 
 ## Validación
 
-- [x] CI completo en SHA `a151ce4b53a22ca5b8a87f8a6976e23c42f4fd92`: Backend offline quality gates, Layer 1, Layer 2, suite offline, tres verificadores Wix SDK y ESLint: PASS.
-- [x] Gitleaks full-history scan y Documentation quality en ese mismo SHA: PASS.
-- [ ] Repetir todos los gates sobre el HEAD actual, que incorpora transferencia, versión C3 1.1.0 y limpieza adicional.
-- [ ] Añadir prueba dinámica de timeout/concurrencia del lock si el harness permite controlar reloj y CAS.
-- [ ] Actualizar el cierre con SHA y resultados exactos del nuevo run.
+- [x] Backend offline quality gates en SHA `926ee13ade5963352f8579d15fdd2d9239b4fbd6`: Layer 1 PASS, Layer 2 PASS, suite offline completa PASS, Wix eCommerce Cart SDK PASS, Transactions SDK PASS, TPV SDK PASS y ESLint PASS.
+- [x] AEAT XML validator + gateway security tests en el mismo SHA: PASS.
+- [x] Gitleaks full-history scan en el mismo SHA: PASS.
+- [x] Documentation quality en el mismo SHA: PASS.
+- [x] Contratos de regresión añadidos para lock deadline, identidad de rate limit, transferencia fiscal/C3, bridge UI, recuentos por medio de pago, permisos AEAT y reservas duales.
+- [ ] Prueba dinámica de timeout/concurrencia del lock con reloj/CAS controlables; la cobertura añadida en esta rama es contractual estática.
 
-**Nota:** `npm audit` fue SKIPPED por la condición del workflow; no se contabiliza como PASS. No se ha ejecutado Wix Runtime.
+**Nota:** `npm audit` fue SKIPPED por la condición del workflow; no se contabiliza como PASS. No se ha ejecutado Wix Runtime ni se han realizado pruebas con datos/efectos reales.
 
 ## Gates externos y dictamen
 
