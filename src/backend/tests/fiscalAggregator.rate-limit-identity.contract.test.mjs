@@ -23,8 +23,8 @@ test("fiscal reporting rate limits are keyed by authenticated operator", () => {
   const register = source.slice(source.indexOf("export const getLibroRegistroFacturasExpedidas = webMethod("));
 
   for (const [name, body, authCall] of [
-    ["quarterly summary", summary, "await requireCajero(traceId)"],
-    ["issued invoice register", register, "await requireAdmin(traceId)"],
+    ["quarterly summary", summary, "await requireStaffCollaboratorAccess(traceId)"],
+    ["issued invoice register", register, "await requireStaffCollaboratorAccess(traceId)"],
   ]) {
     const authIndex = body.indexOf(authCall);
     const identityIndex = body.indexOf("getTpvIdentityContext(traceId)");
