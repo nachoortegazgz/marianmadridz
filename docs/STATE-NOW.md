@@ -412,3 +412,12 @@ Esta evidencia corrige el diagnóstico anterior que confundía la ausencia de ac
 - **Wix — contexto de sitio consultado:** `Marian Madrid Peluquería y Estética`, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; estado reportado `Draft`, Velo habilitado; apps instaladas incluyen Bookings, Forms & Payments, Invoices V1 y Stores Catalog V3. Este contexto no acredita que el código raw esté desplegado ni que webhooks/productores estén activos.
 - **Power Automate:** conexiones Power Automate Management, Power Platform para administradores V2 y SharePoint confirmadas como conectadas/autenticadas por el propietario. La invocación administrativa desde ChatGPT sigue no disponible en esta conversación; el inventario de flujos y sus definiciones continúa pendiente.
 - **Estado de seguridad:** sin escrituras SharePoint, sin cambios ACL, sin cambios de secretos, sin activación de flujos ni entregas. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; Dev/QA y producción separados; producción **NO-GO**.
+
+
+## Segunda revalidación M365 / SharePoint — 2026-12-13
+
+- **[Verificado GET-only]** Sitio canónico resuelto: `/sites/MarianMadridCumplimiento`; bibliotecas `Documentos` y `MarianMadrid_RegistroFiscal`; Drive ID fiscal confirmado. La ruta `/sites/marianmadrid` es otro sitio y no debe usarse para el archivo de cumplimiento.
+- **[Verificado GET-only]** La raíz fiscal contiene seis carpetas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`. No se observan zona raw, derivados separados, QA sintético ni lista técnica de entregas.
+- **[Power Automate]** Se preserva la confirmación del propietario de que las conexiones administrativas ya están autenticadas. El catálogo invocable de esta sesión sigue sin acciones de administración PA/Power Platform: no se pudo inventariar ni crear/modificar flujos. No inferir que el entorno esté vacío.
+- **[Seguridad]** No se hicieron escrituras, cambios ACL/secretos, creación de carpetas/listas ni activación de flujos. No se toca el histórico. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción **NO-GO**.
+- **Evidencia detallada:** [segunda revalidación M365 live read-only](audits/2026-12-13-M365-LIVE-READONLY-SECOND-PASS.md).
