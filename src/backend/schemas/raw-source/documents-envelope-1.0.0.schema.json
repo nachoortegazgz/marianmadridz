@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:marianmadrid:raw-source-envelope:documents:1.0.0",
+  "title": "Marian Madrid Raw Source Envelope - Documentos",
+  "allOf": [
+    { "$ref": "urn:marianmadrid:raw-source-envelope:1.0.0" },
+    {
+      "type": "object",
+      "properties": {
+        "sourceDomain": { "const": "documents" }
+      }
+    }
+  ],
+  "$comment": "sourceSystem no se restringe a un enum: la fuente primaria documentada es 'sistema de origen' generico (RAW-SOURCE-EVENT-CONTRACTS.md #3), aplicable a cualquier dominio que adjunte un documento original. Familias contractuales objetivo: original document created/received/attached/replaced, audit action. IDs/vinculos minimos: documentId, parent sourceRecordId, version, original bytes. Cuando el evento transporta un documento, sourceDocument debe resolver a los bytes originales y su sha256 se calcula sobre esos bytes, nunca sobre una representacion regenerada."
+}

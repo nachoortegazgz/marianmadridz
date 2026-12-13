@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:marianmadrid:raw-source-envelope:inventory:1.0.0",
+  "title": "Marian Madrid Raw Source Envelope - Inventario",
+  "allOf": [
+    { "$ref": "urn:marianmadrid:raw-source-envelope:1.0.0" },
+    {
+      "type": "object",
+      "properties": {
+        "sourceDomain": { "const": "inventory" },
+        "sourceSystem": { "enum": ["WIX_STORES"] }
+      }
+    }
+  ],
+  "$comment": "Familias contractuales objetivo (RAW-SOURCE-EVENT-CONTRACTS.md #3, fuente primaria Wix Stores Catalog V3): inventory item/variant change, quantity change, availability change, stock adjustment. IDs/vinculos minimos: inventoryItemId, variantId, productId, locationId, native event/revision. Estos nombres son objetivo, no afirmacion de que el webhook correspondiente este configurado o disponible en este sitio. eventType no se restringe a un enum: el adaptador debe conservar el valor real de origen, nunca renombrarlo. Catalog V3 es la unica autoridad de inventario; no usar ledgers legacy (InventarioStockVenta/MovimientosInventario) como fuente de este dominio."
+}

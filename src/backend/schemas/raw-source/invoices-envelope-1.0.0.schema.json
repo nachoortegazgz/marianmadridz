@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:marianmadrid:raw-source-envelope:invoices:1.0.0",
+  "title": "Marian Madrid Raw Source Envelope - Facturas",
+  "allOf": [
+    { "$ref": "urn:marianmadrid:raw-source-envelope:1.0.0" },
+    {
+      "type": "object",
+      "properties": {
+        "sourceDomain": { "const": "invoices" }
+      }
+    }
+  ],
+  "$comment": "sourceSystem no se restringe a un enum: la fuente primaria documentada es 'Wix Invoices o writer fiscal validado', sin un identificador de sistema unico confirmado todavia (RAW-SOURCE-EVENT-CONTRACTS.md #3). Cubre dos sub-familias con reglas distintas: (a) facturas emitidas (invoice issued/published/voided, credit note/rectifying invoice issued; IDs minimos: invoiceId, numero/serie, referencia a factura original, IDs de pedido/transaccion de origen cuando existan); (b) facturas recibidas de proveedor (supplier invoice received/uploaded, attachment added, replacement/correction received; IDs minimos: documentId, fichero original, receivedAt, referencia del proveedor tal como se suministro). Estos nombres son objetivo, no afirmacion de disponibilidad. eventType no se restringe a un enum: el adaptador debe conservar el valor real de origen, nunca renombrarlo. No asumir que un movimiento de caja equivale a una factura."
+}
