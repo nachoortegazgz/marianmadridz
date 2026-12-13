@@ -1929,15 +1929,64 @@ async function _handleWixEcom_onOrderCreated(eventPayload) {
         }
 
         const lineItems = Array.isArray(order.lineItems) ? order.lineItems : [];
-        // Wix catalog owners manage their native stock. This handler records only
-        // its idempotency marker; it never reserves, mirrors, or mutates stock.
+        const bookingIds = Array.from(new Set(
+            lineItems
+                .filter((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS)
+                .map((item) => _safeTrim(item?.catalogReference?.catalogItemId))
+                .filter(_looksLikeGuid)
+        ));
+
+        // Capture the native order ID as soon as Wix creates the order. Get Order
+        // can read an order by ID even when Search Orders omits INITIALIZED orders.
+        // This is a correlation write only: paymentStatus and bookingStatus remain
+        // owned by their respective Wix lifecycle/payment events.
+        let linkedCitasOrderIds = 0;
+        for (const bookingId of bookingIds) {
+            const lookup = await dalQuery(CITAS_COL)
+                .eq(BOOKING_FIELDS.BOOKING_ID, bookingId)
+                .limit(2)
+                .find(STRONG_READ);
+            const rows = Array.isArray(lookup?.items) ? lookup.items : [];
+            if (rows.length === 0) continue; // Native bookings outside this custom projection.
+            if (rows.length !== 1) throw new Error("ORDER_CREATED_CITAS_BOOKING_AMBIGUOUS");
+
+            const update = await _updateCitaSafe(
+                bookingId,
+                (cita) => {
+                    const meta = cita?.meta && typeof cita.meta === "object" ? cita.meta : {};
+                    const existingOrderId = _safeTrim(cita?.[BOOKING_FIELDS.ORDER_ID] || meta.orderId);
+                    if (existingOrderId && existingOrderId !== orderId) {
+                        throw new Error("ORDER_CREATED_CITAS_ORDER_ID_CONFLICT");
+                    }
+                    if (existingOrderId === orderId) return null;
+                    return {
+                        ...cita,
+                        [BOOKING_FIELDS.ORDER_ID]: orderId,
+                        meta: {
+                            ...meta,
+                            orderCreatedAt: meta.orderCreatedAt || new Date(),
+                        },
+                    };
+                },
+                traceId,
+                "events_persistOrderCreatedId"
+            );
+            if (!update.updated && update.reason !== "NO_CHANGE") {
+                throw new Error("ORDER_CREATED_CITAS_ORDER_ID_PERSIST_FAILED");
+            }
+            if (update.updated) linkedCitasOrderIds++;
+        }
+
+        // Wix catalog owners manage their native stock. This handler never
+        // reserves, mirrors, or mutates inventory.
         await markEventAsProcessed(eventId, "ORDER_CREATED", traceId, {
             orderId,
             lineItemCount: lineItems.length,
+            linkedCitasOrderIds,
             inventoryAuthority: "WIX_CATALOG_OWNER",
             inventoryAction: "NO_CUSTOM_STOCK_WRITE",
         });
-        return { status: "OK", eventId, inventoryManagedBy: "WIX_NATIVE" };
+        return { status: "OK", eventId, orderId, linkedCitasOrderIds, inventoryManagedBy: "WIX_NATIVE" };
     } catch (error) {
         _handleError(error, "wixEcom_onOrderCreated", traceId);
         // Wix event delivery is asynchronous and at least once, so handlers
