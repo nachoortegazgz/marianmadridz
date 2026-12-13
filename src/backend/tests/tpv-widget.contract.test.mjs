@@ -425,7 +425,7 @@ test("TPV controller dispatches widget requests to canonical backend methods", a
     assert.doesNotMatch(html, /state\.capabilities/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(html, /Efectivo, tarjeta con datáfono externo o Bizum/);
-    assert.match(controller, /toMinorUnitsExact\\(amount, 2, true\\)/);
+    assert.match(controller, /toMinorUnitsExact\(amount, 2, true\)/);
 });
 
 test("TPV widget actions are not gated by a static role-capability endpoint", async () => {
