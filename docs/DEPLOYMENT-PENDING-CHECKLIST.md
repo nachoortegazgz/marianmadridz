@@ -102,3 +102,12 @@
 - [ ] Aprobación expresa del propietario antes de publicación, escrituras comerciales, cargos o remisiones fiscales.
 
 **Estado vigente: NO-GO comercial y fiscal.** El merge de GitHub no publica ni sincroniza Velo en Wix. CI offline no acredita Runtime, persistencia Live, permisos efectivos ni conformidad fiscal.
+
+
+## Registro de ejecución P0 raw-source — 2026-12-13
+
+- [x] **P0-01 — Inventario de fuentes SSOT y productores Wix:** PASS documental/CMS, 45 colecciones consultadas y recuentos completados; sin mutaciones. Evidencia: [P0-01 Wix SSOT Producer Inventory](audits/2026-12-13-P0-01-WIX-SSOT-PRODUCER-INVENTORY.md). No acredita Runtime ni captura.
+- [x] **P0-02 — Autoridad de pedidos, pagos y refunds:** PASS de decisión contractual; eCommerce Orders se establece como autoridad del canal eCommerce; Orders y Transactions/Refunds se capturan como hechos separados; Cashier Payment Event es el productor transversal recomendado por Wix. Evidencia: [P0-02 Order/Payment Authority](audits/2026-12-13-P0-02-ORDER-PAYMENT-AUTHORITY.md).
+- [ ] **P0-03 — Punto de captura RAW previo a normalización:** revisar handlers Bookings V2 y eCommerce, receptor REST Cashier y payloads fuente. No conectar ni activar hasta cerrar esquema CMS físico, identidad de evento y gates de transporte.
+- [ ] **P0-04 — Contratos por dominio y fixtures auténticos:** no inventar payloads; obtener fixtures solo de Preview/Runtime sintético con procedencia verificable.
+- [ ] **P0-05 — Transporte RAW:** reconciliar los 31 campos de RawSourceOutbox con el adaptador y probar atomicidad, idempotencia, recuperación, SHA-256 y read-back en QA canónico aislado.
