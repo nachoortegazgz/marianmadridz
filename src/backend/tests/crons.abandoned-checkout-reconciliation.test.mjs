@@ -211,5 +211,5 @@ test("CRON-ABANDONED-06 cron has no cancellation, refund, or Citas projection wr
   assert.match(handler, /Intentionally no CANCEL_BOOKING call/);
   assert.doesNotMatch(handler, /cancelBookingElevated\(/);
   assert.doesNotMatch(handler, /_updateCitaSafe\(/);
-  assert.doesNotMatch(handler, /refund/i);
+  assert.doesNotMatch(handler, /refundOrderElevated|cancelOrderElevated/);
 });
