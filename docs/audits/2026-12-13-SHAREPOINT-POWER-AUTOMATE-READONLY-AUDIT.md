@@ -81,3 +81,25 @@ Sitio y biblioteca canónica confirmados por lectura delegada. Se confirmó escr
 ## Actualización de conexiones administrativas — 2026-12-13
 
 El propietario confirmó en el chat del proyecto compartido que las conexiones Power Automate Management, Power Platform para administradores V2 y SharePoint están creadas y autenticadas. Esta evidencia corrige cualquier lectura anterior que interpretase la ausencia de acciones de Power Automate en ChatGPT como ausencia de conexiones en Microsoft. Sigue pendiente demostrar la invocación administrativa desde ChatGPT y realizar el inventario de flujos. No solicitar ni crear conexiones adicionales.
+
+
+## Revalidación de estructura SharePoint — 2026-12-13
+
+Consulta GET-only en el sitio y las dos bibliotecas visibles:
+
+- Bibliotecas del sitio: `MarianMadrid_RegistroFiscal` y `Documentos`.
+- En la raíz de `MarianMadrid_RegistroFiscal` aparecen seis carpetas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`.
+- No aparecen en esa raíz las zonas propuestas `09_Eventos_Operativos_Raw`, `Fuentes_Raw`, `Derivados_Gestoria` ni `_QA_SINTETICO`; tampoco las carpetas `05` o `07`. No se han creado.
+- `04_Libros_Registro_AEAT` contiene `Libros_Bienes_Inversion`, `Libros_Facturas_Expedidas` y `Libros_Facturas_Recibidas`.
+- `08_Auditoria_y_Trazabilidad` contiene `ADRs_Decisiones_Arquitectura`, `Alertas_Sistema` y `Logs_Integridad_HashChain`.
+- La biblioteca `Documentos` tiene en su raíz `2026`, `Documentacion_Empresa`, una carpeta anidada llamada `MarianMadrid_RegistroFiscal` y `PLAN_CONTINUACION_SHAREPOINT_MARIAN.md`. La carpeta anidada `MarianMadrid_RegistroFiscal` contiene solamente `08_Auditoria_y_Trazabilidad`; se registra como estructura parcial/posible legado, no como una segunda biblioteca ni como prueba de duplicación de datos. No mover ni borrar.
+- La enumeración de listas Graph devolvió las dos bibliotecas y la lista de sistema oculta `wte`; no se observó ninguna lista operativa/técnica personalizada en la respuesta visible. Las listas de sistema ocultas no quedan cubiertas por esta enumeración.
+
+### Permisos revalidados
+
+- `06_Inventario_y_Stock`: Propietarios = `owner`; Visitantes = `read`; Integrantes = `write`.
+- `08_Auditoria_y_Trazabilidad`: Propietarios e Integrantes aparecen con `roles: []`; no se puede inferir permiso efectivo.
+- Raíz de `MarianMadrid_RegistroFiscal`: las entradas de Integrantes y usuario observado también devuelven `roles: []`.
+- Estos datos no identifican miembros concretos de los grupos ni acreditan acceso efectivo de gestoría, `admin@marianmadrid.es` o la aplicación Wix.
+
+**Conclusión:** todavía no hay una zona QA separada, un área raw física ni un área de derivados confirmadas en la biblioteca fiscal. No crear carpetas ni listas hasta aprobar ubicación, ACL y separación de datos laborales. El histórico permanece intacto.
