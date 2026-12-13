@@ -1,5 +1,5 @@
 import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
-import { CONSISTENCY, getItem, insertItem } from "backend/dataAccess";
+import { CONSISTENCY, getItem, insertItem, queryItems, wql } from "backend/dataAccess";
 import { hashSHA256 } from "backend/securityEngine";
 
 const COLLECTION = BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX;
@@ -18,6 +18,7 @@ function fail(code) {
 export function createRawSourceOutboxAdapter({
     getItemFn = getItem,
     insertItemFn = insertItem,
+    queryItemsFn = queryItems,
     hashFn = hashSHA256,
 } = {}) {
     async function read(id) {
@@ -40,6 +41,23 @@ export function createRawSourceOutboxAdapter({
     }
 
     return Object.freeze({
+        async listPending({ limit = 25 } = {}) {
+            const boundedLimit = Math.max(1, Math.min(100, Number.isSafeInteger(limit) ? limit : 25));
+            const result = await queryItemsFn({
+                dataCollectionId: COLLECTION,
+                filter: wql.and(
+                    wql.eq("recordType", "RAW_SOURCE_EVENT"),
+                    wql.eq("status", "PENDING"),
+                    wql.eq("environment", "synthetic-qa")
+                ),
+                sort: [{ fieldName: "createdAt", order: "ASC" }],
+                limit: boundedLimit,
+                offset: 0,
+                consistency: CONSISTENCY.STRONG,
+            });
+            return Array.isArray(result?.items) ? result.items : [];
+        },
+
         async reserveEvent(record) {
             if (!record || record.environment !== "synthetic-qa" || typeof record.eventKey !== "string" ||
                 !/^[a-f0-9]{64}$/.test(record.contentChecksum || "")) {
