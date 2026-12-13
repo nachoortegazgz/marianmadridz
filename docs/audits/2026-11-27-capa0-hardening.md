@@ -81,7 +81,7 @@ Capa 0 solo podrá declararse COMPLETADA cuando:
 - `_readDate` llama a `isDateYmd`; las fechas de calendario imposibles se rechazan.
 - `_normalizeLocalIsoStr` valida el día calendario.
 - La conversión Madrid-local calcula offsets con `formatToParts` y acepta solo una correspondencia única. Rechaza horas inexistentes de primavera y ambiguas de otoño.
-- `_roundMoney` valida importe y precisión sin coerción silenciosa; conserva retorno EUR decimal para compatibilidad con reservas, caja y fiscalidad. No se convierte a céntimos en este cambio.
+- `_roundMoney` valida importe y precisión (tipo number entero entre 0 y 15) sin coerción silenciosa; conserva retorno EUR decimal para compatibilidad con reservas, caja y fiscalidad. No se convierte a céntimos en este cambio.
 - Pruebas añadidas para calendario, DST, parsing numérico y precisión monetaria.
 - Pendiente: política unificada de ausencia/error en todos los adaptadores y migración de importes a céntimos enteros con actualización coordinada de consumidores.
 - Validación CI/local pendiente; no se declara PASS.
