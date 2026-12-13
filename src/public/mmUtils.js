@@ -303,9 +303,6 @@ export function getUtcDateFromMadridLocal(value) {
         // represent the same wall-clock time in the business timezone.
         return actualLocal === target ? explicit : null;
     }
-        const explicit = new Date(raw);
-        return Number.isNaN(explicit.getTime()) ? null : explicit;
-    }
     const localText = raw.length === 16 ? `${raw}:00` : raw;
     const naive = new Date(`${localText}Z`);
     if (Number.isNaN(naive.getTime())) return null;
