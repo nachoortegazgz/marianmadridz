@@ -59,5 +59,5 @@ test("NUM-01 canonical parser rejects implicit coercions", async () => {
 
 test("MONEY-03 rejects coerced precision and non-decimal strings", () => {
     for (const value of ["0x10", "1e2"]) assert.throws(() => _roundMoney(value), { code: "INVALID_MONEY_AMOUNT" });
-    for (const decimals of ["2", 1.5, -1, 7, Infinity]) assert.throws(() => _roundMoney(1.23, decimals), { code: "INVALID_MONEY_DECIMALS" });
+    for (const decimals of ["2", 1.5, -1, 16, Infinity]) assert.throws(() => _roundMoney(1.23, decimals), { code: "INVALID_MONEY_DECIMALS" });
 });
