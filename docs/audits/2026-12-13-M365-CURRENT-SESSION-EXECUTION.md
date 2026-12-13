@@ -1,3 +1,7 @@
+> **RECTIFICACIÓN VIGENTE — 2026-12-13:** este documento contiene observaciones históricas del sitio QA externo `marianmadrid-QA-Sintetico-Integraciones/Documents`. Ese recurso está revocado para este proyecto. El único destino es `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. No ejecutar procedimientos ni reutilizar IDs, rutas, grants o errores 403 de aquel recurso. El propietario comunicó posteriormente que ambos perfiles SharePoint fueron reconectados y sus permisos ampliados. Ver [STATE-NOW](../STATE-NOW.md) y [auditoría de reconciliación](2026-12-13-DOCUMENTATION-RECONCILIATION.md). El contenido que sigue se conserva exclusivamente como evidencia del corte histórico indicado.
+
+---
+
 # Ejecución M365 y capa externa — 2026-12-13
 
 ## Baseline

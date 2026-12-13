@@ -1,3 +1,7 @@
+> **RECTIFICACIÓN VIGENTE 2026-12-13:** usar exclusivamente `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. Cualquier referencia posterior a sitio QA externo, biblioteca `Documents` o 403 de perfiles como bloqueo actual queda supersedida. El propietario confirmó conexiones autenticadas de Power Automate Management, Power Platform Admin V2 y SharePoint, y reconexión/aumento de permisos de ambos perfiles SharePoint. Los flujos siguen sin despliegue acreditado. No recrear conexiones ni activar flujos sin inventario. Ver [STATE-NOW](../STATE-NOW.md) y [auditoría documental](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).
+
+---
+
 # Diseño de flujos Power Automate — Wix → SharePoint raw-source
 
 **Corte del diseño técnico:** 2026-12-12. **Revalidación de conexiones:** 2026-12-13.  
@@ -212,7 +216,7 @@ Las plantillas de “guardar adjunto”, “crear archivo desde formulario”, �
 - En la sesión actual no hay acciones invocables para listar entornos, solutions, cloud flows, connection references, owners, DLP, ejecuciones, ni para crear/editar/activar/exportar flows. La búsqueda de plugins tampoco encuentra Power Automate.
 - Por tanto, el estado real de PA-01..PA-05 en el tenant es **no inspeccionable desde esta sesión**, no “desconectado” ni “fallido”. El diseño de este documento no acredita despliegue.
 - Próximo trabajo seguro: obtener un mecanismo administrativo observable para el entorno correcto (acciones Power Platform disponibles o export de solución/flows), inventariar primero y solo después reparar diferencias. No recrear conexiones administrativas que la propietaria ya confirmó.
-- La revalidación SharePoint del 2026-12-13 confirma seis raíces visibles en el Drive fiscal histórico. El esquema aprobado mantiene exactamente ocho raíces funcionales: faltan físicamente `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`; `09_Eventos_Operativos_Raw` está prohibida. `_QA_SINTETICO` no pertenece a esas ocho raíces: el QA RAW está aislado en el sitio `marianmadrid-QA-Sintetico-Integraciones`, biblioteca `Documents`, con 37 carpetas creadas y read-back previo verificado. La identidad delegada disponible en la sesión actual no pudo revalidar el sitio QA (403); no se debe crear un segundo árbol ni aprovisionar en el Drive histórico por defecto.
+- La revalidación Graph del 2026-12-13 enumeró seis raíces físicas en `MarianMadrid_RegistroFiscal`; `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019` no aparecieron en esa lectura. El mapa lógico mantiene ocho raíces; no afirmar que todas están físicamente provisionadas. El sitio QA externo y su biblioteca `Documents` están revocados y no se usan como QA. El propietario comunicó posteriormente que ambos perfiles SharePoint fueron reconectados y sus permisos ampliados; los 403 de la auditoría anterior son históricos. Verificar permisos efectivos en el sitio canónico.
 - No activar triggers, recurrencias ni conexiones a datos de negocio hasta que la estructura QA, ACL, contrato raw, autenticación del trigger y pruebas T01–T15 estén aprobados.
 
 ## Addendum vinculante — escritor único aprobado (2026-12-13)
@@ -235,7 +239,7 @@ La decisión no habilita por sí misma Power Automate, Graph, Wix Runtime, notif
 
 Esta sección prevalece sobre cualquier referencia anterior de este documento a un sitio QA separado, a la biblioteca `Documents`, a un drive QA externo o a carpetas QA allí provisionadas.
 
-**Único destino de este proyecto:** sitio `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`. La biblioteca `Documentos` no se utiliza. El sitio `marianmadrid-QA-Sintetico-Integraciones` y su biblioteca `Documents` son externos al destino canónico y no deben recibir nuevas escrituras ni usarse como referencia operativa. La estructura `_QA_SINTETICO` no existe actualmente en la biblioteca canónica; no se debe asumir que está provisionada.
+**Único destino de este proyecto:** sitio `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`. No se utiliza `Documentos`/`Documents` ni el sitio QA externo. El QA sintético debe estar separado dentro del sitio/biblioteca canónicos mediante rutas y ACL aprobadas; su existencia física debe verificarse. No se debe asumir que está provisionado.
 
 **Estado de seguridad:** `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece activo. No activar triggers, recurrencias, conectores de negocio, notificaciones ni escritores. No crear carpetas/listas ni modificar permisos hasta verificar el grant app-only mínimo sobre el sitio canónico, ACL efectiva, contrato de la lista técnica y allowlist QA. La evidencia de lectura delegada no demuestra permiso app-only de escritura.
 

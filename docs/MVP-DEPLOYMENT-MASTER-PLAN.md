@@ -1,3 +1,7 @@
+> **RECTIFICACIÓN VIGENTE 2026-12-13:** las referencias de esta versión que describen un sitio QA dedicado y biblioteca `Documents` quedan supersedidas. El único destino SharePoint es `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. El código RAW aún conserva constantes hacia el sitio externo revocado y debe corregirse. El propietario confirmó perfiles SharePoint reconectados/permisos ampliados y consentimiento/app-only previamente verificado; el grant del sitio externo no acredita el sitio canónico. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+
+---
+
 # Plan maestro de despliegue MVP — Marian Madrid
 
 **Documento rector de ejecución:** consolida el plan MVP-01..MVP-34 recibido el 2026-12-13 con evidencia del repositorio y las últimas auditorías.
@@ -15,7 +19,7 @@ Este plan sustituye como cola operativa a las listas históricas duplicadas. Las
 
 ### Barreras que permanecen apagadas
 - `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `AEAT_ENVIRONMENT_CONFIG` en `TEST_EXTERNAL` y `PRODUCTION_APPROVED=false`. No firma/QR/remisión productiva.
-- `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar writer SharePoint ni desviar a `MarianMadrid_RegistroFiscal`.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar writer SharePoint hasta corregir el código al destino canónico `MarianMadrid_RegistroFiscal` y superar los gates; no usar el sitio QA externo.
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `ADJUSTMENTS_ENABLED=false`.
 - Power Automate no puede convertirse en escritor duplicado: Wix/Graph es el escritor único de datos/artefactos cuando la integración se autorice; Power Automate queda para alertas y conciliación.
 - No ejecutar cargos reales, publicaciones, escrituras de negocio ni mutaciones económicas históricas sin autorización y entorno de prueba validado.
@@ -102,10 +106,10 @@ Estos trabajos se conservan en backlog separado y no deben mezclarse con los gat
 
 | ID | Trabajo | Estado consolidado |
 |---|---|---|
-| B6-01 / T-47 | Aprobar/provisionar colección CMS `RawSourceOutbox` en el sitio Wix destino. | **PENDIENTE**: no existe en el sitio inspeccionado; falta decisión final de ubicación/contrato. No reutilizar `RegistroIntegracion` ni `AeatFiscalOutbox`. |
+| B6-01 / T-47 | Aprobar/provisionar colección CMS `RawSourceOutbox` en el sitio Wix destino. | **PARCIAL**: `RawSourceOutbox` existe en el Wix actual (schema rev 1, ADMIN, cero items en último GET); falta reconciliar su esquema físico con el contrato del adaptador y comprobar Preview/Live. No reutilizar `RegistroIntegracion` ni `AeatFiscalOutbox`. |
 | B6-02 / T-49 | Fijar transporte binario RAW al sitio/biblioteca QA, allowlist, create-only, read-back y SHA-256. | **HECHO EN CÓDIGO**: PR #1245 fusionada. No significa writer habilitado ni E2E. |
 | B6-03 / T-48/T-50 | Cursor/recovery O(N), caché token Graph y manejo de `Retry-After`. | **PENDIENTE**: pruebas de paginación, throttling, retry/backoff y concurrencia. |
-| B6-04 / T-51 | Preparación física SharePoint QA y E2E Wix→Graph app-only→SharePoint→read-back SHA-256. | **PARCIAL**: sitio QA, biblioteca Documents, grant app-only Sites.Selected write y diez rutas terminales _QA_SINTETICO/2026/12 aparecen provisionadas/read-back en STATE-NOW. Falta adquirir/usar token desde Wix Runtime, outbox, ACL completa, retención y E2E. |
+| B6-04 / T-51 | Preparación física SharePoint QA y E2E Wix→Graph app-only→SharePoint→read-back SHA-256. | **PENDIENTE / BLOQUEADO**: el sitio QA externo, biblioteca Documents y su grant están revocados para este proyecto. El destino canónico está identificado y sus ocho raíces lógicas documentadas; falta verificar subárbol QA/ACL y grant app-only específico del sitio canónico, corregir constantes Graph y completar E2E. |
 | PA-01..PA-05 | Solución `MM_RawSource_Integration`, connection references, autenticación, alertas/conciliación, dead-letter y pruebas. | **PENDIENTE**: diseño existe; configuración/acciones no certificadas. Flujos existentes deben permanecer Off hasta auditoría. |
 | M365-SEC | Environment Admin, MFA, Break Glass, Exchange admin, ACL efectiva, auditoría/retención/DLP/protección borrado. | **PENDIENTE**; comprobar identidad y licencia en tenant con read-back nominal. |
 | B5-04 / T-45/T-46 | Fiscalidad AEAT/Veri*Factu, multi-IVA/céntimos, XSD, firma, hash, QR y PRs fiscales. | **DIFERIDO**; mantener TEST_EXTERNAL aislado y producción deshabilitada. Requiere revisión fiscal especializada y autorización. |
