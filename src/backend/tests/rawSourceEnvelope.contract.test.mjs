@@ -47,6 +47,16 @@ test("canonical serialization is reproducible across producer key insertion orde
   assert.match(serializedFirst, /"10":"ten","2":"two"/);
 });
 
+test("canonical serialization preserves the sign of negative zero", () => {
+  const envelope = buildRawSourceEnvelope(validInput({
+    rawPayload: { amount: -0 },
+  }));
+  const serialized = serializeRawSourceEnvelope(envelope);
+  assert.match(serialized, /"amount":-0/);
+  const roundTripped = JSON.parse(serialized);
+  assert.equal(Object.is(roundTripped.rawPayload.amount, -0), true);
+});
+
 test("validates identity, domain and environment without coercion", () => {
   assert.throws(() => buildRawSourceEnvelope({}), /RAW_ENVELOPE_EVENTID_REQUIRED/);
   assert.throws(() => buildRawSourceEnvelope(validInput({ sourceDomain: "unknown" })), /RAW_ENVELOPE_SOURCE_DOMAIN_INVALID/);

@@ -28,7 +28,7 @@ const APPROVED_DOMAINS = Object.freeze([
   "invoices", "refunds", "inventory", "labor", "documents",
 ]);
 const APPROVED_SOURCE_SYSTEMS = Object.freeze([
-  "WIX_BOOKINGS_V2", "WIX_ECOMMERCE", "WIX_STORES", "WIX_PAYMENTS",
+  "WIX_BOOKINGS_V2", "WIX_ECOMMERCE", "WIX_STORES", "WIX_PAYMENTS", "WIX_CASHIER",
   "MARIAN_TPV", "MARIAN_CASH", "MARIAN_LABOR",
 ]);
 
@@ -89,6 +89,13 @@ for (const domain of APPROVED_DOMAINS) {
     }
   });
 }
+
+test("payments and refunds schemas accept the confirmed Wix Cashier source system", () => {
+  for (const domain of ["payments", "refunds"]) {
+    const schema = loadDomainSchema(domain);
+    assert.ok(schema.allOf[1].properties.sourceSystem.enum.includes("WIX_CASHIER"));
+  }
+});
 
 test("round-trip: building an envelope per domain preserves rawPayload reference, types, nulls and absent keys", () => {
   // Fixtures aqui son estructurales y sinteticos (environment: synthetic-qa),

@@ -4,7 +4,23 @@
 
 ---
 
-Status: code contract under reconciliation. The owner confirmed the Wix site currently contains `RawSourceOutbox` (schema revision 1, ADMIN CRUD/read permissions, zero items at the last GET). This physical CMS schema does **not** match the adapter fields documented below. Do not treat this file's adapter schema as the provisioned CMS schema; reconcile the mapping before connecting producers.
+Status: code contract under reconciliation. The owner confirmed the Wix site currently contains `RawSourceOutbox` (schema revision 16, privileged CRUD/read permissions, zero items at the P0-03 read-back). This physical CMS schema does **not** match the adapter fields documented below. Do not treat this file's adapter schema as the provisioned CMS schema; reconcile the mapping before connecting producers.
+
+## Live schema read-back — P0-03 (2026-12-13)
+
+A read-only Wix Get Data Collection + Get Permissions check returned collection revision **16**, type **NATIVE**, 35 fields, and **0 items** (consistent Count). The collection metadata reports ADMIN for read/insert/update/remove; the separate Get Permissions endpoint reports CMS_EDITOR for itemRead/itemInsert/itemUpdate/itemRemove. Reconcile this role-label difference before production; neither response grants public access.
+
+The physical collection has these required fields relevant to the writer:
+- recordType, contentChecksum, occurredAt, eventId, attempt, transportItemId, createdAt, environment, status, serialized, fileName, relativePath, sourceDomain, eventKey, eventType, idempotencyKey, schemaVersion and payload (OBJECT).
+- payloadHash, deliveryStatus, deliveryAttempts, nextAttemptAt, deliveredAt, lastDeliveryError, testRunId and provenance fields are also present.
+
+**Confirmed incompatibility with the current adapter (no live insert was attempted):**
+- reserveEvent() currently omits required attempt, transportItemId, eventType, idempotencyKey, schemaVersion and payload.
+- It writes eventKey but does not map it to idempotencyKey, and writes serialized but does not provide the required payload OBJECT.
+- markDelivered() adds transportItemId and attempt, but still does not provide all required fields; it also models a separate receipt row while the physical collection requires transportItemId/attempt even on a reservation.
+- The adapter's internal status and receipt model is not mapped to the physical deliveryStatus/deliveryAttempts fields.
+
+This is not safe to fix with invented placeholder values (for example a fake transportItemId) or by silently changing append-only semantics. Before any producer is connected, choose and test one explicit design: revise the physical schema in the development scope to support immutable reservation + receipt rows; or design a separately provisioned append-only collection with the required fields; or approve a different outbox lifecycle and update its threat model. Preserve the original serialized envelope and raw payload without projecting one into the other. The collection is empty, so no migration is required at this cut.
 
 ## Collection identity
 

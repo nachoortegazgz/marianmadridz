@@ -8,9 +8,9 @@
       "type": "object",
       "properties": {
         "sourceDomain": { "const": "payments" },
-        "sourceSystem": { "enum": ["WIX_ECOMMERCE", "WIX_PAYMENTS"] }
+        "sourceSystem": { "enum": ["WIX_ECOMMERCE", "WIX_PAYMENTS", "WIX_CASHIER"] }
       }
     }
   ],
-  "$comment": "Familias contractuales objetivo (RAW-SOURCE-EVENT-CONTRACTS.md #3, fuente primaria Order Transactions / proveedor; Wix Cashier Payment Event identificado como productor transversal cuya suscripcion/delivery efectiva no esta verificada): payment intent, authorization, capture/paid, failed, transaction update, settlement cuando exista. IDs/vinculos minimos: paymentId, transactionId, orderId, PSP reference, moneda. Estos nombres son objetivo, no afirmacion de que el webhook correspondiente este configurado o disponible en este sitio. eventType no se restringe a un enum: el adaptador debe conservar el valor real emitido por Wix, nunca renombrarlo. No calcular settlement ni asumir estado final sin la transaccion/evento correspondiente."
+  "$comment": "Familias contractuales objetivo (RAW-SOURCE-EVENT-CONTRACTS.md #3, fuente primaria Order Transactions / Wix Cashier; Cashier Payment Event identificado como productor transversal cuya suscripcion/delivery efectiva no esta verificada): payment intent, authorization, capture/paid, failed, transaction update, settlement cuando exista. IDs/vinculos minimos: paymentId, transactionId, orderId, PSP reference, moneda. Estos nombres son objetivo, no afirmacion de que el webhook correspondiente este configurado o disponible en este sitio. eventType no se restringe a un enum: el adaptador debe conservar el valor real emitido por Wix, nunca renombrarlo. No calcular settlement ni asumir estado final sin la transaccion/evento correspondiente."
 }
