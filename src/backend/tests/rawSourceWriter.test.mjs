@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { writeRawSourceEventCore } from "../exports/rawSourceWriterCore.js";
 import { writeRawSourceEvent } from "../exports/rawSourceWriter.js";
 import { buildRawSourceEventKey } from "../rawSource/rawEnvelope.js";
 
@@ -41,7 +42,7 @@ const sha = (value) => createHash("sha256").update(value, "utf8").digest("hex");
 
 test("dispatches canonical bytes and accepts a matching read-back checksum", async () => {
   const ledger = makeOutbox(); let sent;
-  const result = await writeRawSourceEvent(event(), { outbox: ledger, transport: async (artifact) => {
+  const result = await writeRawSourceEventCore(event(), { outbox: ledger, transport: async (artifact) => {
     sent = artifact; assert.equal(sha(artifact.serialized), artifact.contentChecksum);
     return { itemId: "qa-item-1", readBackVerified: true };
   }});
@@ -52,7 +53,7 @@ test("dispatches canonical bytes and accepts a matching read-back checksum", asy
 
 test("queues a controlled checksum mismatch from Graph transport", async () => {
   const ledger = makeOutbox();
-  const result = await writeRawSourceEvent(event(), { outbox: ledger,
+  const result = await writeRawSourceEventCore(event(), { outbox: ledger,
     transport: async () => { throw Object.assign(new Error("mismatch"), { code: "CHECKSUM_MISMATCH" }); } });
   assert.equal(result.status, "QUEUED_OFFLINE");
   assert.equal(ledger.rows.get(keyFor(event())).status, "PENDING");
@@ -61,18 +62,18 @@ test("queues a controlled checksum mismatch from Graph transport", async () => {
 
 test("deduplicates an existing event key before attempting transport", async () => {
   const ledger = makeOutbox(); let calls = 0;
-  await writeRawSourceEvent(event(), {
+  await writeRawSourceEventCore(event(), {
     outbox: ledger,
     transport: async () => { throw Object.assign(new Error("offline"), { code: "GRAPH_TIMEOUT" }); },
   });
-  const result = await writeRawSourceEvent(event(), { outbox: ledger,
+  const result = await writeRawSourceEventCore(event(), { outbox: ledger,
     transport: async () => { calls++; return {}; } });
   assert.equal(result.status, "DUPLICATE"); assert.equal(calls, 0);
 });
 
 test("Graph network failure leaves the durable raw reservation PENDING", async () => {
   const ledger = makeOutbox();
-  const result = await writeRawSourceEvent(event(), { outbox: ledger,
+  const result = await writeRawSourceEventCore(event(), { outbox: ledger,
     transport: async () => { throw Object.assign(new Error("offline"), { code: "GRAPH_TIMEOUT" }); } });
   assert.equal(result.status, "QUEUED_OFFLINE");
   assert.equal(ledger.rows.get(keyFor(event())).status, "PENDING");
@@ -105,7 +106,7 @@ test("durable reservation is persisted before Graph transport and gets a deliver
       return { recordType: "RAW_SOURCE_DELIVERY_RECEIPT" };
     },
   };
-  const result = await writeRawSourceEvent(event(), {
+  const result = await writeRawSourceEventCore(event(), {
     outbox,
     transport: async () => {
       calls.push("transport");
@@ -119,7 +120,7 @@ test("durable reservation is persisted before Graph transport and gets a deliver
 
 test("a competing reservation is deduplicated without a second transport", async () => {
   let transportCalls = 0;
-  const result = await writeRawSourceEvent(event(), {
+  const result = await writeRawSourceEventCore(event(), {
     outbox: {
       async reserveEvent() { return { created: false, item: { status: "PENDING" } }; },
       async markDelivered() {},
@@ -133,7 +134,7 @@ test("a competing reservation is deduplicated without a second transport", async
 
 test("transport failure leaves the pre-existing durable reservation pending", async () => {
   let reserved = false;
-  const result = await writeRawSourceEvent(event(), {
+  const result = await writeRawSourceEventCore(event(), {
     outbox: {
       async reserveEvent() { reserved = true; return { created: true, item: { status: "PENDING" } }; },
       async markDelivered() {},
@@ -146,7 +147,7 @@ test("transport failure leaves the pre-existing durable reservation pending", as
 
 test("writer accepts the approved six-field envelope core with QA context kept outside required fields", async () => {
   let sent;
-  const result = await writeRawSourceEvent({
+  const result = await writeRawSourceEventCore({
     eventId: "evt-core-only",
     sourceDomain: "orders",
     occurredAt: "2026-12-13T10:00:00Z",
@@ -217,4 +218,32 @@ test("long source identifiers use a bounded deterministic filename while preserv
   const envelope = JSON.parse(sent.serialized);
   assert.equal(envelope.eventId, longEventId);
   assert.equal(envelope.sourceRevision, longRevision);
+});
+
+test("global read-only latch rejects before any outbox reservation or transport", async () => {
+  let reservations = 0;
+  let transports = 0;
+  const result = await writeRawSourceEvent(event(), {
+    outbox: {
+      async reserveEvent() { reservations++; return { created: true, item: { status: "PENDING" } }; },
+      async markDelivered() {},
+    },
+    transport: async () => { transports++; return { itemId: "must-not-upload", readBackVerified: true }; },
+  });
+  assert.equal(result.status, "NOT_QUEUED");
+  assert.equal(result.errorCode, "RAW_WRITER_EXTERNAL_READ_ONLY");
+  assert.equal(reservations, 0);
+  assert.equal(transports, 0);
+});
+
+test("global read-only latch cannot be overridden by caller adapters", async () => {
+  const calls = [];
+  const result = await writeRawSourceEvent(event(), {
+    readOnly: false,
+    allowWrites: true,
+    outbox: { async reserveEvent() { calls.push("reserve"); return { created: true }; } },
+    transport: async () => { calls.push("transport"); return { itemId: "blocked", readBackVerified: true }; },
+  });
+  assert.equal(result.status, "NOT_QUEUED");
+  assert.deepEqual(calls, []);
 });
