@@ -176,3 +176,20 @@ Estos resultados acreditan únicamente los checks ejecutados en cada head de PR.
 ### Siguiente criterio de limpieza
 
 Auditar por función los documentos activos de estado/plan/checklist y fusionar únicamente duplicados demostrables. Mantener contratos de arquitectura, esquema CMS, matriz de enlace, runbooks y auditorías que aporten evidencia no sustituida. No convertir una reducción de archivos en pérdida de contexto técnico.
+
+
+## Corrección de deriva documental en el plan MVP — 2026-12-13
+
+Se contrastó `docs/MVP-DEPLOYMENT-MASTER-PLAN.md` con `src/backend/exports/sharePointGraph.js`, `src/backend/exports/rawSourceOutbox.js` y la auditoría de gates vigente.
+
+- Corregida la afirmación obsoleta de que el código mantenía `RAW_QA_SITE_ID`/`RAW_QA_DRIVE_ID` del sitio revocado. El código leído usa `SECRETS.GRAPH_SITE_ID`/`GRAPH_DRIVE_ID` y un guard contra los IDs canónicos; los valores de Secrets Manager no se han leído y Runtime sigue sin acreditar destino.
+- Actualizado el gate SharePoint: quedan ACL, subárbol sintético, grant app-only en sitio canónico, read-back de `targetMatchesCanonical` en Wix Runtime y E2E; no queda pendiente corregir constantes que no existen.
+- Corregido el estado de `RawSourceOutbox`: existe y el corte vigente documentado es revisión 19, 35 campos, cero registros y permisos de elementos PRIVILEGED. `serialized` conserva el envelope cifrado/inmutable; `payload` contiene solo el puntero técnico.
+- Corregida la descripción de `LogsAuditoria`: no existe en el sitio inspeccionado; no debe agruparse con `RawSourceOutbox`.
+- El índice enlaza el plan MVP detallado como backlog, subordinando los estados volátiles a STATE-NOW.
+
+**Evidencia:** lectura de código en main `57c9b487f94bc8c9720e514a419f9240e1a609af`; `sharePointGraph.js` blob `b33009a739bc38f2c731c0795ef5331acf681fb5`; `rawSourceOutbox.js` blob `e7f29a4f7bcb75c484d42f63db35631a0d1294b7`; auditoría `2026-12-13-CURRENT-GATE-CONSOLIDATION.md`.
+
+- [Verificado en código] ausencia de las constantes revocadas y presencia del guard por IDs canónicos.
+- [Verificado en documentación] esquema y permisos según el read-back documentado; no se repitió una consulta CMS en esta intervención.
+- [No ejecutado] Runtime Wix, lectura de secretos, SharePoint write/read-back y E2E.
