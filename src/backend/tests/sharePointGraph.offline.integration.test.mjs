@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 await import("./loader.mjs");
-const { uploadAndVerifySharePointPackage, uploadAndVerifyRawSourceArtifact, verifyRawSourceReadBackChecksum } = await import("../exports/sharePointGraph.js");
+const { uploadAndVerifySharePointPackage, uploadAndVerifyRawSourceArtifact, verifyRawSourceReadBackChecksum, syntheticQaPath } = await import("../exports/sharePointGraph.js");
 
 const originalFetch = globalThis.fetch;
 const originalGraphFlag = globalThis.__mmGraphFetchInstalled;
