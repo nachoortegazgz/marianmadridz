@@ -62,3 +62,55 @@ test("invalid domain is contained as a controlled fail-safe result", async () =>
   assert.equal(result.status, "NOT_QUEUED");
   assert.match(result.errorCode, /RAW_ENVELOPE_SOURCE_DOMAIN_INVALID/);
 });
+
+
+test("durable reservation is persisted before Graph transport and gets a delivery receipt", async () => {
+  const calls = [];
+  const outbox = {
+    async reserveEvent(record) {
+      calls.push("reserve");
+      assert.equal(record.status, "PENDING");
+      return { created: true, item: { status: "PENDING" } };
+    },
+    async markDelivered(record) {
+      calls.push("receipt");
+      assert.equal(record.status, "DELIVERED");
+      return { recordType: "RAW_SOURCE_DELIVERY_RECEIPT" };
+    },
+  };
+  const result = await writeRawSourceEvent(event(), {
+    outbox,
+    transport: async () => {
+      calls.push("transport");
+      assert.deepEqual(calls, ["reserve", "transport"]);
+      return { itemId: "qa-item-2", readBackVerified: true };
+    },
+  });
+  assert.equal(result.status, "DELIVERED");
+  assert.deepEqual(calls, ["reserve", "transport", "receipt"]);
+});
+
+test("a competing reservation is deduplicated without a second transport", async () => {
+  let transportCalls = 0;
+  const result = await writeRawSourceEvent(event(), {
+    outbox: {
+      async reserveEvent() { return { created: false, item: { status: "PENDING" } }; },
+    },
+    transport: async () => { transportCalls++; return {}; },
+  });
+  assert.equal(result.status, "DUPLICATE");
+  assert.equal(result.existingStatus, "PENDING");
+  assert.equal(transportCalls, 0);
+});
+
+test("transport failure leaves the pre-existing durable reservation pending", async () => {
+  let reserved = false;
+  const result = await writeRawSourceEvent(event(), {
+    outbox: {
+      async reserveEvent() { reserved = true; return { created: true, item: { status: "PENDING" } }; },
+    },
+    transport: async () => { throw Object.assign(new Error("offline"), { code: "GRAPH_TIMEOUT" }); },
+  });
+  assert.equal(result.status, "QUEUED_OFFLINE");
+  assert.equal(reserved, true);
+});
