@@ -178,6 +178,7 @@ test("admin widget requires its negotiated bridge ID and session nonce after REA
   assert.doesNotMatch(adminHtml, /PARENT_ORIGIN \|\| '\*'/);
   assert.match(adminHtml, /function resolveParentOrigin\(\)/);
   assert.match(adminHtml, /HANDSHAKE_NONCE/);
+  assert.match(adminHtml, /new Uint8Array\(32\)/);
   assert.match(adminHtml, /payload:\s*\{ \.\.\.payload, nonce: HANDSHAKE_NONCE, traceId \}/);
   assert.match(adminHtml, /context\.nonce !== HANDSHAKE_NONCE/);
   assert.match(adminPage, /nonce: handshakeNonce/);
