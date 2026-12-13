@@ -19,7 +19,7 @@
 
 ## Revalidación online read-only — 2026-12-13 07:15 CET
 
-- SharePoint devolvió el perfil `marian@marianmadrid.onmicrosoft.com`.
+- SharePoint devolvió el perfil `perfil principal Marian`.
 - Se consultó la raíz de la biblioteca exacta `MarianMadrid_RegistroFiscal` usando el drive ID fiscal canónico. La respuesta contiene exactamente seis carpetas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`.
 - Por tanto, en esta lectura siguen ausentes `05_Paquetes_Gestoria_Trimestral`, `07_Laboral_RD8_2019` y `_QA_SINTETICO`. No se inició ninguna escritura ni se alteró la biblioteca.
 - Wix `ListWixSites` en la cuenta conectada devolvió solo dos sitios: `Marian Madrid Peluquería y Estética` y `ortega nacho cv web`. No hay sitio QA aislado identificado; ninguno se ha reutilizado para pruebas.
@@ -83,7 +83,7 @@ https://community.powerplatform.com/forums/thread/details/?threadid=8f11676b-313
 
 1. Reconciliar la rama con `main` actual sin perder las actualizaciones documentales de los cuatro commits posteriores.
 2. Resolver Hallazgo 1 y Hallazgo 2 en código/documentación y CI.
-3. Ejecutar localmente los dos provisioners PowerShell ya fusionados con la cuenta `marian@marianmadrid.onmicrosoft.com`; conservar JSON de IDs/webUrls y verificar el árbol por lectura.
+3. Ejecutar localmente los dos provisioners PowerShell ya fusionados con la cuenta `perfil principal Marian`; conservar JSON de IDs/webUrls y verificar el árbol por lectura.
 4. Preparar un sitio Wix QA aislado y provisionar allí la colección `RawSourceOutbox`; no usar producción.
 5. Acreditar permisos efectivos y probar writer, recuperación, concurrencia, conflicto, read-back y SHA-256 con fixtures sintéticos.
 6. Inspeccionar/crear PA-01..PA-05 en entorno Dev/QA solo cuando la administración del entorno sea invocable y exista solución ALM.
