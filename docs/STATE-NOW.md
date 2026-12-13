@@ -1,3 +1,11 @@
+## Auditoría de permisos M365 — 2026-12-13
+
+- Añadida batería de permisos de solo lectura para el sitio QA SharePoint, biblioteca Documents y tres carpetas muestreadas.
+- Evidencia: Marian (Primary) tiene write visible en la biblioteca y carpetas muestreadas; Admin Marian (conexión administrativa) devuelve owner. Owners/Members/Visitors se observaron como owner/write/read.
+- Tres entradas `existingAccess` con `type=unknown` requieren investigación; no se atribuyen a una identidad sin evidencia.
+- No se inspeccionaron Entra Service Principals, consentimientos OAuth, appRoleAssignments, credenciales ni grant app-only Wix desde esta sesión. El permiso delegado de usuario no prueba Sites.Selected/app-only.
+- No se modificaron ACLs, usuarios, grupos, consents, archivos ni históricos. Pendiente acceso administrativo Graph/Entra y prueba app-only desde Wix Runtime.
+
 ## Revalidación de contratos RAW y barrera de escritura — 2026-12-13
 
 - `buildRawSourceEnvelope` conserva `rawPayload` por referencia: tipos, nulls y propiedades ausentes se mantienen; no hay proyección, cálculo, clonación ni normalización del payload.
