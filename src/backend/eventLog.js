@@ -670,7 +670,7 @@ export async function registrarEventoEconomico(input) {
                         2,
                         true
                     ) ?? Number.NaN;
-                    if (!Number.isFinite(amount) || !Number.isSafeInteger(cents) ||
+                    if (!Number.isSafeInteger(cents) ||
                         !Number.isSafeInteger(sum + cents)) {
                         throw new Error("REFUND_HISTORY_AMOUNT_INVALID");
                     }
