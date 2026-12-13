@@ -283,7 +283,19 @@ export function getUtcDateFromMadridLocal(value) {
     if (!raw) return null;
     if (hasExplicitOffset(raw)) {
         const explicit = new Date(raw);
-        return Number.isNaN(explicit.getTime()) ? null : explicit;
+        if (Number.isNaN(explicit.getTime())) return null;
+        const localText = raw.replace(/(?:Z|[+-]\\d{2}:\\d{2})$/i, "");
+        const target = (localText.length === 16 ? `${localText}:00` : localText).slice(0, 19);
+        const parts = formatMadridParts(explicit, {
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+        });
+        const actualLocal = parts
+            ? `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`
+            : "";
+        // An explicit offset may disambiguate the autumn overlap, but it
+        // must describe the same wall-clock time in the business timezone.
+        return actualLocal === target ? explicit : null;
     }
     const localText = raw.length === 16 ? `${raw}:00` : raw;
     const naive = new Date(`${localText}Z`);
