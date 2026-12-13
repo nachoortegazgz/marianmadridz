@@ -161,3 +161,32 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 **Permisos:** la lectura de permisos devolvió grupos owner/write/read sin membresía individual; la ACL efectiva de gestoría, cuentas nominadas y principal de aplicación sigue sin verificarse. No conceder permisos ni activar escritores con esta evidencia.
 
 **Estado:** Fase 3 P1 (mapa físico/ACL) continúa abierta. Fase 4 P1 (writer raw/outbox y transporte) no debe empezar con escritura hasta cerrar Fase 3. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` y producción **NO-GO**.
+
+ 
+## Estado de ejecución y bloqueos — 2026-12-13
+
+### Código RAW propuesto
+- PR #1233 (`feat/raw-source-writer`) permanece Draft. Incluye envelope v1 con núcleo obligatorio de seis campos, outbox CMS dedicado con reserva atómica, receipts append-only, recuperación paginada receipt-aware, transporte Graph create-only, read-back SHA-256, carga binaria por upload session y pruebas offline.
+- El writer solo acepta el adaptador atómico `reserveEvent/markDelivered`; se retiró la vía heredada no atómica `findByEventId/appendPending`.
+- El writer exige `environment=synthetic-qa` en la frontera de transporte, pero no convierte campos de procedencia opcionales en obligatorios ni los inventa.
+- El writer no crea carpetas SharePoint: exige la ruta física QA preexistente.
+- La recuperación es una función explícita, no un cron desplegado ni una integración conectada a productores Wix.
+
+### Preparación SharePoint QA
+- PR #1234 (`ops/sharepoint-raw-qa-tree-20261213`) permanece Draft. Añade un script local para provisionar diez destinos RAW bajo `_QA_SINTETICO` para un periodo año/mes, con cuenta/tenant/site/drive exactos, create-only y read-back por ID.
+- CI de PR #1234 ha pasado. El script no se ha ejecutado y no se afirma que las carpetas existan físicamente.
+- La ejecución debe realizarse localmente en PowerShell 7 por `marian@marianmadrid.onmicrosoft.com`; conservar la salida con IDs y webUrls como evidencia.
+
+### Bloqueos externos que siguen abiertos
+1. No existe un sitio Wix QA aislado identificado en la cuenta conectada; no crear ni reutilizar el sitio comercial o el sitio CV como QA.
+2. La colección Wix `RawSourceOutbox` no está provisionada en un sitio QA aislado.
+3. No se ha verificado el permiso app-only Graph desde Wix Runtime ni la ACL efectiva sobre los destinos QA.
+4. No hay flujos PA-01..PA-05 creados o desplegados; las conexiones administrativas constan como conectadas según confirmación del propietario, pero las acciones administrativas no están expuestas en esta sesión.
+5. No se ha ejecutado el E2E Wix Runtime → SharePoint → read-back → SHA-256.
+6. No se han completado las pruebas de permisos de gestoría, retención, auditoría y protección contra eliminación.
+
+### Controles que permanecen vigentes
+- `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar escrituras reales.
+- No tocar Wix Live, SharePoint histórico, pagos, reservas, AEAT, certificados ni datos personales de producción.
+- No fusionar PR #1233 hasta CI del último HEAD, revisión y evidencia QA aislada.
+- No fusionar ni ejecutar scripts de provisión hasta revisión de su contenido y autorización operativa local.
