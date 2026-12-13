@@ -229,3 +229,18 @@ Consecuencias operativas:
 - La falta de herramientas administrativas invocables en una sesión no demuestra que el tenant esté vacío ni que los flows no existan.
 
 La decisión no habilita por sí misma Power Automate, Graph, Wix Runtime, notificaciones ni producción. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` hasta superar los gates de QA y autorización específica.
+
+
+## Rectificación obligatoria del destino SharePoint — 2026-12-13
+
+Esta sección prevalece sobre cualquier referencia anterior de este documento a un sitio QA separado, a la biblioteca `Documents`, a un drive QA externo o a carpetas QA allí provisionadas.
+
+**Único destino de este proyecto:** sitio `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`. La biblioteca `Documentos` no se utiliza. El sitio `marianmadrid-QA-Sintetico-Integraciones` y su biblioteca `Documents` son externos al destino canónico y no deben recibir nuevas escrituras ni usarse como referencia operativa. La estructura `_QA_SINTETICO` no existe actualmente en la biblioteca canónica; no se debe asumir que está provisionada.
+
+**Estado de seguridad:** `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece activo. No activar triggers, recurrencias, conectores de negocio, notificaciones ni escritores. No crear carpetas/listas ni modificar permisos hasta verificar el grant app-only mínimo sobre el sitio canónico, ACL efectiva, contrato de la lista técnica y allowlist QA. La evidencia de lectura delegada no demuestra permiso app-only de escritura.
+
+**Corrección del diseño de flujos:** la decisión de escritor único sigue vigente: Wix backend → Microsoft Graph será el único escritor de artefactos RAW. Power Automate no creará ni sobrescribirá esos archivos; sus responsabilidades quedan limitadas a recepción/validación auxiliar, conciliación de estado, dead-letter y alertas internas, sin mutar el payload fuente ni escribir de vuelta en Wix.
+
+**PA-01..PA-05 no están implementados ni certificados.** En esta sesión no hay acciones administrativas invocables para inspeccionar o modificar Power Platform. La ausencia de esas acciones no prueba que el tenant carezca de flujos. El siguiente paso obligatorio es obtener inventario exportado/observable del entorno real (soluciones, flujos, estados, propietarios, triggers, acciones, connection references, conexiones, DLP y ejecuciones), sin recrear las conexiones administrativas ya autenticadas por la propietaria. Solo después se podrá decidir qué reparar o crear.
+
+**Acciones prohibidas:** no usar el antiguo sitio QA, no usar `Documents`, no crear un segundo árbol QA, no activar `Anyone` en HTTP trigger, no habilitar writers paralelos, no tocar históricos ni datos reales. La limpieza del sitio externo queda pendiente y no se considera realizada.
