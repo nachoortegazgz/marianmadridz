@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { recoverPendingRawSourceEvents } from "../exports/rawSourceRecovery.js";
+
+const pending = {
+    recordType: "RAW_SOURCE_EVENT",
+    status: "PENDING",
+    environment: "synthetic-qa",
+    eventId: "evt-recovery-1",
+    relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
+    fileName: "orders_CREATED_evt-recovery-1.json",
+    serialized: "{\"schemaVersion\":\"1.0.0\"}",
+    contentChecksum: "a".repeat(64),
+};
+
+test("recovers a pending reservation and appends a verified delivery receipt", async () => {
+    const calls = [];
+    const result = await recoverPendingRawSourceEvents({
+        outbox: {
+            async listPending({ limit }) { assert.equal(limit, 25); return [pending]; },
+            async markDelivered(record) {
+                calls.push("receipt");
+                assert.equal(record.status, "DELIVERED");
+                assert.equal(record.transport.itemId, "sp-item-1");
+            },
+        },
+        transport: async (artifact) => {
+            calls.push("transport");
+            assert.equal(artifact.serialized, pending.serialized);
+            return { itemId: "sp-item-1", readBackVerified: true };
+        },
+    });
+    assert.deepEqual(calls, ["transport", "receipt"]);
+    assert.deepEqual(result, { status: "COMPLETED", attempted: 1, delivered: 1, pending: 0, failures: [] });
+});
+
+test("keeps a reservation pending when delivery or checksum verification fails", async () => {
+    let receipts = 0;
+    const result = await recoverPendingRawSourceEvents({
+        outbox: {
+            async listPending() { return [pending]; },
+            async markDelivered() { receipts++; },
+        },
+        transport: async () => { throw Object.assign(new Error("checksum"), { code: "RAW_GRAPH_READBACK_CHECKSUM_MISMATCH" }); },
+    });
+    assert.equal(result.status, "PARTIAL");
+    assert.equal(result.pending, 1);
+    assert.equal(result.failures[0].errorCode, "RAW_GRAPH_READBACK_CHECKSUM_MISMATCH");
+    assert.equal(receipts, 0);
+});
+
+test("refuses non-QA and malformed records without calling transport", async () => {
+    let calls = 0;
+    const result = await recoverPendingRawSourceEvents({
+        outbox: {
+            async listPending() { return [{ ...pending, environment: "production" }]; },
+            async markDelivered() {},
+        },
+        transport: async () => { calls++; return {}; },
+    });
+    assert.equal(result.status, "PARTIAL");
+    assert.equal(result.attempted, 0);
+    assert.equal(result.failures[0].errorCode, "RAW_RECOVERY_RECORD_INVALID");
+    assert.equal(calls, 0);
+});
+
+test("reports outbox read failure without attempting delivery", async () => {
+    const result = await recoverPendingRawSourceEvents({
+        outbox: { async listPending() { throw Object.assign(new Error("offline"), { code: "CMS_OFFLINE" }); },
+            async markDelivered() {} },
+        transport: async () => { throw new Error("must not run"); },
+    });
+    assert.equal(result.status, "OUTBOX_READ_FAILED");
+    assert.equal(result.failures[0].errorCode, "CMS_OFFLINE");
+});
