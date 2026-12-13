@@ -566,8 +566,8 @@ export const WEBHOOK_CLAIM_STATUS = Object.freeze({
 export const DATA_ACCESS_BULK_PATCH_POLICY = Object.freeze({
   [OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO]: Object.freeze({
     [CONTROL_TYPE.IDEMPOTENCY]: Object.freeze({
-      requiredConditionFields: Object.freeze(["controlType", "heartbeatAt"]),
-      anyConditionFields: Object.freeze([]),
+      requiredConditionFields: Object.freeze(["controlType"]),
+      anyConditionFields: Object.freeze(["heartbeatAt", "version"]),
       allowedConditionFields: Object.freeze(["controlType", "heartbeatAt", "version"]),
       fields: Object.freeze({
         payload: Object.freeze(["SET_FIELD"]),
