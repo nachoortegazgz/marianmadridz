@@ -20,7 +20,7 @@ No se habilitó ninguna escritura ni se conectó un productor.
 
 | Ruta | Función | Clasificación | ¿Apta como raw? |
 |---|---|---|---|
-| rawEnvelope.js → rawSourceWriterCore.js → rawSourceOutbox.js → uploadAndVerifyRawSourceArtifact | Sobre JSON, reserva técnica, carga Graph y read-back SHA-256 | Captura raw prevista | Sí, una vez corregido el contrato físico de outbox y conectados productores |
+| rawEnvelope.js → rawSourceWriterCore.js → rawSourceOutbox.js → uploadAndVerifyRawSourceArtifact | Sobre JSON, reserva técnica, carga Graph y read-back SHA-256 | Captura raw prevista | Sí, tras insert/read-back sintético Wix y conexión de productores |
 | uploadAndVerifyRawSourceBinaryArtifact | Carga binaria con hash de bytes y read-back | Transporte binario aislado | No como flujo completo: no hay outbox/reserva/recibo/recuperación binaria |
 | exportContract.js → exportCore.js → integrationOutbox.js → uploadAndVerifySharePointPackage | Paquete contable C3 trimestral | Derivado, agregado y minimizado | **No** |
 | exportService.web.js | WebMethods C3 de preparación/consulta/entrega | Orquestación de derivado | **No** |
@@ -73,6 +73,8 @@ Lectura Wix REST de solo lectura, revalidada:
 - Los tests comprueban que payload no contiene orderId ni raw source values y que serialized conserva el rawPayload completo.
 
 El adaptador se prueba actualmente con memoryStore. Eso valida el objeto producido, pero no acredita un insert real de Wix CMS. No se intentó insertar porque EXTERNAL_INTEGRATION_READ_ONLY=true y no existe autorización para habilitar el writer; la colección sigue vacía.
+
+**Control de reintentos pendiente:** markDelivered() y listPending() identifican únicamente el recibo _delivered_1 y escriben attempt=1. Una entrega que falla y se reintenta no deja un contador/recibo por cada intento. Esto no altera el payload fuente, pero sí impide una auditoría fiel de intentos de transporte; resolver antes de habilitar recuperación automática.
 
 ## 4. Transporte SharePoint JSON y binario
 
@@ -152,7 +154,7 @@ No se insertaron ni actualizaron items Wix, no hubo escrituras Graph/SharePoint 
 3. Integrar archivos binarios con su propia reserva/recibo/recovery o una outbox binaria compatible; SHA-256 siempre sobre bytes originales.
 4. Obtener fixtures auténticas de Wix Runtime para Bookings, Orders, Cashier payments/refunds, TPV, inventory, invoices y labor; comparar payload completo antes/después.
 5. Resolver la política para eventos sin occurredAt fuente sin inventar timestamp; no usar hora de exportación como occurredAt.
-6. Probar en entorno sintético aislado: concurrencia, duplicado, timeout incierto, reintento, read-back JSON/binario, checksum mismatch y recibo.
+6. Añadir ledger de intentos de entrega (no solo el recibo _delivered_1) y probar en entorno sintético aislado: concurrencia, duplicado, timeout incierto, reintento, read-back JSON/binario, checksum mismatch y recibo.
 7. Mantener el exportador C3 como derivado separado y mantener todos los gates de producción cerrados.
 
 **Conclusión:** el serializador raw JSON está orientado a no transformar y se ha corregido el caso -0. El mapping de outbox coincide estructuralmente con los campos obligatorios del schema observado y el rawPayload ya no se duplica en el campo no cifrado. Aun así, no existe cadena de custodia end-to-end demostrada: falta insert/read-back Runtime, el binario no tiene outbox/recovery y no hay productores ni fixtures auténticas. P0-03 sigue BLOCKED hasta cerrar los puntos 1–6.
