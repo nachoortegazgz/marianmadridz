@@ -32,7 +32,41 @@ Solo navegación HTTPS anónima/read-only. No login, cookies, storage state, for
 ### Escrituras E2E
 El workflow anterior no habilita escrituras. Los modos de escritura del runner local deben limitarse a Preview y solo tras autorización expresa, confirmación de datos sintéticos, guardas reales de automatizaciones/notificaciones/AEAT y aislamiento del PSP. Los flags no prueban por sí mismos que esas condiciones se hayan cumplido. No ejecutar escrituras contra LIVE.
 
-## 3. Persistencia y seguridad
+## 3. Persistencia SharePoint — destino QA canónico
+
+El único destino documental del proyecto es el sitio
+`https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`,
+biblioteca `MarianMadrid_RegistroFiscal`. La biblioteca `Documentos` y el sitio
+`marianmadrid-QA-Sintetico-Integraciones` están revocados y no se pueden usar,
+aunque sigan existiendo en el tenant.
+
+El árbol sintético se crea como subcarpetas técnicas bajo las raíces funcionales;
+`_QA_SINTETICO` nunca es una raíz de biblioteca ni una biblioteca/sitio separado.
+Las rutas corresponden al contrato implementado en
+`src/backend/exports/sharePointGraph.js`:
+
+| Uso | Ruta relativa a la raíz de `MarianMadrid_RegistroFiscal` |
+|---|---|
+| C3 sintético derivado | `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` |
+| RAW inventario | `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` |
+| RAW laboral | `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` |
+| RAW operativo y auditoría | `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` |
+
+La función `syntheticQaPath()` inserta `_QA_SINTETICO` inmediatamente después
+de la raíz funcional (primer segmento). No mover históricos ni crear una novena
+raíz. La raíz 05 sigue reservada a derivados; nunca se almacena allí un envelope
+RAW. El inventario y la jornada laboral conservan sus raíces específicas.
+
+El provisionador `scripts/m365/Provision-MarianaMadridRawQaTree.ps1` debe
+validar explícitamente Site ID y Drive ID canónicos antes de crear carpetas por
+Graph `/drives/{driveId}/items/{parentId}/children`. No usar acciones de creación
+que resuelvan la biblioteca predeterminada del sitio: podrían escribir en
+`Documentos`. La creación de carpetas no acredita ACL únicas. Antes de E2E se
+requiere comprobar permisos efectivos, aislamiento de herencia y grant app-only
+`Sites.Selected` sobre el sitio canónico. Si no puede verificarse el alcance,
+no habilitar escrituras.
+
+## 4. Persistencia y seguridad
 
 - Toda escritura pasa por DAL, hooks y writers canónicos; no saltarse contratos mediante REST/CMS directo.
 - No asumir transacciones multi-documento de Wix Data. Usar idempotencia, locks con liberación en error, outbox/compensación y read-back.
@@ -40,7 +74,7 @@ El workflow anterior no habilita escrituras. Los modos de escritura del runner l
 - No imprimir secretos, tokens, PII ni payloads sensibles en logs, fixtures, documentación, capturas o artefactos.
 - No reutilizar sesiones, singleton o fixtures de otro `testRunId` sin reconciliación.
 
-## 4. Evidencia y etiquetado
+## 5. Evidencia y etiquetado
 
 - `[Verificado en código]`: SHA y archivos inspeccionados.
 - `[Ejecutado en CI/offline]`: run, SHA, pruebas y salida.
