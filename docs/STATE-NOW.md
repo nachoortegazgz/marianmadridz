@@ -533,3 +533,12 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **PR #1206:** su segunda comprobación GET-only de SharePoint se conserva como auditoría fechada; se integra junto con el estado operativo vigente. No se fusiona su rama obsoleta.
 - **Código funcional:** no se eliminó código de producto en esta reconciliación porque las dos PR antiguas aportan documentación, no demuestran funciones muertas. No se borra lógica de reservas, pagos, TPV, caja, jornada ni exportadores sin análisis de callers y pruebas. La deuda raw está identificada y bloqueada para diseño/implementación posterior.
 - **Límites:** sin cambios Wix/SharePoint/Power Automate, ACL, secretos, automatizaciones, webhooks ni datos. `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción **NO-GO**.
+
+
+## Corrección de biblioteca SharePoint y provisión — 2026-12-13
+
+El propietario confirmó que la biblioteca correcta es `Documentos` (nombre visible `Documentos compartidos`) en `MarianMadridCumplimiento`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. La biblioteca separada `MarianMadrid_RegistroFiscal` no es el destino raw.
+
+Se eliminaron únicamente las tres carpetas vacías de la ruta anidada errónea `Documentos/MarianMadrid_RegistroFiscal`. Se crearon ocho rutas de dominio raw con `2026/11` y `06_Inventario_y_Stock/Movimientos_Fuente/2026/11`. La estructura histórica `Documentos/2026/2026-11` permanece intacta. No se creó la ruta laboral ni la zona de derivados por falta de ACL efectiva y segregación aprobada. Todas las carpetas nuevas están vacías. No se cargaron archivos, no se modificaron ACL/secretos, no se activó Power Automate ni se habilitó el writer. `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción NO-GO.
+
+Evidencia completa: [auditoría de corrección de biblioteca y provisión](audits/2026-12-13-SHAREPOINT-DOCUMENTOS-LIBRARY-CORRECTION.md).
