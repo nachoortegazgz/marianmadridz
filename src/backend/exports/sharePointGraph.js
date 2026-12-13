@@ -123,66 +123,6 @@ async function listFolderChildren(driveId, parentId, token) {
     return all;
 }
 
-async function ensureChildFolder(driveId, parentId, name, token) {
-    const findExisting = async () => {
-        const children = await listFolderChildren(driveId, parentId, token);
-        return children.find((item) => item?.name === name) || null;
-    };
-    let existing = await findExisting();
-    if (existing) {
-        if (!existing.folder || !existing.id) throw fail("C3_GRAPH_TARGET_FOLDER_TYPE_INVALID");
-        return String(existing.id);
-    }
-
-    let response;
-    try {
-        response = await wixFetch.fetch(
-            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children?%40microsoft.graph.conflictBehavior=fail`,
-            {
-                method: "POST",
-                headers: {
-                    Authorization: "Bearer " + token,
-                    "Content-Type": "application/json",
-                    Accept: "application/json",
-                },
-                body: JSON.stringify({
-                    name,
-                    folder: {},
-                }),
-            }
-        );
-    } catch (_) {
-        throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_UNCERTAIN");
-    }
-    if (response.status === 409 || response.status === 412) {
-        existing = await findExisting();
-        if (existing?.folder && existing?.id) return String(existing.id);
-        throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_CONFLICT");
-    }
-    const created = await readJson(response, "C3_GRAPH_TARGET_FOLDER_CREATE_FAILED");
-    if (!created?.id || !created?.folder) throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_UNCONFIRMED");
-    return String(created.id);
-}
-
-async function ensureTargetFolder(driveId, folderPath, token) {
-    const root = await graphRequest(
-        `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root?$select=id`,
-        token,
-        { method: "GET" },
-        "C3_GRAPH_DRIVE_ROOT_READ_FAILED"
-    );
-    if (!root.body?.id) throw fail("C3_GRAPH_DRIVE_ROOT_ID_MISSING");
-
-    const segments = String(folderPath).split("/").filter(Boolean);
-    let parentId = String(root.body.id);
-    for (const segment of segments) {
-        // targetFolderPath() returns only the isolated synthetic QA root.
-        // No production path is writable through this integration yet.
-        parentId = await ensureChildFolder(driveId, parentId, segment, token);
-    }
-    return parentId;
-}
-
 /** Resolve an already-provisioned folder tree without creating SharePoint folders. */
 async function resolveExistingFolder(driveId, folderPath, token) {
     const root = await graphRequest(
@@ -259,7 +199,7 @@ export async function uploadAndVerifySharePointPackage(artifact) {
         throw fail("C3_GRAPH_DRIVE_SITE_MISMATCH");
     }
 
-    await ensureTargetFolder(driveId, normalizedFolderPath, token);
+    await resolveExistingFolder(driveId, normalizedFolderPath, token);
     const fileName = artifact.manifest.exportId + "-" + artifact.manifest.artifactId + ".json";
     const relativePath = [normalizedFolderPath, fileName].join("/");
     const encodedPath = encodePath(relativePath);
