@@ -31,4 +31,7 @@ test("C0-CASH-RECOVERY-01 never treats claim or movement read failures as absenc
     assert.match(recovery, /retainLedgerLock = true/);
     assert.match(recovery, /LEDGER_RESULT_UNKNOWN/);
     assert.match(recovery, /existingMovement\?\.items\?\.length > 1/);
+    assert.match(recovery, /_matchesManualTransactionReplay\(/);
+    assert.match(recovery, /TRANSACTION_ID_PAYLOAD_CONFLICT/);
+    assert.match(recovery, /rollbackFiscalSequence\(ledgerLock, seq\)/);
 });
