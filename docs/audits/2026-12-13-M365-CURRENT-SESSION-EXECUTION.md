@@ -31,6 +31,7 @@
 - `rawSourceWriter.js`, `rawSourceOutbox.js` y `rawSourceRecovery.js` implementan reserva determinista, recibo separado y recuperación. No se ha demostrado ejecución Runtime.
 - `sharePointGraph.contract.test.mjs` fija contractualmente el writer RAW al sitio QA y a `Documents`.
 - `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece como barrera. No se añadió bandera ni se habilitó el writer.
+- La búsqueda de callers en el repositorio encuentra `writeRawSourceEvent`, `createRawSourceOutboxAdapter` y `recoverPendingRawSourceEvents` solo en sus definiciones, tests y documentación; no hay wiring a los handlers Wix ni a un job de Runtime. El adaptador apunta a `RawSourceOutbox`, colección que falta en CMS. Por tanto, el código RAW actual es una implementación aislada/offline, no un capturador activo.
 
 ### Power Automate / Power Platform
 - Las conexiones administrativas Power Automate Management y Power Platform Admin V2 constan como creadas/autenticadas por confirmación previa del propietario; no se solicitó reconexión.
