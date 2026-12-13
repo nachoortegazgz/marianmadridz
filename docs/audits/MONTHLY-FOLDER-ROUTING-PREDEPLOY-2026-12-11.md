@@ -52,8 +52,8 @@ Crear un módulo nuevo y específico de raw-source, independiente de `sharePoint
 3. Derivar año y mes en una única zona horaria documentada. No usar la fecha actual del servidor como sustituto de la fecha del hecho. Si falta una fecha fuente válida, poner en cuarentena; no inventar periodo.
 4. Resolver ruta por dominio: carpeta histórica existente cuando esté aprobada; `09_Eventos_Operativos_Raw` solo tras aprobación de su estructura y ACL. Mantener `03_Cierres_Z_Diarios/AAAA/MM` para cierres y ruta raw separada para movimientos.
 5. Validar cada segmento contra allowlist y rechazar rutas absolutas, `..`, separadores escapados y dominios desconocidos.
-6. Crear carpetas año/mes idempotentemente con conflicto `fail`, releer tras 409/412 y verificar que cada elemento sea carpeta.
-7. No cargar nada hasta verificar el destino, ACL aplicable, clasificación QA/producción y permisos Graph efectivos.
+6. No crear carpetas como efecto automático de la llegada de un evento. La provisión de estructura solo puede realizarse después de aprobar el inventario físico, mapa raw/derivados, colisiones y ACL; entonces se permite creación controlada con conflicto `fail`, relectura tras 409/412 y verificación de tipo carpeta.
+7. No provisionar ni cargar nada hasta verificar destino, ACL aplicable, aislamiento QA/producción y permisos Graph efectivos.
 8. Subir un archivo por evento con nombre determinista; read-back binario y SHA-256; registrar el resultado en outbox append-only.
 9. Ante timeout incierto, consultar destino por clave idempotente/hash antes de reintentar. Nunca repetir carga a ciegas ni sobrescribir.
 

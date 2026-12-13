@@ -1,6 +1,6 @@
 # Enrutamiento raw mensual por calendario fuente
 
-**Estado:** resolvedor de rutas implementado; corrección de cobertura de facturas propuesta en PR, pendiente de CI/revisión; no desplegado ni conectado a un writer.
+**Estado:** resolvedor lógico puro implementado (incluye `invoices`, integrado en main por PR #1194); rutas exclusivamente propuestas, sin aprobación física, sin writer ni despliegue Runtime.
 **Autoridad:** ADR-2026-12-11-RAW-SOURCE-REPOSITORY y RAW-SOURCE-EVENT-CONTRACTS.
 **Biblioteca:** MarianMadrid_RegistroFiscal (única).
 
@@ -27,9 +27,18 @@ Un evento recibido en diciembre con occurredAt de noviembre vuelve a noviembre; 
 
 La ruta de facturas es una propuesta lógica dentro del área raw, pendiente de comprobar colisiones y aprobar ACL/estructura antes de crear carpetas. Facturas emitidas y recibidas conservan sus tipos y referencias originales; no se fusionan ni se clasifican por el enrutador. Las rutas son relativas a la biblioteca fiscal existente. Los nombres nuevos son propuesta de estructura: no se crearán hasta aprobar ACL diferenciadas, especialmente para datos laborales, y verificar colisiones con el histórico.
 
-## Creación automática e idempotente
+## Puerta de aprobación física (bloqueante)
 
-El transporte raw debe recibir la ruta resuelta y recorrer sus segmentos desde la raíz de la biblioteca con ensureChildFolder: consultar hijos, reutilizar la carpeta existente, crear solo el segmento ausente y, ante conflicto 409/412, volver a leer. Nunca sobrescribir archivos ni aceptar rutas libres. El primer evento del mes provoca la creación; los siguientes reutilizan la carpeta. Eventos atrasados pueden crear el mes histórico correspondiente.
+Las rutas de esta tabla son un **mapa lógico propuesto**, no un inventario de carpetas existentes ni una autorización de escritura. La inspección GET-only del 2026-12-13 confirmó en la raíz únicamente `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`. No aparecieron `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019` ni `06_Inventario_y_Stock/Movimientos_Fuente`.
+
+Por tanto:
+- El resolvedor solo calcula una ruta candidata; no prueba que exista ni que sea autorizada.
+- No se permite que el primer evento cree carpetas automáticamente.
+- Antes de habilitar un writer, completar inventario recursivo de contenido/metadatos, colisiones y documentos históricos; aprobar mapa físico raw/derivados; verificar ACL de aplicación, gestoría y zona laboral; y validar que QA esté aislado.
+- Solo después de ese gate, un provisionador controlado podrá crear explícitamente la estructura aprobada, con conflicto `fail`, relectura tras 409/412 y verificación de tipo carpeta. La creación no se dispara por la llegada de un evento.
+- El writer posterior solo podrá crear archivos nuevos con semántica create-only; nunca sobrescribir originales ni aceptar rutas libres.
+
+La jerarquía histórica de facturación y libros no se reutiliza automáticamente como raw por similitud de nombre. Los derivados de gestoría permanecen separados.
 
 ## Límites
 

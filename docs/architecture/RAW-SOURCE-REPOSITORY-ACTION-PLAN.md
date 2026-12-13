@@ -150,3 +150,14 @@ Se contrastó la arquitectura con el estado online read-only de SharePoint y Wix
 6. Ejecutar E2E sintético únicamente después de ACL, retención y aprobación específica. Sin AEAT, pagos ni notificaciones.
 
 **Resultado:** inspección read-only completada; integración automatizada no configurada ni certificada. No se hicieron escrituras, cambios de permisos/secretos, cargas ni activaciones. Estado **NO-GO**.
+
+
+## Reconciliación con estructura física SharePoint — 2026-12-13
+
+La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid_RegistroFiscal` y seis carpetas en su raíz: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`. No se observaron `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019` ni `06_Inventario_y_Stock/Movimientos_Fuente` en la raíz/rutas inspeccionadas. El alcance consultado no certifica el inventario recursivo completo.
+
+**Corrección vinculante del plan:** el resolvedor mensual es únicamente un cálculo de ruta candidata. La tabla de rutas de `RAW-SOURCE-MONTHLY-ROUTING.md` no es una declaración de estructura física aprobada. Queda prohibido crear carpetas por llegada del primer evento. Primero se completa el inventario recursivo de carpetas, archivos y metadatos; después se aprueba mapa físico de raw/derivados, colisiones, ACL por identidad y aislamiento laboral/QA. Solo tras ese gate se podrá provisionar de forma controlada la estructura aprobada. No mover, renombrar ni reclasificar histórico.
+
+**Permisos:** la lectura de permisos devolvió grupos owner/write/read sin membresía individual; la ACL efectiva de gestoría, cuentas nominadas y principal de aplicación sigue sin verificarse. No conceder permisos ni activar escritores con esta evidencia.
+
+**Estado:** Fase 3 P1 (mapa físico/ACL) continúa abierta. Fase 4 P1 (writer raw/outbox y transporte) no debe empezar con escritura hasta cerrar Fase 3. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` y producción **NO-GO**.
