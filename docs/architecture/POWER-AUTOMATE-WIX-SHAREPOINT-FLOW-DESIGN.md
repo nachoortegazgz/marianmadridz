@@ -13,7 +13,7 @@
 
 ## 1. Decisión de arquitectura
 
-Power Automate será **orquestador de recepción, validación de transporte, custodia, reintentos, conciliación y alertas**. No será el productor de hechos ni el sistema de registro. Wix conserva la autoridad sobre los datos y documentos originales. SharePoint recibe copias append-only; no se escribe de vuelta en Wix.
+Power Automate será una capa secundaria de **observación de recepción, validación de metadatos, conciliación de evidencias y alertas**. No custodiará ni transportará el archivo fuente y no reintentará escrituras. No será el productor de hechos ni el sistema de registro. Wix conserva la autoridad sobre los datos y documentos originales. SharePoint recibe copias append-only; no se escribe de vuelta en Wix.
 
 No se reutiliza la función de exportación trimestral C3 ni su agregador fiscal para el canal raw. La PR Draft #1233 añade funciones de transporte RAW dedicadas dentro de `sharePointGraph.js`; comparten el módulo contenedor, pero no el contrato ni las funciones C3.
 
@@ -60,7 +60,7 @@ PA-03/04 pueden ser child flows dentro de la misma solución. No duplicar la ló
 
 ## 3. Contrato de entrada
 
-El trigger recibe el envelope v1 definido en [RAW-SOURCE-EVENT-CONTRACTS](RAW-SOURCE-EVENT-CONTRACTS.md) y validado por `src/backend/rawSource/rawEnvelope.js`.
+El archivo observado contiene el envelope v1 definido en [RAW-SOURCE-EVENT-CONTRACTS](RAW-SOURCE-EVENT-CONTRACTS.md) y construido por `src/backend/rawSource/rawEnvelope.js`. Power Automate lo lee desde SharePoint después de la escritura Wix/Graph; no recibe el envelope por HTTP.
 
 **Núcleo obligatorio del envelope v1:**
 - `schemaVersion` (constante `1.0.0`, generada por el builder).
@@ -91,10 +91,10 @@ No colocar secretos, tokens ni credenciales dentro del envelope. El payload debe
 - Recurrence solo en QA, inicialmente deshabilitada hasta completar configuración y pruebas manuales.
 - Consultar únicamente la evidencia de transporte ya depositada en SharePoint; PA no llama a endpoints Wix/Graph ni lee/actualiza colecciones CMS.
 - Para cada EventKey pendiente/expirado, consultar la lista técnica SharePoint y el archivo.
-- Si existe ACK y hash coincide, reconciliar estado de transporte.
+- Si existe ACK y hash coincide, registrar el resultado en el informe/alerta de conciliación sin modificar el estado fuente.
 - Si falta un archivo esperado, notificar la discrepancia al responsable; el reintento lo ejecuta el productor Wix según su propio protocolo.
 - Si hay evidencia de reserva sin archivo, abrir incidencia; no recrear ni modificar desde Power Automate.
-- Si existe archivo con hash distinto, bloquear y escalar: nunca sobrescribir.
+- Si existe archivo con hash distinto, alertar y escalar: nunca sobrescribir ni modificar el archivo.
 - Si el resultado de una llamada fue timeout incierto, hacer GET/read-back antes de reintentar.
 - Lotes paginados, topes y backoff; no procesar toda la biblioteca en un único bucle.
 
@@ -110,7 +110,7 @@ No colocar secretos, tokens ni credenciales dentro del envelope. El payload debe
 - `MM_SP_SITE_URL`
 - `MM_SP_LIBRARY_ID`
 - `MM_SP_DELIVERY_LIST_ID`
-- `MM_GATEWAY_BASE_URL`
+- `MM_ALLOWED_RAW_ROOTS`
 - `MM_ALLOWED_ENVIRONMENT` = `synthetic-qa`
 - `MM_SCHEMA_VERSION_MIN`
 - `MM_MAX_PAYLOAD_BYTES`
@@ -143,7 +143,7 @@ Credenciales del gateway y certificados/secretos Entra en Key Vault o mecanismo 
 ## 8. Plantillas y patrones de referencia estudiados
 
 No se encontró una plantilla estándar de Microsoft que cubra este caso de extremo a extremo (Wix events + raw archive + idempotency + SHA-256 + read-back + ACL QA). No importar una plantilla genérica como si fuese el flujo terminado. Reutilizar patrones documentados:
-- HTTP request trigger autenticado para recepción backend.
+- Trigger SharePoint de biblioteca para observar archivos ya creados por Wix/Graph.
 - SharePoint connector “Create file” / “Get file content” y acciones de lista para metadatos/ledger.
 - Scheduled cloud flow para conciliación.
 - Child flows y scopes para reutilizar errores/alertas.
@@ -161,15 +161,15 @@ Las plantillas de “guardar adjunto”, “crear archivo desde formulario”, �
 | T02 | Repetir el mismo EventKey por el writer | El flujo PA no crea duplicados ni modifica el archivo; observa la evidencia existente |
 | T03 | Dos entregas concurrentes por el writer | La unicidad/idempotencia se prueba en Wix/Graph; PA permanece read-only |
 | T04 | Metadato/schemaVersion desconocido en archivo ya depositado | Alertar y escalar; PA no acepta payload ni crea dead-letter RAW |
-| T05 | Token ausente/identidad no permitida | 401/403; cero escritura |
+| T05 | Identidad PA sin permiso de lectura | Fallo cerrado; cero escritura y alerta de acceso |
 | T06 | Timeout después de crear archivo | Recuperación/read-back a cargo de Wix/Graph; PA solo alerta sobre evidencia incompleta |
 | T07 | SharePoint 429/5xx durante lectura PA | Reintento de lectura acotado; no modificar estado de entrega |
-| T08 | Hash/tamaño no coincide | Bloqueo, alerta, no ACK, no overwrite |
+| T08 | Hash/tamaño registrado no coincide con la evidencia de origen | Alerta y escalado; no ACK de writer, no overwrite |
 | T09 | Ruta o metadato fuera de allowlist | No seguir enlaces/rutas arbitrarias; alertar y no escribir ni mover archivos |
 | T10 | Documento con MIME/tamaño no permitido | Marcar observación/alerta; el writer valida y rechaza antes de escribir |
 | T11 | PII en inputs/outputs | Secure Inputs/Outputs y logs sanitizados |
 | T12 | Reconciliación de pendientes | Detecta discrepancias y alerta; no reintenta ni muta fuentes |
-| T13 | Identidad con permisos insuficientes | Fallo cerrado y evidencia 403 |
+| T13 | Identidad PA con permisos insuficientes | Fallo cerrado, evidencia 403 y sin escalado de permisos automático |
 | T14 | Read-only de Power Automate sobre RAW | Ninguna creación, modificación, eliminación ni llamada HTTP a Wix/Graph |
 | T15 | Entorno production enviado a QA | Rechazo fail-closed |
 
