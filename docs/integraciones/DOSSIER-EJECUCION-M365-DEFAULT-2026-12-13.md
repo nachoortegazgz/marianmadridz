@@ -88,6 +88,22 @@ La captura aportada por el propietario muestra la página **Certificados y secre
 
 **Conclusión:** queda identificado el nombre descriptivo de un client secret de la aplicación Entra. Esto no demuestra que exista una variable de entorno Secret en Power Platform, ni que Wix Secrets Manager contenga ese valor, ni que el secreto esté vigente/usable en runtime. Tampoco se ve en la captura un segundo secreto específico de SharePoint. Para la aplicación Graph, SharePoint normalmente se autoriza mediante permisos Graph y concesión al sitio; no se presupone una segunda credencial solo por el nombre del recurso.
 
+### 2.4.3 Identificadores confirmados — información general de la App Registration
+
+Datos facilitados textualmente desde Entra ID → Registros de aplicaciones → `wix-marianmadrid-capa3-sync` → Información general:
+
+- Nombre para mostrar: `wix-marianmadrid-capa3-sync`.
+- Application (client) ID: `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`.
+- App registration Object ID: `a6180cde-379f-408b-9bd1-da4c1b38d9a8`.
+- Directory (tenant) ID: `f1524d4e-8509-4e25-b280-dc69d338c1f5`.
+- Tipos de cuenta: solo cuentas de esta organización.
+- Credenciales: 0 certificados y 1 secreto de cliente.
+- Aplicación administrada en directorio local: `wix-marianmadrid-capa3-sync`.
+- Service principal Object ID: `e4827abc-4389-4e7a-9b6f-0c0d908d9ccd`.
+- Estado: Activado.
+
+**Distinción de identificadores:** `a618...` identifica el objeto App Registration; `e482...` identifica el service principal/Enterprise Application del tenant. No son intercambiables. Tenant ID, client ID y ambos Object ID quedan identificados. Siguen pendientes los permisos API concedidos y la autorización efectiva sobre el sitio/biblioteca SharePoint.
+
 ### 2.4.2 Evidencia visual aportada — Enterprise applications
 
 La captura aportada corresponde a **Entra ID → Aplicaciones empresariales → Todas las aplicaciones**. La lista muestra una fila `wix-marianm...` con:
@@ -114,10 +130,10 @@ Esta evidencia enlaza la credencial `MM_GRAPH_CLIENT_SECRET` de la captura anter
 
 | Dato | Estado | Acción |
 |---|---|---|
-| Directory (tenant) ID | Pendiente de incorporar a este dossier | Leer en Overview de la aplicación / tenant. |
-| Application (client) ID | `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef` | Visible en la captura de la lista de App registrations para `wix-marianmadrid-capa3-sync`. |
+| Directory (tenant) ID | `f1524d4e-8509-4e25-b280-dc69d338c1f5` | Confirmado por el propietario desde Información general de la App Registration. |
+| Application (client) ID | `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef` | Confirmado por el propietario desde Información general de la App Registration. |
 | Nombre de aplicación | Pendiente | Confirmar aplicación exacta que corresponde a las variables Secret. |
-| Service principal object ID | Existe en Enterprise applications, pero el Object ID aparece truncado en la captura; pendiente de abrir la aplicación empresarial y copiar el GUID completo. | Evidencia visual: fila `wix-marianm...`, Application ID empieza por `7f2fe5bf-b5b2-483a...`, estado `Activado`. |
+| Service principal object ID | `e4827abc-4389-4e7a-9b6f-0c0d908d9ccd` | Confirmado por el propietario desde el enlace/detalle de la aplicación administrada en Enterprise applications. |
 | Certificado/secret credential ID y expiración | Pendiente | Registrar solo identificador y expiración; nunca valor. |
 | Graph application permissions | Pendiente de evidencia del sitio canónico | Revisar permisos concedidos, no solo solicitados. |
 | Admin consent | Confirmar sin repetir consentimiento innecesario | Revisar estado actual. |
