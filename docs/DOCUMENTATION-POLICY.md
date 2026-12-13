@@ -88,6 +88,59 @@ No usar “completado”, “funciona”, “seguro”, “integrado” o “des
 - [ ] README e índices enlazan los documentos nuevos cuando corresponde.
 - [ ] Diff revisado; validación documentada con límites claros.
 
-## 8. Regla de brevedad
+## 8. Taxonomía y experiencia de lectura
+
+Adoptar el marco **Diátaxis** como criterio de clasificación, no como motivo para mover masivamente archivos existentes:
+
+| Tipo | Pregunta del lector | Contenido esperado |
+|---|---|---|
+| Tutorial | ¿Me enseñas a hacerlo? | Recorrido guiado, resultado observable y entorno seguro |
+| Guía práctica | ¿Cómo completo esta tarea? | Prerrequisitos, pasos, validación, recuperación |
+| Referencia | ¿Cuál es el contrato exacto? | Campos, tipos, API, permisos, límites, errores |
+| Explicación / ADR | ¿Por qué está diseñado así? | Contexto, opciones, decisión, consecuencias |
+
+- Identificar el tipo principal al crear o revisar un documento.
+- Separar procedimientos ejecutables de explicaciones conceptuales y tablas de referencia extensas.
+- Titular las tareas con verbos de acción y las páginas conceptuales con nombres descriptivos.
+- Las guías deben presentar el objetivo y las condiciones antes de los pasos. Cada paso debe indicar acción y resultado esperado.
+- Los enlaces deben describir el destino; evitar “aquí”, “haz clic” o rutas sin contexto.
+- Las tablas se reservan para comparaciones y datos tabulares; no deben sustituir procedimientos secuenciales ni ser la única forma de transmitir información.
+- Las imágenes deben tener equivalente textual; no incluir información crítica solo mediante color, iconos o capturas.
+
+## 9. Fuentes técnicas y vigencia
+
+Para cada afirmación volátil o de alto impacto (API, autenticación, permisos, licencias, límites, fiscalidad, retención o comportamiento del proveedor):
+
+1. Consultar la documentación oficial del producto y la versión aplicable.
+2. Registrar enlace directo, título, proveedor, fecha de consulta y fecha/versión del documento si se publica.
+3. Distinguir requisito oficial, decisión interna, observación experimental y recomendación profesional.
+4. Si se usa una fuente secundaria, explicar por qué la oficial no basta y no presentarla como contrato.
+5. Revalidar los enlaces y los requisitos antes de cada despliegue o cambio de seguridad; una referencia externa no garantiza que siga vigente.
+
+Fuentes de referencia metodológica:
+- [Diátaxis — mapa de los cuatro tipos de documentación](https://diataxis.fr/map/).
+- [Google Developer Documentation Style Guide — procedimientos](https://developers.google.com/style/procedures).
+- [Google Developer Documentation Style Guide — accesibilidad](https://developers.google.com/style/accessibility).
+- [GitHub Docs — protección de ramas](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+- [Microsoft Learn — ALM de Power Platform](https://learn.microsoft.com/en-us/power-platform/alm/).
+- [Microsoft Learn — autenticación OAuth para desencadenadores HTTP de Power Automate](https://learn.microsoft.com/en-us/power-automate/oauth-authentication).
+- [Wix Velo — permisos de Web Modules](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules).
+
+Estas referencias establecen metodología y contratos generales. No sustituyen la comprobación de la versión, tenant, sitio, plan o configuración concretos del proyecto.
+
+## 10. Automatización de calidad documental
+
+Evolucionar hacia controles automáticos en CI, incorporados gradualmente y sin bloquear cambios por falsos positivos:
+
+- enlaces relativos y destinos locales existentes;
+- referencias a archivos movidos/eliminados;
+- Markdown inválido, encabezados sin jerarquía y enlaces sin texto descriptivo;
+- detección de secretos y patrones de PII en cambios;
+- comprobación de metadatos mínimos en auditorías y documentos operativos;
+- detección de afirmaciones de estado sin fecha, SHA o evidencia asociada cuando corresponda.
+
+El control automático no debe afirmar que un enlace externo funciona si solo comprueba su sintaxis. Los enlaces externos pueden fallar por autenticación, rate limits o políticas de red; reportar por separado los resultados locales y externos. Mantener excepciones justificadas y con propietario.
+
+## 11. Regla de brevedad
 
 La documentación de entrada debe caber en una lectura rápida. Los detalles profundos viven en el contrato o runbook del área. Si un párrafo ya existe en una fuente canónica, sustituir la copia por un enlace. La brevedad nunca justifica eliminar una condición de seguridad, una decisión o una evidencia necesaria.
