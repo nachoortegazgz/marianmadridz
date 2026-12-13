@@ -28,6 +28,7 @@
 - [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — matriz por dominio de orígenes Wix, contrato RAW, outbox, rutas SharePoint, estado físico y brechas de integración.
 - [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01..PA-05, seguridad, idempotencia, QA y bloqueos; consultar STATE-NOW para configuración efectiva en tenant.
+- [DOSSIER-EJECUCION-M365-DEFAULT-2026-12-13](integraciones/DOSSIER-EJECUCION-M365-DEFAULT-2026-12-13.md) — datos concretos requeridos, checklist de M365, configuración de variables Secret, flujos y archivos de repositorio.
 - [Auditoría M365 / SharePoint read-only 2026-12-12](audits/2026-12-12-M365-READONLY-REVALIDATION.md) — acceso delegado, secretos por metadatos y bloqueos app-only/ACL/flows.
 - [Preflight M365 y repositorio 2026-12-12](audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md) — alcance real, barreras conservadas y bloqueos de administración tenant.
 - [M365-CURRENT-SESSION-EXECUTION](audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md) — comprobaciones en vivo de Wix/SharePoint, código RAW y bloqueos Power Automate.
