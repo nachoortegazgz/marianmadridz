@@ -1,6 +1,6 @@
 # Guía operativa rápida — Marian Madrid
 
-**Revisión:** 2026-12-12. Estado con evidencias: [STATE-NOW](STATE-NOW.md).
+**Revisión documental:** 2026-12-13. Estado y evidencias operativas: [STATE-NOW](STATE-NOW.md). Los datos Wix/M365 de esta guía son el último corte registrado el 2026-12-12 y no se han revalidado en esta pasada.
 
 ## Autoridad y arquitectura
 
@@ -9,9 +9,10 @@
 - SharePoint es la capa externa de archivo/consulta y evidencia; no origina ni corrige operaciones Wix.
 - GitHub `main` gobierna el código versionado, no el despliegue Velo ni el estado de Wix.
 
-## Estado técnico verificado
+## Última evidencia técnica disponible (corte 2026-12-12; no revalidada contra Wix/M365)
 
-- Último HEAD de código revisado en main tras PR #1163: `66395ee40634b4da46251b6bace17518aace726e`.
+- HEAD actual observado en GitHub `main` durante la revisión documental del 2026-12-13: `bbc453958ca2014c12cfc08190ada83f85876177`. Esto identifica el código versionado, no la revisión desplegada en Wix.
+- Último corte de inventario Wix/M365 descrito en STATE-NOW: 2026-12-12. Los datos siguientes son históricos hasta una nueva lectura live.
 - Wix Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`; estado devuelto: `Draft`; EUR; `Europe/Madrid`.
 - Inventario online: 9 apps nativas y 42 colecciones CMS.
 - Colecciones operativas críticas incluyen `MovimientosCaja`, `LibroAsientosContablesDetalle`, `TransaccionesTPV`, `CajaActual`, `CitasF2`, `ControlOperativo` y `RegistroIntegracion`.
