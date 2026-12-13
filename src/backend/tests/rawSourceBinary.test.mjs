@@ -91,3 +91,16 @@ test("Graph upload session rejects invalid chunk alignment and incomplete final 
         { code: "RAW_GRAPH_UPLOAD_SESSION_FINAL_RESPONSE_INVALID" },
     );
 });
+
+test("Graph upload session exposes create-only conflicts for checksum reconciliation", async () => {
+    const bytes = new Uint8Array(640 * 1024);
+    await assert.rejects(
+        uploadGraphBinaryInChunks({
+            uploadUrl: "https://upload.example.test/session",
+            bytes,
+            chunkSize: 640 * 1024,
+            fetchFn: async () => ({ status: 409, text: async () => "" }),
+        }),
+        { code: "RAW_GRAPH_UPLOAD_SESSION_CREATE_ONLY_CONFLICT" },
+    );
+});
