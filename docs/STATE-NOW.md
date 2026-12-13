@@ -457,3 +457,13 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Pendiente bloqueante]** No se ha verificado la pertenencia individual de la gestoría ni de `admin@marianmadrid.es`, tampoco los permisos app-only. No se deben inferir a partir de nombres de grupos. Resolver en centro de administración/API administrativa autorizada.
 - **[Sin cambios]** No se modificaron ACL, grupos ni enlaces compartidos.
 - **Evidencia detallada:** [auditoría física y observaciones ACL](audits/2026-12-13-M365-RAW-PHYSICAL-ALIGNMENT.md).
+
+
+## Inventario de handlers y brechas de captura raw — 2026-12-13
+
+- **[Código estático]** `events.js` en main contiene ocho exports Wix: cuatro Bookings (created/confirmed/rescheduled/canceled) y cuatro eCommerce (order created/payment status updated/order updated/order canceled). No se ha acreditado registro ni ejecución de esos webhooks en Runtime, ni se ha localizado archivado raw por evento a SharePoint.
+- **[TPV/caja]** Identificados cinco WebMethods TPV y los writers `registerManualTransaction` / `registerBookingPayment`. Son flujos operativos actuales, no un raw outbox; existen contratos legacy y TPV v3 sobre `MovimientosCaja`.
+- **[Laboral]** `registrarFichaje` existe, pero `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `ADJUSTMENTS_ENABLED=false`. No se activó.
+- **[Brechas P0]** No acreditado productor Wix Invoices ni recepción de facturas proveedor; no se encontró webhook de inventario en `events.js`; falta verificar eventos refund nativos/PSP y documentos originales.
+- **[Decisión]** No fabricar schemas ni fixtures definitivos sin payloads reales. Primero inspeccionar configuración de eventos/automations y obtener payloads sintéticos representativos por fuente. Raw writer/outbox debe ser independiente de C3.
+- **[Evidencia]** `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`, sección “Inventario puntual de productores y handlers — 2026-12-13”.
