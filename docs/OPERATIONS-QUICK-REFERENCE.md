@@ -28,6 +28,9 @@
 - No mover, editar ni borrar históricos reales. CRUD solo en registros sintéticos aislados durante desarrollo.
 - No exponer secretos, storage state ni datos personales en logs/evidencias.
 
+## Discrepancia P0 de código
+`src/backend/exports/sharePointGraph.js` todavía apunta el transporte RAW al Site ID/Drive ID del sitio QA externo revocado y a la biblioteca `Documents` mediante constantes `RAW_QA_*`. La constante canónica usada por C3 no cambia ese destino RAW. Corregir antes de habilitar el escritor.
+
 ## Próximas prioridades
 1. Reconciliar contrato CMS `RawSourceOutbox` y adaptador.
 2. Corregir el código Graph para el sitio/biblioteca canónicos.
