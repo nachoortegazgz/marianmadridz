@@ -78,7 +78,7 @@ const report = {
     },
     cases: [],
     externalPaymentsObserved: false,
-    paymentMode: "NO_CHARGE_ONLY; BOOKING_PAYMENT_SIMULATOR_NOT_IMPLEMENTED",
+    paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE",
     testIdentityVerified: false,
     participantNotificationsRequested: false,
     smsRemindersRequested: false,
