@@ -148,7 +148,7 @@ Actualizar STATE-NOW con un nuevo bloque fechado y mantener las observaciones hi
 
 ## 12. Protocolo de trabajo para la siguiente sesión
 
-1. Leer [NEXT-SESSION](../NEXT-SESSION-2026-12-01.md), este informe y [STATE-NOW](../STATE-NOW.md).
+1. Leer `NEXT-SESSION-2026-12-01.md` (retirado; evidencia conservada en el historial Git), este informe y [STATE-NOW](../STATE-NOW.md).
 2. Consultar GitHub para obtener HEAD, PR, checks y ramas actuales; no asumir que siguen iguales.
 3. Inspeccionar código actual antes de modificarlo.
 4. Trabajar en rama/PR; evitar cambios directos en main.
