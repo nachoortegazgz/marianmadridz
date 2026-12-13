@@ -2,45 +2,74 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveRawSourceMonthPath, getRawSourceRouteDomains } from "../exports/rawSharePointRouting.js";
 
-test("routes by the source calendar in its declared timezone", () => {
-    assert.equal(resolveRawSourceMonthPath({
+const RAW = "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/";
+
+test("routes by the source calendar in its declared timezone without a ninth root", () => {
+    const path = resolveRawSourceMonthPath({
         sourceDomain: "bookings",
         occurredAt: "2026-11-30T23:30:00Z",
         timeZone: "Europe/Madrid",
-    }), "09_Eventos_Operativos_Raw/01_Reservas/2026/12");
+    });
+    assert.equal(path, RAW + "01_Reservas/2026/12");
+    assert.equal(path.split("/")[0], "08_Auditoria_y_Trazabilidad");
+    assert.doesNotMatch(path, /^09_/);
 });
 
 test("preserves the ISO timestamp calendar when source timezone is absent", () => {
     assert.equal(resolveRawSourceMonthPath({
         sourceDomain: "orders",
         occurredAt: "2026-01-01T00:15:00+02:00",
-    }), "09_Eventos_Operativos_Raw/02_Pedidos/2026/01");
+    }), RAW + "02_Pedidos/2026/01");
 });
 
 test("accepts fractional seconds in source ISO timestamps", () => {
     assert.equal(resolveRawSourceMonthPath({
         sourceDomain: "orders",
         occurredAt: "2026-01-01T00:15:00.123456789+02:00",
-    }), "09_Eventos_Operativos_Raw/02_Pedidos/2026/01");
+    }), RAW + "02_Pedidos/2026/01");
 });
 
-test("routes labor into its separate proposed hierarchy", () => {
+test("routes labor under its own top-level area for ACL isolation", () => {
     assert.equal(resolveRawSourceMonthPath({
         sourceDomain: "labor",
         occurredAt: "2026-04-15T10:00:00+02:00",
-    }), "07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales/04");
+    }), "07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/2026/Registros_Horarios_Mensuales/04");
 });
 
-test("supports the complete allowlist including invoices and inventory", () => {
-    assert.equal(getRawSourceRouteDomains().length, 10);
-    assert.equal(resolveRawSourceMonthPath({
-        sourceDomain: "invoices",
-        occurredAt: "2026-04-15T10:00:00Z",
-    }), "09_Eventos_Operativos_Raw/07_Facturas/2026/04");
+test("keeps inventory raw events separate from inventory-derived documents", () => {
     assert.equal(resolveRawSourceMonthPath({
         sourceDomain: "inventory",
         occurredAt: "2026-04-15T10:00:00Z",
-    }), "06_Inventario_y_Stock/Movimientos_Fuente/2026/04");
+    }), "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/2026/04");
+});
+
+test("routes all ten source domains only within the approved eight-root schema", () => {
+    assert.equal(getRawSourceRouteDomains().length, 10);
+    const expected = {
+        bookings: RAW + "01_Reservas/2026/04",
+        orders: RAW + "02_Pedidos/2026/04",
+        payments: RAW + "03_Pagos_Transacciones/2026/04",
+        tpv: RAW + "04_TPV/2026/04",
+        cash: RAW + "05_Caja_Movimientos/2026/04",
+        refunds: RAW + "06_Devoluciones_Reembolsos/2026/04",
+        invoices: RAW + "07_Facturas/2026/04",
+        documents: RAW + "08_Documentos/2026/04",
+    };
+    for (const [sourceDomain, expectedPath] of Object.entries(expected)) {
+        assert.equal(resolveRawSourceMonthPath({
+            sourceDomain, occurredAt: "2026-04-15T10:00:00Z",
+        }), expectedPath);
+    }
+    for (const sourceDomain of getRawSourceRouteDomains()) {
+        const firstLevel = resolveRawSourceMonthPath({
+            sourceDomain, occurredAt: "2026-04-15T10:00:00Z",
+        }).split("/")[0];
+        assert.ok(["01_Facturacion_Emitida", "02_Facturacion_Recibida_Proveedores",
+            "03_Cierres_Z_Diarios", "04_Libros_Registro_AEAT",
+            "05_Paquetes_Gestoria_Trimestral", "06_Inventario_y_Stock",
+            "07_Laboral_RD8_2019", "08_Auditoria_y_Trazabilidad"].includes(firstLevel));
+        assert.notEqual(firstLevel, "09_Eventos_Operativos_Raw");
+    }
 });
 
 test("rejects unknown domains and ambiguous or impossible timestamps", () => {
