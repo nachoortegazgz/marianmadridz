@@ -1,3 +1,5 @@
+> **Plan operativo vigente:** [MVP-DEPLOYMENT-MASTER-PLAN](MVP-DEPLOYMENT-MASTER-PLAN.md). Esta checklist conserva contexto e hitos históricos; no usar sus casillas antiguas como estado vivo cuando contradigan el plan maestro. El plan maestro consolida MVP-01..34, corrige estados ya superados (incluidas PR #1245/#1246 y provisión SharePoint QA) y separa Post-MVP.
+
 # Checklist de despliegue y aceptación — Marian Madrid
 
 **Estado rector:** [STATE-NOW](STATE-NOW.md).  
