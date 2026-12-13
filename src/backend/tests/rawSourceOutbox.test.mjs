@@ -42,6 +42,12 @@ test("raw outbox reserves event with deterministic ID and append-only pending re
     assert.equal(result.item.status, "PENDING");
     assert.equal(result.item.recordType, "RAW_SOURCE_EVENT");
     assert.ok(result.item.occurredAt instanceof Date);
+    assert.equal(result.item.idempotencyKey, sample.eventKey);
+    assert.equal(result.item.schemaVersion, "1.0.0");
+    assert.deepEqual(result.item.payload, { orderId: "synthetic-order-001" });
+    assert.equal(result.item.eventType, "ORDER_CREATED");
+    assert.equal(result.item.transportItemId, undefined);
+    assert.equal(result.item.attempt, undefined);
 });
 
 test("concurrent reservations produce one owner and one duplicate", async () => {
@@ -90,6 +96,11 @@ test("delivery receipt is a separate immutable row", async () => {
     assert.equal(receipt._id, "raw_" + "f".repeat(64) + "_delivered_1");
     assert.equal(receipt.recordType, "RAW_SOURCE_DELIVERY_RECEIPT");
     assert.equal(receipt.transportItemId, "graph-item-1");
+    assert.equal(receipt.idempotencyKey, sample.eventKey);
+    assert.equal(receipt.schemaVersion, "1.0.0");
+    assert.deepEqual(receipt.payload, { orderId: "synthetic-order-001" });
+    assert.equal(receipt.serialized, sample.serialized);
+    assert.equal(receipt.attempt, 1);
     assert.equal(store.rows.size, 2);
     assert.equal(store.rows.get("raw_" + "f".repeat(64)).status, "PENDING");
 });
@@ -148,4 +159,33 @@ test("listPending skips immutable reservations that already have matching delive
     assert.equal(page.scannedCount, 2);
     assert.equal(page.nextOffset, 2);
     assert.equal(page.hasMore, false);
+});
+
+
+test("delivery receipt rejects a missing Graph item ID", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async () => "9".repeat(64),
+    });
+    await assert.rejects(
+        adapter.markDelivered(sample),
+        (error) => error.code === "RAW_OUTBOX_TRANSPORT_ITEM_ID_REQUIRED"
+    );
+    assert.equal(store.rows.size, 0);
+});
+
+test("reservation rejects an envelope without the required physical payload contract", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async () => "8".repeat(64),
+    });
+    await assert.rejects(
+        adapter.reserveEvent({ ...sample, serialized: "{\\"schemaVersion\\":\\"1.0.0\\"}" }),
+        (error) => error.code === "RAW_OUTBOX_ENVELOPE_FIELDS_INVALID"
+    );
+    assert.equal(store.rows.size, 0);
 });
