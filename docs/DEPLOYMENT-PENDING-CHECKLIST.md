@@ -1,3 +1,5 @@
+> **Plan operativo vigente:** [MVP-DEPLOYMENT-MASTER-PLAN](MVP-DEPLOYMENT-MASTER-PLAN.md). Esta checklist conserva contexto e hitos históricos; no usar sus casillas antiguas como estado vivo cuando contradigan el plan maestro. El plan consolida MVP-01..34, corrige estados ya superados y separa Post-MVP.
+
 # Checklist de despliegue y aceptación — Marian Madrid
 
 **Estado rector:** [STATE-NOW](STATE-NOW.md).  
