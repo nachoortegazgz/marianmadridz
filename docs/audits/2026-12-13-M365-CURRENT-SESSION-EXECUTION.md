@@ -89,3 +89,11 @@
 ## Rectificación posterior: biblioteca SharePoint del proyecto — 2026-12-13
 
 La biblioteca correcta es `MarianMadrid_RegistroFiscal` en el sitio `MarianMadridCumplimiento`; `Documentos` no se utiliza en este proyecto. La revisión de la sesión que enumeró el sitio QA separado y su biblioteca `Documents` no constituye verificación del destino del proyecto. La raíz canónica se leyó correctamente y contiene las ocho raíces aprobadas. La carpeta `_QA_SINTETICO` no existe allí. El código RAW sigue apuntando al sitio/biblioteca equivocados y queda bloqueado por `EXTERNAL_INTEGRATION_READ_ONLY=true`. No se crearon carpetas ni archivos, no se alteraron ACL y no se tocaron históricos. Corregir el destino de código y aprobar el grant app-only del sitio canónico antes de cualquier prueba de escritura.
+
+
+
+## Addendum de consolidación y evidencia vigente — 2026-12-13
+
+La evidencia inicial de esta auditoría indicaba que `RawSourceOutbox` no aparecía en las 44 colecciones enumeradas. Esa observación corresponde al estado anterior a su creación. La colección fue creada y confirmada posteriormente por Wix el 2026-12-13T12:29:59.603Z; la evidencia y sus límites se documentan en [Pausa técnica RAW Wix–M365](2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md) (PR #1287, integrada en `9f9d9be7b32027cbb39bb97fb3984c097c76310d`).
+
+La creación del esquema no demuestra aislamiento Preview/Live, conexión de productores, registros reales, escritura en SharePoint ni read-back SHA-256. Se mantiene NO-GO para E2E y producción. El enlace se resuelve dentro de `docs/audits/` y apunta al archivo versionado existente.
