@@ -9,10 +9,17 @@ const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
 const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
 const RAW_QA_LIBRARY_NAME = TARGET_LIBRARY_NAME;
 
-function syntheticQaPath(relativePath) {
+export function syntheticQaPath(relativePath) {
     const segments = String(relativePath || "").split("/").filter(Boolean);
-    if (segments.length < 2) throw fail("RAW_GRAPH_PATH_INVALID");
-    return [segments[0], SYNTHETIC_QA_ROOT, ...segments.slice(1)].join("/");
+    const rawRoots = new Map([
+        ["06_Inventario_y_Stock", "03_Fuentes_Atomicas_Raw"],
+        ["07_Laboral_RD8_2019", "01_Fuentes_Atomicas_Raw"],
+        ["08_Auditoria_y_Trazabilidad", "01_Fuentes_Atomicas_Raw"],
+    ]);
+    if (segments.length < 3 || rawRoots.get(segments[0]) !== segments[1]) {
+        throw fail("RAW_GRAPH_PATH_INVALID");
+    }
+    return [segments[0], segments[1], SYNTHETIC_QA_ROOT, ...segments.slice(2)].join("/");
 }
 const RAW_QA_ALLOWED_PATHS = Object.freeze([
     "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/",
@@ -261,7 +268,7 @@ export async function uploadAndVerifySharePointPackage(artifact) {
     };
 }
 
-/** Raw-source transport isolated from C3 and pinned to the dedicated QA site/drive. */
+/** Raw-source transport isolated from C3 and pinned to the canonical site/library secrets. */
 export async function uploadAndVerifyRawSourceArtifact(artifact) {
     if (!artifact || artifact.environment !== "synthetic-qa" ||
         typeof artifact.serialized !== "string" || !artifact.serialized ||
