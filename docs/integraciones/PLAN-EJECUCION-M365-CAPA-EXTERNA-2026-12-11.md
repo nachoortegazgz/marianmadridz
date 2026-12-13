@@ -20,7 +20,7 @@ Se utiliza el site y drive exactos ya identificados para evitar escribir en la b
 
 ## Canon: exactamente ocho raíces
 
-El script crea únicamente estas ocho carpetas directamente en la raíz de la biblioteca, en este orden:
+El script crea las ocho raíces de negocio directamente en la raíz de la biblioteca, en este orden:
 
 1. `01_Facturacion_Emitida`
 2. `02_Facturacion_Recibida_Proveedores`
@@ -33,9 +33,9 @@ El script crea únicamente estas ocho carpetas directamente en la raíz de la bi
 
 Este listado coincide con `docs/architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md` y `docs/STATE-NOW.md`. No se crean raíces alternativas como `02_Transacciones_TPV_Raw`, `03_Reservas_Online_eCom` o `04_Fiscal_VeriFactu`: los eventos raw se enrutan bajo `08_Auditoria_y_Trazabilidad`, inventario bajo `06_Inventario_y_Stock` y laboral bajo `07_Laboral_RD8_2019`. `05_Paquetes_Gestoria_Trimestral` queda reservada exclusivamente a derivados de gestoría.
 
-### Área QA sintética
+### Contenedor técnico QA sintético
 
-`_QA_SINTETICO` no se añade como novena raíz porque el canon exige exactamente ocho raíces. Su ubicación subordinada queda pendiente de fijarse sin alterar el mapa canónico. Hasta entonces, el script no la crea ni afirma que esté preparada.
+`_QA_SINTETICO` es una carpeta auxiliar técnica de sandbox, no una novena raíz de negocio ni parte del mapa SSOT. Se crea también en la raíz de la biblioteca porque `sharePointGraph.js` utiliza esa ruta para aislar las pruebas sintéticas. Su prefijo `_` y su función técnica la distinguen de las ocho raíces canónicas.
 
 ## Ejecución
 
@@ -50,7 +50,7 @@ Iniciar sesión como `marian@marianmadrid.onmicrosoft.com` cuando Microsoft Grap
 
 ## Criterio de aceptación y límites
 
-- La salida debe mostrar ocho filas con estado `Creada` o `Ya existía`, `IdGraph` y `WebUrl`.
+- La salida debe mostrar nueve filas (ocho raíces de negocio y el contenedor técnico `_QA_SINTETICO`) con estado `Creada` o `Ya existía`, `IdGraph` y `WebUrl`.
 - Cada carpeta se vuelve a consultar mediante `GET /drives/{driveId}/items/{itemId}` antes de mostrarse como verificada.
 - Reejecutar el script no duplica carpetas.
 - No se ejecutan cargas, lecturas de archivos, SHA-256, Wix ni flujos Power Automate.
@@ -59,4 +59,4 @@ Iniciar sesión como `marian@marianmadrid.onmicrosoft.com` cuando Microsoft Grap
 
 ## Resultado de esta actualización
 
-Script y procedimiento alineados documentalmente con el canon de ocho raíces. La creación física y las pruebas de integración siguen pendientes de ejecución por la cuenta M365 indicada; no se inventan IDs de carpetas ni webUrl.
+Script y procedimiento alineados con las ocho raíces SSOT y el contenedor técnico auxiliar `_QA_SINTETICO`. La creación física y las pruebas de integración siguen pendientes de ejecución por la cuenta M365 indicada; no se inventan IDs de carpetas ni webUrl.
