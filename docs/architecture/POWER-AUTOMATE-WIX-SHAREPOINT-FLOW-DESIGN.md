@@ -1,11 +1,11 @@
 # Diseño de flujos Power Automate — Wix → SharePoint raw-source
 
-**Corte:** 2026-12-12  
+**Corte del diseño técnico:** 2026-12-12. **Revalidación de conexiones:** 2026-12-13.  
 **Estado:** diseño técnico versionado; no desplegado ni configurado en el tenant.  
 **Autoridad:** [ADR raw-source](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md), [contratos de eventos](RAW-SOURCE-EVENT-CONTRACTS.md), [plan de acción](RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).  
 **Objetivo:** transportar automáticamente copias fieles de eventos y documentos de Wix a SharePoint, con evidencia de idempotencia e integridad, sin retorno ni escrituras operativas en Wix.
 
-**Preflight actualizado 2026-12-13:** el propietario confirma que Power Automate Management, Power Platform para administradores V2 y SharePoint aparecen conectados y autenticados en la interfaz Microsoft. Esta confirmación corrige cualquier inferencia de que las conexiones no existan. Sin embargo, las acciones administrativas no están expuestas en el catálogo invocable de esta conversación, por lo que no se ha podido ejecutar `List Flows as Admin (V2)` ni `Get Flow as Admin`. PA-01..PA-05 continúan como diseño hasta inspeccionar el entorno, las definiciones y las referencias de conexión; no se afirma creación, configuración, ejecución ni prueba de ningún flujo. Véase [confirmación de conexiones Power Automate](../audits/2026-12-13-POWER-AUTOMATE-CONNECTION-STATUS.md) y [preflight anterior](../audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md).
+**Estado de conectores actualizado 2026-12-13:** el propietario confirma que Power Automate Management, Power Platform para administradores V2 y SharePoint aparecen conectados y autenticados en la interfaz Microsoft. Esta confirmación corrige cualquier inferencia de que las conexiones no existan. Sin embargo, las acciones administrativas no están expuestas en el catálogo invocable de esta conversación, por lo que no se ha podido ejecutar `List Flows as Admin (V2)` ni `Get Flow as Admin`. PA-01..PA-05 continúan como diseño hasta inspeccionar el entorno, las definiciones y las referencias de conexión; no se afirma creación, configuración, ejecución ni prueba de ningún flujo. Véase [confirmación de conexiones Power Automate](../audits/2026-12-13-POWER-AUTOMATE-CONNECTION-STATUS.md) y [preflight anterior](../audits/2026-12-12-SESSION-PREFLIGHT-M365-REPO.md).
 
 ## 1. Decisión de arquitectura
 
