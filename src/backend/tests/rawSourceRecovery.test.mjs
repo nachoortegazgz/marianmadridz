@@ -73,3 +73,18 @@ test("reports outbox read failure without attempting delivery", async () => {
     assert.equal(result.status, "OUTBOX_READ_FAILED");
     assert.equal(result.failures[0].errorCode, "CMS_OFFLINE");
 });
+
+test("counts malformed reservations as still pending and rejects malformed query responses", async () => {
+    const malformed = { ...pending, environment: "production" };
+    const result = await recoverPendingRawSourceEvents({
+        outbox: { async listPending() { return [malformed]; }, async markDelivered() {} },
+        transport: async () => { throw new Error("must not run"); },
+    });
+    assert.equal(result.pending, 1);
+    const invalidResponse = await recoverPendingRawSourceEvents({
+        outbox: { async listPending() { return null; }, async markDelivered() {} },
+        transport: async () => { throw new Error("must not run"); },
+    });
+    assert.equal(invalidResponse.status, "OUTBOX_READ_FAILED");
+    assert.equal(invalidResponse.failures[0].errorCode, "RAW_OUTBOX_RESPONSE_INVALID");
+});
