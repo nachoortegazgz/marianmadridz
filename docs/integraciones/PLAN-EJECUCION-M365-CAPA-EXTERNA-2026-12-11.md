@@ -1,64 +1,28 @@
-# Ejecución M365 — provisión de carpetas SharePoint (2026-12-13)
+# Procedimiento histórico supersedido — provisión SharePoint
 
-> **AVISO DE SUPERSESIÓN (2026-12-13):** Este procedimiento es histórico y no debe ejecutarse. El script `Provision-MarianaMadridFiscalFolders.ps1` apunta al sitio histórico `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`; no aprovisiona el sitio QA RAW. El árbol QA separado está documentado en [SHAREPOINT-RAW-QA-PROVISIONING](../operations/SHAREPOINT-RAW-QA-PROVISIONING.md) y consta como creado/read-back. El transporte RAW actual usa el sitio QA dedicado, biblioteca `Documents` y grant `Sites.Selected: write`; el transporte C3 histórico es independiente. No crear `_QA_SINTETICO` ni nuevas raíces en la biblioteca histórica. Completar inventario recursivo, mapa raw/derivados y ACL antes de cualquier cambio. Ver [auditoría de ejecución M365 2026-12-13](../audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md).
+<badge>NO EJECUTAR</badge>
 
-## Estado real
+Este documento se conserva únicamente por trazabilidad de una propuesta anterior de provisión. Sus comandos, cuenta prevista, scripts, supuestos de permisos y afirmaciones de creación de carpetas no son instrucciones vigentes.
 
-**Vía seleccionada: PowerShell 7 + Microsoft Graph.** El script está preparado para provisionar y verificar las ocho raíces canónicas en la biblioteca exacta. Esta sesión no ha escrito en SharePoint: no se afirma que las carpetas estén creadas.
+## Destino vigente
+El único destino del proyecto es el sitio `MarianMadridCumplimiento` y la biblioteca `MarianMadrid_RegistroFiscal`. No se utiliza la biblioteca `Documentos`/`Documents` ni el sitio `marianmadrid-QA-Sintetico-Integraciones`.
 
-Script: `scripts/m365/Provision-MarianaMadridFiscalFolders.ps1`.
+La propuesta anterior de crear `_QA_SINTETICO` en la biblioteca canónica queda como decisión de diseño pendiente de comprobación física y ACL; no debe ejecutarse automáticamente. La ubicación QA debe mantenerse dentro del sitio/biblioteca canónicos, separada del histórico mediante rutas y permisos aprobados.
 
-El script usa `Connect-MgGraph` con `Sites.ReadWrite.All`, verifica tenant y cuenta, confirma que el drive ID pertenece al site ID canónico y que su nombre es `MarianMadrid_RegistroFiscal`, crea las raíces ausentes y vuelve a leer cada elemento por su ID para verificar nombre, tipo folder, ID y webUrl.
+## Evidencia de acceso ya comunicada
+- El propietario confirmó previamente consentimiento de aplicación, permisos app-only y configuración `Sites.Selected: write`; el grant histórico del sitio externo no es transferible al sitio canónico.
+- El propietario comunicó el 2026-12-13 que los dos perfiles SharePoint fueron reconectados y sus permisos aumentados.
+- Sigue pendiente verificar el acceso efectivo actual de ambos perfiles y el grant de la aplicación en el sitio canónico. No repetir la reconexión o el consentimiento sin detectar cambio de principal/tenant/aplicación.
 
-## Destino exacto
+## No ejecutar
+No ejecutar `Provision-MarianaMadridFiscalFolders.ps1` ni instrucciones de esta propuesta como procedimiento vigente. No crear carpetas, listas, bibliotecas, ACL ni cambiar históricos con base en este archivo.
 
-- Sitio: https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento
-- Site ID: `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`
-- Biblioteca: `MarianMadrid_RegistroFiscal`
-- Drive ID: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`
-- Cuenta prevista: `marian@marianmadrid.onmicrosoft.com`
+## Secuencia correcta
+1. Consultar [STATE-NOW](../STATE-NOW.md).
+2. Verificar las ocho raíces ya enumeradas; no recrearlas.
+3. Verificar perfiles reconectados y permisos efectivos en el sitio canónico.
+4. Verificar grant app-only del sitio canónico.
+5. Aprobar ubicación QA y ACL antes de cualquier provisión.
+6. Mantener el writer bloqueado hasta E2E sintético y read-back SHA-256.
 
-Se utiliza el site y drive exactos ya identificados para evitar escribir en la biblioteca predeterminada `Documentos`.
-
-## Canon: exactamente ocho raíces
-
-El script crea las ocho raíces de negocio directamente en la raíz de la biblioteca, en este orden:
-
-1. `01_Facturacion_Emitida`
-2. `02_Facturacion_Recibida_Proveedores`
-3. `03_Cierres_Z_Diarios`
-4. `04_Libros_Registro_AEAT`
-5. `05_Paquetes_Gestoria_Trimestral`
-6. `06_Inventario_y_Stock`
-7. `07_Laboral_RD8_2019`
-8. `08_Auditoria_y_Trazabilidad`
-
-Este listado coincide con `docs/architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md` y `docs/STATE-NOW.md`. No se crean raíces alternativas como `02_Transacciones_TPV_Raw`, `03_Reservas_Online_eCom` o `04_Fiscal_VeriFactu`: los eventos raw se enrutan bajo `08_Auditoria_y_Trazabilidad`, inventario bajo `06_Inventario_y_Stock` y laboral bajo `07_Laboral_RD8_2019`. `05_Paquetes_Gestoria_Trimestral` queda reservada exclusivamente a derivados de gestoría.
-
-### Contenedor técnico QA sintético
-
-`_QA_SINTETICO` es una carpeta auxiliar técnica de sandbox, no una novena raíz de negocio ni parte del mapa SSOT. Se crea también en la raíz de la biblioteca porque `sharePointGraph.js` utiliza esa ruta para aislar las pruebas sintéticas. Su prefijo `_` y su función técnica la distinguen de las ocho raíces canónicas.
-
-## Ejecución
-
-Desde PowerShell 7, en la raíz del repositorio:
-
-~~~powershell
-Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
-.\scripts\m365\Provision-MarianaMadridFiscalFolders.ps1
-~~~
-
-Iniciar sesión como `marian@marianmadrid.onmicrosoft.com` cuando Microsoft Graph lo solicite. El script detiene la ejecución si el tenant no coincide o si la cuenta devuelta por Graph es distinta de la esperada.
-
-## Criterio de aceptación y límites
-
-- La salida debe mostrar nueve filas (ocho raíces de negocio y el contenedor técnico `_QA_SINTETICO`) con estado `Creada` o `Ya existía`, `IdGraph` y `WebUrl`.
-- Cada carpeta se vuelve a consultar mediante `GET /drives/{driveId}/items/{itemId}` antes de mostrarse como verificada.
-- Reejecutar el script no duplica carpetas.
-- No se ejecutan cargas, lecturas de archivos, SHA-256, Wix ni flujos Power Automate.
-- La creación de las ocho carpetas no certifica QA sintética, upload/read-back, checksum ni integración Wix→SharePoint.
-- No se modifican ACL, retención, históricos ni datos de producción.
-
-## Resultado de esta actualización
-
-Script y procedimiento alineados con las ocho raíces SSOT y el contenedor técnico auxiliar `_QA_SINTETICO`. La creación física y las pruebas de integración siguen pendientes de ejecución por la cuenta M365 indicada; no se inventan IDs de carpetas ni webUrl.
+Ver [auditoría de reconciliación documental](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).
