@@ -45,3 +45,24 @@ El dossier aportado se incorpora como material de diseño, pero no se trata como
 | M365-PA | Inventariar entornos, soluciones, conexiones, owners, DLP y run history | **PENDIENTE DE SUPERFICIE ADMINISTRATIVA** |
 
 **Resultado:** dossier integrado como especificación de apoyo con correcciones de contrato. No se realizaron mutaciones externas, no se alteraron históricos y no se habilitó E2E.
+
+
+## Reintento de configuración M365 — 2026-12-13 (continuación)
+
+### Resultado de acceso y capacidad de ejecución
+- Se revalidó el sitio QA `/sites/marianmadrid-QA-Sintetico-Integraciones` con la conexión SharePoint administrativa `admin@marianmadrid.es`; biblioteca `Documents` confirmada y drive ID QA ya registrado.
+- La conexión SharePoint primaria `marian@marianmadrid.onmicrosoft.com` devolvió **403 Access denied** en esta sesión al intentar resolver el sitio. No se debe interpretar el acceso administrativo como permiso de ejecución de los flujos bajo la cuenta operativa.
+- La lectura de `Documents/_QA_SINTETICO` confirma las raíces `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_Auditoria_y_Trazabilidad`. La lectura no cambia contenido ni permisos.
+- Se volvió a descubrir la superficie de herramientas y el catálogo de plugins: no hay acción invocable de Power Automate / Power Platform / Flow Management ni de Outlook/Exchange. La búsqueda de plugins no devuelve conector Power Automate; no se ha instalado ni sugerido un sustituto que no gestione cloud flows.
+
+### Consecuencia operativa
+- No es posible crear, editar, activar, desactivar ni exportar PA-01…PA-05 desde esta sesión. No afirmar que los flujos estén configurados.
+- PA-01 sigue pendiente de acceso a la carpeta de buzón Outlook `Facturas Proveedores` y al diseñador/administración de Power Automate con la cuenta propietaria.
+- PA-04 sigue siendo un diseño de recurrencia, no un flujo desplegado. No se precrean carpetas fuera de la cadencia prevista ni se modifica SharePoint sin un paso de ejecución explícito. Cuando se habilite la superficie PA, configurar el trigger día 25 09:00 Europe/Madrid y las diez rutas del código, con QA `Documents/_QA_SINTETICO/`.
+- PA-02/03/05 permanecen apagados/bloqueados por los gates de productor, outbox, contratos y acceso administrativo.
+
+### Estado de la sesión
+**Sin mutaciones externas.** No se crearon carpetas, flujos, conexiones, reglas de correo, permisos ni artefactos; no se modificaron históricos. Se mantiene `EXTERNAL_INTEGRATION_READ_ONLY=true` y release NO-GO.
+
+### Bloqueo concreto para continuar
+Habilitar una conexión invocable a Power Automate / Power Platform Management y Outlook para la cuenta `marian@marianmadrid.onmicrosoft.com`, o proporcionar un export de Solution (.zip) de los flujos y connection references para auditar y preparar importación. La cuenta primaria SharePoint debe recuperar acceso al sitio QA o los flujos deben configurarse con el principal autorizado correcto.
