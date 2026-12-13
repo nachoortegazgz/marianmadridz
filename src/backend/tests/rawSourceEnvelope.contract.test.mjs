@@ -39,7 +39,7 @@ test("validates identity, domain and environment without coercion", () => {
 });
 test("validates optional field types", () => {
   assert.throws(() => buildRawSourceEnvelope(validInput({ relatedEventIds: "evt-1" })), /RAW_ENVELOPE_RELATED_EVENT_IDS_INVALID/);
-  assert.throws(() => buildRawSourceEnvelope(validInput({ occurredAt: 123 })), /RAW_ENVELOPE_OCCURREDAT_INVALID/);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ occurredAt: 123 })), /RAW_ENVELOPE_OCCURREDAT_INVALID/);\n  assert.throws(() => buildRawSourceEnvelope(validInput({ occurredAt: "2026" })), /RAW_ENVELOPE_OCCURREDAT_INVALID/);\n  assert.doesNotThrow(() => buildRawSourceEnvelope(validInput({ occurredAt: "2026-12-13T03:00:00Z" })));
   assert.throws(() => buildRawSourceEnvelope(validInput({ payloadContentType: "text/plain" })), /RAW_ENVELOPE_PAYLOAD_CONTENT_TYPE_INVALID/);
   assert.throws(() => buildRawSourceEnvelope(validInput({ sourceDocument: [] })), /RAW_ENVELOPE_SOURCE_DOCUMENT_INVALID/);
 });
