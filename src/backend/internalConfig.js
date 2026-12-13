@@ -58,9 +58,6 @@ export const TPV_COLLECTIONS = Object.freeze({
   AUDITORIA: "TPV_LOGICAL_AUDITORIA",
 });
 
-// Read-only mapping for previously persisted logical collection discriminators.
-
-
 export const TPV_PAYMENT_METHOD = Object.freeze({
   EFECTIVO: "EFECTIVO",
   TARJETA: "TARJETA",
@@ -96,13 +93,16 @@ export const TPV_LEGACY_EVENT_MOVEMENT_TYPES = Object.freeze({
   [TPV_COLLECTIONS.AUDITORIA]: "SIMULATED_TPV_AUDIT",
 });
 
-/**
- * Runtime contract for the single TPV business flow.
- * Legacy movement aliases remain read-compatibility values only.
- */
+// Canonical Wix eCommerce catalog app IDs. These GUIDs are not webhook app IDs.
+export const WIX_CATALOG_APP_IDS = Object.freeze({
+  BOOKINGS: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
+  STORES: "215238eb-22a5-4c36-9e7b-e7c08025e04e",
+});
+
+// Stable TPV-facing names retained for existing consumers; values come from the canonical map.
 export const TPV_CATALOG_APP_IDS = Object.freeze({
-  WIX_STORES: "215238eb-22a5-4c36-9e7b-e7c08025e04e",
-  WIX_BOOKINGS: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
+  WIX_STORES: WIX_CATALOG_APP_IDS.STORES,
+  WIX_BOOKINGS: WIX_CATALOG_APP_IDS.BOOKINGS,
 });
 
 export const TPV_RUNTIME_POLICY = Object.freeze({
@@ -114,13 +114,6 @@ export const TPV_RUNTIME_POLICY = Object.freeze({
   HARDWARE_ENABLED: false,
   CASH_REGISTER_SOURCE: TPV_LEDGER_SOURCE,
 });
-
-/**
- * Read-only compatibility contract for records created before the unified
- * TPV flow. Never use these values to authorize, write, reconcile or filter
- * current operational transactions.
- */
-
 
 export const CATALOG_ENTRY_TYPE = Object.freeze({
   SERVICE: "SERVICE",
@@ -324,12 +317,6 @@ export const PAYMENT_STATUS = Object.freeze({
 // bookingSaga.js al filtrar webhooks y crear bookings.
 export const APP_IDS = Object.freeze({
   BOOKINGS: "bookings",
-});
-
-// Wix eCommerce catalog IDs are GUIDs and are distinct from webhook app IDs.
-export const WIX_CATALOG_APP_IDS = Object.freeze({
-  BOOKINGS: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
-  STORES: "215238eb-22a5-4c36-9e7b-e7c08025e04e",
 });
 
 // CERO-DEUDA ZC-07: export JWT eliminado (generateJWT/verifyJWT ya no
@@ -1013,9 +1000,9 @@ export function isValidGuid(value) {
   return typeof value === "string" && GUID_REGEX.test(value.trim());
 }
 
-/* CERO-DEUDA H-06 (2026-10-20): buildInvoiceNumber eliminado. Cero consumidores
-   en src/; la numeracion fiscal real vive en fiscalDocuments.web.js. Si algun
-   consumidor futuro la necesita, renace junto a el, no "por si acaso". */
+/* buildInvoiceNumber no pertenece a esta SSOT: no hay consumidor activo
+   que justifique un helper de numeración fiscal aquí. Mantener la numeración
+   dentro del módulo fiscal que sea propietario del contrato vigente. */
 
 /** Central AEAT environment gate; production approval remains deliberately false. */
 export const AEAT_ENVIRONMENT_CONFIG = Object.freeze({
