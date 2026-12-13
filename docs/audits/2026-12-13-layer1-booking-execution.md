@@ -29,7 +29,7 @@ Todas las fuentes siguientes fueron consultadas el **2026-12-13**. “Abierto”
 **Contrato verificado**
 
 - [About the Bookings APIs](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/introduction): estados `CREATED`, `PENDING`, `CONFIRMED`, `WAITING_LIST`, `CANCELED`, `DECLINED`. `CREATED` significa que el cliente aún no ha completado el pago, no aparece en el calendario y no bloquea disponibilidad. `CONFIRMED` sí aparece y bloquea disponibilidad.
-- [Create Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/create-booking): la creación establece `status=CREATED` por defecto. El campo `selectedPaymentOption` expresa cómo pretende pagar el cliente. Para checkout eCommerce Wix sincroniza el estado de pago desde el pedido. La documentación no declara que `selectedPaymentOption=OFFLINE`, por sí solo, confirme automáticamente la reserva.
+- [Create Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/create-booking): la creación establece `status=CREATED` por defecto. El evento oficial [Booking Created](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/booking-created) incluye un payload de ejemplo con `status=CREATED`, `paymentStatus=NOT_PAID` y `selectedPaymentOption=OFFLINE`. El campo `selectedPaymentOption` expresa cómo pretende pagar el cliente. Para checkout eCommerce Wix sincroniza el estado de pago desde el pedido. La documentación no declara que `selectedPaymentOption=OFFLINE`, por sí solo, confirme automáticamente la reserva.
 - En la saga online, F2 se crea con `selectedPaymentOption: OFFLINE`. El flujo online crea el Cart V2 de F1 y retorna antes del bucle de confirmación usado por la ruta presencial; no hay una llamada explícita a `confirmOrDeclineBooking` para F2 en esa rama.
 
 **Consecuencia en código:** no inferir `CONFIRMED` ni `CREATED` terminal para F2 solo por OFFLINE. Registrar y leer el estado nativo devuelto por Wix; no liberar F2 sin comprobar también el estado del pedido F1.
@@ -109,19 +109,19 @@ Todas las fuentes siguientes fueron consultadas el **2026-12-13**. “Abierto”
 
 **Contrato verificado**
 
-- [Compute Features — Velo](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/limits-and-optimization/compute-features): Wix limita el tiempo de solicitudes frontend→backend y devuelve 504 al superar el máximo; la documentación advierte que el código puede seguir ejecutándose aunque la conexión con el cliente se cierre.
+- [Compute Features — Velo](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/limits-and-optimization/compute-features): Wix limita el tiempo de solicitudes frontend→backend y devuelve 504 al superar el máximo; la documentación advierte que el código puede seguir ejecutándose aunque la conexión con el cliente se cierre. El código instalado fija `SDK_CONFIG.TIMEOUTS.API_MS=15000`, `CHECKOUT_MS=20000`, `BOOKING_CREATION_MS=25000` y `WEBHOOK_MS=30000`; `DEFAULT_TIMEOUT_MS=15000` es el default compartido.
 - [Using Velo with a Free Wix Site](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/premium-plans/using-velo-with-a-free-wix-site): para sitios Free documenta backend request timeout de 14 s.
 - [Legacy Data, Compute, and Developer Tools Limits](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/premium-plans/legacy-data-compute-and-developer-tools-limits): para planes Premium legacy documenta backend request timeout de 14 s.
 - [Schedule Jobs](https://dev.wix.com/docs/velo/articles/getting-started/schedule-jobs): documenta configuración/frecuencia de jobs, pero no un límite de duración por handler. No se ha encontrado un límite numérico por separado para Velo event handler o cron job en las fuentes oficiales consultadas.
 - El sitio está en plan Premium, pero GetSiteContext no determina si es Premium nuevo o legacy. Wix documenta cómo distinguirlos en Dashboard > Settings > Manage plan > View Plan Features.
 
-**Comparación:** `DEFAULT_TIMEOUT_MS=15000` en `src/public/mmUtils.js` supera los 14 s publicados para Free/legacy Premium. Si el sitio fuera Premium legacy, el límite de request sería anterior al timeout local. No obstante, Wix dice que el código puede continuar después de cerrar la conexión; la hipótesis “el runtime mata necesariamente la función antes de ejecutar el timeout local” no queda probada. Tampoco hay evidencia documental suficiente para trasladar el número 14 s a los handlers de eventos o cron jobs.
+**Comparación:** el timeout local de Bookings Writer es 25 s por creación, Cart V2 20 s y API 15 s. En el camino online dual, F1 y F2 se crean secuencialmente y después se crea Cart V2; el presupuesto nominal de esas tres llamadas ya suma hasta 70 s, sin contar disponibilidad, lecturas, persistencia ni reintentos. No hay un deadline global de saga en el código examinado. Si el sitio fuera Premium legacy, cada uno de esos límites locales supera los 14 s publicados para una solicitud backend. No obstante, Wix dice que el código puede continuar después de cerrar la conexión; la hipótesis “el runtime mata necesariamente la función antes de ejecutar el timeout local” no queda probada. Tampoco hay evidencia documental suficiente para trasladar el número 14 s a los handlers de eventos o cron jobs.
 
-**Consecuencia en código:** los side effects no pueden depender de que el catch del timeout en proceso siempre alcance a persistir la compensación. La cola durable y los reconciliadores son necesarios como recuperación independiente. El tiempo total de saga no es un único timeout: encadena lecturas, escrituras, llamadas Bookings, Cart V2 y reintentos; no hay un presupuesto global garantizado por Wix.
+**Consecuencia en código:** los side effects no pueden depender de que el catch del timeout en proceso siempre alcance a persistir la compensación. La cola durable y los reconciliadores son necesarios como recuperación independiente. El presupuesto total no está acotado por un deadline global y puede exceder cualquier límite de request.
 
 **Archivo afectado:** `src/public/mmUtils.js`, `src/backend/booking/bookingSaga.js`, `src/backend/crons.js`, `src/backend/jobs.config`.
 
-**Decisión abierta:** tipo de plan Premium (nuevo/legacy) y límite numérico real aplicable al sitio; límite específico de duración de cron/event handlers no publicado en las fuentes consultadas. No se asigna un valor inventado.
+**Decisión abierta:** tipo de plan Premium (nuevo/legacy) y límite numérico real aplicable al sitio; límite específico de duración de cron/event handlers no publicado en las fuentes consultadas. `jobs.config` declara timeouts de 60–180 s, pero no se ha verificado que esos campos sean límites runtime aceptados por Velo; no se consideran garantía del proveedor.
 
 ### W8 — Consistencia de lectura
 
@@ -149,19 +149,36 @@ Todas las fuentes siguientes fueron consultadas el **2026-12-13**. “Abierto”
 
 ### Tabla cruzada
 
-Regla de seguridad: nunca cancelar si el pedido está pagado o el resultado del pedido es desconocido. El estado nativo de F2 no sustituye la consulta del pedido F1.
+Regla de seguridad: nunca cancelar si el pedido está pagado o si el resultado del pedido es desconocido. Una lectura fallida del pedido o de la reserva equivale a desconocido, nunca a impagado.
 
-| Pedido F1 | F2 nativa | TTL | Qué hace hoy el cron | Qué debería hacer | Hueco |
+| Pedido F1 | F2 nativa | TTL | Qué hace hoy el cron | Qué debería hacer | Hueco exacto |
 |---|---|---|---|---|---|
-| Impagado | CREATED | No vencido | Nada, salvo compensación explícita ya encolada | Mantener F1/F2 | No hay selector de pares por TTL |
-| Impagado | CONFIRMED | No vencido | Nada, salvo compensación explícita | Mantener; no liberar antes de TTL | No hay reconciliador de checkout |
-| Impagado | CREATED | Vencido | Nada para abandono ordinario | Releer pedido/checkout y ambas reservas; cancelar F1+F2 solo si impago/abandono confirmado | No consulta cartId/orderId/pairToken ni TTL |
-| Impagado | CONFIRMED | Vencido | Nada para abandono ordinario | Misma verificación; cancelar ambas solo con evidencia firme de abandono | F2 puede ocupar inventario; no hay limpieza |
-| Impagado | CANCELED | Vencido o no | No detecta el par por esta ruta | Verificar F1 y proyección; completar reconciliación sin repetir efectos | Sin reconciliación de estado del par |
-| Pagado | CREATED / CONFIRMED / CANCELED | Cualquiera | Solo procesa una compensación explícita si existe | No cancelar; reconciliar Bookings y pedido, escalar divergencia | El cron actual no cruza pedido con par |
-| Desconocido | Cualquier estado | Cualquiera | Solo procesa una compensación explícita si existe | No cancelar; dejar estado indeterminado y consultar/conciliar | No hay guard de pago dentro del flujo de abandono porque no existe |
-| Impagado | Estado nativo desconocido/no legible | Vencido | No hay búsqueda por TTL | No cancelar; mantener retención y exigir lectura nativa verificable | No hay reconciliación ni alerta de abandono |
+| Impagado | CREATED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1/F2; no liberar antes del TTL. | No existe selector de pares por TTL. |
+| Impagado | CREATED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Consultar abandono real, pedido y ambas reservas; cancelar F1+F2 solo si impago y abandono están confirmados. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
+| Impagado | CONFIRMED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1/F2; no liberar antes del TTL. | No existe selector de pares por TTL. |
+| Impagado | CONFIRMED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Consultar abandono real, pedido y ambas reservas; cancelar F1+F2 solo si impago y abandono están confirmados. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
+| Impagado | CANCELED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1; verificar y reconciliar la cancelación ya existente. | No existe selector de pares por TTL. |
+| Impagado | CANCELED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Verificar F1 y proyecciones; cerrar reconciliación sin repetir cancelaciones. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
+| Impagado | DESCONOCIDO | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1/F2; no liberar antes del TTL. | No existe selector de pares por TTL. |
+| Impagado | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; lectura nativa incierta, retener y escalar. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
+| Pagado | CREATED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
+| Pagado | CREATED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
+| Pagado | CONFIRMED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
+| Pagado | CONFIRMED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
+| Pagado | CANCELED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
+| Pagado | CANCELED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
+| Pagado | DESCONOCIDO | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
+| Pagado | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
+| Desconocido | CREATED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
+| Desconocido | CREATED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
+| Desconocido | CONFIRMED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
+| Desconocido | CONFIRMED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
+| Desconocido | CANCELED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
+| Desconocido | CANCELED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
+| Desconocido | DESCONOCIDO | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
+| Desconocido | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
 
+**Importante sobre las compensaciones explícitas:** `runPendingCompensationsJob()` ejecuta las filas `CANCEL_BOOKING` que ya existen y verifica el estado nativo de la reserva; no consulta el pedido ni el estado de pago. La saga genera esas filas al compensar fallos explícitos antes de devolver el checkout al cliente, pero la condición de “todavía no pagado” no está codificada como guard dentro del worker. El nuevo reconciliador de abandono no debe reutilizar esta ruta sin añadir primero la lectura autoritativa del pedido y fallar cerrado ante pago/estado desconocido.
 La tabla agrupa los estados no pagados/pagados/desconocidos con los estados F2 indicados; cualquier lectura fallida de pedido o reserva se trata como **desconocida**, nunca como impagada.
 
 **Conclusión:** L1-03 sigue abierto con mecanismo demostrado. La política segura está especificada en `docs/audits/2026-12-11-dual-checkout-abandonment.md`, pero no está implementada en el cron actual. No se aplica P-D: W1/W2 no establecen la semántica de OFFLINE, liberación inmediata ni idempotencia de cancelación necesaria para una cancelación automática segura.
@@ -194,8 +211,9 @@ La tabla agrupa los estados no pagados/pagados/desconocidos con los estados F2 i
 ### P-C — offsets explícitos de Madrid
 
 - La conversión local sin offset ya rechazaba huecos y solapamientos DST en `main`.
-- Esta rama valida que un timestamp con offset explícito represente exactamente la misma hora de pared en `Europe/Madrid`. Un offset contradictorio se rechaza; durante el solapamiento otoñal se aceptan los dos offsets que realmente corresponden a Madrid como desambiguación explícita.
-- Tests: primavera 2026, otoño 2026, offsets +01/+02 válidos/contradictorios y fecha ordinaria.
+- Esta rama valida que un timestamp con offset numérico represente exactamente la misma hora de pared en `Europe/Madrid`. Un offset numérico contradictorio se rechaza; durante el solapamiento otoñal se aceptan los dos offsets que realmente corresponden a Madrid como desambiguación explícita.
+- Un sufijo `Z` se conserva como instante UTC absoluto, necesario para timestamps nativos Wix; no se reinterpreta como hora de pared local.
+- Tests: primavera 2026, otoño 2026, offsets numéricos +01/+02 válidos/contradictorios, Z UTC y fecha ordinaria.
 
 ### Validación
 
