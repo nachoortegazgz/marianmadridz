@@ -167,3 +167,25 @@ test("source revisions get distinct immutable artifact names without changing th
   assert.equal(sent.fileName, "orders_ORDER_CREATED_evt-raw-001_revision_2.json");
   assert.equal(JSON.parse(sent.serialized).sourceRevision, "revision/2");
 });
+
+test("long source identifiers use a bounded deterministic filename while preserving envelope values", async () => {
+  const longEventId = "event-" + "x".repeat(300);
+  const longRevision = "revision-" + "y".repeat(120);
+  let sent;
+  const result = await writeRawSourceEvent(event({
+    eventId: longEventId,
+    sourceRevision: longRevision,
+  }), {
+    outbox: makeOutbox(),
+    transport: async (artifact) => {
+      sent = artifact;
+      return { itemId: "qa-long-id", readBackVerified: true };
+    },
+  });
+  assert.equal(result.status, "DELIVERED");
+  assert.ok(sent.fileName.length <= 180);
+  assert.match(sent.fileName, /_[a-f0-9]{64}\.json$/);
+  const envelope = JSON.parse(sent.serialized);
+  assert.equal(envelope.eventId, longEventId);
+  assert.equal(envelope.sourceRevision, longRevision);
+});
