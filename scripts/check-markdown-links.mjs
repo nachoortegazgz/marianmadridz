@@ -7,7 +7,7 @@ const root = process.cwd();
 const inputs = process.argv.slice(2);
 const files = inputs.length
   ? inputs.map((value) => path.resolve(root, value))
-  : walk(root).filter((file) => /\\.mdx?$/i.test(file));
+  : walk(root).filter((file) => /\.mdx?$/i.test(file));
 
 function walk(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -20,26 +20,26 @@ function walk(directory) {
 function slugHeading(value) {
   return value
     .replace(/<[^>]*>/g, "")
-    .replace(/\\!\\[([^\\]]*)\\]\\([^)]*\\)/g, "$1")
-    .replace(/\\[([^\\]]*)\\]\\([^)]*\\)/g, "$1")
-    .replace(/\\*\\*|__|\\*|_|~~|`/g, "")
+    .replace(/\!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*|__|\*|_|~~|`/g, "")
     .trim()
     .toLowerCase()
-    .replace(/[^\\p{L}\\p{N}\\s-]/gu, "")
-    .replace(/\\s/g, "-")
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .replace(/\s/g, "-")
     .replace(/-+/g, "-");
 }
 
 function headingsFor(content) {
   const headings = new Set();
   const counts = new Map();
-  for (const match of content.matchAll(/^ {0,3}#{1,6}\\s+(.+?)\\s*#*\\s*$/gm)) {
+  for (const match of content.matchAll(/^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$/gm)) {
     const base = slugHeading(match[1]);
     const count = counts.get(base) ?? 0;
     counts.set(base, count + 1);
     headings.add(count ? `${base}-${count}` : base);
   }
-  for (const match of content.matchAll(/<a\\s+(?:[^>]*?\\s)?id=["']([^"']+)["']/gi)) headings.add(match[1]);
+  for (const match of content.matchAll(/<a\s+(?:[^>]*?\s)?id=["']([^"']+)["']/gi)) headings.add(match[1]);
   return headings;
 }
 
@@ -49,7 +49,7 @@ const seen = new Set();
 
 function inspectTarget(source, rawTarget, line) {
   let target = rawTarget.trim().replace(/^<|>$/g, "");
-  if (!target || /^(?:[a-z][a-z0-9+.-]*:|\\/\\/)/i.test(target) || target.startsWith("#")) {
+  if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target) || target.startsWith("#")) {
     if (target.startsWith("#")) {
       const fragment = decodeURIComponent(target.slice(1));
       if (!headingsFor(fs.readFileSync(source, "utf8")).has(fragment)) {
@@ -71,7 +71,7 @@ function inspectTarget(source, rawTarget, line) {
     return;
   }
   const fragmentMatch = rawTarget.match(/#([^#]+)$/);
-  if (fragmentMatch && /\\.mdx?$/i.test(destination)) {
+  if (fragmentMatch && /\.mdx?$/i.test(destination)) {
     const fragment = decodeURIComponent(fragmentMatch[1]);
     if (!headingsFor(fs.readFileSync(destination, "utf8")).has(fragment)) {
       errors.push(`${path.relative(root, source)}:${line}: missing heading ${rawTarget}`);
@@ -80,16 +80,16 @@ function inspectTarget(source, rawTarget, line) {
 }
 
 for (const file of files) {
-  if (!fs.existsSync(file) || !/\\.mdx?$/i.test(file)) continue;
+  if (!fs.existsSync(file) || !/\.mdx?$/i.test(file)) continue;
   const source = fs.realpathSync(file);
   if (seen.has(source)) continue;
   seen.add(source);
   const content = fs.readFileSync(source, "utf8");
   checked += 1;
-  const lines = content.split(/\\r?\\n/);
+  const lines = content.split(/\r?\n/);
   lines.forEach((lineText, index) => {
     const line = index + 1;
-    const markdown = /!?\\[[^\\]]*\\]\\((<[^>]+>|(?:\\\\.|[^()\\s]|\\([^)]*\\))*)(?:\\s+["'][^"']*["'])?\\)/g;
+    const markdown = /!?\[[^\]]*\]\((<[^>]+>|(?:\\.|[^()\s]|\([^)]*\))*)(?:\s+["'][^"']*["'])?\)/g;
     for (const match of lineText.matchAll(markdown)) inspectTarget(source, match[1], line);
     const html = /(?:href|src)=["']([^"']+)["']/gi;
     for (const match of lineText.matchAll(html)) inspectTarget(source, match[1], line);
