@@ -45,22 +45,22 @@ function mapTpvCashierState(result) {
         data: {
             cashRegisterStatus: closePending ? "CIERRE_PENDIENTE" : (open ? "ABIERTA" : "CERRADA"),
             closePending,
-            openingCash: data.nextSessionPreview?.openingCash ?? null,
-            openingCashSource: data.nextSessionPreview?.openingCashSource || null,
+            openingCash: data.openingCash ?? data.nextSessionPreview?.openingCash ?? null,
+            openingCashSource: data.nextSessionPreview?.openingCashSource || data.cajaActual?.snapshotSource || null,
             netAmount: amounts.reduce((sum, value) => sum + value, 0),
             totalOperations: data.totalOperations ?? 0,
             operationDate,
             sessionId: data.sessionId || null,
             sessionPayments: {
-                EFECTIVO: { amount: data.cashAmount ?? null },
-                TARJETA: { amount: data.cardAmount ?? null },
-                BIZUM: { amount: data.bizumAmount ?? null },
+                EFECTIVO: { amount: data.cashAmount ?? null, ticketCount: data.paymentCountByMethod?.EFECTIVO ?? null },
+                TARJETA: { amount: data.cardAmount ?? null, ticketCount: data.paymentCountByMethod?.TARJETA ?? null },
+                BIZUM: { amount: data.bizumAmount ?? null, ticketCount: data.paymentCountByMethod?.BIZUM ?? null },
             },
-            openedBy: data.openedBy || null,
-            openedByName: data.operatorDisplayName || data.openedByName || null,
+            openedBy: data.openedBy || data.operatorId || data.actorId || data.cajaActual?.openedBy || null,
+            openedByName: data.operatorDisplayName || data.authenticatedDisplayName || data.openedByName || data.cajaActual?.openedBy || null,
             openedAt: data.openedAt || null,
-            closedBy: data.closedBy || null,
-            closedByName: data.closedByName || null,
+            closedBy: data.closedBy || data.cajaActual?.closedBy || null,
+            closedByName: data.closedByName || data.cajaActual?.closedByName || null,
             closedAt: data.closedAt || null,
             cashAmount: data.cashAmount ?? null,
             expectedCash: data.expectedCash ?? null,
@@ -216,13 +216,13 @@ $w.onReady(async () => {
                         code: "UNKNOWN_ACTION",
                         message: "Accion no reconocida",
                     },
-                }, payload);
+                }, message);
                 return;
             }
 
             try {
                 const result = await handler({ payload, traceId });
-                reply(`${type}_RES`, result, payload);
+                reply(`${type}_RES`, result, message);
             } catch (error) {
                 reply(`${type}_RES`, {
                     status: "ERROR",
