@@ -545,3 +545,14 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[No implementado]** No hay captura raw conectada a productores, handlers, CMS, Graph, Power Automate o SharePoint; no hay SHA-256/read-back ni fixtures reales/sintéticos completos por dominio. No se modificaron Wix, SharePoint, ACL, secretos, webhooks ni flujos.
 - **[Siguiente P0]** Obtener fixtures de eventos originales por dominio, cerrar idempotencia/reintentos y definición de bytes para SHA-256/read-back; después implementar writer append-only independiente de C3 bajo gates de ubicación física, ACL, retención y QA.
 - **[Seguridad]** `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar writers ni side effects. Wix Runtime, SharePoint E2E y producción permanecen **NO-GO**.
+
+
+## Contratos de productores raw — fase de diseño P0 — 2026-12-13
+
+- **[Diseño completado para reservas, pedidos y pagos]** Se versionó [RAW-SOURCE-PRODUCER-CONTRACTS-READINESS](architecture/RAW-SOURCE-PRODUCER-CONTRACTS-READINESS.md): identidad de evento vs registro, captura antes de proyecciones, separación Velo/REST, GET snapshots independientes, matriz de fixtures y reglas de replay/out-of-order.
+- **[Fuentes oficiales Wix contrastadas]** About Webhooks, flujo Single-Service Booking, Payments/Transactions/Orders, Bookings API y Capture Authorized Payments. Los webhooks pueden llegar duplicados/fuera de orden o incompletos; un GET de entidad es un snapshot distinto, no el evento original.
+- **[Pagos]** Se incorpora Wix Cashier Payment Event como productor transversal a capturar por separado; la suscripción, endpoint y entrega efectivos siguen sin verificarse.
+- **[No inventado]** No se han creado fixtures representativos ni schemas internos de payload sin capturas auténticas del entorno sintético. No se conectaron handlers ni writers.
+- **[Validación de baseline]** En el HEAD anterior c968bd1fc3be53bc578c77c9018dd57434cf7d07, los workflows post-merge fueron SUCCESS: Backend offline quality gates [run 49060543316], Gitleaks [run 49060543371] y Documentation quality [run 49060543355]. La suite completa, Layer 1, Layer 2, validadores SDK y ESLint finalizaron correctamente.
+- **[Cierre de fase]** Descubrimiento y diseño contractual P0 inicial: **COMPLETADO**. Captura raw, fixtures auténticos, schemas internos, writer append-only, SHA-256/read-back y E2E Wix→SharePoint: **PENDIENTES / NO-GO**.
+- **[Seguridad]** `EXTERNAL_INTEGRATION_READ_ONLY=true`; sin cambios en Wix, SharePoint, Power Automate, ACL, secretos, automatizaciones, webhooks ni datos. Producción sigue **NO-GO**.
