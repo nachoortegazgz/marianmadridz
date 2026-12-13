@@ -63,6 +63,17 @@ function fail(code) {
     return error;
 }
 
+/** Verify the downloaded RAW artifact bytes against the outbox checksum. */
+export async function verifyRawSourceReadBackChecksum(readback, expectedChecksum, mismatchCode = "RAW_GRAPH_CHECKSUM_MISMATCH") {
+    if (typeof readback !== "string" || typeof expectedChecksum !== "string" ||
+        !/^[a-f0-9]{64}$/.test(expectedChecksum)) {
+        throw fail("RAW_GRAPH_READBACK_CHECKSUM_INPUT_INVALID");
+    }
+    const actualChecksum = await hashSHA256(readback);
+    if (actualChecksum !== expectedChecksum) throw fail(mismatchCode);
+    return actualChecksum;
+}
+
 async function secret(name) {
     try {
         return await getSecretValue(name);
@@ -375,10 +386,11 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         if (error?.code) throw error;
         throw fail("RAW_GRAPH_READBACK_FAILED");
     }
-    const actualChecksum = await hashSHA256(readback);
-    if (actualChecksum !== artifact.contentChecksum) {
-        throw fail(alreadyExisted ? "RAW_GRAPH_EXISTING_ITEM_CHECKSUM_MISMATCH" : "RAW_GRAPH_CHECKSUM_MISMATCH");
-    }
+    const actualChecksum = await verifyRawSourceReadBackChecksum(
+        readback,
+        artifact.contentChecksum,
+        alreadyExisted ? "RAW_GRAPH_EXISTING_ITEM_CHECKSUM_MISMATCH" : "RAW_GRAPH_CHECKSUM_MISMATCH"
+    );
     return {
         itemId: String(item.id),
         webUrl: typeof item.webUrl === "string" ? item.webUrl : null,

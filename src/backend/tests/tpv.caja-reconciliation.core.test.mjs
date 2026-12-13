@@ -270,3 +270,19 @@ test("synthetic QA opening fund migrates only under the explicit 300 EUR predica
     assert.equal(new Date(runtime.legacyProjection.legacySource.openedAt).getTime(), legacy.openedAt.getTime());
     assertTpvCajaIntegrity(migrated, { allowBootstrap: true });
 });
+
+
+test("legacy CajaActual reconciliation rejects malformed numeric zero markers", () => {
+    const base = fixture();
+    assert.equal(isLegacyUnverifiedCajaActualReconciliable(base, {
+        singletonId: "SINGLE_ITEM_ID",
+        singletonKey: "CAJA_PRINCIPAL",
+    }), true);
+    assert.equal(isLegacyUnverifiedCajaActualReconciliable({
+        ...base,
+        openingCashAmount: "0x0",
+    }, {
+        singletonId: "SINGLE_ITEM_ID",
+        singletonKey: "CAJA_PRINCIPAL",
+    }), false);
+});

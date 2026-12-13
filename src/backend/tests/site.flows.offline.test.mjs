@@ -462,6 +462,16 @@ test('FLOW-CAJA-02 payload incorrecto => rechazos deterministas sin contaminar l
   assert.strictEqual(neg.status, 'ERROR');
   assert.strictEqual(neg.error.code, 'INVALID_AMOUNT');
 
+  for (const [index, totalAmount] of ['0x10', '1e2', ''].entries()) {
+    const invalidFormat = await cajas.registerManualTransaction({
+      totalAmount,
+      paymentMethod: 'EFECTIVO',
+      transactionId: `flow-caja-invalid-amount-format-${index}`,
+    });
+    assert.strictEqual(invalidFormat.status, 'ERROR');
+    assert.strictEqual(invalidFormat.error.code, 'INVALID_AMOUNT');
+  }
+
   const badMethod = await cajas.registerManualTransaction({ totalAmount: 10, tipoFactura: 'F2', paymentMethod: 'ONLINE-CRYPTO', transactionId: 'flow-caja-invalid-payment' });
   assert.strictEqual(badMethod.status, 'ERROR');
   assert.strictEqual(badMethod.error.code, 'INVALID_PAYMENT_METHOD');
@@ -1241,6 +1251,22 @@ test('P0-FISCAL-TX-03 manual fiscal writer rejects missing VAT rate before ledge
   assert.equal(percentRate.status, 'ERROR');
   assert.equal(percentRate.error.code, 'FISCAL_TAX_RATE_REQUIRED');
   assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
+
+  for (const [index, tipoImpositivo] of ['2.1e-1', '0x1'].entries()) {
+    const invalidRate = await cajas.registerManualTransaction({
+      totalAmount: 50,
+      tipoFactura: 'F2',
+      operationDescription: 'Tipo impositivo con formato no decimal',
+      paymentMethod: 'EFECTIVO',
+      movementType: 'VENTA',
+      tipoImpositivo,
+      transactionId: `p0-invalid-vat-format-${index}`,
+      channelType: 'PRESENCIAL',
+    });
+    assert.equal(invalidRate.status, 'ERROR');
+    assert.equal(invalidRate.error.code, 'FISCAL_TAX_RATE_REQUIRED');
+    assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
+  }
 });
 
 test('P0-FISCAL-TX-02 identical retries are idempotent and changed payload is rejected', async () => {

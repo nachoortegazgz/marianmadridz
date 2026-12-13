@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
+import { toMinorUnitsExact } from "public/mmUtils";
 
 const repoRoot = new URL("../../../", import.meta.url);
 const read = (path) => readFile(new URL(path, repoRoot), "utf8");
@@ -207,7 +208,7 @@ test("TPV controller parses localized amounts without guessing ambiguous separat
     const controller = await read("src/public/tpvPageController.js");
     const numericSource = controller.match(/function numeric\([\s\S]*?\n}\n/)?.[0];
     assert.ok(numericSource, "controller numeric normalizer must exist");
-    const context = {};
+    const context = { toMinorUnitsExact };
     new Script(numericSource + "\nglobalThis.numeric = numeric;").runInNewContext(context);
     assert.equal(context.numeric("12,50", "AMOUNT"), 12.5);
     assert.equal(context.numeric("12.50", "AMOUNT"), 12.5);
@@ -275,7 +276,7 @@ test("TPV payment controller normalizes cash and externally confirmed card/Bizum
     assert.ok(optionalString, "optionalString normalizer must exist");
     assert.ok(numeric, "numeric normalizer must exist");
     assert.ok(normalizer, "sale payment normalizer must exist");
-    const context = {};
+    const context = { toMinorUnitsExact };
     new Script("const MAX_KEY_LEN = 120;\n" + optionalString + "\n" + numeric + "\n" + normalizer + "\nglobalThis.normalizeSalePayments = normalizeSalePayments;").runInNewContext(context);
     assert.deepEqual(JSON.parse(JSON.stringify(context.normalizeSalePayments([{ method: "EFECTIVO", amount: 20, change: 4.5 }]))),
         [{ medioPago: "EFECTIVO", importe: 20, importeCambio: 4.5 }]);

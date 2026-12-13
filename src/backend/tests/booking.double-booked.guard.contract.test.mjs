@@ -68,3 +68,15 @@ test('COMPENSATION-QUEUE-01 producer matches cron query and lifecycle contract',
   assert.match(cron, /revision:\s*String\(currentRevision\)/);
   assert.doesNotMatch(cron, /Number\(payload\.revision\s*\|\|\s*comp\?\.revision\)/);
 });
+
+
+test("COMPENSATION-QUEUE-02 transaction intent failure cannot bypass durable queue attempt", () => {
+  const compensationCatch = source.indexOf("} catch (cancelErr) {");
+  const intentUpdate = source.indexOf("await updateBookingWriterIntent(", compensationCatch);
+  const intentCatch = source.indexOf("} catch (intentError) {", intentUpdate);
+  const queueInsert = source.indexOf("await elevatedInsert(COMPENSACIONES_COL, {", compensationCatch);
+  assert.ok(compensationCatch >= 0);
+  assert.ok(intentUpdate > compensationCatch);
+  assert.ok(intentCatch > intentUpdate, "writer-intent persistence must be isolated as best-effort");
+  assert.ok(queueInsert > intentCatch, "durable compensation queue must still be attempted after intent update failure");
+});

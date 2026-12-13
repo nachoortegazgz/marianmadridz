@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 await import("./loader.mjs");
-const { uploadAndVerifySharePointPackage, uploadAndVerifyRawSourceArtifact, syntheticQaPath } = await import("../exports/sharePointGraph.js");
+const { uploadAndVerifySharePointPackage, uploadAndVerifyRawSourceArtifact, verifyRawSourceReadBackChecksum } = await import("../exports/sharePointGraph.js");
 
 const originalFetch = globalThis.fetch;
 const originalGraphFlag = globalThis.__mmGraphFetchInstalled;
@@ -94,6 +94,18 @@ after(() => {
     else globalThis.__mmGraphFetchInstalled = originalGraphFlag;
 });
 
+
+test("RAW read-back checksum verification rejects divergent bytes", async () => {
+    const expected = createHash("sha256").update("original-artifact", "utf8").digest("hex");
+    assert.equal(
+        await verifyRawSourceReadBackChecksum("original-artifact", expected),
+        expected
+    );
+    await assert.rejects(
+        verifyRawSourceReadBackChecksum("tampered-artifact", expected),
+        { code: "RAW_GRAPH_CHECKSUM_MISMATCH" }
+    );
+});
 
 test("raw SharePoint transport stays blocked by the global read-only latch before Graph authentication", async () => {
     const rawContent = JSON.stringify({ eventId: "raw-qa-blocked", sourceDomain: "orders" });

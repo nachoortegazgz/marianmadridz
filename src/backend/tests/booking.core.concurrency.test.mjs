@@ -706,6 +706,15 @@ test('BCORE-PAIR-02 inverted phase order fails closed', () => {
   }));
 });
 
+test('BCORE-PAIR-03 dateYmd mismatch fails closed instead of being silently overwritten', () => {
+  assert.throws(() => BU._buildPairFingerprint({
+    serviceId: SVC, linkedPhases: 'F1+F2', dateYmd: '2026-10-16',
+    f1Start: '2026-10-15T09:00:00', f1End: '2026-10-15T10:00:00',
+    f2Start: '2026-10-15T10:15:00', f2End: '2026-10-15T11:15:00',
+    resourceId: RES_A,
+  }), /dateYmd must match f1Start date/);
+});
+
 
 // ---------------------------------------------------------------------------
 // LOCATION CONTRACT (CORE-53..57)
@@ -847,8 +856,8 @@ test('BOOKING-AMOUNT-01 booking writer does not coerce invalid totalAmount to ze
   const end = source.indexOf('const doc =', start);
   assert.ok(start >= 0 && end > start);
   const amountBlock = source.slice(start, end);
-  assert.match(amountBlock, /validTotalAmountType/);
-  assert.match(amountBlock, /Number\.isFinite\(parsedTotalAmount\)/);
+  assert.match(amountBlock, /parseFiniteNumber\(rawTotalAmount\)/);
+  assert.match(amountBlock, /parsedTotalAmount === null/);
   assert.match(amountBlock, /const totalAmount = _roundMoney\(parsedTotalAmount\)/);
   assert.match(amountBlock, /totalAmount is required and must be a finite non-negative amount/);
   assert.doesNotMatch(amountBlock, /\|\|\s*0/);
@@ -1017,4 +1026,53 @@ test('BCORE-TX-16 failed transaction preserves both phase writer intents for rec
   assert.equal(row.payload.writerIntent.phases.F2.status, 'INTENT');
   assert.equal(row.payload.writerIntent.phases.F2.writerCallStartedAt, '2026-12-13T12:00:00.000Z');
   assert.equal(row.payload.error, 'synthetic F2 writer failure');
+});
+
+
+test("BCORE-LOCK-07 storage read failure is not reported as a missing or released lock", async () => {
+  wixDataMock._reset();
+  const key = BC.generateSlotKey(SVC, RES_A, new Date("2026-10-15T08:00:00Z"), new Date("2026-10-15T09:00:00Z"));
+  const acquired = await BC._lockSlotKeyOrFail(key, "owner-read-failure", 60000, SVC);
+  assert.equal(acquired.ok, true);
+
+  const originalGet = wixDataMock.get;
+  wixDataMock.get = async () => {
+    throw Object.assign(new Error("simulated CMS read outage"), { code: "CMS_UNAVAILABLE" });
+  };
+  try {
+    const released = await BC._unlockSlotKey(key, "owner-read-failure", {
+      expectedVersion: acquired.version,
+      expectedLockToken: acquired.lockToken,
+    });
+    assert.deepEqual(released, {
+      ok: false,
+      reason: BC.ERROR_CODES.LOCK_RELEASE_FAILED,
+      errorCode: "CMS_UNAVAILABLE",
+    });
+
+    const duplicateAcquire = await BC._lockSlotKeyOrFail(key, "owner-other", 60000, SVC);
+    assert.deepEqual(duplicateAcquire, {
+      ok: false,
+      message: BC.ERROR_CODES.DATABASE_ERROR,
+      errorCode: "CMS_UNAVAILABLE",
+    });
+  } finally {
+    wixDataMock.get = originalGet;
+  }
+
+  const stored = (wixDataMock._store.get(CONTROL) || [])[0];
+  assert.equal(stored.payload.lockStatus, "ACTIVE", "failed read must not claim that the lease was released");
+  assert.equal(stored.version, acquired.version, "failed read must not mutate the lock");
+});
+
+
+test("BOOKING-AMOUNT-02 rejects hexadecimal and exponent strings before persistence", async () => {
+  wixDataMock._reset();
+  for (const [index, totalAmount] of ["0x10", "1e2"].entries()) {
+    await assert.rejects(
+      () => BC._persistBooking(baseParams({ totalAmount }), `tr-invalid-money-${index}`),
+      (error) => error.code === BC.ERROR_CODES.INVALID_PAYLOAD
+    );
+  }
+  assert.equal((wixDataMock._store.get(CITAS) || []).length, 0);
 });

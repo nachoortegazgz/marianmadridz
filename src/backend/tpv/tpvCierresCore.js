@@ -1,4 +1,5 @@
 import { SDK_CONFIG, TPV_PAYMENT_METHOD } from "backend/internalConfig";
+import { parseFiniteNumber } from "public/mmUtils";
 import {
     getCommittedTpvSales,
     getPendingTpvSales,
@@ -22,8 +23,8 @@ function readMinorAmount(value, errorCode, { defaultValue, allowNegative = false
         ? defaultValue
         : value;
     if (raw === undefined) throw new Error(errorCode);
-    const amount = Number(raw);
-    if (!Number.isSafeInteger(amount) || (!allowNegative && amount < 0)) {
+    const amount = parseFiniteNumber(raw);
+    if (amount === null || !Number.isSafeInteger(amount) || (!allowNegative && amount < 0)) {
         throw new Error(errorCode);
     }
     return amount;
@@ -71,6 +72,14 @@ export function calculateTpvSessionSummary({
         bonoMinor: 0,
         giftCardMinor: 0,
         otherMinor: 0,
+        paymentCountByMethod: {
+            EFECTIVO: 0,
+            TARJETA: 0,
+            BIZUM: 0,
+            BONO: 0,
+            TARJETA_REGALO: 0,
+            OTROS: 0,
+        },
         cashInMinor: 0,
         cashOutMinor: 0,
         serviceSalesMinor: 0,
@@ -166,21 +175,27 @@ export function calculateTpvSessionSummary({
         switch (payment.paymentMethod) {
         case TPV_PAYMENT_METHOD.EFECTIVO:
             totals.cashMinor = addMinorAmount(totals.cashMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            totals.paymentCountByMethod.EFECTIVO += 1;
             break;
         case TPV_PAYMENT_METHOD.TARJETA:
             totals.cardMinor = addMinorAmount(totals.cardMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            totals.paymentCountByMethod.TARJETA += 1;
             break;
         case TPV_PAYMENT_METHOD.BIZUM:
             totals.bizumMinor = addMinorAmount(totals.bizumMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            totals.paymentCountByMethod.BIZUM += 1;
             break;
         case TPV_PAYMENT_METHOD.BONO:
             totals.bonoMinor = addMinorAmount(totals.bonoMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            totals.paymentCountByMethod.BONO += 1;
             break;
         case TPV_PAYMENT_METHOD.TARJETA_REGALO:
             totals.giftCardMinor = addMinorAmount(totals.giftCardMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            totals.paymentCountByMethod.TARJETA_REGALO += 1;
             break;
         case TPV_PAYMENT_METHOD.OTROS:
             totals.otherMinor = addMinorAmount(totals.otherMinor, amount, "TPV_PAYMENT_TOTAL_OVERFLOW");
+            totals.paymentCountByMethod.OTROS += 1;
             break;
         default:
             throw new Error("TPV_PAYMENT_METHOD_CORRUPTED");
