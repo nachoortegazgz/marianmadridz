@@ -4,7 +4,7 @@ BeforeAll {
     $script:FolderStore = @{}
     $script:PostCount = 0
 
-    function Connect-MgGraph { param($TenantId, $Scopes, $NoWelcome) }
+    function Connect-MgGraph { param($TenantId, $Scopes, [switch]$NoWelcome) }
     function Get-MgContext { [pscustomobject]@{ TenantId='f1524d4e-8509-4e25-b280-dc69d338c1f5'; Account='marian@marianmadrid.onmicrosoft.com' } }
     function Invoke-MgGraphRequest { param($Method, $Uri, $ContentType, $Body) }
 
