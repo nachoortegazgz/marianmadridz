@@ -24,9 +24,12 @@ export async function writeRawSourceEvent(input, adapters = {}) {
     }
     const relativePath = resolveRawSourceMonthPath({ sourceDomain: envelope.sourceDomain,
       occurredAt: envelope.occurredAt, timeZone: envelope.timeZone || undefined });
-    const fileName = [envelope.sourceDomain, envelope.eventType || "EVENT", envelope.eventId,
+    const fileNameBase = [envelope.sourceDomain, envelope.eventType || "EVENT", envelope.eventId,
       ...(envelope.sourceRevision ? [envelope.sourceRevision] : [])]
-      .map((part) => String(part).replace(/[^A-Za-z0-9._-]/g, "_")).join("_") + ".json";
+      .map((part) => String(part).replace(/[^A-Za-z0-9._-]/g, "_")).join("_");
+    const fileName = fileNameBase.length <= 180
+      ? fileNameBase + ".json"
+      : fileNameBase.slice(0, 110) + "_" + (await hashSHA256(eventKey)) + ".json";
     const pending = { eventId: envelope.eventId, eventKey,
       sourceDomain: envelope.sourceDomain, environment: input.environment, occurredAt: envelope.occurredAt,
       relativePath, fileName, contentChecksum, serialized, status: "PENDING" };
