@@ -322,6 +322,12 @@ export function _normalizeLocalIsoStr(value) {
     const normalized = raw.replace(/\s+/, "T");
     if (!LOCAL_ISO_PATTERN.test(normalized)) return "";
     if (!isDateYmd(normalized.slice(0, 10))) return "";
+    const clock = /T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(normalized);
+    if (!clock) return "";
+    const hour = Number(clock[1]);
+    const minute = Number(clock[2]);
+    const second = Number(clock[3] || 0);
+    if (hour > 23 || minute > 59 || second > 59) return "";
     const date = new Date(normalized);
     if (Number.isNaN(date.getTime())) return "";
     return normalized;
