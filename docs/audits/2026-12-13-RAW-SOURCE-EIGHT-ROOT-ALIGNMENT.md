@@ -38,4 +38,9 @@ No se creó estructura física. La única acción disponible de creación de car
 6. E2E sintético Wix Runtime → Graph app-only → SharePoint → read-back SHA-256.
 7. Aprobación de gestoría y revisión legal/privacidad.
 
-Estado: diseño y resolver actualizados en esta rama; SharePoint sin cambios; writer raw no implementado; EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO.
+Estado: diseño y resolvedor integrados en main mediante PR #1226 (squash `c08dc8befe1082a9e96f878c36a53d2ec8fea0b7`). SharePoint sin cambios; writer raw no implementado; EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO.
+
+
+## Integración en main
+
+PR #1226 fusionada por squash en `c08dc8befe1082a9e96f878c36a53d2ec8fea0b7`. CI del PR: Layer 1, Layer 2, suite offline completa, validadores SDK Cart V2/eCommerce Transactions/TPV, ESLint, Gitleaks y calidad documental SUCCESS. `npm audit` fue omitido por configuración de workflow PR. Validación post-merge de push a main iniciada; no se declara terminada hasta observar conclusión final.
