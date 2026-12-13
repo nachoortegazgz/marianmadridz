@@ -156,7 +156,7 @@ export function assertInsertAllowed(collection, item) {
     }
 
     if (collection === BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX) {
-        const required = ["eventKey", "eventId", "sourceDomain", "occurredAt", "relativePath", "fileName", "contentChecksum", "serialized", "status", "recordType"];
+        const required = ["eventKey", "eventId", "sourceDomain", "occurredAt", "relativePath", "fileName", "contentChecksum", "status", "recordType"];
         if (required.some((field) => item[field] === undefined || item[field] === null)) {
             throw _policyError("RAW_SOURCE_OUTBOX_REQUIRED_FIELD");
         }
