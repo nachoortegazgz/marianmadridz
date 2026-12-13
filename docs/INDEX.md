@@ -56,6 +56,7 @@
 - [Mapa de writers legacy MVP-02](audits/2026-12-13-LEGACY-CASH-WRITER-CALLGRAPH.md) — call graph de pagos de reservas, ledger legacy, proyección de caja y recuperación.
 - [CAS de transacciones de reserva MVP-15](audits/2026-12-13-BOOKING-TRANSACTION-CAS.md) — versionado condicional de estados, claims y writer intent F1/F2.
 - [Identidad y rate limit de confirmPayment MVP-15](audits/2026-12-13-CONFIRM-PAYMENT-IDENTITY-RATE-LIMIT.md) — sesión resuelta antes del rate limit, sin usar orderId controlado por cliente.
+- [Confirmación sin lightbox y DOM dual seguro MVP-16](audits/2026-12-13-CONFIRMATION-QUERY-AND-DUAL-DOM.md) — fallback por bookingId de URL y renderizado F1/F2 con nodos seguros.
 - [Auditorías y evidencias fechadas](audits/) — evidencia de una ejecución concreta, nunca sustituto del estado live.
 
 ## Históricos
