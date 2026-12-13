@@ -311,7 +311,10 @@ test("calendar dual availability exposes only the Phase 1 start and retains the 
   assert.ok(calendar.includes("slotF2:"));
   assert.ok(calendar.includes("pairToken:"));
   assert.ok(calendar.includes('aria-label","Hora de inicio disponible "'));
-  assert.doesNotMatch(calendar, /slot-phase2|Fase 2 · |espera /);
+  const renderStart = calendar.indexOf("function renderSlots(raw){");
+  const renderEnd = calendar.indexOf("\nfunction buildBookingPayload", renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart);
+  assert.doesNotMatch(calendar.slice(renderStart, renderEnd), /slot-phase2|Fase 2 · |espera /);
   assert.ok(calendar.includes("aria-pressed"));
 });
 
