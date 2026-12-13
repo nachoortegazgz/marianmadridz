@@ -322,15 +322,26 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     await ensureTargetFolder(driveId, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
     const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
     let upload;
+    let item;
+    let alreadyExisted = false;
     try {
         upload = await wixFetch.fetch(itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail", {
             method: "PUT", headers: { Authorization: "Bearer " + token,
                 "Content-Type": "application/json; charset=utf-8", Accept: "application/json" },
             body: artifact.serialized,
         });
-    } catch (_) { throw fail("RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN"); }
-    if (upload.status === 409 || upload.status === 412) throw fail("RAW_GRAPH_CREATE_ONLY_CONFLICT");
-    const item = await readJson(upload, "RAW_GRAPH_UPLOAD_FAILED");
+        if (upload.status === 409 || upload.status === 412) {
+            alreadyExisted = true;
+            const existing = await graphRequest(itemUrl, token, { method: "GET" },
+                "RAW_GRAPH_EXISTING_ITEM_READ_FAILED");
+            item = existing.body;
+        } else {
+            item = await readJson(upload, "RAW_GRAPH_UPLOAD_FAILED");
+        }
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+    }
     if (!item?.id) throw fail("RAW_GRAPH_ITEM_ID_MISSING");
     let readback;
     try {
@@ -340,9 +351,11 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         readback = await response.text();
     } catch (error) { if (error?.code) throw error; throw fail("RAW_GRAPH_READBACK_FAILED"); }
     const actualChecksum = await hashSHA256(readback);
-    if (actualChecksum !== artifact.contentChecksum) throw fail("CHECKSUM_MISMATCH");
+    if (actualChecksum !== artifact.contentChecksum) {
+        throw fail(alreadyExisted ? "RAW_GRAPH_EXISTING_ITEM_CHECKSUM_MISMATCH" : "CHECKSUM_MISMATCH");
+    }
     return { itemId: String(item.id), webUrl: typeof item.webUrl === "string" ? item.webUrl : null,
-        fileName: artifact.fileName, contentChecksum: actualChecksum, readBackVerified: true };
+        fileName: artifact.fileName, contentChecksum: actualChecksum, readBackVerified: true, alreadyExisted };
 }
 
 
