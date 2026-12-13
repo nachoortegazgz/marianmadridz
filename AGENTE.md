@@ -32,6 +32,15 @@ Aplicar esta precedencia, separando el tipo de autoridad:
 
 GitHub `main` es fuente de verdad del código versionado, no prueba de despliegue en Wix. SharePoint es custodia documental/evidencial, no autoridad transaccional. Wix Apps gobierna sus dominios nativos; Wix CMS gobierna entidades propias. Consultar [AI-CONTEXT](docs/AI-CONTEXT.md), [PROJECT-CANON](docs/PROJECT-CANON.md) y [STATE-NOW](docs/STATE-NOW.md).
 
+### Verificación de fuentes externas
+
+- Para APIs, permisos, límites, autenticación, licencias y comportamiento de proveedores, consultar primero la documentación oficial vigente del producto y la versión realmente usada.
+- Registrar URL oficial, título, fecha de consulta y versión/fecha del contenido cuando esté disponible. No copiar fragmentos extensos; resumir el requisito y enlazar la fuente.
+- Si la documentación oficial no resuelve el caso, recurrir a fuentes profesionales reconocidas (estándares, documentación de proyectos mantenidos, análisis técnicos reproducibles) y etiquetarlas como secundarias.
+- Foros, respuestas generadas por IA, blogs comerciales y auditorías automáticas sirven como pistas, nunca como autoridad suficiente para modificar contratos, seguridad o fiscalidad.
+- Cuando dos fuentes discrepen, priorizar el contrato oficial aplicable y reproducir el comportamiento en un entorno seguro. Registrar la discrepancia y la fecha de verificación.
+- Las instrucciones del proyecto y los datos observados pueden restringir cómo se usa una API, pero no cambian el contrato publicado por el proveedor.
+
 ## 4. Invariantes de arquitectura y seguridad
 
 - No inventar APIs, nombres de colecciones, campos, IDs, estados, resultados, permisos, rutas ni evidencias.
@@ -92,6 +101,16 @@ Los flujos anteriores son procedimientos de trabajo recomendados y patrones ya u
 - Mantener los documentos cortos, orientados a tareas y con enlaces internos relativos comprobables.
 
 La política normativa es [DOCUMENTATION-POLICY](docs/DOCUMENTATION-POLICY.md).
+
+### Taxonomía documental y calidad
+
+Aplicar la clasificación Diátaxis sin imponer una reorganización masiva:
+- **Tutorial:** enseña a una persona nueva mediante un recorrido completo y reproducible.
+- **Guía práctica (how-to):** resuelve una tarea concreta con prerrequisitos, pasos y resultado esperado.
+- **Referencia:** describe contratos, campos, APIs, esquemas, configuraciones y límites con precisión.
+- **Explicación/ADR:** expone el porqué, alternativas, consecuencias y decisiones.
+
+Un documento puede enlazar a los otros tipos, pero no debe mezclar un tutorial largo, un inventario de referencia y un runbook operativo sin separar claramente sus propósitos. En títulos de tareas, usar verbos de acción; usar nombres descriptivos para conceptos y referencias.
 
 ## 9. Prompt negativo — prohibiciones expresas
 
