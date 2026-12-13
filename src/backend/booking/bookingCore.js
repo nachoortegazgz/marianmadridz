@@ -1659,6 +1659,7 @@ export async function _failTransaction(pairToken, errorMessage, retryable) {
             ownerTraceId: current ? current.ownerTraceId : "",
             writerIntent: current ? current.writerIntent : null,
             error: String(errorMessage || ERROR_CODES.UNKNOWN_ERROR),
+            writerIntent: current ? current.writerIntent : null,
             terminalAt: isRetryable ? null : new Date().toISOString(),
         },
         current ? current.doc : null
