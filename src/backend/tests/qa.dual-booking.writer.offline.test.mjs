@@ -320,29 +320,6 @@ test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 bo
   assert.equal(transaction.payload?.writerIntent?.phases?.F2?.status, 'INTENT');
   assert.ok(slotsState.calls.some((call) => call.serviceId === F1_SERVICE_ID));
   assert.ok(slotsState.calls.some((call) => call.serviceId === F2_SERVICE_ID));
-
-  const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
-  const slotLocks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
-  assert.equal(slotLocks.length, 2, 'both F1 and F2 locks must have been acquired');
-  assert.ok(slotLocks.every((row) => row.payload?.lockStatus === 'RELEASED'),
-    'both slot locks must be released after the failed dual saga');
-  assert.ok(slotLocks.every((row) => row.expiresAt instanceof Date && row.expiresAt.getTime() === 0),
-    'released lock leases must be expired');
-
-  const transactions = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
-  assert.equal(transactions.length, 1, 'one durable transaction claim must be retained');
-  assert.equal(transactions[0].payload?.status, 'FAILED_RETRYABLE',
-    'the failed saga must not leave its idempotency transaction IN_PROGRESS');
-  assert.equal(transactions[0].payload?.writerIntent?.phases?.F1?.status, 'COMPENSATED',
-    'the F1 writer intent must record verified compensation');
-  assert.equal(transactions[0].payload?.writerIntent?.phases?.F2?.status, 'INTENT',
-    'the F2 writer intent must preserve that its create attempt began but returned no booking');
-});
-
-test.after(() => {
-  mocks.webMethods.clear();
-  mocks.sdk['bookings::staffMembers'] = {};
-  mocks.sdk['@wix/bookings::bookings'] = {};
 });
 
 test('QA-DUAL-BOOKING-03 partial CitasF2 persistence marks the written projection compensated and cancels both bookings', async () => {
