@@ -212,3 +212,21 @@ Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`. No activar writer, cron, webhook
 
 **Dictamen:** la estructura lógica y las ocho raíces están provisionadas; la capa externa no está completada. El riesgo inmediato P0 es la no uniformidad de ACL y la escritura heredada en 01–04/06. La ruta sintética está corregida en rama, pero el subárbol QA y sus ACL aún no están provisionados. Retención, auditoría, residencia, grant app-only, Power Automate y E2E Runtime permanecen pendientes.
 
+
+## 12. Petición de autorización de escritura QA (no ejecutada)
+
+Las once rutas de destino canónicas son:
+
+1. `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO`
+2. `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/_QA_SINTETICO/Movimientos_Fuente/2026/12`
+3. `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/2026/Registros_Horarios_Mensuales/12`
+4. `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/01_Reservas/2026/12`
+5. `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/02_Pedidos/2026/12`
+6. `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/03_Pagos_Transacciones/2026/12`
+7. `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/04_TPV/2026/12`
+8. `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/05_Caja_Movimientos/2026/12`
+9. `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/06_Devoluciones_Reembolsos/2026/12`
+10. `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/07_Facturas/2026/12`
+11. `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/08_Documentos/2026/12`
+
+Operación solicitada: crear únicamente los segmentos de carpeta que falten para que existan esas 11 rutas completas, dentro del Site ID y Drive ID indicados en §2; no sobrescribir, renombrar, mover ni borrar ningún elemento existente. La creación es reversible mientras las carpetas permanezcan vacías; una vez que contengan datos no se eliminarán automáticamente. Evidencia: lectura Graph pre/post de cada ruta, IDs Graph, identidad app, timestamp, salida del runbook y SHA-256 del manifiesto de resultados. La autorización no incluye cambios de ACL, grant app-only, retención ni escritura de archivos.
