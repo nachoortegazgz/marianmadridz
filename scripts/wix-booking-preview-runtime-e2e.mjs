@@ -10,6 +10,11 @@ const simpleUrlOverride = String(process.env.WIX_BOOKING_SIMPLE_URL || "").trim(
 const dualUrlOverride = String(process.env.WIX_BOOKING_DUAL_URL || "").trim();
 const statePath = String(process.env.WIX_BOOKING_STORAGE_STATE_PATH || "").trim();
 const moduleRoot = String(process.env.PLAYWRIGHT_MODULE_ROOT || "").trim();
+const testIdentity = {
+    name: String(process.env.WIX_BOOKING_TEST_NAME || "").trim(),
+    email: String(process.env.WIX_BOOKING_TEST_EMAIL || "").trim(),
+    phone: String(process.env.WIX_BOOKING_TEST_PHONE || "").trim(),
+};
 const runId = String(process.env.GITHUB_RUN_ID || ("local-" + Date.now())).replace(/[^a-zA-Z0-9-]/g, "");
 
 assert.equal(runtimeTarget, "preview", "BOOKING_RUNTIME_TARGET_MUST_BE_PREVIEW");
@@ -21,6 +26,9 @@ assert.equal(
 );
 assert.ok(statePath, "BOOKING_MEMBER_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
+assert.ok(testIdentity.name.length >= 2, "BOOKING_TEST_NAME_SECRET_REQUIRED");
+assert.match(testIdentity.email, /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/, "BOOKING_TEST_EMAIL_SECRET_INVALID");
+assert.match(testIdentity.phone, /^\\+?[0-9][0-9 ()-]{6,20}$/, "BOOKING_TEST_PHONE_SECRET_INVALID");
 
 function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
     let url;
@@ -70,6 +78,8 @@ const report = {
     },
     cases: [],
     externalPaymentsObserved: false,
+    paymentMode: "NO_CHARGE_ONLY; BOOKING_PAYMENT_SIMULATOR_NOT_IMPLEMENTED",
+    testIdentityVerified: false,
     participantNotificationsRequested: false,
     smsRemindersRequested: false,
     cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION",
@@ -290,16 +300,18 @@ async function runCase(browser, testCase) {
         await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 60000 });
         await frame.locator("#inputName").waitFor({ state: "visible", timeout: 30000 });
 
-        await frame.waitForFunction(() => {
+        // Override any preloaded Wix member profile with the protected QA identity.
+        await frame.locator("#inputName").fill(testIdentity.name);
+        await frame.locator("#inputEmail").fill(testIdentity.email);
+        await frame.locator("#inputPhone").fill(testIdentity.phone);
+        const identityMatches = await frame.evaluate((expected) => {
             const value = (id) => String(document.getElementById(id)?.value || "").trim();
-            return Boolean(value("inputName") && value("inputEmail") && value("inputPhone"));
-        }, null, { timeout: 20000 });
-
-        const profileComplete = await frame.evaluate(() => {
-            const value = (id) => String(document.getElementById(id)?.value || "").trim();
-            return Boolean(value("inputName") && value("inputEmail") && value("inputPhone"));
-        });
-        assert.equal(profileComplete, true, testCase.name.toUpperCase() + "_QA_MEMBER_PROFILE_INCOMPLETE");
+            return value("inputName") === expected.name &&
+                value("inputEmail").toLowerCase() === expected.email.toLowerCase() &&
+                value("inputPhone").replace(/[^0-9+]/g, "") === expected.phone.replace(/[^0-9+]/g, "");
+        }, testIdentity);
+        assert.equal(identityMatches, true, testCase.name.toUpperCase() + "_QA_IDENTITY_MISMATCH");
+        report.testIdentityVerified = true;
 
         await frame.locator("#inputPreferences").fill(marker);
         await frame.locator('input[name="channelType"][value="PRESENCIAL"]').check();
@@ -325,7 +337,7 @@ async function runCase(browser, testCase) {
         assert.ok(message.bridgeId, testCase.name.toUpperCase() + "_RESPONSE_BRIDGE_ID_MISSING");
         assert.equal(message.status, "SUCCESS", testCase.name.toUpperCase() + "_BOOKING_FAILED:" + message.errorCode);
         assert.equal(message.isDual, testCase.dual, testCase.name.toUpperCase() + "_BOOKING_TYPE_MISMATCH");
-        assert.equal(message.requiresPayment, false, testCase.name.toUpperCase() + "_UNEXPECTED_PAYMENT_REQUIRED");
+        assert.equal(message.requiresPayment, false, testCase.name.toUpperCase() + "_UNEXPECTED_PAYMENT_REQUIRED; PAYMENT_SIMULATOR_UNAVAILABLE");
         assert.equal(message.channelType, "PRESENCIAL", testCase.name.toUpperCase() + "_CHANNEL_MISMATCH");
         assert.equal(message.bookingIds.length, testCase.dual ? 2 : 1, testCase.name.toUpperCase() + "_BOOKING_COUNT_MISMATCH");
         assert.equal(message.bookingIds[0], message.bookingId, testCase.name.toUpperCase() + "_PRIMARY_BOOKING_ID_MISMATCH");
@@ -349,7 +361,7 @@ async function runCase(browser, testCase) {
             channelType: message.channelType,
             requiresPayment: message.requiresPayment,
             qaMarker: marker,
-            qaMemberProfileComplete: profileComplete,
+            qaIdentityVerified: identityMatches,
             confirmationUi: statusText.slice(0, 180),
             paymentRequestsObservedDuringSubmit: paymentRequests - paymentRequestsBeforeSubmit,
         };
