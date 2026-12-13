@@ -122,8 +122,15 @@ test("bulk patch policy allows idempotency transaction CAS and rejects unconditi
         { fieldPath: "bookingId", action: "SET_FIELD", value: "booking" },
     ], {
         controlType: { $eq: CONTROL_TYPE.IDEMPOTENCY },
-        heartbeatAt: { $eq: new Date() },
         version: { $eq: 1 },
+    }));
+    assert.doesNotThrow(() => assertBulkPatchAllowed(collection, [
+        { fieldPath: "payload", action: "SET_FIELD", value: {} },
+        { fieldPath: "heartbeatAt", action: "SET_FIELD", value: new Date() },
+        { fieldPath: "version", action: "SET_FIELD", value: 1 },
+    ], {
+        controlType: { $eq: CONTROL_TYPE.IDEMPOTENCY },
+        heartbeatAt: { $eq: new Date() },
     }));
 
     assert.throws(() => assertBulkPatchAllowed(collection, [
