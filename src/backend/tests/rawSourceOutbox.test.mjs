@@ -25,7 +25,8 @@ const sample = {
     relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
     fileName: "orders_CREATED_event-001.json",
     contentChecksum: "a".repeat(64),
-    serialized: "{\"schemaVersion\":\"1.0.0\"}",
+    eventType: "ORDER_CREATED",
+    serialized: JSON.stringify({ schemaVersion: "1.0.0", eventType: "ORDER_CREATED", rawPayload: { orderId: "synthetic-order-001" } }),
     status: "PENDING",
 };
 
