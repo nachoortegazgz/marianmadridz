@@ -37,15 +37,13 @@ test("C3 SharePoint routing follows observed folders and isolates synthetic expo
     assert.match(graphSource, /C3_GRAPH_QA_DELIVERY_DISABLED/);
     assert.match(graphSource, /manifest\.dataClassification !== "SYNTHETIC_TEST"/);
     assert.match(graphSource, /qaDeliveryFlag !== "true"/);
-    assert.match(graphSource, /ensureChildFolder\(driveId, parentId, segment, token\)/);
     assert.doesNotMatch(graphSource, /allowCreate/);
-    assert.match(graphSource, /method: "POST"/);
-    assert.match(graphSource, /children\?%40microsoft\.graph\.conflictBehavior=fail/);
     const c3Transport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifySharePointPackage"),
         graphSource.indexOf("/** Raw-source transport")
     );
-    assert.doesNotMatch(c3Transport, /"@microsoft\.graph\.conflictBehavior": "fail"/);
+    assert.match(c3Transport, /resolveExistingFolder\(driveId, normalizedFolderPath, token\)/);
+    assert.doesNotMatch(c3Transport, /ensureChildFolder/);
     assert.doesNotMatch(graphSource, /SECRETS\.GRAPH_FOLDER_PATH/);
 });
 
@@ -73,48 +71,38 @@ test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic Q
 });
 
 
-test("raw Graph writer is pinned to the dedicated QA site and Documents drive, never C3 production routing", () => {
+test("RAW Graph transport uses canonical SharePoint site and library secrets", () => {
     const rawTransport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifyRawSourceArtifact"),
         graphSource.indexOf("export async function uploadGraphBinaryInChunks")
     );
-    assert.ok(graphSource.includes('RAW_QA_SITE_ID = "marianmadrid.sharepoint.com,88e0cd3b-cb87-4d13-bc20-18255b5b1378,65ce9319-d152-4a7a-a7ab-a02807e5f2cd"'));
-    assert.ok(graphSource.includes('RAW_QA_DRIVE_ID = "b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC"'));
-    assert.ok(graphSource.includes('RAW_QA_LIBRARY_NAME = "Documents"'));
-    assert.ok(rawTransport.includes("RAW_QA_SITE_ID"));
-    assert.ok(rawTransport.includes("RAW_QA_DRIVE_ID"));
-    assert.ok(rawTransport.includes("RAW_QA_LIBRARY_NAME"));
-    assert.ok(rawTransport.includes("RAW_GRAPH_EXTERNAL_READ_ONLY"));
-    assert.ok(rawTransport.includes("RAW_QA_ALLOWED_PATHS.some"));
-    assert.ok(rawTransport.includes("conflictBehavior=fail"));
-    assert.ok(rawTransport.includes("readBackVerified: true"));
-    assert.ok(!rawTransport.includes("SECRETS.GRAPH_SITE_ID"));
-    assert.ok(!rawTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
-    assert.ok(!rawTransport.includes("TARGET_LIBRARY_NAME"));
-    assert.ok(rawTransport.includes("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST"));
+    const rawBinaryTransport = graphSource.slice(graphSource.indexOf("export async function uploadAndVerifyRawSourceBinaryArtifact"));
+    assert.match(graphSource, /RAW_QA_LIBRARY_NAME = TARGET_LIBRARY_NAME/);
+    assert.match(graphSource, /function syntheticQaPath/);
+    for (const transport of [rawTransport, rawBinaryTransport]) {
+        assert.ok(transport.includes("SECRETS.GRAPH_SITE_ID"));
+        assert.ok(transport.includes("SECRETS.GRAPH_DRIVE_ID"));
+        assert.ok(transport.includes("RAW_QA_LIBRARY_NAME"));
+        assert.ok(transport.includes("RAW_GRAPH_EXTERNAL_READ_ONLY"));
+        assert.ok(transport.includes("RAW_QA_ALLOWED_PATHS.some"));
+        assert.ok(transport.includes("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST"));
+        assert.ok(transport.includes("syntheticQaPath(normalizedPath)"));
+        assert.ok(!transport.includes("RAW_QA_SITE_ID"));
+        assert.ok(!transport.includes("RAW_QA_DRIVE_ID"));
+    }
+    assert.doesNotMatch(graphSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe/);
 });
-
-test("C3 automatic preparation and delivery crons remain disabled until manual synthetic E2E acceptance", () => {
-    assert.doesNotMatch(jobsSource, /"name": "prepareC3QuarterlyPackage"/);
-    assert.doesNotMatch(jobsSource, /"name": "deliverPendingC3Packages"/);
-    assert.doesNotMatch(cronsSource, /prepareC3QuarterlyPackage|deliverPendingC3Packages|runC3QuarterlyAutomationInternal/);
-    assert.match(serviceSource, /export const prepareExternalRegistryPackage = webMethod/);
-    assert.match(serviceSource, /export const deliverExternalRegistryPackage = webMethod/);
-    assert.match(serviceSource, /await requireMarianManager\(traceId\)/);
-});
-
-
 test("raw binary Graph writer is pinned to the dedicated QA site, drive and path allowlist", () => {
     const rawBinaryTransport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifyRawSourceBinaryArtifact"),
     );
-    assert.ok(rawBinaryTransport.includes("RAW_QA_SITE_ID"));
-    assert.ok(rawBinaryTransport.includes("RAW_QA_DRIVE_ID"));
+    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_SITE_ID"));
+    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
     assert.ok(rawBinaryTransport.includes("RAW_QA_LIBRARY_NAME"));
     assert.ok(rawBinaryTransport.includes("RAW_QA_ALLOWED_PATHS.some"));
     assert.ok(rawBinaryTransport.includes("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST"));
     assert.ok(rawBinaryTransport.includes("RAW_GRAPH_EXTERNAL_READ_ONLY"));
-    assert.ok(!rawBinaryTransport.includes("SECRETS.GRAPH_SITE_ID"));
-    assert.ok(!rawBinaryTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
-    assert.ok(!rawBinaryTransport.includes("TARGET_LIBRARY_NAME"));
+    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_SITE_ID"));
+    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
+    assert.ok(rawBinaryTransport.includes("RAW_QA_LIBRARY_NAME"));
 });

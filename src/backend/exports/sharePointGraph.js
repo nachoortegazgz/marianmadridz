@@ -7,9 +7,13 @@ import { SECRETS } from "backend/mmSecrets";
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
 const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
-const RAW_QA_SITE_ID = "marianmadrid.sharepoint.com,88e0cd3b-cb87-4d13-bc20-18255b5b1378,65ce9319-d152-4a7a-a7ab-a02807e5f2cd";
-const RAW_QA_DRIVE_ID = "b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC";
-const RAW_QA_LIBRARY_NAME = "Documents";
+const RAW_QA_LIBRARY_NAME = TARGET_LIBRARY_NAME;
+
+function syntheticQaPath(relativePath) {
+    const segments = String(relativePath || "").split("/").filter(Boolean);
+    if (segments.length < 2) throw fail("RAW_GRAPH_PATH_INVALID");
+    return [segments[0], SYNTHETIC_QA_ROOT, ...segments.slice(1)].join("/");
+}
 const RAW_QA_ALLOWED_PATHS = Object.freeze([
     "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/",
     "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/",
@@ -102,7 +106,7 @@ function targetFolderPath(manifest) {
     if (manifest.dataClassification !== "SYNTHETIC_TEST") {
         throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
     }
-    return SYNTHETIC_QA_ROOT;
+    return "05_Paquetes_Gestoria_Trimestral/" + SYNTHETIC_QA_ROOT;
 }
 
 async function listFolderChildren(driveId, parentId, token) {
@@ -117,66 +121,6 @@ async function listFolderChildren(driveId, parentId, token) {
     }
     if (url) throw fail("C3_GRAPH_TARGET_FOLDER_PAGINATION_LIMIT");
     return all;
-}
-
-async function ensureChildFolder(driveId, parentId, name, token) {
-    const findExisting = async () => {
-        const children = await listFolderChildren(driveId, parentId, token);
-        return children.find((item) => item?.name === name) || null;
-    };
-    let existing = await findExisting();
-    if (existing) {
-        if (!existing.folder || !existing.id) throw fail("C3_GRAPH_TARGET_FOLDER_TYPE_INVALID");
-        return String(existing.id);
-    }
-
-    let response;
-    try {
-        response = await wixFetch.fetch(
-            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children?%40microsoft.graph.conflictBehavior=fail`,
-            {
-                method: "POST",
-                headers: {
-                    Authorization: "Bearer " + token,
-                    "Content-Type": "application/json",
-                    Accept: "application/json",
-                },
-                body: JSON.stringify({
-                    name,
-                    folder: {},
-                }),
-            }
-        );
-    } catch (_) {
-        throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_UNCERTAIN");
-    }
-    if (response.status === 409 || response.status === 412) {
-        existing = await findExisting();
-        if (existing?.folder && existing?.id) return String(existing.id);
-        throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_CONFLICT");
-    }
-    const created = await readJson(response, "C3_GRAPH_TARGET_FOLDER_CREATE_FAILED");
-    if (!created?.id || !created?.folder) throw fail("C3_GRAPH_TARGET_FOLDER_CREATE_UNCONFIRMED");
-    return String(created.id);
-}
-
-async function ensureTargetFolder(driveId, folderPath, token) {
-    const root = await graphRequest(
-        `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root?$select=id`,
-        token,
-        { method: "GET" },
-        "C3_GRAPH_DRIVE_ROOT_READ_FAILED"
-    );
-    if (!root.body?.id) throw fail("C3_GRAPH_DRIVE_ROOT_ID_MISSING");
-
-    const segments = String(folderPath).split("/").filter(Boolean);
-    let parentId = String(root.body.id);
-    for (const segment of segments) {
-        // targetFolderPath() returns only the isolated synthetic QA root.
-        // No production path is writable through this integration yet.
-        parentId = await ensureChildFolder(driveId, parentId, segment, token);
-    }
-    return parentId;
 }
 
 /** Resolve an already-provisioned folder tree without creating SharePoint folders. */
@@ -255,7 +199,7 @@ export async function uploadAndVerifySharePointPackage(artifact) {
         throw fail("C3_GRAPH_DRIVE_SITE_MISMATCH");
     }
 
-    await ensureTargetFolder(driveId, normalizedFolderPath, token);
+    await resolveExistingFolder(driveId, normalizedFolderPath, token);
     const fileName = artifact.manifest.exportId + "-" + artifact.manifest.artifactId + ".json";
     const relativePath = [normalizedFolderPath, fileName].join("/");
     const encodedPath = encodePath(relativePath);
@@ -345,12 +289,15 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     if (!RAW_QA_ALLOWED_PATHS.some((prefix) => normalizedPath.startsWith(prefix))) {
         throw fail("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST");
     }
-    const relativePath = [SYNTHETIC_QA_ROOT, normalizedPath, artifact.fileName].join("/");
+    const qaRelativePath = syntheticQaPath(normalizedPath);
+    const relativePath = [qaRelativePath, artifact.fileName].join("/");
 
-    const [tenantId, clientId, clientSecret] = await Promise.all([
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID),
         secret(SECRETS.GRAPH_CLIENT_ID),
         secret(SECRETS.GRAPH_CLIENT_SECRET),
+        secret(SECRETS.GRAPH_SITE_ID),
+        secret(SECRETS.GRAPH_DRIVE_ID),
     ]);
     const tokenResponse = await wixFetch.fetch(
         "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
@@ -370,17 +317,17 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
 
     const drives = await graphRequest(
-        GRAPH_ROOT + "/sites/" + encodeURIComponent(RAW_QA_SITE_ID) + "/drives?$select=id,name,webUrl",
+        GRAPH_ROOT + "/sites/" + encodeURIComponent(siteId) + "/drives?$select=id,name,webUrl",
         token,
         { method: "GET" },
         "RAW_GRAPH_SITE_ACCESS_DENIED"
     );
     const selected = (Array.isArray(drives.body?.value) ? drives.body.value : [])
-        .find((drive) => drive?.id === RAW_QA_DRIVE_ID && drive?.name === RAW_QA_LIBRARY_NAME);
+        .find((drive) => drive?.id === driveId && drive?.name === RAW_QA_LIBRARY_NAME);
     if (!selected) throw fail("RAW_GRAPH_QA_DRIVE_SITE_MISMATCH");
 
-    await resolveExistingFolder(RAW_QA_DRIVE_ID, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
-    const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(RAW_QA_DRIVE_ID) + "/root:/" + encodePath(relativePath);
+    await resolveExistingFolder(driveId, qaRelativePath, token);
+    const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodePath(relativePath);
     let upload;
     let item;
     let alreadyExisted = false;
@@ -412,7 +359,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     let readback;
     try {
         const response = await wixFetch.fetch(
-            GRAPH_ROOT + "/drives/" + encodeURIComponent(RAW_QA_DRIVE_ID) + "/items/" + encodeURIComponent(item.id) + "/content",
+            GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/items/" + encodeURIComponent(item.id) + "/content",
             { method: "GET", headers: { Authorization: "Bearer " + token } }
         );
         if (!response.ok) throw fail("RAW_GRAPH_READBACK_FAILED");
@@ -522,7 +469,8 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     }
     const expectedChecksum = await hashSHA256Bytes(bytes);
     if (expectedChecksum !== artifact.contentChecksum) throw fail("RAW_GRAPH_BINARY_CHECKSUM_MISMATCH");
-    const relativePath = [SYNTHETIC_QA_ROOT, normalizedPath, artifact.fileName].join("/");
+    const qaRelativePath = syntheticQaPath(normalizedPath);
+    const relativePath = [qaRelativePath, artifact.fileName].join("/");
     const [tenantId, clientId, clientSecret] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID), secret(SECRETS.GRAPH_CLIENT_ID), secret(SECRETS.GRAPH_CLIENT_SECRET),
     ]);
@@ -535,12 +483,13 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     const tokenData = await readJson(tokenResponse, "RAW_GRAPH_AUTH_FAILED");
     const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
     if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
-    const drives = await graphRequest(`${GRAPH_ROOT}/sites/${encodeURIComponent(RAW_QA_SITE_ID)}/drives?$select=id,name`,
+    const [siteId, driveId] = await Promise.all([secret(SECRETS.GRAPH_SITE_ID), secret(SECRETS.GRAPH_DRIVE_ID)]);
+    const drives = await graphRequest(`${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name`,
         token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
-    const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === RAW_QA_DRIVE_ID && drive?.name === RAW_QA_LIBRARY_NAME);
+    const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId && drive?.name === RAW_QA_LIBRARY_NAME);
     if (!selected) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
-    await resolveExistingFolder(RAW_QA_DRIVE_ID, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
-    const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(RAW_QA_DRIVE_ID)}/root:/${encodePath(relativePath)}`;
+    await resolveExistingFolder(driveId, qaRelativePath, token);
+    const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
     let item;
     let alreadyExisted = false;
     try {
@@ -601,7 +550,7 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     let readback;
     try {
         const response = await wixFetch.fetch(
-            `${GRAPH_ROOT}/drives/${encodeURIComponent(RAW_QA_DRIVE_ID)}/items/${encodeURIComponent(item.id)}/content`,
+            `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(item.id)}/content`,
             { method: "GET", headers: { Authorization: "Bearer " + token } }
         );
         if (!response.ok) throw fail("RAW_GRAPH_READBACK_FAILED");

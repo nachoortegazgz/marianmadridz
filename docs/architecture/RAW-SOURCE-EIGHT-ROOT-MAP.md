@@ -2,7 +2,7 @@
 
 Estado: mapa lógico aprobado por el propietario para guiar el código; provisionamiento físico y writer raw todavía bloqueados por ACL/operación exacta de drive.
 Biblioteca: MarianMadrid_RegistroFiscal, sitio Marian Madrid - Archivo de Cumplimiento.
-Regla cardinal: exactamente ocho carpetas de primer nivel. No crear ni utilizar 09_Eventos_Operativos_Raw.
+Regla cardinal: exactamente ocho carpetas de primer nivel. No crear ni utilizar 09_Eventos_Operativos_Raw. No crear `_QA_SINTETICO` como raíz novena.
 
 ## Ocho carpetas de primer nivel
 
@@ -22,6 +22,10 @@ Regla cardinal: exactamente ocho carpetas de primer nivel. No crear ni utilizar 
 - Jornada se conserva en 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM.
 - Los derivados de gestoría se guardan únicamente en 05_Paquetes_Gestoria_Trimestral y, según formato/aceptación profesional, bajo 04_Libros_Registro_AEAT. No se escriben en el subárbol raw.
 - Las carpetas históricas existentes no se mueven, renombran ni reclasifican.
+
+## Aislamiento sintético
+
+`_QA_SINTETICO` es una subcarpeta dentro de la raíz funcional correspondiente, nunca una novena raíz: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` para C3 y bajo las raíces `06`, `07` y `08` para RAW. Los escritores deben resolver carpetas preexistentes; no crear automáticamente subcarpetas QA. Su existencia física y ACL separada se verifican antes de cualquier habilitación de escritura.
 
 ## Contrato de preservación
 

@@ -42,7 +42,7 @@ function response(status, body, textValue) {
     };
 }
 
-function installGraphMock({ readback = serialized, conflictFolder = false } = {}) {
+function installGraphMock({ readback = serialized, qaFolderMissing = false } = {}) {
     const calls = [];
     let folderListCalls = 0;
     globalThis.__mmGraphFetchInstalled = true;
@@ -64,18 +64,14 @@ function installGraphMock({ readback = serialized, conflictFolder = false } = {}
             return response(200, { id: "root-qa" });
         }
         if (url.pathname === "/v1.0/drives/drive-qa/items/root-qa/children" && method === "GET") {
+            return response(200, { value: [{ id: "folder-05", name: "05_Paquetes_Gestoria_Trimestral", folder: {} }] });
+        }
+        if (url.pathname === "/v1.0/drives/drive-qa/items/folder-05/children" && method === "GET") {
             folderListCalls += 1;
-            const existing = conflictFolder && folderListCalls > 1
-                ? [{ id: "folder-existing", name: "_QA_SINTETICO", folder: {} }]
-                : [];
+            const existing = qaFolderMissing ? [] : [{ id: "folder-qa", name: "_QA_SINTETICO", folder: {} }];
             return response(200, { value: existing });
         }
-        if (url.pathname === "/v1.0/drives/drive-qa/items/root-qa/children" && method === "POST") {
-            assert.match(url.search, /%40microsoft\.graph\.conflictBehavior=fail/);
-            if (conflictFolder) return response(409, { error: { code: "nameAlreadyExists" } });
-            return response(201, { id: "folder-created", folder: {} });
-        }
-        if (url.pathname.includes("/root:/_QA_SINTETICO/") && method === "PUT") {
+        if (url.pathname.includes("/root:/05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO/") && method === "PUT") {
             assert.match(url.search, /%40microsoft\.graph\.conflictBehavior=fail/);
             assert.equal(init.body, serialized);
             return response(201, { id: "file-qa", webUrl: "https://sharepoint.example.test/file-qa" });
@@ -133,17 +129,14 @@ test("SharePoint upload creates the approved synthetic folder, uploads once and 
     assert.equal(result.contentChecksum, checksum);
     assert.equal(result.alreadyExisted, false);
     assert.equal(calls.filter((call) => call.method === "PUT").length, 1);
-    assert.ok(calls.some((call) => call.method === "POST" && call.search.includes("conflictBehavior=fail")));
+    assert.equal(calls.some((call) => call.host === "graph.microsoft.com" && call.method === "POST"), false);
     assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/file-qa/content")));
 });
 
-test("SharePoint folder-create conflict is reconciled by read-back without a second create", async () => {
-    const calls = installGraphMock({ conflictFolder: true });
-    const result = await uploadAndVerifySharePointPackage(artifact);
-
-    assert.equal(result.itemId, "file-qa");
-    assert.equal(calls.filter((call) => call.host === "graph.microsoft.com" && call.method === "POST").length, 1);
-    assert.ok(calls.filter((call) => call.method === "GET" && call.path.endsWith("/items/root-qa/children")).length >= 2);
+test("SharePoint C3 writer fails closed when the canonical nested QA folder is absent", async () => {
+    const calls = installGraphMock({ qaFolderMissing: true });
+    await assert.rejects(uploadAndVerifySharePointPackage(artifact), { code: "RAW_GRAPH_TARGET_FOLDER_NOT_PROVISIONED" });
+    assert.equal(calls.some((call) => call.method === "PUT"), false);
 });
 
 test("SharePoint upload fails closed when downloaded bytes do not match the prepared checksum", async () => {

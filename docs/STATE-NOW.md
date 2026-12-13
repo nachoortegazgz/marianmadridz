@@ -920,3 +920,12 @@ PA-01..PA-05 siguen siendo diseños, no implementaciones certificadas. No se cre
 - Aprobación de producción separada: esta pausa no equivale a go-live.
 
 **Acción de esta pausa:** consolidación documental. Sin escrituras Wix/SharePoint, cambios ACL, activación de flujos ni operaciones sobre históricos.
+
+
+## Addendum de limpieza y corrección de destino SharePoint — 2026-12-13
+
+- El sitio canónico continúa siendo `MarianMadridCumplimiento`; la única biblioteca de datos del proyecto es `MarianMadrid_RegistroFiscal`.
+- Se vació el contenido visible de la biblioteca secundaria `Documentos` del sitio canónico: se eliminaron sus cinco elementos de raíz (`06_Inventario_y_Stock`, `09_Eventos_Operativos_Raw`, `2026`, `Documentacion_Empresa` y `PLAN_CONTINUACION_SHAREPOINT_MARIAN.md`). La lectura posterior devolvió raíz vacía. La biblioteca contenedora `Documentos` sigue existiendo vacía: el conector disponible no expone una operación de eliminación de la biblioteca/lista, por lo que no se afirma que haya sido eliminada.
+- El writer RAW ya no usa IDs hardcodeados del sitio QA externo ni `Documents`; obtiene `GRAPH_SITE_ID` y `GRAPH_DRIVE_ID` de Wix Secrets y valida que el drive se llame `MarianMadrid_RegistroFiscal`.
+- `_QA_SINTETICO` queda anidado bajo la raíz funcional pertinente para mantener exactamente ocho raíces. El script de provisión ya no crea una novena raíz.
+- La escritura continúa bloqueada por `EXTERNAL_INTEGRATION_READ_ONLY=true`. No se ha ejecutado E2E ni se han creado carpetas QA o archivos de negocio.
