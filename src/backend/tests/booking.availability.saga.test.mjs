@@ -716,3 +716,14 @@ test("BSAGA-EXPOSURE-02 missing F1 exposureDuration fails closed before any Book
 
 
 
+
+
+test("BOOKING-LOCK-02 saga preserves storage outages instead of reporting slot busy", () => {
+  const sagaSource = readFileSync(new URL("../booking/bookingSaga.js", import.meta.url), "utf8");
+  const lockStepStart = sagaSource.indexOf('saga.addStep(\n            "LockSlots"');
+  const stepTwo = sagaSource.indexOf("// STEP 2", lockStepStart);
+  const lockStep = sagaSource.slice(lockStepStart, stepTwo);
+  assert.match(lockStep, /lockResult\?\.message === ERROR_CODES\.DATABASE_ERROR/);
+  assert.match(lockStep, /createBookingError\(\s*lockFailureCode/);
+  assert.match(lockStep, /lockErrorCode:\s*lockResult\?\.errorCode/);
+});

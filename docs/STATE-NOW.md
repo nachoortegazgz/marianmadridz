@@ -933,4 +933,18 @@ PA-01..PA-05 siguen siendo diseños, no implementaciones certificadas. No se cre
 
 ## Corrección de contratos de Capa 0 — mmUtils — 2026-12-13
 
-Rama `fix/mmutils-date-dst-contracts-20261213`: parser numérico estricto compartido con adaptadores legacy explícitos; validación calendárica de `_readDate`; conversión Europe/Madrid que rechaza horas DST inexistentes/ambiguas y usa `formatToParts`; validación estricta de `_roundMoney` preservando EUR decimal. Pruebas añadidas, CI aún no acreditado.
+PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e2c688ba`). Parser numérico estricto compartido con adaptadores legacy explícitos; validación calendárica de `_readDate`; conversión Europe/Madrid que rechaza horas DST inexistentes/ambiguas y usa `formatToParts`; validación estricta de `_roundMoney` preservando EUR decimal. Tests, suite offline completa, Layer 1/2, validadores SDK, ESLint, secret scanning y calidad documental: PASS en CI del HEAD de PR.
+
+
+## Auditoría de concurrencia de reservas — 2026-12-13
+
+- **[Corrección en PR abierta]** `bookingCore.js::_getLock` ya no convierte fallos de lectura de ControlOperativo en ausencia de fila.
+- La capa `dataAccess.getItem` ya devuelve `null` únicamente para un registro inexistente reconocido; los errores de almacenamiento se propagan.
+- `_unlockSlotKey` devuelve fallo explícito `LOCK_RELEASE_FAILED` con `errorCode` cuando no puede leer el lock; nunca declara `missing:true` por una caída de lectura.
+- `_lockSlotKeyOrFail` distingue el fallo de lectura tras colisión de inserción y devuelve `DATABASE_ERROR`, no `LOCK_HELD_BY_ANOTHER_OWNER`; `bookingSaga.js` conserva el código y `errorCode` original, no lo degrada a `TOKEN_BUSY`.
+- Test de regresión simula outage CMS y verifica que el lock permanece ACTIVE, sin mutación ni falsa liberación.
+- Revisión de `bookingSaga.js`: liberación centralizada en `finally`; la compensación del paso `LockSlots` solo detiene heartbeat, evitando doble liberación. La prueba `BOOKING-LOCK-UNLOCK-01` ya protege esa invariante.
+- `audit.js`: persistencia general es best-effort y registra el fallo en logger; no se cambia a fail-closed sin un contrato de negocio/retención que autorice bloquear reservas por indisponibilidad de auditoría.
+- CI del cambio de lock en PR #1299: PASS (suite offline completa, Layer 1/2, validadores SDK, ESLint, Gitleaks y calidad documental). No se ejecutan operaciones Wix Runtime ni datos externos.
+
+- **[SAGA-COMP-01 / P1, corregido en PR #1299]** Un fallo al persistir `writerIntent=COMPENSATION_PENDING` ya no impide intentar insertar la cola durable `COMPENSATION/PENDING`; se aísla como best-effort y se añade `COMPENSATION-QUEUE-02`.

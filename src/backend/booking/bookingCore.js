@@ -886,9 +886,9 @@ export function _buildSlotLockControl(slotClave, lockOwnerId, ttlMs, serviceId) 
 async function _getLock(slotClave) {
     const id = safeLockId(slotClave);
     if (!id) return null;
-    const item = await elevatedGet(LOCKS_COL, id).catch(function () {
-        return null;
-    });
+    // dataAccess returns null only for a confirmed missing row; storage
+    // failures must propagate so callers never confuse an outage with absence.
+    const item = await elevatedGet(LOCKS_COL, id);
     if (!item || item.controlType !== CONTROL_TYPE.SLOT_LOCK) return null;
     if (item.expiresAt) item.expiresAt = _toDateSafe(item.expiresAt);
     return item;
@@ -1005,7 +1005,20 @@ export async function _lockSlotKeyOrFail(slotClave, lockOwnerId, ttlMs, serviceI
             };
         }
 
-        const existing = await _getLock(k);
+        let existing;
+        try {
+            existing = await _getLock(k);
+        } catch (readError) {
+            log.error("_lockSlotKeyOrFail: lock read failed after insert collision", {
+                slotClave: k,
+                errorCode: readError?.code || null,
+            });
+            return {
+                ok: false,
+                message: ERROR_CODES.DATABASE_ERROR,
+                errorCode: readError?.code || null,
+            };
+        }
         if (!existing || !existing._id) {
             return { ok: false, message: ERROR_CODES.LOCK_HELD_BY_ANOTHER_OWNER };
         }
@@ -1083,7 +1096,20 @@ export async function _unlockSlotKey(slotClave, lockOwnerId, options = {}) {
     const owner = _safeTrim(lockOwnerId);
     const expectedVersion = options?.expectedVersion;
     const expectedLockToken = _safeTrim(options?.expectedLockToken);
-    const existing = await _getLock(slotClave);
+    let existing;
+    try {
+        existing = await _getLock(slotClave);
+    } catch (readError) {
+        log.warn("_unlockSlotKey: lock read failed", {
+            slotClave,
+            errorCode: readError?.code || null,
+        });
+        return {
+            ok: false,
+            reason: ERROR_CODES.LOCK_RELEASE_FAILED,
+            errorCode: readError?.code || null,
+        };
+    }
     if (!existing) return { ok: true, missing: true };
 
     if (!owner || _getLockOwnerId(existing) !== owner) {

@@ -1018,3 +1018,40 @@ test('BCORE-TX-16 failed transaction preserves both phase writer intents for rec
   assert.equal(row.payload.writerIntent.phases.F2.writerCallStartedAt, '2026-12-13T12:00:00.000Z');
   assert.equal(row.payload.error, 'synthetic F2 writer failure');
 });
+
+
+test("BCORE-LOCK-07 storage read failure is not reported as a missing or released lock", async () => {
+  wixDataMock._reset();
+  const key = BC.generateSlotKey(SVC, RES_A, new Date("2026-10-15T08:00:00Z"), new Date("2026-10-15T09:00:00Z"));
+  const acquired = await BC._lockSlotKeyOrFail(key, "owner-read-failure", 60000, SVC);
+  assert.equal(acquired.ok, true);
+
+  const originalGet = wixDataMock.get;
+  wixDataMock.get = async () => {
+    throw Object.assign(new Error("simulated CMS read outage"), { code: "CMS_UNAVAILABLE" });
+  };
+  try {
+    const released = await BC._unlockSlotKey(key, "owner-read-failure", {
+      expectedVersion: acquired.version,
+      expectedLockToken: acquired.lockToken,
+    });
+    assert.deepEqual(released, {
+      ok: false,
+      reason: BC.ERROR_CODES.LOCK_RELEASE_FAILED,
+      errorCode: "CMS_UNAVAILABLE",
+    });
+
+    const duplicateAcquire = await BC._lockSlotKeyOrFail(key, "owner-other", 60000, SVC);
+    assert.deepEqual(duplicateAcquire, {
+      ok: false,
+      message: BC.ERROR_CODES.DATABASE_ERROR,
+      errorCode: "CMS_UNAVAILABLE",
+    });
+  } finally {
+    wixDataMock.get = originalGet;
+  }
+
+  const stored = (wixDataMock._store.get(CONTROL) || [])[0];
+  assert.equal(stored.payload.lockStatus, "ACTIVE", "failed read must not claim that the lease was released");
+  assert.equal(stored.version, acquired.version, "failed read must not mutate the lock");
+});
