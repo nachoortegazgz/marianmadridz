@@ -17,7 +17,7 @@ El dossier aportado se incorpora como material de diseño, pero no se trata como
 ## Diseño de flujos — estado propuesto, no desplegado
 
 - **PA-01 (correo de proveedores):** candidato prioritario e independiente de RawSourceOutbox. Antes de crear el flujo, validar la carpeta de buzón, cuenta propietaria, biblioteca y ruta real del destino; crear la jerarquía anual/mensual de forma idempotente antes de cargar adjuntos. Evitar sobrescrituras y duplicados; preservar el nombre original en metadatos o nombre seguro.
-- **PA-04 (precreación de carpetas QA):** candidato independiente de RawSourceOutbox. Debe usar exclusivamente el sitio QA dedicado, biblioteca `Documents` y prefijo `_QA_SINTETICO/`. La lista de diez destinos debe proceder de `rawSharePointRouting.js`; respetar el orden especial de Laboral. Crear carpetas es una mutación y requiere autorización explícita/ventana de ejecución, además de comprobar ACL/herencia antes.
+- **PA-04 (precreación de carpetas QA):** candidato independiente de RawSourceOutbox. Debe usar exclusivamente el sitio canónico `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal` y prefijo `_QA_SINTETICO/` dentro de esa biblioteca, una vez verificados físicamente el árbol y sus ACL. La lista de diez destinos debe proceder de `rawSharePointRouting.js`; respetar el orden especial de Laboral. Crear carpetas es una mutación y requiere autorización explícita/ventana de ejecución, además de comprobar ACL/herencia antes.
 - **PA-02 (eventos RAW/Cierre Z):** no activar hasta provisionar outbox en Wix QA, conectar el emitter/productores, validar el contrato real y probar lectura de vuelta/checksum. `PA-02B` no convierte el cálculo del cierre en fuente RAW.
 - **PA-03 (C3 trimestral):** mantener separado del RAW operativo. El contrato C3 normaliza datos y genera checksum de contenido; no debe mezclarse con el envelope ni con el checksum de outbox. Los flujos de aprobación permanecen apagados hasta auditoría de duplicidad/escrituras.
 - **PA-05 (evidencia laboral):** mantener pendiente hasta tener productor laboral y evidencia mensual real de QA. Los avisos deben limitarse a conteos/estado, sin datos personales de trabajadores.
@@ -25,8 +25,8 @@ El dossier aportado se incorpora como material de diseño, pero no se trata como
 ## Restricciones de seguridad y datos
 
 - Ningún flujo Power Automate debe convertirse en segundo escritor de datos/artefactos RAW. Wix → Graph sigue siendo el único escritor directo previsto; Power Automate queda para alertas, validación/conciliación y aprobaciones posteriores cuando estén autorizadas.
-- Durante QA, nunca apuntar a `MarianMadrid_RegistroFiscal` ni al sitio histórico. Usar solo `marianmadrid-QA-Sintetico-Integraciones/Documents/_QA_SINTETICO/`.
-- No ejecutar provisión en producción ni usar el script `Provision-MarianaMadridFiscalFolders.ps1` contra el sitio histórico sin gate y autorización de despliegue. La ausencia física de raíces 05/07 en producción se registra como gap, no se corrige durante QA.
+- Durante QA, utilizar únicamente un subárbol sintético aprobado dentro de `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. El sitio `marianmadrid-QA-Sintetico-Integraciones` y la biblioteca `Documents` están revocados y no deben utilizarse.
+- No ejecutar provisión en producción ni usar el script `Provision-MarianaMadridFiscalFolders.ps1` contra el sitio histórico sin gate y autorización de despliegue. La ausencia de raíces físicas 05/07 en la lectura Graph del 2026-12-13 se registra como gap de inventario; verificar el estado actual antes de cualquier provisión.
 - Los históricos permanecen inmutables en producción real. Antes del despliegue real se permiten altas, modificaciones y borrados únicamente en entorno de pruebas controlado y aislado.
 - No se ha creado ni activado ningún flujo, carpeta, colección, emitter o permiso como consecuencia de este dossier.
 
