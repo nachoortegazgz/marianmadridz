@@ -3,11 +3,11 @@
 ## Barrido integral de main
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
-- SHA: `fdc291a2d1dbf58b880dd6790ba8b70b03a021ba`.
-- Workflow: Documentation quality, run [49156072442](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49156072442).
-- Job: Markdown local links, ID `151213799050`.
+- SHA: `004a246ed87e14730f9a2bef4ba4aa7100775555`.
+- Workflow: Documentation quality, run [49156816918](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49156072442).
+- Job: Markdown local links, ID `151216195081`.
 - Comando literal: `node scripts/check-markdown-links.mjs`.
-- Salida literal: `Checked 202 Markdown files; found 0 local-link issues.`
+- Salida literal: `Checked 203 Markdown files; found 0 local-link issues.`
 - Resultado del job: SUCCESS. `node --check scripts/check-markdown-links.mjs` también SUCCESS.
 
 El evento fue `push` a `main`: el paso de enlaces modificados quedó SKIPPED y el recorrido integral quedó SUCCESS.
