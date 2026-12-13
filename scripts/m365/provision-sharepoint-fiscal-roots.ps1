@@ -54,6 +54,19 @@ $driveIdEscaped = [uri]::EscapeDataString([string]$drive.id)
 $root = Invoke-Graph -Method GET -Uri ('https://graph.microsoft.com/v1.0/drives/' + $driveIdEscaped + '/root?$select=id,name,webUrl')
 if (-not $root.id) { throw 'DRIVE_ROOT_RESOLUTION_FAILED' }
 $childrenUri = 'https://graph.microsoft.com/v1.0/drives/' + $driveIdEscaped + '/items/' + [uri]::EscapeDataString([string]$root.id) + '/children?$select=id,name,folder,webUrl'
+$childrenBeforeWrite = Get-AllPages -Uri $childrenUri
+$previousCanonicalRoots = @(
+    '01_Facturacion_Emitida','02_Facturacion_Recibida_Proveedores','03_Cierres_Z_Diarios',
+    '04_Libros_Registro_AEAT','05_Paquetes_Gestoria_Trimestral','06_Inventario_y_Stock',
+    '07_Laboral_RD8_2019','08_Auditoria_y_Trazabilidad'
+)
+$conflictingRoots = @($childrenBeforeWrite | Where-Object {
+    $_.folder -and ($previousCanonicalRoots -ccontains $_.name) -and ($canonicalRoots -cnotcontains $_.name)
+})
+if ($conflictingRoots.Count -gt 0) {
+    $names = ($conflictingRoots | ForEach-Object { $_.name }) -join ', '
+    throw "ROOT_MAP_CONFLICT: la biblioteca ya contiene raíces del mapa canónico anterior ($names). No se crearán raíces adicionales hasta reconciliar el mapa y el router raw."
+}
 $createUri = 'https://graph.microsoft.com/v1.0/drives/' + $driveIdEscaped + '/items/' + [uri]::EscapeDataString([string]$root.id) + '/children'
 $results = foreach ($name in $canonicalRoots) {
     $children = Get-AllPages -Uri $childrenUri
