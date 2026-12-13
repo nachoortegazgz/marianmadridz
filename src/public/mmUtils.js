@@ -284,7 +284,7 @@ export function getUtcDateFromMadridLocal(value) {
     if (hasExplicitOffset(raw)) {
         const explicit = new Date(raw);
         if (Number.isNaN(explicit.getTime())) return null;
-        const localText = raw.replace(/(?:Z|[+-]\\d{2}:\\d{2})$/i, "");
+        const localText = raw.replace(/(?:Z|[+-]\d{2}:\d{2})$/i, "");
         const target = (localText.length === 16 ? `${localText}:00` : localText).slice(0, 19);
         const parts = formatMadridParts(explicit, {
             year: "numeric", month: "2-digit", day: "2-digit",
