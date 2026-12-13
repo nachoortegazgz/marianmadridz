@@ -100,3 +100,10 @@ The application accesses the collection only through the elevated, allowlisted b
 - The adapter now parses the exact serialized envelope and writes its `rawPayload`, `schemaVersion`, `eventType` and `idempotencyKey` into their physical CMS fields for both reservation and receipt rows, while preserving `serialized` unchanged. The receipt requires a non-empty Graph `transportItemId` before insertion.
 - Unit tests now assert the physical mapping, pending-vs-receipt semantics, and rejection when the Graph item ID is missing. CI must pass before this correction is considered code-validated.
 - The Wix collection remains at zero items. No live insert, Graph upload, producer wiring or writer enablement was performed.
+
+
+## SharePoint QA path verification — 2026-12-13
+
+Read-only enumeration using the canonical library `MarianMadrid_RegistroFiscal` found the approved RAW root `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` and its eight domain folders, all empty. The parent `08_Auditoria_y_Trazabilidad` contains the RAW root, ADRs, alerts and hash-chain logs; it does **not** contain `_QA_SINTETICO`. Therefore the current `syntheticQaPath()` target `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/...` is not provisioned and the resolver will fail closed.
+
+No folder was created. Historical records, RAW folders and ACLs were not modified. Creating the QA subtree remains blocked until effective ACL, retention/audit and deletion-protection controls are verified for the canonical library. Do not enable the writer or producers.
