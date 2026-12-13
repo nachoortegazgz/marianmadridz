@@ -5,7 +5,7 @@
 > **RETIRADO — NO EJECUTAR NI RESTAURAR.** El flujo Wix CLI Preview/runner autenticado no forma parte del método acordado para esta fase. Consultar [AI-CONTEXT](AI-CONTEXT.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md). Se conserva únicamente para trazabilidad histórica.
 
 
-**Estado:** workflow implementado; Runtime SUCCESS requiere que la creación de Preview y Playwright terminen correctamente.
+**Estado histórico al redactarse:** el workflow descrito se había implementado. **Estado documental vigente:** runner Wix CLI Preview retirado el 2026-12-07; no ejecutar ni restaurar. Los workflows separados de Wix Editor Preview autenticado/read-only se gobiernan por [QA-TESTING-POLICY](../../QA-TESTING-POLICY.md).
 
 ## Alcance
 

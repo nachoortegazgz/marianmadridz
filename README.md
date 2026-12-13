@@ -6,7 +6,8 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Entrada para personas y agentes IA
 
-- **[AGENTE](AGENTE.md):** rol, expertises, reglas de comportamiento, flujos de trabajo y prompt negativo.
+- **[AGENTE](AGENTE.md):** constitución del agente: rol, autoridad, invariantes, flujos y límites.
+- [Propiedad entre hilos](docs/THREAD-OWNERSHIP.md) · [Inventario documental](docs/DOCUMENTATION-INVENTORY.md) · [Capacidades del agente](docs/AGENT-CAPABILITIES.md).
 - **[AI-CONTEXT](docs/AI-CONTEXT.md):** fuente consultiva compacta; autoridad, invariantes y mapa documental.
 - **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, lenguaje didáctico, evidencia y mantenimiento.
 - [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.

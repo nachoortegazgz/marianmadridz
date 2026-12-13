@@ -141,3 +141,5 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 - `.github/workflows/backend-offline-quality.yml` deja de escuchar pushes a `feat/aeat-phase3-gateway-worker`, cuya referencia Git ya no existe (404).
 - Se conservan `main` y `feat/verifactu-v1-2-canonical-xml-builder-main`, ambas referencias verificadas.
 - La validación AEAT post-merge queda cubierta por `aeat-validator-tests.yml` en `main`; no se pierde cobertura por retirar el trigger muerto.
+
+| `docs/PROJECT-DIRECTIVES.md` | Redirección de compatibilidad; versión anterior archivada en `docs/archive/2026-12/PROJECT-DIRECTIVES-HISTORY-2026-12-13.md`. | 2026-12-13 |

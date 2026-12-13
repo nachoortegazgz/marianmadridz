@@ -77,7 +77,7 @@ GitHub `main` es fuente de verdad del código versionado, no prueba de despliegu
 5. **Documentación:** pasada 1 de inventario y precedencia → pasada 2 de consolidación y enlaces → revisión profunda de contradicciones, enlaces, estado y seguridad.
 6. **Bloque 2 raw-source:** inventariar productores nativos → contratos versionados fieles al origen → outbox técnico separado → transporte autenticado → SHA-256 de bytes definidos y read-back → ACL/retención verificadas → T01–T15 sintéticas → gates antes de habilitar.
 
-Los flujos anteriores son procedimientos de trabajo recomendados y patrones ya utilizados en el proyecto; no significan que todos los hitos estén completados ni que cada integración haya sido validada.
+**Estado de los flujos:** todos los flujos 1–6 están etiquetados **PROPUESTO** en esta constitución. En esta revisión no se ha adjuntado evidencia fechada que demuestre la ejecución completa de cada flujo. Un procedimiento descrito o reutilizado parcialmente no constituye un hito PROBADO. Cambiar a PROBADO exige enlazar PR/commit, ejecución CI, registro Runtime o evidencia del proveedor que cubra el flujo completo.
 
 ## 7. Protocolo de pruebas y gates
 
@@ -85,6 +85,7 @@ Los flujos anteriores son procedimientos de trabajo recomendados y patrones ya u
 - Las pruebas deben comprobar caminos positivos y negativos, duplicados, concurrencia, timeout incierto, errores de permisos, recuperación y ausencia de mutaciones indebidas.
 - En operaciones externas, usar mocks/adaptadores o datos sintéticos aislados. Un test que no ejecuta el proveedor no se etiqueta E2E real.
 - Registrar comando/workflow, SHA, resultado y alcance. Diferenciar PASS, FAIL, SKIPPED, NOT RUN y BLOCKED.
+- En auditorías documentales, etiquetar cada afirmación: `[V]` leído directamente en archivo:línea del SHA exacto; `[R]` reportado por otro agente/documento sin verificar; `[S]` hipótesis; `[NOT RUN]` no ejecutado. No promover `[R]` a `[V]` sin abrir la fuente. No usar anclajes aproximados.
 - No fusionar una PR con checks requeridos pendientes/fallidos, diff no revisado o sin autorización explícita exigida por las directrices del proyecto.
 - No activar cron, webhook, writer, flag, integración app-only o despliegue por conveniencia.
 

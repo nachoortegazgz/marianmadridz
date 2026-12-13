@@ -73,3 +73,16 @@ Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. N
 ## Reconciliación documental M365 (2026-12-13)
 - [Auditoría de reconciliación documental](audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md) — destinos, permisos confirmados, evidencia reutilizable y verificaciones pendientes.
 - [Guía operativa rápida](OPERATIONS-QUICK-REFERENCE.md) — consultar estado y accesos antes de repetir auditorías.
+
+
+## Gobierno documental
+
+- [Propiedad de rutas entre hilos](THREAD-OWNERSHIP.md).
+- [Inventario documental por SHA de blob](DOCUMENTATION-INVENTORY.md).
+- [Registro de capacidades y límites del agente](AGENT-CAPABILITIES.md).
+
+- [Informe de comprobación de enlaces documentales](LINK-CHECK-REPORT-2026-12-13.md): alcance, resultado y límites de la verificación del 2026-12-13.
+
+- [Registro de contradicciones documentales](DOCUMENTATION-CONTRADICTIONS-2026-12-13.md): citas dobles, resolución y sospechas no confirmadas.
+
+- [Registro de integraciones, CLI y custodia de claves](INTEGRATION-CLI-SECRETS-REGISTER.md): contratos, modos de autenticación, comandos literales y nombres de credenciales sin valores.

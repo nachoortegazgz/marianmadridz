@@ -2,10 +2,10 @@
 
 # Addendum vigente — 2026-12-07 08:05 Europe/Madrid
 
-> **RETIRADO PARA LA FASE ACTUAL — NO EJECUTAR.** Este runbook describe Wix CLI Preview/autenticación. La instrucción vigente es smoke público HTTPS read-only, sin credenciales ni operaciones de negocio. Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md), [AI-CONTEXT](AI-CONTEXT.md) y [STATE-NOW](STATE-NOW.md). Se conserva únicamente como referencia histórica.
+> **RETIRADO PARA LA FASE ACTUAL — NO EJECUTAR.** Este runbook describe Wix CLI Preview/autenticación. Este archivo documenta únicamente el runbook Wix CLI Preview retirado. Los workflows separados de Wix Editor Preview autenticado/read-only se gobiernan por [QA-TESTING-POLICY](../../QA-TESTING-POLICY.md); el smoke público anónimo es una capa distinta. Consultar [QA-TESTING-POLICY](QA-TESTING-POLICY.md), [AI-CONTEXT](AI-CONTEXT.md) y [STATE-NOW](STATE-NOW.md). Se conserva únicamente como referencia histórica.
 
 
-Este addendum sustituye el estado histórico del apartado 2 y las referencias de SHA anteriores. El procedimiento técnico restante del runbook sigue vigente en lo que no contradiga este addendum.
+Este addendum conserva el contexto de la retirada y los resultados históricos. Todo el procedimiento operativo de Wix CLI Preview, autenticación y Playwright queda retirado para la fase actual; no debe ejecutarse ni restaurarse. El contenido restante se conserva exclusivamente como evidencia histórica.
 
 **HEAD observado en main:** `699182358488e32badb62b3b9c8fb34a706a44ad`.
 
