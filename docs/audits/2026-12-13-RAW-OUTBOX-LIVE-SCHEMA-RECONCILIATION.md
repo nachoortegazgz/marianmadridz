@@ -122,3 +122,26 @@ This is a material permission/access difference. Do not interpret the primary pr
 - No Power Automate flows, webhooks, cron, payments, refunds, AEAT or production writers were activated.
 - No historical ledger, fiscal movement, labor record or finalized close was edited, moved or deleted.
 - PR #1323 was squash-merged; merge commit `f7c941605085edc8add502115ed3e679438c3317`. The merge changed code/docs only; no Wix or SharePoint data was written. PR #1309 was closed as superseded.
+
+
+## Addendum — Wix data-permission hardening and full root access matrix (2026-12-13)
+
+The live Data Permissions API initially returned CMS_EDITOR for all four RawSourceOutbox item actions. That role would allow CMS collaborators with a CMS role to read/insert/update/remove raw items. This was broader than the intended privileged backend boundary.
+
+The collection item permissions were tightened via the official Wix Data Permissions API and read back successfully:
+- itemRead = PRIVILEGED
+- itemInsert = PRIVILEGED
+- itemUpdate = PRIVILEGED
+- itemRemove = PRIVILEGED
+- specialPermissions = []
+
+A subsequent strongly consistent query still returned total=0. No records were inserted or changed. Backend dataAccess uses auth.elevate for Wix Data item operations; no writer was enabled by this permission change.
+
+Read-only item-permission audit also returned PRIVILEGED for ControlOperativo, AeatFiscalLedger, AeatFiscalOutbox, MovimientosCaja, LibroAsientosContablesDetalle, RegistrosHorariosStaff, HistoricoCierresZ, MapaStaff and CitasF2.
+
+Direct folder enumeration by the two connected SharePoint identities:
+- marian@marianmadrid.onmicrosoft.com: READ_OK on roots 01, 02, 03, 04, 06, 08; READ_FAILED (404 itemNotFound) on 05_Paquetes_Gestoria_Trimestral and 07_Laboral_RD8_2019.
+- admin@marianmadrid.es: READ_OK on all eight roots.
+- Permission listing for 05 and 07 via admin showed only the Owners group and the tenant app/owner principal with role owner; no Members/gestoría principal was exposed.
+
+No SharePoint ACL was changed. Effective gestor access and the intended Marian access to 05/07 remain open pending identity/role confirmation.
