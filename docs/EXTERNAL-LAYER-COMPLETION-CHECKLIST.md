@@ -187,6 +187,6 @@ La capa externa solo puede declararse **APTA PARA PRODUCCIÓN** después de acep
 - **P0:** cinco raíces heredan Members write; tres tienen ACL directa/única con roles diferentes. No se ha modificado ACL.
 - **PLANNED / NOT PROVISIONED:** cuatro `_QA_SINTETICO` anidados en 05/06/07/08.
 - **E2E:** publicado es el runtime objetivo. No usar Preview como E2E; el workflow publicado disponible solo es smoke anónimo read-only.
-- **Ruta RAW:** `syntheticQaPath()` corregida en rama para insertar QA tras la carpeta RAW base; tests pendientes CI.
-- **Provisionador:** plan-only por defecto, `-Execute`, `-WhatIf`, harness PowerShell offline de idempotencia/no-toque histórico añadido; pendiente CI. El script QA antiguo está retirado y fail-closed.
+- **Ruta RAW:** `syntheticQaPath()` corregida en rama para insertar QA tras la carpeta RAW base; tests PASS en CI offline SHA `90159b2e442c0db12b68f761e090b7f649482485`.
+- **Provisionador:** plan-only por defecto, `-Execute`, `-WhatIf`, harness PowerShell offline de idempotencia/no-toque histórico PASS en CI run `49126384565`. El script QA antiguo está retirado y fail-closed.
 - **Normativa:** ver [auditoría Ronda 3](audits/2026-12-13-ROUND3-EXTERNAL-LAYER-M365-READONLY.md), que separa plazos mercantiles, fiscales y laborales y propone etiquetas Purview distintas.
