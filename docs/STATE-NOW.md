@@ -929,3 +929,8 @@ PA-01..PA-05 siguen siendo diseños, no implementaciones certificadas. No se cre
 - El writer RAW ya no usa IDs hardcodeados del sitio QA externo ni `Documents`; obtiene `GRAPH_SITE_ID` y `GRAPH_DRIVE_ID` de Wix Secrets y valida que el drive se llame `MarianMadrid_RegistroFiscal`.
 - `_QA_SINTETICO` queda anidado bajo la raíz funcional pertinente para mantener exactamente ocho raíces. El script de provisión ya no crea una novena raíz.
 - La escritura continúa bloqueada por `EXTERNAL_INTEGRATION_READ_ONLY=true`. No se ha ejecutado E2E ni se han creado carpetas QA o archivos de negocio.
+
+
+## Corrección de contratos de Capa 0 — mmUtils — 2026-12-13
+
+Rama `fix/mmutils-date-dst-contracts-20261213`: parser numérico estricto compartido con adaptadores legacy explícitos; validación calendárica de `_readDate`; conversión Europe/Madrid que rechaza horas DST inexistentes/ambiguas y usa `formatToParts`; validación estricta de `_roundMoney` preservando EUR decimal. Pruebas añadidas, CI aún no acreditado.

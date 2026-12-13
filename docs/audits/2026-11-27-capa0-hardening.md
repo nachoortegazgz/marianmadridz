@@ -47,7 +47,7 @@ El inventario BUG-001 a BUG-020 queda registrado en `2026-11-28-capa0-bug-reconc
 1. **Secretos:** `secretAccess.js` convierte cualquier fallo del proveedor en `""`. La documentación Velo `getSecretValue()` indica elevación y uso backend, pero no define errores personalizados. No se puede asumir qué código distingue ausencia de indisponibilidad. Inspeccionar todos los consumidores (`securityEngine.js`, `events.js`, `horario.web.js`, `cajas.web.js`) y diseñar propagación de error técnico seguro con fail-closed; no exponer el secreto ni mensajes brutos.
 2. **Staff:** `_fetchStaffByResourceId` captura errores y retorna null; `_fetchAllStaff` retorna []; `getSiteMemberIdByContactId` retorna cadena vacía. Revisar contratos de consumidores en `security.web.js`, `security.js`, `horario.web.js`, `cajas.web.js`, `reservas.web.js`, `citasManager.web.js`. Separar NOT_FOUND de indisponibilidad sin debilitar autorización. La API documenta cursor paging con `staffMembers` y `pagingMetadata.cursors.next`.
 3. **DAL ausencia/contrato:** `getItem()` retorna null ante colección/ID vacío. `queryReferencedItems()` retorna [] para respuesta no reconocida. Inventariar consumidores y SDK response contract antes de cambiar.
-4. **Dinero:** `toFiniteNumber` acepta fallback, `_roundMoney` retorna 0 ante número inválido y `_readPositiveAmount` usa 0 como ausencia. Consumidores localizados en `accountingLedger.js`, `fiscalAggregator.web.js`, `cajas.web.js`, `booking/bookingCore.js` y `src/public/mmUtils.js`. Es cambio de riesgo alto; requiere clasificar cada uso (presentación, duración, importe, IVA, saldo) y pruebas por dominio antes de cambiar el contrato compartido.
+4. **Dinero:** `toFiniteNumber` conserva fallback y `_readPositiveAmount` conserva 0 como adaptador legacy. Corrección: `_roundMoney` ya lanza `TypeError` con `code=INVALID_MONEY_AMOUNT`; no devuelve cero ante un importe inválido. Sus defectos residuales (precisión coaccionada/clamp silencioso, notación numérica string no restringida y EPSILON sin garantía) se corrigen en la revisión 2026-12-13. El retorno sigue en EUR decimal por compatibilidad; migrar a céntimos enteros requiere clasificar y actualizar consumidores de `accountingLedger.js`, `fiscalAggregator.web.js`, `cajas.web.js`, `booking/bookingCore.js` y `src/public/mmUtils.js` con pruebas por dominio.
 5. **Configuración TPV:** duplicidad semántica entre `TPV_RUNTIME_POLICY.CURRENCY` y `CURRENCY_CODE`; inspeccionar consumidores y mantener una sola clave canónica cuando no rompa interfaces.
 6. **Idempotencia:** completar matriz de writers económicos y operativos: identidad primaria, transactionId requerido, idempotency key, append-only, comportamiento ante timeout/inserción incierta y call sites.
 7. **Dead code/dependencias:** revisar imports/exports, consumidores, tests y dependencias con evidencia; no borrar por tamaño, antigüedad o sospecha.
@@ -72,3 +72,16 @@ Capa 0 solo podrá declararse COMPLETADA cuando:
 - El sitio continúe Draft/NO-GO hasta autorización independiente de publicación.
 
 **No certificar como completada solo por CI verde.**
+
+
+## Revisión correctiva mmUtils — 2026-12-13
+
+- Añadido `parseFiniteNumber()`: número finito o `null`; strings solo aceptan notación decimal simple.
+- Los adaptadores numéricos existentes usan el parser común, conservando explícitamente sus políticas legacy (fallback, cero o null) hasta migración por dominio.
+- `_readDate` llama a `isDateYmd`; las fechas de calendario imposibles se rechazan.
+- `_normalizeLocalIsoStr` valida el día calendario.
+- La conversión Madrid-local calcula offsets con `formatToParts` y acepta solo una correspondencia única. Rechaza horas inexistentes de primavera y ambiguas de otoño.
+- `_roundMoney` valida importe y precisión (tipo number entero entre 0 y 15) sin coerción silenciosa; conserva retorno EUR decimal para compatibilidad con reservas, caja y fiscalidad. No se convierte a céntimos en este cambio.
+- Pruebas añadidas para calendario, DST, parsing numérico y precisión monetaria.
+- Pendiente: política unificada de ausencia/error en todos los adaptadores y migración de importes a céntimos enteros con actualización coordinada de consumidores.
+- Validación CI/local pendiente; no se declara PASS.
