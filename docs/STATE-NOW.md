@@ -1,8 +1,12 @@
 # Estado operativo vigente — Marian Madrid
 
-**Corte:** 2026-12-13 · **HEAD main:** `4514f873398b27c0ad1483996a59bc70aa20471a` · **Release:** **NO-GO**.
+**Corte:** 2026-12-13 · **Último merge de código:** `3b0ceb7c37e63cbb037081bae71bb987ebc3358a` · **Release:** **NO-GO**.
 
 ## Resumen vigente
+
+**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`.
+
+Esta referencia es histórica; no representa el HEAD de código actual ni acredita sincronización con Wix Runtime.
 
 - **Código consolidado:** PR #1226 (ocho raíces raw + SSOT de IDs Wix), squash `c08dc8befe1082a9e96f878c36a53d2ec8fea0b7`; PR #1227 (guardas Preview QA), squash `3b0ceb7c37e63cbb037081bae71bb987ebc3358a`.
 - **CI de main en HEAD indicado:** backend offline SUCCESS [run 49062334547], incluidos npm audit/upload, Layer 1, Layer 2, suite completa, SDK Cart V2/eCommerce Transactions/TPV y ESLint; Gitleaks SUCCESS [49062334493]; documentación/Markdown links SUCCESS [49062334486].
