@@ -549,7 +549,7 @@ export const confirmPayment = webMethod(
                         pairedCita?.[FIELD_BOOKING_ID] || pairedCita?.bookingId || ""
                     );
                     if (!pairedBookingId || expandedCitas.has(pairedBookingId)) continue;
-                    await _assertBookingOwner(pairedCita, traceId);
+                    await _assertBookingOwner(pairedCita, traceId, sessionMember);
                     expandedCitas.set(pairedBookingId, pairedCita);
                 }
             }
@@ -1780,7 +1780,7 @@ export const rescheduleExistingBooking = webMethod(
                 );
             }
 
-            await _assertBookingOwner(cita, traceId, sessionMember);
+            await _assertBookingOwner(cita, traceId);
             _assertReschedulableCita(cita, traceId);
 
             const citaServiceId = _safeTrim(
@@ -1915,7 +1915,7 @@ export const rescheduleDualBookings = webMethod(
             }
 
             for (const cita of matched) {
-                await _assertBookingOwner(cita, traceId, sessionMember);
+                await _assertBookingOwner(cita, traceId);
                 _assertReschedulableCita(cita, traceId);
             }
 
