@@ -81,3 +81,15 @@ Defectos confirmados en el código:
 - Backend quality gates run `46083433335`; secret scanning run `46083433301`.
 - No se ejecutaron npm ci/lint/test local en este entorno.
 - Wix Local Editor/Preview/Runtime y E2E siguen pendientes; sin escrituras económicas o fiscales reales.
+
+
+## Reconciliación final — 2026-12-13
+
+Los defectos de propagación descritos en el diagnóstico histórico están corregidos en el HEAD actual:
+- `secretAccess.js` propaga errores tipados y no devuelve cadena vacía ante fallo de proveedor.
+- `staff.js` propaga errores de Bookings/CRM y valida estructura/paginación; los consumidores de autorización no los convierten en ausencia.
+- `dataAccess.getItem` separa argumentos inválidos de ausencia real; `queryReferencedItems` se eliminó por no tener consumidores.
+- `events.js::_getEmisorFiscal` propaga el fallo de secreto en lugar de fabricar NIF vacío.
+- Los límites financieros usan `parseFiniteNumber` y conversiones exactas a minor units; el adaptador `_readPositiveAmount` se retiró tras migrar sus consumidores.
+
+La cobertura y los commits concretos se consolidan en la auditoría Capa 0 de 2026-12-13. Queda fuera de este cierre la verificación Wix Runtime/Preview y la comprobación de que todos los perfiles funcionales sean service providers en el tenant real; no se infiere esa cobertura a partir de tests offline.

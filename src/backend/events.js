@@ -76,6 +76,8 @@ import {
     _normalizeIdPart,
     _safeTrim,
     _looksLikeGuid,
+    parseFiniteNumber,
+    toMinorUnitsExact,
     getMadridLocalStringNoZ,
     _toDateSafe,
     withTimeout,
@@ -185,7 +187,7 @@ function _getBookingLineAmountMap(order) {
     for (const item of lineItems) {
         if (item?.catalogReference?.appId !== WIX_CATALOG_APP_IDS.BOOKINGS) continue;
         const bookingId = _safeTrim(item?.catalogReference?.catalogItemId);
-        const amount = Number(item?.totalPriceAfterTax?.amount);
+        const amount = parseFiniteNumber(item?.totalPriceAfterTax?.amount) ?? Number.NaN;
         if (!bookingId || !Number.isFinite(amount) || amount < 0) continue;
         if (Object.prototype.hasOwnProperty.call(amounts, bookingId)) {
             delete amounts[bookingId];
@@ -620,12 +622,9 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId, options = {}
     }
 
     const rawRevision = booking?.revision;
-    const validRevisionType = rawRevision === undefined || rawRevision === null ||
-        typeof rawRevision === "number" ||
-        (typeof rawRevision === "string" && rawRevision.trim() !== "");
     const revision = rawRevision === undefined || rawRevision === null
         ? 1
-        : validRevisionType ? Number(rawRevision) : Number.NaN;
+        : parseFiniteNumber(rawRevision) ?? Number.NaN;
     if (!Number.isSafeInteger(revision) || revision <= 0) {
         return { ok: false, reason: "NATIVE_BOOKING_REVISION_INVALID" };
     }
@@ -649,13 +648,11 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId, options = {}
     const rawAmount = amountCandidates.find(value =>
         value !== undefined && value !== null && value !== ""
     );
-    const validAmountType = typeof rawAmount === "number" ||
-        (typeof rawAmount === "string" && rawAmount.trim() !== "");
-    const parsedAmount = validAmountType ? Number(rawAmount) : Number.NaN;
+    const parsedAmount = parseFiniteNumber(rawAmount) ?? Number.NaN;
     if (rawAmount !== undefined && (!Number.isFinite(parsedAmount) || parsedAmount < 0)) {
         return { ok: false, reason: "NATIVE_BOOKING_AMOUNT_INVALID" };
     }
-    const hasExactAmount = rawAmount !== undefined && validAmountType && Number.isFinite(parsedAmount) && parsedAmount >= 0;
+    const hasExactAmount = rawAmount !== undefined && Number.isFinite(parsedAmount) && parsedAmount >= 0;
 
     const appointmentNotes = (Array.isArray(booking?.additionalFields) ? booking.additionalFields : [])
         .filter(field => /note|nota|observaci[oó]n|comentario|comment/i.test(_safeTrim(field?.label)))
@@ -748,7 +745,7 @@ export async function reconcileConfirmedNativeBookingProjectionInternal(
     const rawAmount = amountCandidates.find((value) =>
         value !== undefined && value !== null && value !== ""
     );
-    const parsedAmount = Number(rawAmount);
+    const parsedAmount = parseFiniteNumber(rawAmount) ?? Number.NaN;
     const amountReconciliationRequired = rawAmount === undefined ||
         !Number.isFinite(parsedAmount) || parsedAmount < 0;
 
@@ -840,16 +837,12 @@ async function _markCitasRefundedByBookingIds(
                     const rawLineAmount = directIds.includes(bookingId)
                         ? amountByBookingId?.[bookingId]
                         : null;
-                    const lineAmount = Number(rawLineAmount);
-                    const lineAmountCents = rawLineAmount != null &&
-                        Number.isFinite(lineAmount) && lineAmount >= 0
-                        ? Math.round(lineAmount * 100)
-                        : null;
+                    const lineAmountCents = rawLineAmount == null
+                        ? null
+                        : toMinorUnitsExact(rawLineAmount, 2, true);
                     const currentAmountCents = cita.totalAmount == null
                         ? null
-                        : Number.isFinite(Number(cita.totalAmount))
-                            ? Math.round(Number(cita.totalAmount) * 100)
-                            : null;
+                        : toMinorUnitsExact(cita.totalAmount, 2, true);
                     const amountNeedsUpdate = lineAmountCents !== null &&
                         currentAmountCents !== lineAmountCents;
                     if (alreadyRefunded &&
@@ -917,16 +910,12 @@ async function _markCitasPaidByBookingIds(
                     const rawLineAmount = directIds.includes(bookingId)
                         ? amountByBookingId?.[bookingId]
                         : null;
-                    const lineAmount = Number(rawLineAmount);
-                    const lineAmountCents = rawLineAmount != null &&
-                        Number.isFinite(lineAmount) && lineAmount >= 0
-                        ? Math.round(lineAmount * 100)
-                        : null;
+                    const lineAmountCents = rawLineAmount == null
+                        ? null
+                        : toMinorUnitsExact(rawLineAmount, 2, true);
                     const currentAmountCents = cita.totalAmount == null
                         ? null
-                        : Number.isFinite(Number(cita.totalAmount))
-                            ? Math.round(Number(cita.totalAmount) * 100)
-                            : null;
+                        : toMinorUnitsExact(cita.totalAmount, 2, true);
                     const amountNeedsUpdate = lineAmountCents !== null &&
                         currentAmountCents !== lineAmountCents;
                     if (alreadyPaid &&
@@ -1496,9 +1485,7 @@ async function _handleWixBookingsV2_onBookingRescheduled(eventPayload) {
         }
 
         const readBookingRevision = (value, field) => {
-            const validType = typeof value === "number" ||
-                (typeof value === "string" && value.trim() !== "");
-            const revision = validType ? Number(value) : Number.NaN;
+            const revision = parseFiniteNumber(value) ?? Number.NaN;
             if (!Number.isSafeInteger(revision) || revision <= 0) {
                 const error = new Error("BOOKING_REVISION_INVALID:" + field);
                 error.code = "BOOKING_REVISION_INVALID";
@@ -1732,21 +1719,13 @@ async function _handleWixBookingsV2_onBookingCanceled(eventPayload) {
                 try {
                     const emisor = await _getEmisorFiscal();
                     const rawOriginalAmount = originalMovement.totalAmount ?? originalMovement.accountingAmount;
-                    const validOriginalAmountType = typeof rawOriginalAmount === "number" ||
-                        (typeof rawOriginalAmount === "string" && rawOriginalAmount.trim() !== "");
-                    const parsedOriginalAmount = validOriginalAmountType
-                        ? Number(rawOriginalAmount)
-                        : Number.NaN;
+                    const parsedOriginalAmount = parseFiniteNumber(rawOriginalAmount) ?? Number.NaN;
                     if (!Number.isFinite(parsedOriginalAmount) || parsedOriginalAmount <= 0) {
                         throw new Error("FISCAL_ORIGINAL_AMOUNT_INVALID");
                     }
                     amountOriginal = Math.abs(parsedOriginalAmount);
                     const rawOriginalTaxRate = readMovementField(originalMovement, "tipoImpositivo");
-                    const validOriginalTaxRateType = typeof rawOriginalTaxRate === "number" ||
-                        (typeof rawOriginalTaxRate === "string" && rawOriginalTaxRate.trim() !== "");
-                    const originalTaxRate = validOriginalTaxRateType
-                        ? Number(rawOriginalTaxRate)
-                        : Number.NaN;
+                    const originalTaxRate = parseFiniteNumber(rawOriginalTaxRate) ?? Number.NaN;
                     if (!Number.isFinite(originalTaxRate) || originalTaxRate < 0 || originalTaxRate > 1) {
                         throw new Error("FISCAL_ORIGINAL_TAX_RATE_INVALID");
                     }
@@ -2625,9 +2604,7 @@ async function processCompletedEcommerceRefund(
         }
 
         const rawOriginalAmount = originalMovement.totalAmount ?? originalMovement.accountingAmount;
-        const validOriginalAmountType = typeof rawOriginalAmount === "number" ||
-            (typeof rawOriginalAmount === "string" && rawOriginalAmount.trim() !== "");
-        const originalAmountValue = validOriginalAmountType ? Number(rawOriginalAmount) : Number.NaN;
+        const originalAmountValue = parseFiniteNumber(rawOriginalAmount) ?? Number.NaN;
         const originalAmount = Math.abs(originalAmountValue);
         const linkedBookingIds = _normalizeBookingIds(
             originalMovement.linkedBookingIds
@@ -2681,7 +2658,7 @@ async function processCompletedEcommerceRefund(
         if (reusedRefundId) throw new Error("REFUND_ID_REUSED_ACROSS_ORDERS");
 
         const refundAmountCents = Math.round(refundAmount * 100);
-        const originalAmountCents = Math.round(originalAmount * 100);
+        const originalAmountCents = toMinorUnitsExact(Math.abs(originalAmountValue), 2, true) ?? Number.NaN;
         if (!Number.isSafeInteger(refundAmountCents) || refundAmountCents <= 0 ||
             !Number.isSafeInteger(originalAmountCents) || originalAmountCents <= 0) {
             throw new Error("REFUND_AMOUNT_PRECISION_INVALID");
@@ -2691,11 +2668,8 @@ async function processCompletedEcommerceRefund(
         );
         const refundedBeforeCents = priorRefundMovements.reduce((sum, movement) => {
             const rawAmount = movement?.accountingAmount ?? movement?.totalAmount;
-            const validType = typeof rawAmount === "number" ||
-                (typeof rawAmount === "string" && rawAmount.trim() !== "");
-            const amount = validType ? Number(rawAmount) : Number.NaN;
-            const cents = Math.round(Math.abs(amount) * 100);
-            if (!Number.isFinite(amount) || !Number.isSafeInteger(cents) ||
+            const cents = toMinorUnitsExact(Math.abs(parseFiniteNumber(rawAmount) ?? Number.NaN), 2, true) ?? Number.NaN;
+            if (!Number.isSafeInteger(cents) ||
                 !Number.isSafeInteger(sum + cents)) {
                 throw new Error("REFUND_HISTORY_AMOUNT_INVALID");
             }
@@ -2704,11 +2678,8 @@ async function processCompletedEcommerceRefund(
         const remainingCents = Math.max(0, originalAmountCents - refundedBeforeCents);
         if (existingRefundMovement) {
             const rawExistingAmount = existingRefundMovement?.accountingAmount ?? existingRefundMovement?.totalAmount;
-            const validExistingAmountType = typeof rawExistingAmount === "number" ||
-                (typeof rawExistingAmount === "string" && rawExistingAmount.trim() !== "");
-            const existingAmount = validExistingAmountType ? Number(rawExistingAmount) : Number.NaN;
-            const existingAmountCents = Math.round(Math.abs(existingAmount) * 100);
-            if (!Number.isFinite(existingAmount) || !Number.isSafeInteger(existingAmountCents)) {
+            const existingAmountCents = toMinorUnitsExact(Math.abs(parseFiniteNumber(rawExistingAmount) ?? Number.NaN), 2, true) ?? Number.NaN;
+            if (!Number.isSafeInteger(existingAmountCents)) {
                 throw new Error("REFUND_HISTORY_AMOUNT_INVALID");
             }
             if (existingAmountCents !== refundAmountCents) {
@@ -2732,9 +2703,7 @@ async function processCompletedEcommerceRefund(
             (sum, movement) => sum + Math.abs(readTaxAmount(movement)), 0
         );
         const rawOriginalTaxRate = readMovementField(originalMovement, "tipoImpositivo");
-        const validOriginalTaxRateType = typeof rawOriginalTaxRate === "number" ||
-            (typeof rawOriginalTaxRate === "string" && rawOriginalTaxRate.trim() !== "");
-        const originalTaxRate = validOriginalTaxRateType ? Number(rawOriginalTaxRate) : Number.NaN;
+        const originalTaxRate = parseFiniteNumber(rawOriginalTaxRate) ?? Number.NaN;
         if (!Number.isFinite(originalTaxRate) || originalTaxRate < 0 || originalTaxRate > 1) {
             throw new Error("FISCAL_ORIGINAL_TAX_RATE_INVALID");
         }
@@ -3203,20 +3172,14 @@ async function _persistReaderBookingProjection(booking, intent, pairToken, trace
         return { ok: false, reason: "READER_BOOKING_PROJECTION_FIELDS_INCOMPLETE" };
     }
 
-    const rawTotalAmount = intent?.totalAmount;
-    const validTotalAmountType = typeof rawTotalAmount === "number" ||
-        (typeof rawTotalAmount === "string" && rawTotalAmount.trim() !== "");
-    const totalAmount = validTotalAmountType ? Number(rawTotalAmount) : Number.NaN;
+    const totalAmount = parseFiniteNumber(intent?.totalAmount) ?? Number.NaN;
     if (!Number.isFinite(totalAmount) || totalAmount < 0) {
         return { ok: false, reason: "READER_BOOKING_TOTAL_AMOUNT_INVALID" };
     }
     const rawRevision = booking?.revision;
-    const validRevisionType = rawRevision === undefined || rawRevision === null ||
-        typeof rawRevision === "number" ||
-        (typeof rawRevision === "string" && rawRevision.trim() !== "");
     const revision = rawRevision === undefined || rawRevision === null
         ? 1
-        : validRevisionType ? Number(rawRevision) : Number.NaN;
+        : parseFiniteNumber(rawRevision) ?? Number.NaN;
     if (!Number.isSafeInteger(revision) || revision <= 0) {
         return { ok: false, reason: "READER_BOOKING_REVISION_INVALID" };
     }

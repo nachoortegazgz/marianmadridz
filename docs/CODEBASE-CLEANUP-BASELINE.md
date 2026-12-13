@@ -209,3 +209,19 @@ HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 4891118494
 - No se retiran ramas sin demostrar que sus commits estén integrados en main. El borrado de referencias con posibles commits únicos no es limpieza segura.
 - Post-merge main: Backend quality gates SUCCESS [run 48920530852], incluyendo npm audit, Layer 1/2, suite completa, validadores Wix SDK y ESLint; Secret scanning SUCCESS [run 48920530870].
 - Resultado: sin eliminación adicional de código ejecutable porque las únicas coincidencias exactas restantes son páginas Wix generadas cuya condición de huérfanas no está demostrada. Se mantiene la política de no inferir código muerto por similitud o ausencia en inventarios parciales.
+
+
+## Cuarta pasada — deuda de parsing y redondeo financiero — 2026-12-13
+
+### Código retirado o centralizado
+- Eliminado `_readPositiveAmount` tras confirmar sus dos únicos consumidores (`cajas.web.js`, `citasManager.web.js`) y migrarlos a `parseFiniteNumber` con validación positiva explícita.
+- Eliminado `_isFiniteNonNegative` de `data.js` tras comprobar cero referencias.
+- Eliminado parsing/redondeo duplicado en writers y lectores de eventos fiscales, pedidos, devoluciones, contabilidad, reservas y TPV.
+- `toMinorUnitsExact` centraliza conversión decimal exacta a céntimos para cálculos/conciliación; `roundMoney` centraliza redondeo EUR sin `Number.EPSILON`.
+- `fiscalHashPayload.js` calcula offsets Madrid a partir de `Intl.DateTimeFormat.formatToParts`, sin parsear cadenas localizadas.
+- No se migra el esquema persistido EUR decimal ni se modifica ningún histórico: los minor units son la representación interna de cálculo y no alteran el contrato de Wix/CMS.
+
+### Evidencia
+- Tests de regresión añadidos en `mmUtils.money.contract`, `refundTransactions`, `orderLedgerAmount`, `fiscalAggregator.read`, `site.flows.offline`, `payment.status.guard.contract`, `events.backend-events.contract`, `tpv.qa.persistence.policy`, `tpv.caja-reconciliation.core`, `tpv.z-close-session.regression` y `fiscalLedgerLock`.
+- CI del HEAD `5a17319809669f602cf1a3f2b28c9bd73b1f8424` finalizó SUCCESS: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite completa 153 suites/1.433 PASS; tres validadores SDK Wix, ESLint, Gitleaks y Documentation quality SUCCESS. npm audit SKIPPED en evento pull_request.
+- No se eliminan dependencias npm ni módulos Velo sin grafo de referencias que incluya eventos, WebMethods, jobs, imports dinámicos, HTML y mapeo de páginas Editor.

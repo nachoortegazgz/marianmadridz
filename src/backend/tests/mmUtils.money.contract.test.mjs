@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { _roundMoney } from "public/mmUtils";
+import { _roundMoney, toMinorUnitsExact, roundMoney } from "public/mmUtils";
 
 test("MONEY-01 rounds finite numeric amounts using the canonical currency precision", () => {
     assert.equal(_roundMoney(12.345), 12.35);
@@ -78,4 +78,27 @@ test("NUM-01 canonical parser rejects implicit coercions", async () => {
 test("MONEY-03 rejects coerced precision and non-decimal strings", () => {
     for (const value of ["0x10", "1e2"]) assert.throws(() => _roundMoney(value), { code: "INVALID_MONEY_AMOUNT" });
     for (const decimals of ["2", 1.5, -1, 16, Infinity]) assert.throws(() => _roundMoney(1.23, decimals), { code: "INVALID_MONEY_DECIMALS" });
+});
+
+test("MONEY-04 exact decimal conversion avoids EPSILON and preserves legacy tie semantics", () => {
+    assert.equal(roundMoney(1.005), 1.01);
+    assert.equal(roundMoney(-1.005), -1);
+    assert.equal(toMinorUnitsExact("12.34", 2, true), 1234);
+    assert.equal(toMinorUnitsExact("12.3400", 2, true), 1234);
+    assert.equal(toMinorUnitsExact("12.345", 2, true), null);
+    assert.equal(toMinorUnitsExact("0x10", 2, true), null);
+    assert.equal(toMinorUnitsExact("1e2", 2, true), null);
+    assert.equal(toMinorUnitsExact(1e-7, 2, true), null);
+    assert.equal(toMinorUnitsExact(1e2, 2, true), 10000);
+    assert.equal(_roundMoney(1.005), 1.01);
+    assert.equal(_roundMoney(-12.345), -12.34);
+    assert.throws(() => roundMoney(1.23, "2"), { code: "INVALID_MONEY_DECIMALS" });
+});
+
+
+test("NUM-02 zero-fallback positive amount adapter is removed after consumer migration", async () => {
+    const helpers = await import("public/mmUtils");
+    assert.equal(helpers._readPositiveAmount, undefined);
+    assert.equal(helpers.toFiniteNumber("not-a-number", 7), 7);
+    assert.equal(helpers.parseFiniteNumber("not-a-number"), null);
 });

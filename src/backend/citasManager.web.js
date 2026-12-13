@@ -44,7 +44,7 @@ import {
 } from "backend/internalConfig";
 import {
     makeTraceId, _safeTrim, _looksLikeGuid, _normalizeLocalIsoStr,
-    _readPositiveAmount, _toDateSafe, getUtcDateFromMadridLocal,
+    parseFiniteNumber, _toDateSafe, getUtcDateFromMadridLocal,
     getMadridLocalStringNoZ, withTimeout
 } from "public/mmUtils";
 import {
@@ -497,7 +497,18 @@ export const confirmPayment = webMethod(
                     )
                 )
                 : [];
-            const requestedAmount = _readPositiveAmount(payload?.amount);
+            const requestedAmount = parseFiniteNumber(payload?.amount);
+
+            if (requestedAmount === null || requestedAmount <= 0) {
+                return {
+                    status: "ERROR",
+                    data: null,
+                    error: {
+                        code: "INVALID_AMOUNT",
+                        message: "Importe positivo y decimal válido requerido.",
+                    },
+                };
+            }
 
             if (!orderId || bookingIds.length === 0) {
                 return {

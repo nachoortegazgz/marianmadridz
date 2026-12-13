@@ -8,6 +8,7 @@ P1/P3 OFFICIAL REFERENCES:
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
 import { hasPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
+import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
 import {
     CONSISTENCY,
     insertItem,
@@ -46,6 +47,13 @@ import {
 
 const ALLOWED_TPV_COLLECTIONS = new Set(Object.values(TPV_COLLECTIONS));
 const REFUND_LOCK_TTL_MS = 300000;
+
+function _readMoneyMinor(value, code) {
+    const parsed = parseFiniteNumber(value);
+    const minor = parsed === null ? null : toMinorUnitsExact(parsed, 2, true);
+    if (minor === null) throw new Error(code);
+    return minor;
+}
 
 /**
  * Validates the requested logical ledger type. This does not probe CMS
@@ -591,10 +599,7 @@ export async function appendQaSyntheticCompensationDisposition(traceId, {
     }
     const rawAmount = compensation.totalAmount ?? sourcePayload.totalAmount ??
         sourcePayload.amount ?? sourcePayload.data?.amount;
-    const amount = Number(rawAmount);
-    const actualAmountMinor = Number.isFinite(amount)
-        ? Math.round((amount + Math.sign(amount || 1) * Number.EPSILON) * 100)
-        : Number.NaN;
+    const actualAmountMinor = toMinorUnitsExact(rawAmount, 2, true) ?? Number.NaN;
     if (!Number.isSafeInteger(actualAmountMinor) || actualAmountMinor !== expectedAmountMinor) {
         throw new Error("TPV_QA_SYNTHETIC_DISPOSITION_AMOUNT_MISMATCH");
     }
@@ -1089,16 +1094,28 @@ export async function closeTpvCajaSessionProjection({
         if (Number.isNaN(timestamp.getTime())) throw new Error("TPV_CLOSE_TIMESTAMP_INVALID");
         const closedBy = String(operatorId || "");
         const countedByPaymentMethodMinor = Object.fromEntries(
-            Object.entries(countedByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
+            Object.entries(countedByPaymentMethod).map(([method, amount]) => [
+                method,
+                _readMoneyMinor(amount, "TPV_COUNTED_PAYMENT_AMOUNT_INVALID"),
+            ])
         );
         const expectedByPaymentMethodMinor = Object.fromEntries(
-            Object.entries(expectedByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
+            Object.entries(expectedByPaymentMethod).map(([method, amount]) => [
+                method,
+                _readMoneyMinor(amount, "TPV_EXPECTED_PAYMENT_AMOUNT_INVALID"),
+            ])
         );
         const differenceByPaymentMethodMinor = Object.fromEntries(
-            Object.entries(differenceByPaymentMethod).map(([method, amount]) => [method, Math.round(Number(amount) * 100)])
+            Object.entries(differenceByPaymentMethod).map(([method, amount]) => [
+                method,
+                _readMoneyMinor(amount, "TPV_DIFFERENCE_PAYMENT_AMOUNT_INVALID"),
+            ])
         );
-        const cashWithdrawnMinor = Math.round(Number(cashWithdrawn) * 100);
-        const fundCashMinor = Math.round(Number(fundCash) * 100);
+        const cashWithdrawnMinor = _readMoneyMinor(cashWithdrawn, "TPV_CASH_WITHDRAWN_INVALID");
+        const fundCashMinor = _readMoneyMinor(fundCash, "TPV_FUND_CASH_INVALID");
+        const countedCashMinor = _readMoneyMinor(countedCash, "TPV_COUNTED_CASH_INVALID");
+        const expectedCashMinor = _readMoneyMinor(expectedCash, "TPV_EXPECTED_CASH_INVALID");
+        const differenceMinor = _readMoneyMinor(difference, "TPV_CASH_DIFFERENCE_INVALID");
         const runtime = {
             ...state,
             closePending: false,
@@ -1119,10 +1136,10 @@ export async function closeTpvCajaSessionProjection({
             cashRegisterStatus: "CERRADA",
             closedAt: timestamp,
             closedBy,
-            countedCash: Number(countedCash),
-            expectedCash: Number(expectedCash),
-            difference: Number(difference),
-            cashAmount: Number(fundCash),
+            countedCash: countedCashMinor / 100,
+            expectedCash: expectedCashMinor / 100,
+            difference: differenceMinor / 100,
+            cashAmount: fundCashMinor / 100,
             lastOperationId: "TPV_SESSION_CLOSE:" + sessionId,
             lastOperationType: "TPV_SESSION_CLOSE",
             lastOperationAt: timestamp,
@@ -1140,10 +1157,10 @@ export async function closeTpvCajaSessionProjection({
             stableSerialize(state.countedByPaymentMethodMinor || {}) === stableSerialize(countedByPaymentMethodMinor) &&
             stableSerialize(state.expectedByPaymentMethodMinor || {}) === stableSerialize(expectedByPaymentMethodMinor) &&
             stableSerialize(state.differenceByPaymentMethodMinor || {}) === stableSerialize(differenceByPaymentMethodMinor) &&
-            Number(caja.cashAmount) === Number(fundCash) &&
-            Number(caja.countedCash) === Number(countedCash) &&
-            Number(caja.expectedCash) === Number(expectedCash) &&
-            Number(caja.difference) === Number(difference);
+            parseFiniteNumber(caja.cashAmount) === fundCashMinor / 100 &&
+            parseFiniteNumber(caja.countedCash) === countedCashMinor / 100 &&
+            parseFiniteNumber(caja.expectedCash) === expectedCashMinor / 100 &&
+            parseFiniteNumber(caja.difference) === differenceMinor / 100;
         if (projectionMatches && state.closePending !== true) {
             return { item: caja, replayed: true };
         }

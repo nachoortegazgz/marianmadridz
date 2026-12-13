@@ -186,6 +186,65 @@ export function toFiniteNumber(value, fallback = 0) {
     return parseFiniteNumber(value) ?? fallback;
 }
 
+/** Convert a decimal amount to safe integer minor units without EPSILON heuristics.
+ * Numeric values may use their canonical JS exponent notation; string inputs must
+ * follow parseFiniteNumber's strict decimal grammar. requireExact rejects fractions
+ * smaller than the requested currency precision instead of rounding them.
+ */
+export function toMinorUnitsExact(value, decimals = CURRENCY_CONFIG.DECIMALES, requireExact = false) {
+    const parsed = parseFiniteNumber(value);
+    if (parsed === null || typeof decimals !== "number" ||
+        !Number.isInteger(decimals) || decimals < 0 || decimals > 15 ||
+        typeof requireExact !== "boolean") return null;
+
+    const raw = typeof value === "number" ? value.toString() : value.trim();
+    if (raw.length > 128) return null;
+    const match = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:e([+-]?\d+))?$/i.exec(raw);
+    if (!match) return null;
+
+    const negative = match[1] === "-";
+    const integerPart = match[2] || "0";
+    const fractionPart = match[3] ?? match[4] ?? "";
+    const exponent = Number(match[5] || 0);
+    if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 100) return null;
+
+    const digits = (integerPart + fractionPart).replace(/^0+(?=\d)/, "");
+    const scale = fractionPart.length - exponent;
+    const shift = scale - decimals;
+    let magnitude = BigInt(digits || "0");
+    if (shift <= 0) {
+        magnitude *= 10n ** BigInt(-shift);
+    } else {
+        const divisor = 10n ** BigInt(shift);
+        const quotient = magnitude / divisor;
+        const remainder = magnitude % divisor;
+        if (requireExact && remainder !== 0n) return null;
+        const midpoint = remainder * 2n;
+        const roundUp = !requireExact && (midpoint > divisor || (!negative && midpoint === divisor));
+        magnitude = quotient + (roundUp ? 1n : 0n);
+    }
+
+    const signed = negative ? -magnitude : magnitude;
+    if (signed > BigInt(Number.MAX_SAFE_INTEGER) || signed < BigInt(Number.MIN_SAFE_INTEGER)) return null;
+    return Number(signed);
+}
+
+export function roundMoney(value, decimals = CURRENCY_CONFIG.DECIMALES) {
+    if (typeof decimals !== "number" || !Number.isInteger(decimals) || decimals < 0 || decimals > 15) {
+        const error = new TypeError("INVALID_MONEY_DECIMALS");
+        error.code = "INVALID_MONEY_DECIMALS";
+        throw error;
+    }
+    const minor = toMinorUnitsExact(value, decimals, false);
+    if (minor === null) {
+        const error = new TypeError("INVALID_MONEY_AMOUNT");
+        error.code = "INVALID_MONEY_AMOUNT";
+        throw error;
+    }
+    return minor / (10 ** decimals);
+}
+
+
 function numberOrZero(value, minimum = 0) {
     const parsed = parseFiniteNumber(value);
     const floor = parseFiniteNumber(minimum) ?? 0;
@@ -234,15 +293,10 @@ export function _roundMoney(value, decimals = CURRENCY_CONFIG.DECIMALES) {
         error.code = "INVALID_MONEY_DECIMALS";
         throw error;
     }
-    // Preserve the established EUR-major-unit contract until callers migrate to integer cents.
-    const factor = 10 ** precision;
-    return Math.round(parsed * factor) / factor;
+    // Preserve the established EUR-major-unit contract while using exact decimal rounding.
+    return roundMoney(parsed, precision);
 }
 
-export function _readPositiveAmount(value) {
-    const parsed = parseFiniteNumber(value);
-    return parsed !== null && parsed > 0 ? parsed : 0;
-}
 
 /* --------------------------------------------------------------------------
  * Fechas — Europe/Madrid

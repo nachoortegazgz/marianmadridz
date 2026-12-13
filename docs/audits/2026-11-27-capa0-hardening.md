@@ -106,3 +106,44 @@ Capa 0 solo podrá declararse COMPLETADA cuando:
 - Las políticas de frontera siguen siendo deliberadamente distintas donde el dominio las requiere (fallback para presentación/timeout, cero para campo opcional ausente, null/error para campo inválido); el parser primitivo es único y estricto.
 
 - Validación PR #1302: CI completa PASS (Layer 1/2, suite offline, validadores SDK, ESLint, Gitleaks y calidad documental). PR fusionada en `main` mediante squash `e3f803e854b04cb7be43c8752b36c35b6aa123d8`.
+
+
+## Reconciliación y cierre de deuda de código — 2026-12-13
+
+Esta sección supersede los estados pendientes de la lista histórica anterior cuando el código y los tests actuales ya demuestran la corrección.
+
+### Contratos de proveedor y DAL
+
+- **Secretos — RESUELTO EN CÓDIGO:** `secretAccess.js` eleva `secrets.getSecretValue` y distingue nombre inválido, error de proveedor, respuesta inválida y valor vacío mediante errores tipados. `events.js::_getEmisorFiscal` ya no fabrica NIF vacío ni oculta la indisponibilidad.
+- **Staff — RESUELTO EN CÓDIGO:** `staff.js` valida forma de respuesta, cursores y límite de páginas; Bookings/CRM provider failures se propagan como `STAFF_PROVIDER_UNAVAILABLE` o `STAFF_PROVIDER_RESPONSE_INVALID`. No se confunden con staff ausente. La autorización propaga esos errores.
+- **DAL — RESUELTO EN CÓDIGO:** `getItem` rechaza colección/ID inválidos y solo devuelve null ante ausencia real reconocida. `queryReferencedItems` fue eliminado tras confirmar cero consumidores.
+
+### Configuración y dinero
+
+- **TPV currency/timezone — RESUELTO:** la configuración canónica es `SDK_CONFIG.CURRENCY_CODE` y `SDK_CONFIG.TZ`; los alias duplicados de `TPV_RUNTIME_POLICY` no existen y los tests lo exigen.
+- **Parsing y redondeo — RESUELTO EN CÓDIGO:** `parseFiniteNumber` es la primitiva estricta; `toMinorUnitsExact` convierte decimales a unidades menores mediante aritmética decimal entera, con límites de precisión y rango seguro. `roundMoney` y `_roundMoney` comparten esa aritmética, sin `Number.EPSILON`.
+- Se han extendido contratos a `refundTransactions.js`, `fiscalOrderData.js`, `data.js`, `eventLog.js`, `fiscalHashPayload.js`, `events.js`, `booking/bookingUtils.js`, `tpvUtils.js`, `tpvRepository.js`, `tpvCajaReconciliationCore.js`, `tpvCierresCore.js` y `tpvPageController.js`.
+- Los writers de caja y confirmación de pago ya no usan `_readPositiveAmount`; el adaptador de fallback a cero se eliminó después de migrar sus dos consumidores. Los valores ausentes/invalidos se rechazan antes de persistir.
+- **Unidad persistida:** se conserva el contrato EUR decimal en CMS y en los DTO de Wix. No se migra el esquema físico a céntimos: la conversión exacta a unidades menores se aplica a cálculos, comparaciones, conciliaciones y límites; una migración física rompería lectores, hashes, replays y contratos de Wix sin aportar una mejora de exactitud adicional. Esta decisión reemplaza la propuesta histórica de migración a céntimos como deuda abierta.
+
+### Limpieza
+
+- Eliminados `_readPositiveAmount` y `_isFiniteNonNegative` tras confirmar que no quedaban consumidores.
+- Eliminadas ramas duplicadas de coerción `Number(...)` en los límites financieros modificados.
+- Eliminado el último uso live de `Number.EPSILON` en los módulos financieros revisados.
+- La conversión de fecha/hora de hash fiscal usa `Intl.DateTimeFormat.formatToParts` y cálculo UTC; no analiza cadenas localizadas con `toLocaleString`.
+- Se conservan helpers de presentación con fallback explícito (`toFiniteNumber`) y utilidades de duración; no son writers ni autorizan operaciones financieras.
+- No se elimina ningún módulo, WebMethod, evento, job, dependencia o página Wix sin grafo de consumidores completo y contraste de Velo/Editor. No se ha demostrado más código ejecutable muerto que los helpers indicados.
+
+### Gates externos que no son deuda de código
+
+- Wix Local Editor/Preview Runtime E2E, read-back del sitio y verificación de sincronización Git/Wix siguen pendientes de ejecución autenticada. CI offline no los sustituye.
+- La aprobación de formatos derivados, asientos y mapeos PGC corresponde a gestoría/contabilidad. No se activa automatización contable ni se inventan reglas.
+- Producción permanece NO-GO hasta completar esos gates y obtener autorización independiente.
+
+### Pruebas incorporadas en esta revisión
+
+- Casos de decimal exacto, empates positivos/negativos, precisión sub-céntimo, hex/exponente y overflow.
+- Rechazo de importes inválidos en reservas, pedidos, IVA, movimientos de caja, devoluciones y cierres TPV.
+- Regresión de fechas Madrid invierno/verano y eliminación del parseo de offsets mediante strings localizadas.
+- CI del HEAD `5a17319809669f602cf1a3f2b28c9bd73b1f8424`: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite offline completa 153 suites/1.433 PASS; Wix Cart/Transactions/TPV SDK y ESLint SUCCESS; Gitleaks y Documentation quality SUCCESS. npm audit SKIPPED por las condiciones del workflow pull_request. El workflow finalizó SUCCESS.

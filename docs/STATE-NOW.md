@@ -981,3 +981,24 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 - `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se conectan productores ni se activan cron, webhook, flags, writers o efectos externos. Sin escrituras reales ni modificación de históricos.
 - CI pre-merge PASS sobre el SHA `24c40d52f2018be3a0d4f0b61d5d171e62d9001b`: Layer 1 53 suites/683 PASS; Layer 2 33 suites/424 PASS; suite offline completa 153 suites/1424 PASS; Wix Cart/Transactions/TPV SDK, ESLint, Gitleaks y Documentation quality SUCCESS. npm audit SKIPPED por configuración pull_request.
 - PR #1308 fusionada por squash. Merge SHA: `61f545893738b18588b057e5fb789ff455537398`. CI post-merge en `main` iniciado; su resultado debe consultarse antes de declarar el HEAD post-merge completamente verificado.
+
+## Cierre de deuda Capa 0 y limpieza monetaria — 2026-12-13
+
+**Estado de código:** PR #1310 abierta; CI del HEAD `5a17319809669f602cf1a3f2b28c9bd73b1f8424` PASS: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite completa 153 suites/1.433 PASS; Wix Cart/Transactions/TPV SDK, ESLint, Gitleaks y Documentation quality SUCCESS. npm audit SKIPPED por configuración del workflow pull_request. El merge queda pendiente de esta última consolidación documental y su nueva ejecución CI.
+
+- Secretos, Staff y DAL: contratos fail-closed ya implementados y cubiertos por pruebas; los errores técnicos no se convierten en ausencia legítima.
+- TPV currency/timezone: `SDK_CONFIG.CURRENCY_CODE` y `SDK_CONFIG.TZ` son la fuente canónica; alias duplicados retirados.
+- Dinero: `parseFiniteNumber` es el lector estricto; `toMinorUnitsExact` convierte a unidades menores mediante aritmética decimal entera y rechaza precisión no representable, notación no decimal y overflow. `roundMoney` se reutiliza en ledger, fiscalidad y reservas.
+- Migrados los lectores de reservas, pedidos, IVA, devoluciones, ledger, movimientos de caja, hash fiscal, cierres TPV, conciliación y controlador TPV. Se eliminaron los últimos usos live de `Number.EPSILON` en los módulos financieros revisados.
+- Eliminado `_readPositiveAmount` tras migrar los dos consumidores a validación positiva explícita; eliminado `_isFiniteNonNegative` por no tener consumidores.
+- La persistencia sigue en EUR decimal. Los cálculos/comparaciones usan minor units exactas; no se cambia el esquema físico, los históricos, las hash-chains ni los contratos de Wix.
+- `fiscalHashPayload.js` calcula offsets Madrid con `formatToParts` y UTC; elimina el parseo de strings localizadas.
+- No se han eliminado módulos, WebMethods, eventos, jobs, dependencias npm ni páginas Wix por inferencia: el grafo Velo/Editor completo no está acreditado.
+
+### Pendiente externo (no resoluble mediante limpieza de repositorio)
+
+- Wix Local Editor/Preview Runtime E2E autenticado, read-back y confirmación de sincronización Git/Wix.
+- Aprobación de gestoría/contabilidad de formatos derivados y mapeos PGC.
+- Autorización independiente de producción; el sitio permanece NO-GO.
+
+Esta sección supersede las listas históricas de deuda Capa 0 que describían como pendientes secretos, Staff, DAL, duplicidad de configuración TPV y parsing positivo con fallback a cero. La auditoría específica conserva la trazabilidad de su estado anterior.

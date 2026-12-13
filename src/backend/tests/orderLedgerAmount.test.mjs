@@ -181,3 +181,48 @@ test("FISCAL-ORDER-10 rejects a tax summary that does not reconcile to line tax 
         /FISCAL_ORDER_TAX_TOTAL_MISMATCH/
     );
 });
+
+
+test("FISCAL-ORDER-13 rejects non-decimal numeric strings at order and VAT boundaries", () => {
+    for (const amount of ["0x10", "1e2"]) {
+        assert.throws(
+            () => resolveOrderLedgerAmount({
+                priceSummary: { total: { amount } },
+                lineItems: [{ price: { amount: "12.00" }, quantity: 1 }],
+            }),
+            /FISCAL_ORDER_TOTAL_INVALID/
+        );
+    }
+
+    assert.throws(
+        () => resolveOrderFiscalTaxData({
+            taxInfo: { totalTax: { amount: "0.21" } },
+            lineItems: [{
+                quantity: 1,
+                totalPriceAfterTax: { amount: "1.21" },
+                taxInfo: {
+                    taxableAmount: { amount: "1.00" },
+                    taxAmount: { amount: "0.21" },
+                    taxRate: "2.1e-1",
+                },
+            }],
+        }),
+        /FISCAL_LINE_TAX_RATE_INVALID/
+    );
+});
+
+test("FISCAL-ORDER-14 rounds decimal half values consistently without EPSILON", () => {
+    const result = resolveOrderFiscalTaxData({
+        taxInfo: { totalTax: { amount: "0.21" } },
+        lineItems: [{
+            quantity: 1,
+            totalPriceAfterTax: { amount: "1.22" },
+            taxInfo: {
+                taxableAmount: { amount: "1.005" },
+                taxAmount: { amount: "0.21" },
+                taxRate: "0.21",
+            },
+        }],
+    });
+    assert.equal(result.taxBase, 1.01);
+});

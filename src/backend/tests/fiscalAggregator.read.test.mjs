@@ -36,6 +36,13 @@ test('DATA-NUM-01 shared fiscal readers reject absent and malformed ledger numbe
   assert.equal(D.readTotalAmount({ totalAmount: 0 }), 0);
   assert.equal(D.readTaxBase({ taxBase: 0 }), 0);
   assert.equal(D.readTaxAmount({ taxAmount: 0 }), 0);
+  for (const invalid of ["0x10", "1e2"]) {
+    assert.throws(
+      () => D.readTotalAmount({ totalAmount: invalid }),
+      (error) => error.code === "MOVEMENT_NUMERIC_FIELD_INVALID" &&
+        error.meta?.field === "totalAmount"
+    );
+  }
   assert.equal(D.readSurchargeAmount({}), 0);
   assert.throws(
     () => D.readSurchargeAmount({ surchargeAmount: 'invalid' }),

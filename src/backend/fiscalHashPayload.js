@@ -17,16 +17,14 @@ import {
     readIssuerTaxId,
     readRecipientTaxId,
 } from "backend/data";
-import { _safeTrim } from "public/mmUtils";
+import { _safeTrim, parseFiniteNumber } from "public/mmUtils";
 
 const VAT_ACCRUAL_APLICACION_ANTICIPO = "APLICACION_ANTICIPO";
 
 function _readOptionalFiscalNumber(movement, field) {
     const raw = movement?.[field];
     if (raw === undefined || raw === null) return 0;
-    const validType = typeof raw === "number" ||
-        (typeof raw === "string" && raw.trim() !== "");
-    const value = validType ? Number(raw) : Number.NaN;
+    const value = parseFiniteNumber(raw) ?? Number.NaN;
     if (!Number.isFinite(value)) {
         const error = new Error("FISCAL_HASH_NUMERIC_FIELD_INVALID:" + field);
         error.code = "FISCAL_HASH_NUMERIC_FIELD_INVALID";
@@ -45,7 +43,8 @@ function _formatAEATDate(ymd) {
 
 function _formatAEATDateTimeMadrid(date) {
     const dt = date instanceof Date ? date : new Date();
-    const parts = new Intl.DateTimeFormat("sv-SE", {
+    if (Number.isNaN(dt.getTime())) throw new Error("FISCAL_GENERATED_AT_INVALID");
+    const parts = new Intl.DateTimeFormat("en-CA", {
         timeZone: SDK_CONFIG?.TZ || "Europe/Madrid",
         year: "numeric",
         month: "2-digit",
@@ -53,27 +52,26 @@ function _formatAEATDateTimeMadrid(date) {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
-        hour12: false,
+        hourCycle: "h23",
     }).formatToParts(dt).reduce((acc, part) => {
         acc[part.type] = part.value;
         return acc;
     }, {});
-
-    const madridOffset = (() => {
-        const madridStr = dt.toLocaleString("en-US", {
-            timeZone: "Europe/Madrid",
-            timeZoneName: "longOffset",
-        });
-        const match = /GMT([+-])(\d{2}):?(\d{2})/.exec(madridStr);
-        if (match) return `${match[1]}${match[2]}:${match[3]}`;
-        const localMadrid = new Date(dt.toLocaleString("en-US", { timeZone: "Europe/Madrid" }));
-        const diffMinutes = Math.round((localMadrid - dt) / 60000);
-        const sign = diffMinutes >= 0 ? "+" : "-";
-        const abs = Math.abs(diffMinutes);
-        return `${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
-    })();
-
-    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${madridOffset}`;
+    const localAsUtc = Date.UTC(
+        Number(parts.year),
+        Number(parts.month) - 1,
+        Number(parts.day),
+        Number(parts.hour),
+        Number(parts.minute),
+        Number(parts.second)
+    );
+    const offsetMinutes = Math.round((localAsUtc - dt.getTime()) / 60000);
+    const sign = offsetMinutes >= 0 ? "+" : "-";
+    const absoluteOffset = Math.abs(offsetMinutes);
+    const offset = sign +
+        String(Math.floor(absoluteOffset / 60)).padStart(2, "0") + ":" +
+        String(absoluteOffset % 60).padStart(2, "0");
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`;
 }
 
 export function buildEventLogFiscalChainPayload(movement, generatedAt) {
