@@ -474,4 +474,5 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Contrato preservado]** La selección sigue conservando `slotF1`, `slotF2` y `pairToken`; el payload mantiene ambas fases. `slotGapMinutes()` permanece porque se usa en el resumen de la reserva.
 - **[Tests]** Se actualizan los contratos HTML/handshake para afirmar la etiqueta F1-only y la conservación del payload dual.
 - **[Evidencia]** [Auditoría de limpieza de interfaz dual](audits/2026-12-13-DUAL-BOOKING-UI-CLEANUP.md).
-- **[Límite]** CI offline pendiente para la rama; no se ha sincronizado/publicado el HTML en Wix ni ejecutado Runtime, reservas o pagos.
+- **[Validación]** CI offline y secret scanning superados en PR #1215; merge squash en `main` (`b03f57e835ecbc2e2d23097714d17edfa370020c`). `npm audit` y report upload se omitieron por configuración.
+- **[Límite]** No se ha sincronizado/publicado el HTML en Wix ni ejecutado Runtime, reservas o pagos.
