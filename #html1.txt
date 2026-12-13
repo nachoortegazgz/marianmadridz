@@ -214,7 +214,7 @@ function renderAddons(){
     state.addons=new Set(normalizeAddOnIds(state.service?.addOnIds));
     state.addonsServiceId=serviceKey;
   }
-  if(!o.length){c.innerHTML='<div class="hint">No hay complementos adicionales para este servicio.</div>';return}
+  if(!o.length){const hint=document.createElement("div");hint.className="hint";hint.textContent="No hay complementos adicionales para este servicio.";c.appendChild(hint);return}
   o.forEach(x=>{const l=document.createElement("label"),i=document.createElement("input"),s=document.createElement("span");l.className="addon-item";i.type="checkbox";i.value=x.id;i.checked=state.addons.has(x.id);s.textContent=`${x.name} (+${money(x.price)})`;i.onchange=()=>{i.checked?state.addons.add(x.id):state.addons.delete(x.id);state.selectedDay="";clearSlots("Los complementos han cambiado. Selecciona un día.");renderCalendar();updateSummary();requestDays()};l.append(i,s);c.appendChild(l)})
 }
 function updateSummary(){
@@ -235,7 +235,7 @@ function updateSummary(){
   }
   updateConfirmButton();
 }
-function clearSlots(m="Selecciona un día para ver las horas disponibles."){state.slots=[];state.selectedSlot=null;el("slotsContainer").innerHTML=`<div class="hint">${m}</div>`;updateSummary()}
+function clearSlots(m="Selecciona un día para ver las horas disponibles."){state.slots=[];state.selectedSlot=null;const hint=document.createElement("div");hint.className="hint";hint.textContent=m;el("slotsContainer").replaceChildren(hint);updateSummary()}
 function requestDays(){if(!state.service||!state.connected)return;const q=++state.requestSequence;state.latestAvailability=q;post(MESSAGE_TYPES.AVAIL,{action:"days",serviceId:text(state.service.serviceId),resourceId:null,year:state.year,month:state.month,addOnIds:normalizeAddOnIds([...state.addons]),requestSequence:q})}
 function requestSlots(dateYmd){const q=++state.requestSequence;state.latestAvailability=q;post(MESSAGE_TYPES.AVAIL,{action:"slots",serviceId:text(state.service?.serviceId),resourceId:null,dateYmd,addOnIds:normalizeAddOnIds([...state.addons]),requestSequence:q})}
 function renderCalendar(){const g=el("calendarGrid");g.replaceChildren();["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].forEach(x=>{const n=document.createElement("div");n.className="day-header";n.textContent=x;g.appendChild(n)});el("monthTitle").textContent=new Intl.DateTimeFormat("es-ES",{month:"long",year:"numeric"}).format(new Date(state.year,state.month-1,15));const first=new Date(state.year,state.month-1,1).getDay(),off=first===0?6:first-1,count=new Date(state.year,state.month,0).getDate();for(let i=0;i<off;i++)g.appendChild(Object.assign(document.createElement("div"),{className:"day-cell empty"}));for(let d=1;d<=count;d++){const date=`${state.year}-${String(state.month).padStart(2,"0")}-${String(d).padStart(2,"0")}`,b=document.createElement("button");b.type="button";b.className="day-cell";b.textContent=d;b.disabled=!state.days.includes(date);if(!b.disabled){b.classList.add("available");if(state.selectedDay===date)b.classList.add("selected");b.onclick=()=>{state.selectedDay=date;clearSlots("Consultando las horas disponibles...");renderCalendar();requestSlots(date)}}g.appendChild(b)}}
