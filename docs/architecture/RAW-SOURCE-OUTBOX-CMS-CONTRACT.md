@@ -1,10 +1,10 @@
 # Raw Source Outbox — Wix CMS Contract
 
-> **RECTIFICACIÓN 2026-12-13:** el esquema físico real usa `eventId`, `eventType`, `payload` (OBJECT), `idempotencyKey`, `deliveryStatus`, `deliveryAttempts`, `payloadHash` y `contentChecksum`, entre otros campos. El esquema de reserva/recibo descrito abajo (`recordType`, `eventKey`, `serialized`, `relativePath`, `fileName`, `status`) es el modelo interno del adaptador, no el esquema CMS provisionado. Hace falta un mapeo explícito sin transformar el payload atómico.
+> **RECTIFICACIÓN 2026-12-13:** el esquema live de revisión 18 usa 31 campos de aplicación. El adaptador mapea el envelope serializado a `serialized`, `payload`, `schemaVersion`, `eventType` e `idempotencyKey`; los campos técnicos `eventKey`, `recordType`, `status`, `relativePath`, `fileName` y `contentChecksum` se mantienen separados. `attempt` y `transportItemId` son opcionales en la colección porque solo existen en el recibo de entrega; el código los valida/añade en ese momento.
 
 ---
 
-Status: code contract under reconciliation. The owner confirmed the Wix site currently contains `RawSourceOutbox` (schema revision 1, ADMIN CRUD/read permissions, zero items at the last GET). This physical CMS schema does **not** match the adapter fields documented below. Do not treat this file's adapter schema as the provisioned CMS schema; reconcile the mapping before connecting producers.
+Status: physical schema reconciled in Wix live revision 18; adapter mapping implemented in branch `fix/raw-outbox-physical-schema-20261213`. Collection remains empty and no producer is connected. CI and a real isolated insert/read-back are still required before activation.
 
 ## Collection identity
 
@@ -37,9 +37,14 @@ The application accesses the collection only through the elevated, allowlisted b
 | `relativePath` | TEXT | yes | Canonical logical SharePoint path, excluding QA root |
 | `fileName` | TEXT | yes | Deterministic artifact filename |
 | `contentChecksum` | TEXT | yes | SHA-256 of exact serialized JSON bytes |
-| `serialized` | TEXT | event only | Exact immutable serialized envelope |
+| `serialized` | TEXT | yes | Exact immutable serialized envelope, retained on both event and receipt rows |
+| `payload` | OBJECT | yes | Original `rawPayload` object extracted from the serialized envelope without semantic transformation |
+| `schemaVersion` | TEXT | yes | Envelope schema version |
+| `eventType` | TEXT | yes | Native producer event type |
+| `idempotencyKey` | TEXT | yes | Exact same technical key as `eventKey` |
 | `status` | TEXT | yes | `PENDING` for reservation; `DELIVERED` for receipt |
-| `transportItemId` | TEXT | receipt | SharePoint driveItem ID returned by Graph |
+| `transportItemId` | TEXT | receipt only; optional in CMS | SharePoint driveItem ID returned by Graph |
+| `attempt` | NUMBER | receipt only; optional in CMS | Attempt number; receipt logic writes `1` |
 | `webUrl` | TEXT | receipt | Graph-provided item URL |
 | `createdAt` | DATETIME | yes | Technical ledger insertion time |
 
@@ -84,6 +89,14 @@ The application accesses the collection only through the elevated, allowlisted b
 ## Remaining gates
 
 - The recovery function is not scheduled or wired to a Wix runtime producer.
-- The Wix RawSourceOutbox collection is not provisioned in a separate synthetic QA site.
+- The Wix RawSourceOutbox collection is provisioned in the current site; its 31-field physical schema was reconciled in revision 18. QA remains an isolated subfolder tree inside the canonical SharePoint library, not a separate site.
 - EXTERNAL_INTEGRATION_READ_ONLY=true remains in force; Graph writes are blocked.
 - No live Wix, SharePoint, Power Automate, AEAT or historical-data side effects were executed.
+
+
+## Physical schema reconciliation — 2026-12-13
+
+- Wix live revision 16 was read-only inspected: both `attempt` and `transportItemId` were required although they belong only to the DELIVERED receipt. Their required flags were safely relaxed to false through the official Update Data Collection Field endpoint; revision advanced to **18**. No items existed and none were inserted.
+- The adapter now parses the exact serialized envelope and writes its `rawPayload`, `schemaVersion`, `eventType` and `idempotencyKey` into their physical CMS fields for both reservation and receipt rows, while preserving `serialized` unchanged. The receipt requires a non-empty Graph `transportItemId` before insertion.
+- Unit tests now assert the physical mapping, pending-vs-receipt semantics, and rejection when the Graph item ID is missing. CI must pass before this correction is considered code-validated.
+- The Wix collection remains at zero items. No live insert, Graph upload, producer wiring or writer enablement was performed.
