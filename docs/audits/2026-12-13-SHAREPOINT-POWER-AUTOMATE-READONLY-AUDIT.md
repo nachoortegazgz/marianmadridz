@@ -1,0 +1,78 @@
+# Auditoría operativa SharePoint y Power Automate — 2026-12-13
+
+## Alcance
+
+Revalidación de solo lectura (Microsoft Graph delegado) del sitio, bibliotecas, estructura y permisos visibles. Revisión de disponibilidad de herramientas para Power Platform/Power Automate. No se realizaron escrituras, cambios de permisos, creación de carpetas ni activación de flujos.
+
+## Identidad y sitio comprobados
+
+- Identidad efectiva del conector SharePoint: `marian@marianmadrid.onmicrosoft.com`.
+- Sitio: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`.
+- Site ID: `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Bibliotecas del sitio: `Documentos` y `MarianMadrid_RegistroFiscal`.
+- Drive ID fiscal: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- La biblioteca fiscal conserva las seis carpetas de raíz enumeradas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock`, `08_Auditoria_y_Trazabilidad`.
+- No se observan en la raíz `05_Paquetes_Gestoria_Trimestral`, `_QA_SINTETICO`, una zona raw dedicada ni una zona separada de derivados.
+
+## ACL observada
+
+La consulta de permisos sobre `06_Inventario_y_Stock` devolvió:
+- grupo Propietarios: `owner`;
+- grupo Visitantes: `read`;
+- grupo Integrantes: `write`;
+- además, un permiso de enlace `existingAccess` con rol `read`.
+
+La consulta de permisos sobre `08_Auditoria_y_Trazabilidad` devolvió un permiso `existingAccess` con rol `read`; no expuso el conjunto de grupos como en Inventario. La respuesta del root de biblioteca mostró entradas de grupos con `roles: []`, por lo que no se debe inferir de esa respuesta una ACL efectiva completa.
+
+**Interpretación:** el grupo Integrantes tiene capacidad de escritura en la carpeta de Inventario observada. Esto no identifica qué usuarios concretos pertenecen al grupo ni prueba el acceso efectivo de `admin@marianmadrid.es`, el gestor o la aplicación Wix. La identidad conectada en esta sesión es `marian@marianmadrid.onmicrosoft.com`, pero la consulta delegada no sustituye pruebas de cada identidad.
+
+## Grant de aplicación Wix
+
+La conexión SharePoint disponible es delegada. No ofrece en esta sesión un endpoint administrativo para verificar el recurso `GET /sites/{siteId}/permissions` con el detalle del service principal, ni para conceder el grant. Por tanto, sigue **no verificado** el grant app-only `Sites.Selected` con rol `write` para el Client ID `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef` en este sitio. El consentimiento administrativo tenant-wide de `Sites.Selected` no acredita el grant específico del sitio.
+
+Acción requerida con identidad de aprovisionamiento/administrador:
+1. Consultar `GET /sites/{siteId}/permissions`.
+2. Identificar `application.id` exactamente igual al Client ID de Wix.
+3. Confirmar rol `write` limitado al sitio.
+4. Si falta, revisar autorización administrativa y conceder el grant específico con la identidad de aprovisionamiento; no añadir permisos Graph globales a la app Wix.
+5. Validar posteriormente un token app-only desde Wix Runtime en entorno QA aislado.
+
+## Power Automate
+
+- No se dispone de una conexión administrativa ni de acciones de Power Platform/Power Automate en el conjunto de conectores activo de esta sesión.
+- La búsqueda de integraciones disponibles no encontró un conector de Power Automate; el conector SharePoint sí está conectado.
+- No se ha podido inspeccionar en vivo el entorno `marianmadrid (default)`, sus soluciones, flujos, connection references, conexiones, propietarios, licencias o historial.
+- El inventario histórico del proyecto registró 0 flujos y 0 conexiones en el corte anterior. Hasta disponer de acceso administrativo, este dato debe tratarse como histórico y pendiente de revalidación.
+- Los flujos PA-01..PA-05 del documento `POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md` siguen siendo diseño, no implementación.
+
+## Decisiones de seguridad y límites
+
+- No se crean carpetas en la biblioteca fiscal real hasta aprobar la ubicación QA/desarrollo y la matriz ACL. La documentación anterior también exige no alojar una zona de desarrollo aislada dentro de la biblioteca fiscal real por error.
+- No se mueve ni altera el histórico.
+- No se modifica la ACL actual ni se invita a usuarios.
+- No se crean listas/columnas de idempotencia hasta definir propietario, zona y permisos de la lista.
+- No se activa Power Automate, HTTP trigger, recurrencia, gateway, writer ni entrega Wix.
+- Se conserva `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se lee ni modifica ningún secreto.
+
+## Próxima secuencia operativa
+
+### P0 — SharePoint
+1. Resolver y documentar el sitio/drive QA aislado autorizado.
+2. Obtener Object ID y tipo de cuenta de `admin@marianmadrid.es`, `marian@marianmadrid.onmicrosoft.com` y gestoría; validar grupos y acceso efectivo con cada identidad.
+3. Obtener evidencia de ACL de la zona fuente raw y la zona derivada conforme a la decisión vigente: biblioteca fuente con datos atómicos originales; el gestor trabaja directamente sobre los registros y crea/gestiona derivados en una zona separada.
+4. Verificar el grant app-only de Wix `Sites.Selected` específico al sitio.
+5. Acordar lista técnica de entregas en QA, columnas internas, clave única/indexada `EventKey`, retención, versionado, auditoría, sensibilidad y protección frente a borrado/sobrescritura.
+6. Solo después, crear la estructura QA aprobada y probar create-only, read-back y SHA-256 con datos sintéticos.
+
+### P0 — Power Automate
+1. Conectar una identidad administradora al entorno correcto y confirmar el entorno `marianmadrid (default)`.
+2. Revalidar inventario de soluciones, flujos, conexiones y connection references; revisar DLP y licencias/conectores premium.
+3. Crear solución `MM_RawSource_Integration` en Dev/QA, con variables no secretas y connection references dedicadas.
+4. Implementar PA-01 ingestión autenticada; PA-03 documentos como child flow; PA-04 dead-letter; PA-02 conciliación inicialmente manual; PA-05 salud/alertas solo después de validar PA-01.
+5. Usar gateway/API segura o validar técnicamente autenticación Entra del HTTP trigger con service principal. Nunca usar trigger público `Anyone`.
+6. Validar idempotencia por clave única, create-only sin overwrite, timeout/replay, Secure Inputs/Outputs, read-back y SHA-256. No aceptar ETag/QuickXorHash como sustituto de SHA-256.
+7. Ejecutar T01–T15 en QA aislado; exportar evidencias; mantener producción NO-GO hasta aprobación explícita.
+
+## Resultado
+
+Sitio y biblioteca canónica confirmados por lectura delegada. Se confirmó escritura del grupo Integrantes en la carpeta de Inventario; otras respuestas de permisos son parciales y no acreditan ACL de cada identidad. Grant app-only Wix y estado actual Power Automate continúan sin verificación administrativa. No se ejecutaron escrituras ni cambios de configuración.
