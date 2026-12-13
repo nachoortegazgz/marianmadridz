@@ -171,6 +171,28 @@ async function ensureTargetFolder(driveId, folderPath, token) {
     return parentId;
 }
 
+/** Resolve an already-provisioned folder tree without creating SharePoint folders. */
+async function resolveExistingFolder(driveId, folderPath, token) {
+    const root = await graphRequest(
+        `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root?$select=id`,
+        token,
+        { method: "GET" },
+        "RAW_GRAPH_DRIVE_ROOT_READ_FAILED"
+    );
+    if (!root.body?.id) throw fail("RAW_GRAPH_DRIVE_ROOT_ID_MISSING");
+    const segments = String(folderPath || "").split("/").filter(Boolean);
+    if (!segments.length) throw fail("RAW_GRAPH_FOLDER_PATH_INVALID");
+    let parentId = String(root.body.id);
+    for (const segment of segments) {
+        const children = await listFolderChildren(driveId, parentId, token);
+        const existing = children.find((item) => item?.name === segment);
+        if (!existing) throw fail("RAW_GRAPH_TARGET_FOLDER_NOT_PROVISIONED");
+        if (!existing.folder || !existing.id) throw fail("RAW_GRAPH_TARGET_FOLDER_TYPE_INVALID");
+        parentId = String(existing.id);
+    }
+    return parentId;
+}
+
 export async function uploadAndVerifySharePointPackage(artifact) {
     if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
     if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST") {
@@ -324,7 +346,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
     const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId);
     if (!selected || selected.name !== TARGET_LIBRARY_NAME) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
-    await ensureTargetFolder(driveId, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
+    await resolveExistingFolder(driveId, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
     const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
     let upload;
     let item;
@@ -404,7 +426,7 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
         token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
     const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId);
     if (!selected || selected.name !== TARGET_LIBRARY_NAME) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
-    await ensureTargetFolder(driveId, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
+    await resolveExistingFolder(driveId, [SYNTHETIC_QA_ROOT, ...segments].join("/"), token);
     const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
     let item;
     let alreadyExisted = false;
