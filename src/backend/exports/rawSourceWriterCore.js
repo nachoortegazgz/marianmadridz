@@ -99,13 +99,14 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
                 // Keep the reservation PENDING so the recovery worker can replay create-only
                 // and verify the existing bytes before retrying the idempotent receipt.
                 return {
-                    status: "DELIVERED_RECEIPT_PENDING",
+                    status: "DELIVERED_RECEIPT_UNCONFIRMED",
                     eventId: envelope.eventId,
                     contentChecksum,
                     deliveryVerified: true,
+                    receiptConfirmed: false,
                     transportItemId: delivered.itemId,
-                    errorCode: "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED",
-                    causeCode: String(error?.code || "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED"),
+                    errorCode: "RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED",
+                    causeCode: String(error?.code || "RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED"),
                 };
             }
             return {
