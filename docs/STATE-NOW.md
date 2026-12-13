@@ -468,9 +468,9 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Código estático]** `events.js` en main contiene ocho exports Wix: cuatro Bookings (created/confirmed/rescheduled/canceled) y cuatro eCommerce (order created/payment status updated/order updated/order canceled). No se ha acreditado registro ni ejecución de esos webhooks en Runtime, ni se ha localizado archivado raw por evento a SharePoint.
 - **[TPV/caja]** Identificados cinco WebMethods TPV y los writers `registerManualTransaction` / `registerBookingPayment`. Son flujos operativos actuales, no un raw outbox; existen contratos legacy y TPV v3 sobre `MovimientosCaja`.
 - **[Laboral]** `registrarFichaje` existe, pero `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `ADJUSTMENTS_ENABLED=false`. No se activó.
-- **[Brechas P0]** No acreditado productor Wix Invoices ni recepción de facturas proveedor; no se encontró webhook de inventario en `events.js`; falta verificar eventos refund nativos/PSP y documentos originales.
+- **[Brechas P0, alcance corregido]** No acreditado productor de Wix Invoices ni recepción de facturas proveedor en el código revisado; `events.js` no contiene handler de inventario, pero Catalog V3 sí documenta webhooks REST nativos (suscripción/endpoint/entrega aún no verificados); faltan contratos/fixtures raw de pagos, refunds y documentos originales.
 - **[Decisión]** No fabricar schemas ni fixtures definitivos sin payloads reales. Primero inspeccionar configuración de eventos/automations y obtener payloads sintéticos representativos por fuente. Raw writer/outbox debe ser independiente de C3.
-- **[Evidencia]** `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`, sección “Inventario puntual de productores y handlers — 2026-12-13”.
+- **[Evidencia]** `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md` y [auditoría detallada de productores y eventos raw](audits/2026-12-13-WIX-PRODUCER-SOURCE-EVENT-AUDIT.md).
 
 ## Limpieza de interfaz de reserva dual — 2026-12-13
 
@@ -523,3 +523,13 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Brecha]** No hay persistencia append-only del `eventPayload` íntegro. `WEBHOOK_EVENT` y los claims son marcadores de idempotencia, no raw source records.
 - **[Diseño siguiente]** Primera operación dentro del claim: escribir envelope íntegro en raw store idempotente por event ID, antes de normalización/side effects. Si falla raw, liberar/reintentar; si falla después el handler, replay debe reconocer que raw ya existe. No se modificó código.
 - **[Evidencia]** `events.js` SHA `2a532599e05fc88494c57d88a0ab88804bc38efe`; `webhookEventClaims.js` SHA `9ad986825a47ec319bc8a13362c91330fa8d2a2e`.
+
+
+## Reconciliación final de auditorías M365 y productores Wix — 2026-12-13
+
+- **PR #1203:** ya estaba fusionada en `main` (squash `5e553bd1f1a7f50b98d5a05d96682137d1399a4c`); no se repitió ni se duplicó.
+- **PR #1217:** auditoría más reciente de Wix Automations, Trigger Catalog y REST webhooks integrada en `main` (squash `8e977591761926d9bbb4a2bbf8aee6b784c1944e`); corrige el alcance de la auditoría anterior de inventario.
+- **PR #1198:** su auditoría de productores se conserva como documento detallado, revalidado contra el HEAD actual y reconciliado con la evidencia más reciente de Catalog V3, pagos, refunds e Invoices V1/V4. No se fusiona su rama obsoleta; su contenido útil se integra en esta rama actualizada.
+- **PR #1206:** su segunda comprobación GET-only de SharePoint se conserva como auditoría fechada; se integra junto con el estado operativo vigente. No se fusiona su rama obsoleta.
+- **Código funcional:** no se eliminó código de producto en esta reconciliación porque las dos PR antiguas aportan documentación, no demuestran funciones muertas. No se borra lógica de reservas, pagos, TPV, caja, jornada ni exportadores sin análisis de callers y pruebas. La deuda raw está identificada y bloqueada para diseño/implementación posterior.
+- **Límites:** sin cambios Wix/SharePoint/Power Automate, ACL, secretos, automatizaciones, webhooks ni datos. `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción **NO-GO**.
