@@ -10,7 +10,7 @@
 - No ejecutar scripts o runbooks históricos que apunten a los destinos revocados.
 
 ### Accesos y conexiones — separar confirmación del propietario de prueba técnica
-- **Confirmación del propietario, chats del proyecto 2026-12-13:** los perfiles SharePoint `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` fueron reconectados y sus permisos aumentados. Esta actualización debe evitar que errores 403 anteriores se presenten como bloqueo actual universal.
+- **Confirmación del propietario, chats del proyecto 2026-12-13:** los perfiles SharePoint `perfil admin` y `perfil principal Marian` fueron reconectados y sus permisos aumentados. Esta actualización debe evitar que errores 403 anteriores se presenten como bloqueo actual universal.
 - **Confirmación previa del propietario:** consentimiento de aplicación, permisos app-only y configuración/grant `Sites.Selected: write` fueron verificados en conversaciones anteriores. La evidencia histórica identifica el grant de un sitio QA distinto; no extender ese grant al sitio canónico.
 - **Conexiones autenticadas confirmadas por el propietario:** Power Automate Management, Power Platform Admin V2 y SharePoint aparecen conectados/autenticados. Esto no demuestra que PA-01…PA-05 estén creados, configurados o ejecutándose.
 - **Pendiente de evidencia técnica específica:** lectura actual de permisos efectivos de ambas identidades sobre el sitio canónico; confirmación del principal/grant `Sites.Selected` en ese sitio; token app-only desde Wix Runtime; operación autorizada y read-back. Registrar resultados nuevos con identidad, recurso, operación, fecha y respuesta.
@@ -280,9 +280,9 @@ Se registró el preflight de esta sesión en [SESSION-PREFLIGHT-M365-REPO](audit
 
 ### Reintento administrativo Entra / Power Platform — 2026-12-12
 
-- **[Confirmado por el propietario; lectura posterior parcial]** El propietario confirmó que se añadió la asignación `Administrador de Power Platform` a `marian@marianmadrid.onmicrosoft.com` y `admin@marianmadrid.es`. Al abrir los roles de marian@, Entra mostró `2` roles asignados, pero la tabla devolvió temporalmente `Error al recuperar los roles de directorio`; queda pendiente una relectura que muestre el nombre del rol.
-- **[Verificado online en My Browser; corte anterior]** `admin@marianmadrid.es` mostraba la asignación directa `Administrador global` en Entra; la acción `Agregar asignaciones` permaneció deshabilitada en ese corte. La nueva asignación de `Administrador de Power Platform` queda respaldada por la confirmación del propietario, con read-back nominal pendiente.
-- **[Verificado online en My Browser]** Power Platform admin center es accesible y muestra el entorno `marianmadrid (default)` preparado, administrado y con Dataverse. El usuario `marian@marianmadrid.onmicrosoft.com` está habilitado y conserva `Environment Maker` y `Basic User` como roles directos del entorno.
+- **[Confirmado por el propietario; lectura posterior parcial]** El propietario confirmó que se añadió la asignación `Administrador de Power Platform` a `perfil principal Marian` y `perfil admin`. Al abrir los roles de marian@, Entra mostró `2` roles asignados, pero la tabla devolvió temporalmente `Error al recuperar los roles de directorio`; queda pendiente una relectura que muestre el nombre del rol.
+- **[Verificado online en My Browser; corte anterior]** `perfil admin` mostraba la asignación directa `Administrador global` en Entra; la acción `Agregar asignaciones` permaneció deshabilitada en ese corte. La nueva asignación de `Administrador de Power Platform` queda respaldada por la confirmación del propietario, con read-back nominal pendiente.
+- **[Verificado online en My Browser]** Power Platform admin center es accesible y muestra el entorno `marianmadrid (default)` preparado, administrado y con Dataverse. El usuario `perfil principal Marian` está habilitado y conserva `Environment Maker` y `Basic User` como roles directos del entorno.
 - **[Bloqueo]** La administración de usuario en Dynamics 365 abrió el registro de marian@ en modo solo lectura para la sesión `admin@`; el portal mostró `Read-only: You don't have access to edit this record`.
 - **[Pendiente]** `Environment Admin` o el rol de seguridad Dataverse equivalente no tiene todavía evidencia de asignación. No se ha cambiado ninguna licencia, flujo o permiso existente; `Global Administrator` de marian@ se conserva sin modificaciones.
 
@@ -321,7 +321,7 @@ La evidencia online de esta sesión está en [auditoría M365 read-only](audits/
 
 ## Revalidación M365 / SharePoint y secretos Wix — 2026-12-12
 
-- **[Verificado online GET-only]** SharePoint ADMIN `admin@marianmadrid.es` y Primary resuelven el mismo sitio `MarianMadridCumplimiento`, dos bibliotecas visibles y la biblioteca canónica `MarianMadrid_RegistroFiscal` con Drive ID contrastado. Se enumeran las ocho carpetas raíz y tres áreas de auditoría.
+- **[Verificado online GET-only]** SharePoint ADMIN `perfil admin` y Primary resuelven el mismo sitio `MarianMadridCumplimiento`, dos bibliotecas visibles y la biblioteca canónica `MarianMadrid_RegistroFiscal` con Drive ID contrastado. Se enumeran las ocho carpetas raíz y tres áreas de auditoría.
 - **[Verificado online GET-only]** Wix Secrets Manager List Secret Info: HTTP 200, 20 nombres; 5/5 secretos Graph presentes por nombre y `MM_GRAPH_FOLDER_PATH` presente. `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente. No se leyeron valores.
 - **[No evidenciado]** La respuesta de permisos de biblioteca contiene el grupo Integrantes con `roles: []`; no permite concluir ACL efectiva. No se confirmó grant `Sites.Selected` app-only `write` para el sitio. El consentimiento de tenant descrito en el informe histórico del 09-12 no prueba ese grant.
 - **[No disponible en conectores actuales]** Administración de Entra app registrations/grants, columnas de listas, Purview/retención/DLP y Power Automate. No se crearon ni activaron flujos.
@@ -713,7 +713,7 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 
 - **[Verificado GET-only]** Se completó la enumeración recursiva de todos los elementos expuestos por la raíz de `MarianMadrid_RegistroFiscal`: seis carpetas raíz, dieciocho carpetas descendientes y un archivo Markdown de ADR. Doce carpetas descendientes estaban vacías; las carpetas de facturación, cierres, libros AEAT, inventario y auditoría se enumeraron hasta el último nivel.
 - **[Hallazgo confirmado]** No existen en el árbol enumerado `09_Eventos_Operativos_Raw`, `07_Laboral_RD8_2019`, `06_Inventario_y_Stock/Movimientos_Fuente` ni `_QA_SINTETICO`. No se crearon carpetas ni se modificó ningún elemento.
-- **[Limitación]** La enumeración prueba estructura y metadatos, no contenido interno de los documentos ni ACL efectiva por persona/app. Siguen pendientes permisos de gestoría, `admin@marianmadrid.es`, `marian@marianmadrid.onmicrosoft.com`, principal de aplicación, retención y auditoría.
+- **[Limitación]** La enumeración prueba estructura y metadatos, no contenido interno de los documentos ni ACL efectiva por persona/app. Siguen pendientes permisos de gestoría, `perfil admin`, `perfil principal Marian`, principal de aplicación, retención y auditoría.
 - **[GitHub]** PR #1208 fusionada en `main`, merge commit `7f6a3c49da2c304a5a98fcf1e5374631fc59aefd`; Gitleaks y Backend offline quality gates SUCCESS. La rama de PR #1208 ya no está pendiente.
 - **[Siguiente gate]** Acordar con gestoría el mapa físico de originales/raw y derivados, validar segregación laboral y revisar ACL nominal. No implementar ni habilitar writer raw/outbox hasta cerrar ese gate.
 - **[Seguridad]** Sin escrituras SharePoint/Wix/Graph/Power Automate, cambios ACL/secretos, creación de carpetas ni activación de flujos. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción **NO-GO**.
@@ -723,8 +723,8 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 ## Observaciones ACL SharePoint — 2026-12-13
 
 - **[GET-only]** Se consultaron permisos en las seis carpetas raíz. En cinco carpetas (facturación emitida/recibida, cierres Z, libros AEAT e inventario) Graph devolvió grupos Propietarios (`owner`), Integrantes (`write`) y Visitantes (`read`). En las seis respuestas apareció una entrada `existingAccess` con rol `read` sin principal identificable; para Auditoría y Trazabilidad la respuesta no expuso las tres entradas de grupos.
-- **[Identidad]** `get_profile` confirmó que el conector SharePoint actúa como `marian@marianmadrid.onmicrosoft.com`. Esto no demuestra permisos de la app de producción ni de otros usuarios.
-- **[Pendiente bloqueante]** No se ha verificado la pertenencia individual de la gestoría ni de `admin@marianmadrid.es`, tampoco los permisos app-only. No se deben inferir a partir de nombres de grupos. Resolver en centro de administración/API administrativa autorizada.
+- **[Identidad]** `get_profile` confirmó que el conector SharePoint actúa como `perfil principal Marian`. Esto no demuestra permisos de la app de producción ni de otros usuarios.
+- **[Pendiente bloqueante]** No se ha verificado la pertenencia individual de la gestoría ni de `perfil admin`, tampoco los permisos app-only. No se deben inferir a partir de nombres de grupos. Resolver en centro de administración/API administrativa autorizada.
 - **[Sin cambios]** No se modificaron ACL, grupos ni enlaces compartidos.
 - **Evidencia detallada:** [auditoría física y observaciones ACL](audits/2026-12-13-M365-RAW-PHYSICAL-ALIGNMENT.md).
 
@@ -1009,7 +1009,7 @@ Esta sección supersede las listas históricas de deuda Capa 0 que describían c
 - PR #1323 fusionada por squash: `f7c941605085edc8add502115ed3e679438c3317`. Mapea los campos físicos obligatorios de RawSourceOutbox a partir del envelope original y añade tests offline. CI de PR: backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, SDK Wix Cart/Transactions/TPV y ESLint); Documentation quality SUCCESS; secret scanning SUCCESS. npm audit quedó SKIPPED por la configuración del evento pull_request. El mapeo offline no equivale a insert/read-back real de Wix Runtime.
 - PR #1309 cerrada como obsoleta/sustituida por #1323. No se fusionó.
 - Wix GET Data Collection: RawSourceOutbox revisión 16, colección NATIVE, permisos de colección ADMIN, y consulta fuerte con cero registros. No se insertó ni modificó ningún registro. El adaptador falla cerrado si falta eventType, obligatorio en el esquema físico.
-- SharePoint: ambos perfiles enumeran las ocho raíces de MarianMadrid_RegistroFiscal. El perfil marian@marianmadrid.onmicrosoft.com no puede enumerar el contenido de 07_Laboral_RD8_2019; el perfil admin sí. No se cambió ACL ni se concedió acceso.
+- SharePoint: ambos perfiles enumeran las ocho raíces de MarianMadrid_RegistroFiscal. El perfil perfil principal Marian no puede enumerar el contenido de 07_Laboral_RD8_2019; el perfil admin sí. No se cambió ACL ni se concedió acceso.
 - Normativa: el RDL 43/2026 (en vigor 26-11-2026) modifica la fecha límite de adaptación SIF del RD 1007/2023 por referencia al plazo de 24 meses del RD 238/2026. La Orden HAC/1028/2026 entró en vigor 06-10-2026; fecha resultante SIF: 06-10-2028. Factura electrónica B2B: 06-10-2027 para el grupo de volumen >8M y 06-10-2028 para el resto. Aplicabilidad y sujeto deben confirmarse con gestoría. Ver auditoría N1–N5.
 - El secuenciador RAW global y previousHash siguen sin implementación/wiring; el contrato Wix CAS requiere carrera sintética real y prueba de recuperación/fencing. La cadena RAW no sustituye la cadena fiscal SIF.
 - Q2 efectos por handler, Wix Runtime, BOE/gestoría, ACL efectiva de gestor y trabajadores, Power Automate PA-01…PA-05, grant app-only y E2E Wix→Graph permanecen abiertos o no verificables. No se dispone en esta sesión de acciones administrativas Power Platform; se requiere export de solución/flows o acceso de administración.
@@ -1029,6 +1029,6 @@ Esta sección supersede las listas históricas de deuda Capa 0 que describían c
 
 - Wix Data Permissions API: RawSourceOutbox itemRead/itemInsert/itemUpdate/itemRemove cambiados de CMS_EDITOR a PRIVILEGED y verificados por read-back. La colección sigue con cero registros. No se activó writer.
 - ControlOperativo, AeatFiscalLedger, AeatFiscalOutbox, MovimientosCaja, LibroAsientosContablesDetalle, RegistrosHorariosStaff, HistoricoCierresZ, MapaStaff y CitasF2 ya devuelven PRIVILEGED para las cuatro acciones. dataAccess usa auth.elevate.
-- SharePoint: marian@marianmadrid.onmicrosoft.com puede enumerar 01/02/03/04/06/08; no puede enumerar 05_Paquetes_Gestoria_Trimestral ni 07_Laboral_RD8_2019 (404). admin@marianmadrid.es puede enumerar las ocho.
+- SharePoint: perfil principal Marian puede enumerar 01/02/03/04/06/08; no puede enumerar 05_Paquetes_Gestoria_Trimestral ni 07_Laboral_RD8_2019 (404). perfil admin puede enumerar las ocho.
 - Permisos de 05 y 07 leídos con admin: solo grupo Owners y principal de tenant/owner; no se ha identificado principal de gestoría ni membresía efectiva. Sin cambios ACL.
 - P1 de Wix CMS queda cerrado para el conjunto revisado; P1 de SharePoint permanece abierto hasta confirmar identidad/rol de gestoría y acceso legal a la raíz laboral.
