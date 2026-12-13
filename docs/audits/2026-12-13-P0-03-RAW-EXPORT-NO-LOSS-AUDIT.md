@@ -8,11 +8,11 @@
 
 **P0-03 — AUDITORÍA EJECUTADA; GATE NO SUPERADO (BLOCKED).**
 
-El helper de sobre raw conserva la estructura JSON y los valores del payload en el recorrido sintético probado. Se corrigió una pérdida concreta del signo de -0 y se alinearon los schemas de pagos/refunds con Wix Cashier. Sin embargo, no puede certificarse una ruta completa sin pérdida porque:
-1. el adaptador de outbox no cumple el schema físico actual de Wix CMS;
-2. los documentos binarios no pasan por la misma outbox ni por recuperación;
-3. no hay productores conectados ni fixtures auténticos de Wix Runtime;
-4. el writer sigue bloqueado por el latch read-only y limitado a synthetic-qa.
+El helper de sobre raw conserva la estructura JSON y los valores del payload en el recorrido sintético probado. Se corrigió la pérdida del signo de -0 y se alinearon los schemas de pagos/refunds con Wix Cashier. La inspección completa de rawSourceOutbox.js confirma que el adaptador ya mapea los campos obligatorios del CMS; el primer informe P0-03 afirmó lo contrario por una lectura incompleta y queda rectificado. El bloqueo real es:
+1. no existe una prueba de insert/read-back del adaptador contra Wix Runtime/CMS (el latch read-only sigue activo);
+2. el campo CMS payload es OBJECT sin cifrar y el adaptador anterior duplicaba allí el rawPayload; el cambio de esta revisión deja en ese campo solo un puntero técnico y conserva el payload completo en serialized, que sí está cifrado e inmutable;
+3. los documentos binarios no pasan por la misma outbox ni por recuperación;
+4. no hay productores conectados ni fixtures auténticos de Wix Runtime.
 
 No se habilitó ninguna escritura ni se conectó un productor.
 
@@ -20,7 +20,7 @@ No se habilitó ninguna escritura ni se conectó un productor.
 
 | Ruta | Función | Clasificación | ¿Apta como raw? |
 |---|---|---|---|
-| rawEnvelope.js → rawSourceWriterCore.js → rawSourceOutbox.js → uploadAndVerifyRawSourceArtifact | Sobre JSON, reserva técnica, carga Graph y read-back SHA-256 | Captura raw prevista | Sí, una vez corregido el contrato físico de outbox y conectados productores |
+| rawEnvelope.js → rawSourceWriterCore.js → rawSourceOutbox.js → uploadAndVerifyRawSourceArtifact | Sobre JSON, reserva técnica, carga Graph y read-back SHA-256 | Captura raw prevista | Sí, tras insert/read-back sintético Wix y conexión de productores |
 | uploadAndVerifyRawSourceBinaryArtifact | Carga binaria con hash de bytes y read-back | Transporte binario aislado | No como flujo completo: no hay outbox/reserva/recibo/recuperación binaria |
 | exportContract.js → exportCore.js → integrationOutbox.js → uploadAndVerifySharePointPackage | Paquete contable C3 trimestral | Derivado, agregado y minimizado | **No** |
 | exportService.web.js | WebMethods C3 de preparación/consulta/entrega | Orquestación de derivado | **No** |
@@ -48,27 +48,33 @@ Límite:
 - occurredAt es obligatorio en JSON Schema y en buildRawSourceEnvelope. Un evento sin timestamp fuente válido no se captura: se rechaza con error, sin fallback a la hora del worker. La cobertura de timestamps debe probarse con fixtures reales/sintéticos de cada productor antes de aprobar el dominio.
 - Los schemas por dominio siguen validando solo el sobre; no definen todavía la forma interna del payload auténtico. Las fixtures existentes son estructurales y sintéticas, no capturas de Wix Runtime.
 
-## 3. Outbox Wix CMS — incompatibilidad física confirmada
+## 3. Outbox Wix CMS — mapping verificado y protección de payload
 
-Lectura Wix REST de solo lectura:
+Lectura Wix REST de solo lectura, revalidada:
 - Collection ID: RawSourceOutbox.
-- Revision: 16.
+- Revision: 18.
 - Collection type: NATIVE.
 - Campos: 35.
 - Items: 0 (Count con consistentRead).
-- Collection metadata: permisos ADMIN para read/insert/update/remove.
-- Get Permissions: CMS_EDITOR para itemRead/itemInsert/itemUpdate/itemRemove. La diferencia de etiquetas debe reconciliarse.
+- Campos obligatorios: recordType, contentChecksum, occurredAt, eventId, createdAt, environment, status, serialized, fileName, relativePath, sourceDomain, eventKey, eventType, idempotencyKey, schemaVersion y payload (OBJECT).
+- attempt y transportItemId son opcionales e inmutables; se reservan para el recibo.
+- serialized es TEXT, required, encrypted e immutable.
+- payload es OBJECT, required y actualmente no encrypted.
+- Collection metadata informa ADMIN para read/insert/update/remove; Get Permissions informa CMS_EDITOR para itemRead/itemInsert/itemUpdate/itemRemove. La diferencia de etiquetas queda pendiente de reconciliación.
 
-Campos físicos obligatorios relevantes: recordType, contentChecksum, occurredAt, eventId, attempt, transportItemId, createdAt, environment, status, serialized, fileName, relativePath, sourceDomain, eventKey, eventType, idempotencyKey, schemaVersion y payload (OBJECT).
+**Rectificación de la primera revisión P0-03:** el módulo completo rawSourceOutbox.js sí implementa buildPhysicalFields() y mapea eventType, idempotencyKey, schemaVersion y payload. En la lectura inicial se inspeccionó una salida truncada y se concluyó erróneamente que faltaban. Además, el primer read-back mostraba revisión 16 con attempt/transportItemId required; el read-back posterior muestra revisión 18 con ambos opcionales. La implementación anterior ya suministraba attempt=0 y transportItemId vacío para reservas, y los valores reales en el recibo.
 
-El adaptador actual de rawSourceOutbox.js no satisface ese contrato:
-- reserveEvent omite attempt, transportItemId, eventType, idempotencyKey, schemaVersion y payload.
-- Usa eventKey pero no mapea idempotencyKey; almacena serialized pero no aporta payload OBJECT.
-- markDelivered aporta transportItemId y attempt, pero sigue omitiendo los demás campos obligatorios.
-- El modelo de dos filas inmutables (reserva + recibo) no coincide con los campos obligatorios físicos que exigen transportItemId y attempt también para la reserva.
-- Las pruebas de rawSourceOutbox.test.mjs usan un memoryStore; no prueban el schema real Wix.
+**Hallazgo real de privacidad:** buildPhysicalFields() copiaba envelope.rawPayload en el campo payload sin cifrar, además de conservar el sobre completo en serialized (cifrado e inmutable). Aunque no se perdían valores, se creaba una segunda copia sin protección de cifrado a nivel de campo.
 
-Por tanto, el adaptador actual no puede declararse compatible con la colección física. No se hizo un insert de prueba porque el latch read-only está activo y la incompatibilidad ya es visible en el contrato. No rellenar campos con IDs falsos ni alterar silenciosamente el payload para satisfacer el CMS.
+**Corrección aplicada en esta revisión:**
+- payload ahora contiene únicamente {storageField:"serialized", contentChecksum}; no contiene datos de cliente, fiscales ni el rawPayload.
+- El payload completo y sin proyección permanece dentro de serialized, que es el campo cifrado e inmutable.
+- Las reservas omiten attempt y transportItemId; los recibos incluyen attempt=1 y el Graph item ID real.
+- Los tests comprueban que payload no contiene orderId ni raw source values y que serialized conserva el rawPayload completo.
+
+El adaptador se prueba actualmente con memoryStore. Eso valida el objeto producido, pero no acredita un insert real de Wix CMS. No se intentó insertar porque EXTERNAL_INTEGRATION_READ_ONLY=true y no existe autorización para habilitar el writer; la colección sigue vacía.
+
+**Control de reintentos pendiente:** markDelivered() y listPending() identifican únicamente el recibo _delivered_1 y escriben attempt=1. Una entrega que falla y se reintenta no deja un contador/recibo por cada intento. Esto no altera el payload fuente, pero sí impide una auditoría fiel de intentos de transporte; resolver antes de habilitar recuperación automática.
 
 ## 4. Transporte SharePoint JSON y binario
 
@@ -134,21 +140,21 @@ Corrección de contrato incluida en esta tarea:
 Pruebas estáticas/read-only:
 1. Inspección de rawEnvelope, writer/core, outbox, recovery, Graph JSON/binario y C3.
 2. Inspección de schemas y tests de los diez dominios.
-3. Wix Get Data Collection + Get Permissions de RawSourceOutbox: revision 16, 35 campos, permisos descritos, 0 items.
+3. Wix Get Data Collection + Get Permissions de RawSourceOutbox: revision 18, 35 campos, permisos descritos, 0 items; relectura confirmó serialized cifrado e immutable y payload no cifrado.
 4. Wix Count Data Items con consistentRead: 0 items.
 5. Búsqueda de referencias de los dos writers: sin productores de dominio ni consumidor binario.
 6. Añadida prueba de round-trip para -0 y cobertura de WIX_CASHIER en pagos/refunds.
 
-No se hicieron inserts/updates Wix, escrituras Graph/SharePoint, flujos Power Automate ni cambios de permisos. No se consultaron valores de registros personales/fiscales ni documentos de clientes.
+No se insertaron ni actualizaron items Wix, no hubo escrituras Graph/SharePoint ni flujos Power Automate, y no se cambiaron permisos. Se intentó un PATCH de metadatos de campo para cifrar payload, pero Wix lo rechazó (400 WDE0075); una lectura posterior confirmó que la revisión seguía en 18 y payload permanecía sin cifrar. No se consultaron valores de registros personales/fiscales ni documentos de clientes.
 
 ## 8. Acciones necesarias para superar el gate
 
-1. Acordar y desplegar en entorno de desarrollo el schema físico de outbox que corresponda al modelo append-only; crear un test de contrato contra los campos reales, no solo memoryStore.
-2. Implementar mapping explícito de eventKey/idempotencyKey, payload/serialized, schemaVersion, eventType, attempts y receipt, sin fabricar IDs ni mutar rawPayload.
+1. Ejecutar una prueba de insert/read-back del adaptador contra Wix CMS en un entorno sintético aislado, sin abrir el writer comercial ni el gate global; validar el schema revision 18 y permisos efectivos.
+2. Mantener payload como puntero técnico no sensible mientras no se pueda cifrar el campo OBJECT; conservar el rawPayload íntegro exclusivamente en serialized cifrado.
 3. Integrar archivos binarios con su propia reserva/recibo/recovery o una outbox binaria compatible; SHA-256 siempre sobre bytes originales.
 4. Obtener fixtures auténticas de Wix Runtime para Bookings, Orders, Cashier payments/refunds, TPV, inventory, invoices y labor; comparar payload completo antes/después.
 5. Resolver la política para eventos sin occurredAt fuente sin inventar timestamp; no usar hora de exportación como occurredAt.
-6. Probar en entorno sintético aislado: concurrencia, duplicado, timeout incierto, reintento, read-back JSON/binario, checksum mismatch y recibo.
+6. Añadir ledger de intentos de entrega (no solo el recibo _delivered_1) y probar en entorno sintético aislado: concurrencia, duplicado, timeout incierto, reintento, read-back JSON/binario, checksum mismatch y recibo.
 7. Mantener el exportador C3 como derivado separado y mantener todos los gates de producción cerrados.
 
-**Conclusión:** el serializador raw JSON está sustancialmente orientado a no transformar y se ha corregido el caso -0. No existe aún una cadena de custodia raw end-to-end válida: el outbox físico no coincide con el adaptador, el binario no tiene outbox y no hay productores conectados. P0-03 no puede marcarse PASS hasta cerrar los puntos 1–6.
+**Conclusión:** el serializador raw JSON está orientado a no transformar y se ha corregido el caso -0. El mapping de outbox coincide estructuralmente con los campos obligatorios del schema observado y el rawPayload ya no se duplica en el campo no cifrado. Aun así, no existe cadena de custodia end-to-end demostrada: falta insert/read-back Runtime, el binario no tiene outbox/recovery y no hay productores ni fixtures auténticas. P0-03 sigue BLOCKED hasta cerrar los puntos 1–6.

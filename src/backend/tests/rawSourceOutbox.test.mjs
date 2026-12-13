@@ -16,6 +16,35 @@ function memoryStore() {
     };
 }
 
+// Required fields captured from the live Wix RawSourceOutbox schema revision 18
+// (2026-12-13). attempt and transportItemId are optional receipt-only fields.
+const PHYSICAL_REQUIRED_FIELDS = [
+    "recordType",
+    "contentChecksum",
+    "occurredAt",
+    "eventId",
+    "createdAt",
+    "environment",
+    "status",
+    "serialized",
+    "fileName",
+    "relativePath",
+    "sourceDomain",
+    "eventKey",
+    "eventType",
+    "idempotencyKey",
+    "schemaVersion",
+    "payload",
+];
+
+function assertPhysicalRequiredFields(item) {
+    for (const field of PHYSICAL_REQUIRED_FIELDS) {
+        assert.ok(Object.hasOwn(item, field), `missing physical CMS field: ${field}`);
+        assert.notEqual(item[field], undefined, `undefined physical CMS field: ${field}`);
+        assert.notEqual(item[field], null, `null physical CMS field: ${field}`);
+    }
+}
+
 const sampleEnvelope = {
     schemaVersion: "1.0.0",
     eventId: "event-001",
@@ -53,15 +82,21 @@ test("raw outbox reservation satisfies the live Wix CMS required field contract"
     });
     const result = await adapter.reserveEvent(sample);
     assert.equal(result.created, true);
+    assertPhysicalRequiredFields(result.item);
     assert.equal(result.item._id, "raw_" + "b".repeat(64));
     assert.equal(result.item.status, "PENDING");
     assert.equal(result.item.recordType, "RAW_SOURCE_EVENT");
     assert.equal(result.item.eventType, sampleEnvelope.eventType);
     assert.equal(result.item.schemaVersion, sampleEnvelope.schemaVersion);
     assert.equal(result.item.idempotencyKey, sample.eventKey);
-    assert.deepEqual(result.item.payload, sampleEnvelope.rawPayload);
-    assert.equal(result.item.attempt, 0);
-    assert.equal(result.item.transportItemId, "");
+    assert.deepEqual(result.item.payload, {
+        storageField: "serialized",
+        contentChecksum: sample.contentChecksum,
+    });
+    assert.equal(Object.hasOwn(result.item.payload, "orderId"), false);
+    assert.equal(Object.hasOwn(result.item, "attempt"), false);
+    assert.equal(Object.hasOwn(result.item, "transportItemId"), false);
+    assert.equal(JSON.parse(result.item.serialized).rawPayload.orderId, "order-001");
     assert.equal(result.item.deliveryStatus, "PENDING");
     assert.equal(result.item.deliveryAttempts, 0);
     assert.ok(result.item.occurredAt instanceof Date);
@@ -123,13 +158,18 @@ test("delivery receipt is a separate immutable row with the physical required fi
         ...sample,
         transport: { itemId: "graph-item-1", webUrl: "https://example.invalid/item" },
     });
+    assertPhysicalRequiredFields(receipt);
     assert.equal(receipt._id, "raw_" + "f".repeat(64) + "_delivered_1");
     assert.equal(receipt.recordType, "RAW_SOURCE_DELIVERY_RECEIPT");
     assert.equal(receipt.transportItemId, "graph-item-1");
     assert.equal(receipt.eventType, sampleEnvelope.eventType);
     assert.equal(receipt.schemaVersion, sampleEnvelope.schemaVersion);
     assert.equal(receipt.idempotencyKey, sample.eventKey);
-    assert.deepEqual(receipt.payload, sampleEnvelope.rawPayload);
+    assert.deepEqual(receipt.payload, {
+        storageField: "serialized",
+        contentChecksum: sample.contentChecksum,
+    });
+    assert.equal(Object.hasOwn(receipt.payload, "orderId"), false);
     assert.equal(receipt.attempt, 1);
     assert.equal(receipt.deliveryStatus, "DELIVERED");
     assert.equal(receipt.deliveryAttempts, 1);
