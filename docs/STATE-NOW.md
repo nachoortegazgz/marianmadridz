@@ -952,8 +952,18 @@ PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e
 
 ## Unificación del parser de importes contables — 2026-12-13
 
-- **[PR en curso]** `accountingLedger.js::_roundMoney` deja de duplicar coerción numérica y `Number.EPSILON`; reutiliza `parseFiniteNumber()` y conserva `NaN` como señal inválida del writer.
+- **[PR #1302 fusionada]** `accountingLedger.js::_roundMoney` deja de duplicar coerción numérica y `Number.EPSILON`; reutiliza `parseFiniteNumber()` y conserva `NaN` como señal inválida del writer.
 - `ACC-LEDGER-13` rechaza también strings hexadecimales y exponenciales antes de crear claims o filas.
 - No se cambia la unidad monetaria almacenada ni la hash-chain: EUR decimal a dos posiciones sigue siendo el contrato. La migración a céntimos enteros necesita una tarea coordinada aparte.
 
 - **[PR #1302 fusionada]** El parser numérico canónico se extiende a los límites de importe de reservas, agregación fiscal, caja y ledger contable. Los adaptadores conservan solo defaults de dominio explícitos; los valores presentes en notación hexadecimal/exponencial se rechazan. CI completa PASS (Layer 1/2, suite offline, validadores SDK, ESLint, Gitleaks y documentación). Commit squash `e3f803e854b04cb7be43c8752b36c35b6aa123d8`.
+
+
+## Cierre de limpieza y deuda — 2026-12-13
+
+- Eliminados los idioms `Number.EPSILON` y el parsing duplicado con `Number()` de los writers corregidos (`mmUtils`, `accountingLedger`, `bookingCore`, `cajas`, `fiscalAggregator`).
+- Eliminada la captura silenciosa de errores de lectura en `_getLock`; ahora se separa ausencia confirmada de indisponibilidad.
+- Retiradas variables y ramas de validación previas que quedaron obsoletas al conectar `parseFiniteNumber` (por ejemplo `validTotalAmountType`, `validBaseType`, `validTaxType`).
+- No se borran exports/helpers legacy con consumidores vivos ni código histórico archivado: su eliminación sería un cambio de contrato sin beneficio probado.
+- Deuda preexistente no cerrada: migración EUR decimal → céntimos enteros; armonización de defaults de dominio en adaptadores; validación Wix Runtime/Preview E2E; aprobación de formatos y mapeos PGC por gestoría.
+- No se generaron nuevas dependencias, colecciones, migraciones de datos ni escrituras externas.
