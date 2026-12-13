@@ -1829,6 +1829,26 @@ export async function _persistBooking(params, traceId) {
             }
         );
     }
+    if (p.dateYmd !== undefined && p.dateYmd !== null) {
+        const suppliedDateYmd =
+            typeof p.dateYmd === "string" ? p.dateYmd.trim() : "";
+        if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(suppliedDateYmd) ||
+            suppliedDateYmd !== dateYmd
+        ) {
+            throw createBookingError(
+                ERROR_CODES.INVALID_DATES,
+                "Provided dateYmd must match slotStart date in Europe/Madrid",
+                {
+                    traceId: traceIdClean,
+                    bookingId,
+                    suppliedDateYmd,
+                    expectedDateYmd: dateYmd,
+                    suppliedType: typeof p.dateYmd,
+                }
+            );
+        }
+    }
     const bookingType = normalizeBookingType(p.bookingType ?? p.tipo);
     if (!bookingType) {
         throw createBookingError(
