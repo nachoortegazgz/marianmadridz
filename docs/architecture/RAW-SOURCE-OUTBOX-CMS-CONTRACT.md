@@ -103,3 +103,12 @@ The application accesses the collection only through the elevated, allowlisted b
 - The Wix RawSourceOutbox collection is not provisioned in a separate synthetic QA site.
 - EXTERNAL_INTEGRATION_READ_ONLY=true remains in force; Graph writes are blocked.
 - No live Wix, SharePoint, Power Automate, AEAT or historical-data side effects were executed.
+
+
+## Addendum — live Wix schema read-back and adapter reconciliation (2026-12-13)
+
+A later authenticated Wix Get Data Collection call returned HTTP 200 for RawSourceOutbox, revision 16, type NATIVE, and a strongly consistent item query returned zero records. The earlier revision-1 schema note is a creation-time snapshot, not the current revision.
+
+The live schema contains the adapter fields and additional required fields. PR #1323 has now been merged and maps the required eventType, idempotencyKey, schemaVersion, payload, attempt and transportItemId fields. Pending event rows use attempt=0 and transportItemId=""; immutable receipts use attempt=1 and the actual Graph item ID. The payload is the envelope rawPayload object; serialized and contentChecksum remain the canonical envelope bytes/hash. eventType is required by the physical collection, so the adapter fails closed if absent.
+
+No live items were inserted; collection item count remains zero. The schema revision and permissions were read only. The offline mapping does not prove a Wix Runtime insert/read-back.
