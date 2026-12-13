@@ -1,7 +1,8 @@
 # Estado operativo único — Marian Madrid
 
-**Fecha de consolidación:** 2026-12-13  
-**Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
+**Fecha de consolidación propuesta:** 2026-12-13  
+**Repositorio:** `nachoortegazgz/marianmadridz` · base `main` @ `2493206648305e69bdc20925584af006264f3ce8`  
+**Rama de consolidación:** `fix/canonical-qa-sharepoint-schema` · PR #1294 abierta, pendiente de merge. Este documento pasa a ser el estado operativo de `main` cuando la PR se integre.  
 **Estado de release:** **NO-GO** hasta superar los gates de Runtime, M365, fiscalidad y operación.
 
 > Este archivo es la única fuente del estado operativo vivo. Las auditorías fechadas conservan evidencia histórica, pero no son instrucciones vigentes cuando contradicen este documento, [AI-ENTRYPOINT](AI-ENTRYPOINT.md), [PROJECT-CANON](PROJECT-CANON.md) o [QA-TESTING-POLICY](QA-TESTING-POLICY.md).
