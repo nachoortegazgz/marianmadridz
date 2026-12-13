@@ -185,7 +185,7 @@ test("reservation rejects an envelope without the required physical payload cont
         hashFn: async () => "8".repeat(64),
     });
     await assert.rejects(
-        adapter.reserveEvent({ ...sample, serialized: "{\\"schemaVersion\\":\\"1.0.0\\"}" }),
+        adapter.reserveEvent({ ...sample, serialized: '{"schemaVersion":"1.0.0"}' }),
         (error) => error.code === "RAW_OUTBOX_ENVELOPE_FIELDS_INVALID"
     );
     assert.equal(store.rows.size, 0);
