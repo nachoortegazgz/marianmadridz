@@ -264,7 +264,7 @@ El único checkout abandonado observado tiene fecha de creación `2026-11-25T13:
 - La cancelación automática no forma parte del cron: la falta de transacción distribuida Orders↔Bookings y el efecto opcional `waiveCharges` mantienen ese paso en revisión manual.
 ### Validación de esta ronda — PR #1332
 
-CI ejecutado en [GitHub Actions run 49159283480](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49159283480):
+CI ejecutado en [GitHub Actions run 49159467131](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49159467131):
 
 - Layer 1: 54 suites, 704 PASS, 0 FAIL.
 - Layer 2: 34 suites, 432 PASS, 0 FAIL.
