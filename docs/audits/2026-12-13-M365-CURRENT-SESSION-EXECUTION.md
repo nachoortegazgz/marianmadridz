@@ -122,3 +122,37 @@
 - Para el writer RAW, mantener el scope `Sites.Selected` de aplicación y grant `write` únicamente sobre el sitio QA dedicado; verificar ambos lados y token real. No sustituirlo por `Sites.ReadWrite.All` ni por permisos tenant-wide. Referencia adicional: https://learn.microsoft.com/en-us/graph/permissions-reference
 - El conector oficial Power Automate Management soporta listar entornos, listar flows como administrador, obtener definiciones, owners y conexiones. Las acciones administrativas requieren rol admin y, si se usa service principal, la autenticación app-only solo está admitida para acciones administrativas. Referencia: https://learn.microsoft.com/en-us/connectors/flowmanagement/
 - La revisión de DLP y administración de entornos requiere roles de Power Platform Admin o Environment Admin según la operación; no se debe confundir Environment Maker con administrador de políticas. Referencia: https://learn.microsoft.com/en-us/power-platform/admin/environments-overview
+
+
+## Revalidación tras desbloqueo de conexión QA — 2026-12-13
+
+### Cambios de alcance confirmados por el propietario
+- Se omite temporalmente la verificación de acceso/permisos de gestoría. No es gate para continuar con configuración técnica QA.
+- El propietario confirma que el permiso de escritura de la aplicación Wix está concedido. Se registra como confirmado por el propietario; queda pendiente la prueba técnica desde el principal/token app-only de Wix, que no se sustituye por la confirmación ni por permisos delegados del conector.
+
+### SharePoint QA — lectura administrativa recuperada
+- La conexión SharePoint activa admin@marianmadrid.es resuelve el sitio /sites/marianmadrid-QA-Sintetico-Integraciones y la biblioteca Documents; la lectura de la ruta QA ya no devuelve el 403 anterior.
+- Drive ID observado: b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC.
+- Se verificaron las ramas QA _QA_SINTETICO/06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw, _QA_SINTETICO/07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw y _QA_SINTETICO/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw; esta última contiene las ocho carpetas de dominio previstas.
+- Los permisos de la biblioteca muestran Owners=owner, Members=write, Visitors=read y admin@marianmadrid.es=owner. Esto acredita ACL visible para la cuenta administrativa, no el grant app-only Wix.
+- No se ejecutó ninguna escritura ni se alteraron datos. No se verificaron aún las diez rutas terminales completas ni el token/runtime de Wix.
+
+### Checklist actualizada
+| ID | Tarea | Estado | Evidencia / bloqueo |
+|---|---|---|---|
+| M365-03 | Sitio, biblioteca y estructura QA | PARCIAL — acceso recuperado | Site/Drive y ramas 06/07/08 leídas; completar diez rutas terminales y read-back. |
+| M365-04 | ACL de gestoría | OMITIDO TEMPORALMENTE | Excluido por instrucción del propietario; no bloquea QA. |
+| M365-06 | Permiso de escritura Wix | CONFIRMADO POR PROPIETARIO | Falta prueba efectiva app-only desde Wix Runtime. |
+| M365-05 | Versionado, retención, Records Management, auditoría y DLP | PENDIENTE | Requiere superficie administrativa. |
+| PA-01/02 | Inventario de entornos, soluciones, flows, conexiones, owners y DLP | BLOQUEADO POR HERRAMIENTA | No hay acciones Power Automate/Power Platform invocables en esta sesión. |
+| EXT-02 | Provisionar RawSourceOutbox en Wix QA | PENDIENTE | Confirmar destino QA aislado y contrato antes de crear. |
+| EXT-05 | E2E sintético Wix→Graph→SharePoint→SHA-256 | BLOQUEADO | Latch read-only activo; falta runtime y prueba app-only/read-back. |
+
+### Siguiente ejecución permitida
+1. Completar lectura de las diez rutas terminales QA y confirmar su correspondencia con los ocho dominios y ramas especiales.
+2. Revalidar desde configuración Wix/Entra el service principal, credencial, consentimiento y grant Sites.Selected: write al sitio QA; no ampliar permisos tenant-wide.
+3. Auditar versionado, retención y auditoría con superficie administrativa disponible.
+4. Inspeccionar Wix CMS/Runtime y preparar provisionamiento de RawSourceOutbox únicamente en QA; mantener el latch hasta tener pruebas negativas y autorización explícita de E2E.
+5. Obtener export o acceso invocable a Power Automate Management y auditar antes de modificar flujos.
+
+**Dictamen:** acceso QA recuperado y permiso de escritura Wix confirmado por el propietario. Integración efectiva y despliegue siguen NO-GO; sin escrituras externas.
