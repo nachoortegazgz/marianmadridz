@@ -63,7 +63,6 @@ import {
     _cleanText,
     _stableSerialize,
     _readDate,
-    _readPositiveAmount,
     parseFiniteNumber,
     withTimeout,
 } from "public/mmUtils";
@@ -667,8 +666,8 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
         await validateFiscalConfig(traceId);
         const { nifEmisor } = await _getFiscalKeys();
 
-        const amount = _readPositiveAmount(payload?.totalAmount);
-        if (!amount) {
+        const amount = parseFiniteNumber(payload?.totalAmount);
+        if (amount === null || amount <= 0) {
             return { status: "ERROR", data: null, error: { code: "INVALID_AMOUNT", message: "Importe positivo requerido" } };
         }
 

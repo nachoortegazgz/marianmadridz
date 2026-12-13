@@ -33,7 +33,9 @@ import {
     computeTotalDuration,
     validateSlotDuration,
     readNonNegativeMinutes,
-    parseAllowCombine
+    parseAllowCombine,
+    parseFiniteNumber,
+    roundMoney
 } from "public/mmUtils";
 
 // ============================================================================
@@ -68,7 +70,7 @@ export function normalizeExposureDurationMinutes(value) {
         return null;
     }
 
-    const minutes = Number(value);
+    const minutes = parseFiniteNumber(value) ?? Number.NaN;
     return Number.isFinite(minutes) && minutes >= 0 ? minutes : null;
 }
 
@@ -371,7 +373,7 @@ export function normalizeCatalogAddOn(addOn) {
     const addOnId = cmsId || mirroredId || _safeTrim(addOn.addOnId || addOn.id);
 
     const name = _safeTrim(addOn.name || addOn.title);
-    const price = Number(addOn.price);
+    const price = parseFiniteNumber(addOn.price) ?? Number.NaN;
 
     if (
         !_looksLikeGuid(addOnId) ||
@@ -396,7 +398,7 @@ export function normalizeCatalogAddOn(addOn) {
  */
 export function calculateBookingAmount(service, selectedAddonIds = []) {
     const rawBasePrice = service && service.price;
-    const basePrice = Number(rawBasePrice);
+    const basePrice = parseFiniteNumber(rawBasePrice) ?? Number.NaN;
     const baseKnown =
         rawBasePrice !== undefined &&
         rawBasePrice !== null &&
@@ -427,7 +429,7 @@ export function calculateBookingAmount(service, selectedAddonIds = []) {
     }
 
     return {
-        totalAmount: Math.round((totalAmount + Number.EPSILON) * 100) / 100,
+        totalAmount: roundMoney(totalAmount),
         amountSource: "SERVICIOS_CATALOGO",
         amountReconciliationRequired,
         missingAddonIds,

@@ -1,4 +1,5 @@
 import { SDK_CONFIG, TPV_PAYMENT_METHOD } from "backend/internalConfig";
+import { parseFiniteNumber } from "public/mmUtils";
 import {
     getCommittedTpvSales,
     getPendingTpvSales,
@@ -22,8 +23,8 @@ function readMinorAmount(value, errorCode, { defaultValue, allowNegative = false
         ? defaultValue
         : value;
     if (raw === undefined) throw new Error(errorCode);
-    const amount = Number(raw);
-    if (!Number.isSafeInteger(amount) || (!allowNegative && amount < 0)) {
+    const amount = parseFiniteNumber(raw);
+    if (amount === null || !Number.isSafeInteger(amount) || (!allowNegative && amount < 0)) {
         throw new Error(errorCode);
     }
     return amount;

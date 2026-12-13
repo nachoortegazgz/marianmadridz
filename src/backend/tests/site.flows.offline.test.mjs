@@ -462,6 +462,16 @@ test('FLOW-CAJA-02 payload incorrecto => rechazos deterministas sin contaminar l
   assert.strictEqual(neg.status, 'ERROR');
   assert.strictEqual(neg.error.code, 'INVALID_AMOUNT');
 
+  for (const [index, totalAmount] of ['0x10', '1e2', ''].entries()) {
+    const invalidFormat = await cajas.registerManualTransaction({
+      totalAmount,
+      paymentMethod: 'EFECTIVO',
+      transactionId: `flow-caja-invalid-amount-format-${index}`,
+    });
+    assert.strictEqual(invalidFormat.status, 'ERROR');
+    assert.strictEqual(invalidFormat.error.code, 'INVALID_AMOUNT');
+  }
+
   const badMethod = await cajas.registerManualTransaction({ totalAmount: 10, tipoFactura: 'F2', paymentMethod: 'ONLINE-CRYPTO', transactionId: 'flow-caja-invalid-payment' });
   assert.strictEqual(badMethod.status, 'ERROR');
   assert.strictEqual(badMethod.error.code, 'INVALID_PAYMENT_METHOD');

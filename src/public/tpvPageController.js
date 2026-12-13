@@ -6,6 +6,7 @@
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_UI, PROTOCOL_VERSION } from "public/widgetBridge";
+import { toMinorUnitsExact } from "public/mmUtils";
 import { obtenerEstadoCaja, abrirSesionCaja, reconciliarCajaLegacy } from "backend/tpv/tpvCaja.web";
 import {
     validarVentaBorrador,
@@ -965,10 +966,8 @@ function numeric(value, field, { allowZero = true, allowEmpty = allowZero } = {}
     } else {
         throw new Error("TPV_INVALID_" + field);
     }
-    const minor = Math.round((amount + Number.EPSILON) * 100);
-    if (!Number.isFinite(amount) || !Number.isSafeInteger(minor) || amount < 0 ||
-        Math.abs(amount * 100 - minor) > 1e-7 ||
-        (!allowZero && minor === 0)) {
+    const minor = toMinorUnitsExact(amount, 2, true);
+    if (minor === null || amount < 0 || (!allowZero && minor === 0)) {
         throw new Error("TPV_INVALID_" + field);
     }
     return minor / 100;

@@ -191,3 +191,13 @@ test("Cierre Z blocks a session with pending refunds before calculating or persi
     assert.ok(closeFinalize > summaryRead, "new close finalization must follow the refund guard and summary");
     assert.match(finalizeHelper, /await persistTpvSessionClose\(/);
 });
+
+
+test("TPV-CLOSE-MONEY-01 session close validates decimal amounts before persisting minor units", async () => {
+    const repository = await source("../tpv/tpvRepository.js");
+    assert.match(repository, /function _readMoneyMinor\(value, code\)/);
+    assert.match(repository, /toMinorUnitsExact\(parsed, 2, true\)/);
+    assert.match(repository, /TPV_COUNTED_CASH_INVALID/);
+    assert.match(repository, /TPV_EXPECTED_CASH_INVALID/);
+    assert.doesNotMatch(repository, /Math\.round\(Number\(amount\) \* 100\)/);
+});

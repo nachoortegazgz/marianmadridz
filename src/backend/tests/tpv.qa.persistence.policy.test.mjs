@@ -274,6 +274,8 @@ test("TPV runtime uses a neutral contract and client idempotency keys are bounde
     assert.throws(() => toMinorUnits("90071992547410.00"), /TPV_MINOR_UNITS_OUT_OF_RANGE/);
     assert.throws(() => toMinorUnits("1.234"), /TPV_INVALID_FORMAT/);
     assert.throws(() => toMinorUnits("12,345"), /TPV_INVALID_FORMAT/);
+    assert.throws(() => toMinorUnits("0x10"), /TPV_INVALID_FORMAT/);
+    assert.throws(() => toMinorUnits("1e2"), /TPV_INVALID_FORMAT/);
     const payload = makeTpvPayload({ concept: "Servicio [SINTÉTICO]" });
     assert.equal(payload.sourceType, "TPV");
     assert.equal(payload.siteId, TPV_RUNTIME_POLICY.SITE_ID);

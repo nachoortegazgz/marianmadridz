@@ -76,6 +76,8 @@ import {
     _safeTrim,
     _cleanText,
     _looksLikeGuid,
+    parseFiniteNumber,
+    toMinorUnitsExact,
     withTimeout,
 } from "public/mmUtils";
 
@@ -98,9 +100,7 @@ const REFUND_MOVEMENT_TYPES = new Set([
 ]);
 
 function _readRequiredFiscalNumber(value, field, { min = null, max = null } = {}) {
-    const validType = typeof value === "number" ||
-        (typeof value === "string" && value.trim() !== "");
-    const amount = validType ? Number(value) : Number.NaN;
+    const amount = parseFiniteNumber(value) ?? Number.NaN;
     if (!Number.isFinite(amount) ||
         (min !== null && amount < min) ||
         (max !== null && amount > max)) {
@@ -120,9 +120,7 @@ function _readOptionalFiscalNumber(value, field, { min = null, max = null } = {}
 function normalizeAccountingAmount(input = {}) {
     const movementType = _safeTrim(input.movementType).toUpperCase();
     const raw = input.accountingAmount ?? input.totalAmount;
-    const validType = typeof raw === "number" ||
-        (typeof raw === "string" && raw.trim() !== "");
-    const rawAmount = validType ? Number(raw) : Number.NaN;
+    const rawAmount = parseFiniteNumber(raw) ?? Number.NaN;
     if (!Number.isFinite(rawAmount)) {
         const error = new Error("ACCOUNTING_AMOUNT_INVALID");
         error.code = "ACCOUNTING_AMOUNT_INVALID";
@@ -643,7 +641,7 @@ export async function registrarEventoEconomico(input) {
                 }
                 const originalAmountRaw = originalRes.items[0]?.totalAmount ?? originalRes.items[0]?.accountingAmount;
                 const originalAmount = _readRequiredFiscalNumber(originalAmountRaw, "refundOriginalAmount");
-                const originalAmountCents = Math.round(Math.abs(originalAmount) * 100);
+                const originalAmountCents = toMinorUnitsExact(Math.abs(originalAmount), 2, true) ?? Number.NaN;
                 if (!Number.isSafeInteger(originalAmountCents) || originalAmountCents <= 0) {
                     throw new Error("REFUND_ORIGINAL_AMOUNT_INVALID");
                 }
@@ -667,17 +665,22 @@ export async function registrarEventoEconomico(input) {
 
                 const refundedCents = refundRows.reduce((sum, movement) => {
                     const rawAmount = movement?.accountingAmount ?? movement?.totalAmount;
-                    const validType = typeof rawAmount === "number" ||
-                        (typeof rawAmount === "string" && rawAmount.trim() !== "");
-                    const amount = validType ? Number(rawAmount) : Number.NaN;
-                    const cents = Math.round(Math.abs(amount) * 100);
+                    const cents = toMinorUnitsExact(
+                        Math.abs(parseFiniteNumber(rawAmount) ?? Number.NaN),
+                        2,
+                        true
+                    ) ?? Number.NaN;
                     if (!Number.isFinite(amount) || !Number.isSafeInteger(cents) ||
                         !Number.isSafeInteger(sum + cents)) {
                         throw new Error("REFUND_HISTORY_AMOUNT_INVALID");
                     }
                     return sum + cents;
                 }, 0);
-                const requestedRefundCents = Math.round(Math.abs(Number(input.totalAmount)) * 100);
+                const requestedRefundCents = toMinorUnitsExact(
+                    Math.abs(parseFiniteNumber(input.totalAmount) ?? Number.NaN),
+                    2,
+                    true
+                ) ?? Number.NaN;
                 if (!Number.isSafeInteger(requestedRefundCents) || requestedRefundCents <= 0 ||
                     refundedCents + requestedRefundCents > originalAmountCents) {
                     throw new Error("REFUND_EXCEEDS_ORIGINAL_ORDER_AMOUNT");

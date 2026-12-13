@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 
 function isRecord(value) {
@@ -38,8 +39,8 @@ function isZeroOrAbsent(value) {
     if (value === undefined || value === null) return true;
     if (typeof value === "number") return Number.isFinite(value) && value === 0;
     if (typeof value !== "string" || !value.trim()) return false;
-    const amount = Number(value.trim());
-    return Number.isFinite(amount) && amount === 0;
+    const amount = parseFiniteNumber(value.trim());
+    return amount !== null && amount === 0;
 }
 
 function hasZeroLegacyActivity(caja) {
@@ -55,12 +56,8 @@ const SYNTHETIC_OPENING_FUND_FIELDS = new Set([
 
 function amountToMinor(value) {
     if (value === undefined || value === null || value === "") return null;
-    const amount = Number(value);
-    if (!Number.isFinite(amount) || amount < 0) return Number.NaN;
-    const minor = Math.round((amount + Number.EPSILON) * 100);
-    return Number.isSafeInteger(minor) && Math.abs(amount * 100 - minor) < 1e-7
-        ? minor
-        : Number.NaN;
+    const minor = toMinorUnitsExact(value, 2, true);
+    return minor !== null && minor >= 0 ? minor : Number.NaN;
 }
 
 /**

@@ -2,10 +2,8 @@
  * Shared Wix Orders amount and VAT resolver.
  * Pure normalization only: no persistence, network calls or event side effects.
  */
-/**
- * Shared Wix Orders amount and VAT resolver.
- * Pure normalization only: no persistence, network calls or event side effects.
- */
+
+import { parseFiniteNumber, roundMoney } from "public/mmUtils";
 /**
  * Resolve the authoritative Wix order amount for the fiscal ledger.
  * An explicit zero is valid and must not fall back to undiscounted prices.
@@ -26,9 +24,7 @@ export function resolveOrderLedgerAmount(order) {
         ) {
             continue;
         }
-        const validType = typeof rawOrderTotal === "number" ||
-            (typeof rawOrderTotal === "string" && rawOrderTotal.trim() !== "");
-        const orderTotal = validType ? Number(rawOrderTotal) : Number.NaN;
+        const orderTotal = parseFiniteNumber(rawOrderTotal) ?? Number.NaN;
         if (!Number.isFinite(orderTotal) || orderTotal < 0) {
             throw new Error("FISCAL_ORDER_TOTAL_INVALID");
         }
@@ -51,9 +47,7 @@ export function resolveOrderLedgerAmount(order) {
             ) {
                 continue;
             }
-            const validType = typeof rawLineTotal === "number" ||
-                (typeof rawLineTotal === "string" && rawLineTotal.trim() !== "");
-            const lineTotal = validType ? Number(rawLineTotal) : Number.NaN;
+            const lineTotal = parseFiniteNumber(rawLineTotal) ?? Number.NaN;
             if (!Number.isFinite(lineTotal) || lineTotal < 0) {
                 throw new Error("FISCAL_ORDER_LINE_TOTAL_INVALID");
             }
@@ -62,12 +56,8 @@ export function resolveOrderLedgerAmount(order) {
 
         const rawUnitPrice = item?.price?.amount ?? item?.price;
         const rawQuantity = item?.quantity;
-        const validPriceType = typeof rawUnitPrice === "number" ||
-            (typeof rawUnitPrice === "string" && rawUnitPrice.trim() !== "");
-        const validQuantityType = typeof rawQuantity === "number" ||
-            (typeof rawQuantity === "string" && rawQuantity.trim() !== "");
-        const unitPrice = validPriceType ? Number(rawUnitPrice) : Number.NaN;
-        const quantity = validQuantityType ? Number(rawQuantity) : Number.NaN;
+        const unitPrice = parseFiniteNumber(rawUnitPrice) ?? Number.NaN;
+        const quantity = parseFiniteNumber(rawQuantity) ?? Number.NaN;
         if (!Number.isFinite(unitPrice) || unitPrice < 0 ||
             !Number.isFinite(quantity) || quantity <= 0) {
             throw new Error("FISCAL_ORDER_LINE_AMOUNT_INVALID");
@@ -82,15 +72,12 @@ export function resolveOrderLedgerAmount(order) {
  * and a hard-coded VAT rate are deliberately not accepted.
  */
 export function resolveOrderFiscalTaxData(order) {
-    const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
     const readMoney = (value, field) => {
         const raw = value && typeof value === "object" ? value.amount : value;
         if (raw === undefined || raw === null || String(raw).trim() === "") {
             throw new Error("FISCAL_TAX_FIELD_MISSING:" + field);
         }
-        const validType = typeof raw === "number" ||
-            (typeof raw === "string" && raw.trim() !== "");
-        const amount = validType ? Number(raw) : Number.NaN;
+        const amount = parseFiniteNumber(raw) ?? Number.NaN;
         if (!Number.isFinite(amount) || amount < 0) {
             throw new Error("FISCAL_TAX_FIELD_INVALID:" + field);
         }
@@ -131,9 +118,7 @@ export function resolveOrderFiscalTaxData(order) {
         const base = readMoney(taxInfo.taxableAmount, "lineItems[" + index + "].taxInfo.taxableAmount");
         const tax = readMoney(taxInfo.taxAmount, "lineItems[" + index + "].taxInfo.taxAmount");
         const rawRate = taxInfo.taxRate ?? taxInfo.taxBreakdown?.[0]?.rate;
-        const validRateType = typeof rawRate === "number" ||
-            (typeof rawRate === "string" && rawRate.trim() !== "");
-        const rate = validRateType ? Number(rawRate) : Number.NaN;
+        const rate = parseFiniteNumber(rawRate) ?? Number.NaN;
         if (!Number.isFinite(rate) || rate <= 0 || rate > 1) {
             throw new Error("FISCAL_LINE_TAX_RATE_INVALID:" + index);
         }
@@ -161,9 +146,7 @@ export function resolveOrderFiscalTaxData(order) {
             operationDescription: String(item?.productName?.original || item?.name || "Wix order line").slice(0, 180),
             units: (() => {
                 const rawQuantity = item?.quantity;
-                const validType = typeof rawQuantity === "number" ||
-                    (typeof rawQuantity === "string" && rawQuantity.trim() !== "");
-                const quantity = validType ? Number(rawQuantity) : Number.NaN;
+                const quantity = parseFiniteNumber(rawQuantity) ?? Number.NaN;
                 if (!Number.isFinite(quantity) || quantity <= 0) {
                     throw new Error("FISCAL_ORDER_LINE_QUANTITY_INVALID:" + index);
                 }
