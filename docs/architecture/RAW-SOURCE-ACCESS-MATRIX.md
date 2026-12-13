@@ -1,6 +1,6 @@
 # Matriz de acceso y separación física — fuentes y derivados
 
-**Estado:** propuesta P1; no aplicada en tenant.  
+**Estado:** matriz ACL propuesta P1; carpetas raw vacías provisionadas parcialmente el 2026-12-13; ACL efectiva y separación de derivados/laboral no aplicadas ni verificadas.  
 **Fecha de revisión:** 2026-12-11.  
 **Biblioteca objetivo corregida:** `Documentos` (nombre visible `Documentos compartidos`), drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`.
 
