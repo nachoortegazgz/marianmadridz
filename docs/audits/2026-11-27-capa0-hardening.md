@@ -146,4 +146,4 @@ Esta sección supersede los estados pendientes de la lista histórica anterior c
 - Casos de decimal exacto, empates positivos/negativos, precisión sub-céntimo, hex/exponente y overflow.
 - Rechazo de importes inválidos en reservas, pedidos, IVA, movimientos de caja, devoluciones y cierres TPV.
 - Regresión de fechas Madrid invierno/verano y eliminación del parseo de offsets mediante strings localizadas.
-- CI del HEAD `5a17319809669f602cf1a3f2b28c9bd73b1f8424`: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite offline completa 153 suites/1.433 PASS; Wix Cart/Transactions/TPV SDK y ESLint SUCCESS; Gitleaks y Documentation quality SUCCESS. npm audit SKIPPED por las condiciones del workflow pull_request. El workflow finalizó SUCCESS.
+- PR #1310 fusionada mediante squash en `main`, commit `1f3eb630d59547305b0033bc2da4f992c10bedf6`. CI post-merge SUCCESS: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite offline completa 153 suites/1.433 PASS; Wix Cart/Transactions/TPV SDK, ESLint, npm audit, Gitleaks y Documentation quality SUCCESS.
