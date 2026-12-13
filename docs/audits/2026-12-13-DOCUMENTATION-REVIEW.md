@@ -95,3 +95,26 @@ Se revisaron además los documentos rectores y de cierre (PROJECT-DIRECTIVES, PR
 3. Revisar por lotes los documentos extensos y handoffs para consolidar duplicidades concretas sin eliminar evidencias.
 4. Inspeccionar flujos Power Automate y connection references mediante acciones administrativas invocables; la conexión autenticada por sí sola no acredita su configuración.
 5. Mantener sin cambios Wix Runtime, CMS, SharePoint, permisos, secretos, automatizaciones y producción.
+
+
+## Revisión profesional adicional — fuentes y mejoras aplicadas (2026-12-13)
+
+Se contrastó la política documental con fuentes metodológicas y contratos oficiales de proveedores. Se aplicaron cambios en esta rama:
+
+- `AGENTE.md`: se añadió el protocolo de consulta y registro de fuentes oficiales/secundarias, con fecha, versión y tratamiento de discrepancias; se incorporó la taxonomía documental.
+- `docs/DOCUMENTATION-POLICY.md`: se añadió clasificación Diátaxis (tutorial, guía práctica, referencia y explicación/ADR), criterios de accesibilidad y enlaces descriptivos, gobierno de fuentes y una propuesta gradual de controles automáticos en CI.
+- No se reorganizaron documentos masivamente: se adopta la taxonomía para nuevas revisiones y cambios incrementales, preservando rutas y referencias existentes.
+
+### Fuentes profesionales y oficiales consultadas
+
+- Diátaxis, marco de cuatro tipos documentales: https://diataxis.fr/map/
+- Google Developer Documentation Style Guide, procedimientos: https://developers.google.com/style/procedures
+- Google Developer Documentation Style Guide, accesibilidad: https://developers.google.com/style/accessibility
+- GitHub Docs, protección de ramas y checks: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+- Microsoft Learn, ALM de Power Platform: https://learn.microsoft.com/en-us/power-platform/alm/
+- Microsoft Learn, OAuth para HTTP request triggers: https://learn.microsoft.com/en-us/power-automate/oauth-authentication
+- Wix Velo, permisos de Web Modules: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+
+### Límite de validación
+
+Las fuentes se usaron para fortalecer criterios generales y documentar contratos. No constituyen verificación del tenant M365, permisos, configuración de flujos, versión del sitio Wix ni comportamiento Runtime. Los cambios de esta revisión requieren CI sobre el SHA final resultante.
