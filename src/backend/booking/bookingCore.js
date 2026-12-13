@@ -61,6 +61,7 @@ import {
     _safeTrim,
     _looksLikeGuid,
     _roundMoney,
+    parseFiniteNumber,
     getUtcDateFromMadridLocal,
     getMadridLocalStringNoZ,
     makeTraceId,
@@ -1918,10 +1919,8 @@ export async function _persistBooking(params, traceId) {
     const rawTotalAmount = p.totalAmount !== undefined
         ? p.totalAmount
         : metaObj.totalAmount;
-    const validTotalAmountType = typeof rawTotalAmount === "number" ||
-        (typeof rawTotalAmount === "string" && rawTotalAmount.trim() !== "");
-    const parsedTotalAmount = validTotalAmountType ? Number(rawTotalAmount) : Number.NaN;
-    if (!Number.isFinite(parsedTotalAmount) || parsedTotalAmount < 0) {
+    const parsedTotalAmount = parseFiniteNumber(rawTotalAmount);
+    if (parsedTotalAmount === null || parsedTotalAmount < 0) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
             "totalAmount is required and must be a finite non-negative amount",

@@ -47,7 +47,7 @@ El inventario BUG-001 a BUG-020 queda registrado en `2026-11-28-capa0-bug-reconc
 1. **Secretos:** `secretAccess.js` convierte cualquier fallo del proveedor en `""`. La documentación Velo `getSecretValue()` indica elevación y uso backend, pero no define errores personalizados. No se puede asumir qué código distingue ausencia de indisponibilidad. Inspeccionar todos los consumidores (`securityEngine.js`, `events.js`, `horario.web.js`, `cajas.web.js`) y diseñar propagación de error técnico seguro con fail-closed; no exponer el secreto ni mensajes brutos.
 2. **Staff:** `_fetchStaffByResourceId` captura errores y retorna null; `_fetchAllStaff` retorna []; `getSiteMemberIdByContactId` retorna cadena vacía. Revisar contratos de consumidores en `security.web.js`, `security.js`, `horario.web.js`, `cajas.web.js`, `reservas.web.js`, `citasManager.web.js`. Separar NOT_FOUND de indisponibilidad sin debilitar autorización. La API documenta cursor paging con `staffMembers` y `pagingMetadata.cursors.next`.
 3. **DAL ausencia/contrato:** `getItem()` retorna null ante colección/ID vacío. `queryReferencedItems()` retorna [] para respuesta no reconocida. Inventariar consumidores y SDK response contract antes de cambiar.
-4. **Dinero:** `toFiniteNumber` conserva fallback y `_readPositiveAmount` conserva 0 como adaptador legacy. Corrección: `_roundMoney` ya lanza `TypeError` con `code=INVALID_MONEY_AMOUNT`; no devuelve cero ante un importe inválido. Sus defectos residuales (precisión coaccionada/clamp silencioso, notación numérica string no restringida y EPSILON sin garantía) se corrigen en la revisión 2026-12-13. El retorno sigue en EUR decimal por compatibilidad; migrar a céntimos enteros requiere clasificar y actualizar consumidores de `accountingLedger.js`, `fiscalAggregator.web.js`, `cajas.web.js`, `booking/bookingCore.js` y `src/public/mmUtils.js` con pruebas por dominio.
+4. **Dinero:** `toFiniteNumber` conserva fallback y `_readPositiveAmount` conserva 0 como adaptador legacy. Corrección: `_roundMoney` ya lanza `TypeError` con `code=INVALID_MONEY_AMOUNT`; no devuelve cero ante un importe inválido. Sus defectos residuales (precisión coaccionada/clamp silencioso, notación numérica string no restringida y EPSILON sin garantía) se corrigen en la revisión 2026-12-13. El retorno sigue en EUR decimal por compatibilidad; `accountingLedger.js` ya delega el parsing estricto en `parseFiniteNumber()` y elimina su duplicado con `Number.EPSILON`, manteniendo su contrato `NaN` ante inválidos. Migrar a céntimos enteros requiere clasificar y actualizar consumidores de `fiscalAggregator.web.js`, `cajas.web.js`, `booking/bookingCore.js` y `src/public/mmUtils.js` con pruebas por dominio.
 5. **Configuración TPV:** duplicidad semántica entre `TPV_RUNTIME_POLICY.CURRENCY` y `CURRENCY_CODE`; inspeccionar consumidores y mantener una sola clave canónica cuando no rompa interfaces.
 6. **Idempotencia:** completar matriz de writers económicos y operativos: identidad primaria, transactionId requerido, idempotency key, append-only, comportamiento ante timeout/inserción incierta y call sites.
 7. **Dead code/dependencias:** revisar imports/exports, consumidores, tests y dependencias con evidencia; no borrar por tamaño, antigüedad o sospecha.
@@ -85,3 +85,22 @@ Capa 0 solo podrá declararse COMPLETADA cuando:
 - Pruebas añadidas para calendario, DST, parsing numérico y precisión monetaria.
 - Pendiente: política unificada de ausencia/error en todos los adaptadores y migración de importes a céntimos enteros con actualización coordinada de consumidores.
 - Validación CI de PR #1298 completada: suite offline, Layer 1/2, validadores SDK, ESLint, Gitleaks y calidad documental PASS. PR #1298 fusionada en `main` (`d31f9e300878a3d42ab260318fdf17e8e2c688ba`).
+
+
+## Unificación del parser contable local — 2026-12-13
+
+- `accountingLedger.js::_roundMoney` deja de duplicar validación mediante `Number()` y el idiom `Number.EPSILON`.
+- Usa `parseFiniteNumber()` compartido y mantiene el contrato local de retorno `NaN` para valores inválidos, que el writer convierte en `ACCOUNTING_LINE_INVALID`.
+- `ACC-LEDGER-13` amplía casos inválidos con notación hexadecimal y exponencial.
+- No se cambia unidad ni escala del ledger: sigue almacenando importes EUR decimales a dos posiciones. La migración a céntimos enteros queda separada por su impacto en contratos, hash-chain y lectores.
+
+
+## Ampliación de parsing estricto en writers monetarios — 2026-12-13
+
+- `bookingCore.js` valida `totalAmount` con `parseFiniteNumber()` antes de redondear; los strings hexadecimales/exponenciales no se convierten silenciosamente en importes.
+- `fiscalAggregator.web.js::_num` usa el parser compartido y mantiene su error tipado `FISCAL_LEDGER_NUMERIC_FIELD_INVALID`.
+- `cajas.web.js` usa el parser compartido para importes de ledger obligatorios, desglose fiscal, tipo impositivo, retenciones/recargos y monto de recuperación. Los campos opcionales ausentes conservan el default de dominio 0; los valores presentes no decimales se rechazan.
+- `accountingLedger.js::_roundMoney` usa el parser compartido, conserva `NaN` como señal inválida del writer y elimina el duplicado `Number.EPSILON`.
+- Regresiones añadidas: booking total hexadecimal/exponente; IVA hexadecimal/exponente; fiscal aggregator taxBase/taxAmount hex/exponente; accounting ledger amount hex/exponente.
+- No se cambia la unidad monetaria almacenada: EUR decimal a dos posiciones. La migración a céntimos enteros sigue abierta y exige contrato versionado de hashes, replays, ledger y lectores.
+- Las políticas de frontera siguen siendo deliberadamente distintas donde el dominio las requiere (fallback para presentación/timeout, cero para campo opcional ausente, null/error para campo inválido); el parser primitivo es único y estricto.

@@ -847,8 +847,8 @@ test('BOOKING-AMOUNT-01 booking writer does not coerce invalid totalAmount to ze
   const end = source.indexOf('const doc =', start);
   assert.ok(start >= 0 && end > start);
   const amountBlock = source.slice(start, end);
-  assert.match(amountBlock, /validTotalAmountType/);
-  assert.match(amountBlock, /Number\.isFinite\(parsedTotalAmount\)/);
+  assert.match(amountBlock, /parseFiniteNumber\(rawTotalAmount\)/);
+  assert.match(amountBlock, /parsedTotalAmount === null/);
   assert.match(amountBlock, /const totalAmount = _roundMoney\(parsedTotalAmount\)/);
   assert.match(amountBlock, /totalAmount is required and must be a finite non-negative amount/);
   assert.doesNotMatch(amountBlock, /\|\|\s*0/);
@@ -1054,4 +1054,16 @@ test("BCORE-LOCK-07 storage read failure is not reported as a missing or release
   const stored = (wixDataMock._store.get(CONTROL) || [])[0];
   assert.equal(stored.payload.lockStatus, "ACTIVE", "failed read must not claim that the lease was released");
   assert.equal(stored.version, acquired.version, "failed read must not mutate the lock");
+});
+
+
+test("BOOKING-AMOUNT-02 rejects hexadecimal and exponent strings before persistence", async () => {
+  wixDataMock._reset();
+  for (const [index, totalAmount] of ["0x10", "1e2"].entries()) {
+    await assert.rejects(
+      () => BC._persistBooking(baseParams({ totalAmount }), `tr-invalid-money-${index}`),
+      (error) => error.code === BC.ERROR_CODES.INVALID_PAYLOAD
+    );
+  }
+  assert.equal((wixDataMock._store.get(CITAS) || []).length, 0);
 });

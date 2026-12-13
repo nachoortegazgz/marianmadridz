@@ -1241,6 +1241,22 @@ test('P0-FISCAL-TX-03 manual fiscal writer rejects missing VAT rate before ledge
   assert.equal(percentRate.status, 'ERROR');
   assert.equal(percentRate.error.code, 'FISCAL_TAX_RATE_REQUIRED');
   assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
+
+  for (const [index, tipoImpositivo] of ['2.1e-1', '0x1'].entries()) {
+    const invalidRate = await cajas.registerManualTransaction({
+      totalAmount: 50,
+      tipoFactura: 'F2',
+      operationDescription: 'Tipo impositivo con formato no decimal',
+      paymentMethod: 'EFECTIVO',
+      movementType: 'VENTA',
+      tipoImpositivo,
+      transactionId: `p0-invalid-vat-format-${index}`,
+      channelType: 'PRESENCIAL',
+    });
+    assert.equal(invalidRate.status, 'ERROR');
+    assert.equal(invalidRate.error.code, 'FISCAL_TAX_RATE_REQUIRED');
+    assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
+  }
 });
 
 test('P0-FISCAL-TX-02 identical retries are idempotent and changed payload is rejected', async () => {
