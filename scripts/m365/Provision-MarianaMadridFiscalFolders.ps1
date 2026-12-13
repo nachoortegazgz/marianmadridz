@@ -1,7 +1,9 @@
 #requires -Version 7.0
 #requires -Modules Microsoft.Graph.Authentication
-[CmdletBinding()]
-param()
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+param(
+    [switch]$Execute
+)
 $ErrorActionPreference = 'Stop'
 $TenantId = 'f1524d4e-8509-4e25-b280-dc69d338c1f5'
 $SiteId = 'marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba'
@@ -18,7 +20,15 @@ $Folders = @(
     '08_Auditoria_y_Trazabilidad'
 )
 
-Connect-MgGraph -TenantId $TenantId -Scopes 'Sites.ReadWrite.All' -NoWelcome
+if (-not $Execute) {
+    Write-Host 'PLAN ONLY: eight canonical root paths; no authentication and no writes. Use -Execute to opt in.' -ForegroundColor Yellow
+    $Folders | ForEach-Object { Write-Output ("/MarianMadrid_RegistroFiscal/" + $_) }
+    return
+}
+
+# Delegated Sites.Selected is narrower than tenant-wide Sites.ReadWrite.All.
+# The executing principal must already have an explicit grant on this exact site.
+Connect-MgGraph -TenantId $TenantId -Scopes 'Sites.Selected' -NoWelcome
 $context = Get-MgContext
 if (-not $context -or $context.TenantId -ne $TenantId) { throw 'La sesión Graph no corresponde al tenant esperado.' }
 if ($context.Account -ne $ExpectedAccount) { throw "Cuenta no verificada o inesperada: '$($context.Account)'. Se esperaba $ExpectedAccount. No se ha escrito nada." }
@@ -45,6 +55,10 @@ $results = foreach ($name in $Folders) {
     $existing = Get-RootChildren | Where-Object { $_.name -ceq $name -and $_.folder } | Select-Object -First 1
     if ($existing) { $item = $existing; $status = 'Ya existía' }
     else {
+        if (-not $PSCmdlet.ShouldProcess("/MarianMadrid_RegistroFiscal/$name", 'Create missing canonical root folder')) {
+            [pscustomobject]@{ Carpeta=$name; Estado='WhatIf / no creada'; IdGraph=$null; RutaAbsoluta="/MarianMadrid_RegistroFiscal/$name"; WebUrl=$null }
+            continue
+        }
         $body = @{ name = $name; folder = @{}; '@microsoft.graph.conflictBehavior' = 'fail' } | ConvertTo-Json -Depth 5
         $item = Invoke-MgGraphRequest -Method POST -Uri "$base/drives/$DriveId/root/children" -ContentType 'application/json' -Body $body
         $status = 'Creada'
