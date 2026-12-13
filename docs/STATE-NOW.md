@@ -26,13 +26,9 @@
 
 ## 3. SharePoint — estado físico y ACL
 
-**Verificación de solo lectura ejecutada en esta sesión (2026-12-13):** se consultaron los cuatro padres directamente por el Drive ID canónico. `05_Paquetes_Gestoria_Trimestral` contiene `2026-T4` y no `_QA_SINTETICO`; `06_Inventario_y_Stock` contiene `03_Fuentes_Atomicas_Raw` y no `_QA_SINTETICO`; `07_Laboral_RD8_2019` contiene `01_Fuentes_Atomicas_Raw` y `2026`, pero no `_QA_SINTETICO`; `08_Auditoria_y_Trazabilidad` contiene `01_Fuentes_Atomicas_Raw` y carpetas de auditoría, pero no `_QA_SINTETICO`. Las cuatro rutas QA siguen ausentes. No se creó ni modificó contenido. No declarar el árbol QA provisionado hasta ejecutar el provisionador corregido y leer de vuelta cada ruta.
+**Verificación de solo lectura ejecutada en esta sesión (2026-12-13):** se consultaron los cuatro padres directamente por el Drive ID canónico. `05_Paquetes_Gestoria_Trimestral` contiene `2026-T4` y no `_QA_SINTETICO`; `06_Inventario_y_Stock` contiene `03_Fuentes_Atomicas_Raw` y no `_QA_SINTETICO`; `07_Laboral_RD8_2019` contiene `01_Fuentes_Atomicas_Raw` y `2026`, pero no `_QA_SINTETICO`; `08_Auditoria_y_Trazabilidad` contiene `01_Fuentes_Atomicas_Raw` y carpetas de auditoría, pero no `_QA_SINTETICO`. Las cuatro rutas QA siguen ausentes. No se creó ni modificó contenido. No declarar el árbol QA provisionado hasta ejecutar el provisionador corregido y leer de vuelta los once destinos terminales.
 
-Rutas objetivo exactas:
-1. `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` — C3 sintético derivado.
-2. `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` — RAW inventario.
-3. `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` — RAW laboral.
-4. `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` — RAW operativo.
+Raíces QA y destinos terminales: cuatro carpetas `_QA_SINTETICO` (bajo 05, 06, 07 y 08) y once destinos terminales para el periodo mensual. C3: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO`. RAW inventario: `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/{AAAA}/{MM}`. RAW laboral: `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/{AAAA}/Registros_Horarios_Mensuales/{MM}`. Los ocho dominios operativos se crean bajo `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/{dominio}/{AAAA}/{MM}`. El provisionador usa por defecto 2026/12.
 
 - Lectura de permisos de solo lectura sobre las cuatro raíces (cuenta `admin@marianmadrid.es`): 05 devolvió Owners y una entrada `existingAccess/read`; 06 devolvió Owners, Visitors/read, Members/write y `existingAccess/read`; 07 devolvió Owners y `existingAccess/read`; 08 devolvió Owners, Members/read y `existingAccess/read`. Los resultados no acreditan ACL únicas ni el acceso directo del gestor o del principal app-only; tampoco permiten inferir de forma concluyente la herencia. No modificar estos permisos sin inventario completo.
 - La cuenta administrativa SharePoint y la cuenta primaria fueron reconectadas por el propietario; no repetir consentimiento ni reconexión sin cambio de principal/tenant.
