@@ -448,3 +448,12 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **[Siguiente gate]** Acordar con gestoría el mapa físico de originales/raw y derivados, validar segregación laboral y revisar ACL nominal. No implementar ni habilitar writer raw/outbox hasta cerrar ese gate.
 - **[Seguridad]** Sin escrituras SharePoint/Wix/Graph/Power Automate, cambios ACL/secretos, creación de carpetas ni activación de flujos. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción **NO-GO**.
 - **Evidencia detallada:** [auditoría física y árbol recursivo](audits/2026-12-13-M365-RAW-PHYSICAL-ALIGNMENT.md).
+
+
+## Observaciones ACL SharePoint — 2026-12-13
+
+- **[GET-only]** Se consultaron permisos en las seis carpetas raíz. En cinco carpetas (facturación emitida/recibida, cierres Z, libros AEAT e inventario) Graph devolvió grupos Propietarios (`owner`), Integrantes (`write`) y Visitantes (`read`). En las seis respuestas apareció una entrada `existingAccess` con rol `read` sin principal identificable; para Auditoría y Trazabilidad la respuesta no expuso las tres entradas de grupos.
+- **[Identidad]** `get_profile` confirmó que el conector SharePoint actúa como `marian@marianmadrid.onmicrosoft.com`. Esto no demuestra permisos de la app de producción ni de otros usuarios.
+- **[Pendiente bloqueante]** No se ha verificado la pertenencia individual de la gestoría ni de `admin@marianmadrid.es`, tampoco los permisos app-only. No se deben inferir a partir de nombres de grupos. Resolver en centro de administración/API administrativa autorizada.
+- **[Sin cambios]** No se modificaron ACL, grupos ni enlaces compartidos.
+- **Evidencia detallada:** [auditoría física y observaciones ACL](audits/2026-12-13-M365-RAW-PHYSICAL-ALIGNMENT.md).
