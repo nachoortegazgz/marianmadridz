@@ -17,6 +17,8 @@
 ## Alcance y límites
 
 - Cambio de código fuente y tests; no sincroniza ni publica automáticamente el contenido en Wix.
-- La validación CI offline debe completarse en el SHA de esta rama.
+- **CI offline: SUCCESS** en el SHA `bab183e0f657b2c926f75d5f1096c45e9506cac6` (run `49056627970`): Layer 1, Layer 2, suite offline completa, verificadores SDK Cart V2/eCommerce transactions/TPV y ESLint superados. Secret scanning también **SUCCESS** (run `49056627979`). `npm audit` y subida de informe constan como omitidos por configuración.
 - La comprobación visual en Wix Preview y la confirmación de creación nativa F1/F2 siguen siendo validaciones Runtime separadas.
 - No se crean reservas ni pagos durante esta corrección.
+- **Merge:** PR #1215 integrada en `main` mediante squash; commit `b03f57e835ecbc2e2d23097714d17edfa370020c`.
+- **Runtime Wix:** no ejecutado. La prueba visual Preview, la sincronización del HTML al sitio y la verificación de creación nativa F1/F2 siguen pendientes.
