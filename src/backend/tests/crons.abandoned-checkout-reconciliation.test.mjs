@@ -213,3 +213,13 @@ test("CRON-ABANDONED-06 cron has no cancellation, refund, or Citas projection wr
   assert.doesNotMatch(handler, /_updateCitaSafe\(/);
   assert.doesNotMatch(handler, /refundOrderElevated|cancelOrderElevated/);
 });
+
+test("CRON-ABANDONED-07 hourly job is wired to the exported reconciler", async () => {
+  const jobsPath = fileURLToPath(new URL("../jobs.config", import.meta.url));
+  const jobs = JSON.parse(await readFile(jobsPath, "utf8"));
+  const job = jobs.jobs.find(item => item.functionName === "reconcileAbandonedBookingCheckouts");
+  assert.ok(job);
+  assert.equal(job.functionLocation, "/crons.js");
+  assert.equal(job.executionConfig.cronExpression, "10 * * * *");
+  assert.equal(typeof CR.reconcileAbandonedBookingCheckouts, "function");
+});
