@@ -351,6 +351,7 @@ export async function getQuarterlyTaxSummaryInternal(year, quarter, options = {}
         tarjeta: _roundMoney(state.breakdownByPaymentMethod.tarjeta),
         bizum: _roundMoney(state.breakdownByPaymentMethod.bizum),
         online: _roundMoney(state.breakdownByPaymentMethod.online),
+        transferencia: _roundMoney(state.breakdownByPaymentMethod.transferencia),
       },
       desgloseMensual: Object.keys(state.breakdownByMonth).map((mesKey) => ({
         mesKey,
