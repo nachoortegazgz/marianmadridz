@@ -1,3 +1,7 @@
+> **RECTIFICACIÓN VIGENTE 2026-12-13:** único destino SharePoint: `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. No mantener, utilizar ni aprovisionar el sitio QA externo o biblioteca `Documents`. El propietario confirmó reconexión y ampliación de permisos de ambos perfiles SharePoint; el consentimiento/app-only previamente confirmado debe aprovecharse, pero el grant del sitio externo no demuestra acceso al sitio canónico. Ver [STATE-NOW](../STATE-NOW.md) y [auditoría de reconciliación](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).
+
+---
+
 # Plan de acción — Registro fuente atómico y acceso de gestoría
 
 **Decisión rectora:** [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md).  
@@ -80,9 +84,9 @@ Para cada proceso documentar: fuente autoritativa, writer/webhook/job, ID origin
 ## Estado de partida verificado
 - Sitio y biblioteca MarianMadrid_RegistroFiscal existen.
 - El ADR de metadatos condicionales existe en SharePoint y declara columnas opcionales con validación por tipo; no acredita por sí solo configuración actual ni validadores activos.
-- La lectura delegada de SharePoint no acredita permisos app-only de Wix.
+- El propietario confirma consentimiento/app-only y reconexión/aumento de permisos de ambos perfiles; la evidencia debe distinguir el grant histórico del sitio externo del grant aún pendiente de verificar en el sitio canónico.
 - No se ha demostrado el E2E Wix Runtime → SharePoint, la retención/Records Management ni la aceptación de gestoría.
-- El PR de QA de SharePoint debe permanecer Draft hasta superar CI, revisión, permisos y E2E sintético.
+- El writer debe permanecer bloqueado hasta corregir su destino canónico, verificar ACL/grant en el sitio canónico y superar E2E sintético con read-back SHA-256.
 
 
 ## Ejecución de correcciones de seguridad de código — 2026-12-11
