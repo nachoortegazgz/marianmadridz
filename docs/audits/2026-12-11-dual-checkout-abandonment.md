@@ -106,3 +106,14 @@ Se abrió [issue #1210](https://github.com/nachoortegazgz/marianmadridz/issues/1
 - [Pendiente de Runtime] Probar que borrar el carrito no permite un pago tardío.
 - [Pendiente de Runtime] Demostrar que F2 pasa al estado nativo correcto tras el pago de F1.
 - No se activa reconciliador de expiración ni cancelación automática. Hasta superar ambos bloqueos P0, la pareja permanece bloqueada ante cualquier estado ambiguo.
+
+### Criterio de ingeniería profesional aplicado
+
+La decisión de no liberar reservas ante incertidumbre sigue los patrones de transacciones distribuidas documentados por AWS y Microsoft:
+
+- Una saga coordina transacciones locales y necesita compensaciones explícitas cuando una etapa falla; no equivale a una transacción ACID atómica entre Wix Bookings, eCommerce y CMS. La cancelación de F1 y F2 es una compensación coordinada y debe tener lectura posterior de ambos resultados ([AWS Saga patterns](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-patterns.html), [Microsoft Saga pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga)).
+- Las operaciones de saga deben ser idempotentes, usar bloqueo semántico frente a concurrencia y conservar trazabilidad suficiente para resolver resultados inciertos. No se puede asumir orden perfecto ni entrega única de eventos ([AWS Saga orchestration](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-orchestration.html)).
+- Los consumidores de eventos con entrega al menos una vez deben tolerar duplicados; cuando el orden importa, se necesita una clave de correlación/aggregate ID y una secuencia o verificación de estado ([Microsoft transactional outbox guidance](https://learn.microsoft.com/en-us/power-platform/architecture/reference-architectures/transactional-outbox-pattern)).
+- Aplicación al caso Marian Madrid: `pairToken` identifica la pareja, `cartId` y `orderId` correlacionan el checkout/pedido, el bloqueo de los dos slots evita carreras y la cancelación solo podrá declararse completa tras leer ambas reservas como canceladas. Un timeout, webhook ausente, orden `INITIALIZED` no consultable o cancelación parcial mantiene el estado en reparación y no libera la disponibilidad.
+
+Este criterio no es una política de retención adicional ni cambia los 10 minutos aprobados; establece cómo ejecutar la compensación de forma segura una vez superadas las pruebas de Runtime.
