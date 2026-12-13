@@ -98,6 +98,8 @@ El repositorio distingue el sitio histórico de cumplimiento del destino RAW sin
 
 **[Verificado en documentación de aprovisionamiento]** el árbol QA se creó mediante la identidad delegada Primary/Admin Marian Madrid. Se registraron 37 respuestas de creación y una lectura GET independiente verificó las tres ramas principales, los ocho subdirectorios de auditoría, la rama de inventario, la rama laboral y las diez rutas terminales `2026/12`. No se cargaron archivos RAW ni datos de negocio. El grant de aplicación `Sites.Selected: write` para el sitio QA tiene read-back documentado; esto no acredita que Wix Runtime obtenga un token ni que pueda ejecutar el transporte.
 
+**Precedencia documental:** la auditoría histórica `audits/2026-12-13-SHAREPOINT-QA-GRANT-AND-WRITER-SINGLE-SOURCE.md` conserva un estado anterior del transporte (biblioteca esperada distinta y árbol QA todavía no creado). Para la configuración actual del writer prevalecen las constantes del código `sharePointGraph.js` y la evidencia posterior de `SHAREPOINT-RAW-QA-PROVISIONING.md`. La auditoría antigua sigue siendo evidencia del grant/decisión de escritor único, pero no debe usarse como descripción de la configuración de transporte actual.
+
 **[Verificado en código]** el transporte raw antepone `_QA_SINTETICO`, restringe las rutas a los subárboles de auditoría, inventario y laboral y exige que las carpetas destino ya existan. No crea carpetas al llegar un evento.
 
 **[Bloqueo vigente]** `EXTERNAL_INTEGRATION_READ_ONLY=true` detiene el transporte antes de autenticarse y escribir. La existencia física del árbol y el grant del sitio no equivalen a E2E Runtime. La biblioteca histórica `MarianMadrid_RegistroFiscal` no es el destino del writer RAW QA y no debe recibir datos sintéticos.
