@@ -4,7 +4,7 @@
 - **MVP-16 — corrección parcial en esta rama:** `#html2.txt` ya no inserta los valores de horario mediante `innerHTML`; construye el contenido de dual booking con nodos DOM y `textContent`. Se añade contrato fuente que impide regresar a la asignación HTML insegura.
 - **Pendiente MVP-16:** retorno de checkout sin contexto lightbox mediante query y WebMethod autenticado, más prueba de checkout real. No se afirma que la ruta esté implementada ni validada.
 - **MVP-17:** permanece pendiente. No se ha habilitado ni ejecutado notificación, limpieza E2E, ni escrituras de prueba. Debe mantenerse sink/mock y bloqueo de destinatarios reales.
-- **PR #1256:** sigue abierta y divergente respecto de `main`; el último compare observado informa 10 commits ahead y 8 behind. Reconciliar los tres archivos de documentación sobre HEAD actual antes de integrar.
+- **PR #1256:** sigue abierta y divergente respecto de `main`; el último compare observado informa 10 commits ahead y 10 behind. Reconciliar los tres archivos de documentación sobre HEAD actual antes de integrar.
 - **Seguridad:** no se cambió CMS, reservas, pagos, ledger, permisos, secretos, Wix Runtime, SharePoint ni Power Automate. `EXTERNAL_INTEGRATION_READ_ONLY=true`; históricos de producción sin cambios.
 
 # Estado operativo vigente — Marian Madrid
