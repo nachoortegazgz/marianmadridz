@@ -49,3 +49,11 @@ El workflow anterior no habilita escrituras. Los modos de escritura del runner l
 - `[No comprobado]`: evidencia insuficiente.
 
 Un test offline no acredita Runtime. El smoke público no acredita persistencia. El workflow configurado no se considera ejecutado por existir. Ninguna de estas capas acredita conformidad fiscal ni GO comercial.
+
+
+## Rectificación del plan E2E de capa externa — 2026-12-13
+
+- **No usar Wix Editor Preview como E2E de la capa externa.** Los harnesses Playwright Preview legacy fueron retirados en PR #1023 (merge `807ec6e1c03300aac3a8919714cb1e5879224d12`). Cualquier runbook Preview/TPV que permanezca es una prueba auxiliar read-only, no un E2E.
+- El runtime de referencia para la capa externa es el sitio publicado `https://www.marianmadrid.es`. El workflow `.github/workflows/wix-published-site-runtime.yml` es actualmente un smoke anónimo read-only: no autentica, no escribe Wix, no obtiene token Graph y no prueba SharePoint.
+- Un E2E completo publicado requiere un harness separado, autenticado, sintético, con guardas de efectos externos, Graph app-only en el sitio canónico, read-back y SHA-256. No existe evidencia de ejecución de ese E2E; mantener NO-GO.
+- Los registros de desarrollo existentes pueden seguir siendo sintéticos y marcados en sus colecciones sandbox según configuración del propietario, pero esto no convierte Preview en el runtime de aceptación externa.
