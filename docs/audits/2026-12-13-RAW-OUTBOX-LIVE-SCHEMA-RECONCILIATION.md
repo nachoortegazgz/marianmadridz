@@ -93,8 +93,8 @@ Both connected profiles resolved the same canonical site and the same two docume
 8. `08_Auditoria_y_Trazabilidad`
 
 Read-only access test on `07_Laboral_RD8_2019`:
-- Primary profile `marian@marianmadrid.onmicrosoft.com`: folder enumeration returned `404 itemNotFound`.
-- Admin profile `admin@marianmadrid.es`: folder enumeration succeeded and returned `01_Fuentes_Atomicas_Raw` and `2026`.
+- Primary profile `perfil principal Marian`: folder enumeration returned `404 itemNotFound`.
+- Admin profile `perfil admin`: folder enumeration succeeded and returned `01_Fuentes_Atomicas_Raw` and `2026`.
 
 This is a material permission/access difference. Do not interpret the primary profile's successful library-root listing as proof of labor-root access. No ACL changes were made.
 
@@ -140,8 +140,8 @@ A subsequent strongly consistent query still returned total=0. No records were i
 Read-only item-permission audit also returned PRIVILEGED for ControlOperativo, AeatFiscalLedger, AeatFiscalOutbox, MovimientosCaja, LibroAsientosContablesDetalle, RegistrosHorariosStaff, HistoricoCierresZ, MapaStaff and CitasF2.
 
 Direct folder enumeration by the two connected SharePoint identities:
-- marian@marianmadrid.onmicrosoft.com: READ_OK on roots 01, 02, 03, 04, 06, 08; READ_FAILED (404 itemNotFound) on 05_Paquetes_Gestoria_Trimestral and 07_Laboral_RD8_2019.
-- admin@marianmadrid.es: READ_OK on all eight roots.
+- perfil principal Marian: READ_OK on roots 01, 02, 03, 04, 06, 08; READ_FAILED (404 itemNotFound) on 05_Paquetes_Gestoria_Trimestral and 07_Laboral_RD8_2019.
+- perfil admin: READ_OK on all eight roots.
 - Permission listing for 05 and 07 via admin showed only the Owners group and the tenant app/owner principal with role owner; no Members/gestoría principal was exposed.
 
 No SharePoint ACL was changed. Effective gestor access and the intended Marian access to 05/07 remain open pending identity/role confirmation.
