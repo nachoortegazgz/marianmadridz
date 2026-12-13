@@ -162,3 +162,53 @@ Estos handlers ejecutan lógica de negocio/proyección, conciliación y marcador
 ### Decisión de implementación
 
 No escribir todavía JSON Schemas definitivos para payloads de Wix que no se han obtenido ni inventar eventos para completar huecos. Siguiente paso P0: obtener, en modo lectura, la configuración de webhooks/automations y los contratos reales de cada fuente, junto con ejemplos sintéticos representativos de cada variante. Después fijar fixtures y esquemas versionados. Mantener raw writer/outbox separados del C3 y conservar el bloqueo `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+
+
+## Inventario real de Wix Automations y catálogo de triggers — 2026-12-13
+
+**Método:** consultas REST oficiales de Wix Automations V2 y Trigger Catalog, todas GET/POST de lectura. Sitio bloqueado: `188bed94-177c-4bc9-a9f0-35080d874f3e` (Marian Madrid Peluquería y Estética). Paginación completa verificada; no se modificó ninguna automatización.
+
+### Estado de automatizaciones
+
+- Query Automations devolvió **161 automatizaciones** en dos páginas; `hasNext=false`.
+- Estado: **10 ACTIVE / 151 INACTIVE**.
+- Origen: **120 PREINSTALLED, 34 APPLICATION, 6 USER, 1 RECIPE**. Ninguna estaba archivada en el resultado.
+- Las 10 activas son PREINSTALLED. No aparece una automatización propia de integración a SharePoint entre las activas.
+- Las seis automatizaciones `origin=USER` están INACTIVE:
+  - `Registro CRM - Nuevos Contactos` — `contacts-new_contact_was_created`
+  - `ALERTA FACTURAS VENCIDAS - Cobro Interno` — `wix_invoices-invoice_overdue`
+  - `REACTIVACION - Cliente Inactivo 60 dias` — `wix_bookings-session_ended`
+  - `Registro Contable - Pagos Recibidos` — `wix_bookings-booking_paid`
+  - `BIENVENIDA VIP - Nuevo Cliente` — `contacts-new_contact_was_created`
+  - `RECORDATORIO CHAT 2H - Cita Proxima` — `wix_bookings-session_starts`
+- Las 24 automatizaciones `origin=APPLICATION` con trigger programado (`wix_automations-scheduled_trigger`) están INACTIVE. Incluyen nombres de análisis de reservas, CMS, SSOT, predespliegue, control laboral, TPV física e informe laboral. Su nombre no prueba que ejecuten el trabajo descrito; están inactivas y no se ha inspeccionado su grafo/acción.
+- No se ejecutó Test Automation: esa operación ejecuta acciones reales incluso en automatizaciones inactivas.
+
+### Catálogo de triggers instalado
+
+- Resolve Triggers recorrió 4 páginas: **91 resultados únicos de 91** (coincidencia exacta con el total informado).
+- Triggers relevantes disponibles en las aplicaciones instaladas:
+  - **Bookings:** 18; incluye sesión reservada, reserva cancelada, solicitud aprobada/rechazada, actualización de sesión y otros eventos.
+  - **eCommerce:** 14; incluye pedido creado/actualizado/cancelado, estado de pago, pago añadido, refund completado, transacciones actualizadas y checkout abandonado.
+  - **Invoices V1:** 5; factura emitida/enviada/pagada/vencida y pago recibido.
+  - **Wix Payments:** 2 triggers de estado de cuenta del proveedor (PagarMe); no son el catálogo de transacciones de todos los PSP.
+  - **Stores Catalog V3:** 4; incluye producto creado, pero no se identificó un trigger genérico de cada cambio de existencias/movimiento de inventario.
+- Se leyeron payload schemas de triggers representativos. El trigger de Wix eCommerce `wix_e_commerce-order_placed` presenta un objeto pedido con IDs, estado, pagos, reembolsos, facturas, líneas y resúmenes. Los triggers de Bookings presentan campos de reserva y datos operativos; deben contrastarse con el objeto nativo de Booking antes de usarlos como contrato fuente.
+- **Limitación crítica de Invoices V1:** `invoice_issued`, `invoice_sent`, `invoice_paid` y `invoice_payment_received` exponen campos de automatización (invoice_id/number, fechas, total, contacto y resúmenes `item_1…item_10`, links de preview, etc.). No equivalen a los bytes del documento original ni prueban acceso a PDF/XML completo, todas las líneas o adjuntos. El payload de automatización no debe tratarse como copia íntegra de factura.
+- La disponibilidad de triggers demuestra capacidad de automatización dentro de Wix, no registro de webhooks externos, suscripción activa, entrega garantizada ni captura append-only en SharePoint. Las automatizaciones no sustituyen un raw event receiver ni un raw outbox.
+
+### Consecuencias para arquitectura y ejecución
+
+1. **No usar Wix Automations como transporte primario de datos atómicos a SharePoint.** Su función potencial es notificación/orquestación; conservar el canal de captura raw independiente y con control de idempotencia/read-back.
+2. **No activar las seis automatizaciones de usuario ni las 24 programadas.** No están validadas contra el diseño actual y algunas podrían duplicar lógica, alterar caja o emitir comunicaciones.
+3. **Facturas:** leer documentos por la API nativa de Invoices V1 y conservar los bytes/identificadores originales en un canal de documentos separado; no generar un archivo fiscal a partir de `item_1…item_10` ni de `preview_link`.
+4. **Devoluciones:** el catálogo sí dispone de `order_transactions-refund_completed`; obtener su schema completo y contrastarlo con las transacciones/refunds nativos y sus variantes PSP antes de contrato definitivo.
+5. **Inventario:** no confundir `Product Created` con movimientos de stock. Consultar API nativa de inventario y decidir si la fuente disponible es evento, registro de ajuste o snapshot; etiquetar el tipo de evidencia.
+6. **Power Automate:** no se ha verificado todavía el estado de flows/connections del tenant. No inferir su existencia/activación a partir de automatizaciones Wix.
+7. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; no crear automations, triggers, webhooks, carpetas ni writers.
+
+### Evidencia oficial
+
+- Wix Query Automations: https://dev.wix.com/docs/api-reference/business-management/automations/automations/automations-v2/query-automations
+- Wix Resolve Triggers: https://dev.wix.com/docs/api-reference/business-management/automations/triggers/trigger-catalog/resolve-triggers
+- Wix Get Trigger By App Id And Key: https://dev.wix.com/docs/api-reference/business-management/automations/triggers/trigger-catalog/get-trigger-by-app-id-and-key
