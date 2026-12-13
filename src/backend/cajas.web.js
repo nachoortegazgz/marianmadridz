@@ -1194,6 +1194,30 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                     };
                 }
                 if (existingMovement?.items?.length === 1) {
+                    let replayMatches;
+                    try {
+                        replayMatches = await _matchesManualTransactionReplay(
+                            existingMovement.items[0],
+                            transactionId,
+                            transactionFingerprint,
+                        );
+                    } catch (readError) {
+                        const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
+                        if (!rolledBack) retainLedgerLock = true;
+                        log.error("MANUAL_LEDGER_REPLAY_CHECK_UNKNOWN", {
+                            traceId,
+                            transactionId,
+                            readError: readError?.message,
+                        });
+                        return {
+                            status: "ERROR",
+                            data: null,
+                            error: {
+                                code: rolledBack ? "LEDGER_RESULT_UNKNOWN" : "LEDGER_REPAIR_REQUIRED",
+                                traceId,
+                            },
+                        };
+                    }
                     const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
                     if (!rolledBack) {
                         retainLedgerLock = true;
@@ -1201,6 +1225,13 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                             status: "ERROR",
                             data: null,
                             error: { code: "LEDGER_REPAIR_REQUIRED", traceId },
+                        };
+                    }
+                    if (!replayMatches) {
+                        return {
+                            status: "ERROR",
+                            data: null,
+                            error: { code: "TRANSACTION_ID_PAYLOAD_CONFLICT", traceId },
                         };
                     }
                     log.info("Ledger duplicate recovered after atomic claim", { transactionId, traceId });
@@ -1233,7 +1264,22 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                         error: {
                             code: rolledBack ? "IDEMPOTENCY_IN_PROGRESS" : "LEDGER_REPAIR_REQUIRED",
                             message: "La transaccion ya esta reservada; requiere reconciliacion antes de reintentar.",
+                            traceId,
                         },
+                    };
+                }
+                const rolledBack = await rollbackFiscalSequence(ledgerLock, seq);
+                if (!rolledBack) {
+                    retainLedgerLock = true;
+                    log.error("MANUAL_LEDGER_CLAIM_ROLLBACK_FAILED", {
+                        traceId,
+                        transactionId,
+                        claimError: claimError?.message,
+                    });
+                    return {
+                        status: "ERROR",
+                        data: null,
+                        error: { code: "LEDGER_REPAIR_REQUIRED", traceId },
                     };
                 }
                 throw claimError;
