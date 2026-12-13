@@ -3,7 +3,7 @@
 - **P0-01 PASS documental:** inventario de 45 colecciones Wix, productores y fuentes SSOT; no es prueba Runtime. Ver [informe P0-01](audits/2026-12-13-P0-01-WIX-SSOT-PRODUCER-INVENTORY.md).
 - **P0-02 PASS contractual:** eCommerce Orders queda como autoridad del canal eCommerce; pagos, transacciones y refunds se separan de estados de pedido; Wix recomienda Cashier Payment Event para eventos de pago transversales a PSP. Suscripciones y delivery del sitio siguen pendientes. Ver [informe P0-02](audits/2026-12-13-P0-02-ORDER-PAYMENT-AUTHORITY.md).
 - **P0-03 pendiente:** conectar la captura en el borde de los productores antes de normalización; no hay consumidores RAW actuales.
-- **P0-05 pendiente:** RawSourceOutbox tiene 31 campos físicos en la revalidación más reciente; falta reconciliación exacta con el adaptador. Mantener el writer bloqueado.
+- **P0-05 pendiente de cierre E2E:** la última lectura física documentada de RawSourceOutbox es revisión 19, 35 campos y cero registros. El contrato de código vigente conserva el envelope completo en `serialized` cifrado/inmutable y limita `payload` a puntero técnico + checksum; la validación insert/read-back en Wix Runtime y el cierre E2E siguen pendientes. Mantener el writer bloqueado.
 
 ## Rectificación documental y estado de accesos comunicado por el propietario — 2026-12-13
 
@@ -1067,3 +1067,14 @@ La referencia operativa más reciente es [CURRENT-GATE-CONSOLIDATION](audits/202
 - Verificación de esta limpieza: [Verificado en código] eliminación exacta del helper; [No comprobado] CI/tests/ESLint de la rama y Wix Runtime.
 - Informe: [CODE-CLEANUP-AND-STATE-UPDATE](audits/2026-12-13-CODE-CLEANUP-AND-STATE-UPDATE.md).
 - Release: NO-GO; no se habilitan writers ni efectos externos.
+
+
+## Revisión de correcciones de recuperación y sincronización documental — 2026-12-14
+
+- Revisión del código actual: `eventLog.js::getEventoPorId` propaga fallos DAL y reserva `NOT_FOUND` para ausencia confirmada; el error exterior devuelve `LOOKUP_FAILED` con `traceId`. Test contractual: `eventLog.catalog-provider-failure.contract.test.mjs` (caso `C0-EVENT-READ-01`).
+- Revisión del código actual: `cajas.web.js` no colapsa fallos de lectura de compensación, claim o movimiento a ausencia; comprueba el fingerprint de replay, distingue resultados ambiguos y requiere reparación/retiene el lock ante incertidumbre. Test contractual: `cajas.manual-ledger-read-failures.contract.test.mjs` (caso `C0-CASH-RECOVERY-01`).
+- Impacto: cambios fail-closed; una lectura incierta puede dejar ledger/compensación bloqueado para reconciliación manual. No se modifican esquemas CMS, firmas públicas, cadena/hash fiscal, QR, signer ni gates de escritura.
+- CI en el SHA actual de main `a92616733b4348ffb6ec705419873f92e2df8762`: Backend offline quality gates SUCCESS (run [49177450178](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49177450178)); incluye npm audit, Layer 1, Layer 2, suite offline completa, pruebas P0 modificadas, verificadores SDK y ESLint. Documentation quality SUCCESS (run [49177450276](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49177450276)); Secret scanning SUCCESS (run [49177450177](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49177450177)).
+- Transparencia de historial: el backend run del merge SHA de #1339 falló en Layer 2 (run 49168809861) y el del merge SHA de #1338 fue cancelado antes de las capas (run 49168983186). El run completo posterior sobre el main consolidado sí terminó SUCCESS; no se atribuye PASS retroactivo a aquellos SHA.
+- Límites: pruebas offline y contratos estáticos no acreditan Wix Preview/Runtime, persistencia CMS real, concurrencia real del ledger, Graph/SharePoint, AEAT ni producción. `EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y RELEASE NO-GO permanecen.
+- Resultado: correcciones comprobadas en main y cobertura offline posterior satisfactoria; no se habilitan writers ni se declara cierre Runtime.
