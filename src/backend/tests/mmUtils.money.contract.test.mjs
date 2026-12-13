@@ -36,6 +36,10 @@ test("DATE-01 _readDate rejects impossible calendar dates", async () => {
     const { _readDate, isDateYmd } = await import("public/mmUtils");
     assert.equal(isDateYmd("2026-02-30"), false);
     assert.equal(_readDate("2026-02-30"), null);
+    assert.equal(_readDate("2026-02-29"), null);
+    assert.equal(_readDate("2026-13-01"), null);
+    assert.equal(_readDate("2026-00-10"), null);
+    assert.equal(_readDate("2026-01-00"), null);
     assert.equal(_readDate("2024-02-29"), "2024-02-29");
 });
 
@@ -45,6 +49,19 @@ test("DATE-02 Madrid conversion rejects DST gaps and overlaps", async () => {
     assert.equal(getUtcDateFromMadridLocal("2026-10-25T02:30"), null);
     assert.equal(getUtcDateFromMadridLocal("2026-03-29T03:30")?.toISOString(), "2026-03-29T01:30:00.000Z");
     assert.equal(getUtcDateFromMadridLocal("2026-10-25T03:30")?.toISOString(), "2026-10-25T02:30:00.000Z");
+});
+
+test("DATE-03 explicit numeric offsets must match Madrid; UTC Z remains absolute", async () => {
+    const { getUtcDateFromMadridLocal } = await import("public/mmUtils");
+    assert.equal(getUtcDateFromMadridLocal("2026-03-29T02:30+01:00"), null);
+    assert.equal(getUtcDateFromMadridLocal("2026-03-29T02:30+02:00"), null);
+    assert.equal(getUtcDateFromMadridLocal("2026-10-25T02:30"), null);
+    assert.equal(getUtcDateFromMadridLocal("2026-10-25T02:30+02:00")?.toISOString(), "2026-10-25T00:30:00.000Z");
+    assert.equal(getUtcDateFromMadridLocal("2026-10-25T02:30+01:00")?.toISOString(), "2026-10-25T01:30:00.000Z");
+    assert.equal(getUtcDateFromMadridLocal("2026-12-13T10:00+02:00"), null);
+    assert.equal(getUtcDateFromMadridLocal("2026-12-13T10:00+01:00")?.toISOString(), "2026-12-13T09:00:00.000Z");
+    assert.equal(getUtcDateFromMadridLocal("2026-03-29T03:30+02:00")?.toISOString(), "2026-03-29T01:30:00.000Z");
+    assert.equal(getUtcDateFromMadridLocal("2026-03-29T02:30Z")?.toISOString(), "2026-03-29T02:30:00.000Z");
 });
 
 test("NUM-01 canonical parser rejects implicit coercions", async () => {
