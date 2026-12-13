@@ -561,8 +561,11 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 ## Mapa raw de ocho raíces — 2026-12-13
 
 - [Decisión del propietario] Se aplica el esquema de exactamente ocho carpetas de primer nivel; se elimina la novena raíz 09_Eventos_Operativos_Raw del diseño.
-- [Código en rama de trabajo] El resolvedor raw se adapta a las ocho raíces: eventos operativos bajo 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw, inventario bajo 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw y laboral bajo 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw para ACL segregada. 05_Paquetes_Gestoria_Trimestral queda solo para derivados.
+- [Código integrado en main por PR #1226, squash `c08dc8befe1082a9e96f878c36a53d2ec8fea0b7`] El resolvedor raw se adapta a las ocho raíces: eventos operativos bajo 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw, inventario bajo 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw y laboral bajo 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw para ACL segregada. 05_Paquetes_Gestoria_Trimestral queda solo para derivados.
 - [SharePoint GET-only] Sitio y biblioteca canónicos confirmados; siteId, driveId y listId registrados en RAW-SOURCE-EIGHT-ROOT-MAP.md. La raíz física leída sigue mostrando seis carpetas (01, 02, 03, 04, 06, 08); 05 y 07 pendientes de provisionar.
 - [Sin escritura] No se crearon carpetas porque la acción disponible no permite fijar driveId exacto y podría usar la biblioteca predeterminada Documentos. No se usó. No se tocaron datos, histórico, ACL, secretos ni automatizaciones.
 - [Integridad] Payload original sin transformación semántica; documentos byte a byte; SHA-256 preenvío/read-back; IDs Graph y estado de transporte en ledger/manifiesto separado. Correcciones como nuevos eventos enlazados, nunca overwrite.
 - [Gates] ACL por identidad, aislamiento laboral, retención/auditoría, writer raw independiente, fixtures y E2E sintético siguen pendientes. EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO.
+
+- [CI PR #1226] Backend offline quality gates SUCCESS (Layer 1, Layer 2, suite completa, SDK Cart V2/eCommerce Transactions/TPV, ESLint); Gitleaks SUCCESS; Documentation quality SUCCESS. `npm audit` y su informe fueron omitidos por configuración de workflow en `pull_request`.
+- [CI post-merge] Gitleaks y backend offline quality gates de push a main lanzados en runs 49061988652 y 49061988636; estado pendiente de finalización en el último chequeo.
