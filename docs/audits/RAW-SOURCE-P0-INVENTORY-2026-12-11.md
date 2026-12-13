@@ -281,3 +281,18 @@ La appId `139ef4fa-c108-8f9a-c7be-d5f492a2c939`, asociada como `triggerAppId` a 
 - `hasSecretsReturned = false`
 
 Por tanto, esas 24 automatizaciones son de la app de plataforma Wix Automations, no evidencia de una app de integración Marian Madrid ni de un receptor propio de webhooks. No se debe usar esta appId como propietario de suscripciones de la integración.
+
+
+## Revisión del límite de captura en los handlers Velo actuales — 2026-12-13
+
+Archivos verificados en `main`:
+- `src/backend/events.js`, SHA `2a532599e05fc88494c57d88a0ab88804bc38efe`.
+- `src/backend/webhookEventClaims.js`, SHA `9ad986825a47ec319bc8a13362c91330fa8d2a2e`.
+
+Hallazgos:
+1. `_readWixBackendEvent(event, expectedEventType)` valida que el input sea un objeto y devuelve **el mismo objeto** sin normalizarlo ni clonarlo. El comentario del módulo indica que Wix verifica/decodifica la entrega gestionada antes de llamar al handler; Velo no expone aquí el JWT REST original.
+2. Todos los ocho exports pasan primero por `_runClaimedWixEvent`. Este obtiene `eventPayload.metadata.id` y llama a `runWithWebhookEventClaim` **antes de ejecutar el handler de dominio**.
+3. `runWithWebhookEventClaim` adquiere un claim durable; si ya está COMPLETED responde duplicate; si está BUSY falla; si el handler falla libera el claim y propaga error; solo marca el claim COMPLETED cuando el handler termina correctamente.
+4. Los handlers actuales procesan reservas, pedidos, pagos y refunds en proyecciones/ledgers. No se encontró una escritura append-only del objeto `eventPayload` completo a un almacén raw ni a SharePoint. Los marcadores `WEBHOOK_EVENT`/claims son metadatos de idempotencia, no copias del evento fuente.
+
+Consecuencia: hoy existe una buena base de claim/retry por `metadata.id`, pero el evento original no se archiva íntegro. La futura captura debe ejecutarse como primera operación dentro del bloque con claim y antes de cualquier normalización/efecto de negocio, con escritura raw idempotente por identidad del evento. Si raw write tiene éxito y falla después el handler, el replay debe detectar el mismo evento y no crear una segunda copia. Si raw write falla, el handler debe fallar para liberar/reintentar el claim. Mantener el raw receiver/outbox independiente de los marcadores y proyecciones existentes. Esto es diseño propuesto; no se modificó código.
