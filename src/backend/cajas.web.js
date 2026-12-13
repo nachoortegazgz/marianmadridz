@@ -64,6 +64,7 @@ import {
     _stableSerialize,
     _readDate,
     _readPositiveAmount,
+    parseFiniteNumber,
     withTimeout,
 } from "public/mmUtils";
 
@@ -162,10 +163,8 @@ const MONTO_OBLIGA_NIF_TERCERO = 300;
 const MONEY_EPSILON_FISCAL = 0.02;
 
 function _readRequiredLedgerAmount(movement, field, raw = movement?.[field], errorCode = "Z_LEDGER_NUMERIC_FIELD_INVALID") {
-    const validType = typeof raw === "number" ||
-        (typeof raw === "string" && raw.trim() !== "");
-    const amount = validType ? Number(raw) : Number.NaN;
-    if (!Number.isFinite(amount)) {
+    const amount = parseFiniteNumber(raw);
+    if (amount === null) {
         const error = new Error(`${errorCode}:${field}`);
         error.code = errorCode;
         error.meta = { field, movementId: movement?._id || null };
@@ -610,12 +609,8 @@ function _resolveFiscalBase({ amount, taxRate, taxBase, taxAmount, irpfWithholdi
     let base;
     let resolvedTaxAmount;
     if (hasTaxBase) {
-        const validBaseType = typeof taxBase === "number" ||
-            (typeof taxBase === "string" && taxBase.trim() !== "");
-        const validTaxType = typeof taxAmount === "number" ||
-            (typeof taxAmount === "string" && taxAmount.trim() !== "");
-        base = validBaseType ? Number(taxBase) : Number.NaN;
-        resolvedTaxAmount = validTaxType ? Number(taxAmount) : Number.NaN;
+        base = parseFiniteNumber(taxBase) ?? Number.NaN;
+        resolvedTaxAmount = parseFiniteNumber(taxAmount) ?? Number.NaN;
         if (!Number.isFinite(base) || base < 0 ||
             !Number.isFinite(resolvedTaxAmount) || resolvedTaxAmount < 0) {
             return { ok: false, code: "FISCAL_TAX_BREAKDOWN_INVALID", message: "Base imponible o cuota inválida." };
@@ -757,10 +752,8 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
 
         const readOptionalFiscalNumber = (value, field, max = null) => {
             if (value === undefined || value === null) return 0;
-            const validType = typeof value === "number" ||
-                (typeof value === "string" && value.trim() !== "");
-            const parsed = validType ? Number(value) : Number.NaN;
-            if (!Number.isFinite(parsed) || parsed < 0 ||
+            const parsed = parseFiniteNumber(value);
+            if (parsed === null || parsed < 0 ||
                 (max !== null && parsed > max)) {
                 const error = new Error("FISCAL_NUMERIC_FIELD_INVALID:" + field);
                 error.code = "FISCAL_NUMERIC_FIELD_INVALID";
@@ -770,9 +763,7 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
             return parsed;
         };
         const rawTaxRate = inDto.tipoImpositivo;
-        const validTaxRateType = typeof rawTaxRate === "number" ||
-            (typeof rawTaxRate === "string" && rawTaxRate.trim() !== "");
-        const taxRate = validTaxRateType ? Number(rawTaxRate) : Number.NaN;
+        const taxRate = parseFiniteNumber(rawTaxRate) ?? Number.NaN;
         if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 1) {
             return {
                 status: "ERROR",
@@ -1424,14 +1415,7 @@ async function _updateCajaActual(movement, traceId, sharedLock = null) {
         log.error("_updateCajaActual failed; queuing resync", { traceId, error: err?.message });
         try {
             const rawRecoveryAmount = movement?.accountingAmount;
-            const validRecoveryAmountType = typeof rawRecoveryAmount === "number" ||
-                (typeof rawRecoveryAmount === "string" && rawRecoveryAmount.trim() !== "");
-            const parsedRecoveryAmount = validRecoveryAmountType
-                ? Number(rawRecoveryAmount)
-                : Number.NaN;
-            const recoveryAmount = Number.isFinite(parsedRecoveryAmount)
-                ? parsedRecoveryAmount
-                : null;
+            const recoveryAmount = parseFiniteNumber(rawRecoveryAmount);
             await _queueCompensation({
                 kind: "RESYNC_CAJA_BALANCE",
                 transactionId: movement?.transactionId || null,
