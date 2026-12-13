@@ -31,3 +31,12 @@ El evento fue `push` a `main`: el paso de enlaces modificados quedó SKIPPED y e
 - [NOT RUN] Grafo semántico de enlaces entrantes/salientes por documento.
 - [NOT RUN] Validación integral de anclas en documentos excluidos del checker.
 - [NOT RUN] Escaneo manual exhaustivo de valores sensibles en todos los documentos; Gitleaks debe interpretarse por SHA, evento y alcance del run.
+
+## Verificación de la rama documental
+
+- SHA comprobado: `a222e9059475b87757ed1eec41ce7f5952af873e`.
+- Workflow Documentation quality, run [49157020794](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49157020794), job `151216836566`.
+- Comando literal: `node scripts/check-markdown-links.mjs`.
+- Salida literal: `Checked 205 Markdown files; found 0 local-link issues.`
+- Paso de enlaces modificados: SKIPPED en evento push; recorrido integral: SUCCESS.
+- Este run comprueba la rama antes de esta actualización del informe; el run del commit final debe consultarse por separado.
