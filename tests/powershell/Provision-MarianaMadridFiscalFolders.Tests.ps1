@@ -20,11 +20,11 @@ BeforeAll {
         if ($Method -eq 'GET' -and $Uri -match '/sites/.+/drives\?') {
             return @{ value = @(@{ id=$script:ExpectedDriveId; name='MarianMadrid_RegistroFiscal' }) }
         }
-        if ($Method -eq 'GET' -and $Uri -match '/drives/[^?]+\?') {
-            return @{ id=$script:ExpectedDriveId; name='MarianMadrid_RegistroFiscal' }
-        }
         if ($Method -eq 'GET' -and $Uri -match '/root/children\?') {
             return @{ value = @($script:FolderStore.Values) }
+        }
+        if ($Method -eq 'GET' -and $Uri -match '/drives/[^?]+\?') {
+            return @{ id=$script:ExpectedDriveId; name='MarianMadrid_RegistroFiscal' }
         }
         if ($Method -eq 'POST' -and $Uri -match '/root/children$') {
             $script:PostCount++
