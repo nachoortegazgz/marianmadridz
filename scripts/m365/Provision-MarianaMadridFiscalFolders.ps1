@@ -15,7 +15,8 @@ $Folders = @(
     '05_Paquetes_Gestoria_Trimestral',
     '06_Inventario_y_Stock',
     '07_Laboral_RD8_2019',
-    '08_Auditoria_y_Trazabilidad'
+    '08_Auditoria_y_Trazabilidad',
+    '_QA_SINTETICO'
 )
 
 Connect-MgGraph -TenantId $TenantId -Scopes 'Sites.ReadWrite.All' -NoWelcome
@@ -55,4 +56,4 @@ $results = foreach ($name in $Folders) {
 }
 $results | Format-Table Carpeta,Estado,IdGraph,RutaAbsoluta,WebUrl -AutoSize -Wrap
 if (@($results).Count -ne $Folders.Count) { throw 'Número de carpetas verificadas incorrecto.' }
-Write-Host 'OK: ocho raíces canónicas comprobadas mediante lectura Graph posterior.' -ForegroundColor Green
+Write-Host 'OK: ocho raíces canónicas y contenedor técnico QA comprobados mediante lectura Graph posterior.' -ForegroundColor Green
