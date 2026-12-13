@@ -17,6 +17,7 @@ Evitar que los writers Velo disparen notificaciones nativas al cliente durante o
 - [Create Booking — Wix Bookings Writer V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/create-booking): documenta `participantNotification.notifyParticipants` y `sendSmsReminder`; el recordatorio SMS puede enviarse 24 horas antes.
 - [Cancel Booking — Wix Bookings Writer V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/booking-object): permite configurar `participantNotification.notifyParticipants`.
 - [Reschedule Booking — Wix Bookings Writer V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/reschedule-booking): expone controles de notificación del cliente y recordatorio SMS.
+- [Confirm or Decline Booking — Wix Bookings Writer V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/confirm-or-decline-booking): expone `participantNotification` y `sendSmsReminder`; se utiliza únicamente en el flujo presencial/custom checkout, no en el checkout Wix eCommerce.
 
 ## Límites
 
