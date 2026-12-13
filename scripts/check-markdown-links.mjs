@@ -88,8 +88,7 @@ for (const file of files) {
   seen.add(source);
   const content = fs.readFileSync(source, "utf8");
   checked += 1;
-  const lines = content.split(/\r?
-/);
+  const lines = content.split(/\r?\n/);
   lines.forEach((lineText, index) => {
     const line = index + 1;
     const markdown = /!?\[[^\]]*\]\((<[^>]+>|(?:\\.|[^()\s]|\([^)]*\))*)(?:\s+["'][^"']*["'])?\)/g;
