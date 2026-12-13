@@ -40,5 +40,5 @@ En main, #html2.txt ya reemplaza txtDualInfo.innerHTML por createTextNode/create
 - **[Verificado en documentación oficial]** @wix/site-location expone await location.query() y devuelve el objeto de parámetros.
 - **[No comprobado]** No está demostrado que la URL de retorno Cart V2 incluya bookingId; el checkout builder actual obtiene checkoutUrl sin configurar aquí un success URL propio. No se altera ni se añade query a una URL de checkout firmada.
 - **[No comprobado]** Sesión MEMBER persistente después de checkout, flujo anónimo/displayToken, visualización dual completa desde DTO mínimo y retorno real en sitio publicado.
-- **[Runtime]** Wix documenta que Preview no ejecuta backend events; la aceptación de retorno debe probarse en el sitio publicado sin pagos reales.
+- **[Runtime]** No se ha ejecutado un retorno Cart V2 en sitio publicado; las pruebas offline no demuestran la redirección real, persistencia de sesión MEMBER ni respuesta del WebMethod en el flujo de checkout.
 - **Resultado MVP-16:** fallback de cliente implementado en rama; renderizado dual seguro ya está en main; aceptación de retorno real queda **PARCIAL** hasta confirmar origen de bookingId y autenticación Runtime.
