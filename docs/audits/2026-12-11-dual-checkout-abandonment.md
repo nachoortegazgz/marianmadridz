@@ -2,7 +2,7 @@
 
 **Fecha de decisión:** 2026-12-13  
 **Política aprobada:** ventana de retención de 10 minutos desde el inicio del checkout.  
-**Estado:** política funcional fijada; se ha completado la revisión de contratos SDK. La cancelación automática sigue bloqueada por una condición de seguridad pendiente de validar en Runtime.
+**Estado:** política funcional fijada; `checkoutStartedAt` y `cartId` ya se persisten en F1 (PR #1205). La cancelación automática sigue bloqueada por una condición de seguridad pendiente de validar en Runtime.
 
 ## Diagnóstico verificado en código
 
@@ -59,7 +59,7 @@ Hasta que se demuestre lo anterior, el comportamiento correcto es **fail closed*
 ## Implementación pendiente
 
 1. Diseñar y ejecutar la prueba Runtime controlada descrita arriba. No habilitar cancelación automática hasta demostrar invalidación efectiva del checkout y ausencia de pagos tardíos.
-2. Persistir `checkoutStartedAt` en F1 antes de devolver el checkout al cliente, con escritura idempotente y zona UTC.
+2. [Implementado en PR #1205] Persistir `checkoutStartedAt` en F1 antes de devolver el checkout al cliente, con timestamp UTC. La metadata queda junto al `cartId` en F1; F2 conserva la relación por `pairToken`.
 3. Añadir un job de reconciliación frecuente (objetivo: cada minuto; la precisión real depende del scheduler Wix) que seleccione parejas vencidas por `checkoutStartedAt + 10 min`.
 4. Comprobar pedido/pago, estado de recuperación, pairToken y las dos reservas nativas inmediatamente antes de cancelar.
 5. Cancelar F1 y F2 con control de concurrencia, idempotencia y compensación; confirmar por read-back las dos reservas y sus proyecciones CMS.
@@ -69,7 +69,7 @@ Hasta que se demuestre lo anterior, el comportamiento correcto es **fail closed*
 
 ## Verificación y límites
 
-- [Verificado en código] `cartId` se obtiene de Cart V2 y se añade a la metadata de F1 en la rama de corrección.
+- [Verificado en código y CI, PR #1205] La saga captura `checkoutStartedAt` en UTC cuando el checkout URL está listo y lo persiste únicamente en `CitasF2.meta` de F1 junto al `cartId`. F2 mantiene el enlace mediante `pairToken`. Layer 1, Layer 2, suite offline completa, verificadores SDK y ESLint SUCCESS; secret scanning SUCCESS. `npm audit` y su informe quedaron SKIPPED.
 - [Verificado en Runtime read-only] Una consulta anterior devolvió un checkout `ABANDONED` cuyas líneas pertenecían a Wix Stores, no a Wix Bookings; no era un checkout de reserva dual. No se atribuye ese checkout a una reserva.
 - [Verificado en Runtime read-only] Las configuraciones observadas de F1/F2 eran F1 con precio y F2 oculta `NO_FEE`; esto no demuestra por sí solo el comportamiento de la saga completa.
 - [Verificado en documentación SDK] La búsqueda de órdenes no devuelve estados `INITIALIZED`; el filtro por `cartId` no está disponible en Query Abandoned Checkouts; `deleteCart` no documenta invalidación de pagos en vuelo.
