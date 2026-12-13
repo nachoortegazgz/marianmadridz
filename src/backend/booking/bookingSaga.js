@@ -39,6 +39,7 @@ import {
     CONCURRENCY,
     SDK_CONFIG,
     isProductionDate,
+    BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED,
     BOOKING_STATUS,
     BOOKING_TYPE,
     PAYMENT_STATUS,
@@ -530,7 +531,10 @@ async function _createBookingElevated(booking, options, phase) {
         : {};
     // Only the customer-facing F1 booking may notify. F2 is an internal
     // phase and must never create a second customer notification.
-    const notificationsEnabled = phase === "F1" && isProductionDate();
+    const notificationsEnabled =
+        BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true &&
+        phase === "F1" &&
+        isProductionDate();
     safeOptions.participantNotification = {
         ...notificationOptions,
         notifyParticipants: notificationsEnabled,
