@@ -29,6 +29,7 @@
 - [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — orígenes, contratos RAW, outbox, rutas y brechas.
 - [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01…PA-05; consultar STATE-NOW para configuración efectiva.
+- [Dossier de ejecución M365 Default](integraciones/DOSSIER-EJECUCION-M365-DEFAULT-2026-12-13.md) — inventario, permisos, secretos y gates; estado NO-GO hasta completar evidencias de tenant.
 - [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
 - [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — resolvedor puro; no habilita writer ni aprovisionamiento.
 - [RAW-SOURCE-EIGHT-ROOT-MAP](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) — mapa aprobado de ocho raíces.
