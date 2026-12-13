@@ -1,12 +1,17 @@
 # Estado operativo vigente — Marian Madrid
 
-## Matriz Wix–SharePoint y validación documental — 2026-12-13
+## Corrección P0 del writer RAW — 2026-12-13
 
-- **[Documentación en PR #1250]** Se añadió [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md), enlazada desde [INDEX](INDEX.md). La matriz corrige los contratos RAW y distingue código, CMS, SharePoint físico, permisos, productores y evidencia Runtime.
-- **[CI de PR #1250]** Backend quality gates SUCCESS (run 49101750365: Layer 1, Layer 2, suite offline completa, verificadores SDK y ESLint); Documentation quality SUCCESS (run 49101750349); Gitleaks SUCCESS (run 49101750330). Estos checks no ejecutan Wix Runtime ni escriben CMS/SharePoint.
-- **[Brecha P0 confirmada en código]** `writeRawSourceEvent()` reserva `RawSourceOutbox` antes de llamar a `uploadAndVerifyRawSourceArtifact()`; el gate `EXTERNAL_INTEGRATION_READ_ONLY` se aplica dentro del transporte Graph. En consecuencia, con la bandera activa se puede crear una reserva `PENDING` si el writer llega a invocarse. No hay evidencia de que haya ocurrido: la colección `RawSourceOutbox` no está provisionada y no se ha ejecutado el writer en Wix Runtime.
-- **[Decisión de seguridad]** No se modifica la bandera ni se provisiona la outbox para resolver esta brecha. El arreglo de código debe añadir un gate de dominio anterior a `reserveEvent()` y una prueba que demuestre cero reserva/cero transporte; debe preservar las pruebas de idempotencia y recuperación bajo una configuración de test controlada, sin introducir una vía de bypass en producción.
-- **[Estado]** PR #1250 permanece abierta y sin merge. No se modificaron backend, CMS, ACL, secretos, flujos ni datos externos. Integración Wix→SharePoint y E2E Runtime: **NO-GO / no ejecutados**.
+- **[Código implementado en rama]** `writeRawSourceEvent()` aplica `EXTERNAL_INTEGRATION_READ_ONLY` antes de delegar al core. Con el latch activo devuelve `NOT_QUEUED / RAW_WRITER_EXTERNAL_READ_ONLY` sin procesar la reserva, llamar a `reserveEvent()` ni invocar transporte.
+- **[Separación]** La lógica de reserva/transporte se aisló en `rawSourceWriterCore.js` para conservar las pruebas del flujo permitido sin debilitar el gate de la frontera pública. El core solo se usa desde el wrapper y la suite offline; ningún productor de dominio está conectado en Runtime.
+- **[Pruebas añadidas]** Casos negativos verifican cero reserva, cero transporte y que opciones/adapters del caller no pueden anular el latch. Los tests previos de idempotencia, reserva, checksum, timeout y recibo ejercitan el core aislado.
+- **[Pendiente de verificación]** Los cambios aún no tienen resultado CI en esta rama. No se afirma PASS hasta ejecutar Layer 2 y suite completa. Tampoco se ha ejecutado Wix Runtime ni se ha provisionado `RawSourceOutbox`.
+- **[Seguridad]** `EXTERNAL_INTEGRATION_READ_ONLY=true` se conserva. No se han cambiado secretos, permisos, CMS, SharePoint ni automatizaciones.
+
+## Matriz Wix–SharePoint — 2026-12-13
+
+- **[Integrada]** PR [#1250](https://github.com/nachoortegazgz/marianmadridz/pull/1250) fusionada por squash en `main`, commit `6110f9d49d4f6126fae6d8cbdf2276f537d38105`. Incluye la matriz, el índice y el estado operativo. Backend, Documentation y Gitleaks de la PR finalizaron SUCCESS.
+- **[Alcance]** Documentación y evidencia de contratos/topología. No habilita escritores ni acredita Wix Runtime, CMS o E2E.
 
 ## Actualización de gobernanza Wix — 2026-12-13
 
