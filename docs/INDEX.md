@@ -4,7 +4,7 @@ Entrada: README.md · AGENTE.md · AI-CONTEXT.md.
 
 ## Gobierno y estado
 
-- STATE-NOW.md — estado operativo único.
+- [STATE-NOW](STATE-NOW.md) — estado operativo único.
 - PROJECT-CANON.md — arquitectura e invariantes.
 - QA-TESTING-POLICY.md — niveles de prueba y efectos externos.
 - RELEASE-READINESS.md — gates GO/NO-GO.
