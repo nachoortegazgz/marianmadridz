@@ -56,24 +56,27 @@ test("queues a controlled checksum mismatch from Graph transport", async () => {
     transport: async () => { throw Object.assign(new Error("mismatch"), { code: "CHECKSUM_MISMATCH" }); } });
   assert.equal(result.status, "QUEUED_OFFLINE");
   assert.equal(ledger.rows.get(keyFor(event())).status, "PENDING");
-  assert.equal(ledger.rows.get("evt-raw-001").errorCode, "CHECKSUM_MISMATCH");
+  assert.equal(result.errorCode, "CHECKSUM_MISMATCH");
 });
 
-test("deduplicates an existing eventId before attempting transport", async () => {
+test("deduplicates an existing event key before attempting transport", async () => {
   const ledger = makeOutbox(); let calls = 0;
-  ledger.rows.set(keyFor(event()), { status: "PENDING", contentChecksum: "already-reserved" });
+  await writeRawSourceEvent(event(), {
+    outbox: ledger,
+    transport: async () => { throw Object.assign(new Error("offline"), { code: "GRAPH_TIMEOUT" }); },
+  });
   const result = await writeRawSourceEvent(event(), { outbox: ledger,
     transport: async () => { calls++; return {}; } });
   assert.equal(result.status, "DUPLICATE"); assert.equal(calls, 0);
 });
 
-test("Graph network failure appends a PENDING raw outbox row without throwing", async () => {
+test("Graph network failure leaves the durable raw reservation PENDING", async () => {
   const ledger = makeOutbox();
   const result = await writeRawSourceEvent(event(), { outbox: ledger,
     transport: async () => { throw Object.assign(new Error("offline"), { code: "GRAPH_TIMEOUT" }); } });
   assert.equal(result.status, "QUEUED_OFFLINE");
-  assert.equal(ledger.rows.get("evt-raw-001").status, "PENDING");
-  assert.equal(ledger.rows.get("evt-raw-001").contentChecksum, sha(JSON.stringify({
+  assert.equal(ledger.rows.get(keyFor(event())).status, "PENDING");
+  assert.equal(ledger.rows.get(keyFor(event())).contentChecksum, sha(JSON.stringify({
     schemaVersion: "1.0.0", eventId: "evt-raw-001", sourceDomain: "orders",
     occurredAt: "2026-12-13T10:00:00Z", sourceSystem: "WIX_STORES",
     rawPayload: { amount: "12.3400", status: "PAID" }, eventType: "ORDER_CREATED",
@@ -119,6 +122,7 @@ test("a competing reservation is deduplicated without a second transport", async
   const result = await writeRawSourceEvent(event(), {
     outbox: {
       async reserveEvent() { return { created: false, item: { status: "PENDING" } }; },
+      async markDelivered() {},
     },
     transport: async () => { transportCalls++; return {}; },
   });
@@ -132,6 +136,7 @@ test("transport failure leaves the pre-existing durable reservation pending", as
   const result = await writeRawSourceEvent(event(), {
     outbox: {
       async reserveEvent() { reserved = true; return { created: true, item: { status: "PENDING" } }; },
+      async markDelivered() {},
     },
     transport: async () => { throw Object.assign(new Error("offline"), { code: "GRAPH_TIMEOUT" }); },
   });
