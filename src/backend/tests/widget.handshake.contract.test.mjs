@@ -247,6 +247,7 @@ test("admin widget bridge enforces the cryptographic session nonce on every mess
   assert.doesNotMatch(adminPage, /allowOpaqueOrigin:\s*true/);
   assert.match(adminWidget, /function createHandshakeNonce\(\)/);
   assert.match(adminWidget, /cryptoApi\.getRandomValues\(bytes\)/);
+  assert.match(adminWidget, /new Uint8Array\(32\)/);
   assert.match(adminWidget, /payload:\s*\{ \.\.\.payload, nonce: HANDSHAKE_NONCE, traceId \}/);
   assert.match(adminWidget, /context\.nonce !== HANDSHAKE_NONCE/);
 });
