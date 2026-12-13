@@ -989,3 +989,32 @@ test('BCORE-TX-15 versioned transaction uses version CAS even if root heartbeat 
   assert.ok(row.heartbeatAt instanceof Date);
   assert.ok(row.payload.heartbeatAt instanceof Date);
 });
+
+
+test('BCORE-TX-16 failed transaction preserves both phase writer intents for recovery', async () => {
+  wixDataMock._reset();
+  const intent = {
+    schemaVersion: 1,
+    bookingType: 'DUAL',
+    isDual: true,
+    phases: {
+      F1: { phase: 'F1', status: 'PREPARED', bookingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' },
+      F2: { phase: 'F2', status: 'INTENT', writerCallStartedAt: '2026-12-13T12:00:00.000Z' },
+    },
+  };
+  await BC._initTransaction('pt-failed-writer-intent', 'hash-failed-writer-intent', 'tr-failed-writer-intent', SVC, 'owner-failed', intent);
+  await BC.updateBookingWriterIntent(
+    'pt-failed-writer-intent', 'F1', 'COMPENSATED',
+    { compensatedAt: '2026-12-13T12:01:00.000Z' }, 'tr-failed-writer-intent'
+  );
+  await BC._failTransaction('pt-failed-writer-intent', 'synthetic F2 writer failure');
+
+  const row = (wixDataMock._store.get(CONTROL) || [])
+    .find((item) => item._id === 'pt-failed-writer-intent');
+  assert.equal(row.payload.status, 'FAILED_RETRYABLE');
+  assert.equal(row.payload.writerIntent.phases.F1.status, 'COMPENSATED');
+  assert.equal(row.payload.writerIntent.phases.F1.bookingId, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(row.payload.writerIntent.phases.F2.status, 'INTENT');
+  assert.equal(row.payload.writerIntent.phases.F2.writerCallStartedAt, '2026-12-13T12:00:00.000Z');
+  assert.equal(row.payload.error, 'synthetic F2 writer failure');
+});
