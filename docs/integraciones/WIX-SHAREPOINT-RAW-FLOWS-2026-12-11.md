@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-11  
 **Estado:** diseño de implementación; NO desplegado ni activado.  
 **Autoridad:** ADR-2026-12-11-RAW-SOURCE-REPOSITORY y RAW-SOURCE-EVENT-CONTRACTS.  
-**Biblioteca única:** `MarianMadrid_RegistroFiscal` en `/sites/MarianMadridCumplimiento`.  
+**Biblioteca única:** `Documentos` (nombre visible `Documentos compartidos`) en `/sites/MarianMadridCumplimiento`.  
 **SSOT:** Wix Apps/CMS por dominio. SharePoint es custodia externa; no escribe de vuelta en Wix.
 
 ## 1. Decisión de almacenamiento
@@ -99,7 +99,7 @@ Cada familia usa el mapa de §3 y un contrato JSON Schema independiente. El rout
 
 1. Reclamación atómica de outbox con lease y compare-and-swap.
 2. Obtener token client-credentials solo desde secretos Wix; no delegar tokens a SharePoint/Power Automate.
-3. Verificar siteId y driveId contra la biblioteca exacta `MarianMadrid_RegistroFiscal`.
+3. Verificar siteId y driveId contra la biblioteca exacta `Documentos` (nombre visible `Documentos compartidos`).
 4. Construir ruta allowlist desde dominio y fecha fuente válida. Rechazar `..`, rutas absolutas, caracteres de escape y rutas no registradas.
 5. Crear únicamente directorios permitidos; cargar con conflicto `fail` (nunca overwrite).
 6. Leer de vuelta el elemento y comparar SHA-256 de los bytes descargados.
