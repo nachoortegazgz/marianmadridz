@@ -929,3 +929,18 @@ PA-01..PA-05 siguen siendo diseños, no implementaciones certificadas. No se cre
 - El writer RAW ya no usa IDs hardcodeados del sitio QA externo ni `Documents`; obtiene `GRAPH_SITE_ID` y `GRAPH_DRIVE_ID` de Wix Secrets y valida que el drive se llame `MarianMadrid_RegistroFiscal`.
 - `_QA_SINTETICO` queda anidado bajo la raíz funcional pertinente para mantener exactamente ocho raíces. El script de provisión ya no crea una novena raíz.
 - La escritura continúa bloqueada por `EXTERNAL_INTEGRATION_READ_ONLY=true`. No se ha ejecutado E2E ni se han creado carpetas QA o archivos de negocio.
+
+
+## Ronda 3 — estado M365 Graph y corrección de capa externa — 2026-12-13
+
+> Esta lectura sustituye cualquier recuento anterior que describa seis raíces físicas. No borra la evidencia histórica; actualiza el estado vivo.
+
+- **PROVISIONED:** las ocho raíces canónicas están presentes en el drive `MarianMadrid_RegistroFiscal`. Site ID `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`; Drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- **P0 ACL:** 01, 02, 03, 04 y 06 heredan Owner/Visitors read/Members write. 05 y 07 presentan ACL directas con Owner; 08 ACL directa con Owner y Members read. 5/8 heredadas, 3/8 directas. No se modificaron permisos. Ver [Ronda 3](audits/2026-12-13-ROUND3-EXTERNAL-LAYER-M365-READONLY.md).
+- **PLANNED / NOT PROVISIONED:** faltan las cuatro carpetas `_QA_SINTETICO` bajo 05/2026-T4, 06/03_Fuentes_Atomicas_Raw, 07/01_Fuentes_Atomicas_Raw y 08/01_Fuentes_Atomicas_Raw. No se ejecutó ninguna escritura.
+- **Código:** `syntheticQaPath()` corregido en rama para insertar QA después de la carpeta RAW base. Tests añadidos; CI de esta rama pendiente.
+- **Provisionador:** modo plan-only por defecto, `-Execute`, `-WhatIf`, scope `Sites.Selected`; Pester idempotencia/no-toque histórico añadido y pendiente CI. El script QA antiguo que apuntaba al sitio externo/`Documents` es ahora fail-closed y queda retirado.
+- **Published-site runtime:** PR #1023 retiró harnesses Preview legacy; el workflow published actual es smoke anónimo read-only, no E2E autenticado ni Graph read-back.
+- **Purview/tenant:** retención, Unified Audit Log, versionado, PHL, papelera y residencia no pueden leerse con las acciones disponibles; no declarar que no existan. El catálogo consultado de sensitivity labels devolvió vacío, lo que no demuestra el estado de retention labels.
+- **Power Automate:** PA-01…PA-05 siguen como diseño. No hay acción conectada de inventario de flows en las herramientas de esta sesión.
+- **Barrera:** `EXTERNAL_INTEGRATION_READ_ONLY=true`; no activar writers, cron, webhook, pagos, notificaciones ni producción.
