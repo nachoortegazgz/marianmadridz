@@ -36,8 +36,7 @@ La corrección de transporte RAW quedó integrada en PR #1293 (squash
 `_QA_SINTETICO`. No queda pendiente aquella corrección de constantes.
 
 Sí queda pendiente ejecutar el provisionador exacto
-`scripts/m365/Provision-MarianaMadridRawQaTree.ps1` y comprobar las cuatro
-rutas de vuelta, ACL específicas y grant app-only del sitio canónico. Mantener
+`scripts/m365/Provision-MarianaMadridRawQaTree.ps1` y comprobar los once destinos terminales de vuelta, ACL específicas y grant app-only del sitio canónico. Mantener
 `EXTERNAL_INTEGRATION_READ_ONLY=true` hasta acreditar esos gates.
 
 ## Próximas prioridades
