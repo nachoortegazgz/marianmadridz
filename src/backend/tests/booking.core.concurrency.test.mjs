@@ -922,3 +922,28 @@ test('BCORE-TX-13 legacy transaction without version is upgraded using heartbeat
   assert.equal(saved.version, 1);
   assert.equal(saved.payload.status, 'COMPLETED');
 });
+
+
+test('BCORE-TX-14 malformed CAS metadata fails closed without changing transaction state', async () => {
+  for (const mutation of [
+    row => { row.version = "0"; },
+    row => { delete row.heartbeatAt; delete row.version; },
+  ]) {
+    wixDataMock._reset();
+    await BC._initTransaction('pt-cas-invalid', 'hash-cas-invalid', 'tr-cas-invalid', SVC);
+    const row = (wixDataMock._store.get(CONTROL) || []).find(item => item._id === 'pt-cas-invalid');
+    mutation(row);
+
+    const result = await BC._completeTransaction(
+      'pt-cas-invalid',
+      { bookingId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' },
+      'tr-cas-invalid'
+    );
+    assert.equal(result.ok, false);
+    assert.ok([
+      'TRANSACTION_CAS_VERSION_INVALID',
+      'TRANSACTION_CAS_HEARTBEAT_REQUIRED',
+    ].includes(result.error));
+    assert.equal(row.payload.status, 'IN_PROGRESS');
+  }
+});
