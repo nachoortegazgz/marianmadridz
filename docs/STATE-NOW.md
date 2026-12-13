@@ -1,5 +1,9 @@
 # Estado operativo vigente — Marian Madrid
 
+## Revalidación M365 y capa externa — 2026-12-13
+
+Auditoría: [M365-CURRENT-SESSION-EXECUTION](audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md). Wix CMS: 44 colecciones, sin `RawSourceOutbox`; no reutilizar `RegistroIntegracion` ni `AeatFiscalOutbox`. SharePoint histórico: seis raíces visibles frente a las ocho aprobadas; faltan `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`; `09_Eventos_Operativos_Raw` prohibida. QA permanece aislado en sitio SharePoint dedicado, con árbol creado/read-back previo; la identidad disponible en esta sesión devolvió 403. El writer público RAW ya aplica el latch antes de reservar; no hay productor conectado a Wix Runtime ni E2E. Power Automate no es administrativamente inspeccionable en esta sesión. No hubo escrituras externas; `EXTERNAL_INTEGRATION_READ_ONLY=true`; release NO-GO.
+
 ## Corrección P0 del writer RAW — 2026-12-13
 
 - **[Código integrado en main]** PR [#1252](https://github.com/nachoortegazgz/marianmadridz/pull/1252) fusionada por squash, commit `e42902307628d2727a93c3cf4bb41fcd93ecbbe4`. `writeRawSourceEvent()` aplica `EXTERNAL_INTEGRATION_READ_ONLY` antes de delegar al core. Con el latch activo devuelve `NOT_QUEUED / RAW_WRITER_EXTERNAL_READ_ONLY` sin procesar la reserva, llamar a `reserveEvent()` ni invocar transporte.
