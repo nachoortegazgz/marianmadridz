@@ -2032,10 +2032,14 @@ export async function executeBookingSaga(unsafePayload) {
                         }
                     );
 
+                    // Timestamp the moment the checkout URL is ready to be returned.
+                    // This is the start of the customer's 10-minute hold window.
+                    const checkoutStartedAt = new Date().toISOString();
                     return {
                         requiresPayment: true,
                         checkoutUrl: checkout.checkoutUrl,
                         cartId: checkout.cartId,
+                        checkoutStartedAt: checkoutStartedAt,
                         checkoutTotalAmount: checkout.totalAmount,
                         checkoutCurrencyCode: checkout.currencyCode,
                         bookingIds: [bookingF1Id],
@@ -2111,6 +2115,8 @@ export async function executeBookingSaga(unsafePayload) {
                     (checkoutStepResult && checkoutStepResult.checkoutUrl) || null;
                 const resolvedCartId =
                     (checkoutStepResult && checkoutStepResult.cartId) || null;
+                const resolvedCheckoutStartedAt =
+                    (checkoutStepResult && checkoutStepResult.checkoutStartedAt) || null;
 
                 let bookingF1Id = null;
                 let bookingF2Id = null;
@@ -2208,6 +2214,7 @@ export async function executeBookingSaga(unsafePayload) {
                             checkoutUrl: resolvedCheckoutUrl,
                             // Exact Cart V2 identity is the join key for Wix abandoned-checkout reconciliation.
                             ...(resolvedCartId ? { cartId: resolvedCartId } : {}),
+                            ...(resolvedCheckoutStartedAt ? { checkoutStartedAt: resolvedCheckoutStartedAt } : {}),
                             addOnIds: detectedAddonIds,
                             channelType: isOnline ? CHANNEL_ONLINE : CHANNEL_PRESENCIAL,
                             locationType: "OWNER_BUSINESS",
