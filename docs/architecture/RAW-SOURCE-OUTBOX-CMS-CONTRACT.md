@@ -55,10 +55,15 @@ The application accesses the collection only through the elevated, allowlisted b
 | `serialized` | TEXT | event and receipt | Exact immutable serialized envelope; encrypted at rest and immutable |
 | `payload` | OBJECT | yes | Non-sensitive pointer to the encrypted serialized field; must not duplicate personal/raw source values |
 | `attempt` | NUMBER | receipt | Immutable delivery attempt number; absent on reservation |
-| `transportItemId` | TEXT | receipt | Actual Microsoft Graph item ID; absent on reservation |
+| `transportItemId` | TEXT | receipt | Actual Microsoft Graph driveItem ID; absent on reservation |
 | `status` | TEXT | yes | `PENDING` for reservation; `DELIVERED` for receipt |
-| `transportItemId` | TEXT | receipt | SharePoint driveItem ID returned by Graph |
-| `webUrl` | TEXT | receipt | Graph-provided item URL |
+| `webUrl` | URL | receipt | Graph-provided item URL |
+| `deliveryStatus` | TEXT | no | Technical delivery state, if used by the adapter |
+| `deliveryAttempts` | NUMBER | no | Technical attempt count, if used by the adapter |
+| `nextAttemptAt` | DATETIME | no | Retry scheduling metadata |
+| `deliveredAt` | DATETIME | no | Verified delivery timestamp |
+| `lastDeliveryError` | TEXT | no | Last transport error metadata |
+| `payloadHash` | TEXT | no | Optional checksum of payload representation |
 | `createdAt` | DATETIME | yes | Technical ledger insertion time |
 
 ## Concurrency and immutability
