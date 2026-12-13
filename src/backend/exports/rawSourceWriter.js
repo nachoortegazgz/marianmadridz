@@ -50,6 +50,6 @@ export async function writeRawSourceEvent(input, adapters = {}) {
       } catch (_) { /* explicit not-queued result below */ }
     }
     return { status: "NOT_QUEUED", eventId: envelope?.eventId || input?.eventId || null,
-      contentChecksum, errorCode: String(error?.code || "RAW_WRITER_FAILURE") };
+      contentChecksum, errorCode: String(error?.code || (/^RAW_[A-Z0-9_]+$/.test(error?.message || "") ? error.message : "RAW_WRITER_FAILURE")) };
   }
 }
