@@ -56,6 +56,9 @@ test("DATE-03 explicit offsets must match Madrid; valid overlap offsets disambig
     assert.equal(getUtcDateFromMadridLocal("2026-03-29T02:30+01:00"), null);
     assert.equal(getUtcDateFromMadridLocal("2026-03-29T02:30+02:00"), null);
     assert.equal(getUtcDateFromMadridLocal("2026-10-25T02:30"), null);
+    assert.equal(getUtcDateFromMadridLocal("2026-03-29T02:30Z")?.toISOString(), "2026-03-29T02:30:00.000Z");
+    assert.equal(getUtcDateFromMadridLocal("2026-12-13T10:00+01:00")?.toISOString(), "2026-12-13T09:00:00.000Z");
+    assert.equal(getUtcDateFromMadridLocal("2026-03-29T03:30+02:00")?.toISOString(), "2026-03-29T01:30:00.000Z");
     assert.equal(getUtcDateFromMadridLocal("2026-10-25T02:30+02:00")?.toISOString(), "2026-10-25T00:30:00.000Z");
     assert.equal(getUtcDateFromMadridLocal("2026-10-25T02:30+01:00")?.toISOString(), "2026-10-25T01:30:00.000Z");
     assert.equal(getUtcDateFromMadridLocal("2026-12-13T10:00+02:00"), null);
