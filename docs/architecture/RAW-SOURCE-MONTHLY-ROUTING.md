@@ -1,6 +1,6 @@
 # Enrutamiento raw mensual por calendario fuente
 
-**Estado:** resolvedor lógico puro implementado (incluye `invoices`, integrado en main por PR #1194); rutas exclusivamente propuestas, sin aprobación física, sin writer ni despliegue Runtime.
+**Estado:** resolvedor lógico puro implementado (incluye `invoices`, integrado en main por PR #1194); rutas lógicas puras; ocho dominios y stock provisionados como carpetas vacías para `2026/11` en `Documentos`; ACL, writer y despliegue Runtime no aprobados.
 **Autoridad:** ADR-2026-12-11-RAW-SOURCE-REPOSITORY y RAW-SOURCE-EVENT-CONTRACTS.
 **Biblioteca destino:** `Documentos` (nombre visible `Documentos compartidos`), drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`. `MarianMadrid_RegistroFiscal` es una biblioteca distinta y no es destino de este enrutador.
 
