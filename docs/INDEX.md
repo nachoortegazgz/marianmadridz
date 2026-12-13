@@ -28,6 +28,7 @@
 - [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01..PA-05; no equivale a configuración en tenant.
 - [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
 - [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md).
+- [Revisión documental 2026-12-13](audits/2026-12-13-DOCUMENTATION-REVIEW.md) — resultado de las dos pasadas y pendientes de limpieza profunda.
 - Auditorías M365, linaje Wix→destinos y predespliegue: consultar [audits/](audits/) y [STATE-NOW](STATE-NOW.md).
 
 ## Fiscalidad
