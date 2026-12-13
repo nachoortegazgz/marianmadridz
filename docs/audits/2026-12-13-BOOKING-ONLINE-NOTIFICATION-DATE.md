@@ -11,6 +11,8 @@ Prueba BCORE-PER-07 cubre un slot que empieza a las 23:30Z y cae en el día sigu
 
 ## 2. Notificaciones
 
+El contrato oficial de [Confirm or Decline Booking — Wix Bookings Writer V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/confirm-or-decline-booking) documenta `participantNotification` y `sendSmsReminder`. Wix reserva este método para flujos custom checkout; el caso ONLINE con Wix eCommerce checkout no lo invoca.
+
 - BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED permanece false en internalConfig.
 - La creación de booking mantiene el gate de release, la condición de fecha productiva y la restricción F1; F2 no envía notificación.
 - La confirmación presencial mediante confirmOrDeclineBooking pasa explícitamente participantNotification.notifyParticipants=false y sendSmsReminder=false, evitando depender de defaults del SDK o duplicar el aviso de creación.
