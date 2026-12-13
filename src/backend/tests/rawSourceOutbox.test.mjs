@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createRawSourceOutboxAdapter } from "../exports/rawSourceOutbox.js";
 
 function memoryStore() {
@@ -107,6 +108,44 @@ test("lists only pending RAW reservations from the synthetic QA ledger", async (
     });
     await adapter.reserveEvent(sample);
     const rows = await adapter.listPending({ limit: 10 });
-    assert.equal(rows.length, 1);
-    assert.equal(rows[0].eventId, sample.eventId);
+    assert.equal(rows.items.length, 1);
+    assert.equal(rows.items[0].eventId, sample.eventId);
+    assert.equal(rows.scannedCount, 1);
+    assert.equal(rows.nextOffset, 1);
+});
+
+test("listPending skips immutable reservations that already have matching delivery receipts", async () => {
+    const store = memoryStore();
+    const hashFn = async (value) => createHash("sha256").update(value, "utf8").digest("hex");
+    const queryItemsFn = async ({ limit, offset }) => {
+        const all = [...store.rows.values()]
+            .filter((row) => row.recordType === "RAW_SOURCE_EVENT" &&
+                row.status === "PENDING" && row.environment === "synthetic-qa");
+        const items = all.slice(offset, offset + limit);
+        return { items, totalCount: all.length, hasNext: offset + items.length < all.length };
+    };
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        queryItemsFn,
+        hashFn,
+    });
+    await adapter.reserveEvent(sample);
+    await adapter.markDelivered({
+        ...sample,
+        transport: { itemId: "sp-delivered-1", webUrl: "https://example.invalid/1" },
+    });
+    const second = {
+        ...sample,
+        eventKey: "6:WIX_V2|5:orders|8:event-002|0:",
+        eventId: "event-002",
+        fileName: "orders_CREATED_event-002.json",
+    };
+    await adapter.reserveEvent(second);
+    const page = await adapter.listPending({ limit: 10, offset: 0 });
+    assert.equal(page.items.length, 1);
+    assert.equal(page.items[0].eventId, "event-002");
+    assert.equal(page.scannedCount, 2);
+    assert.equal(page.nextOffset, 2);
+    assert.equal(page.hasMore, false);
 });
