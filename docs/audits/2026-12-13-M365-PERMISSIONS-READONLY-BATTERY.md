@@ -39,7 +39,7 @@ Estos IDs son identificadores de perfil de conexión del conector. No se han equ
 | marianmadrid-QA-Sintetico-Integraciones Members (grupo SharePoint, principalId 5) | write | VERIFICADO en biblioteca |
 | marianmadrid-QA-Sintetico-Integraciones Visitors (grupo SharePoint, principalId 4) | read | VERIFICADO en biblioteca |
 | Marian / marian@marianmadrid.onmicrosoft.com (siteUser id 10) | write | VERIFICADO en biblioteca |
-| Admin Marian / admin@marianmadrid.es (siteUser id 6) | owner | VERIFICADO en biblioteca, visible en lectura con ambas conexiones |
+| Admin Marian / admin@marianmadrid.es (siteUser id 6) | owner | VERIFICADO en lectura administrativa; no devuelto por la conexión Primary |
 
 Las dos conexiones devolvieron el mismo conjunto de permisos para la raíz de Documents. La consulta de permisos no enumera miembros de los grupos ni sus roles Entra.
 
@@ -48,7 +48,7 @@ Las dos conexiones devolvieron el mismo conjunto de permisos para la raíz de Do
 Se consultaron permisos en `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_Auditoria_y_Trazabilidad` bajo `_QA_SINTETICO`, con ambas conexiones.
 
 - En las tres carpetas se devolvieron Owners=`owner`, Members=`write`, Visitors=`read` y Marian=`write`.
-- Admin=`owner` apareció en las respuestas de la conexión administrativa.
+- Admin=`owner` apareció en las respuestas de la conexión administrativa; la conexión Primary no devolvió esa entrada.
 - En las tres apareció una entrada de tipo link con `scope=existingAccess`, `roles=read`, `type=unknown`, sin principal identificado. Se conserva como incidencia de trazabilidad; no es evidencia de una aplicación ni de un usuario concreto.
 - Los objetos `inheritedFrom` de varias entradas llegaron vacíos (`{}`); el conector no aporta detalle suficiente para afirmar la ruta completa de herencia. No se ha probado la herencia de cada archivo/carpeta/documento.
 
@@ -88,7 +88,7 @@ Se consultaron permisos en `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_
 | SP-02 | Owners | VERIFICADO | Grupo Owners con rol `owner` en Documents y carpetas muestreadas. |
 | SP-03 | Members | VERIFICADO | Grupo Members con rol `write` en Documents y carpetas muestreadas. |
 | SP-04 | Visitors | VERIFICADO | Grupo Visitors con rol `read` en Documents y carpetas muestreadas. |
-| SP-05 | Permisos directos | VERIFICADO PARCIAL | Marian=`write` y admin=`owner`; queda una entrada `existingAccess` desconocida en tres carpetas. |
+| SP-05 | Permisos directos | VERIFICADO PARCIAL | Marian=`write` en ambas conexiones y admin=`owner` solo en la respuesta administrativa; queda una entrada `existingAccess` desconocida en tres carpetas. |
 | SP-06 | Accesos de aplicaciones | NO VERIFICADO | `list_item_permissions` no acredita grants `Sites.Selected` ni permisos app-only del tenant. |
 | SP-07 | Herencia | PARCIAL | Roles de grupos aparecen en carpetas; metadatos `inheritedFrom` vacíos y no se comprobó el árbol completo. |
 | SP-08 | Bibliotecas | PARCIAL | Se inspeccionó `Documents`; no se enumeraron permisos de todas las bibliotecas del sitio. |
