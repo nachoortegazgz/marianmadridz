@@ -102,3 +102,16 @@
 - [ ] Aprobación expresa del propietario antes de publicación, escrituras comerciales, cargos o remisiones fiscales.
 
 **Estado vigente: NO-GO comercial y fiscal.** El merge de GitHub no publica ni sincroniza Velo en Wix. CI offline no acredita Runtime, persistencia Live, permisos efectivos ni conformidad fiscal.
+
+
+## Revalidación P0 — contrato físico RAW — 2026-12-13
+
+- [x] GET de esquema live `RawSourceOutbox`: revisión 16, 31 campos de aplicación, cero registros, permisos ADMIN.
+- [x] Contraste campo a campo con `rawSourceWriterCore.js` y `rawSourceOutbox.js`: incompatibilidad confirmada en filas PENDING y DELIVERED. `transportItemId` es requerido físicamente aunque solo existe tras Graph; la reserva no suministra además `attempt`, `idempotencyKey`, `schemaVersion` ni `payload`; el recibo no suministra `serialized`, `idempotencyKey`, `schemaVersion` ni `payload`.
+- [x] Revisión de `sharePointGraph.js`: usa secretos `MM_GRAPH_SITE_ID/DRIVE_ID`, valida biblioteca `MarianMadrid_RegistroFiscal` y no usa sitio QA externo ni `Documents`; la ruta `_QA_SINTETICO` debe existir y el transporte falla cerrado si no existe.
+- [ ] Corregir el esquema/adapter mediante PATCH de campo válido o mecanismo oficial equivalente; intento de PATCH rechazado por Wix `WDE0075`, sin mutación aplicada.
+- [ ] Añadir tests contractuales para ambas clases de fila contra el esquema físico; no ejecutar escrituras Live.
+- [ ] Verificar carpetas QA ya provisionadas bajo las raíces aprobadas; no crear raíz 09, sitio ni biblioteca nuevos.
+- [ ] Solo después de superar los gates anteriores, ejecutar round-trip sintético Graph + read-back SHA-256.
+
+Evidencia: [Auditoría de esquema RAW](audits/2026-12-13-RAW-OUTBOX-LIVE-SCHEMA-CONTRACT.md). Estado: P0-05 BLOQUEADO; writer y productores permanecen deshabilitados.
