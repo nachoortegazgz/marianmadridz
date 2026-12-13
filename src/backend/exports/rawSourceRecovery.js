@@ -29,10 +29,20 @@ export async function recoverPendingRawSourceEvents({
         };
     }
 
+    if (!Array.isArray(records)) {
+        return {
+            status: "OUTBOX_READ_FAILED",
+            attempted: 0,
+            delivered: 0,
+            pending: 0,
+            failures: [{ errorCode: "RAW_OUTBOX_RESPONSE_INVALID" }],
+        };
+    }
+
     const failures = [];
     let attempted = 0;
     let delivered = 0;
-    for (const record of Array.isArray(records) ? records : []) {
+    for (const record of records) {
         if (!record || record.recordType !== "RAW_SOURCE_EVENT" ||
             record.status !== "PENDING" || record.environment !== "synthetic-qa" ||
             typeof record.serialized !== "string" ||
@@ -76,7 +86,7 @@ export async function recoverPendingRawSourceEvents({
         status: failures.length ? "PARTIAL" : "COMPLETED",
         attempted,
         delivered,
-        pending: Math.max(0, attempted - delivered),
+        pending: Math.max(0, records.length - delivered),
         failures,
     };
 }
