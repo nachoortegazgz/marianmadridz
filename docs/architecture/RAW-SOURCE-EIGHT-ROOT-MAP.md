@@ -1,5 +1,9 @@
 # Mapa físico de ocho raíces para custodia raw — 2026-12-13
 
+> **Addendum de lectura física 2026-12-13 — prevalece sobre el estado anterior del documento:** las ocho raíces 01–08 existen. El perfil administrador puede enumerarlas; el perfil operativo solo enumera 01/02/03/04/06/08 porque 05 y 07 están restringidas por ACL, no porque falten. Las rutas RAW de 08 y 06 y la raíz RAW de 07 están creadas. El árbol de derivados 05/2026-T4 también existe. No se movió histórico.
+>
+> **Bloqueo actual:** el transporte antepone `_QA_SINTETICO` como subcarpeta a las rutas de 05/06/07/08, pero ese subárbol no existe en ninguna de las cuatro raíces; tampoco están creados los segmentos dinámicos año/mes dentro de las rutas RAW. `resolveExistingFolder()` no crea carpetas y falla cerrado. No aprovisionar hasta cerrar P1-02 (ACL e identidades). Ver [auditoría P1-01](../audits/2026-12-13-P1-01-SHAREPOINT-PHYSICAL-SEPARATION-READBACK.md).
+
 Estado: mapa lógico aprobado por el propietario para guiar el código; provisionamiento físico y writer raw todavía bloqueados por ACL/operación exacta de drive.
 Biblioteca: MarianMadrid_RegistroFiscal, sitio Marian Madrid - Archivo de Cumplimiento.
 Regla cardinal: exactamente ocho carpetas de primer nivel. No crear ni utilizar 09_Eventos_Operativos_Raw. No crear `_QA_SINTETICO` como raíz novena.
