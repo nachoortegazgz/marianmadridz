@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { writeRawSourceEvent } from "../exports/rawSourceWriter.js";
+
+const event = (overrides = {}) => ({
+  eventId: "evt-raw-001", eventType: "ORDER_CREATED", sourceSystem: "WIX_STORES",
+  sourceDomain: "orders", sourceRecordId: "order-001", occurredAt: "2026-12-13T10:00:00Z",
+  environment: "synthetic-qa", rawPayload: { amount: "12.3400", status: "PAID" }, ...overrides,
+});
+function makeOutbox() {
+  const rows = new Map();
+  return { rows, async findByEventId(id) { return rows.get(id) || null; },
+    async appendPending(row) { if (!rows.has(row.eventId)) rows.set(row.eventId, row); return rows.get(row.eventId); } };
+}
+const sha = (value) => createHash("sha256").update(value, "utf8").digest("hex");
+
+test("dispatches canonical bytes and accepts a matching read-back checksum", async () => {
+  const ledger = makeOutbox(); let sent;
+  const result = await writeRawSourceEvent(event(), { outbox: ledger, transport: async (artifact) => {
+    sent = artifact; assert.equal(sha(artifact.serialized), artifact.contentChecksum);
+    return { itemId: "qa-item-1", readBackVerified: true };
+  }});
+  assert.equal(result.status, "DELIVERED");
+  assert.equal(sent.relativePath, "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12");
+  assert.equal(sent.fileName, "orders_ORDER_CREATED_evt-raw-001.json");
+});
+
+test("queues a controlled checksum mismatch from Graph transport", async () => {
+  const ledger = makeOutbox();
+  const result = await writeRawSourceEvent(event(), { outbox: ledger,
+    transport: async () => { throw Object.assign(new Error("mismatch"), { code: "CHECKSUM_MISMATCH" }); } });
+  assert.equal(result.status, "QUEUED_OFFLINE");
+  assert.equal(ledger.rows.get("evt-raw-001").status, "PENDING");
+  assert.equal(ledger.rows.get("evt-raw-001").errorCode, "CHECKSUM_MISMATCH");
+});
+
+test("deduplicates an existing eventId before attempting transport", async () => {
+  const ledger = makeOutbox(); let calls = 0;
+  ledger.rows.set("evt-raw-001", { status: "PENDING" });
+  const result = await writeRawSourceEvent(event(), { outbox: ledger,
+    transport: async () => { calls++; return {}; } });
+  assert.equal(result.status, "DUPLICATE"); assert.equal(calls, 0);
+});
+
+test("Graph network failure appends a PENDING raw outbox row without throwing", async () => {
+  const ledger = makeOutbox();
+  const result = await writeRawSourceEvent(event(), { outbox: ledger,
+    transport: async () => { throw Object.assign(new Error("offline"), { code: "GRAPH_TIMEOUT" }); } });
+  assert.equal(result.status, "QUEUED_OFFLINE");
+  assert.equal(ledger.rows.get("evt-raw-001").status, "PENDING");
+  assert.equal(ledger.rows.get("evt-raw-001").contentChecksum, sha(JSON.stringify({
+    schemaVersion: "1.0.0", eventId: "evt-raw-001", eventType: "ORDER_CREATED",
+    sourceSystem: "WIX_STORES", sourceDomain: "orders", sourceRecordId: "order-001",
+    rawPayload: { amount: "12.3400", status: "PAID" }, environment: "synthetic-qa",
+    occurredAt: "2026-12-13T10:00:00Z",
+  })));
+});
+
+test("invalid domain is contained as a controlled fail-safe result", async () => {
+  const result = await writeRawSourceEvent(event({ sourceDomain: "invalid" }), { outbox: makeOutbox() });
+  assert.equal(result.status, "NOT_QUEUED");
+  assert.match(result.errorCode, /SOURCE_DOMAIN_INVALID/);
+});
