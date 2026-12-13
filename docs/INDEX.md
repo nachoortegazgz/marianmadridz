@@ -52,6 +52,12 @@
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Auditorías y evidencias fechadas](audits/) — cada archivo acredita solo su fecha, SHA y alcance.
 
+## Gobierno y evidencias documentales
+
+- [Inventario documental histórico](DOCUMENTATION-INVENTORY.md) — recuento por SHA de blob; no es métrica actual.
+- [Registro de contradicciones documentales](DOCUMENTATION-CONTRADICTIONS-2026-12-13.md) — decisiones y referencias a revalidar contra main.
+- [Registro de integraciones y custodia de claves](INTEGRATION-CLI-SECRETS-REGISTER.md) — metadatos y límites; nunca contiene valores secretos.
+
 ## Históricos
 
 Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. No se cargan por defecto ni sus cifras/estados se presentan como actuales. [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define su precedencia.
