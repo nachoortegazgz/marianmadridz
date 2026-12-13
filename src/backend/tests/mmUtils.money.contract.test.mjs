@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { _roundMoney } from "public/mmUtils";
+import { _roundMoney, _readPositiveAmount } from "public/mmUtils";
 
 test("MONEY-01 rounds finite numeric amounts using the canonical currency precision", () => {
     assert.equal(_roundMoney(12.345), 12.35);
@@ -75,3 +75,4 @@ test("MONEY-04 positive amount reader rejects absent, non-finite, zero and non-p
             "expected invalid positive amount to reject: " + String(value)
         );
     }
+});
