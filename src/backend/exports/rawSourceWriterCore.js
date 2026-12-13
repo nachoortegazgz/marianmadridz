@@ -46,9 +46,10 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
             envelope.eventId,
             ...(envelope.sourceRevision ? [envelope.sourceRevision] : []),
         ].map((part) => String(part).replace(/[^A-Za-z0-9._-]/g, "_")).join("_");
-        const fileName = fileNameBase.length <= 180
-            ? fileNameBase + ".json"
-            : fileNameBase.slice(0, 110) + "_" + (await hashSHA256(eventKey)) + ".json";
+        // Sanitization is lossy: distinct source IDs can collapse to the same
+        // visible filename. Always bind the artifact name to the original event key.
+        const fileName = fileNameBase.slice(0, 110) + "_" +
+            (await hashSHA256(eventKey)) + ".json";
         const pending = {
             eventId: envelope.eventId,
             eventKey,
