@@ -227,13 +227,14 @@ Regla: nunca cancelar si el pedido está pagado, parcialmente pagado o si el est
 
 ### Invariantes del nuevo cron
 
-1. Consulta solo `status=ABANDONED`, pagina con cursor y máximo 100 filas por petición.
-2. Lee CitasF2 con consistencia fuerte y límite de 1000; si el conjunto está truncado, falla cerrado.
+1. Consulta solo `status=ABANDONED`, pagina con cursor y máximo 100 filas por petición; limita a 3 páginas y marca `truncated=true` si queda cursor pendiente.
+2. Lee CitasF2 con consistencia fuerte y límite de 1000; si `hasNext()` indica más filas, falla cerrado sin procesar candidatos.
 3. Correlaciona únicamente por `cartId`; no usa email, nombre, importe ni aproximaciones.
 4. Aplica TTL de 10 minutos desde `meta.checkoutStartedAt`.
 5. Verifica F1/F2, `pairToken`, `linkedF1BookingId`, `orderId`, `paymentStatus` y estado nativo de cada reserva.
 6. Solo crea una alerta interna deduplicada. Pago confirmado, pago parcial, estado desconocido, pedido no enlazado, booking no verificable o pareja inconsistente nunca desencadenan cancelación.
-7. No ejecuta `cancelBooking`, `waiveCharges`, reembolsos, escrituras CitasF2 ni movimientos de caja.
+7. Limita a 3 cartIds correlacionados por ejecución y 5 s por lectura externa; el job tiene timeout configurado de 180 s.
+8. No ejecuta `cancelBooking`, `waiveCharges`, reembolsos, escrituras CitasF2 ni movimientos de caja.
 
 ### Lectura de estado real del sitio (solo lectura)
 
