@@ -1,5 +1,20 @@
 # Estado operativo vigente — Marian Madrid
 
+## Ejecución M365 / capa externa — 2026-12-13 (segunda comprobación)
+
+Auditoría de sesión: [M365-CURRENT-SESSION-EXECUTION](audits/2026-12-13-M365-CURRENT-SESSION-EXECUTION.md). Se consultó el HEAD de main `8e20469d3fe6ba0b4b1eea2a535aa9a276e15646` y se realizaron comprobaciones read-only en Wix y SharePoint.
+
+- **Wix CMS, verificado en vivo:** GET de colecciones HTTP 200; 44 colecciones. No existe `RawSourceOutbox` / `RAW Source Outbox`. Existen `RegistroIntegracion` y `AeatFiscalOutbox`, pero no son sustitutos del contrato RAW y no deben reutilizarse.
+- **Wix sitio:** Marian Madrid Peluquería y Estética sigue Draft, Editor clásico y Velo habilitado. No se creó colección ni se modificó configuración.
+- **Código RAW, revalidado en HEAD:** `sharePointGraph.js` fija el sitio QA, Drive y biblioteca `Documents`; limita rutas RAW, exige `environment=synthetic-qa`, `EXTERNAL_INTEGRATION_READ_ONLY=false` y bandera QA, usa create-only y read-back SHA-256. El writer C3 trimestral sigue separado y usa el destino de cumplimiento histórico; no confundir ambos transportes.
+- **SharePoint histórico, verificado en vivo:** `MarianMadrid_RegistroFiscal` y sus seis carpetas raíz visibles. Se observaron ramas RAW en auditoría e inventario; el inventario recursivo completo quedó limitado por throttling HTTP 429. Lectura de permisos de biblioteca devolvió identidades/grupos con `roles: []`; ACL efectiva no acreditada.
+- **SharePoint QA:** el acceso delegado a `/sites/marianmadrid-QA-Sintetico-Integraciones` devolvió HTTP 403 en esta sesión. El aprovisionamiento y grant documentados previamente no se invalidan, pero no se han revalidado aquí.
+- **Power Automate:** no hay acciones administrativas Power Automate / Power Platform invocables en esta sesión. La autenticación de las conexiones administrativas consta por confirmación del propietario; no se ha enumerado el entorno, soluciones, flows, connection references, owners, DLP ni ejecuciones. No crear conexiones duplicadas ni activar flujos.
+- **Sin efectos de escritura:** no se crearon colecciones, carpetas, listas, flujos ni permisos; no se leyeron ni cambiaron secretos; no se subieron archivos; no se habilitó el writer; no se modificaron históricos.
+
+**Estado:** M365 / RAW **NO-GO** para E2E y activación. Bloqueos prioritarios: acceso de administración al sitio QA; inventario físico recursivo y ACL nominal; destino Wix CMS (sitio de producción Draft o sitio QA Wix independiente); provisionamiento de `RawSourceOutbox`; token app-only desde Wix Runtime; y superficie administrativa verificable de Power Automate.
+
+
 ## Actualización de gobernanza Wix — 2026-12-13
 
 - HEAD de `main` comprobado: `27270d17f3156054e008565c4bdb4499dd88e8bc`. Este SHA acredita GitHub, no sincronización con Velo.
