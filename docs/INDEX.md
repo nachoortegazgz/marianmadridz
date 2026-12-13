@@ -54,6 +54,7 @@
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Revalidación de contratos de eventos Wix MVP-01](audits/2026-12-13-WIX-EVENTS-CONTRACT-REVALIDATION.md) — nombres Velo Bookings V2/eCommerce, wrappers e idempotencia; Runtime pendiente.
 - [Mapa de writers legacy MVP-02](audits/2026-12-13-LEGACY-CASH-WRITER-CALLGRAPH.md) — call graph de pagos de reservas, ledger legacy, proyección de caja y recuperación.
+- [CAS de transacciones de reserva MVP-15](audits/2026-12-13-BOOKING-TRANSACTION-CAS.md) — versionado condicional de estados, claims y writer intent F1/F2.
 - [Auditorías y evidencias fechadas](audits/) — evidencia de una ejecución concreta, nunca sustituto del estado live.
 
 ## Históricos
