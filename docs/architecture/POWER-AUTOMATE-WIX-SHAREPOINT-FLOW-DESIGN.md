@@ -34,7 +34,7 @@ Wix (event handlers / fuentes nativas)
             ├─ lee de vuelta y compara SHA-256
             └─ ACK / error / alerta (sin mutar el hecho fuente)
                  ↓
-       SharePoint MarianMadrid_RegistroFiscal
+       SharePoint Documentos (Documentos compartidos)
             ├─ biblioteca de copias fuente
             └─ lista técnica de entregas / idempotencia
 ```
