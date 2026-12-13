@@ -260,11 +260,11 @@ test('SSOT-09 legacy Wix Data APIs and auth bypass options absent from every act
   assert.ok(files.length > 0, 'active backend source inventory must not be empty');
   for (const file of files) {
     const source = readFileSync(file, 'utf8');
-    const executableSource = source.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '').replace(/^\\s*\\/\\/.*$/gm, '');
+    const executableSource = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     const relativePath = file.slice(root.length + 1);
-    assert.doesNotMatch(executableSource, /from\\s*[\"']wix-data[\"']/, relativePath + ' imports legacy wix-data');
-    assert.doesNotMatch(executableSource, /\\b(?:suppressAuth|suppressHooks)\\s*:/, relativePath + ' uses a legacy auth/hooks bypass option');
-    assert.doesNotMatch(executableSource, /\\bwixData\\s*\\.\\s*(?:query|get|insert|update|save|remove|bulkInsert|bulkUpdate)\\s*\\(/, relativePath + ' calls legacy wixData APIs directly');
+    assert.doesNotMatch(executableSource, /from\s*["']wix-data["']/, relativePath + ' imports legacy wix-data');
+    assert.doesNotMatch(executableSource, /\b(?:suppressAuth|suppressHooks)\s*:/, relativePath + ' uses a legacy auth/hooks bypass option');
+    assert.doesNotMatch(executableSource, /\bwixData\s*\.\s*(?:query|get|insert|update|save|remove|bulkInsert|bulkUpdate)\s*\(/, relativePath + ' calls legacy wixData APIs directly');
   }
 });
 
