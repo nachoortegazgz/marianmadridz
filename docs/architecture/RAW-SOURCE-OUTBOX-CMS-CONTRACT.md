@@ -4,9 +4,9 @@
 
 ---
 
-Status: adapter mapping aligned with the observed Wix CMS schema revision 18. The collection has 35 fields and zero items. The mapping is covered by memoryStore tests but still requires a synthetic Wix CMS insert/read-back before producers can be connected. The CMS payload OBJECT is unencrypted, so the adapter stores only a non-sensitive pointer there; the full raw envelope is preserved in the encrypted serialized field.
+Status: adapter mapping aligned with the observed Wix CMS schema revision 19. The collection has 35 fields and zero items. Collection metadata reports ADMIN; the latest Data Permissions read-back reports PRIVILEGED for item read/insert/update/remove. The mapping is covered by memoryStore tests but still requires a synthetic Wix CMS insert/read-back before producers can be connected. The CMS payload OBJECT is unencrypted, so the adapter stores only a non-sensitive pointer there; the full raw envelope is preserved in the encrypted serialized field.
 
-## Live schema read-back — P0-03 (2026-12-13)
+## Initial live schema read-back — revision 18 (superseded by revision 19 addendum)
 
 Read-only Wix Get Data Collection + Get Permissions, revalidated after the first P0-03 read:
 - Collection revision **18**, type **NATIVE**, 35 fields, **0 items** (Count with consistentRead).
@@ -34,7 +34,7 @@ No live insert has been attempted. The physical collection remains empty. The ad
 
 - Collection metadata: read/insert/update/remove = ADMIN.
 - Get Permissions endpoint: itemRead/itemInsert/itemUpdate/itemRemove = CMS_EDITOR.
-- The role-label discrepancy is unresolved; treat the collection as privileged-only and reconcile effective access before production.
+- The initial role-label difference was superseded by the latest revision-19 Data Permissions read-back below; treat the collection as privileged-only.
 
 The application accesses the collection only through the elevated, allowlisted backend data-access boundary. The collection must not be exposed to site visitors, members or public APIs.
 
