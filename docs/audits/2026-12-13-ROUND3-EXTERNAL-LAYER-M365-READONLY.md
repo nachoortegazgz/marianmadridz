@@ -4,7 +4,7 @@
 **Estado:** READ-ONLY GRAPH COMPLETADO EN LO EXPUESTO POR EL CONECTOR · NO-GO PARA ESCRITURAS / PRODUCCIÓN  
 **Rama:** `docs/external-layer-closeout-checklist`  
 **SHA de referencia del cambio de ruta (pendiente CI de esta rama):** `6d0960333728c9831bab3c6640d169688b0f7122`  
-**SHA validado para código y CI de esta ronda:** `90159b2e442c0db12b68f761e090b7f649482485` (cambios posteriores, si los hubiera, son únicamente documentales).
+**SHA validado para código y CI de esta ronda:** `cf604e8f6c1a8b30f13ec9b4bd905bbcf9c2cce3` (cambios posteriores, si los hubiera, son únicamente documentales).
 
 ## 1. Resultado ejecutivo
 
@@ -153,8 +153,8 @@ Fuentes Microsoft:
 |---|---|---|
 | E1 | Retirar Wix Preview del plan E2E y fijar published-site runtime | **CORREGIDO EN PLAN.** PR #1023 fusionada, merge `807ec6e1c03300aac3a8919714cb1e5879224d12`; retiró `playwright.config.js`, harnesses Playwright Preview y specs legacy. Existe `.github/workflows/wix-published-site-runtime.yml`, pero es smoke anónimo read-only; no acredita Wix Runtime autenticado ni Graph E2E. Preview TPV read-only puede existir como herramienta auxiliar, no como E2E de la capa externa. |
 | E2 | Anclar 4 runs CI al mismo SHA y reclasificar PowerShell syntax | **VERIFICADO.** PR #1293, HEAD `257f4bfa2c97734af82374e0d5003963ab5f6d29`; cuatro runs SUCCESS con ese mismo SHA: Backend offline quality gates (49120813944), Secret scanning (49120813888), Documentation quality (49120813878), SharePoint PowerShell syntax (49120813945). El último es parse/lint de scripts, no prueba funcional de SharePoint. |
-| E3 | Plantilla literal `syntheticQaPath()` y cobertura de roots | **PASS EN CI OFFLINE.** Corrección en rama; test de 06, 07, 08 y rechazo de 01–04 pasó dentro del backend offline quality gates del SHA `90159b2e442c0db12b68f761e090b7f649482485` (run `49126384599`). 05 se gestiona por ruta C3 independiente. |
-| E4 | `-WhatIf`, idempotencia y no-toque de históricos | **PASS EN CI OFFLINE.** Provisionador plan-only por defecto, requiere `-Execute`, soporta `-WhatIf`, lee antes de crear y verifica después. El harness PowerShell autocontenido ejecutó dos ciclos, cero duplicados, histórico intacto y WhatIf sin POST. Run `49126384565` en SHA `90159b2e442c0db12b68f761e090b7f649482485`. No se ha ejecutado en tenant. |
+| E3 | Plantilla literal `syntheticQaPath()` y cobertura de roots | **PASS EN CI OFFLINE.** Corrección en rama; test de 06, 07, 08 y rechazo de 01–04 pasó dentro del backend offline quality gates del SHA `cf604e8f6c1a8b30f13ec9b4bd905bbcf9c2cce3` (run `49126692330`). 05 se gestiona por ruta C3 independiente. |
+| E4 | `-WhatIf`, idempotencia y no-toque de históricos | **PASS EN CI OFFLINE.** Provisionador plan-only por defecto, requiere `-Execute`, soporta `-WhatIf`, lee antes de crear y verifica después. El harness PowerShell autocontenido ejecutó dos ciclos, cero duplicados, histórico intacto y WhatIf sin POST. Run `49126692353` en SHA `cf604e8f6c1a8b30f13ec9b4bd905bbcf9c2cce3`. No se ha ejecutado en tenant. |
 | E5 | Dueño reproducible de ejecución | **DISEÑO DEFINIDO; NO PROVISIONADO.** Propuesta: identidad administrada dedicada de Azure Automation (o principal federado OIDC), permisos Graph app-only `Sites.Selected` con grant write solo sobre el Site ID canónico, secreto/certificado no exportable cuando aplique, runbook versionado, ejecución por job, registro en Log Analytics y manifiesto de evidencia con SHA/identidad/fecha/rutas/resultados. No usar sesión admin interactiva como ejecución certificada. |
 | E6 | Marcar los documentos con estado PROVISIONED/PLANNED | **CORRECCIÓN DOCUMENTAL EN ESTA PR.** Ver matriz §8; la existencia de documentos de diseño no se confunde con provisión real. |
 | E7 | Elevar ACL no uniforme a P0 | **CONFIRMADO.** Matriz §2.1; cinco raíces heredadas, tres únicas, Members write heredado en 01–04 y 06. No se cambió ningún permiso. |
@@ -202,7 +202,7 @@ Fuentes Microsoft:
 |---|---:|---|
 | PASS | 2 | Ocho raíces leídas; permisos de las ocho raíces leídos |
 | PASS (CI PR #1293) | 4 | Runs `49120813944`, `49120813888`, `49120813878`, `49120813945`, todos SUCCESS sobre SHA `257f4bfa2c97734af82374e0d5003963ab5f6d29`; no validan tenant |
-| PASS (CI Ronda 3) | 4 | Runs `49126384599` (backend), `49126384565` (PowerShell lint + harness), `49126384572` (docs), `49126384527` (secret scanning), todos SUCCESS sobre SHA `90159b2e442c0db12b68f761e090b7f649482485` |
+| PASS (CI Ronda 3) | 4 | Runs `49126692330` (backend), `49126692353` (PowerShell lint + harness), `49126692368` (docs), `49126692312` (secret scanning), todos SUCCESS sobre SHA `cf604e8f6c1a8b30f13ec9b4bd905bbcf9c2cce3` |
 | FAIL | 0 | No se reporta fallo de lectura Graph en las operaciones disponibles |
 | SKIPPED | 5 | G1, G3, G4, G5, G6 por capacidad no expuesta |
 | NOT RUN | 3 | E2E Wix Runtime; cambios de ACL/grant; configuración Purview/auditoría/residencia |
