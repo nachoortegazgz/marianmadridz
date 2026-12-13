@@ -394,7 +394,7 @@ test('QA-DUAL-BOOKING-04 failed native cancellation queues recovery without mask
   );
   assert.ok(queued, 'failed compensation must be durably queued for recovery');
   assert.equal(queued.status, 'PENDING');
-  assert.match(queued.payload?.compensationError || '', /synthetic compensation read failure/);
+  assert.match(queued.payload?.lastError || '', /synthetic compensation read failure/);
 
   const transaction = controls.find((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
   assert.equal(transaction?.payload?.status, 'FAILED_RETRYABLE',
