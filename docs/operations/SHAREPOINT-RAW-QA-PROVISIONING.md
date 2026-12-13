@@ -1,74 +1,88 @@
 # SharePoint RAW synthetic QA folder provisioning
 
-Status: script prepared; **not executed**. No SharePoint folders are claimed as created by this change.
+Status: **tree creation and independent read-back verified**. No RAW event files or business records have been uploaded.
 
-## Scope
+## Isolated target
 
-`scripts/m365/Provision-MarianaMadridRawQaTree.ps1` provisions exactly ten RAW domain destinations below the technical `_QA_SINTETICO` folder in the `Documents` library of the dedicated `marianmadrid-QA-Sintetico-Integraciones` site. It does not create business records, upload files, modify ACLs, change retention, or touch production data.
+- Site: `marianmadrid-QA-Sintetico-Integraciones`
+- URL: https://marianmadrid.sharepoint.com/sites/marianmadrid-QA-Sintetico-Integraciones
+- Site ID: `marianmadrid.sharepoint.com,88e0cd3b-cb87-4d13-bc20-18255b5b1378,65ce9319-d152-4a7a-a7ab-a02807e5f2cd`
+- Library: `Documents`
+- Drive ID: `b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC`
+- App: `wix-marianmadrid-capa3-sync`, Client ID `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`
+- Site grant: `Sites.Selected: write`, confirmed by the owner's `Get-MgSitePermission` read-back.
+- The historic `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal` target is separate and was not modified.
 
-The ten paths are derived from `src/backend/exports/rawSharePointRouting.js` and preserve its domain/year/month layout:
+## Provisioning performed — 2026-12-13
 
-- bookings, orders, payments, TPV, cash, refunds, invoices and documents below the audit RAW subtree;
-- inventory below the inventory RAW subtree;
-- labor below the separate labor RAW subtree.
+The SharePoint connector's Primary account, displayed as **Admin Marian Madrid** (`admin@marianmadrid.es`), successfully created the QA folder tree in the exact `Documents` drive. The alternate connected identity `marian@marianmadrid.onmicrosoft.com` received HTTP 403 on a read-only listing, so it was not used for writes.
 
-The default period is `2026/12`, matching the current synthetic test fixtures. Use `-Year` and `-Month` to provision another period.
+The creation responses returned `status: created` for the requested folders:
+- `_QA_SINTETICO` root;
+- the three top-level RAW branches: audit, inventory and labor;
+- the eight operational RAW domain folders under audit;
+- the inventory `Movimientos_Fuente` branch;
+- the labor `2026/Registros_Horarios_Mensuales` branch;
+- the ten leaf destinations for `2026/12`.
 
-## Identity and target guards
+**37 folder creation results** were returned as `created` across the six batches. The ten leaf paths are:
 
-The script stops unless all of the following match:
-
-- Tenant: `f1524d4e-8509-4e25-b280-dc69d338c1f5`
-- Authenticated account: `marian@marianmadrid.onmicrosoft.com`
-- Site: `marianmadrid-QA-Sintetico-Integraciones` (`https://marianmadrid.sharepoint.com/sites/marianmadrid-QA-Sintetico-Integraciones`)
-- Drive: the exact `Documents` drive ID embedded in the script.
-
-It lists the drive from the canonical site before writing. It creates folders only below `_QA_SINTETICO`, uses Graph conflict behavior `fail`, reconciles concurrent folder creation by re-reading the exact parent/name, and verifies every created/existing folder by Graph item ID.
-
-
-## Destino QA aislado — actualización 2026-12-13
-
-- Site ID: `marianmadrid.sharepoint.com,88e0cd3b-cb87-4d13-bc20-18255b5b1378,65ce9319-d152-4a7a-a7ab-a02807e5f2cd`.
-- Drive ID: `b!O83giIfLE028IBglW1sTeBmTzmVS0XpKp6ugKAfl8s3JFRsIu5KES6utdGeLriaC`.
-- Library: `Documents`.
-- App grant `Sites.Selected: write` para `wix-marianmadrid-capa3-sync` verificado mediante `Get-MgSitePermission`.
-- El writer raw de Wix está fijado por código a este Site ID, Drive ID y nombre de biblioteca; no consume `MM_GRAPH_SITE_ID` ni `MM_GRAPH_DRIVE_ID` del perfil C3.
-- El transporte conserva `EXTERNAL_INTEGRATION_READ_ONLY=true` como bloqueo absoluto hasta la aprobación de una prueba de escritura Runtime separada.
-- La ruta lógica mantiene las ocho raíces aprobadas bajo `_QA_SINTETICO`; el provisionador solo crea carpetas y no sube eventos ni archivos de negocio.
-
-La aplicación tiene grant app-only, pero el token desde Wix no se ha probado. La creación del árbol con la identidad delegada del script tampoco se ha ejecutado.
-
-## Local execution
-
-From the repository root in PowerShell 7:
-
-```powershell
-Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
-./scripts/m365/Provision-MarianaMadridRawQaTree.ps1
+```text
+_QA_SINTETICO/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/2026/12
+_QA_SINTETICO/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12
+_QA_SINTETICO/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones/2026/12
+_QA_SINTETICO/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV/2026/12
+_QA_SINTETICO/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/2026/12
+_QA_SINTETICO/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos/2026/12
+_QA_SINTETICO/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/2026/12
+_QA_SINTETICO/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/2026/12
+_QA_SINTETICO/06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/2026/12
+_QA_SINTETICO/07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/2026/Registros_Horarios_Mensuales/12
 ```
 
-For another month:
+A subsequent independent GET read-back verified the three top-level branches, all eight audit domain folders, the inventory and labor branches, and the ten terminal `12` folders. Each of the ten parent paths returned exactly the expected `12` folder. No file uploads were attempted.
 
-```powershell
-./scripts/m365/Provision-MarianaMadridRawQaTree.ps1 -Year 2027 -Month 1
-```
+## Wix CMS — revalidación read-only
 
-The output contains the ten verified logical paths, item IDs and Graph web URLs. Preserve that output as provisioning evidence.
+The Wix `Marian Madrid Peluquería y Estética` site (`188bed94-177c-4bc9-a9f0-35080d874f3e`) returned 44 CMS collections. No collection matched the ID `RawSourceOutbox` or display name `RAW Source Outbox`.
 
-## Gates not covered
+Two superficially related collections were inspected:
 
-- This script does not prove effective Wix app-only Graph permissions.
-- It does not create or configure the Wix `RawSourceOutbox` collection.
-- It does not grant access to the gestoría or alter ACLs.
-- It does not execute a file upload or SHA-256 read-back test.
-- The RAW writer remains blocked by `EXTERNAL_INTEGRATION_READ_ONLY=true`.
-- Do not use the CV site or the live Wix business site as a QA environment.
+- `RegistroIntegracion` / `REGISTRO_INTEGRACION`: existing native collection with `eventId`, `eventType`, `sourceModule`, `sourceCollection`, `sourceItemId`, `occurredAt`, `traceId`, `correlationId`, `idempotencyKey`, `schemaVersion`, `payload`, `payloadHash`, `deliveryStatus`, `deliveryAttempts`, `nextAttemptAt`, `deliveredAt` and `lastDeliveryError`. It lacks the RAW adapter's deterministic reservation/receipt fields (`recordType`, `eventKey`, `environment`, `relativePath`, `fileName`, `contentChecksum`, immutable serialized envelope and separate receipt identity). Its CMS permissions are ADMIN for insert/update/remove/read. **Do not redirect the RAW adapter to this collection** without a separately designed migration and contract change.
+- `AeatFiscalOutbox`: separate fiscal delivery/reconciliation collection; its fields are AEAT-specific. It must not be reused for operational RAW source events.
 
+The repository adapter targets `BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX = "RawSourceOutbox"`; therefore it has no matching CMS collection on the current Wix site. No collection was created or modified. The connected Wix account lists only the Marian Madrid business site and the CV site; a separate Wix QA site has not been identified. This is a distinct blocker from the now-provisioned SharePoint QA folder tree.
 
-## Revalidación física posterior al merge — 2026-12-13 07:07 CET
+## SharePoint QA root permissions — read-only inspection
 
-La lectura online del sitio histórico MarianMadridCumplimiento mostró seis carpetas raíz; esa observación no se traslada al nuevo sitio QA. En el sitio QA, la biblioteca `Documents` estaba vacía en la consulta delegada previa. El provisionador de este documento queda ahora fijado al Site ID y Drive ID exactos del sitio QA aislado; **no se ha ejecutado** en el tenant.
+The `_QA_SINTETICO` root folder's effective permissions returned the QA site groups: Owners = `owner`, Members = `write`, Visitors = `read`, plus Admin Marian Madrid as `owner`. The only sharing-link entry was scope `existingAccess` (it does not grant new access). No anonymous or organization-wide sharing link was returned. The app's `Sites.Selected: write` grant remains separately evidenced by the site-level `Get-MgSitePermission` result; it is not shown as a folder sharing permission in this listing.
 
-El script de subárbol RAW tampoco se ha ejecutado: no se observan los diez destinos bajo `_QA_SINTETICO`. La ejecución debe hacerse en PowerShell 7 con la cuenta `marian@marianmadrid.onmicrosoft.com`, usando únicamente `Provision-MarianaMadridRawQaTree.ps1`. No ejecutar `Provision-MarianaMadridFiscalFolders.ps1`: pertenece al sitio histórico de cumplimiento y no forma parte del aprovisionamiento QA.
+## Code alignment
 
-La sesión actual puede listar contenido por Drive ID exacto, pero las acciones de creación del conector SharePoint seleccionan la biblioteca predeterminada del sitio, sin permitir fijar el Drive ID. No se usará esa vía para crear rutas si no se ha verificado previamente que el destino es `Documents` del sitio QA. No se ha hecho ninguna escritura desde esta revalidación.
+- `src/backend/exports/sharePointGraph.js` pins the RAW writer to the exact QA Site ID, Drive ID and `Documents` library.
+- The RAW writer does not consume C3's `MM_GRAPH_SITE_ID` or `MM_GRAPH_DRIVE_ID` values.
+- Allowed RAW paths are restricted to the approved audit, inventory and labor subtrees.
+- Uploads remain create-only (`conflictBehavior=fail`) with read-back and SHA-256 verification.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true` remains an absolute block before token acquisition and upload.
+- C3 quarterly package routing remains unchanged and is not redirected to this QA site.
+
+## PowerShell provisioner
+
+`scripts/m365/Provision-MarianaMadridRawQaTree.ps1` is retargeted to this QA Site ID and Drive ID and now checks `admin@marianmadrid.es`. **It was not executed**; the folder tree above was created through the SharePoint connector. Do not run the legacy `Provision-MarianaMadridFiscalFolders.ps1`, which targets the historical compliance site.
+
+## Remaining verification gates
+
+| Gate | State |
+|---|---|
+| App-only `Sites.Selected: write` grant on QA site | Confirmed by PowerShell read-back |
+| QA `Documents` library and Drive ID | Confirmed |
+| Folder creation responses | 37 returned as `created` |
+| Independent GET of all ten leaf paths | Verified: all ten parent paths returned `12` |
+| `_QA_SINTETICO` root permissions | Read: Owners/Admin owner, Members write, Visitors read; no anonymous/org link |
+| Wix `RawSourceOutbox` collection | Absent from 44 CMS collections; no collection created |\n| Wix app-only token acquisition | Not tested |
+| Wix Runtime raw upload + read-back SHA-256 | Not executed |
+| Raw outbox reservation and delivery receipt E2E | Not executed |
+| `EXTERNAL_INTEGRATION_READ_ONLY` | Keep `true` |
+| Power Automate flows | Remain disabled pending action audit |
+
+The connector write used the delegated Admin Marian Madrid identity. It does **not** prove the Wix app-only token can access the same tree. No production or historical compliance resource was changed.
