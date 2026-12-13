@@ -54,3 +54,7 @@
 ## Históricos
 
 Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. No se cargan por defecto ni sus cifras/estados se presentan como actuales. [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define su precedencia.
+
+
+- [RAW-SOURCE-EIGHT-ROOT-MAP](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) — mapa aprobado de ocho raíces, rutas raw mensuales, custodia, IDs técnicos y gates.
+- [Auditoría de alineación raw de ocho raíces](audits/2026-12-13-RAW-SOURCE-EIGHT-ROOT-ALIGNMENT.md) — cambios del router, pruebas y límites de provisión SharePoint.
