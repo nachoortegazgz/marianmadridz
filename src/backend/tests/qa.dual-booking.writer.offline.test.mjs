@@ -309,9 +309,9 @@ test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 bo
   assert.equal(transactions.length, 1, 'one durable transaction claim must be retained');
   assert.equal(transactions[0].payload?.status, 'FAILED_RETRYABLE',
     'the failed saga must not leave its idempotency transaction IN_PROGRESS');
-  assert.equal(transactions[0].payload?.phases?.F1?.status, 'COMPENSATED',
+  assert.equal(transactions[0].payload?.writerIntent?.phases?.F1?.status, 'COMPENSATED',
     'the F1 writer intent must record verified compensation');
-  assert.equal(transactions[0].payload?.phases?.F2?.status, 'INTENT',
+  assert.equal(transactions[0].payload?.writerIntent?.phases?.F2?.status, 'INTENT',
     'the F2 writer intent must preserve that its create attempt began but returned no booking');
 });
 
@@ -399,7 +399,7 @@ test('QA-DUAL-BOOKING-04 failed native cancellation queues recovery without mask
   const transaction = controls.find((row) => row.controlType === IC.CONTROL_TYPE.IDEMPOTENCY);
   assert.equal(transaction?.payload?.status, 'FAILED_RETRYABLE',
     'the transaction must be terminal for replay while compensation is separately recoverable');
-  assert.equal(transaction?.payload?.phases?.F1?.status, 'COMPENSATION_PENDING',
+  assert.equal(transaction?.payload?.writerIntent?.phases?.F1?.status, 'COMPENSATION_PENDING',
     'writer intent must expose the unresolved F1 compensation');
   const locks = controls.filter((row) => row.controlType === IC.CONTROL_TYPE.SLOT_LOCK);
   assert.equal(locks.length, 2);
