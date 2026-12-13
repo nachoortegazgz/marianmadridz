@@ -55,7 +55,7 @@ La discrepancia residual ya no es de constantes del writer: es de provisión
 física y seguridad del subárbol QA. El script
 `scripts/m365/Provision-MarianaMadridRawQaTree.ps1` fue corregido en la rama
 `fix/canonical-qa-sharepoint-schema` para usar Site ID/Drive ID canónicos y
-las cuatro rutas de [QA-TESTING-POLICY](../QA-TESTING-POLICY.md). La ejecución
+las cuatro raíces QA y once destinos terminales mensuales de [QA-TESTING-POLICY](../QA-TESTING-POLICY.md). La ejecución
 en tenant, la lectura de vuelta, las ACL únicas y el grant app-only del sitio
 canónico siguen pendientes hasta obtener evidencia directa.
 
