@@ -262,3 +262,18 @@ El único checkout abandonado observado tiene fecha de creación `2026-11-25T13:
 - Los 84 servicios que omiten `requireManualApproval` necesitan aclaración de Wix o inspección del panel; no se ha supuesto un default.
 - La ejecución offline no acredita el comportamiento de `queryAbandonedCheckouts` en Velo Runtime. El gate SDK comprueba el export del paquete, no la autorización efectiva del sitio.
 - La cancelación automática no forma parte del cron: la falta de transacción distribuida Orders↔Bookings y el efecto opcional `waiveCharges` mantienen ese paso en revisión manual.
+### Validación de esta ronda — PR #1332
+
+CI ejecutado en [GitHub Actions run 49159283480](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49159283480):
+
+- Layer 1: 54 suites, 704 PASS, 0 FAIL.
+- Layer 2: 34 suites, 432 PASS, 0 FAIL.
+- Suite nueva `crons.abandoned-checkout-reconciliation.test.mjs`: 11/11 PASS.
+- Suite completa offline: 161 suites, 1471 PASS, 0 FAIL.
+- `npm run lint` y `npx eslint`: SUCCESS.
+- Verificación SDK instalada: `abandonedCheckouts.queryAbandonedCheckouts` y métodos Cart V2/Data requeridos: SUCCESS.
+- Secret scanning (Gitleaks): SUCCESS.
+- Calidad de documentación y enlaces: SUCCESS.
+- `npm audit` no se ejecutó en este workflow (pasos `Audit dependencies` y upload aparecen `skipped`); no se declara como PASS.
+
+El resultado certifica los contratos offline y el export del SDK instalado. No certifica permisos de producción, ejecución del cron ni entrega de eventos Wix Runtime. El sitio permanece Draft y el cron no se ha activado.
