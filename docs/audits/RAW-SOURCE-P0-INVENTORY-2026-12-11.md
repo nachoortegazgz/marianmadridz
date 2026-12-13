@@ -115,3 +115,50 @@ Esta sección actualiza los hallazgos del inventario estático del 2026-12-11. N
 6. No crear carpetas/listas en la biblioteca fiscal real hasta aprobar el entorno QA aislado y la matriz ACL.
 
 **Resultado:** el inventario P0 está ampliado con verificaciones estáticas actuales; la cobertura de procesos, productores runtime y entrega raw siguen incompletas. Producción permanece **NO-GO**.
+
+
+## Inventario puntual de productores y handlers — 2026-12-13
+
+Esta actualización procede de inspección estática de los archivos actuales de `main`. Es un inventario de símbolos/código, no prueba de registro de webhooks en el Dashboard ni de despliegue del mismo SHA en Wix Runtime.
+
+### Webhooks backend exportados
+
+En `src/backend/events.js` (SHA `2a532599e05fc88494c57d88a0ab88804bc38efe`) se localizaron exactamente estos ocho exports de eventos Wix:
+
+| Dominio | Handler exportado | Alcance observado |
+|---|---|---|
+| Reservas | `wixBookings_onBookingCreated` | Alta nativa; sincroniza proyección CitasF2 |
+| Reservas | `wixBookingsV2_onBookingConfirmed` | Confirmación nativa; sincroniza proyección CitasF2 |
+| Reservas | `wixBookings_onBookingRescheduled` | Reprogramación nativa |
+| Reservas | `wixBookingsV2_onBookingCanceled` | Cancelación nativa |
+| Pedidos | `wixEcom_onOrderCreated` | Alta de pedido; marcador/idempotencia y lógica operativa |
+| Pagos | `wixEcom_onOrderPaymentStatusUpdated` | Cambio de estado de pago; resuelve pedido/transacciones y efectos existentes |
+| Pedidos / devoluciones | `wixEcom_onOrderUpdated` | Revisa estados refund parciales/completos y consulta transacciones refund |
+| Pedidos | `wixEcom_onOrderCanceled` | Cancelación de pedido |
+
+Estos handlers ejecutan lógica de negocio/proyección, conciliación y marcadores de procesamiento. No constituyen un capturador raw: no se ha localizado en ellos una entrega append-only de cada payload fuente a SharePoint ni un raw outbox por evento. La presencia del export no acredita que el webhook esté registrado o activo en Wix.
+
+### TPV y caja: writers operativos, no canal raw
+
+- `src/backend/tpv/tpvVentas.web.js` (SHA `b336e97ceca11de6ad95fabfb9a79701a76bfff3`) exporta cinco WebMethods: `validarVentaBorrador`, `registrarVenta`, `registrarCobroVentaPendiente`, `cancelarVentaPendienteTPV` y `obtenerEstadoVentaTPV`. `tpvNativeCommerce.js` crea/lee pedidos nativos y gestiona pagos/reembolsos TPV. Son operaciones comerciales y no un registro raw universal de cada transición.
+- `src/backend/cajas.web.js` (SHA `45f22ad7f28e9f324dc89728edbc1b547842543f`) contiene `registerManualTransaction` y `registerBookingPayment`. El README TPV mantiene documentada la coexistencia de pagos de reservas por writer legacy y TPV v3 sobre `MovimientosCaja`; no se deben consolidar ni sustituir sus contratos durante esta captura.
+- `src/backend/data.js` conserva hooks de validación y protección de ledgers. `MovimientosCaja`, `TransaccionesTPV`, `ControlOperativo` y otros CMS propios son registros/proyecciones de la aplicación; no reemplazan el payload nativo de Wix Orders/Transactions ni los documentos originales.
+
+### Jornada laboral
+
+- `src/backend/horario.web.js` (SHA `536975cc46bd05634b8f93d48e785aa8ada0451c`) contiene `registrarFichaje` y la ruta de ajustes.
+- `src/backend/internalConfig.js` (SHA `22c9e298e7bbc363dbff8a2f8afc627adb4a8535`) fija `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `ADJUSTMENTS_ENABLED=false`; el writer falla cerrado.
+- `RegistrosHorariosStaff_beforeInsert` normaliza campos DateTime de CMS y valida el registro; update/remove están bloqueados por el hook append-only. La integración raw debe capturar el registro fuente almacenado sin reconstruirlo ni modificarlo.
+- No se ejecutó ni habilitó ningún fichaje.
+
+### Brechas que el código estático no resuelve
+
+- No se encontró export de webhook Wix Invoices en `events.js`; falta demostrar el productor y recuperar el documento emitido original. La ruta lógica `invoices` no prueba esa capacidad.
+- No se identificó un evento webhook dedicado de inventario en `events.js`; Wix Stores Catalog V3 permanece como fuente nativa. Antes de diseñar captura de cambios debe verificarse qué eventos/API de inventario están realmente disponibles; un snapshot deberá etiquetarse como snapshot, no como evento.
+- Devoluciones se procesan desde estados de pedido/pago y consultas de transacciones; falta mapear la disponibilidad de eventos refund nativos por PSP y preservar payloads/transacciones fuente individuales.
+- Facturas de proveedor/documentos adjuntos: no está acreditado el canal de recepción ni la recuperación de bytes originales.
+- La lista de ocho exports no demuestra configuración de webhooks, ejecución ni sincronización de código en Runtime.
+
+### Decisión de implementación
+
+No escribir todavía JSON Schemas definitivos para payloads de Wix que no se han obtenido ni inventar eventos para completar huecos. Siguiente paso P0: obtener, en modo lectura, la configuración de webhooks/automations y los contratos reales de cada fuente, junto con ejemplos sintéticos representativos de cada variante. Después fijar fixtures y esquemas versionados. Mantener raw writer/outbox separados del C3 y conservar el bloqueo `EXTERNAL_INTEGRATION_READ_ONLY=true`.
