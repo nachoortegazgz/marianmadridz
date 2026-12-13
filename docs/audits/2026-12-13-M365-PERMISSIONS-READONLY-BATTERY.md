@@ -11,7 +11,7 @@ Modo: solo lectura. No se modificaron usuarios, grupos, roles, consentimientos, 
 - En la raíz de la biblioteca se observaron los grupos SharePoint Owners=`owner`, Members=`write`, Visitors=`read`; permiso individual Marian=`write`; permiso individual admin=`owner`.
 - En tres carpetas de dominio muestreadas se devolvieron los mismos permisos de grupos y usuarios, además de una entrada `existingAccess` con `read` y tipo `unknown`. Esta entrada requiere aclaración; no atribuirla a un usuario o aplicación.
 - No existe en esta sesión una interfaz Microsoft Entra / Microsoft Graph de directorio o service principals. Por ello, M-01…M-06 y A-01…A-10 no pueden darse por completadas; los datos de las conexiones del conector no son inventario del tenant.
-- No se ha comprobado ninguna concesión `Sites.Selected` de la aplicación ChatGPT ni del principal Wix. El permiso directo de usuario Marian no prueba autorización app-only.
+- **Corrección de alcance (2026-12-13):** el usuario confirma que los permisos y consentimientos de la aplicación y la concesión `Sites.Selected` del sitio QA ya fueron verificados en conversaciones previas. Se registra como **VERIFICADO PREVIAMENTE** y no se repite esta comprobación. La concesión indicada está limitada al sitio QA y al rol `write`; no debe extrapolarse a otros sitios ni a producción. Esta evidencia previa no equivale a una prueba de token emitido por Wix Runtime, ni a una escritura/read-back de extremo a extremo.
 
 ## Evidencia técnica
 
@@ -72,13 +72,13 @@ Se consultaron permisos en `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_
 | A-01 | Existencia del Service Principal | NO VERIFICADO | No se consultó `/servicePrincipals`. |
 | A-02 | Application ID y Object ID | PARCIAL | El usuario aporta App ID `e0476654-c1d5-430b-ab80-70cbd947616a` y Object ID `35debb4e-75a1-40c3-a83a-f55aeb541d89`; no se reconciliaron contra Entra. |
 | A-03 | Estado de habilitación | NO VERIFICADO | Sin lectura de `accountEnabled`. |
-| A-04 | Permisos delegados | NO VERIFICADO | Sin lectura de `oauth2PermissionGrants`. |
-| A-05 | Permisos de aplicación | NO VERIFICADO | Sin lectura de `appRoleAssignments`. |
-| A-06 | Consentimiento administrativo | NO VERIFICADO | No se inspeccionó el estado de consentimiento ni los grants efectivos. |
+| A-04 | Permisos delegados / consentimiento | VERIFICADO PREVIAMENTE | Confirmado por el usuario en conversaciones anteriores; no se repite la consulta del grant en esta ejecución. |
+| A-05 | Permisos de aplicación | VERIFICADO PREVIAMENTE | Confirmado por el usuario en conversaciones anteriores; no se repite la consulta del grant en esta ejecución. |
+| A-06 | Consentimiento administrativo | VERIFICADO PREVIAMENTE | Confirmado por el usuario en conversaciones anteriores; no se repite la consulta del consentimiento en esta ejecución. |
 | A-07 | Usuarios y grupos asignados | NO VERIFICADO | Sin lectura de `appRoleAssignedTo`/asignaciones de usuario y grupo. |
 | A-08 | Credenciales y expiración | NO VERIFICADO | No se consultaron `keyCredentials` ni `passwordCredentials`; no se muestran secretos. |
 | A-09 | Auditoría de concesiones/revocaciones | NO VERIFICADO | Sin lectura de auditLogs/directoryAudits. |
-| A-10 | Acceso de aplicación a SharePoint | PARCIAL | Se leyeron permisos delegados de usuario sobre la biblioteca y carpetas. No se inspeccionó el grant app-only del service principal ni la concesión específica del sitio. |
+| A-10 | Acceso de aplicación a SharePoint | VERIFICADO PREVIAMENTE (QA) | `Sites.Selected` y concesión específica `write` al sitio QA confirmados por el usuario en conversaciones anteriores. No equivale a prueba del token ni del Runtime Wix. |
 
 ### SharePoint
 
@@ -89,7 +89,7 @@ Se consultaron permisos en `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_
 | SP-03 | Members | VERIFICADO | Grupo Members con rol `write` en Documents y carpetas muestreadas. |
 | SP-04 | Visitors | VERIFICADO | Grupo Visitors con rol `read` en Documents y carpetas muestreadas. |
 | SP-05 | Permisos directos | VERIFICADO PARCIAL | Marian=`write` en ambas conexiones y admin=`owner` solo en la respuesta administrativa; queda una entrada `existingAccess` desconocida en tres carpetas. |
-| SP-06 | Accesos de aplicaciones | NO VERIFICADO | `list_item_permissions` no acredita grants `Sites.Selected` ni permisos app-only del tenant. |
+| SP-06 | Accesos de aplicaciones | VERIFICADO PREVIAMENTE (QA) | Concesión de aplicación `Sites.Selected` al sitio QA y rol `write` confirmados en conversaciones anteriores. El muestreo ACL delegado de esta batería no es la fuente de esa verificación. |
 | SP-07 | Herencia | PARCIAL | Roles de grupos aparecen en carpetas; metadatos `inheritedFrom` vacíos y no se comprobó el árbol completo. |
 | SP-08 | Bibliotecas | PARCIAL | Se inspeccionó `Documents`; no se enumeraron permisos de todas las bibliotecas del sitio. |
 | SP-09 | Carpetas | PARCIAL | Tres carpetas muestreadas; no se inspeccionaron todas las carpetas ni cada excepción individual. |
@@ -99,9 +99,9 @@ Se consultaron permisos en `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_
 
 - Miembro autorizado: PARCIAL. Marian tiene `write` visible en la biblioteca y carpetas muestreadas; falta comprobar pertenencia/grupos y acceso a todos los recursos.
 - Miembro sin asignación: NO VERIFICADO. No se seleccionó una identidad de control negativa.
-- Aplicación con consentimiento: NO VERIFICADO. No se consultaron grants Entra.
+- Aplicación con consentimiento: VERIFICADO PREVIAMENTE según confirmación del usuario; no se repite la auditoría.
 - Aplicación sin consentimiento: NO VERIFICADO. No se probó token ni se inspeccionó consentimiento.
-- `Sites.Selected`: NO VERIFICADO. Un grant de sitio específico debe existir además del permiso de aplicación consentido.
+- `Sites.Selected`: VERIFICADO PREVIAMENTE para el sitio QA, con concesión específica `write`, según confirmación del usuario. No extrapolar a producción.
 - `Sites.Read.All` / `Sites.ReadWrite.All`: NO VERIFICADO. No se inspeccionaron permisos app-only efectivos ni tokens.
 
 ## Hallazgos y acciones de auditoría
@@ -109,13 +109,13 @@ Se consultaron permisos en `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_
 1. No confundir IDs de perfil OAuth del conector con Object IDs de Entra.
 2. No inferir miembros de Owners/Members/Visitors a partir de sus ACLs.
 3. Investigar las tres entradas `existingAccess` de lectura con `type=unknown` en las carpetas QA; identificar su origen en SharePoint Admin Center o Graph con una identidad autorizada.
-4. Reconciliar el App ID/Object ID aportado con el Service Principal del tenant y leer grants delegados, app roles, asignaciones y credenciales.
-5. Obtener la concesión de sitio específica del service principal para QA y confirmar el rol `read`/`write` por separado de `Sites.Selected` consentido.
-6. Ejecutar pruebas negativas/positivas con una cuenta de control autorizada, sin alterar ACLs.
+4. Mantener como evidencia previa el consentimiento de aplicación y `Sites.Selected` con grant `write` limitado a QA; no repetir la comprobación salvo que cambie el principal, la aplicación o el sitio.
+5. Verificar por separado la obtención/uso del token desde Wix Runtime y el recorrido de escritura/read-back en un entorno Wix QA realmente aislado.
+6. Investigar las tres entradas `existingAccess` desconocidas y completar la cobertura ACL de documentos/carpetas si sigue siendo necesaria; esto no bloquea la verificación de consentimiento ya realizada.
 
 ## Límites de esta ejecución
 
 - La superficie disponible en esta sesión expone lectura delegada de SharePoint, no Microsoft Graph de directorio/Entra ni SharePoint Admin Center.
 - No se realizaron cambios de permisos, consentimientos, usuarios, grupos, credenciales, bibliotecas, carpetas ni documentos.
-- No se realizó prueba de escritura ni de acceso app-only.
+- No se realizó prueba de escritura desde Wix Runtime ni E2E en esta ejecución. La autorización app-only y el grant `Sites.Selected` del sitio QA se consideran verificados previamente, según confirmación del usuario.
 - Esta evidencia se limita al sitio QA indicado y no debe extrapolarse a producción.
