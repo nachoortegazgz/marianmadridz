@@ -1,7 +1,12 @@
 #requires -Version 7.0
 #requires -Modules Microsoft.Graph.Authentication
 [CmdletBinding()]
-param()
+param(
+    [ValidateRange(2000, 2099)]
+    [int]$Year = 2026,
+    [ValidateRange(1, 12)]
+    [int]$Month = 12
+)
 
 $ErrorActionPreference = 'Stop'
 
@@ -12,6 +17,8 @@ $ExpectedAccount = 'admin@marianmadrid.es'
 $DriveId = 'b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'
 $LibraryName = 'MarianMadrid_RegistroFiscal'
 $QaRootName = '_QA_SINTETICO'
+$YearSegment = $Year.ToString('D4')
+$MonthSegment = $Month.ToString('D2')
 $BaseUri = 'https://graph.microsoft.com/v1.0'
 $DriveUri = "$BaseUri/drives/$([uri]::EscapeDataString($DriveId))"
 
@@ -23,9 +30,16 @@ $DriveUri = "$BaseUri/drives/$([uri]::EscapeDataString($DriveId))"
 # This script creates folders only; it does not create, move, or delete files/business records.
 $TargetPaths = @(
     @{ Domain = 'C3_SYNTHETIC_DERIVED'; Path = "05_Paquetes_Gestoria_Trimestral/$QaRootName" },
-    @{ Domain = 'RAW_INVENTORY'; Path = "06_Inventario_y_Stock/$QaRootName/03_Fuentes_Atomicas_Raw/Movimientos_Fuente" },
-    @{ Domain = 'RAW_LABOR'; Path = "07_Laboral_RD8_2019/$QaRootName/01_Fuentes_Atomicas_Raw" },
-    @{ Domain = 'RAW_OPERATIONAL'; Path = "08_Auditoria_y_Trazabilidad/$QaRootName/01_Fuentes_Atomicas_Raw" }
+    @{ Domain = 'RAW_BOOKINGS'; Path = "08_Auditoria_y_Trazabilidad/$QaRootName/01_Fuentes_Atomicas_Raw/01_Reservas/$YearSegment/$MonthSegment" },
+    @{ Domain = 'RAW_ORDERS'; Path = "08_Auditoria_y_Trazabilidad/$QaRootName/01_Fuentes_Atomicas_Raw/02_Pedidos/$YearSegment/$MonthSegment" },
+    @{ Domain = 'RAW_PAYMENTS'; Path = "08_Auditoria_y_Trazabilidad/$QaRootName/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones/$YearSegment/$MonthSegment" },
+    @{ Domain = 'RAW_TPV'; Path = "08_Auditoria_y_Trazabilidad/$QaRootName/01_Fuentes_Atomicas_Raw/04_TPV/$YearSegment/$MonthSegment" },
+    @{ Domain = 'RAW_CASH'; Path = "08_Auditoria_y_Trazabilidad/$QaRootName/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/$YearSegment/$MonthSegment" },
+    @{ Domain = 'RAW_REFUNDS'; Path = "08_Auditoria_y_Trazabilidad/$QaRootName/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos/$YearSegment/$MonthSegment" },
+    @{ Domain = 'RAW_INVOICES'; Path = "08_Auditoria_y_Trazabilidad/$QaRootName/01_Fuentes_Atomicas_Raw/07_Facturas/$YearSegment/$MonthSegment" },
+    @{ Domain = 'RAW_DOCUMENTS'; Path = "08_Auditoria_y_Trazabilidad/$QaRootName/01_Fuentes_Atomicas_Raw/08_Documentos/$YearSegment/$MonthSegment" },
+    @{ Domain = 'RAW_INVENTORY'; Path = "06_Inventario_y_Stock/$QaRootName/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/$YearSegment/$MonthSegment" },
+    @{ Domain = 'RAW_LABOR'; Path = "07_Laboral_RD8_2019/$QaRootName/01_Fuentes_Atomicas_Raw/$YearSegment/Registros_Horarios_Mensuales/$MonthSegment" }
 )
 
 Connect-MgGraph -TenantId $TenantId -Scopes 'Sites.ReadWrite.All' -NoWelcome
@@ -127,8 +141,8 @@ $results = foreach ($entry in $TargetPaths) {
     }
 }
 
-if (@($results).Count -ne 4) {
-    throw "Se esperaban cuatro destinos QA canónicos; verificados: $(@($results).Count)."
+if (@($results).Count -ne 11) {
+    throw "Se esperaban once destinos QA (C3 + diez dominios RAW); verificados: $(@($results).Count)."
 }
 $results | ConvertTo-Json -Depth 6
-Write-Host 'OK: cuatro rutas QA verificadas dentro de MarianMadrid_RegistroFiscal. No se han creado archivos ni registros de negocio.' -ForegroundColor Green
+Write-Host "OK: once destinos QA verificados en MarianMadrid_RegistroFiscal para $YearSegment/$MonthSegment. No se han creado archivos ni registros de negocio." -ForegroundColor Green
