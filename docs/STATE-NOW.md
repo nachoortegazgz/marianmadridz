@@ -666,3 +666,12 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - Brecha confirmada: falta emitter desde `tpvCierres.web.js::generarCierreZ` hacia RawSourceOutbox/writer único. La colección outbox sigue sin provisionar en CMS y no hay productor Runtime conectado.
 - PA-01 y PA-04 quedan como candidatos prioritarios de configuración, no desplegados. PA-04 requiere autorización para mutar SharePoint y debe apuntar solo a QA `Documents/_QA_SINTETICO/`, nunca a la biblioteca histórica.
 - No se crearon flujos/carpetas/colecciones ni se habilitó escritura. `EXTERNAL_INTEGRATION_READ_ONLY=true`; release NO-GO.
+
+
+## Reintento de configuración de flujos M365 — 2026-12-13
+
+- QA SharePoint revalidado con `admin@marianmadrid.es`: sitio y biblioteca `Documents` accesibles; raíces QA 06/07/08 visibles bajo `_QA_SINTETICO`.
+- La conexión SharePoint primaria `marian@marianmadrid.onmicrosoft.com` respondió 403 en la resolución del sitio durante este intento; el acceso delegado admin no prueba la conexión de la cuenta operativa.
+- No existe en la sesión una acción invocable para Power Automate/Power Platform Management/Outlook, y la búsqueda de plugins no encuentra un conector Power Automate disponible. Por tanto, PA-01…PA-05 no se han creado/editado/activado ni se puede inspeccionar su run history desde aquí.
+- Auditoría ampliada: [reintento de configuración M365](audits/2026-12-13-POWER-AUTOMATE-DOSSIER-RECONCILIATION.md).
+- Sin mutaciones externas. Se mantiene `EXTERNAL_INTEGRATION_READ_ONLY=true`; no hay autorización para activar E2E ni tocar históricos.
