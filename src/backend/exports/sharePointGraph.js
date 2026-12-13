@@ -292,8 +292,13 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     if (!artifact || artifact.environment !== "synthetic-qa" ||
         typeof artifact.serialized !== "string" || !artifact.serialized ||
         typeof artifact.contentChecksum !== "string" || !/^[a-f0-9]{64}$/.test(artifact.contentChecksum) ||
-        typeof artifact.relativePath !== "string" || typeof artifact.fileName !== "string") {
+        typeof artifact.relativePath !== "string" ||
+        typeof artifact.fileName !== "string" || !/^[A-Za-z0-9._-]+\\.json$/.test(artifact.fileName)) {
         throw fail("RAW_GRAPH_ARTIFACT_INVALID");
+    }
+    const expectedChecksum = await hashSHA256(artifact.serialized);
+    if (expectedChecksum !== artifact.contentChecksum) {
+        throw fail("RAW_GRAPH_ARTIFACT_CHECKSUM_MISMATCH");
     }
     const { EXTERNAL_INTEGRATION_READ_ONLY } = await import("backend/internalConfig");
     if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
