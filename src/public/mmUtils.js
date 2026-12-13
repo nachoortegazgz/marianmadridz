@@ -277,13 +277,14 @@ function hasExplicitOffset(value) {
     return /(?:Z|[+-]\d{2}:\d{2})$/i.test(_safeTrim(value, 80));
 }
 
-export function getUtcDateFromMadridLocal(value) {
+export function getUtcDateFromMadridLocal(value, options = {}) {
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : new Date(value.getTime());
     const raw = _normalizeLocalIsoStr(value);
     if (!raw) return null;
     // A trailing Z is an absolute UTC instant (used by native Wix Bookings
     // timestamps), not a claim that the wall-clock fields are Madrid local time.
     if (/Z$/i.test(raw)) {
+        if (options?.rejectUtcZ === true) return null;
         const utc = new Date(raw);
         return Number.isNaN(utc.getTime()) ? null : utc;
     }
