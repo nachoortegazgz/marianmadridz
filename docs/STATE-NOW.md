@@ -52,7 +52,7 @@
 ## Intervención de código MVP-15/16 — 2026-12-13
 
 - **PR #1259 integrada:** merge commit `105c7fa0e158e906d774f2677cd4dd2600beca15`. Backend offline quality gates, Documentation quality y secret scanning finalizaron SUCCESS en el HEAD de PR `64b66d6a09d5ba99bd031c7578d9c6b3da67b1b2`. La auditoría de dependencias y su informe no se ejecutaron en el workflow PR; no se contabilizan como aprobados.
-- **MVP-16 — corrección parcial en esta rama:** `#html2.txt` ya no inserta los valores de horario mediante `innerHTML`; construye el contenido de dual booking con nodos DOM y `textContent`. Se añade contrato fuente que impide regresar a la asignación HTML insegura.
+- **MVP-16 — corrección parcial integrada:** PR #1261 sustituyó el `innerHTML` de horarios duales por nodos DOM/`textContent` y añadió contrato de regresión. PR #1271 incorporó el fallback de retorno por query y autorización server-side; falta verificar el retorno Cart V2 real en Wix Runtime.
 - **Pendiente MVP-16:** retorno de checkout sin contexto lightbox mediante query y WebMethod autenticado, más prueba de checkout real. No se afirma que la ruta esté implementada ni validada.
 - **MVP-17:** permanece pendiente. No se ha habilitado ni ejecutado notificación, limpieza E2E, ni escrituras de prueba. Debe mantenerse sink/mock y bloqueo de destinatarios reales.
 - **PR #1256:** sigue abierta y divergente respecto de `main`; el último compare observado informa 10 commits ahead y 10 behind. Reconciliar los tres archivos de documentación sobre HEAD actual antes de integrar.
