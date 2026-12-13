@@ -32,7 +32,7 @@ BeforeAll {
             if ($script:FolderStore.ContainsKey([string]$request.name)) {
                 throw "DUPLICATE_CREATE:$($request.name)"
             }
-            $item = @{ id="id-$($request.name)"; name=[string]$request.name; folder=@{}; webUrl="https://example.test/$($request.name)" }
+            $item = @{ id="id-$($request.name)"; name=[string]$request.name; folder=@{childCount=0}; webUrl="https://example.test/$($request.name)" }
             $script:FolderStore[[string]$request.name] = $item
             return $item
         }
@@ -49,7 +49,7 @@ BeforeAll {
 Describe 'Provision-MarianaMadridFiscalFolders safety and idempotence' {
     BeforeEach {
         $script:FolderStore = @{
-            '2025_HISTORICAL' = @{ id='historic-1'; name='2025_HISTORICAL'; folder=@{}; webUrl='https://example.test/historical' }
+            '2025_HISTORICAL' = @{ id='historic-1'; name='2025_HISTORICAL'; folder=@{childCount=0}; webUrl='https://example.test/historical' }
         }
         $script:PostCount = 0
     }
