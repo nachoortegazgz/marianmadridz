@@ -16,20 +16,35 @@ function memoryStore() {
     };
 }
 
+const sampleEnvelope = {
+    schemaVersion: "1.0.0",
+    eventId: "event-001",
+    eventType: "ORDER_CREATED",
+    sourceSystem: "WIX_V2",
+    sourceDomain: "orders",
+    occurredAt: "2026-12-13T10:00:00Z",
+    rawPayload: {
+        orderId: "order-001",
+        total: 10,
+        nullable: null,
+    },
+};
+
 const sample = {
     eventKey: "6:WIX_V2|5:orders|8:event-001|0:",
     eventId: "event-001",
+    eventType: "ORDER_CREATED",
     sourceDomain: "orders",
     environment: "synthetic-qa",
     occurredAt: "2026-12-13T10:00:00Z",
     relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
     fileName: "orders_CREATED_event-001.json",
     contentChecksum: "a".repeat(64),
-    serialized: "{\"schemaVersion\":\"1.0.0\"}",
+    serialized: JSON.stringify(sampleEnvelope),
     status: "PENDING",
 };
 
-test("raw outbox reserves event with deterministic ID and append-only pending record", async () => {
+test("raw outbox reservation satisfies the live Wix CMS required field contract", async () => {
     const store = memoryStore();
     const adapter = createRawSourceOutboxAdapter({
         getItemFn: store.getItem,
@@ -41,7 +56,28 @@ test("raw outbox reserves event with deterministic ID and append-only pending re
     assert.equal(result.item._id, "raw_" + "b".repeat(64));
     assert.equal(result.item.status, "PENDING");
     assert.equal(result.item.recordType, "RAW_SOURCE_EVENT");
+    assert.equal(result.item.eventType, sampleEnvelope.eventType);
+    assert.equal(result.item.schemaVersion, sampleEnvelope.schemaVersion);
+    assert.equal(result.item.idempotencyKey, sample.eventKey);
+    assert.deepEqual(result.item.payload, sampleEnvelope.rawPayload);
+    assert.equal(result.item.attempt, 0);
+    assert.equal(result.item.transportItemId, "");
+    assert.equal(result.item.deliveryStatus, "PENDING");
+    assert.equal(result.item.deliveryAttempts, 0);
     assert.ok(result.item.occurredAt instanceof Date);
+});
+
+test("reservation rejects envelopes missing fields required by the physical CMS collection", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async () => "b".repeat(64),
+    });
+    await assert.rejects(
+        adapter.reserveEvent({ ...sample, serialized: JSON.stringify({ ...sampleEnvelope, eventType: undefined }) }),
+        { code: "RAW_OUTBOX_PHYSICAL_REQUIRED_FIELDS_MISSING" }
+    );
 });
 
 test("concurrent reservations produce one owner and one duplicate", async () => {
@@ -74,7 +110,7 @@ test("same deterministic key with different bytes is rejected", async () => {
     );
 });
 
-test("delivery receipt is a separate immutable row", async () => {
+test("delivery receipt is a separate immutable row with the physical required fields", async () => {
     const store = memoryStore();
     const adapter = createRawSourceOutboxAdapter({
         getItemFn: store.getItem,
@@ -90,8 +126,29 @@ test("delivery receipt is a separate immutable row", async () => {
     assert.equal(receipt._id, "raw_" + "f".repeat(64) + "_delivered_1");
     assert.equal(receipt.recordType, "RAW_SOURCE_DELIVERY_RECEIPT");
     assert.equal(receipt.transportItemId, "graph-item-1");
+    assert.equal(receipt.eventType, sampleEnvelope.eventType);
+    assert.equal(receipt.schemaVersion, sampleEnvelope.schemaVersion);
+    assert.equal(receipt.idempotencyKey, sample.eventKey);
+    assert.deepEqual(receipt.payload, sampleEnvelope.rawPayload);
+    assert.equal(receipt.attempt, 1);
+    assert.equal(receipt.deliveryStatus, "DELIVERED");
+    assert.equal(receipt.deliveryAttempts, 1);
+    assert.equal(receipt.serialized, sample.serialized);
     assert.equal(store.rows.size, 2);
     assert.equal(store.rows.get("raw_" + "f".repeat(64)).status, "PENDING");
+});
+
+test("delivery receipt requires a real Graph item ID", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async () => "f".repeat(64),
+    });
+    await assert.rejects(
+        adapter.markDelivered({ ...sample, transport: { itemId: "" } }),
+        { code: "RAW_OUTBOX_TRANSPORT_ITEM_ID_REQUIRED" }
+    );
 });
 
 test("lists only pending RAW reservations from the synthetic QA ledger", async () => {
@@ -140,6 +197,7 @@ test("listPending skips immutable reservations that already have matching delive
         eventKey: "6:WIX_V2|5:orders|8:event-002|0:",
         eventId: "event-002",
         fileName: "orders_CREATED_event-002.json",
+        serialized: JSON.stringify({ ...sampleEnvelope, eventId: "event-002", rawPayload: { orderId: "order-002" } }),
     };
     await adapter.reserveEvent(second);
     const page = await adapter.listPending({ limit: 10, offset: 0 });
