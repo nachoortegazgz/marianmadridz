@@ -321,9 +321,20 @@ export function _normalizeLocalIsoStr(value) {
     if (!raw) return "";
     const normalized = raw.replace(/\s+/, "T");
     if (!LOCAL_ISO_PATTERN.test(normalized)) return "";
-    if (!isDateYmd(normalized.slice(0, 10))) return "";
-    const date = new Date(normalized);
-    if (Number.isNaN(date.getTime())) return "";
+    const match = normalized.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?$/i);
+    if (!match || !isDateYmd(match[1])) return "";
+
+    const hour = Number(match[2]);
+    const minute = Number(match[3]);
+    const second = Number(match[4] ?? 0);
+    if (hour > 23 || minute > 59 || second > 59) return "";
+
+    // Offset-free wall-clock strings are syntax only here. Parsing them with
+    // new Date(string) would make acceptance depend on the host's local TZ/DST.
+    if (hasExplicitOffset(normalized)) {
+        const date = new Date(normalized);
+        if (Number.isNaN(date.getTime())) return "";
+    }
     return normalized;
 }
 
@@ -358,24 +369,21 @@ export function getUtcDateFromMadridLocal(value, options = {}) {
         // represent the same wall-clock time in the business timezone.
         return actualLocal === target ? explicit : null;
     }
-    const localText = raw.length === 16 ? `${raw}:00` : raw;
-    const naive = new Date(`${localText}Z`);
+    const wallClock = raw.length === 16 ? `${raw}:00` : raw;
+    const wallClockSeconds = wallClock.replace(/\.\d{1,3}$/, "");
+    const naive = new Date(`${wallClock}Z`);
     if (Number.isNaN(naive.getTime())) return null;
-    const target = localText.slice(0, 19);
-    const offsets = new Set([-36, -12, 0, 12, 36].map((hours) =>
-        madridOffsetMinutes(new Date(naive.getTime() + hours * 60 * MS_PER_MINUTE))
-    ));
-    const matches = [];
-    for (const offsetMinutes of offsets) {
-        const candidate = new Date(naive.getTime() - offsetMinutes * MS_PER_MINUTE);
-        const parts = formatMadridParts(candidate, {
-            year: "numeric", month: "2-digit", day: "2-digit",
-            hour: "2-digit", minute: "2-digit", second: "2-digit"
-        });
-        if (parts && `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}` === target) matches.push(candidate);
-    }
-    // Reservation inputs must resolve to one instant; reject DST gaps and overlaps.
-    return matches.length === 1 ? matches[0] : null;
+
+    // A wall-clock value must map to exactly one instant in Europe/Madrid.
+    // Zero candidates means a spring DST gap; two candidates means an autumn fold.
+    const offsets = new Set([
+        madridOffsetMinutes(new Date(naive.getTime() - 12 * 60 * 60 * 1000)),
+        madridOffsetMinutes(new Date(naive.getTime() + 12 * 60 * 60 * 1000)),
+    ]);
+    const candidates = Array.from(offsets)
+        .map((offset) => new Date(naive.getTime() - offset * MS_PER_MINUTE))
+        .filter((candidate) => getMadridLocalStringNoZ(candidate) === wallClockSeconds);
+    return candidates.length === 1 ? candidates[0] : null;
 }
 
 function parseDate(value) {
@@ -393,7 +401,7 @@ export function _toDateSafe(value) {
 
 export function _readDate(value) {
     const clean = _safeTrim(value, 40);
-    if (isDateYmd(clean)) return clean;
+    if (DATE_YMD_PATTERN.test(clean)) return isDateYmd(clean) ? clean : null;
     const date = _toDateSafe(value);
     if (!date) return null;
     return getMadridDateYmd(date);
@@ -511,7 +519,12 @@ export function _cloneDeep(value) {
     if (value instanceof Date) return new Date(value.getTime());
     if (Array.isArray(value)) return value.map(_cloneDeep);
     return Object.entries(value).reduce((result, [key, child]) => {
-        result[key] = _cloneDeep(child);
+        Object.defineProperty(result, key, {
+            value: _cloneDeep(child),
+            enumerable: true,
+            configurable: true,
+            writable: true,
+        });
         return result;
     }, {});
 }

@@ -252,13 +252,6 @@ async function _getFiscalSystemConfig(traceId) {
 // SECCION 1 - HELPERS DE FECHA / AEAT
 // ============================================================================
 
-function _formatAEATDate(ymd) {
-    const clean = _safeTrim(ymd);
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(clean);
-    if (!match) return clean;
-    return `${match[3]}-${match[2]}-${match[1]}`;
-}
-
 function _formatAEATDateTimeMadrid(date) {
     const dt = date instanceof Date ? date : new Date();
     const parts = new Intl.DateTimeFormat("sv-SE", {
@@ -360,9 +353,17 @@ async function _getServicioCatalogo(catalogId, traceId) {
     if (!_looksLikeGuid(id)) return null;
     try {
         return await dalGet(SERVICIOS_CATALOGO_COL, id, "strong");
-    } catch (_) {
-        log.warn("Catalogo no encontrado", { traceId, catalogId: id });
-        return null;
+    } catch (cause) {
+        const error = new Error("CATALOG_LOOKUP_FAILED");
+        error.code = "CATALOG_LOOKUP_FAILED";
+        error.traceId = traceId || null;
+        error.cause = cause;
+        log.error("Catalog lookup failed", {
+            traceId: traceId || null,
+            catalogId: id,
+            errorCode: cause?.code || "CMS_PROVIDER_ERROR",
+        });
+        throw error;
     }
 }
 

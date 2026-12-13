@@ -7,6 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
 const suites = [
   "accountingLedger.writer.offline.test.mjs",
+  "eventLog.catalog-provider-failure.contract.test.mjs",
   "rawSourceEnvelope.contract.test.mjs",
   "rawSourceDomainSchemas.contract.test.mjs",
   "crons.jobsConfigParity.test.mjs",
