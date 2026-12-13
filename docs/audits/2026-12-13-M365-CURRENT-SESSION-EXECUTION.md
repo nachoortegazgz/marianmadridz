@@ -31,6 +31,8 @@
 - El transporte C3 trimestral sigue separado, usa `MarianMadrid_RegistroFiscal` y el perfil de secretos C3; no es el canal de hechos fuente.
 - `rawSourceWriter.js`, `rawSourceOutbox.js` y `rawSourceRecovery.js` implementan reserva determinista, recibo separado y recuperación. No se ha demostrado ejecución Runtime.
 - `sharePointGraph.contract.test.mjs` fija contractualmente el writer RAW al sitio QA y a `Documents`.
+- El wrapper público `rawSourceWriter.js` aplica `EXTERNAL_INTEGRATION_READ_ONLY` antes de reservar en CMS; con el latch activo devuelve `RAW_WRITER_EXTERNAL_READ_ONLY` sin reserva ni transporte. El core de pruebas está separado y no es una entrada Runtime prevista.
+- No se encontró conexión del wrapper a productores de dominio Wix Runtime. No hay captura de eventos operativa.
 - `EXTERNAL_INTEGRATION_READ_ONLY=true` permanece como barrera. No se añadió bandera ni se habilitó el writer.
 - La búsqueda de callers en el repositorio encuentra `writeRawSourceEvent`, `createRawSourceOutboxAdapter` y `recoverPendingRawSourceEvents` solo en sus definiciones, tests y documentación; no hay wiring a los handlers Wix ni a un job de Runtime. El adaptador apunta a `RawSourceOutbox`, colección que falta en CMS. Por tanto, el código RAW actual es una implementación aislada/offline, no un capturador activo.
 
