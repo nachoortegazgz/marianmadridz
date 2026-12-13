@@ -64,7 +64,7 @@ Assert-Equal $global:MMProvisionerTestStore.Count 9 'eight canonical roots plus 
 Assert-Equal $global:MMProvisionerTestStore['2025_HISTORICAL'].id 'historic-1' 'historical item id unchanged'
 Assert-Equal $global:MMProvisionerTestStore['2025_HISTORICAL'].name '2025_HISTORICAL' 'historical item name unchanged'
 foreach ($name in $firstNames) {
-    Assert-True $global:MMProvisionerTestStore.ContainsKey($name) "existing item retained: $name"
+    Assert-True (@($global:MMProvisionerTestStore.Keys) -contains $name) "existing item retained: $name"
 }
 
 # WhatIf must not issue POST, rename, delete, or mutate the historical sentinel.
