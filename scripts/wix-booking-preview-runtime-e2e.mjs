@@ -27,8 +27,8 @@ assert.equal(
 assert.ok(statePath, "BOOKING_MEMBER_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 assert.ok(testIdentity.name.length >= 2, "BOOKING_TEST_NAME_SECRET_REQUIRED");
-assert.match(testIdentity.email, /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/, "BOOKING_TEST_EMAIL_SECRET_INVALID");
-assert.match(testIdentity.phone, /^\\+?[0-9][0-9 ()-]{6,20}$/, "BOOKING_TEST_PHONE_SECRET_INVALID");
+assert.match(testIdentity.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/, "BOOKING_TEST_EMAIL_SECRET_INVALID");
+assert.match(testIdentity.phone, /^\+?[0-9][0-9 ()-]{6,20}$/, "BOOKING_TEST_PHONE_SECRET_INVALID");
 
 function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
     let url;
