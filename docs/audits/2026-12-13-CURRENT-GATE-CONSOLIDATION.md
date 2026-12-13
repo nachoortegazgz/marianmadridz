@@ -86,6 +86,19 @@ ACL observada en lectura:
 
 La auditoría P1-01 está en `docs/audits/2026-12-13-P1-01-SHAREPOINT-PHYSICAL-SEPARATION-READBACK.md`. El mapa físico de raíces está actualizado; aprovisionamiento QA permanece bloqueado por P1-02.
 
+## 2 quater. P1-02 — permisos e identidades
+
+La lectura ACL con perfil administrador confirma:
+- 05 y 07: Owners propietario y buzón del sitio propietario; no se acredita acceso de gestoría. El perfil operativo no puede enumerarlas.
+- RAW 08: Owners propietario, Members lectura.
+- RAW 06: Owners propietario, Visitors lectura, Members escritura.
+- En la raíz de biblioteca hay un principal directo no clasificado con roles vacíos; no se elimina sin confirmación.
+- Los perfiles `admin@` y `marian@` tienen lectura efectiva diferente, pero no se ha probado membresía directa en grupos. El buzón del sitio no es la cuenta operativa `marian@`.
+- No se ha verificado el grant app-only `Sites.Selected` en el sitio canónico.
+- `get_sensitivity_labels` devuelve catálogo vacío. El conector actual no expone políticas de retención, Audit, preservación ni protección contra borrado.
+
+P1-02 está auditado en lectura, pero las correcciones ACL quedan bloqueadas hasta identificar por correo al gestor y aprobar roles. La matriz propuesta está en `docs/audits/2026-12-13-P1-02-SHAREPOINT-PERMISSIONS-AUDIT.md`. No se cambió ninguna ACL, grupo, grant o política.
+
 ## 3. Secuenciador RAW
 
 Contrato objetivo: sequence monotónica, eventKey, eventChecksum, previousHash, entryHash versionado, reserva idempotente y recuperación fenced.
