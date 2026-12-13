@@ -136,7 +136,9 @@ test("confirmation page supports direct query return with server-side booking au
   assert.match(confirmationPage, /displayData\?\.bookingId/);
   assert.match(bookingDisplayBackend, /getConfirmedBookingForDisplay = webMethod\(\s*Permissions\.Anyone/);
   assert.match(bookingDisplayBackend, /_validateAndConsumeDisplayToken\(displayToken/);
-  assert.match(bookingDisplayBackend, /ownerId !== visitor\.memberId/);
+  assert.match(bookingDisplayBackend, /citaMemberId !== guardMemberId/);
+  assert.match(bookingDisplayBackend, /const visitor = await _getVisitorIdentity\(\)/);
+  assert.match(bookingDisplayBackend, /guardMemberId = visitor\.memberId/);
 });
 
 test("confirmation navigation uses canonical URL constants re-exported by mmUtils", () => {
