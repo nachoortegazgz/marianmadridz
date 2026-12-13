@@ -241,6 +241,25 @@ test("sanitized event identifiers cannot collide or overwrite raw evidence", asy
   }
 });
 
+test("reports verified delivery separately when the immutable receipt write fails", async () => {
+  const calls = [];
+  const result = await writeRawSourceEventCore(event(), {
+    outbox: {
+      async reserveEvent(record) { calls.push("reserve"); return { created: true, item: record }; },
+      async markDelivered() { calls.push("receipt"); throw Object.assign(new Error("CMS write timeout"), { code: "CMS_TIMEOUT" }); },
+    },
+    transport: async () => {
+      calls.push("transport");
+      return { itemId: "sp-verified-item", readBackVerified: true };
+    },
+  });
+  assert.equal(result.status, "DELIVERED_RECEIPT_PENDING");
+  assert.equal(result.deliveryVerified, true);
+  assert.equal(result.transportItemId, "sp-verified-item");
+  assert.equal(result.errorCode, "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED");
+  assert.deepEqual(calls, ["reserve", "transport", "receipt"]);
+});
+
 test("global read-only latch rejects before any outbox reservation or transport", async () => {
   let reservations = 0;
   let transports = 0;
