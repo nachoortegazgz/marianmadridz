@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 await import("./loader.mjs");
-const { uploadAndVerifySharePointPackage, uploadAndVerifyRawSourceArtifact } = await import("../exports/sharePointGraph.js");
+const { uploadAndVerifySharePointPackage, uploadAndVerifyRawSourceArtifact, syntheticQaPath } = await import("../exports/sharePointGraph.js");
 
 const originalFetch = globalThis.fetch;
 const originalGraphFlag = globalThis.__mmGraphFetchInstalled;
@@ -170,4 +170,24 @@ test("SharePoint upload requires the explicit synthetic QA secret flag", async (
     } finally {
         secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY = previous;
     }
+});
+
+
+test("syntheticQaPath inserts the QA boundary after the canonical RAW root for all three RAW domains", () => {
+    assert.equal(
+        syntheticQaPath("06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/2026/12"),
+        "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/_QA_SINTETICO/Movimientos_Fuente/2026/12",
+    );
+    assert.equal(
+        syntheticQaPath("07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/2026/Registros_Horarios_Mensuales/12"),
+        "07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/2026/Registros_Horarios_Mensuales/12",
+    );
+    assert.equal(
+        syntheticQaPath("08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/2026/12"),
+        "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/_QA_SINTETICO/01_Reservas/2026/12",
+    );
+    assert.throws(
+        () => syntheticQaPath("01_Facturacion_Emitida/2026/12"),
+        { code: "RAW_GRAPH_PATH_INVALID" },
+    );
 });
