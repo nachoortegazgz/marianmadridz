@@ -191,7 +191,7 @@ No se crearon pedidos, pagos, devoluciones, sesiones, movimientos, cierres Z, ni
 - [Gift Cards API](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/payments/gift-cards/gift-cards/introduction)
 - [Orders Settings — Invoice behavior](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/settings/orders-settings/introduction)
 - [Payments Transactions List](https://dev.wix.com/docs/api-reference/business-management/payments/cashier/payments/transaction/transactions-list)
-- [ADR-004 — Wix Payments como proveedor online](../../archive/2026-11/adr/ADR-004-payment-provider-wix-payments.md)
+- [ADR-004 — Wix Payments como proveedor online](../archive/2026-11/adr/ADR-004-payment-provider-wix-payments.md)
 - [Auditoría POS nativo 2026-11-23](../../archive/2026-11/qa/TPV-WIX-NATIVE-RECONCILIATION-AUDIT-2026-11-23.md)
 - [Issue #972 — clasificación de pagos históricos](https://github.com/nachoortegazgz/marianmadridz/issues/972)
 - [Get Order](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/get-order)
