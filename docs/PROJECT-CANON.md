@@ -5,9 +5,24 @@
 **Vigencia:** 2026-12-06 (arquitectura e invariantes). Las reglas operativas y de QA se centralizan en [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md).  
 **Estado:** ACTIVE.  
 
-## Directriz de oro — sitio QA
+## Directriz de oro — sitio Wix y repositorio documental QA
 
-`https://www.marianmadrid.es` (Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`) es el único sitio del proyecto y el entorno QA designado. En la consulta Wix del 2026-12-13 figura `Draft`; el último smoke público anónimo/read-only documentado (2026-12-11, run `48867793483`) devolvió HTTP 404 en `/` sin contenedores Wix. La causa exacta del 404 y la asignación efectiva del dominio al sitio no están verificadas. No afirmar que la URL pública responde hasta disponer de un smoke satisfactorio. El estado `Draft` no demuestra si el sitio fue publicado alguna vez. Wix exige publicar al menos una vez antes de crear un Test Site; `?rc=test-site` queda condicionado a esa precondición. No confundir Test Site con Editor Preview normal. La revisión publicada y Test Site comparten una única base CMS: las escrituras de ambas versiones afectan a los mismos datos. Solo se ejecutan los Scheduled Jobs de la revisión publicada. Antes de la primera publicación hay que aislar los efectos de los crons y eventos backend. La política operativa vigente prohíbe Wix CLI Preview y limita Editor Preview al workflow manual read-only. El sitio no tiene clientes reales ni actividad comercial real según la clasificación permanente aprobada por el propietario; los controles de autenticación, integridad, idempotencia, seguridad y efectos externos concretos permanecen vigentes.
+El sitio Wix actual es el único sitio del proyecto y se mantiene en modo de
+pruebas/Preview conforme a la instrucción vigente del propietario. Las pruebas
+de registros sintéticos se ejecutan desde Wix Preview con sandbox activo en las
+colecciones; la pasarela permanece desconectada y no hay actividad comercial
+real hasta el despliegue. No crear un segundo sitio Wix ni inferir aislamiento
+de datos únicamente por el nombre del entorno.
+
+SharePoint tiene un único destino documental: sitio
+`https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`,
+biblioteca `MarianMadrid_RegistroFiscal`. La biblioteca `Documentos` y el
+sitio `marianmadrid-QA-Sintetico-Integraciones` están revocados para este
+proyecto. El QA sintético se aísla mediante subcarpetas `_QA_SINTETICO`
+dentro de las raíces funcionales de la biblioteca canónica, con ACL separadas
+verificadas antes de cualquier escritura. La definición de rutas y gates está
+en [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y el estado comprobado en
+[STATE-NOW](STATE-NOW.md).
 
 El estado operativo se consulta en [STATE-NOW](STATE-NOW.md); los gates en [RELEASE-READINESS](RELEASE-READINESS.md); el contrato TPV en [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md). La guía consultiva IA está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
