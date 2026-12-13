@@ -73,7 +73,7 @@ No aparecieron en esa enumeración raíz `05_Paquetes_Gestoria_Trimestral` ni `_
 ## Próxima secuencia
 
 1. Completar inventario de callers por dominio y obtener contratos de payload/documento originales de Wix.
-2. Implementar los sobres y JSON Schemas de [RAW-SOURCE-EVENT-CONTRACTS](RAW-SOURCE-EVENT-CONTRACTS.md).
+2. Implementar los sobres y JSON Schemas de [RAW-SOURCE-EVENT-CONTRACTS](../architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
 3. Separar el exportador C3 legado del nuevo canal raw y mantenerlo bloqueado para producción.
 4. Solo después, preparar el mapa físico fuente/derivados y las ACL de desarrollo/producción.
 
