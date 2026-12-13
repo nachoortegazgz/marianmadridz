@@ -28,12 +28,21 @@
 - No mover, editar ni borrar históricos reales. CRUD solo en registros sintéticos aislados durante desarrollo.
 - No exponer secretos, storage state ni datos personales en logs/evidencias.
 
-## Discrepancia P0 de código
-`src/backend/exports/sharePointGraph.js` todavía apunta el transporte RAW al Site ID/Drive ID del sitio QA externo revocado y a la biblioteca `Documents` mediante constantes `RAW_QA_*`. La constante canónica usada por C3 no cambia ese destino RAW. Corregir antes de habilitar el escritor.
+## Estado del transporte RAW y QA físico
+La corrección de transporte RAW quedó integrada en PR #1293 (squash
+`2493206648305e69bdc20925584af006264f3ce8`): el writer usa
+`GRAPH_SITE_ID` y `GRAPH_DRIVE_ID`, valida el drive
+`MarianMadrid_RegistroFiscal` y enruta QA bajo la raíz funcional mediante
+`_QA_SINTETICO`. No queda pendiente aquella corrección de constantes.
+
+Sí queda pendiente ejecutar el provisionador exacto
+`scripts/m365/Provision-MarianaMadridRawQaTree.ps1` y comprobar las cuatro
+rutas de vuelta, ACL específicas y grant app-only del sitio canónico. Mantener
+`EXTERNAL_INTEGRATION_READ_ONLY=true` hasta acreditar esos gates.
 
 ## Próximas prioridades
 1. Reconciliar contrato CMS `RawSourceOutbox` y adaptador.
-2. Corregir el código Graph para el sitio/biblioteca canónicos.
+2. Provisionar y verificar las cuatro rutas QA con Drive ID exacto; configurar ACL y grant app-only canónicos.
 3. Verificar permisos actuales de ambos perfiles y grant app-only en el sitio canónico, aprovechando las reconexiones ya realizadas.
 4. Completar el inventario de productores RAW y contratos por dominio.
 5. Conectar Wix Runtime y certificar E2E sintético con idempotencia, read-back y SHA-256.
