@@ -1055,3 +1055,15 @@ test("BCORE-LOCK-07 storage read failure is not reported as a missing or release
   assert.equal(stored.payload.lockStatus, "ACTIVE", "failed read must not claim that the lease was released");
   assert.equal(stored.version, acquired.version, "failed read must not mutate the lock");
 });
+
+
+test("BOOKING-AMOUNT-02 rejects hexadecimal and exponent strings before persistence", async () => {
+  wixDataMock._reset();
+  for (const [index, totalAmount] of ["0x10", "1e2"].entries()) {
+    await assert.rejects(
+      () => BC._persistBooking(baseParams({ totalAmount }), `tr-invalid-money-${index}`),
+      (error) => error.code === BC.ERROR_CODES.INVALID_PAYLOAD
+    );
+  }
+  assert.equal((wixDataMock._store.get(CITAS) || []).length, 0);
+});
