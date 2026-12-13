@@ -26,6 +26,8 @@ const adminHtml = read("#htmlAdmin.txt");
 const bridge = read("src/public/widgetBridge.js");
 const adminPage = read("src/pages/ZONA MARIAN.gn7mx.js");
 const calendarPage = read("src/pages/Calendario de reservas 2.q39h6.js");
+const confirmationPage = read("src/pages/ConfirmacionReserva.q5vps.js");
+const bookingDisplayBackend = read("src/backend/reservas.web.js");
 const servicePage = read("src/pages/Pagina de servicio 2.xnfr4.js");
 const cashierBackend = read("src/backend/tpv/tpvCaja.web.js");
 
@@ -124,6 +126,17 @@ test("confirmation ticket shows one estimated total without tax breakdown", () =
   assert.doesNotMatch(confirmationHtml, /Base Imponible|I\.V\.A\.|21%/);
 });
 
+
+test("confirmation page supports direct query return with server-side booking authorization", () => {
+  assert.match(confirmationPage, /try\s*\{\s*context = await lightbox\.getContext\(\)/);
+  assert.match(confirmationPage, /typeof location\.query === "function"[\s\S]*?await location\.query\(\)/);
+  assert.match(confirmationPage, /const displayToken = _safeTrim\(query\?\.displayToken/);
+  assert.match(confirmationPage, /getConfirmedBookingForDisplay\(\{ bookingId, displayToken \}\)/);
+  assert.match(confirmationPage, /buildConfirmationWidgetPayload\(\s*displayContext/);
+  assert.match(bookingDisplayBackend, /getConfirmedBookingForDisplay = webMethod\(\s*Permissions\.Anyone/);
+  assert.match(bookingDisplayBackend, /_validateAndConsumeDisplayToken\(displayToken/);
+  assert.match(bookingDisplayBackend, /ownerId !== visitor\.memberId/);
+});
 
 test("confirmation navigation uses canonical URL constants re-exported by mmUtils", () => {
   const utils = read("src/public/mmUtils.js");
