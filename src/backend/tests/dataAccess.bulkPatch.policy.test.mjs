@@ -108,3 +108,34 @@ test("bulk patch policy rejects unapproved fields, actions and missing CAS", () 
         { fieldPath: "payload", action: "SET_FIELD", value: {} },
     ], null), { code: "BULK_PATCH_POLICY_CONDITION_REQUIRED" });
 });
+
+
+test("bulk patch policy allows idempotency transaction CAS and rejects unconditioned writes", () => {
+    assert.doesNotThrow(() => assertBulkPatchAllowed(collection, [
+        { fieldPath: "payload", action: "SET_FIELD", value: {} },
+        { fieldPath: "heartbeatAt", action: "SET_FIELD", value: new Date() },
+        { fieldPath: "expiresAt", action: "SET_FIELD", value: new Date() },
+        { fieldPath: "attempts", action: "SET_FIELD", value: 2 },
+        { fieldPath: "serviceId", action: "SET_FIELD", value: "service" },
+        { fieldPath: "traceId", action: "SET_FIELD", value: "trace" },
+        { fieldPath: "version", action: "INCREMENT_FIELD", value: 1 },
+        { fieldPath: "bookingId", action: "SET_FIELD", value: "booking" },
+    ], {
+        controlType: { $eq: CONTROL_TYPE.IDEMPOTENCY },
+        version: { $eq: 1 },
+    }));
+    assert.doesNotThrow(() => assertBulkPatchAllowed(collection, [
+        { fieldPath: "payload", action: "SET_FIELD", value: {} },
+        { fieldPath: "heartbeatAt", action: "SET_FIELD", value: new Date() },
+        { fieldPath: "version", action: "SET_FIELD", value: 1 },
+    ], {
+        controlType: { $eq: CONTROL_TYPE.IDEMPOTENCY },
+        heartbeatAt: { $eq: new Date() },
+    }));
+
+    assert.throws(() => assertBulkPatchAllowed(collection, [
+        { fieldPath: "payload", action: "SET_FIELD", value: {} },
+    ], {
+        controlType: { $eq: CONTROL_TYPE.IDEMPOTENCY },
+    }), { code: "BULK_PATCH_POLICY_CAS_CONDITION_INVALID" });
+});
