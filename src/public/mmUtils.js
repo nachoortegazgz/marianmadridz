@@ -281,7 +281,28 @@ export function getUtcDateFromMadridLocal(value) {
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : new Date(value.getTime());
     const raw = _normalizeLocalIsoStr(value);
     if (!raw) return null;
+    // A trailing Z is an absolute UTC instant (used by native Wix Bookings
+    // timestamps), not a claim that the wall-clock fields are Madrid local time.
+    if (/Z$/i.test(raw)) {
+        const utc = new Date(raw);
+        return Number.isNaN(utc.getTime()) ? null : utc;
+    }
     if (hasExplicitOffset(raw)) {
+        const explicit = new Date(raw);
+        if (Number.isNaN(explicit.getTime())) return null;
+        const localText = raw.replace(/(?:Z|[+-]\d{2}:\d{2})$/i, "");
+        const target = (localText.length === 16 ? `${localText}:00` : localText).slice(0, 19);
+        const parts = formatMadridParts(explicit, {
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+        });
+        const actualLocal = parts
+            ? `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`
+            : "";
+        // A numeric offset may disambiguate the autumn overlap, but must
+        // represent the same wall-clock time in the business timezone.
+        return actualLocal === target ? explicit : null;
+    }
         const explicit = new Date(raw);
         return Number.isNaN(explicit.getTime()) ? null : explicit;
     }
