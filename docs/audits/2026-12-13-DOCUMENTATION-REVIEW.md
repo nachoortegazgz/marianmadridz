@@ -47,9 +47,9 @@ Se inspeccionó el árbol recursivo del repositorio y se leyeron documentos de e
 
 - Se preserva la precedencia: instrucciones del propietario → fuentes oficiales del proveedor/normativa → código/tests del SHA → evidencia viva → documentación derivada → histórico.
 - Se preserva la separación entre diseño, código, CI, Runtime, tenant y despliegue.
-- Los enlaces añadidos apuntan a rutas nuevas de esta rama; deben verificarse en el diff final.
+- Se comprobó por árbol Git recursivo (745 entradas, sin truncamiento) la existencia de las rutas referenciadas por README, AI-CONTEXT e INDEX. La comprobación detectó dos enlaces heredados rotos al runbook TPV; se corrigieron para apuntar a `PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md`. Las referencias revisadas quedaron resueltas.
 - No se ha afirmado que toda la documentación del repositorio haya sido revisada línea por línea.
-- No se ejecutó una herramienta de link-check ni tests de código, porque el cambio es documental y la integración GitHub disponible permite lectura/escritura de archivos pero no una ejecución local del repositorio.
+- La comprobación de enlaces fue estática por resolución de rutas del árbol Git para los tres documentos de entrada; no es un validador exhaustivo de todos los enlaces del repositorio. No se ejecutaron tests de código ni un workflow CI, porque el cambio es documental y no se dispuso de ejecución local del repositorio.
 - No se modificó Wix, CMS, SharePoint, Power Automate, secretos, permisos, jobs ni producción.
 
 ## Pendientes de una siguiente auditoría
