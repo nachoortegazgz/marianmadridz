@@ -1251,7 +1251,7 @@ test("TPV WebMethods require an active Wix identity without staff-role authoriza
     ]);
     const identity = security.slice(
         security.indexOf("export async function getTpvIdentityContext"),
-        security.indexOf("\nexport async function requireCajero"),
+        security.indexOf("\nexport async function requireMarianManager"),
     );
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
