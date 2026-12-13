@@ -54,3 +54,14 @@ The earlier snapshot in this audit reported six physical roots and missing 05/07
 The previous six-root observation is retained as historical evidence, but it no longer describes the current library state. No folders were created in this intervention.
 
 Folder ACL is not closed by root enumeration: the primary Marian profile cannot enumerate 07_Laboral_RD8_2019 (404 itemNotFound); the admin profile can enumerate its two immediate subfolders. No permission was changed. The intended gestor and worker/representative access must be tested separately before any real labor data is loaded.
+
+
+## Addendum — root access matrix and restricted 05/07 folders (2026-12-13)
+
+Direct folder enumeration, not only root listing:
+- marian@marianmadrid.onmicrosoft.com can enumerate 01, 02, 03, 04, 06 and 08.
+- The same identity receives 404 itemNotFound for 05_Paquetes_Gestoria_Trimestral and 07_Laboral_RD8_2019.
+- admin@marianmadrid.es can enumerate all eight roots.
+- Admin's permission listing for 05 and 07 shows only the Owners group and tenant owner/app principal; no gestor/member entry was exposed.
+
+This means the two folders exist but are not available to the primary Marian identity through the current SharePoint connection. No ACL changes were made. Do not treat successful library-root enumeration as proof of folder-level access.
