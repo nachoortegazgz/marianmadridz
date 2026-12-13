@@ -25,6 +25,7 @@
 ## Integraciones y arquitectura
 
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — matriz por dominio de orígenes Wix, contrato RAW, outbox, rutas SharePoint, estado físico y brechas de integración.
 - [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01..PA-05, seguridad, idempotencia, QA y bloqueos; consultar STATE-NOW para configuración efectiva en tenant.
 - [Auditoría M365 / SharePoint read-only 2026-12-12](audits/2026-12-12-M365-READONLY-REVALIDATION.md) — acceso delegado, secretos por metadatos y bloqueos app-only/ACL/flows.
