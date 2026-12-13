@@ -28,7 +28,7 @@ Rama: `fix/layer2-raw-evidence-hardening`
 - **Secuencia/hash previo de cadena no implementados**: el outbox actual solo garantiza unicidad por eventKey mediante _id determinista y un recibo separado. No existe en este contrato un asignador de secuencia global ni una transacción multi-documento que permita reservar secuencia + evento + hash previo atómicamente. No se inventa una secuencia por timestamp ni una cadena concurrente no fiable. Este subpunto queda abierto y no debe declararse resuelto.
 
 ### P-E — entrega confirmada y recibo fallido
-- `rawSourceWriterCore.js:92-110`: cuando Graph confirma itemId y read-back, pero `markDelivered` falla, el writer devuelve `DELIVERED_RECEIPT_PENDING`, `deliveryVerified: true` y código estable `RAW_OUTBOX_DELIVERY_RECEIPT_FAILED`, conservando además `causeCode`. No lo confunde con fallo de transporte/no encolado.
+- `rawSourceWriterCore.js:92-110`: cuando Graph confirma itemId y read-back, pero `markDelivered` falla, el writer devuelve `DELIVERED_RECEIPT_UNCONFIRMED`, `deliveryVerified: true` y código estable `RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED`, conservando además `causeCode`. No lo confunde con fallo de transporte/no encolado.
 - `rawSourceRecovery.js:103-112`: la recuperación expone también `deliveryVerified: true` y la causa del fallo del recibo.
 - Tests añadidos en `rawSourceWriter.test.mjs` y `rawSourceRecovery.test.mjs`: simulan fallo CMS después de entrega verificada.
 
