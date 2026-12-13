@@ -173,8 +173,8 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 - La recuperación es una función explícita, no un cron desplegado ni una integración conectada a productores Wix.
 
 ### Preparación SharePoint QA
-- PR #1234 (`ops/sharepoint-raw-qa-tree-20261213`) permanece Draft. Añade un script local para provisionar diez destinos RAW bajo `_QA_SINTETICO` para un periodo año/mes, con cuenta/tenant/site/drive exactos, create-only y read-back por ID.
-- CI de PR #1234 ha pasado. El script no se ha ejecutado y no se afirma que las carpetas existan físicamente.
+- PR #1234 (`ops/sharepoint-raw-qa-tree-20261213`) se fusionó en `main` mediante squash commit `baf0c55dbde282a37e8ad075f9bb70d14228146d`. Añade un script local para provisionar diez destinos RAW bajo `_QA_SINTETICO` para un periodo año/mes, con cuenta/tenant/site/drive exactos, create-only y read-back por ID.
+- CI de PR #1234 y parser PowerShell 7: SUCCESS. El script no se ha ejecutado y no se afirma que las carpetas existan físicamente.
 - La ejecución debe realizarse localmente en PowerShell 7 por `marian@marianmadrid.onmicrosoft.com`; conservar la salida con IDs y webUrls como evidencia.
 
 ### Bloqueos externos que siguen abiertos
@@ -189,4 +189,4 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 - `EXTERNAL_INTEGRATION_READ_ONLY=true`; no habilitar escrituras reales.
 - No tocar Wix Live, SharePoint histórico, pagos, reservas, AEAT, certificados ni datos personales de producción.
 - CI offline completa del HEAD `7f2acb3e0dd884478b9a4c6e63e6adedd7c49abc`: SUCCESS (Layer 1, Layer 2, suite offline completa, Wix SDK checks y ESLint). PR #1233 sigue Draft y no se fusiona hasta revisión de código y evidencia QA aislada.
-- No fusionar ni ejecutar scripts de provisión hasta revisión de su contenido y autorización operativa local.
+- PR #1234 ya está fusionada como código; la ejecución física de scripts de provisión sigue pendiente de autorización y ejecución local por Marian.
