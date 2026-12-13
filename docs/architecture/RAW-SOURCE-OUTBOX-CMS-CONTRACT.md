@@ -68,6 +68,8 @@ The application accesses the collection only through the elevated, allowlisted b
 ## Code-review corrections in this revision
 
 - Added bounded, strongly consistent enumeration of pending synthetic-QA reservations.
+- Removed the legacy non-atomic findByEventId/appendPending writer adapter; dispatch now requires both deterministic reserveEvent and immutable markDelivered receipt operations.
+- Added sourceRevision to the artifact filename when supplied and a deterministic event-key hash suffix for long names, avoiding revision collisions and SharePoint segment-length failures without changing envelope values.
 - Added a recovery function that replays immutable payload bytes, pages past delivered reservations using deterministic receipt lookups, returns a continuation offset, and appends a receipt only after verified delivery.
 - Changed Graph conflict handling from unconditional failure to exact existing-item read-back and checksum comparison, resolving the lost-response retry case without overwrite.
 - Added pre-upload SHA-256 validation and a strict JSON filename allowlist to prevent corrupted outbox records or path-bearing filenames from creating unusable SharePoint artifacts.
