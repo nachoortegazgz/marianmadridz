@@ -14,7 +14,7 @@ Los mismos registros IDEMPOTENCY también se modificaban desde `updateBookingWri
 
 - Cada control IDEMPOTENCY nuevo incluye `version: 0` y `heartbeatAt` en la raíz y en `payload`.
 - Todas las transiciones de estado pasan por `_writeTransaction()`, que usa `bulkPatchItems()` con condición de tipo y versión esperada; el patch incrementa la versión de forma atómica.
-- Para filas históricas sin `version`, se usa temporalmente `heartbeatAt` como condición de comparación y se inicializa `version: 1`. Si falta el heartbeat raíz o la versión existente es inválida, se falla cerrado.
+- Para filas históricas sin `version`, se usa temporalmente el `heartbeatAt` raíz existente como condición de comparación y se inicializa `version: 1`; si faltan ambos, se falla cerrado. Las filas que ya tienen `version` usan esa condición incluso si falta el heartbeat raíz y lo reparan en el patch. Una versión existente con tipo/valor inválido se rechaza.
 - El resultado sin fila actualizada se resuelve con lectura fuerte. Solo se acepta como idempotente si el payload completo coincide, excluyendo el heartbeat técnico; si no, se devuelve `TRANSACTION_WRITE_CONFLICT`.
 - `updateBookingWriterIntent()` reintenta conflictos y vuelve a leer antes de combinar F1/F2. `claimTransaction()` convierte conflicto de CAS en `CLAIM_RACE`. `_completeTransaction()` devuelve error estructurado; `_failTransaction()` propaga el fallo para que la saga registre que no pudo persistir el estado.
 - La allowlist `DATA_ACCESS_BULK_PATCH_POLICY` añade únicamente el tipo IDEMPOTENCY, campos concretos y condición obligatoria `controlType` + `version` o heartbeat histórico. No se amplía la política genérica de otras colecciones.
