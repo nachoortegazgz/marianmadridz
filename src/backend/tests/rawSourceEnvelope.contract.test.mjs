@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildRawSourceEnvelope, buildRawSourceEventKey } from "../rawSource/rawEnvelope.js";
+import { buildRawSourceEnvelope, buildRawSourceEventKey, serializeRawSourceEnvelope } from "../rawSource/rawEnvelope.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const schema = JSON.parse(readFileSync(join(here, "../schemas/raw-source-envelope-1.0.0.schema.json"), "utf8"));
@@ -31,6 +31,22 @@ test("rejects arrays, class instances and non-JSON payload values", () => {
   const circular = {}; circular.self = circular;
   assert.throws(() => buildRawSourceEnvelope(validInput({ rawPayload: circular })), /RAW_ENVELOPE_RAW_PAYLOAD_JSON_OBJECT_REQUIRED/);
 });
+test("canonical serialization is reproducible across producer key insertion orders", () => {
+  const first = buildRawSourceEnvelope(validInput({
+    rawPayload: { z: 3, nested: { beta: 2, alpha: 1 }, "2": "two", "10": "ten", amount: 12.34 },
+  }));
+  const second = buildRawSourceEnvelope(validInput({
+    rawPayload: { amount: 12.34, "10": "ten", "2": "two", nested: { alpha: 1, beta: 2 }, z: 3 },
+  }));
+  const serializedFirst = serializeRawSourceEnvelope(first);
+  const serializedSecond = serializeRawSourceEnvelope(second);
+  assert.equal(serializedFirst, serializedSecond);
+  assert.deepEqual(JSON.parse(serializedFirst), JSON.parse(serializedSecond));
+  assert.equal(serializedFirst.endsWith("\\n"), false);
+  assert.equal(serializedFirst.charCodeAt(0) === 0xFEFF, false);
+  assert.match(serializedFirst, /"10":"ten","2":"two"/);
+});
+
 test("validates identity, domain and environment without coercion", () => {
   assert.throws(() => buildRawSourceEnvelope({}), /RAW_ENVELOPE_EVENTID_REQUIRED/);
   assert.throws(() => buildRawSourceEnvelope(validInput({ sourceDomain: "unknown" })), /RAW_ENVELOPE_SOURCE_DOMAIN_INVALID/);
