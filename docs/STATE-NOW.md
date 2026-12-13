@@ -2,6 +2,14 @@
 
 > **Esta rectificación prevalece sobre snapshots anteriores de permisos, conexiones, sitios QA y procedimientos SharePoint.** El registro histórico se conserva para auditoría; no debe ejecutarse como instrucción vigente.
 
+### P1-01 — lectura física de separación RAW / derivados (2026-12-13)
+- El perfil administrador enumera las ocho raíces 01–08; el perfil operativo enumera 01/02/03/04/06/08 y no ve 05/07 por ACL, aunque ambas existen.
+- 08/01_Fuentes_Atomicas_Raw tiene ocho carpetas de dominio; 06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente existe; 07/01_Fuentes_Atomicas_Raw existe; 05/2026-T4 contiene tres subcarpetas de derivados.
+- Las carpetas de origen/derivados inspeccionadas estaban vacías. No se movió ni transformó histórico.
+- Faltan `_QA_SINTETICO` y los segmentos año/mes bajo 05/06/07/08 que exige el transporte. No crear hasta cerrar ACL.
+- ACL leída: 05/07 Owners; RAW 08 Owners + Members lectura; RAW 06 Owners + Visitors lectura + Members escritura. P1-02 debe resolver privilegios e identidad del gestor.
+- Auditoría: `docs/audits/2026-12-13-P1-01-SHAREPOINT-PHYSICAL-SEPARATION-READBACK.md`.
+
 ### Destino único y regla documental
 - Único sitio del proyecto: `MarianMadridCumplimiento`.
 - Única biblioteca: `MarianMadrid_RegistroFiscal`. La biblioteca `Documentos`/ `Documents` no se usa en este proyecto.
