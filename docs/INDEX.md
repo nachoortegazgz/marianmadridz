@@ -33,6 +33,7 @@
 - [PREDEPLOY-RECOVERED-WORK-2026-12-12](PREDEPLOY-RECOVERED-WORK-2026-12-12.md) — recuperación de revisiones interrumpidas y matriz predespliegue.
 - [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
 - [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — resolvedor puro; sin writer/ACL/creación de carpetas.
+- [EFFECTIVE-IMPLEMENTATION-WORKFLOW](architecture/EFFECTIVE-IMPLEMENTATION-WORKFLOW.md) — flujo obligatorio de baseline, rama única, SSOT, PR, CI y validación externa.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — precedencia y conservación histórica.
 
 ## Integración AEAT
