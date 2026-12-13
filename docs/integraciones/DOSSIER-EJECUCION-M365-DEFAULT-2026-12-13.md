@@ -88,6 +88,25 @@ La captura aportada por el propietario muestra la página **Certificados y secre
 
 **Conclusión:** queda identificado el nombre descriptivo de un client secret de la aplicación Entra. Esto no demuestra que exista una variable de entorno Secret en Power Platform, ni que Wix Secrets Manager contenga ese valor, ni que el secreto esté vigente/usable en runtime. Tampoco se ve en la captura un segundo secreto específico de SharePoint. Para la aplicación Graph, SharePoint normalmente se autoriza mediante permisos Graph y concesión al sitio; no se presupone una segunda credencial solo por el nombre del recurso.
 
+### 2.4.4 Evidencia visual aportada — Permisos de API
+
+La captura de **Registros de aplicaciones → `wix-marianmadrid-capa3-sync` → Permisos de API** muestra una única entrada configurada:
+
+| API | Permiso | Tipo | Consentimiento |
+|---|---|---|---|
+| Microsoft Graph | `Sites.Selected` | Aplicación | Concedido para el inquilino (estado visible: concedido para marianmadrid) |
+
+La descripción visible del permiso es **“Access selected site collections”**. La columna de consentimiento de administrador indica que sí se necesita; la fila aparece con indicador verde y estado de consentimiento concedido.
+
+**Interpretación operativa:** la aplicación tiene el permiso de aplicación `Sites.Selected` consentido en Entra ID. Este permiso, por sí solo, no concede acceso a todos los sitios SharePoint. Debe existir además una concesión explícita a la aplicación sobre el sitio concreto `/sites/MarianMadridCumplimiento`, con el rol mínimo requerido. La captura no acredita que esa concesión por sitio exista ni cuál es su rol.
+
+**No añadir `Sites.ReadWrite.All` ni otros permisos amplios para compensar una concesión de sitio ausente.** Primero consultar el grant existente en el sitio canónico y documentar su appId, displayName, roles y estado. Si no existe, preparar la concesión mínima necesaria y solicitar aprobación antes de modificarla.
+
+Pendiente de evidencia:
+- Grant de aplicación sobre `MarianMadridCumplimiento`.
+- Rol concedido en el sitio (por ejemplo, `write` si la aplicación debe crear archivos RAW; no asumir que ya está concedido).
+- Prueba de token app-only y operación mínima de lectura/escritura sintética, con verificación de contenido y SHA-256.
+
 ### 2.4.3 Identificadores confirmados — información general de la App Registration
 
 Datos facilitados textualmente desde Entra ID → Registros de aplicaciones → `wix-marianmadrid-capa3-sync` → Información general:
