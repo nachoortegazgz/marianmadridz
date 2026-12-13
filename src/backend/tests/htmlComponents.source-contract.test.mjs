@@ -262,20 +262,21 @@ test("TPV parent-origin allowlist includes the Wix parastorage parent host", () 
   assert.ok(tpvHtml.includes('.parastorage.com'));
 });
 
-test("dual booking slots show both phase times and the F2 gap while preserving the payload", () => {
+test("dual booking slot buttons show only the Phase 1 start while preserving both phases in the payload", () => {
   const renderStart = calendarHtml.indexOf("function renderSlots(raw){");
   const renderEnd = calendarHtml.indexOf("\nfunction buildBookingPayload", renderStart);
   assert.ok(renderStart >= 0 && renderEnd > renderStart);
   const renderer = calendarHtml.slice(renderStart, renderEnd);
-  assert.match(renderer, /phase2Start=slot\?\.slotF2\?\.localStartDate/);
-  assert.match(renderer, /Fase 2 · /);
-  assert.match(renderer, /espera /);
+  assert.match(renderer, /phase1\.textContent=slotTime\(slotStart\(slot\)\)/);
+  assert.doesNotMatch(renderer, /phase2Start|Fase 2|espera |exposici[oó]n/i);
+  assert.match(renderer, /aria-label","Hora de inicio disponible "/);
   assert.match(renderer, /aria-pressed/);
   assert.match(calendarHtml, /function slotGapMinutes\(slot\)/);
   const payloadStart = calendarHtml.indexOf("function buildBookingPayload()");
   const payloadEnd = calendarHtml.indexOf("\nfunction confirmBooking", payloadStart);
   assert.ok(payloadStart >= 0 && payloadEnd > payloadStart);
-  assert.match(calendarHtml.slice(payloadStart, payloadEnd), /slotF2:b/);
+  assert.match(calendarHtml.slice(payloadStart, payloadEnd), /slotF1:a,slotF2:b/);
+  assert.match(calendarHtml, /state\.slots=normalized\.filter\(Boolean\)/);
 });
 
 test("booking preferences do not promise preferred-professional assignment", () => {

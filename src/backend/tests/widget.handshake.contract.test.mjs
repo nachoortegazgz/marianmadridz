@@ -304,12 +304,18 @@ test("service iframe validates parent source, exact origin and a cryptographic s
   assert.doesNotMatch(servicePage, /allowOpaqueOrigin:\s*true/);
 });
 
-test("calendar dual availability shows both phase times and the actual gap", () => {
-  assert.match(calendar, /function slotGapMinutes\(slot\)/);
-  assert.match(calendar, /Fase 2 · /);
-  assert.match(calendar, /espera /);
-  assert.match(calendar, /Fase 1 /);
-  assert.match(calendar, /aria-pressed/);
+test("calendar dual availability exposes only the Phase 1 start and retains the dual-slot contract", () => {
+  assert.ok(calendar.includes("function renderSlots(raw){"));
+  assert.ok(calendar.includes("function slotGapMinutes(slot){"));
+  assert.ok(calendar.includes("slotF1:"));
+  assert.ok(calendar.includes("slotF2:"));
+  assert.ok(calendar.includes("pairToken:"));
+  assert.ok(calendar.includes('aria-label","Hora de inicio disponible "'));
+  const renderStart = calendar.indexOf("function renderSlots(raw){");
+  const renderEnd = calendar.indexOf("\nfunction buildBookingPayload", renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart);
+  assert.doesNotMatch(calendar.slice(renderStart, renderEnd), /slot-phase2|Fase 2 · |espera /);
+  assert.ok(calendar.includes("aria-pressed"));
 });
 
 test("calendar booking requests fail cleanly when postMessage cannot be sent and ignore stale replies", () => {
