@@ -100,3 +100,14 @@
 - [ ] Aprobación expresa del propietario antes de publicación, escrituras comerciales, cargos o remisiones fiscales.
 
 **Estado vigente: NO-GO comercial y fiscal.** El merge de GitHub no publica ni sincroniza Velo en Wix. CI offline no acredita Runtime, persistencia Live, permisos efectivos ni conformidad fiscal.
+
+
+## Corrección SharePoint — 2026-12-13
+
+- [x] Biblioteca raw correcta: `Documentos` / `Documentos compartidos`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`.
+- [x] Ocho dominios raw y stock provisionados como carpetas vacías.
+- [ ] Verificar ACL efectiva de gestoría, administradores y app Wix.
+- [ ] Crear ruta laboral solo tras demostrar segregación de permisos.
+- [ ] Crear derivados solo tras aprobar ruta y ACL diferenciada.
+- [ ] Verificar el secreto Wix `MM_GRAPH_DRIVE_ID` (valor no leído ni cambiado).
+- [ ] Implementar y probar writer raw independiente con read-back SHA-256.
