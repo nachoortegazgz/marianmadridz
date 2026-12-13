@@ -26,7 +26,7 @@ Cada dominio tendrá un JSON Schema independiente que compone este sobre. El sob
   "schemaVersion": "1.0.0",
   "eventId": "ID estable del evento fuente o ID determinista documentado del envelope",
   "eventType": "TIPO_ORIGINAL_DEL_EVENTO",
-  "sourceSystem": "WIX_BOOKINGS_V2 | WIX_ECOMMERCE | WIX_STORES | WIX_PAYMENTS | MARIAN_TPV | MARIAN_CASH | MARIAN_LABOR",
+  "sourceSystem": "WIX_BOOKINGS_V2 | WIX_ECOMMERCE | WIX_STORES | WIX_CASHIER | WIX_PAYMENTS | MARIAN_TPV | MARIAN_CASH | MARIAN_LABOR",
   "sourceDomain": "bookings | orders | payments | tpv | cash | invoices | refunds | inventory | labor | documents",
   "sourceCollection": "colección nativa o CMS exacta, si aplica",
   "sourceRecordId": "ID original del registro",
@@ -68,8 +68,10 @@ Los siguientes nombres son familias contractuales objetivo, no afirmación de qu
 | Dominio | Hechos separados que se deben capturar | IDs/vínculos originales mínimos | Fuente primaria |
 |---|---|---|---|
 | Reservas | booking created, confirmed, rescheduled, canceled, status changed | eventId, bookingId, serviceId/resourceId si vienen en el payload, revisión | Bookings V2 |
-| Pedidos | order created, updated, approved, canceled, status changed | eventId, orderId, lineItemId, catálogo/variante | Wix eCommerce Orders |
-| Pagos | payment intent, authorization, capture/paid, failed, transaction update, settlement cuando exista | paymentId, transactionId, orderId, PSP reference, moneda | Order Transactions / proveedor |
+| Pedidos | order created, updated, approved, canceled, status changed | eventId, orderId, lineItemId, catálogo/variante | Wix eCommerce Orders API y eventos nativos |
+| Transacciones de pedido | payment/refund added, payment updated, refund completed | eventId, orderId, paymentId, refundId, refund transaction IDs | Wix eCommerce Order Transactions |
+| Pagos Cashier | transaction created/updated, payment completed, refund created/updated | eventId, transactionId, providerTransactionId, wixAppOrderId, Cashier order ID | Wix Cashier Payment Event / Refund Created / Refund Updated; Transactions List solo snapshot |
+
 | TPV | sale intent, line change, cada parcial de pago, confirmación del operador, Ticket X | saleId, orderId, transactionId, paymentIntentId, ticketId | TPV CMS + Orders/Transactions |
 | Caja | cash movement, cash count, opening/closing event, Ticket Z | movementId, sequenceId, sessionId, closeId, linked event IDs | MovimientosCaja / cierre TPV |
 | Facturas emitidas | invoice issued/published/voided, credit note/rectifying invoice issued | invoiceId, invoice number/series, original invoice reference, source order/transaction IDs cuando existan | Wix Invoices o writer fiscal validado |
@@ -80,6 +82,37 @@ Los siguientes nombres son familias contractuales objetivo, no afirmación de qu
 | Documentos | original document created/received/attached/replaced, audit action | documentId, parent sourceRecordId, version, original bytes | sistema de origen |
 
 No emitir un evento artificial para completar una secuencia. Si una fuente no ofrece un evento nativo, se podrá crear un snapshot de lectura con `eventType=SOURCE_SNAPSHOT`, `snapshotAt`, método de consulta, paginación y límites; nunca se etiquetará como webhook ni como hecho ocurrido en ese instante.
+
+## 3.1 Autoridad Wix para pedidos, pagos y refunds — decisión P0-02
+
+La Orders API de Wix eCommerce es la fuente autoritativa de pedidos del sitio. La consulta en vivo confirmó que cubre líneas procedentes de Wix Bookings y Wix Stores. La colección CMS eCommerce/Orders devolvió 34 registros y sus 34 IDs coincidieron con los 34 pedidos de la API; se conserva como vista/colección CMS, no como sustituto del evento nativo ni del historial de revisiones. Stores/Orders devolvió 1 registro y la documentación oficial la define como colección de sistema read-only (sin create/update/remove); no es la fuente SSOT.
+
+Pagos y pedidos son hechos distintos. El pedido describe la compra; el pago/transacción describe el movimiento/registro de fondos. Wix documenta estas APIs separadamente:
+- eCommerce Order Transactions conserva registros de pagos/refunds asociados al orderId; no ejecuta por sí misma el cobro ni el reembolso.
+- Wix Cashier Transactions List proporciona historial de transacciones del sitio y es útil como SOURCE_SNAPSHOT de reconciliación, no como evento original.
+- Wix Cashier Payment Event es el webhook recomendado para notificar transacciones de todos los PSP. Refund Created y Refund Updated son eventos separados para los refunds.
+- Los eventos específicos de Wix Payments no sustituyen al evento Cashier global si hay más de un PSP.
+
+**Vínculo Cashier → eCommerce confirmado:** el identificador de pedido de Cashier (order.id) no es el ID de Wix eCommerce. El vínculo expuesto por el esquema es order.description.wixAppOrderId. En la lectura de prueba, las 8 transacciones Cashier tenían 8 wixAppOrderId únicos y los 8 coincidían con pedidos de eCommerce. Se deben conservar ambos identificadores y no sobrescribir uno con el otro.
+
+**Cobertura observada en el sitio (solo lectura):** 34 pedidos eCommerce; 34/34 grupos de Order Transactions; 8 registros de pago y 1 refund; 8 transacciones Cashier enlazadas mediante wixAppOrderId. La lectura inicial P0-01 que anotó eCommerce/Orders=1 se corrige a 34 en la auditoría P0-01 actualizada y en el informe P0-02.
+
+**Eventos y brecha de implementación:**
+- El código actual exporta order created/updated/canceled y order payment status updated.
+- El Velo event wixEcom_onOrderTransactionsUpdated está documentado, pero no se habilita por esta decisión: la suite actual contiene una aserción negativa que exige que events.js no lo exporte. Su disponibilidad y entrega en Runtime deben verificarse antes de reconsiderarlo.
+- No se encontró handler ni suscripción acreditada para Cashier Payment Event, Refund Created o Refund Updated.
+- La lectura de Order Transactions usada por conciliación no equivale a archivar el evento raw.
+- RawSourceOutbox sigue vacía y no hay evidencia de productores de dominio conectados a writeRawSourceEvent.
+
+Reglas:
+1. Mantener ORDER_CREATED/UPDATED/CANCELED/PAYMENT_STATUS_UPDATED separados de ORDER_TRANSACTIONS_UPDATED y de los eventos Cashier/Refund.
+2. Conservar el event ID y payload original de cada fuente, junto con orderId, paymentId, refundId y provider IDs solo cuando vengan del evento.
+3. Conservar Cashier transactionId, Cashier order.id y order.description.wixAppOrderId como campos diferentes.
+4. Las lecturas de lista/historial se etiquetan SOURCE_SNAPSHOT con método, filtros, momento, paginación y límites. No se presentan como webhook.
+5. No ejecutar Add Payments, Update Payment Status, Refund Payments ni operaciones de movimiento de dinero desde el capturador raw.
+6. No duplicar eventos Velo y webhooks de app sin idempotencia basada en la identidad nativa y el tipo de evento.
+
+Documentación oficial: Orders API Search Orders; Working with Payments, Transactions, and Orders; Order Transactions API; Cashier Transactions List; Cashier Payment Event; Refund Created/Updated; Wix Stores Collections; Velo onOrderTransactionsUpdated. La evidencia y el alcance de pruebas están en docs/audits/2026-12-13-P0-02-WIX-ORDERS-PAYMENTS-SOURCE-AUTHORITY.md.
 
 ## 4. Contratos y validaciones por dominio
 
