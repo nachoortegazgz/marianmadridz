@@ -212,3 +212,43 @@ No escribir todavía JSON Schemas definitivos para payloads de Wix que no se han
 - Wix Query Automations: https://dev.wix.com/docs/api-reference/business-management/automations/automations/automations-v2/query-automations
 - Wix Resolve Triggers: https://dev.wix.com/docs/api-reference/business-management/automations/triggers/trigger-catalog/resolve-triggers
 - Wix Get Trigger By App Id And Key: https://dev.wix.com/docs/api-reference/business-management/automations/triggers/trigger-catalog/get-trigger-by-app-id-and-key
+
+
+## Corrección/ampliación: Wix REST webhooks fuera del catálogo de Automations — 2026-12-13
+
+La conclusión anterior “no se encontró un trigger genérico de movimientos de inventario” se refería al **Trigger Catalog de Wix Automations** (91 entradas), no a todos los eventos REST de Wix. La documentación oficial confirma webhooks nativos REST de Catalog V3 que no aparecen como triggers de Automations.
+
+### Inventario V3: eventos REST disponibles
+
+La documentación de Wix identifica:
+- `inventory-item-created`
+- `inventory-item-updated`
+- `inventory-item-updated-with-reason`
+- `inventory-item-stock-status-updated`
+- `inventory-item-deleted`
+
+El ejemplo oficial de `inventory-item-updated-with-reason` contiene un sobre con `id`, `entityFqdn`, `slug`, `entityId`, `actionEvent.bodyAsJson.currentEntity`, `reason`, `appId`, `modifiedFields` y `eventTime`. El estado actual del inventario es por variante y ubicación (`variantId` + `locationId`). Esto abre una fuente de eventos para registrar cambios de inventario, pero el payload ejemplificado no debe presumirse como libro contable completo de movimientos ni como delta before/after: se conservará íntegro y se contrastará con las APIs nativas/ajustes operativos.
+- Documentación: https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/inventory-item-updated-with-reason
+- Introducción: https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/inventory-items-v3/introduction
+- Modelo: https://dev.wix.com/docs/api-reference/business-solutions/stores/catalog-v3/about-inventory-management
+
+### Pagos y devoluciones: webhook transversal recomendado
+
+La guía oficial de Wix “Working with Payments, Transactions, and Orders” distingue Orders de Payments/Transactions y recomienda Wix Cashier **Payment Event** para recibir eventos de transacciones de todos los PSP. Para refunds, la documentación dirige a **Refund Created** y **Refund Updated**. Los webhooks de Orders no sustituyen los de transacciones y viceversa.
+- Payment Event: https://dev.wix.com/docs/api-reference/business-management/payments/cashier/cashier-pay/payment-event/introduction
+- Guía de elección: https://dev.wix.com/docs/api-reference/business-management/payments/working-with-payments-transactions-and-orders
+- Refund Created / Updated: https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-created y https://dev.wix.com/docs/api-reference/business-management/payments/refunds/refund-updated
+
+### Facturas: REST webhook v4 y API de documento
+
+La búsqueda oficial también localiza el webhook REST `invoice-created` de `wix.invoices.invoices.v4.invoice` y el API Invoices v4 `Generate PDF Document` + `Get Invoice.documentInfo.downloadUrl`. Sin embargo, la app instalada en el sitio se identifica como Wix Invoices V1, y la documentación advierte que Invoices API v4 puede responder 428 si el sitio aún no está migrado. Por tanto, V4 es una ruta candidata que requiere comprobar compatibilidad/migración real; no se ha llamado ni se afirma que esté disponible. No generar ni recuperar documentos hasta confirmar versión y permisos.
+- Invoice Created: https://dev.wix.com/docs/api-reference/business-management/get-paid/invoices/invoices/invoice-created
+- Invoices API introduction/migration notice: https://dev.wix.com/docs/api-reference/business-management/get-paid/invoices/invoices/introduction
+- Generate PDF: https://dev.wix.com/docs/api-reference/business-management/get-paid/invoices/invoices/generate-pdf-document
+- Get Invoice: https://dev.wix.com/docs/api-reference/business-management/get-paid/invoices/invoices/get-invoice
+
+### Suscripción y estado real: aún no verificados
+
+La existencia de una referencia webhook no demuestra que la aplicación de integración tenga la suscripción registrada ni que un endpoint receptor esté publicado y autenticado. La documentación de Wix describe la configuración de webhooks como parte de los componentes de una app; no se ha identificado/validado aquí la app propietaria, suscripciones, endpoint URL, entrega, reintentos o validación JWT. Tampoco se ha probado un callback.
+
+**Corrección de arquitectura:** los eventos REST de Inventory V3 y Payment/Refund pueden ser fuentes primarias candidatas de eventos; Wix Automations queda separado como orquestación de negocio. La siguiente tarea P0 es identificar la app propietaria de las suscripciones y hacer inventario GET-only de las suscripciones y endpoints; después implementar/revisar un receptor raw que almacene el sobre JWT/evento original sin transformación, y contrastar con lectura de la entidad nativa. No registrar ni activar webhooks hasta validar app, permisos, endpoint, firma, idempotencia, seguridad y destino raw.
