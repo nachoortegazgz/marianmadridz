@@ -2588,7 +2588,7 @@ export async function reconcileAbandonedBookingCheckouts() {
         const bookingIds = (bookingRows || []).map((row) => _safeTrim(row?.bookingId)).filter(Boolean);
         const alert = await notifyOperationalAlert({
             alertType: "BOOKING_ABANDONED_CHECKOUT_REVIEW_REQUIRED",
-            severity: reason === "EXPIRED_ABANDONED_UNPAID_REQUIRES_MANUAL_REVIEW" ? "WARNING" : "ERROR",
+            severity: "ERROR",
             message: "Checkout de reserva abandonado y vencido; requiere revision manual. No se cancela automaticamente.",
             data: {
                 abandonedCheckoutId: _safeTrim(checkout?._id || checkout?.id) || null,
@@ -2746,13 +2746,20 @@ export async function reconcileAbandonedBookingCheckouts() {
                 continue;
             }
 
-            const f1PaymentStatus = _safeTrim(f1Row?.paymentStatus || f1Meta.paymentStatus).toUpperCase();
-            if (paidStatuses.has(f1PaymentStatus)) {
+            const cmsPaymentStatuses = bookingRows.map((row) =>
+                _safeTrim(row?.paymentStatus || readMeta(row).paymentStatus).toUpperCase()
+            );
+            if (cmsPaymentStatuses.some((status) => paidStatuses.has(status))) {
                 result.protectedPaid++;
                 await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "CITAS_PAYMENT_STATE_PROTECTED", orderId, orderPaymentStatus });
                 continue;
             }
-            if (![PAYMENT_STATUS.NOT_PAID, PAYMENT_STATUS.PENDING_PAYMENT].includes(f1PaymentStatus)) {
+            const allowedCmsPaymentStatuses = [
+                PAYMENT_STATUS.NOT_PAID,
+                PAYMENT_STATUS.PENDING_PAYMENT,
+                PAYMENT_STATUS.EXEMPT,
+            ].filter(Boolean);
+            if (cmsPaymentStatuses.some((status) => !allowedCmsPaymentStatuses.includes(status))) {
                 result.unknownPayment++;
                 await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "CITAS_PAYMENT_STATE_UNKNOWN", orderId, orderPaymentStatus });
                 continue;
