@@ -161,3 +161,8 @@ La inspección previa de rutas terminales era parcial. Esta pasada amplía la ev
 - No se ha comprobado membresía individual, permisos efectivos de app-only, políticas de acceso condicional, retención ni auditoría.
 
 **Decisión:** ACL nominal y de aplicación sigue siendo un gate bloqueante. No cambiar grupos, compartir enlaces ni modificar ACL durante esta auditoría. Mantener el modo read-only.
+
+
+## Corrección posterior de biblioteca objetivo — 2026-12-13
+
+Esta auditoría previa inspeccionó `MarianMadrid_RegistroFiscal` por interpretar esa biblioteca como destino. El propietario confirmó que el destino correcto es `Documentos` / `Documentos compartidos`. Los inventarios y ACL de la biblioteca separada no deben atribuirse a Documentos. Véase [corrección y provisión física](2026-12-13-SHAREPOINT-DOCUMENTOS-LIBRARY-CORRECTION.md).
