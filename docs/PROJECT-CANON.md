@@ -91,7 +91,7 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 
 ## Custodia documental SharePoint
 
-- La biblioteca documental de cumplimiento es `MarianMadrid_RegistroFiscal` en el sitio `Marian Madrid - Archivo de Cumplimiento`; conservar el histórico y no crear bibliotecas paralelas.
+- La biblioteca objetivo del canal raw-source es `Documentos` (nombre visible `Documentos compartidos`) en el sitio `MarianMadridCumplimiento`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bqsrrxhtHH7QZ7ObcrM4F0S`, según corrección del propietario del 2026-12-13. `MarianMadrid_RegistroFiscal` es una biblioteca separada; no es destino del canal raw y debe conservarse sin migración ni borrado.
 - El significado del repositorio, integridad, responsabilidades y separación fuente/derivados lo gobierna [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md); el plan operativo está en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - La referencia física de estructura, metadatos condicionales y capacidades es [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` es antecedente limitado a columnas opcionales/metadatos por tipo; no define la naturaleza del dato ni autoriza transformaciones.
@@ -106,9 +106,12 @@ Separar validación estática, unitaria, integración simulada, Wix Preview, Wix
 
 ## Decisión vigente — registro fuente atómico (2026-12-11)
 
-- La biblioteca `MarianMadrid_RegistroFiscal` conserva eventos fuente atómicos y documentos originales, sin interpretación contable/fiscal por la aplicación.
+- La biblioteca `Documentos` (nombre visible `Documentos compartidos`) conserva los eventos fuente atómicos y documentos originales, sin interpretación contable/fiscal por la aplicación.
 - El gestor/contable trabaja directamente sobre las fuentes; los libros, asientos, clasificaciones, conciliaciones e informes se guardan como derivados separados.
 - Wix Apps/CMS sigue siendo SSOT de sus dominios. SharePoint es custodia externa, no sistema transaccional ni canal de retorno a Wix.
 - Las correcciones son nuevos eventos/documentos relacionados; nunca se modifica o sustituye el original. Power Automate solo puede validar recepción, avisar y mantener estados auxiliares.
 - Aplicar minimización, lectura de gestor sobre fuentes, escritura solo en derivados y permisos mínimos de la aplicación. SharePoint no se presume inmutable: versionado, retención, auditoría y protección contra borrado requieren verificación tenant.
 - Contrato y gates: [ADR raw-source](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y [Plan de acción](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
+
+
+**Corrección de ubicación 2026-12-13:** las rutas raw del resolvedor son relativas a la raíz de `Documentos`, no a la biblioteca separada `MarianMadrid_RegistroFiscal`. Véase [auditoría de corrección SharePoint](audits/2026-12-13-SHAREPOINT-DOCUMENTOS-LIBRARY-CORRECTION.md).
