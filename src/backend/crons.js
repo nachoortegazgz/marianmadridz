@@ -52,7 +52,7 @@ ESTADO DE VALIDACION:
 */
 import { query as dalQuery, getItem as dalGet, insertItem as dalInsert, updateItem as dalUpdate, removeById as dalRemoveById } from "backend/dataAccess";
 import { bookings, extendedBookings } from "@wix/bookings";
-import { orders } from "@wix/ecom";
+import { abandonedCheckouts, orders } from "@wix/ecom";
 import { auth } from "@wix/essentials";
 import { assessDualCancellationState } from "backend/booking/dualCancellationState";
 import {
@@ -141,6 +141,7 @@ async function _retireControlRows(collection, rows, expectedControlType) {
 // CRON-08: elevatedGet para reconciliación
 const getBookingElevated = auth.elevate(bookings.getBooking);
 const getOrderElevated = auth.elevate(orders.getOrder);
+const queryAbandonedCheckoutsElevated = auth.elevate(abandonedCheckouts.queryAbandonedCheckouts);
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
 const ORDER_RECONCILIATION_PAGE_LIMIT = 100;
@@ -151,6 +152,9 @@ const BOOKING_RECONCILIATION_MARKER_MAX_PAGES = 20;
 const ORDER_RECONCILIATION_MAX_PAGES = 20;
 const ORDER_MARKER_PAGE_LIMIT = 500;
 const ORDER_MARKER_MAX_PAGES = 20;
+const ABANDONED_CHECKOUT_PAGE_LIMIT = 100;
+const ABANDONED_CHECKOUT_MAX_PAGES = 20;
+const ABANDONED_BOOKING_TTL_MS = 10 * 60 * 1000;
 const ORDER_RECONCILIATION_MARKER_TTL_HOURS = 72;
 
 // =============================================================================
@@ -2536,4 +2540,286 @@ export async function reconcileMissingConfirmedBookingProjections() {
         });
         throw error;
     }
+}
+
+// =============================================================================
+// CRON: reconcileAbandonedBookingCheckouts - hourly, read-only reconciliation
+// =============================================================================
+/**
+ * Correlates Wix abandoned-checkout records with the original CitasF2 cartId.
+ * It only raises a deduplicated internal review alert. It NEVER cancels a Wix
+ * booking, changes CitasF2, refunds an order, or changes checkout state.
+ *
+ * Wix eCommerce owns the payment-to-booking lifecycle. A cross-service race
+ * between Orders and Bookings cannot be made atomic by this cron; therefore
+ * even a verified unpaid candidate is routed to manual review, not canceled.
+ */
+export async function reconcileAbandonedBookingCheckouts() {
+    const traceId = makeTraceId("cron-abandoned-checkout");
+    const result = {
+        abandonedScanned: 0,
+        citasScanned: 0,
+        matched: 0,
+        ttlExpired: 0,
+        reviewRequired: 0,
+        alreadyFlagged: 0,
+        protectedPaid: 0,
+        unknownPayment: 0,
+        notExpired: 0,
+        unmatched: 0,
+        failed: 0,
+        truncated: false,
+        errors: [],
+    };
+    const paidStatuses = new Set([
+        PAYMENT_STATUS.PAID,
+        PAYMENT_STATUS.PARTIALLY_PAID,
+        PAYMENT_STATUS.REFUNDED,
+        PAYMENT_STATUS.PARTIALLY_REFUNDED,
+    ]);
+    const readMeta = (row) => {
+        let meta = row?.meta;
+        if (typeof meta === "string") {
+            try { meta = JSON.parse(meta); } catch (_) { meta = {}; }
+        }
+        return meta && typeof meta === "object" && !Array.isArray(meta) ? meta : {};
+    };
+    const queueReview = async ({ checkout, cartId, f1Row, bookingRows, reason, orderId, orderPaymentStatus, nativeStatuses = [] }) => {
+        const bookingIds = (bookingRows || []).map((row) => _safeTrim(row?.bookingId)).filter(Boolean);
+        const alert = await notifyOperationalAlert({
+            alertType: "BOOKING_ABANDONED_CHECKOUT_REVIEW_REQUIRED",
+            severity: reason === "EXPIRED_ABANDONED_UNPAID_REQUIRES_MANUAL_REVIEW" ? "WARNING" : "ERROR",
+            message: "Checkout de reserva abandonado y vencido; requiere revision manual. No se cancela automaticamente.",
+            data: {
+                abandonedCheckoutId: _safeTrim(checkout?._id || checkout?.id) || null,
+                cartId: _safeTrim(cartId) || null,
+                bookingIds,
+                pairToken: _safeTrim(f1Row?.pairToken) || null,
+                checkoutStartedAt: readMeta(f1Row).checkoutStartedAt || null,
+                abandonedCreatedDate: checkout?.createdDate || checkout?._createdDate || null,
+                orderId: _safeTrim(orderId) || null,
+                orderPaymentStatus: _safeTrim(orderPaymentStatus).toUpperCase() || "UNKNOWN",
+                nativeStatuses,
+                reason,
+                automaticCancellation: false,
+            },
+            traceId,
+            entityId: bookingIds[0] || _safeTrim(checkout?._id || checkout?.id) || cartId,
+            source: "backend/crons.js",
+            dedupeKey: "ABANDONED_CHECKOUT_REVIEW_" + cartId,
+        });
+        if (alert?.failed) {
+            result.failed++;
+            if (result.errors.length < 10) result.errors.push({ cartId, reason: "ALERT_PERSISTENCE_FAILED" });
+            return false;
+        }
+        result.reviewRequired++;
+        if (alert?.duplicate) result.alreadyFlagged++;
+        return true;
+    };
+
+    try {
+        const abandonedRows = [];
+        let cursor = null;
+        for (let page = 0; page < ABANDONED_CHECKOUT_MAX_PAGES; page++) {
+            const query = cursor
+                ? { cursorPaging: { limit: ABANDONED_CHECKOUT_PAGE_LIMIT, cursor } }
+                : {
+                    filter: { status: "ABANDONED" },
+                    sort: [{ fieldName: "_createdDate", order: "DESC" }],
+                    cursorPaging: { limit: ABANDONED_CHECKOUT_PAGE_LIMIT },
+                };
+            const response = await withTimeout(
+                () => queryAbandonedCheckoutsElevated(query),
+                API_TIMEOUT_MS,
+                "cron:queryAbandonedCheckouts"
+            );
+            const pageRows = Array.isArray(response?.abandonedCheckouts) ? response.abandonedCheckouts : [];
+            abandonedRows.push(...pageRows.filter((row) => _safeTrim(row?.status).toUpperCase() === "ABANDONED"));
+            cursor = _safeTrim(response?.metadata?.cursors?.next) || null;
+            if (!cursor) break;
+            if (page === ABANDONED_CHECKOUT_MAX_PAGES - 1) result.truncated = true;
+        }
+        result.abandonedScanned = abandonedRows.length;
+        if (!abandonedRows.length) return result;
+
+        const citasResponse = await dalQuery(BUSINESS_COLLECTIONS.CITAS_F2)
+            .limit(1000)
+            .find({ consistencyMode: "strong" });
+        const citasRows = Array.isArray(citasResponse?.items) ? citasResponse.items : [];
+        result.citasScanned = citasRows.length;
+        if (typeof citasResponse?.hasNext === "function" && citasResponse.hasNext()) {
+            result.truncated = true;
+            throw new Error("ABANDONED_CHECKOUT_CITAS_SCAN_INCOMPLETE");
+        }
+
+        const abandonedByCartId = new Map();
+        for (const checkout of abandonedRows) {
+            const cartId = _safeTrim(checkout?.cartId);
+            if (cartId && !abandonedByCartId.has(cartId)) abandonedByCartId.set(cartId, checkout);
+        }
+        const f1RowsByCartId = new Map();
+        for (const row of citasRows) {
+            const bookingType = normalizeBookingType(row?.bookingType);
+            if (bookingType !== BOOKING_TYPE.SIMPLE && bookingType !== BOOKING_TYPE.DUAL_F1) continue;
+            const cartId = _safeTrim(readMeta(row).cartId);
+            if (!cartId || !abandonedByCartId.has(cartId)) continue;
+            if (!f1RowsByCartId.has(cartId)) f1RowsByCartId.set(cartId, []);
+            f1RowsByCartId.get(cartId).push(row);
+        }
+
+        for (const [cartId, checkout] of abandonedByCartId.entries()) {
+            const matches = f1RowsByCartId.get(cartId) || [];
+            if (!matches.length) {
+                result.unmatched++;
+                continue;
+            }
+            result.matched++;
+            if (matches.length !== 1) {
+                await queueReview({ checkout, cartId, bookingRows: matches, reason: "CART_ID_PROJECTION_AMBIGUOUS" });
+                continue;
+            }
+
+            const f1Row = matches[0];
+            const f1Meta = readMeta(f1Row);
+            const checkoutStartedAtMs = new Date(f1Meta.checkoutStartedAt || "").getTime();
+            if (!Number.isFinite(checkoutStartedAtMs)) {
+                await queueReview({ checkout, cartId, f1Row, bookingRows: [f1Row], reason: "CHECKOUT_STARTED_AT_INVALID" });
+                continue;
+            }
+            if (Date.now() - checkoutStartedAtMs < ABANDONED_BOOKING_TTL_MS) {
+                result.notExpired++;
+                continue;
+            }
+            result.ttlExpired++;
+
+            const bookingType = normalizeBookingType(f1Row?.bookingType);
+            let bookingRows = [f1Row];
+            const pairToken = _safeTrim(f1Row?.pairToken || f1Meta.pairToken);
+            if (bookingType === BOOKING_TYPE.DUAL_F1) {
+                const pairRows = citasRows.filter((row) => _safeTrim(row?.pairToken) === pairToken);
+                const f2Rows = pairRows.filter((row) => normalizeBookingType(row?.bookingType) === BOOKING_TYPE.DUAL_F2);
+                const f1BookingId = _safeTrim(f1Row?.bookingId);
+                if (!pairToken || pairRows.length !== 2 || f2Rows.length !== 1 ||
+                    _safeTrim(readMeta(f2Rows[0]).linkedF1BookingId) !== f1BookingId) {
+                    await queueReview({ checkout, cartId, f1Row, bookingRows: pairRows, reason: "DUAL_PAIR_INTEGRITY_MISMATCH" });
+                    continue;
+                }
+                bookingRows = [f1Row, f2Rows[0]];
+            } else if (bookingType !== BOOKING_TYPE.SIMPLE) {
+                await queueReview({ checkout, cartId, f1Row, bookingRows: [f1Row], reason: "BOOKING_TYPE_UNSUPPORTED" });
+                continue;
+            }
+
+            const orderId = _safeTrim(f1Row?.orderId || f1Meta.orderId);
+            if (!orderId || !_looksLikeGuid(orderId)) {
+                result.unknownPayment++;
+                await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "ORDER_ID_NOT_LINKED" });
+                continue;
+            }
+
+            let order = null;
+            try {
+                const orderResponse = await withTimeout(
+                    () => getOrderElevated(orderId),
+                    API_TIMEOUT_MS,
+                    "cron:getAbandonedCheckoutOrder"
+                );
+                order = orderResponse?.order || orderResponse?.data?.order || orderResponse?.data || orderResponse;
+                if (_safeTrim(order?.id || order?._id) !== orderId) throw new Error("ABANDONED_CHECKOUT_ORDER_IDENTITY_MISMATCH");
+            } catch (orderError) {
+                result.unknownPayment++;
+                await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "ORDER_READ_FAILED", orderId });
+                if (result.errors.length < 10) result.errors.push({ cartId, code: orderError?.code || orderError?.message || "ORDER_READ_FAILED" });
+                continue;
+            }
+
+            const orderPaymentStatus = _safeTrim(order?.paymentStatus).toUpperCase();
+            if (paidStatuses.has(orderPaymentStatus)) {
+                result.protectedPaid++;
+                await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "ORDER_PAYMENT_STATE_PROTECTED", orderId, orderPaymentStatus });
+                continue;
+            }
+            if (orderPaymentStatus !== PAYMENT_STATUS.NOT_PAID) {
+                result.unknownPayment++;
+                await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "ORDER_PAYMENT_STATE_UNKNOWN", orderId, orderPaymentStatus });
+                continue;
+            }
+
+            const f1PaymentStatus = _safeTrim(f1Row?.paymentStatus || f1Meta.paymentStatus).toUpperCase();
+            if (paidStatuses.has(f1PaymentStatus)) {
+                result.protectedPaid++;
+                await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "CITAS_PAYMENT_STATE_PROTECTED", orderId, orderPaymentStatus });
+                continue;
+            }
+            if (![PAYMENT_STATUS.NOT_PAID, PAYMENT_STATUS.PENDING_PAYMENT].includes(f1PaymentStatus)) {
+                result.unknownPayment++;
+                await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "CITAS_PAYMENT_STATE_UNKNOWN", orderId, orderPaymentStatus });
+                continue;
+            }
+
+            const nativeStatuses = [];
+            let nativeStateSafeForReview = true;
+            for (const row of bookingRows) {
+                const bookingId = _safeTrim(row?.bookingId);
+                try {
+                    if (!_looksLikeGuid(bookingId)) throw new Error("ABANDONED_CHECKOUT_BOOKING_ID_INVALID");
+                    const nativeResponse = await withTimeout(
+                        () => getBookingElevated(bookingId),
+                        API_TIMEOUT_MS,
+                        "cron:getAbandonedCheckoutBooking"
+                    );
+                    const nativeBooking = nativeResponse?.booking || nativeResponse?.data?.booking || nativeResponse?.data || nativeResponse;
+                    if (_safeTrim(nativeBooking?.id || nativeBooking?._id) !== bookingId) {
+                        throw new Error("ABANDONED_CHECKOUT_BOOKING_IDENTITY_MISMATCH");
+                    }
+                    const status = _safeTrim(nativeBooking?.status).toUpperCase() || "UNKNOWN";
+                    const paymentStatus = _safeTrim(nativeBooking?.paymentStatus).toUpperCase() || "UNKNOWN";
+                    nativeStatuses.push({ bookingId, status, paymentStatus });
+                    if (status !== BOOKING_STATUS.CREATED || paymentStatus !== PAYMENT_STATUS.NOT_PAID) {
+                        nativeStateSafeForReview = false;
+                    }
+                } catch (nativeError) {
+                    nativeStatuses.push({ bookingId, status: "UNKNOWN", paymentStatus: "UNKNOWN" });
+                    nativeStateSafeForReview = false;
+                    if (result.errors.length < 10) result.errors.push({ bookingId, code: nativeError?.code || nativeError?.message || "NATIVE_BOOKING_READ_FAILED" });
+                }
+            }
+
+            if (!nativeStateSafeForReview) {
+                const nativePaid = nativeStatuses.some((state) => paidStatuses.has(state.paymentStatus));
+                if (nativePaid) result.protectedPaid++;
+                else result.unknownPayment++;
+                await queueReview({ checkout, cartId, f1Row, bookingRows, reason: "NATIVE_BOOKING_STATE_REQUIRES_REVIEW", orderId, orderPaymentStatus, nativeStatuses });
+                continue;
+            }
+
+            // Intentionally no CANCEL_BOOKING call: Orders and Bookings do not
+            // share a transaction. The review alert is the safe terminal action.
+            await queueReview({
+                checkout, cartId, f1Row, bookingRows,
+                reason: "EXPIRED_ABANDONED_UNPAID_REQUIRES_MANUAL_REVIEW",
+                orderId, orderPaymentStatus, nativeStatuses,
+            });
+        }
+
+        log.info("reconcileAbandonedBookingCheckouts completed", {
+            abandonedScanned: result.abandonedScanned,
+            citasScanned: result.citasScanned,
+            matched: result.matched,
+            ttlExpired: result.ttlExpired,
+            reviewRequired: result.reviewRequired,
+            protectedPaid: result.protectedPaid,
+            unknownPayment: result.unknownPayment,
+            unmatched: result.unmatched,
+            truncated: result.truncated,
+            failed: result.failed,
+            traceId,
+        });
+    } catch (error) {
+        result.failed++;
+        result.errors.push({ query: "main", code: error?.code || error?.message || "ABANDONED_CHECKOUT_RECONCILIATION_FAILED" });
+        log.error("reconcileAbandonedBookingCheckouts failed", { error: error?.message, traceId });
+    }
+    return result;
 }
