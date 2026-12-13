@@ -223,3 +223,67 @@ test("CRON-ABANDONED-07 hourly job is wired to the exported reconciler", async (
   assert.equal(job.executionConfig.cronExpression, "10 * * * *");
   assert.equal(typeof CR.reconcileAbandonedBookingCheckouts, "function");
 });
+
+test("CRON-ABANDONED-08 native booking states other than CREATED are retained for manual review", async () => {
+  wixDataMock._reset();
+  seedDualPair();
+  const sdk = configureMocks({ bookingStatus: "CONFIRMED" });
+
+  const result = await CR.reconcileAbandonedBookingCheckouts();
+
+  assert.equal(result.unknownPayment, 1);
+  assert.equal(result.reviewRequired, 1);
+  assert.equal(sdk.bookingReads, 2);
+  assert.equal(sdk.cancelCalls, 0);
+  sdk.clear();
+});
+
+test("CRON-ABANDONED-09 incomplete dual pairs are flagged before reading or mutating Wix bookings", async () => {
+  wixDataMock._reset();
+  seedDualPair();
+  const f1 = (wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.CITAS_F2) || [])[0];
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.CITAS_F2, [f1]);
+  const sdk = configureMocks();
+
+  const result = await CR.reconcileAbandonedBookingCheckouts();
+
+  assert.equal(result.reviewRequired, 1);
+  assert.equal(sdk.orderReads, 0);
+  assert.equal(sdk.bookingReads, 0);
+  assert.equal(sdk.cancelCalls, 0);
+  const alert = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
+    .find(row => row.eventType === "BOOKING_ABANDONED_CHECKOUT_REVIEW_REQUIRED");
+  assert.equal(alert.payload.data.reason, "DUAL_PAIR_INTEGRITY_MISMATCH");
+  sdk.clear();
+});
+
+test("CRON-ABANDONED-10 order id can be recovered from either projection in a valid pair", async () => {
+  wixDataMock._reset();
+  seedDualPair({ f1: { orderId: null }, f2: { orderId: ORDER_ID } });
+  const sdk = configureMocks();
+
+  const result = await CR.reconcileAbandonedBookingCheckouts();
+
+  assert.equal(result.reviewRequired, 1);
+  assert.equal(sdk.orderReads, 1);
+  assert.equal(sdk.bookingReads, 2);
+  assert.equal(sdk.cancelCalls, 0);
+  sdk.clear();
+});
+
+test("CRON-ABANDONED-11 abandoned checkout without cartId is counted but never guessed against a booking", async () => {
+  wixDataMock._reset();
+  seedDualPair();
+  const sdk = configureMocks({
+    abandoned: [{ id: ABANDONED_ID, status: "ABANDONED" }],
+  });
+
+  const result = await CR.reconcileAbandonedBookingCheckouts();
+
+  assert.equal(result.unmatched, 1);
+  assert.equal(result.matched, 0);
+  assert.equal(result.reviewRequired, 0);
+  assert.equal(sdk.orderReads, 0);
+  assert.equal(sdk.cancelCalls, 0);
+  sdk.clear();
+});
