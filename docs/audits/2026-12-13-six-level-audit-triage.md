@@ -155,7 +155,8 @@
 11. `src/pages/ZONA MARIAN.gn7mx.js`: repara correlación de respuestas y mapeo de efectivo/movimientos por medio de pago.
 12. `src/backend/tpv/tpvCierresCore.js` y `tpvCaja.web.js`: cuentan pagos por medio y los exponen al DTO de caja.
 13. Tests `admin-tpv-zclosing.contract` y `tpv.session-summary.core` amplían cobertura del bridge y recuentos.
-14. No se modificaron CMS, datos, Wix Runtime, secretos almacenados, permisos, SharePoint, Graph, Power Automate, AEAT ni producción.
+14. `src/backend/aeatGatewayBridge.web.js`: los cuatro WebMethods pasan a `Permissions.Admin` + `requireAdmin`; test contractual independiente añadido.
+15. No se modificaron CMS, datos, Wix Runtime, secretos almacenados, permisos externos, SharePoint, Graph, Power Automate, AEAT ni producción.
 
 ## Validación
 
