@@ -7,7 +7,16 @@ $TenantId = 'f1524d4e-8509-4e25-b280-dc69d338c1f5'
 $SiteId = 'marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba'
 $ExpectedAccount = 'marian@marianmadrid.onmicrosoft.com'
 $DriveId = 'b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'
-$Folders = @('_QA_SINTETICO','01_Cierres_Diarios_Z','02_Transacciones_TPV_Raw','03_Reservas_Online_eCom','04_Fiscal_VeriFactu','05_Paquetes_Gestoria_Trimestral')
+$Folders = @(
+    '01_Facturacion_Emitida',
+    '02_Facturacion_Recibida_Proveedores',
+    '03_Cierres_Z_Diarios',
+    '04_Libros_Registro_AEAT',
+    '05_Paquetes_Gestoria_Trimestral',
+    '06_Inventario_y_Stock',
+    '07_Laboral_RD8_2019',
+    '08_Auditoria_y_Trazabilidad'
+)
 
 Connect-MgGraph -TenantId $TenantId -Scopes 'Sites.ReadWrite.All' -NoWelcome
 $context = Get-MgContext
@@ -46,4 +55,4 @@ $results = foreach ($name in $Folders) {
 }
 $results | Format-Table Carpeta,Estado,IdGraph,RutaAbsoluta,WebUrl -AutoSize -Wrap
 if (@($results).Count -ne $Folders.Count) { throw 'Número de carpetas verificadas incorrecto.' }
-Write-Host 'OK: seis carpetas comprobadas mediante lectura Graph posterior.' -ForegroundColor Green
+Write-Host 'OK: ocho raíces canónicas comprobadas mediante lectura Graph posterior.' -ForegroundColor Green
