@@ -1368,28 +1368,49 @@ async function _revalidateDualInputSlots(
 async function _fetchLiveRevision(bookingId, cita) {
     const id = _safeTrim(bookingId);
     if (!id || !_looksLikeGuid(id)) {
-        log.warn("_fetchLiveRevision: invalid bookingId", { bookingId: id });
-        return _safeTrim(cita?.revision || _getCitaMeta(cita).writerRevision || "") || "";
+        log.warn("_fetchLiveRevision: invalid bookingId; refusing stale CMS revision", {
+            bookingId: id,
+            citaId: _safeTrim(cita?._id) || null,
+        });
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "No se puede verificar la revisión de la reserva en Wix.",
+            { bookingId: id || null, citaId: _safeTrim(cita?._id) || null }
+        );
     }
 
+    let live;
     try {
-        const live = await withTimeout(
+        live = await withTimeout(
             getBookingElevated(id),
             API_TIMEOUT_MS,
             "getBookingForRevision"
         );
-        const liveBooking = live?.booking || live;
-        const revision = _safeTrim(liveBooking?.revision);
-        if (revision) return revision;
     } catch (error) {
-        log.warn("_fetchLiveRevision: getBooking failed; fallback to cita.revision", {
+        log.error("_fetchLiveRevision: live Wix revision unavailable; aborting reschedule", {
             bookingId: id,
-            error: error?.message,
+            errorCode: _safeTrim(error?.code || error?.message) || "BOOKING_REVISION_UNAVAILABLE",
         });
+        throw createBookingError(
+            ERROR_CODES.DATABASE_ERROR,
+            "No se pudo verificar la revisión actual de la reserva en Wix. Reintenta más tarde.",
+            { bookingId: id, causeCode: _safeTrim(error?.code || error?.message) || "BOOKING_REVISION_UNAVAILABLE" }
+        );
     }
 
-    const meta = _getCitaMeta(cita);
-    return _safeTrim(cita?.revision || meta.writerRevision || "") || "";
+    const liveBooking = live?.booking || live;
+    const revision = _safeTrim(liveBooking?.revision);
+    if (!revision) {
+        log.error("_fetchLiveRevision: Wix returned no live revision; aborting reschedule", {
+            bookingId: id,
+        });
+        throw createBookingError(
+            ERROR_CODES.DATABASE_ERROR,
+            "Wix no devolvió la revisión actual de la reserva. No se usará una revisión almacenada.",
+            { bookingId: id, causeCode: "BOOKING_REVISION_MISSING" }
+        );
+    }
+    return revision;
 }
 
 function _assertReschedulableCita(cita, traceId) {
