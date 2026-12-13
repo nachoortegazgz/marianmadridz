@@ -2,11 +2,13 @@
 
 > Prevalece sobre las notas históricas posteriores de este archivo cuando describan el estado actual de Wix CMS, rutas SharePoint, ACL o flujos. Evidencia: [LIVE-EXTERNAL-CONFIGURATION-STATUS](audits/2026-12-13-LIVE-EXTERNAL-CONFIGURATION-STATUS.md).
 
-- `RawSourceOutbox` existe en el CMS live; su esquema se ha alineado aditivamente con el adaptador actual. Estado verificado: revisión 16, 35 campos, cero registros, permisos CMS ADMIN; `serialized` cifrado y campos de identidad/recibo inmutables. No se crearon fixtures.
+- `RawSourceOutbox` existe en el CMS live; su esquema se ha alineado aditivamente con el adaptador actual. Estado verificado: revisión 16, 31 campos, cero registros (revalidación Wix posterior; la cifra anterior de 35 queda supersedida), permisos CMS ADMIN; `serialized` cifrado y campos de identidad/recibo inmutables. No se crearon fixtures.
 - Wix permanece en estado Draft. El writer continúa bloqueado por `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se ha habilitado la bandera QA.
 - Los secretos Graph existen por nombre, pero no se han leído valores ni validado token app-only desde Wix Runtime. La bandera `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` no existe.
 - En SharePoint faltan las raíces 05 y 07 y el subárbol `_QA_SINTETICO` requerido. El RAW de inventario presenta Visitantes=read e Integrantes=write; bloquear antes de cualquier entrega. Gestoría no está verificada en ACL.
-- Power Automate no está acreditado como desplegado. No hay herramienta administrativa Power Automate disponible en esta sesión; conexiones autenticadas no prueban flujos configurados.
+- El writer RAW y la outbox siguen sin consumidores de dominio: la búsqueda estática solo encuentra wrapper, core, recuperación, pruebas y documentación; no hay wiring de webhooks Wix ni job Runtime acreditado.
+- El adaptador usa campos de reserva/recibo que deben reconciliarse campo a campo con el esquema físico live de 31 campos; no habilitar productores hasta cerrar esta matriz y probar insert/read-back en sandbox.
+- Power Automate no está acreditado como desplegado. Conexiones autenticadas no prueban flujos configurados; no se dispone aquí de acciones administrativas para inspeccionarlos.
 - No se hicieron escrituras de datos, movimientos históricos, cambios ACL, publicaciones ni activaciones de flujos. Estado: NO-GO E2E/producción.
 
 ## Rectificación documental y estado de accesos comunicado por el propietario — 2026-12-13
