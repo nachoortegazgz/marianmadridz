@@ -44,3 +44,13 @@ Estado: diseño y resolvedor integrados en main mediante PR #1226 (squash `c08dc
 ## Integración en main
 
 PR #1226 fusionada por squash en `c08dc8befe1082a9e96f878c36a53d2ec8fea0b7`. CI del PR: Layer 1, Layer 2, suite offline completa, validadores SDK Cart V2/eCommerce Transactions/TPV, ESLint, Gitleaks y calidad documental SUCCESS. `npm audit` fue omitido por configuración de workflow PR. Validación post-merge de push a main iniciada; no se declara terminada hasta observar conclusión final.
+
+
+## Addendum — current root enumeration supersedes earlier physical snapshot (2026-12-13)
+
+The earlier snapshot in this audit reported six physical roots and missing 05/07. A later read-only enumeration of the canonical MarianMadrid_RegistroFiscal library by both connected SharePoint profiles returned all eight approved root folders:
+01_Facturacion_Emitida, 02_Facturacion_Recibida_Proveedores, 03_Cierres_Z_Diarios, 04_Libros_Registro_AEAT, 05_Paquetes_Gestoria_Trimestral, 06_Inventario_y_Stock, 07_Laboral_RD8_2019, and 08_Auditoria_y_Trazabilidad.
+
+The previous six-root observation is retained as historical evidence, but it no longer describes the current library state. No folders were created in this intervention.
+
+Folder ACL is not closed by root enumeration: the primary Marian profile cannot enumerate 07_Laboral_RD8_2019 (404 itemNotFound); the admin profile can enumerate its two immediate subfolders. No permission was changed. The intended gestor and worker/representative access must be tested separately before any real labor data is loaded.
