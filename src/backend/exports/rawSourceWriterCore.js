@@ -88,11 +88,25 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
                     code: "RAW_GRAPH_DELIVERY_UNVERIFIED",
                 });
             }
-            await outbox.markDelivered({
-                ...pending,
-                status: "DELIVERED",
-                transport: delivered,
-            });
+            try {
+                await outbox.markDelivered({
+                    ...pending,
+                    status: "DELIVERED",
+                    transport: delivered,
+                });
+            } catch (_) {
+                // Graph has verified the artifact; only the immutable CMS receipt failed.
+                // Keep the reservation PENDING so the recovery worker can replay create-only
+                // and verify the existing bytes before retrying the idempotent receipt.
+                return {
+                    status: "DELIVERED_RECEIPT_PENDING",
+                    eventId: envelope.eventId,
+                    contentChecksum,
+                    deliveryVerified: true,
+                    transportItemId: delivered.itemId,
+                    errorCode: "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED",
+                };
+            }
             return {
                 status: "DELIVERED",
                 eventId: envelope.eventId,
