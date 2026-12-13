@@ -28,7 +28,7 @@ El snapshot detallado de esta sección devolvió 41 colecciones: 12 NATIVE y 29 
 | CajaActual | NATIVE | 20 | 83 | 1 |
 | CitasF2 | NATIVE | 60 | 29 | 12 |
 | ComplementosCatalogo | NATIVE | 144 | 17 | 36 |
-| ControlOperativo | NATIVE | 95 | 34 | 81 |
+| ControlOperativo | NATIVE | 97 | 34 | 128 (Count API 2026-12-13) |
 | HistoricoCierresZ | NATIVE | 44 | 66 | 1 |
 | LibroAsientosContablesDetalle | NATIVE | 9 | 103 | 3 |
 | MapaStaff | NATIVE | 144 | 52 | 7 LIVE (08-12; 5 SANDBOX adicionales) |
@@ -183,14 +183,14 @@ recordNature:TEXT, recordTimestamp:DATETIME, sessionId:TEXT!, orderId:TEXT, line
 
 ## 5. Datos observados y calidad
 
-Los recuentos y resúmenes se obtuvieron leyendo items de cada colección NATIVE con consistentRead=true. No se han exportado datos personales ni payloads completos.
+Los recuentos y resúmenes se obtuvieron leyendo items de cada colección NATIVE con consistentRead=true. No se han exportado datos personales ni payloads completos. Para ControlOperativo, el total y la distribución controlType/status se actualizaron el 2026-12-13 mediante Count Data Items y Query Data Items; el resto de recuentos conserva la fecha de su snapshot original.
 
 | Colección | Observación de contenido |
 |---|---|
 | CajaActual | 1 singleton ABIERTA. Apertura 300 EUR; cashAmount/expectedCash 320 EUR; countedCash 0; difference 0; salesCount 2. snapshotSource=MOVIMIENTOS_CAJA_RECONCILIADOS. |
 | CitasF2 | 12 items: 11 CONFIRMED, 1 PENDING; 10 NOT_PAID, 2 PENDING_LEDGER; 6 SIMPLE, 3 DUAL_F1 y 3 DUAL_F2. Todos los 11 campos required y los tipos físicos pasan. |
 | ComplementosCatalogo | 36 items. |
-| ControlOperativo | 81 items: 9 SLOT_LOCK liberados, 6 IDEMPOTENCY completados, 6 DAYS_CACHE (1 INVALIDATED y 5 sin status), 4 RATE_LIMIT activos, 15 WEBHOOK_EVENT completados, 33 WEBHOOK_CLAIM completados, 5 TPV_FUNCTIONAL_TEST completados y 3 COMPENSATION PENDING_RECOVERY. |
+| ControlOperativo | 128 items (consulta Wix 2026-12-13, solo campos controlType/status): RATE_LIMIT ACTIVE=7; SLOT_LOCK sin status=21; IDEMPOTENCY sin status=12; DAYS_CACHE sin status=8 e INVALIDATED=3; TPV_TEST_RUN OPEN=9, READY=1 y COMPLETED=3; WEBHOOK_EVENT COMPLETED=19; WEBHOOK_CLAIM COMPLETED=37; TPV_FUNCTIONAL_TEST COMPLETED=5; COMPENSATION PENDING_RECOVERY=3. No se leyeron payloads ni IDs. |
 | HistoricoCierresZ | 1 item SIMULATED / TPV_CUSTOM_QA; faltan fiscalPeriod, totalTaxAmount, totalTaxBase y operationDate, todos required. Se conserva sin modificar por append-only. |
 | LibroAsientosContablesDetalle | 3 items; los 3 tienen projectionStatus=SIMULATED_ONLY. |
 | MapaStaff | 5 items: STAFF=3, TERCERO=1, GESTORIA=1. No existe CONFIG_SISTEMA. Se retiró schemaVersion="N/A" de los 3 STAFF; el campo es opcional y no se infirió una versión. |
