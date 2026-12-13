@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://marianmadrid.example/schemas/raw-source-envelope-1.0.0.json",
+  "title": "Marian Madrid Raw Source Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "eventId",
+    "eventType",
+    "sourceSystem",
+    "sourceDomain",
+    "sourceRecordId",
+    "rawPayload",
+    "environment"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "eventId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "eventType": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceSystem": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceDomain": {
+      "enum": [
+        "bookings",
+        "orders",
+        "payments",
+        "tpv",
+        "cash",
+        "invoices",
+        "refunds",
+        "inventory",
+        "labor",
+        "documents"
+      ]
+    },
+    "sourceCollection": {
+      "type": "string"
+    },
+    "sourceRecordId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceRevision": {
+      "type": "string"
+    },
+    "occurredAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "recordedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "exportedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "timeZone": {
+      "type": "string"
+    },
+    "payloadContentType": {
+      "const": "application/json"
+    },
+    "rawPayload": {
+      "type": "object"
+    },
+    "sourceDocument": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "relatedEventIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "correlationId": {
+      "type": "string"
+    },
+    "environment": {
+      "enum": [
+        "development",
+        "synthetic-qa",
+        "production"
+      ]
+    },
+    "integrationId": {
+      "type": "string"
+    },
+    "deliveryEventId": {
+      "type": "string"
+    }
+  }
+}\n
