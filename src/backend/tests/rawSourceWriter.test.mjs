@@ -50,10 +50,10 @@ test("Graph network failure appends a PENDING raw outbox row without throwing", 
   assert.equal(result.status, "QUEUED_OFFLINE");
   assert.equal(ledger.rows.get("evt-raw-001").status, "PENDING");
   assert.equal(ledger.rows.get("evt-raw-001").contentChecksum, sha(JSON.stringify({
-    schemaVersion: "1.0.0", eventId: "evt-raw-001", eventType: "ORDER_CREATED",
-    sourceSystem: "WIX_STORES", sourceDomain: "orders", sourceRecordId: "order-001",
-    rawPayload: { amount: "12.3400", status: "PAID" }, environment: "synthetic-qa",
-    occurredAt: "2026-12-13T10:00:00Z",
+    schemaVersion: "1.0.0", eventId: "evt-raw-001", sourceDomain: "orders",
+    occurredAt: "2026-12-13T10:00:00Z", sourceSystem: "WIX_STORES",
+    rawPayload: { amount: "12.3400", status: "PAID" }, eventType: "ORDER_CREATED",
+    sourceRecordId: "order-001", environment: "synthetic-qa",
   })));
 });
 
