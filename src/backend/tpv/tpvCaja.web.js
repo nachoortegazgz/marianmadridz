@@ -199,6 +199,7 @@ export const obtenerEstadoCaja = webMethod(
                     bizumAmount: summary ? fromMinorUnits(summary.bizumMinor) : null,
                     otherAmount: summary ? fromMinorUnits(summary.otherMinor) : null,
                     totalOperations: summary?.ticketCount ?? null,
+                    paymentCountByMethod: summary?.paymentCountByMethod ?? null,
                     openedAt: session.openedAt,
                     closedAt: session.closedAt || null,
                     integrationStatus: "NO_ENVIADO",
