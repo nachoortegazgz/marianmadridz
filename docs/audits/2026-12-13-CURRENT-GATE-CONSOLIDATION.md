@@ -67,6 +67,25 @@ El PR #1333 está mergeado en main (`d30262dcd4af9e9b2e0c832f9374ca304dcf6cba`):
 
 La inspección física con perfil admin confirma que `_QA_SINTETICO` no existe bajo 05, 06, 07 ni 08. El transporte usa `syntheticQaPath()` y `resolveExistingFolder()`; por tanto, debe fallar cerrado hasta que se apruebe ACL y se provisionen esas rutas. No se crearon carpetas ni se hicieron escrituras Graph.
 
+## 2 ter. P1-01 — lectura física de separación RAW / derivados
+
+La lectura posterior con perfil administrador confirma las ocho raíces 01–08. El perfil operativo enumera 01/02/03/04/06/08; no enumera 05 ni 07 por ACL, aunque ambas raíces existen.
+
+- 08 contiene `01_Fuentes_Atomicas_Raw` con ocho subcarpetas de dominio.
+- 06 contiene `03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.
+- 07 contiene `01_Fuentes_Atomicas_Raw` y el árbol histórico `2026/Registros_Horarios_Mensuales`.
+- 05 contiene `2026-T4` y tres subcarpetas de derivados.
+- Las carpetas RAW y derivadas inspeccionadas estaban vacías; no se movió histórico.
+
+El transporte exige `_QA_SINTETICO` bajo 05/06/07/08 y los segmentos año/mes dentro de las rutas RAW. Ninguno está provisionado. `resolveExistingFolder()` no crea carpetas, por lo que las rutas sintéticas fallan cerrado. No crear hasta cerrar ACL.
+
+ACL observada en lectura:
+- 05/07: Owners propietario; el perfil operativo no puede enumerar.
+- RAW 08: Owners propietario, Members lectura.
+- RAW 06: Owners propietario, Visitors lectura, Members escritura.
+
+La auditoría P1-01 está en `docs/audits/2026-12-13-P1-01-SHAREPOINT-PHYSICAL-SEPARATION-READBACK.md`. El mapa físico de raíces está actualizado; aprovisionamiento QA permanece bloqueado por P1-02.
+
 ## 3. Secuenciador RAW
 
 Contrato objetivo: sequence monotónica, eventKey, eventChecksum, previousHash, entryHash versionado, reserva idempotente y recuperación fenced.
