@@ -12,7 +12,7 @@ import { makeTraceId } from "public/mmUtils";
 import {
     isAdmin,
     isCajero,
-    requireStaffCollaboratorAccess,
+    getStaffCollaboratorAccessContext,
 } from "backend/security";
 import { findMarianStaff } from "backend/staff";
 import {
@@ -90,12 +90,14 @@ export const checkStaffCollaboratorAccess = webMethod(
         const traceId = _resolveTraceId(options, "sec-staff");
 
         try {
-            await requireStaffCollaboratorAccess(traceId);
-            const [admin, cashier] = await Promise.all([
-                isAdmin(traceId),
-                isCajero(traceId),
-            ]);
-            const marianManager = await _isMarianManagerIdentity(traceId);
+            const access = await getStaffCollaboratorAccessContext(traceId);
+            const collaborator = access.authorized === true;
+            const [admin, cashier] = collaborator
+                ? await Promise.all([isAdmin(traceId), isCajero(traceId)])
+                : [false, false];
+            const marianManager = collaborator
+                ? await _isMarianManagerIdentity(traceId)
+                : false;
 
             return successResponse({
                 // Contrato consumido por ZONA MARIAN.gn7mx.js (C-02):
@@ -103,9 +105,11 @@ export const checkStaffCollaboratorAccess = webMethod(
                 isAdmin: admin === true,
                 isCajero: cashier === true,
                 // Campos informativos retrocompatibles:
-                isStaffCollaborator: true,
-                authorized: true,
-                role: marianManager ? "ADMIN" : (cashier ? "GESTION" : "ESTILISTA"),
+                isStaffCollaborator: collaborator,
+                authorized: collaborator,
+                role: collaborator
+                    ? (marianManager ? "ADMIN" : (cashier ? "GESTION" : "ESTILISTA"))
+                    : null,
             }, { traceId });
         } catch (error) {
             return _handleSecurityError(error, "SEC_STAFF_FAIL", traceId);
