@@ -110,7 +110,7 @@
 - [x] Cambiar `attempt.required=false` y `transportItemId.required=false` mediante el endpoint oficial Wix Update Data Collection Field; revision **18**. No había registros; no se alteraron items.
 - [x] Corregir adaptador para mapear `payload`, `schemaVersion`, `eventType`, `idempotencyKey` y `serialized` en ambas clases de fila, sin alterar el payload original.
 - [x] Añadir tests offline para mapeo físico, recibo con Graph ID y rechazo de recibo sin Graph ID.
-- [ ] CI de la rama y ejecución real de tests.
+- [x] CI de la rama y ejecución real de tests offline: run [49157930560](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49157930560), `TOTAL: suites=156 pass=1442 fail=0 failedSuites=0`; Layer 1 `53/689`, Layer 2 `33/431`, SDK Wix (cart/transactions/TPV) y ESLint SUCCESS. No equivale a Runtime Wix.
 - [ ] Insert/read-back sintético aislado contra Wix CMS y SHA-256; no se ejecutó en esta intervención.
 - [ ] E2E SharePoint read-back y SHA-256; writer continúa bloqueado.
 
