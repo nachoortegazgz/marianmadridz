@@ -15,6 +15,7 @@ const APPEND_ONLY_COLLECTIONS = Object.freeze([
     BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF,
     BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
     BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION,
+    BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX,
     "AeatFiscalLedger",
 ]);
 
@@ -152,6 +153,21 @@ export function assertInsertAllowed(collection, item) {
             "CMS_INSERT_CONTROL_TYPE_INVALID",
             false
         );
+    }
+
+    if (collection === BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX) {
+        const required = ["eventKey", "eventId", "sourceDomain", "occurredAt", "relativePath", "fileName", "contentChecksum", "serialized", "status", "recordType"];
+        if (required.some((field) => item[field] === undefined || item[field] === null)) {
+            throw _policyError("RAW_SOURCE_OUTBOX_REQUIRED_FIELD");
+        }
+        if (!/^raw_[a-f0-9]{64}(?:_(?:delivered|failed)_[0-9]+)?$/.test(item._id || "") ||
+            !/^[a-f0-9]{64}$/.test(item.contentChecksum) ||
+            !["PENDING", "DELIVERED", "FAILED"].includes(item.status) ||
+            !["RAW_SOURCE_EVENT", "RAW_SOURCE_DELIVERY_RECEIPT"].includes(item.recordType) ||
+            typeof item.serialized !== "string" || typeof item.eventKey !== "string" ||
+            !(item.occurredAt instanceof Date) || !Number.isFinite(item.occurredAt.getTime())) {
+            throw _policyError("RAW_SOURCE_OUTBOX_RECORD_INVALID");
+        }
     }
 
     if (collection === BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION) {
