@@ -740,6 +740,34 @@ export const orderTransactions = new Proxy({}, {
     return _orderTransactionsMethods.get(name);
   },
 });
+const _abandonedCheckoutsMethods = new Map();
+const _currentAbandonedCheckoutsMock = (name) => {
+  const namespace = sdkNamespaceState[MODULE_KEY + "::abandonedCheckouts"] ||
+    sdkNamespaceState["@wix/ecom::abandonedCheckouts"] ||
+    sdkNamespaceState["abandonedCheckouts"] || null;
+  if (namespace && typeof namespace[name] === "function") return namespace[name];
+  const directKey = MODULE_KEY + "::abandonedCheckouts::" + name;
+  if (typeof sdkNamespaceState[directKey] === "function") return sdkNamespaceState[directKey];
+  return null;
+};
+export const abandonedCheckouts = new Proxy({}, {
+  get: (_target, property) => {
+    if (property === "then") return undefined;
+    const name = String(property);
+    if (!_abandonedCheckoutsMethods.has(name)) {
+      _abandonedCheckoutsMethods.set(name, (...args) => {
+        const method = _currentAbandonedCheckoutsMock(name);
+        if (typeof method !== "function") {
+          const error = new Error("Missing @wix/ecom abandonedCheckouts mock: " + name);
+          error.code = "MISSING_ECOM_ABANDONED_CHECKOUTS_MOCK";
+          throw error;
+        }
+        return method(...args);
+      });
+    }
+    return _abandonedCheckoutsMethods.get(name);
+  },
+});
 export const elevate = fnProxy;
 export const createClient = () => fnProxy;
 export const getSecret = async () => "mock-secret";

@@ -1,8 +1,8 @@
 # Capa 1 — reservas online: ronda de ejecución y contrato Wix
 
 **Fecha de consulta de documentación:** 2026-12-13  
-**Rama:** `fix/layer1-booking-execution-round2`  
-**Base inicial de la rama:** `main` en `5f2190d65d2cc0e35701ecc6f2ade87cb2d75a58`; `main` avanzó después con la unificación de parsing numérico y cierre documental, sin solapamiento funcional con el parche de fechas de esta rama.  
+**Rama:** `fix/layer1-abandoned-checkout-reconciliation-v2`  
+**Base de esta rama:** `main` en `98644f0fd806e6e0e3de77290ac069a64e12501c`.  
 **Alcance:** reserva online, Bookings V2, Cart V2/eCommerce, Wix Data y runtime Velo.  
 **Regla de seguridad:** no se han creado reservas, cobros, cancelaciones, notificaciones ni cambios de configuración en Wix. No se ha activado ningún cron, webhook o flag.
 
@@ -32,20 +32,25 @@ Todas las fuentes siguientes fueron consultadas el **2026-12-13**. “Abierto”
 - [Create Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/create-booking): la creación establece `status=CREATED` por defecto. El evento oficial [Booking Created](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/booking-created) incluye un payload de ejemplo con `status=CREATED`, `paymentStatus=NOT_PAID` y `selectedPaymentOption=OFFLINE`. El campo `selectedPaymentOption` expresa cómo pretende pagar el cliente. Para checkout eCommerce Wix sincroniza el estado de pago desde el pedido. La documentación no declara que `selectedPaymentOption=OFFLINE`, por sí solo, confirme automáticamente la reserva.
 - En la saga online, F2 se crea con `selectedPaymentOption: OFFLINE`. El flujo online crea el Cart V2 de F1 y retorna antes del bucle de confirmación usado por la ruta presencial; no hay una llamada explícita a `confirmOrDeclineBooking` para F2 en esa rama.
 
-**Consecuencia en código:** no inferir `CONFIRMED` ni `CREATED` terminal para F2 solo por OFFLINE. Registrar y leer el estado nativo devuelto por Wix; no liberar F2 sin comprobar también el estado del pedido F1.
+**Actualización contractual:** [Mark Booking As Pending](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/mark-booking-as-pending) solo aplica a servicios con `onlineBooking.requireManualApproval=true` (salvo overwrite administrativo) y se reserva a pagos por checkout personalizado. Para Wix eCommerce checkout, Wix Bookings administra automáticamente los estados a partir del procesamiento del pago. No se debe llamar manualmente a `markBookingAsPending` para este flujo Cart V2.
+
+**Lectura real del catálogo del sitio:** 94 servicios; 10 declaran `requireManualApproval=false`, 84 no incluyen el campo y ninguno declara `true` en la respuesta consultada. Un servicio tiene `onlineBooking.enabled=false`; 24 tienen `payment.options.online=false`. La ausencia de `requireManualApproval` se mantiene como no especificada; no se interpreta como true ni false.
+
+**Consecuencia en código:** no inferir `CONFIRMED` ni `CREATED` terminal para F2 solo por OFFLINE. Registrar y leer el estado nativo devuelto por Wix; para Wix eCommerce, dejar que Wix sincronice estado de reserva/pago y no invocar el flujo de aprobación manual.
 
 **Archivo afectado:** `src/backend/booking/bookingSaga.js` (creación F2 y bifurcación online); `src/backend/booking/bookingCore.js` (persistencia de proyección).
 
-**Decisión abierta:** la documentación no resuelve si la política de aprobación automática configurada para el servicio cambia el estado de una reserva OFFLINE creada de este modo. Requiere comprobar configuración real del servicio y respuesta/runtime de Wix; no se autoriza asumir que F2 queda CREATED o CONFIRMED.
+**Pendiente acotado:** la lectura actual no devuelve `requireManualApproval=true`; 84 servicios no exponen el campo. La regla de pago/status eCommerce sí queda documentada, pero una verificación completa por servicio requiere revisar los 84 valores omitidos en el panel o confirmar el significado del valor ausente con Wix.
 
 ### W2 — Bookings V2: cancelación
 
 **Contrato verificado**
 
-- [Cancel Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/cancel-booking): operación POST de cancelación; actualiza el estado a `CANCELED`. Para appointments, el evento correspondiente se elimina del calendario.
-- La referencia consultada no declara una garantía de latencia de liberación de inventario, ni semántica idempotente para una segunda cancelación, ni el error exacto que devuelve si ya está cancelada.
+- [Cancel Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/cancel-booking): requiere la `revision` actual para evitar cambios en conflicto; la reserva se cancela siempre. Para appointments, el evento correspondiente se elimina del calendario.
+- `waiveCharges=true` puede cancelar también el pedido eCommerce asociado solo si todas las líneas son Bookings, el pago está `NOT_PAID` o `PARTIALLY_PAID`, hay saldo pendiente positivo y no hay fees en la reserva ni fees adicionales en la línea. `waiveCharges` por defecto es `false`. `flowControlSettings.withRefund` es distinto y por defecto `false`.
+- La referencia no declara una garantía de latencia de liberación de inventario ni idempotencia para una segunda cancelación.
 
-**Consecuencia en código:** el compensador debe releer la reserva nativa inmediatamente antes de actuar, aceptar `CANCELED` solo tras verificación, y verificar de nuevo después de cancelar. No depender de repetir ciegamente la operación ni de que el slot se libere en un plazo no documentado.
+**Consecuencia en código:** cualquier cancelación exige releer la reserva y su `revision` justo antes de actuar, verificar después y no activar `waiveCharges` ni `withRefund` por defecto. El nuevo reconciliador de abandono no cancela: no existe transacción atómica entre la lectura del pedido y la cancelación Bookings; un pago concurrente puede ganar esa carrera.
 
 **Archivo afectado:** `src/backend/booking/bookingSaga.js` (`_compensateCreatedBookings`); `src/backend/crons.js` (`CANCEL_BOOKING`).
 
@@ -70,15 +75,15 @@ Todas las fuentes siguientes fueron consultadas el **2026-12-13**. “Abierto”
 - [Order Approved](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/order-approved): webhook de pedido aprobado.
 - [Payment Status Updated](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/orders/orders/payment-status-updated): existe un evento específico de cambio de estado de pago. La colección de webhooks de Orders no incluye un webhook llamado `Order Paid`; no se debe inventar ese nombre.
 - [Abandoned Checkout Created](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/abandoned-checkout-created), [Recovered](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/abandoned-checkout-recovered) y [Updated](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/abandoned-checkout-updated): existen como eventos de Abandoned Checkouts; la entidad expone `cartId` y estado `ABANDONED` / `RECOVERED`.
-- [Query Abandoned Checkouts — SDK @wix/ecom](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts?apiView=SDK): permite filtrar/paginar y devuelve hasta 100 registros por petición; la respuesta contiene `cartId`. El contrato consultado declara cerrada la lista de campos filtrables; no se debe asumir que `cartId` sea filtro. [Get Abandoned Checkout](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/get-abandoned-checkout?apiView=SDK) lee por el ID de la entidad de abandono, que no es el `cartId`.
+- [Query Abandoned Checkouts — SDK @wix/ecom](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/query-abandoned-checkouts?apiView=SDK): permite filtrar por `status`, paginar con cursor y devuelve hasta 100 registros por petición; la respuesta contiene `cartId`. El contrato consultado declara cerrada la lista de campos filtrables; no se debe asumir que `cartId` sea filtro. [Get Abandoned Checkout](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/purchase-flow/checkout/abandoned-checkout/get-abandoned-checkout?apiView=SDK) lee por el ID de la entidad de abandono, que no es el `cartId`.
 - [About Backend Events — Velo](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/events/about-backend-events): para sitios Wix Editor/Studio se consumen eventos mediante Velo `events.js`; handlers SDK no están soportados para sitios extendidos. Los eventos backend solo se disparan en el sitio publicado, no en Preview.
 - [Events — delivery](https://dev.wix.com/docs/overview/backend-services/events): entrega asíncrona y **at least once**; pueden duplicarse y llegar fuera de orden; los handlers deben ser idempotentes.
 
-**Consecuencia en código:** `src/backend/events.js` ya maneja `wixEcom_onOrderCreated`, `wixEcom_onOrderPaymentStatusUpdated`, `wixEcom_onOrderUpdated` y `wixEcom_onOrderCanceled`. No contiene un handler Velo de abandono de checkout. Los callbacks SDK `abandonedCheckouts.onAbandonedCheckoutCreated/Recovered/Updated` no se pueden asumir como handlers activos de este sitio Editor clásico. La consulta SDK `queryAbandonedCheckouts` sí ofrece una vía de polling desde backend; el reconciliador debe paginar por estado/fecha, leer el `cartId` retornado y cruzarlo con F1, sin asumir filtro por cartId.
+**Consecuencia en código:** `src/backend/events.js` ya maneja `wixEcom_onOrderCreated`, `wixEcom_onOrderPaymentStatusUpdated`, `wixEcom_onOrderUpdated` y `wixEcom_onOrderCanceled`. No contiene un handler Velo de abandono. La nueva función `reconcileAbandonedBookingCheckouts` importa `abandonedCheckouts.queryAbandonedCheckouts`, consulta `status=ABANDONED` con cursor y límite 100, cruza el `cartId` devuelto con `CitasF2.meta.cartId`, aplica TTL de 10 minutos y verifica pairToken, pedido y reservas nativas. Solo genera una alerta interna deduplicada; no cancela, reembolsa ni modifica CitasF2. El export se valida contra el SDK instalado por `scripts/verify-wix-ecom-cart-v2.mjs`.
 
 **Archivo afectado:** `src/backend/events.js`, `src/backend/booking/bookingSaga.js`, `src/backend/crons.js`.
 
-**Decisión abierta:** la documentación SDK enumera eventos de abandono, pero no se ha verificado un handler Velo soportado para el sitio Editor clásico ni existe en el `events.js` actual. La vía de abandono ordinario debe ser reconciliación por consulta/cron, no un callback SDK supuesto.
+**Decisión cerrada en código:** la vía de abandono ordinario es polling por cron, no un callback SDK supuesto. El cron corre cada hora (`10 * * * *`) y crea `BOOKING_ABANDONED_CHECKOUT_REVIEW_REQUIRED` con `automaticCancellation=false`. La cancelación automática queda bloqueada deliberadamente por la ausencia de transacción atómica Orders↔Bookings y la semántica de `waiveCharges`.
 
 ### W5 — Eventos Bookings y entrega
 
@@ -143,45 +148,30 @@ Todas las fuentes siguientes fueron consultadas el **2026-12-13**. “Abierto”
 - `bookingSaga.js` persiste `checkoutStartedAt` y `cartId` en la metadata de la proyección F1 de `CitasF2`; F2 se relaciona mediante `pairToken`.
 - La ventana documentada por la auditoría previa es de 10 minutos desde `checkoutStartedAt`.
 - `runPendingCompensationsJob()` en `src/backend/crons.js:753-760` consulta exclusivamente `CONTROL_OPERATIVO` con `controlType = CONTROL_TYPE.COMPENSATION`, `status ∈ {PENDING, RETRYING, PENDING_RECOVERY}` y `attempts < MAX_COMPENSATION_ATTEMPTS`. Procesa acciones ya encoladas como `CANCEL_BOOKING`.
-- `reconcileInconsistentDualPairs()` en `src/backend/crons.js:1453-1462` consulta flags de inconsistencia y pares por `pairToken` para comprobar integridad; no selecciona por `checkoutStartedAt`, TTL o estado del pedido y no es un reconciliador de abandono ordinario.
+- `reconcileInconsistentDualPairs()` consulta flags de inconsistencia y pares por `pairToken` para comprobar integridad; no es el reconciliador de abandono ordinario.
+- `reconcileAbandonedBookingCheckouts()` es el nuevo consumidor de `checkoutStartedAt + TTL` y `cartId`; la lectura CitasF2 se hace con consistencia fuerte.
 - La saga guarda `checkoutStartedAt` en la metadata F1 en `src/backend/booking/bookingSaga.js:2223-2225`; no existe consumidor de cron que use ese campo para caducar la pareja.
-- No hay una consulta del cron que seleccione `CitasF2` por `checkoutStartedAt + TTL`, correlacione `cartId/orderId` con pedido impagado y compruebe el estado actual de F2 antes de cancelar.
+- Antes de esta rama no existía consulta de abandono. La nueva consulta hace el cruce `cartId` y valida `checkoutStartedAt + TTL`, `orderId`, estado del pedido y reservas nativas; los casos no correlacionados o inciertos no se cancelan.
 
-**Respuesta directa:** el cron no busca pares CitasF2 con pedido impagado y TTL vencido. El job de compensaciones procesa fallos explícitos ya encolados por la saga. Por tanto, el abandono ordinario del checkout no está cubierto.
+**Respuesta directa:** el nuevo cron sí busca checkouts `ABANDONED`, cruza `cartId` con F1, aplica TTL, verifica pedido y reservas y abre una alerta manual deduplicada. No ejecuta cancelaciones automáticas. El job de compensaciones sigue procesando solo fallos explícitos encolados por la saga.
 
-### Tabla cruzada
+### Tabla de decisión del reconciliador
 
-Regla de seguridad: nunca cancelar si el pedido está pagado o si el resultado del pedido es desconocido. Una lectura fallida del pedido o de la reserva equivale a desconocido, nunca a impagado.
+Regla: nunca cancelar si el pedido está pagado, parcialmente pagado o si el estado del pedido/reserva no puede leerse. `CREATED` no bloquea disponibilidad nativa según W1.
 
-| Pedido F1 | F2 nativa | TTL | Qué hace hoy el cron | Qué debería hacer | Hueco exacto |
-|---|---|---|---|---|---|
-| Impagado | CREATED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1/F2; no liberar antes del TTL. | No existe selector de pares por TTL. |
-| Impagado | CREATED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Consultar abandono real, pedido y ambas reservas; cancelar F1+F2 solo si impago y abandono están confirmados. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
-| Impagado | CONFIRMED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1/F2; no liberar antes del TTL. | No existe selector de pares por TTL. |
-| Impagado | CONFIRMED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Consultar abandono real, pedido y ambas reservas; cancelar F1+F2 solo si impago y abandono están confirmados. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
-| Impagado | CANCELED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1; verificar y reconciliar la cancelación ya existente. | No existe selector de pares por TTL. |
-| Impagado | CANCELED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Verificar F1; si impago y abandono están confirmados, cancelar F1; verificar F2 ya cancelada y reconciliar proyecciones. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
-| Impagado | DESCONOCIDO | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | Mantener F1/F2; no liberar antes del TTL. | No existe selector de pares por TTL. |
-| Impagado | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; lectura nativa incierta, retener y escalar. | No consulta cartId/orderId/pairToken ni checkoutStartedAt+TTL. |
-| Pagado | CREATED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
-| Pagado | CREATED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
-| Pagado | CONFIRMED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
-| Pagado | CONFIRMED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; preservar reserva y conciliar el estado nativo. | El cron no cruza el estado del pedido con el par. |
-| Pagado | CANCELED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
-| Pagado | CANCELED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
-| Pagado | DESCONOCIDO | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
-| Pagado | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; conciliar pedido pagado con Bookings y escalar divergencia. | El cron no cruza el estado del pedido con el par. |
-| Desconocido | CREATED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | CREATED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | CONFIRMED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | CONFIRMED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | CANCELED | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | CANCELED | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | DESCONOCIDO | No vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
-| Desconocido | DESCONOCIDO | Vencido | Nada para abandono ordinario; solo procesa una compensación explícita ya encolada. | No cancelar; resultado de pago desconocido, mantener retención y resolver la incertidumbre. | No hay guard de pago ni reconciliador de abandono. |
+| Condición observada | Acción del cron | Mutación Wix/Citas |
+|---|---|---|
+| TTL menor de 10 minutos | Mantener; no crear alerta. | Ninguna. |
+| `ABANDONED` + cartId correlacionado + TTL vencido + pedido `NOT_PAID` + F1/F2 `CREATED` y `NOT_PAID` + pareja íntegra | Crear alerta interna deduplicada para revisión manual. | Ninguna; no cancela ni modifica CitasF2. |
+| Pedido `PAID`, `PARTIALLY_PAID`, `REFUNDED` o `PARTIALLY_REFUNDED` | Crear alerta de estado protegido. | Ninguna; pago/reserva se preservan. |
+| Pedido sin ID, lectura fallida o estado distinto de `NOT_PAID` | Crear alerta de estado desconocido. | Ninguna; nunca se interpreta como impagado. |
+| Reserva nativa `CONFIRMED`, `PENDING`, `CANCELED`, no encontrada o con pago desconocido | Crear alerta de revisión de estado nativo. | Ninguna; no intenta revertir estados. |
+| F1/F2 ausente, pairToken/linkedF1BookingId inconsistente o más de una F1 para el mismo cartId | Crear alerta de integridad. | Ninguna; no adivina la pareja. |
+| Checkout sin cartId o cartId sin F1 correlacionada en CitasF2 | Contabilizar como no correlacionado. | Ninguna; no usa email, nombre, importe ni aproximaciones. |
 
-**Importante sobre las compensaciones explícitas:** `runPendingCompensationsJob()` ejecuta las filas `CANCEL_BOOKING` que ya existen y verifica el estado nativo de la reserva; no consulta el pedido ni el estado de pago. La saga genera esas filas al compensar fallos explícitos antes de devolver el checkout al cliente, pero la condición de “todavía no pagado” no está codificada como guard dentro del worker. El nuevo reconciliador de abandono no debe reutilizar esta ruta sin añadir primero la lectura autoritativa del pedido y fallar cerrado ante pago/estado desconocido.
-**Conclusión:** L1-03 sigue abierto con mecanismo demostrado. La política segura está especificada en `docs/audits/2026-12-11-dual-checkout-abandonment.md`, pero no está implementada en el cron actual. No se aplica P-D: W1/W2 no establecen la semántica de OFFLINE, liberación inmediata ni idempotencia de cancelación necesaria para una cancelación automática segura.
+**Importante sobre las compensaciones explícitas:** `runPendingCompensationsJob()` ejecuta filas `CANCEL_BOOKING` ya encoladas por fallos explícitos previos a devolver el checkout; verifica el estado nativo de la reserva, pero no consulta el pedido. El nuevo reconciliador de abandono NO reutiliza esa ruta. Si se pretendiera ampliar el worker a abandonos, antes habría que añadir una guard autoritativa de pago y resolver la carrera Orders↔Bookings.
+
+**Conclusión:** L1-03 queda cubierto para detección, correlación y escalado manual. La cancelación automática permanece bloqueada intencionadamente: Wix Bookings exige `revision`, `waiveCharges` puede afectar al pedido eCommerce y no existe transacción atómica que cierre la carrera entre pago y cancelación. Las reservas `CREATED` no bloquean disponibilidad según W1, por lo que no se justifica cancelar para liberar capacidad.
 
 ## 4. Recurso real protegido por cada lock
 
@@ -223,3 +213,67 @@ Regla de seguridad: nunca cancelar si el pedido está pagado o si el resultado d
 ### Validación
 
 **CI ejecutado en PR #1303, código commit `56c6f0ee3a3a62ffb39c9d802a532f8dfe7364aa`:** `npm run test:layer1` — 53 suites, 682 PASS, 0 FAIL; `npm run test:layer2` — 33 suites, 419 PASS, 0 FAIL; `npm test` — 153 suites, 1418 PASS, 0 FAIL; tests SKIPPED: 0. `booking.client-date-input.contract.test.mjs`: 2/2 PASS; `mmUtils.money.contract.test.mjs`: 7/7 PASS; `booking.core.concurrency.test.mjs`: 58/58 PASS. `npm run lint`: SUCCESS. Salida literal: [GitHub Actions run 49129895629](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49129895629). El workflow omitió `npm audit` como paso separado; no es un test omitido. CI offline no acredita Wix Runtime ni ejecución de eventos reales. No se han ejecutado efectos externos.
+
+## 6. Ronda de ejecución: reconciliación segura de abandonos
+
+### Código añadido
+
+- `src/backend/crons.js`: `reconcileAbandonedBookingCheckouts`.
+- `src/backend/jobs.config`: nuevo job `10 * * * *` (una ejecución por hora, compatible con el mínimo de una hora documentado para Premium legacy).
+- `src/backend/tests/loader.mjs`: mock del namespace `@wix/ecom::abandonedCheckouts`.
+- `src/backend/tests/crons.abandoned-checkout-reconciliation.test.mjs`: cobertura de expiración, correlación, pago confirmado, pedido desconocido, pareja dual incompleta, idempotencia de alerta y ausencia de writers.
+- `src/backend/tests/run-layer1.mjs`: suite añadida al gate Layer 1.
+- `scripts/verify-wix-ecom-cart-v2.mjs`: comprueba que la versión instalada de `@wix/ecom` exporta `abandonedCheckouts.queryAbandonedCheckouts`.
+
+### Invariantes del nuevo cron
+
+1. Consulta solo `status=ABANDONED`, pagina con cursor y máximo 100 filas por petición; limita a 3 páginas y marca `truncated=true` si queda cursor pendiente.
+2. Lee CitasF2 con consistencia fuerte y límite de 1000; si `hasNext()` indica más filas, falla cerrado sin procesar candidatos.
+3. Correlaciona únicamente por `cartId`; no usa email, nombre, importe ni aproximaciones.
+4. Aplica TTL de 10 minutos desde `meta.checkoutStartedAt`.
+5. Verifica F1/F2, `pairToken`, `linkedF1BookingId`, `orderId`, `paymentStatus` y estado nativo de cada reserva.
+6. Solo crea una alerta interna deduplicada. Pago confirmado, pago parcial, estado desconocido, pedido no enlazado, booking no verificable o pareja inconsistente nunca desencadenan cancelación.
+7. Limita a 3 cartIds correlacionados por ejecución y 5 s por lectura externa; el job tiene timeout configurado de 180 s.
+8. No ejecuta `cancelBooking`, `waiveCharges`, reembolsos, escrituras CitasF2 ni movimientos de caja.
+
+### Lectura de estado real del sitio (solo lectura)
+
+Sitio: `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado **Draft**, plan mostrado **Premium**, Editor clásico, Velo activo, timezone `Europe/Madrid`.
+
+| Lectura | Resultado |
+|---|---:|
+| Servicios Bookings | 94 |
+| `requireManualApproval=true` | 0 |
+| `requireManualApproval=false` | 10 |
+| `requireManualApproval` ausente | 84 |
+| `onlineBooking.enabled=false` | 1 |
+| `payment.options.online=false` | 24 |
+| Checkouts `ABANDONED` | 1 |
+| Registros CitasF2 leídos | 20 |
+| Registros CitasF2 con `meta.cartId` | 0 |
+| Correlaciones entre el checkout abandonado y CitasF2 | 0 |
+
+El único checkout abandonado observado tiene fecha de creación `2026-11-25T13:51:13.291Z`; no se ha encontrado un registro CitasF2 con su `cartId`. No se ha abierto ni alterado ese checkout. La consulta CitasF2 devolvió 20 registros: `paymentStatus` = 17 `NOT_PAID`, 2 `PENDING_LEDGER`, 1 `EXEMPT`; `bookingStatus` = 17 `CONFIRMED`, 3 `PENDING`; booking types = 10 `SIMPLE`, 5 `DUAL_F1`, 5 `DUAL_F2`. Ningún registro leído contenía `meta.cartId`, por lo que no se infiere que el checkout corresponda a una reserva.
+
+### Límites pendientes de ejecución real
+
+- El sitio está en **Draft**: los eventos backend Velo no se disparan en Preview/Draft; no se ha publicado ni activado el cron.
+- El plan aparece como Premium, pero no se ha podido distinguir Premium nuevo de Premium legacy. El nuevo job es horario; los jobs existentes con 5/15/30 minutos requieren revisión antes de publicar si el plan es legacy.
+- Los 84 servicios que omiten `requireManualApproval` necesitan aclaración de Wix o inspección del panel; no se ha supuesto un default.
+- La ejecución offline no acredita el comportamiento de `queryAbandonedCheckouts` en Velo Runtime. El gate SDK comprueba el export del paquete, no la autorización efectiva del sitio.
+- La cancelación automática no forma parte del cron: la falta de transacción distribuida Orders↔Bookings y el efecto opcional `waiveCharges` mantienen ese paso en revisión manual.
+### Validación de esta ronda — PR #1332
+
+CI ejecutado en [GitHub Actions run 49159467131](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49159467131):
+
+- Layer 1: 54 suites, 704 PASS, 0 FAIL.
+- Layer 2: 34 suites, 432 PASS, 0 FAIL.
+- Suite nueva `crons.abandoned-checkout-reconciliation.test.mjs`: 11/11 PASS.
+- Suite completa offline: 161 suites, 1471 PASS, 0 FAIL.
+- `npm run lint` y `npx eslint`: SUCCESS.
+- Verificación SDK instalada: `abandonedCheckouts.queryAbandonedCheckouts` y métodos Cart V2/Data requeridos: SUCCESS.
+- Secret scanning (Gitleaks): SUCCESS.
+- Calidad de documentación y enlaces: SUCCESS.
+- `npm audit` no se ejecutó en este workflow (pasos `Audit dependencies` y upload aparecen `skipped`); no se declara como PASS.
+
+El resultado certifica los contratos offline y el export del SDK instalado. No certifica permisos de producción, ejecución del cron ni entrega de eventos Wix Runtime. El sitio permanece Draft y el cron no se ha activado.
