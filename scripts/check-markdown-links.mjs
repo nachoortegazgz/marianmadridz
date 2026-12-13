@@ -63,7 +63,9 @@ function inspectTarget(source, rawTarget, line) {
   let decoded;
   try { decoded = decodeURIComponent(target); }
   catch { errors.push(`${path.relative(root, source)}:${line}: invalid URL encoding in ${rawTarget}`); return; }
-  const resolved = decoded.startsWith("/")\n    ? path.resolve(root, decoded.slice(1))\n    : path.resolve(path.dirname(source), decoded);
+  const resolved = decoded.startsWith("/")
+    ? path.resolve(root, decoded.slice(1))
+    : path.resolve(path.dirname(source), decoded);
   const candidates = [resolved, path.join(resolved, "README.md"), path.join(resolved, "index.md")];
   const destination = candidates.find((candidate) => fs.existsSync(candidate));
   if (!destination) {
@@ -86,7 +88,8 @@ for (const file of files) {
   seen.add(source);
   const content = fs.readFileSync(source, "utf8");
   checked += 1;
-  const lines = content.split(/\r?\n/);
+  const lines = content.split(/\r?
+/);
   lines.forEach((lineText, index) => {
     const line = index + 1;
     const markdown = /!?\[[^\]]*\]\((<[^>]+>|(?:\\.|[^()\s]|\([^)]*\))*)(?:\s+["'][^"']*["'])?\)/g;
