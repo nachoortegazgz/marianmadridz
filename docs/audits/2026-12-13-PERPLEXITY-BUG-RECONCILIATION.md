@@ -74,8 +74,10 @@
 - **[Verificado en código]** Ausencia HTTP 404 de las rutas `src/backend/fiscalDocuments.web.js`, `src/backend/inventario.web.js` y `src/backend/contabilidad.js` en la rama base.
 - **[Verificado en código]** El test de concurrencia citado ejecuta `Promise.all` sobre dos renovaciones CAS y comprueba un único ganador.
 - **[Cambio implementado en esta rama]** Se retira la clave CMS huérfana `HISTORICO_CIERRES_INVENTARIO` sin tocar datos CMS y se amplía SSOT-09 a todos los módulos backend runtime para prohibir imports/llamadas `wix-data` y opciones `suppressAuth` / `suppressHooks`.
-- **[No comprobado]** La nueva guardia está pendiente de ejecución CI; no se declara PASS hasta recibir el resultado.
-- **[No comprobado]** No se ejecutó la suite offline en esta intervención.
+- **[CI verificado en PR #1219, SHA `8bf95e32bc4e05bac1897d9707cd36e3c2d5ead4`]** Backend offline quality gates SUCCESS (run `49058359526`): Layer 1 51 suites / 655 PASS / 0 FAIL; Layer 2 27 suites / 320 PASS / 0 FAIL; suite completa 146 suites / 1.289 PASS / 0 FAIL; SDK Cart V2, eCommerce transactions, TPV y ESLint SUCCESS. Gitleaks SUCCESS (run `49058359518`) y Documentation quality SUCCESS (run `49058359560`).
+- **[No ejecutado]** `npm audit` se omite en eventos `pull_request` por condición del workflow.
+- **[No comprobado]** No se ejecutó Wix Preview/Runtime, checkout, pago, reserva simultánea ni acceso de roles.
+- **[No comprobado]** No se inspeccionó el CMS de producción/sandbox ni el contenido visual del Editor.
 - **[No comprobado]** No se ejecutó Wix Preview/Runtime, checkout, pago, reserva simultánea ni acceso de roles.
 - **[No comprobado]** No se inspeccionó el CMS de producción/sandbox ni el contenido visual del Editor.
 - **[No realizado]** No se modificó lógica de negocio, colecciones CMS, secretos, configuración fiscal ni despliegue.
