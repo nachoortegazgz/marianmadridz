@@ -54,3 +54,11 @@
 9. Obtener aceptación de gestoría y revisión legal/privacidad antes de cualquier GO productivo.
 
 Consultar [INDEX](INDEX.md), [STATE-NOW](STATE-NOW.md) y el [checklist de cierre de Capa Externa](EXTERNAL-LAYER-COMPLETION-CHECKLIST.md). Los informes fechados describen solo el recurso y momento que indican.
+
+
+## Ronda 3 — estado operativo 2026-12-13
+- Ocho raíces físicas confirmadas en la biblioteca canónica.
+- P0 ACL: 01–04 y 06 heredan Members write; 05,07,08 tienen permisos directos diferentes.
+- Cuatro subárboles QA siguen ausentes; no ejecutar writer.
+- E2E externo solo con published-site runtime; workflow actual es smoke anónimo read-only, no E2E Graph.
+- Ver [auditoría Ronda 3](audits/2026-12-13-ROUND3-EXTERNAL-LAYER-M365-READONLY.md) y [checklist de cierre](EXTERNAL-LAYER-COMPLETION-CHECKLIST.md).
