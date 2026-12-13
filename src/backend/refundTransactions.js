@@ -8,6 +8,8 @@ SAFETY: Only fully terminal refunds with a reconciled successful amount may
 =============================================================================
 */
 
+import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
+
 const FINAL_REFUND_STATUSES = new Set(["SUCCEEDED", "FAILED"]);
 
 function _amountToCents(value, field, allowZero = false) {
@@ -15,12 +17,12 @@ function _amountToCents(value, field, allowZero = false) {
     if (raw === undefined || raw === null || String(raw).trim() === "") {
         throw new Error("REFUND_AMOUNT_MISSING:" + field);
     }
-    const amount = Number(raw);
-    if (!Number.isFinite(amount) || amount < 0 || (!allowZero && amount === 0)) {
+    const parsed = parseFiniteNumber(raw);
+    if (parsed === null || parsed < 0 || (!allowZero && parsed === 0)) {
         throw new Error("REFUND_AMOUNT_INVALID:" + field);
     }
-    const cents = Math.round((amount + Number.EPSILON) * 100);
-    if (!Number.isSafeInteger(cents) || Math.abs(amount * 100 - cents) > 0.000001) {
+    const cents = toMinorUnitsExact(raw, 2, true);
+    if (cents === null) {
         throw new Error("REFUND_AMOUNT_PRECISION_INVALID:" + field);
     }
     return cents;

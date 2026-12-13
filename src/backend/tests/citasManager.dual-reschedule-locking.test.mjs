@@ -42,3 +42,18 @@ test('CM-DUAL-RESCHEDULE-LOCK-03 never locks the exposure gap', () => {
 test('CM-PAYMENT-ORDER-ID-01 reads canonical root orderId before meta fallback', () => {
   assert.match(source, /cita\?\.\[FIELD_ORDER_ID\] \|\| meta\.orderId \|\| ""/);
 });
+
+test('CM-DUAL-RESCHEDULE-REVISION-01 fails closed instead of falling back to stale CMS revision', () => {
+  const start = source.indexOf('async function _fetchLiveRevision(');
+  const end = source.indexOf('\nfunction _assertReschedulableCita', start);
+  assert.ok(start >= 0 && end > start, 'live revision helper must exist');
+  const helper = source.slice(start, end);
+  assert.ok(helper.includes("getBookingElevated(id)"));
+  assert.ok(helper.includes("throw createBookingError("));
+  assert.ok(helper.includes("ERROR_CODES.DATABASE_ERROR"));
+  assert.ok(helper.includes("BOOKING_REVISION_MISSING"));
+  assert.ok(!helper.includes("fallback to cita.revision"));
+  assert.ok(!helper.includes("cita?.revision"));
+});
+
+// Guard against stale CMS revisions when the native Bookings read-back is unavailable.

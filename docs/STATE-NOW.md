@@ -929,3 +929,76 @@ PA-01..PA-05 siguen siendo diseños, no implementaciones certificadas. No se cre
 - El writer RAW ya no usa IDs hardcodeados del sitio QA externo ni `Documents`; obtiene `GRAPH_SITE_ID` y `GRAPH_DRIVE_ID` de Wix Secrets y valida que el drive se llame `MarianMadrid_RegistroFiscal`.
 - `_QA_SINTETICO` queda anidado bajo la raíz funcional pertinente para mantener exactamente ocho raíces. El script de provisión ya no crea una novena raíz.
 - La escritura continúa bloqueada por `EXTERNAL_INTEGRATION_READ_ONLY=true`. No se ha ejecutado E2E ni se han creado carpetas QA o archivos de negocio.
+
+
+## Corrección de contratos de Capa 0 — mmUtils — 2026-12-13
+
+PR #1298 fusionada en `main` mediante squash (`d31f9e300878a3d42ab260318fdf17e8e2c688ba`). Parser numérico estricto compartido con adaptadores legacy explícitos; validación calendárica de `_readDate`; conversión Europe/Madrid que rechaza horas DST inexistentes/ambiguas y usa `formatToParts`; validación estricta de `_roundMoney` preservando EUR decimal. Tests, suite offline completa, Layer 1/2, validadores SDK, ESLint, secret scanning y calidad documental: PASS en CI del HEAD de PR.
+
+
+## Auditoría de concurrencia de reservas — 2026-12-13
+
+- **[PR #1299 fusionada]** `bookingCore.js::_getLock` ya no convierte fallos de lectura de ControlOperativo en ausencia de fila.
+- La capa `dataAccess.getItem` ya devuelve `null` únicamente para un registro inexistente reconocido; los errores de almacenamiento se propagan.
+- `_unlockSlotKey` devuelve fallo explícito `LOCK_RELEASE_FAILED` con `errorCode` cuando no puede leer el lock; nunca declara `missing:true` por una caída de lectura.
+- `_lockSlotKeyOrFail` distingue el fallo de lectura tras colisión de inserción y devuelve `DATABASE_ERROR`, no `LOCK_HELD_BY_ANOTHER_OWNER`; `bookingSaga.js` conserva el código y `errorCode` original, no lo degrada a `TOKEN_BUSY`.
+- Test de regresión simula outage CMS y verifica que el lock permanece ACTIVE, sin mutación ni falsa liberación.
+- Revisión de `bookingSaga.js`: liberación centralizada en `finally`; la compensación del paso `LockSlots` solo detiene heartbeat, evitando doble liberación. La prueba `BOOKING-LOCK-UNLOCK-01` ya protege esa invariante.
+- `audit.js`: persistencia general es best-effort y registra el fallo en logger; no se cambia a fail-closed sin un contrato de negocio/retención que autorice bloquear reservas por indisponibilidad de auditoría.
+- CI del cambio de lock en PR #1299: PASS (suite offline completa, Layer 1/2, validadores SDK, ESLint, Gitleaks y calidad documental). No se ejecutan operaciones Wix Runtime ni datos externos.
+
+- **[SAGA-COMP-01 / P1, corregido en PR #1299]** Un fallo al persistir `writerIntent=COMPENSATION_PENDING` ya no impide intentar insertar la cola durable `COMPENSATION/PENDING`; se aísla como best-effort y se añade `COMPENSATION-QUEUE-02`.
+
+
+## Unificación del parser de importes contables — 2026-12-13
+
+- **[PR #1302 fusionada]** `accountingLedger.js::_roundMoney` deja de duplicar coerción numérica y `Number.EPSILON`; reutiliza `parseFiniteNumber()` y conserva `NaN` como señal inválida del writer.
+- `ACC-LEDGER-13` rechaza también strings hexadecimales y exponenciales antes de crear claims o filas.
+- No se cambia la unidad monetaria almacenada ni la hash-chain: EUR decimal a dos posiciones sigue siendo el contrato. La migración a céntimos enteros necesita una tarea coordinada aparte.
+
+- **[PR #1302 fusionada]** El parser numérico canónico se extiende a los límites de importe de reservas, agregación fiscal, caja y ledger contable. Los adaptadores conservan solo defaults de dominio explícitos; los valores presentes en notación hexadecimal/exponencial se rechazan. CI completa PASS (Layer 1/2, suite offline, validadores SDK, ESLint, Gitleaks y documentación). Commit squash `e3f803e854b04cb7be43c8752b36c35b6aa123d8`.
+
+
+## Cierre de limpieza y deuda — 2026-12-13
+
+- Eliminados los idioms `Number.EPSILON` y el parsing duplicado con `Number()` de los writers corregidos (`mmUtils`, `accountingLedger`, `bookingCore`, `cajas`, `fiscalAggregator`).
+- Eliminada la captura silenciosa de errores de lectura en `_getLock`; ahora se separa ausencia confirmada de indisponibilidad.
+- Retiradas variables y ramas de validación previas que quedaron obsoletas al conectar `parseFiniteNumber` (por ejemplo `validTotalAmountType`, `validBaseType`, `validTaxType`).
+- No se borran exports/helpers legacy con consumidores vivos ni código histórico archivado: su eliminación sería un cambio de contrato sin beneficio probado.
+- Deuda preexistente no cerrada: migración EUR decimal → céntimos enteros; armonización de defaults de dominio en adaptadores; validación Wix Runtime/Preview E2E; aprobación de formatos y mapeos PGC por gestoría.
+- No se generaron nuevas dependencias, colecciones, migraciones de datos ni escrituras externas.
+
+
+## Capa 2 — endurecimiento RAW y rectificación de estado — 2026-12-13
+
+- Auditoría y cambios en rama `fix/layer2-raw-evidence-hardening-final`; detalle técnico: [LAYER2-RAW-WRITER-HARDENING](audits/2026-12-13-LAYER2-RAW-WRITER-HARDENING.md).
+- P-A: nombres RAW siempre incorporan SHA-256 de `eventKey`; regresión para IDs que colisionan tras saneo.
+- P-B: no hay consumidores de dominio que llamen actualmente a `writeRawSourceEvent`; existe código de recuperación `rawSourceRecovery.js` + `rawSourceOutbox.listPending`, pero no se activa ningún cron en esta fase.
+- P-C: el transporte RAW compara el SHA-256 del read-back Graph con `contentChecksum`; test offline de divergencia añadido.
+- P-D: serialización canónica definida y probada entre productores. La secuencia global y el hash previo de cadena siguen abiertos: el outbox no dispone de un asignador/transacción atómica para reservarlos de forma segura.
+- P-E: se separa `DELIVERED_RECEIPT_UNCONFIRMED` de `QUEUED_OFFLINE`; recuperación conserva `deliveryVerified` y la causa del fallo del recibo.
+- **Rectificación de evidencia de código:** el texto histórico de este documento que afirma que `sharePointGraph.js` usa constantes `RAW_QA_SITE_ID` / `RAW_QA_DRIVE_ID` ya no describe el código en la base actual revisada. El código usa `SECRETS.GRAPH_SITE_ID`, `SECRETS.GRAPH_DRIVE_ID` y `RAW_QA_LIBRARY_NAME = TARGET_LIBRARY_NAME`. No se ha leído el valor de los secretos Runtime; el destino efectivo sigue sin acreditarse.
+- `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se conectan productores ni se activan cron, webhook, flags, writers o efectos externos. Sin escrituras reales ni modificación de históricos.
+- CI pre-merge PASS sobre el SHA `24c40d52f2018be3a0d4f0b61d5d171e62d9001b`: Layer 1 53 suites/683 PASS; Layer 2 33 suites/424 PASS; suite offline completa 153 suites/1424 PASS; Wix Cart/Transactions/TPV SDK, ESLint, Gitleaks y Documentation quality SUCCESS. npm audit SKIPPED por configuración pull_request.
+- PR #1308 fusionada por squash. Merge SHA: `61f545893738b18588b057e5fb789ff455537398`. CI post-merge en `main` iniciado; su resultado debe consultarse antes de declarar el HEAD post-merge completamente verificado.
+
+## Cierre de deuda Capa 0 y limpieza monetaria — 2026-12-13
+
+**Estado de código:** PR #1310 fusionada mediante squash en `main`; commit `1f3eb630d59547305b0033bc2da4f992c10bedf6`. CI post-merge SUCCESS: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite completa 153 suites/1.433 PASS; Wix Cart/Transactions/TPV SDK, ESLint, npm audit, Gitleaks y Documentation quality SUCCESS. No hubo escrituras externas ni migraciones de datos.
+
+- Secretos, Staff y DAL: contratos fail-closed ya implementados y cubiertos por pruebas; los errores técnicos no se convierten en ausencia legítima.
+- TPV currency/timezone: `SDK_CONFIG.CURRENCY_CODE` y `SDK_CONFIG.TZ` son la fuente canónica; alias duplicados retirados.
+- Dinero: `parseFiniteNumber` es el lector estricto; `toMinorUnitsExact` convierte a unidades menores mediante aritmética decimal entera y rechaza precisión no representable, notación no decimal y overflow. `roundMoney` se reutiliza en ledger, fiscalidad y reservas.
+- Migrados los lectores de reservas, pedidos, IVA, devoluciones, ledger, movimientos de caja, hash fiscal, cierres TPV, conciliación y controlador TPV. Se eliminaron los últimos usos live de `Number.EPSILON` en los módulos financieros revisados.
+- Eliminado `_readPositiveAmount` tras migrar los dos consumidores a validación positiva explícita; eliminado `_isFiniteNonNegative` por no tener consumidores.
+- La persistencia sigue en EUR decimal. Los cálculos/comparaciones usan minor units exactas; no se cambia el esquema físico, los históricos, las hash-chains ni los contratos de Wix.
+- `fiscalHashPayload.js` calcula offsets Madrid con `formatToParts` y UTC; elimina el parseo de strings localizadas.
+- No se han eliminado módulos, WebMethods, eventos, jobs, dependencias npm ni páginas Wix por inferencia: el grafo Velo/Editor completo no está acreditado.
+
+### Pendiente externo (no resoluble mediante limpieza de repositorio)
+
+- Wix Local Editor/Preview Runtime E2E autenticado, read-back y confirmación de sincronización Git/Wix.
+- Aprobación de gestoría/contabilidad de formatos derivados y mapeos PGC.
+- Autorización independiente de producción; el sitio permanece NO-GO.
+
+Esta sección supersede las listas históricas de deuda Capa 0 que describían como pendientes secretos, Staff, DAL, duplicidad de configuración TPV y parsing positivo con fallback a cero. La auditoría específica conserva la trazabilidad de su estado anterior.

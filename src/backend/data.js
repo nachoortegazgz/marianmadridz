@@ -31,7 +31,7 @@ import { assertAeatFiscalLedgerRecord, assertAeatFiscalOutboxInsert, assertAeatF
 
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
-import { readNonNegativeMinutes, parseAllowCombine } from "public/mmUtils";
+import { readNonNegativeMinutes, parseAllowCombine, parseFiniteNumber, roundMoney } from "public/mmUtils";
 
 const log = logger;
 
@@ -128,9 +128,7 @@ export function readInvoiceIssueDate(item) {
 
 function _readRequiredMovementNumber(item, field) {
     const raw = readMovementField(item, field);
-    const validType = typeof raw === "number" ||
-        (typeof raw === "string" && raw.trim() !== "");
-    const amount = validType ? Number(raw) : Number.NaN;
+    const amount = parseFiniteNumber(raw) ?? Number.NaN;
     if (!Number.isFinite(amount)) {
         const error = new Error("MOVEMENT_NUMERIC_FIELD_INVALID:" + field);
         error.code = "MOVEMENT_NUMERIC_FIELD_INVALID";
@@ -274,11 +272,6 @@ function _safeTrim(value) {
 
 
 
-function _isFiniteNonNegative(value) {
-    const number = Number(value);
-    return Number.isFinite(number) && number >= 0;
-}
-
 function _schemaError(message) {
     throw new Error(`SCHEMA_VIOLATION: ${message}`);
 }
@@ -288,8 +281,8 @@ function _fiscalError(message) {
 }
 
 function _roundItem(value) {
-    const n = Number(value);
-    return Number.isFinite(n) ? Math.round((n + Number.EPSILON) * 100) / 100 : 0;
+    const parsed = parseFiniteNumber(value);
+    return parsed === null ? Number.NaN : roundMoney(parsed);
 }
 
 function _isV5Fiscal(item) {
@@ -323,9 +316,7 @@ function _readBreakdownBaseAndTax(item) {
                 break;
             }
         }
-        const validType = typeof raw === "number" ||
-            (typeof raw === "string" && raw.trim() !== "");
-        const value = validType ? Number(raw) : Number.NaN;
+        const value = parseFiniteNumber(raw) ?? Number.NaN;
         if (!Number.isFinite(value)) {
             _schemaError(`detailedBreakdown ${label} ausente o invalido`);
         }

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { toMinorUnitsExact } from "public/mmUtils";
 import { TPV_COLLECTIONS, TPV_LEDGER_SOURCE, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 
 const PAYMENT_METHODS = Object.freeze(Object.values(TPV_PAYMENT_METHOD));
@@ -106,12 +107,11 @@ export function toMinorUnits(value, field = "AMOUNT") {
     const amount = parseTpvAmount(value);
     if (amount === null) throw new Error("TPV_INVALID_FORMAT_" + field);
     if (amount < 0) throw new Error("TPV_INVALID_" + field);
-    const minor = Math.round((amount + Number.EPSILON) * 100);
-    if (!Number.isSafeInteger(minor)) {
-        throw new Error("TPV_MINOR_UNITS_OUT_OF_RANGE_" + field);
-    }
-    if (Math.abs(amount * 100 - minor) > 1e-7) {
-        throw new Error("TPV_INVALID_PRECISION_" + field);
+    const minor = toMinorUnitsExact(amount, 2, true);
+    if (minor === null) {
+        throw new Error(Math.abs(amount) > Number.MAX_SAFE_INTEGER / 100
+            ? "TPV_MINOR_UNITS_OUT_OF_RANGE_" + field
+            : "TPV_INVALID_PRECISION_" + field);
     }
     return minor;
 }

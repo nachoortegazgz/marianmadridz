@@ -21,7 +21,7 @@ import {
     ACCOUNTING_LEDGER_LOCK_CONFIG,
 } from "backend/internalConfig";
 import { hashSHA256, hashChain } from "backend/securityEngine";
-import { makeTraceId, _safeTrim } from "public/mmUtils";
+import { makeTraceId, _safeTrim, parseFiniteNumber, roundMoney } from "public/mmUtils";
 import { logger } from "backend/logger";
 
 const log = logger;
@@ -50,11 +50,8 @@ function _isNotFound(error) {
 }
 
 function _roundMoney(value) {
-    const validType = typeof value === "number" ||
-        (typeof value === "string" && value.trim() !== "");
-    const amount = validType ? Number(value) : Number.NaN;
-    if (!Number.isFinite(amount)) return Number.NaN;
-    return Math.round((amount + Number.EPSILON) * 100) / 100;
+    const amount = parseFiniteNumber(value);
+    return amount === null ? Number.NaN : roundMoney(amount);
 }
 
 function _normalizeEntry(input, traceId) {
@@ -175,11 +172,21 @@ async function _acquireAccountingLedgerLock(traceId, waitMs = ACCOUNTING_LEDGER_
                     expiresAt: { $eq: existing.expiresAt },
                 } } });
                 if (!Array.isArray(claim?.updatedItemIds) || !claim.updatedItemIds.includes(ACCOUNTING_LEDGER_LOCK_CONFIG.ID)) {
+                    if (Date.now() >= deadline) {
+                        const busy = new Error("ACCOUNTING_LEDGER_LOCK_BUSY");
+                        busy.code = "ACCOUNTING_LEDGER_LOCK_BUSY";
+                        throw busy;
+                    }
                     continue;
                 }
                 const claimed = await dalGet(CONTROL_COL, ACCOUNTING_LEDGER_LOCK_CONFIG.ID, "strong");
                 if (_readPayload(claimed).lockOwnerId === ownerId && claimed?.status === "ACTIVE") {
                     return { ownerId, version: Number(claimed.version), revision: claimed?._revision ?? null };
+                }
+                if (Date.now() >= deadline) {
+                    const busy = new Error("ACCOUNTING_LEDGER_LOCK_BUSY");
+                    busy.code = "ACCOUNTING_LEDGER_LOCK_BUSY";
+                    throw busy;
                 }
                 continue;
             }

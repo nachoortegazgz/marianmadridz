@@ -50,3 +50,13 @@ Todos los consumidores TPV usan SDK_CONFIG.CURRENCY_CODE y SDK_CONFIG.TZ, que so
 
 - Get Secret Value: https://dev.wix.com/docs/api-reference/business-management/secrets/get-secret-value
 - Query Staff Members v1: https://dev.wix.com/docs/api-reference/business-solutions/bookings/staff-members/staff-members/query-staff-members
+
+
+## Reconciliación final — 2026-12-13
+
+- **Secretos:** resuelto en código; errores de proveedor, respuesta inválida y secreto vacío son distintos y nunca se convierten en cadena vacía.
+- **Importes:** `_readPositiveAmount` se eliminó tras migrar los dos consumidores a `parseFiniteNumber` con validación positiva explícita. Los parsers locales de caja, pedidos, devoluciones, fiscalidad y TPV se alinean con el parser estricto y la conversión decimal exacta.
+- **Redondeo:** `roundMoney` y `toMinorUnitsExact` sustituyen los usos live de `Number.EPSILON` en los módulos financieros revisados.
+- **Configuración TPV:** los alias duplicados de moneda/zona horaria ya no existen; `SDK_CONFIG` es la única fuente.
+- **Persistencia:** se mantiene EUR decimal como contrato de almacenamiento y de Wix. Los cálculos y conciliaciones operan en minor units exactas; no se necesita migración física de datos ni cambio de hash/replay.
+- **No se ha tocado Wix CMS, datos, secretos, pagos ni configuración del sitio.** La validación Runtime/Preview permanece pendiente.

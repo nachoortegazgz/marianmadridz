@@ -48,6 +48,8 @@ const suites = [
   "events.unknown-booking-recovery.test.mjs",
   "crons.booking-projection-reconciliation.test.mjs",
   "events.booking-canceled.integrity.test.mjs",
+  "mmUtils.money.contract.test.mjs",
+  "booking.client-date-input.contract.test.mjs",
   "booking.core.concurrency.test.mjs",
   "controlOperativo.hooks.test.mjs",
   "fiscalLedgerWriters.locking.test.mjs",

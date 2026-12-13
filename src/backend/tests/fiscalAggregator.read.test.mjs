@@ -36,6 +36,13 @@ test('DATA-NUM-01 shared fiscal readers reject absent and malformed ledger numbe
   assert.equal(D.readTotalAmount({ totalAmount: 0 }), 0);
   assert.equal(D.readTaxBase({ taxBase: 0 }), 0);
   assert.equal(D.readTaxAmount({ taxAmount: 0 }), 0);
+  for (const invalid of ["0x10", "1e2"]) {
+    assert.throws(
+      () => D.readTotalAmount({ totalAmount: invalid }),
+      (error) => error.code === "MOVEMENT_NUMERIC_FIELD_INVALID" &&
+        error.meta?.field === "totalAmount"
+    );
+  }
   assert.equal(D.readSurchargeAmount({}), 0);
   assert.throws(
     () => D.readSurchargeAmount({ surchargeAmount: 'invalid' }),
@@ -81,6 +88,8 @@ test('NUM-01 numeric fiscal fields reject missing or invalid values without mask
     [T.readTaxableAmount, null, 'taxBase'],
     [T.readTaxAmount, '', 'taxAmount'],
     [T.readTaxRate, 'not-a-number', 'tipoImpositivo'],
+    [T.readTaxableAmount, '0x10', 'taxBase'],
+    [T.readTaxAmount, '1e2', 'taxAmount'],
   ]) {
     assert.throws(
       () => reader({ taxBase: value, taxAmount: value, tipoImpositivo: value }),
@@ -451,16 +460,34 @@ test('FISCAL-SINGLE-01 all sequence-valid movements contribute regardless of smo
       hash: 'a'.repeat(64),
       previousRecordHash: '0'.repeat(64),
     },
+    {
+      _id: 'transfer-movement-001',
+      fiscalPeriod: '2026-11',
+      sequenceNumber: 4,
+      recordSource: 'INTERNAL',
+      eventType: 'VENTA_LINEA',
+      movementType: 'VENTA',
+      operationNature: 'VENTA',
+      accountingAmount: 5,
+      taxBase: 4.13,
+      taxAmount: 0.87,
+      totalAmount: 5,
+      paymentMethod: 'TRANSFERENCIA',
+      tipoImpositivo: 0.21,
+      hash: 'd'.repeat(64),
+      previousRecordHash: 'c'.repeat(64),
+    },
   ]);
 
   const result = await FA.getQuarterlyTaxSummaryInternal(2026, 4, { traceId: 'trace-fiscal-smoke-001' });
 
   assert.equal(result.status, 'SUCCESS', JSON.stringify(result.error));
-  assert.equal(result.data.totalOperaciones, 3);
-  assert.equal(result.data.totalOperacionesFiscales, 3);
-  assert.equal(result.data.totales.totalVentasBrutas, 1051.71);
-  assert.equal(result.data.borradorIva.baseImponibleRegistrada, 869.18);
-  assert.equal(result.data.borradorIva.cuotaIvaRegistrada, 182.53);
+  assert.equal(result.data.totalOperaciones, 4);
+  assert.equal(result.data.totalOperacionesFiscales, 4);
+  assert.equal(result.data.totales.totalVentasBrutas, 1056.71);
+  assert.equal(result.data.borradorIva.baseImponibleRegistrada, 873.31);
+  assert.equal(result.data.borradorIva.cuotaIvaRegistrada, 183.4);
+  assert.equal(result.data.desgloseFormaPago.transferencia, 5);
 });
 
 test('FISCAL-SINGLE-02 issued-sales ledger includes sequence-valid movements regardless of marker labels', async () => {

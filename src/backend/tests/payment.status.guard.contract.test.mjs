@@ -105,3 +105,11 @@ test('PAY-REFUND-02 cumulative refund cap is revalidated under the shared fiscal
   assert.match(eventLogSource, /REFUND_ID_REUSED_ACROSS_ORDERS/);
   assert.match(eventLogSource, /REFUND_ORIGINAL_LEDGER_AMBIGUOUS/);
 });
+
+
+test('PAY-GUARD-04 confirmPayment rejects missing or malformed requested amounts before order lookup', () => {
+  assert.match(source, /const requestedAmount = parseFiniteNumber\(payload\?\.amount\)/);
+  assert.match(source, /requestedAmount === null \|\| requestedAmount <= 0/);
+  assert.match(source, /code: "INVALID_AMOUNT"/);
+  assert.doesNotMatch(source, /_readPositiveAmount/);
+});

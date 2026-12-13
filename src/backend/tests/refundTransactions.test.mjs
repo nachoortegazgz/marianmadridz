@@ -105,3 +105,27 @@ test("REFUND-TX-07 rejects a positive summary when every refund transaction fail
         /REFUND_SUMMARY_AMOUNT_MISMATCH/
     );
 });
+
+
+test("REFUND-TX-08 rejects hexadecimal, exponent and sub-cent transaction amounts", () => {
+    for (const amount of ["0x10", "1e2"]) {
+        assert.throws(
+            () => resolveCompletedRefunds({
+                refunds: [refund({
+                    transactions: [{ refundStatus: "SUCCEEDED", amount: { amount } }],
+                    summary: { refunded: { amount: "10.00" } },
+                })],
+            }),
+            /REFUND_AMOUNT_INVALID/
+        );
+    }
+    assert.throws(
+        () => resolveCompletedRefunds({
+            refunds: [refund({
+                transactions: [{ refundStatus: "SUCCEEDED", amount: { amount: "1.005" } }],
+                summary: { refunded: { amount: "1.005" } },
+            })],
+        }),
+        /REFUND_AMOUNT_PRECISION_INVALID/
+    );
+});

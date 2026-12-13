@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { wixDataMock } from "./loader.mjs";
+import { buildEventLogFiscalChainPayload } from "../fiscalHashPayload.js";
 import {
   acquireFiscalLedgerLock,
   allocateFiscalSequence,
@@ -247,8 +248,15 @@ test("FISCAL-LOCK-10 rejects a latest movement without sequenceNumber", async ()
   }
 });
 
-test("FISCAL-TIMEZONE-01 parses two-digit Madrid GMT offsets", () => {
+test("FISCAL-TIMEZONE-01 derives Madrid offsets from formatToParts for winter and summer", () => {
   const source = readFileSync(new URL("../fiscalHashPayload.js", import.meta.url), "utf8");
-  assert.ok(source.includes('const match = /GMT([+-])(\\d{2}):?(\\d{2})/.exec(madridStr);'));
-  assert.ok(!source.includes('GMT([+-])(\\\\d{2})'));
+  assert.match(source, /formatToParts\(dt\)/);
+  assert.match(source, /Date\.UTC\(/);
+  assert.doesNotMatch(source, /toLocaleString\(/);
+
+  const movement = { taxAmount: 0, totalAmount: 0 };
+  const winter = buildEventLogFiscalChainPayload(movement, new Date("2026-01-15T12:00:00.000Z"));
+  const summer = buildEventLogFiscalChainPayload(movement, new Date("2026-07-15T12:00:00.000Z"));
+  assert.match(winter, /FechaHoraHusoGenRegistro=2026-01-15T13:00:00\+01:00/);
+  assert.match(summer, /FechaHoraHusoGenRegistro=2026-07-15T14:00:00\+02:00/);
 });

@@ -470,11 +470,36 @@ async function _compensateCreatedBookings(createdBookings, traceId, pairToken) {
             });
         } catch (cancelErr) {
             if (pairToken && booking?.phase) {
-                await updateBookingWriterIntent(pairToken, booking.phase, "COMPENSATION_PENDING", {
-                    bookingId: String(bookingId),
-                    compensationError: (cancelErr && cancelErr.message) || "UNKNOWN",
-                    compensationPendingAt: new Date().toISOString(),
-                }, traceId);
+                try {
+                    const intentUpdate = await updateBookingWriterIntent(
+                        pairToken,
+                        booking.phase,
+                        "COMPENSATION_PENDING",
+                        {
+                            bookingId: String(bookingId),
+                            compensationError: (cancelErr && cancelErr.message) || "UNKNOWN",
+                            compensationPendingAt: new Date().toISOString(),
+                        },
+                        traceId
+                    );
+                    if (!intentUpdate?.ok) {
+                        log.warn("Compensation intent update was not confirmed", {
+                            bookingId: String(bookingId),
+                            phase: booking.phase,
+                            reason: intentUpdate?.reason || "UNKNOWN",
+                            traceId,
+                        });
+                    }
+                } catch (intentError) {
+                    // The durable compensation queue must still be attempted if
+                    // the transaction intent store is temporarily unavailable.
+                    log.warn("Compensation intent update failed; continuing queue attempt", {
+                        bookingId: String(bookingId),
+                        phase: booking.phase,
+                        errorCode: intentError?.code || null,
+                        traceId,
+                    });
+                }
             }
             log.error("Compensation cancel failed; queuing in ControlOperativo", {
                 bookingId: bookingId,
@@ -1277,13 +1302,12 @@ export async function executeBookingSaga(unsafePayload) {
                 { traceId: traceId }
             );
         }
-
-        const f1StartMs = Date.parse(f1LocalStart);
-        const f1EndMs = Date.parse(f1LocalEnd);
-        if (Number.isNaN(f1StartMs) || Number.isNaN(f1EndMs) || !(f1EndMs > f1StartMs)) {
+        const f1StartUtcInput = getUtcDateFromMadridLocal(f1LocalStart, { rejectUtcZ: true });
+        const f1EndUtcInput = getUtcDateFromMadridLocal(f1LocalEnd, { rejectUtcZ: true });
+        if (!f1StartUtcInput || !f1EndUtcInput || f1EndUtcInput.getTime() <= f1StartUtcInput.getTime()) {
             throw createBookingError(
                 ERROR_CODES.INVALID_DATES,
-                "F1 slot has invalid or non-positive duration",
+                "F1 slot must resolve to a valid Madrid local interval",
                 { traceId: traceId }
             );
         }
@@ -1345,6 +1369,15 @@ export async function executeBookingSaga(unsafePayload) {
                 f2LocalEnd = getMadridLocalStringNoZ(f2EndUtc);
             }
 
+            const f2StartUtcInput = getUtcDateFromMadridLocal(f2LocalStart, { rejectUtcZ: true });
+            const f2EndUtcInput = getUtcDateFromMadridLocal(f2LocalEnd, { rejectUtcZ: true });
+            if (!f2StartUtcInput || !f2EndUtcInput || f2EndUtcInput.getTime() <= f2StartUtcInput.getTime()) {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_DATES,
+                    "F2 slot must resolve to a valid Madrid local interval",
+                    { traceId: traceId }
+                );
+            }
             _validateDualGap(
                 f1LocalEnd,
                 f2LocalStart,
@@ -1753,10 +1786,18 @@ export async function executeBookingSaga(unsafePayload) {
                         lockServiceIds.get(lockKeys[li])
                     );
                     if (!lockResult || !lockResult.ok) {
+                        const lockFailureCode =
+                            lockResult?.message === ERROR_CODES.DATABASE_ERROR
+                                ? ERROR_CODES.DATABASE_ERROR
+                                : ERROR_CODES.TOKEN_BUSY;
                         throw createBookingError(
-                            ERROR_CODES.TOKEN_BUSY,
+                            lockFailureCode,
                             "Lock failed: " + ((lockResult && lockResult.message) || "unknown"),
-                            { traceId: traceId, lockKey: lockKeys[li] }
+                            {
+                                traceId: traceId,
+                                lockKey: lockKeys[li],
+                                lockErrorCode: lockResult?.errorCode || null,
+                            }
                         );
                     }
                     if (lockResult.version !== undefined) {

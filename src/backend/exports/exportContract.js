@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { hasPruebaMarker } from "backend/qaRecordMarker";
 
-export const C3_EXPORT_SCHEMA_VERSION = "1.0.0";
+export const C3_EXPORT_SCHEMA_VERSION = "1.1.0";
 export const C3_EXPORT_TYPE = "ACCOUNTING_QUARTERLY";
 
 function sha256(value) {
@@ -152,6 +152,7 @@ function normalizeSummary(summary) {
             card: toMinorUnits(payment.tarjeta, "C3_EXPORT_SUMMARY_INVALID"),
             bizum: toMinorUnits(payment.bizum, "C3_EXPORT_SUMMARY_INVALID"),
             online: toMinorUnits(payment.online, "C3_EXPORT_SUMMARY_INVALID"),
+            transferencia: toMinorUnits(payment.transferencia, "C3_EXPORT_SUMMARY_INVALID"),
         },
         vatDraftStatus: requiredString(vatDraft.estado, "C3_EXPORT_VAT_DRAFT_STATUS_MISSING", 80),
     };

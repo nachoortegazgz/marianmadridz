@@ -170,15 +170,85 @@ function getReferenceIdFromValue(value) {
 /* --------------------------------------------------------------------------
  * Números y dinero
  * -------------------------------------------------------------------------- */
-export function toFiniteNumber(value, fallback = 0) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : fallback;
+const DECIMAL_NUMBER_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+
+/** Common strict numeric reader. Boundary adapters retain explicit legacy policies. */
+export function parseFiniteNumber(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    if (typeof value !== "string" || value.trim() === "") return null;
+    const clean = value.trim();
+    if (!DECIMAL_NUMBER_PATTERN.test(clean)) return null;
+    const parsed = Number(clean);
+    return Number.isFinite(parsed) ? parsed : null;
 }
 
+export function toFiniteNumber(value, fallback = 0) {
+    return parseFiniteNumber(value) ?? fallback;
+}
+
+/** Convert a decimal amount to safe integer minor units without EPSILON heuristics.
+ * Numeric values may use their canonical JS exponent notation; string inputs must
+ * follow parseFiniteNumber's strict decimal grammar. requireExact rejects fractions
+ * smaller than the requested currency precision instead of rounding them.
+ */
+export function toMinorUnitsExact(value, decimals = CURRENCY_CONFIG.DECIMALES, requireExact = false) {
+    const parsed = parseFiniteNumber(value);
+    if (parsed === null || typeof decimals !== "number" ||
+        !Number.isInteger(decimals) || decimals < 0 || decimals > 15 ||
+        typeof requireExact !== "boolean") return null;
+
+    const raw = typeof value === "number" ? value.toString() : value.trim();
+    if (raw.length > 128) return null;
+    const match = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:e([+-]?\d+))?$/i.exec(raw);
+    if (!match) return null;
+
+    const negative = match[1] === "-";
+    const integerPart = match[2] || "0";
+    const fractionPart = match[3] ?? match[4] ?? "";
+    const exponent = Number(match[5] || 0);
+    if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 100) return null;
+
+    const digits = (integerPart + fractionPart).replace(/^0+(?=\d)/, "");
+    const scale = fractionPart.length - exponent;
+    const shift = scale - decimals;
+    let magnitude = BigInt(digits || "0");
+    if (shift <= 0) {
+        magnitude *= 10n ** BigInt(-shift);
+    } else {
+        const divisor = 10n ** BigInt(shift);
+        const quotient = magnitude / divisor;
+        const remainder = magnitude % divisor;
+        if (requireExact && remainder !== 0n) return null;
+        const midpoint = remainder * 2n;
+        const roundUp = !requireExact && (midpoint > divisor || (!negative && midpoint === divisor));
+        magnitude = quotient + (roundUp ? 1n : 0n);
+    }
+
+    const signed = negative ? -magnitude : magnitude;
+    if (signed > BigInt(Number.MAX_SAFE_INTEGER) || signed < BigInt(Number.MIN_SAFE_INTEGER)) return null;
+    return Number(signed);
+}
+
+export function roundMoney(value, decimals = CURRENCY_CONFIG.DECIMALES) {
+    if (typeof decimals !== "number" || !Number.isInteger(decimals) || decimals < 0 || decimals > 15) {
+        const error = new TypeError("INVALID_MONEY_DECIMALS");
+        error.code = "INVALID_MONEY_DECIMALS";
+        throw error;
+    }
+    const minor = toMinorUnitsExact(value, decimals, false);
+    if (minor === null) {
+        const error = new TypeError("INVALID_MONEY_AMOUNT");
+        error.code = "INVALID_MONEY_AMOUNT";
+        throw error;
+    }
+    return minor / (10 ** decimals);
+}
+
+
 function numberOrZero(value, minimum = 0) {
-    const parsed = Number(value);
-    const floor = Number.isFinite(Number(minimum)) ? Number(minimum) : 0;
-    return Number.isFinite(parsed) && parsed >= floor ? parsed : 0;
+    const parsed = parseFiniteNumber(value);
+    const floor = parseFiniteNumber(minimum) ?? 0;
+    return parsed !== null && parsed >= floor ? parsed : 0;
 }
 
 /**
@@ -194,8 +264,8 @@ export function readNonNegativeMinutes(value) {
     ) {
         return null;
     }
-    const minutes = Number(value);
-    return Number.isFinite(minutes) && minutes >= 0 ? minutes : null;
+    const minutes = parseFiniteNumber(value);
+    return minutes !== null && minutes >= 0 ? minutes : null;
 }
 
 /**
@@ -211,22 +281,22 @@ export function parseAllowCombine(value) {
 }
 
 export function _roundMoney(value, decimals = CURRENCY_CONFIG.DECIMALES) {
-    const validType = typeof value === "number" || typeof value === "string";
-    const nonEmptyString = typeof value !== "string" || value.trim().length > 0;
-    const parsed = validType && nonEmptyString ? Number(value) : Number.NaN;
-    if (!Number.isFinite(parsed)) {
+    const parsed = parseFiniteNumber(value);
+    if (parsed === null) {
         const error = new TypeError("INVALID_MONEY_AMOUNT");
         error.code = "INVALID_MONEY_AMOUNT";
         throw error;
     }
-    const factor = 10 ** Math.max(0, toFiniteNumber(decimals, CURRENCY_CONFIG.DECIMALES));
-    return Math.round((parsed + Number.EPSILON) * factor) / factor;
+    const precision = typeof decimals === "number" ? parseFiniteNumber(decimals) : null;
+    if (precision === null || !Number.isInteger(precision) || precision < 0 || precision > 15) {
+        const error = new TypeError("INVALID_MONEY_DECIMALS");
+        error.code = "INVALID_MONEY_DECIMALS";
+        throw error;
+    }
+    // Preserve the established EUR-major-unit contract while using exact decimal rounding.
+    return roundMoney(parsed, precision);
 }
 
-export function _readPositiveAmount(value) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-}
 
 /* --------------------------------------------------------------------------
  * Fechas — Europe/Madrid
@@ -251,15 +321,7 @@ export function _normalizeLocalIsoStr(value) {
     if (!raw) return "";
     const normalized = raw.replace(/\s+/, "T");
     if (!LOCAL_ISO_PATTERN.test(normalized)) return "";
-
-    const match = normalized.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?$/i);
-    if (!match || !isDateYmd(match[1])) return "";
-
-    const hour = Number(match[2]);
-    const minute = Number(match[3]);
-    const second = Number(match[4] ?? 0);
-    if (hour > 23 || minute > 59 || second > 59) return "";
-
+    if (!isDateYmd(normalized.slice(0, 10))) return "";
     const date = new Date(normalized);
     if (Number.isNaN(date.getTime())) return "";
     return normalized;
@@ -269,18 +331,51 @@ function hasExplicitOffset(value) {
     return /(?:Z|[+-]\d{2}:\d{2})$/i.test(_safeTrim(value, 80));
 }
 
-export function getUtcDateFromMadridLocal(value) {
+export function getUtcDateFromMadridLocal(value, options = {}) {
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : new Date(value.getTime());
     const raw = _normalizeLocalIsoStr(value);
     if (!raw) return null;
+    // A trailing Z is an absolute UTC instant (used by native Wix Bookings
+    // timestamps), not a claim that the wall-clock fields are Madrid local time.
+    if (/Z$/i.test(raw)) {
+        if (options?.rejectUtcZ === true) return null;
+        const utc = new Date(raw);
+        return Number.isNaN(utc.getTime()) ? null : utc;
+    }
     if (hasExplicitOffset(raw)) {
         const explicit = new Date(raw);
-        return Number.isNaN(explicit.getTime()) ? null : explicit;
+        if (Number.isNaN(explicit.getTime())) return null;
+        const localText = raw.replace(/(?:Z|[+-]\d{2}:\d{2})$/i, "");
+        const target = (localText.length === 16 ? `${localText}:00` : localText).slice(0, 19);
+        const parts = formatMadridParts(explicit, {
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+        });
+        const actualLocal = parts
+            ? `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`
+            : "";
+        // A numeric offset may disambiguate the autumn overlap, but must
+        // represent the same wall-clock time in the business timezone.
+        return actualLocal === target ? explicit : null;
     }
-    const naive = new Date(`${raw.length === 16 ? `${raw}:00` : raw}Z`);
+    const localText = raw.length === 16 ? `${raw}:00` : raw;
+    const naive = new Date(`${localText}Z`);
     if (Number.isNaN(naive.getTime())) return null;
-    const offsetMinutes = madridOffsetMinutes(naive);
-    return new Date(naive.getTime() - offsetMinutes * MS_PER_MINUTE);
+    const target = localText.slice(0, 19);
+    const offsets = new Set([-36, -12, 0, 12, 36].map((hours) =>
+        madridOffsetMinutes(new Date(naive.getTime() + hours * 60 * MS_PER_MINUTE))
+    ));
+    const matches = [];
+    for (const offsetMinutes of offsets) {
+        const candidate = new Date(naive.getTime() - offsetMinutes * MS_PER_MINUTE);
+        const parts = formatMadridParts(candidate, {
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+        });
+        if (parts && `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}` === target) matches.push(candidate);
+    }
+    // Reservation inputs must resolve to one instant; reject DST gaps and overlaps.
+    return matches.length === 1 ? matches[0] : null;
 }
 
 function parseDate(value) {
@@ -298,7 +393,7 @@ export function _toDateSafe(value) {
 
 export function _readDate(value) {
     const clean = _safeTrim(value, 40);
-    if (DATE_YMD_PATTERN.test(clean)) return isDateYmd(clean) ? clean : null;
+    if (isDateYmd(clean)) return clean;
     const date = _toDateSafe(value);
     if (!date) return null;
     return getMadridDateYmd(date);
@@ -331,9 +426,13 @@ export function getMadridDateYmd(date = new Date()) {
 export function madridOffsetMinutes(date = new Date()) {
     const source = date instanceof Date ? date : new Date(date);
     if (Number.isNaN(source.getTime())) return 0;
-    const madridDate = new Date(source.toLocaleString("en-US", { timeZone: SITE.TIMEZONE }));
-    const utcDate = new Date(source.toLocaleString("en-US", { timeZone: "UTC" }));
-    return Math.round((madridDate.getTime() - utcDate.getTime()) / MS_PER_MINUTE);
+    const parts = formatMadridParts(source, {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    if (!parts) return 0;
+    const madridAsUtc = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second));
+    return Math.round((madridAsUtc - source.getTime()) / MS_PER_MINUTE);
 }
 
 export function toUtcRange(startLocal, endLocal) {
