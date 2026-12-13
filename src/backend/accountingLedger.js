@@ -172,11 +172,21 @@ async function _acquireAccountingLedgerLock(traceId, waitMs = ACCOUNTING_LEDGER_
                     expiresAt: { $eq: existing.expiresAt },
                 } } });
                 if (!Array.isArray(claim?.updatedItemIds) || !claim.updatedItemIds.includes(ACCOUNTING_LEDGER_LOCK_CONFIG.ID)) {
+                    if (Date.now() >= deadline) {
+                        const busy = new Error("ACCOUNTING_LEDGER_LOCK_BUSY");
+                        busy.code = "ACCOUNTING_LEDGER_LOCK_BUSY";
+                        throw busy;
+                    }
                     continue;
                 }
                 const claimed = await dalGet(CONTROL_COL, ACCOUNTING_LEDGER_LOCK_CONFIG.ID, "strong");
                 if (_readPayload(claimed).lockOwnerId === ownerId && claimed?.status === "ACTIVE") {
                     return { ownerId, version: Number(claimed.version), revision: claimed?._revision ?? null };
+                }
+                if (Date.now() >= deadline) {
+                    const busy = new Error("ACCOUNTING_LEDGER_LOCK_BUSY");
+                    busy.code = "ACCOUNTING_LEDGER_LOCK_BUSY";
+                    throw busy;
                 }
                 continue;
             }
