@@ -1,10 +1,10 @@
 # Raw Source Outbox — Wix CMS Contract
 
-> **RECTIFICACIÓN 2026-12-13:** el esquema físico real usa `eventId`, `eventType`, `payload` (OBJECT), `idempotencyKey`, `deliveryStatus`, `deliveryAttempts`, `payloadHash` y `contentChecksum`, entre otros campos. El esquema de reserva/recibo descrito abajo (`recordType`, `eventKey`, `serialized`, `relativePath`, `fileName`, `status`) es el modelo interno del adaptador, no el esquema CMS provisionado. Hace falta un mapeo explícito sin transformar el payload atómico.
+> **RECTIFICACIÓN 2026-12-13:** el esquema físico real usa `eventId`, `eventType`, `payload` (OBJECT), `idempotencyKey`, `deliveryStatus`, `deliveryAttempts`, `payloadHash` y `contentChecksum`, entre otros campos. El adaptador implementa el mapeo de los campos obligatorios. El campo CMS `payload` está sin cifrar y se usa únicamente como puntero técnico no sensible; el payload de origen completo permanece dentro de `serialized`, cifrado e inmutable.
 
 ---
 
-Status: code contract under reconciliation. The owner confirmed the Wix site currently contains `RawSourceOutbox` (schema revision 18, privileged CRUD/read permissions, zero items at the latest P0-03 read-back). This physical CMS schema does **not** match the adapter fields documented below. Do not treat this file's adapter schema as the provisioned CMS schema; reconcile the mapping before connecting producers.
+Status: adapter mapping aligned with the observed Wix CMS schema revision 18. The collection has 35 fields and zero items. The mapping is covered by memoryStore tests but still requires a synthetic Wix CMS insert/read-back before producers can be connected. The CMS payload OBJECT is unencrypted, so the adapter stores only a non-sensitive pointer there; the full raw envelope is preserved in the encrypted serialized field.
 
 ## Live schema read-back — P0-03 (2026-12-13)
 
@@ -18,7 +18,7 @@ Read-only Wix Get Data Collection + Get Permissions, revalidated after the first
 
 **Adapter mapping:** the full current rawSourceOutbox.js implementation already maps eventType, idempotencyKey, schemaVersion and the CMS payload field; reservation and receipt records are separate. The first P0-03 report incorrectly stated that these required fields were missing because it did not inspect the complete adapter/test. That finding is withdrawn.
 
-**Privacy correction in progress:** the adapter previously copied the complete rawPayload object into the unencrypted payload field while also storing the full envelope in encrypted serialized. The adapter is being changed so payload contains only non-sensitive pointer metadata (storageField + contentChecksum). The complete rawPayload remains unchanged inside serialized. Pending reservations omit receipt-only attempt/transportItemId; receipts contain the actual attempt and Graph item ID.
+**Privacy correction in this PR:** the adapter now stores only non-sensitive pointer metadata (storageField + contentChecksum) in the unencrypted payload field. The complete rawPayload remains unchanged inside serialized. Pending reservations omit receipt-only attempt/transportItemId; receipts contain the actual attempt and Graph item ID.
 
 No live insert has been attempted. The physical collection remains empty. The adapter is covered by memoryStore tests; those tests do not prove Wix Runtime/CMS insertion. A synthetic live insert remains blocked by EXTERNAL_INTEGRATION_READ_ONLY=true.
 
