@@ -59,9 +59,14 @@ test("raw outbox reservation satisfies the live Wix CMS required field contract"
     assert.equal(result.item.eventType, sampleEnvelope.eventType);
     assert.equal(result.item.schemaVersion, sampleEnvelope.schemaVersion);
     assert.equal(result.item.idempotencyKey, sample.eventKey);
-    assert.deepEqual(result.item.payload, sampleEnvelope.rawPayload);
-    assert.equal(result.item.attempt, 0);
-    assert.equal(result.item.transportItemId, "");
+    assert.deepEqual(result.item.payload, {
+        storageField: "serialized",
+        contentChecksum: sample.contentChecksum,
+    });
+    assert.equal(Object.hasOwn(result.item.payload, "orderId"), false);
+    assert.equal(Object.hasOwn(result.item, "attempt"), false);
+    assert.equal(Object.hasOwn(result.item, "transportItemId"), false);
+    assert.equal(JSON.parse(result.item.serialized).rawPayload.orderId, "order-001");
     assert.equal(result.item.deliveryStatus, "PENDING");
     assert.equal(result.item.deliveryAttempts, 0);
     assert.ok(result.item.occurredAt instanceof Date);
@@ -129,7 +134,11 @@ test("delivery receipt is a separate immutable row with the physical required fi
     assert.equal(receipt.eventType, sampleEnvelope.eventType);
     assert.equal(receipt.schemaVersion, sampleEnvelope.schemaVersion);
     assert.equal(receipt.idempotencyKey, sample.eventKey);
-    assert.deepEqual(receipt.payload, sampleEnvelope.rawPayload);
+    assert.deepEqual(receipt.payload, {
+        storageField: "serialized",
+        contentChecksum: sample.contentChecksum,
+    });
+    assert.equal(Object.hasOwn(receipt.payload, "orderId"), false);
     assert.equal(receipt.attempt, 1);
     assert.equal(receipt.deliveryStatus, "DELIVERED");
     assert.equal(receipt.deliveryAttempts, 1);
