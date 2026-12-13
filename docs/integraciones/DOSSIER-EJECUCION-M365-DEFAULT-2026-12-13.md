@@ -88,6 +88,36 @@ La captura aportada por el propietario muestra la página **Certificados y secre
 
 **Conclusión:** queda identificado el nombre descriptivo de un client secret de la aplicación Entra. Esto no demuestra que exista una variable de entorno Secret en Power Platform, ni que Wix Secrets Manager contenga ese valor, ni que el secreto esté vigente/usable en runtime. Tampoco se ve en la captura un segundo secreto específico de SharePoint. Para la aplicación Graph, SharePoint normalmente se autoriza mediante permisos Graph y concesión al sitio; no se presupone una segunda credencial solo por el nombre del recurso.
 
+### 2.4.7 Verificación directa de SharePoint — sitio, biblioteca y ACL RAW
+
+Lectura realizada mediante la conexión SharePoint autenticada como `admin@marianmadrid.es`:
+
+- Sitio resuelto: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`.
+- Site ID: `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Tenant ID devuelto por los metadatos de la biblioteca: `f1524d4e-8509-4e25-b280-dc69d338c1f5`.
+- Biblioteca `MarianMadrid_RegistroFiscal`, Drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- Se enumeraron ocho carpetas raíz, incluyendo `08_Auditoria_y_Trazabilidad`.
+- Se localizó `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`.
+
+**ACL devuelta por Graph para la carpeta RAW de operaciones:**
+
+| Principal | Rol devuelto |
+|---|---|
+| Propietarios Marian Madrid - Archivo de Cumplimiento | `owner` |
+| Integrantes de la Marian Madrid - Archivo de Cumplimiento | `read` |
+
+La respuesta también devuelve el grupo de propietarios con identidad federada `MarianMadridCumplimiento@marianmadrid.onmicrosoft.com` como `owner`. No aparece una entrada explícita para el service principal `wix-marianmadrid-capa3-sync` en la lista de permisos de esta carpeta.
+
+**Límite de interpretación:** esta operación consulta permisos de uso compartido del elemento (driveItem). No sustituye a la consulta del endpoint de permisos de la colección de sitios para `Sites.Selected`; por tanto, la ausencia del service principal en esta ACL de carpeta no demuestra que falte el grant de aplicación a nivel de sitio. La conexión utilizada es delegada como administrador; no prueba acceso app-only de Wix.
+
+**Tareas ejecutadas y resultado:**
+1. Resolver sitio canónico — completado.
+2. Enumerar bibliotecas — completado; se identificaron `Documentos` y `MarianMadrid_RegistroFiscal`.
+3. Enumerar las ocho carpetas raíz de la biblioteca fiscal — completado.
+4. Inspeccionar ACL de `01_Fuentes_Atomicas_Raw` — completado; propietarios owner e integrantes read.
+5. Verificar grant `Sites.Selected` del service principal en el sitio — no ejecutable con las acciones disponibles en esta sesión; requiere Graph `GET /sites/{site-id}/permissions` autenticado con un principal que tenga capacidad para leer permisos de aplicación del sitio.
+6. Crear grant app-only `write` para el Client ID — no ejecutable con las acciones disponibles en esta sesión; requiere Graph `POST /sites/{site-id}/permissions` con autorización administrativa adecuada y aprobación explícita del rol. No se ha modificado ningún permiso.
+
 ### 2.4.6 Evidencia textual aportada — inventario ampliado de permisos API (13/12/2026, 20:21)
 
 El propietario ha transcrito la vista **`wix-marianmadrid-capa3-sync` → Permisos de API**, que indica que el consentimiento de administrador se ha concedido correctamente y enumera:
