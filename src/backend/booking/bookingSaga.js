@@ -1312,16 +1312,6 @@ export async function executeBookingSaga(unsafePayload) {
             );
         }
 
-        const f1StartMs = Date.parse(f1LocalStart);
-        const f1EndMs = Date.parse(f1LocalEnd);
-        if (Number.isNaN(f1StartMs) || Number.isNaN(f1EndMs) || !(f1EndMs > f1StartMs)) {
-            throw createBookingError(
-                ERROR_CODES.INVALID_DATES,
-                "F1 slot has invalid or non-positive duration",
-                { traceId: traceId }
-            );
-        }
-
         let f2LocalStart = "";
         let f2LocalEnd = "";
         let exposureDurationMinutes = null;
