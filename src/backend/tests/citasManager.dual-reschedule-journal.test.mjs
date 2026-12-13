@@ -30,7 +30,8 @@ test("CM-DRJ-03 a nonterminal replay fails closed and does not blindly repeat a 
 
 test("CM-DRJ-04 dual reschedule locks original and target intervals in canonical order", () => {
     const start = source.indexOf("export const rescheduleDualBookings");
-    const end = source.indexOf("\\nexport const ", start + 20);
+    const nextExport = source.indexOf("\\nexport const ", start + 20);
+    const end = nextExport >= 0 ? nextExport : source.length;
     assert.ok(start >= 0 && end > start);
     const handler = source.slice(start, end);
 
