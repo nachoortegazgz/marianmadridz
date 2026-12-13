@@ -483,3 +483,39 @@ Se reconcilia el diseño de rutas mensuales con el ADR y el plan de acción apro
 - **PR #1215 — limpieza de interfaz dual:** integrada en `main` mediante squash, commit `b03f57e835ecbc2e2d23097714d17edfa370020c`. Suite offline, Layer 1/2, verificadores SDK Cart V2/eCommerce transactions/TPV, ESLint y secret scanning: **SUCCESS**. `npm audit` y subida de informe fueron omitidos por configuración.
 - **PR #1199:** cerrada sin merge por quedar sustituida por la corrección actualizada de PR #1215.
 - **Límite operativo:** estos merges no prueban Wix Runtime, checkout dual, liquidación de pago, estados nativos F2 ni sincronización/publicación del HTML al sitio. Se mantienen los gates P0 y `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+
+## Wix Automations — inventario GET-only — 2026-12-13
+
+- **[Verificado]** 161 automatizaciones (2 páginas completas): 10 ACTIVE y 151 INACTIVE; 120 PREINSTALLED, 34 APPLICATION, 6 USER y 1 RECIPE. Las 10 activas son PREINSTALLED; no se encontró writer de integración a SharePoint activo.
+- **[Verificado]** Las seis automatizaciones de usuario están INACTIVE. Las 24 automatizaciones APPLICATION con trigger programado también están INACTIVE (incluyen tareas nombradas para reservas, CMS, SSOT, predespliegue, control laboral, TPV e informes).
+- **[Verificado]** Trigger Catalog: 91 triggers únicos de 91. Bookings 18; eCommerce 14; Invoices V1 5; Wix Payments 2; Stores Catalog V3 4.
+- **[Brecha]** Los triggers de factura V1 exponen campos de automatización y hasta diez resúmenes de línea; no son el PDF/XML/documento íntegro. El trigger de producto creado no representa movimientos de stock.
+- **[Decisión]** Wix Automations no será el transporte primario raw a SharePoint. No activar automatizaciones existentes ni ejecutar Test Automation: puede producir efectos reales. Mantener raw receiver/outbox independiente.
+- **[Pendiente]** Leer schema refund completo y API nativa de transacciones/inventario/documentos; verificar Power Automate flows y conexiones con herramientas administrativas autorizadas.
+- **[Evidencia]** `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`, sección “Inventario real de Wix Automations y catálogo de triggers — 2026-12-13”.
+
+
+## Aclaración Wix REST webhooks — 2026-12-13
+
+- **[Corrección]** “No hay trigger de stock” se refería solo a Wix Automations Trigger Catalog. Wix Catalog V3 sí documenta webhooks REST de inventory item created/updated/updated-with-reason/stock-status-updated/deleted. El evento updated-with-reason aporta currentEntity, reason, modifiedFields y eventTime; no asumir que por sí solo sea libro completo before/after.
+- **[Pagos]** Wix recomienda Payment Event de Cashier para transacciones de todos los PSP; refunds requieren Refund Created/Updated. Orders y Transactions son fuentes distintas y complementarias.
+- **[Facturas]** Se localizó Invoice Created v4 y generación/descarga PDF v4, pero el sitio tiene Wix Invoices V1. La API v4 puede devolver 428 en sitios no migrados. Compatibilidad real pendiente; no llamar ni usar v4 hasta verificar migración.
+- **[Pendiente crítico]** No está verificado que las suscripciones REST de webhooks estén registradas, qué app es propietaria, URL receptora, validación JWT, reintentos ni entrega. La documentación de un evento no demuestra una suscripción activa.
+- **[Siguiente P0]** Identificar app y consultar suscripciones/configuración de webhooks en modo GET-only; luego revisar receptor raw sin transformar el sobre original. No registrar ni activar webhooks hasta cerrar los gates de seguridad e idempotencia.
+- **[Evidencia oficial]** Secciones “Corrección/ampliación: Wix REST webhooks fuera del catálogo de Automations” y “Inventario real de Wix Automations…” en `docs/audits/RAW-SOURCE-P0-INVENTORY-2026-12-11.md`.
+
+
+- **[Payloads revisados]** Inventory V3 created/updated/updated-with-reason aportan envelopes de evento y estado de entidad; no asumir que `modifiedFields` siempre sea un before-image completo. Refund Created/Updated aportan refund ID, chargeId, importe, moneda, estado, revision y campos modificados; preservar ID/revision/event envelope.
+- **[Pagos]** El webhook Payment Event de Wix Cashier es la recomendación transversal para eventos de transacción de todos los PSP; Refund Created/Updated se capturan por separado.
+
+
+- **[Identidad app]** El `triggerAppId` `139ef4fa-c108-8f9a-c7be-d5f492a2c939` de las 24 automatizaciones APPLICATION programadas corresponde, según GET Get App, a la app de plataforma **Wix Automations** (ACTIVE; namespace `@triggers-group/automations`). No es evidencia de una app custom de Marian Madrid ni de un webhook receiver propio.
+
+
+## Límite de captura en Velo events.js — 2026-12-13
+
+- **[Código]** `_readWixBackendEvent` devuelve el objeto de evento sin transformarlo; Velo recibe el objeto decodificado por Wix, no el JWT REST original.
+- **[Código]** Los ocho exports llaman primero a `_runClaimedWixEvent`, que adquiere un claim durable antes del handler de dominio. Claim COMPLETED produce duplicate; BUSY falla; si el handler falla, el claim se libera para reintento; se completa al terminar handler.
+- **[Brecha]** No hay persistencia append-only del `eventPayload` íntegro. `WEBHOOK_EVENT` y los claims son marcadores de idempotencia, no raw source records.
+- **[Diseño siguiente]** Primera operación dentro del claim: escribir envelope íntegro en raw store idempotente por event ID, antes de normalización/side effects. Si falla raw, liberar/reintentar; si falla después el handler, replay debe reconocer que raw ya existe. No se modificó código.
+- **[Evidencia]** `events.js` SHA `2a532599e05fc88494c57d88a0ab88804bc38efe`; `webhookEventClaims.js` SHA `9ad986825a47ec319bc8a13362c91330fa8d2a2e`.
