@@ -1,3 +1,11 @@
+## Confirmación de reservas fuera de lightbox — 2026-12-13
+
+- La página `ConfirmacionReserva.q5vps.js` ahora intenta primero el contexto de lightbox y, si no existe, lee `location.query` para obtener `bookingId` o `displayToken`.
+- El retorno directo reutiliza `getConfirmedBookingForDisplay`: el backend verifica que el miembro autenticado sea propietario del bookingId o consume un displayToken de un solo uso para la ruta anónima. No se confía en un bookingId anónimo aislado.
+- El payload de la UI sigue limitado al contrato público existente; no se exponen pairing, staff, recursos ni metadatos internos.
+- Se añade contrato fuente para proteger el fallback de query y la autorización server-side.
+- **Pendiente:** comprobar que el checkout real devuelve a esta página con `bookingId/displayToken`, y ejecutar el retorno en Wix Preview con un miembro de QA. No se ejecutó checkout ni se creó reserva en esta intervención.
+
 ## Guardia de notificaciones de reservas — 2026-12-13
 
 - **Código:** añadido `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false` en `internalConfig.js`. El writer de Bookings V2 solo puede habilitar notificaciones con gate explícito verdadero, fase F1 y fecha de producción alcanzada; F2 sigue sin notificar.
