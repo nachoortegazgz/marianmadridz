@@ -147,3 +147,12 @@ Wix añadió los campos de sistema habituales (`_id`, `_createdDate`, `_updatedD
 - SharePoint canónico: https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento
 - Repositorio: https://github.com/nachoortegazgz/marianmadridz
 - Estado histórico y trazabilidad: [STATE-NOW](../STATE-NOW.md)
+
+
+## Addendum — current live read-back supersedes creation snapshot (2026-12-13)
+
+- A later authenticated Wix Get Data Collection read returned RawSourceOutbox revision 16 (the revision-1 entry above records the initial creation snapshot). A strongly consistent query returned zero items. No records were inserted or modified.
+- The live collection contains both the original adapter fields and additional required physical fields. PR #1323 merged the adapter mapping for eventType, idempotencyKey, schemaVersion, payload, attempt and transportItemId; offline CI passed. Wix Runtime insert/read-back remains untested.
+- A later read-only SharePoint enumeration by both connected profiles found all eight approved root folders in MarianMadrid_RegistroFiscal, including 05_Paquetes_Gestoria_Trimestral and 07_Laboral_RD8_2019. This supersedes older snapshots in this file that reported only six root folders or described 05/07 as missing.
+- Folder-level access remains different: marian@marianmadrid.onmicrosoft.com cannot enumerate 07_Laboral_RD8_2019; admin@marianmadrid.es can enumerate its two immediate subfolders. No ACL was changed.
+- No changes were made to the site's schema or records during this later read. EXTERNAL_INTEGRATION_READ_ONLY=true and RELEASE NO-GO remain in force.
