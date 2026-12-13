@@ -1014,3 +1014,12 @@ Esta sección supersede las listas históricas de deuda Capa 0 que describían c
 - El secuenciador RAW global y previousHash siguen sin implementación/wiring; el contrato Wix CAS requiere carrera sintética real y prueba de recuperación/fencing. La cadena RAW no sustituye la cadena fiscal SIF.
 - Q2 efectos por handler, Wix Runtime, BOE/gestoría, ACL efectiva de gestor y trabajadores, Power Automate PA-01…PA-05, grant app-only y E2E Wix→Graph permanecen abiertos o no verificables. No se dispone en esta sesión de acciones administrativas Power Platform; se requiere export de solución/flows o acceso de administración.
 - `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se activaron productores, writers, cron, webhooks, flujos, pagos, reembolsos, AEAT ni producción. No se movieron ni modificaron históricos. RELEASE NO-GO.
+
+
+## Matriz Q2 de eventos Wix — 2026-12-13
+
+- Cerrado inventario estático de los ocho handlers Bookings/Orders en `docs/audits/2026-12-13-Q2-WIX-EVENT-EFFECT-MATRIX.md`.
+- Claims por eventId/type proporcionan fencing/idempotencia de replay; no garantizan orden global ni exactly-once de efectos externos.
+- CitasF2 es proyección; Wix Catalog V3 es autoridad de stock; ORDER_CREATED solo correlaciona orderId; pagos y reembolsos tienen rutas fiscales diferenciadas; cancelaciones/rectificaciones generan nuevos movimientos o recuperación, sin mutar el original en el flujo normal.
+- No hay consumidor productivo de writeRawSourceEvent; el fallback marker de _runClaimedWixEvent es metadato y no copia RAW completa. Captura RAW previa a normalización permanece abierta.
+- No se conectaron suscripciones ni writers; EXTERNAL_INTEGRATION_READ_ONLY=true y RELEASE NO-GO.
