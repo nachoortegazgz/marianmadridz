@@ -45,7 +45,7 @@ test('CM-PAYMENT-ORDER-ID-01 reads canonical root orderId before meta fallback',
 
 test('CM-DUAL-RESCHEDULE-REVISION-01 fails closed instead of falling back to stale CMS revision', () => {
   const start = source.indexOf('async function _fetchLiveRevision(');
-  const end = source.indexOf('\\nfunction _assertReschedulableCita', start);
+  const end = source.indexOf('\nfunction _assertReschedulableCita', start);
   assert.ok(start >= 0 && end > start, 'live revision helper must exist');
   const helper = source.slice(start, end);
   assert.ok(helper.includes("getBookingElevated(id)"));
