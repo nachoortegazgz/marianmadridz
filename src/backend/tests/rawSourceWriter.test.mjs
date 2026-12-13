@@ -114,3 +114,40 @@ test("transport failure leaves the pre-existing durable reservation pending", as
   assert.equal(result.status, "QUEUED_OFFLINE");
   assert.equal(reserved, true);
 });
+
+test("writer accepts the approved six-field envelope core with QA context kept outside required fields", async () => {
+  let sent;
+  const result = await writeRawSourceEvent({
+    eventId: "evt-core-only",
+    sourceDomain: "orders",
+    occurredAt: "2026-12-13T10:00:00Z",
+    sourceSystem: "WIX_STORES",
+    rawPayload: { status: "PAID" },
+    environment: "synthetic-qa",
+  }, {
+    outbox: makeOutbox(),
+    transport: async (artifact) => {
+      sent = artifact;
+      return { itemId: "qa-core-1", readBackVerified: true };
+    },
+  });
+  assert.equal(result.status, "DELIVERED");
+  assert.equal(sent.fileName, "orders_EVENT_evt-core-only.json");
+  const envelope = JSON.parse(sent.serialized);
+  assert.deepEqual(Object.keys(envelope), [
+    "schemaVersion", "eventId", "sourceDomain", "occurredAt", "sourceSystem", "rawPayload",
+  ]);
+});
+
+test("writer rejects non-QA delivery environment before reservation or transport", async () => {
+  let reservations = 0;
+  let transports = 0;
+  const result = await writeRawSourceEvent(event({ environment: "production" }), {
+    outbox: { async reserveEvent() { reservations++; return { created: true }; } },
+    transport: async () => { transports++; return {}; },
+  });
+  assert.equal(result.status, "NOT_QUEUED");
+  assert.equal(result.errorCode, "RAW_WRITER_ENVIRONMENT_NOT_ALLOWED");
+  assert.equal(reservations, 0);
+  assert.equal(transports, 0);
+});
