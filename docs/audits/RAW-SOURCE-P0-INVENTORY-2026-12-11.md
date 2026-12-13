@@ -163,6 +163,17 @@ Estos handlers ejecutan lógica de negocio/proyección, conciliación y marcador
 
 No escribir todavía JSON Schemas definitivos para payloads de Wix que no se han obtenido ni inventar eventos para completar huecos. Siguiente paso P0: obtener, en modo lectura, la configuración de webhooks/automations y los contratos reales de cada fuente, junto con ejemplos sintéticos representativos de cada variante. Después fijar fixtures y esquemas versionados. Mantener raw writer/outbox separados del C3 y conservar el bloqueo `EXTERNAL_INTEGRATION_READ_ONLY=true`.
 
+### Reconciliación con auditorías GET-only y revisión de código — 2026-12-13
+
+- La auditoría estática de productores se revalidó contra `main` `8e977591761926d9bbb4a2bbf8aee6b784c1944e`; ver [Wix producers and raw source-event audit](2026-12-13-WIX-PRODUCER-SOURCE-EVENT-AUDIT.md).
+- **Inventario/stock:** la ausencia de handler de inventario en `events.js` no significa ausencia de eventos nativos. Catalog V3 documenta webhooks REST de Inventory Item Created/Updated/Updated With Reason/Stock Status Updated/Deleted. Suscripciones, app propietaria, endpoint, JWT, entrega y reintentos siguen sin verificación. No registrar ni activar.
+- **Pagos y refunds:** conservar la distinción entre Orders, Order Transactions, Cashier Payment Event y Refund Created/Updated. Ninguno debe sustituirse por otro ni convertirse en una proyección contable como si fuera el original.
+- **Facturas:** el sitio tiene Wix Invoices V1; los eventos/PDF de Invoices V4 son candidatos documentales, no compatibilidad confirmada. No invocar V4 sin comprobar migración.
+- **Raw:** los handlers Velo actuales no persisten el objeto de evento completo en un almacén raw independiente. Los claims y `WEBHOOK_EVENT` no sustituyen esa captura. No conectar aún writers ni outbox a Runtime.
+- **SharePoint:** la segunda revalidación GET-only confirma la ruta canónica `/sites/MarianMadridCumplimiento`, biblioteca fiscal y estructura observada; no observa zonas raw/derivados/QA ni lista técnica. ACL efectiva y flujos Power Automate siguen sin verificación administrativa. Ver [segunda revalidación M365](2026-12-13-M365-LIVE-READONLY-SECOND-PASS.md).
+- Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`; no mover ni modificar históricos; producción **NO-GO**.
+
+
 ## Inventario real de Wix Automations y catálogo de triggers — 2026-12-13
 
 **Método:** consultas REST oficiales de Wix Automations V2 y Trigger Catalog, todas GET/POST de lectura. Sitio bloqueado: `188bed94-177c-4bc9-a9f0-35080d874f3e` (Marian Madrid Peluquería y Estética). Paginación completa verificada; no se modificó ninguna automatización.
