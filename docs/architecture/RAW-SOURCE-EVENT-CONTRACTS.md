@@ -71,7 +71,6 @@ Los siguientes nombres son familias contractuales objetivo, no afirmación de qu
 | Pedidos | order created, updated, approved, canceled, status changed | eventId, orderId, lineItemId, catálogo/variante | Wix eCommerce Orders API y eventos nativos |
 | Transacciones de pedido | payment/refund added, payment updated, refund completed | eventId, orderId, paymentId, refundId, refund transaction IDs | Wix eCommerce Order Transactions |
 | Pagos Cashier | transaction created/updated, payment completed, refund created/updated | eventId, transactionId, providerTransactionId, wixAppOrderId, Cashier order ID | Wix Cashier Payment Event / Refund Created / Refund Updated; Transactions List solo snapshot |
-
 | TPV | sale intent, line change, cada parcial de pago, confirmación del operador, Ticket X | saleId, orderId, transactionId, paymentIntentId, ticketId | TPV CMS + Orders/Transactions |
 | Caja | cash movement, cash count, opening/closing event, Ticket Z | movementId, sequenceId, sessionId, closeId, linked event IDs | MovimientosCaja / cierre TPV |
 | Facturas emitidas | invoice issued/published/voided, credit note/rectifying invoice issued | invoiceId, invoice number/series, original invoice reference, source order/transaction IDs cuando existan | Wix Invoices o writer fiscal validado |
