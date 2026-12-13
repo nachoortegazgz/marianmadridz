@@ -85,6 +85,7 @@ export async function recoverPendingRawSourceEvents({
         }
 
         attempted++;
+        let deliveryVerified = false;
         try {
             const receipt = await transport({
                 relativePath: record.relativePath,
@@ -99,12 +100,17 @@ export async function recoverPendingRawSourceEvents({
                     code: "RAW_RECOVERY_DELIVERY_UNVERIFIED",
                 });
             }
+            deliveryVerified = true;
             await outbox.markDelivered({ ...record, status: "DELIVERED", transport: receipt });
             delivered++;
         } catch (error) {
             failures.push({
                 eventId: record.eventId,
-                errorCode: String(error?.code || "RAW_RECOVERY_DELIVERY_FAILED"),
+                deliveryVerified,
+                ...(deliveryVerified ? { causeCode: String(error?.code || "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED") } : {}),
+                errorCode: deliveryVerified
+                    ? "RAW_OUTBOX_DELIVERY_RECEIPT_FAILED"
+                    : String(error?.code || "RAW_RECOVERY_DELIVERY_FAILED"),
             });
         }
     }
