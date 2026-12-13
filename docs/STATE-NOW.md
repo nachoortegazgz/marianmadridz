@@ -18,7 +18,7 @@
 - Añadida batería de permisos de solo lectura para el sitio QA SharePoint, biblioteca Documents y tres carpetas muestreadas.
 - Evidencia: Marian (Primary) tiene write visible en la biblioteca y carpetas muestreadas; Admin Marian (conexión administrativa) devuelve owner. Owners/Members/Visitors se observaron como owner/write/read.
 - Tres entradas `existingAccess` con `type=unknown` requieren investigación; no se atribuyen a una identidad sin evidencia.
-- No se inspeccionaron Entra Service Principals, consentimientos OAuth, appRoleAssignments, credenciales ni grant app-only Wix desde esta sesión. El permiso delegado de usuario no prueba Sites.Selected/app-only.
+- El usuario confirma que el consentimiento de la aplicación, los permisos app-only y `Sites.Selected` con concesión específica `write` limitada al sitio QA ya se verificaron en conversaciones previas; se consideran **VERIFICADOS PREVIAMENTE** y no se repite esa auditoría. La evidencia ACL delegada de esta sesión se mantiene separada. Pendiente distinto: comprobar token y escritura/read-back desde Wix Runtime en un QA Wix aislado.
 - No se modificaron ACLs, usuarios, grupos, consents, archivos ni históricos. Pendiente acceso administrativo Graph/Entra y prueba app-only desde Wix Runtime.
 
 ## Revalidación de contratos RAW y barrera de escritura — 2026-12-13
