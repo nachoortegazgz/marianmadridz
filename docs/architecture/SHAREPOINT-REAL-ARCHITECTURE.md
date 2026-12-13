@@ -257,3 +257,11 @@ El mapa aprobado por el propietario y el código de enrutamiento se consolidan e
 - La acción de creación de carpetas disponible en esta sesión no permite fijar driveId exacto. No se invocó para evitar que la biblioteca predeterminada Documentos vuelva a ser destino. SharePoint no ha cambiado.
 
 El detalle de ocho raíces, rutas mensuales, metadatos/IDs técnicos y gates se encuentra en el mapa enlazado. La producción permanece NO-GO y EXTERNAL_INTEGRATION_READ_ONLY=true hasta completar ACL, retención, writer raw y E2E sintético.
+
+
+## Estado live — Ronda 3 · 2026-12-13
+
+- **PROVISIONED:** sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`, ocho raíces.
+- **P0 ACL:** 5 raíces heredadas (01–04,06) con Members write; 3 raíces directas (05,07,08) con permisos distintos. No uniforme.
+- **PLANNED / NOT PROVISIONED:** subárbol QA, retención Purview por clase, auditoría tenant, versionado/PHL/papelera, residencia UE y grant app-only en el Site ID canónico.
+- El conector actual no expone las lecturas administrativas de retención/auditoría/residencia ni la escritura dirigida por drive para crear carpetas; no afirmar que esas configuraciones están ausentes.
