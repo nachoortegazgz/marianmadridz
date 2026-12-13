@@ -2610,7 +2610,7 @@ export async function reconcileAbandonedBookingCheckouts() {
             traceId,
             entityId: bookingIds[0] || _safeTrim(checkout?._id || checkout?.id) || cartId,
             source: "backend/crons.js",
-            dedupeKey: "ABANDONED_CHECKOUT_REVIEW_" + cartId,
+            dedupeKey: "ABANDONED_CHECKOUT_REVIEW_" + cartId + "_" + reason,
         });
         if (alert?.failed) {
             result.failed++;
