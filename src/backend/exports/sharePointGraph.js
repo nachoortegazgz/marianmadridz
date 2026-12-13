@@ -5,7 +5,7 @@ import { serializeQuarterlyRegistryContent } from "backend/exports/exportContrac
 import { SECRETS } from "backend/mmSecrets";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
-const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
+const TARGET_LIBRARY_NAME = "Documentos";
 const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
 
 /** Checks secret presence without returning or logging any secret value. */
