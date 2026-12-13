@@ -1,13 +1,13 @@
 # Identidad de sesión antes del rate limit de confirmPayment — MVP-15 / T-24
 
 **Corte:** 2026-12-13  
-**Estado:** implementación en rama; pendiente CI.
+**Estado:** integrado en `main`; CI offline SUCCESS; Runtime pendiente.
 
 ## Diagnóstico
 
 `citasManager.confirmPayment` aplicaba el rate limit con `orderId` controlado por el cliente antes de resolver la identidad. Esto permitía que una sesión miembro consumiera el bucket de otro pedido conocido, afectando la disponibilidad de confirmación de ese pedido. Además, `_assertBookingOwner` volvía a consultar el miembro por cada reserva/F2 emparejada.
 
-## Corrección
+## Corrección integrada en `main`
 
 - Resolver `members.getCurrentMember({ fieldsets: ["FULL"] })` al inicio de `confirmPayment`.
 - Obtener `sessionMemberId` desde el objeto resuelto por servidor. Si no existe, fallar con `AUTH_REQUIRED` antes de consumir el rate-limit bucket.
@@ -25,6 +25,7 @@ El resolver actual de `staff.js` normaliza `associatedWixIdentity.identification
 
 ## Límites
 
-- **[Verificado en código de rama]** Rate limit ya no depende de un `orderId` enviado por el cliente; el memberId se obtiene del provider Wix antes de ejecutar la lógica económica.
-- **[No comprobado]** CI, Wix Runtime, sesiones reales MEMBER/USER, carga de rate limit y retorno de checkout.
+- **[Integrado]** PR [#1259](https://github.com/nachoortegazgz/marianmadridz/pull/1259), commit `105c7fa0e158e906d774f2677cd4dd2600beca15`. `confirmPayment` resuelve `sessionMemberId` antes del rate limit y usa ese ID como clave.
+- **[CI verificado]** Backend offline quality gates SUCCESS (run `49105426634`: Layer 1, Layer 2, suite completa, SDK verifiers y ESLint); Documentation quality SUCCESS (run `49105426703`); Gitleaks SUCCESS (run `49105426650`). `npm audit` y su informe se omitieron por configuración del workflow PR.
+- **[No comprobado]** Wix Runtime, sesiones reales MEMBER/USER, carga de rate limit y retorno de checkout.
 - **[Seguridad]** No se cambia el permiso nativo, no se acepta identidad del payload, no se altera el ledger, no se cobra ni se escribe CMS.
