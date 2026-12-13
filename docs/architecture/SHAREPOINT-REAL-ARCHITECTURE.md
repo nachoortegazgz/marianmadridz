@@ -266,15 +266,10 @@ es `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. El sitio
 `marianmadrid-QA-Sintetico-Integraciones` y la biblioteca `Documentos` quedan
 revocados para el proyecto.
 
-Las rutas QA implementadas en el writer son:
-- C3 derivado: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO`.
-- RAW inventario: `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.
-- RAW laboral: `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw`.
-- RAW operativo: `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw`.
+El writer utiliza cuatro raíces QA y once destinos terminales del periodo: C3 en `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO`; inventario en `06_Inventario_y_Stock/_QA_SINTETICO/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM`; jornada en `07_Laboral_RD8_2019/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM`; y ocho dominios operativos en `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/{dominio}/AAAA/MM`.
 
 La comprobación de solo lectura del 2026-12-13 encontró los cuatro padres
 funcionales, pero ninguna carpeta `_QA_SINTETICO`. El provisionador exact-drive
 está actualizado en `scripts/m365/Provision-MarianaMadridRawQaTree.ps1`;
-ejecución, read-back, ACL únicas y grant app-only canónico permanecen gates
-pendientes. Este addendum prevalece sobre cualquier nota técnica histórica
+ejecución de los once destinos, read-back, ACL únicas y grant app-only canónico permanecen gates pendientes. Este addendum prevalece sobre cualquier nota técnica histórica
 2026-12-07 relativa a provisionamiento QA.
