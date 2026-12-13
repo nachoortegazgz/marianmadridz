@@ -31,13 +31,13 @@ From the repository root in PowerShell 7:
 
 ```powershell
 Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
-.scriptsm365Provision-MarianaMadridRawQaTree.ps1
+./scripts/m365/Provision-MarianaMadridRawQaTree.ps1
 ```
 
 For another month:
 
 ```powershell
-.scriptsm365Provision-MarianaMadridRawQaTree.ps1 -Year 2027 -Month 1
+./scripts/m365/Provision-MarianaMadridRawQaTree.ps1 -Year 2027 -Month 1
 ```
 
 The output contains the ten verified logical paths, item IDs and Graph web URLs. Preserve that output as provisioning evidence.
