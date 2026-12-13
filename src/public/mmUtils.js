@@ -251,6 +251,15 @@ export function _normalizeLocalIsoStr(value) {
     if (!raw) return "";
     const normalized = raw.replace(/\s+/, "T");
     if (!LOCAL_ISO_PATTERN.test(normalized)) return "";
+
+    const match = normalized.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?$/i);
+    if (!match || !isDateYmd(match[1])) return "";
+
+    const hour = Number(match[2]);
+    const minute = Number(match[3]);
+    const second = Number(match[4] ?? 0);
+    if (hour > 23 || minute > 59 || second > 59) return "";
+
     const date = new Date(normalized);
     if (Number.isNaN(date.getTime())) return "";
     return normalized;
@@ -289,7 +298,7 @@ export function _toDateSafe(value) {
 
 export function _readDate(value) {
     const clean = _safeTrim(value, 40);
-    if (DATE_YMD_PATTERN.test(clean)) return clean;
+    if (DATE_YMD_PATTERN.test(clean)) return isDateYmd(clean) ? clean : null;
     const date = _toDateSafe(value);
     if (!date) return null;
     return getMadridDateYmd(date);
@@ -403,7 +412,12 @@ export function _cloneDeep(value) {
     if (value instanceof Date) return new Date(value.getTime());
     if (Array.isArray(value)) return value.map(_cloneDeep);
     return Object.entries(value).reduce((result, [key, child]) => {
-        result[key] = _cloneDeep(child);
+        Object.defineProperty(result, key, {
+            value: _cloneDeep(child),
+            enumerable: true,
+            configurable: true,
+            writable: true,
+        });
         return result;
     }, {});
 }

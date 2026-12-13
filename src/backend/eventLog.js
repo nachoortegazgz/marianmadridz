@@ -365,9 +365,17 @@ async function _getServicioCatalogo(catalogId, traceId) {
     if (!_looksLikeGuid(id)) return null;
     try {
         return await dalGet(SERVICIOS_CATALOGO_COL, id, "strong");
-    } catch (_) {
-        log.warn("Catalogo no encontrado", { traceId, catalogId: id });
-        return null;
+    } catch (cause) {
+        const error = new Error("CATALOG_LOOKUP_FAILED");
+        error.code = "CATALOG_LOOKUP_FAILED";
+        error.traceId = traceId || null;
+        error.cause = cause;
+        log.error("Catalog lookup failed", {
+            traceId: traceId || null,
+            catalogId: id,
+            errorCode: cause?.code || "CMS_PROVIDER_ERROR",
+        });
+        throw error;
     }
 }
 
