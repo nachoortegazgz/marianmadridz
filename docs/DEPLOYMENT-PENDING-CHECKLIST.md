@@ -102,3 +102,12 @@
 - [ ] Aprobación expresa del propietario antes de publicación, escrituras comerciales, cargos o remisiones fiscales.
 
 **Estado vigente: NO-GO comercial y fiscal.** El merge de GitHub no publica ni sincroniza Velo en Wix. CI offline no acredita Runtime, persistencia Live, permisos efectivos ni conformidad fiscal.
+
+## M365 / Power Automate — detalle complementario 2026-12-13
+
+- [x] Análisis documental de la propuesta PA-01..PA-05 y contraste con arquitectura RAW, licencias inventariadas, rutas y contratos; anexo: [POWER-AUTOMATE-PA01-PA05-DETAILS](architecture/POWER-AUTOMATE-PA01-PA05-DETAILS.md).
+- [x] Resolver la frontera de escritura: Wix/Graph es el único escritor RAW; Power Automate no crea ni modifica originales. El diseño anterior queda actualizado con esta decisión.
+- [ ] Inspeccionar en vivo todos los flujos existentes, propietarios, triggers, acciones, conexiones y estados antes de crear o modificar automatizaciones.
+- [ ] Validar en tenant el derecho de uso de cada conector y cada identidad propietaria; no inferirlo solo por nombre comercial de licencia.
+- [ ] PA-OPS-01..05 siguen como candidatas separadas, no configuradas ni aprobadas. No reutilizar IDs PA-01..05 del canal raw-source.
+- [ ] No implementar CSV, Cierre Z emitter, provisionado programado ni scripts de despliegue hasta contratos, pruebas offline y gates indicados en el anexo.
