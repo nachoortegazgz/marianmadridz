@@ -115,3 +115,79 @@
 - [ ] **P0-03 — Punto de captura RAW previo a normalización:** revisar handlers Bookings V2 y eCommerce, receptor REST Cashier y payloads fuente. No conectar ni activar hasta cerrar esquema CMS físico, identidad de evento y gates de transporte.
 - [ ] **P0-04 — Contratos por dominio y fixtures auténticos:** no inventar payloads; obtener fixtures solo de Preview/Runtime sintético con procedencia verificable.
 - [ ] **P0-05 — Transporte RAW:** reconciliar los 31 campos de RawSourceOutbox con el adaptador y probar atomicidad, idempotencia, recuperación, SHA-256 y read-back en QA canónico aislado.
+
+## Capa 3 — cierre operativo RAW (2026-12-14)
+
+### Secretos requeridos en Wix Secrets Manager
+
+Registrar/verificar los nombres siguientes en el sitio Wix correcto. **No almacenar valores en Git, documentación, logs ni chat; no imprimir el Client Secret.** La presencia histórica de nombres no demuestra que sus valores actuales sean correctos ni que el Runtime los pueda leer.
+
+| Clave | Valor esperado / procedencia |
+|---|---|
+| `MM_GRAPH_TENANT_ID` | Tenant Entra autorizado: `f1524d4e-8509-4e25-b280-dc69d338c1f5`. |
+| `MM_GRAPH_CLIENT_ID` | Application (client) ID: `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`; confirmar en el registro de aplicación autorizado antes de usarlo. |
+| `MM_GRAPH_CLIENT_SECRET` | Secreto vigente generado en Entra para esa aplicación. Cargar directamente en Wix Secrets Manager; nunca copiarlo a este repositorio. |
+| `MM_GRAPH_SITE_ID` | `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`. |
+| `MM_GRAPH_DRIVE_ID` | Biblioteca canónica `MarianMadrid_RegistroFiscal`: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`. |
+
+`MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` es opcional y debe permanecer ausente/desactivada hasta que se apruebe una prueba sintética aislada. Estos nombres/valores identificadores no acreditan que los secretos estén cargados, vigentes o accesibles desde Runtime: verificar presencia y consumo mediante una prueba que no revele valores.
+
+### Concesión app-only Sites.Selected — operador Entra/M365
+
+La conexión delegada de solo lectura no acreditó el grant efectivo. El siguiente ejemplo se basa en la sintaxis oficial de Microsoft Graph PowerShell. Es una **mutación de permisos** y debe ejecutarla un administrador autorizado, después de confirmar el tenant, el registro de aplicación y la ausencia de una concesión equivalente. No conceder `owner`, `manage` ni `fullcontrol`: el rol solicitado para esta integración es únicamente `write`.
+
+```powershell
+Import-Module Microsoft.Graph.Authentication
+Import-Module Microsoft.Graph.Sites
+
+$tenantId = "f1524d4e-8509-4e25-b280-dc69d338c1f5"
+$siteId = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba"
+$appId = "7f2fe5bf-b5b2-483a-bafd-d3479e11ffef"
+$appName = "MarianMadrid-WixIntegration"
+
+Connect-MgGraph -TenantId $tenantId -Scopes "Sites.FullControl.All"
+
+# Preflight GET-only: revisar grants existentes antes de crear nada.
+$existing = Get-MgSitePermission -SiteId $siteId -All
+$matching = @($existing | Where-Object {
+    $appIds = @(
+        $_.GrantedToIdentities | ForEach-Object { $_.Application.Id }
+        $_.GrantedToIdentitiesV2 | ForEach-Object { $_.Application.Id }
+        $_.GrantedTo.Application.Id
+    ) | Where-Object { $_ }
+    $appIds -contains $appId
+})
+if ($matching.Count -gt 0) {
+    $matching | Select-Object Id, Roles
+    throw "La aplicación ya tiene una entrada de permisos. Revisar roles y no crear un grant duplicado."
+}
+
+# MUTACIÓN: ejecutar solo tras aprobación explícita y confirmar que el preflight fue revisado.
+$params = @{
+    roles = @("write")
+    grantedToIdentities = @(
+        @{
+            application = @{
+                id = $appId
+                displayName = $appName
+            }
+        }
+    )
+}
+$grant = New-MgSitePermission -SiteId $siteId -BodyParameter $params
+$grant | Select-Object Id, Roles
+```
+
+Después de la concesión, volver a consultar `Get-MgSitePermission -SiteId $siteId -All` y guardar evidencia sanitizada de que la aplicación exacta tiene `write` y ningún rol superior. No inferir el grant a partir de consentimiento API a nivel tenant. Referencia oficial: [New-MgSitePermission — Microsoft Learn](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.sites/new-mgsitepermission?view=graph-powershell-1.0).
+
+### Estructura física SharePoint
+
+La lectura viva del 2026-12-14 encontró ausentes las raíces `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`, y las rutas QA comprobadas devolvieron 404. No ejecutar aprovisionamientos hasta reconciliar el mapa canónico y aprobar la creación de las raíces; el script de árbol QA no debe crear raíces de negocio no existentes sin esa aprobación. Ejecutar primero `Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -ApplicationClientId $appId` una vez revisados/corregidos los IDs canónicos y el grant efectivo.
+
+### Estado y barreras
+
+- CI PR #1357, HEAD `f0d1421df64a3ca581207c067cd8224f338c970c`: Backend run 8261, PowerShell run 67, Documentation run 1037 y Secret scanning run 7514, todos `completed/success`.
+- CI verde no acredita Wix Runtime, secretos, permisos app-only, árbol físico ni round-trip.
+- Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RAW_SOURCE_CAPTURE_MODE="disabled"`; no habilitar cron, productores ni entrega física.
+- Los productores reales y sus contratos/fixtures minimizados siguen pendientes. No copiar payloads de reservas, TPV o fichajes sin whitelist, revisión PII y clave idempotente canónica.
+- No fusionar PR #1357 ni declarar Capa 3 completa hasta cerrar los gates técnicos y externos documentados en el estado rector.

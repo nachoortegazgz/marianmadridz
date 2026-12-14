@@ -15,6 +15,7 @@ const suites = [
   "sharePointGraph.offline.integration.test.mjs",
   "rawSharePointRouting.test.mjs",
   "rawSourceWriter.test.mjs",
+  "rawSourceDispatch.test.mjs",
   "rawSourceOutbox.test.mjs",
   "rawSourceRecovery.test.mjs",
   "rawSourceRecovery.e2e.offline.test.mjs",
