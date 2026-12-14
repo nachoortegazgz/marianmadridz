@@ -191,3 +191,22 @@ La lectura viva del 2026-12-14 encontró ausentes las raíces `05_Paquetes_Gesto
 - Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RAW_SOURCE_CAPTURE_MODE="disabled"`; no habilitar cron, productores ni entrega física.
 - Los productores reales y sus contratos/fixtures minimizados siguen pendientes. No copiar payloads de reservas, TPV o fichajes sin whitelist, revisión PII y clave idempotente canónica.
 - No fusionar PR #1357 ni declarar Capa 3 completa hasta cerrar los gates técnicos y externos documentados en el estado rector.
+
+
+---
+
+## Actualización de estado — 2026-12-14 (PR #1358)
+
+- [x] PR #1358 integrada en `main` tras Backend offline quality gates **8266 SUCCESS**, Documentation quality **1042 SUCCESS** y Secret scanning **7519 SUCCESS**.
+- [x] Merge squash: `3239e85ddeac20a6ca50bff45d4c36c157ffc713`.
+- [x] `dispatchRawSourceBestEffort` y tests de éxito, fallo sync/async y logger integrados en Layer 2.
+- [ ] Consultar CI post-merge del SHA integrado; el CI de PR no sustituye al post-merge.
+- [ ] Cablear productores Bookings/TPV/Cierre Z/Laboral tras revisar contrato real, punto RAW previo a normalización, aislamiento Preview/Live, whitelist PII e idempotencia.
+- [ ] Verificar grant app-only Sites.Selected: write y token Runtime contra el sitio canónico.
+- [ ] Resolver discrepancia física de raíces 05/07 y rutas QA ausentes; no provisionar sin reconciliación y autorización.
+- [ ] Validar secretos Wix sin exponer valores, despliegue Runtime y correspondencia de SHA.
+- [ ] Prueba sintética aislada con insert/read-back SHA-256 solo tras autorización y cierre de gates.
+- [ ] Implementar replay de cuarentena y pruebas específicas por dominio.
+- [ ] Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, cron y entrega Graph bloqueados.
+
+La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte físico. Estado operativo: **NO-GO**.
