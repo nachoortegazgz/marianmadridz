@@ -3583,12 +3583,12 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
             if (eventType === "ORDER_CREATED" && result?.duplicate !== true && result?.reconciled !== true) {
                 await captureEcomOrderCore(eventPayload, result);
             } else if (eventType === "ORDER_UPDATED" && result?.skipped !== "ORDER_NOT_REFUNDED" && result?.duplicate !== true) {
-                await captureEcomOrderCore(eventPayload, result, { eventType: "ECOM_ORDER_UPDATED" });
+                await captureEcomOrderCore(eventPayload, { eventType: "ECOM_ORDER_UPDATED" });
             } else if (eventType === "ORDER_PAYMENT_STATUS_UPDATED" && result?.duplicate !== true) {
-                await captureEcomPaymentCore(eventPayload, result);
+                await captureEcomPaymentCore(eventPayload);
             }
             if (Array.isArray(result?.completedRefunds) && result.completedRefunds.length) {
-                await captureEcomRefundsCore(eventPayload, result);
+                await captureEcomRefundsCore(eventPayload, { completedRefunds: result.completedRefunds });
             }
             if (!(await isEventProcessed(eventId, eventType))) {
                 const order = eventPayload?.data?.order ||
