@@ -11,6 +11,7 @@ const coreSource = await readFile(new URL("../exports/exportCore.js", import.met
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
 
 
+// Keep the provisioner routing contract in the backend offline quality gate.
 test("M365 QA provisioner covers gestoria AAAA/MM paths and keeps VerifyOnly GET-only", async () => {
     const script = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
     assert.match(script, /\[string\[\]\]\$Months = @\(\)/);
