@@ -264,6 +264,9 @@ export const SDK_CONFIG = Object.freeze({
  */
 export const EXTERNAL_INTEGRATION_READ_ONLY = true;
 
+/** Local CMS capture is opt-in; it never enables external Graph delivery. */
+export const RAW_SOURCE_CAPTURE_MODE = "disabled";
+
 /**
  * TPV fiscal ledger/outbox writes stay disabled until AEAT contracts, CMS
  * collection readiness and isolated TEST_EXTERNAL write evidence are approved.
