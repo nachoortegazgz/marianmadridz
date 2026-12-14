@@ -55,7 +55,7 @@ test("RAW dispatch contains synchronous and asynchronous writer failures", async
       traceId: "trace-contract",
       eventId: "evt-contract",
     }, { writeEvent, log: { warn() {} } });
-    assert.equal(result.status, "NOT_QUEUED");
+    assert.equal(result.status, "DISPATCH_FAILED");
   }
 });
 
