@@ -32,7 +32,8 @@ test("manual fiscal compensation persists review state and emits a traceable str
   const job = crons.slice(start, end);
   assert.match(job, /status:\s*"MANUAL_RECONCILIATION_REQUIRED"/);
   assert.match(job, /outcome\?\.status === "MANUAL_RECONCILIATION_REQUIRED"/);
-  assert.match(job, /notifyOperationalAlert\(/);
+  assert.match(job, /try \{[\s\S]*notifyOperationalAlert\(/);
+  assert.match(job, /catch \(alertError\)/);
   assert.match(job, /FISCAL_COMPENSATION_MANUAL_REVIEW_REQUIRED/);
   assert.match(job, /dedupeKey:\s*"FISCAL_COMPENSATION_MANUAL_REVIEW_"/);
   assert.match(job, /traceId,/);
