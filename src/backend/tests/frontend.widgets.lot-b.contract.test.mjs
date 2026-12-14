@@ -61,6 +61,7 @@ test("admin Z close is an inline, traceable mandatory two-count form", () => {
   for (const key of ["EFECTIVO", "TARJETA", "BIZUM", "BONO", "TARJETA_REGALO", "OTROS"]) {
     assert.match(admin, new RegExp('id="zCount_' + key + '"'));
   }
+  assert.match(closeFlow, /if \(!value\) return null/);
   assert.match(closeFlow, /countAttempt:\s*zClosingAttempt/);
   assert.match(closeFlow, /attempt,\s*sessionId/);
   assert.match(admin, /data\?\.recountRequired === true/);
