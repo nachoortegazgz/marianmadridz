@@ -1164,7 +1164,7 @@ body {
       "margin-top": /^\d{1,3}px$/,
       "white-space": /^(pre-wrap|normal|nowrap)$/,
       "font-size": /^\d{1,2}(?:\.\d+)?px$/,
-      "padding": /^\d{1,3}px(?:\s+\d{1,3}px)?$/,
+      "padding": /^\d{1,3}px(?:\s+(?:\d{1,3}px|0))?$/,
       "border-bottom": /^\d{1,2}px solid var\(--line\)$/,
       "display": /^(grid|flex|block|inline-block)$/,
       "grid-template-columns": /^repeat\(2,minmax\(0,1fr\)\)$/,
