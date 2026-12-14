@@ -1123,3 +1123,13 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - Las ACL de 05/07 solo devolvieron Propietarios=owner y la service identity=owner; la identidad Primary no puede listarlas. 08 RAW devuelve Owners=owner, Members=read y service identity=owner.
 - El writer inserta `_QA_SINTETICO` tras el primer segmento 08; se consultó la ruta exacta bajo 08 y no existe. También faltan QA roots bajo 05/06/07/08. No se crearon carpetas por el gate read-only.
 - Una anotación histórica del 2026-12-13 reportó rutas QA creadas; esa anotación no coincide con la lectura actual de los paths esperados por el writer RAW. La lectura del 2026-12-14 y el mapa físico `RAW-SOURCE-EIGHT-ROOT-MAP.md` confirman que el subárbol QA RAW sigue sin provisionar; no se usa el registro histórico como prueba de disponibilidad actual.
+
+## Cierre de transporte RAW — refresh 401 completo y PRs integradas (2026-12-14)
+
+- PR #1352 integrada en main: `a028f98eab650cae2d2cffa66b90b2a42cffa330`. Backend push run 8235 SUCCESS, Documentation run 1009 SUCCESS, Secret scanning run 7488 SUCCESS.
+- PR #1353 integrada en main: `a894cacb157caaa4772e87a8d9f78f7a13115fd5`. Amplía el requester RAW con refresh 401 y retry policy a descubrimiento de drives, resolución de carpetas, reconciliación 409/412, PUT y read-back. C3 mantiene su requester previo.
+- CI de PR #1353: Backend run 8236 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, SDK checks y ESLint); Secret scanning run 7489 SUCCESS. npm audit sigue SKIPPED por configuración.
+- Checklist EXT-04/05 actualizada a DONE en código/offline CI. No implica Graph Runtime probado.
+- Gates siguen cerrados: `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, cron inactivo, sin escrituras Wix/SharePoint/Power Automate.
+- Bloqueos externos concretos: falta provisionar `_QA_SINTETICO` y year/month bajo RAW canónico; no se ha verificado app role Graph/Sites.Selected; Wix CMS solo leído (cero filas); CAS físico y round-trip sin probar; PA-01…PA-05 sin inventario accesible. RELEASE NO-GO.
+- La integración de código está completada para los hitos 1–3. Los hitos 4–5 no se simulan ni se dan por cerrados sin permisos/evidencia real.
