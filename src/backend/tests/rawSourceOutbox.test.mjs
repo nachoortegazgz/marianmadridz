@@ -290,5 +290,11 @@ test("maps envelope metadata to the documented RawSourceOutbox business fields w
     assert.equal(item.environment, "synthetic-qa");
     assert.equal(item.testRunId, envelope.testRunId);
     assert.ok(item.createdAt instanceof Date);
+    assert.equal(item.nextAttemptAt, null);
+    assert.equal(item.deliveredAt, null);
+    assert.equal(item.lastDeliveryError, "");
+    for (const field of ["eventId", "eventType", "sourceModule", "sourceCollection", "sourceItemId", "occurredAt", "traceId", "correlationId", "idempotencyKey", "schemaVersion", "payload", "payloadHash", "contentChecksum", "deliveryStatus", "deliveryAttempts", "nextAttemptAt", "deliveredAt", "lastDeliveryError", "environment", "testRunId", "createdAt"]) {
+        assert.ok(Object.hasOwn(item, field), `missing RawSourceOutbox business field: ${field}`);
+    }
     assert.equal(item.payload.orderId, undefined);
 });
