@@ -9,7 +9,7 @@
 - [x] PR #1380 — E3.0 preflight Editor/Preview; merge 31d02b14209dfdbaaeaa19c053e25dbd311f97b3.
 - [x] PR #1382 — E3.1 autorización TPV y kill switch independiente legacy; merge 363f75101387308b9607144573cef9edd1684f1b.
 - [x] PR #1383 — E3.2 Preview, auditoría XSS y contrato C3 2.0.0 condicionado; merge afcda2cc092b82d08cac11dc6a28c17c7969ad91. Backend offline quality gates y Gitleaks SUCCESS en el SHA de PR.
-- [ ] PR E3.3 — completar provisionador M365 AAAA/MM, recuperación documental y preflight Wix READ-ONLY; esperar Backend, Documentation y Secret scanning / PowerShell syntax SUCCESS antes de squash merge.
+- [ ] PR #1384 / E3.3 — completar provisionador M365 AAAA/MM, recuperación documental y preflight Wix READ-ONLY; esperar Backend, Documentation/Markdown, Secret scanning y PowerShell syntax SUCCESS antes de squash merge.
 
 ### E3.3 — operador humano pendiente
 - [x] Preflight Wix GET/POST-read-only: 9 páginas estáticas, 2 dinámicas, 45 colecciones CMS y 20 nombres de secretos inventariados; sin lectura de valores ni ítems.
