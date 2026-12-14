@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createRawSourceOutboxAdapter } from "../exports/rawSourceOutbox.js";
+import { serializeRawSourceEnvelope } from "../rawSource/rawEnvelope.js";
 
 function memoryStore() {
     const rows = new Map();
@@ -282,7 +283,7 @@ test("maps envelope metadata to the documented RawSourceOutbox business fields w
     assert.equal(item.idempotencyKey, record.eventKey);
     assert.equal(item.schemaVersion, envelope.schemaVersion);
     assert.deepEqual(item.payload, { storageField: "serialized", contentChecksum: record.contentChecksum });
-    assert.equal(item.payloadHash, createHash("sha256").update(JSON.stringify(envelope.rawPayload), "utf8").digest("hex"));
+    assert.equal(item.payloadHash, createHash("sha256").update(serializeRawSourceEnvelope(envelope.rawPayload), "utf8").digest("hex"));
     assert.equal(item.contentChecksum, record.contentChecksum);
     assert.equal(item.deliveryStatus, "PENDING");
     assert.equal(item.deliveryAttempts, 0);
