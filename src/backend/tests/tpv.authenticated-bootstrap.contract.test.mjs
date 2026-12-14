@@ -84,6 +84,7 @@ test("all active TPV WebMethods require SiteMember and connected staff authoriza
         "tpvMovimientos.web.js",
         "tpvRefunds.web.js",
         "tpvAdminMigrations.web.js",
+        "tpvUtils.web.js",
         "tpvVentas.web.js",
     ];
 
@@ -114,8 +115,7 @@ test("all active TPV WebMethods require SiteMember and connected staff authoriza
     assert.match(context, /requireStaffCollaboratorAccess\(traceId\)/,
         "shared TPV context must enforce staff access for methods using resolveTpvContext");
 
-    const utils = await source("tpv/tpvUtils.web.js");
-    assert.doesNotMatch(utils, /webMethod\(/, "tpvUtils.web.js only exports pure utilities");
+
 
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
     assert.match(widget, /ROL MIEMBROS PROPIETARIO/);
