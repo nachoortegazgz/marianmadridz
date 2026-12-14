@@ -207,6 +207,7 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
     assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_STORAGE_STATE_JSON \|\| secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
     assert.match(workflow, /secrets\.WIX_BOOKING_TEST_NAME/);
     assert.match(workflow, /secrets\.WIX_BOOKING_TEST_EMAIL/);
     assert.match(workflow, /secrets\.WIX_BOOKING_TEST_PHONE/);

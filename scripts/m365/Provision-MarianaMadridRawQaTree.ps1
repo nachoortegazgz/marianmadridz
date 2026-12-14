@@ -3,7 +3,8 @@
 [CmdletBinding()]
 param(
     [switch]$VerifyOnly,
-    [string]$ApplicationClientId = ""
+    [string]$ApplicationClientId = "",
+    [string[]]$Months = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,6 +14,17 @@ $ExpectedAccount = 'marian@marianmadrid.onmicrosoft.com'
 $DriveId = 'b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'
 $LibraryName = 'MarianMadrid_RegistroFiscal'
 $QaFolderName = '_QA_SINTETICO'
+$MonthlyRootName = '05_Paquetes_Gestoria_Trimestral'
+if (@($Months).Count -eq 0) {
+    $currentMonth = Get-Date
+    $Months = @($currentMonth.ToString('yyyy/MM'), $currentMonth.AddMonths(1).ToString('yyyy/MM'))
+}
+$Months = @($Months | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ } | Select-Object -Unique)
+foreach ($monthPath in $Months) {
+    if ($monthPath -notmatch '^[0-9]{4}/(0[1-9]|1[0-2])$') {
+        throw "Mes inválido '$monthPath'. Usa el formato AAAA/MM, por ejemplo 2026/12."
+    }
+}
 $BaseUri = 'https://graph.microsoft.com/v1.0'
 $AuthorizedRoots = @(
     '05_Paquetes_Gestoria_Trimestral',
@@ -21,8 +33,9 @@ $AuthorizedRoots = @(
     '08_Auditoria_y_Trazabilidad'
 )
 
-# The script only creates the QA marker folders below the four authorized
-# roots. It never creates business files, moves history, or changes ACLs.
+# The script creates only QA marker folders below the four authorized roots.
+# Under 05 it also creates the configured year/month routing segments.
+# It never creates business files, moves history, or changes ACLs.
 Connect-MgGraph -TenantId $TenantId -Scopes 'Sites.FullControl.All' -NoWelcome
 $context = Get-MgContext
 if (-not $context -or $context.TenantId -ne $TenantId) {
@@ -130,7 +143,37 @@ if ($VerifyOnly) {
             Status = if ($qaFolder) { 'VERIFIED' } else { 'QA_SUBTREE_MISSING' }
         }
     }
-    $missing = @($results | Where-Object { -not $_.QaFolder })
+
+    $monthlyResults = @()
+    $gestoriaStatus = @($results | Where-Object { $_.Root -ceq $MonthlyRootName }) | Select-Object -First 1
+    if ($gestoriaStatus -and $gestoriaStatus.QaFolder) {
+        $gestoriaRoot = Get-ChildFolder -ParentId ([string]$root.id) -Name $MonthlyRootName
+        $gestoriaQa = Get-ChildFolder -ParentId ([string]$gestoriaRoot.id) -Name $QaFolderName
+        foreach ($monthPath in $Months) {
+            $parts = $monthPath.Split('/')
+            $yearFolder = Get-ChildFolder -ParentId ([string]$gestoriaQa.id) -Name $parts[0]
+            $monthFolder = if ($yearFolder) {
+                Get-ChildFolder -ParentId ([string]$yearFolder.id) -Name $parts[1]
+            } else { $null }
+            $monthlyResults += [pscustomobject]@{
+                Path = "$MonthlyRootName/$QaFolderName/$monthPath"
+                YearFolder = [bool]$yearFolder
+                MonthFolder = [bool]$monthFolder
+                Status = if ($monthFolder) { 'VERIFIED' } elseif ($yearFolder) { 'MONTH_MISSING' } else { 'YEAR_MISSING' }
+            }
+        }
+    } else {
+        foreach ($monthPath in $Months) {
+            $monthlyResults += [pscustomobject]@{
+                Path = "$MonthlyRootName/$QaFolderName/$monthPath"
+                YearFolder = $false
+                MonthFolder = $false
+                Status = 'QA_SUBTREE_MISSING'
+            }
+        }
+    }
+    $missingRoots = @($results | Where-Object { -not $_.QaFolder })
+    $missingMonths = @($monthlyResults | Where-Object { $_.Status -ne 'VERIFIED' })
     [pscustomobject]@{
         Mode = 'VERIFY_ONLY_READ_ONLY'
         SiteId = $SiteId
@@ -139,9 +182,12 @@ if ($VerifyOnly) {
         ApplicationClientId = $ApplicationClientId
         SitesSelectedWriteGrant = $true
         Roots = $results
-        Success = ($missing.Count -eq 0)
+        Months = $monthlyResults
+        Success = (($missingRoots.Count + $missingMonths.Count) -eq 0)
     } | ConvertTo-Json -Depth 6
-    if ($missing.Count -gt 0) { throw 'VerifyOnly: faltan subárboles _QA_SINTETICO; no se ha escrito nada.' }
+    if (($missingRoots.Count + $missingMonths.Count) -gt 0) {
+        throw 'VerifyOnly: faltan carpetas QA o segmentos AAAA/MM; no se ha escrito nada.'
+    }
     return
 }
 
@@ -157,5 +203,26 @@ $created = foreach ($rootName in $AuthorizedRoots) {
         WebUrl = $qaFolder.webUrl
     }
 }
-$created | ConvertTo-Json -Depth 5
-Write-Host 'OK: subcarpetas _QA_SINTETICO verificadas bajo las cuatro raíces autorizadas. No se han creado archivos de negocio ni modificado ACL.' -ForegroundColor Green
+
+$gestoriaRoot = Get-ChildFolder -ParentId ([string]$root.id) -Name $MonthlyRootName
+if (-not $gestoriaRoot) {
+    throw "La raíz '$MonthlyRootName' no existe. No se crea ninguna raíz de negocio."
+}
+$gestoriaQa = Ensure-ChildFolder -ParentId ([string]$gestoriaRoot.id) -Name $QaFolderName
+$monthlyCreated = foreach ($monthPath in $Months) {
+    $parts = $monthPath.Split('/')
+    $yearFolder = Ensure-ChildFolder -ParentId ([string]$gestoriaQa.id) -Name $parts[0]
+    $monthFolder = Ensure-ChildFolder -ParentId ([string]$yearFolder.id) -Name $parts[1]
+    [pscustomobject]@{
+        Path = "$MonthlyRootName/$QaFolderName/$monthPath"
+        YearFolderId = $yearFolder.id
+        MonthFolderId = $monthFolder.id
+        WebUrl = $monthFolder.webUrl
+    }
+}
+[pscustomobject]@{
+    Mode = 'CREATE_OR_VERIFY_QA_TREE'
+    QaFolders = $created
+    MonthlyPaths = $monthlyCreated
+} | ConvertTo-Json -Depth 6
+Write-Host 'OK: subcarpetas _QA_SINTETICO verificadas bajo las cuatro raíces autorizadas y rutas mensuales AAAA/MM bajo 05. No se han creado archivos de negocio ni modificado ACL.' -ForegroundColor Green

@@ -1,8 +1,35 @@
-# Estado vigente — corte 2026-12-14 21:20 Europe/Madrid
+# Estado vigente — corte 2026-12-14 21:10 Europe/Madrid
 
-**HEAD de `main`:** `02939ceb06f3ce7055fb730c486c400a35cae7f4` (squash-merge PR #1378, Lote E2.1). PR #1376 se revisó en `8ded4e09bf73f0478c299c65f956f063e242428d`; PR #1377 quedó integrada en `2e7104f3786f3c28868eebeee5003b6d4b802d18`.
+**HEAD de main tras E3.2:** afcda2cc092b82d08cac11dc6a28c17c7969ad91. Este es el SHA base de la rama E3.3; el trabajo E3.3 aún no está fusionado.
 
-## Cambios integrados tras PR #1377
+## Secuencia de hitos integrada
+
+- **PR #1379 / E2.2:** SharePoint parity GET-only, recibos limitados, WebMethod protegido y cierre documental. Merge: 439892c93239a931773205a5883a79ec5d6ee0c8.
+- **PR #1380 / E3.0:** contratos de preflight Wix Editor/Preview, IDs de widgets y rutas de confirmación. Merge: 31d02b14209dfdbaaeaa19c053e25dbd311f97b3.
+- **PR #1382 / E3.1:** errores de autorización TPV diferenciados y kill switch independiente para writer fiscal legacy de cajas. Merge: 363f75101387308b9607144573cef9edd1684f1b.
+- **PR #1383 / E3.2:** validación de secreto TPV dentro del step, regresiones de workflow/XSS, navegación ConfirmacionReserva y contrato C3 2.0.0 condicionado. Merge: afcda2cc092b82d08cac11dc6a28c17c7969ad91. Backend offline quality gates y Gitleaks SUCCESS en el SHA exacto de PR.
+
+## E3.3 — estado de trabajo antes de merge
+
+- Se amplía Provision-MarianaMadridRawQaTree.ps1 para cubrir 05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO/AAAA/MM, meses configurables y default mes actual + siguiente. VerifyOnly inspecciona las carpetas sin crear; no se ha ejecutado Graph ni se han creado carpetas.
+- Se añade contrato offline para asegurar rutas mensuales y modo VerifyOnly GET-only. El workflow sharepoint-powershell-syntax.yml valida sintaxis PowerShell.
+- La recuperación documental integra E2.2, E3.0, E3.1 y E3.2, separa credenciales GitHub Actions de Wix Secrets Manager y fija el ID real Velo #htmlAdmin.
+- Wix preflight READ-ONLY sobre el sitio 188bed94-177c-4bc9-a9f0-35080d874f3e: Draft/no publicado; 9 páginas estáticas, 2 dinámicas, 45 colecciones CMS y 20 nombres de secretos. No se consultaron valores de secretos ni registros CMS. No se editó ni publicó Wix.
+- La API pública consultada no expone un inventario de Lightboxes. El código de Calendario de reservas 2 referencia ConfirmacionReserva, pero la existencia activa del Lightbox requiere comprobación visual del operador en Editor.
+- PR #1384 abierta desde la base exacta afcda2cc092b82d08cac11dc6a28c17c7969ad91; CI pendiente de certificación en esta rama.
+
+## Seguridad y límites vigentes
+
+RAW_SOURCE_CAPTURE_MODE="disabled"; EXTERNAL_INTEGRATION_READ_ONLY=true; AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false; AEAT_TPV_FISCAL_WRITES_ENABLED=false; LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false; STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false; BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false. No se modifican src/backend/aeat*.js ni services/aeat_validator/. No ejecutar escrituras Graph, habilitar secretos de entrega, abrir ventana RAW, activar cron, publicar Wix ni realizar operaciones comerciales/fiscales. RELEASE: NO-GO.
+
+**Auditoría Wix:** [Preflight READ-ONLY E3.3](audits/2026-12-14-WIX-READONLY-PREFLIGHT-E3-3.md).  
+**Guion de operador:** [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).
+
+---
+
+## Histórico — snapshot anterior a E2.2
+
+
 
 - **PR #1378 / E2.1 — eCommerce RAW:** merge `02939ceb06f3ce7055fb730c486c400a35cae7f4`. Conecta eventos Wix eCommerce `orders`, `payments` y `refunds` por separado, dentro del callback con claim adquirido y después de completar el handler CMS. Los refunds capturados son solo los recién persistidos. Añade envelope `1.0.0`, `eventKey` determinista generado por el writer, correlación, whitelist sin PII y dispatch best-effort. La revisión de contrato en E2.2 corrige `sourceSystem` a `WIX_ECOMMERCE` (valor canónico del schema; no `wix-ecom`) y elimina `eventKey` de la entrada del envelope, porque `buildRawSourceEnvelope` rechaza campos no permitidos y `writeRawSourceEventCore` lo calcula desde sistema/dominio/eventId. Añade integración DI con `resolveCaptureContext` + `outbox.reserveEvent` para los tres dominios y `NOT_QUEUED` cuando autorización está desactivada. CI PR Backend run [8362 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506599) y Secret scanning [7615 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506567); post-merge main Backend [8363 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805510) y Secret scanning [7616 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805640).
 - **E2.2 — paridad SharePoint:** el trabajo de esta rama añade un verificador GET-only de item/sha256, lector bounded de 25 recibos entregados, WebMethod staff-manager con rate limit y alertas deduplicadas en `ControlOperativo`, más matriz QA/runbook. Hasta que esta PR se fusione, estos cambios no pertenecen a `main`.

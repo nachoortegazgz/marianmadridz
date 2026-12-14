@@ -65,7 +65,7 @@ jobs:
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
-      WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
+      WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
       WIX_BOOKING_TEST_NAME: ${{ secrets.WIX_BOOKING_TEST_NAME }}
       WIX_BOOKING_TEST_EMAIL: ${{ secrets.WIX_BOOKING_TEST_EMAIL }}
       WIX_BOOKING_TEST_PHONE: ${{ secrets.WIX_BOOKING_TEST_PHONE }}

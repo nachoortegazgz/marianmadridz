@@ -67,7 +67,7 @@ jobs:
       - name: Validate and materialize private QA member state
         shell: bash
         env:
-          WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
+          WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
         run: |
           set -euo pipefail
           if [ -z "${WIX_BOOKING_STORAGE_STATE_JSON:-}" ]; then
