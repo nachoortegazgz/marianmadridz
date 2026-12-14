@@ -141,7 +141,7 @@ test("authorized capture uses the real envelope writer and reserves three distin
 
   assert.equal(reserved.length, 3);
   assert.deepEqual(reserved.map((record) => record.sourceDomain), ["orders", "payments", "refunds"]);
-  assert.deepEqual(reserved.map((record) => record.sourceCollection), ["Orders", "OrderTransactions", "OrderRefunds"]);
+  assert.deepEqual(reserved.map((record) => JSON.parse(record.serialized).sourceCollection), ["Orders", "OrderTransactions", "OrderRefunds"]);
   for (const record of reserved) {
     const envelope = JSON.parse(record.serialized);
     assert.equal(envelope.schemaVersion, "1.0.0");
