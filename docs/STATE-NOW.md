@@ -1,6 +1,6 @@
 # Estado vigente — corte 2026-12-14 21:10 Europe/Madrid
 
-**HEAD de main tras E3.2:** afcda2cc092b82d08cac11dc6a28c17c7969ad91. Este es el SHA base de la rama E3.3; el trabajo E3.3 aún no está fusionado.
+**HEAD de main tras la integración de E3.3:** 817ec37c8d4bf2cb886e02fb8366d71aed33ac52 (squash merge PR #1384).
 
 ## Secuencia de hitos integrada
 
@@ -9,14 +9,14 @@
 - **PR #1382 / E3.1:** errores de autorización TPV diferenciados y kill switch independiente para writer fiscal legacy de cajas. Merge: 363f75101387308b9607144573cef9edd1684f1b.
 - **PR #1383 / E3.2:** validación de secreto TPV dentro del step, regresiones de workflow/XSS, navegación ConfirmacionReserva y contrato C3 2.0.0 condicionado. Merge: afcda2cc092b82d08cac11dc6a28c17c7969ad91. Backend offline quality gates y Gitleaks SUCCESS en el SHA exacto de PR.
 
-## E3.3 — estado de trabajo antes de merge
+## E3.3 — estado integrado en main
 
 - Se amplía Provision-MarianaMadridRawQaTree.ps1 para cubrir 05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO/AAAA/MM, meses configurables y default mes actual + siguiente. VerifyOnly inspecciona las carpetas sin crear; no se ha ejecutado Graph ni se han creado carpetas.
 - Se añade contrato offline para asegurar rutas mensuales y modo VerifyOnly GET-only. El workflow sharepoint-powershell-syntax.yml valida sintaxis PowerShell.
 - La recuperación documental integra E2.2, E3.0, E3.1 y E3.2, separa credenciales GitHub Actions de Wix Secrets Manager y fija el ID real Velo #htmlAdmin.
 - Wix preflight READ-ONLY sobre el sitio 188bed94-177c-4bc9-a9f0-35080d874f3e: Draft/no publicado; 9 páginas estáticas, 2 dinámicas, 45 colecciones CMS y 20 nombres de secretos. No se consultaron valores de secretos ni registros CMS. No se editó ni publicó Wix.
 - La API pública consultada no expone un inventario de Lightboxes. El código de Calendario de reservas 2 referencia ConfirmacionReserva, pero la existencia activa del Lightbox requiere comprobación visual del operador en Editor.
-- PR #1384 abierta desde la base exacta afcda2cc092b82d08cac11dc6a28c17c7969ad91; CI pendiente de certificación en esta rama.
+- PR #1384 / E3.3 integrada mediante squash; merge SHA 817ec37c8d4bf2cb886e02fb8366d71aed33ac52. CI post-merge Backend, Documentation y Secret scanning SUCCESS; PowerShell syntax SUCCESS en la PR.
 
 ## Seguridad y límites vigentes
 
