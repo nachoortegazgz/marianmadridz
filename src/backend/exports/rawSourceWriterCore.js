@@ -8,7 +8,7 @@ import { uploadAndVerifyRawSourceArtifact } from "backend/exports/sharePointGrap
  * No legacy findByEventId/appendPending adapter is accepted: production dispatch
  * requires deterministic reservation and immutable delivery receipts.
  */
-export async function writeRawSourceEventCore(input, adapters = {}) {
+export async function writeRawSourceEventCore(input, adapters = {}, { captureOnly = false } = {}) {
     let envelope = null;
     let contentChecksum = null;
     let eventKey = null;
@@ -29,7 +29,7 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
         contentChecksum = await hashSHA256(serialized);
         const outbox = adapters.outbox;
         if (!outbox || typeof outbox.reserveEvent !== "function" ||
-            typeof outbox.markDelivered !== "function") {
+            (!captureOnly && typeof outbox.markDelivered !== "function")) {
             throw Object.assign(new Error("RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED"), {
                 code: "RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED",
             });
@@ -71,6 +71,11 @@ export async function writeRawSourceEventCore(input, adapters = {}) {
                 contentChecksum,
                 existingStatus: reservation?.item?.status || "UNKNOWN",
             };
+        }
+
+        if (captureOnly) {
+            return { status: "CAPTURED_LOCAL", eventId: envelope.eventId, contentChecksum,
+                deliveryStatus: "PENDING", externalDelivery: "BLOCKED_BY_READ_ONLY" };
         }
 
         try {
