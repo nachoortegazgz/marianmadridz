@@ -70,7 +70,7 @@ test("refund producer emits only newly persisted refunds and sanitizes reason", 
 test("all producer cores preserve disabled capture and swallow sync/async writer failures", async () => {
   const inputs = [
     () => captureEcomOrderCore(event, { writeEvent: async () => ({ status: "NOT_QUEUED" }) }),
-    () => captureEcomPaymentCore(event, {}, { writeEvent: () => { throw new Error("sync"); }, log: { warn() {} } }),
+    () => captureEcomPaymentCore(event, { writeEvent: () => { throw new Error("sync"); }, log: { warn() {} } }),
     () => captureEcomRefundsCore(event, { completedRefunds: [{ refundId: "refund-2", refundAmount: 1 }],
       writeEvent: async () => { throw new Error("async"); }, log: { warn() {} },
     }),
