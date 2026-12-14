@@ -52,5 +52,5 @@ test("legacy cajas writer remains disabled independently of the canonical AEAT w
     const bookingEnd = cajas.indexOf("\n// ===", bookingStart);
     assert.ok(bookingStart >= 0 && bookingEnd > bookingStart);
     const booking = cajas.slice(bookingStart, bookingEnd);
-    assert.match(booking, /_registerManualTransactionInternal\\(/);
+    assert.match(booking, /_registerManualTransactionInternal\(/);
 });
