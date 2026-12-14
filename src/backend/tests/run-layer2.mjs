@@ -17,6 +17,7 @@ const suites = [
   "rawSourceWriter.test.mjs",
   "rawSourceOutbox.test.mjs",
   "rawSourceRecovery.test.mjs",
+  "rawSourceRecovery.e2e.offline.test.mjs",
   "rawSourceRecoveryLock.test.mjs",
   "rawGraphRetry.test.mjs",
   "rawSourceBinary.test.mjs",
