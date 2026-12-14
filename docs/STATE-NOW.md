@@ -1230,3 +1230,32 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 10. Implementar replay de cuarentena y cableado de productores por PR separadas, cada una con tests offline y revisión de seguridad. No activar cron ni transporte real como parte de esas PR.
 
 **Punto exacto de cierre:** PR #1358 fusionada y sus pruebas offline pasan; CI post-merge pendiente de consulta. La infraestructura física, Runtime, productores y E2E externo siguen sin acreditar. Esta integración es una base no bloqueante, no una autorización operativa.
+
+
+## Reconciliación documental posterior a PR #1358 — 2026-12-14
+
+**Corte verificado:** `main` en `014df3556be64d4155601f5800be6eb8d32e492d`. Esta sección sustituye las previsiones anteriores que describían PR #1358 como pendiente o su CI post-merge como no consultado.
+
+### Integración y CI de main
+- PR [#1358](https://github.com/nachoortegazgz/marianmadridz/pull/1358) está fusionada. La frontera `dispatchRawSourceBestEffort` y sus pruebas están integradas; contiene fallos sync/async del writer y del logger sin propagar el error al flujo comercial.
+- PR [#1357](https://github.com/nachoortegazgz/marianmadridz/pull/1357) está fusionada: worker/cron RAW fail-closed, consola operativa y verificación offline. La implementación no autoriza activar el cron ni la captura.
+- CI observado en el HEAD actual de main: Backend offline quality gates SUCCESS ([run 49196846448](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49196846448)); Documentation quality SUCCESS ([run 49196846426](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49196846426)); Secret scanning SUCCESS ([run 49196846479](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49196846479)). Los workflows de pushes intermedios cancelados no sustituyen estos resultados del HEAD actual.
+- Estos resultados acreditan exclusivamente CI offline/documental/secret scanning del SHA indicado. No existe aquí evidencia de Wix Runtime PASS, despliegue Velo, inserción CMS, escritura Graph, read-back SharePoint ni E2E externo.
+
+### Cambios posteriores y PR abiertas
+- PR [#1359](https://github.com/nachoortegazgz/marianmadridz/pull/1359) está abierta y modifica el hardening de diagnósticos del dispatcher. No forma parte de main ni se debe describir como integrada. Su CI offline y secret scanning se ejecutaron sobre su propia rama.
+- PR [#1349](https://github.com/nachoortegazgz/marianmadridz/pull/1349) permanece abierta; sus cambios de autorización de colaboradores y contención del writer fiscal legacy no se consideran integrados. No trasladar sus contratos propuestos al estado de main hasta su merge.
+
+### Estado real de Capa 3
+- La abstracción best-effort, el worker fail-closed, el retry/refresh Graph y los tests offline relacionados están en main.
+- El cableado de productores de dominio Bookings/TPV/Cierre Z/fichajes a captura RAW sigue pendiente. Tener dispatcher, worker o cron implementados no demuestra productores conectados.
+- La lectura física SharePoint del 2026-12-14 sigue encontrando ausentes las raíces 05 y 07 y las rutas QA comprobadas; no se ha acreditado el grant app-only efectivo en el sitio canónico.
+- Wix CMS confirmó la colección `RawSourceOutbox` existente, revisión 19 y cero registros. Esto no demuestra inserción desde Runtime ni correspondencia del código desplegado con main.
+- Se mantienen `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"` y `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`. No habilitar cron, productores, captura, Graph delivery ni escrituras externas.
+
+### Próximos gates
+1. Revisar PR #1359 y PR #1349 por separado, sin asumir su integración.
+2. Completar el cableado de productores mediante PRs acotadas y pruebas offline negativas contra captura accidental.
+3. Resolver ACL, grant Graph, árbol QA canónico y secretos sin exponer valores.
+4. Acreditar despliegue/correspondencia Wix y Runtime con pruebas autorizadas; solo después, insert/read-back sintético y checksum.
+5. Mantener RELEASE NO-GO hasta completar gates físicos, Runtime, fiscalidad y aceptación del propietario.
