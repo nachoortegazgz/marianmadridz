@@ -182,5 +182,5 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
     // consumers in security.web.js and cajas.web.js still depend on that contract.
     assert.match(security, /export async function isCajero\(/);
     assert.match(securityWeb, /isCajero/);
-    assert.match(caja, /requireCajero/);
+    assert.match(caja, /requireStaffCollaboratorAccess/);
 });
