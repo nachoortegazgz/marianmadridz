@@ -26,10 +26,10 @@ Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
 | EXT-07 | Reintentos en read-back RAW | PARTIAL | Corregido en commit `e74ab8f`; requiere CI y prueba. |
 | EXT-08 | Preservar el transporte C3 | PARTIAL | Regresión de read-back C3 detectada y revertida en `e74ab8f`; CI pendiente. |
 | EXT-09 | SHA-256 read-back antes de confirmar | DONE (código) | `verifyRawSourceReadBackChecksum`; no hay evidencia de Graph Runtime. |
-| EXT-10 | Registro inmutable por intento | PARTIAL | Implementado appendRecoveryEvent con IDs deterministas por evento/ejecución/fase; añade ATTEMPT_STARTED, DELIVERY_VERIFIED, DELIVERY_FAILED, DELIVERY_UNCERTAIN y RECEIPT_UNCONFIRMED como filas independientes. CI del HEAD de implementación pendiente. |
+| EXT-10 | Registro inmutable por intento | PARTIAL | Implementado appendRecoveryEvent con IDs deterministas por evento/ejecución/fase; añade ATTEMPT_STARTED, DELIVERY_VERIFIED, DELIVERY_FAILED, DELIVERY_UNCERTAIN y RECEIPT_UNCONFIRMED como filas independientes. Backend offline quality gates run 8224 SUCCESS en SHA 1c60470bec852b3e2e43bc74d653e49d03e6870f; suite Layer 2 y suite offline completa SUCCESS. |
 | EXT-11 | Recibo de entrega separado e inmutable | PARTIAL | Recibo independiente ya existente; la nueva secuencia registra DELIVERY_VERIFIED antes del recibo y RECEIPT_UNCONFIRMED si falla. Runtime/concurrencia CMS siguen sin probar. |
 | EXT-12 | Clasificar outcome incierto sin duplicar | PARTIAL | Agotamiento de red registra DELIVERY_UNCERTAIN; la repetición conserva la ruta/nombre deterministas y Graph resuelve el conflicto mediante read-back/checksum. Falta prueba integrada Graph de duplicado/outcome ambiguo. |
-| EXT-13 | Cuarentena auditable bajo RAW canónico | PARTIAL | Evento QUARANTINED append-only con referencia al eventKey/checksum original; listPending excluye el original por índice determinista sin mutarlo. Solo synthetic-qa; falta CI y prueba CMS Runtime. No se crea raíz nueva. |
+| EXT-13 | Cuarentena auditable bajo RAW canónico | PARTIAL | Evento QUARANTINED append-only con referencia al eventKey/checksum original; listPending excluye el original por índice determinista sin mutarlo. Solo synthetic-qa; Backend offline quality gates run 8224 SUCCESS en SHA 1c60470bec852b3e2e43bc74d653e49d03e6870f; falta prueba CMS Runtime. No se crea raíz nueva. |
 | EXT-14 | Reproceso manual idempotente | PARTIAL | WebMethod `runManualRawSourceRecovery` limitado a Admin y lote máximo 25; bloqueado antes de cualquier acceso mientras `EXTERNAL_INTEGRATION_READ_ONLY=true`. Ejecución Runtime no autorizada. |
 | EXT-15 | Lock distribuido con CAS en ControlOperativo | DONE (offline) | `rawSourceRecoveryLock.js` reutiliza `WEBHOOK_CLAIM` existente: identidad global determinista, `traceId` como owner token, `version` como fencing generation, `expiresAt` como lease y CAS condicional para takeover/release. CI SHA `2825ad5a7f1517c6ca8b7bd410c59e4f00e9b1d1` SUCCESS (run 8197); Runtime CAS físico no probado. |
 | EXT-16 | Pruebas de lock concurrente/expiración | DONE (offline CI) | Tests cubren exclusión mutua, BUSY, renovación, expiración/takeover, fencing y fallo de almacenamiento; incluidos en Layer 2 del run 8205 SUCCESS. |
@@ -121,5 +121,15 @@ Salida: evidencia Runtime y decisión GO/NO-GO separada.
 - Los eventos guardan solo metadatos técnicos mínimos (eventKey/checksum/run/phase/errorCode). No copian rawPayload. El campo serialized de Wix está cifrado e inmutable según lectura viva revision 19.
 - Si no se puede insertar ATTEMPT_STARTED, se bloquea el contacto con Graph. Si no se puede registrar un resultado, la reserva original queda pendiente para reconciliación.
 - Cuarentena solo para reservas sintéticas direccionables; el evento QUARANTINED es inmutable y hace que listPending omita la reserva original sin actualizarla.
-- Añadidas pruebas offline de idempotencia del evento, no exposición de payload, secuencia de intento/resultado, fallo de auditoría, outcome incierto y exclusión de cuarentena. La ejecución CI del HEAD actual aún debe observarse.
+- Añadidas pruebas offline de idempotencia del evento, no exposición de payload, secuencia de intento/resultado, fallo de auditoría, outcome incierto y exclusión de cuarentena. CI SHA 1c60470bec852b3e2e43bc74d653e49d03e6870f: Backend run 8224 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, SDK checks y ESLint); Documentation run 998 SUCCESS; Secret scanning run 7477 SUCCESS. npm audit SKIPPED por configuración del workflow.
 - No se ha ejecutado ningún insert real en Wix ni operación Graph; los gates permanecen cerrados.
+
+## Hito 2 — verificación CI final
+
+- SHA: 1c60470bec852b3e2e43bc74d653e49d03e6870f.
+- Backend offline quality gates run 8224 SUCCESS: Layer 1, Layer 2, suite offline completa, P0, Wix Cart/Transactions/TPV SDK y ESLint SUCCESS.
+- Documentation quality run 998 SUCCESS; Markdown local links SUCCESS.
+- Secret scanning run 7477 SUCCESS.
+- npm audit y upload del informe SKIPPED por configuración del workflow; no se declara audit PASS.
+- La primera ejecución del Hito 2 (run 8223) detectó un fixture de cuarentena incompleto; se corrigió añadiendo identidad de evento/dominio/fecha y el SHA siguiente superó todas las capas. No se oculta el fallo intermedio.
+- Runtime CMS/Graph, CAS físico, ACL Graph, automatización y round-trip siguen sin validarse.
