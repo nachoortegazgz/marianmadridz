@@ -18,6 +18,7 @@ const suites = [
   "rawCaptureContext.test.mjs",
   "rawSourceWriter.test.mjs",
   "rawSourceCashLabor.producers.contract.test.mjs",
+  "rawSourceTpvBooking.producers.contract.test.mjs",
   "rawSourceDispatch.test.mjs",
   "rawSourceOutbox.test.mjs",
   "rawSourceRecovery.test.mjs",
