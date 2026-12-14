@@ -62,6 +62,7 @@ import { auth } from "@wix/essentials";
 import { resolveCompletedRefunds } from "backend/refundTransactions";
 import { getSecretValue } from "backend/secretAccess";
 import { runWithWebhookEventClaim, getWebhookEventClaimId } from "backend/webhookEventClaims";
+import { captureEcomOrderCore, captureEcomPaymentCore, captureEcomRefundsCore } from "backend/exports/rawSourceEcomProducers";
 
 import {
     query as dalQuery,
@@ -2525,21 +2526,30 @@ async function processOrderRefundTransactions(
     });
 
     const completedRefunds = resolveCompletedRefunds(orderTransactionsRecord);
+    const newlyRecordedRefunds = [];
     for (const refund of completedRefunds) {
-        await processCompletedEcommerceRefund(
+        const persisted = await processCompletedEcommerceRefund(
             orderId,
             refund.refundId,
             refund.refundAmount,
             traceId,
             bookingLineAmounts
         );
+        if (persisted?.recorded === true) {
+            newlyRecordedRefunds.push({
+                refundId: refund.refundId,
+                refundAmount: refund.refundAmount,
+                reason: refund.reason || refund.reasonCode || null,
+                transactionId: `REFUND-${orderId}-${refund.refundId}`,
+            });
+        }
     }
 
     if (hasPendingRefundTransactions) {
         throw new Error("REFUND_TRANSACTIONS_PENDING");
     }
 
-    return { completedRefundCount: completedRefunds.length };
+    return { completedRefundCount: completedRefunds.length, completedRefunds: newlyRecordedRefunds };
 }
 
 async function processCompletedEcommerceRefund(
@@ -2878,7 +2888,7 @@ async function processCompletedEcommerceRefund(
             }
         }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
 
-        return { status: "OK" };
+        return { status: "OK", recorded: !existingRefundMovement };
     } catch (error) {
         _handleError(error, "processCompletedEcommerceRefund", traceId);
         throw error;
@@ -3568,6 +3578,18 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
         traceId,
         handler: async () => {
             const result = await handler(eventPayload);
+            // The durable claim is already held and the domain handler has returned
+            // only after its CMS effects. RAW dispatch is deliberately best-effort.
+            if (eventType === "ORDER_CREATED" && result?.duplicate !== true && result?.reconciled !== true) {
+                await captureEcomOrderCore(eventPayload);
+            } else if (eventType === "ORDER_UPDATED" && result?.skipped !== "ORDER_NOT_REFUNDED" && result?.duplicate !== true) {
+                await captureEcomOrderCore(eventPayload, { eventType: "ECOM_ORDER_UPDATED" });
+            } else if (eventType === "ORDER_PAYMENT_STATUS_UPDATED" && result?.duplicate !== true) {
+                await captureEcomPaymentCore(eventPayload);
+            }
+            if (Array.isArray(result?.completedRefunds) && result.completedRefunds.length) {
+                await captureEcomRefundsCore(eventPayload, { completedRefunds: result.completedRefunds });
+            }
             if (!(await isEventProcessed(eventId, eventType))) {
                 const order = eventPayload?.data?.order ||
                     eventPayload?.order ||
