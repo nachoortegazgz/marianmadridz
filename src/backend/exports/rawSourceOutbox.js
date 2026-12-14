@@ -207,7 +207,7 @@ export function createRawSourceOutboxAdapter({
             const rawPayload = {
                 originalEventKey: record.eventKey,
                 originalContentChecksum: record.contentChecksum,
-                recoveryRunId,
+                recoveryRunId: phase === "QUARANTINED" ? "QUARANTINE" : recoveryRunId,
                 phase,
                 errorCode: safeErrorCode,
             };
@@ -218,7 +218,9 @@ export function createRawSourceOutboxAdapter({
                 sourceSystem: "MARIANMADRIDZ_RECOVERY",
                 sourceDomain: record.sourceDomain,
                 occurredAt: new Date(record.occurredAt).toISOString(),
-                traceId: recoveryRunId,
+                traceId: phase === "QUARANTINED"
+                    ? (record.traceId || "RAW_SOURCE_QUARANTINE")
+                    : recoveryRunId,
                 correlationId: record.eventKey,
                 rawPayload,
             };
