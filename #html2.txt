@@ -216,7 +216,7 @@
     "use strict";
 
     /* ================================================================
-     * MM_CONFIRMATION_CONTEXT — contrato con Velo ConfirmacionReserva
+     * MM_CONTEXT — contrato seguro con Velo ConfirmacionReserva
      *
      *   1) HTML envía MM_READY version 1 con bridgeId y nonce CSPRNG.
      *   2) Velo responde MM_CONTEXT con el mismo bridgeId y nonce.
