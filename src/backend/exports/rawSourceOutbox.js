@@ -53,6 +53,9 @@ function buildPhysicalFields(record, attempt, transportItemId, payloadHash) {
         contentChecksum: record.contentChecksum,
         deliveryStatus: record.status === "DELIVERED" ? "DELIVERED" : "PENDING",
         deliveryAttempts: Number.isSafeInteger(attempt) ? attempt : 0,
+        nextAttemptAt: record.nextAttemptAt || null,
+        deliveredAt: record.status === "DELIVERED" ? (record.deliveredAt || new Date()) : null,
+        lastDeliveryError: record.lastDeliveryError || "",
         environment: record.environment,
         testRunId: envelope.testRunId || "",
     };
