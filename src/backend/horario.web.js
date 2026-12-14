@@ -38,6 +38,7 @@ import {
 
 import {
     requireAdmin,
+    requireStaffCollaboratorAccess,
     getMyStaffContext as getAuthenticatedStaffContext,
 } from "backend/security";
 import { hashSHA256, signTimeclockRecord, verifyTimeclockSignature } from "backend/securityEngine";
@@ -673,10 +674,11 @@ export const getHistorialFichajes = webMethod(
 );
 
 export const registrarAjusteHorario = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (options = {}) => {
         const traceId = _safeTrim(options?.traceId) || makeTraceId("ajuste-horario");
         try {
+            await requireStaffCollaboratorAccess(traceId);
             await requireAdmin(traceId);
 
             if (STAFF_CLOCKING_CONFIG.ADJUSTMENTS_ENABLED !== true) {
