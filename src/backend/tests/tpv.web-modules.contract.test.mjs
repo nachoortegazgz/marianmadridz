@@ -294,7 +294,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     ];
     const contents = await Promise.all(files.map(source));
     const joined = contents.join("\n");
-    assert.match(joined, /webMethod\(\s*Permissions\.Anyone/);
+    assert.match(joined, /webMethod\(\s*Permissions\.SiteMember/);
     assert.match(joined, /enforceTpvRateLimit/);
     assert.match(joined, /TPV_COLLECTIONS/);
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
@@ -1241,7 +1241,7 @@ test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is
     assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
 });
 
-test("TPV WebMethods require an active Wix identity without staff-role authorization", async () => {
+test("TPV WebMethods require connected staff authorization and manager gates for privileged operations", async () => {
     const [security, operatorContext, context, widget, controller] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -1273,17 +1273,22 @@ test("TPV WebMethods require an active Wix identity without staff-role authoriza
     const modules = [
         "tpv/tpvAuditoria.web.js", "tpv/tpvCaja.web.js", "tpv/tpvCatalogo.web.js",
         "tpv/tpvCierres.web.js", "tpv/tpvExport.web.js", "tpv/tpvMovimientos.web.js",
-        "tpv/tpvRefunds.web.js", "tpv/tpvUtils.web.js",
+        "tpv/tpvRefunds.web.js", "tpv/tpvAdminMigrations.web.js",
         "tpv/tpvVentas.web.js",
     ];
     for (const path of modules) {
         const content = await source(path);
-        assert.match(content, /webMethod\(\s*Permissions\.Anyone/, path);
-        assert.doesNotMatch(content, /webMethod\(\s*Permissions\.SiteMember/, path);
+        const methods = (content.match(/webMethod\\(/g) || []).length;
+        assert.ok(methods > 0, path + " exports WebMethods");
+        assert.equal((content.match(/Permissions\\.SiteMember/g) || []).length, methods, path);
+        assert.doesNotMatch(content, /Permissions\\.(?:Anyone|Admin)/, path);
         if (path === "tpv/tpvCaja.web.js") {
-            assert.match(content, /resolveTpvContext\(traceId\)/, path);
+            assert.match(content, /resolveTpvContext\\(traceId\\)/, path);
         } else {
-            assert.match(content, /getTpvIdentityContext\(traceId\)/, path);
+            assert.match(content, /requireStaffCollaboratorAccess\\(traceId\\)/, path);
+        }
+        if (path === "tpv/tpvAdminMigrations.web.js") {
+            assert.equal((content.match(/requireMarianManager\\(traceId\\)/g) || []).length, methods, path);
         }
     }
 });
