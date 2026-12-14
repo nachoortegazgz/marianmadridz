@@ -1159,3 +1159,12 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - RAW root bajo 08 contiene ocho carpetas de dominio vacías; RAW inventario bajo 06 contiene `Movimientos_Fuente` vacía. Las rutas `_QA_SINTETICO` previstas comprobadas devuelven 404.
 - El permiso Graph delegado no demuestra el grant de aplicación `Sites.Selected: write`; falta VerifyOnly con ClientId real.
 - No se hicieron escrituras. Estado: NO-GO para round-trip físico, cron, captura productiva y cierre Capa 3. Detalle: [verificación SharePoint en vivo y readiness](audits/2026-12-14-CAPA3-HITOS-4-5-READINESS.md).
+
+
+## Wix CMS — comprobación real en solo lectura (2026-12-14)
+
+- Sitio `Marian Madrid Peluquería y Estética`, siteId `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado Draft, Velo habilitado, última actualización visible 2026-12-09 16:28. No se demuestra que el HEAD Git de PR #1357 esté desplegado.
+- API CMS devolvió 45 colecciones. `RawSourceOutbox` existe (revisión 19); `serialized` está cifrado; `payload` y metadatos no. ACL de colección insert/update/remove/read = ADMIN.
+- También existen CitasF2, ControlOperativo, MovimientosCaja, RegistrosHorariosStaff y TransaccionesTPV.
+- Corrige la afirmación histórica de que RawSourceOutbox faltaba: su existencia/esquema están confirmados, pero no su escritura efectiva en Runtime ni los registros/wiring/round-trip.
+- No se modificó Wix CMS ni SharePoint. Readiness sigue NO-GO por deploy/secretos, productores, ACL Graph, estructura QA y replay. Detalle: [readiness Capa 3](audits/2026-12-14-CAPA3-HITOS-4-5-READINESS.md).
