@@ -21,6 +21,7 @@ test("FISCAL_LEDGER cron never impersonates a cashier and keeps verified EventLo
   assert.match(processor, /recoveryProcessor === "EVENT_LOG"/);
   assert.match(processor, /registrarEventoEconomico\(\{ \.\.\.fiscalPayload, traceId \}\)/);
   assert.match(processor, /FISCAL_RECOVERY_PROCESSOR_UNSUPPORTED_OR_PAYLOAD_INCOMPLETE/);
+  assert.match(processor, /status:\s*"MANUAL_RECONCILIATION_REQUIRED"/);
   assert.match(processor, /manualReconciliationRequired:\s*true/);
 });
 
@@ -30,6 +31,7 @@ test("manual fiscal compensation persists review state and emits a traceable str
   const end = crons.indexOf("// CRON 4:", start);
   const job = crons.slice(start, end);
   assert.match(job, /status:\s*"MANUAL_RECONCILIATION_REQUIRED"/);
+  assert.match(job, /outcome\?\.status === "MANUAL_RECONCILIATION_REQUIRED"/);
   assert.match(job, /notifyOperationalAlert\(/);
   assert.match(job, /FISCAL_COMPENSATION_MANUAL_REVIEW_REQUIRED/);
   assert.match(job, /dedupeKey:\s*"FISCAL_COMPENSATION_MANUAL_REVIEW_"/);
