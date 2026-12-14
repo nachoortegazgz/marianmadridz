@@ -18,9 +18,10 @@ CORRECCIONES v5011-CRON-PARITY:
 AUDIT-NZ-01 (P0): verifyNightlyZClosing es observacional. Comprueba Z_<dia>
 por lectura fuerte y, si falta, emite ALERT deduplicada para cierre manual
 autenticado en TPV v3. No crea cierres ni escribe en CajaActual.
-AUDIT-FISCAL-RECOVERY-01 (P1): la compensacion FISCAL_LEDGER aun delega en
-cajas.web.registerBookingPayment; es una dependencia legacy pendiente de
-migracion y no debe reutilizarse como writer ordinario TPV v3.
+AUDIT-FISCAL-RECOVERY-01 (P1): FISCAL_LEDGER solo se recupera mediante
+EventLog con payload fiscal original completo y validado. Los registros
+legacy o incompletos quedan en revision manual; el cron nunca invoca un
+WebMethod TPV dependiente de sesion humana ni crea movimientos nuevos.
 AUDIT-WEBHOOK-01 (P0): cleanAuditLogs esta declarado y exportado, pero es
 observacional: cuenta candidatos terminales vencidos sin borrarlos. FAILED y
 WEBHOOK_EVENT se conservan; WEBHOOK_EVENT es append-only (ADR-05). La
