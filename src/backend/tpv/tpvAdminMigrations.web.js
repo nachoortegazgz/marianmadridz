@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { getTpvIdentityContext } from "backend/security";
+import { getTpvIdentityContext, requireStaffCollaboratorAccess, requireMarianManager } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import {
     migrateSyntheticLegacyCajaActual,
@@ -23,13 +23,15 @@ function adminErrorResult(error, fallbackCode, traceId) {
  * Not called by the cashier page and never writes an economic movement.
  */
 export const migrateSyntheticLegacyCajaActualAdmin = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-admin-synthetic-caja-migration");
         try {
             if (input?.confirmSyntheticQa !== true || Number(input?.expectedOpeningCash) !== 300) {
                 throw new Error("TPV_CASH_REGISTER_SYNTHETIC_MIGRATION_CONFIRMATION_REQUIRED");
             }
+            await requireStaffCollaboratorAccess(traceId);
+            await requireMarianManager(traceId);
             const operator = await getTpvIdentityContext(traceId);
             const result = await migrateSyntheticLegacyCajaActual(traceId, {
                 actorId: operator.actorId,
@@ -60,10 +62,12 @@ export const migrateSyntheticLegacyCajaActualAdmin = webMethod(
  * updated; the cron consults the resulting event before automatic replay.
  */
 export const registerQaSyntheticCompensationDispositionAdmin = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-admin-qa-compensation-disposition");
         try {
+            await requireStaffCollaboratorAccess(traceId);
+            await requireMarianManager(traceId);
             const operator = await getTpvIdentityContext(traceId);
             const result = await appendQaSyntheticCompensationDisposition(traceId, {
                 actorId: operator.actorId,
