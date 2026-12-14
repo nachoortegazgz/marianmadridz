@@ -1,7 +1,7 @@
 
 ## Corte vigente E3.3 — 2026-12-14
 
-**HEAD de main tras E3.3:** 817ec37c8d4bf2cb886e02fb8366d71aed33ac52 (squash PR #1384).  
+**HEAD de main al iniciar la pasada de limpieza:** b018e112cfbc00c0241ccd3f035c3edd2e1d4ac7 (PR #1385, cierre documental E3.3).  
 **Estado de release:** NO-GO comercial/fiscal. Ningún merge autoriza publicación Wix, captura RAW, entrega SharePoint, escrituras comerciales, cargos ni remisiones AEAT.
 
 ### Hitos integrados
@@ -10,6 +10,7 @@
 - [x] PR #1382 — E3.1 autorización TPV y kill switch independiente legacy; merge 363f75101387308b9607144573cef9edd1684f1b.
 - [x] PR #1383 — E3.2 Preview, auditoría XSS y contrato C3 2.0.0 condicionado; merge afcda2cc092b82d08cac11dc6a28c17c7969ad91. Backend offline quality gates y Gitleaks SUCCESS en el SHA de PR.
 - [x] PR #1384 / E3.3 — provisionador M365 AAAA/MM, recuperación documental y preflight Wix READ-ONLY fusionados; merge 817ec37c8d4bf2cb886e02fb8366d71aed33ac52. Backend, Documentation, Secret scanning y PowerShell syntax SUCCESS.
+- [x] PR #1385 — cierre documental E3.3; merge b018e112cfbc00c0241ccd3f035c3edd2e1d4ac7. Backend quality gates, Gitleaks full-history scan y Markdown local links SUCCESS.
 
 ### E3.3 — operador humano pendiente
 - [x] Preflight Wix GET/POST-read-only: 9 páginas estáticas, 2 dinámicas, 45 colecciones CMS y 20 nombres de secretos inventariados; sin lectura de valores ni ítems.
@@ -22,7 +23,8 @@
 - [ ] Mantener Wix en Draft; no publicar ni sincronizar código en Editor como consecuencia del merge.
 
 **Auditoría Wix:** [Preflight READ-ONLY E3.3](audits/2026-12-14-WIX-READONLY-PREFLIGHT-E3-3.md).  
-**Guion operador:** [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).
+**Guion operador:** [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).  
+**Auditoría de limpieza:** [Post-E3 cleanup](audits/2026-12-14-POST-E3-CLEANUP-AUDIT.md).
 
 **Invariantes:** RAW_SOURCE_CAPTURE_MODE=disabled; EXTERNAL_INTEGRATION_READ_ONLY=true; AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false; AEAT_TPV_FISCAL_WRITES_ENABLED=false; LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false; STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false; BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false. Sin cambios en aeat*.js ni services/aeat_validator/.
 

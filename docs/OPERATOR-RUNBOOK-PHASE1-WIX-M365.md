@@ -1,10 +1,11 @@
 # Guion del operador humano — Fase 1 Wix Draft + M365
 
-## Corte E3.3 — verificación previa del operador (2026-12-14)
+## Corte E3.3 — verificación previa del operador (2026-12-14; documentación alineada tras PR #1385)
 
-**Base de main al abrir E3.3:** afcda2cc092b82d08cac11dc6a28c17c7969ad91. PR #1384 integrada en main mediante squash; merge SHA 817ec37c8d4bf2cb886e02fb8366d71aed33ac52.  
+**HEAD de main al iniciar la limpieza posterior a E3.3:** b018e112cfbc00c0241ccd3f035c3edd2e1d4ac7 (PR #1385). PR #1384 integrada mediante squash; merge SHA 817ec37c8d4bf2cb886e02fb8366d71aed33ac52.  
 **Sitio objetivo:** Marian Madrid, Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e; estado Wix confirmado: Draft, no publicado.  
-**Auditoría Wix READ-ONLY:** [inventario de páginas, Lightboxes, secretos y colecciones](audits/2026-12-14-WIX-READONLY-PREFLIGHT-E3-3.md). La auditoría y el merge no sincronizan código en Editor, no ejecutan Graph y no publican el sitio.
+**Auditoría Wix READ-ONLY:** [inventario de páginas, Lightboxes, secretos y colecciones](audits/2026-12-14-WIX-READONLY-PREFLIGHT-E3-3.md). La auditoría y los merges no sincronizan código en Editor, no ejecutan Graph y no publican el sitio.  
+**Limpieza posterior:** [auditoría de código y deuda E3](audits/2026-12-14-POST-E3-CLEANUP-AUDIT.md).
 
 El código de ZONA MARIAN confirma el ID de componente real **#htmlAdmin** (fallback de Velo en src/pages/ZONA MARIAN.gn7mx.js). No inferir el ID desde el nombre del archivo #htmlAdmin.txt.
 

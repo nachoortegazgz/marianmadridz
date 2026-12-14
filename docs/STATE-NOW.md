@@ -1,6 +1,6 @@
-# Estado vigente — corte 2026-12-14 21:10 Europe/Madrid
+# Estado vigente — corte 2026-12-14 22:24 Europe/Madrid
 
-**HEAD de main tras la integración de E3.3:** 817ec37c8d4bf2cb886e02fb8366d71aed33ac52 (squash merge PR #1384).
+**HEAD de main al iniciar esta pasada:** b018e112cfbc00c0241ccd3f035c3edd2e1d4ac7 (PR #1385, cierre documental E3.3).
 
 ## Secuencia de hitos integrada
 
@@ -8,6 +8,7 @@
 - **PR #1380 / E3.0:** contratos de preflight Wix Editor/Preview, IDs de widgets y rutas de confirmación. Merge: 31d02b14209dfdbaaeaa19c053e25dbd311f97b3.
 - **PR #1382 / E3.1:** errores de autorización TPV diferenciados y kill switch independiente para writer fiscal legacy de cajas. Merge: 363f75101387308b9607144573cef9edd1684f1b.
 - **PR #1383 / E3.2:** validación de secreto TPV dentro del step, regresiones de workflow/XSS, navegación ConfirmacionReserva y contrato C3 2.0.0 condicionado. Merge: afcda2cc092b82d08cac11dc6a28c17c7969ad91. Backend offline quality gates y Gitleaks SUCCESS en el SHA exacto de PR.
+- **PR #1385:** alineación documental posterior a E3.3. Merge: b018e112cfbc00c0241ccd3f035c3edd2e1d4ac7. Backend quality gates, Gitleaks y Markdown local links SUCCESS.
 
 ## E3.3 — estado integrado en main
 
@@ -17,13 +18,15 @@
 - Wix preflight READ-ONLY sobre el sitio 188bed94-177c-4bc9-a9f0-35080d874f3e: Draft/no publicado; 9 páginas estáticas, 2 dinámicas, 45 colecciones CMS y 20 nombres de secretos. No se consultaron valores de secretos ni registros CMS. No se editó ni publicó Wix.
 - La API pública consultada no expone un inventario de Lightboxes. El código de Calendario de reservas 2 referencia ConfirmacionReserva, pero la existencia activa del Lightbox requiere comprobación visual del operador en Editor.
 - PR #1384 / E3.3 integrada mediante squash; merge SHA 817ec37c8d4bf2cb886e02fb8366d71aed33ac52. CI post-merge Backend, Documentation y Secret scanning SUCCESS; PowerShell syntax SUCCESS en la PR.
+- PR #1385 consolida el cierre documental en main; su CI post-merge Backend quality gates, Gitleaks full-history scan y Markdown local links terminó SUCCESS.
 
 ## Seguridad y límites vigentes
 
 RAW_SOURCE_CAPTURE_MODE="disabled"; EXTERNAL_INTEGRATION_READ_ONLY=true; AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false; AEAT_TPV_FISCAL_WRITES_ENABLED=false; LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false; STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false; BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false. No se modifican src/backend/aeat*.js ni services/aeat_validator/. No ejecutar escrituras Graph, habilitar secretos de entrega, abrir ventana RAW, activar cron, publicar Wix ni realizar operaciones comerciales/fiscales. RELEASE: NO-GO.
 
 **Auditoría Wix:** [Preflight READ-ONLY E3.3](audits/2026-12-14-WIX-READONLY-PREFLIGHT-E3-3.md).  
-**Guion de operador:** [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).
+**Guion de operador:** [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).  
+**Auditoría de limpieza posterior a E3:** [2026-12-14](audits/2026-12-14-POST-E3-CLEANUP-AUDIT.md).
 
 ---
 
