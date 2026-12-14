@@ -27,11 +27,9 @@ RAW_SOURCE_CAPTURE_MODE="disabled"; EXTERNAL_INTEGRATION_READ_ONLY=true; AEAT_EN
 
 ---
 
-# Estado vigente — corte 2026-12-14 21:20 Europe/Madrid
+## Histórico — snapshot anterior a E2.2
 
-**HEAD de `main`:** `02939ceb06f3ce7055fb730c486c400a35cae7f4` (squash-merge PR #1378, Lote E2.1). PR #1376 se revisó en `8ded4e09bf73f0478c299c65f956f063e242428d`; PR #1377 quedó integrada en `2e7104f3786f3c28868eebeee5003b6d4b802d18`.
 
-## Cambios integrados tras PR #1377
 
 - **PR #1378 / E2.1 — eCommerce RAW:** merge `02939ceb06f3ce7055fb730c486c400a35cae7f4`. Conecta eventos Wix eCommerce `orders`, `payments` y `refunds` por separado, dentro del callback con claim adquirido y después de completar el handler CMS. Los refunds capturados son solo los recién persistidos. Añade envelope `1.0.0`, `eventKey` determinista generado por el writer, correlación, whitelist sin PII y dispatch best-effort. La revisión de contrato en E2.2 corrige `sourceSystem` a `WIX_ECOMMERCE` (valor canónico del schema; no `wix-ecom`) y elimina `eventKey` de la entrada del envelope, porque `buildRawSourceEnvelope` rechaza campos no permitidos y `writeRawSourceEventCore` lo calcula desde sistema/dominio/eventId. Añade integración DI con `resolveCaptureContext` + `outbox.reserveEvent` para los tres dominios y `NOT_QUEUED` cuando autorización está desactivada. CI PR Backend run [8362 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506599) y Secret scanning [7615 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506567); post-merge main Backend [8363 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805510) y Secret scanning [7616 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805640).
 - **E2.2 — paridad SharePoint:** el trabajo de esta rama añade un verificador GET-only de item/sha256, lector bounded de 25 recibos entregados, WebMethod staff-manager con rate limit y alertas deduplicadas en `ControlOperativo`, más matriz QA/runbook. Hasta que esta PR se fusione, estos cambios no pertenecen a `main`.
