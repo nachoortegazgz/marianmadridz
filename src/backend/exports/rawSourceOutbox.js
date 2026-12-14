@@ -255,6 +255,34 @@ export function createRawSourceOutboxAdapter({
             return insertOrRead(item, { eventKey, contentChecksum });
         },
 
+        /** Read-only, bounded list of recent immutable delivery receipts. */
+        async listRecentDeliveredReceipts({ limit = 25 } = {}) {
+            const boundedLimit = Math.max(1, Math.min(25, Number.isSafeInteger(limit) ? limit : 25));
+            const result = await queryItemsFn({
+                dataCollectionId: COLLECTION,
+                filter: wql.and(
+                    wql.eq("recordType", "RAW_SOURCE_DELIVERY_RECEIPT"),
+                    wql.eq("status", "DELIVERED"),
+                    wql.eq("environment", "synthetic-qa")
+                ),
+                sort: [{ fieldName: "deliveredAt", order: "DESC" }, { fieldName: "eventKey", order: "ASC" }],
+                limit: boundedLimit,
+                offset: 0,
+                consistency: CONSISTENCY.STRONG,
+            });
+            return (Array.isArray(result?.items) ? result.items : []).map((receipt) => ({
+                eventId: receipt.eventId || null,
+                eventKey: receipt.eventKey || null,
+                sourceDomain: receipt.sourceDomain || null,
+                environment: receipt.environment || null,
+                relativePath: receipt.relativePath || null,
+                fileName: receipt.fileName || null,
+                itemId: receipt.transportItemId || null,
+                contentChecksum: receipt.contentChecksum || null,
+                deliveredAt: receipt.deliveredAt || null,
+            }));
+        },
+
         async markDelivered(record) {
             const transportItemId = String(record?.transport?.itemId || "").trim();
             if (!transportItemId) throw fail("RAW_OUTBOX_TRANSPORT_ITEM_ID_REQUIRED");
