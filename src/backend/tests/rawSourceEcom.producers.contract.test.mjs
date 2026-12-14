@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { writeRawSourceEvent } from "../exports/rawSourceWriter.js";
+import { buildRawSourceEventKey } from "../rawSource/rawEnvelope.js";
 import {
   captureEcomOrderCore,
   captureEcomPaymentCore,
@@ -113,4 +115,69 @@ test("Wix eCommerce capture is invoked only inside the acquired event-claim call
   assert.match(claimBody, /captureEcomPaymentCore/);
   assert.match(claimBody, /captureEcomRefundsCore/);
   assert.match(claimBody, /result\?\.duplicate !== true/);
+});
+
+test("authorized capture uses the real envelope writer and reserves three distinct approved domains", async () => {
+  const reserved = [];
+  const adapters = {
+    resolveCaptureContext: async (input) => {
+      assert.equal(Object.hasOwn(input, "environment"), false);
+      return { authorized: true, environment: "synthetic-qa" };
+    },
+    outbox: {
+      reserveEvent: async (record) => {
+        reserved.push(record);
+        return { created: true, item: record };
+      },
+    },
+  };
+  const writeEvent = (record) => writeRawSourceEvent(record, adapters);
+  await captureEcomOrderCore(event, { writeEvent });
+  await captureEcomPaymentCore(event, { writeEvent });
+  await captureEcomRefundsCore(event, {
+    completedRefunds: [{ refundId: "refund-writer-1", refundAmount: "2.10", reason: "customer request" }],
+    writeEvent,
+  });
+
+  assert.equal(reserved.length, 3);
+  assert.deepEqual(reserved.map((record) => record.sourceDomain), ["orders", "payments", "refunds"]);
+  assert.deepEqual(reserved.map((record) => record.sourceCollection), ["Orders", "OrderTransactions", "OrderRefunds"]);
+  for (const record of reserved) {
+    const envelope = JSON.parse(record.serialized);
+    assert.equal(envelope.schemaVersion, "1.0.0");
+    assert.equal(envelope.sourceSystem, "WIX_ECOMMERCE");
+    assert.equal(envelope.sourceDomain, record.sourceDomain);
+    assert.equal(envelope.environment, "synthetic-qa");
+    assert.equal(record.eventKey, buildRawSourceEventKey({
+      sourceSystem: "WIX_ECOMMERCE",
+      sourceDomain: record.sourceDomain,
+      eventId: envelope.eventId,
+    }));
+    assert.equal(record.status, "PENDING");
+    assert.equal(record.recordType, "RAW_SOURCE_EVENT");
+  }
+  assert.equal(reserved[0].serialized.includes("email"), false);
+  assert.equal(reserved[1].serialized.includes("phone"), false);
+  assert.equal(reserved[2].serialized.includes("customer request"), false);
+});
+
+test("real writer adapter keeps all three eCommerce domains NOT_QUEUED when capture authorization is disabled", async () => {
+  let reservations = 0;
+  const adapters = {
+    resolveCaptureContext: async () => ({ authorized: false, errorCode: "RAW_CAPTURE_DISABLED" }),
+    outbox: { reserveEvent: async () => { reservations++; return { created: true }; } },
+  };
+  const writeEvent = (record) => writeRawSourceEvent(record, adapters);
+  const results = await Promise.all([
+    captureEcomOrderCore(event, { writeEvent }),
+    captureEcomPaymentCore(event, { writeEvent }),
+    captureEcomRefundsCore(event, {
+      completedRefunds: [{ refundId: "refund-disabled-writer", refundAmount: "1.00" }],
+      writeEvent,
+    }),
+  ]);
+  assert.equal(results[0].status, "NOT_QUEUED");
+  assert.equal(results[1].status, "NOT_QUEUED");
+  assert.equal(results[2][0].status, "NOT_QUEUED");
+  assert.equal(reservations, 0);
 });
