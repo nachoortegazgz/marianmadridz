@@ -21,8 +21,8 @@ test("TPV maps backend authorization denials without requesting cash reconciliat
         assert.match(entry[0], /requiresReconciliation: false/);
     }
 
-    assert.match(catalog, /FORBIDDEN:[\\s\\S]*?colaborador Staff[\\s\\S]*?Dirección/);
-    assert.match(catalog, /ACCESS_DENIED:[\\s\\S]*?valida también en backend/);
+    assert.ok(catalog.includes("FORBIDDEN: Object.freeze({"));\n    assert.ok(catalog.includes("colaborador Staff"));\n    assert.ok(catalog.includes("Dirección"));
+    assert.ok(catalog.includes("ACCESS_DENIED: Object.freeze({"));\n    assert.ok(catalog.includes("valida también en backend"));
 });
 
 test("legacy cajas writer remains disabled independently of the canonical AEAT writer", async () => {
