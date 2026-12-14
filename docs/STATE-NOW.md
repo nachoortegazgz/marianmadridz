@@ -1093,7 +1093,7 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 
 ## Recuperación RAW concurrente — Hito 3 (2026-12-14)
 
-- `rawSourceRecoveryLock.js`: lock global sobre ControlOperativo mediante el claim CAS/fencing ya desplegado en `webhookEventClaims.js`. Usa identidad determinista, `traceId` como owner token, `version` como fencing generation y `expiresAt` como lease. No amplía el esquema CMS ni utiliza campos retirados.
+- `rawSourceRecoveryLock.js`: lock global sobre ControlOperativo mediante el claim CAS/fencing ya desplegado en `webhookEventClaims.js`. Usa identidad determinista, `traceId` como owner token, `version` como fencing generation y `expiresAt` como lease. Renueva el lease por CAS antes de cada entrega; si pierde el fencing token, detiene nuevas entregas. No amplía el esquema CMS ni utiliza campos retirados.
 - `rawSourceRecoveryAdmin.web.js`: punto de entrada manual exclusivo de Admin, lote máximo 25; el gate `EXTERNAL_INTEGRATION_READ_ONLY=true` devuelve BLOCKED antes de leer/escribir outbox o lock.
 - `rawSourceRecoveryLock.test.mjs` cubre exclusión mutua, BUSY, takeover por expiración, fencing del propietario anterior y fallo de almacenamiento. Incluida en Layer 2.
 - Hito 1 validado offline en SHA `57fba88663f4ec8546688c932a353b209cc79b4c`: Backend quality gates run 8191 SUCCESS (Layer 1, Layer 2, suite offline, P0 y ESLint).
@@ -1101,3 +1101,5 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - No se activa cron, no se realizan escrituras CMS/SharePoint/Power Automate y no se cambia `RAW_SOURCE_CAPTURE_MODE="disabled"` ni el gate externo.
 
 - Evidencia adicional del Hito 3: Layer 1 SUCCESS, Layer 2 SUCCESS, suite offline completa SUCCESS, P0 SUCCESS, Wix Cart/Transactions/TPV SDK SUCCESS y ESLint SUCCESS. npm audit figura como SKIPPED por configuración de workflow; no se atribuye PASS.
+
+- Endurecimiento Hito 3: `renewRawSourceRecoveryLock` + callback `beforeAttempt` renuevan el lease owner/version antes de cada evento. Tests cubren heartbeat junto a contención y takeover. Validación CI del SHA que incorpora este cambio pendiente.
