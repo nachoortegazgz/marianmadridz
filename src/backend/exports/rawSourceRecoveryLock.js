@@ -120,7 +120,7 @@ export async function runRawSourceRecoveryWithLock({
         activeClaim = renewed;
     };
     try {
-        result = await recover({ outbox, transport, limit, offset, maxPages, beforeAttempt });
+        result = await recover({ outbox, transport, limit, offset, maxPages, beforeAttempt, recoveryRunId: owner });
     } catch (error) {
         recoveryError = error;
     }
