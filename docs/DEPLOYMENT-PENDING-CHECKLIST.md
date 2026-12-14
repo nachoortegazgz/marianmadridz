@@ -269,7 +269,7 @@ La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte 
 
 ---
 
-## Corte operativo 2026-12-14 — E2.1 integrado / E2.2 en revisión
+## Histórico — corte anterior al cierre de E2.2
 
 **HEAD de `main` al iniciar E2.2:** `02939ceb06f3ce7055fb730c486c400a35cae7f4` (squash PR #1378).
 - [x] PR #1376 revisada en SHA `8ded4e09bf73f0478c299c65f956f063e242428d`.
