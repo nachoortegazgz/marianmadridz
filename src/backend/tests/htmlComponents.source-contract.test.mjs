@@ -53,7 +53,10 @@ test("confirmation widget fails closed when its parent origin is not trusted", (
   assert.match(confirmationHtml, /window\.parent\.postMessage\([\s\S]*?parentOrigin/);
   assert.doesNotMatch(confirmationHtml, /postMessage\([\s\S]*?["']\*["']/);
   assert.match(confirmationHtml, /event\.source !== window\.parent/);
-  assert.match(confirmationHtml, /event\.origin[\s\S]*?parentOrigin\.toLowerCase\(\)/);
+  assert.match(confirmationHtml, /event\.origin !== parentOrigin/);
+  assert.match(confirmationHtml, /msg\.bridgeId !== BRIDGE_ID/);
+  assert.match(confirmationHtml, /msg\.payload\.nonce !== HANDSHAKE_NONCE/);
+  assert.doesNotMatch(confirmationHtml, /parentOrigin\.toLowerCase\(\)/);
 });
 
 test("service and calendar HTML widgets use the Velo bridge protocol version", () => {
