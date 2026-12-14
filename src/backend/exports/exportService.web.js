@@ -10,6 +10,8 @@ import { makeTraceId } from "public/mmUtils";
 import { _toPublicError } from "backend/responseUtils";
 import { listC3IntegrationEvents } from "backend/exports/integrationOutbox";
 import { getSharePointConfigurationStatus } from "backend/exports/sharePointGraph";
+import { verifySharePointDriveItemParity } from "backend/exports/sharePointGraph";
+import { notifyOperationalAlert } from "backend/audit";
 import {
     prepareExternalRegistryPackageInternal,
     deliverExternalRegistryPackageInternal,
@@ -22,6 +24,97 @@ function errorResult(code, traceId, message) {
         error: { code, message, traceId },
     };
 }
+
+/** DI core for a bounded, read-only SharePoint parity inspection. */
+export async function verifyRawSourceParityCore(payload = {}, deps = {}) {
+    const traceId = deps.traceId || makeTraceId("raw-source-parity-core");
+    const limitValue = Number(payload?.limit ?? 25);
+    const limit = Number.isFinite(limitValue)
+        ? Math.max(1, Math.min(25, Math.trunc(limitValue)))
+        : 25;
+    const listReceipts = deps.listRecentDeliveredReceipts ||
+        ((options) => createRawSourceOutboxAdapter().listRecentDeliveredReceipts(options));
+    const verifyItem = deps.verifyItem || verifySharePointDriveItemParity;
+    const notify = deps.notifyOperationalAlert || notifyOperationalAlert;
+    const receipts = await listReceipts({ limit });
+    const results = [];
+    for (const receipt of Array.isArray(receipts) ? receipts : []) {
+        const relativePath = [receipt.relativePath, receipt.fileName].filter(Boolean).join("/");
+        const parity = await verifyItem({
+            itemId: receipt.itemId,
+            relativePath,
+            expectedSha256: receipt.contentChecksum,
+        }, deps.graphDeps || {});
+        const result = {
+            eventId: receipt.eventId || null,
+            eventKey: receipt.eventKey || null,
+            sourceDomain: receipt.sourceDomain || null,
+            matched: parity.matched === true,
+            reason: parity.reason,
+            actualSha256: parity.actualSha256 || null,
+            expectedSha256: parity.expectedSha256 || receipt.contentChecksum || null,
+        };
+        results.push(result);
+        if (!parity.matched) {
+            const alert = await notify({
+                alertType: "RAW_SOURCE_SHAREPOINT_PARITY_MISMATCH",
+                severity: "ERROR",
+                message: "La verificación de un artefacto RAW entregado no coincide con SharePoint.",
+                data: {
+                    eventId: result.eventId,
+                    eventKey: result.eventKey,
+                    sourceDomain: result.sourceDomain,
+                    reason: result.reason,
+                },
+                traceId,
+                entityId: result.eventId || result.eventKey || "RAW_SOURCE_PARITY",
+                source: "backend/exports/exportService.web.js",
+                dedupeKey: "RAW_SOURCE_PARITY_" + String(result.eventKey || result.eventId || "UNKNOWN"),
+            });
+            if (alert?.failed) {
+                const error = new Error("RAW_SOURCE_PARITY_ALERT_PERSISTENCE_FAILED");
+                error.code = "RAW_SOURCE_PARITY_ALERT_PERSISTENCE_FAILED";
+                throw error;
+            }
+        }
+    }
+    const mismatches = results.filter((item) => !item.matched).length;
+    return {
+        checked: results.length,
+        matched: results.length - mismatches,
+        mismatches,
+        results,
+        traceId,
+    };
+}
+
+/** Staff-manager-only SharePoint parity check. Graph access inside the verifier is GET-only. */
+export const verifyRawSourceParity = webMethod(
+    Permissions.SiteMember,
+    async (payload = {}) => {
+        const traceId = makeTraceId("raw-source-parity");
+        try {
+            await requireMarianStaffManager(traceId);
+            const rate = await rateLimiter({
+                surface: "capa3.verifyRawSourceParity",
+                key: "admin",
+            });
+            if (!rate?.allowed) {
+                return errorResult("RAW_SOURCE_PARITY_RATE_LIMITED", traceId, "Consulta temporalmente limitada.");
+            }
+            const data = await verifyRawSourceParityCore(payload, { traceId });
+            return { status: "SUCCESS", data, error: null, traceId };
+        } catch (error) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: _toPublicError(error, "RAW_SOURCE_PARITY_FAILED"),
+                traceId,
+            };
+        }
+    }
+);
+
 
 /** Admin-only Capa 3 preparation. The artifact manifest is appended to the
  * integration outbox; this does not upload to SharePoint or send email.

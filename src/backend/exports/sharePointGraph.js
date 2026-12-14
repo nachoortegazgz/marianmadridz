@@ -133,6 +133,162 @@ async function graphRequest(url, token, options = {}, errorCode = "C3_GRAPH_REQU
     }
     return { response, body: await readJson(response, errorCode) };
 }
+/** Credentials are resolved server-side and pinned to the one approved site/drive. */
+async function getRawSharePointCredentials() {
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
+        secret(SECRETS.GRAPH_TENANT_ID),
+        secret(SECRETS.GRAPH_CLIENT_ID),
+        secret(SECRETS.GRAPH_CLIENT_SECRET),
+        secret(SECRETS.GRAPH_SITE_ID),
+        secret(SECRETS.GRAPH_DRIVE_ID),
+    ]);
+    return { tenantId, clientId, clientSecret, siteId, driveId };
+}
+
+async function acquireRawSharePointToken(credentials) {
+    const response = await wixFetch.fetch(
+        "https://login.microsoftonline.com/" + encodeURIComponent(credentials.tenantId) + "/oauth2/v2.0/token",
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+                client_id: credentials.clientId,
+                client_secret: credentials.clientSecret,
+                scope: "https://graph.microsoft.com/.default",
+                grant_type: "client_credentials",
+            }).toString(),
+        }
+    ).catch(() => { throw fail("RAW_GRAPH_AUTH_UNAVAILABLE"); });
+    const body = await readJson(response, "RAW_GRAPH_AUTH_FAILED");
+    if (typeof body.access_token !== "string" || !body.access_token) {
+        throw fail("RAW_GRAPH_AUTH_FAILED");
+    }
+    return body.access_token;
+}
+
+/** Graph resource requests made by the parity verifier are GET-only. */
+async function rawGraphFetch(url, token, options = {}) {
+    if (String(options.method || "GET").toUpperCase() !== "GET") {
+        throw fail("RAW_GRAPH_PARITY_READ_ONLY");
+    }
+    return fetchGraphWithRetry(url, {
+        ...options,
+        method: "GET",
+        headers: { Accept: "application/json", ...(options.headers || {}) },
+    }, {
+        fetchFn: wixFetch.fetch,
+        getToken: async () => token,
+        maxAttempts: 4,
+        baseDelayMs: 500,
+        maxDelayMs: 8000,
+    });
+}
+
+/** Graph may omit sha256Hash; only accept an explicit 64-hex digest. */
+export function parseSharePointItemHash(item) {
+    const value = item?.file?.hashes?.sha256Hash;
+    return typeof value === "string" && /^[a-f0-9]{64}$/i.test(value)
+        ? value.toLowerCase()
+        : null;
+}
+
+function validateRawParityPath(relativePath) {
+    if (typeof relativePath !== "string" || !relativePath.trim()) {
+        throw fail("RAW_GRAPH_PARITY_PATH_INVALID");
+    }
+    const parts = relativePath.split("/");
+    if (parts.some((part) => !part || part === "." || part === ".." ||
+        part.includes("\\") || part.includes(":") || /[\u0000-\u001f]/.test(part))) {
+        throw fail("RAW_GRAPH_PARITY_PATH_INVALID");
+    }
+    if (!RAW_QA_ALLOWED_PATHS.some((prefix) => relativePath.startsWith(prefix))) {
+        throw fail("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST");
+    }
+    if (parts.length < 2) throw fail("RAW_GRAPH_PARITY_PATH_INVALID");
+    return { folderPath: parts.slice(0, -1).join("/"), fileName: parts[parts.length - 1] };
+}
+
+/**
+ * Read-only parity check for a single already-delivered RAW artifact.
+ * No SharePoint resource is created, updated, moved or deleted.
+ */
+export async function verifySharePointDriveItemParity(
+    { itemId, relativePath, expectedSha256 } = {},
+    deps = {}
+) {
+    if (typeof itemId !== "string" || !itemId.trim() || itemId.length > 255 ||
+        typeof expectedSha256 !== "string" || !/^[a-f0-9]{64}$/.test(expectedSha256)) {
+        throw fail("RAW_GRAPH_PARITY_INPUT_INVALID");
+    }
+    const path = validateRawParityPath(relativePath);
+    const credentials = await (deps.getCredentials || getRawSharePointCredentials)();
+    assertCanonicalSharePointTarget(credentials.siteId, credentials.driveId, "RAW_GRAPH_NONCANONICAL_TARGET");
+    const token = deps.token || await (deps.acquireToken || acquireRawSharePointToken)(credentials);
+    const request = deps.request || ((url, options) => rawGraphFetch(url, token, options));
+    const resolveFolder = deps.resolveFolder || ((driveId, folderPath) =>
+        resolveExistingFolder(driveId, folderPath, token));
+    const getItem = deps.getItem || (async (id) => {
+        const response = await request(
+            `${GRAPH_ROOT}/drives/${encodeURIComponent(credentials.driveId)}/items/${encodeURIComponent(id)}?$select=id,name,file,parentReference`,
+            { method: "GET" }
+        );
+        if (response.status === 404) return null;
+        return readJson(response, "RAW_GRAPH_PARITY_ITEM_READ_FAILED");
+    });
+    const downloadBytes = deps.downloadBytes || (async (id) => {
+        const response = await request(
+            `${GRAPH_ROOT}/drives/${encodeURIComponent(credentials.driveId)}/items/${encodeURIComponent(id)}/content`,
+            { method: "GET" }
+        );
+        if (!response.ok) throw fail("RAW_GRAPH_PARITY_CONTENT_READ_FAILED");
+        return new Uint8Array(await response.arrayBuffer());
+    });
+    const hashBytes = deps.hashBytes || hashSHA256Bytes;
+
+    let folderId;
+    try {
+        folderId = await resolveFolder(
+            credentials.driveId,
+            syntheticQaPath(path.folderPath),
+            token
+        );
+    } catch (error) {
+        if (error?.code === "RAW_GRAPH_TARGET_FOLDER_NOT_PROVISIONED" ||
+            error?.code === "RAW_GRAPH_TARGET_FOLDER_READ_FAILED") {
+            return {
+                ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT",
+                itemId, actualSha256: null, expectedSha256,
+            };
+        }
+        throw error;
+    }
+
+    const item = await getItem(itemId);
+    if (!item || item.id !== itemId || item.name !== path.fileName ||
+        item.parentReference?.driveId !== credentials.driveId ||
+        item.parentReference?.id !== folderId) {
+        return {
+            ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT",
+            itemId, actualSha256: null, expectedSha256,
+        };
+    }
+
+    let actualSha256 = parseSharePointItemHash(item);
+    if (!actualSha256) {
+        const bytes = await downloadBytes(itemId);
+        actualSha256 = await hashBytes(bytes);
+    }
+    const matched = actualSha256 === expectedSha256;
+    return {
+        ok: true,
+        matched,
+        reason: matched ? "MATCHED" : "SHA256_MISMATCH",
+        itemId,
+        actualSha256,
+        expectedSha256,
+    };
+}
+
 
 function encodePath(path) {
     return String(path || "").split("/").filter(Boolean).map(encodeURIComponent).join("/");

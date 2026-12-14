@@ -1,5 +1,4 @@
 import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
-import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
 import { toMinorUnitsExact } from "public/mmUtils";
 
 function fail(code) {
@@ -77,9 +76,8 @@ export async function captureEcomOrderCore(event, deps = {}) {
     return dispatch({
         schemaVersion: "1.0.0",
         eventId,
-        eventKey: buildRawSourceEventKey({ sourceSystem: "wix-ecom", sourceDomain, eventId }),
-        eventType: deps.eventType || "ECOM_ORDER_CREATED",
-        sourceSystem: "wix-ecom",
+                eventType: deps.eventType || "ECOM_ORDER_CREATED",
+        sourceSystem: "WIX_ECOMMERCE",
         sourceDomain,
         sourceCollection: "Orders",
         sourceRecordId: orderId,
@@ -108,9 +106,8 @@ export async function captureEcomPaymentCore(event, deps = {}) {
     return dispatch({
         schemaVersion: "1.0.0",
         eventId,
-        eventKey: buildRawSourceEventKey({ sourceSystem: "wix-ecom", sourceDomain, eventId }),
-        eventType: "ECOM_PAYMENT_UPDATED",
-        sourceSystem: "wix-ecom",
+                eventType: "ECOM_PAYMENT_UPDATED",
+        sourceSystem: "WIX_ECOMMERCE",
         sourceDomain,
         sourceCollection: "OrderTransactions",
         sourceRecordId: transactionId,
@@ -144,9 +141,8 @@ export async function captureEcomRefundsCore(event, deps = {}) {
         outcomes.push(await dispatch({
             schemaVersion: "1.0.0",
             eventId,
-            eventKey: buildRawSourceEventKey({ sourceSystem: "wix-ecom", sourceDomain: "refunds", eventId }),
-            eventType: "ECOM_REFUND_COMPLETED",
-            sourceSystem: "wix-ecom",
+                        eventType: "ECOM_REFUND_COMPLETED",
+            sourceSystem: "WIX_ECOMMERCE",
             sourceDomain: "refunds",
             sourceCollection: "OrderRefunds",
             sourceRecordId: refundId,

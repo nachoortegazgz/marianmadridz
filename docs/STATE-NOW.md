@@ -1,6 +1,13 @@
-# Estado vigente — corte 2026-12-14 18:20 Europe/Madrid
+# Estado vigente — corte 2026-12-14 21:20 Europe/Madrid
 
-**HEAD de `main`:** `ed6d4edefe2c51c1359b1082ff7fbd18a84404c2` (merge PR #1370, hardening responsive TPV Wix Classic).
+**HEAD de `main`:** `02939ceb06f3ce7055fb730c486c400a35cae7f4` (squash-merge PR #1378, Lote E2.1). PR #1376 se revisó en `8ded4e09bf73f0478c299c65f956f063e242428d`; PR #1377 quedó integrada en `2e7104f3786f3c28868eebeee5003b6d4b802d18`.
+
+## Cambios integrados tras PR #1377
+
+- **PR #1378 / E2.1 — eCommerce RAW:** merge `02939ceb06f3ce7055fb730c486c400a35cae7f4`. Conecta eventos Wix eCommerce `orders`, `payments` y `refunds` por separado, dentro del callback con claim adquirido y después de completar el handler CMS. Los refunds capturados son solo los recién persistidos. Añade envelope `1.0.0`, `eventKey` determinista generado por el writer, correlación, whitelist sin PII y dispatch best-effort. La revisión de contrato en E2.2 corrige `sourceSystem` a `WIX_ECOMMERCE` (valor canónico del schema; no `wix-ecom`) y elimina `eventKey` de la entrada del envelope, porque `buildRawSourceEnvelope` rechaza campos no permitidos y `writeRawSourceEventCore` lo calcula desde sistema/dominio/eventId. Añade integración DI con `resolveCaptureContext` + `outbox.reserveEvent` para los tres dominios y `NOT_QUEUED` cuando autorización está desactivada. CI PR Backend run [8362 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506599) y Secret scanning [7615 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506567); post-merge main Backend [8363 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805510) y Secret scanning [7616 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805640).
+- **E2.2 — paridad SharePoint:** el trabajo de esta rama añade un verificador GET-only de item/sha256, lector bounded de 25 recibos entregados, WebMethod staff-manager con rate limit y alertas deduplicadas en `ControlOperativo`, más matriz QA/runbook. Hasta que esta PR se fusione, estos cambios no pertenecen a `main`.
+
+
 
 ## Cambios integrados después del corte anterior
 
@@ -16,7 +23,7 @@
 - `isCajero` / `LEGACY_CASHIER_ROLES` se conservan: existe un consumidor legacy activo en `security.web.js`; no se retiraron a ciegas.
 - El wrapper `aeatGatewayBridge.web.js` y los módulos AEAT no se modificaron; el aislamiento del núcleo fiscal sigue intacto.
 - `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"` y `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` permanecen sin cambios.
-- **Lote E — productores RAW: NO implementado.** No se conectaron productores. El contrato real solo acepta los dominios canónicos en minúsculas `bookings`, `tpv`, `cash`, `labor` (no `RESERVAS` ni `CIERRES_Z`); los sourceSystem admitidos están definidos por los esquemas de dominio. No se ha acreditado una señal backend confiable para diferenciar Preview de Live. Wix documenta `siteWindow.viewMode()` como API frontend (`Preview`/`Site`), mientras que `siteWindow.env()` solo informa `backend`/`browser` durante SSR y Wix indica que Preview no tiene SSR; ninguna de las dos es un contexto de ejecución backend confiable para autorizar WebMethods. No aceptar una bandera frontend como prueba de entorno. No etiquetar eventos reales como `synthetic-qa`. `registrarFichaje` sigue bloqueado antes de persistir por `WRITES_ENABLED=false`; `_persistBooking` guarda una proyección `CitasF2`, no un payload fuente nativo bruto. No forzar estos límites.
+- **Lote E — estado parcial tras E2.1:** el productor eCommerce está conectado para `orders`, `payments` y `refunds` mediante PR #1378. Los dominios canónicos siguen en minúsculas; no extrapolar este patrón a `bookings`, `tpv`, `cash` o `labor` sin sus contratos/whitelists específicos. `RAW_SOURCE_CAPTURE_MODE="disabled"` mantiene la captura real no autorizada; `EXTERNAL_INTEGRATION_READ_ONLY=true` bloquea entrega externa. No etiquetar eventos reales como `synthetic-qa`. No se ha acreditado una señal backend confiable para diferenciar Preview de Live: `siteWindow.viewMode()` es frontend y `siteWindow.env()` describe backend/browser en SSR; ninguna autoriza un WebMethod. `registrarFichaje` sigue bloqueado por `WRITES_ENABLED=false`; `_persistBooking` guarda una proyección `CitasF2`, no un payload fuente nativo bruto. No forzar estos límites.
 - **Jobs:** `src/backend/jobs.config` contiene **17 entradas** en el HEAD revisado, incluida `recoverRawSourceOutboxJob`. La cifra de 16 es obsoleta. No habilitar cron por esta actualización documental.
 - Wix sigue sin sincronización/publicación Runtime acreditada; sitio conocido en estado Draft. No se ha probado el SHA desplegado.
 - SharePoint: las lecturas del 2026-12-14 detectaron ausentes las raíces 05 y 07 y las rutas QA comprobadas; grant app-only efectivo en el sitio canónico, ACL efectiva y token Runtime no acreditados. Corrección del runbook: Get-MgSitePermission requiere identidad app-only con Sites.FullControl.All; una sesión delegated no sirve para ese GET. La creación delegated sí exige usuario SharePoint Admin y miembro del sitio. No ejecutar el preflight sin una app administrativa certificada y aprobada.
@@ -30,11 +37,11 @@
 
 ## Próxima secuencia
 
-1. Ejecutar el guion humano de [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md), empezando por comprobaciones GET-only y sin activar delivery.
-2. Resolver y documentar Preview/Live con una señal backend confiable antes de retomar el Lote E.
-3. Obtener autorización y evidencia de estructura/ACL/grant/secretos sobre el destino canónico; solo después ejecutar smokes en Preview y round-trip sintético aislado.
-4. Implementar replay de cuarentena y cableado RAW por PRs separadas con payloads reales minimizados, idempotencia y CI completo.
-5. Mantener RELEASE NO-GO hasta Runtime, M365, hardware, aceptación fiscal y aprobación expresa.
+1. Revisar y fusionar E2.2 solo con Backend offline quality gates, Gitleaks y Documentation quality SUCCESS en el SHA exacto.
+2. Ejecutar el guion humano de [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md): primero GET-only; después sincronización Draft/Preview y validación de identidad, permisos y read-back.
+3. Cerrar la señal backend Preview/Live y el checklist administrativo M365 (MFA, Break Glass, ACL, versionado, Purview, MM_EventKey y PA-01..PA-05).
+4. Ejecutar la ventana sintética de 15 minutos y round-trip solo tras autorización independiente; el símbolo real es `openRawSyntheticCaptureWindow` y el gate actual `RAW_SOURCE_CAPTURE_MODE="disabled"` impide abrirla.
+5. Completar automatización Playwright dual, devoluciones Runtime, round-trip físico Capa 3, hardware y aceptación fiscal. Mantener RELEASE NO-GO hasta evidencia y aprobación formal.
 
 ---
 ## Ejecución P0 raw-source — 2026-12-13

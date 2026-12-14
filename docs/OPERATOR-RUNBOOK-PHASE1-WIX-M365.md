@@ -185,7 +185,79 @@ $appId = "7f2fe5bf-b5b2-483a-bafd-d3479e11ffef"
 
 VerifyOnly debe permanecer GET-only. Si informa rutas ausentes, detenerse; no ejecutar provisión en este corte sin aprobación específica.
 
-## 4. Orden de smokes en Wix Preview
+## 4. Ventana de captura RAW sintética — TTL 15 minutos
+
+El símbolo real del repositorio es `openRawSyntheticCaptureWindow` en `src/backend/exports/rawCaptureWindow.web.js`; no existe un export llamado `openRawSyntheticQaWindow`. El TTL contractual es `RAW_CAPTURE_WINDOW_TTL_MS = 15 * 60 * 1000`.
+
+**Estado actual: BLOQUEADA.** La función exige `RAW_SOURCE_CAPTURE_MODE = "qa_synthetic_local"`, mientras que el invariante vigente de este proyecto es `RAW_SOURCE_CAPTURE_MODE = "disabled"`. No cambiarlo ni invocar una apertura hasta una autorización separada, explícita y documentada. También exige `EXTERNAL_INTEGRATION_READ_ONLY = true`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`, secreto `RAW_SYNTHETIC_CAPTURE_WINDOW`, colaborador Staff, `requireMarianManager` e identidad de operador verificada.
+
+Cuando exista esa autorización independiente:
+
+1. Verificar los gates reales y el SHA de Velo instalado; no aceptar señales Preview/Live enviadas por el navegador.
+2. Invocar el WebMethod con `{ confirmSyntheticQaWindow: true }`; no enviar `environment`, `viewMode` ni `isPreview`.
+3. Comprobar el resultado `SUCCESS`, el registro `RAW_SOURCE_CAPTURE_WINDOW` en `ControlOperativo` y su `expiresAt`.
+4. Ejecutar únicamente el round-trip sintético previamente aprobado dentro de los 15 minutos.
+5. Dejar expirar la ventana; no prolongarla mediante aperturas repetidas. Verificar que la autorización expirada ya no permite capturar.
+
+Un `NOT_OPENED` no se corrige relajando flags, roles, secretos o validaciones. La ventana no habilita por sí misma entrega Graph ni cambia `EXTERNAL_INTEGRATION_READ_ONLY`.
+
+## 5. Runner TPV autenticado de Wix Preview
+
+El runner de escritura es `scripts/wix-published-site-tpv-e2e.mjs`; la URL se valida con `scripts/published-site-url-guard.mjs`. Para Preview, el destino exacto aprobado por el contrato es:
+
+- `WIX_TPV_TARGET=preview`
+- `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site`
+- Ruta de página `/tpv`.
+- Secreto GitHub Actions `WIX_TPV_STORAGE_STATE_JSON`: storage state de una identidad QA autorizada. El workflow lo materializa como fichero temporal; el runner consume `WIX_STORAGE_STATE_PATH`. Nunca imprimir, versionar ni adjuntar el JSON.
+
+El modo por defecto es `WIX_TPV_E2E_MODE=read-only`. No abre caja, registra ventas, cobra, reembolsa ni emite Ticket X/Z. Los modos `session-open` y `e2e` solo se admiten en Preview y requieren, de forma acumulativa, estas siete variables de autorización/fondo:
+
+- `WIX_TPV_E2E_ALLOW_WRITES=YES`
+- `WIX_TPV_QA_SITE_CONFIRMED=YES`
+- `WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES`
+- `WIX_TPV_AUTOMATIONS_GUARDED=YES`
+- `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`
+- `WIX_TPV_FICTITIOUS_TRANSACTIONS=YES`
+- `WIX_TPV_OPENING_CASH` explícito, no negativo y con hasta dos decimales.
+
+Para el modo `e2e`, el runner exige además identidad cliente QA ficticia mediante los secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE` y `WIX_TPV_TEST_CUSTOMER_CONFIRMED=YES`. No escribir esos datos en documentación, logs ni informes.
+
+Los valores `YES` son declaraciones de comprobaciones efectivamente realizadas, no interruptores para sortear gates. No ejecutar escrituras en PR, Published/LIVE ni con clientes, medios de pago, automatizaciones o notificaciones reales. El runner debe seguir registrando `externalPaymentsInvoked=false`.
+
+## 6. Checklist administrativo M365 — pendiente del administrador
+
+- [ ] Activar y comprobar MFA para `admin@marianmadrid.es` y `marian@marianmadrid.es`.
+- [ ] Crear/verificar una cuenta de emergencia **Break Glass**, con credenciales custodiadas fuera del flujo diario, alertas y procedimiento de prueba controlado.
+- [ ] Crear y validar el rol SharePoint `Wix_AppendOnly_SinBorrado`: partir de Colaborar y retirar **Eliminar elementos**, **Eliminar versiones** y **Editar elementos**; verificar permisos efectivos por identidad y carpeta. No interpretar la pertenencia a un grupo como prueba de ACL.
+- [ ] Activar versionado principal en `MarianMadrid_RegistroFiscal` con umbral mínimo de 500 versiones y obtener read-back.
+- [ ] Resolver por escrito la decisión Purview: comprobar la licencia/funciones reales de Business Premium o add-on apropiado y su disponibilidad para retención bloqueada; si no se contrata, documentar expresamente el límite: no afirmar WORM/immutabilidad frente a administradores globales.
+- [ ] Crear/verificar la columna `MM_EventKey` con tipo adecuado, obligatoriedad cuando corresponda, índice y unicidad; probar colisión/replay antes de producción.
+- [ ] Resolver el resultado Graph `Integrantes: roles []`. Es ambiguo y no acredita ni lectura ni escritura; obtener ACL efectiva por grupo, usuario, herencia, carpeta y principal de aplicación.
+- [ ] Inventariar PA-01..PA-05: propietario, trigger, conexiones, referencias, permisos, destino, política de reintentos, concurrencia, idempotencia y escritor efectivo. Debe existir un solo escritor autorizado por ruta/dominio; prohibir escritores paralelos entre Power Automate, Wix, cron, Graph y procesos manuales.
+- [ ] Pre-provisionar/verificar `_QA_SINTETICO/AAAA/MM` en las raíces aprobadas 05/06/07/08, con ACL mínima y solo tras autorizar las mutaciones administrativas. Ejecutar primero `Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -ApplicationClientId $appId`; VerifyOnly es GET-only y no crea carpetas.
+
+**Discrepancia de rutas que debe resolverse antes de provisionar:** el allowlist RAW de `sharePointGraph.js` en este corte cubre las raíces 06/07/08; 05 corresponde al área de paquetes trimestrales y no debe tratarse como ruta RAW habilitada por inferencia. Contrastar el mapa de `rawSharePointRouting.js`, el árbol físico, las ACL y el contrato del transporte. Si una raíz falta o no coincide, detenerse; no crearla ni ampliar el allowlist en esta fase.
+
+## 7. Cutover controlado — Draft → QA → Live
+
+### Draft
+- Revisar y fusionar código mediante PR y CI; sincronizar el SHA exacto con Wix Editor y registrar los IDs de componentes.
+- Mantener Draft. No publicar por el hecho de que CI esté verde.
+
+### QA / Preview
+- Confirmar sitio QA exacto, storage state QA, ausencia de notificaciones a clientes, automatizaciones aisladas, pagos ficticios y read-back de CMS.
+- Ejecutar primero los smokes read-only. Las escrituras sintéticas requieren aprobación separada, ventana temporal autorizada y aislamiento demostrado.
+- Antes de limpiar datos QA, inventariar colecciones transaccionales y registros marcados con `testRunId`/`PRUEBA-`; exportar snapshot, contar, validar el allowlist exacto de IDs y obtener aprobación del operador.
+- La limpieza, si se autoriza, será selectiva y limitada a registros transaccionales de QA identificados. **Preservar siempre** `ServiciosCatalogo`, `MapaStaff` y `CONFIG_SISTEMA`. No usar borrado masivo de colecciones ni tocar ledgers, cierres, facturas, auditoría, `ControlOperativo`, claims, outbox, recibos o históricos append-only.
+
+### Live
+- No pasar a Live hasta que Runtime, M365, hardware, aceptación fiscal y aprobación formal estén documentados y `RELEASE` cambie de NO-GO por decisión explícita.
+- No trasladar registros sintéticos de QA a Live. Publicar el SHA aprobado y repetir preflight read-only en el destino.
+- Encender, si se autoriza, una sola capacidad/flag cada vez, con responsable, ventana, rollback y read-back. Captura RAW, entrega Graph/Power Automate, crons, AEAT y fichaje conservan sus gates independientes; no activar en bloque ni inferir autorización de una publicación.
+
+**Estado de este corte:** no se ejecutó limpieza de CMS, provisión SharePoint, apertura de ventana RAW, escritura de Preview, activación de flags ni publicación. Se mantienen los invariantes de seguridad y `RELEASE: NO-GO`.
+
+## 8. Orden de smokes en Wix Preview
 
 Usar exclusivamente identidades de prueba y datos sintéticos aislados. Mantener las notificaciones/cobros reales deshabilitados.
 

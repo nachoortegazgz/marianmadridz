@@ -236,3 +236,40 @@ La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte 
 **Barreras inalteradas:** `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`. No activar cron, escritura externa ni publicación como consecuencia del merge.
 
 **Estado:** RELEASE **NO-GO** comercial/fiscal. Ver [STATE-NOW](STATE-NOW.md) y [guion operador Fase 1](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).
+
+---
+
+## Corte operativo 2026-12-14 — E2.1 integrado / E2.2 en revisión
+
+**HEAD de `main` al iniciar E2.2:** `02939ceb06f3ce7055fb730c486c400a35cae7f4` (squash PR #1378).
+- [x] PR #1376 revisada en SHA `8ded4e09bf73f0478c299c65f956f063e242428d`.
+- [x] PR #1377 integrada en SHA `2e7104f3786f3c28868eebeee5003b6d4b802d18`.
+- [x] PR #1378 / E2.1 integrada: productores eCommerce `orders`, `payments`, `refunds` separados, claim boundary, minimización y tests DI.
+- [x] Revisión de contrato E2.2: normalizar `sourceSystem` a `WIX_ECOMMERCE` y dejar que el writer derive `eventKey` (no se acepta como campo de entrada al envelope); añadir prueba real DI del writer/outbox para los tres dominios.
+- [x] CI PR #1378: Backend offline quality gates run [8362 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506599); Secret scanning run [7615 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506567).
+- [x] CI post-merge de `main` en `02939ceb06f3ce7055fb730c486c400a35cae7f4`: Backend run [8363 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805510); Secret scanning run [7616 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805640).
+- [ ] E2.2: verificador SharePoint GET-only, lector de recibos entregados, WebMethod staff-manager, alertas deduplicadas y cierre documental; pendiente de PR/CI/merge.
+- [ ] Verificar el código E2.2 integrado en el SHA final de `main` y el CI post-merge antes de declarar el hito cerrado.
+
+### Gates que siguen pendientes del operador humano
+
+- [ ] Wix Draft/Preview: sincronizar el SHA exacto, comprobar la URL exacta `https://www.marianmadrid.es/tpv?rc=test-site`, identidad QA, read-back y rechazo backend de MEMBER no Staff.
+- [ ] Runner TPV Preview: conservar `WIX_TPV_STORAGE_STATE_JSON` como secreto y empezar en `read-only`; no habilitar `session-open`/`e2e` hasta verificar las siete variables de autorización/fondo y el aislamiento efectivo.
+- [ ] Ventana RAW 15 min: el símbolo real es `openRawSyntheticCaptureWindow` (no `openRawSyntheticQaWindow`). El gate actual `RAW_SOURCE_CAPTURE_MODE="disabled"` impide abrirla; no cambiar el invariante en esta fase.
+- [ ] MFA en `admin@marianmadrid.es` y `marian@marianmadrid.es`; verificar cuenta Break Glass.
+- [ ] Crear/verificar rol SharePoint `Wix_AppendOnly_SinBorrado` sin Eliminar elementos, Eliminar versiones ni Editar elementos; obtener read-back de ACL efectiva.
+- [ ] Activar versionado principal ≥ 500 versiones en `MarianMadrid_RegistroFiscal`.
+- [ ] Decidir Purview/licencia: validar capacidad real de Business Premium o add-on; documentar límite de retención si no hay bloqueo WORM acreditado.
+- [ ] Crear/verificar `MM_EventKey` con índice y unicidad.
+- [ ] Resolver `Integrantes: roles []`; no inferir permisos de ese resultado.
+- [ ] Inventariar PA-01..PA-05 y prohibir escritores paralelos por dominio/ruta entre Power Automate, Wix, cron, Graph y operador.
+- [ ] Verificar árbol `_QA_SINTETICO/AAAA/MM` en raíces autorizadas 05/06/07/08 con `Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly`. No crear rutas ausentes sin reconciliar el allowlist; el transporte RAW actual cubre 06/07/08 y 05 es área de paquetes trimestrales.
+- [ ] Automatizar Playwright Agenda dual (QA-011/QA-012), devolución Runtime (QA-040) y round-trip físico Capa 3.
+- [ ] Mantener `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, AEAT/fiscal/staff writes bloqueados y **RELEASE: NO-GO**.
+
+### Limpieza QA y cutover
+
+- [ ] Antes de limpiar QA: snapshot/export, recuento, allowlist explícita de registros transaccionales marcados `testRunId`/`PRUEBA-`, aprobación y read-back.
+- [ ] Preservar siempre `ServiciosCatalogo`, `MapaStaff` y `CONFIG_SISTEMA`; no hacer wipe global.
+- [ ] No tocar ledgers, cierres, facturas, auditoría, `ControlOperativo`, claims, outbox, recibos ni históricos append-only.
+- [ ] Cutover Draft → QA → Live únicamente por gates y autorización separados; no activar flags en bloque ni inferir GO por CI verde.
