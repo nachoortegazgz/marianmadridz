@@ -26,6 +26,8 @@ import {
     findTpvNativeOrderByExternalId,
     readTpvNativeOrder,
 } from "backend/tpv/tpvNativeCommerce";
+import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
+import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
 
 function _safeTpvErrorCode(error, fallbackCode) {
     return normalizeTpvError(error, fallbackCode).code;
@@ -792,9 +794,7 @@ async function appendSaleCancellationAudit(record, order, traceId, actorId) {
     });
 }
 
-export const registrarVenta = webMethod(
-    Permissions.SiteMember,
-    async (input = {}) => {
+export async function registrarVentaCore(input = {}, deps = {}) {
         const traceId = makeTraceId("tpv-sale-register");
         let idempotencyKey = "";
         let requestFingerprint = null;
@@ -1071,11 +1071,51 @@ export const registrarVenta = webMethod(
 
                 if (saved.status === "CONFIRMADA" && saved.requiresReconciliation !== true &&
                     auditPersisted && salePaymentSummary(saved).paymentPersisted && salePaymentSummary(saved).ledgerPersisted) {
-                    return await saleSuccessEnvelope(saved, {
+                    const success = await saleSuccessEnvelope(saved, {
                         replayed: false,
                         auditPersisted,
                         traceId,
                     });
+                    const paymentSummary = salePaymentSummary(saved);
+                    if (saved.status === "CONFIRMADA" && saved.requiresReconciliation !== true &&
+                        saved.orderId && success?.status === "SUCCESS" &&
+                        paymentSummary.paymentPersisted === true && paymentSummary.ledgerPersisted === true) {
+                        const txId = String(saved._id);
+                        const eventId = "evt_tpv_" + txId;
+                        const rawPayload = {
+                            transaccionId: txId,
+                            nativeOrderId: String(saved.orderId),
+                            cajaSessionId: String(saved.sessionId),
+                            lineCount: Array.isArray(saved.lineas) ? saved.lineas.length : 0,
+                            subtotalMinor: Number(saved.subtotalNetoMinor),
+                            taxMinor: Number(saved.impuestosTotalMinor),
+                            totalMinor: Number(saved.totalVentaMinor),
+                            paymentMethod: paymentSummary.medioPago || null,
+                            status: "PAGADA",
+                            traceId: String(traceId || ""),
+                        };
+                        const dispatch = deps.dispatchRawSourceBestEffort || dispatchRawSourceBestEffort;
+                        await dispatch({
+                            eventId,
+                            eventKey: buildRawSourceEventKey({
+                                sourceSystem: "tpv-native",
+                                sourceDomain: "tpv",
+                                eventId,
+                                sourceRevision: "",
+                            }),
+                            eventType: "TPV_SALE_COMPLETED",
+                            schemaVersion: "1.0.0",
+                            sourceSystem: "tpv-native",
+                            sourceDomain: "tpv",
+                            sourceCollection: "TransaccionesTPV",
+                            sourceRecordId: txId,
+                            occurredAt: (saved.createdAt instanceof Date ? saved.createdAt : new Date(saved.createdAt || Date.now())).toISOString(),
+                            correlationId: String(traceId || txId),
+                            traceId: String(traceId || ""),
+                            rawPayload,
+                        }, deps.dispatchOptions || {});
+                    }
+                    return success;
                 }
 
                 return salePendingEnvelope(saved, {
@@ -1144,9 +1184,12 @@ export const registrarVenta = webMethod(
                 }
             );
         }
-    }
-);
+}
 
+export const registrarVenta = webMethod(
+    Permissions.SiteMember,
+    async (input = {}) => registrarVentaCore(input)
+);
 
 export const registrarCobroVentaPendiente = webMethod(
     Permissions.SiteMember,
