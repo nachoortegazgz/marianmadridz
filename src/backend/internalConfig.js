@@ -257,10 +257,11 @@ export const SDK_CONFIG = Object.freeze({
  * The site timezone is authoritative for the 2027-01-01 boundary.
  */
 /**
- * Global safety latch for Capa 3 while preparing online read-only tests.
- * Keep true until a separate synthetic tenant/library and explicit write-test
- * approval have been verified. This blocks Wix outbox persistence and Graph
- * delivery at the domain boundary (including cron/internal callers).
+ * Global safety latch for external Capa 3 delivery.
+ * Keep true until the canonical SharePoint target, Sites.Selected grant, isolated
+ * QA subtree and explicit E2E write approval have been verified. This blocks
+ * Graph delivery at the domain boundary; local CMS capture has its own disabled
+ * RAW_SOURCE_CAPTURE_MODE gate and must never be treated as delivery approval.
  */
 export const EXTERNAL_INTEGRATION_READ_ONLY = true;
 
