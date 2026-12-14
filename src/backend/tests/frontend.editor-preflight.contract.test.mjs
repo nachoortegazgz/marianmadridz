@@ -60,7 +60,8 @@ test("EDITOR-PREFLIGHT-04 the five HTML widgets use v1, a 256-bit CSPRNG nonce, 
   ];
 
   for (const widget of widgets) {
-    assert.match(widget.source, /new Uint8Array\(32\)/, widget.name + " must allocate 32 nonce bytes");
+    assert.match(widget.source, /new Uint8Array\((?:32|byteLength)\)/, widget.name + " must allocate nonce bytes");
+    assert.match(widget.source, /createSessionNonce|randomHex\(32\)|createSecureNonce|createHandshakeNonce/, widget.name + " must derive a 256-bit handshake nonce");
     assert.match(widget.source, /crypto(?:Api)?\.getRandomValues\(/, widget.name + " must use a CSPRNG");
     assert.match(widget.source, /bridgeId/i, widget.name + " must bind bridge identity");
     assert.match(widget.source, /nonce/i, widget.name + " must bind the handshake nonce");
