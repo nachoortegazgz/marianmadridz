@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- Acceso: Wix aplica visibilidad nativa de página. Los WebMethods TPV conservan Permissions.Anyone en transporte y validan identidad Wix USER/MEMBER en backend; no existe autorización staff/rol en este widget. -->
+<!-- Acceso: visibilidad nativa de página Wix para ROL MIEMBROS PROPIETARIO y ROL MIEMBROS STAFF. Los WebMethods TPV conservan Permissions.Anyone en transporte y validan identidad Wix USER/MEMBER en backend; no existe autorización staff/rol en este widget. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -737,8 +737,9 @@ body {
    --------------------------------------------------------------------
    - Los WebMethods TPV mantienen Permissions.Anyone en la capa Wix WebMethod.
    - El backend resuelve identidad Wix USER/MEMBER mediante getTpvIdentityContext
-     y getTpvOperatorContext; la visibilidad nativa de página es la frontera
-     de rol documentada. No se aplica requireStaffCollaboratorAccess aquí.
+     y getTpvOperatorContext; la visibilidad nativa de página para ROL MIEMBROS
+     PROPIETARIO y ROL MIEMBROS STAFF es la frontera de rol documentada.
+     No se aplica requireStaffCollaboratorAccess aquí.
    - MapaStaff aporta atribución/nombre opcional y no autoriza operaciones.
    - El HTML no implementa autorización por rol ni sustituye los gates backend.
    - Se mantienen validaciones de negocio, sesión de caja, catálogo, importes,
