@@ -24,7 +24,7 @@ test("confirmation widget uses version 1 peer bridge with CSPRNG nonce and exact
   assert.match(html, /msg\.payload\.nonce !== HANDSHAKE_NONCE/);
   assert.doesNotMatch(html, /version:\s*"1\.0"/);
   assert.match(html, /localDebugHost && getQueryParam\("__debug"\) === "1"/);
-  assert.doesNotMatch(html, /if \(getQueryParam\("__debug_standalone"\) === "1"\)\s*\{/);
+  assert.doesNotMatch(html, /getQueryParam\("__debug_standalone"\) === "1"\s*\)\s*\{\s*renderConfirmation/);
 
   assert.match(velo, /createWidgetBridge\(htmlWidget/);
   assert.match(velo, /usePeerBridgeId:\s*true/);
