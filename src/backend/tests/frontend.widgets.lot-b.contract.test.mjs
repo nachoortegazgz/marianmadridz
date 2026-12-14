@@ -76,6 +76,7 @@ test("admin Z close is an inline, traceable mandatory two-count form", () => {
   assert.match(page, /Z_CLOSING: \(\{ payload \}\) => generarCierreZ\(/);
   assert.match(page, /countAttempt: payload\?\.countAttempt/);
   assert.match(page, /differenceReason: payload\?\.differenceReason/);
+  assert.match(page, /code: "ACTION_FAILED"[\s\S]*?\}, message\);/);
 });
 
 test("TPV and admin widget inline scripts remain syntactically valid", () => {
