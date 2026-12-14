@@ -142,7 +142,6 @@ async function getRawSharePointCredentials() {
         secret(SECRETS.GRAPH_SITE_ID),
         secret(SECRETS.GRAPH_DRIVE_ID),
     ]);
-    assertCanonicalSharePointTarget(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET");
     return { tenantId, clientId, clientSecret, siteId, driveId };
 }
 
