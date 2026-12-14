@@ -82,20 +82,26 @@ export async function recoverPendingRawSourceEvents({
             !/^[a-f0-9]{64}$/.test(record.contentChecksum) ||
             typeof record.relativePath !== "string" ||
             typeof record.fileName !== "string") {
-            try {
-                await outbox.appendRecoveryEvent({
-                    record,
-                    recoveryRunId,
-                    phase: "QUARANTINED",
-                    errorCode: "RAW_RECOVERY_RECORD_INVALID",
-                });
-            } catch (error) {
-                failures.push({
-                    eventId: record?.eventId || null,
-                    errorCode: "RAW_RECOVERY_QUARANTINE_AUDIT_FAILED",
-                    auditErrorCode: String(error?.code || "RAW_OUTBOX_RECOVERY_EVENT_FAILED"),
-                });
-                continue;
+            const quarantineEligible = record?.environment === "synthetic-qa" &&
+                typeof record.eventKey === "string" && record.eventKey.length > 0 &&
+                /^[a-f0-9]{64}$/.test(record.contentChecksum || "") &&
+                typeof record.eventId === "string" && record.eventId.length > 0;
+            if (quarantineEligible) {
+                try {
+                    await outbox.appendRecoveryEvent({
+                        record,
+                        recoveryRunId,
+                        phase: "QUARANTINED",
+                        errorCode: "RAW_RECOVERY_RECORD_INVALID",
+                    });
+                } catch (error) {
+                    failures.push({
+                        eventId: record.eventId,
+                        errorCode: "RAW_RECOVERY_QUARANTINE_AUDIT_FAILED",
+                        auditErrorCode: String(error?.code || "RAW_OUTBOX_RECOVERY_EVENT_FAILED"),
+                    });
+                    continue;
+                }
             }
             failures.push({
                 eventId: record?.eventId || null,
