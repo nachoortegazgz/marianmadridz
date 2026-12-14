@@ -108,7 +108,7 @@ The application accesses the collection only through the elevated, allowlisted b
 ## Remaining gates
 
 - The recovery function is not scheduled or wired to a Wix runtime producer.
-- The Wix RawSourceOutbox collection is not provisioned in a separate synthetic QA site.
+- No se ha acreditado una separación sintética aislada dentro del único sitio/biblioteca canónicos aprobados. No crear un segundo sitio QA; resolver subárbol y ACL en el destino canónico conforme a STATE-NOW.
 - EXTERNAL_INTEGRATION_READ_ONLY=true remains in force; Graph writes are blocked.
 - No live Wix, SharePoint, Power Automate, AEAT or historical-data side effects were executed.
 
@@ -123,4 +123,4 @@ The latest authenticated Wix Get Data Collection read supersedes the revision-18
 - Data Permissions API read-back: itemRead/itemInsert/itemUpdate/itemRemove = PRIVILEGED; specialPermissions empty. This supersedes the earlier CMS_EDITOR observation.
 - No Wix item insert/read-back was performed. The collection remains empty.
 
-The current main implementation in commit 98644f0 aligns with this privacy boundary. Offline memoryStore tests do not prove Wix Runtime/CMS insertion. P0-03 remains BLOCKED until synthetic insert/read-back, binary outbox/recovery, authentic fixtures and producers are verified.
+The current main implementation must be evaluated at the HEAD recorded in STATE-NOW; this historical commit reference is not a live baseline. Offline memoryStore tests do not prove Wix Runtime/CMS insertion. P0-03 remains BLOCKED until synthetic insert/read-back, binary outbox/recovery, authentic fixtures and producers are verified.
