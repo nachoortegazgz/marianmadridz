@@ -2505,7 +2505,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 const eventId = "evt_booking_" + f1BookingId;
                 const rawPayload = {
                     bookingId: f1BookingId,
-                    f1BookingId,
+                    f1BookingId: f1BookingId,
                     f2BookingId: finalResult.bookingF2Id || null,
                     citaF2Id: finalResult.isDual ? (finalResult.citaF2Id || null) : null,
                     serviceId: String(serviceId),
