@@ -9,7 +9,7 @@ const validWindow = {
   _id: RAW_CAPTURE_WINDOW_ID, controlType: "SYSTEM_FLAG", status: "ACTIVE",
   eventType: "RAW_SOURCE_CAPTURE_WINDOW", dedupeKey: RAW_CAPTURE_WINDOW_ID,
   expiresAt: new Date(now + 60_000),
-  payload: { purpose: "synthetic-qa", secretHash: createHash("sha256").update(secret).digest("hex") },
+  payload: { purpose: "synthetic-qa", authorizationMethod: "STAFF_COLLABORATOR_AND_MARIAN_MANAGER", authorizedActorId: "staff-admin-001", secretHash: createHash("sha256").update(secret).digest("hex") },
 };
 const base = {
   callerInput: { eventId: "evt-1" }, mode: "qa_synthetic_local",
