@@ -3,8 +3,9 @@ import { writeRawSourceEventCore } from "backend/exports/rawSourceWriterCore";
 
 /**
  * Public domain boundary for RAW writes.
- * The global read-only latch is evaluated before envelope processing, CMS
- * reservation, or transport. Adapters cannot override this policy.
+ * External delivery is blocked by the global read-only latch. An independent,
+ * disabled-by-default synthetic QA gate may permit CMS-only reservation; adapters
+ * cannot override either policy or turn capture permission into Graph permission.
  */
 export async function writeRawSourceEvent(input, adapters = {}) {
     if (EXTERNAL_INTEGRATION_READ_ONLY) {
