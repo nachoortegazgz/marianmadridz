@@ -1,3 +1,21 @@
+> [!CAUTION]
+> **BORRADOR TEÓRICO NO NORMATIVO — NO EJECUTAR DIRECTAMENTE (corte 2026-12-14).**
+>
+> Este anexo contiene propuestas que no coinciden íntegramente con el contrato del repositorio y no acredita que el diseño esté desplegado ni autorizado. Antes de implementar cualquier punto, prevalecen los esquemas versionados, el código actual, STATE-NOW y las directivas de seguridad.
+>
+> Reconciliaciones obligatorias:
+> - `src/backend/exports/rawSharePointRouting.js` acepta exactamente los dominios lógicos `bookings`, `orders`, `payments`, `tpv`, `cash`, `invoices`, `refunds`, `inventory`, `labor` y `documents`. No acepta `RESERVAS`, `CIERRES_Z` ni los demás alias en mayúsculas propuestos abajo.
+> - El contrato de envelope y los esquemas de dominio determinan `sourceSystem`, `sourceCollection`, `eventType` y whitelist. No inventar campos ni tratar el anexo como fixture contractual.
+> - `src/backend/jobs.config` declara 17 jobs en el HEAD revisado, no 16.
+> - La lectura física SharePoint del 2026-12-14 encontró ausentes las raíces 05 y 07 y rutas QA consultadas con 404. No asumir que las ocho raíces o el árbol QA ya existen.
+> - `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false` y `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` permanecen vigentes.
+> - Está prohibido ejecutar la propuesta de vaciar colecciones, borrar datos de prueba sin inventario/autoridad, habilitar flags, publicar Live o activar cron/Graph delivery como parte de este anexo.
+> - No se ha acreditado una señal backend confiable Preview/Live. Ningún evento real puede etiquetarse como `synthetic-qa` por inferencia.
+>
+> **Estado:** propuesta para revisión y reconciliación técnica; no sustituye al [runbook de operador Fase 1](../OPERATOR-RUNBOOK-PHASE1-WIX-M365.md). RELEASE continúa **NO-GO**.
+
+---
+
 Este es el **Diseño Teórico Completo del Enlace Wix ↔ Microsoft 365 SharePoint (y Cierre hacia Producción)**, ejecutando el plan en sus 3 bloques para cerrar los 16 huecos pendientes (`PLAN-01` a `PLAN-16`) sobre la arquitectura real verificada en el repositorio.
 
 ---
