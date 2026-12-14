@@ -62,7 +62,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     ]);
 
     const start = security.indexOf("export async function getTpvIdentityContext");
-    const end = security.indexOf("\nexport async function requireCajero", start);
+    const end = security.indexOf("\nexport async function requireMarianManager", start);
     assert.ok(start >= 0 && end > start);
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
     assert.doesNotMatch(attribution, /getMyStaffContext|LEGACY_CASHIER_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);

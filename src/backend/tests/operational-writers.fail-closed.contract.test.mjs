@@ -26,7 +26,7 @@ test("P0-FISCAL-01 writers use domain validation instead of a global disable swi
       name + " must not depend on global fiscal/synthetic writer switches");
   }
 
-  assert.match(cajas, /await requireCajero\(traceId\)/);
+  assert.match(cajas, /await requireStaffCollaboratorAccess\(traceId\)/);
   assert.match(cajas, /await validateFiscalConfig\(traceId\)/);
   assert.match(cajas, /acquireFiscalLedgerLock\(traceId\)/);
   assert.match(cajas, /dalInsert\(MOVIMIENTOS_CAJA_COL/);

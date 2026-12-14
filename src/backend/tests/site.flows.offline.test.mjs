@@ -212,18 +212,18 @@ test('FLOW-SEC-03b same email cannot replace a mismatched contact identity', asy
   assert.strictEqual(await security.isStaffCollaborator(), false);
 });
 
-test('FLOW-SEC-04 canonical ADMIN and ESTILISTA roles can operate the cash register', async () => {
+test('FLOW-SEC-04 connected ADMIN and ESTILISTA identities pass the shared staff guard', async () => {
   const { security } = await freshImports();
 
   wixDataMock._reset();
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marian@test.local' });
-  assert.strictEqual(await security.requireCajero(), true, 'ADMIN is an authorized TPV operator');
+  assert.ok(await security.requireStaffCollaboratorAccess(), 'ADMIN is an authorized staff collaborator');
 
   wixDataMock._reset();
   await seedStaff({ resourceId: GUID_RESOURCE });
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'andrea@test.local' });
-  assert.strictEqual(await security.requireCajero(), true, 'ESTILISTA is an authorized TPV operator');
+  assert.ok(await security.requireStaffCollaboratorAccess(), 'ESTILISTA is an authorized staff collaborator');
 });
 
 // ===========================================================================
@@ -695,7 +695,7 @@ test('FLOW-CAJA-06 CajaActual resolves singletonKey when Wix assigned a differen
   assert.strictEqual(register.sequenceCounters.appliedMovementIds, undefined);
 });
 
-test('FLOW-CAJA-04 transactionId concurrente no crea movimientos duplicados', async () => {
+test('FLOW-CAJA-04 legacy writer is blocked by the canonical AEAT gate before sequence allocation', async () => {
   wixDataMock._reset();
   seedCajaPrincipal();
   const { cajas } = await freshImports();
@@ -715,27 +715,18 @@ test('FLOW-CAJA-04 transactionId concurrente no crea movimientos duplicados', as
   };
 
   try {
-    const results = await Promise.all([
-      cajas.registerManualTransaction(payload),
-      cajas.registerManualTransaction(payload),
-    ]);
-    const movements = (wixDataMock._store.get('MovimientosCaja') || [])
-      .filter((row) => row.transactionId === transactionId);
-
-    assert.strictEqual(movements.length, 1, 'solo puede persistirse un movimiento por transactionId');
-    assert.ok(results.some((result) => result.status === 'SUCCESS'), 'una petición debe completar el movimiento');
-    assert.ok(results.every((result) =>
-      result.status === 'SUCCESS' || result.error?.code === 'IDEMPOTENCY_IN_PROGRESS'
-    ), 'la petición concurrente debe recuperar el movimiento o fallar cerrada');
-    const claims = (wixDataMock._store.get('ControlOperativo') || [])
-      .filter((row) => row.controlType === 'LEDGER_IDEMPOTENCY' && row.transactionId === transactionId);
-    assert.strictEqual(claims.length, 1, 'solo puede existir una reserva atomica');
+    const result = await cajas.registerManualTransaction(payload);
+    assert.equal(result.status, 'ERROR');
+    assert.equal(result.error.code, 'FISCAL_WRITES_DISABLED');
+    assert.equal((wixDataMock._store.get('MovimientosCaja') || []).filter((row) => row.transactionId === transactionId).length, 0);
+    assert.equal((wixDataMock._store.get('ControlOperativo') || [])
+      .filter((row) => row.controlType === 'LEDGER_IDEMPOTENCY' && row.transactionId === transactionId).length, 0);
   } finally {
     setMember(null);
   }
 });
 
-test('FLOW-CAJA-07 devoluciones y reembolsos reducen caja y conservan cadena fiscal (FACSIMIL QA)', async () => {
+test('FLOW-CAJA-07 legacy refunds do not sign, emit QR or append while AEAT gate is closed', async () => {
   const refundTypes = ['REEMBOLSO', 'DEVOLUCION', 'DEVOLUCION_SERVICIO'];
 
   for (const movementType of refundTypes) {
@@ -779,31 +770,13 @@ test('FLOW-CAJA-07 devoluciones y reembolsos reducen caja y conservan cadena fis
         previousInvoiceId: 'FACSIMIL-FAC-2026-00001',
       });
 
-      assert.strictEqual(result.status, 'SUCCESS', JSON.stringify(result.error));
-      assert.strictEqual(result.data.movementType, movementType);
-      assert.strictEqual(result.data.eventType, 'RECTIFICATIVA');
-      assert.strictEqual(result.data.accountingSign, -1);
-      assert.strictEqual(result.data.accountingAmount, -12.10);
-      assert.match(result.data.hash, /^[0-9a-f]{64}$/i);
-      assert.ok(result.data.previousRecordHash);
-      assert.ok(String(result.data.digitalSignature).startsWith('MOCKX509SIG:'));
-      assert.ok(result.data.operationDescription.includes('(SIMULACION PREVIA A DESPLIEGUE REAL)'));
-
-      const movements = wixDataMock._store.get('MovimientosCaja') || [];
-      assert.strictEqual(movements.length, 1, 'un único movimiento rectificativo en el ledger mock');
-      assert.strictEqual(movements[0].transactionId, `facsimil-refund-${movementType.toLowerCase()}`);
-
+      assert.strictEqual(result.status, 'ERROR');
+      assert.strictEqual(result.error.code, 'FISCAL_WRITES_DISABLED');
+      assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
       const cashRegister = (wixDataMock._store.get('CajaActual') || [])
         .find((row) => row.singletonKey === 'CAJA_PRINCIPAL');
-      assert.ok(cashRegister, 'CajaActual singleton conservado');
-      assert.strictEqual(cashRegister._id, 'SINGLE_ITEM_ID');
-      assert.strictEqual(cashRegister.cashAmount, 87.90, 'el reembolso resta efectivo');
-      assert.strictEqual(cashRegister.expectedCash, 87.90, 'expectedCash concilia tras el reembolso');
-      assert.strictEqual(cashRegister.netAmount, 87.90, 'netAmount concilia con el efectivo disponible');
-      assert.deepStrictEqual(cashRegister.sequenceCounters.appliedMovementIds, [result.data._id]);
-
-      const chain = await cajas.verifyFiscalHashChainIntegrity({ limit: 20 });
-      assert.strictEqual(Number(chain.data?.breaksCount), 0, JSON.stringify(chain));
+      assert.equal(cashRegister.cashAmount, 100);
+      assert.equal(cashRegister.expectedCash, 100);
     } finally {
       setMember(null);
     }
@@ -843,7 +816,7 @@ test('FLOW-CAJA-10B manual presencial writer requires an explicitly open session
   }
 });
 
-test('FLOW-CAJA-10C reopens the current session when closedAt belongs to a prior session', async () => {
+test('FLOW-CAJA-10C legacy writer does not mutate an open session while AEAT gate is closed', async () => {
   wixDataMock._reset();
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
@@ -883,21 +856,20 @@ test('FLOW-CAJA-10C reopens the current session when closedAt belongs to a prior
       operationDescription: 'Venta de prueba aislada para normalización de sesión QA',
     });
 
-    assert.equal(result.status, 'SUCCESS', JSON.stringify(result.error));
+    assert.equal(result.status, 'ERROR');
+    assert.equal(result.error.code, 'FISCAL_WRITES_DISABLED');
     const cashRegister = (wixDataMock._store.get('CajaActual') || [])
       .find((row) => row.singletonKey === 'CAJA_PRINCIPAL');
     assert.ok(cashRegister);
-    assert.equal(cashRegister.closedAt, null);
-    assert.equal(typeof cashRegister.sequenceCounters, 'object');
-    assert.deepEqual(cashRegister.sequenceCounters.appliedMovementIds, [result.data._id]);
-    assert.equal(cashRegister.cashAmount, 110);
-    assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 1);
+    assert.equal(cashRegister.closedAt?.getTime?.(), priorClosedAt.getTime());
+    assert.equal(cashRegister.cashAmount, 100);
+    assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
   } finally {
     setMember(null);
   }
 });
 
-test('FLOW-CAJA-12 explicit smoke rows are excluded from live fiscal sequence and integrity audit', async () => {
+test('FLOW-CAJA-12 explicit smoke rows remain untouched while legacy fiscal writes are disabled', async () => {
   wixDataMock._reset();
   seedCajaPrincipal();
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
@@ -935,13 +907,14 @@ test('FLOW-CAJA-12 explicit smoke rows are excluded from live fiscal sequence an
     tipoImpositivo: 0.21,
     transactionId: 'real-after-smoke-001',
   });
-  assert.equal(tx.status, 'SUCCESS', JSON.stringify(tx.error));
-  assert.equal(tx.data.sequenceNumber, 1);
-  assert.equal(tx.data.previousRecordHash, '0'.repeat(64));
-
+  assert.equal(tx.status, 'ERROR');
+  assert.equal(tx.error.code, 'FISCAL_WRITES_DISABLED');
+  const untouched = wixDataMock._store.get('MovimientosCaja') || [];
+  assert.equal(untouched.length, 1);
+  assert.equal(untouched[0]._id, 'smoke-movement-existing');
   const audit = await cajas.verifyFiscalHashChainIntegrity({ limit: 20 });
   assert.equal(audit.status, 'SUCCESS', JSON.stringify(audit));
-  assert.equal(audit.data.checked, 1);
+  assert.equal(audit.data.checked, 0);
   assert.equal(audit.data.breaksCount, 0);
 });
 
@@ -1212,8 +1185,9 @@ test('P0-FISCAL-TX-01 transactionId is mandatory and capped at 128 characters', 
     ...base,
     transactionId: 'm'.repeat(128),
   });
-  assert.strictEqual(maximumLength.status, 'SUCCESS', JSON.stringify(maximumLength.error));
-  assert.strictEqual(maximumLength.data.transactionId.length, 128);
+  assert.strictEqual(maximumLength.status, 'ERROR');
+  assert.strictEqual(maximumLength.error.code, 'FISCAL_WRITES_DISABLED');
+  assert.strictEqual((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
 });
 
 test('P0-FISCAL-TX-03 manual fiscal writer rejects missing VAT rate before ledger append', async () => {
@@ -1288,19 +1262,17 @@ test('P0-FISCAL-TX-02 identical retries are idempotent and changed payload is re
     channelType: 'PRESENCIAL',
   };
   const first = await cajas.registerManualTransaction(payload);
-  assert.strictEqual(first.status, 'SUCCESS', JSON.stringify(first.error));
   const retry = await cajas.registerManualTransaction(payload);
-  assert.strictEqual(retry.status, 'SUCCESS', JSON.stringify(retry.error));
-  assert.strictEqual(retry.idempotent, true);
-
   const changed = await cajas.registerManualTransaction({
     ...payload,
     totalAmount: 51,
   });
-  assert.strictEqual(changed.status, 'ERROR');
-  assert.strictEqual(changed.error.code, 'TRANSACTION_ID_PAYLOAD_CONFLICT');
+  for (const result of [first, retry, changed]) {
+    assert.strictEqual(result.status, 'ERROR');
+    assert.strictEqual(result.error.code, 'FISCAL_WRITES_DISABLED');
+  }
   assert.strictEqual((wixDataMock._store.get('MovimientosCaja') || [])
-    .filter((item) => item.transactionId === payload.transactionId).length, 1);
+    .filter((item) => item.transactionId === payload.transactionId).length, 0);
 });
 
 test('P0-FISCAL-TX-03 recovery queue rejects absent or oversized transactionId', async () => {
