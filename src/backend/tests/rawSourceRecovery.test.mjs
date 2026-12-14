@@ -58,7 +58,67 @@ test("keeps a reservation pending when delivery or checksum verification fails",
     let receipts = 0;
     const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
-            async appendRecoveryEvent() { return { created: true }; },
+            import test from "node:test";
+import assert from "node:assert/strict";
+import { recoverPendingRawSourceEvents } from "../exports/rawSourceRecovery.js";
+
+const pending = {
+    recordType: "RAW_SOURCE_EVENT",
+    status: "PENDING",
+    environment: "synthetic-qa",
+    eventId: "evt-recovery-1",
+    relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
+    fileName: "orders_CREATED_evt-recovery-1.json",
+    serialized: "{\"schemaVersion\":\"1.0.0\"}",
+    contentChecksum: "a".repeat(64),
+};
+
+test("recovers a pending reservation and appends a verified delivery receipt", async () => {
+    const calls = [];
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
+        outbox: {
+            import test from "node:test";
+import assert from "node:assert/strict";
+import { recoverPendingRawSourceEvents } from "../exports/rawSourceRecovery.js";
+
+const pending = {
+    recordType: "RAW_SOURCE_EVENT",
+    status: "PENDING",
+    environment: "synthetic-qa",
+    eventId: "evt-recovery-1",
+    relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
+    fileName: "orders_CREATED_evt-recovery-1.json",
+    serialized: "{\"schemaVersion\":\"1.0.0\"}",
+    contentChecksum: "a".repeat(64),
+};
+
+test("recovers a pending reservation and appends a verified delivery receipt", async () => {
+    const calls = [];
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
+        outbox: {
+            ,
+            async listPending({ limit, offset }) { assert.equal(limit, 25); assert.equal(offset, 0); return { items: [pending], scannedCount: 1, nextOffset: 1, hasMore: false }; },
+            async markDelivered(record) {
+                calls.push("receipt");
+                assert.equal(record.status, "DELIVERED");
+                assert.equal(record.transport.itemId, "sp-item-1");
+            },
+        },
+        transport: async (artifact) => {
+            calls.push("transport");
+            assert.equal(artifact.serialized, pending.serialized);
+            return { itemId: "sp-item-1", readBackVerified: true };
+        },
+    });
+    assert.deepEqual(calls, ["audit:ATTEMPT_STARTED", "transport", "audit:DELIVERY_VERIFIED", "receipt"]);
+    assert.deepEqual(result, { status: "COMPLETED", attempted: 1, delivered: 1, pending: 0, failures: [], nextOffset: 1, hasMore: false });
+});
+
+test("keeps a reservation pending when delivery or checksum verification fails", async () => {
+    let receipts = 0;
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
+        outbox: {
+            
             async listPending() { return { items: [pending], scannedCount: 1, nextOffset: 1, hasMore: false }; },
             async markDelivered() { receipts++; },
         },
