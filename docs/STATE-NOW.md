@@ -1140,3 +1140,13 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - Afecta tooling (`eslint@8.25.0`, `@wix/eslint-plugin-cli@1.0.2`, glob/rimraf y cachés) y transitivos Wix/runtime, incluyendo `i18next@25.10.10` vía `@wix/essentials@1.0.15`.
 - No se aplicó `npm audit fix` ni overrides masivos: la corrección sugerida de ESLint es major (10.x) y hay dependencias Wix que requieren comprobar compatibilidad. Deuda moderate abierta, no audit limpio.
 - Informe: [NPM dependency audit](audits/2026-12-14-NPM-DEPENDENCY-AUDIT.md).
+
+
+## Revalidación de Capa 3 — PR #1357 (2026-12-14)
+
+- Rama vigente: `feat/capa3-hitos-4-5-clean-20261214`; PR [#1357](https://github.com/nachoortegazgz/marianmadridz/pull/1357), abierta y Draft; HEAD validado `4658572102f7a089272c016f029db568dfde52cf`.
+- CI de ese HEAD: Backend offline quality gates run 49193591985 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, SDK Wix y ESLint); Secret scanning run 49193591944 SUCCESS; PowerShell syntax run 49193591927 SUCCESS; Documentation quality run 49193591939 SUCCESS para enlaces cambiados (chequeo global SKIPPED). `npm audit` SKIPPED; no se declara audit PASS.
+- Hitos 4–5 permanecen parciales: cron fail-closed y consola RAW implementados offline; E2E offline productor sintético→outbox→lock→Graph mock→read-back SHA-256→recibo/cuaren tena integrado en Layer 2. No es prueba Runtime.
+- Pendiente: productores reales sin wiring RAW; reproceso de cuarentena como evento nuevo enlazado; VerifyOnly real con ClientId y evidencia Sites.Selected/subárboles QA; Wix Secrets Manager y Graph/CMS Runtime sin validar.
+- Estado: NO-GO para cierre de Capa 3 y producción. No fusionar por el mero CI verde. Se preservan `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, outbox append-only y núcleo AEAT intacto.
+- Informe de detalle: [Capa 3 — readiness Hitos 4 y 5](audits/2026-12-14-CAPA3-HITOS-4-5-READINESS.md).
