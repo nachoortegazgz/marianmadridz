@@ -1150,3 +1150,12 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - Pendiente: productores reales sin wiring RAW; reproceso de cuarentena como evento nuevo enlazado; VerifyOnly real con ClientId y evidencia Sites.Selected/subárboles QA; Wix Secrets Manager y Graph/CMS Runtime sin validar.
 - Estado: NO-GO para cierre de Capa 3 y producción. No fusionar por el mero CI verde. Se preservan `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, outbox append-only y núcleo AEAT intacto.
 - Informe de detalle: [Capa 3 — readiness Hitos 4 y 5](audits/2026-12-14-CAPA3-HITOS-4-5-READINESS.md).
+
+
+## Evidencia SharePoint en vivo — 2026-12-14
+
+- Conexión delegada a `marian@marianmadrid.onmicrosoft.com`: sitio `MarianMadridCumplimiento` y biblioteca canónica `MarianMadrid_RegistroFiscal` resueltos; DriveId coincide con el canónico del proyecto.
+- Lectura del raíz: solo aparecen las raíces 01, 02, 03, 04, 06 y 08. Faltan 05 y 07 (404).
+- RAW root bajo 08 contiene ocho carpetas de dominio vacías; RAW inventario bajo 06 contiene `Movimientos_Fuente` vacía. Las rutas `_QA_SINTETICO` previstas comprobadas devuelven 404.
+- El permiso Graph delegado no demuestra el grant de aplicación `Sites.Selected: write`; falta VerifyOnly con ClientId real.
+- No se hicieron escrituras. Estado: NO-GO para round-trip físico, cron, captura productiva y cierre Capa 3. Detalle: [verificación SharePoint en vivo y readiness](audits/2026-12-14-CAPA3-HITOS-4-5-READINESS.md).
