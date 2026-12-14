@@ -370,3 +370,32 @@ test("quarantine event suppresses the immutable invalid reservation from future 
     assert.equal(store.rows.size, 2);
     assert.equal(store.rows.get("raw_" + await hashFn(sample.eventKey)).status, "PENDING");
 });
+
+
+test("quarantine audit identity and content remain stable across recovery run IDs", async () => {
+    const store = memoryStore();
+    const hashFn = async (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn,
+    });
+    const first = await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "quarantine-run-first",
+        phase: "QUARANTINED",
+        errorCode: "RAW_RECOVERY_RECORD_INVALID",
+    });
+    const replay = await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "quarantine-run-replay",
+        phase: "QUARANTINED",
+        errorCode: "RAW_RECOVERY_RECORD_INVALID",
+    });
+    assert.equal(first.created, true);
+    assert.equal(replay.created, false);
+    assert.equal(replay.item._id, first.item._id);
+    assert.equal(replay.item.contentChecksum, first.item.contentChecksum);
+    const envelope = JSON.parse(replay.item.serialized);
+    assert.equal(envelope.rawPayload.recoveryRunId, "QUARANTINE");
+});
