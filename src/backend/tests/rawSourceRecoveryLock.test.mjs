@@ -23,7 +23,8 @@ test("one concurrent recovery worker acquires the global ControlOperativo lock",
         ownerToken: "raw-worker-one",
         now: BASE_TIME,
         leaseMs: 60_000,
-        recover: async () => {
+        recover: async ({ beforeAttempt }) => {
+            await beforeAttempt();
             startedFirst();
             await finish;
             return { status: "COMPLETED", attempted: 1, delivered: 1, pending: 0 };
@@ -38,6 +39,7 @@ test("one concurrent recovery worker acquires the global ControlOperativo lock",
     assert.equal(second.status, "LOCKED");
     assert.equal(second.attempted, 0);
     assert.equal(lockRows().length, 1);
+    assert.equal(lockRows()[0].version, 2);
     finishFirst();
     const firstResult = await first;
     assert.equal(firstResult.status, "COMPLETED");
