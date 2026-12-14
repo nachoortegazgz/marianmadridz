@@ -154,6 +154,38 @@ test('SECWEB-MEMBER-01 manager identity matches canonical Wix contactId and fail
   }
 });
 
+test('SECURITY-STAFF-GUARD-01 returns traceable UNAUTHORIZED and FORBIDDEN outcomes', async () => {
+  const security = await import('../security.js');
+  const staff = await import('../staff.js');
+  const memberId = '66666666-6666-4666-8666-666666666666';
+  const contactId = '77777777-7777-4777-8777-777777777777';
+
+  try {
+    mocks.members._current = null;
+    await assert.rejects(
+      security.requireStaffCollaboratorAccess('guard-unauthenticated'),
+      (error) => error.code === 'UNAUTHORIZED' && error.traceId === 'guard-unauthenticated'
+    );
+
+    mocks.members._current = { _id: memberId, contactId };
+    staff.invalidateStaffCache();
+    mocks.sdk['bookings::staffMembers'] = {
+      queryStaffMembers: async () => ({
+        staffMembers: [],
+        pagingMetadata: { hasNext: false, cursors: {} },
+      }),
+    };
+    await assert.rejects(
+      security.requireStaffCollaboratorAccess('guard-non-staff'),
+      (error) => error.code === 'FORBIDDEN' && error.traceId === 'guard-non-staff'
+    );
+  } finally {
+    mocks.members._current = null;
+    delete mocks.sdk['bookings::staffMembers'];
+    staff.invalidateStaffCache();
+  }
+});
+
 test('STAFF-SDK-04 pagination cap never returns an apparently complete partial staff result', async () => {
   staff.invalidateStaffCache();
   let calls = 0;
