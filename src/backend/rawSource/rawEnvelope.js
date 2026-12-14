@@ -5,13 +5,13 @@
 const REQUIRED_TEXT = ["eventId", "sourceSystem", "sourceDomain"];
 const SOURCE_DOMAINS = new Set(["bookings", "orders", "payments", "tpv", "cash", "invoices", "refunds", "inventory", "labor", "documents"]);
 const ENVIRONMENTS = new Set(["development", "synthetic-qa", "production"]);
-const OPTIONAL_TEXT = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "timeZone", "correlationId", "integrationId", "deliveryEventId"];
+const OPTIONAL_TEXT = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "timeZone", "correlationId", "integrationId", "deliveryEventId", "traceId", "testRunId"];
 const INPUT_FIELDS = new Set([
   "schemaVersion", "eventId", "eventType", "sourceSystem", "sourceDomain",
   "sourceRecordId", "sourceCollection", "sourceRevision", "occurredAt",
   "recordedAt", "exportedAt", "timeZone", "payloadContentType", "rawPayload",
   "sourceDocument", "relatedEventIds", "correlationId", "environment",
-  "integrationId", "deliveryEventId",
+  "integrationId", "deliveryEventId", "traceId", "testRunId",
 ]);
 
 function hasText(value) {
@@ -137,7 +137,7 @@ export function buildRawSourceEnvelope(input) {
     sourceSystem: input.sourceSystem,
     rawPayload: input.rawPayload,
   };
-  const optionalFields = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "recordedAt", "exportedAt", "timeZone", "payloadContentType", "sourceDocument", "relatedEventIds", "environment", "correlationId", "integrationId", "deliveryEventId"];
+  const optionalFields = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "recordedAt", "exportedAt", "timeZone", "payloadContentType", "sourceDocument", "relatedEventIds", "environment", "correlationId", "integrationId", "deliveryEventId", "traceId", "testRunId"];
   for (const field of optionalFields) {
     if (Object.prototype.hasOwnProperty.call(input, field)) envelope[field] = input[field];
   }

@@ -1078,3 +1078,155 @@ La referencia operativa más reciente es [CURRENT-GATE-CONSOLIDATION](audits/202
 - Transparencia de historial: el backend run del merge SHA de #1339 falló en Layer 2 (run 49168809861) y el del merge SHA de #1338 fue cancelado antes de las capas (run 49168983186). El run completo posterior sobre el main consolidado sí terminó SUCCESS; no se atribuye PASS retroactivo a aquellos SHA.
 - Límites: pruebas offline y contratos estáticos no acreditan Wix Preview/Runtime, persistencia CMS real, concurrencia real del ledger, Graph/SharePoint, AEAT ni producción. `EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y RELEASE NO-GO permanecen.
 - Resultado: correcciones comprobadas en main y cobertura offline posterior satisfactoria; no se habilitan writers ni se declara cierre Runtime.
+
+
+## Capa externa — checklist atómico y estado de ejecución (2026-12-14)
+
+Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-EXTERNAL-LAYER-ATOMIC-CHECKLIST.md).
+
+- La PR #1352 incorpora transporte RAW Graph con reintentos, refresh 401, Retry-After 429, backoff 5xx, create-only y read-back SHA-256; C3 conserva el flujo previo.
+- Hitos 1, 2 y 3 validados en offline CI del SHA `1ff54baaa5b39a027e42bb41b9a771a498596b61`: Backend run 8227 SUCCESS, Documentation run 1001 SUCCESS y Secret scanning run 7480 SUCCESS.
+- Hito 2 implementa eventos append-only deterministas de intento/resultado y cuarentena idempotente; Hito 3 implementa lock CAS/fencing/lease/heartbeat. No se ha probado Wix Runtime ni CAS físico.
+- Hito 4 (cron) y Hito 5 (Graph app ACL, PA-01…PA-05 y round-trip) siguen bloqueados; no activar cron.
+- No se ejecutan escrituras Wix CMS/SharePoint/Power Automate. `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RAW_SOURCE_CAPTURE_MODE="disabled"` permanecen.
+
+
+## Recuperación RAW concurrente — Hito 3 (2026-12-14)
+
+- `rawSourceRecoveryLock.js`: lock global sobre ControlOperativo mediante el claim CAS/fencing ya desplegado en `webhookEventClaims.js`. Usa identidad determinista, `traceId` como owner token, `version` como fencing generation y `expiresAt` como lease. Renueva el lease por CAS antes de cada entrega; si pierde el fencing token, detiene nuevas entregas. No amplía el esquema CMS ni utiliza campos retirados.
+- `rawSourceRecoveryAdmin.web.js`: punto de entrada manual exclusivo de Admin, lote máximo 25; el gate `EXTERNAL_INTEGRATION_READ_ONLY=true` devuelve BLOCKED antes de leer/escribir outbox o lock.
+- `rawSourceRecoveryLock.test.mjs` cubre exclusión mutua, BUSY, takeover por expiración, fencing del propietario anterior y fallo de almacenamiento. Incluida en Layer 2.
+- Hito 1 validado offline en SHA `57fba88663f4ec8546688c932a353b209cc79b4c`: Backend quality gates run 8191 SUCCESS (Layer 1, Layer 2, suite offline, P0 y ESLint).
+- Hito 3: código y pruebas añadidos; CI final SHA `1ff54baaa5b39a027e42bb41b9a771a498596b61` SUCCESS (Backend run 8227, Documentation run 1001, Secret scanning run 7480). Lock y fencing validados offline; Wix Runtime y CAS físico siguen sin probar.
+- No se activa cron, no se realizan escrituras CMS/SharePoint/Power Automate y no se cambia `RAW_SOURCE_CAPTURE_MODE="disabled"` ni el gate externo.
+
+- Evidencia adicional del Hito 3: Layer 1 SUCCESS, Layer 2 SUCCESS, suite offline completa SUCCESS, P0 SUCCESS, Wix Cart/Transactions/TPV SDK SUCCESS y ESLint SUCCESS. npm audit figura como SKIPPED por configuración de workflow; no se atribuye PASS.
+
+- Endurecimiento Hito 3: `renewRawSourceRecoveryLock` + callback `beforeAttempt` renuevan el lease owner/version antes de cada evento. Tests cubren heartbeat junto a contención y takeover. Validación CI del SHA `1ff54baaa5b39a027e42bb41b9a771a498596b61`: Backend run 8227 SUCCESS.
+
+## Capa externa RAW — Hitos 1, 2 y 3 consolidados (2026-12-14)
+
+- PR #1352 incorpora transporte Graph con reintentos acotados, refresh 401, Retry-After 429, backoff 5xx, outcome incierto, PUT create-only y read-back SHA-256; C3 conserva su transporte previo.
+- Hito 2: eventos append-only deterministas por intento/resultado; eventos ATTEMPT_STARTED, DELIVERY_VERIFIED, DELIVERY_FAILED, DELIVERY_UNCERTAIN y RECEIPT_UNCONFIRMED; QUARANTINED estable entre ejecuciones y exclusión de la reserva original sin mutarla. Si no se persiste el evento de intento, Graph no se invoca.
+- Hito 3: lock global ControlOperativo con claim CAS, fencing, lease, heartbeat y liberación condicionada. WebMethod Admin manual limitado a 25 y bloqueado antes de CMS cuando EXTERNAL_INTEGRATION_READ_ONLY=true.
+- CI HEAD `1ff54baaa5b39a027e42bb41b9a771a498596b61`: Backend quality gates run 8227 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, Wix Cart/Transactions/TPV SDK y ESLint); Documentation quality run 1001 SUCCESS; Secret scanning run 7480 SUCCESS. npm audit SKIPPED por configuración del workflow.
+- Wix CMS lectura real: RawSourceOutbox revision 19; 35 campos en la respuesta; serialized encrypted e immutable; permisos read/insert/update/remove PRIVILEGED; 0 elementos. Sin escrituras.
+- SharePoint lectura real: site/drive IDs coinciden con el destino canónico. ADMIN enumera ocho raíces; Primary solo seis por ACL (05/07 restringidas). Las ocho carpetas de dominio RAW 08 existen y están vacías. El subárbol `_QA_SINTETICO` esperado por el código (`08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/...`) no existe; tampoco los year/month QA. ACL ADMIN: 05/07 owner-only; 08 RAW owners=owner, members=read, service identity=owner. App roles Graph/Sites.Selected no comprobados.
+- Hito 4 no implementado/activado: no se registra cron ni programación hasta cerrar provisionamiento QA, idempotencia remota, concurrencia física, cuarentena Runtime y alertas.
+- Hito 5 parcial/bloqueado: sin escritura CMS/SharePoint, sin CAS Runtime, sin Graph app permission comprobado, sin PA-01…PA-05 ni round-trip sintético.
+- Gates: EXTERNAL_INTEGRATION_READ_ONLY=true; RAW_SOURCE_CAPTURE_MODE="disabled"; cron inactivo; AEAT intacto; RELEASE NO-GO. No afirmar producción validada.
+- Evidencias: [Checklist de capa externa](audits/2026-12-14-EXTERNAL-LAYER-ATOMIC-CHECKLIST.md), [verificación Wix CMS](audits/2026-12-14-WIX-RAWSOURCEOUTBOX-READONLY-VERIFICATION.md), [verificación SharePoint](audits/2026-12-14-SHAREPOINT-RAW-TARGET-READONLY-VERIFICATION.md).
+
+### Reconciliación de lectura SharePoint — 2026-12-14
+
+- Una consulta inicial con identidad Primary enumeró seis raíces. La lectura posterior con ADMIN enumeró ocho y las consultas directas confirmaron 05 y 07 existentes; la diferencia es de visibilidad ACL, no de ausencia física.
+- Las ACL de 05/07 solo devolvieron Propietarios=owner y la service identity=owner; la identidad Primary no puede listarlas. 08 RAW devuelve Owners=owner, Members=read y service identity=owner.
+- El writer inserta `_QA_SINTETICO` tras el primer segmento 08; se consultó la ruta exacta bajo 08 y no existe. También faltan QA roots bajo 05/06/07/08. No se crearon carpetas por el gate read-only.
+- Una anotación histórica del 2026-12-13 reportó rutas QA creadas; esa anotación no coincide con la lectura actual de los paths esperados por el writer RAW. La lectura del 2026-12-14 y el mapa físico `RAW-SOURCE-EIGHT-ROOT-MAP.md` confirman que el subárbol QA RAW sigue sin provisionar; no se usa el registro histórico como prueba de disponibilidad actual.
+
+## Cierre de transporte RAW — refresh 401 completo y PRs integradas (2026-12-14)
+
+- PR #1352 integrada en main: `a028f98eab650cae2d2cffa66b90b2a42cffa330`. Backend push run 8235 SUCCESS, Documentation run 1009 SUCCESS, Secret scanning run 7488 SUCCESS.
+- PR #1353 integrada en main: `a894cacb157caaa4772e87a8d9f78f7a13115fd5`. Amplía el requester RAW con refresh 401 y retry policy a descubrimiento de drives, resolución de carpetas, reconciliación 409/412, PUT y read-back. C3 mantiene su requester previo.
+- CI de PR #1353: Backend run 8236 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, SDK checks y ESLint); Secret scanning run 7489 SUCCESS. npm audit sigue SKIPPED por configuración.
+- Checklist EXT-04/05 actualizada a DONE en código/offline CI. No implica Graph Runtime probado.
+- Gates siguen cerrados: `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, cron inactivo, sin escrituras Wix/SharePoint/Power Automate.
+- Bloqueos externos concretos: falta provisionar `_QA_SINTETICO` y year/month bajo RAW canónico; no se ha verificado app role Graph/Sites.Selected; Wix CMS solo leído (cero filas); CAS físico y round-trip sin probar; PA-01…PA-05 sin inventario accesible. RELEASE NO-GO.
+- La integración de código está completada para los hitos 1–3. Los hitos 4–5 no se simulan ni se dan por cerrados sin permisos/evidencia real.
+
+## npm audit — deuda moderada observada en main (2026-12-14)
+
+- Backend push run 8239 ejecutó `npm audit` y subió el artefacto `npm-dependency-audit` (ID 16708587308). Resultado: 13 moderate, 0 low, 0 high y 0 critical. El paso audit y el upload finalizaron SUCCESS.
+- Afecta tooling (`eslint@8.25.0`, `@wix/eslint-plugin-cli@1.0.2`, glob/rimraf y cachés) y transitivos Wix/runtime, incluyendo `i18next@25.10.10` vía `@wix/essentials@1.0.15`.
+- No se aplicó `npm audit fix` ni overrides masivos: la corrección sugerida de ESLint es major (10.x) y hay dependencias Wix que requieren comprobar compatibilidad. Deuda moderate abierta, no audit limpio.
+- Informe: [NPM dependency audit](audits/2026-12-14-NPM-DEPENDENCY-AUDIT.md).
+
+
+## Revalidación de Capa 3 — PR #1357 (2026-12-14)
+
+- Rama vigente: `feat/capa3-hitos-4-5-clean-20261214`; PR [#1357](https://github.com/nachoortegazgz/marianmadridz/pull/1357), abierta y Draft; HEAD validado `4658572102f7a089272c016f029db568dfde52cf`.
+- CI de ese HEAD: Backend offline quality gates run 49193591985 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, SDK Wix y ESLint); Secret scanning run 49193591944 SUCCESS; PowerShell syntax run 49193591927 SUCCESS; Documentation quality run 49193591939 SUCCESS para enlaces cambiados (chequeo global SKIPPED). `npm audit` SKIPPED; no se declara audit PASS.
+- Hitos 4–5 permanecen parciales: cron fail-closed y consola RAW implementados offline; E2E offline productor sintético→outbox→lock→Graph mock→read-back SHA-256→recibo/cuarentena integrado en Layer 2. No es prueba Runtime.
+- Pendiente: productores reales sin wiring RAW; reproceso de cuarentena como evento nuevo enlazado; VerifyOnly real con ClientId y evidencia Sites.Selected/subárboles QA; Wix Secrets Manager y Graph/CMS Runtime sin validar.
+- Estado: NO-GO para cierre de Capa 3 y producción. No fusionar por el mero CI verde. Se preservan `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, outbox append-only y núcleo AEAT intacto.
+- Informe de detalle: [Capa 3 — readiness Hitos 4 y 5](audits/2026-12-14-CAPA3-HITOS-4-5-READINESS.md).
+
+
+## Evidencia SharePoint en vivo — 2026-12-14
+
+- Conexión delegada a `marian@marianmadrid.onmicrosoft.com`: sitio `MarianMadridCumplimiento` y biblioteca canónica `MarianMadrid_RegistroFiscal` resueltos; DriveId coincide con el canónico del proyecto.
+- Lectura del raíz: solo aparecen las raíces 01, 02, 03, 04, 06 y 08. Faltan 05 y 07 (404).
+- RAW root bajo 08 contiene ocho carpetas de dominio vacías; RAW inventario bajo 06 contiene `Movimientos_Fuente` vacía. Las rutas `_QA_SINTETICO` previstas comprobadas devuelven 404.
+- El permiso Graph delegado no demuestra el grant de aplicación `Sites.Selected: write`; falta VerifyOnly con ClientId real.
+- No se hicieron escrituras. Estado: NO-GO para round-trip físico, cron, captura productiva y cierre Capa 3. Detalle: [verificación SharePoint en vivo y readiness](audits/2026-12-14-CAPA3-HITOS-4-5-READINESS.md).
+
+
+## Wix CMS — comprobación real en solo lectura (2026-12-14)
+
+- Sitio `Marian Madrid Peluquería y Estética`, siteId `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado Draft, Velo habilitado, última actualización visible 2026-12-09 16:28. No se demuestra que el HEAD Git de PR #1357 esté desplegado.
+- API CMS devolvió 45 colecciones. `RawSourceOutbox` existe (revisión 19); `serialized` está cifrado; `payload` y metadatos no. ACL de colección insert/update/remove/read = ADMIN.
+- También existen CitasF2, ControlOperativo, MovimientosCaja, RegistrosHorariosStaff y TransaccionesTPV.
+- Corrige la afirmación histórica de que RawSourceOutbox faltaba: su existencia/esquema están confirmados, pero no su escritura efectiva en Runtime ni los registros/wiring/round-trip.
+- No se modificó Wix CMS ni SharePoint. Readiness sigue NO-GO por deploy/secretos, productores, ACL Graph, estructura QA y replay. Detalle: [readiness Capa 3](audits/2026-12-14-CAPA3-HITOS-4-5-READINESS.md).
+
+
+- Consulta CMS de `RawSourceOutbox` con `returnTotalCount=true`: total 0 registros; muestra vacía. La colección y su esquema existen, pero no hay eventos RAW almacenados. Consulta solo lectura, sin payloads ni escrituras.
+
+
+## Integración Capa 3 — PR #1357 (2026-12-14)
+
+- PR #1357 se marcó Ready for review y se integró por squash en `main` con commit `350cc5268fceaa59d7fdf084d97d701bf8da28a5`.
+- El HEAD fusionado `f0d1421df64a3ca581207c067cd8224f338c970c` tenía los cuatro controles CI en `completed/success`: Backend run 8261, PowerShell syntax run 67, Documentation quality run 1037 y Secret scanning run 7514.
+- La integración incorpora el worker RAW fail-closed, consola operativa, lock CAS/fencing, E2E offline y script `-VerifyOnly`. La fusión permite sincronizar la base de código con Wix para su validación, pero no acredita despliegue/sincronización Runtime.
+- Invariantes preservados: `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, núcleo AEAT intacto, sin escrituras Wix/SharePoint/Power Automate.
+- NO-GO operativo sigue vigente para captura, cron con acceso, Graph delivery y round-trip físico. Persisten los pendientes de productores, replay seguro de cuarentena, permisos/árbol QA, secretos y Runtime.
+
+## Frontera RAW best-effort — PR #1358
+
+- PR #1358 se ha reconstruido sobre el nuevo `main`; comparación limpia: 2 commits ahead, 0 behind, 5 archivos.
+- Incluye `dispatchRawSourceBestEffort`, tests de fallo síncrono/asíncrono/logger, integración del test en Layer 2 y checklist de secretos/permisos M365.
+- La conexión de productores permanece pendiente: el contrato RAW usa dominios lógicos `bookings`, `tpv`, `labor` (no nombres de carpetas), `occurredAt` ISO-8601 string y payload JSON minimizado. El webmethod laboral sigue protegido por `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- No etiquetar eventos reales como `synthetic-qa` sin una separación Preview/producción verificable. No se cambia ningún gate.
+- CI del HEAD inicial `745777f9bf899caf7d572f27d0bd22d0837f17bb`: Backend run 8264 fue cancelado al actualizarse la rama después de Layer 1 y Layer 2 SUCCESS; Documentation quality run 1040 SUCCESS y Secret scanning run 7517 SUCCESS. En el HEAD actualizado `c240f3042b983d361f92b1e1d8baeb8aedc9c919`, Backend run 8265 está en ejecución; Documentation quality run 1041 SUCCESS y Secret scanning run 7518 SUCCESS. Registrar el resultado final tras completar el workflow.
+
+
+---
+
+## Cierre de sesión — Capa 3 / PR #1358 (2026-12-14)
+
+### Integración confirmada
+- PR [#1358](https://github.com/nachoortegazgz/marianmadridz/pull/1358) integrada por squash en `main` tras completar el test offline del HEAD exacto `802d159f95a658457e0eb255d2e7752bda210ccd`.
+- Commit de merge: `3239e85ddeac20a6ca50bff45d4c36c157ffc713`.
+- Antes del merge: Backend offline quality gates run **8266 SUCCESS** (Layer 1, Layer 2, suite offline completa, pruebas P0, verificadores SDK y ESLint); Documentation quality run **1042 SUCCESS**; Secret scanning run **7519 SUCCESS**. PowerShell syntax no aplicaba a esta PR.
+- npm audit y publicación del informe constaron como SKIPPED en el workflow; no se consideran verificados.
+- La integración añade `dispatchRawSourceBestEffort`, que contiene fallos sync/async del writer y fallos del logger sin propagar errores al flujo comercial; diagnósticos limitados a código sanitizado y traceId. Añade pruebas de éxito, rechazo async, throw sync y logger fallido, integradas en Layer 2.
+- Añade checklist de secretos Graph Wix y concesión Sites.Selected con rol mínimo write y preflight anti-duplicados.
+
+### Estado técnico consolidado
+- PR #1357 sigue integrada en `main` en `350cc5268fceaa59d7fdf084d97d701bf8da28a5`; PR #1358 añade la frontera best-effort.
+- No se conectaron productores Bookings, TPV, cierre Z ni fichajes. Los contratos requieren dominios lógicos `bookings`, `tpv`, `labor`, `occurredAt` ISO-8601 con zona, payload minimizado y whitelist PII. No usar nombres de carpetas como sourceDomain.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` sigue bloqueando la persistencia de fichajes; no eludirlo.
+- No hay aislamiento Preview/producción verificable que permita etiquetar eventos reales como `synthetic-qa` con seguridad.
+- SharePoint: sitio/biblioteca canónicos identificados; lectura física de esta sesión encontró ausentes las raíces 05 y 07 y rutas QA comprobadas con 404. Grant app-only efectivo en el sitio canónico y token Runtime no acreditados.
+- Wix: `RawSourceOutbox` existe, revisión 19, esquema consultado y cero elementos. La existencia de la colección no acredita productor conectado ni Runtime desplegado.
+- No hay evidencia de read-back físico Graph SHA-256 ni prueba E2E externa.
+
+### Invariantes y decisión operativa
+- `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RAW_SOURCE_CAPTURE_MODE="disabled"` permanecen sin cambios.
+- No habilitar cron, productores, captura, Graph delivery ni escrituras externas.
+- Núcleo AEAT intacto. No realizar mutaciones Wix, SharePoint o Power Automate.
+- Capa 3 **no está completa**; estado operativo **NO-GO** para captura/entrega y producción.
+
+### Siguiente sesión — secuencia ejecutable
+1. Consultar CI post-merge del SHA `3239e85ddeac20a6ca50bff45d4c36c157ffc713`; distinguir backend, documentación, secret scanning y cualquier workflow no aplicable.
+2. Revisar y reconciliar contratos auténticos en los bordes de Bookings V2, eCommerce Orders/Transactions, Cashier/TPV, cierre Z y fichajes. No inferir payloads ni emitir después de normalización cuando se exige captura RAW original.
+3. Definir separación de entorno verificable Preview/Live y procedencia de fixture; añadir pruebas negativas que impidan captura productiva accidental.
+4. Diseñar whitelist de campos por dominio, minimización PII, eventKey/idempotencyKey estable y timestamp ISO-8601 zonificado; probar sin activar writer.
+5. Resolver la discrepancia del árbol SharePoint físico (raíces 05/07 ausentes) contra el mapa aprobado. No crear raíces ni carpetas QA sin autorización y revisión de ACL.
+6. Verificar secretos en Wix Secrets Manager sin leer/imprimir valores y acreditar token app-only + Sites.Selected: write específicamente en el sitio canónico.
+7. Ejecutar `Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly` solo tras confirmar/corregir IDs y permisos; sigue siendo GET-only.
+8. Validar Runtime/deploy Wix y correspondencia del código desplegado con SHA aprobado; después, solicitar autorización explícita para una prueba sintética aislada.
+9. Solo tras gates, realizar insert/read-back sintético con idempotencia, checksum SHA-256, recibo inmutable y recuperación; documentar evidencias sanitizadas.
+10. Implementar replay de cuarentena y cableado de productores por PR separadas, cada una con tests offline y revisión de seguridad. No activar cron ni transporte real como parte de esas PR.
+
+**Punto exacto de cierre:** PR #1358 fusionada y sus pruebas offline pasan; CI post-merge pendiente de consulta. La infraestructura física, Runtime, productores y E2E externo siguen sin acreditar. Esta integración es una base no bloqueante, no una autorización operativa.

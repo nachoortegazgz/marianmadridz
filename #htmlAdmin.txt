@@ -160,6 +160,14 @@
         <button class="btn btn-accent" id="btnCreateSnapshot" type="button">Preparar paquete y añadir a cola</button>
         <button class="btn btn-outline" id="btnLoadPrepared" type="button">Actualizar cola</button>
       </div>
+      <div style="margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);">
+        <strong>Fuentes RAW · Consola operativa</strong>
+        <div class="btn-group" style="margin:8px 0;">
+          <button class="btn btn-outline" id="btnRawMetrics" type="button">Consultar métricas RAW</button>
+          <button class="btn btn-outline" id="btnRawRecover" type="button">Solicitar recuperación (máx. 25)</button>
+        </div>
+        <div id="rawOutboxStatus" aria-live="polite" style="font-size:12px;color:var(--muted);">Consulta disponible para personal autorizado. La recuperación permanece bloqueada mientras el gate externo esté cerrado.</div>
+      </div>
       <div id="externalDeliveryStatus" style="margin:10px 0;padding:12px;border-radius:10px;background:var(--warning-soft);color:var(--warning);font-size:12px;">
         Estado de transporte: se comprobará la configuración Graph al actualizar la cola.
       </div>
@@ -189,6 +197,8 @@
         EXTERNAL_EVENTS:'EXTERNAL_EVENTS', EXTERNAL_EVENTS_RES:'EXTERNAL_EVENTS_RES',
         EXTERNAL_PREPARE:'EXTERNAL_PREPARE', EXTERNAL_PREPARE_RES:'EXTERNAL_PREPARE_RES',
         EXTERNAL_DELIVER:'EXTERNAL_DELIVER', EXTERNAL_DELIVER_RES:'EXTERNAL_DELIVER_RES',
+        RAW_METRICS:'RAW_METRICS', RAW_METRICS_RES:'RAW_METRICS_RES',
+        RAW_RECOVER:'RAW_RECOVER', RAW_RECOVER_RES:'RAW_RECOVER_RES',
       };
 
       const VALID_TYPES = new Set(Object.values(MESSAGE_TYPES));
@@ -263,6 +273,7 @@
 
       const btnLoadPrepared=$('btnLoadPrepared'), btnCreateSnapshot=$('btnCreateSnapshot'), documentsBody=$('documentsBody');
       const externalDeliveryStatus=$('externalDeliveryStatus');
+      const btnRawMetrics=$('btnRawMetrics'), btnRawRecover=$('btnRawRecover'), rawOutboxStatus=$('rawOutboxStatus');
       let activeExternalRequest = false;
       let activeDeliveryButton = null;
       let externalTransportConfigured = false;
@@ -640,6 +651,17 @@
         setLoading(btnLoadPrepared, true);
         send(MESSAGE_TYPES.EXTERNAL_EVENTS, { limit: 25 });
       });
+      btnRawMetrics.addEventListener('click', () => {
+        setLoading(btnRawMetrics, true);
+        send(MESSAGE_TYPES.RAW_METRICS, { limit: 25 });
+      });
+      btnRawRecover.addEventListener('click', () => {
+        if (activeExternalRequest) return;
+        if (!window.confirm('Se solicitará una recuperación RAW sintética acotada a 25 registros. Si el gate externo está cerrado, la operación devolverá BLOCKED sin acceder al transporte. ¿Continuar?')) return;
+        activeExternalRequest = true;
+        setLoading(btnRawRecover, true);
+        send(MESSAGE_TYPES.RAW_RECOVER, { limit: 25 });
+      });
       btnCreateSnapshot.addEventListener('click', () => {
         const year = Number(fiscalYear.value);
         const quarter = Number(fiscalQuarter.value);
@@ -806,6 +828,31 @@
               send(MESSAGE_TYPES.EXTERNAL_EVENTS, { limit: 25 });
             } else {
               err(error?.message || 'No se pudo preparar el paquete ni registrar el evento.');
+            }
+            break;
+          case 'RAW_METRICS_RES':
+            setLoading(btnRawMetrics, false);
+            if (ok) {
+              const metrics = data || {};
+              if (rawOutboxStatus) rawOutboxStatus.textContent =
+                'RAW sintético · Pendientes: ' + String(metrics.pending ?? '—') +
+                ' · Entregados: ' + String(metrics.delivered ?? '—') +
+                ' · Cuarentena: ' + String(metrics.quarantined ?? '—') +
+                ' · Gate externo solo lectura: ' + (metrics.externalReadOnly === true ? 'ACTIVO' : 'INACTIVO');
+            } else if (rawOutboxStatus) {
+              rawOutboxStatus.textContent = 'No se pudieron consultar métricas RAW: ' + String(error?.code || error?.message || 'ERROR');
+            }
+            break;
+          case 'RAW_RECOVER_RES':
+            activeExternalRequest = false;
+            setLoading(btnRawRecover, false);
+            if (ok && rawOutboxStatus) {
+              rawOutboxStatus.textContent = 'Recuperación: ' + String(data?.status || 'SUCCESS') +
+                ' · Intentos: ' + String(data?.attempted ?? 0) +
+                ' · Entregados: ' + String(data?.delivered ?? 0) +
+                ' · Pendientes: ' + String(data?.pending ?? 0);
+            } else if (rawOutboxStatus) {
+              rawOutboxStatus.textContent = 'Recuperación bloqueada o fallida: ' + String(error?.code || data?.error?.code || 'ERROR');
             }
             break;
           case 'EXTERNAL_DELIVER_RES':

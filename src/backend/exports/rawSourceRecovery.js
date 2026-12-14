@@ -11,9 +11,14 @@ export async function recoverPendingRawSourceEvents({
     limit = 25,
     offset = 0,
     maxPages = 100,
+    beforeAttempt,
+    recoveryRunId,
 } = {}) {
     if (!outbox || typeof outbox.listPending !== "function" ||
-        typeof outbox.markDelivered !== "function" || typeof transport !== "function") {
+        typeof outbox.markDelivered !== "function" ||
+        typeof outbox.appendRecoveryEvent !== "function" ||
+        typeof transport !== "function" ||
+        typeof recoveryRunId !== "string" || !recoveryRunId.trim()) {
         return {
             status: "NOT_CONFIGURED", attempted: 0, delivered: 0, pending: 0,
             failures: [], nextOffset: 0, hasMore: false,
@@ -77,6 +82,27 @@ export async function recoverPendingRawSourceEvents({
             !/^[a-f0-9]{64}$/.test(record.contentChecksum) ||
             typeof record.relativePath !== "string" ||
             typeof record.fileName !== "string") {
+            const quarantineEligible = record?.environment === "synthetic-qa" &&
+                typeof record.eventKey === "string" && record.eventKey.length > 0 &&
+                /^[a-f0-9]{64}$/.test(record.contentChecksum || "") &&
+                typeof record.eventId === "string" && record.eventId.length > 0;
+            if (quarantineEligible) {
+                try {
+                    await outbox.appendRecoveryEvent({
+                        record,
+                        recoveryRunId,
+                        phase: "QUARANTINED",
+                        errorCode: "RAW_RECOVERY_RECORD_INVALID",
+                    });
+                } catch (error) {
+                    failures.push({
+                        eventId: record.eventId,
+                        errorCode: "RAW_RECOVERY_QUARANTINE_AUDIT_FAILED",
+                        auditErrorCode: String(error?.code || "RAW_OUTBOX_RECOVERY_EVENT_FAILED"),
+                    });
+                    continue;
+                }
+            }
             failures.push({
                 eventId: record?.eventId || null,
                 errorCode: "RAW_RECOVERY_RECORD_INVALID",
@@ -84,10 +110,37 @@ export async function recoverPendingRawSourceEvents({
             continue;
         }
 
-        attempted++;
-        let deliveryVerified = false;
+        if (typeof beforeAttempt === "function") {
+            try {
+                await beforeAttempt(record);
+            } catch (error) {
+                failures.push({
+                    eventId: record.eventId,
+                    errorCode: String(error?.code || "RAW_RECOVERY_LOCK_LOST"),
+                });
+                break;
+            }
+        }
+
         try {
-            const receipt = await transport({
+            await outbox.appendRecoveryEvent({
+                record,
+                recoveryRunId,
+                phase: "ATTEMPT_STARTED",
+            });
+        } catch (error) {
+            failures.push({
+                eventId: record.eventId,
+                errorCode: "RAW_RECOVERY_ATTEMPT_AUDIT_FAILED",
+                auditErrorCode: String(error?.code || "RAW_OUTBOX_RECOVERY_EVENT_FAILED"),
+            });
+            break;
+        }
+
+        attempted++;
+        let receipt;
+        try {
+            receipt = await transport({
                 relativePath: record.relativePath,
                 fileName: record.fileName,
                 serialized: record.serialized,
@@ -100,17 +153,76 @@ export async function recoverPendingRawSourceEvents({
                     code: "RAW_RECOVERY_DELIVERY_UNVERIFIED",
                 });
             }
-            deliveryVerified = true;
-            await outbox.markDelivered({ ...record, status: "DELIVERED", transport: receipt });
-            delivered++;
+        } catch (error) {
+            const errorCode = String(error?.code || "RAW_RECOVERY_DELIVERY_FAILED");
+            const uncertain = errorCode === "RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN";
+            try {
+                await outbox.appendRecoveryEvent({
+                    record,
+                    recoveryRunId,
+                    phase: uncertain ? "DELIVERY_UNCERTAIN" : "DELIVERY_FAILED",
+                    errorCode,
+                });
+            } catch (auditError) {
+                failures.push({
+                    eventId: record.eventId,
+                    errorCode: "RAW_RECOVERY_RESULT_AUDIT_FAILED",
+                    causeCode: errorCode,
+                    auditErrorCode: String(auditError?.code || "RAW_OUTBOX_RECOVERY_EVENT_FAILED"),
+                });
+                break;
+            }
+            failures.push({
+                eventId: record.eventId,
+                errorCode,
+                outcome: uncertain ? "UNCERTAIN" : "FAILED",
+            });
+            continue;
+        }
+
+        try {
+            await outbox.appendRecoveryEvent({
+                record,
+                recoveryRunId,
+                phase: "DELIVERY_VERIFIED",
+            });
         } catch (error) {
             failures.push({
                 eventId: record.eventId,
-                deliveryVerified,
-                ...(deliveryVerified ? { causeCode: String(error?.code || "RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED") } : {}),
-                errorCode: deliveryVerified
-                    ? "RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED"
-                    : String(error?.code || "RAW_RECOVERY_DELIVERY_FAILED"),
+                deliveryVerified: true,
+                errorCode: "RAW_RECOVERY_RESULT_AUDIT_FAILED",
+                auditErrorCode: String(error?.code || "RAW_OUTBOX_RECOVERY_EVENT_FAILED"),
+            });
+            break;
+        }
+
+        try {
+            await outbox.markDelivered({ ...record, status: "DELIVERED", transport: receipt });
+            delivered++;
+        } catch (error) {
+            const causeCode = String(error?.code || "RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED");
+            try {
+                await outbox.appendRecoveryEvent({
+                    record,
+                    recoveryRunId,
+                    phase: "RECEIPT_UNCONFIRMED",
+                    errorCode: causeCode,
+                });
+            } catch (auditError) {
+                failures.push({
+                    eventId: record.eventId,
+                    deliveryVerified: true,
+                    errorCode: "RAW_RECOVERY_RECEIPT_AUDIT_FAILED",
+                    causeCode,
+                    auditErrorCode: String(auditError?.code || "RAW_OUTBOX_RECOVERY_EVENT_FAILED"),
+                });
+                break;
+            }
+            failures.push({
+                eventId: record.eventId,
+                deliveryVerified: true,
+                errorCode: "RAW_OUTBOX_DELIVERY_RECEIPT_UNCONFIRMED",
+                causeCode,
             });
         }
     }

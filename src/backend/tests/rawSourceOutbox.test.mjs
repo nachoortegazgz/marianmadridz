@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createRawSourceOutboxAdapter } from "../exports/rawSourceOutbox.js";
+import { serializeRawSourceEnvelope } from "../rawSource/rawEnvelope.js";
 
 function memoryStore() {
     const rows = new Map();
@@ -16,7 +17,7 @@ function memoryStore() {
     };
 }
 
-// Required fields captured from the live Wix RawSourceOutbox schema revision 18
+// Required fields captured from the live Wix RawSourceOutbox schema revision 19
 // (2026-12-13). attempt and transportItemId are optional receipt-only fields.
 const PHYSICAL_REQUIRED_FIELDS = [
     "recordType",
@@ -102,7 +103,7 @@ test("raw outbox reservation satisfies the live Wix CMS required field contract"
     assert.ok(result.item.occurredAt instanceof Date);
 });
 
-test("reservation rejects envelopes missing fields required by the physical CMS collection", async () => {
+test("reservation rejects envelopes missing the required raw payload object", async () => {
     const store = memoryStore();
     const adapter = createRawSourceOutboxAdapter({
         getItemFn: store.getItem,
@@ -110,7 +111,7 @@ test("reservation rejects envelopes missing fields required by the physical CMS 
         hashFn: async () => "b".repeat(64),
     });
     await assert.rejects(
-        adapter.reserveEvent({ ...sample, serialized: JSON.stringify({ ...sampleEnvelope, eventType: undefined }) }),
+        adapter.reserveEvent({ ...sample, serialized: JSON.stringify({ ...sampleEnvelope, rawPayload: undefined }) }),
         { code: "RAW_OUTBOX_PHYSICAL_REQUIRED_FIELDS_MISSING" }
     );
 });
@@ -246,4 +247,155 @@ test("listPending skips immutable reservations that already have matching delive
     assert.equal(page.scannedCount, 2);
     assert.equal(page.nextOffset, 2);
     assert.equal(page.hasMore, false);
+});
+
+
+test("maps envelope metadata to the documented RawSourceOutbox business fields without exposing raw payload", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async (value) => createHash("sha256").update(String(value), "utf8").digest("hex"),
+    });
+    const envelope = {
+        ...sampleEnvelope,
+        sourceSystem: "WIX_STORES",
+        sourceCollection: "Stores/Orders",
+        sourceRecordId: "order-001",
+        correlationId: "corr-001",
+        traceId: "trace-001",
+        testRunId: "run-001",
+    };
+    const record = {
+        ...sample,
+        serialized: JSON.stringify(envelope),
+        status: "PENDING",
+    };
+    const result = await adapter.reserveEvent(record);
+    const item = result.item;
+    assert.equal(item.eventId, envelope.eventId);
+    assert.equal(item.eventType, envelope.eventType);
+    assert.equal(item.sourceModule, envelope.sourceSystem);
+    assert.equal(item.sourceCollection, envelope.sourceCollection);
+    assert.equal(item.sourceItemId, envelope.sourceRecordId);
+    assert.equal(item.traceId, envelope.traceId);
+    assert.equal(item.correlationId, envelope.correlationId);
+    assert.equal(item.idempotencyKey, record.eventKey);
+    assert.equal(item.schemaVersion, envelope.schemaVersion);
+    assert.deepEqual(item.payload, { storageField: "serialized", contentChecksum: record.contentChecksum });
+    assert.equal(item.payloadHash, createHash("sha256").update(serializeRawSourceEnvelope(envelope.rawPayload), "utf8").digest("hex"));
+    assert.equal(item.contentChecksum, record.contentChecksum);
+    assert.equal(item.deliveryStatus, "PENDING");
+    assert.equal(item.deliveryAttempts, 0);
+    assert.equal(item.environment, "synthetic-qa");
+    assert.equal(item.testRunId, envelope.testRunId);
+    assert.ok(item.createdAt instanceof Date);
+    assert.equal(item.nextAttemptAt, null);
+    assert.equal(item.deliveredAt, null);
+    assert.equal(item.lastDeliveryError, "");
+    for (const field of ["eventId", "eventType", "sourceModule", "sourceCollection", "sourceItemId", "occurredAt", "traceId", "correlationId", "idempotencyKey", "schemaVersion", "payload", "payloadHash", "contentChecksum", "deliveryStatus", "deliveryAttempts", "nextAttemptAt", "deliveredAt", "lastDeliveryError", "environment", "testRunId", "createdAt"]) {
+        assert.ok(Object.hasOwn(item, field), `missing RawSourceOutbox business field: ${field}`);
+    }
+    assert.equal(item.payload.orderId, undefined);
+});
+
+
+test("recovery audit events are deterministic, append-only and contain no source payload", async () => {
+    const store = memoryStore();
+    const hashFn = async (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn,
+    });
+    const first = await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "recovery-run-001",
+        phase: "ATTEMPT_STARTED",
+    });
+    const replay = await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "recovery-run-001",
+        phase: "ATTEMPT_STARTED",
+    });
+    assert.equal(first.created, true);
+    assert.equal(replay.created, false);
+    assert.equal(first.item._id, replay.item._id);
+    assert.equal(first.item.recordType, "RAW_SOURCE_EVENT");
+    assert.equal(first.item.status, "RECOVERY_EVENT");
+    assert.equal(first.item.eventType, "RAW_SOURCE_RECOVERY_ATTEMPT_STARTED");
+    assert.equal(first.item.deliveryStatus, "ATTEMPT_STARTED");
+    assert.equal(first.item.idempotencyKey, first.item.eventKey);
+    const auditEnvelope = JSON.parse(first.item.serialized);
+    assert.equal(auditEnvelope.rawPayload.originalEventKey, sample.eventKey);
+    assert.equal(auditEnvelope.rawPayload.originalContentChecksum, sample.contentChecksum);
+    assert.equal(auditEnvelope.rawPayload.recoveryRunId, "recovery-run-001");
+    assert.equal(Object.hasOwn(auditEnvelope.rawPayload, "orderId"), false);
+    assert.equal(first.item.payload.contentChecksum, first.item.contentChecksum);
+    assert.equal(store.rows.size, 1);
+});
+
+
+
+test("quarantine event suppresses the immutable invalid reservation from future recovery pages", async () => {
+    const store = memoryStore();
+    const hashFn = async (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
+    const queryItemsFn = async ({ limit, offset }) => {
+        const all = [...store.rows.values()].filter((row) =>
+            row.recordType === "RAW_SOURCE_EVENT" &&
+            row.status === "PENDING" &&
+            row.environment === "synthetic-qa"
+        );
+        const items = all.slice(offset, offset + limit);
+        return { items, totalCount: all.length, hasNext: offset + items.length < all.length };
+    };
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        queryItemsFn,
+        hashFn,
+    });
+    await adapter.reserveEvent(sample);
+    await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "quarantine-run-001",
+        phase: "QUARANTINED",
+        errorCode: "RAW_RECOVERY_RECORD_INVALID",
+    });
+    const page = await adapter.listPending({ limit: 10, offset: 0 });
+    assert.equal(page.items.length, 0);
+    assert.equal(page.scannedCount, 1);
+    assert.equal(page.nextOffset, 1);
+    assert.equal(page.hasMore, false);
+    assert.equal(store.rows.size, 2);
+    assert.equal(store.rows.get("raw_" + await hashFn(sample.eventKey)).status, "PENDING");
+});
+
+
+test("quarantine audit identity and content remain stable across recovery run IDs", async () => {
+    const store = memoryStore();
+    const hashFn = async (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn,
+    });
+    const first = await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "quarantine-run-first",
+        phase: "QUARANTINED",
+        errorCode: "RAW_RECOVERY_RECORD_INVALID",
+    });
+    const replay = await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "quarantine-run-replay",
+        phase: "QUARANTINED",
+        errorCode: "RAW_RECOVERY_RECORD_INVALID",
+    });
+    assert.equal(first.created, true);
+    assert.equal(replay.created, false);
+    assert.equal(replay.item._id, first.item._id);
+    assert.equal(replay.item.contentChecksum, first.item.contentChecksum);
+    const envelope = JSON.parse(replay.item.serialized);
+    assert.equal(envelope.rawPayload.recoveryRunId, "QUARANTINE");
 });
