@@ -1,6 +1,6 @@
 # Estado vigente — corte 2026-12-14 18:20 Europe/Madrid
 
-**HEAD de `main`:** `9a2ca731f752902eea23449453d1ac8bf9b18b19`.
+**HEAD de `main` al actualizar este PR:** `de740ba503067c65689926f55e23dcbfe16f92c7` (PR #1364 mergeada en `9a2ca731f752902eea23449453d1ac8bf9b18b19`; después se añadió el anexo teórico `CAPA-EXTERNA-ANEXO-DETALLES-IMPLEMENTACION.md`).
 
 ## Cambios integrados después del corte anterior
 
@@ -21,6 +21,7 @@
 - SharePoint: las lecturas del 2026-12-14 detectaron ausentes las raíces 05 y 07 y las rutas QA comprobadas; grant app-only efectivo en el sitio canónico, ACL efectiva y token Runtime no acreditados.
 - `RawSourceOutbox` existe en Wix CMS (revisión 19), pero la última consulta documentada devolvió cero registros. No hay insert Runtime ni round-trip Graph/SharePoint acreditados.
 - Power Automate no está certificado como desplegado/configurado/ejecutándose.
+- El anexo recién añadido `docs/architecture/CAPA-EXTERNA-ANEXO-DETALLES-IMPLEMENTACION.md` es un diseño teórico no validado contra el contrato de código. No usarlo como instrucción de implementación mientras no se reconcilien sus dominios en mayúsculas, rutas propuestas, recuento de cron y recomendaciones de limpieza/activación de flags con los esquemas y gates vigentes. La captura RAW sigue bloqueada.
 
 ## Decisión
 
