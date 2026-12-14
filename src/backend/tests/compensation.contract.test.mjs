@@ -50,7 +50,7 @@ test("COMPENSATION-03 original sale replay checks current Wix payment status bef
   assert.match(block, /Wix order is no longer in a paid state/);
   assert.match(crons, /if \(origin === "WIX_ECOM_PAYMENT_WEBHOOK" && recoveryProcessor !== "EVENT_LOG_ORDER"\)/);
   const rectificationStart = crons.indexOf('if (recoveryProcessor === "EVENT_LOG")', start);
-  const rectificationEnd = crons.indexOf("const amount = Number(payload.totalAmount", rectificationStart);
+  const rectificationEnd = crons.indexOf("FISCAL_RECOVERY_PROCESSOR_UNSUPPORTED_OR_PAYLOAD_INCOMPLETE", rectificationStart);
   const rectificationBlock = crons.slice(rectificationStart, rectificationEnd);
   assert.match(rectificationBlock, /fiscalPayload\.eventType === "RECTIFICATIVA"/);
   assert.match(rectificationBlock, /fiscalPayload\.movementType === "REEMBOLSO"/);
