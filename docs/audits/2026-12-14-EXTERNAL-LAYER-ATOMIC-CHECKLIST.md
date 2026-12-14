@@ -30,12 +30,12 @@ Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
 | EXT-11 | Recibo de entrega separado e inmutable | PARTIAL | Adaptador inserta recibo independiente; falta cobertura de concurrencia/runtime. |
 | EXT-12 | Clasificar outcome incierto sin duplicar | PARTIAL | Helper clasifica fallo de red; reconciliación de resultado ambiguo debe probarse con idempotencia remota. |
 | EXT-13 | Cuarentena auditable bajo RAW canónico | PENDING | Definir schema, hash, motivo, referencias y retención; no crear raíz nueva. |
-| EXT-14 | Reproceso manual idempotente | PARTIAL | Existe `recoverPendingRawSourceEvents`; falta interfaz/procedimiento autenticado y concurrencia. |
-| EXT-15 | Lock distribuido con CAS en ControlOperativo | PENDING | Diseño e implementación con owner, lease, expiración y liberación segura. |
+| EXT-14 | Reproceso manual idempotente | PARTIAL | WebMethod `runManualRawSourceRecovery` limitado a Admin y lote máximo 25; bloqueado antes de cualquier acceso mientras `EXTERNAL_INTEGRATION_READ_ONLY=true`. Ejecución Runtime no autorizada. |
+| EXT-15 | Lock distribuido con CAS en ControlOperativo | PARTIAL | `rawSourceRecoveryLock.js` reutiliza `WEBHOOK_CLAIM` existente: identidad global determinista, `traceId` como owner token, `version` como fencing generation, `expiresAt` como lease y CAS condicional para takeover/release. CI del SHA nuevo pendiente. |
 | EXT-16 | Pruebas de lock concurrente/expiración | PENDING | Simular dos workers, lease expirado, takeover y error de liberación. |
 | EXT-17 | Cron de recuperación con gate | PENDING | Solo tras EXT-10..16; no activar antes. |
 | EXT-18 | Tests integrados de refresh, PUT, read-back y duplicados | PARTIAL | Tests helper existentes; falta contrato del transporte completo. |
-| EXT-19 | CI completo del SHA final | BLOCKED | Run 8187 falló Layer 2 antes de la corrección C3/RAW; nuevo run tras `e74ab8f` requerido. |
+| EXT-19 | CI completo del SHA final | PARTIAL | SHA `57fba88663f4ec8546688c932a353b209cc79b4c`: Backend quality gates SUCCESS (run 8191; Layer 1, Layer 2, suite offline y ESLint). El SHA posterior con Hito 3 tiene CI 8195/969/7448 pendiente. |
 | EXT-20 | Verificar permisos Graph y ACL del sitio canónico | BLOCKED | Requiere evidencia administrativa/Graph del tenant; no inferir desde secretos no leídos. |
 | EXT-21 | Verificar esquema y permisos efectivos RawSourceOutbox en Runtime | BLOCKED | Requiere lectura Wix CMS autenticada; no hacer inserts en esta fase. |
 | EXT-22 | Round-trip sintético Wix→RAW→Graph→read-back | BLOCKED | Requiere aprobación separada y retirada explícita del gate; no ejecutar ahora. |
@@ -45,6 +45,8 @@ Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
 ## Hitos de ejecución
 
 ### Hito 1 — Transporte confiable y no regresivo
+
+**Estado: DONE en offline CI.** SHA `57fba88663f4ec8546688c932a353b209cc79b4c`; Backend quality gates run 8191 SUCCESS, incluyendo Layer 1, Layer 2, suite offline completa, pruebas P0 y ESLint. Secret scanning y Documentation quality de ese SHA deben constar como SUCCESS antes de considerar la PR mergeable.
 1. Corregir separación C3/RAW en read-back.
 2. Cubrir PUT/read-back con retry policy.
 3. Probar 401, 429, 5xx, red incierta, 409/412 y checksum divergente.
@@ -59,11 +61,13 @@ Salida: transporte offline consistente; sin escrituras externas.
 Salida: trazabilidad inmutable en código y tests.
 
 ### Hito 3 — Recuperación concurrente
-1. Implementar lock CAS en ControlOperativo, lease y owner token.
-2. Asegurar release condicionado al owner y expiración.
-3. Probar dos workers concurrentes, takeover y caída de almacenamiento.
-4. Hacer recuperación manual autenticada y limitada por lote.
-Salida: no duplicación bajo concurrencia offline.
+
+**Estado: IMPLEMENTADO EN CÓDIGO; CI Y RUNTIME PENDIENTES.**
+1. `rawSourceRecoveryLock.js` adquiere un claim global determinista en ControlOperativo mediante CAS existente; `traceId` identifica al propietario, `version` cerca generaciones y `expiresAt` limita el lease.
+2. La liberación es CAS condicionado por estado, propietario y versión; un worker antiguo no puede liberar el lock adquirido por un takeover.
+3. `rawSourceRecoveryLock.test.mjs` cubre dos workers, BUSY, expiración/takeover, fencing y fallo de almacenamiento.
+4. `rawSourceRecoveryAdmin.web.js` expone reproceso manual solo a `Permissions.Admin`, con lote máximo 25. Comprueba el gate `EXTERNAL_INTEGRATION_READ_ONLY` antes de acceder al outbox o al lock.
+Salida: no duplicación demostrada por tests offline; no acredita CAS real ni persistencia Wix Runtime.
 
 ### Hito 4 — Automatización controlada
 1. Añadir cron apagado por feature gate, no por mera presencia del job.
@@ -98,3 +102,4 @@ Salida: evidencia Runtime y decisión GO/NO-GO separada.
 - Corregido en `e74ab8f3e121116a91b13918d09a14dd002a9848`: C3 vuelve a usar su transporte previo y RAW usa `rawGraphFetch` para read-back.
 - El SHA corregido aún debe pasar CI; no atribuir PASS al commit anterior.
 
+\n\n## Implementación Hito 3 — 2026-12-14\n\n- `src/backend/exports/rawSourceRecoveryLock.js`: lock global con claim CAS existente y fencing por versión/owner. No añade campos ni enums CMS, no cambia el esquema ControlOperativo y no usa `ownerToken` retirado.\n- `src/backend/exports/rawSourceRecoveryAdmin.web.js`: WebMethod Admin para recuperación manual acotada; devuelve `BLOCKED` inmediatamente mientras el gate externo siga cerrado.\n- `src/backend/tests/rawSourceRecoveryLock.test.mjs`: pruebas de exclusión mutua, takeover por lease, fencing del owner anterior y fallo de almacenamiento. Incluida en Layer 2.\n- No se activa cron ni se ejecutan escrituras Runtime. La suite offline del nuevo SHA debe validar estos cambios antes de promover EXT-15/16 a DONE.\n
