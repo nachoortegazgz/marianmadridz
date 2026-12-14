@@ -132,6 +132,22 @@ export function createRawSourceOutboxAdapter({
                     }
                     continue;
                 }
+                const quarantineDigest = await hashFn([
+                    record.eventKey,
+                    "QUARANTINED",
+                    "QUARANTINED",
+                ].join("|"));
+                const quarantine = await read("raw_" + quarantineDigest + "_recovery");
+                if (quarantine) {
+                    if (quarantine.recordType !== "RAW_SOURCE_EVENT" ||
+                        quarantine.status !== "RECOVERY_EVENT" ||
+                        quarantine.eventType !== "RAW_SOURCE_RECOVERY_QUARANTINED" ||
+                        quarantine.correlationId !== record.eventKey ||
+                        quarantine.environment !== record.environment) {
+                        throw fail("RAW_OUTBOX_QUARANTINE_EVENT_CONFLICT");
+                    }
+                    continue;
+                }
                 pending.push(record);
             }
             return {
@@ -203,6 +219,7 @@ export function createRawSourceOutboxAdapter({
                 sourceDomain: record.sourceDomain,
                 occurredAt: new Date(record.occurredAt).toISOString(),
                 traceId: recoveryRunId,
+                correlationId: record.eventKey,
                 rawPayload,
             };
             const serialized = serializeRawSourceEnvelope(envelope);
@@ -210,7 +227,7 @@ export function createRawSourceOutboxAdapter({
             const payloadHash = await hashFn(serializeRawSourceEnvelope(rawPayload));
             const eventKey = await hashFn([
                 record.eventKey,
-                recoveryRunId,
+                phase === "QUARANTINED" ? "QUARANTINED" : recoveryRunId,
                 phase,
             ].join("|"));
             const auditRecord = {
