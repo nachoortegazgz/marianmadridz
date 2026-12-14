@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createRawSourceOutboxAdapter } from "../exports/rawSourceOutbox.js";
+import { serializeRawSourceEnvelope } from "../rawSource/rawEnvelope.js";
 
 function memoryStore() {
     const rows = new Map();
@@ -102,7 +103,7 @@ test("raw outbox reservation satisfies the live Wix CMS required field contract"
     assert.ok(result.item.occurredAt instanceof Date);
 });
 
-test("reservation rejects envelopes missing fields required by the physical CMS collection", async () => {
+test("reservation rejects envelopes missing the required raw payload object", async () => {
     const store = memoryStore();
     const adapter = createRawSourceOutboxAdapter({
         getItemFn: store.getItem,
@@ -110,7 +111,7 @@ test("reservation rejects envelopes missing fields required by the physical CMS 
         hashFn: async () => "b".repeat(64),
     });
     await assert.rejects(
-        adapter.reserveEvent({ ...sample, serialized: JSON.stringify({ ...sampleEnvelope, eventType: undefined }) }),
+        adapter.reserveEvent({ ...sample, serialized: JSON.stringify({ ...sampleEnvelope, rawPayload: undefined }) }),
         { code: "RAW_OUTBOX_PHYSICAL_REQUIRED_FIELDS_MISSING" }
     );
 });
@@ -246,4 +247,54 @@ test("listPending skips immutable reservations that already have matching delive
     assert.equal(page.scannedCount, 2);
     assert.equal(page.nextOffset, 2);
     assert.equal(page.hasMore, false);
+});
+
+
+test("maps envelope metadata to the documented RawSourceOutbox business fields without exposing raw payload", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async (value) => createHash("sha256").update(String(value), "utf8").digest("hex"),
+    });
+    const envelope = {
+        ...sampleEnvelope,
+        sourceSystem: "WIX_STORES",
+        sourceCollection: "Stores/Orders",
+        sourceRecordId: "order-001",
+        correlationId: "corr-001",
+        traceId: "trace-001",
+        testRunId: "run-001",
+    };
+    const record = {
+        ...sample,
+        serialized: JSON.stringify(envelope),
+        status: "PENDING",
+    };
+    const result = await adapter.reserveEvent(record);
+    const item = result.item;
+    assert.equal(item.eventId, envelope.eventId);
+    assert.equal(item.eventType, envelope.eventType);
+    assert.equal(item.sourceModule, envelope.sourceSystem);
+    assert.equal(item.sourceCollection, envelope.sourceCollection);
+    assert.equal(item.sourceItemId, envelope.sourceRecordId);
+    assert.equal(item.traceId, envelope.traceId);
+    assert.equal(item.correlationId, envelope.correlationId);
+    assert.equal(item.idempotencyKey, record.eventKey);
+    assert.equal(item.schemaVersion, envelope.schemaVersion);
+    assert.deepEqual(item.payload, { storageField: "serialized", contentChecksum: record.contentChecksum });
+    assert.equal(item.payloadHash, createHash("sha256").update(serializeRawSourceEnvelope(envelope.rawPayload), "utf8").digest("hex"));
+    assert.equal(item.contentChecksum, record.contentChecksum);
+    assert.equal(item.deliveryStatus, "PENDING");
+    assert.equal(item.deliveryAttempts, 0);
+    assert.equal(item.environment, "synthetic-qa");
+    assert.equal(item.testRunId, envelope.testRunId);
+    assert.ok(item.createdAt instanceof Date);
+    assert.equal(item.nextAttemptAt, null);
+    assert.equal(item.deliveredAt, null);
+    assert.equal(item.lastDeliveryError, "");
+    for (const field of ["eventId", "eventType", "sourceModule", "sourceCollection", "sourceItemId", "occurredAt", "traceId", "correlationId", "idempotencyKey", "schemaVersion", "payload", "payloadHash", "contentChecksum", "deliveryStatus", "deliveryAttempts", "nextAttemptAt", "deliveredAt", "lastDeliveryError", "environment", "testRunId", "createdAt"]) {
+        assert.ok(Object.hasOwn(item, field), `missing RawSourceOutbox business field: ${field}`);
+    }
+    assert.equal(item.payload.orderId, undefined);
 });
