@@ -17,7 +17,7 @@ function memoryStore() {
     };
 }
 
-// Required fields captured from the live Wix RawSourceOutbox schema revision 18
+// Required fields captured from the live Wix RawSourceOutbox schema revision 19
 // (2026-12-13). attempt and transportItemId are optional receipt-only fields.
 const PHYSICAL_REQUIRED_FIELDS = [
     "recordType",
