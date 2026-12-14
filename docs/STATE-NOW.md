@@ -1103,3 +1103,16 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - Evidencia adicional del Hito 3: Layer 1 SUCCESS, Layer 2 SUCCESS, suite offline completa SUCCESS, P0 SUCCESS, Wix Cart/Transactions/TPV SDK SUCCESS y ESLint SUCCESS. npm audit figura como SKIPPED por configuración de workflow; no se atribuye PASS.
 
 - Endurecimiento Hito 3: `renewRawSourceRecoveryLock` + callback `beforeAttempt` renuevan el lease owner/version antes de cada evento. Tests cubren heartbeat junto a contención y takeover. Validación CI del SHA que incorpora este cambio pendiente.
+
+## Capa externa RAW — Hitos 1, 2 y 3 consolidados (2026-12-14)
+
+- PR #1352 incorpora transporte Graph con reintentos acotados, refresh 401, Retry-After 429, backoff 5xx, outcome incierto, PUT create-only y read-back SHA-256; C3 conserva su transporte previo.
+- Hito 2: eventos append-only deterministas por intento/resultado; eventos ATTEMPT_STARTED, DELIVERY_VERIFIED, DELIVERY_FAILED, DELIVERY_UNCERTAIN y RECEIPT_UNCONFIRMED; QUARANTINED estable entre ejecuciones y exclusión de la reserva original sin mutarla. Si no se persiste el evento de intento, Graph no se invoca.
+- Hito 3: lock global ControlOperativo con claim CAS, fencing, lease, heartbeat y liberación condicionada. WebMethod Admin manual limitado a 25 y bloqueado antes de CMS cuando EXTERNAL_INTEGRATION_READ_ONLY=true.
+- CI HEAD `1ff54baaa5b39a027e42bb41b9a771a498596b61`: Backend quality gates run 8227 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, Wix Cart/Transactions/TPV SDK y ESLint); Documentation quality run 1001 SUCCESS; Secret scanning run 7480 SUCCESS. npm audit SKIPPED por configuración del workflow.
+- Wix CMS lectura real: RawSourceOutbox revision 19; 35 campos en la respuesta; serialized encrypted e immutable; permisos read/insert/update/remove PRIVILEGED; 0 elementos. Sin escrituras.
+- SharePoint lectura real: site/drive IDs coinciden con el destino canónico del código; ocho carpetas RAW de dominio existen y estaban vacías; `_QA_SINTETICO` no existe y `02_Pedidos` no tiene year/month provisionado. ACL ADMIN observada: Propietarios=owner, Integrantes=read, service identity=owner. App roles Graph/Sites.Selected no comprobados.
+- Hito 4 no implementado/activado: no se registra cron ni programación hasta cerrar provisionamiento QA, idempotencia remota, concurrencia física, cuarentena Runtime y alertas.
+- Hito 5 parcial/bloqueado: sin escritura CMS/SharePoint, sin CAS Runtime, sin Graph app permission comprobado, sin PA-01…PA-05 ni round-trip sintético.
+- Gates: EXTERNAL_INTEGRATION_READ_ONLY=true; RAW_SOURCE_CAPTURE_MODE="disabled"; cron inactivo; AEAT intacto; RELEASE NO-GO. No afirmar producción validada.
+- Evidencias: [Checklist de capa externa](audits/2026-12-14-EXTERNAL-LAYER-ATOMIC-CHECKLIST.md), [verificación Wix CMS](audits/2026-12-14-WIX-RAWSOURCEOUTBOX-READONLY-VERIFICATION.md), [verificación SharePoint](audits/2026-12-14-SHAREPOINT-RAW-TARGET-READONLY-VERIFICATION.md).
