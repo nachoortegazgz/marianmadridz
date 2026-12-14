@@ -307,3 +307,43 @@ test("capture-only mode reserves locally without calling Graph or writing a deli
   assert.equal(result.externalDelivery, "BLOCKED_BY_READ_ONLY");
   assert.deepEqual(calls, ["reserve"]);
 });
+
+
+test("public writer accepts a server-side capture resolver through adapters only", async () => {
+  const reserved = [];
+  const result = await writeRawSourceEvent({
+    eventId: "evt-server-di-001",
+    eventType: "BOOKING_CREATED",
+    sourceSystem: "wix-bookings-v2",
+    sourceDomain: "bookings",
+    sourceRecordId: "booking-001",
+    occurredAt: "2026-12-14T12:00:00Z",
+    correlationId: "corr-001",
+    traceId: "trace-001",
+    rawPayload: { bookingId: "booking-001", status: "CONFIRMED" },
+  }, {
+    resolveCaptureContext: async (input, adapters) => {
+      assert.equal(input.eventId, "evt-server-di-001");
+      assert.ok(adapters && typeof adapters === "object");
+      return { authorized: true, environment: "synthetic-qa" };
+    },
+    outbox: {
+      async reserveEvent(record) {
+        reserved.push(record);
+        return { created: true, item: record };
+      },
+    },
+  });
+  assert.equal(result.status, "CAPTURED_LOCAL");
+  assert.equal(reserved.length, 1);
+  assert.equal(reserved[0].environment, "synthetic-qa");
+  assert.equal(reserved[0].eventKey, keyFor({
+    eventId: "evt-server-di-001",
+    sourceSystem: "wix-bookings-v2",
+    sourceDomain: "bookings",
+  }));
+  assert.equal(JSON.parse(reserved[0].serialized).schemaVersion, "1.0.0");
+  assert.deepEqual(JSON.parse(reserved[0].serialized).rawPayload, {
+    bookingId: "booking-001", status: "CONFIRMED",
+  });
+});

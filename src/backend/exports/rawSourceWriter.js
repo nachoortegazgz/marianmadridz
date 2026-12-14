@@ -8,7 +8,12 @@ import { writeRawSourceEventCore } from "backend/exports/rawSourceWriterCore";
  * Caller-supplied environment/Preview flags are rejected by the resolver.
  */
 export async function writeRawSourceEvent(input, adapters = {}) {
-    const context = await resolveRawSourceCaptureContext(input);
+    // Resolver injection is accepted only through this server-side adapter argument;
+    // caller input can never select or override authorization policy.
+    const resolveContext = typeof adapters?.resolveCaptureContext === "function"
+        ? adapters.resolveCaptureContext
+        : resolveRawSourceCaptureContext;
+    const context = await resolveContext(input, adapters);
     if (!context.authorized) {
         return {
             status: "NOT_QUEUED",
