@@ -479,7 +479,7 @@ test('FLOW-CAJA-02 legacy writer remains fail-closed for invalid payloads', asyn
   // > umbral NIF tercero sin recipientTaxId (Ley 11/2021 / Alcabala control)
   const big = await cajas.registerManualTransaction({ totalAmount: 5000, paymentMethod: 'TRANSFERENCIA', channelType: 'ONLINE', transactionId: 'flow-caja-recipient-tax-id' });
   assert.strictEqual(big.status, 'ERROR');
-  assert.strictEqual(big.error.code, 'RECIPIENT_TAX_ID_REQUIRED');
+  assert.strictEqual(big.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
 
   const after = (wixDataMock._store.get('MovimientosCaja') || []).length;
   assert.strictEqual(after, before, 'ningun rechazo escribio en el ledger');
@@ -808,7 +808,7 @@ test('FLOW-CAJA-10B manual presencial legacy writer remains disabled', async () 
        transactionId: 'cash-no-session-001',
     });
     assert.equal(noSession.status, 'ERROR');
-    assert.equal(noSession.error.code, 'CAJA_SESSION_NOT_OPEN');
+    assert.equal(noSession.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
     assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
     assert.equal((wixDataMock._store.get('CajaActual') || []).length, 0);
   } finally {
