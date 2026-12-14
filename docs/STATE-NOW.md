@@ -1133,3 +1133,10 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - Gates siguen cerrados: `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, cron inactivo, sin escrituras Wix/SharePoint/Power Automate.
 - Bloqueos externos concretos: falta provisionar `_QA_SINTETICO` y year/month bajo RAW canónico; no se ha verificado app role Graph/Sites.Selected; Wix CMS solo leído (cero filas); CAS físico y round-trip sin probar; PA-01…PA-05 sin inventario accesible. RELEASE NO-GO.
 - La integración de código está completada para los hitos 1–3. Los hitos 4–5 no se simulan ni se dan por cerrados sin permisos/evidencia real.
+
+## npm audit — deuda moderada observada en main (2026-12-14)
+
+- Backend push run 8239 ejecutó `npm audit` y subió el artefacto `npm-dependency-audit` (ID 16708587308). Resultado: 13 moderate, 0 low, 0 high y 0 critical. El paso audit y el upload finalizaron SUCCESS.
+- Afecta tooling (`eslint@8.25.0`, `@wix/eslint-plugin-cli@1.0.2`, glob/rimraf y cachés) y transitivos Wix/runtime, incluyendo `i18next@25.10.10` vía `@wix/essentials@1.0.15`.
+- No se aplicó `npm audit fix` ni overrides masivos: la corrección sugerida de ESLint es major (10.x) y hay dependencias Wix que requieren comprobar compatibilidad. Deuda moderate abierta, no audit limpio.
+- Informe: [NPM dependency audit](audits/2026-12-14-NPM-DEPENDENCY-AUDIT.md).
