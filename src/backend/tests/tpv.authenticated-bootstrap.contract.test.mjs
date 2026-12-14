@@ -89,39 +89,39 @@ test("all active TPV WebMethods require SiteMember and connected staff authoriza
 
     for (const filename of modules) {
         const moduleSource = await source("tpv/" + filename);
-        const methodCount = (moduleSource.match(/webMethod\\(/g) || []).length;
-        const siteMemberCount = (moduleSource.match(/Permissions\\.SiteMember/g) || []).length;
+        const methodCount = (moduleSource.match(/webMethod\(/g) || []).length;
+        const siteMemberCount = (moduleSource.match(/Permissions\.SiteMember/g) || []).length;
         assert.ok(methodCount > 0, filename + " must export WebMethods");
         assert.equal(siteMemberCount, methodCount, filename + " must restrict every WebMethod to SiteMember");
-        assert.doesNotMatch(moduleSource, /Permissions\\.(?:Anyone|Admin)/, filename + " must not expose a broader transport permission");
+        assert.doesNotMatch(moduleSource, /Permissions\.(?:Anyone|Admin)/, filename + " must not expose a broader transport permission");
 
         if (filename === "tpvCaja.web.js") {
-            assert.match(moduleSource, /resolveTpvContext\\(traceId\\)/, filename);
+            assert.match(moduleSource, /resolveTpvContext\(traceId\)/, filename);
         } else {
-            assert.match(moduleSource, /requireStaffCollaboratorAccess\\(traceId\\)/, filename + " must require connected staff");
+            assert.match(moduleSource, /requireStaffCollaboratorAccess\(traceId\)/, filename + " must require connected staff");
         }
         if (filename === "tpvAdminMigrations.web.js") {
-            assert.equal((moduleSource.match(/requireMarianManager\\(traceId\\)/g) || []).length, methodCount,
+            assert.equal((moduleSource.match(/requireMarianManager\(traceId\)/g) || []).length, methodCount,
                 "every administrative migration method must require manager authorization");
         }
         if (filename === "tpvCierres.web.js") {
-            assert.match(moduleSource, /generarCierreZ[\\s\\S]*requireMarianManager\\(traceId\\)/,
+            assert.match(moduleSource, /generarCierreZ[\s\S]*requireMarianManager\(traceId\)/,
                 "Z close must require manager authorization");
         }
     }
 
     const context = await source("tpv/tpvContext.js");
-    assert.match(context, /requireStaffCollaboratorAccess\\(traceId\\)/,
+    assert.match(context, /requireStaffCollaboratorAccess\(traceId\)/,
         "shared TPV context must enforce staff access for methods using resolveTpvContext");
 
     const utils = await source("tpv/tpvUtils.web.js");
-    assert.doesNotMatch(utils, /webMethod\\(/, "tpvUtils.web.js only exports pure utilities");
+    assert.doesNotMatch(utils, /webMethod\(/, "tpvUtils.web.js only exports pure utilities");
 
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
     assert.match(widget, /ROL MIEMBROS PROPIETARIO/);
     assert.match(widget, /ROL MIEMBROS STAFF/);
-    assert.match(widget, /Permissions\\.SiteMember/);
-    assert.doesNotMatch(widget, /Permissions\\.Anyone/);
+    assert.match(widget, /Permissions\.SiteMember/);
+    assert.doesNotMatch(widget, /Permissions\.Anyone/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
 
