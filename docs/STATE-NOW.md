@@ -1183,8 +1183,8 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 
 ## Frontera RAW best-effort — PR #1358
 
-- PR #1358 se ha reconstruido sobre el nuevo `main`; comparación limpia: 1 commit ahead, 0 behind, 4 archivos.
+- PR #1358 se ha reconstruido sobre el nuevo `main`; comparación limpia: 2 commits ahead, 0 behind, 5 archivos.
 - Incluye `dispatchRawSourceBestEffort`, tests de fallo síncrono/asíncrono/logger, integración del test en Layer 2 y checklist de secretos/permisos M365.
 - La conexión de productores permanece pendiente: el contrato RAW usa dominios lógicos `bookings`, `tpv`, `labor` (no nombres de carpetas), `occurredAt` ISO-8601 string y payload JSON minimizado. El webmethod laboral sigue protegido por `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - No etiquetar eventos reales como `synthetic-qa` sin una separación Preview/producción verificable. No se cambia ningún gate.
-- CI del HEAD inicial de PR #1358: Backend run 8264 en ejecución al actualizar esta nota; Documentation quality run 1040 SUCCESS y Secret scanning run 7517 SUCCESS. El resultado final debe registrarse tras completarse el workflow.
+- CI del HEAD inicial `745777f9bf899caf7d572f27d0bd22d0837f17bb`: Backend run 8264 fue cancelado al actualizarse la rama después de Layer 1 y Layer 2 SUCCESS; Documentation quality run 1040 SUCCESS y Secret scanning run 7517 SUCCESS. En el HEAD actualizado `c240f3042b983d361f92b1e1d8baeb8aedc9c919`, Backend run 8265 está en ejecución; Documentation quality run 1041 SUCCESS y Secret scanning run 7518 SUCCESS. Registrar el resultado final tras completar el workflow.
