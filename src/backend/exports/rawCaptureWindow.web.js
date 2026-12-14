@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, RAW_SOURCE_CAPTURE_MODE, EXTERNAL_INTEGRATION_READ_ONLY, AEAT_ENVIRONMENT_CONFIG } from "backend/internalConfig";
 import { requireStaffCollaboratorAccess, requireMarianManager, getTpvIdentityContext } from "backend/security";
 import { getSecretValue } from "backend/secretAccess";
 import { SECRETS } from "backend/mmSecrets";
@@ -14,6 +14,13 @@ export const openRawSyntheticCaptureWindow = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("raw-synthetic-capture-window");
         try {
+            if (RAW_SOURCE_CAPTURE_MODE !== "qa_synthetic_local" ||
+                EXTERNAL_INTEGRATION_READ_ONLY !== true ||
+                AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED === true) {
+                throw Object.assign(new Error("RAW_CAPTURE_WINDOW_SERVER_GATE_CLOSED"), {
+                    code: "RAW_CAPTURE_WINDOW_SERVER_GATE_CLOSED",
+                });
+            }
             if (input?.confirmSyntheticQaWindow !== true ||
                 ["environment", "viewMode", "isPreview"].some((key) =>
                     Object.prototype.hasOwnProperty.call(input, key))) {
