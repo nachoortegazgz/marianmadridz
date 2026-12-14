@@ -42,7 +42,8 @@ test("manual fiscal compensation persists review state and emits a traceable str
 test("every export WebMethod requires SiteMember, connected staff identity and Marian manager", async () => {
   const source = await read("exports/exportService.web.js");
   const methods = [...source.matchAll(/export const (\w+) = webMethod\(/g)];
-  assert.equal(methods.length, 5);
+  assert.equal(methods.length, 6);
+  assert.ok(methods.some((method) => method[1] === "verifyRawSourceParity"));
   for (let index = 0; index < methods.length; index += 1) {
     const start = methods[index].index;
     const end = methods[index + 1]?.index ?? source.length;
