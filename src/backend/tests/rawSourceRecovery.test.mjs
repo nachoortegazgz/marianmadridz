@@ -17,7 +17,26 @@ test("recovers a pending reservation and appends a verified delivery receipt", a
     const calls = [];
     const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
-            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
+            import test from "node:test";
+import assert from "node:assert/strict";
+import { recoverPendingRawSourceEvents } from "../exports/rawSourceRecovery.js";
+
+const pending = {
+    recordType: "RAW_SOURCE_EVENT",
+    status: "PENDING",
+    environment: "synthetic-qa",
+    eventId: "evt-recovery-1",
+    relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
+    fileName: "orders_CREATED_evt-recovery-1.json",
+    serialized: "{\"schemaVersion\":\"1.0.0\"}",
+    contentChecksum: "a".repeat(64),
+};
+
+test("recovers a pending reservation and appends a verified delivery receipt", async () => {
+    const calls = [];
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
+        outbox: {
+            ,
             async listPending({ limit, offset }) { assert.equal(limit, 25); assert.equal(offset, 0); return { items: [pending], scannedCount: 1, nextOffset: 1, hasMore: false }; },
             async markDelivered(record) {
                 calls.push("receipt");
@@ -39,7 +58,7 @@ test("keeps a reservation pending when delivery or checksum verification fails",
     let receipts = 0;
     const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
-            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
+            async appendRecoveryEvent() { return { created: true }; },
             async listPending() { return { items: [pending], scannedCount: 1, nextOffset: 1, hasMore: false }; },
             async markDelivered() { receipts++; },
         },
@@ -54,7 +73,7 @@ test("keeps a reservation pending when delivery or checksum verification fails",
 test("recovery marks a verified delivery with a failed receipt as deliveryVerified", async () => {
     const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
-            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
+            async appendRecoveryEvent() { return { created: true }; },
             async listPending() { return { items: [pending], scannedCount: 1, nextOffset: 1, hasMore: false }; },
             async markDelivered() { throw Object.assign(new Error("receipt timeout"), { code: "CMS_TIMEOUT" }); },
         },
@@ -71,7 +90,7 @@ test("refuses non-QA and malformed records without calling transport", async () 
     let calls = 0;
     const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
-            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
+            async appendRecoveryEvent() { return { created: true }; },
             async listPending() { return { items: [{ ...pending, environment: "production" }], scannedCount: 1, nextOffset: 1, hasMore: false }; },
             async markDelivered() {},
         },
@@ -113,7 +132,7 @@ test("recovery advances past pages containing only already-delivered reservation
     let transportCalls = 0;
     const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
-            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
+            async appendRecoveryEvent() { return { created: true }; },
             async listPending({ offset }) {
                 offsets.push(offset);
                 if (offset === 0) return { items: [], scannedCount: 25, nextOffset: 25, hasMore: true };
