@@ -88,7 +88,7 @@ async function makeEventLogFiscalHashMovement(overrides = {}) {
 
 
 
-test('CRON-PARITY-01 every jobs.config functionName is exported by crons.js', () => {
+test('CRON-PARITY-01 all 17 scheduled jobs are exported and the internal inspector stays unscheduled', () => {
   const cfg = JSON.parse(fs.readFileSync(JOBS_CONFIG_PATH, 'utf8'));
   const configured = cfg.jobs.filter((j) => j.functionLocation === '/crons.js');
   const missing = configured
