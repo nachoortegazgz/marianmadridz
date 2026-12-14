@@ -20,9 +20,9 @@ Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
 | EXT-01 | Separar captura local RAW del transporte Graph | DONE | PR #1351 integrada; captura sintética no invoca Graph. |
 | EXT-02 | Mantener captura deshabilitada por defecto | DONE | `RAW_SOURCE_CAPTURE_MODE="disabled"`. |
 | EXT-03 | Mantener gate de entrega externa | DONE | `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se autoriza escritura externa. |
-| EXT-04 | Política acotada 401/429/5xx/red | PARTIAL | Helper y tests unitarios; 401 refresh conectado al PUT/read-back, no a todas las lecturas RAW auxiliares. |
+| EXT-04 | Política acotada 401/429/5xx/red | PARTIAL | Política y tests offline; transporte RAW PUT/read-back aplica rawGraphFetch. Las lecturas auxiliares de descubrimiento/resolución de carpetas no están cubiertas por el mismo wrapper. |
 | EXT-05 | Renovación real de token tras 401 | PARTIAL | Client credentials conectado en `rawGraphFetch`; falta cubrir todas las peticiones de descubrimiento/resolución de carpetas. |
-| EXT-06 | Reintentos en PUT RAW | PARTIAL | Integrado en código; requiere CI verde y prueba integrada específica. |
+| EXT-06 | Reintentos en PUT RAW | DONE (código/offline CI) | Integrado en rawGraphFetch; Backend quality gates run 8205 SUCCESS en SHA 845dd7560e70aeddf4e9e5b955ec1e7a007d833d. |
 | EXT-07 | Reintentos en read-back RAW | PARTIAL | Corregido en commit `e74ab8f`; requiere CI y prueba. |
 | EXT-08 | Preservar el transporte C3 | PARTIAL | Regresión de read-back C3 detectada y revertida en `e74ab8f`; CI pendiente. |
 | EXT-09 | SHA-256 read-back antes de confirmar | DONE (código) | `verifyRawSourceReadBackChecksum`; no hay evidencia de Graph Runtime. |
@@ -32,12 +32,12 @@ Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
 | EXT-13 | Cuarentena auditable bajo RAW canónico | PENDING | Definir schema, hash, motivo, referencias y retención; no crear raíz nueva. |
 | EXT-14 | Reproceso manual idempotente | PARTIAL | WebMethod `runManualRawSourceRecovery` limitado a Admin y lote máximo 25; bloqueado antes de cualquier acceso mientras `EXTERNAL_INTEGRATION_READ_ONLY=true`. Ejecución Runtime no autorizada. |
 | EXT-15 | Lock distribuido con CAS en ControlOperativo | DONE (offline) | `rawSourceRecoveryLock.js` reutiliza `WEBHOOK_CLAIM` existente: identidad global determinista, `traceId` como owner token, `version` como fencing generation, `expiresAt` como lease y CAS condicional para takeover/release. CI SHA `2825ad5a7f1517c6ca8b7bd410c59e4f00e9b1d1` SUCCESS (run 8197); Runtime CAS físico no probado. |
-| EXT-16 | Pruebas de lock concurrente/expiración | PENDING | Simular dos workers, lease expirado, takeover y error de liberación. |
+| EXT-16 | Pruebas de lock concurrente/expiración | DONE (offline CI) | Tests cubren exclusión mutua, BUSY, renovación, expiración/takeover, fencing y fallo de almacenamiento; incluidos en Layer 2 del run 8205 SUCCESS. |
 | EXT-17 | Cron de recuperación con gate | PENDING | Solo tras EXT-10..16; no activar antes. |
 | EXT-18 | Tests integrados de refresh, PUT, read-back y duplicados | PARTIAL | Tests helper existentes; falta contrato del transporte completo. |
 | EXT-19 | CI completo del SHA final | DONE | SHA `57fba88663f4ec8546688c932a353b209cc79b4c`: Backend quality gates SUCCESS (run 8191; Layer 1, Layer 2, suite offline y ESLint). SHA final `2825ad5a7f1517c6ca8b7bd410c59e4f00e9b1d1`: Backend run 8197 SUCCESS; Documentation quality run 971 SUCCESS; Secret scanning run 7450 SUCCESS. |
-| EXT-20 | Verificar permisos Graph y ACL del sitio canónico | BLOCKED | Requiere evidencia administrativa/Graph del tenant; no inferir desde secretos no leídos. |
-| EXT-21 | Verificar esquema y permisos efectivos RawSourceOutbox en Runtime | BLOCKED | Requiere lectura Wix CMS autenticada; no hacer inserts en esta fase. |
+| EXT-20 | Verificar permisos Graph y ACL del sitio canónico | BLOCKED | Falta evidencia administrativa Graph/Sites.Selected y ACL efectiva del drive canónico; no inferir desde secretos no leídos. |
+| EXT-21 | Verificar esquema y permisos efectivos RawSourceOutbox en Runtime | PARTIAL | Lectura Wix autenticada: revision 19, 35 campos, serialized cifrado e inmutable; permisos efectivos PRIVILEGED para read/insert/update/remove; 0 elementos. No se hicieron inserts ni prueba de escritura/read-back. Evidencia: audits/2026-12-14-WIX-RAWSOURCEOUTBOX-READONLY-VERIFICATION.md. |
 | EXT-22 | Round-trip sintético Wix→RAW→Graph→read-back | BLOCKED | Requiere aprobación separada y retirada explícita del gate; no ejecutar ahora. |
 | EXT-23 | Inventario y validación PA-01…PA-05 | BLOCKED | Requiere export del entorno Power Platform; no afirmar flujos desplegados. |
 | EXT-24 | Aprobación independiente de producción | PENDING | Revisión de seguridad, gestoría y responsable de datos; fuera de esta PR. |
@@ -104,3 +104,12 @@ Salida: evidencia Runtime y decisión GO/NO-GO separada.
 
 \n\n## Implementación Hito 3 — 2026-12-14\n\n- `src/backend/exports/rawSourceRecoveryLock.js`: lock global con claim CAS existente y fencing por versión/owner. No añade campos ni enums CMS, no cambia el esquema ControlOperativo y no usa `ownerToken` retirado.\n- `src/backend/exports/rawSourceRecoveryAdmin.web.js`: WebMethod Admin para recuperación manual acotada; devuelve `BLOCKED` inmediatamente mientras el gate externo siga cerrado.\n- `src/backend/tests/rawSourceRecoveryLock.test.mjs`: pruebas de exclusión mutua, takeover por lease, fencing del owner anterior y fallo de almacenamiento. Incluida en Layer 2.\n- No se activa cron ni se ejecutan escrituras Runtime. CI final SHA `2825ad5a7f1517c6ca8b7bd410c59e4f00e9b1d1`: Backend quality gates run 8197 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, Wix SDK checks y ESLint); Documentation quality run 971 SUCCESS; Secret scanning run 7450 SUCCESS. EXT-15/16 quedan DONE offline; Runtime físico sigue sin comprobar.\n
 - Endurecimiento adicional: renovación del lease por CAS owner+version antes de cada evento. Si se pierde el fencing token, la recuperación detiene nuevas entregas; la liberación del worker obsoleto no puede modificar el claim tomado por otro worker. CI de este endurecimiento pendiente.
+
+## Verificación Wix CMS de solo lectura — 2026-12-14
+
+- Cuenta Wix conectada: sitio Marian Madrid Peluquería y Estética, site ID 188bed94-177c-4bc9-a9f0-35080d874f3e.
+- RawSourceOutbox leído mediante Data Collections API: colección nativa, revision 19, 35 campos incluyendo campos de sistema; serialized está configurado como encrypted=true e immutable=true. Los campos de negocio están declarados inmutables.
+- Permisos efectivos consultados por Data Permissions API: itemRead, itemInsert, itemUpdate e itemRemove = PRIVILEGED. No se modificaron.
+- Query de solo lectura con consistentRead=true: 0 elementos en la colección en el momento de la consulta. No hay evidencia de registros reales de captura o recuperación.
+- No se hicieron inserts, updates, deletes, cambios de esquema, cambios de permisos ni escrituras Graph. Esta comprobación acredita el esquema y la configuración de permisos leídos en Wix, no el funcionamiento de escrituras CMS, CAS real, Graph ni un round-trip.
+- Hito 2 sigue pendiente: eventos append-only de intento/resultado incierto/fallo y cuarentena. Hito 4 sigue pendiente: automatización desactivada. No activar cron.
