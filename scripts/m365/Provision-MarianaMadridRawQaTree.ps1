@@ -59,17 +59,7 @@ $root = Invoke-MgGraphRequest -Method GET -Uri "$driveUri/root?%24select=id"
 
 if (-not $root.id) { throw 'No se pudo verificar el ID de la raíz de la biblioteca.' }
 
-# VerifyOnly is strictly read-only: only GET requests are executed below.
-# Sites.Selected is checked against the exact application client ID and the
-# effective site grant; delegated scopes are not accepted as proof of the app grant.
-$QaRoots = @(
-    '05_Paquetes_Gestoria_Trimestral',
-    '06_Inventario_y_Stock',
-    '07_Laboral_RD8_2019',
-    '08_Auditoria_y_Trazabilidad'
-)
-if ($VerifyOnly) {
-    if ($ApplicationClientId -notmatch '^[0-9a-fA-F-]{36}
+
 function Get-ChildFolder {
     param([Parameter(Mandatory)][string]$ParentId, [Parameter(Mandatory)][string]$Name)
     $parentUri = "$driveUri/items/$([uri]::EscapeDataString($ParentId))/children"
@@ -126,6 +116,18 @@ function Ensure-ChildFolder {
         Status = $status
     }
 }
+
+# VerifyOnly is strictly read-only: only GET requests are executed below.
+# Sites.Selected is checked against the exact application client ID and the
+# effective site grant; delegated scopes are not accepted as proof of the app grant.
+$QaRoots = @(
+    '05_Paquetes_Gestoria_Trimestral',
+    '06_Inventario_y_Stock',
+    '07_Laboral_RD8_2019',
+    '08_Auditoria_y_Trazabilidad'
+)
+if ($VerifyOnly) {
+    if ($ApplicationClientId -notmatch '^[0-9a-fA-F-]{36}
 
 $qa = Ensure-ChildFolder -ParentId ([string]$root.id) -Name $QaRootName
 $results = foreach ($entry in $DomainPaths) {
