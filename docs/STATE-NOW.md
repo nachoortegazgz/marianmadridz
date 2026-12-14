@@ -1,6 +1,6 @@
 # Estado vigente — corte 2026-12-14 18:20 Europe/Madrid
 
-**HEAD de `main`:** `ac06920f14b91958caa58e1763e2acde755ef37c` (merge Lote C / PR #1366).
+**HEAD de `main`:** `25e4cf19f3e46e8f4ed34080ffa2c812ec41fec2` (merge documental PR #1367, límites de detección Preview/Live).
 
 ## Cambios integrados después del corte anterior
 
