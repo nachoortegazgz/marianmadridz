@@ -158,8 +158,8 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
         eventLog.indexOf("export const getEventoPorId = webMethod("),
         eventLog.indexOf("\n// SECCION 8", eventLog.indexOf("export const getEventoPorId = webMethod(")),
     );
-    assert.match(eventLookup, /Permissions\\.SiteMember/);
-    assert.match(eventLookup, /requireStaffCollaboratorAccess\\(traceId\\)[\\s\\S]*requireAdmin\\(traceId\\)/);
+    assert.match(eventLookup, /Permissions\.SiteMember/);
+    assert.match(eventLookup, /requireStaffCollaboratorAccess\(traceId\)[\s\S]*requireAdmin\(traceId\)/);
     assert.match(eventLookup, /LOOKUP_FAILED/);
     const economicWriter = eventLog.slice(
         eventLog.indexOf("export async function registrarEventoEconomico"),
@@ -171,16 +171,16 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
         timeclock.indexOf("export const registrarAjusteHorario = webMethod("),
         timeclock.indexOf("\nexport const getResumenHoras", timeclock.indexOf("export const registrarAjusteHorario = webMethod(")),
     );
-    assert.match(timeclockAdjustment, /Permissions\\.SiteMember/);
-    assert.match(timeclockAdjustment, /requireStaffCollaboratorAccess\\(traceId\\)[\\s\\S]*requireAdmin\\(traceId\\)/);
+    assert.match(timeclockAdjustment, /Permissions\.SiteMember/);
+    assert.match(timeclockAdjustment, /requireStaffCollaboratorAccess\(traceId\)[\s\S]*requireAdmin\(traceId\)/);
 
-    assert.equal((fiscalSeeder.match(/webMethod\\([\\s\\S]*?Permissions\\.SiteMember/g) || []).length, 2);
-    assert.equal((fiscalSeeder.match(/requireStaffCollaboratorAccess\\(/g) || []).length, 2);
-    assert.equal((fiscalSeeder.match(/requireMarianManager\\(/g) || []).length, 2);
+    assert.equal((fiscalSeeder.match(/webMethod\([\s\S]*?Permissions\.SiteMember/g) || []).length, 2);
+    assert.equal((fiscalSeeder.match(/requireStaffCollaboratorAccess\(/g) || []).length, 2);
+    assert.equal((fiscalSeeder.match(/requireMarianManager\(/g) || []).length, 2);
 
     // isCajero remains a legacy informational/authorization helper while active
     // consumers in security.web.js and cajas.web.js still depend on that contract.
-    assert.match(security, /export async function isCajero\\(/);
+    assert.match(security, /export async function isCajero\(/);
     assert.match(securityWeb, /isCajero/);
     assert.match(caja, /requireCajero/);
 });
