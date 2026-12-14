@@ -26,10 +26,10 @@ Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
 | EXT-07 | Reintentos en read-back RAW | PARTIAL | Corregido en commit `e74ab8f`; requiere CI y prueba. |
 | EXT-08 | Preservar el transporte C3 | PARTIAL | Regresión de read-back C3 detectada y revertida en `e74ab8f`; CI pendiente. |
 | EXT-09 | SHA-256 read-back antes de confirmar | DONE (código) | `verifyRawSourceReadBackChecksum`; no hay evidencia de Graph Runtime. |
-| EXT-10 | Registro inmutable por intento | PENDING | Crear eventos independientes; nunca actualizar `RawSourceOutbox`. |
-| EXT-11 | Recibo de entrega separado e inmutable | PARTIAL | Adaptador inserta recibo independiente; falta cobertura de concurrencia/runtime. |
-| EXT-12 | Clasificar outcome incierto sin duplicar | PARTIAL | Helper clasifica fallo de red; reconciliación de resultado ambiguo debe probarse con idempotencia remota. |
-| EXT-13 | Cuarentena auditable bajo RAW canónico | PENDING | Definir schema, hash, motivo, referencias y retención; no crear raíz nueva. |
+| EXT-10 | Registro inmutable por intento | PARTIAL | Implementado appendRecoveryEvent con IDs deterministas por evento/ejecución/fase; añade ATTEMPT_STARTED, DELIVERY_VERIFIED, DELIVERY_FAILED, DELIVERY_UNCERTAIN y RECEIPT_UNCONFIRMED como filas independientes. CI del HEAD de implementación pendiente. |
+| EXT-11 | Recibo de entrega separado e inmutable | PARTIAL | Recibo independiente ya existente; la nueva secuencia registra DELIVERY_VERIFIED antes del recibo y RECEIPT_UNCONFIRMED si falla. Runtime/concurrencia CMS siguen sin probar. |
+| EXT-12 | Clasificar outcome incierto sin duplicar | PARTIAL | Agotamiento de red registra DELIVERY_UNCERTAIN; la repetición conserva la ruta/nombre deterministas y Graph resuelve el conflicto mediante read-back/checksum. Falta prueba integrada Graph de duplicado/outcome ambiguo. |
+| EXT-13 | Cuarentena auditable bajo RAW canónico | PARTIAL | Evento QUARANTINED append-only con referencia al eventKey/checksum original; listPending excluye el original por índice determinista sin mutarlo. Solo synthetic-qa; falta CI y prueba CMS Runtime. No se crea raíz nueva. |
 | EXT-14 | Reproceso manual idempotente | PARTIAL | WebMethod `runManualRawSourceRecovery` limitado a Admin y lote máximo 25; bloqueado antes de cualquier acceso mientras `EXTERNAL_INTEGRATION_READ_ONLY=true`. Ejecución Runtime no autorizada. |
 | EXT-15 | Lock distribuido con CAS en ControlOperativo | DONE (offline) | `rawSourceRecoveryLock.js` reutiliza `WEBHOOK_CLAIM` existente: identidad global determinista, `traceId` como owner token, `version` como fencing generation, `expiresAt` como lease y CAS condicional para takeover/release. CI SHA `2825ad5a7f1517c6ca8b7bd410c59e4f00e9b1d1` SUCCESS (run 8197); Runtime CAS físico no probado. |
 | EXT-16 | Pruebas de lock concurrente/expiración | DONE (offline CI) | Tests cubren exclusión mutua, BUSY, renovación, expiración/takeover, fencing y fallo de almacenamiento; incluidos en Layer 2 del run 8205 SUCCESS. |
@@ -113,3 +113,13 @@ Salida: evidencia Runtime y decisión GO/NO-GO separada.
 - Query de solo lectura con consistentRead=true: 0 elementos en la colección en el momento de la consulta. No hay evidencia de registros reales de captura o recuperación.
 - No se hicieron inserts, updates, deletes, cambios de esquema, cambios de permisos ni escrituras Graph. Esta comprobación acredita el esquema y la configuración de permisos leídos en Wix, no el funcionamiento de escrituras CMS, CAS real, Graph ni un round-trip.
 - Hito 2 sigue pendiente: eventos append-only de intento/resultado incierto/fallo y cuarentena. Hito 4 sigue pendiente: automatización desactivada. No activar cron.
+
+## Hito 2 — implementación append-only (2026-12-14; CI pendiente)
+
+- El adaptador añade appendRecoveryEvent: evento determinista por evento original, recoveryRunId y fase; QUARANTINED usa clave estable para que el mismo evento no se duplique entre ejecuciones.
+- Se registran ATTEMPT_STARTED antes de Graph; DELIVERY_VERIFIED antes del recibo; DELIVERY_FAILED o DELIVERY_UNCERTAIN según el error; RECEIPT_UNCONFIRMED cuando el transporte se verificó pero no se confirmó el recibo.
+- Los eventos guardan solo metadatos técnicos mínimos (eventKey/checksum/run/phase/errorCode). No copian rawPayload. El campo serialized de Wix está cifrado e inmutable según lectura viva revision 19.
+- Si no se puede insertar ATTEMPT_STARTED, se bloquea el contacto con Graph. Si no se puede registrar un resultado, la reserva original queda pendiente para reconciliación.
+- Cuarentena solo para reservas sintéticas direccionables; el evento QUARANTINED es inmutable y hace que listPending omita la reserva original sin actualizarla.
+- Añadidas pruebas offline de idempotencia del evento, no exposición de payload, secuencia de intento/resultado, fallo de auditoría, outcome incierto y exclusión de cuarentena. La ejecución CI del HEAD actual aún debe observarse.
+- No se ha ejecutado ningún insert real en Wix ni operación Graph; los gates permanecen cerrados.
