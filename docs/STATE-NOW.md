@@ -1171,3 +1171,20 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 
 
 - Consulta CMS de `RawSourceOutbox` con `returnTotalCount=true`: total 0 registros; muestra vacía. La colección y su esquema existen, pero no hay eventos RAW almacenados. Consulta solo lectura, sin payloads ni escrituras.
+
+
+## Integración Capa 3 — PR #1357 (2026-12-14)
+
+- PR #1357 se marcó Ready for review y se integró por squash en `main` con commit `350cc5268fceaa59d7fdf084d97d701bf8da28a5`.
+- El HEAD fusionado `f0d1421df64a3ca581207c067cd8224f338c970c` tenía los cuatro controles CI en `completed/success`: Backend run 8261, PowerShell syntax run 67, Documentation quality run 1037 y Secret scanning run 7514.
+- La integración incorpora el worker RAW fail-closed, consola operativa, lock CAS/fencing, E2E offline y script `-VerifyOnly`. La fusión permite sincronizar la base de código con Wix para su validación, pero no acredita despliegue/sincronización Runtime.
+- Invariantes preservados: `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, núcleo AEAT intacto, sin escrituras Wix/SharePoint/Power Automate.
+- NO-GO operativo sigue vigente para captura, cron con acceso, Graph delivery y round-trip físico. Persisten los pendientes de productores, replay seguro de cuarentena, permisos/árbol QA, secretos y Runtime.
+
+## Frontera RAW best-effort — PR #1358
+
+- PR #1358 se ha reconstruido sobre el nuevo `main`; comparación limpia: 2 commits ahead, 0 behind, 5 archivos.
+- Incluye `dispatchRawSourceBestEffort`, tests de fallo síncrono/asíncrono/logger, integración del test en Layer 2 y checklist de secretos/permisos M365.
+- La conexión de productores permanece pendiente: el contrato RAW usa dominios lógicos `bookings`, `tpv`, `labor` (no nombres de carpetas), `occurredAt` ISO-8601 string y payload JSON minimizado. El webmethod laboral sigue protegido por `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- No etiquetar eventos reales como `synthetic-qa` sin una separación Preview/producción verificable. No se cambia ningún gate.
+- CI del HEAD inicial `745777f9bf899caf7d572f27d0bd22d0837f17bb`: Backend run 8264 fue cancelado al actualizarse la rama después de Layer 1 y Layer 2 SUCCESS; Documentation quality run 1040 SUCCESS y Secret scanning run 7517 SUCCESS. En el HEAD actualizado `c240f3042b983d361f92b1e1d8baeb8aedc9c919`, Backend run 8265 está en ejecución; Documentation quality run 1041 SUCCESS y Secret scanning run 7518 SUCCESS. Registrar el resultado final tras completar el workflow.
