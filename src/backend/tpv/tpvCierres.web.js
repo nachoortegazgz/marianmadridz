@@ -49,7 +49,7 @@ async function persistTpvSessionClose({
     );
     if (priorMovements.length > 1) throw new Error("TPV_CLOSE_MOVEMENT_DUPLICATE");
 
-    let movement = priorMovements[0] || null;
+    let movement = priorMovements[0] ? { ...priorMovements[0], replayed: true } : null;
     if (movement) {
         const payload = movement.payload || {};
         if (Number(movement.amountMinor) !== cashWithdrawnMinor ||
@@ -87,7 +87,7 @@ async function persistTpvSessionClose({
                 },
             }
         );
-        movement = result.item;
+        movement = { ...result.item, replayed: result.replayed === true };
     }
 
     const projection = await closeTpvCajaSessionProjection({
