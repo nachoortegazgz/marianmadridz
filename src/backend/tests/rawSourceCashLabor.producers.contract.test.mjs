@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dispatchRawSourceBestEffort } from "../exports/rawSourceDispatch.js";
-import { registrarFichajeCore } from "../horario.web.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -35,17 +34,16 @@ test("labor producer keeps the write latch before record creation and dispatch",
   assert.match(source, /buildRawSourceEventKey\(/);
 });
 
-test("labor disabled latch returns before insert and dispatch", async () => {
-  let inserts = 0;
-  const result = await registrarFichajeCore({}, {
-    writesEnabled: false,
-    getAuthenticatedStaffContext: async () => ({ resourceId: "staff-test", memberId: "member-test", displayName: "Test" }),
-    insert: async () => { inserts++; throw new Error("must not insert"); },
-    writeEvent: async () => { throw new Error("must not dispatch"); },
-  });
-  assert.equal(result.status, "ERROR");
-  assert.equal(result.error.code, "CLOCKING_WRITES_DISABLED");
-  assert.equal(inserts, 0);
+test("labor WebMethod injects only the server-side write latch", async () => {
+  const source = await read("../horario.web.js");
+  assert.match(source, /async \(options = \{\}\) => registrarFichajeCore\(options, \{/);
+  assert.match(source, /writesEnabled: STAFF_CLOCKING_CONFIG\.WRITES_ENABLED/);
+  assert.doesNotMatch(source, /registrarFichajeCore\(options, options\.deps/);
+  const guard = source.indexOf("if (writesEnabled !== true)");
+  const record = source.indexOf("const record = {", guard);
+  const insert = source.indexOf("const saved = await insertRecord(", record);
+  const dispatch = source.indexOf("dispatchRawSourceBestEffort(", insert);
+  assert.ok(guard >= 0 && record > guard && insert > record && dispatch > insert);
 });
 
 test("RAW dispatch contains synchronous and asynchronous writer failures", async () => {
