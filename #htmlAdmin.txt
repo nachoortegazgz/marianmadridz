@@ -1113,7 +1113,7 @@
     document.getElementById("widgetDevRetry").addEventListener("click", () => {
       const button = document.getElementById("widgetDevRetry");
       button.disabled = true;
-      try { if (!contextData) {
+      try { if (!contextReceived) {
       send(MESSAGE_TYPES.READY, {
         component: 'htmlAdmin',
         protocolVersion: 1,
