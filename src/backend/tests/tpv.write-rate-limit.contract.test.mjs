@@ -10,7 +10,15 @@ const methodBlock = async (path, method) => {
     const end = source.indexOf("\n);", start);
     assert.notEqual(start, -1, `${method} must exist`);
     assert.notEqual(end, -1, `${method} must close`);
-    return source.slice(start, end);
+    const wrapper = source.slice(start, end);
+    if (method === "registrarVenta") {
+        const coreStart = source.indexOf("export async function registrarVentaCore(");
+        const coreEnd = source.indexOf("\\nexport const registrarVenta =", coreStart);
+        assert.notEqual(coreStart, -1, "registrarVentaCore must exist");
+        assert.ok(coreEnd > coreStart, "registrarVentaCore must close before its WebMethod wrapper");
+        return source.slice(coreStart, coreEnd) + "\\n" + wrapper;
+    }
+    return wrapper;
 };
 
 const assertRateLimited = async ({ path, method, identity, limiter }) => {
