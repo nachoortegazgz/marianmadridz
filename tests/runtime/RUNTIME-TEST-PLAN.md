@@ -90,3 +90,36 @@ No ejecutar dos baterías de escritura simultáneamente. No adoptar ni cerrar un
 ## 6. Criterio
 
 La existencia de workflows no es evidencia Runtime. Un resultado read-only acredita únicamente los casos, identidad, bridge, capabilities y lecturas que figuren en su informe. No acredita apertura/cierre de caja, ventas, cobros, reembolsos, exportación, conciliación ni conformidad fiscal. Consultar [STATE-NOW](../../docs/STATE-NOW.md) para el SHA y los resultados actuales.
+
+
+## 7. Preflight E3.0 — Frontend ↔ Wix Editor / Preview
+
+**Alcance de esta fase:** contrato estático y preparación de pruebas Preview. El preflight no sincroniza ni publica código, no abre caja, no crea reservas, no compra bonos, no reembolsa y no escribe en SharePoint. La ejecución offline no acredita que el SHA esté instalado en Wix Editor.
+
+### 7.1 Contrato estático ejecutado por CI
+
+Suite: `src/backend/tests/frontend.editor-preflight.contract.test.mjs`, registrada en `src/backend/tests/run-layer2.mjs`.
+
+- IDs de elementos Wix: `#htmlWidgetCustomService`, `#errorBanner`, `#html1`, `#html2`, `#htmlTPV`, y los selectores de administración `#htmlAdministracion` / `#htmlAdmin`.
+- Compra de bono: `checkout.startOnlinePurchase(pricingPlanId)` con `catalogEntryType="PRICING_PLAN"`.
+- Reserva ONLINE: `requiresPayment=true` navega a `checkoutUrl`; reserva PRESENCIAL abre `ConfirmacionReserva` mediante lightbox. No intercambiar ambos canales.
+- Query de Preview: `mergeLocationQuery` conserva `rc=test-site` y los parámetros funcionales `serviceId`, `slug` y `addOnIds` al pasar de página de servicio al calendario.
+- Cinco widgets HTML: protocolo v1, bridgeId, nonce CSPRNG de 256 bits (64 hex), validación de origen HTTPS permitido y envío al origen padre exacto. Los controles de origen se verifican según el transporte real de cada iframe; no se degrada a wildcard.
+
+### 7.2 Casos Preview — precondiciones y límites
+
+| Caso | Preparación / ejecución permitida | Evidencia y límite |
+|---|---|---|
+| E3-PV-01 — compra de bono `PRICING_PLAN` | Verificar en Preview el catálogo/CTA y la ruta de compra sin confirmar un pedido ni completar checkout. Para ejecutar la compra funcional se requiere autorización QA independiente, sandbox de pagos confirmado, plan de prueba y automatizaciones/notificaciones externas auditadas. | Guardar captura y traceId. No usar tarjetas reales ni activar compra en este preflight. |
+| E3-PV-02 — reserva dual F1 + F2 | Verificar selección de dos fases, exposición de slots y DTO esperado sin enviar `MM_BOOK`. La reserva real requiere autorización QA independiente, identidad QA y confirmación de aislamiento CMS Sandbox. | Contratos offline no demuestran creación F1/F2 en Runtime. No generar reservas durante E3.0 estático. |
+| E3-PV-03 — query `?rc=test-site` | Abrir la URL Preview aprobada `https://www.marianmadrid.es/tpv?rc=test-site` y navegar por rutas de servicio/calendario en modo read-only. Comprobar `rc`, `serviceId`, `slug` y `addOnIds` en la URL/estado resultante. | No alterar catálogo ni CMS. Si Wix Editor Preview no conserva el parámetro, registrar URL y traceId; no corregirlo con una navegación que elimine query. |
+| E3-PV-04 — devoluciones TPV | Solo inspección de disponibilidad de UI/guards y estado actual en modo read-only. No enviar `REFUND`, no invocar proveedor y no crear compensación. | QA-040 Runtime sigue pendiente; la devolución externa requiere una transacción QA identificada y autorización explícita separada. |
+| E3-PV-05 — round-trip Capa 3 | Verificar estáticamente la presencia de verificador de paridad y precondiciones del runbook. No abrir ventana de captura ni escribir en SharePoint. | Round-trip físico `RawSourceOutbox → SharePoint _QA_SINTETICO` pendiente. `RAW_SOURCE_CAPTURE_MODE="disabled"` y `EXTERNAL_INTEGRATION_READ_ONLY=true` permanecen intactos. |
+
+### 7.3 Puertas de entrada a Preview
+
+1. Confirmar Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado Draft y destino Preview; nunca usar LIVE para escrituras QA.
+2. Confirmar el SHA exacto sincronizado en Wix Editor mediante read-back humano; GitHub `main` no acredita sincronización Velo.
+3. Ejecutar el runner existente solo en `read-only`, con `WIX_TPV_TARGET=preview`, URL Preview exacta y storage state QA privado disponible. No mostrar ni copiar secretos.
+4. Mantener `wix-published-site-runtime.yml` exclusivamente read-only; E3.0 no cambia sus permisos, comandos ni modo.
+5. Cualquier prueba que cree pedidos, reservas, movimientos, devoluciones o ficheros SharePoint queda fuera de esta PR y requiere autorización, sandbox y guardas externas verificadas por separado.
