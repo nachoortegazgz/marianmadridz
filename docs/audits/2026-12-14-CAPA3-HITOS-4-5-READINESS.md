@@ -116,3 +116,26 @@ Graph delegated permite listar entradas de permisos visibles en la biblioteca y 
 ### Decisión operativa
 
 La conexión delegada, el sitio y la biblioteca canónica están confirmados; la estructura física aún no cumple el mapa de ocho raíces y no existen subárboles QA en las rutas consultadas. **NO-GO** para round-trip RAW físico, cron, captura productiva y cierre de Capa 3. No se han realizado escrituras. No crear raíces ausentes ni carpetas QA fuera del script aprobado; primero resolver la discrepancia del mapa y ejecutar la verificación de grant de aplicación con identidad/ClientId autorizados.
+
+
+## Reconciliación Wix Runtime/CMS — lectura real del sitio (2026-12-14)
+
+Se resolvió el sitio Wix `Marian Madrid Peluquería y Estética` mediante la cuenta conectada `nach`, siteId `188bed94-177c-4bc9-a9f0-35080d874f3e`. Contexto del sitio: Draft, Premium, Velo enabled, zona `Europe/Madrid`, EUR; última actualización visible del sitio: 2026-12-09 16:28. No se ha demostrado que el HEAD Git de la PR esté publicado ni desplegado en Runtime.
+
+La API oficial CMS Data Collections, en lectura, devolvió 45 colecciones. Entre ellas:
+
+- `RawSourceOutbox` existe físicamente; revisión `19`, tipo `NATIVE`, nombre `RAW Source Outbox — eventos originales`.
+- Campos clave presentes: `eventKey`, `eventId`, `serialized`, `contentChecksum`, `environment`, `status`, `relativePath`, `fileName`, `idempotencyKey`, `payload`, `deliveryStatus`, `deliveryAttempts`, `transportItemId`, `testRunId` y metadatos de fuente.
+- `serialized` está marcado `encrypted: true`; `payload` y metadatos están sin cifrar. El código debe seguir guardando únicamente el puntero/checksum no sensible en `payload` y el envelope completo en `serialized`.
+- Permisos efectivos declarados por la colección: insert/update/remove/read = `ADMIN`. Es un ACL de colección de Wix CMS; no demuestra que los WebMethods/runtime tengan el contexto efectivo ni que el writer pueda operar con su identidad. Tampoco equivale a permisos Graph/SharePoint.
+- También existen las colecciones `CitasF2`, `ControlOperativo`, `MovimientosCaja`, `RegistrosHorariosStaff` y `TransaccionesTPV`, con esquemas devueltos por la API.
+
+**Corrección de evidencia previa:** la frase histórica de auditoría que afirmaba que la colección `RawSourceOutbox` faltaba en CMS queda supersedida por esta comprobación directa. La existencia de la colección y su esquema sí están confirmados; la existencia de registros, permisos efectivos en Runtime, wiring de productores y round-trip siguen sin acreditarse. No se creó ni modificó ninguna colección o elemento.
+
+### Estado Wix/SharePoint consolidado
+
+- Wix: el sitio correcto está resuelto, pero figura Draft y no se probó publicación/deploy ni secretos en Runtime. No leer ni exponer valores de secretos; su validación requiere comprobación de presencia/uso desde un entorno autorizado y prueba controlada sin revelar contenido.
+- SharePoint: sitio y biblioteca canónica confirmados por lectura; raíces físicas 05 y 07 y carpetas QA siguen ausentes en las rutas consultadas; RAW domain folders existentes están vacías. Grant de aplicación `Sites.Selected: write` sigue sin evidencia.
+- No se ejecutó ninguna escritura Wix o SharePoint. Se mantienen los gates de solo lectura y captura deshabilitada.
+
+**NO-GO** para cron activo, captura productiva, entrega Graph, replay de cuarentena y cierre de Capa 3 hasta que las comprobaciones de identidad/permisos, despliegue, productores y round-trip se completen.
