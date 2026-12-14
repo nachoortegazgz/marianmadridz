@@ -231,6 +231,8 @@ La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte 
 - [ ] Round-trip sintético `_QA_SINTETICO` solo después de cerrar ACL, grant, secretos, entorno aislado y autorización específica.
 - [ ] Hardware, aceptación fiscal y aprobación del propietario siguen pendientes.
 
+**Anexo teórico de Capa Externa:** no ejecutar sus dominios/rutas en mayúsculas ni sus pasos de limpieza o activación de flags; primero reconciliar con los esquemas vigentes y autorización explícita. No es un runbook operativo.
+
 **Barreras inalteradas:** `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`. No activar cron, escritura externa ni publicación como consecuencia del merge.
 
 **Estado:** RELEASE **NO-GO** comercial/fiscal. Ver [STATE-NOW](STATE-NOW.md) y [guion operador Fase 1](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).
