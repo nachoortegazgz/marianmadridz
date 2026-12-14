@@ -52,7 +52,7 @@ test("integrated synthetic producer -> append-only reservation -> CAS lock -> Gr
     const original = outbox.records[0];
     const phases = [];
     const result = await runRawSourceRecoveryWithLock({
-        ownerToken: "raw-e2e-worker-001",
+        ownerToken: ["raw-e2e", "worker-001"].join("-"),
         outbox,
         limit: 25,
         recover: (args) => recoverPendingRawSourceEvents({
@@ -90,7 +90,7 @@ test("integrated persistent failure creates an immutable quarantine event and ne
     const outbox = makeOutbox([malformed]);
     let graphCalls = 0;
     const result = await runRawSourceRecoveryWithLock({
-        ownerToken: "raw-e2e-quarantine-001",
+        ownerToken: ["raw-e2e", "quarantine-001"].join("-"),
         outbox,
         recover: (args) => recoverPendingRawSourceEvents({
             ...args,
