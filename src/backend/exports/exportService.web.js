@@ -1,6 +1,11 @@
 import { webMethod, Permissions } from "wix-web-module";
 
-import { requireMarianManager, rateLimiter } from "backend/security";
+import { requireMarianManager, rateLimiter, getMyStaffContext } from "backend/security";
+import { EXTERNAL_INTEGRATION_READ_ONLY, BUSINESS_COLLECTIONS } from "backend/internalConfig";
+import { countItems, queryItems, wql } from "backend/dataAccess";
+import { createRawSourceOutboxAdapter } from "backend/exports/rawSourceOutbox";
+import { recoverPendingRawSourceEvents } from "backend/exports/rawSourceRecovery";
+import { runRawSourceRecoveryWithLock } from "backend/exports/rawSourceRecoveryLock";
 import { makeTraceId } from "public/mmUtils";
 import { _toPublicError } from "backend/responseUtils";
 import { listC3IntegrationEvents } from "backend/exports/integrationOutbox";
@@ -122,6 +127,88 @@ export const deliverExternalRegistryPackage = webMethod(
                     ? "Los datos fiscales cambiaron desde la preparación. Prepara una nueva versión antes de enviarla."
                     : "No se pudo completar y verificar la entrega en SharePoint. Consulta el traceId antes de reintentar.";
             return { status: "ERROR", data: null, error: { code, message, traceId }, traceId };
+        }
+    }
+);
+
+
+async function requireMarianStaffManager(traceId) {
+    const staff = await getMyStaffContext(traceId);
+    if (!staff?.resourceId || !["ADMIN", "GESTION"].includes(staff.rolWebsite)) {
+        const error = new Error("RAW_OUTBOX_STAFF_ACCESS_DENIED");
+        error.code = "RAW_OUTBOX_STAFF_ACCESS_DENIED";
+        throw error;
+    }
+    await requireMarianManager(traceId);
+    return staff;
+}
+
+/** Read-only operational metrics for the synthetic RAW outbox. */
+export const getRawSourceOutboxMetrics = webMethod(
+    Permissions.SiteMember,
+    async (options = {}) => {
+        const traceId = makeTraceId("raw-outbox-metrics");
+        try {
+            await requireMarianStaffManager(traceId);
+            const rate = await rateLimiter({ surface: "capa3.getRawSourceOutboxMetrics", key: "admin" });
+            if (!rate?.allowed) return errorResult("RAW_OUTBOX_RATE_LIMITED", traceId, "Consulta temporalmente limitada.");
+            const collection = BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX;
+            const base = wql.eq("environment", "synthetic-qa");
+            const [pending, delivered, quarantined, quarantineRows] = await Promise.all([
+                countItems(collection, wql.and(base, wql.eq("recordType", "RAW_SOURCE_EVENT"), wql.eq("status", "PENDING"))),
+                countItems(collection, wql.and(base, wql.eq("recordType", "RAW_SOURCE_DELIVERY_RECEIPT"), wql.eq("status", "DELIVERED"))),
+                countItems(collection, wql.and(base, wql.eq("recordType", "RAW_SOURCE_EVENT"), wql.eq("status", "RECOVERY_EVENT"), wql.eq("eventType", "RAW_SOURCE_RECOVERY_QUARANTINED"))),
+                queryItems({
+                    dataCollectionId: collection,
+                    filter: wql.and(base, wql.eq("recordType", "RAW_SOURCE_EVENT"), wql.eq("status", "RECOVERY_EVENT"), wql.eq("eventType", "RAW_SOURCE_RECOVERY_QUARANTINED")),
+                    sort: [{ fieldName: "createdAt", order: "DESC" }],
+                    limit: Math.min(25, Math.max(1, Number(options?.limit) || 25)),
+                    offset: 0,
+                }),
+            ]);
+            return {
+                status: "SUCCESS",
+                data: {
+                    pending, delivered, quarantined,
+                    quarantine: (quarantineRows.items || []).map((row) => ({
+                        eventId: row.eventId || null,
+                        eventKey: row.correlationId || null,
+                        createdAt: row.createdAt || null,
+                        errorCode: (() => { try { return JSON.parse(row.serialized || "{}")?.rawPayload?.errorCode || null; } catch (_) { return null; } })(),
+                    })),
+                    externalReadOnly: EXTERNAL_INTEGRATION_READ_ONLY === true,
+                },
+                error: null,
+                traceId,
+            };
+        } catch (error) {
+            return { status: "ERROR", data: null, error: _toPublicError(error, "RAW_OUTBOX_METRICS_FAILED"), traceId };
+        }
+    }
+);
+
+/** Manual synthetic-QA recovery; the global read-only gate precedes all outbox/Graph access. */
+export const runRawSourceRecoveryFromConsole = webMethod(
+    Permissions.SiteMember,
+    async (request = {}) => {
+        const traceId = makeTraceId("raw-outbox-manual-recovery");
+        if (EXTERNAL_INTEGRATION_READ_ONLY === true) {
+            return { status: "BLOCKED", data: { attempted: 0, delivered: 0, pending: 0 }, error: { code: "RAW_RECOVERY_EXTERNAL_READ_ONLY" }, traceId };
+        }
+        try {
+            await requireMarianStaffManager(traceId);
+            const rate = await rateLimiter({ surface: "capa3.runRawSourceRecoveryFromConsole", key: "admin" });
+            if (!rate?.allowed) return errorResult("RAW_RECOVERY_RATE_LIMITED", traceId, "Recuperación temporalmente limitada.");
+            const result = await runRawSourceRecoveryWithLock({
+                ownerToken: traceId,
+                outbox: createRawSourceOutboxAdapter(),
+                limit: Math.min(25, Math.max(1, Number(request?.limit) || 10)),
+                maxPages: 5,
+                recover: recoverPendingRawSourceEvents,
+            });
+            return { status: result.status === "COMPLETED" ? "SUCCESS" : "PARTIAL", data: result, error: null, traceId };
+        } catch (error) {
+            return { status: "ERROR", data: null, error: _toPublicError(error, "RAW_RECOVERY_FAILED"), traceId };
         }
     }
 );
