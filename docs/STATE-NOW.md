@@ -1229,7 +1229,7 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 9. Solo tras gates, realizar insert/read-back sintético con idempotencia, checksum SHA-256, recibo inmutable y recuperación; documentar evidencias sanitizadas.
 10. Implementar replay de cuarentena y cableado de productores por PR separadas, cada una con tests offline y revisión de seguridad. No activar cron ni transporte real como parte de esas PR.
 
-**Punto exacto de cierre:** PR #1358 fusionada y sus pruebas offline pasan; CI post-merge pendiente de consulta. La infraestructura física, Runtime, productores y E2E externo siguen sin acreditar. Esta integración es una base no bloqueante, no una autorización operativa.
+**Nota de vigencia:** el punto de cierre anterior quedó supersedido por la reconciliación posterior de esta misma fecha, que incorpora el CI del HEAD actual y las PR abiertas. Consultar esa sección como corte vigente.
 
 
 ## Reconciliación documental posterior a PR #1358 — 2026-12-14
