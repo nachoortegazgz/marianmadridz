@@ -279,9 +279,9 @@ export async function uploadAndVerifySharePointPackage(artifact) {
 
     let readback;
     try {
-        const response = await rawGraphFetch(
+        const response = await wixFetch.fetch(
             GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/items/" + encodeURIComponent(item.id) + "/content",
-            { method: "GET", headers: { Accept: "application/json" } }
+            { method: "GET", headers: { Authorization: "Bearer " + token, Accept: "application/json" } }
         );
         if (!response.ok) throw fail("C3_GRAPH_READBACK_FAILED");
         readback = await response.text();
@@ -414,9 +414,9 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
 
     let readback;
     try {
-        const response = await wixFetch.fetch(
+        const response = await rawGraphFetch(
             GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/items/" + encodeURIComponent(item.id) + "/content",
-            { method: "GET", headers: { Authorization: "Bearer " + token } }
+            { method: "GET", headers: { Accept: "application/json" } }
         );
         if (!response.ok) throw fail("RAW_GRAPH_READBACK_FAILED");
         readback = await response.text();
