@@ -83,8 +83,12 @@ test("Ticket Z requires the six payment-method counts and the second full count 
     assert.match(html, /Efectivo que se retira/);
     assert.match(html, /primer conteo/);
     assert.match(html, /conteo definitivo/);
-    assert.match(adminHtml, /promptZCount/);
-    assert.match(adminHtml, /countAttempt: 2/);
+    assert.match(adminHtml, /id="zClosingForm"/);
+    assert.match(adminHtml, /openZClosingModal/);
+    assert.match(adminHtml, /attempt: 2/);
+    assert.match(adminHtml, /countAttempt: zClosingAttempt/);
+    assert.match(adminHtml, /zDifferenceReason\.required = zClosingAttempt === 2/);
+    assert.doesNotMatch(adminHtml, /window\.prompt|promptZCount/);
 });
 
 test("A second discrepant count closes with the second declared values and preserves each difference", async () => {
