@@ -80,7 +80,7 @@ test("admin Z close is an inline, traceable mandatory two-count form", () => {
 test("TPV and admin widget inline scripts remain syntactically valid", () => {
   for (const path of ["#htmlTPV.txt", "#htmlAdmin.txt"]) {
     const source = read(path);
-    const scripts = [...source.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+    const scripts = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
     assert.ok(scripts.length > 0, path + " must contain its controller script");
     for (const [index, match] of scripts.entries()) {
       assert.doesNotThrow(
