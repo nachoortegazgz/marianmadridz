@@ -58,13 +58,16 @@ test("P1-CLOCK-01 timeclock writes and adjustments remain disabled before signin
   ]);
   assert.match(config, /STAFF_CLOCKING_CONFIG\s*=\s*Object\.freeze\(\{\s*WRITES_ENABLED:\s*false,\s*ADJUSTMENTS_ENABLED:\s*false/s);
 
-  const clockStart = horario.indexOf("export const registrarFichaje");
-  const clockEnd = horario.indexOf("export const getEstadoJornada", clockStart);
-  const clock = horario.slice(clockStart, clockEnd);
-  const clockGuard = clock.indexOf("STAFF_CLOCKING_CONFIG.WRITES_ENABLED !== true");
+  const coreStart = horario.indexOf("export async function registrarFichajeCore");
+  const coreEnd = horario.indexOf("export const registrarFichaje = webMethod", coreStart);
+  const core = horario.slice(coreStart, coreEnd);
+  const clockGuard = core.indexOf("if (writesEnabled !== true)");
+  assert.ok(coreStart >= 0 && coreEnd > coreStart);
   assert.ok(clockGuard >= 0);
-  assert.ok(clock.indexOf("_sealTimeclockRecord(") > clockGuard);
-  assert.ok(clock.indexOf("insert(REGISTROS_COL") > clockGuard);
+  assert.ok(core.indexOf("const record = {") > clockGuard);
+  assert.ok(core.indexOf("_sealTimeclockRecord(") > clockGuard);
+  assert.ok(core.indexOf("insertRecord(REGISTROS_COL, record)") > clockGuard);
+  assert.match(horario, /async \(options = \{\}\) => registrarFichajeCore\(options, \{\s*writesEnabled: STAFF_CLOCKING_CONFIG\.WRITES_ENABLED,/s);
 
   const adjustmentStart = horario.indexOf("export const registrarAjusteHorario");
   const adjustmentEnd = horario.indexOf("export const getResumenHoras", adjustmentStart);
