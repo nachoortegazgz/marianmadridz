@@ -1,13 +1,14 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getTpvIdentityContext } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireStaffCollaboratorAccess } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 
 export const obtenerConfiguracionTPV = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async () => {
         const traceId = makeTraceId("tpv-config");
         try {
+            await requireStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             return {
