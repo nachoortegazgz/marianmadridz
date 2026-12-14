@@ -416,7 +416,15 @@ function getWebMethodSource(source, methodName) {
         source.indexOf("\nasync function ", boundary),
         source.indexOf("\nfunction ", boundary),
     ].filter((index) => index >= 0);
-    return source.slice(start, candidates.length ? Math.min(...candidates) : source.length);
+    const wrapper = source.slice(start, candidates.length ? Math.min(...candidates) : source.length);
+    if (methodName === "registrarVenta") {
+        const coreStart = source.indexOf("export async function registrarVentaCore(");
+        const coreEnd = source.indexOf("\nexport const registrarVenta =", coreStart);
+        assert.notEqual(coreStart, -1, "registrarVentaCore must exist");
+        assert.ok(coreEnd > coreStart, "registrarVentaCore must close before its WebMethod wrapper");
+        return source.slice(coreStart, coreEnd) + "\n" + wrapper;
+    }
+    return wrapper;
 }
 
 
