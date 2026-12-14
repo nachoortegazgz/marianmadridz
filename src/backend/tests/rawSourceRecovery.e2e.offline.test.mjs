@@ -50,7 +50,6 @@ test("integrated synthetic producer -> append-only reservation -> CAS lock -> Gr
     assert.equal(producer.status, "CAPTURED_LOCAL");
     assert.equal(outbox.records.length, 1);
     const original = outbox.records[0];
-    const phases = [];
     const result = await runRawSourceRecoveryWithLock({
         ownerToken: ["raw-e2e", "worker-001"].join("-"),
         outbox,
