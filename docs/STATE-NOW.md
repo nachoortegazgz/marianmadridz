@@ -1,6 +1,6 @@
 # Estado vigente — corte 2026-12-14 18:20 Europe/Madrid
 
-**HEAD de `main`:** `25e4cf19f3e46e8f4ed34080ffa2c812ec41fec2` (merge documental PR #1367, límites de detección Preview/Live).
+**HEAD de `main`:** `ed6d4edefe2c51c1359b1082ff7fbd18a84404c2` (merge PR #1370, hardening responsive TPV Wix Classic).
 
 ## Cambios integrados después del corte anterior
 
@@ -8,6 +8,7 @@
 - **PR #1362 / Lote B:** merge `dd49d9c6de66f8bebac6c28750466f0e3a0cd88f`; hardening del bridge de confirmación, sanitización de modales TPV y modal de cierre Z. CI del HEAD de PR: suite 1515/1515; Backend y Secret scanning SUCCESS.
 - **PR #1363 / Lote D:** merge `87e8cac2cd6a2076cc113a98a71abdec1053c307`; 26 WebMethods de los diez módulos TPV restringidos a `Permissions.SiteMember` y guard de colaborador Staff, directamente o mediante `resolveTpvContext`. Cierre Z y los dos métodos de migración/QA requieren además `requireMarianManager`. También se endurecieron `getEventoPorId`, `registrarAjusteHorario` y los dos WebMethods de configuración fiscal. CI del HEAD exacto `54d9d431fcc21e19705ec794d2e42663ddeee181`: Layer 1 709/709, Layer 2 472/472, suite 169/169 con 1516/1516 tests, Documentation quality y Secret scanning SUCCESS.
 - **PR #1364 / corrección post-merge:** merge `9a2ca731f752902eea23449453d1ac8bf9b18b19`; ordena el guard de `generarCierreZ` (primero colaborador Staff, después dirección), corrige el comentario obsoleto de `#htmlTPV.txt` y fija el orden mediante contrato. Backend offline quality gates, Documentation quality y Secret scanning SUCCESS sobre HEAD `35c59362b49e870bb5bc0b4a8217732572ac4502`.
+- **PR #1370 / TPV Wix Classic responsive:** merge `ed6d4edefe2c51c1359b1082ff7fbd18a84404c2`; conserva el diseño premium de `#htmlTPV.txt`, añade container queries y breakpoints adaptables al viewport del iframe, mejoras de modales/controles táctiles y mensajes explícitos para `FORBIDDEN`, `UNAUTHORIZED` y `ACCESS_DENIED`. Evita reintentos de lecturas protegidas tras rechazo de autorización; no relaja SiteMember ni el guard Bookings Staff. Añade `docs/TPV-WIX-CLASSIC-EMBED.md`. CI exacto PR HEAD `118d3614db7a1e7b9c1414c148c7d1165bc91b3b`: Layer 1 710/710, Layer 2 472/472, suite 169/169 con 1517/1517 tests; Backend quality gates, Gitleaks y Markdown local links SUCCESS.
 
 ## Seguridad y límites vigentes
 
