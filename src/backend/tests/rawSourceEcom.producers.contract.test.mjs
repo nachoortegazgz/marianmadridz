@@ -83,7 +83,7 @@ test("all producer cores preserve disabled capture and swallow sync/async writer
 
 test("orders updated producer uses its own event type after the handler has completed", async () => {
   const h = harness();
-  const result = await captureEcomOrderCore(event, h.deps, { eventType: "ECOM_ORDER_UPDATED" });
+  const result = await captureEcomOrderCore(event, { ...h.deps, eventType: "ECOM_ORDER_UPDATED" });
   assert.equal(result.status, "CAPTURED_LOCAL");
   assert.equal(h.events[0].eventType, "ECOM_ORDER_UPDATED");
 });
@@ -92,7 +92,7 @@ test("capture disabled is preserved in orders, payments and refunds domains", as
   const disabled = { writeEvent: async () => ({ status: "NOT_QUEUED", errorCode: "RAW_CAPTURE_DISABLED" }) };
   const results = await Promise.all([
     captureEcomOrderCore(event, disabled),
-    captureEcomPaymentCore(event, {}, disabled),
+    captureEcomPaymentCore(event, disabled),
     captureEcomRefundsCore(event, { completedRefunds: [{
       refundId: "refund-disabled", refundAmount: "1.00",
     }], ...disabled }),
