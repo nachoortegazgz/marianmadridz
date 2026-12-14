@@ -21,6 +21,8 @@ import {
     prepareExternalRegistryPackage,
     getExternalIntegrationEvents,
     deliverExternalRegistryPackage,
+    getRawSourceOutboxMetrics,
+    runRawSourceRecoveryFromConsole,
 } from "backend/exports/exportService.web.js";
 
 import { makeTraceId, URLS, MESSAGE_TYPES } from "public/mmUtils";
@@ -92,6 +94,8 @@ const ACTIONS = {
     EXTERNAL_PREPARE: ({ payload }) => prepareExternalRegistryPackage(payload || {}),
     EXTERNAL_EVENTS: ({ payload }) => getExternalIntegrationEvents({ limit: payload?.limit ?? 25 }),
     EXTERNAL_DELIVER: ({ payload }) => deliverExternalRegistryPackage({ artifactId: payload?.artifactId }),
+    RAW_METRICS: ({ payload }) => getRawSourceOutboxMetrics({ limit: payload?.limit ?? 25 }),
+    RAW_RECOVER: ({ payload }) => runRawSourceRecoveryFromConsole({ limit: payload?.limit ?? 10 }),
 
 };
 
@@ -168,6 +172,8 @@ $w.onReady(async () => {
             "EXTERNAL_PREPARE",
             "EXTERNAL_EVENTS",
             "EXTERNAL_DELIVER",
+            "RAW_METRICS",
+            "RAW_RECOVER",
         ],
         slug: "administracion",
         traceId,
