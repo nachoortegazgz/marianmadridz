@@ -72,6 +72,7 @@ CONCURRENCY,
 SDK_CONFIG,
 normalizeBookingType,
 BOOKING_TYPE,
+EXTERNAL_INTEGRATION_READ_ONLY,
 } from "backend/internalConfig";
 import { makeTraceId, _safeTrim, _looksLikeGuid, withTimeout, getUtcDateFromMadridLocal } from "public/mmUtils";
 import { readControlPayload } from "backend/data";
@@ -88,7 +89,6 @@ import {
 } from "backend/events";
 
 import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
-import { EXTERNAL_INTEGRATION_READ_ONLY } from "backend/internalConfig";
 import { createRawSourceOutboxAdapter } from "backend/exports/rawSourceOutbox";
 import { recoverPendingRawSourceEvents } from "backend/exports/rawSourceRecovery";
 import { runRawSourceRecoveryWithLock } from "backend/exports/rawSourceRecoveryLock";
