@@ -150,12 +150,12 @@ function targetFolderPath(manifest) {
     return "05_Paquetes_Gestoria_Trimestral/" + SYNTHETIC_QA_ROOT;
 }
 
-async function listFolderChildren(driveId, parentId, token) {
+async function listFolderChildren(driveId, parentId, token, requestFn = graphRequest) {
     let url = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children?$select=id,name,folder`;
     const all = [];
     let pages = 0;
     while (url && pages < 5) {
-        const result = await graphRequest(url, token, { method: "GET" }, "C3_GRAPH_TARGET_FOLDER_READ_FAILED");
+        const result = await requestFn(url, token, { method: "GET" }, "C3_GRAPH_TARGET_FOLDER_READ_FAILED");
         all.push(...(Array.isArray(result.body?.value) ? result.body.value : []));
         url = typeof result.body?.["@odata.nextLink"] === "string" ? result.body["@odata.nextLink"] : "";
         pages++;
@@ -165,8 +165,8 @@ async function listFolderChildren(driveId, parentId, token) {
 }
 
 /** Resolve an already-provisioned folder tree without creating SharePoint folders. */
-async function resolveExistingFolder(driveId, folderPath, token) {
-    const root = await graphRequest(
+async function resolveExistingFolder(driveId, folderPath, token, requestFn = graphRequest) {
+    const root = await requestFn(
         `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root?$select=id`,
         token,
         { method: "GET" },
@@ -177,7 +177,7 @@ async function resolveExistingFolder(driveId, folderPath, token) {
     if (!segments.length) throw fail("RAW_GRAPH_FOLDER_PATH_INVALID");
     let parentId = String(root.body.id);
     for (const segment of segments) {
-        const children = await listFolderChildren(driveId, parentId, token);
+        const children = await listFolderChildren(driveId, parentId, token, requestFn);
         const existing = children.find((item) => item?.name === segment);
         if (!existing) throw fail("RAW_GRAPH_TARGET_FOLDER_NOT_PROVISIONED");
         if (!existing.folder || !existing.id) throw fail("RAW_GRAPH_TARGET_FOLDER_TYPE_INVALID");
@@ -372,8 +372,21 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         baseDelayMs: 500,
         maxDelayMs: 8000,
     });
+    const rawGraphRequest = async (url, _token, options = {}, errorCode = "RAW_GRAPH_REQUEST_FAILED") => {
+        let response;
+        try {
+            response = await rawGraphFetch(url, {
+                ...options,
+                headers: { Accept: "application/json", ...(options.headers || {}) },
+            });
+        } catch (error) {
+            if (error?.code) throw error;
+            throw fail("RAW_GRAPH_REQUEST_OUTCOME_UNCERTAIN");
+        }
+        return { response, body: await readJson(response, errorCode) };
+    };
 
-    const drives = await graphRequest(
+    const drives = await rawGraphRequest(
         GRAPH_ROOT + "/sites/" + encodeURIComponent(siteId) + "/drives?$select=id,name,webUrl",
         token,
         { method: "GET" },
@@ -383,7 +396,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         .find((drive) => drive?.id === driveId && drive?.name === RAW_QA_LIBRARY_NAME);
     if (!selected) throw fail("RAW_GRAPH_QA_DRIVE_SITE_MISMATCH");
 
-    await resolveExistingFolder(driveId, qaRelativePath, token);
+    await resolveExistingFolder(driveId, qaRelativePath, token, rawGraphRequest);
     const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodePath(relativePath);
     let upload;
     let item;
@@ -399,7 +412,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         });
         if (upload.status === 409 || upload.status === 412) {
             alreadyExisted = true;
-            const existing = await graphRequest(
+            const existing = await rawGraphRequest(
                 itemUrl, token, { method: "GET" }, "RAW_GRAPH_EXISTING_ITEM_READ_FAILED"
             );
             item = existing.body;
