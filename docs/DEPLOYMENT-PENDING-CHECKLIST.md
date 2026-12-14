@@ -245,6 +245,7 @@ La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte 
 - [x] PR #1376 revisada en SHA `8ded4e09bf73f0478c299c65f956f063e242428d`.
 - [x] PR #1377 integrada en SHA `2e7104f3786f3c28868eebeee5003b6d4b802d18`.
 - [x] PR #1378 / E2.1 integrada: productores eCommerce `orders`, `payments`, `refunds` separados, claim boundary, minimización y tests DI.
+- [x] Revisión de contrato E2.2: normalizar `sourceSystem` a `WIX_ECOMMERCE` y dejar que el writer derive `eventKey` (no se acepta como campo de entrada al envelope); añadir prueba real DI del writer/outbox para los tres dominios.
 - [x] CI PR #1378: Backend offline quality gates run [8362 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506599); Secret scanning run [7615 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506567).
 - [x] CI post-merge de `main` en `02939ceb06f3ce7055fb730c486c400a35cae7f4`: Backend run [8363 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805510); Secret scanning run [7616 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805640).
 - [ ] E2.2: verificador SharePoint GET-only, lector de recibos entregados, WebMethod staff-manager, alertas deduplicadas y cierre documental; pendiente de PR/CI/merge.
