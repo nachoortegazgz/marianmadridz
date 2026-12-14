@@ -156,7 +156,7 @@ export function assertInsertAllowed(collection, item) {
     }
 
     if (collection === BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX) {
-        const required = ["eventKey", "eventId", "sourceDomain", "environment", "occurredAt", "relativePath", "fileName", "contentChecksum", "status", "recordType"];
+        const required = ["eventKey", "eventId", "eventType", "sourceModule", "idempotencyKey", "schemaVersion", "payload", "payloadHash", "contentChecksum", "deliveryStatus", "deliveryAttempts", "environment", "occurredAt", "createdAt", "sourceDomain", "relativePath", "fileName", "status", "recordType"];
         if (required.some((field) => item[field] === undefined || item[field] === null)) {
             throw _policyError("RAW_SOURCE_OUTBOX_REQUIRED_FIELD");
         }
@@ -166,6 +166,15 @@ export function assertInsertAllowed(collection, item) {
             item.environment !== "synthetic-qa" ||
             !["RAW_SOURCE_EVENT", "RAW_SOURCE_DELIVERY_RECEIPT"].includes(item.recordType) ||
             (item.recordType === "RAW_SOURCE_EVENT" && typeof item.serialized !== "string") ||
+            !_isRecord(item.payload) ||
+            !/^[a-f0-9]{64}$/.test(item.payloadHash || "") ||
+            typeof item.idempotencyKey !== "string" || item.idempotencyKey !== item.eventKey ||
+            typeof item.eventType !== "string" || !item.eventType.trim() ||
+            typeof item.sourceModule !== "string" || !item.sourceModule.trim() ||
+            typeof item.schemaVersion !== "string" || !item.schemaVersion.trim() ||
+            typeof item.deliveryStatus !== "string" ||
+            !Number.isSafeInteger(item.deliveryAttempts) || item.deliveryAttempts < 0 ||
+            !(item.createdAt instanceof Date) || !Number.isFinite(item.createdAt.getTime()) ||
             typeof item.eventKey !== "string" ||
             !(item.occurredAt instanceof Date) || !Number.isFinite(item.occurredAt.getTime())) {
             throw _policyError("RAW_SOURCE_OUTBOX_RECORD_INVALID");
