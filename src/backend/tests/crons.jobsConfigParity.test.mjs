@@ -90,11 +90,15 @@ async function makeEventLogFiscalHashMovement(overrides = {}) {
 
 test('CRON-PARITY-01 every jobs.config functionName is exported by crons.js', () => {
   const cfg = JSON.parse(fs.readFileSync(JOBS_CONFIG_PATH, 'utf8'));
-  const missing = cfg.jobs
-    .filter((j) => j.functionLocation === '/crons.js')
+  const configured = cfg.jobs.filter((j) => j.functionLocation === '/crons.js');
+  const missing = configured
     .map((j) => j.functionName)
     .filter((name) => typeof CR[name] !== 'function');
+  assert.equal(configured.length, 17, 'the current jobs.config declares 17 scheduled jobs');
   assert.deepStrictEqual(missing, [], `jobs.config declares functions not exported by crons.js: ${missing.join(', ')}`);
+  assert.equal(typeof CR.inspectDualRescheduleJournalsReadOnly, 'function');
+  assert.equal(configured.some((job) => job.functionName === 'inspectDualRescheduleJournalsReadOnly'), false,
+    'the dual-reschedule inspector is internal and must not be scheduled');
 });
 
 test('CRON-PARITY-02 crons.js exports cover the two previously-missing jobs', () => {
