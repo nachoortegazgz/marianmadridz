@@ -182,7 +182,9 @@ test('CRON-FISCAL-RECOVERY-01 replays cancellation rectifications through EventL
   assert.match(cajas, /fiscalPayload:\s*p\.fiscalPayload/);
   assert.match(cron, /registrarEventoEconomico\(\{\s*\.\.\.fiscalPayload,\s*traceId\s*\}\)/);
   assert.match(cron, /Legacy cancellation recovery lacks the original rectification payload/);
-  assert.match(cron, /Refund recovery without the original fiscal rectification payload is unsafe/);
+  assert.match(cron, /FISCAL_RECOVERY_PROCESSOR_UNSUPPORTED_OR_PAYLOAD_INCOMPLETE/);
+  assert.doesNotMatch(cron, /import\(["']backend\/cajas\.web["']\)/);
+  assert.doesNotMatch(cron, /registerBookingPayment/);
 });
 
 test('CRON-FISCAL-RECOVERY-02 reads compensation kind from the ControlOperativo root record', () => {
