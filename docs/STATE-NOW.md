@@ -1078,3 +1078,14 @@ La referencia operativa más reciente es [CURRENT-GATE-CONSOLIDATION](audits/202
 - Transparencia de historial: el backend run del merge SHA de #1339 falló en Layer 2 (run 49168809861) y el del merge SHA de #1338 fue cancelado antes de las capas (run 49168983186). El run completo posterior sobre el main consolidado sí terminó SUCCESS; no se atribuye PASS retroactivo a aquellos SHA.
 - Límites: pruebas offline y contratos estáticos no acreditan Wix Preview/Runtime, persistencia CMS real, concurrencia real del ledger, Graph/SharePoint, AEAT ni producción. `EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y RELEASE NO-GO permanecen.
 - Resultado: correcciones comprobadas en main y cobertura offline posterior satisfactoria; no se habilitan writers ni se declara cierre Runtime.
+
+
+## Capa externa — checklist atómico y estado de ejecución (2026-12-14)
+
+Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-EXTERNAL-LAYER-ATOMIC-CHECKLIST.md).
+
+- La PR #1352 incorpora política de reintentos Graph; la renovación real y el read-back RAW requieren validación integrada.
+- CI del SHA `3ca4df627be605b09760391d3cc6a2b2a9058793`: Secret scanning SUCCESS; Backend offline quality gates FAILURE en 3 pruebas de `sharePointGraph.offline.integration.test.mjs` por regresión de read-back C3.
+- Commit `e74ab8f3e121116a91b13918d09a14dd002a9848` restaura el read-back C3 original y aplica `rawGraphFetch` al read-back RAW. CI posterior pendiente.
+- Intentos inmutables, cuarentena, CAS distribuido, concurrencia y cron siguen pendientes. No se habilita el cron.
+- No se ejecutan escrituras Wix CMS/SharePoint/Power Automate. `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RAW_SOURCE_CAPTURE_MODE="disabled"` permanecen.
