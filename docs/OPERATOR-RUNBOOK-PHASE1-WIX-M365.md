@@ -2,9 +2,9 @@
 
 ## Corte E3.3 — verificación previa del operador (2026-12-14)
 
-**Base de main tras E3.2:** afcda2cc092b82d08cac11dc6a28c17c7969ad91.  
+**Base de main al abrir E3.3:** afcda2cc092b82d08cac11dc6a28c17c7969ad91. PR #1384 integrada en main mediante squash; merge SHA 817ec37c8d4bf2cb886e02fb8366d71aed33ac52.  
 **Sitio objetivo:** Marian Madrid, Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e; estado Wix confirmado: Draft, no publicado.  
-**Auditoría Wix READ-ONLY:** [inventario de páginas, Lightboxes, secretos y colecciones](audits/2026-12-14-WIX-READONLY-PREFLIGHT-E3-3.md).
+**Auditoría Wix READ-ONLY:** [inventario de páginas, Lightboxes, secretos y colecciones](audits/2026-12-14-WIX-READONLY-PREFLIGHT-E3-3.md). La auditoría y el merge no sincronizan código en Editor, no ejecutan Graph y no publican el sitio.
 
 El código de ZONA MARIAN confirma el ID de componente real **#htmlAdmin** (fallback de Velo en src/pages/ZONA MARIAN.gn7mx.js). No inferir el ID desde el nombre del archivo #htmlAdmin.txt.
 
