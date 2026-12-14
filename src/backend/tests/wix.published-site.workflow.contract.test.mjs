@@ -60,11 +60,11 @@ test("Wix Preview Sandbox workflow is manual-only, read-only and supports an exp
 test("TPV Preview secret validation runs in a step, never in job-level conditions", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     const jobsSection = workflow.split(/^jobs:\s*$/m)[1] || "";
-    const jobHeaderEnd = jobsSection.indexOf("\\n    steps:");
+    const jobHeaderEnd = jobsSection.indexOf("\n    steps:");
     const jobHeader = jobHeaderEnd >= 0 ? jobsSection.slice(0, jobHeaderEnd) : jobsSection;
-    assert.doesNotMatch(jobHeader, /\\bif:.*secrets\\./);
-    assert.match(workflow, /- name: Validate and materialize private Preview storage state[\\s\\S]*?env:[\\s\\S]*?WIX_TPV_STORAGE_STATE_JSON: \\$\\{\\{ secrets\\.WIX_TPV_STORAGE_STATE_JSON \\$\\}\\}/);
-    assert.match(workflow, /test "\\$WIX_TPV_E2E_MODE" = "read-only"/);
+    assert.doesNotMatch(jobHeader, /\bif:.*secrets\./);
+    assert.match(workflow, /- name: Validate and materialize private Preview storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
+    assert.match(workflow, /test "\$WIX_TPV_E2E_MODE" = "read-only"/);
     assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: unexpected Wix Preview target/);
     assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured/);
 });
