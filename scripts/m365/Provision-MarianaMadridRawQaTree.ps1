@@ -21,7 +21,11 @@ if (@($Months).Count -eq 0) {
 }
 $Months = @($Months | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ } | Select-Object -Unique)
 foreach ($monthPath in $Months) {
-    if ($monthPath -notmatch '^[0-9]{4}/(0[1-9]|1[0-2])$BaseUri = 'https://graph.microsoft.com/v1.0'
+    if ($monthPath -notmatch '^[0-9]{4}/(0[1-9]|1[0-2])$') {
+        throw "Mes inválido '$monthPath'. Usa el formato AAAA/MM, por ejemplo 2026/12."
+    }
+}
+$BaseUri = 'https://graph.microsoft.com/v1.0'
 $AuthorizedRoots = @(
     '05_Paquetes_Gestoria_Trimestral',
     '06_Inventario_y_Stock',
