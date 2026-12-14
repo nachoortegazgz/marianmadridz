@@ -3,6 +3,7 @@ import { getSecretValue } from "backend/secretAccess";
 import { hashSHA256, hashSHA256Bytes } from "backend/securityEngine";
 import { serializeQuarterlyRegistryContent } from "backend/exports/exportContract";
 import { SECRETS } from "backend/mmSecrets";
+import { fetchGraphWithRetry } from "backend/exports/rawGraphRetry";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
@@ -114,13 +115,18 @@ async function readJson(response, errorCode) {
 async function graphRequest(url, token, options = {}, errorCode = "C3_GRAPH_REQUEST_FAILED") {
     let response;
     try {
-        response = await wixFetch.fetch(url, {
+        response = await fetchGraphWithRetry(url, {
             ...options,
             headers: {
-                Authorization: "Bearer " + token,
                 Accept: "application/json",
                 ...(options.headers || {}),
             },
+        }, {
+            fetchFn: wixFetch.fetch,
+            getToken: async () => token,
+            maxAttempts: 4,
+            baseDelayMs: 500,
+            maxDelayMs: 8000,
         });
     } catch (_) {
         throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
