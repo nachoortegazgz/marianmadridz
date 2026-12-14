@@ -40,14 +40,14 @@ test("orders producer writes versioned, minimized order envelope", async () => {
 
 test("payments producer is separate and requires confirmed payment", async () => {
   const h = harness();
-  const result = await captureEcomPaymentCore(event, {}, h.deps);
+  const result = await captureEcomPaymentCore(event, h.deps);
   assert.equal(result.status, "CAPTURED_LOCAL");
   assert.equal(h.events[0].sourceDomain, "payments");
   assert.equal(h.events[0].sourceCollection, "OrderTransactions");
   assert.equal(h.events[0].eventType, "ECOM_PAYMENT_UPDATED");
   assert.equal(h.events[0].rawPayload.amountMinor, 1210);
   assert.equal(h.events[0].rawPayload.transactionId, "order-001:wix-event-001");
-  const noPay = await captureEcomPaymentCore({ ...event, data: { order: { ...event.data.order, paymentStatus: "PENDING" } } }, {}, h.deps);
+  const noPay = await captureEcomPaymentCore({ ...event, data: { order: { ...event.data.order, paymentStatus: "PENDING" } } }, h.deps);
   assert.equal(noPay.status, "NOT_QUEUED");
   assert.equal(h.events.length, 1);
 });
@@ -57,7 +57,7 @@ test("refund producer emits only newly persisted refunds and sanitizes reason", 
   await captureEcomRefundsCore(event, { completedRefunds: [{
     refundId: "refund-1", refundAmount: "2.10", transactionId: "REFUND-order-001-refund-1",
     reason: "customer requested refund",
-  }] }, h.deps);
+  }], ...h.deps });
   assert.equal(h.events[0].sourceDomain, "refunds");
   assert.equal(h.events[0].sourceCollection, "OrderRefunds");
   assert.equal(h.events[0].eventType, "ECOM_REFUND_COMPLETED");
@@ -71,7 +71,7 @@ test("all producer cores preserve disabled capture and swallow sync/async writer
   const inputs = [
     () => captureEcomOrderCore(event, { writeEvent: async () => ({ status: "NOT_QUEUED" }) }),
     () => captureEcomPaymentCore(event, {}, { writeEvent: () => { throw new Error("sync"); }, log: { warn() {} } }),
-    () => captureEcomRefundsCore(event, { completedRefunds: [{ refundId: "refund-2", refundAmount: 1 }] }, {
+    () => captureEcomRefundsCore(event, { completedRefunds: [{ refundId: "refund-2", refundAmount: 1 }],
       writeEvent: async () => { throw new Error("async"); }, log: { warn() {} },
     }),
   ];
@@ -95,7 +95,7 @@ test("capture disabled is preserved in orders, payments and refunds domains", as
     captureEcomPaymentCore(event, {}, disabled),
     captureEcomRefundsCore(event, { completedRefunds: [{
       refundId: "refund-disabled", refundAmount: "1.00",
-    }] }, disabled),
+    }], ...disabled }),
   ]);
   assert.equal(results[0].status, "NOT_QUEUED");
   assert.equal(results[1].status, "NOT_QUEUED");
