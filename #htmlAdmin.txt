@@ -84,6 +84,17 @@
     .cash-detail-value{overflow-wrap:anywhere;color:var(--ink)}
     .cash-hash{font-family:var(--font-mono);font-size:10px}
 
+    .z-modal-backdrop{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(20,27,34,.62)}
+    .z-modal-backdrop[hidden],.z-closing-difference[hidden]{display:none!important}
+    .z-modal{width:min(720px,100%);max-height:calc(100vh - 24px);overflow-y:auto;padding:clamp(16px,3vw,26px);border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 24px 70px rgba(0,0,0,.24)}
+    .z-modal h2{margin:0 0 8px;font-family:var(--font-serif);font-size:clamp(22px,3vw,28px);font-weight:500}
+    .z-modal-intro{margin:0 0 14px;color:var(--muted);font-size:12px;line-height:1.5}
+    .z-count-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .z-closing-difference{margin:12px 0;padding:12px;border:1px solid #f0d7a8;border-radius:10px;background:var(--warning-soft);color:var(--warning);font-size:12px;line-height:1.5}
+    .z-modal-actions{display:flex;gap:10px;margin-top:12px}
+    .z-modal-actions .btn{flex:1;margin-top:0}
+    @media(max-width:600px){.z-count-grid{grid-template-columns:1fr}.z-modal-actions{flex-direction:column-reverse}}
+
     .footer{margin-top:24px;text-align:center;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
   </style>
 </head>
@@ -129,6 +140,30 @@
       </div>
       <div id="cashTicket" style="display:none;margin-top:14px;padding:14px;border:1px dashed var(--line-strong);border-radius:10px;background:#fffefb;font-family:var(--font-mono);font-size:11.5px;line-height:1.6;"></div>
     </section>
+
+    <div id="zClosingModal" class="z-modal-backdrop" hidden>
+      <section class="z-modal" role="dialog" aria-modal="true" aria-labelledby="zClosingTitle">
+        <form id="zClosingForm" novalidate>
+          <h2 id="zClosingTitle">Cierre Z · Conteo</h2>
+          <p id="zClosingSessionMeta" class="z-modal-intro"></p>
+          <div id="zClosingDifference" class="z-closing-difference" role="status" aria-live="polite" hidden></div>
+          <div class="z-count-grid">
+            <div class="form-group"><label for="zCount_EFECTIVO">Efectivo (€)</label><input id="zCount_EFECTIVO" type="text" inputmode="decimal" autocomplete="off" required placeholder="0,00"></div>
+            <div class="form-group"><label for="zCount_TARJETA">Tarjeta (€)</label><input id="zCount_TARJETA" type="text" inputmode="decimal" autocomplete="off" required placeholder="0,00"></div>
+            <div class="form-group"><label for="zCount_BIZUM">Bizum (€)</label><input id="zCount_BIZUM" type="text" inputmode="decimal" autocomplete="off" required placeholder="0,00"></div>
+            <div class="form-group"><label for="zCount_BONO">Bono (€)</label><input id="zCount_BONO" type="text" inputmode="decimal" autocomplete="off" required placeholder="0,00"></div>
+            <div class="form-group"><label for="zCount_TARJETA_REGALO">Tarjeta regalo (€)</label><input id="zCount_TARJETA_REGALO" type="text" inputmode="decimal" autocomplete="off" required placeholder="0,00"></div>
+            <div class="form-group"><label for="zCount_OTROS">Otros (€)</label><input id="zCount_OTROS" type="text" inputmode="decimal" autocomplete="off" required placeholder="0,00"></div>
+          </div>
+          <div class="form-group"><label for="zCashWithdrawn">Efectivo que se retira del cajón (€)</label><input id="zCashWithdrawn" type="text" inputmode="decimal" autocomplete="off" required value="0,00"></div>
+          <div class="form-group"><label for="zDifferenceReason">Observaciones / explicación de diferencias</label><textarea id="zDifferenceReason" rows="3" maxlength="500" placeholder="Indica incidencias o diferencias observadas (opcional)"></textarea></div>
+          <div class="z-modal-actions">
+            <button id="zClosingCancel" class="btn btn-outline" type="button">Cancelar</button>
+            <button id="zClosingSubmit" class="btn btn-danger" type="submit">Confirmar primer conteo</button>
+          </div>
+        </form>
+      </section>
+    </div>
 
     <!-- ══════════════════ FISCAL ══════════════════ -->
     <section class="panel" id="fiscalPanel">
@@ -267,6 +302,17 @@
       const cashSessionCashCount=$('cashSessionCashCount'), cashSessionCardCount=$('cashSessionCardCount'), cashSessionBizumCount=$('cashSessionBizumCount');
       const cashSessionMetaBody=$('cashSessionMetaBody'), cashLastOperationBody=$('cashLastOperationBody');
       const btnRefreshCash=$('btnRefreshCash'), btnZClosing=$('btnZClosing'), cashTicket=$('cashTicket');
+      const zClosingModal=$('zClosingModal'), zClosingForm=$('zClosingForm');
+      const zClosingTitle=$('zClosingTitle'), zClosingSessionMeta=$('zClosingSessionMeta');
+      const zClosingDifference=$('zClosingDifference'), zCashWithdrawn=$('zCashWithdrawn');
+      const zDifferenceReason=$('zDifferenceReason'), zClosingSubmit=$('zClosingSubmit');
+      const zClosingCancel=$('zClosingCancel');
+      const Z_PAYMENT_METHODS = [
+        ['EFECTIVO', 'Efectivo'], ['TARJETA', 'Tarjeta'], ['BIZUM', 'Bizum'],
+        ['BONO', 'Bono'], ['TARJETA_REGALO', 'Tarjeta regalo'], ['OTROS', 'Otros']
+      ];
+      let zClosingAttempt = 1;
+      let zClosingSessionId = '';
 
       const fiscalYear=$('fiscalYear'), fiscalQuarter=$('fiscalQuarter'), fiscalResult=$('fiscalResult');
       const btnFiscalSummary=$('btnFiscalSummary'), btnFiscalBook=$('btnFiscalBook');
@@ -314,6 +360,10 @@
             activeExternalRequest = false;
             if (activeDeliveryButton) setLoading(activeDeliveryButton, false);
             activeDeliveryButton = null;
+          }
+          if (type === MESSAGE_TYPES.Z_CLOSING) {
+            setLoading(btnZClosing, false);
+            setLoading(zClosingSubmit, false);
           }
           err('No se pudo comunicar con el controlador de administración. Recarga la página y conserva el traceId.');
         }
@@ -486,8 +536,9 @@
         if (t.fiscalFingerprint) appendLine('Huella fiscal: ' + t.fiscalFingerprint);
       }
       btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
-      function parsePromptAmount(raw) {
+      function parseCountAmount(raw) {
         let value = String(raw ?? '').trim().replace(/\s+/g, '');
+        if (!value) return null;
         if (value.includes(',') && value.includes('.')) {
           value = value.lastIndexOf(',') > value.lastIndexOf('.')
             ? value.replace(/\./g, '').replace(',', '.')
@@ -501,44 +552,117 @@
         return Number.isFinite(amount) && amount >= 0 ? amount : null;
       }
 
-      function promptZCount({ attempt, cashWithdrawnDefault = '0,00', reasonDefault = '' }) {
-        const methods = [
-          ['EFECTIVO', 'Efectivo'],
-          ['TARJETA', 'Tarjeta'],
-          ['BIZUM', 'Bizum'],
-          ['BONO', 'Bono'],
-          ['TARJETA_REGALO', 'Tarjeta regalo'],
-          ['OTROS', 'Otros']
-        ];
+      function closeZClosingModal() {
+        if (zClosingModal) zClosingModal.hidden = true;
+      }
+
+      function openZClosingModal({
+        attempt,
+        sessionId,
+        cashWithdrawnDefault = '0,00',
+        reasonDefault = '',
+        differenceByPaymentMethod = null
+      }) {
+        zClosingAttempt = attempt === 2 ? 2 : 1;
+        zClosingSessionId = String(sessionId || '').trim();
+        if (!zClosingSessionId || !zClosingModal) {
+          err('No se puede abrir el formulario: falta la sesión de caja.');
+          return;
+        }
+        zClosingTitle.textContent = zClosingAttempt === 2
+          ? 'Segundo conteo obligatorio'
+          : 'Cierre Z · Primer conteo';
+        zClosingSessionMeta.textContent = 'Sesión ' + zClosingSessionId +
+          ' · ' + (zClosingAttempt === 2 ? 'Repite el conteo completo de los seis medios.' : 'Declara el importe físico de cada medio de pago.');
+        for (const [key] of Z_PAYMENT_METHODS) {
+          const field = $('zCount_' + key);
+          if (field) field.value = '';
+        }
+        zCashWithdrawn.value = String(cashWithdrawnDefault || '0,00');
+        zDifferenceReason.value = String(reasonDefault || '');
+        zDifferenceReason.required = zClosingAttempt === 2;
+        zDifferenceReason.placeholder = zClosingAttempt === 2
+          ? 'Obligatorio: explica la diferencia detectada en el primer conteo'
+          : 'Indica incidencias o diferencias observadas (opcional)';
+        const differences = differenceByPaymentMethod && typeof differenceByPaymentMethod === 'object'
+          ? Object.entries(differenceByPaymentMethod)
+          : [];
+        if (zClosingAttempt === 2 && differences.length) {
+          zClosingDifference.textContent = 'Diferencias del primer conteo: ' +
+            differences.map(([method, amount]) => method + ': ' + money(amount)).join(' · ') +
+            '. El segundo conteo debe registrarse de nuevo para los seis medios.';
+          zClosingDifference.hidden = false;
+        } else {
+          zClosingDifference.textContent = zClosingAttempt === 2
+            ? 'La sesión está bloqueada. Debes completar un segundo conteo íntegro antes de cerrar.'
+            : '';
+          zClosingDifference.hidden = zClosingAttempt !== 2;
+        }
+        zClosingSubmit.textContent = zClosingAttempt === 2
+          ? 'Confirmar segundo conteo'
+          : 'Confirmar primer conteo';
+        zClosingSubmit.disabled = false;
+        zClosingModal.hidden = false;
+        const firstField = $('zCount_EFECTIVO');
+        if (firstField) firstField.focus();
+      }
+
+      function submitZClosingForm(event) {
+        event.preventDefault();
+        if (!zClosingSessionId) {
+          err('No se identifica la sesión del cierre Z.');
+          return;
+        }
         const countedByPaymentMethod = {};
-        for (const [key, label] of methods) {
-          const raw = window.prompt(
-            (attempt === 2 ? 'SEGUNDO CONTEO · ' : 'PRIMER CONTEO · ') +
-              'Importe contado de ' + label + ' en euros (ej. 300,00):'
-          );
-          if (raw === null) return null;
-          const amount = parsePromptAmount(raw);
+        for (const [key, label] of Z_PAYMENT_METHODS) {
+          const field = $('zCount_' + key);
+          const amount = parseCountAmount(field?.value);
           if (amount === null) {
-            err('El importe contado de ' + label + ' no es válido.');
-            return null;
+            err('El importe contado de ' + label + ' no es válido. Introduce un importe igual o superior a cero.');
+            if (field) field.focus();
+            return;
           }
           countedByPaymentMethod[key] = amount;
         }
-        const rawWithdrawal = window.prompt(
-          'Efectivo que se retira del cajón (ej. 200,00):',
-          String(cashWithdrawnDefault)
-        );
-        if (rawWithdrawal === null) return null;
-        const cashWithdrawn = parsePromptAmount(rawWithdrawal);
+        const cashWithdrawn = parseCountAmount(zCashWithdrawn.value);
         if (cashWithdrawn === null) {
           err('El efectivo a retirar debe ser un importe válido igual o superior a cero.');
-          return null;
+          zCashWithdrawn.focus();
+          return;
         }
-        const differenceReason = window.prompt('Observaciones del cierre (opcional):', reasonDefault);
-        if (differenceReason === null) return null;
-        return { countedByPaymentMethod, cashWithdrawn, differenceReason: differenceReason.trim() };
+        const differenceReason = String(zDifferenceReason.value || '').trim();
+        if (zClosingAttempt === 2 && !differenceReason) {
+          err('La explicación de las diferencias es obligatoria para completar el segundo conteo.');
+          zDifferenceReason.focus();
+          return;
+        }
+        const idempotencyKey = createOperationUuid();
+        if (!idempotencyKey) {
+          err('No se pudo generar una clave segura para el cierre. Recarga la página e inténtalo de nuevo.');
+          return;
+        }
+        const request = {
+          sessionId: zClosingSessionId,
+          countedByPaymentMethod,
+          cashWithdrawn,
+          countAttempt: zClosingAttempt,
+          differenceReason,
+          idempotencyKey
+        };
+        closeZClosingModal();
+        setLoading(btnZClosing, true);
+        setLoading(zClosingSubmit, true);
+        send(MESSAGE_TYPES.Z_CLOSING, request);
       }
 
+      zClosingForm.addEventListener('submit', submitZClosingForm);
+      zClosingCancel.addEventListener('click', () => {
+        const secondCountPending = zClosingAttempt === 2;
+        closeZClosingModal();
+        if (secondCountPending) send(MESSAGE_TYPES.CASHIER_STATE, {});
+      });
+
+      btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
       btnZClosing.addEventListener('click', () => {
         const cashierState = contextData?.cashierState || {};
         const sessionId = String(cashierState.sessionId || '').trim();
@@ -548,23 +672,14 @@
         }
         const attempt = cashierState.closePending === true ||
           cashierState.cashRegisterStatus === 'CIERRE_PENDIENTE' ? 2 : 1;
-        const form = promptZCount({ attempt });
-        if (!form) return;
-        const idempotencyKey = createOperationUuid();
-        if (!idempotencyKey) {
-          err('No se pudo generar una clave segura para el cierre. Recarga la página e inténtalo de nuevo.');
-          return;
-        }
-        if (!confirm('¿Confirmas el ' + (attempt === 2 ? 'segundo conteo y cierre Z' : 'primer conteo del cierre Z') +
-          ' de la sesión ' + sessionId + '?')) return;
-        setLoading(btnZClosing, true);
-        send(MESSAGE_TYPES.Z_CLOSING, {
+        openZClosingModal({
+          attempt,
           sessionId,
-          countedByPaymentMethod: form.countedByPaymentMethod,
-          cashWithdrawn: form.cashWithdrawn,
-          countAttempt: attempt,
-          differenceReason: form.differenceReason,
-          idempotencyKey
+          differenceByPaymentMethod: cashierState.differenceByPaymentMethod || null,
+          cashWithdrawnDefault: cashierState.cashWithdrawn == null
+            ? '0,00'
+            : String(Number(cashierState.cashWithdrawn).toFixed(2)).replace('.', ','),
+          reasonDefault: cashierState.differenceReason || ''
         });
       });
 
@@ -727,43 +842,35 @@
             break;
           case 'Z_CLOSING_RES':
             setLoading(btnZClosing, false);
-            if (ok && data?.recountRequired === true) {
+            setLoading(zClosingSubmit, false);
+            if (ok && data?.recountRequired === true && zClosingAttempt === 1) {
               const differenceSummary = Object.entries(data.differenceByPaymentMethod || {})
                 .map(([method, amount]) => method + ': ' + money(amount))
                 .join(' · ');
               info('El primer conteo no coincide. Diferencias: ' + differenceSummary +
                 '. La caja queda bloqueada hasta completar el segundo conteo.');
-              const second = promptZCount({
+              if (contextData?.cashierState) {
+                contextData.cashierState = {
+                  ...contextData.cashierState,
+                  sessionId: data.sessionId || zClosingSessionId,
+                  cashRegisterStatus: 'CIERRE_PENDIENTE',
+                  closePending: true,
+                  differenceByPaymentMethod: data.differenceByPaymentMethod || {},
+                  cashWithdrawn: data.cashWithdrawn,
+                  differenceReason: data.differenceReason || ''
+                };
+              }
+              openZClosingModal({
                 attempt: 2,
+                sessionId: data.sessionId || zClosingSessionId,
                 cashWithdrawnDefault: String(Number(data.cashWithdrawn || 0).toFixed(2)).replace('.', ','),
-                reasonDefault: data.differenceReason || ''
-              });
-              if (!second) {
-                send(MESSAGE_TYPES.CASHIER_STATE, {});
-                break;
-              }
-              const secondKey = createOperationUuid();
-              if (!secondKey) {
-                err('No se pudo generar una clave segura para el segundo conteo. Recarga y continúa desde la sesión pendiente.');
-                send(MESSAGE_TYPES.CASHIER_STATE, {});
-                break;
-              }
-              if (!confirm('¿Confirmas el segundo conteo completo de los seis medios de pago?')) {
-                send(MESSAGE_TYPES.CASHIER_STATE, {});
-                break;
-              }
-              setLoading(btnZClosing, true);
-              send(MESSAGE_TYPES.Z_CLOSING, {
-                sessionId: data.sessionId,
-                countedByPaymentMethod: second.countedByPaymentMethod,
-                cashWithdrawn: second.cashWithdrawn,
-                countAttempt: 2,
-                differenceReason: second.differenceReason,
-                idempotencyKey: secondKey
+                reasonDefault: data.differenceReason || '',
+                differenceByPaymentMethod: data.differenceByPaymentMethod || {}
               });
               break;
             }
             if (ok && data?.closed === true) {
+              closeZClosingModal();
               info('Cierre Z TPV v3 completado.');
               renderTicket({
                 title: 'TICKET Z',

@@ -60,6 +60,7 @@ const suites = [
   "reservas.web.test.mjs",
   "servicePage.bookingRoute.contract.test.mjs",
   "htmlComponents.source-contract.test.mjs",
+  "frontend.widgets.lot-b.contract.test.mjs",
   "unit.ssot.v5011.test.mjs",
 ];
 

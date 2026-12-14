@@ -216,21 +216,20 @@
     "use strict";
 
     /* ================================================================
-     * MM_CONFIRMATION_CONTEXT — contrato con Velo ConfirmacionReserva
+     * MM_CONTEXT — contrato seguro con Velo ConfirmacionReserva
      *
-     *   1) HTML envía MM_CONFIRMATION_READY con setInterval (1s) hasta
-     *      recibir MM_CONFIRMATION_CONTEXT o agotar 30s (safety cap).
-     *   2) Velo responde con MM_CONFIRMATION_CONTEXT (payload plano,
-     *      o { error: "..." } si el Velo falla antes de construir payload).
+     *   1) HTML envía MM_READY version 1 con bridgeId y nonce CSPRNG.
+     *   2) Velo responde MM_CONTEXT con el mismo bridgeId y nonce.
      *   3) HTML renderiza campos, guarda window.bookingData, HABILITA
      *      los botones de descarga y DETIENE el handshake.
      *   4) Botones de navegación envían MM_NAV con target lógico
      *      ("MIS_RESERVAS" | "HOME"); el Velo traduce a URLS reales.
      * ================================================================ */
 
-    var MM_CONFIRMATION_READY   = "MM_CONFIRMATION_READY";
-    var MM_CONFIRMATION_CONTEXT = "MM_CONFIRMATION_CONTEXT";
-    var MM_NAV                  = "MM_NAV";
+    var MM_READY   = "MM_READY";
+    var MM_CONTEXT = "MM_CONTEXT";
+    var MM_NAV     = "MM_NAV";
+    var BRIDGE_PROTOCOL_VERSION = 1;
 
     var CONFIRMATION_PARENT_ORIGINS = Object.freeze([
         "https://marianmadrid.es",
@@ -251,7 +250,36 @@
     var handshakeTimer = null;
     var handshakeStopTime = 0;
     var handshakeAttempt = 0;
+    var messageSequence = 0;
     var parentOrigin = resolveParentOrigin();
+
+    function randomHex(byteLength) {
+        try {
+            if (!window.crypto || typeof window.crypto.getRandomValues !== "function") return "";
+            var bytes = new Uint8Array(byteLength);
+            window.crypto.getRandomValues(bytes);
+            return Array.from(bytes, function (value) {
+                return value.toString(16).padStart(2, "0");
+            }).join("");
+        } catch (_) {
+            return "";
+        }
+    }
+
+    var HANDSHAKE_NONCE = randomHex(32);
+    var BRIDGE_ID = "confirmation-" + randomHex(16);
+
+    function nextMessageId() {
+        messageSequence += 1;
+        return "confirmation-" + Date.now().toString(36) + "-" + messageSequence.toString(36);
+    }
+
+    function isSafeMessageId(value) {
+        return typeof value === "string" &&
+            value.length > 0 &&
+            value.length <= 160 &&
+            /^[a-zA-Z0-9._:-]+$/.test(value);
+    }
 
     function isTrustedParentOrigin(candidate) {
         try {
@@ -288,20 +316,24 @@
         return "";
     }
 
-    function sendToParent(type, payload) {
+    function sendToParent(type, payload, correlationId) {
         try {
-            if (window.parent && window.parent !== window) {
-                if (!parentOrigin) {
-                    console.error("[ConfirmacionReserva-HTML] parent origin unavailable; message not sent", { type: type });
-                    return;
-                }
-                window.parent.postMessage(
-                    { version: "1.0", type: type, payload: payload || {} },
-                    parentOrigin
-                );
+            if (!window.parent || window.parent === window) return;
+            if (!parentOrigin || !HANDSHAKE_NONCE || !BRIDGE_ID) {
+                throw new Error("CONFIRMATION_BRIDGE_SECURITY_UNAVAILABLE");
             }
+            var messageId = isSafeMessageId(correlationId) ? correlationId : nextMessageId();
+            var safePayload = payload && typeof payload === "object" ? payload : {};
+            window.parent.postMessage({
+                version: BRIDGE_PROTOCOL_VERSION,
+                type: type,
+                bridgeId: BRIDGE_ID,
+                messageId: messageId,
+                requestId: messageId,
+                payload: Object.assign({}, safePayload, { nonce: HANDSHAKE_NONCE })
+            }, parentOrigin);
         } catch (e) {
-            try { console.warn("[ConfirmacionReserva-HTML] postMessage failed", e); } catch (_) {}
+            try { console.warn("[ConfirmacionReserva-HTML] postMessage rejected", { code: e && e.message }); } catch (_) {}
         }
     }
 
@@ -730,11 +762,15 @@
     }
 
     /* ----------------------------------------------------------------
-     * Handshake P2-1: setInterval(1s) hasta recibir CONTEXT o agotar 30s
+     * Handshake version 1: setInterval(1s) hasta recibir CONTEXT o agotar 30s
      * ---------------------------------------------------------------- */
     function sendReady(attempt) {
         try { console.info("[ConfirmacionReserva-HTML] READY attempt=" + attempt); } catch (_) {}
-        sendToParent(MM_CONFIRMATION_READY, { attempt: attempt || 1 });
+        sendToParent(MM_READY, {
+            attempt: attempt || 1,
+            component: "htmlConfirmation",
+            protocolVersion: BRIDGE_PROTOCOL_VERSION
+        });
     }
 
     function startHandshake() {
@@ -764,16 +800,16 @@
      * Listener de mensajes del Velo
      * ---------------------------------------------------------------- */
     window.addEventListener("message", function (event) {
-        if (!parentOrigin || event.source !== window.parent ||
-            String(event.origin || "").toLowerCase() !== parentOrigin.toLowerCase()) return;
+        /* El origen se compara literalmente con el parentOrigin resuelto y permitido. */
+        if (!parentOrigin || event.source !== window.parent || event.origin !== parentOrigin) return;
         var msg = event && event.data;
         if (!msg || typeof msg !== "object") return;
-        if (msg.type === MM_CONFIRMATION_CONTEXT) {
-            /* P2-1: paramos el handshake en cuanto llega el payload
-               (éxito o error), ya no hace falta seguir reintentando. */
-            stopHandshake();
-            renderConfirmation(msg.payload);
-        }
+        if (msg.version !== BRIDGE_PROTOCOL_VERSION || msg.type !== MM_CONTEXT) return;
+        if (msg.bridgeId !== BRIDGE_ID || !isSafeMessageId(msg.messageId) || !isSafeMessageId(msg.requestId)) return;
+        if (!msg.payload || typeof msg.payload !== "object" || msg.payload.nonce !== HANDSHAKE_NONCE) return;
+
+        stopHandshake();
+        renderConfirmation(msg.payload);
     });
 
     /* ----------------------------------------------------------------
@@ -785,7 +821,9 @@
         /* P3-3: el fallback de query params SOLO se activa con un flag
            explícito para evitar falsos positivos si el sitio añade
            ?tituloServicio=... por tracking/marketing. */
-        if (getQueryParam("__debug_standalone") === "1") {
+        var hostname = String(window.location && window.location.hostname || "").toLowerCase();
+        var localDebugHost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+        if (getQueryParam("__debug_standalone") === "1" && localDebugHost && getQueryParam("__debug") === "1") {
             renderConfirmation({
                 bookingIdF1: getQueryParam("bookingIdF1"),
                 bookingIdF2: getQueryParam("bookingIdF2"),
@@ -800,7 +838,14 @@
                 appointmentNote: getQueryParam("appointmentNote"),
                 isCombined: getQueryParam("esDual") === "true"
             });
-            return; /* No hace falta handshake en modo debug */
+            return; /* No hace falta handshake en modo debug local explícito */
+        }
+        if (getQueryParam("__debug_standalone") === "1") {
+            try { console.warn("[ConfirmacionReserva-HTML] standalone debug mode blocked outside explicit localhost debug"); } catch (_) {}
+        }
+        if (!HANDSHAKE_NONCE || !BRIDGE_ID) {
+            showConfirmationError("No se pudo iniciar un canal seguro de confirmación. Recarga la página.");
+            return;
         }
 
         /* Listeners de botones */
