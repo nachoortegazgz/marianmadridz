@@ -55,6 +55,8 @@ export async function resolveRawCaptureContext({
         windowRecord?.eventType === "RAW_SOURCE_CAPTURE_WINDOW" &&
         windowRecord?.dedupeKey === RAW_CAPTURE_WINDOW_ID &&
         windowRecord?.payload?.purpose === "synthetic-qa" &&
+        windowRecord?.payload?.authorizationMethod === "STAFF_COLLABORATOR_AND_MARIAN_MANAGER" &&
+        typeof windowRecord?.payload?.authorizedActorId === "string" && windowRecord.payload.authorizedActorId.trim() &&
         typeof windowRecord?.payload?.secretHash === "string" &&
         /^[a-f0-9]{64}$/.test(windowRecord.payload.secretHash) &&
         Number.isFinite(expiresAt) &&
