@@ -2294,6 +2294,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                     );
                 }
 
+                let citaF2Id = null;
                 if (isDual && bookingF2Id) {
                     let scheduleIdF2 = _isGuidOrNull(createBookingsResult.scheduleIdF2);
                     if (!scheduleIdF2) {
@@ -2346,6 +2347,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                         },
                         traceId
                     );
+                    citaF2Id = persistedF2?.item?._id || persistedF2?.item?.citaId || null;
                     if (
                         !persistedF2?.item ||
                         _safeTrim(persistedF2.item.bookingId) !== bookingF2Id ||
@@ -2363,6 +2365,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 return {
                     bookingF1Id: bookingF1Id,
                     bookingF2Id: bookingF2Id || null,
+                    citaF2Id,
                     resolvedCheckoutUrl: resolvedCheckoutUrl,
                     resolvedCartId: resolvedCartId,
                     citaStatus: citaStatus,
@@ -2502,7 +2505,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                     bookingId: f1BookingId,
                     f1BookingId,
                     f2BookingId: finalResult.bookingF2Id || null,
-                    citaF2Id: finalResult.isDual ? (finalResult.bookingF2Id || null) : null,
+                    citaF2Id: finalResult.isDual ? (finalResult.citaF2Id || null) : null,
                     serviceId: String(serviceId),
                     staffResourceId: String(finalResult.resourceId || ""),
                     slotStart: String(f1LocalStart),
