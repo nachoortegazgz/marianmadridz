@@ -25,7 +25,7 @@ test("COMPENSATION-01 RESYNC_CAJA_BALANCE is explicitly fail-closed", () => {
 
 test("COMPENSATION-02 manual reconciliation is not reported as executed", () => {
   const crons = readBackend("crons.js");
-  const start = crons.indexOf("if (outcome?.manualReconciliationRequired === true)");
+  const start = crons.indexOf('if (outcome?.manualReconciliationRequired === true || outcome?.status === "MANUAL_RECONCILIATION_REQUIRED") {');
   const end = crons.indexOf("payload.status = COMPENSATION_STATUS.EXECUTED", start);
 
   assert.notEqual(start, -1, "manual route must exist");
