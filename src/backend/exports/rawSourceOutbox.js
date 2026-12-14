@@ -1,6 +1,7 @@
 import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, queryItems, wql } from "backend/dataAccess";
 import { hashSHA256 } from "backend/securityEngine";
+import { serializeRawSourceEnvelope } from "backend/rawSource/rawEnvelope";
 
 const COLLECTION = BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX;
 
@@ -143,7 +144,7 @@ export function createRawSourceOutboxAdapter({
                 !/^[a-f0-9]{64}$/.test(record.contentChecksum || "")) {
                 throw fail("RAW_OUTBOX_RESERVATION_INVALID");
             }
-            const payloadHash = await hashFn(JSON.stringify(recordEnvelopePayload(record)));
+            const payloadHash = await hashFn(serializeRawSourceEnvelope(recordEnvelopePayload(record)));
             const physical = buildPhysicalFields(record, 0, null, payloadHash);
             const digest = await hashFn(record.eventKey);
             const item = {
