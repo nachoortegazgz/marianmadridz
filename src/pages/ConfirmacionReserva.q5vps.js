@@ -1,7 +1,7 @@
 /*
 =============================================================================
 MODULE: pages/ConfirmacionReserva.q5vps.js
-VERSION: v1.4-NAV-TARGETS-MY-BOOKINGS
+VERSION: v1.5-SECURE-WIDGET-BRIDGE
 BASE: v1.3-HANDSHAKE-RACE-SAFE
 RESPONSIBILITY: Mostrar confirmación de reserva tras éxito presencial u online.
 STANDARDS: G10 ASCII Strict. Uso estricto de APIs Velo actuales.
@@ -166,6 +166,7 @@ $w.onReady(async function () {
                 requireNonce: true,
                 allowedTypes: [
                     WIDGET_MESSAGE_TYPES.READY,
+                    WIDGET_MESSAGE_TYPES.CONTEXT,
                     WIDGET_MESSAGE_TYPES.NAV,
                 ],
                 contextTimeoutMs: 30000,
