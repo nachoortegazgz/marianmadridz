@@ -451,7 +451,7 @@ test('FLOW-CAJA-09 fiscal hash audit checks more than one page before returning 
 });
 
 
-test('FLOW-CAJA-02 payload incorrecto => rechazos deterministas sin contaminar ledger', async () => {
+test('FLOW-CAJA-02 legacy writer remains fail-closed for invalid payloads', async () => {
   const { cajas } = await freshImports();
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
@@ -460,7 +460,7 @@ test('FLOW-CAJA-02 payload incorrecto => rechazos deterministas sin contaminar l
 
   const neg = await cajas.registerManualTransaction({ totalAmount: -5, paymentMethod: 'EFECTIVO', transactionId: 'flow-caja-invalid-amount' });
   assert.strictEqual(neg.status, 'ERROR');
-  assert.strictEqual(neg.error.code, 'INVALID_AMOUNT');
+  assert.strictEqual(neg.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
 
   for (const [index, totalAmount] of ['0x10', '1e2', ''].entries()) {
     const invalidFormat = await cajas.registerManualTransaction({
@@ -469,24 +469,24 @@ test('FLOW-CAJA-02 payload incorrecto => rechazos deterministas sin contaminar l
       transactionId: `flow-caja-invalid-amount-format-${index}`,
     });
     assert.strictEqual(invalidFormat.status, 'ERROR');
-    assert.strictEqual(invalidFormat.error.code, 'INVALID_AMOUNT');
+    assert.strictEqual(invalidFormat.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
   }
 
   const badMethod = await cajas.registerManualTransaction({ totalAmount: 10, tipoFactura: 'F2', paymentMethod: 'ONLINE-CRYPTO', transactionId: 'flow-caja-invalid-payment' });
   assert.strictEqual(badMethod.status, 'ERROR');
-  assert.strictEqual(badMethod.error.code, 'INVALID_PAYMENT_METHOD');
+  assert.strictEqual(badMethod.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
 
   // > umbral NIF tercero sin recipientTaxId (Ley 11/2021 / Alcabala control)
   const big = await cajas.registerManualTransaction({ totalAmount: 5000, paymentMethod: 'TRANSFERENCIA', channelType: 'ONLINE', transactionId: 'flow-caja-recipient-tax-id' });
   assert.strictEqual(big.status, 'ERROR');
-  assert.strictEqual(big.error.code, 'RECIPIENT_TAX_ID_REQUIRED');
+  assert.strictEqual(big.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
 
   const after = (wixDataMock._store.get('MovimientosCaja') || []).length;
   assert.strictEqual(after, before, 'ningun rechazo escribio en el ledger');
   setMember(null);
 });
 
-test('FLOW-CAJA-03 rejects ONLINE as a payment method on new ledger writes', async () => {
+test('FLOW-CAJA-03 legacy writer remains fail-closed for ONLINE payment attempts', async () => {
   const { cajas } = await freshImports();
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
@@ -504,7 +504,7 @@ test('FLOW-CAJA-03 rejects ONLINE as a payment method on new ledger writes', asy
       transactionId: 'offline-tx-reject-online-' + Date.now(),
     });
     assert.equal(tx.status, 'ERROR');
-    assert.equal(tx.error.code, 'INVALID_PAYMENT_METHOD');
+    assert.equal(tx.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
     assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, before);
   } finally {
     setMember(null);
@@ -695,7 +695,7 @@ test('FLOW-CAJA-06 CajaActual resolves singletonKey when Wix assigned a differen
   assert.strictEqual(register.sequenceCounters.appliedMovementIds, undefined);
 });
 
-test('FLOW-CAJA-04 legacy writer is blocked by the canonical AEAT gate before sequence allocation', async () => {
+test('FLOW-CAJA-04 legacy writer is blocked by its independent gate before sequence allocation', async () => {
   wixDataMock._reset();
   seedCajaPrincipal();
   const { cajas } = await freshImports();
@@ -717,7 +717,7 @@ test('FLOW-CAJA-04 legacy writer is blocked by the canonical AEAT gate before se
   try {
     const result = await cajas.registerManualTransaction(payload);
     assert.equal(result.status, 'ERROR');
-    assert.equal(result.error.code, 'FISCAL_WRITES_DISABLED');
+    assert.equal(result.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
     assert.equal((wixDataMock._store.get('MovimientosCaja') || []).filter((row) => row.transactionId === transactionId).length, 0);
     assert.equal((wixDataMock._store.get('ControlOperativo') || [])
       .filter((row) => row.controlType === 'LEDGER_IDEMPOTENCY' && row.transactionId === transactionId).length, 0);
@@ -726,7 +726,7 @@ test('FLOW-CAJA-04 legacy writer is blocked by the canonical AEAT gate before se
   }
 });
 
-test('FLOW-CAJA-07 legacy refunds do not sign, emit QR or append while AEAT gate is closed', async () => {
+test('FLOW-CAJA-07 legacy refunds do not sign, emit QR or append while legacy gate is closed', async () => {
   const refundTypes = ['REEMBOLSO', 'DEVOLUCION', 'DEVOLUCION_SERVICIO'];
 
   for (const movementType of refundTypes) {
@@ -771,7 +771,7 @@ test('FLOW-CAJA-07 legacy refunds do not sign, emit QR or append while AEAT gate
       });
 
       assert.strictEqual(result.status, 'ERROR');
-      assert.strictEqual(result.error.code, 'FISCAL_WRITES_DISABLED');
+      assert.strictEqual(result.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
       assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
       const cashRegister = (wixDataMock._store.get('CajaActual') || [])
         .find((row) => row.singletonKey === 'CAJA_PRINCIPAL');
@@ -784,7 +784,7 @@ test('FLOW-CAJA-07 legacy refunds do not sign, emit QR or append while AEAT gate
 });
 
 
-test('FLOW-CAJA-10B manual presencial writer requires an explicitly open session', async () => {
+test('FLOW-CAJA-10B manual presencial legacy writer remains disabled', async () => {
   wixDataMock._reset();
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
@@ -797,7 +797,7 @@ test('FLOW-CAJA-10B manual presencial writer requires an explicitly open session
     transactionId: 'cash-missing-channel-001',
   });
   assert.equal(missingChannel.status, 'ERROR');
-  assert.equal(missingChannel.error.code, 'CHANNEL_TYPE_REQUIRED');
+  assert.equal(missingChannel.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
 
   try {
     const noSession = await cajas.registerManualTransaction({
@@ -808,7 +808,7 @@ test('FLOW-CAJA-10B manual presencial writer requires an explicitly open session
        transactionId: 'cash-no-session-001',
     });
     assert.equal(noSession.status, 'ERROR');
-    assert.equal(noSession.error.code, 'CAJA_SESSION_NOT_OPEN');
+    assert.equal(noSession.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
     assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
     assert.equal((wixDataMock._store.get('CajaActual') || []).length, 0);
   } finally {
@@ -816,7 +816,7 @@ test('FLOW-CAJA-10B manual presencial writer requires an explicitly open session
   }
 });
 
-test('FLOW-CAJA-10C legacy writer does not mutate an open session while AEAT gate is closed', async () => {
+test('FLOW-CAJA-10C legacy writer does not mutate an open session while legacy gate is closed', async () => {
   wixDataMock._reset();
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
@@ -857,7 +857,7 @@ test('FLOW-CAJA-10C legacy writer does not mutate an open session while AEAT gat
     });
 
     assert.equal(result.status, 'ERROR');
-    assert.equal(result.error.code, 'FISCAL_WRITES_DISABLED');
+    assert.equal(result.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
     const cashRegister = (wixDataMock._store.get('CajaActual') || [])
       .find((row) => row.singletonKey === 'CAJA_PRINCIPAL');
     assert.ok(cashRegister);
@@ -908,7 +908,7 @@ test('FLOW-CAJA-12 explicit smoke rows remain untouched while legacy fiscal writ
     transactionId: 'real-after-smoke-001',
   });
   assert.equal(tx.status, 'ERROR');
-  assert.equal(tx.error.code, 'FISCAL_WRITES_DISABLED');
+  assert.equal(tx.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
   const untouched = wixDataMock._store.get('MovimientosCaja') || [];
   assert.equal(untouched.length, 1);
   assert.equal(untouched[0]._id, 'smoke-movement-existing');
@@ -1152,7 +1152,7 @@ test('FLOW-HOR-09 normalizes invalid history limits and rejects malformed month 
 });
 
 
-test('P0-FISCAL-TX-01 transactionId is mandatory and capped at 128 characters', async () => {
+test('P0-FISCAL-TX-01 legacy writer remains disabled before transactionId processing', async () => {
   wixDataMock._reset();
   seedCajaPrincipal(new Date(Date.now() - 60_000));
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
@@ -1171,14 +1171,14 @@ test('P0-FISCAL-TX-01 transactionId is mandatory and capped at 128 characters', 
   };
   const missing = await cajas.registerManualTransaction(base);
   assert.strictEqual(missing.status, 'ERROR');
-  assert.strictEqual(missing.error.code, 'TRANSACTION_ID_REQUIRED');
+  assert.strictEqual(missing.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
 
   const oversized = await cajas.registerManualTransaction({
     ...base,
     transactionId: 'x'.repeat(129),
   });
   assert.strictEqual(oversized.status, 'ERROR');
-  assert.strictEqual(oversized.error.code, 'TRANSACTION_ID_REQUIRED');
+  assert.strictEqual(oversized.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
   assert.strictEqual((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
 
   const maximumLength = await cajas.registerManualTransaction({
@@ -1186,11 +1186,11 @@ test('P0-FISCAL-TX-01 transactionId is mandatory and capped at 128 characters', 
     transactionId: 'm'.repeat(128),
   });
   assert.strictEqual(maximumLength.status, 'ERROR');
-  assert.strictEqual(maximumLength.error.code, 'FISCAL_WRITES_DISABLED');
+  assert.strictEqual(maximumLength.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
   assert.strictEqual((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
 });
 
-test('P0-FISCAL-TX-03 manual fiscal writer rejects missing VAT rate before ledger append', async () => {
+test('P0-FISCAL-TX-03 legacy writer remains disabled before VAT processing', async () => {
   wixDataMock._reset();
   seedCajaPrincipal(new Date(Date.now() - 60_000));
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
@@ -1209,7 +1209,7 @@ test('P0-FISCAL-TX-03 manual fiscal writer rejects missing VAT rate before ledge
   });
 
   assert.equal(result.status, 'ERROR');
-  assert.equal(result.error.code, 'FISCAL_TAX_RATE_REQUIRED');
+  assert.equal(result.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
   assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
 
   const percentRate = await cajas.registerManualTransaction({
@@ -1223,7 +1223,7 @@ test('P0-FISCAL-TX-03 manual fiscal writer rejects missing VAT rate before ledge
     channelType: 'PRESENCIAL',
   });
   assert.equal(percentRate.status, 'ERROR');
-  assert.equal(percentRate.error.code, 'FISCAL_TAX_RATE_REQUIRED');
+  assert.equal(percentRate.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
   assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
 
   for (const [index, tipoImpositivo] of ['2.1e-1', '0x1'].entries()) {
@@ -1238,12 +1238,12 @@ test('P0-FISCAL-TX-03 manual fiscal writer rejects missing VAT rate before ledge
       channelType: 'PRESENCIAL',
     });
     assert.equal(invalidRate.status, 'ERROR');
-    assert.equal(invalidRate.error.code, 'FISCAL_TAX_RATE_REQUIRED');
+    assert.equal(invalidRate.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
     assert.equal((wixDataMock._store.get('MovimientosCaja') || []).length, 0);
   }
 });
 
-test('P0-FISCAL-TX-02 identical retries are idempotent and changed payload is rejected', async () => {
+test('P0-FISCAL-TX-02 legacy writer remains disabled for retries', async () => {
   wixDataMock._reset();
   seedCajaPrincipal(new Date(Date.now() - 60_000));
   await seedStaff({ resourceId: GUID_ADMIN_RESOURCE });
@@ -1269,7 +1269,7 @@ test('P0-FISCAL-TX-02 identical retries are idempotent and changed payload is re
   });
   for (const result of [first, retry, changed]) {
     assert.strictEqual(result.status, 'ERROR');
-    assert.strictEqual(result.error.code, 'FISCAL_WRITES_DISABLED');
+    assert.strictEqual(result.error.code, 'LEGACY_FISCAL_WRITES_DISABLED');
   }
   assert.strictEqual((wixDataMock._store.get('MovimientosCaja') || [])
     .filter((item) => item.transactionId === payload.transactionId).length, 0);

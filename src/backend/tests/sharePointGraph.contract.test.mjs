@@ -10,6 +10,26 @@ const serviceSource = await readFile(new URL("../exports/exportService.web.js", 
 const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
 
+
+// Keep the provisioner routing contract in the backend offline quality gate.
+test("M365 QA provisioner covers gestoria AAAA/MM paths and keeps VerifyOnly GET-only", async () => {
+    const script = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
+    assert.match(script, /\[string\[\]\]\$Months = @\(\)/);
+    assert.match(script, /AddMonths\(1\)/);
+    assert.match(script, /\^\[0-9\]\{4\}\/\(0\[1-9\]\|1\[0-2\]\)\$/);
+    assert.match(script, /\$MonthlyRootName = '05_Paquetes_Gestoria_Trimestral'/);
+    assert.match(script, /Ensure-ChildFolder -ParentId \(\[string\]\$gestoriaQa\.id\) -Name \$parts\[0\]/);
+    assert.match(script, /Ensure-ChildFolder -ParentId \(\[string\]\$yearFolder\.id\) -Name \$parts\[1\]/);
+    const verifyStart = script.indexOf("if ($VerifyOnly)");
+    const createStart = script.indexOf("$created = foreach", verifyStart);
+    assert.ok(verifyStart >= 0 && createStart > verifyStart);
+    const verifyBlock = script.slice(verifyStart, createStart);
+    assert.match(verifyBlock, /Get-ChildFolder/);
+    assert.doesNotMatch(verifyBlock, /Ensure-ChildFolder|Method POST/);
+    assert.match(verifyBlock, /Months = \$monthlyResults/);
+    assert.match(script, /Mode = 'CREATE_OR_VERIFY_QA_TREE'/);
+});
+
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
     assert.match(graphSource, /import wixFetch from "wix-fetch"/);
     assert.match(graphSource, /getSecretValue\(name\)/);

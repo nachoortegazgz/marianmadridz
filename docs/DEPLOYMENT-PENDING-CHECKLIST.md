@@ -1,3 +1,35 @@
+
+## Corte vigente E3.3 — 2026-12-14
+
+**HEAD de main al iniciar la pasada de limpieza:** b018e112cfbc00c0241ccd3f035c3edd2e1d4ac7 (PR #1385, cierre documental E3.3).  
+**Estado de release:** NO-GO comercial/fiscal. Ningún merge autoriza publicación Wix, captura RAW, entrega SharePoint, escrituras comerciales, cargos ni remisiones AEAT.
+
+### Hitos integrados
+- [x] PR #1379 — E2.2 SharePoint parity y cierre documental; merge 439892c93239a931773205a5883a79ec5d6ee0c8.
+- [x] PR #1380 — E3.0 preflight Editor/Preview; merge 31d02b14209dfdbaaeaa19c053e25dbd311f97b3.
+- [x] PR #1382 — E3.1 autorización TPV y kill switch independiente legacy; merge 363f75101387308b9607144573cef9edd1684f1b.
+- [x] PR #1383 — E3.2 Preview, auditoría XSS y contrato C3 2.0.0 condicionado; merge afcda2cc092b82d08cac11dc6a28c17c7969ad91. Backend offline quality gates y Gitleaks SUCCESS en el SHA de PR.
+- [x] PR #1384 / E3.3 — provisionador M365 AAAA/MM, recuperación documental y preflight Wix READ-ONLY fusionados; merge 817ec37c8d4bf2cb886e02fb8366d71aed33ac52. Backend, Documentation, Secret scanning y PowerShell syntax SUCCESS.
+- [x] PR #1385 — cierre documental E3.3; merge b018e112cfbc00c0241ccd3f035c3edd2e1d4ac7. Backend quality gates, Gitleaks full-history scan y Markdown local links SUCCESS.
+
+### E3.3 — operador humano pendiente
+- [x] Preflight Wix GET/POST-read-only: 9 páginas estáticas, 2 dinámicas, 45 colecciones CMS y 20 nombres de secretos inventariados; sin lectura de valores ni ítems.
+- [x] Confirmar estado Wix Draft y selector administrativo Velo #htmlAdmin en ZONA MARIAN.gn7mx.js.
+- [x] Documentar límite de API: no hay inventario público de Lightboxes; ConfirmacionReserva aparece en el código fuente, pero el operador debe comprobar su existencia en Editor.
+- [ ] Ejecutar manualmente el preflight SharePoint VerifyOnly con identidad administrativa autorizada, ClientId verificado y meses 2026/12 + 2027/01. No se ha ejecutado Graph ni se han creado carpetas.
+- [ ] Si faltan rutas, solicitar autorización administrativa independiente antes de ejecutar el modo de provisión (POST Graph).
+- [ ] Verificar en GitHub Repository Secrets los nombres Playwright; mantener separado Wix Secrets Manager. Nunca exponer valores.
+- [ ] Confirmar Lightboxes, ACL de colecciones, automatizaciones y notificaciones en sus paneles específicos.
+- [ ] Mantener Wix en Draft; no publicar ni sincronizar código en Editor como consecuencia del merge.
+
+**Auditoría Wix:** [Preflight READ-ONLY E3.3](audits/2026-12-14-WIX-READONLY-PREFLIGHT-E3-3.md).  
+**Guion operador:** [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).  
+**Auditoría de limpieza:** [Post-E3 cleanup](audits/2026-12-14-POST-E3-CLEANUP-AUDIT.md).
+
+**Invariantes:** RAW_SOURCE_CAPTURE_MODE=disabled; EXTERNAL_INTEGRATION_READ_ONLY=true; AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false; AEAT_TPV_FISCAL_WRITES_ENABLED=false; LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false; STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false; BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false. Sin cambios en aeat*.js ni services/aeat_validator/.
+
+---
+
 > **Plan operativo vigente:** [MVP-DEPLOYMENT-MASTER-PLAN](MVP-DEPLOYMENT-MASTER-PLAN.md). Esta checklist conserva contexto e hitos históricos; no usar sus casillas antiguas como estado vivo cuando contradigan el plan maestro. El plan consolida MVP-01..34, corrige estados ya superados y separa Post-MVP.
 
 # Checklist de despliegue y aceptación — Marian Madrid
@@ -239,7 +271,7 @@ La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte 
 
 ---
 
-## Corte operativo 2026-12-14 — E2.1, E2.2 y E3.0 integrados
+## Histórico — corte anterior al cierre de E2.2
 
 **HEAD verificado de `main`:** `31d02b14209dfdbaaeaa19c053e25dbd311f97b3` (squash PR #1380).
 - [x] PR #1376 revisada en SHA `8ded4e09bf73f0478c299c65f956f063e242428d`.

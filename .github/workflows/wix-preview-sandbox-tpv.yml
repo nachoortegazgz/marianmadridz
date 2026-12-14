@@ -32,7 +32,6 @@ jobs:
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
       WIX_TPV_E2E_REPORT: wix-preview-tpv-e2e-report.json
-      WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
       WIX_TPV_ENVIRONMENT: WIX_EDITOR_PREVIEW_SANDBOX
       WIX_TPV_DATA_ENVIRONMENT: WIX_PREVIEW_SANDBOX
       PLAYWRIGHT_CHANNEL: msedge
@@ -66,8 +65,17 @@ jobs:
 
       - name: Validate and materialize private Preview storage state
         shell: bash
+        env:
+          WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
+          WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/tpv?rc=test-site' }}
+          WIX_TPV_E2E_MODE: read-only
         run: |
           set -euo pipefail
+          test "$WIX_TPV_E2E_MODE" = "read-only"
+          case "$WIX_PREVIEW_URL" in
+            https://www.marianmadrid.es/tpv\?rc=test-site|https://www.marianmadrid.es/tpv\?*) ;;
+            *) echo "PREVIEW_RUNTIME_BLOCKED: unexpected Wix Preview target." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
+          esac
           if [ -z "${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then
             echo "PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1

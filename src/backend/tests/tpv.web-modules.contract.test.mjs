@@ -1,5 +1,5 @@
 import test from "node:test";
-import { buildQuarterlyRegistryPackage } from "../exports/exportContract.js";
+import { buildQuarterlyRegistryPackage, classifyExportRows, C3_EXPORT_PRODUCTION_SCHEMA_VERSION } from "../exports/exportContract.js";
 import { withPruebaPrefix } from "../qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -837,6 +837,17 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
     assert.equal(JSON.stringify(first).includes("must not be exported"), false);
 });
 
+
+
+test("C3 production schema classification is approval-gated and rejects synthetic markers", () => {
+    const realRow = { concepto: "Servicio profesional sin marcador" };
+    const syntheticRow = { concepto: "PRUEBA-20261214-00A1B2C operación" };
+    assert.equal(classifyExportRows([syntheticRow], false), "SYNTHETIC_TEST");
+    assert.throws(() => classifyExportRows([realRow], false), /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
+    assert.equal(classifyExportRows([realRow], true), "PRODUCTION_FISCAL");
+    assert.throws(() => classifyExportRows([syntheticRow], true), /C3_EXPORT_PRODUCTION_MARKER_FORBIDDEN/);
+    assert.equal(C3_EXPORT_PRODUCTION_SCHEMA_VERSION, "2.0.0");
+});
 
 test("PRUEBA classification uses the explicit canonical marker and never a date boundary", () => {
     const marker = "PRUEBA-20261204-00A1B2C";

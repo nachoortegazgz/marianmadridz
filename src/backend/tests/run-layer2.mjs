@@ -6,6 +6,7 @@ import { runSuites } from "./suiteRunner.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
 const suites = [
+  "tpv-authorization-legacy-writer.contract.test.mjs",
   "frontend.editor-preflight.contract.test.mjs",
   "accountingLedger.writer.offline.test.mjs",
   "eventLog.catalog-provider-failure.contract.test.mjs",

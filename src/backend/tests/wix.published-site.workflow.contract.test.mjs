@@ -56,6 +56,19 @@ test("Wix Preview Sandbox workflow is manual-only, read-only and supports an exp
     assert.doesNotMatch(workflow, /^  pull_request:/m);
 });
 
+
+test("TPV Preview secret validation runs in a step, never in job-level conditions", async () => {
+    const workflow = await readFile(previewWorkflowUrl, "utf8");
+    const jobsSection = workflow.split(/^jobs:\s*$/m)[1] || "";
+    const jobHeaderEnd = jobsSection.indexOf("\n    steps:");
+    const jobHeader = jobHeaderEnd >= 0 ? jobsSection.slice(0, jobHeaderEnd) : jobsSection;
+    assert.doesNotMatch(jobHeader, /\bif:.*secrets\./);
+    assert.match(workflow, /- name: Validate and materialize private Preview storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
+    assert.match(workflow, /test "\$WIX_TPV_E2E_MODE" = "read-only"/);
+    assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: unexpected Wix Preview target/);
+    assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured/);
+});
+
 test("obsolete Wix Preview workflow is absent", async () => {
     await assert.rejects(access(legacyWorkflowUrl), { code: "ENOENT" });
 });
@@ -194,6 +207,7 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
     assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_STORAGE_STATE_JSON \|\| secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
     assert.match(workflow, /secrets\.WIX_BOOKING_TEST_NAME/);
     assert.match(workflow, /secrets\.WIX_BOOKING_TEST_EMAIL/);
     assert.match(workflow, /secrets\.WIX_BOOKING_TEST_PHONE/);

@@ -38,6 +38,7 @@ import {
     TPV_COLLECTIONS,
     normalizeMovementKeys,
     AEAT_TPV_FISCAL_WRITES_ENABLED,
+    LEGACY_CAJAS_FISCAL_WRITES_ENABLED,
     resolveAeatEnvironment,
 } from "backend/internalConfig";
 
@@ -655,6 +656,20 @@ async function _registerManualTransactionInternal(payload, { requireStaffAccess 
     try {
         if (requireStaffAccess) {
             await requireStaffCollaboratorAccess(traceId);
+        }
+        // This retired writer has an independent permanent-off gate. Enabling
+        // the canonical AEAT TPV writer must never reactivate legacy signatures
+        // or parallel QR generation in MovimientosCaja.
+        if (LEGACY_CAJAS_FISCAL_WRITES_ENABLED !== true) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: {
+                    code: "LEGACY_FISCAL_WRITES_DISABLED",
+                    message: "El writer fiscal legacy de cajas permanece retirado.",
+                },
+                traceId,
+            };
         }
         const transactionId = _safeTrim(payload?.transactionId);
         if (!transactionId || transactionId.length > 128) {
