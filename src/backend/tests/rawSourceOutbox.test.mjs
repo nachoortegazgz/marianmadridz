@@ -335,3 +335,38 @@ test("recovery audit events are deterministic, append-only and contain no source
     assert.equal(store.rows.size, 1);
 });
 
+
+
+test("quarantine event suppresses the immutable invalid reservation from future recovery pages", async () => {
+    const store = memoryStore();
+    const hashFn = async (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
+    const queryItemsFn = async ({ limit, offset }) => {
+        const all = [...store.rows.values()].filter((row) =>
+            row.recordType === "RAW_SOURCE_EVENT" &&
+            row.status === "PENDING" &&
+            row.environment === "synthetic-qa"
+        );
+        const items = all.slice(offset, offset + limit);
+        return { items, totalCount: all.length, hasNext: offset + items.length < all.length };
+    };
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        queryItemsFn,
+        hashFn,
+    });
+    await adapter.reserveEvent(sample);
+    await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "quarantine-run-001",
+        phase: "QUARANTINED",
+        errorCode: "RAW_RECOVERY_RECORD_INVALID",
+    });
+    const page = await adapter.listPending({ limit: 10, offset: 0 });
+    assert.equal(page.items.length, 0);
+    assert.equal(page.scannedCount, 1);
+    assert.equal(page.nextOffset, 1);
+    assert.equal(page.hasMore, false);
+    assert.equal(store.rows.size, 2);
+    assert.equal(store.rows.get("raw_" + await hashFn(sample.eventKey)).status, "PENDING");
+});
