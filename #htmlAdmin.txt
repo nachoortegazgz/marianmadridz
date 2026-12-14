@@ -299,6 +299,7 @@
       let bridgeId = '';
       let messageSequence = 0;
       let contextData = null;
+      let contextReceived = false;
       let fallbackTimer = null;
 
       const $ = (id) => document.getElementById(id);
@@ -804,8 +805,9 @@
       });
 
       /* ── Contexto ── */
-      function applyContext(ctx) {
+      function applyContext(ctx, authorizedContext = true) {
         contextData = ctx || {};
+        contextReceived = authorizedContext === true;
         const memberName = contextData.memberName || 'Marian';
         const roleLabel = contextData.roleLabel || 'PROPIETARIA';
         userInfo.textContent = `Sesion activa: ${memberName} | ${roleLabel}`;
@@ -1046,8 +1048,8 @@
       }, 1800);
 
       fallbackTimer = setTimeout(() => {
-        if (!contextData) {
-          console.warn('[admin-widget] MM_CONTEXT no recibido, aplicando defaults');
+        if (!contextReceived) {
+          console.warn('[admin-widget] MM_CONTEXT/permisos de Velo no recibidos; funciones deshabilitadas');
           // Fallback fail-closed: no activar funciones que dependen de un
           // contexto/contrato backend que no ha llegado.
           applyContext({
@@ -1057,8 +1059,8 @@
             enableDocuments: false,
             timeZone: 'Europe/Madrid',
             currencyCode: 'EUR'
-          });
-          warn('No se ha recibido el contexto autorizado desde Velo. Las funciones quedan deshabilitadas.');
+          }, false);
+          warn('No se ha recibido el permiso/contexto autorizado desde Velo. Las funciones quedan deshabilitadas.');
         }
       }, 3000);
 
@@ -1073,12 +1075,12 @@
     const missing = required.filter((id) => !document.getElementById(id));
     let lastReport = null;
     function run() {
-      const connected = Boolean(contextData);
+      const connected = contextReceived;
     const details = [
       {name:"Interfaz",ok:missing.length===0,detail:missing.length?"Faltan "+missing.join(", "):"Paneles administrativos presentes"},
-      {name:"Wix bridge",ok:connected,detail:connected?"MM_CONTEXT recibido":"Esperando contexto autorizado"},
+      {name:"Wix bridge",ok:connected,detail:connected?"MM_CONTEXT recibido":"No se recibió permiso/contexto de Velo"},
       {name:"Origen",ok:Boolean(PARENT_ORIGIN),detail:PARENT_ORIGIN?"Origen padre HTTPS validado":"Origen padre no resuelto"},
-      {name:"Autorización",ok:false,detail:connected?"El panel no certifica permisos; los valida el backend":"No confirmada"},
+      {name:"Autorización",ok:connected,detail:connected?"El panel no certifica permisos; los valida el backend":"No se recibió permiso de Velo; funciones deshabilitadas"},
       {name:"Viewport",ok:window.innerWidth>0,detail:window.innerWidth+" × "+window.innerHeight+" px"}
     ];
       const checks = details.map((item) => {
@@ -1094,7 +1096,7 @@
       });
       const host = document.getElementById("widgetDevChecks");
       host.replaceChildren(...checks);
-      document.getElementById("widgetDevStatus").textContent = contextData ? "Contexto recibido. Los permisos y cada operación siguen sujetos al backend." : "Contexto no recibido; el panel administrativo debe permanecer fail-closed.";
+      document.getElementById("widgetDevStatus").textContent = contextReceived ? "Contexto recibido. Los permisos y cada operación siguen sujetos al backend." : "BLOQUEO DE SEGURIDAD: no se recibió permiso/contexto de Velo. Funciones administrativas deshabilitadas.";
       lastReport = {
         timestamp: new Date().toISOString(),
         widget: document.title,
@@ -1111,7 +1113,7 @@
     document.getElementById("widgetDevRetry").addEventListener("click", () => {
       const button = document.getElementById("widgetDevRetry");
       button.disabled = true;
-      try { if (!contextData) {
+      try { if (!contextReceived) {
       send(MESSAGE_TYPES.READY, {
         component: 'htmlAdmin',
         protocolVersion: 1,
