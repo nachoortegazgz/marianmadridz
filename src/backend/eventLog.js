@@ -41,6 +41,7 @@ FIXES APLICADOS v5009-FISCAL (heredados):
 */
 
 import { webMethod, Permissions } from "wix-web-module";
+import { requireStaffCollaboratorAccess, requireAdmin } from "backend/security";
 import { updateCajaActualFromMovement } from "backend/cajas.web";
 
 import {
@@ -1006,10 +1007,12 @@ async function _proyectarSegunTipoEvento(cabecera, traceId) {
 // ============================================================================
 
 export const getEventoPorId = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (eventoId) => {
         const traceId = makeTraceId("get-evento");
         try {
+            await requireStaffCollaboratorAccess(traceId);
+            await requireAdmin(traceId);
             if (!_looksLikeGuid(eventoId)) {
                 return { status: "ERROR", data: null, error: { code: "INVALID_ID" } };
             }

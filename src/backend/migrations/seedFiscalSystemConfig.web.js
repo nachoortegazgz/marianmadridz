@@ -15,6 +15,7 @@ import { assertMapaStaffRecord, isValidNifOrEuVat } from "backend/validation";
 import { createActionableError } from "backend/errors/actionableError";
 import { logger } from "backend/logger";
 import { makeTraceId } from "public/mmUtils";
+import { requireStaffCollaboratorAccess, requireMarianManager } from "backend/security";
 
 const MAPA_STAFF = BUSINESS_COLLECTIONS.MAPA_STAFF;
 const CONFIG_ID = "CONFIG_SISTEMA_FISCAL";
@@ -268,10 +269,12 @@ function _toAdminDto(record) {
 }
 
 export const upsertFiscalSystemConfig = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (taxId, legalName, traceId, productionActivationAt, sifConfig) => {
         const input = _normalizeInput(taxId, legalName, traceId);
         try {
+            await requireStaffCollaboratorAccess(input.traceId);
+            await requireMarianManager(input.traceId);
             const existing = await _readConfig(input.traceId);
             const normalizedSifConfig = _normalizeSifConfig(sifConfig, input.traceId);
             const record = _buildConfigSistemaRecord({
@@ -322,12 +325,14 @@ export const upsertFiscalSystemConfig = webMethod(
 );
 
 export const getFiscalSystemConfig = webMethod(
-    Permissions.Admin,
+    Permissions.SiteMember,
     async (traceId) => {
         const normalizedTraceId = typeof traceId === "string" && traceId.trim()
             ? traceId.trim()
             : makeTraceId("read-fiscal-config");
         try {
+            await requireStaffCollaboratorAccess(normalizedTraceId);
+            await requireMarianManager(normalizedTraceId);
             const record = await _readConfig(normalizedTraceId);
             if (!record) {
                 throw _actionable(

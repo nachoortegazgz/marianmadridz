@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getTpvIdentityContext } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireStaffCollaboratorAccess } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { TPV_COLLECTIONS, TPV_PAYMENT_METHOD } from "backend/internalConfig";
 import {
@@ -177,10 +177,11 @@ async function calculateRefund(sale, payment, lineItems) {
 }
 
 export const obtenerOpcionesDevolucionTPV = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-options");
         try {
+            await requireStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const saleId = normalizeSaleId(input.saleId);
@@ -210,10 +211,11 @@ export const obtenerOpcionesDevolucionTPV = webMethod(
 );
 
 export const calcularDevolucionTPV = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-calculate");
         try {
+            await requireStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const saleId = normalizeSaleId(input.saleId);
@@ -244,7 +246,7 @@ export const calcularDevolucionTPV = webMethod(
 );
 
 export const solicitarDevolucionTPV = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-refund-register");
         let persisted = false;
@@ -256,6 +258,7 @@ export const solicitarDevolucionTPV = webMethod(
         let outcomeUnknown = false;
         try {
             assertTpvLedgerTypeSupported("physical");
+            await requireStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
             saleId = normalizeSaleId(input.saleId);

@@ -138,7 +138,7 @@ test("TPV WebMethods authenticate Wix identity without role authorization and pr
 
 
     for (const writer of [cash, closures, movements]) {
-        assert.match(writer, /Permissions\.Anyone/);
+        assert.match(writer, /Permissions\.SiteMember/);
         assert.doesNotMatch(writer, /Permissions\.Admin/);
         assert.match(writer, /resolveTpvContext\(traceId\)/);
     }

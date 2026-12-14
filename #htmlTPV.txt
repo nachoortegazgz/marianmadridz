@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- Acceso: visibilidad nativa de página Wix para ROL MIEMBROS PROPIETARIO y ROL MIEMBROS STAFF. Los WebMethods TPV conservan Permissions.Anyone en transporte y validan identidad Wix USER/MEMBER en backend; no existe autorización staff/rol en este widget. -->
+<!-- Acceso: página Wix para ROL MIEMBROS PROPIETARIO y ROL MIEMBROS STAFF. Los WebMethods requieren Permissions.SiteMember y el backend valida el colaborador Staff conectado; el cierre Z y las migraciones requieren además autorización de dirección. -->
 <style>
 :root {
   --bg: #fafafa;
@@ -735,8 +735,8 @@ body {
 
    MODELO DE ACCESO (contrato verificado en src/backend/tpv/*.web.js)
    --------------------------------------------------------------------
-   - Los WebMethods TPV mantienen Permissions.Anyone en la capa Wix WebMethod.
-   - El backend resuelve identidad Wix USER/MEMBER mediante getTpvIdentityContext
+   - Los WebMethods TPV usan Permissions.SiteMember en la capa Wix WebMethod.
+   - El backend exige requireStaffCollaboratorAccess y resuelve la identidad conectada mediante getTpvIdentityContext
      y getTpvOperatorContext; la visibilidad nativa de página para ROL MIEMBROS
      PROPIETARIO y ROL MIEMBROS STAFF es la frontera de rol documentada.
      No se aplica requireStaffCollaboratorAccess aquí.

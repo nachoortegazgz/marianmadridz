@@ -72,10 +72,9 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
 }
 
 /**
- * Resolves audit/rate-limit attribution and an optional display name.
- * The shared security context accepts active Wix USER/MEMBER identities;
- * native Wix page visibility is the sole TPV access boundary. MapaStaff
- * supplies only optional display metadata and never authorizes an operation.
+ * Resolves audit/rate-limit attribution and an optional display name after
+ * resolveTpvContext has enforced the connected Bookings Staff boundary.
+ * MapaStaff supplies optional display metadata and never authorizes access.
  */
 export async function getTpvOperatorContext(traceId = null) {
     const identity = await getTpvIdentityContext(traceId);

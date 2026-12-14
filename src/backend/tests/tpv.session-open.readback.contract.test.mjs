@@ -93,7 +93,7 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after verified identity context
     assert.ok(authIndex >= 0);
     assert.ok(reconcileIndex > expectedSessionIndex);
     assert.ok(initializeIndex > reconcileIndex);
-    assert.match(block, /Permissions\.Anyone/);
+    assert.match(block, /Permissions\.SiteMember/);
     assert.doesNotMatch(repository, /recordNature/);
     assert.match(repository, /withCajaActualProjectionLock\(normalizedTraceId/);
 });
@@ -126,7 +126,7 @@ test("TPV-416 independent legacy reconciliation is audited and never opens a cas
     const block = source.slice(start, end);
 
     for (const required of [
-        "Permissions.Anyone",
+        "Permissions.SiteMember",
         "resolveTpvContext(traceId)",
         "enforceTpvRateLimit(operator.operatorId, traceId)",
         "reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId })",

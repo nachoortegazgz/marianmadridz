@@ -303,11 +303,11 @@ test("TPV runtime uses a neutral contract and client idempotency keys are bounde
 // registrarVenta idempotency and Catalog V3 product-not-found behavior are covered by
 // tpv.web-modules.contract.test.mjs. Draft Orders are intentionally not used: the
 // active writer creates a native POS Order and explicitly excludes Draft Orders.
-test("every TPV WebMethod uses Wix-native page role access and mandatory server-side identity authentication", async () => {
+test("every TPV WebMethod uses SiteMember transport and connected staff authorization", async () => {
     const files = [
         "tpvAuditoria.web.js", "tpvCaja.web.js", "tpvCatalogo.web.js",
         "tpvCierres.web.js", "tpvExport.web.js", "tpvMovimientos.web.js",
-        "tpvRefunds.web.js", "tpvUtils.web.js",
+        "tpvRefunds.web.js", "tpvUtils.web.js", "tpvAdminMigrations.web.js",
         "tpvVentas.web.js",
     ];
     for (const fileName of files) {
@@ -316,9 +316,10 @@ test("every TPV WebMethod uses Wix-native page role access and mandatory server-
         assert.ok(declarations.length > 0, fileName + " must expose WebMethods");
         for (const methodName of declarations) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.Anyone/, methodName + " must use the Wix-native page boundary");
-            assert.doesNotMatch(block, /Permissions\.SiteMember/, methodName + " must not apply a second SiteMember gate");
-            assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve and authenticate a Wix identity before domain access");
+            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/, methodName + " must require a site member");
+            assert.doesNotMatch(block, /Permissions\.(?:Anyone|Admin)/, methodName + " must not use a broader transport permission");
+            assert.match(block, /requireStaffCollaboratorAccess|resolveTpvContext/, methodName + " must require a connected staff collaborator");
+            assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve identity before domain access");
         }
     }
 });
@@ -330,18 +331,22 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             guarded: ["obtenerEstadoCaja", "abrirSesionCaja", "reconciliarCajaLegacy"],
         },
         "tpvMovimientos.web.js": {
-            guarded: ["registrarMovimientoCaja"],
-            readOnly: ["obtenerMovimientosCaja"],
+            guarded: ["registrarMovimientoCaja", "obtenerMovimientosCaja"],
         },
         "tpvVentas.web.js": {
-            guarded: ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV"],
-            readOnly: ["validarVentaBorrador", "obtenerEstadoVentaTPV"],
+            guarded: ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "validarVentaBorrador", "obtenerEstadoVentaTPV"],
         },
         "tpvCierres.web.js": {
             guarded: ["obtenerResumenCaja", "generarTicketX", "generarCierreZ"],
         },
         "tpvUtils.web.js": {
             guarded: ["obtenerConfiguracionTPV"],
+        },
+        "tpvRefunds.web.js": {
+            guarded: ["obtenerOpcionesDevolucionTPV", "calcularDevolucionTPV", "solicitarDevolucionTPV"],
+        },
+        "tpvAdminMigrations.web.js": {
+            guarded: ["migrateSyntheticLegacyCajaActualAdmin", "registerQaSyntheticCompensationDispositionAdmin"],
         },
         "tpvExport.web.js": {
             guarded: ["exportarMovimientosCaja", "exportarAuditoriaTPV"],
@@ -375,15 +380,16 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             const block = getWebMethodSource(source, methodName);
             const attribution = block.search(/await getTpvIdentityContext\(|await getTpvOperatorContext\(|await resolveTpvContext\(/);
             assert.notEqual(attribution, -1, methodName + " must authenticate identity before writes");
+            assert.match(block, /requireStaffCollaboratorAccess\(traceId\)|resolveTpvContext\(traceId\)/, methodName + " must enforce the connected staff guard");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || attribution < firstWrite, methodName + " must resolve attribution before writes");
         }
 
         for (const methodName of policy.informational || []) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.Anyone/);
+            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/);
+            assert.match(block, /requireStaffCollaboratorAccess|resolveTpvContext/);
             assert.match(block, /getTpvIdentityContext|resolveTpvContext/);
-            assert.doesNotMatch(block, /Permissions\.SiteMember|MapaStaff/);
         }
 
         for (const methodName of policy.readOnly || []) {

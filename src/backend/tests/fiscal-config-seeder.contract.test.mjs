@@ -10,8 +10,8 @@ const source = readFileSync(join(root, "src/backend/migrations/seedFiscalSystemC
 
 test("fiscal config seeder exposes admin WebMethods and uses canonical DAL", () => {
     assert.match(source, /import \{ webMethod, Permissions \} from "wix-web-module"/);
-    assert.match(source, /export const upsertFiscalSystemConfig = webMethod\(\s*Permissions\.Admin/);
-    assert.match(source, /export const getFiscalSystemConfig = webMethod\(\s*Permissions\.Admin/);
+    assert.match(source, /export const upsertFiscalSystemConfig = webMethod\(\s*Permissions\.SiteMember/);
+    assert.match(source, /export const getFiscalSystemConfig = webMethod\(\s*Permissions\.SiteMember/);
     assert.match(source, /dalQuery\(MAPA_STAFF\)[\s\S]*?\.consistent\(\)/);
     assert.match(source, /await dalInsert\(MAPA_STAFF, record\)/);
     assert.match(source, /await dalUpdate\(MAPA_STAFF, record\)/);

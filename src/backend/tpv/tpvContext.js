@@ -1,12 +1,13 @@
 import { TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { getTpvOperatorContext } from "backend/tpv/tpvOperatorContext";
+import { requireStaffCollaboratorAccess } from "backend/security";
 
 /**
- * Builds TPV ledger attribution after getTpvIdentityContext has resolved an
- * active Wix USER/MEMBER identity. Wix native page visibility is the sole
- * page-access and role boundary; no staff or MapaStaff authorization is added.
+ * Builds TPV ledger attribution only after the connected Bookings Staff identity
+ * has passed the shared backend authorization boundary.
  */
 export async function resolveTpvContext(traceId = null) {
+    await requireStaffCollaboratorAccess(traceId);
     const operator = await getTpvOperatorContext(traceId);
 
     return Object.freeze({
