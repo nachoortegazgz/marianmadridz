@@ -45,8 +45,12 @@ SHA-256 se calcula sobre los bytes originales antes del envío y se verifica tra
 - El router no contiene IDs Graph hardcodeados. El manifiesto versionado registra IDs devueltos por Graph y el entorno.
 - Los nombres no sustituyen IDs. Reintento de creación: consultar destino; si existe, validar que sea carpeta y asociar su ID. Nunca sobrescribir.
 
-## Estado de provisión y límites
+## Estado de provisión y límites — revalidado 2026-12-14
 
-La raíz física actualmente leída contiene seis carpetas: 01, 02, 03, 04, 06, 08. Las carpetas 05 y 07 del mapa aprobado están pendientes de provisión. No se crean en esta intervención porque el conector disponible no expone creación de carpeta por driveId exacto; el método path-based puede seleccionar la biblioteca predeterminada Documentos, que está descartada como destino.
+La lectura Microsoft Graph con identidad ADMIN enumera las ocho carpetas de primer nivel aprobadas (01–08). La identidad Primary enumera seis (01, 02, 03, 04, 06, 08) y recibe 404 al consultar 05 y 07. Las consultas de ACL con ADMIN muestran Propietarios=owner y la service identity `MarianMadridCumplimiento@marianmadrid.onmicrosoft.com`=owner en 05/07; el grupo Integrantes no aparece en esas dos raíces. La diferencia de visibilidad es ACL, no ausencia física de las raíces.
 
-No se ha escrito ningún evento de negocio, no se ha movido histórico, no se han modificado ACL ni secretos, y no se ha activado Wix/Power Automate. EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO hasta ACL, retención, writer raw, QA sintético y E2E con read-back/hash.
+Las rutas RAW de 06, 07 y 08 existen. En 08, `01_Fuentes_Atomicas_Raw` contiene las ocho carpetas de dominio (01–08), todas vacías en la lectura. `06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` y `07/01_Fuentes_Atomicas_Raw` también están vacías. La raíz 05 contiene `2026-T4` con tres subcarpetas derivadas.
+
+El subárbol `_QA_SINTETICO` no existe actualmente bajo ninguna de las raíces funcionales 05/06/07/08. En particular, el destino esperado por el writer RAW (`08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/{dominio}/AAAA/MM`) devuelve 404, al igual que los segmentos year/month. `resolveExistingFolder()` no crea carpetas y falla cerrado. No aprovisionar hasta cerrar P1-02 (ACL, identidad app-only y operación exacta de drive).
+
+No se ha escrito ningún evento de negocio, no se ha movido histórico, no se han modificado ACL ni secretos, y no se ha activado Wix/Power Automate. La lectura no prueba app roles Graph/Sites.Selected ni un round-trip del principal de aplicación. `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción NO-GO hasta ACL de aplicación, retención, writer raw, QA sintético y E2E con read-back/hash.

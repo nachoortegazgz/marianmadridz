@@ -132,6 +132,22 @@ export function createRawSourceOutboxAdapter({
                     }
                     continue;
                 }
+                const quarantineDigest = await hashFn([
+                    record.eventKey,
+                    "QUARANTINED",
+                    "QUARANTINED",
+                ].join("|"));
+                const quarantine = await read("raw_" + quarantineDigest + "_recovery");
+                if (quarantine) {
+                    if (quarantine.recordType !== "RAW_SOURCE_EVENT" ||
+                        quarantine.status !== "RECOVERY_EVENT" ||
+                        quarantine.eventType !== "RAW_SOURCE_RECOVERY_QUARANTINED" ||
+                        quarantine.correlationId !== record.eventKey ||
+                        quarantine.environment !== record.environment) {
+                        throw fail("RAW_OUTBOX_QUARANTINE_EVENT_CONFLICT");
+                    }
+                    continue;
+                }
                 pending.push(record);
             }
             return {
@@ -165,6 +181,78 @@ export function createRawSourceOutboxAdapter({
                 throw fail("RAW_OUTBOX_OCCURRED_AT_INVALID");
             }
             return insertOrRead(item, record);
+        },
+
+        async appendRecoveryEvent({ record, recoveryRunId, phase, errorCode } = {}) {
+            const phases = new Set([
+                "ATTEMPT_STARTED",
+                "DELIVERY_VERIFIED",
+                "DELIVERY_FAILED",
+                "DELIVERY_UNCERTAIN",
+                "RECEIPT_UNCONFIRMED",
+                "QUARANTINED",
+            ]);
+            if (!record || record.environment !== "synthetic-qa" ||
+                typeof record.eventKey !== "string" || !record.eventKey ||
+                !/^[a-f0-9]{64}$/.test(record.contentChecksum || "") ||
+                typeof record.eventId !== "string" || !record.eventId ||
+                typeof recoveryRunId !== "string" || !recoveryRunId.trim() ||
+                recoveryRunId.length > 200 || !phases.has(phase)) {
+                throw fail("RAW_OUTBOX_RECOVERY_EVENT_INVALID");
+            }
+            const safeErrorCode = typeof errorCode === "string" &&
+                /^[A-Z0-9_]{1,100}$/.test(errorCode)
+                ? errorCode
+                : "";
+            const rawPayload = {
+                originalEventKey: record.eventKey,
+                originalContentChecksum: record.contentChecksum,
+                recoveryRunId: phase === "QUARANTINED" ? "QUARANTINE" : recoveryRunId,
+                phase,
+                errorCode: safeErrorCode,
+            };
+            const envelope = {
+                schemaVersion: "1.0.0",
+                eventId: record.eventId,
+                eventType: "RAW_SOURCE_RECOVERY_" + phase,
+                sourceSystem: "MARIANMADRIDZ_RECOVERY",
+                sourceDomain: record.sourceDomain,
+                occurredAt: new Date(record.occurredAt).toISOString(),
+                traceId: phase === "QUARANTINED"
+                    ? (record.traceId || "RAW_SOURCE_QUARANTINE")
+                    : recoveryRunId,
+                correlationId: record.eventKey,
+                rawPayload,
+            };
+            const serialized = serializeRawSourceEnvelope(envelope);
+            const contentChecksum = await hashFn(serialized);
+            const payloadHash = await hashFn(serializeRawSourceEnvelope(rawPayload));
+            const eventKey = await hashFn([
+                record.eventKey,
+                phase === "QUARANTINED" ? "QUARANTINED" : recoveryRunId,
+                phase,
+            ].join("|"));
+            const auditRecord = {
+                ...record,
+                eventKey,
+                contentChecksum,
+                serialized,
+                occurredAt: new Date(record.occurredAt),
+                status: "RECOVERY_EVENT",
+            };
+            const physical = buildPhysicalFields(auditRecord, 0, null, payloadHash);
+            const item = {
+                ...auditRecord,
+                ...physical,
+                _id: "raw_" + eventKey + "_recovery",
+                recordType: "RAW_SOURCE_EVENT",
+                status: "RECOVERY_EVENT",
+                deliveryStatus: phase,
+                deliveryAttempts: 0,
+                occurredAt: new Date(record.occurredAt),
+                createdAt: new Date(),
+            };
+            return insertOrRead(item, { eventKey, contentChecksum });
         },
 
         async markDelivered(record) {

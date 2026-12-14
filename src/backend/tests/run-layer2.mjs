@@ -17,6 +17,8 @@ const suites = [
   "rawSourceWriter.test.mjs",
   "rawSourceOutbox.test.mjs",
   "rawSourceRecovery.test.mjs",
+  "rawSourceRecoveryLock.test.mjs",
+  "rawGraphRetry.test.mjs",
   "rawSourceBinary.test.mjs",
   "tpv.caja-reconciliation.core.test.mjs",
   "compensation.qa-synthetic-disposition.test.mjs",

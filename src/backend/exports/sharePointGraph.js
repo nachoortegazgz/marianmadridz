@@ -3,6 +3,7 @@ import { getSecretValue } from "backend/secretAccess";
 import { hashSHA256, hashSHA256Bytes } from "backend/securityEngine";
 import { serializeQuarterlyRegistryContent } from "backend/exports/exportContract";
 import { SECRETS } from "backend/mmSecrets";
+import { fetchGraphWithRetry } from "backend/exports/rawGraphRetry";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
@@ -114,13 +115,18 @@ async function readJson(response, errorCode) {
 async function graphRequest(url, token, options = {}, errorCode = "C3_GRAPH_REQUEST_FAILED") {
     let response;
     try {
-        response = await wixFetch.fetch(url, {
+        response = await fetchGraphWithRetry(url, {
             ...options,
             headers: {
-                Authorization: "Bearer " + token,
                 Accept: "application/json",
                 ...(options.headers || {}),
             },
+        }, {
+            fetchFn: wixFetch.fetch,
+            getToken: async () => token,
+            maxAttempts: 4,
+            baseDelayMs: 500,
+            maxDelayMs: 8000,
         });
     } catch (_) {
         throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
@@ -275,7 +281,7 @@ export async function uploadAndVerifySharePointPackage(artifact) {
     try {
         const response = await wixFetch.fetch(
             GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/items/" + encodeURIComponent(item.id) + "/content",
-            { method: "GET", headers: { Authorization: "Bearer " + token } }
+            { method: "GET", headers: { Authorization: "Bearer " + token, Accept: "application/json" } }
         );
         if (!response.ok) throw fail("C3_GRAPH_READBACK_FAILED");
         readback = await response.text();
@@ -336,22 +342,36 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         secret(SECRETS.GRAPH_DRIVE_ID),
     ]);
     assertCanonicalSharePointTarget(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET");
-    const tokenResponse = await wixFetch.fetch(
-        "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
-        {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({
-                client_id: clientId,
-                client_secret: clientSecret,
-                scope: "https://graph.microsoft.com/.default",
-                grant_type: "client_credentials",
-            }).toString(),
-        }
-    ).catch(() => { throw fail("RAW_GRAPH_AUTH_UNAVAILABLE"); });
-    const tokenData = await readJson(tokenResponse, "RAW_GRAPH_AUTH_FAILED");
-    const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
-    if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
+    const acquireRawGraphToken = async () => {
+        const tokenResponse = await wixFetch.fetch(
+            "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({
+                    client_id: clientId,
+                    client_secret: clientSecret,
+                    scope: "https://graph.microsoft.com/.default",
+                    grant_type: "client_credentials",
+                }).toString(),
+            }
+        ).catch(() => { throw fail("RAW_GRAPH_AUTH_UNAVAILABLE"); });
+        const tokenData = await readJson(tokenResponse, "RAW_GRAPH_AUTH_FAILED");
+        const freshToken = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
+        if (!freshToken) throw fail("RAW_GRAPH_AUTH_FAILED");
+        return freshToken;
+    };
+    let token = await acquireRawGraphToken();
+    const getRawGraphToken = async () => token;
+    const refreshRawGraphToken = async () => { token = await acquireRawGraphToken(); };
+    const rawGraphFetch = (url, options) => fetchGraphWithRetry(url, options, {
+        fetchFn: wixFetch.fetch,
+        getToken: getRawGraphToken,
+        refreshToken: refreshRawGraphToken,
+        maxAttempts: 4,
+        baseDelayMs: 500,
+        maxDelayMs: 8000,
+    });
 
     const drives = await graphRequest(
         GRAPH_ROOT + "/sites/" + encodeURIComponent(siteId) + "/drives?$select=id,name,webUrl",
@@ -369,10 +389,9 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     let item;
     let alreadyExisted = false;
     try {
-        upload = await wixFetch.fetch(itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail", {
+        upload = await rawGraphFetch(itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail", {
             method: "PUT",
             headers: {
-                Authorization: "Bearer " + token,
                 "Content-Type": "application/json; charset=utf-8",
                 Accept: "application/json",
             },
@@ -395,9 +414,9 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
 
     let readback;
     try {
-        const response = await wixFetch.fetch(
+        const response = await rawGraphFetch(
             GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/items/" + encodeURIComponent(item.id) + "/content",
-            { method: "GET", headers: { Authorization: "Bearer " + token } }
+            { method: "GET", headers: { Accept: "application/json" } }
         );
         if (!response.ok) throw fail("RAW_GRAPH_READBACK_FAILED");
         readback = await response.text();
