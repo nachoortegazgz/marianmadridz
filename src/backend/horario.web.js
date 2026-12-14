@@ -24,6 +24,8 @@ import {
     SDK_CONFIG,
 } from "backend/internalConfig";
 import { SECRETS } from "backend/mmSecrets";
+import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
+import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
 
 import {
     assertRegistrosHorariosStaff,
@@ -254,83 +256,115 @@ export const getMyStaffContext = webMethod(
     }
 );
 
-export const registrarFichaje = webMethod(
-    Permissions.SiteMember,
-    async (options = {}) => {
-        const traceId = _safeTrim(options?.traceId) || makeTraceId("fichaje");
-        try {
-            const ctx = await getAuthenticatedStaffContext(traceId);
-            if (!ctx) {
-                return {
-                    status: "ERROR",
-                    data: null,
-                    error: { code: "NOT_STAFF", message: "Miembro sin ficha staff activa" },
-                };
-            }
-
-            if (STAFF_CLOCKING_CONFIG.WRITES_ENABLED !== true) {
-                return _writerDisabled(
-                    "CLOCKING_WRITES_DISABLED",
-                    "Los fichajes permanecerán deshabilitados hasta validar idempotencia, secuencia y concurrencia en el sitio de pruebas aislado.",
-                    traceId
-                );
-            }
-
-            const clockEventType = _safeTrim(options?.clockEventType).toUpperCase();
-            assertValidEnum(clockEventType, CLOCK_EVENT_TYPE, "clockEventType");
-
-            const now = _getMadridNow();
-            const dayKey = _getMadridDayKey(now);
-            const monthKey = _getMadridMonthKey(now);
-            const recordedTime = _getMadridTime(now);
-
-            // BUG-04 FIX: solo campos del schema canonico (cms.v8.1-FINAL)
-            const record = {
-                [F.RESOURCE_ID]: ctx.resourceId,
-                [F.MEMBER_ID]: ctx.memberId,
-                [F.STAFF_NAME]: ctx.displayName,
-                [F.RECORDED_AT]: now,
-                [F.RECORDED_TIME]: recordedTime,
-                [F.DAY_KEY]: dayKey,
-                [F.MONTH_KEY]: monthKey,
-                [F.CLOCK_EVENT_TYPE]: clockEventType,
-                [F.RECORD_TYPE]: RECORD_TYPE_HORARIOS.REGULAR,
-                [F.REGISTERED_BY]: CLOCK_REGISTERED_BY.SELF,
-                [F.REGISTERED_BY_MEMBER_ID]: ctx.memberId,
-                [F.ADJUSTMENT_REASON]: null,
-                [F.DEVICE_IP_ADDRESS]: _safeTrim(options?.deviceIpAddress) || null,
-                [F.META]: { userAgent: _safeTrim(options?.userAgent) || null },
-                [F.TRACE_ID]: traceId,
-            };
-
-            await _sealTimeclockRecord(record);
-
-            const saved = await insert(REGISTROS_COL, record);
-
-            return {
-                status: "OK",
-                data: {
-                    id: saved._id,
-                    recordedAt: saved[F.RECORDED_AT],
-                    clockEventType: saved[F.CLOCK_EVENT_TYPE],
-                },
-                traceId,
-            };
-        } catch (error) {
-            log.error("registrarFichaje failed", { traceId, message: String(error) });
+export async function registrarFichajeCore(options = {}, deps = {}) {
+    const writesEnabled = deps.writesEnabled;
+    const insertRecord = deps.insert || insert;
+    const traceId = _safeTrim(options?.traceId) || makeTraceId("fichaje");
+    try {
+        const ctx = await (deps.getAuthenticatedStaffContext || getAuthenticatedStaffContext)(traceId);
+        if (!ctx) {
             return {
                 status: "ERROR",
                 data: null,
-                error: {
-                    code: error?.code || (error?.message?.startsWith("SCHEMA_VIOLATION")
-                        ? "SCHEMA_VIOLATION"
-                        : "INTERNAL"),
-                    message: error?.message || "Error registrando fichaje",
-                },
-                traceId,
+                error: { code: "NOT_STAFF", message: "Miembro sin ficha staff activa" },
             };
         }
+
+        if (writesEnabled !== true) {
+            return _writerDisabled(
+                "CLOCKING_WRITES_DISABLED",
+                "Los fichajes permanecerán deshabilitados hasta validar idempotencia, secuencia y concurrencia en el sitio de pruebas aislado.",
+                traceId
+            );
+        }
+
+        const clockEventType = _safeTrim(options?.clockEventType).toUpperCase();
+        assertValidEnum(clockEventType, CLOCK_EVENT_TYPE, "clockEventType");
+
+        const now = _getMadridNow();
+        const dayKey = _getMadridDayKey(now);
+        const monthKey = _getMadridMonthKey(now);
+        const recordedTime = _getMadridTime(now);
+        const record = {
+            [F.RESOURCE_ID]: ctx.resourceId,
+            [F.MEMBER_ID]: ctx.memberId,
+            [F.STAFF_NAME]: ctx.displayName,
+            [F.RECORDED_AT]: now,
+            [F.RECORDED_TIME]: recordedTime,
+            [F.DAY_KEY]: dayKey,
+            [F.MONTH_KEY]: monthKey,
+            [F.CLOCK_EVENT_TYPE]: clockEventType,
+            [F.RECORD_TYPE]: RECORD_TYPE_HORARIOS.REGULAR,
+            [F.REGISTERED_BY]: CLOCK_REGISTERED_BY.SELF,
+            [F.REGISTERED_BY_MEMBER_ID]: ctx.memberId,
+            [F.ADJUSTMENT_REASON]: null,
+            [F.DEVICE_IP_ADDRESS]: _safeTrim(options?.deviceIpAddress) || null,
+            [F.META]: { userAgent: _safeTrim(options?.userAgent) || null },
+            [F.TRACE_ID]: traceId,
+        };
+
+        await _sealTimeclockRecord(record);
+        const saved = await insertRecord(REGISTROS_COL, record);
+        const eventId = "STAFF_CLOCK:" + String(saved?._id || "");
+        const occurredAt = new Date(saved?.[F.RECORDED_AT] || now).toISOString();
+        const rawPayload = {
+            registroId: String(saved?._id || ""),
+            staffId: String(ctx.resourceId || ""),
+            tipoEvento: String(clockEventType),
+            jornadaYmd: String(dayKey),
+            timestampIso: occurredAt,
+            traceId: String(traceId || ""),
+        };
+        await dispatchRawSourceBestEffort({
+            eventId,
+            eventKey: buildRawSourceEventKey({
+                sourceSystem: "staff-clocking",
+                sourceDomain: "labor",
+                eventId,
+                sourceRevision: "",
+            }),
+            eventType: "STAFF_CLOCK_EVENT",
+            schemaVersion: "1.0.0",
+            sourceSystem: "staff-clocking",
+            sourceDomain: "labor",
+            sourceCollection: "RegistrosHorariosStaff",
+            sourceRecordId: String(saved?._id || ""),
+            occurredAt,
+            correlationId: String(traceId || saved?._id || ""),
+            traceId: String(traceId || ""),
+            rawPayload,
+        }, { writeEvent: deps.writeEvent });
+
+        return {
+            status: "OK",
+            data: {
+                id: saved._id,
+                recordedAt: saved[F.RECORDED_AT],
+                clockEventType: saved[F.CLOCK_EVENT_TYPE],
+            },
+            traceId,
+        };
+    } catch (error) {
+        log.error("registrarFichaje failed", { traceId, message: String(error) });
+        return {
+            status: "ERROR",
+            data: null,
+            error: {
+                code: error?.code || (error?.message?.startsWith("SCHEMA_VIOLATION")
+                    ? "SCHEMA_VIOLATION"
+                    : "INTERNAL"),
+                message: error?.message || "Error registrando fichaje",
+            },
+            traceId,
+        };
     }
+}
+
+export const registrarFichaje = webMethod(
+    Permissions.SiteMember,
+    async (options = {}) => registrarFichajeCore(options, {
+        writesEnabled: STAFF_CLOCKING_CONFIG.WRITES_ENABLED,
+    })
 );
 
 export const getEstadoJornada = webMethod(
