@@ -50,12 +50,13 @@ En el sitio correcto, crear/verificar los nombres siguientes. Introducir los val
 
 ## 3. Microsoft 365 / Graph PowerShell
 
-### 3.1 Conectar y comprobar el grant existente (GET-only)
+### 3.1 Preflight de permisos (GET-only, identidad administrativa app-only)
 
-Abrir PowerShell como administrador autorizado del tenant:
+**Importante:** Microsoft Graph no admite permisos delegados para listar permisos del sitio con Get-MgSitePermission. El preflight requiere un principal administrativo separado con permiso de aplicación Sites.FullControl.All y consentimiento de administrador. No usar la app Wix objetivo (que debe conservar Sites.Selected: write) como identidad administrativa. Usar certificado, no copiar secretos a este guion.
+
+Si el tenant ya dispone de una aplicación de administración autorizada con Sites.FullControl.All y certificado disponible en el equipo, completar los dos valores locales siguientes. Si no existe esa identidad, detenerse y solicitar al administrador M365 que ejecute el preflight; no crear una app de privilegio alto sin autorización.
 
 ```powershell
-Install-Module Microsoft.Graph -Scope CurrentUser
 Import-Module Microsoft.Graph.Authentication
 Import-Module Microsoft.Graph.Sites
 Import-Module Microsoft.Graph.Files
@@ -63,10 +64,12 @@ Import-Module Microsoft.Graph.Files
 $tenantId = "f1524d4e-8509-4e25-b280-dc69d338c1f5"
 $siteId = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba"
 $driveId = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B"
-$appId = "7f2fe5bf-b5b2-483a-bafd-d3479e11ffef"
+$appId = "7f2fe5bf-b5b2-483a-bafd-d3479e11ffef" # aplicación Wix objetivo
 $appName = "MarianMadrid-WixIntegration"
+$adminAppId = "<ADMIN_APP_ID_WITH_SITES_FULLCONTROL_ALL>"
+$certificateThumbprint = "<LOCAL_CERTIFICATE_THUMBPRINT>"
 
-Connect-MgGraph -TenantId $tenantId -Scopes "Sites.FullControl.All"
+Connect-MgGraph -TenantId $tenantId -ClientId $adminAppId -CertificateThumbprint $certificateThumbprint -NoWelcome
 
 $permissions = Get-MgSitePermission -SiteId $siteId -All
 $matching = @($permissions | Where-Object {
@@ -86,15 +89,15 @@ if ($matching.Count -eq 1) {
     if (@($matching[0].Roles) -notcontains "write") {
         throw "El grant existente no contiene write; no crear un grant duplicado."
     }
-    Write-Host "Grant existente localizado. Revisar roles y continuar solo si el alcance efectivo es exactamente el aprobado."
+    Write-Host "Grant existente localizado; comprobar que el alcance aprobado es exactamente Sites.Selected: write."
 } else {
-    Write-Host "No existe grant para esta app en este sitio. No se crea automáticamente: requiere aprobación explícita."
+    Write-Host "No existe grant para la app Wix en este sitio; la creación requiere aprobación expresa."
 }
 ```
 
 ### 3.2 Crear el grant Sites.Selected: write (MUTACIÓN — aprobación obligatoria)
 
-Ejecutar únicamente si el preflight anterior encontró cero grants, el administrador confirmó tenant/app/sitio y el propietario autorizó expresamente la mutación. No conceder owner, manage ni fullcontrol.
+Ejecutar solo si el preflight app-only encontró cero grants, el administrador confirmó tenant/app/sitio y el propietario autorizó expresamente la mutación. Se mantiene la misma identidad administrativa app-only del paso 3.1. No conceder owner, manage, fullcontrol ni permisos tenant-wide a la app Wix objetivo.
 
 ```powershell
 $params = @{
@@ -112,7 +115,7 @@ $params = @{
 $grant = New-MgSitePermission -SiteId $siteId -BodyParameter $params
 $grant | Select-Object Id, Roles
 
-# Verificación posterior obligatoria
+# Verificación posterior obligatoria con la misma identidad app-only
 $verified = Get-MgSitePermission -SiteId $siteId -All
 $verified | Where-Object {
     $ids = @(
@@ -123,6 +126,10 @@ $verified | Where-Object {
     $ids -contains $appId
 } | Select-Object Id, Roles
 ```
+
+**Alternativa delegada:** el endpoint de creación también admite un usuario delegado con Sites.FullControl.All, pero ese usuario debe tener rol administrador de SharePoint (o superior) y ser miembro del sitio objetivo. Get-MgSitePermission sigue sin admitir delegated; por tanto, la verificación posterior debe volver a ejecutarse con la identidad administrativa app-only del paso 3.1. No mezclar ambos contextos en la misma sesión.
+
+Si no hay identidad administrativa app-only con certificado y Sites.FullControl.All ya aprobada, no ejecutar el grant ni intentar compensarlo con Sites.ReadWrite.All o con la app Wix objetivo.
 
 ### 3.3 Verificar y, solo con aprobación, crear las raíces 05 y 07
 
