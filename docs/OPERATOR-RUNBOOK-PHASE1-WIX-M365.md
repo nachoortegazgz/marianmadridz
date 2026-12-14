@@ -5,6 +5,8 @@
 
 ## 0. Precondiciones y límites
 
+> El anexo teórico `docs/architecture/CAPA-EXTERNA-ANEXO-DETALLES-IMPLEMENTACION.md` añadido recientemente no es fuente ejecutable: sus dominios y algunas rutas difieren del contrato de `rawSharePointRouting.js` y de los esquemas versionados. No ejecutar su limpieza de colecciones ni su secuencia de activación de flags.
+
 - Repositorio: nachoortegazgz/marianmadridz; partir del main aprobado y anotar su SHA.
 - Sitio Wix: Marian Madrid Peluquería y Estética, Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e.
 - Sitio SharePoint único: MarianMadridCumplimiento; biblioteca única: MarianMadrid_RegistroFiscal.
