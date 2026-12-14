@@ -19,7 +19,6 @@ function readEnvelope(record) {
     }
     if (!envelope || typeof envelope !== "object" || Array.isArray(envelope) ||
         typeof envelope.schemaVersion !== "string" || !envelope.schemaVersion.trim() ||
-        typeof envelope.eventType !== "string" || !envelope.eventType.trim() ||
         !envelope.rawPayload || typeof envelope.rawPayload !== "object" ||
         Array.isArray(envelope.rawPayload)) {
         throw fail("RAW_OUTBOX_PHYSICAL_REQUIRED_FIELDS_MISSING");
@@ -27,18 +26,34 @@ function readEnvelope(record) {
     return envelope;
 }
 
-function buildPhysicalFields(record, attempt, transportItemId) {
+function recordEnvelopePayload(record) {
+    return readEnvelope(record).rawPayload;
+}
+
+function buildPhysicalFields(record, attempt, transportItemId, payloadHash) {
     const envelope = readEnvelope(record);
     const physical = {
-        eventType: envelope.eventType,
+        eventId: envelope.eventId,
+        eventType: envelope.eventType || "RAW_EVENT",
+        sourceModule: envelope.sourceSystem,
+        sourceCollection: envelope.sourceCollection || "",
+        sourceItemId: envelope.sourceRecordId || "",
+        traceId: envelope.traceId || "",
+        correlationId: envelope.correlationId || "",
         idempotencyKey: record.eventKey,
         schemaVersion: envelope.schemaVersion,
+        payloadHash,
         // The CMS payload field is unencrypted. Keep only a non-sensitive pointer;
         // the complete source payload remains in the encrypted serialized field.
         payload: {
             storageField: "serialized",
             contentChecksum: record.contentChecksum,
         },
+        contentChecksum: record.contentChecksum,
+        deliveryStatus: record.status === "DELIVERED" ? "DELIVERED" : "PENDING",
+        deliveryAttempts: Number.isSafeInteger(attempt) ? attempt : 0,
+        environment: record.environment,
+        testRunId: envelope.testRunId || "",
     };
     if (Number.isSafeInteger(attempt) && attempt > 0) physical.attempt = attempt;
     if (typeof transportItemId === "string" && transportItemId.trim()) {
@@ -128,7 +143,8 @@ export function createRawSourceOutboxAdapter({
                 !/^[a-f0-9]{64}$/.test(record.contentChecksum || "")) {
                 throw fail("RAW_OUTBOX_RESERVATION_INVALID");
             }
-            const physical = buildPhysicalFields(record);
+            const payloadHash = await hashFn(JSON.stringify(recordEnvelopePayload(record)));
+            const physical = buildPhysicalFields(record, 0, null, payloadHash);
             const digest = await hashFn(record.eventKey);
             const item = {
                 ...record,
@@ -150,7 +166,8 @@ export function createRawSourceOutboxAdapter({
         async markDelivered(record) {
             const transportItemId = String(record?.transport?.itemId || "").trim();
             if (!transportItemId) throw fail("RAW_OUTBOX_TRANSPORT_ITEM_ID_REQUIRED");
-            const physical = buildPhysicalFields(record, 1, transportItemId);
+            const payloadHash = await hashFn(JSON.stringify(recordEnvelopePayload(record)));
+            const physical = buildPhysicalFields(record, 1, transportItemId, payloadHash);
             const digest = await hashFn(record.eventKey);
             const item = {
                 _id: "raw_" + digest + "_delivered_1",
