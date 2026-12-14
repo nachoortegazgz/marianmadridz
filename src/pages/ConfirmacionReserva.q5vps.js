@@ -2,7 +2,7 @@
 =============================================================================
 MODULE: pages/ConfirmacionReserva.q5vps.js
 VERSION: v1.5-SECURE-WIDGET-BRIDGE
-BASE: v1.3-HANDSHAKE-RACE-SAFE
+BASE: v1.5-SECURE-WIDGET-BRIDGE
 RESPONSIBILITY: Mostrar confirmación de reserva tras éxito presencial u online.
 STANDARDS: G10 ASCII Strict. Uso estricto de APIs Velo actuales.
 CONTRATO: Recibe datos via lightbox.getContext(): { booking, bookingId, service, traceId }.
