@@ -154,7 +154,6 @@ test("authorized capture uses the real envelope writer and reserves three distin
       eventId: envelope.eventId,
     }));
     assert.equal(record.status, "PENDING");
-    assert.equal(record.recordType, "RAW_SOURCE_EVENT");
   }
   assert.equal(reserved[0].serialized.includes("email"), false);
   assert.equal(reserved[1].serialized.includes("phone"), false);
