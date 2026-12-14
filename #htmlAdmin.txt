@@ -537,15 +537,15 @@
       }
       btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
       function parseCountAmount(raw) {
-        let value = String(raw ?? '').trim().replace(/\\s+/g, '');
+        let value = String(raw ?? '').trim().replace(/\s+/g, '');
         if (value.includes(',') && value.includes('.')) {
           value = value.lastIndexOf(',') > value.lastIndexOf('.')
-            ? value.replace(/\\./g, '').replace(',', '.')
+            ? value.replace(/\./g, '').replace(',', '.')
             : value.replace(/,/g, '');
         } else if (value.includes(',')) {
           value = value.replace(',', '.');
-        } else if (/^\\d{1,3}(?:\\.\\d{3})+$/.test(value)) {
-          value = value.replace(/\\./g, '');
+        } else if (/^\d{1,3}(?:\.\d{3})+$/.test(value)) {
+          value = value.replace(/\./g, '');
         }
         const amount = Number(value);
         return Number.isFinite(amount) && amount >= 0 ? amount : null;
