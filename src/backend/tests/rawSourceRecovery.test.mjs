@@ -9,7 +9,7 @@ const pending = {
     eventId: "evt-recovery-1",
     relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
     fileName: "orders_CREATED_evt-recovery-1.json",
-    serialized: "{\\"schemaVersion\\":\\"1.0.0\\"}",
+    serialized: "{\"schemaVersion\":\"1.0.0\"}",
     contentChecksum: "a".repeat(64),
 };
 
