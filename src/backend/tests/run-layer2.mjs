@@ -11,7 +11,7 @@ const suites = [
   "rawSourceEnvelope.contract.test.mjs",
   "rawSourceDomainSchemas.contract.test.mjs",
   "crons.jobsConfigParity.test.mjs",
-  "fiscal-compensation-cron.manual-review.contract.test.mjs",
+  "crons.export-service.lot-a.contract.test.mjs",
   "sharePointGraph.contract.test.mjs",
   "sharePointGraph.offline.integration.test.mjs",
   "rawSharePointRouting.test.mjs",
