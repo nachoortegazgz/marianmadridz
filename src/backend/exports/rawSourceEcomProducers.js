@@ -53,7 +53,7 @@ function eventIdentity(event) {
     };
 }
 
-export async function captureEcomOrderCore(event, deps = {}, options = {}) {
+export async function captureEcomOrderCore(event, deps = {}) {
     const order = orderFrom(event);
     const orderId = cleanText(order?._id || order?.id, 200);
     const identity = eventIdentity(event);
@@ -78,7 +78,7 @@ export async function captureEcomOrderCore(event, deps = {}, options = {}) {
         schemaVersion: "1.0.0",
         eventId,
         eventKey: buildRawSourceEventKey({ sourceSystem: "wix-ecom", sourceDomain, eventId }),
-        eventType: options.eventType || "ECOM_ORDER_CREATED",
+        eventType: deps.eventType || "ECOM_ORDER_CREATED",
         sourceSystem: "wix-ecom",
         sourceDomain,
         sourceCollection: "Orders",
@@ -90,7 +90,7 @@ export async function captureEcomOrderCore(event, deps = {}, options = {}) {
     }, deps);
 }
 
-export async function captureEcomPaymentCore(event, result = {}, deps = {}) {
+export async function captureEcomPaymentCore(event, deps = {}) {
     const order = orderFrom(event);
     const orderId = cleanText(order?._id || order?.id || event?.entityId || event?.data?.entityId, 200);
     const identity = eventIdentity(event);
@@ -129,13 +129,13 @@ export async function captureEcomPaymentCore(event, result = {}, deps = {}) {
     }, deps);
 }
 
-export async function captureEcomRefundsCore(event, result = {}, deps = {}) {
+export async function captureEcomRefundsCore(event, deps = {}) {
     const order = orderFrom(event);
     const orderId = cleanText(order?._id || order?.id || event?.entityId, 200);
     const identity = eventIdentity(event);
-    if (!orderId || !identity.eventId || !Array.isArray(result?.completedRefunds)) return fail("ECOM_REFUND_CONTEXT_INVALID");
+    if (!orderId || !identity.eventId || !Array.isArray(deps?.completedRefunds)) return fail("ECOM_REFUND_CONTEXT_INVALID");
     const outcomes = [];
-    for (const refund of result.completedRefunds) {
+    for (const refund of deps.completedRefunds) {
         const refundId = cleanText(refund?.refundId, 200);
         const amountMinor = minor(refund?.refundAmount);
         if (!refundId || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) continue;
