@@ -30,6 +30,8 @@ FIXES HEREDADOS v5014: SAGA-36..SAGA-45.
 
 import { bookings, services } from "@wix/bookings";
 import { auth } from "@wix/essentials";
+import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
+import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
 
 import { query as dalQuery, insertItem as dalInsert } from "backend/dataAccess";
 import {
@@ -1131,7 +1133,7 @@ export class BookingSagaOrchestrator {
 // =============================================================================
 // BLOCK 14 - EXECUTE SAGA
 // =============================================================================
-export async function executeBookingSaga(unsafePayload) {
+export async function executeBookingSaga(unsafePayload, deps = {}) {
     const traceId = (unsafePayload && unsafePayload.traceId) || makeTraceId("saga");
     const metaCita = _normalizePersistedMeta(
         (unsafePayload && unsafePayload.metaCita) ||
@@ -2492,7 +2494,45 @@ export async function executeBookingSaga(unsafePayload) {
                 elapsedMs: Date.now() - sagaStartTime,
             });
 
-            return { status: "SUCCESS", data: finalResult, error: null };
+            const successResult = { status: "SUCCESS", data: finalResult, error: null };
+            if (successResult.status === "SUCCESS" && finalResult?.bookingId) {
+                const f1BookingId = String(finalResult.bookingId);
+                const eventId = "evt_booking_" + f1BookingId;
+                const rawPayload = {
+                    bookingId: f1BookingId,
+                    f1BookingId,
+                    f2BookingId: finalResult.bookingF2Id || null,
+                    citaF2Id: finalResult.isDual ? (finalResult.bookingF2Id || null) : null,
+                    serviceId: String(serviceId),
+                    staffResourceId: String(finalResult.resourceId || ""),
+                    slotStart: String(f1LocalStart),
+                    slotEnd: String(f1LocalEnd),
+                    bookingMode: finalResult.isDual ? "DUAL" : "SINGLE",
+                    status: "SUCCESS",
+                    traceId: String(traceId || ""),
+                };
+                const dispatch = deps.dispatchRawSourceBestEffort || dispatchRawSourceBestEffort;
+                await dispatch({
+                    eventId,
+                    eventKey: buildRawSourceEventKey({
+                        sourceSystem: "wix-bookings-v2",
+                        sourceDomain: "bookings",
+                        eventId,
+                        sourceRevision: "",
+                    }),
+                    eventType: finalResult.isDual ? "BOOKING_DUAL_CREATED" : "BOOKING_CREATED",
+                    schemaVersion: "1.0.0",
+                    sourceSystem: "wix-bookings-v2",
+                    sourceDomain: "bookings",
+                    sourceCollection: finalResult.isDual ? "CitasF2" : "Bookings",
+                    sourceRecordId: f1BookingId,
+                    occurredAt: new Date().toISOString(),
+                    correlationId: String(pairToken || traceId || f1BookingId),
+                    traceId: String(traceId || ""),
+                    rawPayload,
+                }, deps.dispatchOptions || {});
+            }
+            return successResult;
         } catch (sagaErr) {
             if (transactionStarted && pairToken) {
                 try {
