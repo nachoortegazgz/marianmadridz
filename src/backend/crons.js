@@ -784,22 +784,31 @@ status: "MANUAL_RECONCILIATION_REQUIRED",
 attempts: Number(payload.attempts || comp.attempts || 0),
 payload,
 });
-const alert = await notifyOperationalAlert({
-alertType: "FISCAL_COMPENSATION_MANUAL_REVIEW_REQUIRED",
-severity: "CRITICAL",
-message: "La compensacion fiscal requiere conciliacion manual; no se ha creado ningun movimiento nuevo.",
-data: {
-compensationId: String(comp?._id || ""),
-compensationKind: String(payload.compensationKind || payload.kind || ""),
-recoveryProcessor: String(payload.recoveryProcessor || "UNSPECIFIED"),
-origin: String(payload.origin || "UNSPECIFIED"),
-outcome: "MANUAL_RECONCILIATION_REQUIRED",
-},
-traceId,
-entityId: String(comp?._id || "fiscal-compensation"),
-source: "backend/crons.js",
-dedupeKey: "FISCAL_COMPENSATION_MANUAL_REVIEW_" + String(comp?._id || traceId),
-});
+let alert = null;
+try {
+    alert = await notifyOperationalAlert({
+    alertType: "FISCAL_COMPENSATION_MANUAL_REVIEW_REQUIRED",
+    severity: "CRITICAL",
+    message: "La compensacion fiscal requiere conciliacion manual; no se ha creado ningun movimiento nuevo.",
+    data: {
+    compensationId: String(comp?._id || ""),
+    compensationKind: String(payload.compensationKind || payload.kind || ""),
+    recoveryProcessor: String(payload.recoveryProcessor || "UNSPECIFIED"),
+    origin: String(payload.origin || "UNSPECIFIED"),
+    outcome: "MANUAL_RECONCILIATION_REQUIRED",
+    },
+    traceId,
+    entityId: String(comp?._id || "fiscal-compensation"),
+    source: "backend/crons.js",
+    dedupeKey: "FISCAL_COMPENSATION_MANUAL_REVIEW_" + String(comp?._id || traceId),
+    });
+} catch (alertError) {
+    log.error("runPendingCompensationsJob: manual review alert persistence failed", {
+        compId: comp._id,
+        code: alertError?.code || "MANUAL_REVIEW_ALERT_FAILED",
+        traceId,
+    });
+}
 if (alert?.failed) {
 log.error("runPendingCompensationsJob: manual review alert persistence failed", {
 compId: comp._id,
