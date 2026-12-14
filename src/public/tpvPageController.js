@@ -1305,8 +1305,9 @@ export function initializeTpvPage(widget) {
             ]);
             const config = envelope(configResult);
             // Wix native page permissions control who can open the TPV page.
-            // Backend identity is optional attribution, never an access gate.
-            // The protocol context remains valid when an optional bootstrap dependency is degraded.
+            // Backend WebMethods independently require SiteMember and connected
+            // Bookings Staff authorization; denied bootstrap calls remain isolated
+            // so the bridge can report a stable context and preserve per-source errors.
             const contextStatus = "SUCCESS";
             return {
                 // Echo only the nonce from the READY request; it remains at the MM_CONTEXT envelope level.
