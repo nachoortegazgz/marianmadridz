@@ -1,6 +1,6 @@
 # Estado vigente — corte 2026-12-14 18:20 Europe/Madrid
 
-**HEAD de `main` al actualizar este PR:** `de740ba503067c65689926f55e23dcbfe16f92c7` (PR #1364 mergeada en `9a2ca731f752902eea23449453d1ac8bf9b18b19`; después se añadió el anexo teórico `CAPA-EXTERNA-ANEXO-DETALLES-IMPLEMENTACION.md`).
+**HEAD de `main`:** `ac06920f14b91958caa58e1763e2acde755ef37c` (merge Lote C / PR #1366).
 
 ## Cambios integrados después del corte anterior
 
@@ -15,7 +15,7 @@
 - `isCajero` / `LEGACY_CASHIER_ROLES` se conservan: existe un consumidor legacy activo en `security.web.js`; no se retiraron a ciegas.
 - El wrapper `aeatGatewayBridge.web.js` y los módulos AEAT no se modificaron; el aislamiento del núcleo fiscal sigue intacto.
 - `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"` y `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` permanecen sin cambios.
-- **Lote E — productores RAW: NO implementado.** No se conectaron productores. El contrato real solo acepta los dominios canónicos en minúsculas `bookings`, `tpv`, `cash`, `labor` (no `RESERVAS` ni `CIERRES_Z`); los sourceSystem admitidos están definidos por los esquemas de dominio. No se ha acreditado una señal backend confiable para diferenciar Preview de Live. No etiquetar eventos reales como `synthetic-qa`. `registrarFichaje` sigue bloqueado antes de persistir por `WRITES_ENABLED=false`; `_persistBooking` guarda una proyección `CitasF2`, no un payload fuente nativo bruto. No forzar estos límites.
+- **Lote E — productores RAW: NO implementado.** No se conectaron productores. El contrato real solo acepta los dominios canónicos en minúsculas `bookings`, `tpv`, `cash`, `labor` (no `RESERVAS` ni `CIERRES_Z`); los sourceSystem admitidos están definidos por los esquemas de dominio. No se ha acreditado una señal backend confiable para diferenciar Preview de Live. Wix documenta `siteWindow.viewMode()` como API frontend (`Preview`/`Site`), mientras que `siteWindow.env()` solo informa `backend`/`browser` durante SSR y Wix indica que Preview no tiene SSR; ninguna de las dos es un contexto de ejecución backend confiable para autorizar WebMethods. No aceptar una bandera frontend como prueba de entorno. No etiquetar eventos reales como `synthetic-qa`. `registrarFichaje` sigue bloqueado antes de persistir por `WRITES_ENABLED=false`; `_persistBooking` guarda una proyección `CitasF2`, no un payload fuente nativo bruto. No forzar estos límites.
 - **Jobs:** `src/backend/jobs.config` contiene **17 entradas** en el HEAD revisado, incluida `recoverRawSourceOutboxJob`. La cifra de 16 es obsoleta. No habilitar cron por esta actualización documental.
 - Wix sigue sin sincronización/publicación Runtime acreditada; sitio conocido en estado Draft. No se ha probado el SHA desplegado.
 - SharePoint: las lecturas del 2026-12-14 detectaron ausentes las raíces 05 y 07 y las rutas QA comprobadas; grant app-only efectivo en el sitio canónico, ACL efectiva y token Runtime no acreditados.
