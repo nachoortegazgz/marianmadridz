@@ -2,11 +2,14 @@ import {
     acquireWebhookEventClaim,
     releaseWebhookEventClaim,
 } from "backend/webhookEventClaims";
+import { bulkPatchItems } from "backend/dataAccess";
+import { OPERATIONAL_COLLECTIONS, CONTROL_TYPE } from "backend/internalConfig";
 
 const LOCK_EVENT_ID = "RAW_SOURCE_RECOVERY_GLOBAL_V1";
 const LOCK_EVENT_TYPE = "RAW_SOURCE_RECOVERY_LOCK";
 const DEFAULT_LEASE_MS = 5 * 60 * 1000;
 const MAX_LEASE_MS = 15 * 60 * 1000;
+const CONTROL_COLLECTION = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 
 function fail(code) {
     const error = new Error(code);
@@ -26,6 +29,45 @@ function normalizeLeaseMs(value) {
         throw fail("RAW_RECOVERY_LOCK_LEASE_INVALID");
     }
     return lease;
+}
+
+/**
+ * Renews the lease with the same owner/version CAS fence. A stale worker
+ * cannot extend a lease after another worker has taken it over.
+ */
+export async function renewRawSourceRecoveryLock(claim, { now, leaseMs = DEFAULT_LEASE_MS } = {}) {
+    if (!claim || claim.status !== "IN_PROGRESS" ||
+        typeof claim._id !== "string" || !claim._id ||
+        typeof claim.traceId !== "string" || !claim.traceId ||
+        !Number.isSafeInteger(claim.version) || claim.version < 1) {
+        throw fail("RAW_RECOVERY_LOCK_HANDLE_INVALID");
+    }
+    const clock = now instanceof Date ? new Date(now.getTime()) : new Date(now ?? Date.now());
+    if (!Number.isFinite(clock.getTime())) throw fail("RAW_RECOVERY_LOCK_CLOCK_INVALID");
+    const lease = normalizeLeaseMs(leaseMs);
+    const expiresAt = new Date(clock.getTime() + lease);
+    const result = await bulkPatchItems(
+        CONTROL_COLLECTION,
+        [claim._id],
+        [
+            { fieldPath: "expiresAt", action: "SET_FIELD", value: expiresAt },
+            { fieldPath: "version", action: "INCREMENT_FIELD", value: 1 },
+        ],
+        {
+            condition: {
+                filter: {
+                    controlType: { $eq: CONTROL_TYPE.WEBHOOK_CLAIM },
+                    status: { $eq: claim.status },
+                    traceId: { $eq: claim.traceId },
+                    version: { $eq: claim.version },
+                },
+            },
+        }
+    );
+    if (!Array.isArray(result?.updatedItemIds) || !result.updatedItemIds.includes(claim._id)) {
+        return null;
+    }
+    return { ...claim, version: claim.version + 1, expiresAt };
 }
 
 /**
@@ -71,8 +113,14 @@ export async function runRawSourceRecoveryWithLock({
     const claim = acquisition.claim;
     let result;
     let recoveryError = null;
+    let activeClaim = claim;
+    const beforeAttempt = async () => {
+        const renewed = await renewRawSourceRecoveryLock(activeClaim, { leaseMs, now });
+        if (!renewed) throw fail("RAW_RECOVERY_LOCK_LOST");
+        activeClaim = renewed;
+    };
     try {
-        result = await recover({ outbox, transport, limit, offset, maxPages });
+        result = await recover({ outbox, transport, limit, offset, maxPages, beforeAttempt });
     } catch (error) {
         recoveryError = error;
     }
@@ -81,7 +129,7 @@ export async function runRawSourceRecoveryWithLock({
     let releaseError = null;
     try {
         released = await release(
-            claim,
+            activeClaim,
             recoveryError || Object.assign(new Error("RAW_RECOVERY_PASS_FINISHED"), {
                 code: "RAW_RECOVERY_PASS_FINISHED",
             }),
