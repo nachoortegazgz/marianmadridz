@@ -287,3 +287,23 @@ test("global read-only latch cannot be overridden by caller adapters", async () 
   assert.equal(result.status, "NOT_QUEUED");
   assert.deepEqual(calls, []);
 });
+
+
+test("capture-only mode reserves locally without calling Graph or writing a delivery receipt", async () => {
+  const calls = [];
+  const outbox = {
+    async reserveEvent(record) {
+      calls.push("reserve");
+      assert.equal(record.status, "PENDING");
+      return { created: true, item: record };
+    },
+  };
+  const result = await writeRawSourceEventCore(event(), outbox ? { outbox, transport: async () => {
+    calls.push("transport");
+    throw new Error("transport must not be called");
+  }} : {}, { captureOnly: true });
+  assert.equal(result.status, "CAPTURED_LOCAL");
+  assert.equal(result.deliveryStatus, "PENDING");
+  assert.equal(result.externalDelivery, "BLOCKED_BY_READ_ONLY");
+  assert.deepEqual(calls, ["reserve"]);
+});
