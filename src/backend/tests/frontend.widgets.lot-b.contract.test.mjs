@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const here = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const root = resolve(here, "..", "..", "..");
@@ -74,4 +75,18 @@ test("admin Z close is an inline, traceable mandatory two-count form", () => {
   assert.match(page, /Z_CLOSING: \(\{ payload \}\) => generarCierreZ\(/);
   assert.match(page, /countAttempt: payload\?\.countAttempt/);
   assert.match(page, /differenceReason: payload\?\.differenceReason/);
+});
+
+test("TPV and admin widget inline scripts remain syntactically valid", () => {
+  for (const path of ["#htmlTPV.txt", "#htmlAdmin.txt"]) {
+    const source = read(path);
+    const scripts = [...source.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+    assert.ok(scripts.length > 0, path + " must contain its controller script");
+    for (const [index, match] of scripts.entries()) {
+      assert.doesNotThrow(
+        () => new vm.Script(match[1], { filename: path + "-script-" + index }),
+        path + " inline script " + (index + 1) + " must parse"
+      );
+    }
+  }
 });
