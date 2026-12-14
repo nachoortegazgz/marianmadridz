@@ -44,3 +44,24 @@ Base revisada: `main` en `11fe82a2b64a83b23fbfe067d36fb1dcee9ee264`.
 ## Decisión
 
 No declarar CAPA 3 completada en runtime. Hitos 1–3 siguen siendo el alcance integrado previamente verificado; Hitos 4–5 permanecen abiertos hasta resolver los bloqueos anteriores y obtener CI verde sobre la implementación real.
+
+
+## Progreso de implementación en PR #1356 (revisión posterior)
+
+Se añadieron cambios de ingeniería en la misma rama:
+
+- `recoverRawSourceOutboxJob` en `crons.js`, programado cada dos horas. El gate `EXTERNAL_INTEGRATION_READ_ONLY === true` se comprueba antes de construir el adaptador, leer CMS, tomar el lock o invocar Graph. Si está cerrado, retorna `BLOCKED_READ_ONLY`. Cuando el gate se habilite mediante una decisión separada, el worker usa lock CAS/fencing y lote máximo 25.
+- `exportService.web.js`: consulta de métricas de pendientes, entregados y cuarentena; recuperación manual limitada a 25. Ambas operaciones exigen identidad de colaborador y rol ADMIN/GESTION además de `requireMarianManager`. La recuperación retorna BLOCKED antes de cualquier acceso al outbox mientras el gate está cerrado.
+- `ZONA MARIAN.gn7mx.js` y `#htmlAdmin.txt`: controles y mensajes de bridge v1 para métricas y recuperación, conservando el nonce y bridgeId gestionados por `createWidgetBridge`.
+- `Provision-MarianaMadridRawQaTree.ps1`: reescrito con IDs canónicos, biblioteca exacta y `-VerifyOnly` GET-only; la verificación exige ClientId y busca el grant efectivo de aplicación con rol write/owner en las cuatro raíces QA.
+- `rawSourceRecovery.e2e.offline.test.mjs`: prueba integrada con productor sintético, reserva inmutable, lock, Graph simulado, SHA-256, recibo y cuarentena; añadida a Layer 2.
+
+### Estado residual — no ocultar
+
+- No se conectaron aún los productores reales de reservas, TPV, cierres, fichajes ni snapshot fiscal. Esos puntos requieren seleccionar eventos de negocio canónicos, claves de idempotencia y fixtures de no-regresión por dominio. El helper RAW no debe añadirse a un camino de negocio sin esas pruebas.
+- La consola permite métricas y recuperación, pero no reprocesa cuarentena. Reprocesar requiere crear un nuevo evento vinculado al original, nunca editar la reserva ni levantar la cuarentena sin corregir la causa.
+- `-VerifyOnly` no se ha ejecutado en el tenant; no hay evidencia de subárboles QA ni de grant Sites.Selected efectivo.
+- No se ha cargado ni validado ningún secreto en Wix.
+- El cron queda programado pero inerte bajo el gate actual. No habilita escrituras ni demuestra Graph Runtime.
+
+**Por tanto, el alcance de esta PR es una implementación parcial segura y verificable; todavía no autoriza declarar Capa 3 completada.**
