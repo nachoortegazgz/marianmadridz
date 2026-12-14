@@ -298,3 +298,40 @@ test("maps envelope metadata to the documented RawSourceOutbox business fields w
     }
     assert.equal(item.payload.orderId, undefined);
 });
+
+
+test("recovery audit events are deterministic, append-only and contain no source payload", async () => {
+    const store = memoryStore();
+    const hashFn = async (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn,
+    });
+    const first = await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "recovery-run-001",
+        phase: "ATTEMPT_STARTED",
+    });
+    const replay = await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "recovery-run-001",
+        phase: "ATTEMPT_STARTED",
+    });
+    assert.equal(first.created, true);
+    assert.equal(replay.created, false);
+    assert.equal(first.item._id, replay.item._id);
+    assert.equal(first.item.recordType, "RAW_SOURCE_EVENT");
+    assert.equal(first.item.status, "RECOVERY_EVENT");
+    assert.equal(first.item.eventType, "RAW_SOURCE_RECOVERY_ATTEMPT_STARTED");
+    assert.equal(first.item.deliveryStatus, "ATTEMPT_STARTED");
+    assert.equal(first.item.idempotencyKey, first.item.eventKey);
+    const auditEnvelope = JSON.parse(first.item.serialized);
+    assert.equal(auditEnvelope.rawPayload.originalEventKey, sample.eventKey);
+    assert.equal(auditEnvelope.rawPayload.originalContentChecksum, sample.contentChecksum);
+    assert.equal(auditEnvelope.rawPayload.recoveryRunId, "recovery-run-001");
+    assert.equal(Object.hasOwn(auditEnvelope.rawPayload, "orderId"), false);
+    assert.equal(first.item.payload.contentChecksum, first.item.contentChecksum);
+    assert.equal(store.rows.size, 1);
+});
+
