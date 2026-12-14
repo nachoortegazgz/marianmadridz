@@ -15,8 +15,9 @@ const pending = {
 
 test("recovers a pending reservation and appends a verified delivery receipt", async () => {
     const calls = [];
-    const result = await recoverPendingRawSourceEvents({
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
+            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
             async listPending({ limit, offset }) { assert.equal(limit, 25); assert.equal(offset, 0); return { items: [pending], scannedCount: 1, nextOffset: 1, hasMore: false }; },
             async markDelivered(record) {
                 calls.push("receipt");
@@ -30,14 +31,15 @@ test("recovers a pending reservation and appends a verified delivery receipt", a
             return { itemId: "sp-item-1", readBackVerified: true };
         },
     });
-    assert.deepEqual(calls, ["transport", "receipt"]);
+    assert.deepEqual(calls, ["audit:ATTEMPT_STARTED", "transport", "audit:DELIVERY_VERIFIED", "receipt"]);
     assert.deepEqual(result, { status: "COMPLETED", attempted: 1, delivered: 1, pending: 0, failures: [], nextOffset: 1, hasMore: false });
 });
 
 test("keeps a reservation pending when delivery or checksum verification fails", async () => {
     let receipts = 0;
-    const result = await recoverPendingRawSourceEvents({
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
+            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
             async listPending() { return { items: [pending], scannedCount: 1, nextOffset: 1, hasMore: false }; },
             async markDelivered() { receipts++; },
         },
@@ -50,8 +52,9 @@ test("keeps a reservation pending when delivery or checksum verification fails",
 });
 
 test("recovery marks a verified delivery with a failed receipt as deliveryVerified", async () => {
-    const result = await recoverPendingRawSourceEvents({
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
+            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
             async listPending() { return { items: [pending], scannedCount: 1, nextOffset: 1, hasMore: false }; },
             async markDelivered() { throw Object.assign(new Error("receipt timeout"), { code: "CMS_TIMEOUT" }); },
         },
@@ -66,8 +69,9 @@ test("recovery marks a verified delivery with a failed receipt as deliveryVerifi
 
 test("refuses non-QA and malformed records without calling transport", async () => {
     let calls = 0;
-    const result = await recoverPendingRawSourceEvents({
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
+            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
             async listPending() { return { items: [{ ...pending, environment: "production" }], scannedCount: 1, nextOffset: 1, hasMore: false }; },
             async markDelivered() {},
         },
@@ -80,8 +84,8 @@ test("refuses non-QA and malformed records without calling transport", async () 
 });
 
 test("reports outbox read failure without attempting delivery", async () => {
-    const result = await recoverPendingRawSourceEvents({
-        outbox: { async listPending() { throw Object.assign(new Error("offline"), { code: "CMS_OFFLINE" }); },
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
+        outbox: { async appendRecoveryEvent() { return { created: true }; }, async listPending() { throw Object.assign(new Error("offline"), { code: "CMS_OFFLINE" }); },
             async markDelivered() {} },
         transport: async () => { throw new Error("must not run"); },
     });
@@ -91,13 +95,13 @@ test("reports outbox read failure without attempting delivery", async () => {
 
 test("counts malformed reservations as still pending and rejects malformed query responses", async () => {
     const malformed = { ...pending, environment: "production" };
-    const result = await recoverPendingRawSourceEvents({
-        outbox: { async listPending() { return { items: [malformed], scannedCount: 1, nextOffset: 1, hasMore: false }; }, async markDelivered() {} },
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
+        outbox: { async appendRecoveryEvent() { return { created: true }; }, async listPending() { return { items: [malformed], scannedCount: 1, nextOffset: 1, hasMore: false }; }, async markDelivered() {} },
         transport: async () => { throw new Error("must not run"); },
     });
     assert.equal(result.pending, 1);
-    const invalidResponse = await recoverPendingRawSourceEvents({
-        outbox: { async listPending() { return null; }, async markDelivered() {} },
+    const invalidResponse = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
+        outbox: { async appendRecoveryEvent() { return { created: true }; }, async listPending() { return null; }, async markDelivered() {} },
         transport: async () => { throw new Error("must not run"); },
     });
     assert.equal(invalidResponse.status, "OUTBOX_READ_FAILED");
@@ -107,8 +111,9 @@ test("counts malformed reservations as still pending and rejects malformed query
 test("recovery advances past pages containing only already-delivered reservations", async () => {
     const offsets = [];
     let transportCalls = 0;
-    const result = await recoverPendingRawSourceEvents({
+    const result = await recoverPendingRawSourceEvents({ recoveryRunId: "run-test-001",
         outbox: {
+            async appendRecoveryEvent({ phase }) { calls.push("audit:" + phase); return { created: true }; },
             async listPending({ offset }) {
                 offsets.push(offset);
                 if (offset === 0) return { items: [], scannedCount: 25, nextOffset: 25, hasMore: true };
