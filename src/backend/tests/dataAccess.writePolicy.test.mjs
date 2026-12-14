@@ -367,3 +367,48 @@ test("MapaStaff updates are limited to the canonical CONFIG_SISTEMA singleton", 
         recordType: RECORD_TYPE.CONFIG_SISTEMA,
     }), /DATA_ACCESS_ERROR/);
 });
+
+
+test("RawSourceOutbox insert policy enforces the physical business-field contract and pointer-only payload", () => {
+    const eventKey = "6:WIX_V2|5:orders|8:event-001|0:";
+    const valid = {
+        _id: "raw_" + "a".repeat(64),
+        eventKey,
+        eventId: "event-001",
+        eventType: "ORDER_CREATED",
+        sourceModule: "WIX_STORES",
+        sourceCollection: "Stores/Orders",
+        sourceItemId: "order-001",
+        occurredAt: new Date("2026-12-13T10:00:00.000Z"),
+        traceId: "trace-001",
+        correlationId: "corr-001",
+        idempotencyKey: eventKey,
+        schemaVersion: "1.0.0",
+        payload: { storageField: "serialized", contentChecksum: "c".repeat(64) },
+        payloadHash: "b".repeat(64),
+        contentChecksum: "c".repeat(64),
+        deliveryStatus: "PENDING",
+        deliveryAttempts: 0,
+        nextAttemptAt: null,
+        deliveredAt: null,
+        lastDeliveryError: "",
+        environment: "synthetic-qa",
+        testRunId: "run-001",
+        createdAt: new Date("2026-12-13T10:00:00.000Z"),
+        sourceDomain: "orders",
+        relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
+        fileName: "event-001.json",
+        status: "PENDING",
+        recordType: "RAW_SOURCE_EVENT",
+        serialized: JSON.stringify({ schemaVersion: "1.0.0", rawPayload: { orderId: "order-001" } }),
+    };
+    assert.doesNotThrow(() => assertInsertAllowed(C.RAW_SOURCE_OUTBOX, valid));
+    assert.throws(() => assertInsertAllowed(C.RAW_SOURCE_OUTBOX, {
+        ...valid,
+        payload: { orderId: "order-001" },
+    }), { code: "RAW_SOURCE_OUTBOX_RECORD_INVALID" });
+    assert.throws(() => assertInsertAllowed(C.RAW_SOURCE_OUTBOX, {
+        ...valid,
+        idempotencyKey: "different-key",
+    }), { code: "RAW_SOURCE_OUTBOX_RECORD_INVALID" });
+});
