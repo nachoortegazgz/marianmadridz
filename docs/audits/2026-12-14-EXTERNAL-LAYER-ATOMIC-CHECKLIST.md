@@ -1,0 +1,100 @@
+# Capa externa — checklist atómico y plan de ejecución
+
+Fecha: 2026-12-14
+Rama: `feat/raw-source-recovery-transport-20261214`
+PR: #1352
+Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
+
+## Criterio de estado
+
+- **DONE**: código y evidencia requerida comprobados.
+- **PARTIAL**: implementación parcial o evidencia insuficiente.
+- **BLOCKED**: existe un impedimento técnico/administrativo concreto.
+- **PENDING**: no implementado.
+- Una prueba offline no acredita Wix Runtime, persistencia CMS ni SharePoint real.
+
+## Checklist atómico
+
+| ID | Tarea | Estado | Evidencia / condición de salida |
+|---|---|---|---|
+| EXT-01 | Separar captura local RAW del transporte Graph | DONE | PR #1351 integrada; captura sintética no invoca Graph. |
+| EXT-02 | Mantener captura deshabilitada por defecto | DONE | `RAW_SOURCE_CAPTURE_MODE="disabled"`. |
+| EXT-03 | Mantener gate de entrega externa | DONE | `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se autoriza escritura externa. |
+| EXT-04 | Política acotada 401/429/5xx/red | PARTIAL | Helper y tests unitarios; 401 refresh conectado al PUT/read-back, no a todas las lecturas RAW auxiliares. |
+| EXT-05 | Renovación real de token tras 401 | PARTIAL | Client credentials conectado en `rawGraphFetch`; falta cubrir todas las peticiones de descubrimiento/resolución de carpetas. |
+| EXT-06 | Reintentos en PUT RAW | PARTIAL | Integrado en código; requiere CI verde y prueba integrada específica. |
+| EXT-07 | Reintentos en read-back RAW | PARTIAL | Corregido en commit `e74ab8f`; requiere CI y prueba. |
+| EXT-08 | Preservar el transporte C3 | PARTIAL | Regresión de read-back C3 detectada y revertida en `e74ab8f`; CI pendiente. |
+| EXT-09 | SHA-256 read-back antes de confirmar | DONE (código) | `verifyRawSourceReadBackChecksum`; no hay evidencia de Graph Runtime. |
+| EXT-10 | Registro inmutable por intento | PENDING | Crear eventos independientes; nunca actualizar `RawSourceOutbox`. |
+| EXT-11 | Recibo de entrega separado e inmutable | PARTIAL | Adaptador inserta recibo independiente; falta cobertura de concurrencia/runtime. |
+| EXT-12 | Clasificar outcome incierto sin duplicar | PARTIAL | Helper clasifica fallo de red; reconciliación de resultado ambiguo debe probarse con idempotencia remota. |
+| EXT-13 | Cuarentena auditable bajo RAW canónico | PENDING | Definir schema, hash, motivo, referencias y retención; no crear raíz nueva. |
+| EXT-14 | Reproceso manual idempotente | PARTIAL | Existe `recoverPendingRawSourceEvents`; falta interfaz/procedimiento autenticado y concurrencia. |
+| EXT-15 | Lock distribuido con CAS en ControlOperativo | PENDING | Diseño e implementación con owner, lease, expiración y liberación segura. |
+| EXT-16 | Pruebas de lock concurrente/expiración | PENDING | Simular dos workers, lease expirado, takeover y error de liberación. |
+| EXT-17 | Cron de recuperación con gate | PENDING | Solo tras EXT-10..16; no activar antes. |
+| EXT-18 | Tests integrados de refresh, PUT, read-back y duplicados | PARTIAL | Tests helper existentes; falta contrato del transporte completo. |
+| EXT-19 | CI completo del SHA final | BLOCKED | Run 8187 falló Layer 2 antes de la corrección C3/RAW; nuevo run tras `e74ab8f` requerido. |
+| EXT-20 | Verificar permisos Graph y ACL del sitio canónico | BLOCKED | Requiere evidencia administrativa/Graph del tenant; no inferir desde secretos no leídos. |
+| EXT-21 | Verificar esquema y permisos efectivos RawSourceOutbox en Runtime | BLOCKED | Requiere lectura Wix CMS autenticada; no hacer inserts en esta fase. |
+| EXT-22 | Round-trip sintético Wix→RAW→Graph→read-back | BLOCKED | Requiere aprobación separada y retirada explícita del gate; no ejecutar ahora. |
+| EXT-23 | Inventario y validación PA-01…PA-05 | BLOCKED | Requiere export del entorno Power Platform; no afirmar flujos desplegados. |
+| EXT-24 | Aprobación independiente de producción | PENDING | Revisión de seguridad, gestoría y responsable de datos; fuera de esta PR. |
+
+## Hitos de ejecución
+
+### Hito 1 — Transporte confiable y no regresivo
+1. Corregir separación C3/RAW en read-back.
+2. Cubrir PUT/read-back con retry policy.
+3. Probar 401, 429, 5xx, red incierta, 409/412 y checksum divergente.
+4. Obtener CI verde en el SHA final.
+Salida: transporte offline consistente; sin escrituras externas.
+
+### Hito 2 — Evidencia append-only y cuarentena
+1. Definir tipos y campos de eventos de intento, fallo, resultado incierto y cuarentena.
+2. Insertar eventos por clave idempotente, sin update del evento reservado.
+3. Definir referencias al evento origen y checksum; evitar copiar payload sensible.
+4. Añadir tests de colisión, replay y receipt ya existente.
+Salida: trazabilidad inmutable en código y tests.
+
+### Hito 3 — Recuperación concurrente
+1. Implementar lock CAS en ControlOperativo, lease y owner token.
+2. Asegurar release condicionado al owner y expiración.
+3. Probar dos workers concurrentes, takeover y caída de almacenamiento.
+4. Hacer recuperación manual autenticada y limitada por lote.
+Salida: no duplicación bajo concurrencia offline.
+
+### Hito 4 — Automatización controlada
+1. Añadir cron apagado por feature gate, no por mera presencia del job.
+2. Lock obligatorio, lote acotado, trazabilidad y alertas.
+3. Pruebas de configuración, gate cerrado y ejecución simulada.
+Salida: job implementado, pero externo aún cerrado.
+
+### Hito 5 — Validación administrativa y Runtime
+1. Verificar Sites.Selected, ACL efectiva y destino canónico.
+2. Leer esquema/permisos reales de RawSourceOutbox.
+3. Inventariar Power Automate y conexiones existentes.
+4. Solicitar aprobación explícita para round-trip sintético aislado.
+Salida: evidencia Runtime y decisión GO/NO-GO separada.
+
+## Restricciones no negociables
+
+- No cambiar `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+- No cambiar `RAW_SOURCE_CAPTURE_MODE="disabled"`.
+- No escribir en SharePoint, CMS o Power Automate.
+- No modificar `RawSourceOutbox` con update/patch; solo inserts de eventos/recibos separados.
+- No crear una novena raíz SharePoint; cuarentena permanece dentro de RAW canónico.
+- No tocar el núcleo oficial AEAT (`src/backend/aeat*.js`, `services/aeat_validator/`).
+- No activar cron hasta cerrar los hitos 2 y 3.
+- No declarar CI, Runtime ni permisos como verificados sin evidencia directa.
+
+## Evidencia CI observada
+
+- PR #1352, SHA `3ca4df627be605b09760391d3cc6a2b2a9058793`.
+- Secret scanning run 7440: SUCCESS.
+- Backend offline quality gates run 8187: FAILURE en Layer 2.
+- Fallos: `sharePointGraph.offline.integration.test.mjs`, 3 casos; el read-back de C3 había quedado conectado accidentalmente al helper RAW y devolvía `C3_GRAPH_READBACK_FAILED`.
+- Corregido en `e74ab8f3e121116a91b13918d09a14dd002a9848`: C3 vuelve a usar su transporte previo y RAW usa `rawGraphFetch` para read-back.
+- El SHA corregido aún debe pasar CI; no atribuir PASS al commit anterior.
+
