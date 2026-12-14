@@ -579,6 +579,10 @@
         }
         zCashWithdrawn.value = String(cashWithdrawnDefault || '0,00');
         zDifferenceReason.value = String(reasonDefault || '');
+        zDifferenceReason.required = zClosingAttempt === 2;
+        zDifferenceReason.placeholder = zClosingAttempt === 2
+          ? 'Obligatorio: explica la diferencia detectada en el primer conteo'
+          : 'Indica incidencias o diferencias observadas (opcional)';
         const differences = differenceByPaymentMethod && typeof differenceByPaymentMethod === 'object'
           ? Object.entries(differenceByPaymentMethod)
           : [];
@@ -625,6 +629,12 @@
           zCashWithdrawn.focus();
           return;
         }
+        const differenceReason = String(zDifferenceReason.value || '').trim();
+        if (zClosingAttempt === 2 && !differenceReason) {
+          err('La explicación de las diferencias es obligatoria para completar el segundo conteo.');
+          zDifferenceReason.focus();
+          return;
+        }
         const idempotencyKey = createOperationUuid();
         if (!idempotencyKey) {
           err('No se pudo generar una clave segura para el cierre. Recarga la página e inténtalo de nuevo.');
@@ -635,7 +645,7 @@
           countedByPaymentMethod,
           cashWithdrawn,
           countAttempt: zClosingAttempt,
-          differenceReason: String(zDifferenceReason.value || '').trim(),
+          differenceReason,
           idempotencyKey
         };
         closeZClosingModal();
@@ -832,7 +842,7 @@
           case 'Z_CLOSING_RES':
             setLoading(btnZClosing, false);
             setLoading(zClosingSubmit, false);
-            if (ok && data?.recountRequired === true) {
+            if (ok && data?.recountRequired === true && zClosingAttempt === 1) {
               const differenceSummary = Object.entries(data.differenceByPaymentMethod || {})
                 .map(([method, amount]) => method + ': ' + money(amount))
                 .join(' · ');
