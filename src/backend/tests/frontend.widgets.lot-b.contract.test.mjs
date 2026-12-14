@@ -44,7 +44,7 @@ test("TPV modal renderer constrains inline CSS and avoids HTML injection sinks",
   assert.match(tpv, /TPV_MODAL_STYLE_NOT_ALLOWED/);
   assert.match(tpv, /element\.setAttribute\("style", sanitizeModalStyle\(value\)\)/);
   assert.doesNotMatch(tpv, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
-  assert.match(tpv, /Permissions\.Anyone/);
+  assert.match(tpv, /Permissions\.SiteMember/);
   assert.match(tpv, /getTpvIdentityContext/);
   assert.match(tpv, /MapaStaff aporta atribución\/nombre opcional/);
 });
