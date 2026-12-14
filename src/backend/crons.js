@@ -559,6 +559,7 @@ throw new Error(
 // terminally routed to manual review without creating a new fiscal movement.
 return {
 ok: false,
+status: "MANUAL_RECONCILIATION_REQUIRED",
 manualReconciliationRequired: true,
 action: kind,
 reason: "FISCAL_RECOVERY_PROCESSOR_UNSUPPORTED_OR_PAYLOAD_INCOMPLETE",
@@ -771,7 +772,7 @@ for (const comp of replayableCompensations) {
 try {
 const payload = readControlPayload(comp);
 const outcome = await _runOneCompensation(comp, traceId);
-if (outcome?.manualReconciliationRequired === true) {
+if (outcome?.manualReconciliationRequired === true || outcome?.status === "MANUAL_RECONCILIATION_REQUIRED") {
 payload.status = "MANUAL_RECONCILIATION_REQUIRED";
 payload.compensationStatus = "MANUAL_RECONCILIATION_REQUIRED";
 payload.lastError = outcome.reason || "Manual reconciliation required";
