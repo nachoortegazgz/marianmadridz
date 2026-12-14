@@ -210,3 +210,29 @@ La lectura viva del 2026-12-14 encontró ausentes las raíces `05_Paquetes_Gesto
 - [ ] Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, cron y entrega Graph bloqueados.
 
 La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte físico. Estado operativo: **NO-GO**.
+
+---
+
+## Corte de ejecución — 2026-12-14 (PR #1361–#1364)
+
+- [x] Lote A / PR #1361 fusionada: compensaciones no soportadas pasan a revisión manual durable y alertada; export service con autorización staff/dirección.
+- [x] Lote B / PR #1362 fusionada: handshake v1, nonce y bridgeId; saneamiento de modales TPV y cierre Z inline.
+- [x] Lote D / PR #1363 fusionada: 26 WebMethods TPV en diez módulos usan `Permissions.SiteMember` + guard Staff; dirección adicional para cierre Z y migraciones. Se endurecieron también los WebMethods operativos/admin definidos en el alcance.
+- [x] Corrección PR #1364 fusionada: orden Staff → Manager en cierre Z y documentación widget alineada.
+- [x] CI PR #1363 sobre HEAD `54d9d431fcc21e19705ec794d2e42663ddeee181`: Layer 1 709, Layer 2 472, suite completa 1516 tests, cero fallos; Documentation quality y Secret scanning SUCCESS.
+- [x] CI PR #1364 sobre HEAD `35c59362b49e870bb5bc0b4a8217732572ac4502`: Backend offline quality gates, Documentation quality y Secret scanning SUCCESS.
+- [x] Recuento verificado de `src/backend/jobs.config`: **17 entradas**, no 16. Incluye `recoverRawSourceOutboxJob`; su presencia no autoriza activación.
+- [ ] **Lote E RAW no completado:** no cablear productores hasta resolver señal backend confiable Preview/Live, contratos de fuente y whitelist PII. Mantener captura deshabilitada.
+- [ ] Sincronizar Wix Editor y acreditar SHA Runtime; sitio conocido Draft.
+- [ ] Verificar secretos Graph en Wix Secrets Manager sin leer ni exponer valores.
+- [ ] Verificar grant app-only `Sites.Selected: write` en el sitio canónico y ACL efectiva; no reutilizar permisos de sitio QA revocado.
+- [ ] Reconciliar/crear raíces 05 y 07 solo tras autorización y preflight sin duplicados; luego ejecutar `Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly`.
+- [ ] Ejecutar smokes en Wix Preview: reservas simple/dual → rechazo TPV a MEMBER no staff → TPV completo.
+- [ ] Round-trip sintético `_QA_SINTETICO` solo después de cerrar ACL, grant, secretos, entorno aislado y autorización específica.
+- [ ] Hardware, aceptación fiscal y aprobación del propietario siguen pendientes.
+
+**Anexo teórico de Capa Externa:** no ejecutar sus dominios/rutas en mayúsculas ni sus pasos de limpieza o activación de flags; primero reconciliar con los esquemas vigentes y autorización explícita. No es un runbook operativo.
+
+**Barreras inalteradas:** `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`. No activar cron, escritura externa ni publicación como consecuencia del merge.
+
+**Estado:** RELEASE **NO-GO** comercial/fiscal. Ver [STATE-NOW](STATE-NOW.md) y [guion operador Fase 1](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).
