@@ -500,6 +500,25 @@ test("TPV receipt HTML builders escape dynamic text before modal HTML insertion"
 });
 
 
+
+test("TPV modal style attributes are restricted to inert allowlisted declarations", () => {
+  const sanitizerStart = tpvHtml.indexOf("function sanitizeModalStyle(value)");
+  const rendererStart = tpvHtml.indexOf("function renderModalMarkup(markup)");
+  assert.ok(sanitizerStart >= 0 && rendererStart > sanitizerStart);
+  const sanitizer = tpvHtml.slice(sanitizerStart, rendererStart);
+  assert.match(sanitizer, /const allowed = \{/);
+  assert.match(sanitizer, /TPV_MODAL_STYLE_NOT_ALLOWED/);
+  assert.doesNotMatch(sanitizer, /url\\s*\\(|expression\\s*\\(|@import|javascript:/i);
+  assert.match(tpvHtml.slice(rendererStart), /element\\.setAttribute\\("style", sanitizeModalStyle\\(value\\)\\)/);
+});
+
+test("ConfirmacionReserva uses existing canonical navigation routes and needs no self-route alias", () => {
+  assert.match(confirmationPage, /return URLS\\.MIS_RESERVAS;/);
+  assert.match(confirmationPage, /return URLS\\.HOME;/);
+  assert.match(confirmationPage, /return URLS\\.SERVICIOS;/);
+  assert.doesNotMatch(confirmationPage, /URLS\\.CONFIRMACION_RESERVA/);
+});
+
 test("TPV modal content uses an allowlisted DOM builder and no HTML parsing sinks", () => {
   assert.ok(tpvHtml.includes("function renderModalMarkup(markup)"));
   assert.ok(tpvHtml.includes("document.createElement(tag)"));
