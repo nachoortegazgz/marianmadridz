@@ -8,21 +8,20 @@ STANDARDS: G10 ASCII Strict. Uso estricto de APIs Velo actuales.
 CONTRATO: Recibe datos via lightbox.getContext(): { booking, bookingId, service, traceId }.
 =============================================================================
 
-CORRECCIONES v1.4:
+CORRECCIONES v1.5:
+  - CONF-12 (P0): createWidgetBridge comparte el protocolo version 1,
+    bridgeId del peer y nonce CSPRNG de 64 hex. El iframe valida origen
+    exacto, bridgeId, nonce y correlación antes de aceptar contexto.
+  - CONF-13 (P1): __debug_standalone requiere localhost y doble opt-in;
+    no existe bypass de handshake en Preview publicado o producción.
   - CONF-11 (P0): navegación desde el HTML vía MM_NAV. El HTML envía
-    { target: "MIS_RESERVAS" | "HOME" | "RESERVA_ONLINE" } (simbólico)
-    y el Velo traduce a URL real usando URLS.* de mmUtils con fallback
-    local /my-bookings (ruta real del sitio). Se conserva compatibilidad
-    legacy con { url: "/..." } limitada a rutas conocidas. Elimina el
-    fallback roto window.top.location.href del HTML.
+    { target: "MIS_RESERVAS" | "HOME" | "RESERVA_ONLINE" } y Velo traduce
+    el destino lógico a URL real usando URLS.* de mmUtils.
 
 CORRECCIONES v1.3:
-  - CONF-08 (P0): race en el handshake HTML↔Velo. Si el HTML enviaba
-    MM_CONFIRMATION_READY antes de que el Velo terminara de construir
-    confirmationWidgetPayload, el payload se descartaba y nunca se
-    reenviaba. Ahora se rastrea widgetReady y se reenvía el payload
-    al construirlo si el widget ya se había declarado listo. Se elimina
-    el postMessage incondicional del final de onReady.
+  - CONF-08 (P0): el bridge se registra antes de resolver los datos.
+    onContextReady espera el payload y conserva el primer READY; ya no
+    existe un postMessage legacy version 1.0 ni handshake sin nonce.
   - CONF-09 (P1): $w("#html2") envuelto en try/catch. Si el elemento
     no existe, el bridge se desactiva silenciosamente sin romper la
     página.
