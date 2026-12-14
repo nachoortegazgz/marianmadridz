@@ -63,9 +63,9 @@ Salida: trazabilidad inmutable en código y tests.
 ### Hito 3 — Recuperación concurrente
 
 **Estado: DONE EN CÓDIGO Y OFFLINE CI; RUNTIME FÍSICO PENDIENTE.**
-1. `rawSourceRecoveryLock.js` adquiere un claim global determinista en ControlOperativo mediante CAS existente; `traceId` identifica al propietario, `version` cerca generaciones y `expiresAt` limita el lease.
+1. `rawSourceRecoveryLock.js` adquiere un claim global determinista en ControlOperativo mediante CAS existente; `traceId` identifica al propietario, `version` cerca generaciones, `expiresAt` limita el lease y `renewRawSourceRecoveryLock` renueva mediante CAS antes de cada entrega.
 2. La liberación es CAS condicionado por estado, propietario y versión; un worker antiguo no puede liberar el lock adquirido por un takeover.
-3. `rawSourceRecoveryLock.test.mjs` cubre dos workers, BUSY, expiración/takeover, fencing y fallo de almacenamiento.
+3. `rawSourceRecoveryLock.test.mjs` cubre dos workers, BUSY, renovación, expiración/takeover, fencing y fallo de almacenamiento.
 4. `rawSourceRecoveryAdmin.web.js` expone reproceso manual solo a `Permissions.Admin`, con lote máximo 25. Comprueba el gate `EXTERNAL_INTEGRATION_READ_ONLY` antes de acceder al outbox o al lock.
 Salida: exclusión mutua, takeover y fencing validados en tests offline y CI final verde; no acredita CAS real ni persistencia Wix Runtime.
 
@@ -103,3 +103,4 @@ Salida: evidencia Runtime y decisión GO/NO-GO separada.
 - El SHA corregido aún debe pasar CI; no atribuir PASS al commit anterior.
 
 \n\n## Implementación Hito 3 — 2026-12-14\n\n- `src/backend/exports/rawSourceRecoveryLock.js`: lock global con claim CAS existente y fencing por versión/owner. No añade campos ni enums CMS, no cambia el esquema ControlOperativo y no usa `ownerToken` retirado.\n- `src/backend/exports/rawSourceRecoveryAdmin.web.js`: WebMethod Admin para recuperación manual acotada; devuelve `BLOCKED` inmediatamente mientras el gate externo siga cerrado.\n- `src/backend/tests/rawSourceRecoveryLock.test.mjs`: pruebas de exclusión mutua, takeover por lease, fencing del owner anterior y fallo de almacenamiento. Incluida en Layer 2.\n- No se activa cron ni se ejecutan escrituras Runtime. CI final SHA `2825ad5a7f1517c6ca8b7bd410c59e4f00e9b1d1`: Backend quality gates run 8197 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, Wix SDK checks y ESLint); Documentation quality run 971 SUCCESS; Secret scanning run 7450 SUCCESS. EXT-15/16 quedan DONE offline; Runtime físico sigue sin comprobar.\n
+- Endurecimiento adicional: renovación del lease por CAS owner+version antes de cada evento. Si se pierde el fencing token, la recuperación detiene nuevas entregas; la liberación del worker obsoleto no puede modificar el claim tomado por otro worker. CI de este endurecimiento pendiente.
