@@ -2396,6 +2396,8 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                     return b.bookingId;
                 }),
                 bookingId: null,
+                bookingF2Id: (persistStepResult && persistStepResult.bookingF2Id) || null,
+                citaF2Id: (persistStepResult && persistStepResult.citaF2Id) || null,
                 pairToken: pairToken,
                 pairTokenSource: tokenResolution.source,
                 isDual: isDual,
