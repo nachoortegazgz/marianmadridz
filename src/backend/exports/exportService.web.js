@@ -1,6 +1,6 @@
 import { webMethod, Permissions } from "wix-web-module";
 
-import { requireMarianManager, requireStaffCollaboratorAccess, rateLimiter, getMyStaffContext } from "backend/security";
+import { requireMarianManager, requireStaffCollaboratorAccess, rateLimiter } from "backend/security";
 import { EXTERNAL_INTEGRATION_READ_ONLY, BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import { countItems, queryItems, wql } from "backend/dataAccess";
 import { createRawSourceOutboxAdapter } from "backend/exports/rawSourceOutbox";
