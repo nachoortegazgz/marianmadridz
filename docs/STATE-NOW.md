@@ -1097,5 +1097,7 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - `rawSourceRecoveryAdmin.web.js`: punto de entrada manual exclusivo de Admin, lote máximo 25; el gate `EXTERNAL_INTEGRATION_READ_ONLY=true` devuelve BLOCKED antes de leer/escribir outbox o lock.
 - `rawSourceRecoveryLock.test.mjs` cubre exclusión mutua, BUSY, takeover por expiración, fencing del propietario anterior y fallo de almacenamiento. Incluida en Layer 2.
 - Hito 1 validado offline en SHA `57fba88663f4ec8546688c932a353b209cc79b4c`: Backend quality gates run 8191 SUCCESS (Layer 1, Layer 2, suite offline, P0 y ESLint).
-- Hito 3: código y pruebas añadidos; CI del SHA que incorpora el lock pendiente. No se ha ejecutado Wix Runtime ni se ha probado CAS físico.
+- Hito 3: código y pruebas añadidos; CI final SHA `2825ad5a7f1517c6ca8b7bd410c59e4f00e9b1d1` SUCCESS (Backend run 8197, Documentation run 971, Secret scanning run 7450). Lock y fencing validados offline; Wix Runtime y CAS físico siguen sin probar.
 - No se activa cron, no se realizan escrituras CMS/SharePoint/Power Automate y no se cambia `RAW_SOURCE_CAPTURE_MODE="disabled"` ni el gate externo.
+
+- Evidencia adicional del Hito 3: Layer 1 SUCCESS, Layer 2 SUCCESS, suite offline completa SUCCESS, P0 SUCCESS, Wix Cart/Transactions/TPV SDK SUCCESS y ESLint SUCCESS. npm audit figura como SKIPPED por configuración de workflow; no se atribuye PASS.
