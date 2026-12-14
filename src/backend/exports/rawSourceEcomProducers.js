@@ -21,8 +21,15 @@ function cleanText(value, max = 120) {
 }
 
 function safeReason(value) {
-    const reason = String(value ?? "").trim().toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 60);
-    return reason && /^[A-Z0-9_]+$/.test(reason) ? reason : "UNSPECIFIED";
+    // Free-text refund reasons may contain customer data. Persist only a tiny
+    // controlled vocabulary; never copy the provider's original description.
+    const reason = String(value ?? "").trim().toUpperCase();
+    if (/CUSTOMER.*REQUEST|REQUEST.*CUSTOMER/.test(reason)) return "CUSTOMER_REQUESTED_REFUND";
+    if (/DUPLICATE/.test(reason)) return "DUPLICATE";
+    if (/DAMAGED|DEFECT/.test(reason)) return "DAMAGED_OR_DEFECTIVE";
+    if (/CANCEL/.test(reason)) return "ORDER_CANCELLED";
+    if (/OTHER/.test(reason)) return "OTHER";
+    return "UNSPECIFIED";
 }
 
 async function dispatch(record, deps = {}) {
@@ -96,7 +103,7 @@ export async function captureEcomPaymentCore(event, result = {}, deps = {}) {
         order?.paymentDetails?.transactionId, 200) || `${orderId}:${identity.eventId}`;
     const amountMinor = minor(transaction?.amount || transaction?.total || order?.priceSummary?.total || order?.totalPrice || order?.total);
     if (!Number.isSafeInteger(amountMinor) || amountMinor < 0) return fail("ECOM_PAYMENT_AMOUNT_UNAVAILABLE");
-    const eventId = `evt_ecom_payment_${transactionId}`;
+    const eventId = `evt_ecom_payment_${identity.eventId}`;
     const sourceDomain = "payments";
     return dispatch({
         schemaVersion: "1.0.0",
