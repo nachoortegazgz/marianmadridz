@@ -88,3 +88,31 @@ Esta evidencia sustituye las menciones históricas a PR #1356 como rama vigente.
 5. Cron: el código está programado pero retorna `BLOCKED_READ_ONLY` mientras el latch siga activo. No es una automatización operativa ni debe habilitarse por el mero hecho de pasar CI.
 
 **Decisión vigente: NO-GO para cierre completo de Capa 3 y NO-GO para producción.** La validación CI offline de la implementación parcial es satisfactoria, pero no sustituye las pruebas físicas ni los controles externos. No cambiar `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, ni el núcleo AEAT.
+
+
+## Comprobación externa SharePoint en vivo — solo lectura (2026-12-14)
+
+Se usó la conexión delegada Microsoft SharePoint asociada a `marian@marianmadrid.onmicrosoft.com` para resolver el sitio y enumerar la biblioteca, sin crear, modificar ni eliminar elementos.
+
+### Identidad y biblioteca resueltas
+
+- Sitio: `MarianMadridCumplimiento`, URL `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`.
+- Tenant observado: `f1524d4e-8509-4e25-b280-dc69d338c1f5`.
+- Biblioteca encontrada: `MarianMadrid_RegistroFiscal`; DriveId coincide exactamente con el ID canónico registrado en el proyecto: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- La biblioteca `Documentos` también existe, pero no es el destino canónico.
+
+### Hallazgos estructurales
+
+- La enumeración del raíz devuelve seis carpetas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`.
+- No aparecen en el raíz las raíces `05_Paquetes_Gestoria_Trimestral` ni `07_Laboral_RD8_2019`. Los intentos de lectura directa devuelven 404 `itemNotFound`.
+- En `08_Auditoria_y_Trazabilidad` existe `01_Fuentes_Atomicas_Raw` y las ocho carpetas de dominio previstas (`01_Reservas`…`08_Documentos`), pero todas muestran `childCount: 0`.
+- En `06_Inventario_y_Stock` existe `03_Fuentes_Atomicas_Raw/Movimientos_Fuente`, también vacía.
+- Las cuatro ubicaciones `_QA_SINTETICO` comprobadas bajo las raíces previstas no existen (404). No se crearon durante esta comprobación.
+
+### Permisos: alcance de la evidencia
+
+Graph delegated permite listar entradas de permisos visibles en la biblioteca y en el RAW root, pero la respuesta no expone roles efectivos legibles (roles vacíos) ni el grant de aplicación `Sites.Selected`. Por tanto, esta conexión no acredita el permiso de aplicación `write` que requiere el proceso automatizado. La prueba `-VerifyOnly` con ClientId real y consulta de permisos de aplicación sigue pendiente.
+
+### Decisión operativa
+
+La conexión delegada, el sitio y la biblioteca canónica están confirmados; la estructura física aún no cumple el mapa de ocho raíces y no existen subárboles QA en las rutas consultadas. **NO-GO** para round-trip RAW físico, cron, captura productiva y cierre de Capa 3. No se han realizado escrituras. No crear raíces ausentes ni carpetas QA fuera del script aprobado; primero resolver la discrepancia del mapa y ejecutar la verificación de grant de aplicación con identidad/ClientId autorizados.
