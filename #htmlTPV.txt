@@ -630,6 +630,30 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Developer support panel: visible without granting operational privileges. */
+.developer-panel {
+  margin: 0 0 14px;
+  padding: 16px 18px;
+  border: 1px solid #d8c8a8;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffdf8, #f8f3e9);
+  color: #30291f;
+  box-shadow: 0 5px 18px rgba(23,21,18,.04);
+}
+.developer-panel h2 { margin: 0 0 6px; font: 600 17px Georgia, "Times New Roman", serif; }
+.developer-panel p { margin: 0 0 10px; color: #655d54; font-size: 13px; }
+.developer-panel .developer-actions { display:flex; flex-wrap:wrap; gap:8px; margin: 10px 0; }
+.developer-panel .developer-actions .btn { min-height:40px; padding:8px 12px; }
+.developer-checks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:10px; }
+.developer-check { min-width:0; padding:8px 10px; border:1px solid #e8e1d8; border-radius:9px; background:#fff; font-size:12px; }
+.developer-check strong { display:block; margin-bottom:2px; color:#30291f; }
+.developer-check[data-state="ok"] { border-color:#c8dfd1; background:#f4faf6; }
+.developer-check[data-state="warn"] { border-color:#ead7a8; background:#fffaf0; }
+.developer-check[data-state="error"] { border-color:#e8c4c0; background:#fff6f5; }
+.developer-result { margin-top:9px !important; padding:8px 10px; border-radius:8px; background:rgba(255,255,255,.75); }
+@media (max-width:640px) { .developer-panel { padding:13px; } .developer-checks { grid-template-columns:1fr; } }
+
 </style>
 </head>
 <body>
@@ -657,6 +681,23 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     <span id="cashSyncMessage">No se ha podido consultar la caja.</span>
     <button id="retryCashState" class="btn" type="button">Reintentar consulta</button>
   </div>
+
+
+  <section id="developerPanel" class="developer-panel" aria-labelledby="developerPanelTitle">
+    <h2 id="developerPanelTitle">Herramientas de desarrollo · TPV</h2>
+    <p>Diagnóstico visible para desarrollo y soporte. Permite comprobar la interfaz y el puente Wix; no concede permisos ni habilita cobros, caja o cierres.</p>
+    <div class="developer-actions">
+      <button id="runDeveloperDiagnostics" class="btn" type="button">Ejecutar diagnóstico</button>
+      <button id="retryDeveloperConnection" class="btn" type="button">Revisar conexión</button>
+      <button id="copyDeveloperDiagnostics" class="btn" type="button">Copiar diagnóstico</button>
+    </div>
+    <div id="developerChecks" class="developer-checks" aria-live="polite">
+      <div class="developer-check" data-state="warn"><strong>Interfaz</strong>Diagnóstico pendiente</div>
+      <div class="developer-check" data-state="warn"><strong>Puente Wix</strong>Esperando handshake</div>
+      <div class="developer-check" data-state="warn"><strong>Autorización</strong>Sin verificar</div>
+    </div>
+    <p id="developerResult" class="developer-result" role="status">La página TPV está cargando. Ejecuta el diagnóstico cuando termine el intento de conexión.</p>
+  </section>
 
   <!-- Barra de sesión -->
   <div class="bar session-bar">
@@ -3992,6 +4033,98 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       error(context.error?.code || "No se pudo validar el contexto del TPV.");
     }
   });
+
+
+  /* ---------- Diagnóstico de desarrollo (solo lectura, sin privilegios operativos) ---------- */
+  function runDeveloperDiagnostics() {
+    const requiredIds = ["tpvApp", "connStatus", "connLabel", "cashStatus", "cashLabel",
+      "catalogList", "ticketLines", "total", "saveSale", "openCash", "developerPanel"];
+    const missingIds = requiredIds.filter((id) => !$(id));
+    const connectionCode = String(state.cashStateSyncError?.code || "").toUpperCase();
+    const authorizationDenied = ["FORBIDDEN", "UNAUTHORIZED", "ACCESS_DENIED"].includes(connectionCode);
+    const connected = widgetInitialized && $("connStatus").classList.contains("ok");
+    const checks = [
+      { title: "Interfaz", detail: missingIds.length ? "Faltan: " + missingIds.join(", ") : "Estructura principal disponible", state: missingIds.length ? "error" : "ok" },
+      { title: "Puente Wix", detail: connected ? "Handshake completado" : (widgetInitialized ? "Contexto recibido con incidencias" : "Pendiente o no conectado"), state: connected ? "ok" : "warn" },
+      { title: "Autorización", detail: authorizationDenied ? connectionCode + " · revisar miembro y Bookings Staff" : (state.cashStateSyncStatus === "SYNCED" ? "Lectura de caja autorizada" : "No confirmada por backend"), state: authorizationDenied ? "error" : (state.cashStateSyncStatus === "SYNCED" ? "ok" : "warn") },
+      { title: "Viewport", detail: Math.round(document.documentElement.clientWidth) + " × " + Math.round(window.innerHeight) + " px", state: document.documentElement.clientWidth > 0 ? "ok" : "error" },
+      { title: "Operaciones", detail: "La autorización backend sigue siendo obligatoria", state: "warn" },
+    ];
+    $("developerChecks").replaceChildren();
+    checks.forEach((check) => {
+      const item = document.createElement("div");
+      item.className = "developer-check";
+      item.dataset.state = check.state;
+      const title = document.createElement("strong");
+      title.textContent = check.title;
+      const detail = document.createElement("span");
+      detail.textContent = check.detail;
+      item.append(title, detail);
+      $("developerChecks").appendChild(item);
+    });
+    const summary = checks.map((check) => check.title + ": " + check.detail).join(" | ");
+    $("developerResult").textContent = missingIds.length
+      ? "La interfaz necesita revisión: faltan componentes requeridos."
+      : (authorizationDenied
+        ? "La interfaz está disponible, pero Wix/backend ha denegado la autorización. No se han relajado controles."
+        : (connected ? "Interfaz y puente disponibles. Las operaciones siguen sujetas a permisos backend." : "Interfaz visible. El puente Wix todavía no ha confirmado el contexto."));
+    return {
+      generatedAt: new Date().toISOString(),
+      connection: $("connLabel").textContent,
+      cash: $("cashLabel").textContent,
+      cashState: state.cashStateSyncStatus,
+      authorizationCode: authorizationDenied ? connectionCode : null,
+      missingComponents: missingIds,
+      viewport: { width: document.documentElement.clientWidth, height: window.innerHeight },
+      checks: summary,
+      operationalWritesEnabledByDeveloperPanel: false,
+    };
+  }
+
+  $("runDeveloperDiagnostics").onclick = () => {
+    runDeveloperDiagnostics();
+    toast("Diagnóstico de interfaz actualizado.");
+  };
+  $("retryDeveloperConnection").onclick = async () => {
+    $("retryDeveloperConnection").disabled = true;
+    try {
+      if (!widgetInitialized) {
+        if (handshakeTimer) clearTimeout(handshakeTimer);
+        handshakeStartedAt = Date.now();
+        sendHandshake();
+      } else {
+        await refreshCashState();
+      }
+    } catch (diagnosticError) {
+      // The visible cash banner already contains the sanitized authorization/error code.
+    } finally {
+      runDeveloperDiagnostics();
+      $("retryDeveloperConnection").disabled = false;
+    }
+  };
+  $("copyDeveloperDiagnostics").onclick = async () => {
+    const report = runDeveloperDiagnostics();
+    const serialized = JSON.stringify(report, null, 2);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(serialized);
+        $("developerResult").textContent = "Diagnóstico copiado al portapapeles.";
+      } else {
+        const temporary = document.createElement("textarea");
+        temporary.value = serialized;
+        temporary.setAttribute("readonly", "");
+        temporary.style.position = "fixed";
+        temporary.style.opacity = "0";
+        document.body.appendChild(temporary);
+        temporary.select();
+        const copied = document.execCommand("copy");
+        temporary.remove();
+        $("developerResult").textContent = copied ? "Diagnóstico copiado al portapapeles." : "No se pudo copiar automáticamente; ejecuta el diagnóstico y consulta los indicadores.";
+      }
+    } catch (copyError) {
+      $("developerResult").textContent = "El navegador bloqueó el portapapeles. Ejecuta el diagnóstico y consulta los indicadores.";
+    }
+  };
 
   /* ---------- Inicialización ---------- */
   function init() {
