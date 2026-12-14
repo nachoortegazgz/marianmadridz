@@ -167,6 +167,10 @@ export function assertInsertAllowed(collection, item) {
             !["RAW_SOURCE_EVENT", "RAW_SOURCE_DELIVERY_RECEIPT"].includes(item.recordType) ||
             (item.recordType === "RAW_SOURCE_EVENT" && typeof item.serialized !== "string") ||
             !_isRecord(item.payload) ||
+            item.payload.storageField !== "serialized" ||
+            item.payload.contentChecksum !== item.contentChecksum ||
+            Object.keys(item.payload).some((key) => !["storageField", "contentChecksum"].includes(key)) ||
+            Object.keys(item.payload).length !== 2 ||
             !/^[a-f0-9]{64}$/.test(item.payloadHash || "") ||
             typeof item.idempotencyKey !== "string" || item.idempotencyKey !== item.eventKey ||
             typeof item.eventType !== "string" || !item.eventType.trim() ||
