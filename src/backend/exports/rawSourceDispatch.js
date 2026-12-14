@@ -2,10 +2,16 @@ import { logger } from "backend/logger";
 import { writeRawSourceEvent } from "backend/exports/rawSourceWriter";
 
 function safeErrorCode(error) {
-    const candidate = String(error?.code || error?.message || "");
+    const candidate = typeof error?.code === "string" ? error.code : "";
     return /^[A-Z0-9_]{1,100}$/.test(candidate)
         ? candidate
         : "RAW_SOURCE_DISPATCH_FAILED";
+}
+
+function safeTraceId(value) {
+    return typeof value === "string" && /^[A-Za-z0-9._:-]{1,128}$/.test(value)
+        ? value
+        : "";
 }
 
 /**
@@ -18,7 +24,7 @@ export async function dispatchRawSourceBestEffort(input, {
     writeEvent = writeRawSourceEvent,
     log = logger,
 } = {}) {
-    const traceId = typeof input?.traceId === "string" ? input.traceId : "";
+    const traceId = safeTraceId(input?.traceId);
     try {
         return await writeEvent(input);
     } catch (error) {
@@ -33,7 +39,6 @@ export async function dispatchRawSourceBestEffort(input, {
         }
         return {
             status: "DISPATCH_FAILED",
-            eventId: input?.eventId || null,
             errorCode,
         };
     }

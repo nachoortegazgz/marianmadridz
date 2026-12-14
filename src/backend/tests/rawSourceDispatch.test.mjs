@@ -22,7 +22,6 @@ test("best-effort dispatch contains a rejected writer and emits sanitized diagno
     );
     assert.deepEqual(result, {
         status: "DISPATCH_FAILED",
-        eventId: "synthetic-2",
         errorCode: "CMS_UNAVAILABLE",
     });
     assert.equal(warnings.length, 1);
@@ -32,9 +31,28 @@ test("best-effort dispatch contains a rejected writer and emits sanitized diagno
     ]);
 });
 
+test("best-effort dispatch never promotes arbitrary error messages to diagnostic codes", async () => {
+    const warnings = [];
+    const result = await dispatchRawSourceBestEffort(
+        { eventId: "synthetic-3", traceId: "trace-3" },
+        {
+            writeEvent: async () => { throw new Error("ACCESS_TOKEN_EXPOSED"); },
+            log: { warn: (...args) => warnings.push(args) },
+        }
+    );
+    assert.deepEqual(result, {
+        status: "DISPATCH_FAILED",
+        errorCode: "RAW_SOURCE_DISPATCH_FAILED",
+    });
+    assert.deepEqual(warnings[0][1], {
+        errorCode: "RAW_SOURCE_DISPATCH_FAILED",
+        traceId: "trace-3",
+    });
+});
+
 test("best-effort dispatch contains synchronous throws and logging failures", async () => {
     const result = await dispatchRawSourceBestEffort(
-        { eventId: "synthetic-3" },
+        { eventId: "synthetic-4", traceId: "trace-4" },
         {
             writeEvent: () => { throw new Error("untrusted detail must not be logged"); },
             log: { warn: () => { throw new Error("logger failure"); } },
@@ -42,4 +60,16 @@ test("best-effort dispatch contains synchronous throws and logging failures", as
     );
     assert.equal(result.status, "DISPATCH_FAILED");
     assert.equal(result.errorCode, "RAW_SOURCE_DISPATCH_FAILED");
+});
+
+test("best-effort dispatch omits malformed trace identifiers from diagnostics", async () => {
+    const warnings = [];
+    await dispatchRawSourceBestEffort(
+        { traceId: "secret value\nwith newline" },
+        {
+            writeEvent: async () => { throw new Error("failure"); },
+            log: { warn: (...args) => warnings.push(args) },
+        }
+    );
+    assert.equal(warnings[0][1].traceId, "");
 });
