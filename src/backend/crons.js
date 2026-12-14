@@ -18,9 +18,10 @@ CORRECCIONES v5011-CRON-PARITY:
 AUDIT-NZ-01 (P0): verifyNightlyZClosing es observacional. Comprueba Z_<dia>
 por lectura fuerte y, si falta, emite ALERT deduplicada para cierre manual
 autenticado en TPV v3. No crea cierres ni escribe en CajaActual.
-AUDIT-FISCAL-RECOVERY-01 (P1): la compensacion FISCAL_LEDGER aun delega en
-cajas.web.registerBookingPayment; es una dependencia legacy pendiente de
-migracion y no debe reutilizarse como writer ordinario TPV v3.
+AUDIT-FISCAL-RECOVERY-01 (P1): FISCAL_LEDGER solo se recupera mediante
+EventLog con payload fiscal original completo y validado. Los registros
+legacy o incompletos quedan en revision manual; el cron nunca invoca un
+WebMethod TPV dependiente de sesion humana ni crea movimientos nuevos.
 AUDIT-WEBHOOK-01 (P0): cleanAuditLogs esta declarado y exportado, pero es
 observacional: cuenta candidatos terminales vencidos sin borrarlos. FAILED y
 WEBHOOK_EVENT se conservan; WEBHOOK_EVENT es append-only (ADR-05). La
@@ -554,50 +555,16 @@ throw new Error(
 );
 }
 
-const amount = Number(payload.totalAmount || comp?.totalAmount);
-const hasAmount = Number.isFinite(amount) && amount !== 0;
-const movementType = _safeTrim(payload.movementType).toUpperCase();
-if (["REEMBOLSO", "DEVOLUCION", "DEVOLUCION_SERVICIO"].includes(movementType)) {
+// No cron path may impersonate a human cashier. Generic legacy rows do not
+// carry the immutable fiscal request required by EventLog, so they are
+// terminally routed to manual review without creating a new fiscal movement.
 return {
 ok: false,
+status: "MANUAL_RECONCILIATION_REQUIRED",
 manualReconciliationRequired: true,
 action: kind,
-reason: "Refund recovery without the original fiscal rectification payload is unsafe; manual fiscal reconciliation required",
+reason: "FISCAL_RECOVERY_PROCESSOR_UNSUPPORTED_OR_PAYLOAD_INCOMPLETE",
 };
-}
-const bookingIds = payload.bookingIds || payload.bookingId || comp?.bookingIds || comp?.bookingId || null;
-if (kind === "FISCAL_LEDGER" && hasAmount && transactionId) {
-const { registerBookingPayment } = await import("backend/cajas.web");
-const result = await withTimeout(
-() =>
-registerBookingPayment(bookingIds, Math.abs(amount), payload.paymentMethod || "WIX_PAYMENTS", {
-operationDescription: payload.operationDescription || "Fiscal recovery retry",
-transactionId: transactionId,
-orderId: payload.orderId || null,
-refundId: payload.refundId || null,
-tipoMovimiento: payload.movementType || null,
-taxBase: payload.fiscalPayload?.taxBase,
-taxAmount: payload.fiscalPayload?.taxAmount,
-tipoImpositivo: payload.fiscalPayload?.tipoImpositivo,
-origen: "CRON_FISCAL_RECOVERY",
-resourceId: "online",
-traceId: traceId,
-}),
-API_TIMEOUT_MS,
-"cron:fiscalLedgerRecovery"
-);
-if (result?.status === "SUCCESS") {
-return { ok: true, action: kind, transactionId };
-}
-throw new Error(
-(result && result.error && result.error.message) ||
-"FISCAL_LEDGER recovery returned non-SUCCESS"
-);
-}
-throw new Error(
-kind +
-" requires manual or extended processor (payload incomplete or RESYNC)"
-);
 } catch (err) {
 throw err;
 }
@@ -806,7 +773,7 @@ for (const comp of replayableCompensations) {
 try {
 const payload = readControlPayload(comp);
 const outcome = await _runOneCompensation(comp, traceId);
-if (outcome?.manualReconciliationRequired === true) {
+if (outcome?.manualReconciliationRequired === true || outcome?.status === "MANUAL_RECONCILIATION_REQUIRED") {
 payload.status = "MANUAL_RECONCILIATION_REQUIRED";
 payload.compensationStatus = "MANUAL_RECONCILIATION_REQUIRED";
 payload.lastError = outcome.reason || "Manual reconciliation required";
@@ -817,12 +784,44 @@ status: "MANUAL_RECONCILIATION_REQUIRED",
 attempts: Number(payload.attempts || comp.attempts || 0),
 payload,
 });
+let alert = null;
+try {
+    alert = await notifyOperationalAlert({
+    alertType: "FISCAL_COMPENSATION_MANUAL_REVIEW_REQUIRED",
+    severity: "CRITICAL",
+    message: "La compensacion fiscal requiere conciliacion manual; no se ha creado ningun movimiento nuevo.",
+    data: {
+    compensationId: String(comp?._id || ""),
+    compensationKind: String(payload.compensationKind || payload.kind || ""),
+    recoveryProcessor: String(payload.recoveryProcessor || "UNSPECIFIED"),
+    origin: String(payload.origin || "UNSPECIFIED"),
+    outcome: "MANUAL_RECONCILIATION_REQUIRED",
+    },
+    traceId,
+    entityId: String(comp?._id || "fiscal-compensation"),
+    source: "backend/crons.js",
+    dedupeKey: "FISCAL_COMPENSATION_MANUAL_REVIEW_" + String(comp?._id || traceId),
+    });
+} catch (alertError) {
+    log.error("runPendingCompensationsJob: manual review alert persistence failed", {
+        compId: comp._id,
+        code: alertError?.code || "MANUAL_REVIEW_ALERT_FAILED",
+        traceId,
+    });
+}
+if (alert?.failed) {
+log.error("runPendingCompensationsJob: manual review alert persistence failed", {
+compId: comp._id,
+traceId,
+});
+}
 result.manualRequired++;
 log.error("runPendingCompensationsJob: manual reconciliation required", {
 compId: comp._id,
 kind: payload.compensationKind || payload.kind,
 reason: payload.lastError,
 traceId,
+alertId: alert?.id || null,
 });
 continue;
 }

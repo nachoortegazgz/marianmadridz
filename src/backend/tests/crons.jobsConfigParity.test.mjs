@@ -182,7 +182,9 @@ test('CRON-FISCAL-RECOVERY-01 replays cancellation rectifications through EventL
   assert.match(cajas, /fiscalPayload:\s*p\.fiscalPayload/);
   assert.match(cron, /registrarEventoEconomico\(\{\s*\.\.\.fiscalPayload,\s*traceId\s*\}\)/);
   assert.match(cron, /Legacy cancellation recovery lacks the original rectification payload/);
-  assert.match(cron, /Refund recovery without the original fiscal rectification payload is unsafe/);
+  assert.match(cron, /FISCAL_RECOVERY_PROCESSOR_UNSUPPORTED_OR_PAYLOAD_INCOMPLETE/);
+  assert.doesNotMatch(cron, /import\(["']backend\/cajas\.web["']\)/);
+  assert.doesNotMatch(cron, /registerBookingPayment/);
 });
 
 test('CRON-FISCAL-RECOVERY-02 reads compensation kind from the ControlOperativo root record', () => {
@@ -238,6 +240,11 @@ test('CRON-FISCAL-RECOVERY-04 routes a legacy paid-order queue with root kind to
   const record = (wixDataMock._store.get(C) || []).find(row => row._id === recordId);
   assert.equal(record.status, 'MANUAL_RECONCILIATION_REQUIRED');
   assert.match(record.payload.lastError, /Legacy paid-order recovery lacks the original fiscal payload/);
+  assert.equal(record.attempts, 0, 'manual review is not counted as an automatic retry');
+  const rerun = await CR.runPendingCompensationsJob();
+  assert.equal(rerun.manualRequired, 0, 'manual-review records are excluded from subsequent cron batches');
+  assert.equal(rerun.failed, 0);
+  assert.equal(record.status, 'MANUAL_RECONCILIATION_REQUIRED');
 });
 
 test('CRON-FISCAL-RECOVERY-05 revalidates the native Wix channel and blocks POS orders even when a legacy payload claims WEB', async () => {
