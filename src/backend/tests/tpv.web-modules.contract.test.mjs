@@ -1278,17 +1278,17 @@ test("TPV WebMethods require connected staff authorization and manager gates for
     ];
     for (const path of modules) {
         const content = await source(path);
-        const methods = (content.match(/webMethod\\(/g) || []).length;
+        const methods = (content.match(/webMethod\(/g) || []).length;
         assert.ok(methods > 0, path + " exports WebMethods");
-        assert.equal((content.match(/Permissions\\.SiteMember/g) || []).length, methods, path);
-        assert.doesNotMatch(content, /Permissions\\.(?:Anyone|Admin)/, path);
+        assert.equal((content.match(/Permissions\.SiteMember/g) || []).length, methods, path);
+        assert.doesNotMatch(content, /Permissions\.(?:Anyone|Admin)/, path);
         if (path === "tpv/tpvCaja.web.js") {
-            assert.match(content, /resolveTpvContext\\(traceId\\)/, path);
+            assert.match(content, /resolveTpvContext\(traceId\)/, path);
         } else {
-            assert.match(content, /requireStaffCollaboratorAccess\\(traceId\\)/, path);
+            assert.match(content, /requireStaffCollaboratorAccess\(traceId\)/, path);
         }
         if (path === "tpv/tpvAdminMigrations.web.js") {
-            assert.equal((content.match(/requireMarianManager\\(traceId\\)/g) || []).length, methods, path);
+            assert.equal((content.match(/requireMarianManager\(traceId\)/g) || []).length, methods, path);
         }
     }
 });
