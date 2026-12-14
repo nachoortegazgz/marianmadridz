@@ -10,7 +10,7 @@
 > - La lectura física SharePoint del 2026-12-14 encontró ausentes las raíces 05 y 07 y rutas QA consultadas con 404. No asumir que las ocho raíces o el árbol QA ya existen.
 > - `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false` y `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` permanecen vigentes.
 > - Está prohibido ejecutar la propuesta de vaciar colecciones, borrar datos de prueba sin inventario/autoridad, habilitar flags, publicar Live o activar cron/Graph delivery como parte de este anexo.
-> - No se ha acreditado una señal backend confiable Preview/Live. Ningún evento real puede etiquetarse como `synthetic-qa` por inferencia.
+> - No existe señal backend confiable Preview/Live. La etiqueta `synthetic-qa` solo puede proceder del resolver backend: `RAW_SOURCE_CAPTURE_MODE="qa_synthetic_local"`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED !== true`, secreto `MM_RAW_SYNTHETIC_CAPTURE_WINDOW` y registro `SYSTEM_FLAG` `RAW_SYNTHETIC_CAPTURE_WINDOW` activo con TTL máximo de 15 minutos. El cliente no puede enviar `environment`, `viewMode` ni `isPreview` para influir en la decisión. El valor vigente sigue siendo `RAW_SOURCE_CAPTURE_MODE="disabled"`; sin ventana autorizada, `NOT_QUEUED / RAW_ENVIRONMENT_UNVERIFIED`.
 >
 > **Estado:** propuesta para revisión y reconciliación técnica; no sustituye al [runbook de operador Fase 1](../OPERATOR-RUNBOOK-PHASE1-WIX-M365.md). RELEASE continúa **NO-GO**.
 
@@ -29,14 +29,14 @@ Respetando las 8 raíces físicas ya existentes en `MarianMadrid_RegistroFiscal`
 | Dominio (`RAW_DOMAIN_PATHS`) | Origen en Wix (Productor) | Destino SharePoint canónico | Estado en MVP v1 |
 | :--- | :--- | :--- | :--- |
 | **`RESERVAS`** | `bookingCore.js` / `citasManager.web.js` / `events.js` | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/AAAA/MM` | **Activo en MVP v1** |
-| **`PEDIDOS`** | `events.js` (`@wix/ecom` Orders) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/AAAA/MM` | **Activo en MVP v1** |
-| **`TPV`** | `tpvVentas.web.js` (`registrarVenta`) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_TPV_Ventas/AAAA/MM` | **Activo en MVP v1** |
-| **`PAGOS`** | `tpvVentas.web.js` / `events.js` (`OrderTransactions`) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_Pagos/AAAA/MM` | **Activo en MVP v1** |
-| **`CAJA`** | `tpvCaja.web.js` / `tpvMovimientos.web.js` | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/AAAA/MM` | **Activo en MVP v1** |
-| **`CIERRES_Z`** | `tpvCierres.web.js` (`ejecutarCierreZ`) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Cierres_Z/AAAA/MM` | **Activo en MVP v1** |
-| **`FACTURAS_AEAT`** | `aeatWixAdapter.js` / `aeatFiscalLedger.js` *(espejo periférico)* | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas_AEAT/AAAA/MM` | **Activo en MVP v1** *(solo tras habilitar AEAT)* |
-| **`DEVOLUCIONES`** | `tpvRefunds.web.js` / `events.js` (`Refunds`) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Devoluciones/AAAA/MM` | **Activo en MVP v1** |
-| **`LABORAL`** | `horario.web.js` (`registrarFichaje`) | `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM` | **Activo en MVP v1** *(sujeto a `WRITES_ENABLED`)* |
+| **`orders`** | `events.js` (`@wix/ecom` Orders) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/AAAA/MM` | **Pendiente de cableado** |
+| **`tpv`** | `tpvVentas.web.js` (`registrarVenta`) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV/AAAA/MM` | **Pendiente de cableado** |
+| **`payments`** | `tpvVentas.web.js` / `events.js` (`OrderTransactions`) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones/AAAA/MM` | **Pendiente de cableado** |
+| **`cash`** | `tpvCaja.web.js` / `tpvMovimientos.web.js` / `tpvCierres.web.js` (`generarCierreZ`) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/AAAA/MM` | **Pendiente de cableado** |
+
+| **`invoices`** | Fuentes periféricas no fiscales | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/AAAA/MM` | **Diferido; núcleo AEAT excluido** |
+| **`refunds`** | `tpvRefunds.web.js` / `events.js` (`Refunds`) | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos/AAAA/MM` | **Pendiente de cableado** |
+| **`labor`** | `horario.web.js` (`registrarFichaje`) | `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM` | **Pendiente; sujeto a `WRITES_ENABLED`** |
 | **`AUDITORIA_SISTEMA`** | `crons.js` / `rawSourceRecovery.js` *(cuarentena y alertas)* | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/...` | **Activo en MVP v1** |
 | **`INVENTARIO`** | Catálogo `@wix/stores` (sin ledger propio en MVP) | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM` | **Diferido a v2** *(salvo ajuste manual)* |
 | **`DOCUMENTOS_ADJUNTOS`** | Subida binaria `uploadAndVerifyRawSourceBinaryArtifact` `` | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/...` | **Diferido a v2** *(PDFs/facturas proveedor en carpeta `02` directo en SharePoint en v1)* |
@@ -45,18 +45,18 @@ Respetando las 8 raíces físicas ya existentes en `MarianMadrid_RegistroFiscal`
 
 ---
 
-### 1.2 Puntos exactos de captura previa a normalización (`PLAN-02`)
+### 1.2 Puntos propuestos de captura previa a normalización (`PLAN-02`)
 
 La captura RAW se dispara **únicamente tras persistir con éxito el hecho primario** y siempre mediante `dispatchRawSourceBestEffort(...)` (un fallo en `RawSourceOutbox` jamás aborta negocio):
 
-1. **Reservas:**
+1. **Reservas (`bookings`):**
    * `BOOKING_CREATED` / `BOOKING_DUAL_CREATED`: en `bookingCore.js` al confirmar F1 (simple) o F1+F2 (dual).
    * `BOOKING_CANCELLED` / `BOOKING_RESCHEDULED`: en `citasManager.web.js` / `bookingCore.js` tras aplicar el cambio en Wix Bookings V2.
    * `BOOKING_ADVANCE` / `BOOKING_SETTLEMENT` / `FORMAL_CANCELLATION`: capturados desde `events.js` / confirmación de pago en el punto económico real.
 2. **eCommerce separado (`Orders` vs `Transactions/Refunds`):**
    * `ORDER_CREATED` / `ORDER_UPDATED`: en `events.js` (`onOrderCreated` / `onOrderUpdated`).
    * `PAYMENT_RECORDED` / `REFUND_COMPLETED`: en `events.js` (`onOrderPaymentStatusUpdated` / `resolveCompletedRefunds`), separados del evento de pedido.
-3. **TPV y Caja:**
+3. **TPV y Caja (`tpv` / `cash`):**
    * `TPV_SALE_COMPLETED`: en `tpvVentas.web.js` al concluir `registrarVenta` (una vez confirmado pedido y pago offline).
    * `TPV_REFUND_COMPLETED`: en `tpvRefunds.web.js` al alcanzar `CONFIRMADO`.
    * `CASH_SESSION_OPENED` / `CASH_MOVEMENT_RECORDED`: en `tpvCaja.web.js` y `tpvMovimientos.web.js`.
@@ -107,7 +107,7 @@ La captura RAW se dispara **únicamente tras persistir con éxito el hecho prima
 * **Decisión arquitectónica cerrada:** **Wix Backend (`sharePointGraph.js` + `rawSourceRecovery.js` + `crons.js`) es el ÚNICO escritor autorizado hacia `MarianMadrid_RegistroFiscal`.**
 * **Papel de Power Automate (`PA-01..PA-05`):** Queda **prohibido** como segundo escritor de archivos RAW. Tras inventariarlos en `marianmadrid (default)`, solo se conservará —si aporta valor— un flujo ligero de **notificación/alerta** hacia Teams o `marian@marianmadrid.es` (supliendo que `admin@` no tiene buzón Exchange), disparado sin datos sensibles.
 
-### 2.2 Aislamiento de los 16 Crons entre QA y Producción (`PLAN-07`)
+### 2.2 Aislamiento de los 17 Crons entre QA y Producción (`PLAN-07`)
 * En Wix los Scheduled Jobs solo se ejecutan en versión publicada y comparten CMS con Test Site:
   1. Ningún cron escribe en SharePoint mientras `EXTERNAL_INTEGRATION_READ_ONLY = true` ni mientras el secreto `MM_GRAPH_QA_DELIVERY_ENABLED` no sea `"true"` ``.
   2. Durante las pruebas QA controladas, `recoverRawSourceOutboxJob` solo procesa registros con `environment === "synthetic-qa"` (rechazando cualquier ruta fuera de `_QA_SINTETICO` ``).
@@ -190,6 +190,6 @@ Partiendo del estado físico verificado ``:
 ---
 
 ### Qué te habilita inmediatamente este diseño
-Con este plano teórico ya cerrado:
-1. Puedes entregar a la IA ejecutora el **Lote D** (seguridad TPV) y el **Lote E** (conexión de los productores activos con las whitelists exactas sin PII y las claves reales `RESERVAS`, `TPV`, `CIERRES_Z`, `LABORAL`) sin ninguna duda de diseño.
-2. En paralelo, tienes las decisiones exactas de **Microsoft 365** listas para aplicar por el administrador del tenant (rol sin `Delete` / Purview, columnas `MM_*`, `Sites.Selected`, MFA y Break Glass).
+Este anexo es una propuesta reconciliada, no una autorización de captura ni prueba de cableado. Estado actual:
+1. El **Lote E** debe utilizar únicamente `bookings`, `orders`, `payments`, `tpv`, `cash`, `refunds` y `labor` según `rawSharePointRouting.js`. El Cierre Z pertenece a `cash`; no existe dominio `CIERRES_Z`. Productores aún pendientes de integración y autorización QA.
+2. Las decisiones de Microsoft 365 siguen sujetas a verificación y aprobación operativa; este anexo no acredita permisos ni aprovisionamiento.

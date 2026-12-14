@@ -271,7 +271,7 @@ test("global read-only latch rejects before any outbox reservation or transport"
     transport: async () => { transports++; return { itemId: "must-not-upload", readBackVerified: true }; },
   });
   assert.equal(result.status, "NOT_QUEUED");
-  assert.equal(result.errorCode, "RAW_WRITER_EXTERNAL_READ_ONLY");
+  assert.equal(result.errorCode, "RAW_CALLER_ENVIRONMENT_FORBIDDEN");
   assert.equal(reservations, 0);
   assert.equal(transports, 0);
 });
