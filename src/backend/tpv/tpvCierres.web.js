@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { enforceTpvRateLimit, getTpvIdentityContext } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireStaffCollaboratorAccess, requireMarianManager } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjection, getPendingTpvRefunds, insertTpvEvent, latestOpenTpvSession, latestTpvSession, markTpvSessionClosePending, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -402,11 +402,12 @@ async function finalizeTpvZClose({
 }
 
 export const obtenerResumenCaja = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-session-summary");
 
         try {
+            await requireStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const requestedSessionId = String(input.sessionId || "").trim();
@@ -452,7 +453,7 @@ export const obtenerResumenCaja = webMethod(
 );
 
 export const generarTicketX = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-ticket-x");
 
@@ -572,12 +573,13 @@ export const generarTicketX = webMethod(
 );
 
 export const generarCierreZ = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-ticket-z");
 
         try {
+            await requireMarianManager(traceId);
             assertTpvLedgerTypeSupported("physical");
             const operator = await resolveTpvContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
