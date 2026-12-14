@@ -50,6 +50,7 @@ import {
     getMadridLocalStringNoZ,
     URLS,
 } from "public/mmUtils";
+import { createWidgetBridge, MESSAGE_TYPES as WIDGET_MESSAGE_TYPES } from "public/widgetBridge";
 
 const ELEMENTS = {
     TITLE: "#titleText",
@@ -64,13 +65,7 @@ const ELEMENTS = {
     ERROR_MSG: "#errorMessage",
 };
 
-/* Estado del handshake HTML↔Velo (CONF-08).
- * - widgetReady: el HTML envió MM_CONFIRMATION_READY al menos una vez.
- * - confirmationWidgetPayload: payload a enviar al HTML.
- * - htmlWidget: referencia al HtmlComponent (o null si no existe). */
-let widgetReady = false;
-let confirmationWidgetPayload = null;
-let htmlWidget = null;
+/* El bridge valida versión, identidad del peer y nonce antes de aceptar mensajes. */
 
 /* CONF-06: helpers seguros para collapse/expand. */
 function _safeCollapse(selector) {
@@ -112,23 +107,6 @@ function _safeSetText(selector, value) {
     }
 }
 
-/* CONF-08: envío centralizado del payload al HTML. Solo se llama cuando
- * ambos lados están listos (widgetReady && confirmationWidgetPayload). */
-function _sendPayloadToWidget() {
-    if (!htmlWidget || !confirmationWidgetPayload) return;
-    try {
-        if (typeof htmlWidget.postMessage === "function") {
-            htmlWidget.postMessage({
-                version: "1.0",
-                type: "MM_CONFIRMATION_CONTEXT",
-                payload: confirmationWidgetPayload,
-            });
-        }
-    } catch (_) {
-        /* postMessage puede lanzar si el widget aún no acepta mensajes */
-    }
-}
-
 /* CONF-11: resuelve el target simbólico del HTML a URL real.
  * - MIS_RESERVAS  → URLS.MIS_RESERVAS
  * - HOME          → URLS.HOME
@@ -160,61 +138,75 @@ function _resolveNavTarget(payload) {
 }
 
 $w.onReady(async function () {
-    /* CONF-09: adquirir #html2 de forma defensiva. Si no existe,
-     * htmlWidget queda null y los envíos se saltan silenciosamente. */
+    let htmlWidget = null;
+    let resolveWidgetPayload;
+    let widgetPayloadResolved = false;
+    const widgetPayloadReady = new Promise((resolve) => {
+        resolveWidgetPayload = resolve;
+    });
+    const settleWidgetPayload = (payload) => {
+        if (widgetPayloadResolved) return;
+        widgetPayloadResolved = true;
+        resolveWidgetPayload(payload);
+    };
+
     try {
         htmlWidget = $w("#html2");
     } catch (_) {
         htmlWidget = null;
     }
 
-    if (htmlWidget && typeof htmlWidget.onMessage === "function") {
+    if (htmlWidget && typeof htmlWidget.onMessage === "function" &&
+        typeof htmlWidget.postMessage === "function") {
         try {
-            htmlWidget.onMessage((event) => {
-                const message = event && event.data;
-                if (!message || typeof message !== "object" || !message.type) {
-                    return;
-                }
-
-                /* CONF-08: el HTML se declara listo. Marcamos widgetReady y,
-                 * si el payload ya está construido, lo enviamos de inmediato.
-                 * Si no, el bloque de abajo lo enviará tras construirlo. */
-                if (message.type === "MM_CONFIRMATION_READY") {
-                    widgetReady = true;
-                    _sendPayloadToWidget();
-                    return;
-                }
-
-                /* CONF-11: navegación desde el HTML. */
-                if (message.type === "MM_NAV" && message.payload) {
+            createWidgetBridge(htmlWidget, {
+                component: "htmlConfirmation",
+                transport: "wix-html-component",
+                usePeerBridgeId: true,
+                requireNonce: true,
+                allowedTypes: [
+                    WIDGET_MESSAGE_TYPES.READY,
+                    WIDGET_MESSAGE_TYPES.NAV,
+                ],
+                contextTimeoutMs: 30000,
+                onContextReady: async (message) => {
+                    const payload = await widgetPayloadReady;
+                    return {
+                        ...payload,
+                        component: "htmlConfirmation",
+                        protocolVersion: 1,
+                        nonce: message?.payload?.nonce,
+                    };
+                },
+                onWidgetMessage: async (message) => {
+                    if (message?.type !== WIDGET_MESSAGE_TYPES.NAV) return;
                     const targetUrl = _resolveNavTarget(message.payload);
-                    if (targetUrl) {
-                        try {
-                            console.info(
-                                "[ConfirmacionReserva] NAV →",
-                                targetUrl
-                            );
-                            location.to(targetUrl);
-                        } catch (err) {
-                            console.error(
-                                "[ConfirmacionReserva] location.to failed",
-                                {
-                                    targetUrl,
-                                    error: err && err.message,
-                                }
-                            );
-                        }
-                    } else {
-                        console.warn(
-                            "[ConfirmacionReserva] MM_NAV sin target válido",
-                            { payload: message.payload }
-                        );
+                    if (!targetUrl) {
+                        console.warn("[ConfirmacionReserva] MM_NAV sin target válido", {
+                            payload: message.payload,
+                        });
+                        return;
                     }
-                }
+                    try {
+                        location.to(targetUrl);
+                    } catch (error) {
+                        console.error("[ConfirmacionReserva] location.to failed", {
+                            targetUrl,
+                            error: error?.message,
+                        });
+                    }
+                },
+                onError: (error) => {
+                    console.warn("[ConfirmacionReserva] widget bridge", {
+                        code: error?.code || "WIDGET_BRIDGE_ERROR",
+                    });
+                },
             });
-        } catch (_) {
-            /* onMessage no registrable: bridge desactivado, seguimos con
-             * el render local de los elementos Velo. */
+        } catch (error) {
+            console.error("[ConfirmacionReserva] No se pudo iniciar el bridge seguro", {
+                code: error?.code || error?.message || "WIDGET_BRIDGE_INIT_FAILED",
+            });
+            settleWidgetPayload({ error: "No se pudo iniciar el canal seguro de confirmación." });
         }
     }
 
@@ -244,7 +236,9 @@ $w.onReady(async function () {
     const bookingId = _safeTrim(context?.bookingId || query?.bookingId || "");
     const displayToken = _safeTrim(query?.displayToken || "");
     if (!bookingId && !displayToken) {
-        showError("No se pudo cargar la información de la reserva.");
+        const message = "No se pudo cargar la información de la reserva.";
+        settleWidgetPayload({ error: message });
+        showError(message);
         return;
     }
 
@@ -267,23 +261,17 @@ $w.onReady(async function () {
             displayData = mapBackendResultToUI(result.data);
         }
 
-        confirmationWidgetPayload = buildConfirmationWidgetPayload(
+        const confirmationWidgetPayload = buildConfirmationWidgetPayload(
             displayContext,
             displayData
         );
         renderConfirmation(displayData);
-
-        /* CONF-08: si el HTML ya se declaró listo (READY recibido antes de
-         * terminar de construir el payload), enviamos ahora. Si no, el
-         * próximo READY lo hará. Esto elimina la race de handshake. */
-        if (widgetReady) {
-            _sendPayloadToWidget();
-        }
+        settleWidgetPayload(confirmationWidgetPayload);
     } catch (error) {
         console.error("[ConfirmacionReserva] Error:", error);
-        showError(
-            "Ocurrió un error al cargar la confirmación. Por favor, contacte con soporte."
-        );
+        const message = "Ocurrió un error al cargar la confirmación. Por favor, contacte con soporte.";
+        settleWidgetPayload({ error: message });
+        showError(message);
     }
 });
 
