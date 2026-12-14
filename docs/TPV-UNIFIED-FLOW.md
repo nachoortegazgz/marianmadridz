@@ -21,7 +21,7 @@ Frontend presenta/orquesta. El acceso a la página TPV se controla mediante perm
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Frontera nativa:** Wix controla exclusivamente la visibilidad y los roles de la página TPV. Los WebMethods usan `Permissions.Anyone`; el backend exige token activo USER/MEMBER para autenticar y atribuir la llamada, pero no filtra por staff, rol, siteId o MapaStaff.
+- **Frontera de autorización:** Wix controla la visibilidad y los roles de la página TPV. Cada WebMethod usa `Permissions.SiteMember` y valida `requireStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext`; cierre Z y migraciones exigen además `requireMarianManager(traceId)`. `MapaStaff` aporta metadatos, no autorización.
 - **Wix Editor Preview:** solo el workflow manual autenticado read-only de `QA-TESTING-POLICY.md`; no ejecuta escrituras ni sustituye Runtime. Las escrituras E2E se limitan al runner local en Preview y requieren autorización expresa y las guardas externas descritas en esa política. **Wix CLI Preview está prohibido** y no es fallback.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -114,10 +114,10 @@ No mantener listas paralelas de roles, usuarios, staff o capacidades en `interna
 - `MapaStaff` solo aporta nombre visible opcional. No concede ni deniega acceso.
 - Los límites GCRA son protección de abuso/capacidad, no RBAC.
 - Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
-- `isCajero/requireCajero` se conservan únicamente para sus consumidores legacy ajenos al flujo TPV v3. No importarlos como guards TPV.
+- `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js` y `cajas.web.js`; no importarlos como guards TPV v3.
 - `registerManualTransaction()` y otros writers legacy no se eliminan por similitud nominal: mantienen consumidores y contratos separados que requieren migración explícita antes de cualquier retirada.
 
-**Límite técnico aceptado:** Wix no propaga los roles de visibilidad de página a WebMethods. Con `Permissions.Anyone`, una identidad Wix activa `USER/MEMBER` que conozca el contrato puede intentar invocar directamente un WebMethod aunque no pueda abrir la página. Esta limitación está aceptada por el propietario. No afirmar que los endpoints heredan la visibilidad de la página.
+**Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Por ello cada WebMethod aplica su propia frontera de transporte y autorización backend; la visibilidad nativa de página no sustituye `Permissions.SiteMember` ni los guards de colaborador/dirección.
 
 El HTML no es frontera de autorización. El iframe conserva allowlist de origen, nonce, bridgeId, versión y correlación; estos controles protegen el canal, no sustituyen la configuración nativa de acceso.
 
