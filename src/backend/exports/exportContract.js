@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { hasPruebaMarker } from "backend/qaRecordMarker";
+import { AEAT_ENVIRONMENT_CONFIG } from "backend/internalConfig";
 
 export const C3_EXPORT_SCHEMA_VERSION = "1.1.0";
+export const C3_EXPORT_PRODUCTION_SCHEMA_VERSION = "2.0.0";
 export const C3_EXPORT_TYPE = "ACCOUNTING_QUARTERLY";
 
 function sha256(value) {
@@ -90,8 +92,15 @@ function quarterPeriod(year, quarter) {
     };
 }
 
-function classifyExportRows(rows) {
-    if (!Array.isArray(rows) || rows.some((row) => !hasPruebaMarker(row))) {
+export function classifyExportRows(rows, productionApproved = AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED === true) {
+    if (!Array.isArray(rows)) throw new Error("C3_EXPORT_ROWS_INVALID");
+    if (productionApproved) {
+        if (rows.some((row) => hasPruebaMarker(row))) {
+            throw new Error("C3_EXPORT_PRODUCTION_MARKER_FORBIDDEN");
+        }
+        return "PRODUCTION_FISCAL";
+    }
+    if (rows.some((row) => !hasPruebaMarker(row))) {
         throw new Error("C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE");
     }
     return "SYNTHETIC_TEST";
@@ -170,6 +179,8 @@ export function buildQuarterlyRegistryPackage({
     summary,
     rows,
 }) {
+    const productionApproved = AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED === true;
+    const schemaVersion = productionApproved ? C3_EXPORT_PRODUCTION_SCHEMA_VERSION : C3_EXPORT_SCHEMA_VERSION;
     const period = quarterPeriod(year, quarter);
     const generatedAtIso = isoDate(generatedAt, "C3_EXPORT_GENERATED_AT_INVALID");
     const normalizedTraceId = requiredString(traceId, "C3_EXPORT_TRACE_ID_MISSING", 160);
@@ -185,13 +196,13 @@ export function buildQuarterlyRegistryPackage({
         records,
     };
     const contentChecksum = sha256(canonicalJson(content));
-    const exportId = `MM-C3-ACCOUNTING-${year}-Q${quarter}-V${C3_EXPORT_SCHEMA_VERSION}`;
+    const exportId = `MM-C3-ACCOUNTING-${year}-Q${quarter}-V${schemaVersion}`;
     const artifactId = sha256(`${exportId}\n${contentChecksum}`);
     const manifest = {
         exportId,
         artifactId,
         exportType: C3_EXPORT_TYPE,
-        schemaVersion: C3_EXPORT_SCHEMA_VERSION,
+        schemaVersion,
         sourceSystem: "WIX_CMS",
         period: { year, quarter, ...period, timeZone: "Europe/Madrid" },
         generatedAt: generatedAtIso,
@@ -200,9 +211,9 @@ export function buildQuarterlyRegistryPackage({
         checksumAlgorithm: "SHA-256",
         contentChecksum,
         deliveryStatus: "PREPARED_NOT_DELIVERED",
-        dataClassification: classifyExportRows(rows),
-        artifactPurpose: "ACCOUNTING_REVIEW_DRAFT",
-        legalUseStatus: "INTERNAL_DRAFT_ONLY",
+        dataClassification: classifyExportRows(rows, productionApproved),
+        artifactPurpose: productionApproved ? "PRODUCTION_ACCOUNTING_EXPORT" : "ACCOUNTING_REVIEW_DRAFT",
+        legalUseStatus: productionApproved ? "PRODUCTION_APPROVED" : "INTERNAL_DRAFT_ONLY",
         reconciliationStatus: "SOURCE_RECONCILIATION_REQUIRED",
     };
 
