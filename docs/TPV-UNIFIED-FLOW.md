@@ -114,7 +114,7 @@ No mantener listas paralelas de roles, usuarios, staff o capacidades en `interna
 - `MapaStaff` solo aporta nombre visible opcional. No concede ni deniega acceso.
 - Los límites GCRA son protección de abuso/capacidad, no RBAC.
 - Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
-- `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js` y `cajas.web.js`; no importarlos como guards TPV v3.
+- `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js`; no importarlos como guards TPV v3.
 - `registerManualTransaction()` y otros writers legacy no se eliminan por similitud nominal: mantienen consumidores y contratos separados que requieren migración explícita antes de cualquier retirada.
 
 **Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Por ello cada WebMethod aplica su propia frontera de transporte y autorización backend; la visibilidad nativa de página no sustituye `Permissions.SiteMember` ni los guards de colaborador/dirección.

@@ -579,9 +579,9 @@ export const generarCierreZ = webMethod(
         const traceId = makeTraceId("tpv-ticket-z");
 
         try {
+            const operator = await resolveTpvContext(traceId);
             await requireMarianManager(traceId);
             assertTpvLedgerTypeSupported("physical");
-            const operator = await resolveTpvContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
             const clientIdempotencyKey = normalizeClientIdempotencyKey(input.idempotencyKey);
             const requestedSessionId = String(input.sessionId || "").trim();

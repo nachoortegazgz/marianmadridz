@@ -736,10 +736,10 @@ body {
    MODELO DE ACCESO (contrato verificado en src/backend/tpv/*.web.js)
    --------------------------------------------------------------------
    - Los WebMethods TPV usan Permissions.SiteMember en la capa Wix WebMethod.
-   - El backend exige requireStaffCollaboratorAccess y resuelve la identidad conectada mediante getTpvIdentityContext
-     y getTpvOperatorContext; la visibilidad nativa de página para ROL MIEMBROS
-     PROPIETARIO y ROL MIEMBROS STAFF es la frontera de rol documentada.
-     No se aplica requireStaffCollaboratorAccess aquí.
+   - Cada WebMethod exige requireStaffCollaboratorAccess (directamente o mediante
+     resolveTpvContext) y resuelve la identidad conectada con getTpvIdentityContext
+     y getTpvOperatorContext. La visibilidad nativa de página limita la entrada al
+     widget, pero no sustituye la autorización backend.
    - MapaStaff aporta atribución/nombre opcional y no autoriza operaciones.
    - El HTML no implementa autorización por rol ni sustituye los gates backend.
    - Se mantienen validaciones de negocio, sesión de caja, catálogo, importes,

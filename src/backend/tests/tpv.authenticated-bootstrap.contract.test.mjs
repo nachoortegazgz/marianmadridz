@@ -106,8 +106,13 @@ test("all active TPV WebMethods require SiteMember and connected staff authoriza
                 "every administrative migration method must require manager authorization");
         }
         if (filename === "tpvCierres.web.js") {
-            assert.match(moduleSource, /generarCierreZ[\s\S]*requireMarianManager\(traceId\)/,
-                "Z close must require manager authorization");
+            const closeStart = moduleSource.indexOf("export const generarCierreZ = webMethod(");
+            const closeEnd = moduleSource.indexOf("\n);", closeStart);
+            const closeMethod = moduleSource.slice(closeStart, closeEnd);
+            const staffIndex = closeMethod.indexOf("resolveTpvContext(traceId)");
+            const managerIndex = closeMethod.indexOf("requireMarianManager(traceId)");
+            assert.ok(staffIndex >= 0 && managerIndex > staffIndex,
+                "Z close must pass connected staff authorization before manager authorization");
         }
     }
 
