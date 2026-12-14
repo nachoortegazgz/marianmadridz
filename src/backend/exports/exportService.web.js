@@ -1,6 +1,6 @@
 import { webMethod, Permissions } from "wix-web-module";
 
-import { requireMarianManager, rateLimiter, getMyStaffContext } from "backend/security";
+import { requireMarianManager, requireStaffCollaboratorAccess, rateLimiter, getMyStaffContext } from "backend/security";
 import { EXTERNAL_INTEGRATION_READ_ONLY, BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import { countItems, queryItems, wql } from "backend/dataAccess";
 import { createRawSourceOutboxAdapter } from "backend/exports/rawSourceOutbox";
@@ -31,7 +31,7 @@ export const prepareExternalRegistryPackage = webMethod(
     async (period = {}) => {
         const traceId = makeTraceId("c3-export");
         try {
-            await requireMarianManager(traceId);
+            await requireMarianStaffManager(traceId);
             const rate = await rateLimiter({
                 surface: "capa3.prepareExternalRegistryPackage",
                 key: "admin",
@@ -133,8 +133,8 @@ export const deliverExternalRegistryPackage = webMethod(
 
 
 async function requireMarianStaffManager(traceId) {
-    const staff = await getMyStaffContext(traceId);
-    if (!staff?.resourceId || !["ADMIN", "GESTION"].includes(staff.rolWebsite)) {
+    const staff = await requireStaffCollaboratorAccess(traceId);
+    if (!staff?.resourceId || !["ADMIN", "GESTION"].includes(staff.rolWebsite || staff.roleWebsite)) {
         const error = new Error("RAW_OUTBOX_STAFF_ACCESS_DENIED");
         error.code = "RAW_OUTBOX_STAFF_ACCESS_DENIED";
         throw error;
