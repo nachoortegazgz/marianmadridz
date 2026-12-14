@@ -39,6 +39,8 @@ export const SECRETS = Object.freeze({
     GRAPH_DRIVE_ID: "MM_GRAPH_DRIVE_ID",
     // Explicit opt-in for synthetic-only SharePoint delivery tests.
     GRAPH_QA_DELIVERY_ENABLED: "MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY",
+    // Independent server-only key for short-lived local RAW synthetic capture windows.
+    RAW_SYNTHETIC_CAPTURE_WINDOW: "MM_RAW_SYNTHETIC_CAPTURE_WINDOW",
     // SharePoint paths derive from the verified library schema in sharePointGraph.js.
 
     // CERO-DEUDA ZC-07: eliminados AUTH_JWT_KEY (securityEngine ya no
