@@ -78,7 +78,7 @@ export const getExternalIntegrationEvents = webMethod(
     async (options = {}) => {
         const traceId = makeTraceId("c3-outbox-list");
         try {
-            await requireMarianManager(traceId);
+            await requireMarianStaffManager(traceId);
             const rate = await rateLimiter({ surface: "capa3.getExternalIntegrationEvents", key: "admin" });
             if (!rate?.allowed) {
                 return errorResult("C3_OUTBOX_RATE_LIMITED", traceId, "No se pudo consultar la cola en este momento.");
@@ -101,7 +101,7 @@ export const deliverExternalRegistryPackage = webMethod(
     async (request = {}) => {
         const traceId = makeTraceId("c3-delivery");
         try {
-            await requireMarianManager(traceId);
+            await requireMarianStaffManager(traceId);
             const rate = await rateLimiter({ surface: "capa3.deliverExternalRegistryPackage", key: "admin" });
             if (!rate?.allowed) {
                 return errorResult("C3_DELIVERY_RATE_LIMITED", traceId, "No se pudo enviar el paquete en este momento.");
