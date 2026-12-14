@@ -3581,7 +3581,7 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
             // The durable claim is already held and the domain handler has returned
             // only after its CMS effects. RAW dispatch is deliberately best-effort.
             if (eventType === "ORDER_CREATED" && result?.duplicate !== true && result?.reconciled !== true) {
-                await captureEcomOrderCore(eventPayload, result);
+                await captureEcomOrderCore(eventPayload);
             } else if (eventType === "ORDER_UPDATED" && result?.skipped !== "ORDER_NOT_REFUNDED" && result?.duplicate !== true) {
                 await captureEcomOrderCore(eventPayload, { eventType: "ECOM_ORDER_UPDATED" });
             } else if (eventType === "ORDER_PAYMENT_STATUS_UPDATED" && result?.duplicate !== true) {
