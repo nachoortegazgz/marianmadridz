@@ -537,6 +537,99 @@ body {
     transition-duration: .01ms !important;
   }
 }
+
+/* Responsive layer for Wix Classic HTML iframe. Keeps the premium visual language above. */
+html, body {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(8px, 1.8vw, 24px);
+  overscroll-behavior-x: none;
+}
+.shell {
+  width: 100%;
+  min-width: 0;
+  max-width: 1680px;
+  container: tpv-shell / inline-size;
+}
+.grid {
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+}
+.grid > *, .panel, .bar, .top, .panel h2, .ticket-line,
+.catalog-item, .session-bar, .status, .field, .btn {
+  min-width: 0;
+}
+.panel, .catalog-item, .ticket-line, .status { overflow-wrap: anywhere; }
+.catalog-item > *, .ticket-line > * { min-width: 0; }
+.catalog-item .price { flex: 0 0 auto; white-space: nowrap; }
+.panel h2 > span { display: flex; flex-wrap: wrap; gap: 6px; }
+.field, select, textarea, input { max-width: 100%; }
+button, .btn, .ticket-line .qty button { touch-action: manipulation; }
+#tax { width: 112px; max-width: 38%; min-width: 0; text-align: right; }
+
+/* Container query adapts to the iframe's actual content width, not the desktop screen. */
+@container tpv-shell (max-width: 900px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .catalog-list { max-height: 360px; }
+}
+@media (max-width: 900px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .catalog-list { max-height: 360px; }
+}
+@media (max-width: 640px) {
+  body { padding: 8px; }
+  .shell { max-width: none; }
+  .top { gap: 10px; padding: 14px; }
+  .top .brand { min-width: 0; }
+  .top .brand strong { font-size: 16px; }
+  .top > .status { flex: 1 1 100%; }
+  .bar { padding: 11px; }
+  .session-bar { align-items: stretch; gap: 9px; }
+  .session-bar > span, .session-bar > label { flex: 1 1 100%; }
+  .session-bar .field, .session-bar #openCash { width: 100%; }
+  .panel { padding: 13px; }
+  .panel h2 { gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+  .tabs { flex-wrap: wrap; }
+  .tabs .btn { flex: 1 1 calc(50% - 8px); }
+  .payment-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .payment-methods .btn { width: 100%; min-width: 0; padding-inline: 8px; white-space: normal; }
+  .payment-input { align-items: stretch; }
+  .payment-input .field { flex: 1 1 100%; width: 100%; }
+  .operations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .operations-grid .btn { min-height: 48px; padding: 9px 8px; white-space: normal; overflow-wrap: anywhere; }
+  .ticket-lines { max-height: min(42vh, 360px); }
+  .ticket-line { flex-wrap: wrap; align-items: flex-start; }
+  .ticket-line .qty { margin-left: auto; }
+  .bottom-bar { flex-direction: column; }
+  .bottom-bar .btn { width: 100%; min-width: 0; }
+  .modal-backdrop { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+  .modal { width: 100%; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 15px; }
+  .modal .actions { flex-wrap: wrap; }
+  .modal .actions .btn { flex: 1 1 120px; }
+  .toast { bottom: max(12px, env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); }
+}
+@media (max-width: 380px) {
+  .operations-grid, .payment-methods { grid-template-columns: minmax(0, 1fr); }
+  .tabs .btn { flex-basis: 100%; }
+  .top .brand strong { font-size: 15px; }
+  .totals .total { font-size: 23px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .top { min-height: 0; }
+  .catalog-list, .ticket-lines { max-height: 46vh; }
+  .modal { max-height: 94vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
 </style>
 </head>
 <body>
@@ -1077,6 +1170,9 @@ body {
       TPV_ORDER_CANCELLATION_CONFIRMATION_REQUIRED: "Confirma que no se ha recibido ni iniciado ningún cobro antes de cancelar el pedido.",
       TPV_MESSAGE_TYPE_NOT_ALLOWED: "Operación no reconocida por el contrato del TPV. Actualiza la página.",
       TPV_POSTMESSAGE_FAILED: "No se pudo enviar el mensaje al controlador TPV. Actualiza la página.",
+      FORBIDDEN: "Wix ha rechazado el acceso. Comprueba que has iniciado sesión con una cuenta autorizada y que está vinculada a un perfil activo de Bookings Staff con rol ADMIN, GESTION o ESTILISTA. No se ha habilitado ninguna operación.",
+      UNAUTHORIZED: "Inicia sesión con una cuenta de miembro autorizada del sitio y vuelve a cargar la TPV.",
+      ACCESS_DENIED: "Tu cuenta no tiene acceso a esta operación. Comprueba la visibilidad nativa de la página TPV y la vinculación de tu cuenta con Bookings Staff.",
       RATE_LIMITED: "Se han realizado demasiadas solicitudes seguidas. Espera unos segundos y vuelve a intentarlo.",
       // [DIFF 3] Bloqueo de productos sin inventario configurado
       TPV_PRODUCT_SALES_BLOCKED: "Los productos están temporalmente bloqueados hasta configurar el control de inventario."
@@ -1126,11 +1222,12 @@ body {
     const safeTraceId = /^[A-Za-z0-9_.:-]{1,120}$/.test(detail.traceId)
       ? detail.traceId
       : "no recibido";
+    const accessDenied = ["FORBIDDEN", "UNAUTHORIZED", "ACCESS_DENIED"].includes(safeCode.toUpperCase());
     $("cashStatus").className = "dot error";
-    $("cashLabel").textContent = "ERROR DE CONSULTA DE CAJA";
-    $("cashSyncMessage").textContent =
-      "Caja no consultada. Código: " + safeCode + " · traceId: " + safeTraceId +
-      ". No se habilitan cobros ni operaciones de sesión.";
+    $("cashLabel").textContent = accessDenied ? "ACCESO NO AUTORIZADO" : "ERROR DE CONSULTA DE CAJA";
+    $("cashSyncMessage").textContent = accessDenied
+      ? "Wix ha rechazado el acceso. Verifica la sesión de miembro, el acceso nativo a la página y la vinculación de esa misma cuenta con un perfil activo de Bookings Staff autorizado. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones."
+      : "Caja no consultada. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones de sesión.";
     $("cashSyncBanner").hidden = false;
   }
 
@@ -3684,12 +3781,22 @@ body {
     });
   }
 
+  function isAuthorizationDenied(source) {
+    const code = String(source?.error?.code || source?.code || "").trim().toUpperCase();
+    return ["FORBIDDEN", "UNAUTHORIZED", "ACCESS_DENIED"].includes(code);
+  }
+
   function applyCatalogBootstrap(bootstrap) {
     const catalogResult = state.catalogKind === "PRODUCTS"
       ? bootstrap?.products
       : bootstrap?.services;
     if (catalogResult?.status === "SUCCESS" && Array.isArray(catalogResult.data?.items)) {
       renderCatalog(catalogResult.data.items);
+      return;
+    }
+    // Do not hammer protected WebMethods after an explicit authorization denial.
+    if (isAuthorizationDenied(catalogResult)) {
+      $("catalogList").textContent = "Catálogo no disponible para esta cuenta. Verifica el acceso a la página y la vinculación con Bookings Staff.";
       return;
     }
     loadCatalog(state.catalogKind || "SERVICES").catch((catalogError) => error(catalogError));
@@ -3721,7 +3828,9 @@ body {
         traceId: cashier?.traceId || cashier?.error?.traceId || ""
       }, "TPV_CASHIER_STATE_BOOTSTRAP_FAILED");
       renderCashSyncError(state.cashStateSyncError);
-      refreshCashState().catch((e) => error(e));
+      if (!isAuthorizationDenied(cashier)) {
+        refreshCashState().catch((e) => error(e));
+      }
     }
 
   }
