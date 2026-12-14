@@ -113,7 +113,7 @@ if ($VerifyOnly) {
         }).Count -gt 0
     } | Select-Object -First 1
     $roles = @($appGrant.roles | ForEach-Object { [string]$_ })
-    if (-not $appGrant -or -not ($roles -contains 'write' -or $roles -contains 'owner')) {
+    if (-not $appGrant -or -not ($roles -contains 'write')) {
         throw 'No se ha demostrado un grant Sites.Selected efectivo de escritura para el ClientId indicado.'
     }
 
