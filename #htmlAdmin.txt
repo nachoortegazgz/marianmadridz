@@ -538,6 +538,7 @@
       btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
       function parseCountAmount(raw) {
         let value = String(raw ?? '').trim().replace(/\s+/g, '');
+        if (!value) return null;
         if (value.includes(',') && value.includes('.')) {
           value = value.lastIndexOf(',') > value.lastIndexOf('.')
             ? value.replace(/\./g, '').replace(',', '.')
