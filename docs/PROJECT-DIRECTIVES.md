@@ -33,13 +33,13 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - Proteger secretos, tokens y datos personales: nunca incluirlos en el repositorio, fixtures versionados, logs, capturas o artefactos.
 
 ## 4. Efectos externos y seguridad
-- **TPV — roles nativos:** los únicos roles permitidos para la página TPV son `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Esta lista vive exclusivamente en la configuración nativa de Wix Members; no duplicarla en código, CMS, HTML ni WebMethods.
+- **TPV — acceso:** la página mantiene la visibilidad nativa de Wix para `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Todos los WebMethods TPV exigen `Permissions.SiteMember` y `requireStaffCollaboratorAccess(traceId)` (directamente o mediante `resolveTpvContext`). Los WebMethods de cierre Z y migraciones administrativas exigen además `requireMarianManager(traceId)`. `MapaStaff` aporta metadatos de atribución, nunca autorización.
 
 - No ejecutar cargos/capturas bancarias reales, remisiones AEAT, firma fiscal productiva ni comunicaciones a terceros durante QA.
 - Simular éxito, rechazo, error, timeout, respuesta parcial y recuperación de proveedores externos con contratos fieles.
 - Revisar automatizaciones y destinatario efectivo antes de provocar eventos; aplicar la política de QA para el único contacto autorizado.
 - La autorización debe residir en la frontera nativa Wix o backend que corresponda; nunca decidirla en HTML. No confiar en identidad, precios, impuestos, totales o capabilities enviados por el navegador.
-- TPV: la página aplica exclusivamente la visibilidad nativa de Wix. Los WebMethods TPV v3 usan `Permissions.Anyone` y exigen un token Wix activo `USER`/`MEMBER` para autenticar y atribuir la llamada. No filtran por staff, rol, siteId, colaborador ni `MapaStaff`. La visibilidad de página no se transmite al WebMethod: cualquier identidad Wix activa que conozca el contrato puede intentar invocarlo directamente, aunque no vea la página. Esta exposición está aceptada expresamente por el propietario; no describirla como protegida ni reintroducir guards/RBAC.
+- TPV: la página aplica visibilidad nativa de Wix y el backend aplica defensa en profundidad. Cada WebMethod usa `Permissions.SiteMember` y valida `requireStaffCollaboratorAccess(traceId)`; los métodos administrativos y el cierre Z requieren además `requireMarianManager(traceId)`. La visibilidad de página no se transmite al WebMethod y no sustituye estos guards. No usar `MapaStaff` como fuente de autorización.
 - `postMessage`: origen permitido validado y nonce/correlación; nunca usar `targetOrigin: "*"` como solución.
 - Importes monetarios en céntimos enteros/helpers canónicos. Idempotencia, locks con liberación segura, recuperación de incertidumbre y ledgers append-only.
 - No borrar ni sobrescribir movimientos contabilizados, auditoría o cierres finalizados. Rectificar con nuevos registros trazables.
