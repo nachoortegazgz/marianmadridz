@@ -236,7 +236,7 @@ $w.onReady(async () => {
                         code: "ACTION_FAILED",
                         message: error?.message || "No se pudo completar la accion.",
                     },
-                }, payload);
+                }, message);
             }
         },
     });
