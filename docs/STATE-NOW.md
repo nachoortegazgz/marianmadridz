@@ -16,7 +16,7 @@
 - La recuperación documental integra E2.2, E3.0, E3.1 y E3.2, separa credenciales GitHub Actions de Wix Secrets Manager y fija el ID real Velo #htmlAdmin.
 - Wix preflight READ-ONLY sobre el sitio 188bed94-177c-4bc9-a9f0-35080d874f3e: Draft/no publicado; 9 páginas estáticas, 2 dinámicas, 45 colecciones CMS y 20 nombres de secretos. No se consultaron valores de secretos ni registros CMS. No se editó ni publicó Wix.
 - La API pública consultada no expone un inventario de Lightboxes. El código de Calendario de reservas 2 referencia ConfirmacionReserva, pero la existencia activa del Lightbox requiere comprobación visual del operador en Editor.
-- PR E3.3 y CI pendientes de apertura/certificación en esta rama.
+- PR #1384 abierta desde la base exacta afcda2cc092b82d08cac11dc6a28c17c7969ad91; CI pendiente de certificación en esta rama.
 
 ## Seguridad y límites vigentes
 
