@@ -11,6 +11,7 @@ export async function recoverPendingRawSourceEvents({
     limit = 25,
     offset = 0,
     maxPages = 100,
+    beforeAttempt,
 } = {}) {
     if (!outbox || typeof outbox.listPending !== "function" ||
         typeof outbox.markDelivered !== "function" || typeof transport !== "function") {
@@ -82,6 +83,15 @@ export async function recoverPendingRawSourceEvents({
                 errorCode: "RAW_RECOVERY_RECORD_INVALID",
             });
             continue;
+        }
+
+        if (typeof beforeAttempt === "function") {
+            try {
+                await beforeAttempt(record);
+            } catch (error) {
+                failures.push({ eventId: record.eventId, errorCode: String(error?.code || "RAW_RECOVERY_LOCK_LOST") });
+                break;
+            }
         }
 
         attempted++;
