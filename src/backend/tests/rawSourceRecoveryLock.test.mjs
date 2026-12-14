@@ -56,7 +56,8 @@ test("expired recovery lease is taken over and fences the previous worker releas
         ownerToken: "raw-worker-expired",
         now: BASE_TIME,
         leaseMs: 1000,
-        recover: async () => {
+        recover: async ({ beforeAttempt }) => {
+            await beforeAttempt();
             startedFirst();
             await finish;
             return { status: "COMPLETED", attempted: 1, delivered: 1, pending: 0 };
