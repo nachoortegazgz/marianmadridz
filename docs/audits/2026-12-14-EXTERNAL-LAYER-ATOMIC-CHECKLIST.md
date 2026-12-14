@@ -26,17 +26,17 @@ Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
 | EXT-07 | Reintentos en read-back RAW | PARTIAL | Corregido en commit `e74ab8f`; requiere CI y prueba. |
 | EXT-08 | Preservar el transporte C3 | PARTIAL | Regresión de read-back C3 detectada y revertida en `e74ab8f`; CI pendiente. |
 | EXT-09 | SHA-256 read-back antes de confirmar | DONE (código) | `verifyRawSourceReadBackChecksum`; no hay evidencia de Graph Runtime. |
-| EXT-10 | Registro inmutable por intento | PARTIAL | Implementado appendRecoveryEvent con IDs deterministas por evento/ejecución/fase; añade ATTEMPT_STARTED, DELIVERY_VERIFIED, DELIVERY_FAILED, DELIVERY_UNCERTAIN y RECEIPT_UNCONFIRMED como filas independientes. Backend offline quality gates run 8224 SUCCESS en SHA 1c60470bec852b3e2e43bc74d653e49d03e6870f; suite Layer 2 y suite offline completa SUCCESS. |
+| EXT-10 | Registro inmutable por intento | DONE (offline CI) | appendRecoveryEvent añade ATTEMPT_STARTED, DELIVERY_VERIFIED, DELIVERY_FAILED, DELIVERY_UNCERTAIN y RECEIPT_UNCONFIRMED como filas independientes e idempotentes. Backend run 8227 SUCCESS en SHA 1ff54baaa5b39a027e42bb41b9a771a498596b61. Runtime CMS sigue sin probar. |
 | EXT-11 | Recibo de entrega separado e inmutable | PARTIAL | Recibo independiente ya existente; la nueva secuencia registra DELIVERY_VERIFIED antes del recibo y RECEIPT_UNCONFIRMED si falla. Runtime/concurrencia CMS siguen sin probar. |
 | EXT-12 | Clasificar outcome incierto sin duplicar | PARTIAL | Agotamiento de red registra DELIVERY_UNCERTAIN; la repetición conserva la ruta/nombre deterministas y Graph resuelve el conflicto mediante read-back/checksum. Falta prueba integrada Graph de duplicado/outcome ambiguo. |
-| EXT-13 | Cuarentena auditable bajo RAW canónico | PARTIAL | Evento QUARANTINED append-only con referencia al eventKey/checksum original; listPending excluye el original por índice determinista sin mutarlo. Solo synthetic-qa; Backend offline quality gates run 8224 SUCCESS en SHA 1c60470bec852b3e2e43bc74d653e49d03e6870f; falta prueba CMS Runtime. No se crea raíz nueva. |
+| EXT-13 | Cuarentena auditable bajo RAW canónico | DONE (offline CI) | Evento QUARANTINED append-only, idempotente entre run IDs, con referencia al eventKey/checksum original; listPending excluye el original sin mutarlo. Solo synthetic-qa; Backend run 8227 SUCCESS. CMS Runtime pendiente. No se crea raíz nueva. |
 | EXT-14 | Reproceso manual idempotente | PARTIAL | WebMethod `runManualRawSourceRecovery` limitado a Admin y lote máximo 25; bloqueado antes de cualquier acceso mientras `EXTERNAL_INTEGRATION_READ_ONLY=true`. Ejecución Runtime no autorizada. |
-| EXT-15 | Lock distribuido con CAS en ControlOperativo | DONE (offline) | `rawSourceRecoveryLock.js` reutiliza `WEBHOOK_CLAIM` existente: identidad global determinista, `traceId` como owner token, `version` como fencing generation, `expiresAt` como lease y CAS condicional para takeover/release. CI SHA `2825ad5a7f1517c6ca8b7bd410c59e4f00e9b1d1` SUCCESS (run 8197); Runtime CAS físico no probado. |
-| EXT-16 | Pruebas de lock concurrente/expiración | DONE (offline CI) | Tests cubren exclusión mutua, BUSY, renovación, expiración/takeover, fencing y fallo de almacenamiento; incluidos en Layer 2 del run 8205 SUCCESS. |
+| EXT-15 | Lock distribuido con CAS en ControlOperativo | DONE (offline) | Lock global con claim CAS, owner `traceId`, fencing `version`, lease `expiresAt`, renovación y liberación condicionada. Backend run 8227 SUCCESS en SHA `1ff54baaa5b39a027e42bb41b9a771a498596b61`; Runtime CAS físico no probado. |
+| EXT-16 | Pruebas de lock concurrente/expiración | DONE (offline CI) | Tests cubren exclusión mutua, BUSY, renovación, expiración/takeover, fencing y fallo de almacenamiento; Layer 2 run 8227 SUCCESS. |
 | EXT-17 | Cron de recuperación con gate | PENDING | Solo tras EXT-10..16; no activar antes. |
 | EXT-18 | Tests integrados de refresh, PUT, read-back y duplicados | PARTIAL | Tests helper existentes; falta contrato del transporte completo. |
-| EXT-19 | CI completo del SHA final | DONE | SHA `57fba88663f4ec8546688c932a353b209cc79b4c`: Backend quality gates SUCCESS (run 8191; Layer 1, Layer 2, suite offline y ESLint). SHA final `2825ad5a7f1517c6ca8b7bd410c59e4f00e9b1d1`: Backend run 8197 SUCCESS; Documentation quality run 971 SUCCESS; Secret scanning run 7450 SUCCESS. |
-| EXT-20 | Verificar permisos Graph y ACL del sitio canónico | BLOCKED | Falta evidencia administrativa Graph/Sites.Selected y ACL efectiva del drive canónico; no inferir desde secretos no leídos. |
+| EXT-19 | CI completo del SHA final | DONE | SHA `1ff54baaa5b39a027e42bb41b9a771a498596b61`: Backend run 8227 SUCCESS; Documentation quality run 1001 SUCCESS; Secret scanning run 7480 SUCCESS. Layer 1/2, suite offline, P0, Wix SDK checks y ESLint SUCCESS. npm audit SKIPPED por configuración del workflow. |
+| EXT-20 | Verificar permisos Graph y ACL del sitio canónico | PARTIAL | Site ID y Drive ID reales coinciden con constantes del código; biblioteca y ocho carpetas RAW existen. ACL ADMIN observada: grupo Propietarios=owner, Integrantes=read y service identity=owner. No se han verificado app roles/Sites.Selected ni se ha probado upload. Evidencia: audits/2026-12-14-SHAREPOINT-RAW-TARGET-READONLY-VERIFICATION.md. |
 | EXT-21 | Verificar esquema y permisos efectivos RawSourceOutbox en Runtime | PARTIAL | Lectura Wix autenticada: revision 19, 35 campos, serialized cifrado e inmutable; permisos efectivos PRIVILEGED para read/insert/update/remove; 0 elementos. No se hicieron inserts ni prueba de escritura/read-back. Evidencia: audits/2026-12-14-WIX-RAWSOURCEOUTBOX-READONLY-VERIFICATION.md. |
 | EXT-22 | Round-trip sintético Wix→RAW→Graph→read-back | BLOCKED | Requiere aprobación separada y retirada explícita del gate; no ejecutar ahora. |
 | EXT-23 | Inventario y validación PA-01…PA-05 | BLOCKED | Requiere export del entorno Power Platform; no afirmar flujos desplegados. |
@@ -121,15 +121,23 @@ Salida: evidencia Runtime y decisión GO/NO-GO separada.
 - Los eventos guardan solo metadatos técnicos mínimos (eventKey/checksum/run/phase/errorCode). No copian rawPayload. El campo serialized de Wix está cifrado e inmutable según lectura viva revision 19.
 - Si no se puede insertar ATTEMPT_STARTED, se bloquea el contacto con Graph. Si no se puede registrar un resultado, la reserva original queda pendiente para reconciliación.
 - Cuarentena solo para reservas sintéticas direccionables; el evento QUARANTINED es inmutable y hace que listPending omita la reserva original sin actualizarla.
-- Añadidas pruebas offline de idempotencia del evento, no exposición de payload, secuencia de intento/resultado, fallo de auditoría, outcome incierto y exclusión de cuarentena. CI SHA 1c60470bec852b3e2e43bc74d653e49d03e6870f: Backend run 8224 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, SDK checks y ESLint); Documentation run 998 SUCCESS; Secret scanning run 7477 SUCCESS. npm audit SKIPPED por configuración del workflow.
+- Añadidas pruebas offline de idempotencia del evento, no exposición de payload, secuencia de intento/resultado, fallo de auditoría, outcome incierto y exclusión de cuarentena. CI SHA 1ff54baaa5b39a027e42bb41b9a771a498596b61: Backend run 8224 SUCCESS (Layer 1, Layer 2, suite offline completa, P0, SDK checks y ESLint); Documentation run 998 SUCCESS; Secret scanning run 7480 SUCCESS. npm audit SKIPPED por configuración del workflow.
 - No se ha ejecutado ningún insert real en Wix ni operación Graph; los gates permanecen cerrados.
 
 ## Hito 2 — verificación CI final
 
 - SHA: 1c60470bec852b3e2e43bc74d653e49d03e6870f.
-- Backend offline quality gates run 8224 SUCCESS: Layer 1, Layer 2, suite offline completa, P0, Wix Cart/Transactions/TPV SDK y ESLint SUCCESS.
-- Documentation quality run 998 SUCCESS; Markdown local links SUCCESS.
+- Backend offline quality gates run 8227 SUCCESS: Layer 1, Layer 2, suite offline completa, P0, Wix Cart/Transactions/TPV SDK y ESLint SUCCESS.
+- Documentation quality run 1001 SUCCESS; Markdown local links SUCCESS.
 - Secret scanning run 7477 SUCCESS.
 - npm audit y upload del informe SKIPPED por configuración del workflow; no se declara audit PASS.
 - La primera ejecución del Hito 2 (run 8223) detectó un fixture de cuarentena incompleto; se corrigió añadiendo identidad de evento/dominio/fecha y el SHA siguiente superó todas las capas. No se oculta el fallo intermedio.
 - Runtime CMS/Graph, CAS físico, ACL Graph, automatización y round-trip siguen sin validarse.
+
+## Verificación SharePoint canónica de solo lectura — 2026-12-14
+
+- El sitio `MarianMadridCumplimiento` y la biblioteca `MarianMadrid_RegistroFiscal` se resolvieron por Microsoft Graph. Site ID y Drive ID coinciden exactamente con las constantes canónicas de `sharePointGraph.js`.
+- La ruta `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` existe y contiene ocho carpetas de dominio (01_Reservas a 08_Documentos). Las ocho estaban vacías al consultarlas.
+- No existe `_QA_SINTETICO` bajo la raíz RAW; `02_Pedidos` está vacía. La implementación actual exige carpetas preexistentes y fallará de forma cerrada hasta provisionamiento autorizado de `_QA_SINTETICO` y year/month.
+- ACL leída con identidad ADMIN: grupo Propietarios=owner, Integrantes=read, service identity MarianMadridCumplimiento=owner. La lectura no prueba app roles Graph/Sites.Selected.
+- No se hicieron escrituras, uploads, cambios ACL ni creación de carpetas. Gate externo intacto. Informe: `audits/2026-12-14-SHAREPOINT-RAW-TARGET-READONLY-VERIFICATION.md`.
