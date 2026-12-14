@@ -126,7 +126,7 @@ test("TPV-416 independent legacy reconciliation is audited and never opens a cas
     const block = source.slice(start, end);
 
     for (const required of [
-        "Permissions.Anyone",
+        "Permissions.SiteMember",
         "resolveTpvContext(traceId)",
         "enforceTpvRateLimit(operator.operatorId, traceId)",
         "reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId })",
