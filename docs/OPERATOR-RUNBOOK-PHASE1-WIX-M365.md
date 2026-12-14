@@ -197,7 +197,8 @@ Cuando exista esa autorización independiente:
 2. Invocar el WebMethod con `{ confirmSyntheticQaWindow: true }`; no enviar `environment`, `viewMode` ni `isPreview`.
 3. Comprobar el resultado `SUCCESS`, el registro `RAW_SOURCE_CAPTURE_WINDOW` en `ControlOperativo` y su `expiresAt`.
 4. Ejecutar únicamente el round-trip sintético previamente aprobado dentro de los 15 minutos.
-5. Dejar expirar la ventana; no prolongarla mediante aperturas repetidas. Verificar que la autorización expirada ya no permite capturar.
+5. Tras confirmar el recibo de entrega, un usuario SiteMember que sea colaborador Staff y Marian Manager puede invocar `verifyRawSourceParity({ limit: 25 })`. El WebMethod aplica rate limit y comprueba hasta 25 recibos recientes `synthetic-qa`; devuelve `checked`, `matched`, `mismatches` y resultados por eventKey. `MISSING_IN_SHAREPOINT` y `SHA256_MISMATCH` generan alertas deduplicadas en `ControlOperativo`. Ante cualquier mismatch, detener el round-trip y abrir revisión; no reintentar escrituras ni alterar el item.
+6. Dejar expirar la ventana; no prolongarla mediante aperturas repetidas. Verificar que la autorización expirada ya no permite capturar.
 
 Un `NOT_OPENED` no se corrige relajando flags, roles, secretos o validaciones. La ventana no habilita por sí misma entrega Graph ni cambia `EXTERNAL_INTEGRATION_READ_ONLY`.
 
