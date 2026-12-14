@@ -247,3 +247,47 @@ test("listPending skips immutable reservations that already have matching delive
     assert.equal(page.nextOffset, 2);
     assert.equal(page.hasMore, false);
 });
+
+
+test("maps envelope metadata to the documented RawSourceOutbox business fields without exposing raw payload", async () => {
+    const store = memoryStore();
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn: async (value) => createHash("sha256").update(String(value), "utf8").digest("hex"),
+    });
+    const envelope = {
+        ...sampleEnvelope,
+        sourceSystem: "WIX_STORES",
+        sourceCollection: "Stores/Orders",
+        sourceRecordId: "order-001",
+        correlationId: "corr-001",
+        traceId: "trace-001",
+        testRunId: "run-001",
+    };
+    const record = {
+        ...sample,
+        serialized: JSON.stringify(envelope),
+        status: "PENDING",
+    };
+    const result = await adapter.reserveEvent(record);
+    const item = result.item;
+    assert.equal(item.eventId, envelope.eventId);
+    assert.equal(item.eventType, envelope.eventType);
+    assert.equal(item.sourceModule, envelope.sourceSystem);
+    assert.equal(item.sourceCollection, envelope.sourceCollection);
+    assert.equal(item.sourceItemId, envelope.sourceRecordId);
+    assert.equal(item.traceId, envelope.traceId);
+    assert.equal(item.correlationId, envelope.correlationId);
+    assert.equal(item.idempotencyKey, record.eventKey);
+    assert.equal(item.schemaVersion, envelope.schemaVersion);
+    assert.deepEqual(item.payload, { storageField: "serialized", contentChecksum: record.contentChecksum });
+    assert.equal(item.payloadHash, createHash("sha256").update(JSON.stringify(envelope.rawPayload), "utf8").digest("hex"));
+    assert.equal(item.contentChecksum, record.contentChecksum);
+    assert.equal(item.deliveryStatus, "PENDING");
+    assert.equal(item.deliveryAttempts, 0);
+    assert.equal(item.environment, "synthetic-qa");
+    assert.equal(item.testRunId, envelope.testRunId);
+    assert.ok(item.createdAt instanceof Date);
+    assert.equal(item.payload.orderId, undefined);
+});
