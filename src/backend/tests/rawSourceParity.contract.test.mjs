@@ -130,19 +130,28 @@ test("parity core alerts and deduplicates mismatches without exposing PII", asyn
         { eventId: "evt-missing", eventKey: "e".repeat(64), sourceDomain: "payments",
           relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos/2026/12",
           fileName: "b.json", itemId: "item-b", contentChecksum: expected },
+        { eventId: "evt-mismatch", eventKey: "f".repeat(64), sourceDomain: "refunds",
+          relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_Reembolsos/2026/12",
+          fileName: "c.json", itemId: "item-c", contentChecksum: expected },
       ];
     },
     verifyItem: async ({ itemId }) => itemId === "item-a"
       ? { ok: true, matched: true, reason: "MATCHED", actualSha256: expected, expectedSha256: expected }
-      : { ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT", actualSha256: null, expectedSha256: expected },
+      : itemId === "item-b"
+        ? { ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT", actualSha256: null, expectedSha256: expected }
+        : { ok: true, matched: false, reason: "SHA256_MISMATCH", actualSha256: "b".repeat(64), expectedSha256: expected },
     notifyOperationalAlert: async (alert) => { alerts.push(alert); return { created: true }; },
   });
-  assert.equal(result.checked, 2);
+  assert.equal(result.checked, 3);
   assert.equal(result.matched, 1);
-  assert.equal(result.mismatches, 1);
-  assert.equal(alerts.length, 1);
-  assert.equal(alerts[0].alertType, "RAW_SOURCE_SHAREPOINT_PARITY_MISMATCH");
-  assert.equal(alerts[0].dedupeKey, "RAW_SOURCE_PARITY_" + "e".repeat(64));
+  assert.equal(result.mismatches, 2);
+  assert.equal(alerts.length, 2);
+  assert.ok(alerts.every((alert) => alert.alertType === "RAW_SOURCE_SHAREPOINT_PARITY_MISMATCH"));
+  assert.deepEqual(alerts.map((alert) => alert.data.reason).sort(), ["MISSING_IN_SHAREPOINT", "SHA256_MISMATCH"]);
+  assert.deepEqual(alerts.map((alert) => alert.dedupeKey).sort(), [
+    "RAW_SOURCE_PARITY_" + "e".repeat(64),
+    "RAW_SOURCE_PARITY_" + "f".repeat(64),
+  ].sort());
   assert.deepEqual(Object.keys(alerts[0].data).sort(), ["eventId", "eventKey", "reason", "sourceDomain"].sort());
 });
 
@@ -157,4 +166,16 @@ test("WebMethod exposes no dependency injection and enforces SiteMember, staff, 
   assert.match(method, /verifyRawSourceParityCore\(payload, \{ traceId \}\)/);
   assert.doesNotMatch(method, /deps\s*=/);
   assert.match(source, /async function requireMarianStaffManager\(traceId\)[\s\S]*?requireStaffCollaboratorAccess\(traceId\)[\s\S]*?requireMarianManager\(traceId\)/);
+});
+
+test("SharePoint parity path and resource request contract remains GET-only", async () => {
+  const source = await readFile(new URL("../exports/sharePointGraph.js", import.meta.url), "utf8");
+  const verifier = source.slice(
+    source.indexOf("export async function verifySharePointDriveItemParity"),
+    source.indexOf("function encodePath", source.indexOf("export async function verifySharePointDriveItemParity"))
+  );
+  assert.match(verifier, /method:\s*"GET"/);
+  assert.match(source, /String\(options\.method \|\| "GET"\)\.toUpperCase\(\) !== "GET"/);
+  assert.match(source, /RAW_GRAPH_PARITY_READ_ONLY/);
+  assert.doesNotMatch(verifier, /method:\s*"(?:POST|PUT|PATCH|DELETE)"/);
 });
