@@ -240,6 +240,11 @@ test('CRON-FISCAL-RECOVERY-04 routes a legacy paid-order queue with root kind to
   const record = (wixDataMock._store.get(C) || []).find(row => row._id === recordId);
   assert.equal(record.status, 'MANUAL_RECONCILIATION_REQUIRED');
   assert.match(record.payload.lastError, /Legacy paid-order recovery lacks the original fiscal payload/);
+  assert.equal(record.attempts, 0, 'manual review is not counted as an automatic retry');
+  const rerun = await CR.runPendingCompensationsJob();
+  assert.equal(rerun.manualRequired, 0, 'manual-review records are excluded from subsequent cron batches');
+  assert.equal(rerun.failed, 0);
+  assert.equal(record.status, 'MANUAL_RECONCILIATION_REQUIRED');
 });
 
 test('CRON-FISCAL-RECOVERY-05 revalidates the native Wix channel and blocks POS orders even when a legacy payload claims WEB', async () => {
