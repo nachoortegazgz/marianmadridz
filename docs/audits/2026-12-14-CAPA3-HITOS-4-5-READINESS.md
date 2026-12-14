@@ -139,3 +139,10 @@ La API oficial CMS Data Collections, en lectura, devolvió 45 colecciones. Entre
 - No se ejecutó ninguna escritura Wix o SharePoint. Se mantienen los gates de solo lectura y captura deshabilitada.
 
 **NO-GO** para cron activo, captura productiva, entrega Graph, replay de cuarentena y cierre de Capa 3 hasta que las comprobaciones de identidad/permisos, despliegue, productores y round-trip se completen.
+
+
+### Verificación de registros CMS RAW (solo lectura)
+
+Se ejecutó `POST /wix-data/v2/items/query` sobre `RawSourceOutbox`, con `paging.limit=1`, selección limitada de metadatos y `returnTotalCount=true`. Resultado: `total=0`, `count=0`, sin siguiente página. No se descargó ni expuso ningún payload y no se realizaron escrituras.
+
+Esto confirma que la colección existe y su esquema está provisionado, pero está vacía: no hay reservas RAW persistidas ni recibos/eventos de recuperación en CMS. Es consistente con que no se ha conectado ningún productor Runtime y con que los gates siguen cerrados. No confundir la prueba de existencia de colección con una prueba de captura, recuperación o entrega.
