@@ -1,5 +1,39 @@
 # Guion del operador humano — Fase 1 Wix Draft + M365
 
+## Corte E3.3 — verificación previa del operador (2026-12-14)
+
+**Base de main tras E3.2:** afcda2cc092b82d08cac11dc6a28c17c7969ad91.  
+**Sitio objetivo:** Marian Madrid, Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e; estado Wix confirmado: Draft, no publicado.  
+**Auditoría Wix READ-ONLY:** [inventario de páginas, Lightboxes, secretos y colecciones](audits/2026-12-14-WIX-READONLY-PREFLIGHT-E3-3.md).
+
+El código de ZONA MARIAN confirma el ID de componente real **#htmlAdmin** (fallback de Velo en src/pages/ZONA MARIAN.gn7mx.js). No inferir el ID desde el nombre del archivo #htmlAdmin.txt.
+
+### Separación obligatoria de credenciales y configuración
+
+#### GitHub Repository Secrets / variables de Actions — Playwright Preview
+
+- **TPV Preview read-only:** secreto WIX_TPV_STORAGE_STATE_JSON. WIX_PREVIEW_URL es el destino de workflow_dispatch/env, con valor aprobado https://www.marianmadrid.es/tpv?rc=test-site; no es una credencial.
+- **Booking Preview:** secreto preferido WIX_BOOKING_STORAGE_STATE_JSON. Los workflows aceptan también el nombre heredado WIX_BOOKING_MEMBER_STORAGE_STATE_JSON como fallback. Ambos se inyectan en el proceso como WIX_BOOKING_STORAGE_STATE_JSON.
+- **Identidad QA TPV para el runner e2e:** WIX_QA_CUSTOMER_NAME, WIX_QA_CUSTOMER_EMAIL, WIX_QA_CUSTOMER_PHONE y WIX_TPV_TEST_CUSTOMER_CONFIRMED=YES. Solo para pruebas sintéticas con escritura expresamente autorizada; no son necesarios para el workflow TPV read-only.
+- **Identidad QA Booking sandbox-write:** WIX_BOOKING_TEST_NAME, WIX_BOOKING_TEST_EMAIL y WIX_BOOKING_TEST_PHONE. El workflow requiere además las entradas manuales confirm_sandbox_writes=true y confirm_notifications_guarded=true; por defecto ambas son false.
+- **Confirmaciones TPV de escritura:** WIX_TPV_E2E_ALLOW_WRITES=YES, WIX_TPV_QA_SITE_CONFIRMED=YES, WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES, WIX_TPV_AUTOMATIONS_GUARDED=YES, WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES y WIX_TPV_FICTITIOUS_TRANSACTIONS=YES, además de WIX_TPV_OPENING_CASH explícito. No activar estas declaraciones para ejecutar este preflight.
+- Los workflows Playwright preparan PLAYWRIGHT_MODULE_ROOT en $RUNNER_TEMP/playwright/node_modules. scripts/playwright-auth.mjs también admite --module-root PATH para sesiones manuales; los runners Booking consumen la variable PLAYWRIGHT_MODULE_ROOT. No almacenar storage state en el repositorio ni en Wix Secrets Manager.
+
+No confundir las variables de entorno que consume un proceso con los nombres del secreto de Actions. Los valores nunca deben aparecer en informes, terminal, commits ni artefactos.
+
+#### Wix Secrets Manager — Graph backend
+
+Nombres esperados:
+- MM_GRAPH_TENANT_ID
+- MM_GRAPH_CLIENT_ID
+- MM_GRAPH_CLIENT_SECRET
+- MM_GRAPH_SITE_ID
+- MM_GRAPH_DRIVE_ID
+- MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY
+
+En el inventario de Wix del 2026-12-14 aparecen los cinco primeros por nombre. MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY no aparece y debe permanecer ausente/desactivado. MM_GRAPH_FOLDER_PATH también aparece como legado; no sustituye el routing explícito del código. No consultar valores secretos.
+
+
 **Estado:** procedimiento preparado; no ejecutado.  
 **Objetivo:** sincronizar el código revisado en Wix Draft/Preview y verificar la preparación M365 sin habilitar entrega externa ni escrituras fiscales.
 
@@ -33,7 +67,7 @@
 4. Resolver cada HtmlComponent por su página/ID en el Editor; no inferir un destino a partir del nombre del fichero. Guardar y revisar los cinco componentes.
 5. Mantener el sitio en Draft. No pulsar Publish. Registrar los IDs de componentes y el SHA de código realmente sincronizado.
 
-## 2. Wix Secrets Manager — cinco secretos Graph
+## 2. Wix Secrets Manager — seis nombres de configuración Graph
 
 En el sitio correcto, crear/verificar los nombres siguientes. Introducir los valores directamente en Wix Secrets Manager; nunca pegarlos en chat, código, documentación ni logs. No leer ni imprimir el Client Secret.
 
@@ -44,6 +78,7 @@ En el sitio correcto, crear/verificar los nombres siguientes. Introducir los val
 | MM_GRAPH_CLIENT_SECRET | Secreto vigente del registro de aplicación autorizado; cargarlo directamente. |
 | MM_GRAPH_SITE_ID | marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba |
 | MM_GRAPH_DRIVE_ID | b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B |
+| MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY | Debe permanecer ausente o desactivada; no crear ni activar en esta fase. |
 
 - MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY: debe permanecer ausente o desactivada.
 - La presencia del nombre no demuestra que el valor sea correcto ni que Runtime pueda leerlo. Registrar solo presencia/ausencia y resultado sanitizado de la comprobación.
@@ -180,10 +215,10 @@ Solo tras confirmar IDs canónicos, grant y existencia de raíces:
 
 ```powershell
 $appId = "7f2fe5bf-b5b2-483a-bafd-d3479e11ffef"
-& .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -ApplicationClientId $appId
+& .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -ApplicationClientId $appId -Months @('2026/12','2027/01')
 ```
 
-VerifyOnly debe permanecer GET-only. Si informa rutas ausentes, detenerse; no ejecutar provisión en este corte sin aprobación específica.
+VerifyOnly debe permanecer GET-only. Comprueba los cuatro marcadores _QA_SINTETICO y las rutas 05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO/AAAA/MM indicadas. Meses por defecto: mes actual y siguiente; se pueden fijar con -Months @('2026/12','2027/01'). Si informa rutas ausentes, detenerse; no ejecutar provisión en este corte sin aprobación específica. La provisión sin -VerifyOnly crea solo esos segmentos de QA, nunca archivos de negocio ni ACL, y requiere autorización M365 independiente.
 
 ## 4. Ventana de captura RAW sintética — TTL 15 minutos
 
