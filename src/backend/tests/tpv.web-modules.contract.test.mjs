@@ -1274,7 +1274,7 @@ test("TPV WebMethods require connected staff authorization and manager gates for
         "tpv/tpvAuditoria.web.js", "tpv/tpvCaja.web.js", "tpv/tpvCatalogo.web.js",
         "tpv/tpvCierres.web.js", "tpv/tpvExport.web.js", "tpv/tpvMovimientos.web.js",
         "tpv/tpvRefunds.web.js", "tpv/tpvAdminMigrations.web.js",
-        "tpv/tpvVentas.web.js",
+        "tpv/tpvUtils.web.js", "tpv/tpvVentas.web.js",
     ];
     for (const path of modules) {
         const content = await source(path);
