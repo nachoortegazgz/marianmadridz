@@ -233,26 +233,30 @@ La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte 
 
 **Anexo teórico de Capa Externa:** no ejecutar sus dominios/rutas en mayúsculas ni sus pasos de limpieza o activación de flags; primero reconciliar con los esquemas vigentes y autorización explícita. No es un runbook operativo.
 
-**Barreras inalteradas:** `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`. No activar cron, escritura externa ni publicación como consecuencia del merge.
+**Barreras inalteradas:** `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`, `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`. No activar cron, escritura externa ni publicación como consecuencia del merge.
 
 **Estado:** RELEASE **NO-GO** comercial/fiscal. Ver [STATE-NOW](STATE-NOW.md) y [guion operador Fase 1](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).
 
 ---
 
-## Corte operativo 2026-12-14 — E2.1 integrado / E2.2 en revisión
+## Corte operativo 2026-12-14 — E2.1, E2.2 y E3.0 integrados
 
-**HEAD de `main` al iniciar E2.2:** `02939ceb06f3ce7055fb730c486c400a35cae7f4` (squash PR #1378).
+**HEAD verificado de `main`:** `31d02b14209dfdbaaeaa19c053e25dbd311f97b3` (squash PR #1380).
 - [x] PR #1376 revisada en SHA `8ded4e09bf73f0478c299c65f956f063e242428d`.
 - [x] PR #1377 integrada en SHA `2e7104f3786f3c28868eebeee5003b6d4b802d18`.
-- [x] PR #1378 / E2.1 integrada: productores eCommerce `orders`, `payments`, `refunds` separados, claim boundary, minimización y tests DI.
-- [x] Revisión de contrato E2.2: normalizar `sourceSystem` a `WIX_ECOMMERCE` y dejar que el writer derive `eventKey` (no se acepta como campo de entrada al envelope); añadir prueba real DI del writer/outbox para los tres dominios.
-- [x] CI PR #1378: Backend offline quality gates run [8362 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506599); Secret scanning run [7615 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382506567).
-- [x] CI post-merge de `main` en `02939ceb06f3ce7055fb730c486c400a35cae7f4`: Backend run [8363 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805510); Secret scanning run [7616 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49382805640).
-- [ ] E2.2: verificador SharePoint GET-only, lector de recibos entregados, WebMethod staff-manager, alertas deduplicadas y cierre documental; pendiente de PR/CI/merge.
-- [ ] Verificar el código E2.2 integrado en el SHA final de `main` y el CI post-merge antes de declarar el hito cerrado.
+- [x] PR #1378 / E2.1 integrada en `02939ceb06f3ce7055fb730c486c400a35cae7f4`: productores eCommerce `orders`, `payments`, `refunds` separados, claim boundary, minimización y tests DI.
+- [x] PR #1379 / E2.2 integrada en `439892c93239a931773205a5883a79ec5d6ee0c8`: paridad SharePoint GET-only, recibos limitados a 25, WebMethod Staff+Marian Manager y alertas deduplicadas.
+- [x] Contrato canónico E2.2: `sourceSystem="WIX_ECOMMERCE"`; el writer deriva `eventKey` desde sistema/dominio/eventId.
+- [x] CI PR #1379: Backend [8371 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49384924159), Gitleaks [7624 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49384924135), Documentation [1117 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49384924016).
+- [x] CI post-merge E2.2: Backend [8372 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49385262044), Secret scanning [7625 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49385262031), Documentation [1118 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49385261775).
+- [x] PR #1380 / E3.0 integrada en `31d02b14209dfdbaaeaa19c053e25dbd311f97b3`: preflight estático Frontend ↔ Editor, rutas ONLINE/PRESENCIAL, `PRICING_PLAN`, query Preview y handshake de cinco widgets; amplía `RUNTIME-TEST-PLAN.md` y QA-EXECUTION-MATRIX.
+- [x] CI PR #1380: Backend offline [8373 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49386542938), Documentation [1122 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49386542941), Secret scanning [7626 SUCCESS](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49386543001). Layer 1/2, suite completa, P0, SDK y ESLint SUCCESS.
+- [ ] CI post-merge E3.0: no se detectó run asociado al SHA en la consulta realizada; verificar si el workflow de push está configurado para este cambio antes de cerrar esa evidencia.
+- [ ] Confirmar sincronización/read-back del SHA Velo en Wix Editor y ejecutar los casos Preview autorizados.
 
 ### Gates que siguen pendientes del operador humano
 
+- [x] Conexión Wix comprobada read-only: sitio Marian Madrid Peluquería y Estética, Site ID correcto, estado Draft, Editor clásico, Velo habilitado, Bookings y Stores V3 instalados. No se ha sincronizado ni publicado código.
 - [ ] Wix Draft/Preview: sincronizar el SHA exacto, comprobar la URL exacta `https://www.marianmadrid.es/tpv?rc=test-site`, identidad QA, read-back y rechazo backend de MEMBER no Staff.
 - [ ] Runner TPV Preview: conservar `WIX_TPV_STORAGE_STATE_JSON` como secreto y empezar en `read-only`; no habilitar `session-open`/`e2e` hasta verificar las siete variables de autorización/fondo y el aislamiento efectivo.
 - [ ] Ventana RAW 15 min: el símbolo real es `openRawSyntheticCaptureWindow` (no `openRawSyntheticQaWindow`). El gate actual `RAW_SOURCE_CAPTURE_MODE="disabled"` impide abrirla; no cambiar el invariante en esta fase.
@@ -264,7 +268,7 @@ La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte 
 - [ ] Resolver `Integrantes: roles []`; no inferir permisos de ese resultado.
 - [ ] Inventariar PA-01..PA-05 y prohibir escritores paralelos por dominio/ruta entre Power Automate, Wix, cron, Graph y operador.
 - [ ] Verificar árbol `_QA_SINTETICO/AAAA/MM` en raíces autorizadas 05/06/07/08 con `Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly`. No crear rutas ausentes sin reconciliar el allowlist; el transporte RAW actual cubre 06/07/08 y 05 es área de paquetes trimestrales.
-- [ ] Automatizar Playwright Agenda dual (QA-011/QA-012), devolución Runtime (QA-040) y round-trip físico Capa 3.
+- [ ] Completar Playwright Preview para compra de bono PRICING_PLAN (QA-013), agenda dual/concurrencia (QA-011/QA-012), devolución Runtime (QA-040), preservación de `?rc=test-site` y round-trip físico Capa 3.
 - [ ] Mantener `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, AEAT/fiscal/staff writes bloqueados y **RELEASE: NO-GO**.
 
 ### Limpieza QA y cutover
