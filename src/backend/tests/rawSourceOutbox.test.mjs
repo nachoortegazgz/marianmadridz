@@ -103,7 +103,7 @@ test("raw outbox reservation satisfies the live Wix CMS required field contract"
     assert.ok(result.item.occurredAt instanceof Date);
 });
 
-test("reservation rejects envelopes missing fields required by the physical CMS collection", async () => {
+test("reservation rejects envelopes missing the required raw payload object", async () => {
     const store = memoryStore();
     const adapter = createRawSourceOutboxAdapter({
         getItemFn: store.getItem,
@@ -111,7 +111,7 @@ test("reservation rejects envelopes missing fields required by the physical CMS 
         hashFn: async () => "b".repeat(64),
     });
     await assert.rejects(
-        adapter.reserveEvent({ ...sample, serialized: JSON.stringify({ ...sampleEnvelope, eventType: undefined }) }),
+        adapter.reserveEvent({ ...sample, serialized: JSON.stringify({ ...sampleEnvelope, rawPayload: undefined }) }),
         { code: "RAW_OUTBOX_PHYSICAL_REQUIRED_FIELDS_MISSING" }
     );
 });
