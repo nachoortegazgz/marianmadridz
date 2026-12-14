@@ -211,7 +211,7 @@ test("does not contact Graph when the attempt audit event cannot be appended", a
 
 test("quarantines malformed but addressable reservations without delivering them", async () => {
     const phases = [];
-    const malformed = { ...pending, environment: "production" };
+    const malformed = { ...pending, serialized: null };
     const result = await recoverPendingRawSourceEvents({
         recoveryRunId: "run-quarantine-001",
         outbox: {
