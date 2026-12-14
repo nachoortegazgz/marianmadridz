@@ -1168,3 +1168,6 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - También existen CitasF2, ControlOperativo, MovimientosCaja, RegistrosHorariosStaff y TransaccionesTPV.
 - Corrige la afirmación histórica de que RawSourceOutbox faltaba: su existencia/esquema están confirmados, pero no su escritura efectiva en Runtime ni los registros/wiring/round-trip.
 - No se modificó Wix CMS ni SharePoint. Readiness sigue NO-GO por deploy/secretos, productores, ACL Graph, estructura QA y replay. Detalle: [readiness Capa 3](audits/2026-12-14-CAPA3-HITOS-4-5-READINESS.md).
+
+
+- Consulta CMS de `RawSourceOutbox` con `returnTotalCount=true`: total 0 registros; muestra vacía. La colección y su esquema existen, pero no hay eventos RAW almacenados. Consulta solo lectura, sin payloads ni escrituras.
