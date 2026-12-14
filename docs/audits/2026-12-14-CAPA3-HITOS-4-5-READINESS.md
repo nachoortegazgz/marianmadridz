@@ -65,3 +65,26 @@ Se añadieron cambios de ingeniería en la misma rama:
 - El cron queda programado pero inerte bajo el gate actual. No habilita escrituras ni demuestra Graph Runtime.
 
 **Por tanto, el alcance de esta PR es una implementación parcial segura y verificable; todavía no autoriza declarar Capa 3 completada.**
+
+
+## Revalidación de estado y CI — PR #1357 (2026-12-14)
+
+La implementación parcial descrita arriba se encuentra ahora en la PR #1357 (rama `feat/capa3-hitos-4-5-clean-20261214`), HEAD `4658572102f7a089272c016f029db568dfde52cf`. La revisión de workflows asociados a ese SHA confirma:
+
+- Backend offline quality gates, run `49193591985`: SUCCESS. Layer 1, Layer 2, suite offline completa, pruebas P0 modificadas, verificadores SDK Wix y ESLint finalizaron SUCCESS.
+- Secret scanning full-history, run `49193591944`: SUCCESS.
+- SharePoint PowerShell syntax, run `49193591927`: SUCCESS.
+- Documentation quality, run `49193591939`: SUCCESS para los enlaces Markdown cambiados; el chequeo global aparece SKIPPED.
+- `npm audit` y la carga del informe aparecen SKIPPED en el workflow; no se declara auditoría de dependencias limpia.
+
+Esta evidencia sustituye las menciones históricas a PR #1356 como rama vigente. La PR #1357 sigue abierta y Draft, no está fusionada.
+
+### Pendientes que siguen siendo bloqueantes
+
+1. Productores reales: no hay llamadas conectadas desde handlers Bookings/eCommerce, TPV/caja, fichajes o snapshots al writer RAW. El inventario P0-01 identifica los hechos fuente, pero no autoriza copiar DTOs sin minimización/whitelist, clasificación de PII, claves idempotentes por revisión y pruebas de no-abort. El gate actual y el modo disabled se mantienen.
+2. Reproceso de cuarentena: no existe aún un comando de replay. La cuarentena actual suprime la reserva original sin mutarla; un replay seguro debe insertar un evento nuevo enlazado y tener idempotencia independiente, revisión de causa, autorización, prevención de doble envío y pruebas de concurrencia. No se simula con una recuperación normal.
+3. M365: el script `-VerifyOnly` no se ha ejecutado en el tenant con ClientId real. No existe evidencia nueva del grant efectivo `Sites.Selected` ni de los subárboles QA.
+4. Wix: no se ha validado en runtime el job, los secretos Graph ni la entrega CMS/Graph. La colección/outbox y las rutas QA físicas requieren comprobación viva antes de cualquier round-trip.
+5. Cron: el código está programado pero retorna `BLOCKED_READ_ONLY` mientras el latch siga activo. No es una automatización operativa ni debe habilitarse por el mero hecho de pasar CI.
+
+**Decisión vigente: NO-GO para cierre completo de Capa 3 y NO-GO para producción.** La validación CI offline de la implementación parcial es satisfactoria, pero no sustituye las pruebas físicas ni los controles externos. No cambiar `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"`, ni el núcleo AEAT.
