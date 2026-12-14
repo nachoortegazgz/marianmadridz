@@ -1,3 +1,41 @@
+# Estado vigente — corte 2026-12-14 18:20 Europe/Madrid
+
+**HEAD de `main` al actualizar este PR:** `de740ba503067c65689926f55e23dcbfe16f92c7` (PR #1364 mergeada en `9a2ca731f752902eea23449453d1ac8bf9b18b19`; después se añadió el anexo teórico `CAPA-EXTERNA-ANEXO-DETALLES-IMPLEMENTACION.md`).
+
+## Cambios integrados después del corte anterior
+
+- **PR #1361 / Lote A:** merge `1bdd6edfaa9de869cf472aca2b33c3d47f2eb91b`; contratos de compensación fiscal, revisión manual y autorización de exportación. CI del HEAD de PR: suite 1511/1511; Backend y Secret scanning SUCCESS.
+- **PR #1362 / Lote B:** merge `dd49d9c6de66f8bebac6c28750466f0e3a0cd88f`; hardening del bridge de confirmación, sanitización de modales TPV y modal de cierre Z. CI del HEAD de PR: suite 1515/1515; Backend y Secret scanning SUCCESS.
+- **PR #1363 / Lote D:** merge `87e8cac2cd6a2076cc113a98a71abdec1053c307`; 26 WebMethods de los diez módulos TPV restringidos a `Permissions.SiteMember` y guard de colaborador Staff, directamente o mediante `resolveTpvContext`. Cierre Z y los dos métodos de migración/QA requieren además `requireMarianManager`. También se endurecieron `getEventoPorId`, `registrarAjusteHorario` y los dos WebMethods de configuración fiscal. CI del HEAD exacto `54d9d431fcc21e19705ec794d2e42663ddeee181`: Layer 1 709/709, Layer 2 472/472, suite 169/169 con 1516/1516 tests, Documentation quality y Secret scanning SUCCESS.
+- **PR #1364 / corrección post-merge:** merge `9a2ca731f752902eea23449453d1ac8bf9b18b19`; ordena el guard de `generarCierreZ` (primero colaborador Staff, después dirección), corrige el comentario obsoleto de `#htmlTPV.txt` y fija el orden mediante contrato. Backend offline quality gates, Documentation quality y Secret scanning SUCCESS sobre HEAD `35c59362b49e870bb5bc0b4a8217732572ac4502`.
+
+## Seguridad y límites vigentes
+
+- La autorización backend TPV está cerrada en código offline: SiteMember + colaborador Staff; dirección adicional para cierre Z y migraciones. La visibilidad de página Wix no sustituye estos guards.
+- `isCajero` / `LEGACY_CASHIER_ROLES` se conservan: existe un consumidor legacy activo en `security.web.js`; no se retiraron a ciegas.
+- El wrapper `aeatGatewayBridge.web.js` y los módulos AEAT no se modificaron; el aislamiento del núcleo fiscal sigue intacto.
+- `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"` y `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` permanecen sin cambios.
+- **Lote E — productores RAW: NO implementado.** No se conectaron productores. El contrato real solo acepta los dominios canónicos en minúsculas `bookings`, `tpv`, `cash`, `labor` (no `RESERVAS` ni `CIERRES_Z`); los sourceSystem admitidos están definidos por los esquemas de dominio. No se ha acreditado una señal backend confiable para diferenciar Preview de Live. No etiquetar eventos reales como `synthetic-qa`. `registrarFichaje` sigue bloqueado antes de persistir por `WRITES_ENABLED=false`; `_persistBooking` guarda una proyección `CitasF2`, no un payload fuente nativo bruto. No forzar estos límites.
+- **Jobs:** `src/backend/jobs.config` contiene **17 entradas** en el HEAD revisado, incluida `recoverRawSourceOutboxJob`. La cifra de 16 es obsoleta. No habilitar cron por esta actualización documental.
+- Wix sigue sin sincronización/publicación Runtime acreditada; sitio conocido en estado Draft. No se ha probado el SHA desplegado.
+- SharePoint: las lecturas del 2026-12-14 detectaron ausentes las raíces 05 y 07 y las rutas QA comprobadas; grant app-only efectivo en el sitio canónico, ACL efectiva y token Runtime no acreditados.
+- `RawSourceOutbox` existe en Wix CMS (revisión 19), pero la última consulta documentada devolvió cero registros. No hay insert Runtime ni round-trip Graph/SharePoint acreditados.
+- Power Automate no está certificado como desplegado/configurado/ejecutándose.
+- El anexo recién añadido `docs/architecture/CAPA-EXTERNA-ANEXO-DETALLES-IMPLEMENTACION.md` es un diseño teórico no validado contra el contrato de código. No usarlo como instrucción de implementación mientras no se reconcilien sus dominios en mayúsculas, rutas propuestas, recuento de cron y recomendaciones de limpieza/activación de flags con los esquemas y gates vigentes. La captura RAW sigue bloqueada.
+
+## Decisión
+
+**RELEASE: NO-GO comercial y fiscal.** CI offline verde acredita únicamente los SHA ensayados. No autoriza publicación, escrituras M365/SharePoint, captura RAW, cron, cargos, firma fiscal productiva ni remisiones AEAT.
+
+## Próxima secuencia
+
+1. Ejecutar el guion humano de [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md), empezando por comprobaciones GET-only y sin activar delivery.
+2. Resolver y documentar Preview/Live con una señal backend confiable antes de retomar el Lote E.
+3. Obtener autorización y evidencia de estructura/ACL/grant/secretos sobre el destino canónico; solo después ejecutar smokes en Preview y round-trip sintético aislado.
+4. Implementar replay de cuarentena y cableado RAW por PRs separadas con payloads reales minimizados, idempotencia y CI completo.
+5. Mantener RELEASE NO-GO hasta Runtime, M365, hardware, aceptación fiscal y aprobación expresa.
+
+---
 ## Ejecución P0 raw-source — 2026-12-13
 
 - **P0-01 PASS documental:** inventario de 45 colecciones Wix, productores y fuentes SSOT; no es prueba Runtime. Ver [informe P0-01](audits/2026-12-13-P0-01-WIX-SSOT-PRODUCER-INVENTORY.md).
