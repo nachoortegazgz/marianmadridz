@@ -1,7 +1,7 @@
 
 ## Corte vigente E3.3 — 2026-12-14
 
-**Base de main tras E3.2:** afcda2cc092b82d08cac11dc6a28c17c7969ad91.  
+**HEAD de main tras E3.3:** 817ec37c8d4bf2cb886e02fb8366d71aed33ac52 (squash PR #1384).  
 **Estado de release:** NO-GO comercial/fiscal. Ningún merge autoriza publicación Wix, captura RAW, entrega SharePoint, escrituras comerciales, cargos ni remisiones AEAT.
 
 ### Hitos integrados
@@ -9,13 +9,13 @@
 - [x] PR #1380 — E3.0 preflight Editor/Preview; merge 31d02b14209dfdbaaeaa19c053e25dbd311f97b3.
 - [x] PR #1382 — E3.1 autorización TPV y kill switch independiente legacy; merge 363f75101387308b9607144573cef9edd1684f1b.
 - [x] PR #1383 — E3.2 Preview, auditoría XSS y contrato C3 2.0.0 condicionado; merge afcda2cc092b82d08cac11dc6a28c17c7969ad91. Backend offline quality gates y Gitleaks SUCCESS en el SHA de PR.
-- [ ] PR #1384 / E3.3 — completar provisionador M365 AAAA/MM, recuperación documental y preflight Wix READ-ONLY; esperar Backend, Documentation/Markdown, Secret scanning y PowerShell syntax SUCCESS antes de squash merge.
+- [x] PR #1384 / E3.3 — provisionador M365 AAAA/MM, recuperación documental y preflight Wix READ-ONLY fusionados; merge 817ec37c8d4bf2cb886e02fb8366d71aed33ac52. Backend, Documentation, Secret scanning y PowerShell syntax SUCCESS.
 
 ### E3.3 — operador humano pendiente
 - [x] Preflight Wix GET/POST-read-only: 9 páginas estáticas, 2 dinámicas, 45 colecciones CMS y 20 nombres de secretos inventariados; sin lectura de valores ni ítems.
 - [x] Confirmar estado Wix Draft y selector administrativo Velo #htmlAdmin en ZONA MARIAN.gn7mx.js.
 - [x] Documentar límite de API: no hay inventario público de Lightboxes; ConfirmacionReserva aparece en el código fuente, pero el operador debe comprobar su existencia en Editor.
-- [ ] Ejecutar manualmente el preflight SharePoint VerifyOnly con identidad administrativa autorizada, ClientId verificado y meses 2026/12 + 2027/01. No crear carpetas en esta sesión.
+- [ ] Ejecutar manualmente el preflight SharePoint VerifyOnly con identidad administrativa autorizada, ClientId verificado y meses 2026/12 + 2027/01. No se ha ejecutado Graph ni se han creado carpetas.
 - [ ] Si faltan rutas, solicitar autorización administrativa independiente antes de ejecutar el modo de provisión (POST Graph).
 - [ ] Verificar en GitHub Repository Secrets los nombres Playwright; mantener separado Wix Secrets Manager. Nunca exponer valores.
 - [ ] Confirmar Lightboxes, ACL de colecciones, automatizaciones y notificaciones en sus paneles específicos.
