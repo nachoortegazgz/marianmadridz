@@ -1089,3 +1089,13 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - Commit `e74ab8f3e121116a91b13918d09a14dd002a9848` restaura el read-back C3 original y aplica `rawGraphFetch` al read-back RAW. CI posterior pendiente.
 - Intentos inmutables, cuarentena, CAS distribuido, concurrencia y cron siguen pendientes. No se habilita el cron.
 - No se ejecutan escrituras Wix CMS/SharePoint/Power Automate. `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RAW_SOURCE_CAPTURE_MODE="disabled"` permanecen.
+
+
+## Recuperación RAW concurrente — Hito 3 (2026-12-14)
+
+- `rawSourceRecoveryLock.js`: lock global sobre ControlOperativo mediante el claim CAS/fencing ya desplegado en `webhookEventClaims.js`. Usa identidad determinista, `traceId` como owner token, `version` como fencing generation y `expiresAt` como lease. No amplía el esquema CMS ni utiliza campos retirados.
+- `rawSourceRecoveryAdmin.web.js`: punto de entrada manual exclusivo de Admin, lote máximo 25; el gate `EXTERNAL_INTEGRATION_READ_ONLY=true` devuelve BLOCKED antes de leer/escribir outbox o lock.
+- `rawSourceRecoveryLock.test.mjs` cubre exclusión mutua, BUSY, takeover por expiración, fencing del propietario anterior y fallo de almacenamiento. Incluida en Layer 2.
+- Hito 1 validado offline en SHA `57fba88663f4ec8546688c932a353b209cc79b4c`: Backend quality gates run 8191 SUCCESS (Layer 1, Layer 2, suite offline, P0 y ESLint).
+- Hito 3: código y pruebas añadidos; CI del SHA que incorpora el lock pendiente. No se ha ejecutado Wix Runtime ni se ha probado CAS físico.
+- No se activa cron, no se realizan escrituras CMS/SharePoint/Power Automate y no se cambia `RAW_SOURCE_CAPTURE_MODE="disabled"` ni el gate externo.
