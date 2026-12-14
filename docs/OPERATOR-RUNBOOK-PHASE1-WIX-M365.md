@@ -6,6 +6,8 @@
 ## 0. Precondiciones y límites
 
 > El anexo teórico `docs/architecture/CAPA-EXTERNA-ANEXO-DETALLES-IMPLEMENTACION.md` añadido recientemente no es fuente ejecutable: sus dominios y algunas rutas difieren del contrato de `rawSharePointRouting.js` y de los esquemas versionados. No ejecutar su limpieza de colecciones ni su secuencia de activación de flags.
+>
+> Wix ofrece `siteWindow.viewMode()` para distinguir Preview/Site en frontend, pero no es una señal de autorización backend. `siteWindow.env()` distingue rendering backend/browser y la documentación advierte que Preview no usa SSR; tampoco acredita el contexto de una llamada a WebMethod. No aceptar un parámetro enviado por el navegador como prueba de `synthetic-qa`.
 
 - Repositorio: nachoortegazgz/marianmadridz; partir del main aprobado y anotar su SHA.
 - Sitio Wix: Marian Madrid Peluquería y Estética, Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e.
@@ -194,3 +196,5 @@ Detener el procedimiento ante un grant duplicado/ambiguo, raíz existente con ti
 
 - [New-MgSitePermission — Microsoft Learn](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.sites/new-mgsitepermission?view=graph-powershell-1.0)
 - [Create a new folder in a drive — Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0)
+- [Wix siteWindow.viewMode()](https://dev.wix.com/docs/sdk/frontend-modules/window/view-mode)
+- [Wix siteWindow.env()](https://dev.wix.com/docs/sdk/frontend-modules/window/rendering/env)
