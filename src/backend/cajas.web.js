@@ -37,6 +37,8 @@ import {
     TPV_LEDGER_SOURCE,
     TPV_COLLECTIONS,
     normalizeMovementKeys,
+    AEAT_TPV_FISCAL_WRITES_ENABLED,
+    resolveAeatEnvironment,
 } from "backend/internalConfig";
 
 import {
@@ -53,7 +55,7 @@ import { buildVerifactuQrUrl } from "backend/aeatQr";
 
 
 import { SECRETS } from "backend/mmSecrets";
-import { getMyStaffContext, requireCajero, rateLimiter } from "backend/security";
+import { getMyStaffContext, requireStaffCollaboratorAccess, rateLimiter } from "backend/security";
 import { hashSHA256, hashChain } from "backend/securityEngine";
 
 import {
@@ -648,10 +650,12 @@ function _resolveFiscalBase({ amount, taxRate, taxBase, taxAmount, irpfWithholdi
 // REGISTER MANUAL TRANSACTION
 // ============================================================================
 
-export const registerManualTransaction = webMethod(Permissions.SiteMember, async (payload) => {
+async function _registerManualTransactionInternal(payload, { requireStaffAccess = true } = {}) {
     const traceId = payload?.traceId || makeTraceId("manual-tx");
     try {
-        await requireCajero(traceId);
+        if (requireStaffAccess) {
+            await requireStaffCollaboratorAccess(traceId);
+        }
         const transactionId = _safeTrim(payload?.transactionId);
         if (!transactionId || transactionId.length > 128) {
             return {
@@ -896,6 +900,25 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
 
         const taxableBaseOrNonSubjectAmount = fiscalCalc.base;
         const taxAmount = fiscalCalc.taxAmount;
+
+        // The legacy writer must not allocate a fiscal sequence, acquire the
+        // ledger lock, sign, create a Veri*Factu QR or persist a parallel record
+        // while the canonical AEAT TPV write gate is closed.
+        if (AEAT_TPV_FISCAL_WRITES_ENABLED !== true) {
+            return {
+                status: "ERROR",
+                data: null,
+                error: {
+                    code: "FISCAL_WRITES_DISABLED",
+                    message: "El writer fiscal legacy permanece deshabilitado por el gate AEAT.",
+                },
+                traceId,
+            };
+        }
+        const fiscalEnvironment = resolveAeatEnvironment("TEST_EXTERNAL");
+        if (fiscalEnvironment !== "TEST_EXTERNAL") {
+            throw new Error("AEAT_ENVIRONMENT_NOT_ENABLED");
+        }
 
         const ledgerLock = await acquireFiscalLedgerLock(traceId);
         let retainLedgerLock = false;
@@ -1372,10 +1395,17 @@ export const registerManualTransaction = webMethod(Permissions.SiteMember, async
                 message: norm.code === "PERIOD_CLOSED"
                     ? "El periodo fiscal esta cerrado."
                     : "No se pudo completar la operacion fiscal.",
+                traceId,
             },
+            traceId,
         };
     }
-});
+}
+
+export const registerManualTransaction = webMethod(
+    Permissions.SiteMember,
+    async (payload) => _registerManualTransactionInternal(payload)
+);
 
 // ============================================================================
 // UPDATE CAJA ACTUAL
@@ -1563,7 +1593,7 @@ export async function registerBookingPayment(bookingIds, totalAmount, method, me
         ? VAT_ACCRUAL_APLICACION_ANTICIPO
         : m.vatAccrualStatus || VAT_ACCRUAL_DEVENGADO;
 
-    return await registerManualTransaction({
+    return await _registerManualTransactionInternal({
         totalAmount,
         paymentMethod: method,
         movementType: m.movementType || "VENTA_ONLINE",
@@ -1599,7 +1629,7 @@ export async function registerBookingPayment(bookingIds, totalAmount, method, me
         tipoFactura: m.tipoFactura || null,
         correctionReason: m.correctionReason || null,
         previousInvoiceId: m.previousInvoiceId || null,
-    });
+    }, { requireStaffAccess: false });
 }
 
 // ============================================================================
@@ -1818,9 +1848,7 @@ export const getMovimientoByBooking = webMethod(
         }
 
         try {
-            // SiteMember only proves authentication. Fiscal ledger details are
-            // restricted to authorized cashier/admin staff, not every member.
-            await requireCajero(traceId);
+            await requireStaffCollaboratorAccess(traceId);
 
             const canonical = await dalQuery(MOVIMIENTOS_CAJA_COL)
                 .hasSome("linkedBookingIds", [cleanId])
@@ -1895,11 +1923,16 @@ export const getMovimientoByBooking = webMethod(
                 bookingId: cleanId,
                 error: err?.message,
             });
+            const accessDenied = err?.code === "FORBIDDEN" || err?.code === "UNAUTHORIZED";
             return {
                 status: "ERROR",
                 meta: { traceId },
                 data: null,
-                error: { code: "LEDGER_LOOKUP_FAILED", message: "Ledger lookup failed", traceId },
+                error: {
+                    code: accessDenied ? err.code : "LEDGER_LOOKUP_FAILED",
+                    message: accessDenied ? err.message : "Ledger lookup failed",
+                    traceId,
+                },
             };
         }
     }

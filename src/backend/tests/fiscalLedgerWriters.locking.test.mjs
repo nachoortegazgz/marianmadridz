@@ -60,7 +60,7 @@ test("FISCAL-CHAIN-03 legacy cashier Z writer is retired and Ticket Z is canonic
 
 test("FISCAL-CHAIN-04 manual writer revalidates closed period after acquiring the lock", async () => {
   const code = await source("cajas.web.js");
-  const start = code.indexOf("export const registerManualTransaction");
+  const start = code.indexOf("async function _registerManualTransactionInternal");
   const acquire = code.indexOf("acquireFiscalLedgerLock(traceId)", start);
   const recheck = code.indexOf("_assertPeriodNotClosed(operationDate, traceId)", acquire);
   const lastMovement = code.indexOf("const lastMovement = await _getLastMovement()", acquire);

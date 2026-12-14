@@ -47,7 +47,7 @@ import {
 } from "backend/internalConfig";
 
 import { makeTraceId, _safeTrim, _roundMoney, parseFiniteNumber, withTimeout } from "public/mmUtils";
-import { requireCajero, requireAdmin, getTpvIdentityContext, rateLimiter } from "backend/security";
+import { requireStaffCollaboratorAccess, requireMarianManager, getTpvIdentityContext, rateLimiter } from "backend/security";
 import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
 
@@ -496,26 +496,27 @@ async function _getBusinessTaxId() {
 export const getQuarterlyTaxSummary = webMethod(Permissions.SiteMember, async (year, quarter, options = {}) => {
   const traceId = options.traceId || makeTraceId("tax-303");
   try {
-    await requireCajero(traceId);
+    await requireStaffCollaboratorAccess(traceId);
     const identity = await getTpvIdentityContext(traceId);
     await _rateLimitOrThrow("fiscal.getQuarterlyTaxSummary", identity.operatorId, traceId);
     return await getQuarterlyTaxSummaryInternal(year, quarter, { ...options, traceId });
   } catch (err) {
     log.error("getQuarterlyTaxSummary failed", { error: err?.message, traceId });
-    return { status: "ERROR", data: null, error: _toPublicError(err, "TAX_SUMMARY_FAIL") };
+    return { status: "ERROR", data: null, error: { ..._toPublicError(err, "TAX_SUMMARY_FAIL"), traceId }, traceId };
   }
 });
 
-export const getLibroRegistroFacturasExpedidas = webMethod(Permissions.Admin, async (year, quarter, options = {}) => {
+export const getLibroRegistroFacturasExpedidas = webMethod(Permissions.SiteMember, async (year, quarter, options = {}) => {
   const traceId = options.traceId || makeTraceId("libro-registro");
   try {
-    await requireAdmin(traceId);
+    await requireStaffCollaboratorAccess(traceId);
+    await requireMarianManager(traceId);
     const identity = await getTpvIdentityContext(traceId);
     await _rateLimitOrThrow("fiscal.getLibroRegistroFacturasExpedidas", identity.operatorId, traceId);
     return await getLibroRegistroFacturasExpedidasInternal(year, quarter, { ...options, traceId });
   } catch (err) {
     log.error("getLibroRegistroFacturasExpedidas authorization failed", { error: err?.message, traceId });
-    return { status: "ERROR", data: null, error: _toPublicError(err, "LIBRO_REGISTRO_FAIL") };
+    return { status: "ERROR", data: null, error: { ..._toPublicError(err, "LIBRO_REGISTRO_FAIL"), traceId }, traceId };
   }
 });
 
