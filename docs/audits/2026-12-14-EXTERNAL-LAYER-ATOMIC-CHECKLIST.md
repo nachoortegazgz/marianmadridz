@@ -20,8 +20,8 @@ Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
 | EXT-01 | Separar captura local RAW del transporte Graph | DONE | PR #1351 integrada; captura sintética no invoca Graph. |
 | EXT-02 | Mantener captura deshabilitada por defecto | DONE | `RAW_SOURCE_CAPTURE_MODE="disabled"`. |
 | EXT-03 | Mantener gate de entrega externa | DONE | `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se autoriza escritura externa. |
-| EXT-04 | Política acotada 401/429/5xx/red | PARTIAL | Política y tests offline; transporte RAW PUT/read-back aplica rawGraphFetch. Las lecturas auxiliares de descubrimiento/resolución de carpetas no están cubiertas por el mismo wrapper. |
-| EXT-05 | Renovación real de token tras 401 | PARTIAL | Client credentials conectado en `rawGraphFetch`; falta cubrir todas las peticiones de descubrimiento/resolución de carpetas. |
+| EXT-04 | Política acotada 401/429/5xx/red | DONE (offline CI) | Todas las peticiones Graph RAW —descubrimiento de drive, resolución de carpetas, reconciliación 409/412, PUT y read-back— usan `rawGraphRequest`/`rawGraphFetch` con retry policy. Backend run 8236 SUCCESS; Runtime no probado. |
+| EXT-05 | Renovación real de token tras 401 | DONE (offline CI) | Todas las peticiones Graph RAW comparten token getter y refresh callback; un 401 provoca un único refresh. C3 conserva el requester previo. Backend run 8236 SUCCESS; Runtime no probado. |
 | EXT-06 | Reintentos en PUT RAW | DONE (código/offline CI) | Integrado en rawGraphFetch; Backend quality gates run 8205 SUCCESS en SHA 845dd7560e70aeddf4e9e5b955ec1e7a007d833d. |
 | EXT-07 | Reintentos en read-back RAW | DONE (offline CI) | RAW read-back usa rawGraphFetch y verifica SHA-256; Backend run 8227 SUCCESS. Wix Runtime no probado. |
 | EXT-08 | Preservar el transporte C3 | DONE (offline CI) | C3 read-back conserva el flujo previo; regresión corregida y suite offline del SHA 1ff54baaa5b39a027e42bb41b9a771a498596b61 SUCCESS (Backend run 8227). |
@@ -46,7 +46,7 @@ Base: `ed43e466643e82ba1f1db8b8a7f7b84fa35ebd25`
 
 ### Hito 1 — Transporte confiable y no regresivo
 
-**Estado: DONE en offline CI.** SHA `57fba88663f4ec8546688c932a353b209cc79b4c`; Backend quality gates run 8191 SUCCESS, incluyendo Layer 1, Layer 2, suite offline completa, pruebas P0 y ESLint. Secret scanning y Documentation quality de ese SHA deben constar como SUCCESS antes de considerar la PR mergeable.
+**Estado: DONE en offline CI.** PR #1352 fusionada en `main` como `a028f98eab650cae2d2cffa66b90b2a42cffa330`; Backend run 8235 SUCCESS, Documentation run 1009 SUCCESS y Secret scanning run 7488 SUCCESS. PR #1353 amplió refresh 401 a todas las peticiones RAW y se fusionó como `a894cacb157caaa4772e87a8d9f78f7a13115fd5`; Backend run 8236 SUCCESS y Secret scanning run 7489 SUCCESS. npm audit SKIPPED por configuración.
 1. Corregir separación C3/RAW en read-back.
 2. Cubrir PUT/read-back con retry policy.
 3. Probar 401, 429, 5xx, red incierta, 409/412 y checksum divergente.
@@ -126,12 +126,13 @@ Salida: evidencia Runtime y decisión GO/NO-GO separada.
 
 ## Hito 2 — verificación CI final
 
-- SHA: 1c60470bec852b3e2e43bc74d653e49d03e6870f.
+- SHA de código append-only: `1ff54baaa5b39a027e42bb41b9a771a498596b61`.
 - Backend offline quality gates run 8227 SUCCESS: Layer 1, Layer 2, suite offline completa, P0, Wix Cart/Transactions/TPV SDK y ESLint SUCCESS.
 - Documentation quality run 1001 SUCCESS; Markdown local links SUCCESS.
-- Secret scanning run 7477 SUCCESS.
+- Secret scanning run 7480 SUCCESS.
 - npm audit y upload del informe SKIPPED por configuración del workflow; no se declara audit PASS.
 - La primera ejecución del Hito 2 (run 8223) detectó un fixture de cuarentena incompleto; se corrigió añadiendo identidad de evento/dominio/fecha. El run 8224 validó el SHA de corrección y el run 8227 validó el endurecimiento de idempotencia de cuarentena entre run IDs. No se oculta el fallo intermedio.
+- Fix adicional de refresh Graph para todas las peticiones RAW fusionado en PR #1353; CI de esa PR: Backend run 8236 SUCCESS y Secret scanning run 7489 SUCCESS.
 - Runtime CMS/Graph, CAS físico, ACL Graph, automatización y round-trip siguen sin validarse.
 
 ## Verificación SharePoint canónica de solo lectura — 2026-12-14
@@ -149,3 +150,10 @@ Salida: evidencia Runtime y decisión GO/NO-GO separada.
 - El writer RAW transforma una ruta canónica 08/01/... en 08/_QA_SINTETICO/01/... según syntheticQaPath. Se consultó ese destino exacto y los QA roots de 05/06/07/08: no existen actualmente. La estructura dinámica year/month tampoco está provisionada.
 - Esta lectura actualiza el estado de provisionamiento: la existencia de las ocho raíces oficiales sí está confirmada; el subárbol QA y las rutas temporales siguen ausentes. No crear carpetas bajo el gate read-only.
 - Informe actualizado: audits/2026-12-14-SHAREPOINT-RAW-TARGET-READONLY-VERIFICATION.md.
+
+## PR #1353 — refresh 401 en todas las peticiones RAW (2026-12-14)
+
+- El requester RAW inyectable se usa en enumeración de drives, root, resolución de todos los segmentos, lectura del elemento existente al reconciliar 409/412, PUT y read-back.
+- Todas las peticiones RAW pasan por la misma política retry/refresh 401/429/5xx; C3 mantiene el requester existente.
+- PR #1353 fusionada en `main` como `a894cacb157caaa4772e87a8d9f78f7a13115fd5` tras Backend quality gates run 8236 SUCCESS y Secret scanning run 7489 SUCCESS.
+- No acredita token/Graph Runtime real; no se ejecutaron escrituras ni se abrió el gate.
