@@ -21,6 +21,10 @@ h1,h2,.booking-price{font-family:"Libre Baskerville",Georgia,serif;font-weight:4
 button{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
 :focus-visible{outline:2px solid var(--mm-accent);outline-offset:3px}
 
+
+.widget-developer-panel{margin:0 0 18px;padding:16px 18px;border:1px solid #d9c9ad;border-radius:14px;background:linear-gradient(135deg,#fffdf8,#f7f1e7);color:#30291f;box-shadow:0 8px 24px rgba(35,30,22,.06);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.widget-developer-panel[hidden]{display:none!important}.widget-developer-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.widget-developer-kicker{margin:0 0 4px;color:#8a6a3d;font-size:10px;font-weight:800;letter-spacing:.13em}.widget-developer-panel h2{margin:0 0 5px;font:600 18px Georgia,serif;color:#30291f}.widget-developer-panel p{margin:0;color:#665d52}.widget-developer-tag{padding:5px 8px;border:1px solid #d9c9ad;border-radius:99px;color:#80623c;font-size:10px;font-weight:800;white-space:nowrap}.widget-developer-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.widget-developer-actions button{min-height:38px;padding:8px 12px;border:1px solid #d6c6a9;border-radius:8px;background:#fff;color:#463a2b;font:600 12px inherit;cursor:pointer}.widget-developer-actions button:disabled{opacity:.55;cursor:wait}.widget-developer-checks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.widget-developer-check{min-width:0;padding:8px 9px;border:1px solid #e8e1d8;border-radius:9px;background:#fff;color:#655d54;font-size:11px;overflow-wrap:anywhere}.widget-developer-check strong{display:block;margin-bottom:3px;color:#30291f;font-size:12px}.widget-developer-check[data-state="ok"]{border-color:#c8dfd1;background:#f4faf6}.widget-developer-check[data-state="warn"]{border-color:#ead7a8;background:#fffaf0}.widget-developer-check[data-state="error"]{border-color:#e8c4c0;background:#fff6f5}.widget-developer-status{margin-top:9px!important;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.75)}@media(max-width:760px){.widget-developer-checks{grid-template-columns:repeat(2,minmax(0,1fr))}.widget-developer-head{flex-direction:column}}@media(max-width:420px){.widget-developer-checks{grid-template-columns:1fr}.widget-developer-actions button{flex:1 1 100%}}
+
 </style>
 </head>
 <body>
@@ -31,6 +35,13 @@ button{transition:background-color .18s ease,border-color .18s ease,color .18s e
 <section class="service-grid"><div class="content-stack"><article class="card"><p class="card-kicker">El servicio</p><h2>Detalles y cuidado</h2><p id="serviceDescription" class="description">Cargando descripción detallada...</p></article><article id="addonsSection" class="card" hidden><p class="card-kicker">Personaliza tu reserva</p><h2>Complementos</h2><div id="addonsContainer" class="addons-list"></div></article><article id="recommendationsSection" class="card" hidden><p class="card-kicker">Recomendación profesional</p><h2>Para prolongar el resultado</h2><div id="recommendationsContainer" class="recommendations"></div></article></div><aside class="booking-card"><p class="booking-label">Precio desde</p><div id="servicePrice" class="booking-price">-</div><p id="bookingDuration" class="booking-note">Duración aproximada: -</p><div id="extrasSummary" class="total-extras"></div><button id="btnBookNow" class="booking-button" type="button" disabled>Continuar reserva</button><p class="booking-assurance">Cancelación sin coste hasta 24 h antes.</p></aside></section>
 </main>
 
+
+<section id="widgetDeveloperPanel" class="widget-developer-panel" hidden aria-labelledby="widgetDeveloperTitle">
+  <div class="widget-developer-head"><div><p class="widget-developer-kicker">MARIAN MADRID · SOPORTE</p><h2 id="widgetDeveloperTitle">Herramientas de desarrollo</h2><p>Diagnóstico de solo lectura del widget y su conexión con Wix. No simula reservas ni concede permisos.</p></div><span class="widget-developer-tag">MODO DEV</span></div>
+  <div class="widget-developer-actions"><button type="button" id="widgetDevRun">Ejecutar diagnóstico</button><button type="button" id="widgetDevRetry">Reintentar conexión</button><button type="button" id="widgetDevCopy">Copiar informe</button></div>
+  <div id="widgetDevChecks" class="widget-developer-checks" aria-live="polite"><div class="widget-developer-check" data-state="warn"><strong>Diagnóstico</strong>Pendiente</div></div>
+  <p id="widgetDevStatus" class="widget-developer-status" role="status">Modo de desarrollo activado por URL.</p>
+</section>
 <script>
 "use strict";
 
@@ -851,6 +862,88 @@ if (document.readyState === "loading") {
 } else {
   initialize();
 }
+
+  /* Developer tools: explicitly opt-in via ?__dev=1; never exposed to normal visitors. */
+  (function installWidgetDeveloperTools() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("__dev") !== "1") return;
+    const panel = document.getElementById("widgetDeveloperPanel");
+    if (!panel) return;
+    panel.hidden = false;
+    const required = ["serviceImage","serviceTitle","serviceSummary","serviceLocation","serviceDuration","serviceDescription","addonsSection","recommendationsSection","servicePrice","btnBookNow"];
+    const missing = required.filter((id) => !document.getElementById(id));
+    let lastReport = null;
+    function run() {
+      const connected = Boolean(state.contextReceived);
+    const details = [
+      {name:"Interfaz",ok:missing.length===0,detail:missing.length?"Faltan "+missing.join(", "):"Ficha y selector de servicio presentes"},
+      {name:"Wix bridge",ok:connected,detail:connected?"MM_CONTEXT recibido":"Esperando MM_CONTEXT"},
+      {name:"Origen",ok:Boolean(parentOrigin),detail:parentOrigin?"Origen padre HTTPS validado":"Origen padre no resuelto"},
+      {name:"Reserva",ok:false,detail:"La acción de reserva requiere contexto válido y respuesta Velo"},
+      {name:"Viewport",ok:window.innerWidth>0,detail:window.innerWidth+" × "+window.innerHeight+" px"}
+    ];
+      const checks = details.map((item) => {
+        const node = document.createElement("div");
+        node.className = "widget-developer-check";
+        node.dataset.state = item.ok ? "ok" : (item.name === "Wix bridge" || item.name === "Origen" || item.name === "Autorización" ? "warn" : "error");
+        const title = document.createElement("strong");
+        title.textContent = item.name;
+        const detail = document.createElement("span");
+        detail.textContent = item.detail;
+        node.append(title, detail);
+        return node;
+      });
+      const host = document.getElementById("widgetDevChecks");
+      host.replaceChildren(...checks);
+      document.getElementById("widgetDevStatus").textContent = state.contextReceived ? "Servicio recibido. La reserva sigue el flujo Wix normal." : "Sin contexto de servicio; el botón de reserva permanece protegido.";
+      lastReport = {
+        timestamp: new Date().toISOString(),
+        widget: document.title,
+        interfaceMissing: missing,
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        checks: details,
+        security: "No se ejecutan escrituras ni se elevan permisos"
+      };
+      return lastReport;
+    }
+    document.getElementById("widgetDevRun").addEventListener("click", () => {
+      run();
+    });
+    document.getElementById("widgetDevRetry").addEventListener("click", () => {
+      const button = document.getElementById("widgetDevRetry");
+      button.disabled = true;
+      try { startHandshake(); } catch (error) {
+        document.getElementById("widgetDevStatus").textContent = "No se pudo reintentar: " + String(error && error.message || error);
+      } finally {
+        setTimeout(() => { button.disabled = false; run(); }, 250);
+      }
+    });
+    document.getElementById("widgetDevCopy").addEventListener("click", async () => {
+      const report = run() || lastReport;
+      const serialized = JSON.stringify(report, null, 2);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(serialized);
+          document.getElementById("widgetDevStatus").textContent = "Informe copiado.";
+        } else {
+          const field = document.createElement("textarea");
+          field.value = serialized;
+          field.setAttribute("readonly", "");
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          document.getElementById("widgetDevStatus").textContent = copied ? "Informe copiado." : "Copia bloqueada por el navegador.";
+        }
+      } catch (_) {
+        document.getElementById("widgetDevStatus").textContent = "Copia bloqueada por el navegador.";
+      }
+    });
+    run();
+  })();
+
 </script>
 </body>
 </html>
