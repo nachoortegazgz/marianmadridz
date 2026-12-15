@@ -7,7 +7,7 @@
 ## Reconciliación de estado
 
 - PR #1392, #1393, #1394 y #1395 están integradas en la secuencia actual de `main`. PR #1396 también está fusionada: reconcilia el estado vigente y aclara que `getTpvIdentityContext()` es atribución, no autorización.
-- En el SHA de merge de PR #1396 (`603162c`), Gitleaks full-history scan y Markdown local links terminaron SUCCESS; Backend quality gates seguía en ejecución en la última consulta. Los tres checks de la PR #1396 terminaron SUCCESS antes de fusionar. Esto no equivale a Runtime Wix, Preview autenticado, persistencia CMS, checkout real ni aceptación fiscal.
+- En el SHA de merge de PR #1396 (`603162c81f781ece6d9d3a8a1238e1e5729deb4c`), Backend quality gates, Gitleaks full-history scan y Markdown local links terminaron SUCCESS. Los mismos tres checks de la PR #1396 también terminaron SUCCESS antes de fusionar. Esto no equivale a Runtime Wix, Preview autenticado, persistencia CMS, checkout real ni aceptación fiscal.
 - El dossier [cierre de sesión 2026-12-15](audits/2026-12-15-SESSION-CLOSEOUT.md) aporta el detalle de las integraciones y límites externos. Su HEAD de referencia inicial es histórico; el HEAD vigente de este documento prevalece.
 - No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
 
