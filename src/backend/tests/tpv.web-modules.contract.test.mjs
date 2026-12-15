@@ -1296,11 +1296,11 @@ test("TPV WebMethods require connected staff authorization and manager gates for
         if (path === "tpv/tpvCaja.web.js") {
             assert.match(content, /resolveTpvContext\(traceId\)/, path);
         } else if (path === "tpv/tpvVentas.web.js") {
-            assert.match(content, /requireStaffCollaboratorAccess\(traceId\)/, path);
+            assert.match(content, /requireTpvStaffCollaboratorAccess\(traceId\)/, path);
             const registrarCore = content.slice(content.indexOf("async function registrarVentaCore"));
-            assert.match(registrarCore, /await requireStaffCollaboratorAccess\(traceId\)/, path);
+            assert.match(registrarCore, /await requireTpvStaffCollaboratorAccess\(traceId\)/, path);
         } else {
-            assert.match(content, /requireStaffCollaboratorAccess\(traceId\)/, path);
+            assert.match(content, /requireTpvStaffCollaboratorAccess\(traceId\)/, path);
         }
         if (path === "tpv/tpvAdminMigrations.web.js") {
             assert.equal((content.match(/requireMarianManager\(traceId\)/g) || []).length, methods, path);
