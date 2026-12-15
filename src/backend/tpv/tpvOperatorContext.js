@@ -1,6 +1,5 @@
 import { getTpvIdentityContext } from "backend/security";
-import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
-import { CONSISTENCY, queryItems, wql } from "backend/dataAccess";
+import { listStaff } from "backend/staff";
 import { logger } from "backend/logger";
 
 function cleanText(value, maxLength = 120) {
@@ -14,57 +13,49 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
     if (!memberId) {
         return {
             memberId: null,
-            staffRecordId: null,
+            staffMemberId: null,
             operatorDisplayName: null,
             attributionStatus: "UNMAPPED",
         };
     }
 
     try {
-        const result = await queryItems({
-            dataCollectionId: BUSINESS_COLLECTIONS.MAPA_STAFF,
-            filter: wql.and(
-                wql.eq("recordType", "STAFF"),
-                wql.eq("identityStatus", "VERIFICADO"),
-                wql.eq("memberId", memberId),
-            ),
-            limit: 2,
-            consistency: CONSISTENCY.STRONG,
-        });
-        if (result.items.length !== 1) {
-            const status = result.items.length > 1 ? "AMBIGUOUS" : "UNMAPPED";
+        const directory = await listStaff(traceId);
+        const matches = directory.filter((staff) => staff.memberId === memberId);
+        if (matches.length !== 1) {
+            const status = matches.length > 1 ? "AMBIGUOUS" : "UNMAPPED";
             if (status === "AMBIGUOUS") {
-                logger.warn("TPV operator display mapping is ambiguous", {
+                logger.warn("TPV native Bookings staff attribution is ambiguous", {
                     traceId: traceId || null,
                     operatorId: identity.operatorId,
-                    matches: result.items.length,
+                    matches: matches.length,
                 });
             }
             return {
                 memberId,
-                staffRecordId: null,
+                staffMemberId: null,
                 operatorDisplayName: null,
                 attributionStatus: status,
             };
         }
 
-        const record = result.items[0];
-        const displayName = cleanText(record.displayName);
+        const staff = matches[0];
+        const displayName = cleanText(staff.displayName);
         return {
             memberId,
-            staffRecordId: cleanText(record._id, 128) || null,
+            staffMemberId: cleanText(staff.staffMemberId, 128) || null,
             operatorDisplayName: displayName || null,
             attributionStatus: displayName ? "MAPPED" : "UNMAPPED",
         };
     } catch (error) {
-        logger.warn("TPV operator display mapping unavailable; token identity remains authoritative", {
+        logger.warn("TPV native Bookings staff attribution unavailable; token identity remains authoritative", {
             traceId: traceId || null,
             operatorId: identity.operatorId,
-            errorCode: cleanText(error?.code || error?.message || "MAPA_STAFF_LOOKUP_FAILED", 100),
+            errorCode: cleanText(error?.code || error?.message || "BOOKINGS_STAFF_LOOKUP_FAILED", 100),
         });
         return {
             memberId,
-            staffRecordId: null,
+            staffMemberId: null,
             operatorDisplayName: null,
             attributionStatus: "UNAVAILABLE",
         };
@@ -74,7 +65,7 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
 /**
  * Resolves audit/rate-limit attribution and an optional display name after
  * resolveTpvContext has enforced the connected Bookings Staff boundary.
- * MapaStaff supplies optional display metadata and never authorizes access.
+ * Wix Bookings supplies optional display metadata; it never grants access here.
  */
 export async function getTpvOperatorContext(traceId = null) {
     const identity = await getTpvIdentityContext(traceId);
@@ -90,7 +81,8 @@ export async function getTpvOperatorContext(traceId = null) {
         rolWebsite: null,
         contactId: null,
         memberId: display.memberId,
-        staffRecordId: display.staffRecordId,
+        staffRecordId: null,
+        staffMemberId: display.staffMemberId,
         attributionStatus: display.attributionStatus,
         isCollaborator: identity?.isCollaborator ?? null,
         identityKind: identity?.identityKind || null,

@@ -1236,7 +1236,7 @@ test("TPV sales and cash movements ignore client-selected professionals", async 
     assert.doesNotMatch(salePreparation, /input\.profesionalId|listAuthorizedProfessionals|TPV_STAFF_NOT_ALLOWED/);
     assert.match(movements, /const profesionalId = null/);
     assert.doesNotMatch(movements, /input\.profesionalId|resolveAuthorizedProfessional|listAuthorizedProfessionals/);
-    assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
+    assert.match(operatorContext, /import \{ listStaff \} from "backend\/staff"/);
     assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
 });
 
@@ -1272,9 +1272,9 @@ test("TPV WebMethods require connected staff authorization and manager gates for
     assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
     assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
     assert.doesNotMatch(identity, /WIX_UNRESOLVED|tokenSiteId|expectedSiteId/);
-    assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
-    assert.match(operatorContext, /wql\.eq\("memberId", memberId\)/);
-    assert.match(operatorContext, /wql\.eq\("identityStatus", "VERIFICADO"\)/);
+    assert.match(operatorContext, /import \{ listStaff \} from "backend\/staff"/);
+    assert.match(operatorContext, /directory\.filter\(\(staff\) => staff\.memberId === memberId\)/);
+    assert.doesNotMatch(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF|queryItems|wql\.eq/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.doesNotMatch(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE|throw new Error/);
     assert.doesNotMatch(context, /TPV_CONTEXT_REQUIRED|TPV_OPERATOR_REQUIRED/);

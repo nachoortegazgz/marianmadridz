@@ -28,6 +28,21 @@ mocks.sdk["@wix/ecom::orders"] = {
 };
 
 const events = await import("backend/events.js");
+const staffDirectory = await import("backend/staff.js");
+
+function setNativeStaffDirectory(staffMembers) {
+  mocks.sdk["bookings::staffMembers"] = {
+    queryStaffMembers: async () => ({
+      staffMembers,
+      pagingMetadata: { hasNext: false, cursors: {} },
+    }),
+  };
+}
+
+function clearNativeStaffDirectory() {
+  staffDirectory.invalidateStaffCache();
+  delete mocks.sdk["bookings::staffMembers"];
+}
 
 const BOOKING_ID = "11111111-1111-4111-8111-111111111111";
 const F2_BOOKING_ID = "99999999-9999-4999-8999-999999999999";
@@ -449,16 +464,14 @@ test("EVENT-BOOKING-05 order cancellation matches the Bookings catalog GUID and 
 
 const STAFF_MEMBER_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 
-test("EVENT-BOOKING-07 maps staffMemberId to resourceId and scheduleId for a new native projection", async () => {
+test("EVENT-BOOKING-07 maps staffMemberId to resourceId and eventsScheduleId from native Wix Bookings Staff", async () => {
   wixDataMock._reset();
-  wixDataMock._store.set("MapaStaff", [{
-    _id: "mapa-staff-1",
-    recordType: IC.RECORD_TYPE.STAFF,
-    staffMemberId: STAFF_MEMBER_ID,
+  clearNativeStaffDirectory();
+  setNativeStaffDirectory([{
+    _id: STAFF_MEMBER_ID,
     resourceId: RESOURCE_ID,
-    scheduleId: SCHEDULE_ID,
-    rolBookings: "STAFF",
-    rolWebsite: "ESTILISTA",
+    name: "Native staff test",
+    resource: { eventsSchedule: { _id: SCHEDULE_ID } },
   }]);
 
   const booking = nativeBooking({
@@ -478,16 +491,28 @@ test("EVENT-BOOKING-07 maps staffMemberId to resourceId and scheduleId for a new
   const row = (wixDataMock._store.get("CitasF2") || [])[0];
   assert.equal(row.resourceId, RESOURCE_ID);
   assert.equal(row.scheduleId, SCHEDULE_ID);
+  clearNativeStaffDirectory();
 });
 
-test("EVENT-BOOKING-08 refuses ambiguous MapaStaff STAFF mappings", async () => {
+test("EVENT-BOOKING-08 fails closed when Wix Bookings returns ambiguous staffMemberId mappings", async () => {
   wixDataMock._reset();
-  wixDataMock._store.set("MapaStaff", [
-    { _id: "mapa-staff-a", recordType: IC.RECORD_TYPE.STAFF, staffMemberId: STAFF_MEMBER_ID, resourceId: RESOURCE_ID, scheduleId: SCHEDULE_ID },
-    { _id: "mapa-staff-b", recordType: IC.RECORD_TYPE.STAFF, staffMemberId: STAFF_MEMBER_ID, resourceId: "99999999-9999-4999-8999-999999999999", scheduleId: SCHEDULE_ID },
+  clearNativeStaffDirectory();
+  setNativeStaffDirectory([
+    {
+      _id: STAFF_MEMBER_ID,
+      resourceId: RESOURCE_ID,
+      name: "Native staff A",
+      resource: { eventsSchedule: { _id: SCHEDULE_ID } },
+    },
+    {
+      _id: STAFF_MEMBER_ID,
+      resourceId: "99999999-9999-4999-8999-999999999999",
+      name: "Native staff duplicate",
+      resource: { eventsSchedule: { _id: SCHEDULE_ID } },
+    },
   ]);
   const booking = nativeBooking({
-    _id: "77777777-7777-4777-8777-777777777777",
+    id: "77777777-7777-4777-8777-777777777777",
     staffMemberId: STAFF_MEMBER_ID,
     bookedEntity: { title: "Synthetic ambiguous mapping", slot: { serviceId: SERVICE_ID } },
   });
@@ -496,12 +521,13 @@ test("EVENT-BOOKING-08 refuses ambiguous MapaStaff STAFF mappings", async () => 
     events.wixBookingsV2_onBookingConfirmed(
       bookingConfirmedEvent("evt-native-confirm-008", booking)
     ),
-    /MAPA_STAFF_MAPPING_AMBIGUOUS/
+    /BOOKINGS_STAFF_MEMBER_AMBIGUOUS/
   );
   assert.equal((wixDataMock._store.get("CitasF2") || []).length, 0);
   const controls = wixDataMock._store.get("ControlOperativo") || [];
   assert.equal(controls.filter(row => row.controlType === IC.CONTROL_TYPE.WEBHOOK_EVENT).length, 0);
   assert.equal(controls.filter(row => row.controlType === IC.CONTROL_TYPE.WEBHOOK_CLAIM && row.status === IC.WEBHOOK_CLAIM_STATUS.FAILED_RETRYABLE).length, 1);
+  clearNativeStaffDirectory();
 });
 
 test("EVENT-BOOKING-06 native Bookings V2 cancellation consumes metadata.id + data.booking._id", async () => {
