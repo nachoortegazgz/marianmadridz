@@ -744,6 +744,7 @@ export async function getTpvIdentityContext(traceId = null) {
         rolWebsite: null,
         contactId: null,
         memberId: subjectType === "MEMBER" ? subjectId : null,
+        wixUserId: subjectType === "USER" ? subjectId : null,
         staffRecordId: null,
         isCollaborator: null,
         identityKind: subjectType,
