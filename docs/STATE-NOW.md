@@ -1,3 +1,37 @@
+# Estado vigente — corte 2026-12-15 01:18 Europe/Madrid
+
+**HEAD de main:** `d17cad4308987ab8d951000cf2c90c4201f964c8` (PR #1391, segunda pasada de limpieza).
+
+## Reconciliación vigente de despliegue
+
+Esta sección prevalece sobre previsiones anteriores del histórico de este documento. No elimina las evidencias históricas ni convierte pruebas offline en pruebas Runtime.
+
+### Integración y deuda cerrada
+- **PR #1390** (`591bfeb0eee61d6c9b948c467d53abbf8c630b13`): correcciones de fases 1–4 integradas en la secuencia de main.
+- **PR #1391**: fusionada el 2026-12-15; merge exacto `d17cad4308987ab8d951000cf2c90c4201f964c8`. Endurece el chequeo de unicidad del grant `Sites.Selected`, rechaza reutilizar la identidad Wix como identidad administrativa, exige read-back de carpeta con padre y Drive exactos y consolida contratos de prueba duplicados.
+- La limpieza de identidad Staff/Bookings y la reconciliación de permisos TPV están integradas en el cierre de mantenimiento documentado en esta secuencia. Se conserva el mapa funcional local mientras existan consumidores; no se elimina `MapaStaff`, datos CMS ni contratos fiscales por inferencia.
+
+### Trabajo M365 diferido
+- **PR #1392**: abierta como draft; workflow manual protegido `m365-readonly-preflight`, script `VerifyOnly` y artefacto JSON sanitizado. Se aplaza explícitamente su configuración/ejecución porque requiere Environment, secretos y certificado administrativo que no están disponibles mediante esta sesión.
+- No se ha ejecutado Microsoft Graph desde ese workflow, no se ha generado un informe real, no se han creado carpetas ni modificado ACL. El código y CI offline no certifican permisos ni existencia física de rutas.
+- No bloquear el resto de las tareas de preparación por esta dependencia. La PR #1392 permanece aislada como trabajo diferido; no se integra ni se ejecuta en esta pasada.
+
+### Evidencia CI y límites de despliegue
+- En PR #1391, el cierre documental y de código fue integrado en el SHA exacto anterior. El CI de backend offline, Gitleaks y enlaces Markdown reportado para el HEAD integrado terminó SUCCESS.
+- En PR #1392 se reportaron Backend quality gates, Gitleaks full-history scan, Markdown local links y parse SUCCESS en el SHA `8b556c3f5e16e67f7a5f2e8ff0d4e769fdacb1ac`. Estos checks validan el contenido estático/offline de la PR, no una sesión Graph real.
+- No hay evidencia en esta pasada de publicación/sincronización Wix, correspondencia SHA Runtime, ejecución Playwright dual, inserción/read-back CMS, round-trip Graph/SharePoint, aceptación fiscal ni hardware.
+- Widgets HTML actualizados manualmente por el operador no se modifican desde GitHub en esta pasada; la sincronización de módulos Velo y el estado de publicación deben verificarse por separado.
+
+### Invariantes de seguridad — sin cambios
+`RAW_SOURCE_CAPTURE_MODE="disabled"`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`; `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`; `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`. No activar cron, captura RAW, entrega Graph, escritores fiscales, notificaciones ni publicación Wix Live. **RELEASE: NO-GO.**
+
+### Siguiente trabajo ejecutable sin credenciales externas
+1. Mantener gates y endurecer contratos offline que protegen autorización, idempotencia, sanitización y fallos best-effort.
+2. Revisar consistencia entre documentación de arquitectura, configuración de jobs y consumidores reales antes de retirar compatibilidades.
+3. Preparar pruebas de regresión para rutas de despliegue Wix Draft/Preview y verificación de SHA, sin publicar ni mutar datos.
+4. Dejar las validaciones físicas M365, Runtime, Playwright, fiscalidad y hardware como gates externos explícitos, no como tareas supuestamente completadas.
+
+---
 # Estado vigente — corte 2026-12-14 22:24 Europe/Madrid
 
 **HEAD de main al iniciar esta pasada:** b018e112cfbc00c0241ccd3f035c3edd2e1d4ac7 (PR #1385, cierre documental E3.3).
