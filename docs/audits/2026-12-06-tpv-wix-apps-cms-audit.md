@@ -1,5 +1,7 @@
 # Auditoría de integración TPV — Wix Apps y CMS
 
+> **SNAPSHOT HISTÓRICO — acceso TPV supersedido el 2026-12-13.** La sección 5 conserva el modelo `Permissions.Anyone` de aquel corte y no describe el código actual. Desde PR #1363 y sus correcciones, el transporte TPV usa `Permissions.SiteMember` y los WebMethods aplican `requireStaffCollaboratorAccess()`; cierre Z y métodos administrativos añaden `requireMarianManager()`. Prevalecen [PROJECT-CANON](../PROJECT-CANON.md), [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md) y [STATE-NOW](../STATE-NOW.md). El resto del informe sigue siendo evidencia histórica de la auditoría Wix Apps/CMS realizada en esa fecha.
+
 **Fecha:** 2026-12-06  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Código integrado:** PR #969 `891d006340ce90e6a62ac6606a48c9d23022cac0`; PR #968 `7cc60e04b6b203a5df26364d01c0d2b74aeb6cfb`.  
