@@ -2,10 +2,12 @@
 MODULE: backend/security.js
 RESPONSIBILITY: legacy site-role helpers, TPV identity attribution and
 distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
-TPV WebMethod transport admits USER/MEMBER identities; server authorization uses
-requireTpvStaffCollaboratorAccess() against connected Bookings Staff; manager-only TPV operations add
-requireTpvMarianManager(). Legacy non-TPV staff methods retain requireStaffCollaboratorAccess(). getTpvIdentityContext() resolves active USER/MEMBER
-tokens for attribution and is not an authorization substitute.
+TPV WebMethods use Permissions.Anyone only as transport; server authorization
+uses requireTpvStaffCollaboratorAccess() against connected Bookings Staff;
+manager-only TPV operations add requireTpvMarianManager(). Legacy non-TPV staff
+methods retain requireStaffCollaboratorAccess() and requireMarianManager().
+getTpvIdentityContext() resolves active USER/MEMBER tokens for attribution and
+is not an authorization substitute.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
 storage failures fail closed.
 */
