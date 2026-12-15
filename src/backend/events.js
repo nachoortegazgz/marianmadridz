@@ -122,6 +122,7 @@ import {
     readRecipientTaxId,
     readMovementField,
 } from "backend/data";
+import { listStaff } from "backend/staff";
 
 const log = logger;
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
