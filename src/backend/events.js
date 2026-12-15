@@ -599,7 +599,7 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId, options = {}
     // is absent, use the explicit staff identity only through the active CMS
     // mapping; never infer a resource from a display name or a default staff.
     if ((!_looksLikeGuid(resourceId) || !_looksLikeGuid(scheduleId)) && staffMemberId) {
-        const mapping = await _resolveStaffResourceFromMapaStaff(staffMemberId);
+        const mapping = await _resolveStaffResourceFromBookings(staffMemberId, traceId);
         if (!mapping.ok) {
             return { ok: false, reason: mapping.reason, missing: ["resourceId", "scheduleId"] };
         }
