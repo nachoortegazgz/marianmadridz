@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getTpvIdentityContext, requireStaffCollaboratorAccess } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
 import { queryTpvRecords } from "backend/tpv/tpvRepository";
@@ -12,7 +12,7 @@ export const obtenerAuditoriaTPV = webMethod(
         const traceId = makeTraceId("tpv-audit-read");
 
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const limit = Number(input.limit ?? 50);
