@@ -9,6 +9,7 @@ const baseURL = runtimeTarget === "preview"
     ? String(process.env.WIX_PREVIEW_URL || "").trim()
     : String(process.env.WIX_RUNTIME_URL || "").trim();
 const statePath = process.env.WIX_STORAGE_STATE_PATH;
+const nonStaffStatePath = String(process.env.WIX_TPV_NON_STAFF_STORAGE_STATE_PATH || "").trim();
 const reportPath = process.env.WIX_TPV_E2E_REPORT;
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
 const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
@@ -86,6 +87,16 @@ if (writeMode) {
 assert.ok(tpvPagePath.startsWith("/") && !tpvPagePath.startsWith("//"), "TPV page path must be site-relative");
 
 const storageState = authRequired ? JSON.parse(await readFile(statePath, "utf8")) : null;
+const nonStaffStorageState = nonStaffStatePath
+    ? JSON.parse(await readFile(nonStaffStatePath, "utf8"))
+    : null;
+if (nonStaffStatePath) {
+    assert.equal(executionMode, "read-only", "QA001_REQUIRES_READ_ONLY_MODE");
+    assert.ok(nonStaffStorageState && typeof nonStaffStorageState === "object" &&
+        !Array.isArray(nonStaffStorageState), "QA001_NON_STAFF_STORAGE_STATE_INVALID");
+    assert.ok(Array.isArray(nonStaffStorageState.cookies) &&
+        Array.isArray(nonStaffStorageState.origins), "QA001_NON_STAFF_STORAGE_STATE_INVALID");
+}
 if (authRequired) {
     assert.ok(Array.isArray(storageState.cookies) && Array.isArray(storageState.origins), "Invalid Playwright storageState");
 }
@@ -161,6 +172,7 @@ const report = {
     hardwareInvoked: false,
     sessionId: null,
     operations: [],
+    qa001: { executed: false, passed: false, outcome: "NOT_CONFIGURED" },
     postChecks: null,
     timestamp: new Date().toISOString(),
 };
@@ -542,6 +554,68 @@ async function inspectOwnedE2eSessionAfterFailure() {
     }
 }
 
+async function runQa001NonStaff(browserInstance) {
+    if (!nonStaffStorageState) {
+        report.qa001 = { executed: false, passed: false, outcome: "SKIPPED_NON_STAFF_STORAGE_STATE_NOT_CONFIGURED" };
+        await persistReport();
+        return;
+    }
+    assert.equal(executionMode, "read-only", "QA001_REQUIRES_READ_ONLY_MODE");
+    const context = await browserInstance.newContext({ storageState: JSON.parse(JSON.stringify(nonStaffStorageState)) });
+    try {
+        await context.addInitScript(() => {
+            window.__tpvE2eCaptureInstalled = true;
+            window.__tpvE2eResponses = [];
+            window.addEventListener("message", (event) => {
+                if (event.source !== window.parent) return;
+                const data = event.data || {};
+                if (data.type === "MM_CONTEXT") { window.__tpvE2eContext = data.payload || {}; return; }
+                if (typeof data.type === "string" && data.type.endsWith("_RES")) {
+                    window.__tpvE2eResponses.push({ type: data.type, messageId: data.messageId || null, payload: data.payload || {} });
+                }
+            });
+        });
+        const qaPage = await context.newPage();
+        const target = new URL(tpvPagePath, configuredRuntimeUrl);
+        target.search = configuredRuntimeUrl.search;
+        const response = await qaPage.goto(target.href, { waitUntil: "commit", timeout: 90000 });
+        const status = response?.status() ?? null;
+        const finalUrl = new URL(qaPage.url());
+        const bodyText = await qaPage.locator("body").innerText().catch(() => "");
+        const denialText = /access denied|forbidden|not authorized|no autorizado|acceso denegado|no tienes permiso|sin permisos|inicia sesión para acceder/i.test(bodyText);
+        const redirectedFromTpv = finalUrl.origin === target.origin && finalUrl.pathname !== tpvPagePath && /login|signin|members|unauthorized|forbidden|access-denied/i.test(finalUrl.pathname);
+        if (status === 401 || status === 403 || denialText || redirectedFromTpv) {
+            report.qa001 = { executed: true, passed: true, outcome: "NATIVE_VISIBILITY_BLOCKED", httpStatus: status, redirectedToAccessGate: redirectedFromTpv, denialTextDetected: denialText };
+            await persistReport();
+            return;
+        }
+        assert.ok(response && status >= 200 && status < 400, "QA001_NON_STAFF_TPV_NAVIGATION_HTTP_" + String(status));
+        assert.equal(finalUrl.origin, target.origin, "QA001_NON_STAFF_REDIRECTED_OUTSIDE_APPROVED_ORIGIN");
+        assert.equal(finalUrl.pathname, tpvPagePath, "QA001_UNEXPECTED_NON_STAFF_TPV_ROUTE " + finalUrl.pathname);
+        assert.equal(finalUrl.searchParams.get("rc"), "test-site", "QA001_PREVIEW_MARKER_LOST");
+        const qaFrame = await waitForTpvFrame(qaPage, 15000);
+        await qaFrame.waitForFunction(() => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object", null, { timeout: 30000 }).catch(() => null);
+        const envelope = await invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000);
+        const serialized = JSON.stringify(envelope || {});
+        const forbidden = /FORBIDDEN|ACCESS_DENIED|NOT_AUTHORIZED|UNAUTHORIZED|STAFF_REQUIRED|COLLABORATOR_REQUIRED/i.test(serialized);
+        const requiresReconciliationFalse = (function containsFalseFlag(value) {
+            if (!value || typeof value !== "object") return false;
+            for (const [key, nested] of Object.entries(value)) {
+                if (key === "requiresReconciliation" && nested === false) return true;
+                if (containsFalseFlag(nested)) return true;
+            }
+            return false;
+        })(envelope);
+        assert.ok(forbidden, "QA001_NON_STAFF_BACKEND_DID_NOT_RETURN_FORBIDDEN");
+        assert.ok(requiresReconciliationFalse, "QA001_FORBIDDEN_RESPONSE_MUST_SET_REQUIRES_RECONCILIATION_FALSE");
+        report.qa001 = { executed: true, passed: true, outcome: "BACKEND_FORBIDDEN_NO_RECONCILIATION", httpStatus: status, readOnlyOperation: "CASHIER_STATE", forbidden: true, requiresReconciliation: false };
+        await persistReport();
+    } catch (error) {
+        report.qa001 = { executed: true, passed: false, outcome: "FAILED", error: { code: error?.code || "QA001_FAILED", message: String(error?.message || error).slice(0, 500) } };
+        await persistReport();
+        throw error;
+    } finally { await context.close(); }
+}
 async function run() {
     const startUrl = configuredRuntimeUrl;
     assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
@@ -1646,6 +1720,7 @@ async function run() {
 
 try {
     await run();
+    if (executionMode === "read-only") await runQa001NonStaff(browser);
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
 } catch (error) {
     await inspectOwnedE2eSessionAfterFailure();
