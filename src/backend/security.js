@@ -648,7 +648,7 @@ export async function isStaffCollaborator(traceId = null) {
 
 function _createStaffCollaboratorAccessError(code, traceId) {
     const message = code === "UNAUTHORIZED"
-        ? "Se requiere una identidad de miembro autenticada."
+        ? "Se requiere una identidad Wix autenticada."
         : "Se requiere una identidad de colaborador conectada de Bookings Staff.";
     const error = new Error(message);
     error.code = code;
