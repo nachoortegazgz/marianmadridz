@@ -61,6 +61,7 @@ Esta ejecución corrige el procedimiento documental de sincronización Wix Class
 - El conector de carpetas utilizado durante la inspección crea en la biblioteca predeterminada Documentos compartidos y no permite seleccionar el Drive ID canónico. Tres carpetas vacías creadas por error en esa biblioteca se eliminaron inmediatamente. No se crearon ni modificaron documentos de negocio y no se tocó la biblioteca MarianMadrid_RegistroFiscal.
 - La provisión canónica queda delegada al script PowerShell corregido, que exige una aplicación administrativa app-only separada, valida el sitio/Drive, comprueba el grant Sites.Selected: write de la app Wix y crea solo subcarpetas QA bajo raíces existentes. No modifica ACL ni crea raíces funcionales.
 - El grant app-only no se volvió a consultar mediante GET /sites/{site-id}/permissions en esta sesión. La propietaria indica que está verificado en conversaciones previas; se registra como antecedente comunicado, no como nueva evidencia de esta ejecución.
+- El símbolo real de apertura es openRawSyntheticCaptureWindow (no openRawSyntheticQaWindow). Exige RAW_SOURCE_CAPTURE_MODE=qa_synthetic_local y un secreto temporal RAW_SYNTHETIC_CAPTURE_WINDOW; el valor actual de código sigue siendo disabled. La entrega Graph además permanece bloqueada por EXTERNAL_INTEGRATION_READ_ONLY=true y por la ausencia de MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY. No se sortearon estos gates ni se abrió la ventana.
 - No se ejecutó upload Graph, read-back SHA-256, recibo DELIVERED ni replay de cuarentena.
 
 ## Cambios de esta PR
