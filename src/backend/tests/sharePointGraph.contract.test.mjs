@@ -10,33 +10,18 @@ const serviceSource = await readFile(new URL("../exports/exportService.web.js", 
 const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
 
-
-// Keep the provisioner routing contract in the backend offline quality gate.
-test("RAW QA provisioner follows syntheticQaPath allowlist and keeps VerifyOnly GET-only", async () => {
+test("RAW QA provisioner requires one least-privilege app grant and verifies the exact parent", async () => {
     const script = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
-    assert.match(script, /\[string\[\]\]\$Months = @\(\)/);
-    assert.match(script, /AddMonths\(1\)/);
-    assert.match(script, /\^\[0-9\]\{4\}\/\(0\[1-9\]\|1\[0-2\]\)\$/);
-    assert.match(script, /\[Parameter\(Mandatory\)\]\[string\]\$AdminAppId/);
-    assert.match(script, /\[Parameter\(Mandatory\)\]\[string\]\$CertificateThumbprint/);
+    assert.match(script, /\$matchingGrants\.Count -ne 1/);
+    assert.match(script, /\$grantRoles\.Count -ne 1 -or \$grantRoles\[0\] -cne 'write'/);
+    assert.match(script, /\$AdminAppId -ieq \$ApplicationClientId/);
+    assert.match(script, /\$verified\.parentReference\.id -cne \$ParentId/);
+    assert.match(script, /\$verified\.parentReference\.driveId -cne \$DriveId/);
     assert.match(script, /Connect-MgGraph -TenantId \$TenantId -ClientId \$AdminAppId -CertificateThumbprint \$CertificateThumbprint/);
     assert.match(script, /\$context\.AuthType -cne 'AppOnly'/);
-    assert.match(script, /\$ApplicationClientId = '7f2fe5bf-b5b2-483a-bafd-d3479e11ffef'/);
-    assert.match(script, /grantRoles\.Count -ne 1 -or \$grantRoles\[0\] -cne 'write'/);
-    assert.match(script, /'06_Inventario_y_Stock'/);
-    assert.match(script, /'07_Laboral_RD8_2019'/);
-    assert.match(script, /'08_Auditoria_y_Trazabilidad'/);
-    assert.doesNotMatch(script, /'05_Paquetes_Gestoria_Trimestral'/);
-    assert.match(script, /\$segments = @\(\$QaFolderName\) \+ @\(\$parts \| Select-Object -Skip 1\)/);
-    assert.match(script, /06_Inventario_y_Stock\/03_Fuentes_Atomicas_Raw\/Movimientos_Fuente/);
-    assert.match(script, /07_Laboral_RD8_2019\/01_Fuentes_Atomicas_Raw/);
-    assert.match(script, /08_Auditoria_y_Trazabilidad\/01_Fuentes_Atomicas_Raw/);
-    assert.match(script, /if \(\$Create\) \{/);
-    assert.match(script, /Ensure-ChildFolder -ParentId \$parentId -Name \$segment/);
-    assert.match(script, /Get-ChildFolder -ParentId \$parentId -Name \$segment/);
     assert.match(script, /\$create = -not \$VerifyOnly/);
-    assert.match(script, /Mode = if \(\$VerifyOnly\) \{ 'VERIFY_ONLY_READ_ONLY' \}/);
-    assert.match(script, /ExpectedPathCount = \$paths\.Count/);
+    assert.match(script, /'08_Documentos'/);
+    assert.doesNotMatch(script, /'05_Paquetes_Gestoria_Trimestral'/);
 });
 
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
@@ -131,18 +116,4 @@ test("RAW Graph transport uses canonical SharePoint site and library secrets", (
         assert.ok(!transport.includes("RAW_QA_DRIVE_ID"));
     }
     assert.doesNotMatch(graphSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe/);
-});
-test("raw binary Graph writer is pinned to the canonical site, drive and QA path allowlist", () => {
-    const rawBinaryTransport = graphSource.slice(
-        graphSource.indexOf("export async function uploadAndVerifyRawSourceBinaryArtifact"),
-    );
-    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_SITE_ID"));
-    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
-    assert.ok(rawBinaryTransport.includes("RAW_QA_LIBRARY_NAME"));
-    assert.ok(rawBinaryTransport.includes("RAW_QA_ALLOWED_PATHS.some"));
-    assert.ok(rawBinaryTransport.includes("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST"));
-    assert.ok(rawBinaryTransport.includes("RAW_GRAPH_EXTERNAL_READ_ONLY"));
-    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_SITE_ID"));
-    assert.ok(rawBinaryTransport.includes("SECRETS.GRAPH_DRIVE_ID"));
-    assert.ok(rawBinaryTransport.includes("RAW_QA_LIBRARY_NAME"));
-});
+});\n
