@@ -56,6 +56,9 @@ foreach ($monthPath in $Months) {
 # Never add this permission to the Wix integration app, which must remain Sites.Selected: write.
 Connect-MgGraph -TenantId $TenantId -ClientId $AdminAppId -CertificateThumbprint $CertificateThumbprint -NoWelcome
 $context = Get-MgContext
+if ($AdminAppId -ieq $ApplicationClientId) {
+    throw 'La identidad administrativa debe ser distinta de la aplicación Wix de integración.'
+}
 if (-not $context -or $context.TenantId -cne $TenantId -or
     $context.ClientId -cne $AdminAppId -or $context.AuthType -cne 'AppOnly') {
     throw 'La sesión Graph no corresponde a la aplicación administrativa app-only esperada. No se ha escrito nada.'
@@ -78,15 +81,18 @@ if (-not $root.id) { throw 'No se pudo verificar la raíz de la biblioteca.' }
 
 # The app-only grant is checked before either verification or provisioning.
 $permissions = Invoke-MgGraphRequest -Method GET -Uri "$BaseUri/sites/$SiteId/permissions?%24select=id,roles,grantedToIdentities,grantedToIdentitiesV2"
-$appGrant = @($permissions.value) | Where-Object {
+$matchingGrants = @($permissions.value | Where-Object {
     $identities = @($_.grantedToIdentitiesV2) + @($_.grantedToIdentities)
     @($identities | Where-Object {
         $_.application.id -and $_.application.id -ieq $ApplicationClientId
     }).Count -gt 0
-} | Select-Object -First 1
-$grantRoles = @($appGrant.roles | ForEach-Object { [string]$_ })
-if (-not $appGrant -or $grantRoles.Count -ne 1 -or $grantRoles[0] -cne 'write') {
-    throw 'No se ha demostrado un grant Sites.Selected efectivo y mínimo (solo write) para la aplicación Wix. No se ha escrito nada.'
+})
+if ($matchingGrants.Count -ne 1) {
+    throw "Se esperaba exactamente un grant Sites.Selected para la aplicación Wix; encontrados: $($matchingGrants.Count). No se ha escrito nada."
+}
+$grantRoles = @($matchingGrants[0].roles | ForEach-Object { [string]$_ })
+if ($grantRoles.Count -ne 1 -or $grantRoles[0] -cne 'write') {
+    throw 'El grant de la aplicación Wix debe contener exclusivamente el rol write. No se ha escrito nada.'
 }
 
 function Get-ChildFolder {
@@ -131,11 +137,9 @@ function Ensure-ChildFolder {
         if (-not $created) { throw }
     }
     $verified = Invoke-MgGraphRequest -Method GET -Uri "$driveUri/items/$([uri]::EscapeDataString([string]$created.id))?%24select=id,name,folder,parentReference,webUrl"
-    if ($verified.id -cne $created.id -or $verified.name -cne $Name -or -not $verified.folder) {
-        throw "No se pudo verificar la carpeta '$Name' después de crearla."
-    }
-    if ($verified.parentReference.driveId -and $verified.parentReference.driveId -cne $DriveId) {
-        throw "La carpeta '$Name' pertenece a un drive distinto del canónico."
+    if ($verified.id -cne $created.id -or $verified.name -cne $Name -or -not $verified.folder -or
+        $verified.parentReference.id -cne $ParentId -or $verified.parentReference.driveId -cne $DriveId) {
+        throw "La carpeta '$Name' no coincide con el elemento, padre o drive canónico esperado."
     }
     return $verified
 }
