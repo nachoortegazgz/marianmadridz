@@ -70,6 +70,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
     assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
     assert.match(attribution, /memberId: subjectType === "MEMBER" \? subjectId : null/);
+    assert.match(attribution, /wixUserId: subjectType === "USER" \? subjectId : null/);
     assert.match(attribution, /rolWebsite: null/);
     assert.match(attribution, /isCollaborator: null/);
     assert.match(attribution, /identityResolved = tokenInfo\?\.active === true/);
@@ -82,7 +83,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.doesNotMatch(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE|throw new Error/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.match(operatorContext, /import \{ listStaff \} from "backend\/staff"/);
-    assert.match(operatorContext, /directory\.filter\(\(staff\) => staff\.memberId === memberId\)/);
+    assert.match(operatorContext, /identityType === "MEMBER"[\s\S]*?staff\.memberId === subjectId[\s\S]*?staff\.wixUserId === subjectId/);
     assert.doesNotMatch(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF|queryItems|wql\.eq/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
