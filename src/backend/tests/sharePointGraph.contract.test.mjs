@@ -20,6 +20,10 @@ test("RAW QA provisioner requires one least-privilege app grant and verifies the
     assert.match(script, /Connect-MgGraph -TenantId \$TenantId -ClientId \$AdminAppId -CertificateThumbprint \$CertificateThumbprint/);
     assert.match(script, /\$context\.AuthType -cne 'AppOnly'/);
     assert.match(script, /\$create = -not \$VerifyOnly/);
+    assert.match(script, /GeneratedAtUtc = \[DateTime\]::UtcNow\.ToString/);
+    assert.match(script, /Paths = @\(\$results \| ForEach-Object/);
+    assert.doesNotMatch(script, /ApplicationClientId = \$ApplicationClientId/);
+    assert.doesNotMatch(script, /SiteId = \$SiteId|DriveId = \$DriveId/);
     assert.match(script, /'08_Documentos'/);
     assert.doesNotMatch(script, /'05_Paquetes_Gestoria_Trimestral'/);
 });
@@ -116,4 +120,24 @@ test("RAW Graph transport uses canonical SharePoint site and library secrets", (
         assert.ok(!transport.includes("RAW_QA_DRIVE_ID"));
     }
     assert.doesNotMatch(graphSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe/);
+});
+
+
+test("GitHub M365 preflight is manual, protected, VerifyOnly-only, and uploads a sanitized report", async () => {
+    const workflow = await readFile(new URL("../../../.github/workflows/m365-sharepoint-readonly-preflight.yml", import.meta.url), "utf8");
+    const runbook = await readFile(new URL("../../../docs/M365-READONLY-PREFLIGHT-GITHUB-ACTIONS.md", import.meta.url), "utf8");
+    assert.match(workflow, /workflow_dispatch:/);
+    assert.doesNotMatch(workflow, /schedule:|push:|pull_request:/);
+    assert.match(workflow, /environment: m365-readonly-preflight/);
+    assert.match(workflow, /M365_ADMIN_CERT_PFX_BASE64: \$\{\{ secrets\.M365_ADMIN_CERT_PFX_BASE64 \}\}/);
+    assert.match(workflow, /M365_ADMIN_CERT_PASSWORD: \$\{\{ secrets\.M365_ADMIN_CERT_PASSWORD \}\}/);
+    assert.match(workflow, /VerifyOnly = \$true/);
+    assert.match(workflow, /Mode -cne 'VERIFY_ONLY_READ_ONLY'/);
+    assert.match(workflow, /actions\/upload-artifact@v4/);
+    assert.match(workflow, /retention-days: 7/);
+    assert.match(workflow, /if: always\(\)/);
+    assert.match(runbook, /Required reviewers/);
+    assert.match(runbook, /M365_ADMIN_APP_ID/);
+    assert.match(runbook, /M365_ADMIN_CERT_PFX_BASE64/);
+    assert.match(runbook, /M365_ADMIN_CERT_PASSWORD/);
 });

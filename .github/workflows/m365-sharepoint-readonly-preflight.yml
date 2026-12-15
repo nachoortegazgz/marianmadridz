@@ -1,0 +1,123 @@
+name: M365 SharePoint read-only preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "Meses AAAA/MM separados por coma; vacío = mes actual y siguiente"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m365-sharepoint-readonly-preflight
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Graph VerifyOnly (read-only)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    environment: m365-readonly-preflight
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Microsoft Graph Authentication
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module Microsoft.Graph.Authentication -RequiredVersion 2.34.0 -Scope CurrentUser -Force -AllowClobber
+          Import-Module Microsoft.Graph.Authentication -RequiredVersion 2.34.0
+
+      - name: Import protected administrative certificate
+        id: certificate
+        shell: pwsh
+        env:
+          M365_ADMIN_CERT_PFX_BASE64: ${{ secrets.M365_ADMIN_CERT_PFX_BASE64 }}
+          M365_ADMIN_CERT_PASSWORD: ${{ secrets.M365_ADMIN_CERT_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:M365_ADMIN_CERT_PFX_BASE64) -or
+              [string]::IsNullOrWhiteSpace($env:M365_ADMIN_CERT_PASSWORD)) {
+            throw 'Missing protected M365 certificate secrets. Configure them in the m365-readonly-preflight environment.'
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'm365-admin-preflight.pfx'
+          $bytes = [Convert]::FromBase64String($env:M365_ADMIN_CERT_PFX_BASE64)
+          [System.IO.File]::WriteAllBytes($pfxPath, $bytes)
+          $securePassword = ConvertTo-SecureString $env:M365_ADMIN_CERT_PASSWORD -AsPlainText -Force
+          $certificate = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation 'Cert:\CurrentUser\My' -Password $securePassword
+          if (-not $certificate -or -not $certificate.HasPrivateKey) {
+            throw 'The imported certificate is invalid or has no private key.'
+          }
+          "thumbprint=$($certificate.Thumbprint)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Remove-Item -LiteralPath $pfxPath -Force
+          Remove-Item Env:\M365_ADMIN_CERT_PFX_BASE64
+          Remove-Item Env:\M365_ADMIN_CERT_PASSWORD
+
+      - name: Execute Graph preflight (VerifyOnly only)
+        shell: pwsh
+        env:
+          M365_ADMIN_APP_ID: ${{ secrets.M365_ADMIN_APP_ID }}
+          CERTIFICATE_THUMBPRINT: ${{ steps.certificate.outputs.thumbprint }}
+          PREFLIGHT_MONTHS: ${{ inputs.months }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:M365_ADMIN_APP_ID)) {
+            throw 'Missing protected M365_ADMIN_APP_ID environment secret.'
+          }
+          $reportPath = Join-Path $env:RUNNER_TEMP 'm365-sharepoint-preflight.json'
+          $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'scripts/m365/Provision-MarianaMadridRawQaTree.ps1'
+          $monthArgs = @()
+          if (-not [string]::IsNullOrWhiteSpace($env:PREFLIGHT_MONTHS)) {
+            $monthArgs = @($env:PREFLIGHT_MONTHS.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+          }
+          $invokeArgs = @{
+            VerifyOnly = $true
+            AdminAppId = $env:M365_ADMIN_APP_ID
+            CertificateThumbprint = $env:CERTIFICATE_THUMBPRINT
+            ReportPath = $reportPath
+          }
+          if ($monthArgs.Count -gt 0) { $invokeArgs.Months = $monthArgs }
+          & $scriptPath @invokeArgs
+          if (-not (Test-Path -LiteralPath $reportPath -PathType Leaf)) {
+            throw 'The preflight did not produce its sanitized JSON report.'
+          }
+          $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+          if ($report.Mode -cne 'VERIFY_ONLY_READ_ONLY') {
+            throw 'Safety assertion failed: report mode is not VERIFY_ONLY_READ_ONLY.'
+          }
+          if ($report.ExpectedPathCount -ne $report.Paths.Count) {
+            throw 'Safety assertion failed: report path count is inconsistent.'
+          }
+          "## SharePoint Graph preflight" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Mode: `$($report.Mode)`" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Expected paths: $($report.ExpectedPathCount)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Verified: $($report.VerifiedPathCount)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Missing: $($report.MissingPathCount)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Result: $($report.Success)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload sanitized preflight JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m365-sharepoint-readonly-preflight
+          path: ${{ runner.temp }}/m365-sharepoint-preflight.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove administrative certificate
+        if: always()
+        shell: pwsh
+        env:
+          CERTIFICATE_THUMBPRINT: ${{ steps.certificate.outputs.thumbprint }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:CERTIFICATE_THUMBPRINT)) {
+            Get-Item -Path "Cert:\CurrentUser\My\$($env:CERTIFICATE_THUMBPRINT)" -ErrorAction SilentlyContinue |
+              Remove-Item -Force -ErrorAction SilentlyContinue
+          }
