@@ -27,6 +27,7 @@ import {
 import {
     findStaffByContactId,
     findStaffByResourceId,
+    findStaffByWixUserId,
     listStaff,
 } from "backend/staff";
 
@@ -555,40 +556,88 @@ export async function isEstilista(traceId = null) {
     return _readStaffRole(staff) === ROL_WEBSITE.ESTILISTA;
 }
 
+async function _resolveStaffByWixUserId(wixUserId, traceId = null) {
+    const id = _safeString(wixUserId);
+    if (!id) return null;
+
+    const candidate = await findStaffByWixUserId(id, traceId);
+    if (!candidate) {
+        await _throwIfAllStaffIdentitiesDisconnected(traceId);
+        return null;
+    }
+    if (!candidate.resourceId || candidate.wixUserId !== id) {
+        return null;
+    }
+
+    const staff = await findStaffByResourceId(candidate.resourceId, traceId, { fresh: true });
+    if (!staff ||
+        staff.resourceId !== candidate.resourceId ||
+        staff.wixUserId !== id) {
+        log.warn("Bookings Wix user identity mismatch", {
+            traceId,
+            resourceId: candidate.resourceId,
+        });
+        return null;
+    }
+    return staff;
+}
+
 async function _resolveStaffCollaboratorContext(traceId = null) {
+    let identity;
+    try {
+        identity = await getTpvIdentityContext(traceId);
+    } catch (error) {
+        if (error?.code === "TPV_AUTHENTICATION_REQUIRED" && !error?.causeCode) {
+            return { identity: null, memberInfo: null, staff: null };
+        }
+        throw error;
+    }
+
+    if (!identity?.identityResolved) {
+        return { identity: null, memberInfo: null, staff: null };
+    }
+
+    if (identity.subjectType === "USER") {
+        const staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
+        return { identity, memberInfo: null, staff };
+    }
+
+    if (identity.subjectType !== "MEMBER") {
+        return { identity: null, memberInfo: null, staff: null };
+    }
+
     const memberInfo = await _getCurrentMemberInfo(traceId);
-    if (!memberInfo?.memberId) {
-        return { memberInfo: null, staff: null };
+    if (!memberInfo?.memberId || memberInfo.memberId !== identity.subjectId) {
+        return { identity, memberInfo, staff: null };
     }
 
-    const contactId = _safeString(memberInfo.contactId);
-    if (!isValidGuid(contactId)) {
-        return { memberInfo, staff: null };
-    }
-
-    // Authorization is bound to the current memberId + connected Bookings
-    // contactId. Email and CMS MapaStaff data are never identity authorities.
+    // MEMBER authorization is bound to memberId + contactId. Email and
+    // CMS MapaStaff data are never identity authorities.
     const staff = await _resolveStaffByIdentity(memberInfo, traceId);
-    return { memberInfo, staff };
+    return { identity, memberInfo, staff };
 }
 
 export async function getStaffCollaboratorAccessContext(traceId = null) {
-    const { memberInfo, staff } = await _resolveStaffCollaboratorContext(traceId);
-    const authenticated = Boolean(memberInfo?.memberId);
+    const { identity, memberInfo, staff } = await _resolveStaffCollaboratorContext(traceId);
+    const authenticated = identity?.identityResolved === true;
+    const roleWebsite = _readStaffRole(staff);
     const authorized = Boolean(
         authenticated &&
         staff &&
-        ALLOWED_STAFF_ROLES.includes(_readStaffRole(staff))
+        ALLOWED_STAFF_ROLES.includes(roleWebsite)
     );
     return Object.freeze({
         authenticated,
         authorized,
-        memberId: memberInfo?.memberId || null,
-        contactId: memberInfo?.contactId || null,
+        identityType: identity?.subjectType || null,
+        subjectId: identity?.subjectId || null,
+        memberId: identity?.subjectType === "MEMBER" ? memberInfo?.memberId || null : null,
+        wixUserId: identity?.subjectType === "USER" ? identity?.subjectId || null : null,
+        contactId: authorized ? staff.contactId || memberInfo?.contactId || null : null,
         resourceId: authorized ? staff.resourceId : null,
         staffMemberId: authorized ? staff.staffMemberId : null,
         displayName: authorized ? staff.displayName : null,
-        roleWebsite: authorized ? _readStaffRole(staff) : null,
+        roleWebsite: authorized ? roleWebsite : null,
     });
 }
 
@@ -706,11 +755,9 @@ export async function getTpvIdentityContext(traceId = null) {
 
 // Test harness resets the mocked ControlOperativo store directly.
 export async function requireMarianManager(traceId = null) {
-    const authorized = await isAdmin(traceId);
-
-    if (!authorized) {
+    const context = await getStaffCollaboratorAccessContext(traceId);
+    if (context.authorized !== true || context.roleWebsite !== ROL_WEBSITE.ADMIN) {
         throw _createAccessDeniedError("MARIAN_MANAGER");
     }
-
     return true;
 }
