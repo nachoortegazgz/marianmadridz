@@ -7,7 +7,7 @@ import { wql } from "backend/dataAccess";
 
 import { normalizeTpvError } from "backend/tpv/tpvError";
 export const obtenerAuditoriaTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-audit-read");
 
