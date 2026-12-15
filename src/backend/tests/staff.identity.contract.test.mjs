@@ -272,6 +272,7 @@ test('SECURITY-STAFF-GUARD-02 USER collaborator is authorized by connected Booki
         _id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
         resourceId,
         name: 'Marian',
+        serviceProvider: false,
         resource: {},
         associatedWixIdentity: {
           identificationData: { contactId, wixUserId: userId },
