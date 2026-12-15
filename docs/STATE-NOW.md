@@ -112,7 +112,7 @@ RAW_SOURCE_CAPTURE_MODE="disabled"; EXTERNAL_INTEGRATION_READ_ONLY=true; AEAT_EN
 
 ## Seguridad y límites vigentes
 
-- La autorización backend TPV está cerrada en código offline: SiteMember + colaborador Staff; dirección adicional para cierre Z y migraciones. La visibilidad de página Wix no sustituye estos guards.
+- La autorización backend TPV está implementada en la rama PR #1397 para USER/MEMBER: `Permissions.Anyone` solo como transporte, `requireTpvStaffCollaboratorAccess()` con asociación Bookings Staff y `requireTpvMarianManager()` para cierre Z/migraciones. [Verificado en código] [No comprobado] Wix Runtime con identidades reales.
 - `isCajero` / `LEGACY_CASHIER_ROLES` se conservan: existe un consumidor legacy activo en `security.web.js`; no se retiraron a ciegas.
 - El wrapper `aeatGatewayBridge.web.js` y los módulos AEAT no se modificaron; el aislamiento del núcleo fiscal sigue intacto.
 - `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE="disabled"` y `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false` permanecen sin cambios.
@@ -359,7 +359,7 @@ RAW_SOURCE_CAPTURE_MODE="disabled"; EXTERNAL_INTEGRATION_READ_ONLY=true; AEAT_EN
 - **[Rate limit integrado]** PR [#1259](https://github.com/nachoortegazgz/marianmadridz/pull/1259), commit `105c7fa0e158e906d774f2677cd4dd2600beca15`: `confirmPayment` resuelve `sessionMemberId` antes del rate limit y reutiliza el contexto en la comprobación de propiedad. El bucket ya no depende del `orderId` controlado por el cliente.
 - **[CI PR #1259]** Backend offline quality gates SUCCESS (run `49105426634`: Layer 1, Layer 2, suite completa, SDK verifiers y ESLint); Documentation quality SUCCESS (run `49105426703`); Gitleaks SUCCESS (run `49105426650`). `npm audit` y su informe se omitieron por configuración del workflow PR.
 - **[Locks duales]** `rescheduleDualBookings` mantiene locks de intervalos originales y destino F1/F2, orden canónico, heartbeat y release con owner/token/version. El contrato se protege con `CM-DRJ-04`; no es todavía una prueba de concurrencia Runtime.
-- **[Límite de identidad]** `Permissions.SiteMember` se mantiene en la confirmación de pago. No se habilita identidad USER colaborador porque el repositorio no acredita una correlación oficial `USER subjectId → MapaStaff/contactId`.
+- **[Límite de identidad no TPV]** El WebMethod de confirmación de pago de reservas conserva `Permissions.SiteMember`; no forma parte de los 26 WebMethods TPV v3 modificados en PR #1397. El acceso USER de ese flujo separado sigue sin implementación y requiere su propia auditoría de identidad/autorización; no reutilizar `MapaStaff` como autoridad.
 - **[Runtime pendiente]** No se ha ejecutado Wix Runtime ni se han creado, reprogramado o cobrado reservas reales.
 
 ## Concurrencia de reservas — MVP-15 — 2026-12-13
