@@ -2,8 +2,8 @@
 MODULE: backend/security.js
 RESPONSIBILITY: legacy site-role helpers, TPV identity attribution and
 distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
-TPV WebMethod authorization is enforced separately by Permissions.SiteMember
-and requireStaffCollaboratorAccess(); manager-only operations add
+TPV WebMethod transport admits USER/MEMBER identities; server authorization uses
+requireStaffCollaboratorAccess() against connected Bookings Staff; manager-only operations add
 requireMarianManager(). getTpvIdentityContext() resolves active USER/MEMBER
 tokens for attribution and is not an authorization substitute.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
@@ -659,8 +659,9 @@ function _createStaffCollaboratorAccessError(code, traceId) {
 
 /**
  * Shared authorization boundary for staff-only WebMethods.
- * The current Wix member must match a CONNECTED Bookings Staff identity by
- * both memberId and contactId. Email and MapaStaff are not authorization keys.
+ * MEMBER sessions match a CONNECTED Bookings Staff identity by memberId and
+ * contactId; USER sessions match by associatedWixIdentity.wixUserId.
+ * Email and MapaStaff are never authorization keys.
  */
 export async function requireStaffCollaboratorAccess(traceId = null) {
     const context = await getStaffCollaboratorAccessContext(traceId);
