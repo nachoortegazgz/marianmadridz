@@ -1,6 +1,34 @@
-# Estado vigente — corte 2026-12-15 01:18 Europe/Madrid
+# Estado vigente — corte 2026-12-15 · auditoría y consolidación
 
-**HEAD de main:** `d17cad4308987ab8d951000cf2c90c4201f964c8` (PR #1391, segunda pasada de limpieza).
+**HEAD de main verificado:** `869edf3583330f054d76481f5f8429682ea5bc86`.
+**Estado de release:** **NO-GO**. Sitio Wix despublicado; no publicar ni activar integraciones externas sin instrucción expresa.
+**Fuente de verdad de este corte:** código y CI consultados en el SHA indicado. Los snapshots inferiores son históricos y no deben interpretarse como estado actual.
+
+## Reconciliación de estado
+
+- PR #1392, #1393, #1394 y #1395 están integradas en la secuencia actual de `main`; no quedan PR abiertas detectadas en la consulta del 2026-12-15.
+- La CI del HEAD `869edf3` informa SUCCESS para Backend offline quality gates, Documentation quality y Secret scanning. Esto no equivale a Runtime Wix, Preview autenticado, persistencia CMS, checkout real ni aceptación fiscal.
+- El dossier [cierre de sesión 2026-12-15](audits/2026-12-15-SESSION-CLOSEOUT.md) aporta el detalle de las integraciones y límites externos. Su HEAD de referencia inicial es histórico; el HEAD vigente de este documento prevalece.
+- No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
+
+## Hallazgos técnicos que bloquean la siguiente intervención
+
+1. **Frontera de autorización TPV inconsistente con el contrato de identidad declarado en `security.js`.** `getTpvIdentityContext()` acepta tokens activos `USER` y `MEMBER`, pero `tpvContext.js::resolveTpvContext()` ejecuta `requireStaffCollaboratorAccess()`, que resuelve exclusivamente miembro conectado a Bookings Staff y rol permitido. Además, los WebMethods TPV revisados usan `Permissions.SiteMember`. No cambiar estos guards por `Permissions.Anyone` sin implementar y probar autorización server-side equivalente para ambos sujetos: abrir el transporte sin esa equivalencia crearía una exposición de operaciones económicas.
+2. **Contrato documental contradictorio.** `docs/TPV-UNIFIED-FLOW.md`, `src/backend/tpv/README.md`, `docs/PROJECT-DIRECTIVES.md`, `#htmlTPV.txt` y tests todavía describen `Permissions.SiteMember` + guard Staff. Deben alinearse con una decisión de autorización aprobada y verificable; no basta con cambiar comentarios.
+3. **Reservas duales:** continúan pendientes las incidencias #1204, #1210 y #1212 (Cart V2, pagos tardíos y ciclo nativo F2 / entorno de prueba).
+4. **Integridad de caja:** coexisten writers legacy y V3 sobre movimientos de caja. La migración requiere call graph y conciliación; no retirar el writer legacy mientras existan consumidores fiscales o de recuperación.
+5. **Fiscalidad:** los writers productivos permanecen sujetos a gates y la conformidad SIF/Veri*Factu no está certificada.
+6. **Runtime e integraciones:** Preview Wix, Graph VerifyOnly, CMS read-back, pagos, devoluciones, conciliación y hardware no están certificados por CI offline.
+
+## Invariantes de seguridad
+
+Mantener deshabilitados los writers fiscales productivos, RAW, notificaciones externas y publicación Wix mientras no existan evidencias y autorización expresa. Los tests offline no pueden marcar como aceptados los gates Runtime.
+
+---
+
+## Snapshot histórico — corte anterior a PR #1392–#1395
+
+Este bloque conserva el estado documentado antes de la consolidación del 15-12-2026. No describe el HEAD actual.
 
 ## Reconciliación vigente de despliegue
 
