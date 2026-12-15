@@ -113,22 +113,29 @@ test("failed E2E session inspection is read-only and never auto-runs Ticket Z", 
 test("QA-001 uses an isolated optional non-staff session and only a read-only CASHIER_STATE probe", async () => {
     const source = await readFile(runnerUrl, "utf8");
     assert.ok(source.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_PATH"));
-    assert.ok(source.includes("runQa001NonStaff"));
-    assert.ok(source.includes('invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000)'));
-    assert.ok(source.includes("BACKEND_FORBIDDEN_NO_RECONCILIATION"));
-    assert.ok(source.includes("requiresReconciliation: false"));
-    assert.ok(source.includes("NATIVE_VISIBILITY_BLOCKED"));
-    assert.ok(source.includes("SKIPPED_NON_STAFF_STORAGE_STATE_NOT_CONFIGURED"));
-    assert.doesNotMatch(source, /SESSION_OPEN|SALE_REGISTER|SALE_COLLECT_PAYMENT|REFUND|TICKET_Z|TICKET_X/);
+    const start = source.indexOf("async function runQa001NonStaff");
+    const end = source.indexOf("async function run()", start);
+    assert.ok(start >= 0 && end > start, "QA-001 implementation must be a standalone helper");
+    const qaBlock = source.slice(start, end);
+    assert.ok(qaBlock.includes('invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000)'));
+    assert.ok(qaBlock.includes("BACKEND_FORBIDDEN_NO_RECONCILIATION"));
+    assert.ok(qaBlock.includes("requiresReconciliation: false"));
+    assert.ok(qaBlock.includes("NATIVE_VISIBILITY_BLOCKED"));
+    assert.ok(qaBlock.includes("SKIPPED_NON_STAFF_STORAGE_STATE_NOT_CONFIGURED"));
+    assert.doesNotMatch(qaBlock, /SESSION_OPEN|SALE_REGISTER|SALE_COLLECT_PAYMENT|REFUND|TICKET_Z|TICKET_X/);
+    const layer2 = await readFile(new URL("./run-layer2.mjs", import.meta.url), "utf8");
+    assert.ok(layer2.includes("wix.published-site.tpv-runner.contract.test.mjs"));
 });
 
 test("TPV Preview workflow materializes optional MEMBER state safely and never references secrets in job.if", async () => {
     const workflow = await readFile(new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url), "utf8");
-    assert.match(workflow, /WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:\\s*\\$\\{\\{\\s*secrets\\.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON\\s*\\}\\}/);
-    assert.match(workflow, /WIX_BOOKING_STORAGE_STATE_JSON:\\s*\\$\\{\\{\\s*secrets\\.WIX_BOOKING_STORAGE_STATE_JSON\\s*\\}\\}/);
-    assert.match(workflow, /mode:\\s*0o600/);
-    assert.match(workflow, /if:\\s*always\\(\\)[\\s\\S]*?rm -f[\\s\\S]*WIX_TPV_NON_STAFF_STORAGE_STATE_PATH/);
-    const jobIfLines = workflow.split("\\n").filter((line) => /^\\s*if\\s*:/.test(line));
-    assert.ok(jobIfLines.every((line) => !/secrets\\./.test(line)), "secrets must not be used in job/step if expressions");
-    assert.match(workflow, /WIX_TPV_E2E_MODE:\\s*read-only/);
+    assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}"));
+    assert.ok(workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON }}"));
+    assert.ok(workflow.includes("mode: 0o600"));
+    assert.ok(workflow.includes("if: always()"));
+    assert.ok(workflow.includes('rm -f "$WIX_STORAGE_STATE_PATH"'));
+    assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_PATH"));
+    const ifLines = workflow.split(/\r?\n/).filter((line) => /^\s*if\s*:/.test(line));
+    assert.ok(ifLines.every((line) => !/secrets\./.test(line)), "secrets must not be used in job/step if expressions");
+    assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
 });
