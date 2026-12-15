@@ -3,7 +3,7 @@
 **Versión:** 2026-12-15  
 **Autoridad:** `docs/QA-TESTING-POLICY.md` y autorización expresa del propietario.  
 **Destino funcional único:** Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. Último estado auditado: `Draft`/despublicado; verificar el estado efectivo en Wix Dashboard antes de ejecutar. Este documento no autoriza publicación ni habilita el sitio público como destino de pruebas.  
-**Objetivo:** validar integralmente los flujos funcionales del único sitio QA accesible por dominio público, sin clientes reales ni actividad comercial, y sin construir una segunda lógica de negocio.
+**Objetivo:** validar integralmente los flujos funcionales en Wix Preview/Runtime únicamente cuando exista autorización de ejecución. El último estado auditado del sitio es `Draft`/despublicado; no asumir que el dominio público está disponible, no publicar y no ejecutar efectos externos sin autorización expresa.
 
 > Esta matriz es un plan de ejecución y aceptación, no evidencia de que los casos ya se hayan ejecutado. El runner E2E actual no cubre toda la matriz. Cada resultado debe llevar SHA, `testRunId`, IDs, trazas y nivel de evidencia.
 
@@ -11,7 +11,7 @@
 
 | Control | Condición de entrada | Si falla |
 |---|---|---|
-| Destino | Verificar Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, URL y página TPV. El sitio es el QA oficial por directriz permanente del propietario. | Detener únicamente si Site ID o destino no coinciden. |
+| Destino | Verificar Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, URL y página TPV. El último estado auditado es `Draft`/despublicado; no asumir que el dominio público es un destino QA accesible. | Detener únicamente si Site ID o destino no coinciden. |
 | Versión | Identificar SHA de GitHub y confirmar qué código está sincronizado/guardado en Wix Editor clásico. | No atribuir el resultado al SHA si no puede correlacionarse. |
 | Pago | Comprobar modo test de Wix Payments/pasarela. Verificar que no puede cursarse un cargo/captura real. | No ejecutar ningún caso de pago. |
 | Cliente | Resolver `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE` desde secretos sin imprimirlos. Usar únicamente la identidad QA autorizada para operaciones que requieren cliente. | Omitir los casos que requieren cliente; no sustituir la identidad. |
