@@ -294,7 +294,7 @@ test("TPV WebMethods isolate synthetic test records from operational ledgers", a
     ];
     const contents = await Promise.all(files.map(source));
     const joined = contents.join("\n");
-    assert.match(joined, /webMethod\(\s*Permissions\.SiteMember/);
+    assert.match(joined, /webMethod\(\s*Permissions\.Anyone/);
     assert.match(joined, /enforceTpvRateLimit/);
     assert.match(joined, /TPV_COLLECTIONS/);
     assert.doesNotMatch(joined, /contactsV5|extendedBookings|giftVouchers|staffMembers|staff\?\.memberId/);
@@ -1273,7 +1273,7 @@ test("TPV WebMethods require connected staff authorization and manager gates for
     assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
     assert.doesNotMatch(identity, /WIX_UNRESOLVED|tokenSiteId|expectedSiteId/);
     assert.match(operatorContext, /import \{ listStaff \} from "backend\/staff"/);
-    assert.match(operatorContext, /directory\.filter\(\(staff\) => staff\.memberId === memberId\)/);
+    assert.match(operatorContext, /identityType === "MEMBER"[\s\S]*?staff\.memberId === subjectId[\s\S]*?staff\.wixUserId === subjectId/);
     assert.doesNotMatch(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF|queryItems|wql\.eq/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.doesNotMatch(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE|throw new Error/);
@@ -1291,10 +1291,14 @@ test("TPV WebMethods require connected staff authorization and manager gates for
         const content = await source(path);
         const methods = (content.match(/webMethod\(/g) || []).length;
         assert.ok(methods > 0, path + " exports WebMethods");
-        assert.equal((content.match(/Permissions\.SiteMember/g) || []).length, methods, path);
-        assert.doesNotMatch(content, /Permissions\.(?:Anyone|Admin)/, path);
+        assert.equal((content.match(/Permissions\.Anyone/g) || []).length, methods, path);
+        assert.doesNotMatch(content, /Permissions\.(?:SiteMember|Admin)/, path);
         if (path === "tpv/tpvCaja.web.js") {
             assert.match(content, /resolveTpvContext\(traceId\)/, path);
+        } else if (path === "tpv/tpvVentas.web.js") {
+            assert.match(content, /requireStaffCollaboratorAccess\(traceId\)/, path);
+            const registrarCore = content.slice(content.indexOf("async function registrarVentaCore"));
+            assert.match(registrarCore, /await requireStaffCollaboratorAccess\(traceId\)/, path);
         } else {
             assert.match(content, /requireStaffCollaboratorAccess\(traceId\)/, path);
         }
