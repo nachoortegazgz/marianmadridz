@@ -1380,3 +1380,12 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 - No se ha eliminado el mapa local de roles: los consumidores legacy de staff/jornada/caja todavía dependen de él y no se ha acreditado una API nativa Wix equivalente para esos roles. Tampoco se han borrado campos, registros ni la colección CMS `MapaStaff`; sus contratos fiscales/terceros y relaciones existentes quedan fuera de esta limpieza.
 - Sin cambios en permisos Wix, CMS, datos, widgets, dimensiones iframe, integraciones externas ni runtime. Se preservan todos los gates: `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `RELEASE: NO-GO`.
 - Validación pendiente: CI de la PR sobre el HEAD final. No se afirma prueba Wix Runtime/Preview ni despliegue.
+
+
+## Addendum de cierre — 2026-12-15
+
+El dossier vigente posterior a este corte está en [SESSION-CLOSEOUT.md](audits/2026-12-15-SESSION-CLOSEOUT.md). Prevalece sobre las previsiones anteriores de PR #1392 aún abierta/diferida: PR #1392 se integró en `6db1e5376d0d2b2d5cac05d6feba6f2cb7b745ee` después de que Gitleaks, Backend quality gates, Markdown local links y parse terminaran SUCCESS. La integración no ejecutó Graph VerifyOnly ni certificó permisos físicos.
+
+También se integraron PR #1393 (merge `24d7dc8e9d203b3dd1f5513f6ec9491359de10cc`) y #1394 (merge `55c90e5c2852393c3995c8fae5b30addb6a1ddc3`). El workflow Wix Preview no se ha ejecutado. El sitio Wix permanece despublicado por solicitud expresa; la respuesta HTTP 200 de despublicación no acredita runtime ni sincronización de SHA. Los widgets HTML siguen bajo actualización manual del propietario.
+
+**Estado final: RELEASE NO-GO.** No activar escrituras RAW/AEAT, cron ni publicar Wix. Pendientes: preflight Graph VerifyOnly, lectura física/ACL del sitio canónico, pruebas Wix Preview/Runtime y certificación del aislamiento AEAT.
