@@ -25,7 +25,7 @@ Este plan sustituye como cola operativa a las listas históricas duplicadas. Las
 - No ejecutar cargos reales, publicaciones, escrituras de negocio ni mutaciones económicas históricas sin autorización y entorno de prueba validado.
 
 ### Excepción TPV
-El canon documenta `Permissions.Anyone` en WebMethods TPV v3 bajo token Wix activo USER/MEMBER y aceptación previa del propietario. No se debe añadir RBAC paralelo por iniciativa propia. Antes de liberar, auditar permisos nativos de páginas `/tpv` y `/zona-marian`, confirmar que la excepción sigue aceptada para usuarios SiteMember y documentar el resultado.
+El contrato TPV vigente admite `USER` y `MEMBER` en transporte con `Permissions.Anyone` únicamente porque cada WebMethod aplica guard backend: `USER` se vincula por `associatedWixIdentity.identificationData.wixUserId` y `MEMBER` por `memberId` + `contactId` en Bookings Staff conectado. La identidad activa del token por sí sola no autoriza. Mapping ausente/ambiguo falla cerrado; cierre Z y migraciones exigen gerencia. La visibilidad nativa de `/tpv` y `/zona-marian` sigue siendo UX, no guard WebMethod. PR #1397 contiene la implementación y sus tests; CI y Runtime USER/MEMBER aún deben verificarse.
 
 ## 2. Cola maestra MVP — tareas atómicas
 
