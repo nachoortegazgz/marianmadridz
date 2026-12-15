@@ -12,7 +12,7 @@ const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", i
 
 
 // Keep the provisioner routing contract in the backend offline quality gate.
-test("RAW QA provisioner follows syntheticSharePointPath allowlist and keeps VerifyOnly GET-only", async () => {
+test("RAW QA provisioner follows syntheticQaPath allowlist and keeps VerifyOnly GET-only", async () => {
     const script = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
     assert.match(script, /\[string\[\]\]\$Months = @\(\)/);
     assert.match(script, /AddMonths\(1\)/);
