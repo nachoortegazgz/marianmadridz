@@ -55,18 +55,20 @@ En el inventario de Wix del 2026-12-14 aparecen los cinco primeros por nombre. M
 - No activar MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY, EXTERNAL_INTEGRATION_READ_ONLY, RAW_SOURCE_CAPTURE_MODE, jobs/cron ni gates AEAT. No ejecutar escrituras reales, cargos ni remisiones.
 - La creación de raíces SharePoint y la concesión de permisos son mutaciones administrativas: ejecutarlas solo con aprobación explícita del propietario y administrador M365 autorizado. El preflight de este guion es GET-only.
 
-## 1. Sincronizar Wix Editor (Draft)
+## 1. Sincronización Wix Classic (Draft)
 
-1. Abrir el sitio Wix con Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e.
-2. Sincronizar el código del repositorio desde el main aprobado. Registrar el SHA de GitHub y el momento de sincronización; no declarar sincronización por el mero merge.
-3. Copiar el contenido completo de estos cinco archivos, sin reformatear ni modificarlo, en el HtmlComponent correspondiente de Wix Editor:
+**Contrato confirmado por la propietaria del proyecto:** el código Velo del repositorio GitHub se sincroniza automáticamente con Wix Editor Classic tras cada actualización de GitHub. La excepción son los cinco archivos HTML de widgets, que requieren actualización manual en sus HtmlComponents.
+
+1. Mantener main como fuente de verdad. Tras cada merge, registrar el SHA completo y confirmar que Wix Editor refleja el código Velo actualizado; no ejecutar un segundo mecanismo CLI/Git de sincronización.
+2. Actualizar manualmente, sin reformatear ni modificar, el contenido de estos cinco archivos en sus HtmlComponents:
    - #html1.txt
    - #html2.txt
    - #htmlAdmin.txt
    - #htmlTPV.txt
    - #htmlWidgetCustomService.txt
-4. Resolver cada HtmlComponent por su página/ID en el Editor; no inferir un destino a partir del nombre del fichero. Guardar y revisar los cinco componentes.
-5. Mantener el sitio en Draft. No pulsar Publish. Registrar los IDs de componentes y el SHA de código realmente sincronizado.
+3. Resolver cada HtmlComponent por su página/ID real en el Editor. Guardar y comprobar los cinco componentes, incluidos bridge/version/nonce donde corresponda.
+4. Verificar en Wix Editor las restricciones nativas de acceso de TPV y ZONA MARIAN para Propietaria/Staff. El inventario de páginas por API no acredita sus reglas de acceso.
+5. Mantener el sitio en Draft. No pulsar Publish. Registrar SHA Velo y versión/fecha de actualización de cada widget por separado.
 
 ## 2. Wix Secrets Manager — seis nombres de configuración Graph
 
@@ -210,16 +212,16 @@ foreach ($name in $requiredRoots) {
 
 Volver a ejecutar el bloque GET-only y guardar evidencia sanitizada de que ambas raíces existen una sola vez. No crear carpetas de año/mes ni subárboles QA en este paso.
 
-### 3.4 Verificación del árbol QA sin escrituras
+### 3.4 Verificación del árbol RAW QA sin escrituras
 
-Solo tras confirmar IDs canónicos, grant y existencia de raíces:
+Usar la aplicación administrativa app-only separada (certificado local y permiso Sites.FullControl.All). La aplicación Wix objetivo se conserva con Sites.Selected: write.
 
 ```powershell
 $appId = "7f2fe5bf-b5b2-483a-bafd-d3479e11ffef"
-& .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -ApplicationClientId $appId -Months @('2026/12','2027/01')
+& .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -AdminAppId $adminAppId -CertificateThumbprint $certificateThumbprint -ApplicationClientId $appId -Months @('2026/12','2027/01')
 ```
 
-VerifyOnly debe permanecer GET-only. Comprueba los cuatro marcadores _QA_SINTETICO y las rutas 05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO/AAAA/MM indicadas. Meses por defecto: mes actual y siguiente; se pueden fijar con -Months @('2026/12','2027/01'). Si informa rutas ausentes, detenerse; no ejecutar provisión en este corte sin aprobación específica. La provisión sin -VerifyOnly crea solo esos segmentos de QA, nunca archivos de negocio ni ACL, y requiere autorización M365 independiente.
+VerifyOnly es GET-only. Verifica las rutas RAW sintéticas completas bajo 06_Inventario_y_Stock, 07_Laboral_RD8_2019 y 08_Auditoria_y_Trazabilidad, respetando los subárboles de rawSharePointRouting.js. La raíz 05_Paquetes_Gestoria_Trimestral queda excluida del allowlist RAW. Meses por defecto: mes actual y siguiente; se pueden fijar con -Months @('2026/12','2027/01'). Si informa rutas ausentes, solo después de comprobar el grant y la biblioteca canónica se puede ejecutar sin -VerifyOnly con autorización administrativa específica. La provisión crea exclusivamente subcarpetas QA bajo raíces existentes; nunca archivos de negocio ni ACL.
 
 ## 4. Ventana de captura RAW sintética — TTL 15 minutos
 
@@ -270,9 +272,9 @@ Los valores `YES` son declaraciones de comprobaciones efectivamente realizadas, 
 - [ ] Crear/verificar la columna `MM_EventKey` con tipo adecuado, obligatoriedad cuando corresponda, índice y unicidad; probar colisión/replay antes de producción.
 - [ ] Resolver el resultado Graph `Integrantes: roles []`. Es ambiguo y no acredita ni lectura ni escritura; obtener ACL efectiva por grupo, usuario, herencia, carpeta y principal de aplicación.
 - [ ] Inventariar PA-01..PA-05: propietario, trigger, conexiones, referencias, permisos, destino, política de reintentos, concurrencia, idempotencia y escritor efectivo. Debe existir un solo escritor autorizado por ruta/dominio; prohibir escritores paralelos entre Power Automate, Wix, cron, Graph y procesos manuales.
-- [ ] Pre-provisionar/verificar `_QA_SINTETICO/AAAA/MM` en las raíces aprobadas 05/06/07/08, con ACL mínima y solo tras autorizar las mutaciones administrativas. Ejecutar primero `Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -ApplicationClientId $appId`; VerifyOnly es GET-only y no crea carpetas.
+- [ ] Pre-provisionar/verificar las rutas RAW bajo _QA_SINTETICO exclusivamente en las raíces 06/07/08, siguiendo exactamente rawSharePointRouting.js y syntheticQaPath(). La raíz 05 es solo para paquetes trimestrales y queda fuera del allowlist RAW. Ejecutar primero Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -AdminAppId $adminAppId -CertificateThumbprint $thumbprint -ApplicationClientId $appId; VerifyOnly es GET-only.
 
-**Discrepancia de rutas que debe resolverse antes de provisionar:** el allowlist RAW de `sharePointGraph.js` en este corte cubre las raíces 06/07/08; 05 corresponde al área de paquetes trimestrales y no debe tratarse como ruta RAW habilitada por inferencia. Contrastar el mapa de `rawSharePointRouting.js`, el árbol físico, las ACL y el contrato del transporte. Si una raíz falta o no coincide, detenerse; no crearla ni ampliar el allowlist en esta fase.
+**Contrato físico RAW:** sharePointGraph.js antepone _QA_SINTETICO inmediatamente después de la raíz permitida. Las rutas resultantes son 06/07/08 + subárbol RAW + dominio + AAAA/MM según rawSharePointRouting.js. El script de provisión crea solo subcarpetas bajo raíces existentes; nunca crea raíces de negocio, escribe archivos ni modifica ACL. La comprobación de grant app-only usa una aplicación administrativa separada con Sites.FullControl.All; la app Wix objetivo conserva exclusivamente Sites.Selected: write. No usar la biblioteca predeterminada Documentos compartidos en lugar de MarianMadrid_RegistroFiscal.
 
 ## 7. Cutover controlado — Draft → QA → Live
 

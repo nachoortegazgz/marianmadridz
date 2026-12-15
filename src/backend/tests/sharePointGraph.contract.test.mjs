@@ -12,22 +12,31 @@ const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", i
 
 
 // Keep the provisioner routing contract in the backend offline quality gate.
-test("M365 QA provisioner covers gestoria AAAA/MM paths and keeps VerifyOnly GET-only", async () => {
+test("RAW QA provisioner follows syntheticQaPath allowlist and keeps VerifyOnly GET-only", async () => {
     const script = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
     assert.match(script, /\[string\[\]\]\$Months = @\(\)/);
     assert.match(script, /AddMonths\(1\)/);
     assert.match(script, /\^\[0-9\]\{4\}\/\(0\[1-9\]\|1\[0-2\]\)\$/);
-    assert.match(script, /\$MonthlyRootName = '05_Paquetes_Gestoria_Trimestral'/);
-    assert.match(script, /Ensure-ChildFolder -ParentId \(\[string\]\$gestoriaQa\.id\) -Name \$parts\[0\]/);
-    assert.match(script, /Ensure-ChildFolder -ParentId \(\[string\]\$yearFolder\.id\) -Name \$parts\[1\]/);
-    const verifyStart = script.indexOf("if ($VerifyOnly)");
-    const createStart = script.indexOf("$created = foreach", verifyStart);
-    assert.ok(verifyStart >= 0 && createStart > verifyStart);
-    const verifyBlock = script.slice(verifyStart, createStart);
-    assert.match(verifyBlock, /Get-ChildFolder/);
-    assert.doesNotMatch(verifyBlock, /Ensure-ChildFolder|Method POST/);
-    assert.match(verifyBlock, /Months = \$monthlyResults/);
-    assert.match(script, /Mode = 'CREATE_OR_VERIFY_QA_TREE'/);
+    assert.match(script, /\[Parameter\(Mandatory\)\]\[string\]\$AdminAppId/);
+    assert.match(script, /\[Parameter\(Mandatory\)\]\[string\]\$CertificateThumbprint/);
+    assert.match(script, /Connect-MgGraph -TenantId \$TenantId -ClientId \$AdminAppId -CertificateThumbprint \$CertificateThumbprint/);
+    assert.match(script, /\$context\.AuthType -cne 'AppOnly'/);
+    assert.match(script, /\$ApplicationClientId = '7f2fe5bf-b5b2-483a-bafd-d3479e11ffef'/);
+    assert.match(script, /grantRoles\.Count -ne 1 -or \$grantRoles\[0\] -cne 'write'/);
+    assert.match(script, /'06_Inventario_y_Stock'/);
+    assert.match(script, /'07_Laboral_RD8_2019'/);
+    assert.match(script, /'08_Auditoria_y_Trazabilidad'/);
+    assert.doesNotMatch(script, /'05_Paquetes_Gestoria_Trimestral'/);
+    assert.match(script, /\$segments = @\(\$QaFolderName\) \+ @\(\$parts \| Select-Object -Skip 1\)/);
+    assert.match(script, /06_Inventario_y_Stock\/03_Fuentes_Atomicas_Raw\/Movimientos_Fuente/);
+    assert.match(script, /07_Laboral_RD8_2019\/01_Fuentes_Atomicas_Raw/);
+    assert.match(script, /08_Auditoria_y_Trazabilidad\/01_Fuentes_Atomicas_Raw/);
+    assert.match(script, /if \(\$Create\) \{/);
+    assert.match(script, /Ensure-ChildFolder -ParentId \$parentId -Name \$segment/);
+    assert.match(script, /Get-ChildFolder -ParentId \$parentId -Name \$segment/);
+    assert.match(script, /\$create = -not \$VerifyOnly/);
+    assert.match(script, /Mode = if \(\$VerifyOnly\) \{ 'VERIFY_ONLY_READ_ONLY' \}/);
+    assert.match(script, /ExpectedPathCount = \$paths\.Count/);
 });
 
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
