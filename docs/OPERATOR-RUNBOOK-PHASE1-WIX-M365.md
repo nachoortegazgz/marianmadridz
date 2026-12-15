@@ -212,16 +212,16 @@ foreach ($name in $requiredRoots) {
 
 Volver a ejecutar el bloque GET-only y guardar evidencia sanitizada de que ambas raíces existen una sola vez. No crear carpetas de año/mes ni subárboles QA en este paso.
 
-### 3.4 Verificación del árbol QA sin escrituras
+### 3.4 Verificación del árbol RAW QA sin escrituras
 
-Solo tras confirmar IDs canónicos, grant y existencia de raíces:
+Usar la aplicación administrativa app-only separada (certificado local y permiso Sites.FullControl.All). La aplicación Wix objetivo se conserva con Sites.Selected: write.
 
 ```powershell
 $appId = "7f2fe5bf-b5b2-483a-bafd-d3479e11ffef"
-& .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -ApplicationClientId $appId -Months @('2026/12','2027/01')
+& .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -AdminAppId $adminAppId -CertificateThumbprint $certificateThumbprint -ApplicationClientId $appId -Months @('2026/12','2027/01')
 ```
 
-VerifyOnly debe permanecer GET-only. Comprueba los cuatro marcadores _QA_SINTETICO y las rutas 05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO/AAAA/MM indicadas. Meses por defecto: mes actual y siguiente; se pueden fijar con -Months @('2026/12','2027/01'). Si informa rutas ausentes, detenerse; no ejecutar provisión en este corte sin aprobación específica. La provisión sin -VerifyOnly crea solo esos segmentos de QA, nunca archivos de negocio ni ACL, y requiere autorización M365 independiente.
+VerifyOnly es GET-only. Verifica las rutas RAW sintéticas completas bajo 06_Inventario_y_Stock, 07_Laboral_RD8_2019 y 08_Auditoria_y_Trazabilidad, respetando los subárboles de rawSharePointRouting.js. La raíz 05_Paquetes_Gestoria_Trimestral queda excluida del allowlist RAW. Meses por defecto: mes actual y siguiente; se pueden fijar con -Months @('2026/12','2027/01'). Si informa rutas ausentes, solo después de comprobar el grant y la biblioteca canónica se puede ejecutar sin -VerifyOnly con autorización administrativa específica. La provisión crea exclusivamente subcarpetas QA bajo raíces existentes; nunca archivos de negocio ni ACL.
 
 ## 4. Ventana de captura RAW sintética — TTL 15 minutos
 
