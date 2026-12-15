@@ -115,7 +115,7 @@ No mantener listas paralelas de roles, usuarios, staff o capacidades en `interna
 - Los límites GCRA son protección de abuso/capacidad, no RBAC.
 - Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
 - `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js`; no importarlos como guards TPV v3.
-- `registerManualTransaction()` y otros writers legacy no se eliminan por similitud nominal: mantienen consumidores y contratos separados que requieren migración explícita antes de cualquier retirada.
+- La implementación fiscal legacy de `cajas.web.js` está retirada. `registerManualTransaction()` y `registerBookingPayment()` permanecen solo como interfaces de compatibilidad fail-closed (`LEGACY_FISCAL_WRITES_DISABLED`); no firman, generan QR ni escriben `MovimientosCaja`. `citasManager.confirmPayment()` aún consume `registerBookingPayment()` y por tanto no puede completar el ledger hasta migrarse al writer fiscal canónico. `updateCajaActualFromMovement()`, la cola de compensaciones y el verificador histórico permanecen activos.
 
 **Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Por ello cada WebMethod aplica su propia frontera de transporte y autorización backend; la visibilidad nativa de página no sustituye `Permissions.SiteMember` ni los guards de colaborador/dirección.
 
