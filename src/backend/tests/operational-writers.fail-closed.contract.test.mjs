@@ -77,7 +77,7 @@ test("P1-CLOCK-01 timeclock writes and adjustments remain disabled before signin
   assert.ok(adjustment.indexOf("_sealTimeclockRecord(") > adjustmentGuard);
   assert.ok(adjustment.indexOf("insert(REGISTROS_COL") > adjustmentGuard);
 });
-test("P0-CMS-02 fiscal identity consumers follow the live MapaStaff schema", async () => {
+test("P0-CMS-02 fiscal configuration remains in MapaStaff while staff directory lookups use Wix Bookings", async () => {
   const [config, hooks, events, eventLog, fiscalAggregator, exportService] = await Promise.all([
     read("internalConfig.js"),
     read("data.js"),
@@ -93,8 +93,9 @@ test("P0-CMS-02 fiscal identity consumers follow the live MapaStaff schema", asy
   assert.match(hooks, /recordType === "CONFIG_SISTEMA"/);
   assert.doesNotMatch(hooks, /DatosFiscales_before(Insert|Update|Remove)/);
 
-  assert.match(events, /\.eq\("recordType", RECORD_TYPE\.STAFF\)/);
-  assert.doesNotMatch(events, /\.eq\("active",\s*true\)/);
+  assert.match(events, /import \{ listStaff \} from "backend\/staff"/);
+  assert.match(events, /directory\.filter\(\(staff\) => staff\.staffMemberId === id\)/);
+  assert.doesNotMatch(events, /MAPA_STAFF_COL|RECORD_TYPE\.STAFF/);
   assert.match(eventLog, /dalQuery\(MAPA_STAFF_COL\)/);
   assert.match(eventLog, /schemaVersion:\s*1/);
   assert.match(eventLog, /traceId:\s*_safeTrim\(traceId\)/);
