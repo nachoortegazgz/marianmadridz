@@ -1,6 +1,6 @@
 # Auditoría TPV — acceso, CMS y estado funcional
 
-> **SNAPSHOT HISTÓRICO — acceso TPV supersedido el 2026-12-13.** Las secciones de autorización reflejan PR #954 y el contrato `Permissions.Anyone` vigente en ese corte. No describen el código actual. La implementación actual en revisión PR #1397 usa `Permissions.Anyone` como transporte y exige `requireStaffCollaboratorAccess()` server-side con vínculo `USER`/`MEMBER` a Bookings Staff; cierre Z y métodos administrativos añaden `requireMarianManager()`. Prevalecen [PROJECT-CANON](../PROJECT-CANON.md), [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md) y [STATE-NOW](../STATE-NOW.md).
+> **SNAPSHOT HISTÓRICO — acceso TPV supersedido el 2026-12-13.** Las secciones de autorización reflejan PR #954 y el contrato `Permissions.Anyone` vigente en ese corte. No describen el código actual. La implementación actual en revisión PR #1397 usa `Permissions.Anyone` como transporte y exige `requireTpvStaffCollaboratorAccess()` server-side con vínculo `USER`/`MEMBER` a Bookings Staff; cierre Z y métodos administrativos añaden `requireMarianManager()`. Prevalecen [PROJECT-CANON](../PROJECT-CANON.md), [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md) y [STATE-NOW](../STATE-NOW.md).
 
 **Fecha:** 2026-12-05  
 **Base auditada:** `main` en `fc8be55d3d831889ebcf7dfb18d82afa83f0d44a`  
