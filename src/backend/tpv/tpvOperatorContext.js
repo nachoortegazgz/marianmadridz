@@ -57,7 +57,7 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
             errorCode: cleanText(error?.code || error?.message || "BOOKINGS_STAFF_LOOKUP_FAILED", 100),
         });
         return {
-            memberId,
+            memberId: identityType === "MEMBER" ? subjectId : null,
             staffMemberId: null,
             operatorDisplayName: null,
             attributionStatus: "UNAVAILABLE",
