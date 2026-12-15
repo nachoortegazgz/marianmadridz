@@ -40,6 +40,6 @@ El widget muestra el código y el `traceId` disponibles, y no reintenta en bucle
 ## Límites y seguridad
 
 - El widget mantiene el bridge con nonce criptográfico, `bridgeId`, comprobación del origen y el transporte Wix `onMessage/postMessage`; no se usa `targetOrigin="*"`.
-- No se cambia `Permissions.SiteMember`, `resolveTpvContext`, `requireStaffCollaboratorAccess`, los permisos de escritura ni las reglas fiscales.
+- El transporte TPV v3 usa `Permissions.Anyone` únicamente para admitir `USER`/`MEMBER`; `resolveTpvContext`/`requireStaffCollaboratorAccess` validan la asociación Bookings Staff en backend. Cierre Z y migraciones mantienen guard de dirección. Este ajuste no cambia permisos de escritura ni reglas fiscales.
 - La capa responsive adapta el contenido al viewport del iframe; no puede cambiar por sí sola el ancho/alto del elemento exterior que el Editor Classic almacena para escritorio y móvil.
 - Este cambio en Git no sincroniza el Editor Wix ni publica el Runtime. La validación final requiere probar el HTML Component en Preview y en el sitio publicado con una cuenta Staff vinculada y autorizada.
