@@ -1,6 +1,6 @@
 # Alineación histórica de la checklist TPV — 40 puntos
 
-> **SNAPSHOT HISTÓRICO — supersedido parcialmente el 2026-12-04.** Esta revisión se hizo sobre la rama y el modelo de roles del 03-12. Para acceso TPV vigente prevalecen `docs/STATE-NOW.md`, `docs/TPV-UNIFIED-FLOW.md` y `docs/TPV-REGISTROS-CHECKLIST.md`: la página aplica roles nativos Wix y los WebMethods TPV v3 usan `Permissions.SiteMember`, sin RBAC duplicado. La matriz histórica rol × acción ya no es criterio de aceptación.
+> **SNAPSHOT HISTÓRICO — supersedido parcialmente el 2026-12-04.** Esta revisión se hizo sobre la rama y el modelo de roles del 03-12. Para acceso TPV vigente prevalecen `docs/STATE-NOW.md`, `docs/TPV-UNIFIED-FLOW.md` y `docs/TPV-REGISTROS-CHECKLIST.md`: los WebMethods TPV v3 admiten USER/MEMBER en transporte y validan en backend su asociación Bookings Staff; cierre Z/migraciones exigen guard gerencial. La matriz histórica rol × acción ya no es criterio de aceptación.
 
 **Fecha:** 2026-12-03  
 **Rama revisada:** `docs/tpv-spec-role-alignment-2026-12-02`  
