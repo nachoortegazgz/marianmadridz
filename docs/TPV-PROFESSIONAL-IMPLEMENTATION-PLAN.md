@@ -264,7 +264,9 @@ Pruebas obligatorias de fallo: timeout después de Create Order, Add Payments ac
 Estos puntos son hallazgos de código/documentación, no pruebas Runtime.
 
 
-## Addendum — decisión de acceso TPV y clasificación QA (2026-12-04)
+## Addendum histórico — decisión de acceso TPV y clasificación QA (2026-12-04; supersedido 2026-12-15)
+
+> **Histórico no operativo:** el modelo de transporte/guards descrito en este addendum quedó supersedido por la implementación de PR #1363 y sus correcciones posteriores. Para el contrato vigente prevalecen [PROJECT-CANON](PROJECT-CANON.md), [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y los tests activos. Este bloque se conserva como evidencia de la decisión anterior, no como instrucción actual.
 
 - La página TPV se muestra a cualquier miembro con cualquier rol asignado; los miembros sin rol no ven la entrada. Esta configuración es nativa Wix.
 - Los WebMethods TPV v3 usan `Permissions.SiteMember`; no se duplica RBAC por rol en código ni se usa `MapaStaff` como autorización.
