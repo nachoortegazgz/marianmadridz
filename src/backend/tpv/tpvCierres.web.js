@@ -439,7 +439,7 @@ async function finalizeTpvZClose({
 }
 
 export const obtenerResumenCaja = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-session-summary");
 
@@ -490,7 +490,7 @@ export const obtenerResumenCaja = webMethod(
 );
 
 export const generarTicketX = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-ticket-x");
 
@@ -610,7 +610,7 @@ export const generarTicketX = webMethod(
 );
 
 export const generarCierreZ = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-ticket-z");
