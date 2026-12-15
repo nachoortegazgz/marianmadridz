@@ -699,7 +699,7 @@ function _createTpvAuthenticationRequiredError(traceId, cause = null) {
     const error = new Error("TPV_AUTHENTICATION_REQUIRED");
     error.code = "TPV_AUTHENTICATION_REQUIRED";
     error.traceId = traceId || null;
-    if (cause?.code) error.causeCode = String(cause.code);
+    if (cause) error.causeCode = String(cause?.code || "TOKEN_INFO_UNAVAILABLE");
     return error;
 }
 
