@@ -1,5 +1,7 @@
 # Auditoría TPV — acceso, CMS y estado funcional
 
+> **SNAPSHOT HISTÓRICO — acceso TPV supersedido el 2026-12-13.** Las secciones de autorización reflejan PR #954 y el contrato `Permissions.Anyone` vigente en ese corte. No describen el código actual. Desde PR #1363 y sus correcciones, el transporte TPV usa `Permissions.SiteMember` y los WebMethods aplican `requireStaffCollaboratorAccess()`; cierre Z y métodos administrativos añaden `requireMarianManager()`. Prevalecen [PROJECT-CANON](../PROJECT-CANON.md), [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md) y [STATE-NOW](../STATE-NOW.md).
+
 **Fecha:** 2026-12-05  
 **Base auditada:** `main` en `fc8be55d3d831889ebcf7dfb18d82afa83f0d44a`  
 **Cambio fusionado:** PR [#954](https://github.com/nachoortegazgz/marianmadridz/pull/954), commit `d494caff37e6722e605d54dbf0440d045146d3a8`.  
