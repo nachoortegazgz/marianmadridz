@@ -104,7 +104,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const block = moduleSource.slice(start, end);
             assert.match(block, /Permissions\.Anyone/, filename + ":" + method + " transport must admit USER/MEMBER");
             const directGuardIndexes = [
-                block.indexOf("await requireStaffCollaboratorAccess(traceId)"),
+                block.indexOf("await requireTpvStaffCollaboratorAccess(traceId)"),
                 block.indexOf("await resolveTpvContext(traceId)"),
             ].filter((value) => value >= 0);
             const guardIndex = directGuardIndexes.length ? Math.min(...directGuardIndexes) : -1;
@@ -112,7 +112,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             if (filename === "tpvVentas.web.js" && method === "registrarVenta") {
                 const coreStart = moduleSource.indexOf("async function registrarVentaCore");
                 const core = moduleSource.slice(coreStart);
-                const coreGuardIndex = core.indexOf("await requireStaffCollaboratorAccess(traceId)");
+                const coreGuardIndex = core.indexOf("await requireTpvStaffCollaboratorAccess(traceId)");
                 assert.ok(coreGuardIndex >= 0, "registrarVentaCore must enforce staff authorization");
                 assert.equal(coreGuardIndex, core.indexOf("await "),
                     "registrarVentaCore must authorize before any awaited read or economic write");
@@ -138,7 +138,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
     }
 
     const context = await source("tpv/tpvContext.js");
-    assert.match(context, /requireStaffCollaboratorAccess\(traceId\)/,
+    assert.match(context, /requireTpvStaffCollaboratorAccess\(traceId\)/,
         "shared TPV context must enforce staff access for methods using resolveTpvContext");
 
 
