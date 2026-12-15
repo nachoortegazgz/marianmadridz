@@ -1,5 +1,7 @@
 
-## Corte vigente E3.3 — 2026-12-14
+## Snapshot histórico E3.3 — 2026-12-14
+
+> Este checklist conserva el corte previo a PR #1396/#1397 y no describe el HEAD actual. El estado vigente, incluidos los cambios TPV USER/MEMBER y sus gates, está en [STATE-NOW](STATE-NOW.md) y [RELEASE-READINESS](RELEASE-READINESS.md). No usar sus SHA ni checks como evidencia del HEAD actual.
 
 **HEAD de main al iniciar la pasada de limpieza:** b018e112cfbc00c0241ccd3f035c3edd2e1d4ac7 (PR #1385, cierre documental E3.3).  
 **Estado de release:** NO-GO comercial/fiscal. Ningún merge autoriza publicación Wix, captura RAW, entrega SharePoint, escrituras comerciales, cargos ni remisiones AEAT.
