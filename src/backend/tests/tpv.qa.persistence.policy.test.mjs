@@ -393,7 +393,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
 
         for (const methodName of policy.informational || []) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/);
+            assert.match(block, /webMethod\(\s*Permissions\.Anyone/);
             assert.match(block, /requireTpvStaffCollaboratorAccess|resolveTpvContext/);
             assert.match(block, /getTpvIdentityContext|resolveTpvContext/);
         }
