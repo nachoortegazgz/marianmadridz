@@ -28,7 +28,7 @@ test('STAFF-SDK-01 separates working-hours schedule IDs from the staff events sc
             eventsSchedule: { _id: EVENTS_SCHEDULE_ID },
           },
           associatedWixIdentity: {
-            identificationData: { contactId: CONTACT_ID, memberId: '66666666-6666-4666-8666-666666666666' },
+            identificationData: { contactId: CONTACT_ID, memberId: '66666666-6666-4666-8666-666666666666', wixUserId: '88888888-8888-4888-8888-888888888888' },
             connection: { status: 'CONNECTED' },
           },
         }],
@@ -44,6 +44,7 @@ test('STAFF-SDK-01 separates working-hours schedule IDs from the staff events sc
     identityStatus: 'CONNECTED',
     contactId: CONTACT_ID,
     memberId: '66666666-6666-4666-8666-666666666666',
+    wixUserId: '88888888-8888-4888-8888-888888888888',
     displayName: 'Ana',
     roleWebsite: '',
     workingHoursScheduleIds: [WORKING_HOURS_SCHEDULE_ID],
@@ -58,6 +59,9 @@ test('STAFF-SDK-01 separates working-hours schedule IDs from the staff events sc
   const byContact = await staff.findStaffByContactId(CONTACT_ID);
   assert.equal(byContact.resourceId, RESOURCE_ID);
   assert.equal(byContact.staffMemberId, STAFF_MEMBER_ID);
+  const byWixUser = await staff.findStaffByWixUserId('88888888-8888-4888-8888-888888888888');
+  assert.equal(byWixUser.resourceId, RESOURCE_ID);
+  assert.equal(byWixUser.staffMemberId, STAFF_MEMBER_ID);
   assert.equal(await staff.getStaffEventsScheduleId(RESOURCE_ID), EVENTS_SCHEDULE_ID);
 });
 
@@ -93,7 +97,7 @@ test('STAFF-SDK-02 disconnected staff identity never exposes a Contact ID', asyn
         resourceId: RESOURCE_ID,
         name: 'Ana',
         associatedWixIdentity: {
-          identificationData: { contactId: CONTACT_ID },
+          identificationData: { contactId: CONTACT_ID, wixUserId: '88888888-8888-4888-8888-888888888888' },
           connection: { status: 'DISCONNECTED' },
         },
       }],
@@ -104,6 +108,7 @@ test('STAFF-SDK-02 disconnected staff identity never exposes a Contact ID', asyn
   const result = await staff.findStaffByResourceId(RESOURCE_ID);
   assert.equal(result.identityStatus, 'DISCONNECTED');
   assert.equal(result.contactId, '');
+  assert.equal(result.wixUserId, '');
 });
 
 
@@ -114,6 +119,7 @@ test('SECWEB-MEMBER-01 manager identity matches canonical Wix contactId and fail
   const resourceId = STAFF.IDS[0];
   staff.invalidateStaffCache();
   mocks.members._current = { _id: memberId, contactId };
+  mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
 
   mocks.sdk['bookings::staffMembers'] = {
     queryStaffMembers: async (query = {}) => {
@@ -150,6 +156,7 @@ test('SECWEB-MEMBER-01 manager identity matches canonical Wix contactId and fail
     assert.equal(denied.data.authorized, false);
   } finally {
     mocks.members._current = null;
+    mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
     staff.invalidateStaffCache();
   }
 });
@@ -162,12 +169,14 @@ test('SECURITY-STAFF-GUARD-01 returns traceable UNAUTHORIZED and FORBIDDEN outco
 
   try {
     mocks.members._current = null;
+    mocks.auth._tokenInfo = { active: false, subjectType: 'VISITOR', subjectId: '' };
     await assert.rejects(
       security.requireStaffCollaboratorAccess('guard-unauthenticated'),
       (error) => error.code === 'UNAUTHORIZED' && error.traceId === 'guard-unauthenticated'
     );
 
     mocks.members._current = { _id: memberId, contactId };
+    mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
     staff.invalidateStaffCache();
     mocks.sdk['bookings::staffMembers'] = {
       queryStaffMembers: async () => ({
@@ -181,6 +190,88 @@ test('SECURITY-STAFF-GUARD-01 returns traceable UNAUTHORIZED and FORBIDDEN outco
     );
   } finally {
     mocks.members._current = null;
+    mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
+    delete mocks.sdk['bookings::staffMembers'];
+    staff.invalidateStaffCache();
+  }
+});
+
+test('SECURITY-STAFF-GUARD-02 USER collaborator is authorized by connected Bookings wixUserId and manager role', async () => {
+  const security = await import('../security.js');
+  const { STAFF } = await import('../internalConfig.js');
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const contactId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const resourceId = STAFF.IDS[0];
+
+  staff.invalidateStaffCache();
+  mocks.members._current = null;
+  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async (query = {}) => {
+      const requested = query?.filter?.resourceId?.$eq || '';
+      const row = {
+        _id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        resourceId,
+        name: 'Marian',
+        resource: {},
+        associatedWixIdentity: {
+          identificationData: { contactId, wixUserId: userId },
+          connection: { status: 'CONNECTED' },
+        },
+      };
+      return {
+        staffMembers: !requested || requested === resourceId ? [row] : [],
+        pagingMetadata: { hasNext: false, cursors: {} },
+      };
+    },
+  };
+
+  try {
+    const access = await security.getStaffCollaboratorAccessContext('guard-user-manager');
+    assert.equal(access.authenticated, true);
+    assert.equal(access.authorized, true);
+    assert.equal(access.identityType, 'USER');
+    assert.equal(access.wixUserId, userId);
+    assert.equal(access.roleWebsite, 'ADMIN');
+    await security.requireStaffCollaboratorAccess('guard-user-staff');
+    await security.requireMarianManager('guard-user-manager');
+  } finally {
+    mocks.members._current = null;
+    mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
+    delete mocks.sdk['bookings::staffMembers'];
+    staff.invalidateStaffCache();
+  }
+});
+
+test('SECURITY-STAFF-GUARD-03 USER without a connected Staff mapping is forbidden', async () => {
+  const security = await import('../security.js');
+  const userId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  mocks.members._current = null;
+  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
+  staff.invalidateStaffCache();
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async () => ({
+      staffMembers: [{
+        _id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+        resourceId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+        name: 'Unlinked',
+        associatedWixIdentity: {
+          identificationData: { wixUserId: '11111111-1111-4111-8111-111111111111' },
+          connection: { status: 'CONNECTED' },
+        },
+      }],
+      pagingMetadata: { hasNext: false, cursors: {} },
+    }),
+  };
+  try {
+    await assert.rejects(
+      security.requireStaffCollaboratorAccess('guard-user-forbidden'),
+      (error) => error.code === 'FORBIDDEN' && error.traceId === 'guard-user-forbidden'
+    );
+    await assert.rejects(security.requireMarianManager('guard-user-manager-forbidden'), { code: 'ACCESS_DENIED' });
+  } finally {
+    mocks.members._current = null;
+    mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
     delete mocks.sdk['bookings::staffMembers'];
     staff.invalidateStaffCache();
   }
