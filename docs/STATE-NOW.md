@@ -1,7 +1,7 @@
 # Estado vigente — corte de auditoría 2026-12-15
 
 **Base de main auditada:** `14c23b762a3a0097d5c94bfadf89441687a48244`. Este corte es una fotografía verificable de la base previa a la rama de limpieza; no atribuye cambios pendientes a `main`.
-**Rama de trabajo:** `refactor/retire-dead-caja-fiscal-writer-20261215`.
+**Rama de trabajo:** `refactor/retire-dead-caja-fiscal-writer-20261215` · **PR:** #1399 (CI en curso en este corte).
 **Estado de release:** **NO-GO comercial y fiscal**. Sitio Wix despublicado/Draft; no publicar ni activar integraciones externas sin instrucción expresa.
 
 ## Estado de GitHub y CI
@@ -10,6 +10,15 @@
 - Backend offline quality gates y Secret scanning del HEAD base terminaron SUCCESS. No acreditan Wix Runtime, checkout Bookings, CMS read-back ni aceptación fiscal.
 - La rama `main` devuelve `protected=false` en la API de GitHub. La configuración de protección no está habilitada; el endpoint de detalle de protección no pudo leerse con los permisos disponibles. Esto es un bloqueo de gobierno del repositorio, no un fallo de código.
 - No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
+
+## Wix live — lectura de solo lectura 2026-12-15
+
+- Sitio `Marian Madrid Peluquería y Estética`: **DRAFT** en Wix Site Context. No se publicó ni se ejecutaron pruebas que pudieran disparar efectos externos.
+- Automatizaciones: 161 registros consultados mediante Query y Get Automation; 10 `ACTIVE`, 151 `INACTIVE`.
+- Las 10 activas son de origen `PREINSTALLED`; 7 tienen `disableStatusChange` o `readonly` activo y 3 no presentan esos bloqueos en Get.
+- Las automatizaciones propias `USER` (6), `APPLICATION` (34) y `RECIPE` (1) están inactivas. Existe un registro con origen desconocido.
+- Las activas incluyen correos de confirmación/notificación, recuperación de carrito abandonado, aviso de actualización de suscripción, notificación de Aria y SMS por cambio de curso. No se ejecutó ninguna automatización ni se alteró su estado.
+- La cifra actual (161) sustituye los snapshots históricos de 50/158; no debe inferirse que las activas sean inocuas por estar el sitio en Draft.
 
 ## Verificación de tareas cerradas
 
