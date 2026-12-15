@@ -103,7 +103,6 @@ import {
     CORRECTION_REASON,
     FISCAL_ROLE,
     EVENT_TYPE,
-    RECORD_TYPE,
 } from "backend/internalConfig";
 
 import { SECRETS } from "backend/mmSecrets";
@@ -138,7 +137,6 @@ const READER_V2_MAX_PAGES = 5;
 const CITAS_COL = BUSINESS_COLLECTIONS.CITAS_F2;
 const MOVIMIENTOS_CAJA_COL = BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA;
 const CONTROL_OPERATIVO_COL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
-const MAPA_STAFF_COL = BUSINESS_COLLECTIONS.MAPA_STAFF;
 
 // ALN-05: VAT_ACCRUAL_STATUS no existe en internalConfig v12.0.
 const VAT_ACCRUAL_DEVENGADO = "DEVENGADO";
@@ -483,33 +481,28 @@ function _extractFiscalDataFromOrder(order) {
  * confirmations must also be represented when no saga row exists, without
  * replacing pairToken/meta if the webhook races a custom dual transaction.
  */
-async function _resolveStaffResourceFromMapaStaff(staffMemberId) {
+async function _resolveStaffResourceFromBookings(staffMemberId, traceId) {
     const id = _safeTrim(staffMemberId);
     if (!id || !_looksLikeGuid(id)) {
-        return { ok: false, reason: "MAPA_STAFF_MEMBER_ID_MISSING" };
+        return { ok: false, reason: "BOOKINGS_STAFF_MEMBER_ID_MISSING" };
     }
 
-    const result = await dalQuery(MAPA_STAFF_COL)
-        .eq("recordType", RECORD_TYPE.STAFF)
-        .eq("staffMemberId", id)
-        .limit(2)
-        .find(STRONG_READ);
-    const matches = Array.isArray(result?.items) ? result.items : [];
-
+    const directory = await listStaff(traceId);
+    const matches = directory.filter((staff) => staff.staffMemberId === id);
     if (matches.length === 0) {
-        return { ok: false, reason: "MAPA_STAFF_MAPPING_NOT_FOUND" };
+        return { ok: false, reason: "BOOKINGS_STAFF_MEMBER_NOT_FOUND" };
     }
     if (matches.length !== 1) {
-        return { ok: false, reason: "MAPA_STAFF_MAPPING_AMBIGUOUS" };
+        return { ok: false, reason: "BOOKINGS_STAFF_MEMBER_AMBIGUOUS" };
     }
 
     const resourceId = _safeTrim(matches[0]?.resourceId || "");
-    const scheduleId = _safeTrim(matches[0]?.scheduleId || "");
+    const scheduleId = _safeTrim(matches[0]?.eventsScheduleId || "");
     if (!_looksLikeGuid(resourceId)) {
-        return { ok: false, reason: "MAPA_STAFF_RESOURCE_ID_INVALID" };
+        return { ok: false, reason: "BOOKINGS_STAFF_RESOURCE_ID_INVALID" };
     }
     if (!_looksLikeGuid(scheduleId)) {
-        return { ok: false, reason: "MAPA_STAFF_SCHEDULE_ID_INVALID" };
+        return { ok: false, reason: "BOOKINGS_STAFF_EVENTS_SCHEDULE_ID_INVALID" };
     }
     return { ok: true, resourceId, scheduleId };
 }
@@ -564,7 +557,7 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId, options = {}
         }
 
         if ((!_looksLikeGuid(resourceId) || !_looksLikeGuid(scheduleId)) && staffMemberId) {
-            const mapping = await _resolveStaffResourceFromMapaStaff(staffMemberId);
+            const mapping = await _resolveStaffResourceFromBookings(staffMemberId, traceId);
             if (!mapping.ok) {
                 return { ok: false, reason: mapping.reason, missing: ["resourceId", "scheduleId"] };
             }
