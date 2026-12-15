@@ -81,9 +81,9 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.match(operatorContext, /const operatorId = cleanText\(identity\?\.operatorId, 180\) \|\| actorId/);
     assert.doesNotMatch(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE|throw new Error/);
     assert.match(operatorContext, /operatorResourceId: null/);
-    assert.match(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF/);
-    assert.match(operatorContext, /wql\.eq\("memberId", memberId\)/);
-    assert.match(operatorContext, /wql\.eq\("identityStatus", "VERIFICADO"\)/);
+    assert.match(operatorContext, /import \{ listStaff \} from "backend\/staff"/);
+    assert.match(operatorContext, /directory\.filter\(\(staff\) => staff\.memberId === memberId\)/);
+    assert.doesNotMatch(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF|queryItems|wql\.eq/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
     assert.match(context, /getTpvOperatorContext\(traceId\)/);
