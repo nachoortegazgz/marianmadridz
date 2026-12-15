@@ -11,7 +11,7 @@ async function read(name) {
   return readFile(resolve(backend, name), "utf8");
 }
 
-test("P0-FISCAL-01 writers use domain validation instead of a global disable switch", async () => {
+test("P0-FISCAL-01 active writers use domain validation; retired caja writer has no persistence path", async () => {
   const [config, cajas, eventLog, accounting, crons, tpvCierres] = await Promise.all([
     read("internalConfig.js"),
     read("cajas.web.js"),
@@ -26,12 +26,11 @@ test("P0-FISCAL-01 writers use domain validation instead of a global disable swi
       name + " must not depend on global fiscal/synthetic writer switches");
   }
 
-  assert.match(cajas, /await requireStaffCollaboratorAccess\(traceId\)/);
-  assert.match(cajas, /await validateFiscalConfig\(traceId\)/);
-  assert.match(cajas, /acquireFiscalLedgerLock\(traceId\)/);
-  assert.match(cajas, /dalInsert\(MOVIMIENTOS_CAJA_COL/);
-  assert.match(cajas, /dalGet\(HISTORICO_CIERRES_Z_COL/);
-  assert.doesNotMatch(cajas, /dal(?:Insert|Update|Remove|Save)\(HISTORICO_CIERRES_Z_COL/);
+  assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
+  assert.match(cajas, /requireStaffCollaboratorAccess\(traceId\)/);
+  assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
+  assert.doesNotMatch(cajas, /_registerManualTransactionInternal|validateFiscalConfig|_computeSignature|_generateVerificationQR|HISTORICO_CIERRES_Z_COL/);
+  assert.doesNotMatch(cajas, /dalInsert\(MOVIMIENTOS_CAJA_COL/);
   assert.match(tpvCierres, /insertTpvEvent\(TPV_COLLECTIONS\.TICKET_Z/);
   assert.match(tpvCierres, /generatedAt: closedAt/);
 
@@ -108,50 +107,19 @@ test("P0-CMS-02 fiscal configuration remains in MapaStaff while staff directory 
 });
 
 
-test("P0-FISCAL-TX-04 transaction and recovery writers enforce the canonical identity contract", async () => {
+test("P0-FISCAL-TX-04 booking compatibility wrapper is retired and recovery queue validates identity", async () => {
   const cajas = await read("cajas.web.js");
-  const transactionGuard = cajas.indexOf('const transactionId = _safeTrim(payload?.transactionId);');
-  const fiscalConfigGuard = cajas.indexOf('await validateFiscalConfig(traceId);', transactionGuard);
-  assert.ok(transactionGuard >= 0);
-  assert.ok(fiscalConfigGuard > transactionGuard);
-  assert.match(cajas, /transactionId\.length > 128/);
-  assert.doesNotMatch(cajas, /transactionId: transactionId \|\| `TX_\${seq\.sequenceNumber\}`/);
+  const bookingStart = cajas.indexOf("export async function registerBookingPayment(");
+  const bookingEnd = cajas.indexOf("export async function queueFiscalRecovery", bookingStart);
+  assert.ok(bookingStart >= 0 && bookingEnd > bookingStart);
+  const booking = cajas.slice(bookingStart, bookingEnd);
+  assert.match(booking, /_legacyFiscalWriterDisabled\(traceId\)/);
+  assert.doesNotMatch(booking, /_registerManualTransactionInternal|dalInsert|_computeSignature|_generateVerificationQR/);
 
-  const recoveryStart = cajas.indexOf('export async function queueFiscalRecovery');
-  const recoveryEnd = cajas.indexOf('export async function verifyFiscalHashChainIntegrity', recoveryStart);
+  const recoveryStart = cajas.indexOf("export async function queueFiscalRecovery");
+  const recoveryEnd = cajas.indexOf("export async function verifyFiscalHashChainIntegrity", recoveryStart);
   const recovery = cajas.slice(recoveryStart, recoveryEnd);
   assert.match(recovery, /const transactionId = _safeTrim\(recoveryData\.transactionId\)/);
-  assert.match(recovery, /error: "TRANSACTION_ID_REQUIRED"/);
+  assert.match(recovery, /TRANSACTION_ID_REQUIRED/);
   assert.match(recovery, /transactionId,\s*bookingIds:/);
-
-  const validatorStart = cajas.indexOf('function validateFiscalMovementContract');
-  assert.ok(validatorStart >= 0);
-  for (const field of ["transactionId", "hash", "previousRecordHash", "sequenceNumber", "tipoFactura", "fiscalPeriod", "staffResourceId"]) {
-    assert.ok(cajas.includes('"' + field + '"'), "required fiscal field: " + field);
-  }
-  const validationCall = cajas.indexOf('validateFiscalMovementContract({');
-  const insertCall = cajas.indexOf('saved = await dalInsert(MOVIMIENTOS_CAJA_COL, movement)');
-  assert.ok(validationCall > validatorStart);
-  assert.ok(insertCall > validationCall, "contract validation must precede CMS insert");
-  assert.match(cajas, /FISCAL_MOVEMENT_INCOMPLETE/);
-});
-
-test("P0-FISCAL-PERIOD-01 closed-period lookup propagates CMS failures", async () => {
-  const [cajas, dataAccess] = await Promise.all([
-    read("cajas.web.js"),
-    read("dataAccess.js"),
-  ]);
-
-  const start = cajas.indexOf("async function _assertPeriodNotClosed(");
-  const end = cajas.indexOf("\nfunction _resolveFiscalBase", start);
-  assert.ok(start >= 0 && end > start, "period guard must exist");
-  const guard = cajas.slice(start, end);
-
-  assert.match(guard, /await dalGet\(HISTORICO_CIERRES_Z_COL, `Z_\$\{operationDate\}`, "strong"\);/);
-  assert.doesNotMatch(guard, /\.catch\s*\(/,
-    "CMS outage or permission errors must not be interpreted as an open fiscal period");
-
-  assert.match(dataAccess, /if \(isMissingDataItemError\(error\)\) return null;/);
-  assert.match(dataAccess, /if \(isMissingDataItemError\(error\)\) return null;\s*throw error;/,
-    "DAL returns null only for a genuine missing item and propagates other Wix Data failures");
 });
