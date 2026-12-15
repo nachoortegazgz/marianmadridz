@@ -123,7 +123,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             }
         }
         if (filename === "tpvAdminMigrations.web.js") {
-            assert.equal((moduleSource.match(/requireMarianManager\(traceId\)/g) || []).length, methodCount,
+            assert.equal((moduleSource.match(/requireTpvMarianManager\(traceId\)/g) || []).length, methodCount,
                 "every administrative migration method must require manager authorization");
         }
         if (filename === "tpvCierres.web.js") {
