@@ -111,7 +111,7 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 - `requireTpvStaffCollaboratorAccess()` resuelve el tipo de identidad:
   - `MEMBER`: exige que `members.getCurrentMember()` coincida con el `subjectId` del token y enlaza `memberId` + `contactId` con Bookings Staff conectado.
   - `USER`: compara `subjectId` con `associatedWixIdentity.identificationData.wixUserId` de un Bookings Staff conectado.
-- `staff.js` normaliza `wixUserId` únicamente si `associatedWixIdentity.connection.status === CONNECTED`. El resolver exige coincidencia única; duplicidad falla cerrada. La búsqueda vuelve a leer el Staff por `resourceId` con `fresh: true` antes de autorizar, evitando confiar en una entrada de caché revocada.
+- `staff.js` normaliza `wixUserId` únicamente si `associatedWixIdentity.connection.status === CONNECTED`. El resolver exige coincidencia única; duplicidad falla cerrada. Cada autorización USER ejecuta una consulta Bookings fresca filtrada por `associatedWixIdentity.identificationData.wixUserId` y `serviceProvider: {$exists:true}` (incluye personal no prestador); no usa el directorio cacheado para resolver USER.
 - Los roles funcionales siguen procediendo de `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`. Cierre Z y migraciones administrativas añaden `requireTpvMarianManager()` y exigen `ADMIN`.
 - `MapaStaff`, email, nombre, rol o ID enviados por navegador no conceden autorización. El HTML no contiene decisiones de acceso.
 
@@ -130,6 +130,7 @@ No fusionar ni declarar acceso certificado hasta que CI esté verde y se ejecute
 - [WebMethods Velo](https://dev.wix.com/docs/velo/apis/wix-web-module/introduction): SiteMember limita a miembros; Anyone permite el transporte y obliga a autorizar en backend.
 - [auth.getTokenInfo()](https://dev.wix.com/docs/sdk/core-modules/essentials/auth): identifica el subject, no su rol funcional.
 - [Bookings Staff Member Object](https://dev.wix.com/docs/api-reference/business-solutions/bookings/staff-members/staff-members/staff-member-object): `associatedWixIdentity.identificationData` puede contener `memberId` o `wixUserId`, y `connection.status` refleja el estado de conexión.
+- [Query Staff Members: Filtering and Sorting](https://dev.wix.com/docs/api-reference/business-solutions/bookings/staff-members/staff-members/query-staff-members): admite filtros sobre `associatedWixIdentity.identificationData.wixUserId` y `serviceProvider`.
 
 ## Comunicación HTML TPV ↔ Velo ↔ WebMethods — 2026-12-07
 
