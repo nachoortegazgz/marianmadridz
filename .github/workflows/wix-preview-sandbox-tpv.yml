@@ -92,6 +92,34 @@ jobs:
           console.log("PREVIEW_STORAGE_STATE=VALIDATED");
           NODE
 
+      - name: Validate and materialize optional non-staff MEMBER storage state
+        shell: bash
+        env:
+          WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON }}
+          WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}
+          WIX_TPV_E2E_MODE: read-only
+          WIX_TPV_NON_STAFF_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-preview/non-staff-storage-state.json
+        run: |
+          set -euo pipefail
+          test "$WIX_TPV_E2E_MODE" = "read-only"
+          raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-${WIX_BOOKING_STORAGE_STATE_JSON:-}}"
+          if [ -z "$raw" ]; then
+            echo "QA001_MEMBER_SESSION=NOT_CONFIGURED"
+            exit 0
+          fi
+          mkdir -p "$(dirname "$WIX_TPV_NON_STAFF_STORAGE_STATE_PATH")"
+          printf '%s' "$raw" | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { writeFile } from "node:fs/promises";
+            let raw = "";
+            for await (const chunk of process.stdin) raw += chunk;
+            const state = JSON.parse(raw);
+            assert.ok(Array.isArray(state.cookies), "QA001_MEMBER_COOKIES_REQUIRED");
+            assert.ok(Array.isArray(state.origins), "QA001_MEMBER_ORIGINS_REQUIRED");
+            await writeFile(process.env.WIX_TPV_NON_STAFF_STORAGE_STATE_PATH, JSON.stringify(state), { mode: 0o600 });
+            console.log("QA001_MEMBER_SESSION=VALIDATED");
+          '
+          echo "WIX_TPV_NON_STAFF_STORAGE_STATE_PATH=$WIX_TPV_NON_STAFF_STORAGE_STATE_PATH" >> "$GITHUB_ENV"
       - name: Install isolated Playwright and Microsoft Edge
         timeout-minutes: 15
         run: |
@@ -113,7 +141,7 @@ jobs:
 
       - name: Remove private Preview storage state
         if: always()
-        run: rm -f "$WIX_STORAGE_STATE_PATH"
+        run: rm -f "$WIX_STORAGE_STATE_PATH" "${WIX_TPV_NON_STAFF_STORAGE_STATE_PATH:-$RUNNER_TEMP/mm-preview/non-staff-storage-state.json}"
 
       - name: Upload anonymized Preview evidence
         if: always()
