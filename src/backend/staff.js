@@ -306,22 +306,21 @@ export async function findStaffByMemberIdentity(memberId, contactId, traceId = n
         },
         traceId,
     });
-    const exactMatches = matches.filter((staff) => (
+    const connectedContactMatches = matches.filter((staff) => (
         staff.identityStatus === "CONNECTED" &&
-        staff.memberId === member &&
         staff.contactId === contact
     ));
-    if (exactMatches.length > 1) {
+    if (connectedContactMatches.length > 1) {
         const error = new Error("STAFF_IDENTITY_AMBIGUOUS");
         error.code = "STAFF_IDENTITY_AMBIGUOUS";
         error.traceId = traceId || null;
-        log.error("Wix member is connected to multiple Bookings Staff records", {
+        log.error("Wix contact is connected to multiple Bookings Staff records", {
             traceId: traceId || null,
-            matches: exactMatches.length,
+            matches: connectedContactMatches.length,
         });
         throw error;
     }
-    return exactMatches[0] || null;
+    return connectedContactMatches.find((staff) => staff.memberId === member) || null;
 }
 
 /**
