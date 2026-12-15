@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory)][string]$AdminAppId,
     [Parameter(Mandatory)][string]$CertificateThumbprint,
     [string]$ApplicationClientId = '7f2fe5bf-b5b2-483a-bafd-d3479e11ffef',
-    [string[]]$Months = @()
+    [string[]]$Months = @(),
+    [string]$ReportPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -208,10 +209,8 @@ $results = foreach ($path in $paths) {
 $missing = @($results | Where-Object { $_.Status -ne 'VERIFIED' })
 $output = [pscustomobject]@{
     Mode = if ($VerifyOnly) { 'VERIFY_ONLY_READ_ONLY' } else { 'CREATE_OR_VERIFY_QA_TREE' }
-    SiteId = $SiteId
-    DriveId = $DriveId
+    Site = 'MarianMadridCumplimiento'
     Library = $LibraryName
-    ApplicationClientId = $ApplicationClientId
     SitesSelectedWriteGrant = $true
     GrantRoles = $grantRoles
     Months = $Months
@@ -219,9 +218,21 @@ $output = [pscustomobject]@{
     VerifiedPathCount = @($results | Where-Object { $_.Status -eq 'VERIFIED' }).Count
     MissingPathCount = $missing.Count
     Success = ($missing.Count -eq 0)
-    Paths = $results
+    GeneratedAtUtc = [DateTime]::UtcNow.ToString('o')
+    Paths = @($results | ForEach-Object {
+        [pscustomobject]@{
+            Path = $_.Path
+            Status = $_.Status
+        }
+    })
 }
-$output | ConvertTo-Json -Depth 6
+$json = $output | ConvertTo-Json -Depth 6
+if ($ReportPath) {
+    $reportDirectory = Split-Path -Parent $ReportPath
+    if ($reportDirectory) { New-Item -ItemType Directory -Path $reportDirectory -Force | Out-Null }
+    [System.IO.File]::WriteAllText($ReportPath, $json + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
+}
+Write-Output $json
 if ($missing.Count -gt 0) {
     throw 'Faltan rutas RAW QA. Revisa el informe; no se han creado raíces de negocio ni modificado ACL.'
 }
