@@ -68,3 +68,13 @@ La CI de la rama debe validar suite offline, Layer 1, Layer 2, ESLint, verificad
 - [No comprobado] La configuración de branch protection detallada; el indicador `protected=false` sí fue devuelto por la API.
 - No se modifican ledgers, registros CMS, sesiones de caja ni datos fiscales históricos.
 - Veredicto comercial/fiscal: **NO-GO**.
+
+
+## Wix live — verificación de solo lectura 2026-12-15
+
+- `GetSiteContext`: sitio `Marian Madrid Peluquería y Estética` en estado **DRAFT**.
+- Query de automatizaciones y Get individual de los 161 IDs: 10 `ACTIVE`, 151 `INACTIVE`.
+- Las 10 activas son `PREINSTALLED`; 7 devuelven `disableStatusChange=true` o `readonly=true`, y 3 no muestran esos bloqueos.
+- Los orígenes propios `USER` (6), `APPLICATION` (34) y `RECIPE` (1) están inactivos. Hay un registro de origen desconocido.
+- Las automatizaciones activas incluyen acciones de correo, recuperación de carrito abandonado, notificación Aria y SMS por cambio de curso. No se ejecutaron ni modificaron; el estado ACTIVE implica que siguen configuradas para responder a sus triggers.
+- Esto actualiza los recuentos históricos del issue #520 (7 activas) y del baseline #434 (50/158). El sitio DRAFT reduce exposición pública, pero no es prueba de que cualquier trigger interno o administrativo sea inocuo.
