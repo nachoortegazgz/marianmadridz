@@ -109,9 +109,9 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 - Los 26 WebMethods de los 10 módulos TPV v3 usan `Permissions.Anyone` como permiso de transporte para no descartar el subjectType `USER`. Esto no concede acceso: cada ruta ejecuta autorización server-side antes de leer o mutar dominio.
 - `getTpvIdentityContext()` valida token activo `USER`/`MEMBER` y produce identidad de atribución. No concede autorización por sí solo.
 - `requireTpvStaffCollaboratorAccess()` resuelve el tipo de identidad:
-  - `MEMBER`: exige que `members.getCurrentMember()` coincida con el `subjectId` del token y enlaza `memberId` + `contactId` con Bookings Staff conectado.
-  - `USER`: compara `subjectId` con `associatedWixIdentity.identificationData.wixUserId` de un Bookings Staff conectado.
-- `staff.js` normaliza `wixUserId` únicamente si `associatedWixIdentity.connection.status === CONNECTED`. El resolver exige coincidencia única; duplicidad falla cerrada. Cada autorización USER ejecuta una consulta Bookings fresca filtrada por `associatedWixIdentity.identificationData.wixUserId` y `serviceProvider: {$exists:true}` (incluye personal no prestador); no usa el directorio cacheado para resolver USER.
+  - `MEMBER`: exige que `members.getCurrentMember()` coincida con el `subjectId` del token; consulta Bookings Staff en fresco por `contactId` y valida `memberId` + `contactId` y conexión `CONNECTED`.
+  - `USER`: consulta Bookings Staff en fresco por `associatedWixIdentity.identificationData.wixUserId` y valida conexión `CONNECTED`.
+- `staff.js` normaliza `wixUserId` únicamente si `associatedWixIdentity.connection.status === CONNECTED`. El resolver exige coincidencia única; duplicidad falla cerrada. Cada autorización USER ejecuta una consulta Bookings fresca filtrada por `associatedWixIdentity.identificationData.wixUserId` y `serviceProvider: {$exists:true}`; MEMBER consulta en fresco por `contactId` con el mismo filtro y valida `memberId` localmente. Ambos incluyen personal no prestador y no usan el directorio cacheado para autorizar.
 - Los roles funcionales siguen procediendo de `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`. Cierre Z y migraciones administrativas añaden `requireTpvMarianManager()` y exigen `ADMIN`.
 - `MapaStaff`, email, nombre, rol o ID enviados por navegador no conceden autorización. El HTML no contiene decisiones de acceso.
 
