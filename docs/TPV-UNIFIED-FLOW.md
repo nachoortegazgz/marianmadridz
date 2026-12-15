@@ -101,39 +101,35 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 [No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E autorizada en Wix Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada. El workflow Wix Editor Preview disponible es read-only y no ejecuta estos cierres.
 
-## Acceso TPV — estado implementado y requisito USER/MEMBER pendiente — 2026-12-15
+## Acceso TPV — autorización USER/MEMBER — implementación en revisión 2026-12-15
 
-### Estado implementado en el código consultado
+### Contrato implementado en la rama de revisión
 
-- La página TPV utiliza visibilidad nativa de Wix Members con los roles de página `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`.
-- Los WebMethods TPV v3 usan actualmente `Permissions.SiteMember`. Los métodos aplican `requireStaffCollaboratorAccess(traceId)` directamente, mediante `resolveTpvContext(traceId)` o desde el core invocado por el WebMethod. Cierre Z y métodos administrativos añaden `requireMarianManager(traceId)`.
-- `requireStaffCollaboratorAccess()` resuelve el miembro actual con `members.getCurrentMember()`, enlaza `memberId` y `contactId` con Bookings Staff y comprueba el rol funcional permitido.
-- `getTpvIdentityContext()` valida un token activo `USER`/`MEMBER` y devuelve identidad para atribución/rate limiting. No autoriza por sí solo ni sustituye el guard de Staff.
-- `MapaStaff` no concede ni deniega permisos.
+- La página TPV conserva visibilidad nativa Wix con `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Esa visibilidad es UX; no autoriza WebMethods.
+- Los 26 WebMethods de los 10 módulos TPV v3 usan `Permissions.Anyone` como permiso de transporte para no descartar el subjectType `USER`. Esto no concede acceso: cada ruta ejecuta autorización server-side antes de leer o mutar dominio.
+- `getTpvIdentityContext()` valida token activo `USER`/`MEMBER` y produce identidad de atribución. No concede autorización por sí solo.
+- `requireStaffCollaboratorAccess()` resuelve el tipo de identidad:
+  - `MEMBER`: exige que `members.getCurrentMember()` coincida con el `subjectId` del token y enlaza `memberId` + `contactId` con Bookings Staff conectado.
+  - `USER`: compara `subjectId` con `associatedWixIdentity.identificationData.wixUserId` de un Bookings Staff conectado.
+- `staff.js` normaliza `wixUserId` únicamente si `associatedWixIdentity.connection.status === CONNECTED`. El resolver exige coincidencia única; duplicidad falla cerrada. La búsqueda vuelve a leer el Staff por `resourceId` con `fresh: true` antes de autorizar, evitando confiar en una entrada de caché revocada.
+- Los roles funcionales siguen procediendo de `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID`. Cierre Z y migraciones administrativas añaden `requireMarianManager()` y exigen `ADMIN`.
+- `MapaStaff`, email, nombre, rol o ID enviados por navegador no conceden autorización. El HTML no contiene decisiones de acceso.
 
-### Brecha respecto al requisito del proyecto
+### Verificación y límites
 
-El requisito del propietario es admitir tanto colaboradores Wix `USER` como miembros `MEMBER` autorizados, sin que el permiso de transporte bloquee a los primeros. El código actual **no demuestra ese requisito**: `Permissions.SiteMember` limita el transporte a miembros; además, el guard actual depende de `members.getCurrentMember()` y de una identidad Bookings Staff enlazada por `memberId`/`contactId`. Un colaborador puede actuar como `MEMBER` al navegar por el sitio y como `USER` en Dashboard/Editor; son contextos de identidad distintos.
+- [Verificado en código] Los 26 WebMethods de los 10 módulos TPV tienen transporte `Permissions.Anyone`; 25 incluyen el guard Staff/contexto en el propio wrapper y `registrarVenta` delega en `registrarVentaCore`, que aplica el guard antes del writer económico.
+- [Verificado en código] Los métodos de cierre Z y migraciones conservan guard adicional de gerencia.
+- [En revisión] Tests contractuales ampliados para resolver USER por `wixUserId`, MEMBER por `memberId`/`contactId`, rechazo de identidad no autorizada, mapping ambiguo y denegación de operaciones gerenciales a estilista.
+- [No comprobado] Wix Editor Preview/Runtime con sesiones reales USER/MEMBER, cambios/revocaciones de asociación Bookings, CMS, pagos y producción. Los mocks offline no acreditan el comportamiento real del token ni del API.
 
-Por tanto, el estado actual es **parcial y no conforme con el requisito USER/MEMBER completo**. No describir `USER` como autorizado por el mero hecho de que `getTpvIdentityContext()` reconozca ese subjectType.
+No fusionar ni declarar acceso certificado hasta que CI esté verde y se ejecute la matriz de identidades en Wix Runtime autorizado. Si una llamada llega como Visitor, el backend debe rechazarla antes de cualquier efecto.
 
-### Condiciones para cerrar la brecha
+### Documentación oficial Wix
 
-1. El transporte debe admitir los contextos `USER` y `MEMBER` que exige el proyecto; `Permissions.SiteMember` no sirve para una llamada que llegue como `USER`.
-2. El backend debe validar `auth.getTokenInfo()` activo y resolver autorización por una fuente Wix/Bookings oficial y verificable para cada tipo de identidad. `subjectType`/ `subjectId` acreditan identidad, no rol ni autorización.
-3. Para `MEMBER`, conservar la asociación canónica Bookings Staff y los roles permitidos.
-4. Para `USER`, falta cerrar y probar un resolver autoritativo que vincule el Wix user/collaborator con el permiso operativo Staff/gerencia. No usar email, datos del navegador ni `MapaStaff` como autoridad; no inferir rol de `USER` a partir del token.
-5. Solo si se usa `Permissions.Anyone` como transporte, todos los WebMethods deben ejecutar sus guards server-side antes de leer o mutar dominio. No basta con comprobar que el token está activo.
-6. Añadir regresión por `VISITOR`, `USER` autorizado/no autorizado, `MEMBER` autorizado/no autorizado y operación exclusiva de gerencia; verificar además la frontera real en Wix Runtime.
-
-No relajar guards ni cambiar el transporte hasta que exista un resolver USER documentado y tests de regresión. HTML, página y bridge nunca son la frontera de autorización backend.
-
-### Documentación oficial Wix de referencia
-
-- [Identidades Wix](https://dev.wix.com/docs/overview/auth-permissions/identities): un colaborador puede actuar como `MEMBER` en el sitio y como `USER` en Dashboard/Editor.
-- [WebMethods Velo](https://dev.wix.com/docs/velo/apis/wix-web-module/introduction): `SiteMember` limita a miembros; `Anyone` permite visitantes y exige guard backend.
-- [auth.getTokenInfo()](https://dev.wix.com/docs/sdk/core-modules/essentials/auth): devuelve subjectType/subjectId; no constituye un resolver de roles.
-- [CurrentMember.getRoles()](https://dev.wix.com/docs/velo/apis/wix-members-backend/current-member/get-roles): documenta roles de miembros y el rol Admin para owner/contributor con permisos administrativos; no demuestra por sí solo el enlace USER → Bookings Staff.
+- [Identidades Wix](https://dev.wix.com/docs/overview/auth-permissions/identities): un colaborador puede actuar como MEMBER en el sitio y USER en Dashboard/Editor.
+- [WebMethods Velo](https://dev.wix.com/docs/velo/apis/wix-web-module/introduction): SiteMember limita a miembros; Anyone permite el transporte y obliga a autorizar en backend.
+- [auth.getTokenInfo()](https://dev.wix.com/docs/sdk/core-modules/essentials/auth): identifica el subject, no su rol funcional.
+- [Bookings Staff Member Object](https://dev.wix.com/docs/api-reference/business-solutions/bookings/staff-members/staff-members/staff-member-object): `associatedWixIdentity.identificationData` puede contener `memberId` o `wixUserId`, y `connection.status` refleja el estado de conexión.
 
 ## Comunicación HTML TPV ↔ Velo ↔ WebMethods — 2026-12-07
 
@@ -208,7 +204,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
-- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods TPV v3 usan `Permissions.SiteMember` y guard backend `requireStaffCollaboratorAccess()` (directo o mediante `resolveTpvContext()`); las operaciones gerenciales añaden `requireMarianManager()`. `getTpvIdentityContext()` resuelve identidad para atribución, no autoriza. `MapaStaff` solo aporta nombre visible opcional.
+- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods TPV v3 usan `Permissions.Anyone` como transporte; cada ruta valida en backend la identidad `USER` o `MEMBER` mediante `requireStaffCollaboratorAccess()` directamente, vía `resolveTpvContext()` o desde el core delegado. Las operaciones gerenciales añaden `requireMarianManager()`. `getTpvIdentityContext()` identifica/atribuye, no autoriza. `MapaStaff` solo aporta nombre visible opcional.
 - `TransaccionesTPV.operatorResourceId` y `MovimientosCaja.staffResourceId` son opcionales en CMS: el TPV no debe fabricar un resourceId. `MovimientosCaja` conserva `staffResourceId=null` cuando no existe asignación; los movimientos fiscales no TPV siguen exigiendo su atribución en el hook backend.
 - `CajaActual.salesCount` cuenta ventas completadas, no pagos parciales. Cada evento `TPV_PAYMENT` persiste `saleCompleted`; solo el parcial que deja el pedido pagado incrementa el contador, y el ledger idempotente impide duplicarlo.
 
