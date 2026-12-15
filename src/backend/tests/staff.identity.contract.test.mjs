@@ -208,17 +208,19 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard binds token subject to current Book
   const memberId = '21212121-2121-4121-8121-212121212121';
   const contactId = '22222222-2222-4222-8222-222222222222';
   const resourceId = STAFF.IDS[0];
+  const calls = [];
   mocks.members._current = { _id: memberId, contactId };
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
   staff.invalidateStaffCache();
   mocks.sdk['bookings::staffMembers'] = {
     queryStaffMembers: async (query = {}) => {
+      calls.push({ query });
       const requested = query?.filter?.resourceId?.$eq || '';
       const row = {
         _id: '23232323-2323-4323-8323-232323232323',
         resourceId,
         name: 'Marian',
-        serviceProvider: true,
+        serviceProvider: false,
         associatedWixIdentity: {
           identificationData: { memberId, contactId },
           connection: { status: 'CONNECTED' },
@@ -235,6 +237,10 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard binds token subject to current Book
     assert.equal(access.identityType, 'MEMBER');
     assert.equal(access.memberId, memberId);
     assert.equal(access.authorized, true);
+    assert.deepEqual(calls[0].query.filter, {
+      'associatedWixIdentity.identificationData.contactId': { $eq: contactId },
+      serviceProvider: { $exists: true },
+    });
     await security.requireTpvStaffCollaboratorAccess('tpv-member-staff');
     await security.requireTpvMarianManager('tpv-member-manager');
 
