@@ -1,28 +1,38 @@
-# Estado vigente — corte 2026-12-15 · auditoría y consolidación
+# Estado vigente — corte de auditoría 2026-12-15
 
-**HEAD de main verificado:** `869edf3583330f054d76481f5f8429682ea5bc86`.
-**Estado de release:** **NO-GO**. Sitio Wix despublicado; no publicar ni activar integraciones externas sin instrucción expresa.
-**Fuente de verdad de este corte:** código y CI consultados en el SHA indicado. Los snapshots inferiores son históricos y no deben interpretarse como estado actual.
+**Base de main auditada:** `14c23b762a3a0097d5c94bfadf89441687a48244`. Este corte es una fotografía verificable de la base previa a la rama de limpieza; no atribuye cambios pendientes a `main`.
+**Rama de trabajo:** `refactor/retire-dead-caja-fiscal-writer-20261215`.
+**Estado de release:** **NO-GO comercial y fiscal**. Sitio Wix despublicado/Draft; no publicar ni activar integraciones externas sin instrucción expresa.
 
-## Reconciliación de estado
+## Estado de GitHub y CI
 
-- PR #1392, #1393, #1394 y #1395 están integradas en la secuencia actual de `main`; no quedan PR abiertas detectadas en la consulta del 2026-12-15.
-- La CI del HEAD `869edf3` informa SUCCESS para Backend offline quality gates, Documentation quality y Secret scanning. Esto no equivale a Runtime Wix, Preview autenticado, persistencia CMS, checkout real ni aceptación fiscal.
-- El dossier [cierre de sesión 2026-12-15](audits/2026-12-15-SESSION-CLOSEOUT.md) aporta el detalle de las integraciones y límites externos. Su HEAD de referencia inicial es histórico; el HEAD vigente de este documento prevalece.
+- Main tenía una PR de autorización TPV abierta en Draft: #1397. No se debe fusionar sin validar el contrato USER/MEMBER en Wix Runtime.
+- Backend offline quality gates y Secret scanning del HEAD base terminaron SUCCESS. No acreditan Wix Runtime, checkout Bookings, CMS read-back ni aceptación fiscal.
+- La rama `main` devuelve `protected=false` en la API de GitHub. La configuración de protección no está habilitada; el endpoint de detalle de protección no pudo leerse con los permisos disponibles. Esto es un bloqueo de gobierno del repositorio, no un fallo de código.
 - No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
 
-## Hallazgos técnicos que bloquean la siguiente intervención
+## Verificación de tareas cerradas
 
-1. **Separación entre identidad y autorización TPV.** `security.js::getTpvIdentityContext()` resuelve tokens activos `USER`/`MEMBER` para atribución; no es un guard de autorización. `tpvContext.js::resolveTpvContext()` aplica `requireStaffCollaboratorAccess()`, que exige miembro conectado a Bookings Staff y rol permitido; los WebMethods TPV revisados usan además `Permissions.SiteMember`. Cierre Z y migraciones administrativas añaden `requireMarianManager()`. La combinación es coherente con el contrato de `docs/TPV-UNIFIED-FLOW.md`. Se corrigieron comentarios y una nota obsoleta en `src/backend/tpv/README.md` que afirmaban que cualquier token activo podía invocar directamente los métodos. No degradar estos guards ni sustituirlos por `Permissions.Anyone` sin rediseño y regresión de autorización.
-2. **Contrato documental contradictorio.** `docs/TPV-UNIFIED-FLOW.md`, `src/backend/tpv/README.md`, `docs/PROJECT-DIRECTIVES.md`, `#htmlTPV.txt` y tests todavía describen `Permissions.SiteMember` + guard Staff. Deben alinearse con una decisión de autorización aprobada y verificable; no basta con cambiar comentarios.
-3. **Reservas duales:** continúan pendientes las incidencias #1204, #1210 y #1212 (Cart V2, pagos tardíos y ciclo nativo F2 / entorno de prueba).
-4. **Integridad de caja:** coexisten writers legacy y V3 sobre movimientos de caja. La migración requiere call graph y conciliación; no retirar el writer legacy mientras existan consumidores fiscales o de recuperación.
-5. **Fiscalidad:** los writers productivos permanecen sujetos a gates y la conformidad SIF/Veri*Factu no está certificada.
-6. **Runtime e integraciones:** Preview Wix, Graph VerifyOnly, CMS read-back, pagos, devoluciones, conciliación y hardware no están certificados por CI offline.
+- **Inventario personalizado (#237):** retirada confirmada. No existe `src/backend/inventario.web.js`, el flujo de eventos no importa el escritor propio y Wix Stores V3 queda como autoridad del stock.
+- **Reservas nativas (#522):** `reservas.web.js` mapea las opciones de pago y reserva de Wix Bookings; `bookingSaga.js` consume las señales diferenciadas. E2E Runtime pendiente.
+- **Proyección de caja (#525):** la proyección `CajaActual` usa el lock fiscal compartido y mantiene el guard de origen TPV. Código integrado; Runtime y reconciliación de datos pendientes.
+- **Escritor fiscal legacy (#1382):** el kill switch anterior no había retirado la implementación; la rama actual elimina el signer/QR, la asignación de secuencia y la escritura fiscal legacy. Los wrappers quedan fail-closed. `citasManager.confirmPayment` sigue pendiente de migración al writer canónico.
+- **Recuperación de reservas (#523) y área privada (#188):** no se consideran aceptadas sin sus pruebas E2E Runtime.
+- **Configuración fiscal (#415):** no se considera resuelta mientras falten la configuración fiscal operativa y la aceptación SIF correspondiente.
+- **Protección de rama (#210):** no está completada; GitHub devuelve `protected=false`.
+
+## Bloqueos funcionales y de aceptación
+
+1. Reservas duales: siguen pendientes Cart V2, pagos tardíos y ciclo de vida nativo F2 (#1204, #1210, #1212).
+2. Pagos de reservas: el consumidor `citasManager.confirmPayment` todavía llama a la API legacy tombstone; no hay migración probada al writer fiscal canónico.
+3. Integridad económica: las compensaciones y la caja deben conciliarse con evidencia actual de CMS antes de habilitar escritores.
+4. Fiscalidad: Veri*Factu/SIF no está certificado; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
+5. Seguridad de repositorio: activar y verificar branch protection, required checks y revisión obligatoria.
+6. Runtime Wix, CMS, eCommerce, Bookings y M365: pendientes de pruebas aisladas y read-back.
 
 ## Invariantes de seguridad
 
-Mantener deshabilitados los writers fiscales productivos, RAW, notificaciones externas y publicación Wix mientras no existan evidencias y autorización expresa. Los tests offline no pueden marcar como aceptados los gates Runtime.
+Mantener deshabilitados los writers fiscales productivos, RAW, notificaciones externas y publicación Wix mientras no existan evidencias y autorización expresa. Las pruebas offline no marcan como aceptados los gates Runtime.
 
 ---
 
