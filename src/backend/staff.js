@@ -3,11 +3,12 @@
 MODULE: backend/staff.js
 VERSION: v9-ARIDGES
 BASE: v8.2-SSOT-MASTER.
-RESPONSIBILITY: Resolver perfiles nativos de personal mediante Bookings Staff
-  API y Contacts API. MapaStaff conserva el cruce CMS staffMemberId ->
-  resourceId/scheduleId para proyecciones operativas; no sustituye los perfiles
-  nativos ni la resolucion de contactId. La normalizacion separa los IDs de
-  horarios laborales y calendario de eventos.
+RESPONSIBILITY: Resolver perfiles nativos de personal mediante Wix
+  Bookings Staff Members API y Contacts API. La identidad conectada procede
+  de associatedWixIdentity; los roles funcionales se proyectan desde la
+  configuracion local STAFF.WEBSITE_ROLE_BY_RESOURCE_ID. Este modulo no
+  consulta MapaStaff. La normalizacion separa los IDs de horarios laborales
+  y calendario de eventos.
 STANDARDS: G10 ASCII Strict. Minimo codigo.
 IDENTITY: staffMemberId identifica al profesional Bookings; resourceId
   identifica el recurso; eventsScheduleId identifica el calendario de eventos;

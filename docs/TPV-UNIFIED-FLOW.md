@@ -14,14 +14,14 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. El acceso a la página TPV se controla mediante permisos nativos de página en Wix. Los WebMethods declaran `Permissions.Anyone` en la frontera Wix, pero autentican obligatoriamente en servidor mediante `getTpvIdentityContext()` directamente o a través de `getTpvOperatorContext()` / `resolveTpvContext()`, exigiendo token activo `USER` o `MEMBER`. No se replica el filtro de rol/página ni se aplican guards adicionales por staff, siteId o `MapaStaff`.
+Frontend presenta/orquesta. La visibilidad de la página TPV se configura en Wix Editor; no sustituye la autorización backend. Los WebMethods TPV revisados declaran `Permissions.SiteMember`. Las operaciones protegidas resuelven la identidad Wix en servidor y aplican `requireStaffCollaboratorAccess()` directamente o mediante `resolveTpvContext()`. Ese guard vincula el miembro autenticado con una identidad conectada de Wix Bookings Staff por `memberId` y `contactId`, y comprueba el rol funcional proyectado desde `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID` en `internalConfig.js`. Este mapa de roles sigue siendo configuración local estática: no procede de un rol nativo de Wix ni de Bookings. `MapaStaff` no participa en identidad, roles ni atribución TPV. `getTpvIdentityContext()` por sí solo solo valida el token activo `USER`/`MEMBER`; no debe confundirse con el guard de colaborador.
 
 ## 2. Bloqueos
 
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Frontera de autorización:** Wix controla la visibilidad y los roles de la página TPV. Cada WebMethod usa `Permissions.SiteMember` y valida `requireStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext`; cierre Z y migraciones exigen además `requireMarianManager(traceId)`. `MapaStaff` aporta metadatos, no autorización.
+- **Frontera de autorización:** Wix controla la visibilidad y los roles de la página TPV. Cada WebMethod usa `Permissions.SiteMember` y valida `requireStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext`; cierre Z y migraciones exigen además `requireMarianManager(traceId)`. `MapaStaff` no participa en este flujo; la atribución visible opcional se consulta en Wix Bookings.
 - **Wix Editor Preview:** solo el workflow manual autenticado read-only de `QA-TESTING-POLICY.md`; no ejecuta escrituras ni sustituye Runtime. Las escrituras E2E se limitan al runner local en Preview y requieren autorización expresa y las guardas externas descritas en esa política. **Wix CLI Preview está prohibido** y no es fallback.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -66,7 +66,7 @@ Contrato público:
 - `technicalDetail` expuesto al navegador se limita al código seguro. Nunca enviar mensajes brutos de proveedor, secretos, tokens ni stack traces.
 - Mantener códigos legacy reconocibles; excepción desconocida: mensaje seguro y no reintentable por defecto.
 - No ocultar persistencia parcial: informar si la operación quedó persistida, requiere recuperación o falló la auditoría posterior.
-- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `getTpvIdentityContext()` exige token Wix activo `USER` o `MEMBER` antes de acceder al dominio; `getTpvOperatorContext()` y `resolveTpvContext()` lo invocan como dependencia. La autenticación no añade RBAC por rol, staff, siteId o `MapaStaff`.
+- Validaciones de identidad, dominio y configuración dentro de la frontera try/catch del WebMethod. `getTpvIdentityContext()` exige token Wix activo `USER` o `MEMBER` antes de acceder al dominio; `getTpvOperatorContext()` y `resolveTpvContext()` lo invocan como dependencia. La autenticación de `getTpvIdentityContext()` no añade RBAC; `resolveTpvContext()` sí aplica el guard de colaborador descrito en la sección 1. Ninguna de estas rutas consulta `MapaStaff` ni usa `siteId` como criterio de autorización.
 
 El frontend muestra mensaje y remediation, conserva código/`traceId` para soporte y no convierte un error en éxito. No reintentar automáticamente si `retryable=false` o la persistencia es incierta.
 
