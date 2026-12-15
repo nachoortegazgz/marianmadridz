@@ -582,7 +582,7 @@ async function runQa001NonStaff(browserInstance) {
         const status = response?.status() ?? null;
         const finalUrl = new URL(qaPage.url());
         const bodyText = await qaPage.locator("body").innerText().catch(() => "");
-        const denialText = /access denied|forbidden|not authorized|no autorizado|acceso denegado|no tienes permiso|sin permisos|inicia sesión para acceder/i.test(bodyText);
+        const denialText = /access denied|forbidden|not authorized|no autorizado|acceso denegado|no tienes permiso|sin permisos|inicia sesión para acceder|members only|members-only|page is restricted|restricted page|solo miembros|solo para miembros|página restringida/i.test(bodyText);
         const redirectedFromTpv = finalUrl.origin === target.origin && finalUrl.pathname !== tpvPagePath && /login|signin|members|unauthorized|forbidden|access-denied/i.test(finalUrl.pathname);
         if (status === 401 || status === 403 || denialText || redirectedFromTpv) {
             report.qa001 = { executed: true, passed: true, outcome: "NATIVE_VISIBILITY_BLOCKED", httpStatus: status, redirectedToAccessGate: redirectedFromTpv, denialTextDetected: denialText };
@@ -594,7 +594,11 @@ async function runQa001NonStaff(browserInstance) {
         assert.equal(finalUrl.pathname, tpvPagePath, "QA001_UNEXPECTED_NON_STAFF_TPV_ROUTE " + finalUrl.pathname);
         assert.equal(finalUrl.searchParams.get("rc"), "test-site", "QA001_PREVIEW_MARKER_LOST");
         const qaFrame = await waitForTpvFrame(qaPage, 15000);
-        await qaFrame.waitForFunction(() => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object", null, { timeout: 30000 }).catch(() => null);
+        await qaFrame.waitForFunction(() => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object", null, { timeout: 30000 });
+        const qaRuntimeContext = await qaFrame.evaluate(() => window.__tpvE2eContext || null);
+        const qaRole = qaRuntimeContext?.data?.role || qaRuntimeContext?.role || null;
+        assert.ok(qaRole, "QA001_MEMBER_ROLE_NOT_RESOLVED");
+        assert.doesNotMatch(String(qaRole), /STAFF|ADMIN|OWNER|MANAGER|COLLABORATOR/i, "QA001_SESSION_RESOLVED_AS_STAFF");
         const envelope = await invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000);
         const serialized = JSON.stringify(envelope || {});
         const forbidden = /FORBIDDEN|ACCESS_DENIED|NOT_AUTHORIZED|UNAUTHORIZED|STAFF_REQUIRED|COLLABORATOR_REQUIRED/i.test(serialized);
@@ -608,7 +612,7 @@ async function runQa001NonStaff(browserInstance) {
         })(envelope);
         assert.ok(forbidden, "QA001_NON_STAFF_BACKEND_DID_NOT_RETURN_FORBIDDEN");
         assert.ok(requiresReconciliationFalse, "QA001_FORBIDDEN_RESPONSE_MUST_SET_REQUIRES_RECONCILIATION_FALSE");
-        report.qa001 = { executed: true, passed: true, outcome: "BACKEND_FORBIDDEN_NO_RECONCILIATION", httpStatus: status, readOnlyOperation: "CASHIER_STATE", forbidden: true, requiresReconciliation: false };
+        report.qa001 = { executed: true, passed: true, outcome: "BACKEND_FORBIDDEN_NO_RECONCILIATION", httpStatus: status, readOnlyOperation: "CASHIER_STATE", memberRole: String(qaRole), forbidden: true, requiresReconciliation: false };
         await persistReport();
     } catch (error) {
         report.qa001 = { executed: true, passed: false, outcome: "FAILED", error: { code: error?.code || "QA001_FAILED", message: String(error?.message || error).slice(0, 500) } };
