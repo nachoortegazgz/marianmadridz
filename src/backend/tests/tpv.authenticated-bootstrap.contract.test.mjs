@@ -103,14 +103,23 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const end = index + 1 < methodMatches.length ? methodMatches[index + 1].index : moduleSource.length;
             const block = moduleSource.slice(start, end);
             assert.match(block, /Permissions\.Anyone/, filename + ":" + method + " transport must admit USER/MEMBER");
-            const guarded = /requireStaffCollaboratorAccess\(traceId\)|resolveTpvContext\(traceId\)/.test(block);
-            if (!guarded && filename === "tpvVentas.web.js" && method === "registrarVenta") {
+            const directGuardIndexes = [
+                block.indexOf("await requireStaffCollaboratorAccess(traceId)"),
+                block.indexOf("await resolveTpvContext(traceId)"),
+            ].filter((value) => value >= 0);
+            const guardIndex = directGuardIndexes.length ? Math.min(...directGuardIndexes) : -1;
+            const firstAwaitIndex = block.indexOf("await ");
+            if (filename === "tpvVentas.web.js" && method === "registrarVenta") {
                 const coreStart = moduleSource.indexOf("async function registrarVentaCore");
                 const core = moduleSource.slice(coreStart);
-                assert.match(core, /requireStaffCollaboratorAccess\(traceId\)/,
-                    "registrarVentaCore must authorize before any economic write");
+                const coreGuardIndex = core.indexOf("await requireStaffCollaboratorAccess(traceId)");
+                assert.ok(coreGuardIndex >= 0, "registrarVentaCore must enforce staff authorization");
+                assert.equal(coreGuardIndex, core.indexOf("await "),
+                    "registrarVentaCore must authorize before any awaited read or economic write");
             } else {
-                assert.ok(guarded, filename + ":" + method + " must authorize staff in its execution path");
+                assert.ok(guardIndex >= 0, filename + ":" + method + " must authorize staff in its execution path");
+                assert.equal(guardIndex, firstAwaitIndex,
+                    filename + ":" + method + " must authorize before any awaited read or mutation");
             }
         }
         if (filename === "tpvAdminMigrations.web.js") {
