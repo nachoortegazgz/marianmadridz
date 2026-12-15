@@ -28,6 +28,7 @@ import {
 
 import {
     findStaffByContactId,
+    findStaffByMemberIdentity,
     findStaffByResourceId,
     findStaffByWixUserId,
     listStaff,
@@ -769,7 +770,11 @@ async function _resolveTpvStaffCollaboratorContext(traceId = null) {
         return { identity, memberInfo, staff: null };
     }
 
-    const staff = await _resolveStaffByIdentity(memberInfo, traceId);
+    const staff = await findStaffByMemberIdentity(
+        memberInfo.memberId,
+        memberInfo.contactId,
+        traceId
+    );
     return { identity, memberInfo, staff };
 }
 
