@@ -25,7 +25,7 @@ No envuelvas `#htmlTPV.txt` en otro `<iframe>` ni lo pegues en el modo “Websit
 El código backend actual aplica dos controles distintos:
 
 - Wix debe reconocer una sesión válida de miembro/usuario para los WebMethods protegidos.
-- `requireStaffCollaboratorAccess` exige que la cuenta actual coincida por `memberId` y `contactId` con un perfil conectado de Wix Bookings Staff, y que ese perfil tenga rol canónico `ADMIN`, `GESTION` o `ESTILISTA`.
+- `requireTpvStaffCollaboratorAccess` exige que la cuenta actual coincida por `memberId` y `contactId` con un perfil conectado de Wix Bookings Staff, y que ese perfil tenga rol canónico `ADMIN`, `GESTION` o `ESTILISTA`.
 
 Por tanto, `FORBIDDEN` puede indicar que la sesión está autenticada, pero la cuenta no está vinculada al perfil Bookings Staff autorizado. `UNAUTHORIZED` indica que no se ha resuelto una identidad de miembro válida. La corrección es revisar el acceso nativo de la página y la vinculación de la cuenta en Wix Bookings > Personal; **no** eliminar el guard ni conceder permisos `Anyone`.
 
@@ -40,6 +40,6 @@ El widget muestra el código y el `traceId` disponibles, y no reintenta en bucle
 ## Límites y seguridad
 
 - El widget mantiene el bridge con nonce criptográfico, `bridgeId`, comprobación del origen y el transporte Wix `onMessage/postMessage`; no se usa `targetOrigin="*"`.
-- El transporte TPV v3 usa `Permissions.Anyone` únicamente para admitir `USER`/`MEMBER`; `resolveTpvContext`/`requireStaffCollaboratorAccess` validan la asociación Bookings Staff en backend. Cierre Z y migraciones mantienen guard de dirección. Este ajuste no cambia permisos de escritura ni reglas fiscales.
+- El transporte TPV v3 usa `Permissions.Anyone` únicamente para admitir `USER`/`MEMBER`; `resolveTpvContext`/`requireTpvStaffCollaboratorAccess` validan la asociación Bookings Staff en backend. Cierre Z y migraciones mantienen guard de dirección. Este ajuste no cambia permisos de escritura ni reglas fiscales.
 - La capa responsive adapta el contenido al viewport del iframe; no puede cambiar por sí sola el ancho/alto del elemento exterior que el Editor Classic almacena para escritorio y móvil.
 - Este cambio en Git no sincroniza el Editor Wix ni publica el Runtime. La validación final requiere probar el HTML Component en Preview y en el sitio publicado con una cuenta Staff vinculada y autorizada.
