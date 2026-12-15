@@ -23,7 +23,7 @@ function adminErrorResult(error, fallbackCode, traceId) {
  * Not called by the cashier page and never writes an economic movement.
  */
 export const migrateSyntheticLegacyCajaActualAdmin = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-admin-synthetic-caja-migration");
         try {
@@ -62,7 +62,7 @@ export const migrateSyntheticLegacyCajaActualAdmin = webMethod(
  * updated; the cron consults the resulting event before automatic replay.
  */
 export const registerQaSyntheticCompensationDispositionAdmin = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-admin-qa-compensation-disposition");
         try {
