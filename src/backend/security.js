@@ -567,21 +567,18 @@ async function _resolveStaffByWixUserId(wixUserId, traceId = null) {
         await _throwIfAllStaffIdentitiesDisconnected(traceId);
         return null;
     }
-    if (!candidate.resourceId || candidate.wixUserId !== id) {
-        return null;
-    }
-
-    const staff = await findStaffByResourceId(candidate.resourceId, traceId, { fresh: true });
-    if (!staff ||
-        staff.resourceId !== candidate.resourceId ||
-        staff.wixUserId !== id) {
+    if (!candidate.resourceId ||
+        candidate.wixUserId !== id ||
+        candidate.identityStatus !== "CONNECTED") {
         log.warn("Bookings Wix user identity mismatch", {
             traceId,
-            resourceId: candidate.resourceId,
+            resourceId: candidate.resourceId || null,
         });
         return null;
     }
-    return staff;
+    // findStaffByWixUserId performs a fresh exact Wix API filter on every call,
+    // including the CONNECTED status and duplicate detection; do not use cache.
+    return candidate;
 }
 
 async function _resolveStaffCollaboratorContext(traceId = null) {
