@@ -118,7 +118,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
 });
 
-test("TPV WebMethods authenticate Wix identity without role authorization and preserve session lifecycle invariants", async () => {
+test("TPV WebMethods admit USER MEMBER transport and enforce staff context while preserving session lifecycle invariants", async () => {
     const [security, cash, sales, movements, closures, repository] = await Promise.all([
         source("security.js"),
         source("tpv/tpvCaja.web.js"),
@@ -129,17 +129,19 @@ test("TPV WebMethods authenticate Wix identity without role authorization and pr
     ]);
 
     const memberGuardStart = security.indexOf("export async function getTpvIdentityContext");
-    const memberGuardEnd = security.indexOf("\nexport async function requireCajero", memberGuardStart);
+    const memberGuardEnd = security.indexOf("\nasync function _resolveTpvStaffCollaboratorContext", memberGuardStart);
     const memberGuard = security.slice(memberGuardStart, memberGuardEnd);
     assert.match(memberGuard, /auth\.getTokenInfo\(\)/);
     assert.match(memberGuard, /identityResolved = tokenInfo\?\.active === true/);
-    assert.doesNotMatch(memberGuard, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(memberGuard, /getMyStaffContext|ALLOWED_STAFF_ROLES|roleWebsite|requireTpvStaffCollaboratorAccess/);
+    assert.match(security, /export async function requireTpvStaffCollaboratorAccess/);
+    assert.match(security, /export async function requireTpvMarianManager/);
     assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
 
 
     for (const writer of [cash, closures, movements]) {
-        assert.match(writer, /Permissions\.SiteMember/);
-        assert.doesNotMatch(writer, /Permissions\.Admin/);
+        assert.match(writer, /Permissions\.Anyone/);
+        assert.doesNotMatch(writer, /Permissions\.(?:SiteMember|Admin)/);
         assert.match(writer, /resolveTpvContext\(traceId\)/);
     }
     const movementWriter = movements.slice(
