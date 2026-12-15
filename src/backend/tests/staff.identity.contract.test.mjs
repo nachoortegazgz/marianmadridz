@@ -133,6 +133,7 @@ test('SECWEB-MEMBER-01 manager identity matches canonical Wix contactId and fail
         _id: '77777777-7777-4777-8777-777777777777',
         resourceId,
         name: 'Marian',
+        serviceProvider: true,
         resource: { workingHoursSchedules: [], eventsSchedule: {} },
         associatedWixIdentity: {
           identificationData: { contactId, memberId },
@@ -217,6 +218,7 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard binds token subject to current Book
         _id: '23232323-2323-4323-8323-232323232323',
         resourceId,
         name: 'Marian',
+        serviceProvider: true,
         associatedWixIdentity: {
           identificationData: { memberId, contactId },
           connection: { status: 'CONNECTED' },
@@ -312,6 +314,7 @@ test('SECURITY-STAFF-GUARD-03 duplicate Bookings mappings for one Wix USER fail 
         {
           _id: '13131313-1313-4131-8131-131313131313',
           resourceId: '14141414-1414-4141-8141-141414141414',
+          serviceProvider: true,
           associatedWixIdentity: {
             identificationData: { wixUserId: userId },
             connection: { status: 'CONNECTED' },
@@ -320,6 +323,7 @@ test('SECURITY-STAFF-GUARD-03 duplicate Bookings mappings for one Wix USER fail 
         {
           _id: '15151515-1515-4151-8151-151515151515',
           resourceId: '16161616-1616-4161-8161-161616161616',
+          serviceProvider: true,
           associatedWixIdentity: {
             identificationData: { wixUserId: userId },
             connection: { status: 'CONNECTED' },
@@ -355,6 +359,7 @@ test('SECURITY-STAFF-GUARD-04 USER stylist is staff-authorized but cannot execut
         _id: '18181818-1818-4181-8181-181818181818',
         resourceId,
         name: 'Stylist',
+        serviceProvider: true,
         associatedWixIdentity: {
           identificationData: { wixUserId: userId },
           connection: { status: 'CONNECTED' },
@@ -394,6 +399,7 @@ test('SECURITY-STAFF-GUARD-05 USER without a connected Staff mapping is forbidde
         _id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
         resourceId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
         name: 'Unlinked',
+         serviceProvider: true,
         associatedWixIdentity: {
           identificationData: { wixUserId: '11111111-1111-4111-8111-111111111111' },
           connection: { status: 'CONNECTED' },
