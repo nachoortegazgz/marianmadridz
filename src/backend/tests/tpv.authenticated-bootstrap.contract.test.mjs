@@ -96,18 +96,18 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
         assert.equal(anyoneCount, methodCount, filename + " must admit USER and MEMBER at transport");
         assert.doesNotMatch(moduleSource, /Permissions\.(?:SiteMember|Admin)/, filename + " must not block USER identities at transport");
 
-        const methodMatches = [...moduleSource.matchAll(/export const\\s+(\\w+)\\s*=\\s*webMethod\\(/g)];
+        const methodMatches = [...moduleSource.matchAll(/export const\s+(\w+)\s*=\s*webMethod\(/g)];
         for (let index = 0; index < methodMatches.length; index += 1) {
             const method = methodMatches[index][1];
             const start = methodMatches[index].index;
             const end = index + 1 < methodMatches.length ? methodMatches[index + 1].index : moduleSource.length;
             const block = moduleSource.slice(start, end);
-            assert.match(block, /Permissions\\.Anyone/, filename + ":" + method + " transport must admit USER/MEMBER");
-            const guarded = /requireStaffCollaboratorAccess\\(traceId\\)|resolveTpvContext\\(traceId\\)/.test(block);
+            assert.match(block, /Permissions\.Anyone/, filename + ":" + method + " transport must admit USER/MEMBER");
+            const guarded = /requireStaffCollaboratorAccess\(traceId\)|resolveTpvContext\(traceId\)/.test(block);
             if (!guarded && filename === "tpvVentas.web.js" && method === "registrarVenta") {
                 const coreStart = moduleSource.indexOf("async function registrarVentaCore");
                 const core = moduleSource.slice(coreStart);
-                assert.match(core, /requireStaffCollaboratorAccess\\(traceId\\)/,
+                assert.match(core, /requireStaffCollaboratorAccess\(traceId\)/,
                     "registrarVentaCore must authorize before any economic write");
             } else {
                 assert.ok(guarded, filename + ":" + method + " must authorize staff in its execution path");
