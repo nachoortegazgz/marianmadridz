@@ -119,7 +119,7 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 - [Verificado en código] Los 26 WebMethods de los 10 módulos TPV tienen transporte `Permissions.Anyone`; 25 incluyen el guard Staff/contexto en el propio wrapper y `registrarVenta` delega en `registrarVentaCore`, que aplica el guard antes del writer económico.
 - [Verificado en código] Los métodos de cierre Z y migraciones conservan guard adicional de gerencia.
-- [CI SUCCESS, SHA `b364cace569ea77f723c91ddccc33bb5eeb2e5e9`] Layer 1: 55 suites, 719 pass, 0 fail; Layer 2: 47 suites, 514 pass, 0 fail. Incluye USER/MEMBER, rechazo Visitor/no Staff, mapping ambiguo, manager-only y contratos de los 26 WebMethods.
+- [CI SUCCESS, SHA `4d8cddac66aba18e3898414b6d242769bf23e2cd`] Layer 1: 55 suites, 719 pass, 0 fail; Layer 2: 47 suites, 514 pass, 0 fail. Incluye USER/MEMBER, rechazo Visitor/no Staff, mapping ambiguo, manager-only y contratos de los 26 WebMethods.
 - [No comprobado] Wix Editor Preview/Runtime con sesiones reales USER/MEMBER, cambios/revocaciones de asociación Bookings, CMS, pagos y producción. Los mocks offline no acreditan el comportamiento real del token ni del API.
 
 No fusionar ni declarar acceso certificado hasta que CI esté verde y se ejecute la matriz de identidades en Wix Runtime autorizado. Si una llamada llega como Visitor, el backend debe rechazarla antes de cualquier efecto.
