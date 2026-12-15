@@ -1336,3 +1336,13 @@ Checklist y plan de hitos: [EXTERNAL-LAYER-ATOMIC-CHECKLIST](audits/2026-12-14-E
 3. Resolver ACL, grant Graph, árbol QA canónico y secretos sin exponer valores.
 4. Acreditar despliegue/correspondencia Wix y Runtime con pruebas autorizadas; solo después, insert/read-back sintético y checksum.
 5. Mantener RELEASE NO-GO hasta completar gates físicos, Runtime, fiscalidad y aceptación del propietario.
+
+
+## Limpieza de deuda de identidad Staff/TPV — 2026-12-15
+
+- Rama de mantenimiento: `chore/staff-bookings-debt-cleanup-20261215`, basada en `d33b9b6f436eaeb08b54aa00c7b870562fa1a6d3`.
+- `src/backend/staff.js`: corregido el encabezado obsoleto que atribuía a `MapaStaff` el cruce `staffMemberId/resourceId/scheduleId`. El módulo consulta Wix Bookings Staff Members API y Contacts API; los roles funcionales se proyectan desde `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID` en configuración local. No se ha cambiado la lógica de identidad ni autorización.
+- `docs/TPV-UNIFIED-FLOW.md`: reconciliada la descripción contradictoria de permisos `Permissions.Anyone` frente a `Permissions.SiteMember`. El contrato documenta el guard de colaborador Bookings y la limitación real: el rol funcional sigue siendo un mapa estático local, no un rol nativo Wix. Se aclara que `getTpvIdentityContext()` autentica USER/MEMBER, mientras que `resolveTpvContext()` aplica además el guard de colaborador.
+- No se ha eliminado el mapa local de roles: los consumidores legacy de staff/jornada/caja todavía dependen de él y no se ha acreditado una API nativa Wix equivalente para esos roles. Tampoco se han borrado campos, registros ni la colección CMS `MapaStaff`; sus contratos fiscales/terceros y relaciones existentes quedan fuera de esta limpieza.
+- Sin cambios en permisos Wix, CMS, datos, widgets, dimensiones iframe, integraciones externas ni runtime. Se preservan todos los gates: `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `RELEASE: NO-GO`.
+- Validación pendiente: CI de la PR sobre el HEAD final. No se afirma prueba Wix Runtime/Preview ni despliegue.
