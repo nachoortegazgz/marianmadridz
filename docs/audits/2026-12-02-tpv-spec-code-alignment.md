@@ -1,6 +1,6 @@
 # Auditoría de alineación: especificaciones TPV frente al código
 
-> **SNAPSHOT HISTÓRICO — no describe el HEAD actual.** El SHA, estado de PR #884 y contrato de acceso reflejan el corte del 2026-12-02. Para acceso TPV prevalecen las reglas vigentes de [PROJECT-CANON](../PROJECT-CANON.md), [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md) y [STATE-NOW](../STATE-NOW.md); los cambios posteriores de PR #1363 y #1364 aplican `Permissions.SiteMember`, guard Staff y guard gerencial donde corresponde. Conservar este documento como evidencia de la auditoría de aquella fecha.
+> **SNAPSHOT HISTÓRICO — no describe el HEAD actual.** El SHA, estado de PR #884 y contrato de acceso reflejan el corte del 2026-12-02. Para acceso TPV prevalecen las reglas vigentes de [PROJECT-CANON](../PROJECT-CANON.md), [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md) y [STATE-NOW](../STATE-NOW.md); la implementación en revisión PR #1397 aplica `Permissions.Anyone` como transporte, guard Staff por `wixUserId`/`memberId` y guard gerencial donde corresponde. Conservar este documento como evidencia de la auditoría de aquella fecha.
 
 **Proyecto:** Marian Madrid — TPV personalizada  
 **Fecha de corte:** 2026-12-02  
