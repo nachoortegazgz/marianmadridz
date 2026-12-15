@@ -284,7 +284,7 @@ test('SECURITY-TPV-STAFF-02 duplicate Bookings MEMBER mappings fail closed', asy
           resourceId: '31313131-3131-4131-8131-313131313131',
           serviceProvider: false,
           associatedWixIdentity: {
-            identificationData: { memberId, contactId },
+            identificationData: { memberId: '32323232-3232-4232-8232-323232323232', contactId },
             connection: { status: 'CONNECTED' },
           },
         },
