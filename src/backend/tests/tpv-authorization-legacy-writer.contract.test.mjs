@@ -36,10 +36,10 @@ test("retired caja writer is absent; compatibility wrappers cannot create fiscal
 
     assert.match(config, /export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;/);
     assert.doesNotMatch(config, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED/);
-    assert.match(cajas, /registerManualTransaction = webMethod\\([\\s\\n]*Permissions\\.SiteMember/);
-    assert.match(cajas, /requireStaffCollaboratorAccess\\(traceId\\)/);
+    assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
+    assert.match(cajas, /requireStaffCollaboratorAccess\(traceId\)/);
     assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
-    assert.match(cajas, /export async function registerBookingPayment\\(\\.\\.\\.args\\)/);
+    assert.match(cajas, /export async function registerBookingPayment\(\.\.\.args\)/);
     for (const symbol of ["_registerManualTransactionInternal", "_computeSignature", "_generateVerificationQR", "_getLastMovement", "_assertPeriodNotClosed"]) {
         assert.doesNotMatch(cajas, new RegExp(symbol));
     }
