@@ -1,6 +1,6 @@
 # Auditoría de integración TPV — Wix Apps y CMS
 
-> **SNAPSHOT HISTÓRICO — acceso TPV supersedido el 2026-12-13.** La sección 5 conserva el modelo `Permissions.Anyone` de aquel corte y no describe el código actual. Desde PR #1363 y sus correcciones, el transporte TPV usa `Permissions.SiteMember` y los WebMethods aplican `requireStaffCollaboratorAccess()`; cierre Z y métodos administrativos añaden `requireMarianManager()`. Prevalecen [PROJECT-CANON](../PROJECT-CANON.md), [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md) y [STATE-NOW](../STATE-NOW.md). El resto del informe sigue siendo evidencia histórica de la auditoría Wix Apps/CMS realizada en esa fecha.
+> **SNAPSHOT HISTÓRICO — acceso TPV supersedido el 2026-12-13.** La sección 5 conserva el modelo `Permissions.Anyone` de aquel corte y no describe el código actual. La implementación actual en revisión PR #1397 usa `Permissions.Anyone` como transporte y exige `requireStaffCollaboratorAccess()` server-side con vínculo `USER`/`MEMBER` a Bookings Staff; cierre Z y métodos administrativos añaden `requireMarianManager()`. Prevalecen [PROJECT-CANON](../PROJECT-CANON.md), [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md) y [STATE-NOW](../STATE-NOW.md). El resto del informe sigue siendo evidencia histórica de la auditoría Wix Apps/CMS realizada en esa fecha.
 
 **Fecha:** 2026-12-06  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
