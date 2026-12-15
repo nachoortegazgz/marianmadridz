@@ -1,6 +1,6 @@
 import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
-import { enforceTpvRateLimit, getTpvIdentityContext, requireStaffCollaboratorAccess, requireMarianManager } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess, requireTpvMarianManager } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjection, getPendingTpvRefunds, insertTpvEvent, latestOpenTpvSession, latestTpvSession, markTpvSessionClosePending, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
@@ -444,7 +444,7 @@ export const obtenerResumenCaja = webMethod(
         const traceId = makeTraceId("tpv-session-summary");
 
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const requestedSessionId = String(input.sessionId || "").trim();
@@ -617,7 +617,7 @@ export const generarCierreZ = webMethod(
 
         try {
             const operator = await resolveTpvContext(traceId);
-            await requireMarianManager(traceId);
+            await requireTpvMarianManager(traceId);
             assertTpvLedgerTypeSupported("physical");
             await enforceTpvRateLimit(operator.operatorId, traceId);
             const clientIdempotencyKey = normalizeClientIdempotencyKey(input.idempotencyKey);
