@@ -29,7 +29,6 @@ import {
     TIPO_FACTURA,
     CONTROL_TYPE,
     TPV_LEDGER_SOURCE,
-    TPV_COLLECTIONS,
     normalizeMovementKeys,
 } from "backend/internalConfig";
 
