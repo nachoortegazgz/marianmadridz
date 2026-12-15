@@ -1,5 +1,5 @@
 name: Wix Preview — sequential read-only release battery
-run-name: "Wix Preview read-only battery — \${{ github.event_name }} — \${{ github.ref_name }}"
+run-name: "Wix Preview read-only battery — ${{ github.event_name }} — ${{ github.ref_name }}"
 
 on:
   workflow_dispatch:
@@ -46,12 +46,13 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_TPV_TARGET: preview
-      WIX_PREVIEW_URL: \${{ inputs.tpv_preview_url }}
+      WIX_PREVIEW_URL: ${{ inputs.tpv_preview_url }}
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
       WIX_TPV_E2E_REPORT: wix-preview-tpv-e2e-report.json
       WIX_TPV_ENVIRONMENT: WIX_EDITOR_PREVIEW_SANDBOX
       WIX_TPV_DATA_ENVIRONMENT: WIX_PREVIEW_SANDBOX
+      PLAYWRIGHT_CHANNEL: msedge
     steps:
       - name: Checkout tested commit
         uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
@@ -81,8 +82,8 @@ jobs:
 
       - name: Validate and materialize private Preview storage state
         env:
-          WIX_TPV_STORAGE_STATE_JSON: \${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
-          WIX_PREVIEW_URL: \${{ inputs.tpv_preview_url }}
+          WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
+          WIX_PREVIEW_URL: ${{ inputs.tpv_preview_url }}
           WIX_TPV_E2E_MODE: read-only
         run: |
           set -euo pipefail
@@ -132,7 +133,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: wix-preview-battery-tpv-\${{ github.run_id }}
+          name: wix-preview-battery-tpv-${{ github.run_id }}
           path: wix-preview-tpv-e2e-report.json
           if-no-files-found: warn
           retention-days: 7
@@ -140,15 +141,16 @@ jobs:
   bookings-availability-readonly:
     name: "2/2 — Bookings availability read-only"
     needs: tpv-authenticated-readonly
-    if: \${{ always() && (needs.tpv-authenticated-readonly.result == 'success' || inputs.run_bookings_after_tpv_failure) }}
+    if: ${{ always() && (needs.tpv-authenticated-readonly.result == 'success' || inputs.run_bookings_after_tpv_failure) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       WIX_BOOKING_RUNTIME_MODE: read-only
-      WIX_BOOKING_PREVIEW_ROOT_URL: \${{ inputs.booking_preview_root_url }}
-      WIX_BOOKING_SIMPLE_URL: \${{ inputs.simple_booking_url }}
-      WIX_BOOKING_DUAL_URL: \${{ inputs.dual_booking_url }}
+      WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.booking_preview_root_url }}
+      WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
+      WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
       WIX_BOOKING_READONLY_REPORT: wix-booking-preview-readonly-report.json
+      PLAYWRIGHT_CHANNEL: msedge
     steps:
       - name: Checkout tested commit
         uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
@@ -196,7 +198,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: wix-preview-battery-bookings-\${{ github.run_id }}
+          name: wix-preview-battery-bookings-${{ github.run_id }}
           path: wix-booking-preview-readonly-report.json
           if-no-files-found: warn
           retention-days: 7
