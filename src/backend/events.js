@@ -670,7 +670,7 @@ async function _syncNativeBookingToCitas(booking, eventId, traceId, options = {}
         staffMemberId: staffMemberId || null,
         resourceIdSource: _looksLikeGuid(_safeTrim(resource._id || resource.id || booking?.resource?._id || booking?.resource?.id || ""))
             ? "BOOKINGS_SLOT_RESOURCE"
-            : (staffMemberId ? "MAPA_STAFF" : "UNRESOLVED"),
+            : (staffMemberId ? "BOOKINGS_STAFF_DIRECTORY" : "UNRESOLVED"),
     };
     const internalBusinessNote = _safeTrim(booking?.internalBusinessNote || "").slice(0, 200);
     const formSubmissionId = _safeTrim(booking?.formSubmissionId || "");
