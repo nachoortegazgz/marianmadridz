@@ -1262,7 +1262,7 @@ test("TPV WebMethods require connected staff authorization and manager gates for
     ]);
     const identity = security.slice(
         security.indexOf("export async function getTpvIdentityContext"),
-        security.indexOf("\nexport async function requireMarianManager"),
+        security.indexOf("\nasync function _resolveTpvStaffCollaboratorContext"),
     );
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
@@ -1303,7 +1303,7 @@ test("TPV WebMethods require connected staff authorization and manager gates for
             assert.match(content, /requireTpvStaffCollaboratorAccess\(traceId\)/, path);
         }
         if (path === "tpv/tpvAdminMigrations.web.js") {
-            assert.equal((content.match(/requireMarianManager\(traceId\)/g) || []).length, methods, path);
+            assert.equal((content.match(/requireTpvMarianManager\(traceId\)/g) || []).length, methods, path);
         }
     }
 });
