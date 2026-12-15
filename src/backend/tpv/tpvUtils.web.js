@@ -4,7 +4,7 @@ import { makeTraceId } from "public/mmUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 
 export const obtenerConfiguracionTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async () => {
         const traceId = makeTraceId("tpv-config");
         try {
