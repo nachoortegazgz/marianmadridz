@@ -62,11 +62,11 @@ test('STAFF-SDK-01 separates working-hours schedule IDs from the staff events sc
   const byWixUser = await staff.findStaffByWixUserId('88888888-8888-4888-8888-888888888888');
   assert.equal(byWixUser.resourceId, RESOURCE_ID);
   assert.equal(byWixUser.staffMemberId, STAFF_MEMBER_ID);
-  assert.deepEqual(calls[2].query.filter, {
+  assert.deepEqual(calls[1].query.filter, {
     "associatedWixIdentity.identificationData.wixUserId": { $eq: '88888888-8888-4888-8888-888888888888' },
     serviceProvider: { $exists: true },
   });
-  assert.deepEqual(calls[2].options.fields, ['RESOURCE_DETAILS', 'ASSOCIATED_IDENTITY_STATUS']);
+  assert.deepEqual(calls[1].options.fields, ['RESOURCE_DETAILS', 'ASSOCIATED_IDENTITY_STATUS']);
   assert.equal(await staff.getStaffEventsScheduleId(RESOURCE_ID), EVENTS_SCHEDULE_ID);
 });
 
