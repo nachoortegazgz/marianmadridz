@@ -266,7 +266,7 @@ Estos puntos son hallazgos de código/documentación, no pruebas Runtime.
 
 ## Addendum histórico — decisión de acceso TPV y clasificación QA (2026-12-04; supersedido 2026-12-15)
 
-> **Histórico no operativo:** el modelo de transporte/guards descrito en este addendum quedó supersedido por la implementación de PR #1363 y sus correcciones posteriores. El requisito vigente del propietario exige admitir colaboradores `USER` y miembros `MEMBER` autorizados; el código actual aún no demuestra el camino USER. Para el objetivo y la brecha prevalecen [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md), [PROJECT-CANON](PROJECT-CANON.md), [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) y [STATE-NOW](STATE-NOW.md). Este bloque se conserva como evidencia de la decisión anterior, no como instrucción actual.
+> **Histórico no operativo:** el modelo de transporte/guards descrito en este addendum quedó supersedido por la implementación de PR #1363 y sus correcciones posteriores. La implementación USER/MEMBER está incorporada en la rama de revisión PR #1397: `USER` se vincula por `wixUserId` y `MEMBER` por `memberId` + `contactId`; CI y Runtime siguen pendientes. Para el objetivo y la brecha prevalecen [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md), [PROJECT-CANON](PROJECT-CANON.md), [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) y [STATE-NOW](STATE-NOW.md). Este bloque se conserva como evidencia de la decisión anterior, no como instrucción actual.
 
 - La página TPV se muestra a cualquier miembro con cualquier rol asignado; los miembros sin rol no ven la entrada. Esta configuración es nativa Wix.
 - Los WebMethods TPV v3 usan `Permissions.SiteMember`; no se duplica RBAC por rol en código ni se usa `MapaStaff` como autorización.
