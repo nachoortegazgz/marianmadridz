@@ -51,7 +51,7 @@ test("TPV bootstrap dependency failures remain local and do not recreate a custo
 test("TPV server identity authentication is independent of page-role authorization", async () => {
     const security = await source("security.js");
     const start = security.indexOf("export async function getTpvIdentityContext");
-    const end = security.indexOf("\nexport async function requireMarianManager", start);
+    const end = security.indexOf("\nasync function _resolveTpvStaffCollaboratorContext", start);
     assert.ok(start >= 0 && end > start);
     const identity = security.slice(start, end);
 
@@ -131,7 +131,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const closeEnd = moduleSource.indexOf("\n);", closeStart);
             const closeMethod = moduleSource.slice(closeStart, closeEnd);
             const staffIndex = closeMethod.indexOf("resolveTpvContext(traceId)");
-            const managerIndex = closeMethod.indexOf("requireMarianManager(traceId)");
+            const managerIndex = closeMethod.indexOf("requireTpvMarianManager(traceId)");
             assert.ok(staffIndex >= 0 && managerIndex > staffIndex,
                 "Z close must pass connected staff authorization before manager authorization");
         }
