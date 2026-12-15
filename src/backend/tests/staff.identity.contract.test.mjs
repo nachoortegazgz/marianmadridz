@@ -227,14 +227,14 @@ test('SECURITY-STAFF-GUARD-02 USER collaborator is authorized by connected Booki
   };
 
   try {
-    const access = await security.getStaffCollaboratorAccessContext('guard-user-manager');
+    const access = await security.getTpvStaffCollaboratorAccessContext('guard-user-manager');
     assert.equal(access.authenticated, true);
     assert.equal(access.authorized, true);
     assert.equal(access.identityType, 'USER');
     assert.equal(access.wixUserId, userId);
     assert.equal(access.roleWebsite, 'ADMIN');
-    await security.requireStaffCollaboratorAccess('guard-user-staff');
-    await security.requireMarianManager('guard-user-manager');
+    await security.requireTpvStaffCollaboratorAccess('guard-user-staff');
+    await security.requireTpvMarianManager('guard-user-manager');
   } finally {
     mocks.members._current = null;
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
@@ -307,11 +307,11 @@ test('SECURITY-STAFF-GUARD-04 USER stylist is staff-authorized but cannot execut
     },
   };
   try {
-    const access = await security.requireStaffCollaboratorAccess('user-stylist-access');
+    const access = await security.requireTpvStaffCollaboratorAccess('user-stylist-access');
     assert.equal(access.identityType, 'USER');
     assert.equal(access.roleWebsite, 'ESTILISTA');
     await assert.rejects(
-      security.requireMarianManager('user-stylist-manager'),
+      security.requireTpvMarianManager('user-stylist-manager'),
       { code: 'ACCESS_DENIED' }
     );
   } finally {
@@ -344,10 +344,10 @@ test('SECURITY-STAFF-GUARD-05 USER without a connected Staff mapping is forbidde
   };
   try {
     await assert.rejects(
-      security.requireStaffCollaboratorAccess('guard-user-forbidden'),
+      security.requireTpvStaffCollaboratorAccess('guard-user-forbidden'),
       (error) => error.code === 'FORBIDDEN' && error.traceId === 'guard-user-forbidden'
     );
-    await assert.rejects(security.requireMarianManager('guard-user-manager-forbidden'), { code: 'ACCESS_DENIED' });
+    await assert.rejects(security.requireTpvMarianManager('guard-user-manager-forbidden'), { code: 'ACCESS_DENIED' });
   } finally {
     mocks.members._current = null;
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
