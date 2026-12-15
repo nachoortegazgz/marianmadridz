@@ -243,6 +243,85 @@ test('SECURITY-STAFF-GUARD-02 USER collaborator is authorized by connected Booki
   }
 });
 
+test('SECURITY-STAFF-GUARD-03 duplicate Bookings mappings for one Wix USER fail closed', async () => {
+  const userId = '12121212-1212-4121-8121-121212121212';
+  staff.invalidateStaffCache();
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async () => ({
+      staffMembers: [
+        {
+          _id: '13131313-1313-4131-8131-131313131313',
+          resourceId: '14141414-1414-4141-8141-141414141414',
+          associatedWixIdentity: {
+            identificationData: { wixUserId: userId },
+            connection: { status: 'CONNECTED' },
+          },
+        },
+        {
+          _id: '15151515-1515-4151-8151-151515151515',
+          resourceId: '16161616-1616-4161-8161-161616161616',
+          associatedWixIdentity: {
+            identificationData: { wixUserId: userId },
+            connection: { status: 'CONNECTED' },
+          },
+        },
+      ],
+      pagingMetadata: { hasNext: false, cursors: {} },
+    }),
+  };
+  try {
+    await assert.rejects(
+      staff.findStaffByWixUserId(userId, 'duplicate-user-staff'),
+      (error) => error.code === 'STAFF_IDENTITY_AMBIGUOUS' && error.traceId === 'duplicate-user-staff'
+    );
+  } finally {
+    delete mocks.sdk['bookings::staffMembers'];
+    staff.invalidateStaffCache();
+  }
+});
+
+test('SECURITY-STAFF-GUARD-04 USER stylist is staff-authorized but cannot execute manager-only operations', async () => {
+  const security = await import('../security.js');
+  const { STAFF } = await import('../internalConfig.js');
+  const userId = '17171717-1717-4171-8171-171717171717';
+  const resourceId = STAFF.IDS[1];
+  mocks.members._current = null;
+  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
+  staff.invalidateStaffCache();
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async (query = {}) => {
+      const requested = query?.filter?.resourceId?.$eq || '';
+      const row = {
+        _id: '18181818-1818-4181-8181-181818181818',
+        resourceId,
+        name: 'Stylist',
+        associatedWixIdentity: {
+          identificationData: { wixUserId: userId },
+          connection: { status: 'CONNECTED' },
+        },
+      };
+      return {
+        staffMembers: !requested || requested === resourceId ? [row] : [],
+        pagingMetadata: { hasNext: false, cursors: {} },
+      };
+    },
+  };
+  try {
+    const access = await security.requireStaffCollaboratorAccess('user-stylist-access');
+    assert.equal(access.identityType, 'USER');
+    assert.equal(access.roleWebsite, 'ESTILISTA');
+    await assert.rejects(
+      security.requireMarianManager('user-stylist-manager'),
+      { code: 'ACCESS_DENIED' }
+    );
+  } finally {
+    mocks.members._current = null;
+    mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
+    delete mocks.sdk['bookings::staffMembers'];
+    staff.invalidateStaffCache();
+  }
+});
+
 test('SECURITY-STAFF-GUARD-03 USER without a connected Staff mapping is forbidden', async () => {
   const security = await import('../security.js');
   const userId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
@@ -458,6 +537,7 @@ test('SECURITY-TPV-IDENTITY-01 accepts active MEMBER identity independently of s
     const collaborator = await security.getTpvIdentityContext('tpv-wix-user');
     assert.equal(collaborator.operatorId, 'WIX_USER:' + userId);
     assert.equal(collaborator.identityKind, 'USER');
+    assert.equal(collaborator.wixUserId, userId);
     assert.equal(collaborator.identityResolved, true);
 
     mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId };
