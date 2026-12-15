@@ -263,6 +263,46 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard binds token subject to current Book
   }
 });
 
+test('SECURITY-TPV-STAFF-02 duplicate Bookings MEMBER mappings fail closed', async () => {
+  const memberId = '26262626-2626-4626-8626-262626262626';
+  const contactId = '27272727-2727-4727-8727-272727272727';
+  staff.invalidateStaffCache();
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async () => ({
+      staffMembers: [
+        {
+          _id: '28282828-2828-4828-8828-282828282828',
+          resourceId: '29292929-2929-4929-8929-292929292929',
+          serviceProvider: true,
+          associatedWixIdentity: {
+            identificationData: { memberId, contactId },
+            connection: { status: 'CONNECTED' },
+          },
+        },
+        {
+          _id: '30303030-3030-4030-8030-303030303030',
+          resourceId: '31313131-3131-4131-8131-313131313131',
+          serviceProvider: false,
+          associatedWixIdentity: {
+            identificationData: { memberId, contactId },
+            connection: { status: 'CONNECTED' },
+          },
+        },
+      ],
+      pagingMetadata: { hasNext: false, cursors: {} },
+    }),
+  };
+  try {
+    await assert.rejects(
+      staff.findStaffByMemberIdentity(memberId, contactId, 'duplicate-member-staff'),
+      (error) => error.code === 'STAFF_IDENTITY_AMBIGUOUS' && error.traceId === 'duplicate-member-staff'
+    );
+  } finally {
+    delete mocks.sdk['bookings::staffMembers'];
+    staff.invalidateStaffCache();
+  }
+});
+
 test('SECURITY-STAFF-GUARD-02 USER collaborator is authorized by connected Bookings wixUserId and manager role', async () => {
   const security = await import('../security.js');
   const { STAFF } = await import('../internalConfig.js');
