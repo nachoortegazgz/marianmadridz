@@ -78,3 +78,22 @@ La CI de la rama debe validar suite offline, Layer 1, Layer 2, ESLint, verificad
 - Los orígenes propios `USER` (6), `APPLICATION` (34) y `RECIPE` (1) están inactivos. Hay un registro de origen desconocido.
 - Las automatizaciones activas incluyen acciones de correo, recuperación de carrito abandonado, notificación Aria y SMS por cambio de curso. No se ejecutaron ni modificaron; el estado ACTIVE implica que siguen configuradas para responder a sus triggers.
 - Esto actualiza los recuentos históricos del issue #520 (7 activas) y del baseline #434 (50/158). El sitio DRAFT reduce exposición pública, pero no es prueba de que cualquier trigger interno o administrativo sea inocuo.
+
+
+## Wix CMS live — conciliación y permisos 2026-12-15 (solo lectura)
+
+- Colecciones consultadas con `consistentRead`: `CajaActual=1`, `ControlOperativo=128`, `MovimientosCaja=1`, `CitasF2=20`, `HistoricoCierresZ=1`, `LibroAsientosContablesDetalle=3`, `MapaStaff=7`; `TPV_QA_Ventas` no existe.
+- `CajaActual` está etiquetada `recordNature=PRUEBA`, `snapshotSource=ONLINE`, `cashRegisterStatus=OPEN`, `lastOperationType=INITIAL_STATE`, `expectedCash=300`; sus referencias de pago/orden/transacción son placeholders.
+- La única fila de `MovimientosCaja` es `ENTRADA_SIMULADA` (99 €), `previousRecordHash=SIMULACRO`, `recordSource` ausente. El cierre Z es `TPV_FUNCTIONAL_TEST / Z_SIMULATED / SIMULATED / NOT_SIGNED`; los tres asientos son `TPV_QA / *_SIMULATED / SIMULATED_ONLY`. Son artefactos QA, no evidencia de ventas reales.
+- `CitasF2`: 20 proyecciones; dos `CONFIRMED/PENDING_LEDGER` enlazan con los pedidos POS #10032/#10033 y tres registros siguen `PENDING/NOT_PAID`.
+- Compensaciones: tres `FISCAL_LEDGER/PENDING_RECOVERY`, attempts=0. #10033 está `FULLY_REFUNDED` por 18,15 €; su refundId coincide con `ORIGINAL_ORDER_LEDGER_MISSING`. #10032 está `PAID` por 92,45 € con 2 productos físicos + 1 servicio y se clasifica `UNSUPPORTED_ORDER_COMPOSITION`. El propietario confirmó #10032/#10033 como QA sintéticos en #972.
+- No hay registros `QA_SYNTHETIC_DISPOSITION` (0). `runPendingCompensationsJob` solo excluye controles con ese marcador; está declarado cada hora. Wix documenta que los scheduled jobs de Wix Editor solo corren en el sitio publicado. El sitio actual es DRAFT y no se ejecutó el cron. **Antes de publicar, disponer append-only los tres controles o implantar y probar una cuarentena equivalente.**
+- `AeatFiscalLedger` y `AeatFiscalOutbox` existen pero están vacíos. `MapaStaff` tiene 7 registros; el placeholder fiscal devuelve `verifactuEnabled=false`, `MANUAL_PLACEHOLDER`, `PLACEHOLDER_NO_REAL`; no hay singleton/colección `CONFIG_SISTEMA_FISCAL`.
+- Data Permissions API: `PRIVILEGED` para itemRead/Insert/Update/Remove en MovimientosCaja, LibroAsientosContablesDetalle, HistoricoCierresZ, RegistrosHorariosStaff, CajaActual, ControlOperativo, CitasF2, MapaStaff, AeatFiscalLedger y AeatFiscalOutbox; specialPermissions=0. `PaquetesGestoria` no existe. `ConfigRegistroJornada` es CMS_EDITOR, pero no es el ledger de fichajes. #261 queda abierto solo para demostrar en Runtime que los escritores backend elevados siguen insertando con esos permisos.
+- `ControlOperativo` incluye 9 `TPV_TEST_RUN/QA_FINDING` OPEN sin expiración, 1 READY, 3 COMPLETED y 5 `TPV_FUNCTIONAL_TEST` COMPLETED. Los artefactos QA permanecen en colecciones compartidas; no existe evidencia de data plane Sandbox aislado.
+
+
+## Incidencias reabiertas por auditoría de aceptación
+
+Se reabrieron 21 incidencias cerradas prematuramente porque sus criterios Runtime, CMS o de gobierno no estaban acreditados: #434, #435, #237, #522, #159, #261, #471, #224, #260, #173, #223, #520, #290, #291, #525, #523, #188, #441, #162, #415 y #210. #261 tiene permisos CMS endurecidos verificados; queda pendiente la prueba de escritores backend elevados. El resto mantiene los gates indicados en las incidencias y en el informe de auditoría.
+
