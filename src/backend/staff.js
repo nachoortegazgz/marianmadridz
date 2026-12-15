@@ -17,8 +17,8 @@ IDENTITY: staffMemberId identifica al profesional Bookings; resourceId
 */
  /*
  P2 OFFICIAL REFERENCE: dev.wix.com — Bookings Staff Member Object.
- Identity authorization must compare associatedWixIdentity.identificationData.memberId
- with the authenticated Wix Members memberId; connection.status alone is insufficient.
+ Identity authorization compares memberId for MEMBER sessions and wixUserId for
+ USER sessions. Both identifiers are accepted only when connection.status is CONNECTED.
  */
 import { staffMembers } from "@wix/bookings";
 import { contactsV5 } from "@wix/crm";
@@ -99,6 +99,9 @@ function _normalizeStaffMember(staff) {
     const memberId = identityStatus === "CONNECTED"
         ? _safeTrim(identificationData.memberId || "")
         : "";
+    const wixUserId = identityStatus === "CONNECTED"
+        ? _safeTrim(identificationData.wixUserId || "")
+        : "";
     const workingHoursSchedules = Array.isArray(resource.workingHoursSchedules)
         ? resource.workingHoursSchedules
         : [];
@@ -116,6 +119,7 @@ function _normalizeStaffMember(staff) {
         identityStatus,
         contactId,
         memberId,
+        wixUserId,
         displayName: _safeTrim(staff.name || ""),
         roleWebsite: _safeTrim(STAFF.WEBSITE_ROLE_BY_RESOURCE_ID[resourceId] || ""),
         workingHoursScheduleIds,
@@ -283,6 +287,29 @@ export async function findStaffByContactId(contactId, traceId = null) {
     const found = all.find((staff) => staff.contactId === id) || null;
     if (found) _indexStaff(found);
     return found;
+}
+
+/**
+ * Resolves a connected Bookings Staff record by its authoritative Wix user ID.
+ * Multiple matches are rejected because choosing one would grant ambiguous access.
+ */
+export async function findStaffByWixUserId(wixUserId, traceId = null) {
+    const id = _safeTrim(wixUserId);
+    if (!id || id.length > 128) return null;
+
+    const all = await _fetchAllStaff(traceId);
+    const matches = all.filter((staff) => staff.wixUserId === id);
+    if (matches.length > 1) {
+        const error = new Error("STAFF_IDENTITY_AMBIGUOUS");
+        error.code = "STAFF_IDENTITY_AMBIGUOUS";
+        error.traceId = traceId || null;
+        log.error("Wix user is connected to multiple Bookings Staff records", {
+            traceId: traceId || null,
+            matches: matches.length,
+        });
+        throw error;
+    }
+    return matches[0] || null;
 }
 
 export async function findStaffByResourceId(resourceId, traceId = null, options = {}) {
