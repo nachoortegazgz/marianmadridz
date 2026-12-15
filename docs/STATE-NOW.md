@@ -1,20 +1,20 @@
 # Estado vigente — corte 2026-12-15 · auditoría y consolidación
 
-**HEAD de main verificado:** `869edf3583330f054d76481f5f8429682ea5bc86`.
+**HEAD de main verificado:** `603162c81f781ece6d9d3a8a1238e1e5729deb4c`.
 **Estado de release:** **NO-GO**. Sitio Wix despublicado; no publicar ni activar integraciones externas sin instrucción expresa.
 **Fuente de verdad de este corte:** código y CI consultados en el SHA indicado. Los snapshots inferiores son históricos y no deben interpretarse como estado actual.
 
 ## Reconciliación de estado
 
-- PR #1392, #1393, #1394 y #1395 están integradas en la secuencia actual de `main`; no quedan PR abiertas detectadas en la consulta del 2026-12-15.
-- La CI del HEAD `869edf3` informa SUCCESS para Backend offline quality gates, Documentation quality y Secret scanning. Esto no equivale a Runtime Wix, Preview autenticado, persistencia CMS, checkout real ni aceptación fiscal.
+- PR #1392, #1393, #1394 y #1395 están integradas en la secuencia actual de `main`. PR #1396 también está fusionada: reconcilia el estado vigente y aclara que `getTpvIdentityContext()` es atribución, no autorización.
+- En el SHA de merge de PR #1396 (`603162c`), Gitleaks full-history scan y Markdown local links terminaron SUCCESS; Backend quality gates seguía en ejecución en la última consulta. Los tres checks de la PR #1396 terminaron SUCCESS antes de fusionar. Esto no equivale a Runtime Wix, Preview autenticado, persistencia CMS, checkout real ni aceptación fiscal.
 - El dossier [cierre de sesión 2026-12-15](audits/2026-12-15-SESSION-CLOSEOUT.md) aporta el detalle de las integraciones y límites externos. Su HEAD de referencia inicial es histórico; el HEAD vigente de este documento prevalece.
 - No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
 
 ## Hallazgos técnicos que bloquean la siguiente intervención
 
 1. **Separación entre identidad y autorización TPV.** `security.js::getTpvIdentityContext()` resuelve tokens activos `USER`/`MEMBER` para atribución; no es un guard de autorización. `tpvContext.js::resolveTpvContext()` aplica `requireStaffCollaboratorAccess()`, que exige miembro conectado a Bookings Staff y rol permitido; los WebMethods TPV revisados usan además `Permissions.SiteMember`. Cierre Z y migraciones administrativas añaden `requireMarianManager()`. La combinación es coherente con el contrato de `docs/TPV-UNIFIED-FLOW.md`. Se corrigieron comentarios y una nota obsoleta en `src/backend/tpv/README.md` que afirmaban que cualquier token activo podía invocar directamente los métodos. No degradar estos guards ni sustituirlos por `Permissions.Anyone` sin rediseño y regresión de autorización.
-2. **Contrato documental contradictorio.** `docs/TPV-UNIFIED-FLOW.md`, `src/backend/tpv/README.md`, `docs/PROJECT-DIRECTIVES.md`, `#htmlTPV.txt` y tests todavía describen `Permissions.SiteMember` + guard Staff. Deben alinearse con una decisión de autorización aprobada y verificable; no basta con cambiar comentarios.
+2. **Deriva documental TPV detectada y corregida en PR #1397.** `docs/TPV-UNIFIED-FLOW.md` y `docs/PROJECT-CANON.md` conservaban cláusulas antiguas de `Permissions.Anyone`/token-only que contradecían los WebMethods y tests activos. Se alinean con `Permissions.SiteMember`, `requireStaffCollaboratorAccess()` y el guard adicional de gerencia. El addendum de 2026-12-04 en `TPV-PROFESSIONAL-IMPLEMENTATION-PLAN.md` queda marcado como histórico/supersedido. `docs/PROJECT-DIRECTIVES.md`, `#htmlTPV.txt`, `src/backend/tpv/README.md` y los tests activos ya describían el contrato correcto.
 3. **Reservas duales:** continúan pendientes las incidencias #1204, #1210 y #1212 (Cart V2, pagos tardíos y ciclo nativo F2 / entorno de prueba).
 4. **Integridad de caja:** coexisten writers legacy y V3 sobre movimientos de caja. La migración requiere call graph y conciliación; no retirar el writer legacy mientras existan consumidores fiscales o de recuperación.
 5. **Fiscalidad:** los writers productivos permanecen sujetos a gates y la conformidad SIF/Veri*Factu no está certificada.
