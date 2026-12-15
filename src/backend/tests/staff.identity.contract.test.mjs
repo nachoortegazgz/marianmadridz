@@ -322,7 +322,7 @@ test('SECURITY-STAFF-GUARD-04 USER stylist is staff-authorized but cannot execut
   }
 });
 
-test('SECURITY-STAFF-GUARD-03 USER without a connected Staff mapping is forbidden', async () => {
+test('SECURITY-STAFF-GUARD-05 USER without a connected Staff mapping is forbidden', async () => {
   const security = await import('../security.js');
   const userId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   mocks.members._current = null;
