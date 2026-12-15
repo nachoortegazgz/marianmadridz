@@ -1,10 +1,11 @@
 /*
 MODULE: backend/security.js
-RESPONSIBILITY: legacy site-role helpers plus TPV identity attribution and
+RESPONSIBILITY: legacy site-role helpers, TPV identity attribution and
 distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
-TPV page access and role visibility are governed exclusively by Wix native
-page permissions. The TPV identity helper accepts active USER/MEMBER tokens
-without a second staff, role, MapaStaff or siteId authorization filter.
+TPV WebMethod authorization is enforced separately by Permissions.SiteMember
+and requireStaffCollaboratorAccess(); manager-only operations add
+requireMarianManager(). getTpvIdentityContext() resolves active USER/MEMBER
+tokens for attribution and is not an authorization substitute.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
 storage failures fail closed.
 */
@@ -638,11 +639,11 @@ export async function requireAdmin(traceId = null) {
 }
 
 /**
- * Wix native page visibility is the sole TPV page-access and role boundary.
- * This backend helper accepts active Wix USER collaborators and MEMBER
- * identities so their operations can be attributed and rate-limited. It must
- * not apply a second gate based on siteId, MapaStaff, staff identity or role.
- * Anonymous and unresolved identities are rejected at the WebMethod boundary.
+ * Resolves the active Wix subject for TPV attribution and rate limiting.
+ * This is not the TPV authorization boundary: WebMethods additionally use
+ * Permissions.SiteMember and requireStaffCollaboratorAccess(); manager-only
+ * operations also require requireMarianManager(). Do not use this helper
+ * alone to authorize an economic or administrative operation.
  */
 function _createTpvAuthenticationRequiredError(traceId, cause = null) {
     const error = new Error("TPV_AUTHENTICATION_REQUIRED");
@@ -653,10 +654,9 @@ function _createTpvAuthenticationRequiredError(traceId, cause = null) {
 }
 
 /**
- * WebMethods are callable at the Wix transport boundary for both USER
- * collaborators and MEMBER identities. This mandatory server gate rejects
- * visitors and unresolved tokens without applying roles, MapaStaff or siteId
- * filters; native Wix page permissions remain the role/access configuration.
+ * Returns attribution identity only. The WebMethod transport permission and
+ * the operation-specific backend authorization guard remain independently
+ * mandatory; a valid USER/MEMBER token alone does not grant TPV access.
  */
 export async function getTpvIdentityContext(traceId = null) {
     let tokenInfo;
