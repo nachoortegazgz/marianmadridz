@@ -116,4 +116,4 @@ test("RAW Graph transport uses canonical SharePoint site and library secrets", (
         assert.ok(!transport.includes("RAW_QA_DRIVE_ID"));
     }
     assert.doesNotMatch(graphSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe/);
-});\n
+}});
