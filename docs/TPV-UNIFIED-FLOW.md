@@ -2,7 +2,7 @@
 
 > **Pruebas QA:** para identidad del cliente, notificaciones, marcado `PRUEBA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
 
-**Vigencia:** 2026-12-06. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Vigencia:** 2026-12-15. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md). Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
 ## Backlog de cierre derivado de auditoría — 2026-12-07
 
@@ -101,25 +101,21 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 [No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E autorizada en Wix Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada. El workflow Wix Editor Preview disponible es read-only y no ejecuta estos cierres.
 
-## Acceso TPV: configuración nativa Wix — decisión vigente 2026-12-11
+## Acceso TPV: página Wix y autorización backend — vigente 2026-12-15
 
-La página TPV debe usar exclusivamente la configuración nativa de Wix Members para decidir qué miembros pueden abrirla. Los únicos roles autorizados en esa configuración son:
+La página TPV utiliza la visibilidad nativa de Wix Members. Los roles de página autorizados son `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Esa visibilidad controla la entrada al widget, pero Wix no la propaga como autorización a los WebMethods.
 
-- `ROL MIEMBROS STAFF`
-- `ROL MIEMBROS PROPIETARIO`
+La frontera efectiva de cada WebMethod TPV v3 es la combinación de:
+- `Permissions.SiteMember` en el transporte Wix.
+- `requireStaffCollaboratorAccess(traceId)` en backend, directamente o mediante `resolveTpvContext(traceId)`. El guard vincula la identidad conectada con el colaborador canónico de Wix Bookings Staff por `memberId` y `contactId`, y comprueba el rol funcional configurado.
+- `requireMarianManager(traceId)` adicional para cierre Z y operaciones administrativas que lo requieren.
+- Guards específicos de cada dominio para operaciones fiscales u otros métodos no pertenecientes al TPV v3.
 
-No mantener listas paralelas de roles, usuarios, staff o capacidades en `internalConfig.js`, CMS, HTML ni WebMethods TPV v3.
+`getTpvIdentityContext()` resuelve un token Wix activo `USER`/`MEMBER` para atribución y rate limiting; no concede acceso a una operación. `getTpvOperatorContext()` aporta metadatos de atribución opcionales. `MapaStaff` no concede ni deniega permisos. GCRA limita abuso/capacidad y no sustituye autorización.
 
-- Los WebMethods TPV v3 conservan `Permissions.Anyone` y validan un token Wix activo `USER` o `MEMBER` mediante `getTpvIdentityContext()`. Esta comprobación autentica y atribuye la llamada; no replica el filtro funcional de roles.
-- `MapaStaff` solo aporta nombre visible opcional. No concede ni deniega acceso.
-- Los límites GCRA son protección de abuso/capacidad, no RBAC.
-- Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
-- `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js`; no importarlos como guards TPV v3.
-- `registerManualTransaction()` y otros writers legacy no se eliminan por similitud nominal: mantienen consumidores y contratos separados que requieren migración explícita antes de cualquier retirada.
+No usar `Permissions.Anyone` ni tratar un token activo como autorización suficiente. No trasladar la decisión de acceso a HTML, controlador o capabilities del navegador. Los contratos activos y tests de regresión exigen transporte `SiteMember` y guard de colaborador; cierre Z y migraciones exigen además gerencia. Las decisiones históricas distintas se conservan solo como antecedentes y no prevalecen sobre este contrato.
 
-**Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Por ello cada WebMethod aplica su propia frontera de transporte y autorización backend; la visibilidad nativa de página no sustituye `Permissions.SiteMember` ni los guards de colaborador/dirección.
-
-El HTML no es frontera de autorización. El iframe conserva allowlist de origen, nonce, bridgeId, versión y correlación; estos controles protegen el canal, no sustituyen la configuración nativa de acceso.
+Los writers legacy de caja se mantienen hasta migrar sus consumidores y contratos mediante un plan explícito; no retirarlos por similitud nominal.
 
 ## Comunicación HTML TPV ↔ Velo ↔ WebMethods — 2026-12-07
 
@@ -194,7 +190,7 @@ El mecanismo solo consulta estado y actualiza la interfaz. No ejecuta bootstrap 
 - Las tres compensaciones `PENDING_RECOVERY` se conservan hasta completar su recuperación y conciliación con los pedidos/devoluciones de origen.
 
 - `TransaccionesTPV` exige `createdAt` y los importes mayoristas en céntimos (`subtotalNetoMinor`, `impuestosTotalMinor`, `totalVentaMinor`). El writer deriva `createdAt` del mismo `recordTimestamp` y convierte cada importe con `toMinorUnits`.
-- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods usan `Permissions.Anyone` en transporte y exigen identidad activa `USER`/`MEMBER` en servidor; no hay guard de rol. `MapaStaff` solo aporta nombre visible opcional.
+- `operatorResourceId` permanece null por decisión de negocio; no existe selector de profesional. `operatorId` se usa para atribución y rate limit, no para conceder permisos. Los WebMethods TPV v3 usan `Permissions.SiteMember` y guard backend `requireStaffCollaboratorAccess()` (directo o mediante `resolveTpvContext()`); las operaciones gerenciales añaden `requireMarianManager()`. `getTpvIdentityContext()` resuelve identidad para atribución, no autoriza. `MapaStaff` solo aporta nombre visible opcional.
 - `TransaccionesTPV.operatorResourceId` y `MovimientosCaja.staffResourceId` son opcionales en CMS: el TPV no debe fabricar un resourceId. `MovimientosCaja` conserva `staffResourceId=null` cuando no existe asignación; los movimientos fiscales no TPV siguen exigiendo su atribución en el hook backend.
 - `CajaActual.salesCount` cuenta ventas completadas, no pagos parciales. Cada evento `TPV_PAYMENT` persiste `saleCompleted`; solo el parcial que deja el pedido pagado incrementa el contador, y el ledger idempotente impide duplicarlo.
 
