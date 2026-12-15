@@ -74,7 +74,7 @@ test("TPV error catalog exposes the active-identity authentication error", async
 });
 
 
-test("all active TPV WebMethods require SiteMember and connected staff authorization", async () => {
+test("all active TPV WebMethods admit USER and MEMBER transport and enforce staff authorization in backend", async () => {
     const modules = [
         "tpvAuditoria.web.js",
         "tpvCaja.web.js",
@@ -91,15 +91,27 @@ test("all active TPV WebMethods require SiteMember and connected staff authoriza
     for (const filename of modules) {
         const moduleSource = await source("tpv/" + filename);
         const methodCount = (moduleSource.match(/webMethod\(/g) || []).length;
-        const siteMemberCount = (moduleSource.match(/Permissions\.SiteMember/g) || []).length;
+        const anyoneCount = (moduleSource.match(/Permissions\.Anyone/g) || []).length;
         assert.ok(methodCount > 0, filename + " must export WebMethods");
-        assert.equal(siteMemberCount, methodCount, filename + " must restrict every WebMethod to SiteMember");
-        assert.doesNotMatch(moduleSource, /Permissions\.(?:Anyone|Admin)/, filename + " must not expose a broader transport permission");
+        assert.equal(anyoneCount, methodCount, filename + " must admit USER and MEMBER at transport");
+        assert.doesNotMatch(moduleSource, /Permissions\.(?:SiteMember|Admin)/, filename + " must not block USER identities at transport");
 
-        if (filename === "tpvCaja.web.js") {
-            assert.match(moduleSource, /resolveTpvContext\(traceId\)/, filename);
-        } else {
-            assert.match(moduleSource, /requireStaffCollaboratorAccess\(traceId\)/, filename + " must require connected staff");
+        const methodMatches = [...moduleSource.matchAll(/export const\\s+(\\w+)\\s*=\\s*webMethod\\(/g)];
+        for (let index = 0; index < methodMatches.length; index += 1) {
+            const method = methodMatches[index][1];
+            const start = methodMatches[index].index;
+            const end = index + 1 < methodMatches.length ? methodMatches[index + 1].index : moduleSource.length;
+            const block = moduleSource.slice(start, end);
+            assert.match(block, /Permissions\\.Anyone/, filename + ":" + method + " transport must admit USER/MEMBER");
+            const guarded = /requireStaffCollaboratorAccess\\(traceId\\)|resolveTpvContext\\(traceId\\)/.test(block);
+            if (!guarded && filename === "tpvVentas.web.js" && method === "registrarVenta") {
+                const coreStart = moduleSource.indexOf("async function registrarVentaCore");
+                const core = moduleSource.slice(coreStart);
+                assert.match(core, /requireStaffCollaboratorAccess\\(traceId\\)/,
+                    "registrarVentaCore must authorize before any economic write");
+            } else {
+                assert.ok(guarded, filename + ":" + method + " must authorize staff in its execution path");
+            }
         }
         if (filename === "tpvAdminMigrations.web.js") {
             assert.equal((moduleSource.match(/requireMarianManager\(traceId\)/g) || []).length, methodCount,
@@ -125,8 +137,9 @@ test("all active TPV WebMethods require SiteMember and connected staff authoriza
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
     assert.match(widget, /ROL MIEMBROS PROPIETARIO/);
     assert.match(widget, /ROL MIEMBROS STAFF/);
-    assert.match(widget, /Permissions\.SiteMember/);
-    assert.doesNotMatch(widget, /Permissions\.Anyone/);
+    assert.match(widget, /USER/);
+    assert.match(widget, /MEMBER/);
+    assert.doesNotMatch(widget, /Permissions\.SiteMember/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
 
