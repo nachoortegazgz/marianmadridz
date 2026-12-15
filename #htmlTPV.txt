@@ -867,13 +867,16 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
      el contexto se rechaza. La validación se aplica en isValidMessage
      y de nuevo en el handler (doble capa).
 
-   MODELO DE ACCESO (contrato verificado en src/backend/tpv/*.web.js)
-   --------------------------------------------------------------------
-   - Los WebMethods TPV usan Permissions.SiteMember en la capa Wix WebMethod.
-   - Cada WebMethod exige requireStaffCollaboratorAccess (directamente o mediante
-     resolveTpvContext) y resuelve la identidad conectada con getTpvIdentityContext
-     y getTpvOperatorContext. La visibilidad nativa de página limita la entrada al
-     widget, pero no sustituye la autorización backend.
+   MODELO DE ACCESO (contrato de código; Runtime pendiente)
+   -----------------------------------------------------------
+   - Los WebMethods TPV usan Permissions.Anyone solo como transporte para admitir
+     los contextos Wix USER y MEMBER; esto no concede acceso de negocio.
+   - Cada ruta exige requireTpvStaffCollaboratorAccess (directamente o mediante
+     resolveTpvContext); USER se vincula por wixUserId y MEMBER por memberId +
+     contactId de Bookings Staff conectado. Cierre Z y migraciones exigen además
+     requireTpvMarianManager. getTpvIdentityContext identifica/atribuye, no autoriza.
+   - La visibilidad nativa de página limita la entrada al widget, pero no sustituye
+     la autorización backend.
    - MapaStaff aporta atribución/nombre opcional y no autoriza operaciones.
    - El HTML no implementa autorización por rol ni sustituye los gates backend.
    - Se mantienen validaciones de negocio, sesión de caja, catálogo, importes,
