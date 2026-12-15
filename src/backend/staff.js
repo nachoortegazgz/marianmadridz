@@ -297,19 +297,27 @@ export async function findStaffByWixUserId(wixUserId, traceId = null) {
     const id = _safeTrim(wixUserId);
     if (!id || id.length > 128) return null;
 
-    const all = await _fetchAllStaff(traceId);
-    const matches = all.filter((staff) => staff.wixUserId === id);
-    if (matches.length > 1) {
+    // This is a fresh, server-side filtered read on every authorization.
+    // serviceProvider {$exists:true} includes non-bookable staff such as managers.
+    const matches = await _queryStaffMembers({
+        filter: {
+            "associatedWixIdentity.identificationData.wixUserId": { $eq: id },
+            serviceProvider: { $exists: true },
+        },
+        traceId,
+    });
+    const exactMatches = matches.filter((staff) => staff.wixUserId === id);
+    if (exactMatches.length > 1) {
         const error = new Error("STAFF_IDENTITY_AMBIGUOUS");
         error.code = "STAFF_IDENTITY_AMBIGUOUS";
         error.traceId = traceId || null;
         log.error("Wix user is connected to multiple Bookings Staff records", {
             traceId: traceId || null,
-            matches: matches.length,
+            matches: exactMatches.length,
         });
         throw error;
     }
-    return matches[0] || null;
+    return exactMatches[0] || null;
 }
 
 export async function findStaffByResourceId(resourceId, traceId = null, options = {}) {
