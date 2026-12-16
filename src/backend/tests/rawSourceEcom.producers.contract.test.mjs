@@ -100,6 +100,16 @@ test("source timestamp is retained exactly; missing timestamp is explicitly mark
   assert.equal(fallback.events[0].occurredAtSource, "system_fallback");
 });
 
+test("uses the source record timestamp when the Wix event envelope has no timestamp", async () => {
+  const h = harness();
+  await captureEcomOrderCore({
+    metadata: { id: "wix-event-record-date" },
+    data: { order: { id: "order-record-date", createdDate: "2026-12-10T09:15:00+01:00" } },
+  }, h.deps);
+  assert.equal(h.events[0].occurredAt, "2026-12-10T09:15:00+01:00");
+  assert.equal(h.events[0].occurredAtSource, "source_event");
+});
+
 test("invalid source timestamp is rejected instead of silently replaced by worker time", async () => {
   const h = harness();
   const result = await captureEcomOrderCore({
@@ -189,6 +199,7 @@ test("authorized capture uses the real envelope writer and reserves three distin
     assert.equal(envelope.sourceSystem, "WIX_ECOMMERCE");
     assert.equal(envelope.sourceDomain, record.sourceDomain);
     assert.equal(envelope.environment, "synthetic-qa");
+    assert.equal(envelope.occurredAtSource, "source_event");
     assert.equal(record.eventKey, buildRawSourceEventKey({
       sourceSystem: "WIX_ECOMMERCE",
       sourceDomain: record.sourceDomain,
