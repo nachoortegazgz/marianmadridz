@@ -40,7 +40,7 @@ import { queryFirstItem, queryItems, wql, CONSISTENCY, insertItem as dalInsert, 
 import {
     BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE, SDK_CONFIG,
     WIX_CATALOG_APP_IDS, CITAS_BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, CHANNEL_TYPE,
-    MOVEMENT_TYPE, BOOKING_TYPE, BOOKING_FIELDS, ROL_WEBSITE
+    BOOKING_TYPE, BOOKING_FIELDS, ROL_WEBSITE
 } from "backend/internalConfig";
 import {
     makeTraceId, _safeTrim, _looksLikeGuid, _normalizeLocalIsoStr,
