@@ -55,6 +55,16 @@ La raíz 05_Paquetes_Gestoria_Trimestral se reserva a derivados; nunca recibe en
 | inventory | 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM |
 | labor | 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM |
 
+## Verificación de paridad SharePoint (GET-only)
+
+- `verifySharePointDriveItemParity` resuelve cada segmento de la ruta QA mediante Graph GET. Un HTTP 404 en la raíz, en cualquier carpeta, en los metadatos del item o durante la descarga de contenido se devuelve como `{ ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT" }`; los errores de autorización, autenticación y servicio no se disfrazan como ausencia.
+- Si Graph no proporciona `file.hashes.sha256Hash`, el verificador descarga el contenido como bytes y calcula SHA-256 sobre esos bytes. El digest se compara con `contentChecksum` del recibo inmutable del outbox, que se calculó sobre la serialización UTF-8 entregada.
+- Los contratos offline cubren MATCHED, ausencia, SHA256_MISMATCH y alertas estructuradas/deduplicadas en ControlOperativo. La suite está registrada en `run-layer2.mjs`.
+
+## Discrepancia de mapa físico pendiente de reconciliación
+
+El contrato ejecutable de esta rama y el provisionador versionado siguen usando ocho raíces físicas, con diez dominios distribuidos bajo 06/07/08. La propuesta de diez carpetas físicas `01_Reservas`…`10_Documentos_Adjuntos` comunicada para el tenant no coincide con ese contrato y no define una ruta inequívoca para `inventory` y `labor`. No ampliar el allowlist ni reubicar datos hasta aprobar un mapa dominio→ruta que preserve el aislamiento laboral y fiscal y actualizar conjuntamente router, transporte, provisionador y tests.
+
 ## Custodia de los datos originales
 
 - Un evento fuente por registro/evento original; conservar eventId, eventType, IDs de origen, revisión, valores, tipos, ausentes/null, arrays, precisión, timestamps y zona horaria tal como los proporciona el sistema.

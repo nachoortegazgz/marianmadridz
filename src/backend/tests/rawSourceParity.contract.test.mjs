@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 await import("./loader.mjs");
@@ -7,6 +8,7 @@ await import("./loader.mjs");
 const {
   verifySharePointDriveItemParity,
 } = await import("../exports/sharePointGraph.js");
+const { hashSHA256Bytes } = await import("../securityEngine.js");
 const {
   createRawSourceOutboxAdapter,
 } = await import("../exports/rawSourceOutbox.js");
@@ -95,6 +97,78 @@ test("SharePoint item parity returns SHA256_MISMATCH and hashes downloaded bytes
   assert.equal(result.matched, false);
   assert.equal(result.reason, "SHA256_MISMATCH");
   assert.equal(result.actualSha256, "b".repeat(64));
+});
+
+test("SharePoint parity maps a Graph 404 while resolving any QA folder segment to MISSING_IN_SHAREPOINT", async () => {
+  const h = parityDeps({
+    resolveFolder: undefined,
+    request: async (url, options) => {
+      assert.equal(options.method, "GET");
+      if (url.endsWith("/root?$select=id")) {
+        return { status: 200, ok: true, text: async () => JSON.stringify({ id: "root-qa" }) };
+      }
+      return { status: 404, ok: false, text: async () => JSON.stringify({ error: { code: "itemNotFound" } }) };
+    },
+  });
+  delete h.deps.resolveFolder;
+  const result = await verifySharePointDriveItemParity({
+    itemId: "sp-item-not-yet-synced", relativePath, expectedSha256: expected,
+  }, h.deps);
+  assert.deepEqual({ ok: result.ok, matched: result.matched, reason: result.reason, actualSha256: result.actualSha256 }, {
+    ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT", actualSha256: null,
+  });
+});
+
+test("SharePoint parity maps a file metadata 404 to MISSING_IN_SHAREPOINT", async () => {
+  const h = parityDeps({
+    request: async () => ({ status: 404, ok: false, text: async () => "{}" }),
+  });
+  const result = await verifySharePointDriveItemParity({
+    itemId: "sp-item-not-found", relativePath, expectedSha256: expected,
+  }, h.deps);
+  assert.equal(result.ok, true);
+  assert.equal(result.matched, false);
+  assert.equal(result.reason, "MISSING_IN_SHAREPOINT");
+  assert.equal(result.actualSha256, null);
+});
+
+test("SharePoint parity maps a content-download 404 to MISSING_IN_SHAREPOINT", async () => {
+  const h = parityDeps({
+    request: async (url) => url.endsWith("/content")
+      ? { status: 404, ok: false, text: async () => "{}" }
+       : { status: 200, ok: true, text: async () => JSON.stringify({ ...item, id: "sp-item-content-not-found", file: { hashes: {} } }) },
+  });
+  delete h.deps.downloadBytes;
+  const result = await verifySharePointDriveItemParity({
+    itemId: "sp-item-content-not-found", relativePath, expectedSha256: expected,
+  }, h.deps);
+  assert.equal(result.ok, true);
+  assert.equal(result.matched, false);
+  assert.equal(result.reason, "MISSING_IN_SHAREPOINT");
+  assert.equal(result.actualSha256, null);
+});
+
+test("SharePoint parity hashes the exact downloaded bytes with SHA-256", async () => {
+  const bytes = new Uint8Array([0, 1, 2, 127, 128, 255]);
+  const expectedBytesHash = createHash("sha256").update(Buffer.from(bytes)).digest("hex");
+  const h = parityDeps({
+    request: async () => ({
+      status: 200, ok: true,
+      text: async () => JSON.stringify({ ...item, file: { hashes: {} } }),
+    }),
+    downloadBytes: async () => bytes,
+    hashBytes: async (downloaded) => {
+      assert.deepEqual([...downloaded], [...bytes]);
+      return hashSHA256Bytes(downloaded);
+    },
+  });
+  const result = await verifySharePointDriveItemParity({
+    itemId: "sp-item-1", relativePath, expectedSha256: expectedBytesHash,
+  }, h.deps);
+  assert.equal(result.ok, true);
+  assert.equal(result.matched, true);
+  assert.equal(result.reason, "MATCHED");
+  assert.equal(result.actualSha256, expectedBytesHash);
 });
 
 test("delivered receipt reader is read-only and clamps its limit to 25", async () => {
