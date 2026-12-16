@@ -9,7 +9,7 @@ test("TPV-LEDGER-01 Ticket Z closes the local session day without rewriting gene
     read("src/backend/cajas.web.js"),
     read("src/backend/tpv/tpvCierres.web.js")
   ]);
-  assert.match(cierres, /queryTpvRecords\(TPV_COLLECTIONS\.TICKET_Z/);
+  assert.match(cierres, /queryTpvRecords\(\s*TPV_COLLECTIONS\.TICKET_Z/);
   assert.match(cierres, /operationDate: String\(session\.operationDate \|\| _madridDateKey\(session\.openedAt\) \|\| _madridDateKey\(closedAt\)\)/);
   assert.match(cierres, /generatedAt: closedAt/);
   assert.doesNotMatch(cajas, /queryTpvRecords\(TPV_COLLECTIONS\.TICKET_Z/);
