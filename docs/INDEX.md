@@ -43,6 +43,8 @@
 - [Auditoría AEAT/Playwright](audits/2026-12-12-AEAT-CMS-PLAYWRIGHT-PROVISIONING.md) — evidencia online y pendientes Runtime.
 - [VERIFACTU-QR-IMPLEMENTATION-DOSSIER](architecture/VERIFACTU-QR-IMPLEMENTATION-DOSSIER.md) — referencia técnica; validar normativa vigente antes de actuar.
 
+- [Auditoría CMS Draft — implementación, permisos y flujos (2026-12-16)](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+
 ## Runtime y pruebas
 
 - [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md) — secuencia read-only y gates de reserva autenticada Sandbox.
