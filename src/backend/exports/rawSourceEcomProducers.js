@@ -1,7 +1,7 @@
 import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
 
 const REDACTED = "[REDACTED]";
-const SENSITIVE_FIELD = /(?:e.?mail|phone|mobile|telephone|first.?name|last.?name|full.?name|given.?name|family.?name|address|street|postal.?code|zip.?code|tax.?id|vat.?id|national.?id|passport|birth.?date|date.?of.?birth|credit.?card|card.?number|pan|cvv|cvc|security.?code|payment.?token|access.?token|refresh.?token|authorization|password|secret|bank.?account|iban)/i;
+const SENSITIVE_FIELD = /(?:e.?mail|phone|mobile|telephone|first.?name|last.?name|full.?name|given.?name|family.?name|address|street|postal.?code|zip.?code|tax.?id|vat.?id|national.?id|passport|birth.?date|date.?of.?birth|credit.?card|card.?number|pan|cvv|cvc|security.?code|payment.?token|access.?token|refresh.?token|authorization|password|secret|bank.?account|iban|contact.?id|customer.?id|member.?id)/i;
 
 function fail(code) {
     return { status: "NOT_QUEUED", errorCode: code };
@@ -50,11 +50,16 @@ function sourceTimestamp(event, subject) {
     if (value === undefined) {
         return { occurredAt: new Date().toISOString(), occurredAtSource: "system_fallback", valid: true };
     }
-    const occurredAt = value instanceof Date
-        ? value.toISOString()
-        : typeof value === "number"
-            ? new Date(value).toISOString()
-            : typeof value === "string" ? value : "";
+    let occurredAt = "";
+    try {
+        occurredAt = value instanceof Date
+            ? value.toISOString()
+            : typeof value === "number"
+                ? new Date(value).toISOString()
+                : typeof value === "string" ? value : "";
+    } catch {
+        occurredAt = "";
+    }
     const valid = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(occurredAt) &&
         !Number.isNaN(Date.parse(occurredAt));
     return {
