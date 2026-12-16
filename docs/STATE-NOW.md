@@ -8,7 +8,7 @@
 - T1.2: `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`. Los endpoints legacy `registerManualTransaction` y `registerBookingPayment` siguen siendo tombstones; no existen `_registerManualTransactionInternal` ni `registerBookingPaymentInternal`. Ambos gates legacy/AEAT se comprueban en ese orden; no se reintroduce escritura fiscal.
 - T1.3: `adminDraftRemoveItem` y `CajaActual_beforeRemove` rechazan explícitamente borrar `CAJA_PRINCIPAL` (`SINGLE_ITEM_ID`/`singletonKey`). La actualización controlada sigue disponible mediante `adminDraftUpdateItem`/`beforeUpdate`; otras filas solo se eliminan bajo autorización Draft y política de colección.
 - T1.4: estado, release readiness y checklist reorganizados en Fases 2–6.
-- PR #1407: implementación Fase 1 en revisión; el SHA de merge y los runs finales se añadirán únicamente tras squash-merge y CI post-merge SUCCESS.
+- PR #1407 fusionada mediante squash en `main`: `055a87e3ae66decaebf5147aa5ef5d3090511974`. CI post-merge en ese HEAD: Backend `49904747666`, Documentation quality `49904747768` y Secret scanning `49904747826` — los tres `SUCCESS`.
 
 **Invariantes:** `CMS_DRAFT_MAINTENANCE_ENABLED=true`; `RAW_SOURCE_CAPTURE_MODE="disabled"`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`; **RELEASE: NO-GO**. No se modifican `src/backend/aeat*.js` ni `services/aeat_validator/`.
 ## Actualización rectora CMS Draft — 2026-12-16

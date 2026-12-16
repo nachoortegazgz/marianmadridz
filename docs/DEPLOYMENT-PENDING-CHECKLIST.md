@@ -1,7 +1,7 @@
 # Checklist de despliegue y aceptación — Marian Madrid
 
 **Estado rector:** [STATE-NOW](STATE-NOW.md) · **Release:** **NO-GO comercial y fiscal**.
-La Fase 1 (T1.1–T1.4) está implementada en la PR #1407; esta checklist conserva únicamente los siguientes hitos pendientes.
+La Fase 1 (T1.1–T1.4) está integrada en `main` mediante PR #1407 (`055a87e3ae66decaebf5147aa5ef5d3090511974`); esta checklist conserva únicamente los siguientes hitos pendientes.
 
 ## Fase 2 — Wix Editor / Velo
 
