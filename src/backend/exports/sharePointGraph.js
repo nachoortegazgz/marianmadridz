@@ -509,7 +509,14 @@ export async function uploadAndVerifySharePointPackage(artifact) {
 }
 
 /** Raw-source transport isolated from C3 and pinned to the dedicated QA site/drive. */
-export async function uploadAndVerifyRawSourceArtifact(artifact) {
+export async function uploadAndVerifyRawSourceArtifact(artifact, deps = {}) {
+    const fetchFn = deps.fetchFn || wixFetch.fetch;
+    const getSecret = deps.getSecret || secret;
+    const hashFn = deps.hashFn || hashSHA256;
+    const isReadOnly = deps.isReadOnly || (async () => {
+        const config = await import("backend/internalConfig");
+        return config.EXTERNAL_INTEGRATION_READ_ONLY;
+    });
     if (!artifact || artifact.environment !== "synthetic-qa" ||
         typeof artifact.serialized !== "string" || !artifact.serialized ||
         typeof artifact.contentChecksum !== "string" || !/^[a-f0-9]{64}$/.test(artifact.contentChecksum) ||
@@ -517,13 +524,12 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
         typeof artifact.fileName !== "string" || !/^[A-Za-z0-9._-]+\.json$/.test(artifact.fileName)) {
         throw fail("RAW_GRAPH_ARTIFACT_INVALID");
     }
-    const expectedChecksum = await hashSHA256(artifact.serialized);
+    const expectedChecksum = await hashFn(artifact.serialized);
     if (expectedChecksum !== artifact.contentChecksum) {
         throw fail("RAW_GRAPH_ARTIFACT_CHECKSUM_MISMATCH");
     }
-    const { EXTERNAL_INTEGRATION_READ_ONLY } = await import("backend/internalConfig");
-    if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
-    if (await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") {
+    if (await isReadOnly()) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
+    if (await getSecret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") {
         throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
     }
 
@@ -548,7 +554,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     ]);
     assertCanonicalSharePointTarget(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET");
     const acquireRawGraphToken = async () => {
-        const tokenResponse = await wixFetch.fetch(
+        const tokenResponse = await fetchFn(
             "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
             {
                 method: "POST",
@@ -570,7 +576,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact) {
     const getRawGraphToken = async () => token;
     const refreshRawGraphToken = async () => { token = await acquireRawGraphToken(); };
     const rawGraphFetch = (url, options) => fetchGraphWithRetry(url, options, {
-        fetchFn: wixFetch.fetch,
+        fetchFn,
         getToken: getRawGraphToken,
         refreshToken: refreshRawGraphToken,
         maxAttempts: 4,
