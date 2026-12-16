@@ -120,8 +120,12 @@ test("QA-001 uses an isolated optional non-staff session and only a read-only CA
     assert.ok(qaBlock.includes('invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000)'));
     assert.ok(qaBlock.includes("BACKEND_FORBIDDEN_NO_RECONCILIATION"));
     assert.ok(qaBlock.includes("requiresReconciliation: false"));
-    assert.ok(qaBlock.includes("NATIVE_VISIBILITY_BLOCKED"));
+    assert.ok(qaBlock.includes("NATIVE_VISIBILITY_BLOCKED_BACKEND_NOT_EXERCISED"));
     assert.ok(qaBlock.includes("QA001_MEMBER_ROLE_NOT_RESOLVED"));
+    assert.match(source, /await runQa001NonStaff\(browser\)/);
+    assert.match(source, /QA001_BACKEND_FORBIDDEN_NOT_PROVEN/);
+    assert.match(source, /QA001_NOT_EXECUTED/);
+    assert.doesNotMatch(qaBlock, /passed: true, outcome: "NATIVE_VISIBILITY_BLOCKED/);
     assert.ok(qaBlock.includes("QA001_SESSION_RESOLVED_AS_STAFF"));
     assert.ok(qaBlock.includes("SKIPPED_NON_STAFF_STORAGE_STATE_NOT_CONFIGURED"));
     assert.doesNotMatch(qaBlock, /SESSION_OPEN|SALE_REGISTER|SALE_COLLECT_PAYMENT|REFUND|TICKET_Z|TICKET_X/);
