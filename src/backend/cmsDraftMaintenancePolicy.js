@@ -14,8 +14,10 @@ export const CMS_MAINTENANCE_MODE = Object.freeze({
 });
 
 export function getCmsMaintenanceMode(config = {}) {
-  const approved = config.productionApproved ?? AEAT_ENVIRONMENT_CONFIG?.PRODUCTION_APPROVED;
-  const enabled = config.maintenanceEnabled ?? CMS_DRAFT_MAINTENANCE_ENABLED;
+  const approved = Object.prototype.hasOwnProperty.call(config, "productionApproved")
+    ? config.productionApproved : AEAT_ENVIRONMENT_CONFIG?.PRODUCTION_APPROVED;
+  const enabled = Object.prototype.hasOwnProperty.call(config, "maintenanceEnabled")
+    ? config.maintenanceEnabled : CMS_DRAFT_MAINTENANCE_ENABLED;
   return approved === false && enabled === true
     ? CMS_MAINTENANCE_MODE.DRAFT
     : CMS_MAINTENANCE_MODE.LOCKED;
