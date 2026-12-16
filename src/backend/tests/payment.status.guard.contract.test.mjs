@@ -18,7 +18,7 @@ test('PAY-GUARD-01 rejects noncanonical booking states before payment reconcilia
 
   const confirmStart = source.indexOf('export const confirmPayment = webMethod(');
   assert.ok(confirmStart >= 0);
-  const confirmFlow = source.slice(confirmStart);
+  const confirmEnd = source.indexOf('// =============================================================================\\n// ORDER VALIDATION', confirmStart);\n  assert.ok(confirmEnd > confirmStart);\n  const confirmFlow = source.slice(confirmStart, confirmEnd);
   const validationIndex = confirmFlow.indexOf('await _validatePaymentCitaSet(citas, orderId, traceId)');
   const orderIndex = confirmFlow.indexOf('await _getValidatedPaidOrder(');
   const reconcileIndex = confirmFlow.indexOf('await reconcilePendingCitasPaymentProjectionInternal(');
