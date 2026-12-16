@@ -35,3 +35,58 @@ export function authorizeCmsDraftHook({ collectionName, context, operation, conf
   }
   return Object.freeze({ allowed: true, mode: CMS_MAINTENANCE_MODE.DRAFT, operation });
 }
+
+
+/*
+ * Server-only, single-use authorization bridge for elevated Wix Data calls.
+ * The key is consumed by exactly one matching data hook and always cleared
+ * by withDraftServerMaintenanceScope's finally block.
+ */
+const DRAFT_SCOPE_TTL_MS = 10000;
+const draftServerScopes = new Map();
+
+function draftScopeKey(collectionName, operation, itemId) {
+  return String(collectionName) + ":" + String(operation).toUpperCase() + ":" + (itemId || "NEW");
+}
+
+export async function withDraftServerMaintenanceScope({
+  collectionName, operation, itemId = null, traceId, authorizedBy,
+} = {}, fn) {
+  if (typeof fn !== "function" || !traceId || authorizedBy !== "MarianManager") {
+    throw new Error("CMS_DRAFT_SERVER_SCOPE_DENIED");
+  }
+  if (getCmsMaintenanceMode() !== CMS_MAINTENANCE_MODE.DRAFT ||
+      !CMS_DRAFT_OWN_COLLECTIONS.includes(collectionName)) {
+    throw new Error("CMS_DRAFT_SERVER_SCOPE_LOCKED");
+  }
+  const normalizedOperation = String(operation || "").toUpperCase();
+  if (!["INSERT", "UPDATE", "REMOVE"].includes(normalizedOperation)) {
+    throw new Error("CMS_DRAFT_SERVER_SCOPE_OPERATION_INVALID");
+  }
+  const normalizedId = itemId ? String(itemId) : null;
+  if (["UPDATE", "REMOVE"].includes(normalizedOperation) && !normalizedId) {
+    throw new Error("CMS_DRAFT_SERVER_SCOPE_ITEM_REQUIRED");
+  }
+  const key = draftScopeKey(collectionName, normalizedOperation, normalizedId);
+  if (draftServerScopes.has(key)) throw new Error("CMS_DRAFT_SERVER_SCOPE_BUSY");
+  const scope = Object.freeze({ expiresAt: Date.now() + DRAFT_SCOPE_TTL_MS, traceId });
+  draftServerScopes.set(key, scope);
+  try {
+    return await fn();
+  } finally {
+    if (draftServerScopes.get(key) === scope) draftServerScopes.delete(key);
+  }
+}
+
+function consumeDraftServerMaintenanceScope(collectionName, operation, itemId) {
+  const key = draftScopeKey(collectionName, operation, itemId || null);
+  const scope = draftServerScopes.get(key);
+  if (!scope) return false;
+  // Single-use: remove before returning, including expired scopes.
+  draftServerScopes.delete(key);
+  return scope.expiresAt >= Date.now();
+}
+
+export function resolveCmsDraftMaintenanceMode(config) {
+  return getCmsMaintenanceMode(config);
+}
