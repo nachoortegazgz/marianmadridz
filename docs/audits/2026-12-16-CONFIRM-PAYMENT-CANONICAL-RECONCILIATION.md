@@ -49,3 +49,18 @@ Commit de la PR: `ab0369d2703cf69b72d6b761e21cb1140ca95595`.
 - Las compensaciones QA identificadas en #416/#972 requieren disposición append-only antes de publicar; esta PR no las modifica.
 
 La integración elimina la dependencia rota de confirmación, pero no certifica el flujo comercial o fiscal en Wix Runtime. El estado de release permanece **NO-GO**.
+
+## Corrección de carrera entre checkout y webhook — PR #1401
+
+La revisión posterior a PR #1400 detectó que el reconciliador consultaba únicamente filas `PENDING_LEDGER`. Una reserva nativa puede seguir en `PENDING_PAYMENT` si la confirmación del cliente llega antes que el webhook de pago. La reconciliación ahora consulta ambos estados para el mismo `orderId`, pero solo los cambia después de verificar Wix Orders, estado de pago, canal, booking lines y pareja F1/F2.
+
+- PR [#1401](https://github.com/nachoortegazgz/marianmadridz/pull/1401), merge commit `7bf185f42844a936c0a501c2af561dc37ce2baf6`.
+- Commit de PR: `a0ea3458bc07489bbe75744a1fdaf28e0dc4514f`.
+- Backend offline quality gates SUCCESS, run [49874811145](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49874811145).
+- Layer 1: 55 suites / 712 tests / 0 fallos.
+- Layer 2: 47 suites / 505 tests / 0 fallos.
+- Suite completa: 176 suites / 1.553 tests / 0 fallos.
+- `events.payment-fiscal-separation.contract.test.mjs`: 6/6; `payment.status.guard.contract.test.mjs`: 6/6.
+- SDK verifiers, ESLint y secret scanning: SUCCESS.
+
+La ampliación no escribe fiscalidad ni habilita efectos externos. Wix Runtime/Preview y read-back CMS siguen [No comprobado].
