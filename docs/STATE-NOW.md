@@ -1,12 +1,13 @@
-# Estado vigente — corte de auditoría 2026-12-15
+# Estado vigente — corte de auditoría 2026-12-16
 
-**Base de main auditada:** `14c23b762a3a0097d5c94bfadf89441687a48244`. Este corte es una fotografía verificable de la base previa a la rama de limpieza; no atribuye cambios pendientes a `main`.
-**Rama de trabajo:** `refactor/retire-dead-caja-fiscal-writer-20261215` · **PR:** #1399 (CI en curso en este corte).
+**HEAD de `main` tras integrar PR #1399:** `59c06532e8326da87eea3f2d142c6c60ec64de95`.
+**PR #1399:** fusionada mediante squash. Retirada del writer fiscal legacy de cajas y de sus helpers inalcanzables; wrappers públicos fail-closed. La CI de PR terminó SUCCESS; los checks post-merge estaban en ejecución al cerrar este corte.
 **Estado de release:** **NO-GO comercial y fiscal**. Sitio Wix despublicado/Draft; no publicar ni activar integraciones externas sin instrucción expresa.
 
 ## Estado de GitHub y CI
 
-- Main tenía una PR de autorización TPV abierta en Draft: #1397. No se debe fusionar sin validar el contrato USER/MEMBER en Wix Runtime.
+- Permanece abierta en Draft la PR #1397 de autorización TPV USER/MEMBER. No se debe fusionar sin validar el contrato de identidad y autorización en Wix Runtime.
+- PR #1399 está integrada en `main` (`59c06532e8326da87eea3f2d142c6c60ec64de95`); su CI de PR pasó: 1.553 tests offline, Layer 1/2, validadores SDK, ESLint, Documentation quality y Secret scanning. Los checks post-merge de `main` aún estaban en ejecución en este corte.
 - Backend offline quality gates y Secret scanning del HEAD base terminaron SUCCESS. No acreditan Wix Runtime, checkout Bookings, CMS read-back ni aceptación fiscal.
 - La rama `main` devuelve `protected=false` en la API de GitHub. La configuración de protección no está habilitada; el endpoint de detalle de protección no pudo leerse con los permisos disponibles. Esto es un bloqueo de gobierno del repositorio, no un fallo de código.
 - No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
