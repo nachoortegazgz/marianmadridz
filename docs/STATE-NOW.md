@@ -1,13 +1,13 @@
 # Estado vigente — corte de auditoría 2026-12-16
 
 **Merge de PR #1400:** `840689399cf0232a80b8b706612303f269539610`. La auditoría y los runbooks se actualizaron en commits posteriores; consulta el HEAD actual de GitHub para el SHA vigente.
-**PR #1399:** fusionada; escritor fiscal legacy de cajas retirado y wrappers fail-closed. **PR #1400:** fusionada; `citasManager.confirmPayment` deja de llamar al tombstone `registerBookingPayment` y delega la reparación de `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal`. Evidencia y límites en `docs/audits/2026-12-16-CONFIRM-PAYMENT-CANONICAL-RECONCILIATION.md`.
+**PR #1399:** fusionada; escritor fiscal legacy de cajas retirado y wrappers fail-closed. **PR #1400:** fusionada; `citasManager.confirmPayment` delega la reparación de `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal`. **PR #1401:** fusionada; el reconciliador cubre `PENDING_PAYMENT` y `PENDING_LEDGER` para cerrar la carrera checkout/webhook tras verificar Wix Orders. Evidencia y límites en `docs/audits/2026-12-16-CONFIRM-PAYMENT-CANONICAL-RECONCILIATION.md`.
 **Estado de release:** **NO-GO comercial y fiscal**. Sitio Wix despublicado/Draft; no publicar ni activar integraciones externas sin instrucción expresa.
 
 ## Estado de GitHub y CI
 
 - Permanece abierta en Draft la PR #1397 de autorización TPV USER/MEMBER. No se debe fusionar sin validar el contrato de identidad y autorización en Wix Runtime.
-- PR #1399 y PR #1400 están integradas en `main`. PR #1400: CI SUCCESS en commit `ab0369d2703cf69b72d6b761e21cb1140ca95595`: Layer 1 (55 suites/712 tests), Layer 2 (47 suites/505 tests), suite completa (176 suites/1.553 tests/0 fallos), 6 contratos PAY-GUARD, validadores SDK, ESLint y Secret scanning. `npm audit` se omitió por configuración de PR.
+- PR #1399, PR #1400 y PR #1401 están integradas en `main`. PR #1400 y #1401: CI SUCCESS; Layer 1 (55 suites/712 tests), Layer 2 (47 suites/505 tests), suite completa (176 suites/1.553 tests/0 fallos), contratos de pago, validadores SDK, ESLint y Secret scanning. En PR #1400 `npm audit` se omitió por configuración de PR.
 - Backend offline quality gates y Secret scanning del HEAD base terminaron SUCCESS. No acreditan Wix Runtime, checkout Bookings, CMS read-back ni aceptación fiscal.
 - La rama `main` devuelve `protected=false` en la API de GitHub. La configuración de protección no está habilitada; el endpoint de detalle de protección no pudo leerse con los permisos disponibles. Esto es un bloqueo de gobierno del repositorio, no un fallo de código.
 - No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
@@ -1461,3 +1461,7 @@ También se integraron PR #1393 (merge `24d7dc8e9d203b3dd1f5513f6ec9491359de10cc
 - `[Verificado en código]` La reparación de la proyección `CitasF2` delega en `events.js::reconcilePendingCitasPaymentProjectionInternal`. No se crea un segundo movimiento ni se escribe directamente el estado desde el WebMethod.
 - `[CI ejecutada]` PR #1400: Layer 1 712 tests; Layer 2 505 tests; suite completa 1.553 tests, 0 fallos; `payment.status.guard` 6/6; SDK verifiers, ESLint y Secret scanning SUCCESS.
 - `[No comprobado]` Wix Runtime/Preview, CMS read-back real, pagos/Bookings reales, cron de compensaciones y SIF/Veri*Factu. Release permanece **NO-GO**.
+
+- `[Verificado en código]` `confirmPayment` ya no invoca `registerBookingPayment`; el reconciliador admite `PENDING_PAYMENT`/`PENDING_LEDGER` solo después de comprobar el pedido nativo y sus booking lines. No crea el movimiento fiscal.
+- `[CI ejecutada]` PR #1401: Layer 1 712 tests; Layer 2 505 tests; suite completa 1.553 tests, 0 fallos; contratos de pago y fiscalidad, SDK verifiers, ESLint y Secret scanning SUCCESS.
+- `[No comprobado]` Wix Runtime/Preview, CMS read-back real, webhook real, scheduled jobs, SIF/Veri*Factu. Release permanece **NO-GO**.
