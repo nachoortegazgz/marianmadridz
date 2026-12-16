@@ -24,6 +24,7 @@ import {
     normalizeMovementKeys,
     OPERATIONAL_COLLECTIONS,
     isValidGuid,
+    SINGLETONS,
 } from "backend/internalConfig";
 import { authorizeCmsDraftHook } from "backend/cmsDraftMaintenancePolicy";
 import { assertCitasF2, assertCitasF2Insert, assertControlOperativo, assertCanonicalControlFields, assertRegistrosHorariosStaff, assertMapaStaffRecord, assertCajaActualRecord, assertHistoricoCierresZ, assertMovimientosCajaRequiredFields, assertTransaccionesTPVRecord, assertAccountingLedgerRecord, isValidNifOrEuVat as _isValidNifOrEuVat } from "backend/validation";
@@ -851,11 +852,46 @@ export async function CajaActual_beforeUpdate(item) {
     return item;
 }
 
-export function CajaActual_beforeRemove() {
+export async function CajaActual_beforeRemove(itemId, context) {
+    const normalizedId = _safeTrim(itemId);
+    const persisted = normalizedId
+        ? await getItem(BUSINESS_COLLECTIONS.CAJA_ACTUAL, normalizedId, CONSISTENCY.STRONG)
+        : null;
+    const isPrincipal = normalizedId === SINGLETONS.CAJA_PRINCIPAL ||
+        normalizedId === SINGLETONS.CAJA_ACTUAL_ITEM_ID ||
+        persisted?.singletonKey === SINGLETONS.CAJA_PRINCIPAL ||
+        persisted?._id === SINGLETONS.CAJA_ACTUAL_ITEM_ID;
+    if (isPrincipal) {
+        throw createActionableError({
+            code: "CAJA_SINGLETON_DELETE_FORBIDDEN",
+            userMessage: "No se puede eliminar la caja principal.",
+            technicalDetail: "CAJA_PRINCIPAL is a required operational singleton.",
+            remediation: [
+                "Conservar CAJA_PRINCIPAL y actualizar/reiniciar su estado mediante beforeUpdate o el mantenimiento Draft autorizado.",
+                "No crear un segundo singleton.",
+                "Registrar cualquier corrección mediante una actualización trazable.",
+            ],
+            contextSnapshot: { collection: BUSINESS_COLLECTIONS.CAJA_ACTUAL, operation: "REMOVE" },
+            retryable: false,
+        });
+    }
+    const draft = authorizeCmsDraftHook({
+        collectionName: BUSINESS_COLLECTIONS.CAJA_ACTUAL,
+        context,
+        operation: "REMOVE",
+        itemId: normalizedId || null,
+    });
+    if (draft.allowed) {
+        console.warn("[CMS_DRAFT_MAINTENANCE]", {
+            collection: BUSINESS_COLLECTIONS.CAJA_ACTUAL,
+            operation: "REMOVE",
+        });
+        return;
+    }
     throw createActionableError({
         code: "CMS_DELETE_PROHIBITED",
         userMessage: "No está permitido borrar registros.",
-        technicalDetail: "CajaActual is a required operational singleton.",
+        technicalDetail: "CajaActual removal requires an authorized Draft maintenance scope; the principal singleton is immutable.",
         remediation: [
             "Conservar el singleton y actualizar su estado mediante el flujo de caja.",
             "No crear un segundo singleton.",
