@@ -26,7 +26,7 @@
 **Guion operador:** [Fase 1 Wix Draft + M365](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md).  
 **Auditoría de limpieza:** [Post-E3 cleanup](audits/2026-12-14-POST-E3-CLEANUP-AUDIT.md).
 
-**Invariantes:** RAW_SOURCE_CAPTURE_MODE=disabled; EXTERNAL_INTEGRATION_READ_ONLY=true; AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false; AEAT_TPV_FISCAL_WRITES_ENABLED=false; LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false; STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false; BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false. Sin cambios en aeat*.js ni services/aeat_validator/.
+**Invariantes:** RAW_SOURCE_CAPTURE_MODE=disabled; EXTERNAL_INTEGRATION_READ_ONLY=true; AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false; AEAT_TPV_FISCAL_WRITES_ENABLED=false; STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false; BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false. Sin cambios en aeat*.js ni services/aeat_validator/.
 
 ---
 
@@ -63,7 +63,7 @@
 
 ## 2. Wix Runtime, CMS y publicación
 
-- [x] Reintento de conexión Wix y sondeo GET-only: sitio correcto resuelto, inventario de 42 colecciones y esquemas/permisos consultados sin leer datos personales ni escribir.
+- [x] Reintento de conexión Wix y sondeo GET-only: sitio correcto resuelto; inventario actual de 45 colecciones y Data Permissions API consultados sin leer datos personales ni escribir.
 - [x] Revalidación Bookings V2 vs `ServiciosCatalogo`: 94/94 servicios enlazados y 94/94 duraciones coincidentes; 0 discrepancias. La matriz completa de permisos por identidad sigue pendiente.
 
 - [ ] Confirmar en Wix Dashboard el estado de publicación y asociación del dominio; el sitio consultado figura Draft y el smoke público previo devolvió HTTP 404.
@@ -71,6 +71,7 @@
 - [ ] Ejecutar workflows manuales read-only con sesión QA privada; comprobar que se abren jobs reales y no se exponen storage state.
 - [ ] Reconciliar permisos de las colecciones CMS frente a Data Permissions API, con matriz por identidad/operación.
 - [ ] Ejecutar E2E simple y dual de Bookings, reprogramación/cancelación y read-back; no habilitar escrituras sin aislamiento de notificaciones/automatizaciones.
+- [ ] Antes de publicar, registrar disposición append-only `QA_SYNTHETIC_DISPOSITION` para las 3 compensaciones de #10032/#10033 o implementar cuarentena equivalente; actualmente count=0 y `runPendingCompensationsJob` las considera elegibles. No reintentar ni modificar ledger.
 - [ ] Ejecutar E2E TPV autenticado y aislado; verificar sesión, venta, pago, devolución, movimientos, arqueo y Cierre Z manual con read-back.
 - [ ] Diseñar la migración del writer de pagos de reservas a TPV v3: idempotencia booking/order, ausencia de sesión física, locks, recuperación y equivalencia fiscal. No cambiar lógica económica hasta aprobar contrato.
 
@@ -117,15 +118,15 @@
 - [ ] Completar el mapeo de campos obligatorios desde productores Wix reales; un campo existente no demuestra captura ni completitud.
 - [x] Mantener `AEAT_TPV_FISCAL_WRITES_ENABLED=false`: writer TPV local ledger/outbox bloqueado antes de lectura CMS y escritura.
 - [ ] Mantener `TEST_EXTERNAL` separado de `PRODUCTION`; producción y remisiones AEAT continúan deshabilitadas.
-- [ ] Auditar callers y efectos de `cajas.web.registerBookingPayment` (legacy reservas/compensaciones), incluidos signer y QR TEST_EXTERNAL; diseñar migración sin romper recuperación/idempotencia.
+- [ ] Migrar `citasManager.confirmPayment` desde el tombstone `cajas.web.registerBookingPayment` al writer fiscal canónico, preservando `ORDER-{orderId}`, idempotencia, payload fiscal, compensación y read-back. La implementación signer/QR legacy ya está retirada; no reactivarla.
 - [ ] No crear colecciones, secretos, certificados o writers fiscales en CMS Live sin contrato aprobado y autorización.
 
 ## 5. Automatizaciones y continuidad
 
-- [x] Inventario estático de los 15 jobs: `docs/audits/2026-12-12-CRON-EFFECTS-AND-FISCAL-PREFLIGHT.md`.
+- [x] Inventario estático de los 17 jobs declarados: `src/backend/jobs.config` (17 funciones) y `docs/audits/2026-12-12-CRON-EFFECTS-AND-FISCAL-PREFLIGHT.md` (snapshot histórico de 15).
 - [x] Clasificación de jobs: escritores comerciales/fiscales, escritores de mantenimiento, reconciliadores, alertas y dos scans observacionales.
 - [ ] Confirmar en Wix Runtime el mecanismo soportado para aislar/pausar jobs solo en QA, con plan de reanudación. No desactivar procesos del sitio conectado.
-- [ ] Completar inventario de Wix Automations, webhooks, apps nativas, notificaciones y rutas de escritura.
+- [ ] Completar inventario de Wix Automations, webhooks, apps nativas, notificaciones y rutas de escritura. Lectura actual Wix: 161 automatizaciones; 10 ACTIVE PREINSTALLED (7 bloqueadas por disableStatusChange/readonly, 3 sin esos bloqueos), 151 INACTIVE; sitio DRAFT. No ejecutar ni desactivar sin autorización.
 - [ ] Definir ventana de pruebas y demostrar aislamiento de datos/notificaciones antes de cualquier prueba con efectos.
 - [x] `cleanAuditLogs` y `cleanExpiredBookingControl` son scans observacionales; los jobs `cleanExpired*` restantes sí retiran lógicamente filas.
 

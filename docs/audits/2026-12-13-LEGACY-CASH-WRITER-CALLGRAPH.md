@@ -1,5 +1,8 @@
 # Mapa de escritores legacy de caja y pagos de reservas — MVP-02 / T-02
 
+> **SUPLANTADO EL 15-12-2026:** este documento conserva el call graph histórico anterior a la retirada. `crons.js` ya no invoca `registerBookingPayment` (la ruta cron se eliminó en PR #1361). El único consumidor actual es `citasManager.confirmPayment`. La implementación interna `_registerManualTransactionInternal`, el signer, el QR, la secuencia y el writer de `MovimientosCaja` fueron retirados; las dos APIs legacy permanecen como tombstones fail-closed. La proyección `CajaActual`, `queueFiscalRecovery` y `verifyFiscalHashChainIntegrity` continúan activas. Estado vigente: `docs/audits/2026-12-15-COMPLETED-TASK-AUDIT-AND-LEGACY-RETIREMENT.md`.
+
+
 **Corte:** 2026-12-13  
 **Base:** `main` leído antes de esta rama.  
 **Método:** búsqueda de referencias + lectura de implementación y pruebas. Sin mutaciones CMS, pagos, cierres ni Runtime.

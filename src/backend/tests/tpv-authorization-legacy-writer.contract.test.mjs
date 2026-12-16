@@ -28,32 +28,20 @@ test("TPV maps backend authorization denials without requesting cash reconciliat
     assert.ok(catalog.includes("valida también en backend"));
 });
 
-test("legacy cajas writer remains disabled independently of the canonical AEAT writer", async () => {
+test("retired caja writer is absent; compatibility wrappers cannot create fiscal movements", async () => {
     const [config, cajas] = await Promise.all([
         source("internalConfig.js"),
         source("cajas.web.js"),
     ]);
 
     assert.match(config, /export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;/);
-    assert.match(config, /export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;/);
-    assert.match(cajas, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED,/);
-
-    const start = cajas.indexOf("async function _registerManualTransactionInternal(");
-    const end = cajas.indexOf("\nexport const registerManualTransaction", start);
-    assert.ok(start >= 0 && end > start);
-    const writer = cajas.slice(start, end);
-    const legacyGate = writer.indexOf("if (LEGACY_CAJAS_FISCAL_WRITES_ENABLED !== true)");
-    const canonicalGate = writer.indexOf("if (AEAT_TPV_FISCAL_WRITES_ENABLED !== true)");
-    assert.ok(legacyGate >= 0, "legacy writer must have its own fail-closed gate");
-    assert.ok(canonicalGate > legacyGate, "legacy gate must be independent and precede the AEAT gate");
-    assert.match(writer.slice(0, legacyGate), /requireStaffCollaboratorAccess/);
-    assert.match(writer.slice(legacyGate, legacyGate + 600), /LEGACY_FISCAL_WRITES_DISABLED/);
-    assert.ok(!writer.slice(0, legacyGate).includes("dalInsert("));
-    assert.ok(!writer.slice(0, legacyGate).includes("_computeSignature("));
-
-    const bookingStart = cajas.indexOf("export async function registerBookingPayment(");
-    const bookingEnd = cajas.indexOf("\n// ===", bookingStart);
-    assert.ok(bookingStart >= 0 && bookingEnd > bookingStart);
-    const booking = cajas.slice(bookingStart, bookingEnd);
-    assert.match(booking, /_registerManualTransactionInternal\(/);
+    assert.doesNotMatch(config, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED/);
+    assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
+    assert.match(cajas, /requireStaffCollaboratorAccess\(traceId\)/);
+    assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
+    assert.match(cajas, /export async function registerBookingPayment\(\.\.\.args\)/);
+    for (const symbol of ["_registerManualTransactionInternal", "_computeSignature", "_generateVerificationQR", "_getLastMovement", "_assertPeriodNotClosed"]) {
+        assert.doesNotMatch(cajas, new RegExp(symbol));
+    }
+    assert.doesNotMatch(cajas, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED|resolveAeatEnvironment|AEAT_TPV_FISCAL_WRITES_ENABLED/);
 });

@@ -1,5 +1,7 @@
 # Auditoría y baseline de limpieza de código — 2026-12-11
 
+> **Actualización 2026-12-15:** la fila histórica «Writers de caja/fiscal» queda superada. El writer fiscal legacy de `cajas.web.js` se retiró; solo se conservan wrappers fail-closed, la proyección `CajaActual`, la cola de compensaciones y el verificador histórico. La migración del consumidor de pagos de reservas sigue pendiente. Ver `docs/audits/2026-12-15-COMPLETED-TASK-AUDIT-AND-LEGACY-RETIREMENT.md`.
+
 ## Identidad del baseline
 
 - Repositorio: `nachoortegazgz/marianmadridz`.

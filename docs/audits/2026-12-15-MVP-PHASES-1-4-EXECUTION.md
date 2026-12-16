@@ -81,7 +81,7 @@ Esta ejecución corrige el procedimiento documental de sincronización Wix Class
 - AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false.
 - STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false.
 - BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false.
-- LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false.
+- La implementación fiscal legacy de `cajas.web.js` está retirada; sus wrappers permanecen fail-closed. La migración de `citasManager.confirmPayment` al writer canónico sigue pendiente.
 - Sitio sin publicación nueva; no se ejecutaron pagos, ventas, reembolsos, reservas ni cierres.
 
 ## Criterio de cierre

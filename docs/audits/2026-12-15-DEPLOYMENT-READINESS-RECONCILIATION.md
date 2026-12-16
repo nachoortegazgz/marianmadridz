@@ -45,6 +45,10 @@ No se ejecutó el workflow, no se importó certificado, no se obtuvo token Graph
 
 ## Seguridad
 
-Se mantienen sin cambios todos los flags de bloqueo: `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`.
+Se mantienen sin cambios todos los flags de bloqueo: `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`.
 
 **Resultado:** documentación reconciliada; ninguna certificación externa añadida. **RELEASE NO-GO** permanece vigente.
+
+## Auditoría posterior de writer fiscal legacy — 2026-12-15
+
+La implementación de escritura fiscal legacy de `cajas.web.js` se retiró en la rama de limpieza; permanecen únicamente wrappers fail-closed para compatibilidad. `citasManager.confirmPayment` aún depende de `registerBookingPayment`, por lo que la migración al writer canónico continúa siendo un gate funcional. Ver `docs/audits/2026-12-15-COMPLETED-TASK-AUDIT-AND-LEGACY-RETIREMENT.md`.
