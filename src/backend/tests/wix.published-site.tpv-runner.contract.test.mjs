@@ -128,7 +128,7 @@ test("QA-001 uses an isolated optional non-staff session and only a read-only CA
     assert.match(source, /QA001_BACKEND_FORBIDDEN_NOT_PROVEN/);
     assert.match(source, /QA001_NOT_EXECUTED/);
     assert.doesNotMatch(qaBlock, /passed: true, outcome: "NATIVE_VISIBILITY_BLOCKED/);
-    assert.ok(qaBlock.includes("QA001_SESSION_RESOLVED_AS_STAFF"));
+    assert.doesNotMatch(qaBlock, /QA001_SESSION_RESOLVED_AS_STAFF/);
     assert.ok(qaBlock.includes("SKIPPED_NON_STAFF_STORAGE_STATE_NOT_CONFIGURED"));
     assert.doesNotMatch(qaBlock, /SESSION_OPEN|SALE_REGISTER|SALE_COLLECT_PAYMENT|REFUND|TICKET_Z|TICKET_X/);
     const layer2 = await readFile(new URL("./run-layer2.mjs", import.meta.url), "utf8");
