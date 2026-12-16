@@ -276,12 +276,6 @@ export const RAW_SOURCE_CAPTURE_MODE = "disabled";
 export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
 
 /**
- * Independent kill switch for the retired fiscal writer in cajas.web.js.
- * It must remain false even if the canonical AEAT writer is later approved.
- */
-export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;
-
-/**
  * Booking participant notifications remain disabled until a separately reviewed
  * production release explicitly enables the customer-notification path.
  * QA/Preview bookings must never inherit notifications from the cutover date.
@@ -1065,3 +1059,27 @@ export function resolveAeatEnvironment(requestedEnvironment) {
   }
   throw new TypeError("AEAT_ENVIRONMENT_NOT_ENABLED");
 }
+
+
+// CMS manual maintenance is enabled only while the site remains in Draft.
+// MUST be set to false before publishing the site to Live.
+export const CMS_DRAFT_MAINTENANCE_ENABLED = true;
+// Explicit allowlist of the 16 first-party collections; Wix App collections are excluded.
+export const CMS_DRAFT_OWN_COLLECTIONS = Object.freeze([
+  "AeatFiscalLedger",
+  "AeatFiscalOutbox",
+  "CajaActual",
+  "CitasF2",
+  "ComplementosCatalogo",
+  "ConfigRegistroJornada",
+  "ControlOperativo",
+  "HistoricoCierresZ",
+  "LibroAsientosContablesDetalle",
+  "MapaStaff",
+  "MovimientosCaja",
+  "RawSourceOutbox",
+  "RegistroIntegracion",
+  "RegistrosHorariosStaff",
+  "ServiciosCatalogo",
+  "TransaccionesTPV"
+]);

@@ -122,7 +122,12 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 - [CI SUCCESS, SHA `4d8cddac66aba18e3898414b6d242769bf23e2cd`] Layer 1: 55 suites, 719 pass, 0 fail; Layer 2: 47 suites, 514 pass, 0 fail. Incluye USER/MEMBER, rechazo Visitor/no Staff, mapping ambiguo, manager-only y contratos de los 26 WebMethods.
 - [No comprobado] Wix Editor Preview/Runtime con sesiones reales USER/MEMBER, cambios/revocaciones de asociación Bookings, CMS, pagos y producción. Los mocks offline no acreditan el comportamiento real del token ni del API.
 
-No fusionar ni declarar acceso certificado hasta que CI esté verde y se ejecute la matriz de identidades en Wix Runtime autorizado. Si una llamada llega como Visitor, el backend debe rechazarla antes de cualquier efecto.
+- Los WebMethods TPV de `main` usan `Permissions.SiteMember` en transporte y `requireStaffCollaboratorAccess()` en backend; cierre Z y migraciones añaden `requireMarianManager()`. Un token `USER` puede ser identificado/atribuido por `getTpvIdentityContext()`, pero no supera el transporte `SiteMember`. La propuesta para admitir colaboradores USER mediante asociación Bookings Staff está aislada en PR #1397 (Draft, no mergeable; Runtime pendiente) y no describe el comportamiento integrado.
+- `MapaStaff` no sustituye la autorización de colaborador; cualquier atribución opcional se aplica después del guard.
+- Los límites GCRA son protección de abuso/capacidad, no RBAC.
+- Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
+- `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js`; no importarlos como guards TPV v3.
+- La implementación fiscal legacy de `cajas.web.js` está retirada. `registerManualTransaction()` y `registerBookingPayment()` permanecen solo como interfaces de compatibilidad fail-closed (`LEGACY_FISCAL_WRITES_DISABLED`); no firman, generan QR ni escriben `MovimientosCaja`. `citasManager.confirmPayment()` ya no invoca `registerBookingPayment()`: verifica Wix Orders, delega la reconciliación de la proyección `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal` y persiste `PAYMENT_CONFIRMED` tras confirmar estado PAID. Esta ruta no crea movimiento fiscal; ledger ausente permanece en `PENDING_RECOVERY`/`MANUAL_REVIEW_REQUIRED`. `crons.js` no invoca el tombstone. `updateCajaActualFromMovement()`, la cola de compensaciones y el verificador histórico permanecen activos.
 
 ### Documentación oficial Wix
 

@@ -21,37 +21,24 @@ test("STAFF-ACCESS-01 shares Bookings connected identity and structured guard", 
   assert.doesNotMatch(wrapper, /requireStaffCollaboratorAccess\(traceId\)/);
 });
 
-test("STAFF-ACCESS-02 caja WebMethods require SiteMember and shared staff guard", async () => {
+test("STAFF-ACCESS-02 caja compatibility WebMethod preserves SiteMember and Staff guard while retired", async () => {
   const caja = await read("../cajas.web.js");
   assert.match(caja, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
-  assert.match(caja, /getMovimientoByBooking = webMethod\([\s\S]*?Permissions\.SiteMember/);
   assert.match(caja, /requireStaffCollaboratorAccess\(traceId\)/);
-  assert.doesNotMatch(caja, /requireCajero/);
-  assert.match(caja, /AEAT_TPV_FISCAL_WRITES_ENABLED/);
-  assert.match(caja, /resolveAeatEnvironment\("TEST_EXTERNAL"\)/);
-  const writerStart = caja.indexOf("async function _registerManualTransactionInternal");
-  const gateIndex = caja.indexOf("if (AEAT_TPV_FISCAL_WRITES_ENABLED !== true)", writerStart);
-  assert.ok(gateIndex > writerStart);
-  assert.ok(gateIndex < caja.indexOf("const ledgerLock = await acquireFiscalLedgerLock(traceId)", writerStart));
-  assert.ok(gateIndex < caja.indexOf("digitalSignature = await _computeSignature", writerStart));
-  assert.ok(gateIndex < caja.indexOf("const verificationQR = _generateVerificationQR", writerStart));
-  assert.match(caja, /LEDGER_RESULT_UNKNOWN/);
-  assert.match(caja, /LEDGER_REPAIR_REQUIRED/);
-  assert.match(caja, /_queueCompensation/);
-  assert.match(caja, /_matchesManualTransactionReplay/);
-  assert.match(caja, /export async function updateCajaActualFromMovement/);
+  assert.match(caja, /getMovimientoByBooking = webMethod\([\s\S]*?Permissions\.SiteMember/);
+  assert.doesNotMatch(caja, /requireCajero|_registerManualTransactionInternal|_computeSignature|_generateVerificationQR/);
+  assert.match(caja, /LEGACY_FISCAL_WRITES_DISABLED/);
   assert.match(caja, /accessDenied = err\?\.code === "FORBIDDEN" \|\| err\?\.code === "UNAUTHORIZED"/);
 });
-
-test("STAFF-ACCESS-03 internal booking writer stays non-WebMethod and uses guarded core only at public boundary", async () => {
+test("STAFF-ACCESS-03 booking writer is a fail-closed compatibility tombstone", async () => {
   const caja = await read("../cajas.web.js");
-  const internal = caja.slice(caja.indexOf("export async function registerBookingPayment"));
-  assert.match(internal, /_registerManualTransactionInternal\(/);
-  assert.match(internal, /requireStaffAccess: false/);
-  assert.doesNotMatch(internal, /(?<!_)registerManualTransaction\(/);
+  const start = caja.indexOf("export async function registerBookingPayment");
+  const end = caja.indexOf("export async function queueFiscalRecovery", start);
+  const internal = caja.slice(start, end);
+  assert.match(internal, /_legacyFiscalWriterDisabled\(traceId\)/);
+  assert.doesNotMatch(internal, /_registerManualTransactionInternal|requireStaffAccess|dalInsert|_computeSignature|_generateVerificationQR/);
   assert.match(caja, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
 });
-
 test("STAFF-ACCESS-04 fiscal report wrappers require staff; internal export readers remain available", async () => {
   const fiscal = await read("../fiscalAggregator.web.js");
   assert.doesNotMatch(fiscal, /requireCajero/);

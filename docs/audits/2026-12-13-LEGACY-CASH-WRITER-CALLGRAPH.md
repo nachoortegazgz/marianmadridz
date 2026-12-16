@@ -1,5 +1,8 @@
 # Mapa de escritores legacy de caja y pagos de reservas — MVP-02 / T-02
 
+> **SUPLANTADO EL 16-12-2026:** las tablas inferiores preservan el call graph histórico previo a PR #1399/#1400. La implementación interna `_registerManualTransactionInternal`, signer, QR, secuencia y writer fiscal legacy fueron retirados en PR #1399. PR #1400 retiró también la última llamada desde `citasManager.confirmPayment`, que ahora delega solo la reparación operativa en `events.js::reconcilePendingCitasPaymentProjectionInternal`. Verificación de `main`: `citasManager.web.js` y `crons.js` no importan ni llaman `registerBookingPayment`; el único símbolo restante es el tombstone fail-closed en `cajas.web.js`. `queueFiscalRecovery`, la reconciliación de eventos y la proyección `CajaActual` siguen siendo rutas separadas. Estado vigente: `docs/audits/2026-12-16-CONFIRM-PAYMENT-CANONICAL-RECONCILIATION.md`.
+
+
 **Corte:** 2026-12-13  
 **Base:** `main` leído antes de esta rama.  
 **Método:** búsqueda de referencias + lectura de implementación y pruebas. Sin mutaciones CMS, pagos, cierres ni Runtime.
@@ -8,8 +11,8 @@
 
 | Símbolo | Implementación / efecto | Callers identificados | Estado |
 |---|---|---|---|
-| `registerManualTransaction` | WebMethod `Permissions.SiteMember`; exige `requireCajero`, configuración fiscal, NIF emisor, importe, canal, datos fiscales, idempotencia por `transactionId`, lock fiscal, hash/firma/QR y persistencia `MovimientosCaja`. Proyecta movimientos presenciales compatibles en `CajaActual`. | `registerBookingPayment` como wrapper; además se prueba directamente en suites offline. | Writer legacy fiscal activo en código; no equivalente al writer TPV v3. |
-| `registerBookingPayment` | Wrapper que normaliza metadatos y delega en `registerManualTransaction`; usa `ORDER-{orderId}` cuando el caller lo proporciona, bookingIds vinculados y canal ONLINE/WIX_PAYMENTS. | `citasManager.web.js::confirmPayment`; `crons.js::runPendingCompensationsJob` para `kind=FISCAL_LEDGER`. | Dependencia crítica de compatibilidad; no retirar aún. |
+| `registerManualTransaction` | WebMethod público legacy, ahora tombstone fail-closed tras PR #1399. | Ningún caller de producción identificado en `main`. | Compatibilidad fail-closed; implementación interna retirada. |
+| `registerBookingPayment` | Tombstone fail-closed que devuelve `LEGACY_FISCAL_WRITES_DISABLED`. | Ningún caller de producción identificado en `main` después de PR #1400. | Conservar temporalmente como interfaz de compatibilidad; no reactiva escrituras. |
 | `updateCajaActualFromMovement` | Wrapper exportado de `_updateCajaActual`; serializa mediante lock fiscal si no recibe uno compartido; excluye movimientos TPV v3 y operaciones fuera de caja física. | `eventLog.js::registrarEventoEconomico` (lock compartido), `events.js` en recuperación de movimiento ya persistido; pruebas offline. | Proyección derivada, no writer de movimiento. |
 | `_updateCajaActual` | Actualiza singleton `CajaActual` solo para canal PRESENCIAL y EFECTIVO/TARJETA/BIZUM; exige sesión ABIERTA y fecha de apertura válida; deduplica por movement ID. En fallo encola `RESYNC_CAJA_BALANCE`. | `registerManualTransaction` tras persistir/reusar movimiento; wrapper público anterior. | Helper interno; no crea una sesión ni sustituye al ledger. |
 | `queueFiscalRecovery` | Encola compensación idempotente mediante `_queueCompensation`; conserva transactionId, bookingIds/orderId/refundId, amount, método, fase, origen y processor/scope opcionales. | `events.js` ante ledger fiscal no registrado y refund pendiente; `registerManualTransaction` cuando falla el signer; tests offline. | Cola de recuperación; no escribe por sí sola el ledger fiscal. |
@@ -21,7 +24,7 @@
 
 ### 2.1 Recuperación fiscal desde Scheduled Job
 
-`runPendingCompensationsJob` importa `registerBookingPayment` para compensaciones `FISCAL_LEDGER`. El wrapper delega en `registerManualTransaction`, que ejecuta `requireCajero()` y exige un miembro/operador de caja. Wix documenta que los Scheduled Jobs se ejecutan como plataforma, sin miembro actual. La ruta es estructuralmente incompatible con el contexto de cron y puede fallar antes de escribir.
+`runPendingCompensationsJob` ya no importa `registerBookingPayment`. La recuperación fiscal usa procesadores canónicos con payload explícito y deriva los casos incompletos a revisión manual; no debe recrearse una ruta cron que exija identidad humana de cajero.
 
 Esto no autoriza a eliminar `requireCajero`, aceptar identidad del payload ni simular un cajero. La solución requiere separar una API interna server-only de escritura fiscal con actor de sistema explícito, permisos de módulo, idempotencia, lock, periodo cerrado y auditoría; después, el WebMethod humano puede seguir exigiendo `requireCajero`. No implementar esa separación hasta cerrar el contrato de identidad de sistema y las pruebas de recuperación.
 
@@ -39,8 +42,8 @@ No desactivar `registerBookingPayment`, no redirigirlo a TPV v3 y no cambiar su 
 ## 3. Evidencia y fuentes de código
 
 - `src/backend/cajas.web.js`: implementación de `registerManualTransaction`, `_updateCajaActual`, `updateCajaActualFromMovement`, `registerBookingPayment`, `queueFiscalRecovery` y `verifyFiscalHashChainIntegrity`.
-- `src/backend/citasManager.web.js`: valida la reserva y el pedido Wix pagado antes de invocar `registerBookingPayment`; después actualiza el estado de pago de las filas `CitasF2`.
-- `src/backend/crons.js`: `runPendingCompensationsJob` importa `registerBookingPayment` para `FISCAL_LEDGER`; no aporta identidad humana de cajero.
+- `src/backend/citasManager.web.js`: `confirmPayment` valida identidad/ownership y pedido Wix; después delega la proyección `CitasF2` en `reconcilePendingCitasPaymentProjectionInternal` de `events.js`. No crea movimientos.
+- `src/backend/crons.js`: no importa `registerBookingPayment`; las recuperaciones fiscales usan los procesadores explícitos de `events.js` o revisión manual.
 - `src/backend/events.js`: encola recuperaciones fiscales en rutas de pago/refund; en recuperación de movimiento persistido puede llamar a `updateCajaActualFromMovement`.
 - `src/backend/eventLog.js`: llama a `updateCajaActualFromMovement` con el lock fiscal compartido.
 - `src/backend/tpv/tpvCierres.web.js`: escritor de Ticket Z TPV v3.
@@ -49,7 +52,7 @@ No desactivar `registerBookingPayment`, no redirigirlo a TPV v3 y no cambiar su 
 
 ## 4. Decisiones
 
-1. Mantener `registerBookingPayment` y su dedupe `ORDER-{orderId}` hasta implementar y verificar el writer interno de recuperación.
+1. Mantener el tombstone `registerBookingPayment` fail-closed hasta completar la retirada de compatibilidad; no reactivar el dedupe legacy `ORDER-{orderId}` ni el writer interno. El identificador `ORDER-{orderId}` se conserva en el contrato canónico `events.js`.
 2. Mantener `requireCajero` en la superficie humana `registerManualTransaction`; prohibido introducir bypass de rol por caller, payload o cron.
 3. No fusionar el ledger legacy con TPV v3 sin ADR y reconciliación de contrato.
 4. Mantener `HistoricoCierresZ` como evidencia histórica/read fallback; el cierre nuevo sigue siendo `TPV_TICKET_Z` en `MovimientosCaja`.

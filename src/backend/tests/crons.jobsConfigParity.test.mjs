@@ -488,9 +488,8 @@ test('CRON-DAYS-CACHE-01 cleanExpiredDaysCache retires expired rows and preserve
 test('CRON-Z-ENTRY-01 nightly cron verifies only; it never creates a fiscal close without an approved system identity', () => {
   const cronSource = fs.readFileSync(backendPath('crons.js'), 'utf8').replace(/\r\n/g, '\n');
   const cashSource = fs.readFileSync(backendPath('cajas.web.js'), 'utf8').replace(/\r\n/g, '\n');
-  assert.doesNotMatch(cashSource, /getCashierState|registerZClosingInternal|registerZClosing|_registerZClosing/);
+  assert.doesNotMatch(cashSource, /getCashierState|registerZClosingInternal|registerZClosing|_registerZClosing|_assertPeriodNotClosed|_registerManualTransactionInternal/);
   assert.doesNotMatch(cronSource, /registerZClosingInternal|registerZClosing/);
-  assert.match(cashSource, /async function _assertPeriodNotClosed/);
 });
 
 test('CRON-Z-01 verifyNightlyZClosing is idempotent when the day is already closed', async () => {

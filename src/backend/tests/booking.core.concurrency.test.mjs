@@ -814,9 +814,11 @@ test('PERSIST-01 fiscal third-party writer uses the canonical TERCERO record typ
   assert.match(source, /input\.nifDestinatario\s*\?\s*THIRD_PARTY_TYPE\.CLIENTE\s*:\s*THIRD_PARTY_TYPE\.EMISOR/);
 });
 
-test('PERSIST-02 cash ledger idempotency claim writes required dedupeKey', async () => {
-  const source = await readFile(new URL('../cajas.web.js', import.meta.url), 'utf8');
-  assert.match(source, /controlType:\s*CONTROL_TYPE\.LEDGER_IDEMPOTENCY,[\s\S]{0,180}dedupeKey:\s*transactionId/);
+test('PERSIST-02 canonical EventLog writer deduplicates transactionId under the shared ledger lock', async () => {
+  const source = await readFile(new URL('../eventLog.js', import.meta.url), 'utf8');
+  assert.match(source, /const ledgerLock = await acquireFiscalLedgerLock\(traceId\)/);
+  assert.match(source, /const existing = await dalQuery\(MOVIMIENTOS_CAJA_COL\)[\s\S]{0,180}\.eq\("transactionId", transactionId\)[\s\S]{0,180}\.find\(\{ consistencyMode: "strong" \}\)/);
+  assert.match(source, /if \(existing\?\.items\?\.length === 1\)/);
 });
 
 test('PERSIST-06 online fiscal events populate required staffResourceId from the channel resource', async () => {

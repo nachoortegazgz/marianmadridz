@@ -7,6 +7,7 @@ import {
     CONTROL_TYPE,
     CONTROL_OPERATIVO_NON_CANONICAL_FIELDS,
     RECORD_TYPE,
+    CMS_DRAFT_OWN_COLLECTIONS,
 } from "backend/internalConfig";
 
 const APPEND_ONLY_COLLECTIONS = Object.freeze([
@@ -359,4 +360,16 @@ export function assertBulkRemoveAllowed() {
 
 export function assertBulkMutationDisabled(operation) {
     throw _policyError(`CMS_${operation}_DISABLED_NO_APPROVED_CONSUMERS`);
+}
+
+
+/** Explicit policy boundary for individual Draft CMS maintenance methods. */
+export function assertAdminDraftMaintenanceAllowed(collection, operation) {
+    if (!CMS_DRAFT_OWN_COLLECTIONS.includes(collection)) {
+        throw _policyError("CMS_DRAFT_COLLECTION_NOT_OWNED");
+    }
+    if (!["READ", "INSERT", "UPDATE", "REMOVE"].includes(String(operation || "").toUpperCase())) {
+        throw _policyError("CMS_DRAFT_OPERATION_DENIED");
+    }
+    return true;
 }

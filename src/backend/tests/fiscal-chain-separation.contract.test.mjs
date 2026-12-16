@@ -13,24 +13,25 @@ const eventLog = read("src/backend/eventLog.js");
 const tpvRepository = read("src/backend/tpv/tpvRepository.js");
 const data = read("src/backend/data.js");
 
-test("FISCAL-CHAIN-01 both writers explicitly use the internal chain builder, not the AEAT hash contract", () => {
+test("FISCAL-CHAIN-01 legacy Caja verifier and canonical EventLog writer retain the internal chain digest", () => {
   assert.match(cajas, /function _buildInternalFiscalChainPayload\(/);
+  assert.match(cajas, /hashChain\(previousRecordHash, hashPayload\)/);
   assert.match(eventLog, /function _buildInternalFiscalChainPayload\(/);
-  assert.match(cajas, /hashChain\(previousRecordHash, fiscalChainPayload\)/);
   assert.match(eventLog, /hashChain\(previousRecordHash, fiscalChainPayload\)/);
-  assert.doesNotMatch(cajas, /function _buildAEATPayload|computeAeatAltaHash|buildAeatAltaHashInput/);
-  assert.doesNotMatch(eventLog, /function _buildAEATPayload|computeAeatAltaHash|buildAeatAltaHashInput/);
+  assert.doesNotMatch(cajas, /computeAeatAltaHash|buildAeatAltaHashInput|_computeSignature|_generateVerificationQR/);
+  assert.doesNotMatch(eventLog, /computeAeatAltaHash|buildAeatAltaHashInput/);
 });
 
-test("FISCAL-CHAIN-02 preserve the existing persisted aeatPayload field mapping", () => {
-  assert.match(cajas, /aeatPayload:\s*fiscalChainPayload/);
+test("FISCAL-CHAIN-02 preserve legacy aeatPayload mapping while EventLog stores the canonical payloadFiscal snapshot", () => {
+  assert.doesNotMatch(cajas, /aeatPayload:\s*fiscalChainPayload/);
   assert.match(data, /nestedFields\.aeatPayload\s*=\s*item\.aeatPayload/);
   assert.match(data, /delete item\.aeatPayload/);
+  assert.match(eventLog, /payloadFiscal:\s*fiscalPayload/);
 });
 
-test("FISCAL-CHAIN-03 official AEAT hash helper remains isolated until writer-field reconciliation", () => {
-  assert.doesNotMatch(cajas, /from ["\']backend\/aeatHash["\']/);
-  assert.doesNotMatch(eventLog, /from ["\']backend\/aeatHash["\']/);
+test("FISCAL-CHAIN-03 official AEAT hash helper remains isolated from internal ledger writers", () => {
+  assert.doesNotMatch(cajas, /from ["']backend\/aeatHash["']/);
+  assert.doesNotMatch(eventLog, /from ["']backend\/aeatHash["']/);
 });
 
 test("FISCAL-CHAIN-04 TPV ledger digest is named separately from the AEAT Huella", () => {

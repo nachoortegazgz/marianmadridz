@@ -30,20 +30,14 @@ test("FISCAL-CHAIN-01 eventLog acquires the shared lock before reading hash head
   assert.match(code, /finally\s*\{[\s\S]*releaseFiscalLedgerLock\(ledgerLock\)/);
 });
 
-test("FISCAL-CHAIN-02 manual cash writer shares the same lock and checks ownership before append", async () => {
+test("FISCAL-CHAIN-02 retired manual writer has no hidden persistence or signing path", async () => {
   const code = await source("cajas.web.js");
-  const acquire = code.indexOf("acquireFiscalLedgerLock(traceId)");
-  const lastMovement = code.indexOf("const lastMovement = await _getLastMovement()", acquire);
-  const nextSequence = code.indexOf("seq = await allocateFiscalSequence(ledgerLock, lastMovement)", acquire);
-  const insert = code.indexOf("saved = await dalInsert(MOVIMIENTOS_CAJA_COL, movement)");
-  const assertLock = code.indexOf("await assertFiscalLedgerLock(ledgerLock)");
-
-  assert.ok(acquire >= 0);
-  assert.ok(lastMovement > acquire);
-  assert.ok(nextSequence > lastMovement);
-  assert.ok(assertLock > nextSequence);
-  assert.ok(insert > assertLock);
-  assert.match(code, /finally\s*\{[\s\S]*releaseFiscalLedgerLock\(ledgerLock\)/);
+  assert.match(code, /LEGACY_FISCAL_WRITES_DISABLED/);
+  for (const symbol of ["_registerManualTransactionInternal", "_computeSignature", "_generateVerificationQR", "_getLastMovement", "_assertPeriodNotClosed"]) {
+    assert.ok(!code.includes(symbol), symbol + " must be retired");
+  }
+  assert.match(code, /export async function registerBookingPayment\(\.\.\.args\)/);
+  assert.match(code, /function _legacyFiscalWriterDisabled\(traceId\)/);
 });
 
 
@@ -56,19 +50,6 @@ test("FISCAL-CHAIN-03 legacy cashier Z writer is retired and Ticket Z is canonic
   assert.doesNotMatch(cajas, /getCashierState|registerZClosingInternal|registerZClosing|_registerZClosing/);
   assert.match(cierres, /insertTpvEvent\(TPV_COLLECTIONS\.TICKET_Z/);
   assert.match(cierres, /generatedAt: closedAt/);
-});
-
-test("FISCAL-CHAIN-04 manual writer revalidates closed period after acquiring the lock", async () => {
-  const code = await source("cajas.web.js");
-  const start = code.indexOf("async function _registerManualTransactionInternal");
-  const acquire = code.indexOf("acquireFiscalLedgerLock(traceId)", start);
-  const recheck = code.indexOf("_assertPeriodNotClosed(operationDate, traceId)", acquire);
-  const lastMovement = code.indexOf("const lastMovement = await _getLastMovement()", acquire);
-  const nextSequence = code.indexOf("seq = await allocateFiscalSequence(ledgerLock, lastMovement)", acquire);
-
-  assert.ok(acquire > start);
-  assert.ok(recheck > acquire);
-  assert.ok(nextSequence > recheck);
 });
 
 test("FISCAL-CHAIN-06 hash audit paginates and cannot report success when pages remain", async () => {
@@ -101,8 +82,6 @@ test("FISCAL-CHAIN-09 CajaActual projections and TPV Sandbox share the fiscal lo
   assert.ok(assertBeforeRead > acquire);
   assert.ok(write > assertBeforeRead);
   assert.ok(assertBeforeWrite > assertBeforeRead && assertBeforeWrite < write);
-  assert.match(cajas, /_updateCajaActual\(existingMovement, traceId, ledgerLock\)/);
-  assert.match(cajas, /_updateCajaActual\(saved, traceId, ledgerLock\)/);
   assert.match(cajas, /updateCajaActualFromMovement\(movement, traceId, sharedLock = null\)/);
   assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);
   assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);

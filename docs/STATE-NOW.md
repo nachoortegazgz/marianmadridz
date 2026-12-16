@@ -1,30 +1,104 @@
-# Estado vigente — corte 2026-12-15 · auditoría y consolidación
+# Estado vigente — corte de auditoría 2026-12-16
 
-**HEAD de main verificado:** `603162c81f781ece6d9d3a8a1238e1e5729deb4c`.
-**Estado de release:** **NO-GO**. Sitio Wix despublicado; no publicar ni activar integraciones externas sin instrucción expresa.
-**Fuente de verdad de este corte:** código y CI consultados en el SHA indicado. Los snapshots inferiores son históricos y no deben interpretarse como estado actual.
+## P0 — mantenimiento CMS sintético durante Draft (issue #1403)
 
-## Reconciliación de estado
+- Estado: **PENDIENTE DE IMPLEMENTACIÓN**. El propietario ordena habilitar lectura, alta, edición y borrado controlado de registros sintéticos CMS durante Draft para pruebas realistas y limpieza preproducción.
+- Sitio QA: `188bed94-177c-4bc9-a9f0-35080d874f3e`; GetSiteContext consultado el 2026-12-16 devuelve **Draft**.
+- Lectura Wix read-only: 45 colecciones inventariadas con permisos actuales. Las colecciones NATIVE críticas usan `PRIVILEGED`; las colecciones WIX_APP tienen propietario de aplicación y no se deben mutar directamente.
+- Causa de los bloqueos: `dataAccessPolicy.js` limita allowlists de update/remove y `data.js` contiene hooks de inmutabilidad.
+- **Hallazgo adicional CMS:** Wix documenta que `beforeUpdate(item, context)` y `beforeRemove(itemId, context)` se ejecutan también para ediciones/borrados desde CMS y que `context.userRole` identifica al actor (ejemplo oficial `siteOwner`). Es la frontera que debe permitir la edición Draft del owner, preservando validaciones. `ricosSiteContext.getSiteUrl()` devuelve `published`, pero su disponibilidad específica en backend Velo no está acreditada; no usarla en seguridad hasta comprobarla. PR #439 solo habilitó edición selectiva de filas TPV sintéticas, no mantenimiento CMS general.
+- Implementación exigida: guard ADMIN en servidor + siteId QA + prueba fiable del estado Draft o doble llave server-side y gate de publicación; allowlist por colección y marcador/test-run; backup, IDs explícitos, auditoría y read-back; preservar APIs WIX_APP y no abrir ANYONE.
+- Los registros de fiscalidad, contabilidad, jornada, cierres y webhook solo podrán corregirse/eliminarse si están identificados como sintéticos dentro del alcance autorizado y con evidencia/backup. Locks activos, claims de idempotencia/replay y datos no identificados quedan protegidos.
+- Sin pagos/capturas/reembolsos reales, notificaciones, automatizaciones externas, AEAT, inventario externo ni hardware.
+- Antes de producción: reset sintético aprobado, restaurar/verificar bloqueos, apagar capacidad de mantenimiento y CI/Runtime de regresión. Release NO-GO hasta completar el gate.
+- Issue de seguimiento: https://github.com/nachoortegazgz/marianmadridz/issues/1403.
 
-- PR #1397 (rama `docs/tpv-access-contract-reconciliation-2026-12-15`), SHA de código verificado `4d8cddac66aba18e3898414b6d242769bf23e2cd`: Backend offline quality gates SUCCESS; Layer 1 `suites=55 pass=719 fail=0`, Layer 2 `suites=47 pass=514 fail=0`; full offline suite, changed P0 tests, ESLint y verificaciones SDK SUCCESS. Documentation quality y Gitleaks full-history scan SUCCESS. Estos resultados no certifican Wix Runtime.
 
-- PR #1392, #1393, #1394 y #1395 están integradas en la secuencia actual de `main`. PR #1396 también está fusionada: reconcilia el estado vigente y aclara que `getTpvIdentityContext()` es atribución, no autorización.
-- En el SHA de merge de PR #1396 (`603162c81f781ece6d9d3a8a1238e1e5729deb4c`), Backend quality gates, Gitleaks full-history scan y Markdown local links terminaron SUCCESS. Los mismos tres checks de la PR #1396 también terminaron SUCCESS antes de fusionar. Esto no equivale a Runtime Wix, Preview autenticado, persistencia CMS, checkout real ni aceptación fiscal.
-- El dossier [cierre de sesión 2026-12-15](audits/2026-12-15-SESSION-CLOSEOUT.md) aporta el detalle de las integraciones y límites externos. Su HEAD de referencia inicial es histórico; el HEAD vigente de este documento prevalece.
+## Revisión de tareas reabiertas — corte main 2026-12-16
+
+**SHA de código usado para esta revalidación:** `8e4398450e74d820f503d2abec15d5b6ac99a95c`. La documentación P0 de CMS Draft se actualizó después en `5c76685361896c3eecd85e5a777f9597291cccb8`; no se atribuyen los hallazgos de código a ese commit documental.
+
+- **#237 inventario:** módulo `src/backend/inventario.web.js` ausente; el webhook `wixEcom_onOrderCreated` declara `WIX_NATIVE` / `NO_CUSTOM_STOCK_WRITE`. Código propio retirado [Verificado en código]. Reserva/descuento/cancelación/refund/restock nativos y read-back Wix [No comprobado]. Issue abierta para aceptación Runtime.
+- **#522 flags Bookings:** `reservas.web.js` deriva online/in-person payment options y `onlineBooking.enabled` del servicio nativo; `bookingSaga.js` falla cerrado si onlineBooking no está habilitado [Verificado en código]. Ocho servicios ocultos con discrepancia IN_PERSON documentada en lectura 2026-11-30; decisión de negocio y E2E Runtime pendientes. Issue abierta.
+- **#525 CajaActual:** proyección fiscal/webhook/TPV usa lock fiscal compartido; contratos FISCAL-CHAIN-09/10 cubren lock común y CAS version/expiry [Verificado en código/tests]. No se ejecutó la suite durante esta revisión. Concurrencia Runtime, fencing y read-back CMS [No comprobado]. Issue abierta solo como gate Runtime.
+- **#416 compensaciones:** sigue abierta. Última lectura Wix documentada 2026-12-15: tres controles `PENDING_RECOVERY`, sin `QA_SYNTHETIC_DISPOSITION`; no reintentar, no fabricar ledger y no publicar hasta disponerlos append-only o establecer cuarentena probada.
+- Los hallazgos y límites se añadieron como comentarios de auditoría a #237, #522 y #525. Ninguna issue se cerró por inferencia.
+
+### CI post-merge y documental
+- SHA `8e4398450e74d820f503d2abec15d5b6ac99a95c`: Backend offline quality gates SUCCESS (run 49877004218): Layer 1 55 suites/712 tests/0 fallos; Layer 2 47 suites/505 tests/0 fallos; suite completa 176 suites/1.553 tests/0 fallos; ESLint SUCCESS.
+- Documentation quality SUCCESS (run 49877004157); Gitleaks full-history scan SUCCESS (run 49877004304).
+- Estos checks son offline/estáticos; no acreditan Wix Runtime, CMS read-back ni aceptación comercial/fiscal.
+
+
+## Confirmación de pagos de reservas — auditoría persistente restaurada (2026-12-16)
+
+- **PR #1402** fusionada por squash en `main`: `b8a80faa9cf1f52f071c0f935b382db5a713ae18`.
+- `citasManager.confirmPayment` persiste `PAYMENT_CONFIRMED` mediante `logAuditEvent` solo después de verificar Wix Orders y confirmar la proyección CitasF2 como pagada. El evento incluye orderId, bookingIds, importe verificado, estado fiscal explícito, updatedCount y traceId.
+- La persistencia usa el camino existente `ControlOperativo`/audit; el cambio no crea movimiento fiscal ni reactiva los tombstones legacy.
+- CI de PR #1402: Backend offline quality gates SUCCESS (run 49875644818), suite completa 176 suites / 1.553 tests / 0 fallos, P0 tests 101/101, SDK verifiers y ESLint SUCCESS; Gitleaks SUCCESS (run 49875644786). `npm audit` quedó SKIPPED por configuración de PR.
+- CI post-merge del SHA anterior: Backend run 49876888005 y Gitleaks run 49876887996 estaban **in progress** en la última consulta; no registrar aún como SUCCESS.
+- [No comprobado] persistencia real/read-back CMS, Wix Preview/Runtime, webhook y pago real. Release permanece **NO-GO**.
+
+
+**Merge de PR #1400:** `840689399cf0232a80b8b706612303f269539610`. La auditoría y los runbooks se actualizaron en commits posteriores; consulta el HEAD actual de GitHub para el SHA vigente.
+**PR #1399:** fusionada; escritor fiscal legacy de cajas retirado y wrappers fail-closed. **PR #1400:** fusionada; `citasManager.confirmPayment` delega la reparación de `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal`. **PR #1401:** fusionada; el reconciliador cubre `PENDING_PAYMENT` y `PENDING_LEDGER` para cerrar la carrera checkout/webhook tras verificar Wix Orders. Evidencia y límites en `docs/audits/2026-12-16-CONFIRM-PAYMENT-CANONICAL-RECONCILIATION.md`.
+**Estado de release:** **NO-GO comercial y fiscal**. Sitio Wix despublicado/Draft; no publicar ni activar integraciones externas sin instrucción expresa.
+
+## Estado de GitHub y CI
+
+- Permanece abierta en Draft la PR #1397 de autorización TPV USER/MEMBER. No se debe fusionar sin validar el contrato de identidad y autorización en Wix Runtime.
+- PR #1399, PR #1400 y PR #1401 están integradas en `main`. PR #1400 y #1401: CI SUCCESS; Layer 1 (55 suites/712 tests), Layer 2 (47 suites/505 tests), suite completa (176 suites/1.553 tests/0 fallos), contratos de pago, validadores SDK, ESLint y Secret scanning. En PR #1400 `npm audit` se omitió por configuración de PR.
+- Backend offline quality gates y Secret scanning del HEAD base terminaron SUCCESS. No acreditan Wix Runtime, checkout Bookings, CMS read-back ni aceptación fiscal.
+- La rama `main` devuelve `protected=false` en la API de GitHub. La configuración de protección no está habilitada; el endpoint de detalle de protección no pudo leerse con los permisos disponibles. Esto es un bloqueo de gobierno del repositorio, no un fallo de código.
 - No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
 
-## Hallazgos técnicos que bloquean la siguiente intervención
+## Wix live — lectura de solo lectura 2026-12-15
 
-1. **Autorización USER/MEMBER TPV implementada y CI offline verde en PR #1397.** [Verificado en código] Los 26 WebMethods TPV usan `Permissions.Anyone` solo como transporte; `requireTpvStaffCollaboratorAccess()` valida token activo y asociación Bookings Staff: `MEMBER` por `memberId` + `contactId`, `USER` por `wixUserId`. Las consultas son frescas, incluyen personal no prestador mediante `serviceProvider: {$exists:true}` y mappings ambiguos/ausentes fallan cerrados; cierre Z y migraciones exigen `requireTpvMarianManager()`. [CI SUCCESS, SHA `4d8cddac66aba18e3898414b6d242769bf23e2cd`] Layer 1: 55 suites, 719 pass, 0 fail. Layer 2: 47 suites, 514 pass, 0 fail. Suite offline completa, P0 changed tests, ESLint y verificaciones SDK SUCCESS. Documentation quality y Gitleaks full-history scan SUCCESS. [No comprobado] Wix Runtime con identidades reales, revocación de asociación, CMS, pagos y producción.
-2. **Deriva documental y código USER/MEMBER alineados en PR #1397.** Se actualizan `PROJECT-DIRECTIVES.md`, `PROJECT-CANON.md`, `TPV-UNIFIED-FLOW.md`, `src/backend/tpv/README.md` y `#htmlTPV.txt` para reflejar transporte abierto solo en la frontera y autorización backend por identidad Bookings Staff. El addendum anterior y auditorías del 02/05/06-12 se conservan marcados como históricos.
-3. **Reservas duales:** continúan pendientes las incidencias #1204, #1210 y #1212 (Cart V2, pagos tardíos y ciclo nativo F2 / entorno de prueba).
-4. **Integridad de caja:** coexisten writers legacy y V3 sobre movimientos de caja. La migración requiere call graph y conciliación; no retirar el writer legacy mientras existan consumidores fiscales o de recuperación.
-5. **Fiscalidad:** los writers productivos permanecen sujetos a gates y la conformidad SIF/Veri*Factu no está certificada.
-6. **Runtime e integraciones:** Preview Wix, Graph VerifyOnly, CMS read-back, pagos, devoluciones, conciliación y hardware no están certificados por CI offline.
+- Sitio `Marian Madrid Peluquería y Estética`: **DRAFT** en Wix Site Context. No se publicó ni se ejecutaron pruebas que pudieran disparar efectos externos.
+- Automatizaciones: 161 registros consultados mediante Query y Get Automation; 10 `ACTIVE`, 151 `INACTIVE`.
+- Las 10 activas son de origen `PREINSTALLED`; 7 tienen `disableStatusChange` o `readonly` activo y 3 no presentan esos bloqueos en Get.
+- Las automatizaciones propias `USER` (6), `APPLICATION` (34) y `RECIPE` (1) están inactivas. Existe un registro con origen desconocido.
+- Las activas incluyen correos de confirmación/notificación, recuperación de carrito abandonado, aviso de actualización de suscripción, notificación de Aria y SMS por cambio de curso. No se ejecutó ninguna automatización ni se alteró su estado.
+- La cifra actual (161) sustituye los snapshots históricos de 50/158; no debe inferirse que las activas sean inocuas por estar el sitio en Draft.
+
+## Wix CMS live — conciliación y permisos 2026-12-15 (solo lectura)
+
+- Colecciones consultadas con `consistentRead`: `CajaActual=1`, `ControlOperativo=128`, `MovimientosCaja=1`, `CitasF2=20`, `HistoricoCierresZ=1`, `LibroAsientosContablesDetalle=3`, `MapaStaff=7`; `TPV_QA_Ventas` no existe.
+- `CajaActual` está etiquetada `recordNature=PRUEBA`, `snapshotSource=ONLINE`, `cashRegisterStatus=OPEN`, `lastOperationType=INITIAL_STATE`, `expectedCash=300`; sus referencias de pago/orden/transacción son placeholders.
+- La única fila de `MovimientosCaja` es `ENTRADA_SIMULADA` (99 €), `previousRecordHash=SIMULACRO`, `recordSource` ausente. El cierre Z es `TPV_FUNCTIONAL_TEST / Z_SIMULATED / SIMULATED / NOT_SIGNED`; los tres asientos son `TPV_QA / *_SIMULATED / SIMULATED_ONLY`. Son artefactos QA, no evidencia de ventas reales.
+- `CitasF2`: 20 proyecciones; dos `CONFIRMED/PENDING_LEDGER` enlazan con los pedidos POS #10032/#10033 y tres registros siguen `PENDING/NOT_PAID`.
+- Compensaciones: tres `FISCAL_LEDGER/PENDING_RECOVERY`, attempts=0. #10033 está `FULLY_REFUNDED` por 18,15 €; su refundId coincide con `ORIGINAL_ORDER_LEDGER_MISSING`. #10032 está `PAID` por 92,45 € con 2 productos físicos + 1 servicio y se clasifica `UNSUPPORTED_ORDER_COMPOSITION`. El propietario confirmó #10032/#10033 como QA sintéticos en #972.
+- No hay registros `QA_SYNTHETIC_DISPOSITION` (0). `runPendingCompensationsJob` solo excluye controles con ese marcador; está declarado cada hora. Wix documenta que los scheduled jobs de Wix Editor solo corren en el sitio publicado. El sitio actual es DRAFT y no se ejecutó el cron. **Antes de publicar, disponer append-only los tres controles o implantar y probar una cuarentena equivalente.**
+- `AeatFiscalLedger` y `AeatFiscalOutbox` existen pero están vacíos. `MapaStaff` tiene 7 registros; el placeholder fiscal devuelve `verifactuEnabled=false`, `MANUAL_PLACEHOLDER`, `PLACEHOLDER_NO_REAL`; no hay singleton/colección `CONFIG_SISTEMA_FISCAL`.
+- Data Permissions API: `PRIVILEGED` para itemRead/Insert/Update/Remove en MovimientosCaja, LibroAsientosContablesDetalle, HistoricoCierresZ, RegistrosHorariosStaff, CajaActual, ControlOperativo, CitasF2, MapaStaff, AeatFiscalLedger y AeatFiscalOutbox; specialPermissions=0. `PaquetesGestoria` no existe. `ConfigRegistroJornada` es CMS_EDITOR, pero no es el ledger de fichajes. #261 queda abierto solo para demostrar en Runtime que los escritores backend elevados siguen insertando con esos permisos.
+- `ControlOperativo` incluye 9 `TPV_TEST_RUN/QA_FINDING` OPEN sin expiración, 1 READY, 3 COMPLETED y 5 `TPV_FUNCTIONAL_TEST` COMPLETED. Los artefactos QA permanecen en colecciones compartidas; no existe evidencia de data plane Sandbox aislado.
+
+## Verificación de tareas cerradas
+
+- **Inventario personalizado (#237):** retirada confirmada. No existe `src/backend/inventario.web.js`, el flujo de eventos no importa el escritor propio y Wix Stores V3 queda como autoridad del stock.
+- **Reservas nativas (#522):** `reservas.web.js` mapea las opciones de pago y reserva de Wix Bookings; `bookingSaga.js` consume las señales diferenciadas. E2E Runtime pendiente.
+- **Proyección de caja (#525):** la proyección `CajaActual` usa el lock fiscal compartido y mantiene el guard de origen TPV. Código integrado; Runtime y reconciliación de datos pendientes.
+- **Escritor fiscal legacy (#1382):** PR #1399 eliminó signer/QR, asignación de secuencia y escritura fiscal legacy; los wrappers quedaron fail-closed. PR #1400 eliminó la última dependencia desde `citasManager.confirmPayment`, que ahora delega solo la reparación de `CitasF2` en el reconciliador de `events.js`.
+- **Recuperación de reservas (#523) y área privada (#188):** no se consideran aceptadas sin sus pruebas E2E Runtime.
+- **Configuración fiscal (#415):** no se considera resuelta mientras falten la configuración fiscal operativa y la aceptación SIF correspondiente.
+- **Protección de rama (#210):** no está completada; GitHub devuelve `protected=false`.
+
+## Bloqueos funcionales y de aceptación
+
+1. Reservas duales: siguen pendientes Cart V2, pagos tardíos y ciclo de vida nativo F2 (#1204, #1210, #1212).
+2. Pagos de reservas: dependencia legacy retirada por PR #1400. Pendiente Runtime y read-back real del reconciliador; la confirmación no emite por sí sola el movimiento fiscal.
+3. Integridad económica: las compensaciones y la caja deben conciliarse con evidencia actual de CMS antes de habilitar escritores.
+4. Fiscalidad: Veri*Factu/SIF no está certificado; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
+5. Seguridad de repositorio: activar y verificar branch protection, required checks y revisión obligatoria.
+6. Runtime Wix, CMS, eCommerce, Bookings y M365: pendientes de pruebas aisladas y read-back.
+
+## Incidencias reabiertas por auditoría de aceptación
+
+Se reabrieron 21 incidencias cerradas prematuramente porque sus criterios Runtime, CMS o de gobierno no estaban acreditados: #434, #435, #237, #522, #159, #261, #471, #224, #260, #173, #223, #520, #290, #291, #525, #523, #188, #441, #162, #415 y #210. #261 tiene permisos CMS endurecidos verificados; queda pendiente la prueba de escritores backend elevados. El resto mantiene los gates indicados en las incidencias y en el informe de auditoría.
 
 ## Invariantes de seguridad
 
-Mantener deshabilitados los writers fiscales productivos, RAW, notificaciones externas y publicación Wix mientras no existan evidencias y autorización expresa. Los tests offline no pueden marcar como aceptados los gates Runtime.
+Mantener deshabilitados los writers fiscales productivos, RAW, notificaciones externas y publicación Wix mientras no existan evidencias y autorización expresa. Las pruebas offline no marcan como aceptados los gates Runtime.
 
 ---
 
@@ -1419,3 +1493,15 @@ El dossier vigente posterior a este corte está en [SESSION-CLOSEOUT.md](audits/
 También se integraron PR #1393 (merge `24d7dc8e9d203b3dd1f5513f6ec9491359de10cc`) y #1394 (merge `55c90e5c2852393c3995c8fae5b30addb6a1ddc3`). El workflow Wix Preview no se ha ejecutado. El sitio Wix permanece despublicado por solicitud expresa; la respuesta HTTP 200 de despublicación no acredita runtime ni sincronización de SHA. Los widgets HTML siguen bajo actualización manual del propietario.
 
 **Estado final: RELEASE NO-GO.** No activar escrituras RAW/AEAT, cron ni publicar Wix. Pendientes: preflight Graph VerifyOnly, lectura física/ACL del sitio canónico, pruebas Wix Preview/Runtime y certificación del aislamiento AEAT.
+
+
+## Confirmación de pagos de reservas — PR #1400
+
+- `[Verificado en código]` `citasManager.confirmPayment` ya no importa ni invoca `cajas.web.js::registerBookingPayment`; conserva autenticación de miembro, rate limit por miembro, ownership, expansión F1/F2 y validación del pedido/importe Wix.
+- `[Verificado en código]` La reparación de la proyección `CitasF2` delega en `events.js::reconcilePendingCitasPaymentProjectionInternal`. No se crea un segundo movimiento ni se escribe directamente el estado desde el WebMethod.
+- `[CI ejecutada]` PR #1400: Layer 1 712 tests; Layer 2 505 tests; suite completa 1.553 tests, 0 fallos; `payment.status.guard` 6/6; SDK verifiers, ESLint y Secret scanning SUCCESS.
+- `[No comprobado]` Wix Runtime/Preview, CMS read-back real, pagos/Bookings reales, cron de compensaciones y SIF/Veri*Factu. Release permanece **NO-GO**.
+
+- `[Verificado en código]` `confirmPayment` ya no invoca `registerBookingPayment`; el reconciliador admite `PENDING_PAYMENT`/`PENDING_LEDGER` solo después de comprobar el pedido nativo y sus booking lines. No crea el movimiento fiscal.
+- `[CI ejecutada]` PR #1401: Layer 1 712 tests; Layer 2 505 tests; suite completa 1.553 tests, 0 fallos; contratos de pago y fiscalidad, SDK verifiers, ESLint y Secret scanning SUCCESS.
+- `[No comprobado]` Wix Runtime/Preview, CMS read-back real, webhook real, scheduled jobs, SIF/Veri*Factu. Release permanece **NO-GO**.

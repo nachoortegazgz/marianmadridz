@@ -27,7 +27,6 @@ test("P0-LEDGER-01 fiscal readers exclude the independent TPV movement chain", a
     ]);
 
     const fiscalReaders = [
-        section(cajas, "async function _getLastMovement()", "async function _assertPeriodNotClosed"),
         section(cajas, "export async function verifyFiscalHashChainIntegrity", "\nexport "),
         section(eventLog, "async function _getLastCashEvent()", "// ============================================================================\n// SECCION 3"),
         section(eventLog, "const pending = await dalQuery(MOVIMIENTOS_CAJA_COL)", "for (const evento of (pending.items || []))"),
