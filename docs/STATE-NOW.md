@@ -1,13 +1,13 @@
 # Estado vigente — corte de auditoría 2026-12-16
 
-**HEAD funcional de `main` tras integrar PR #1399:** `59c06532e8326da87eea3f2d142c6c60ec64de95`. **HEAD documental actual de `main` en este corte:** `1cec3f86356c9a19b7865cd136b0cd550f99fc20`.
-**PR #1399:** fusionada mediante squash. Retirada del writer fiscal legacy de cajas y de sus helpers inalcanzables; wrappers públicos fail-closed. La CI de PR terminó SUCCESS; los checks post-merge estaban en ejecución al cerrar este corte.
+**HEAD de `main` tras integrar PR #1400 y actualizar esta auditoría:** `70849048925c11ce847f76f71cf2045e582a0828`.
+**PR #1399:** fusionada; escritor fiscal legacy de cajas retirado y wrappers fail-closed. **PR #1400:** fusionada; `citasManager.confirmPayment` deja de llamar al tombstone `registerBookingPayment` y delega la reparación de `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal`. Evidencia y límites en `docs/audits/2026-12-16-CONFIRM-PAYMENT-CANONICAL-RECONCILIATION.md`.
 **Estado de release:** **NO-GO comercial y fiscal**. Sitio Wix despublicado/Draft; no publicar ni activar integraciones externas sin instrucción expresa.
 
 ## Estado de GitHub y CI
 
 - Permanece abierta en Draft la PR #1397 de autorización TPV USER/MEMBER. No se debe fusionar sin validar el contrato de identidad y autorización en Wix Runtime.
-- PR #1399 está integrada en `main` (`59c06532e8326da87eea3f2d142c6c60ec64de95`). En el HEAD documental `1cec3f86356c9a19b7865cd136b0cd550f99fc20`, los checks post-merge terminaron SUCCESS: Layer 1 (55 suites/712 tests), Layer 2 (47 suites/505 tests), suite completa (176 suites/1.553 tests/0 fallos), npm audit, validadores SDK, ESLint, Documentation quality y Secret scanning.
+- PR #1399 y PR #1400 están integradas en `main`. PR #1400: CI SUCCESS en commit `ab0369d2703cf69b72d6b761e21cb1140ca95595`: Layer 1 (55 suites/712 tests), Layer 2 (47 suites/505 tests), suite completa (176 suites/1.553 tests/0 fallos), 6 contratos PAY-GUARD, validadores SDK, ESLint y Secret scanning. `npm audit` se omitió por configuración de PR.
 - Backend offline quality gates y Secret scanning del HEAD base terminaron SUCCESS. No acreditan Wix Runtime, checkout Bookings, CMS read-back ni aceptación fiscal.
 - La rama `main` devuelve `protected=false` en la API de GitHub. La configuración de protección no está habilitada; el endpoint de detalle de protección no pudo leerse con los permisos disponibles. Esto es un bloqueo de gobierno del repositorio, no un fallo de código.
 - No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
@@ -1453,3 +1453,11 @@ El dossier vigente posterior a este corte está en [SESSION-CLOSEOUT.md](audits/
 También se integraron PR #1393 (merge `24d7dc8e9d203b3dd1f5513f6ec9491359de10cc`) y #1394 (merge `55c90e5c2852393c3995c8fae5b30addb6a1ddc3`). El workflow Wix Preview no se ha ejecutado. El sitio Wix permanece despublicado por solicitud expresa; la respuesta HTTP 200 de despublicación no acredita runtime ni sincronización de SHA. Los widgets HTML siguen bajo actualización manual del propietario.
 
 **Estado final: RELEASE NO-GO.** No activar escrituras RAW/AEAT, cron ni publicar Wix. Pendientes: preflight Graph VerifyOnly, lectura física/ACL del sitio canónico, pruebas Wix Preview/Runtime y certificación del aislamiento AEAT.
+
+
+## Confirmación de pagos de reservas — PR #1400
+
+- `[Verificado en código]` `citasManager.confirmPayment` ya no importa ni invoca `cajas.web.js::registerBookingPayment`; conserva autenticación de miembro, rate limit por miembro, ownership, expansión F1/F2 y validación del pedido/importe Wix.
+- `[Verificado en código]` La reparación de la proyección `CitasF2` delega en `events.js::reconcilePendingCitasPaymentProjectionInternal`. No se crea un segundo movimiento ni se escribe directamente el estado desde el WebMethod.
+- `[CI ejecutada]` PR #1400: Layer 1 712 tests; Layer 2 505 tests; suite completa 1.553 tests, 0 fallos; `payment.status.guard` 6/6; SDK verifiers, ESLint y Secret scanning SUCCESS.
+- `[No comprobado]` Wix Runtime/Preview, CMS read-back real, pagos/Bookings reales, cron de compensaciones y SIF/Veri*Factu. Release permanece **NO-GO**.
