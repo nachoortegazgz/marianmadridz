@@ -44,5 +44,8 @@ test("retired caja writer is absent; compatibility wrappers cannot create fiscal
     for (const symbol of ["_registerManualTransactionInternal", "_computeSignature", "_generateVerificationQR", "_getLastMovement", "_assertPeriodNotClosed"]) {
         assert.doesNotMatch(cajas, new RegExp(symbol));
     }
-    assert.doesNotMatch(cajas, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED|resolveAeatEnvironment|AEAT_TPV_FISCAL_WRITES_ENABLED/);
+    assert.match(cajas, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED !== true/);
+    assert.match(cajas, /AEAT_TPV_FISCAL_WRITES_ENABLED !== true/);
+    assert.ok(cajas.indexOf("LEGACY_CAJAS_FISCAL_WRITES_ENABLED !== true") <
+        cajas.indexOf("AEAT_TPV_FISCAL_WRITES_ENABLED !== true"));
 });
