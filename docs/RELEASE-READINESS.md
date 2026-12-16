@@ -13,6 +13,8 @@
 - Runtime Preview, matriz real de permisos y prueba de rechazo de producción pendientes.
 - `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`; los endpoints `registerManualTransaction` y `registerBookingPayment` son tombstones fail-closed. No existen los antiguos métodos internos de escritura.
 - `src/backend/jobs.config` declara **17 cron jobs**. `citasManager.confirmPayment` ya no llama al tombstone `registerBookingPayment`; la reconciliación de CitasF2 no emite movimiento fiscal.
+
+- Cierre T1.4: PR #1404 (`528582d7...`), PR #1406 (`3defd538...`) y PR #1407 (squash `055a87e3ae66decaebf5147aa5ef5d3090511974`) integradas. CI post-merge de #1407: Backend `49904747666`, Documentation `49904747768`, Secret scanning `49904747826` — `SUCCESS`.
 - Fase 1 T1.1–T1.4 integrada por PR #1407, squash SHA `055a87e3ae66decaebf5147aa5ef5d3090511974`; CI post-merge Backend `49904747666`, Documentation `49904747768` y Secret scanning `49904747826`: `SUCCESS`.
 
 **Estado vivo y evidencia:** [STATE-NOW](STATE-NOW.md).  
