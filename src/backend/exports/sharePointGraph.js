@@ -546,11 +546,11 @@ export async function uploadAndVerifyRawSourceArtifact(artifact, deps = {}) {
     const relativePath = [qaRelativePath, artifact.fileName].join("/");
 
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
-        secret(SECRETS.GRAPH_TENANT_ID),
-        secret(SECRETS.GRAPH_CLIENT_ID),
-        secret(SECRETS.GRAPH_CLIENT_SECRET),
-        secret(SECRETS.GRAPH_SITE_ID),
-        secret(SECRETS.GRAPH_DRIVE_ID),
+        getSecret(SECRETS.GRAPH_TENANT_ID),
+        getSecret(SECRETS.GRAPH_CLIENT_ID),
+        getSecret(SECRETS.GRAPH_CLIENT_SECRET),
+        getSecret(SECRETS.GRAPH_SITE_ID),
+        getSecret(SECRETS.GRAPH_DRIVE_ID),
     ]);
     assertCanonicalSharePointTarget(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET");
     const acquireRawGraphToken = async () => {
