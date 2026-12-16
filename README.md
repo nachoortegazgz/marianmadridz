@@ -34,6 +34,8 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - [Smoke público read-only](docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 - [TPV publicado autenticado](docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 
+- [Auditoría CMS Draft: implementación, permisos y flujos](docs/audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+
 ## Estado
 
 **NO-GO comercial.** Consultar [STATE-NOW](docs/STATE-NOW.md) y, para el frente de integración RAW, la [pausa técnica consolidada](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md). CI offline SUCCESS no acredita Runtime autenticado, persistencia E2E, conciliación CMS, SharePoint write/read-back, aceptación fiscal ni hardware.
