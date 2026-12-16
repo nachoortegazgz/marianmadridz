@@ -58,6 +58,10 @@ function validateOptionalFields(input) {
       (typeof input.environment !== "string" || !ENVIRONMENTS.has(input.environment))) {
     throw new TypeError("RAW_ENVELOPE_ENVIRONMENT_INVALID");
   }
+  if (Object.prototype.hasOwnProperty.call(input, "occurredAtSource") &&
+      !["source_event", "system_fallback"].includes(input.occurredAtSource)) {
+    throw new TypeError("RAW_ENVELOPE_OCCURREDAT_SOURCE_INVALID");
+  }
   if (Object.prototype.hasOwnProperty.call(input, "payloadContentType") && input.payloadContentType !== "application/json") {
     throw new TypeError("RAW_ENVELOPE_PAYLOAD_CONTENT_TYPE_INVALID");
   }
