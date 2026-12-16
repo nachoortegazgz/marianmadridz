@@ -4,8 +4,13 @@
 
 ## P0 — CMS Draft maintenance (issue #1403)
 
-**NO-GO gate:** el mantenimiento CRUD de registros sintéticos CMS durante Draft está pendiente. No publicar hasta implementar guard ADMIN server-side ligado al Site ID QA y al estado Draft (o doble llave server-side documentada), allowlists por colección, backup/auditoría/read-back, protección de WIX_APP y reset preproducción. La capacidad debe quedar deshabilitada y los bloqueos de integridad restaurados antes de producción.
- — Marian Madrid
+**Implementación integrada; aceptación Runtime pendiente.** PR #1404/#1405 fusionadas. Hooks, allowlist, DAL y WebMethods: [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+
+- En Draft se permite mantenimiento controlado de 16 colecciones propias con autorización server-side.
+- No se exige backup persistente, snapshot CMS recuperable ni marcadores retroactivos `recordNature/testRunId` para registros existentes.
+- Nunca incluir Wix Apps ni abrir permisos `ANYONE`.
+- En `PRODUCTION_LOCKED` no se admiten excepciones, incluso para `siteOwner`.
+- Runtime Preview, matriz real de permisos y prueba de rechazo de producción pendientes.
 
 **Estado vivo y evidencia:** [STATE-NOW](STATE-NOW.md).  
 **Veredicto vigente:** **NO-GO comercial y fiscal**.

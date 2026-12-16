@@ -13,6 +13,10 @@
 
 GitHub `main` es SSOT del código versionado, no acredita despliegue Wix. Wix Apps gobierna Bookings, Stores/Catalog, Orders y Payments; CMS propio gobierna ledgers, correlaciones y proyecciones propias. SharePoint es custodia documental/evidencial, no autoridad transaccional.
 
+## Addendum vigente CMS Draft — 2026-12-16
+
+PR #1404/#1405 integran mantenimiento CMS Draft. No exigir backups persistentes ni campos retroactivos `recordNature/testRunId` para editar/borrar registros existentes en Draft. Allowlist: 16 colecciones propias; Wix Apps excluidas. CMS Editor exige `siteOwner`; WebMethods requieren guards staff + `MarianManager`. En `PRODUCTION_LOCKED` se rechaza toda excepción. Runtime y permisos efectivos por usuario/complemento siguen pendientes. Ver [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+
 ## Invariantes de intervención
 
 - Cero APIs, rutas, colecciones, cifras, estados o resultados inventados. Si no se inspeccionó o ejecutó, marcar `[No comprobado]`.

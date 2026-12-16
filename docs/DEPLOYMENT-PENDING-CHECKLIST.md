@@ -34,6 +34,9 @@
 
 # Checklist de despliegue y aceptación — Marian Madrid
 
+> **Directriz vigente 2026-12-16:** mantenimiento CMS Draft implementado en PR #1404/#1405. En Draft no se requieren backups persistentes ni campos retroactivos para editar/borrar registros existentes. Esta regla sustituye cualquier checklist histórica que exija snapshot/export o `recordNature/testRunId` retroactivos. Ver [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+
+
 ## P0 — CMS Draft maintenance (issue #1403)
 
 **Estado actualizado al 2026-12-16: IMPLEMENTACIÓN DE CÓDIGO INTEGRADA; ACEPTACIÓN WIX RUNTIME PENDIENTE.** La lista original de tareas de implementación queda superada por PR #1404 y #1405.
@@ -329,9 +332,11 @@ La integración de PR #1358 no completa Capa 3 ni acredita Runtime o transporte 
 - [ ] Completar Playwright Preview para compra de bono PRICING_PLAN (QA-013), agenda dual/concurrencia (QA-011/QA-012), devolución Runtime (QA-040), preservación de `?rc=test-site` y round-trip físico Capa 3.
 - [ ] Mantener `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, AEAT/fiscal/staff writes bloqueados y **RELEASE: NO-GO**.
 
-### Limpieza QA y cutover
+### Limpieza QA y cutover — directriz corregida 2026-12-16
 
-- [ ] Antes de limpiar QA: snapshot/export, recuento, allowlist explícita de registros transaccionales marcados `testRunId`/`PRUEBA-`, aprobación y read-back.
-- [ ] Preservar siempre `ServiciosCatalogo`, `MapaStaff` y `CONFIG_SISTEMA`; no hacer wipe global.
-- [ ] No tocar ledgers, cierres, facturas, auditoría, `ControlOperativo`, claims, outbox, recibos ni históricos append-only.
-- [ ] Cutover Draft → QA → Live únicamente por gates y autorización separados; no activar flags en bloque ni inferir GO por CI verde.
+- [x] Directriz del propietario: en Draft no se exige backup persistente, snapshot recuperable CMS ni campos retroactivos `recordNature/testRunId` para editar/borrar registros existentes.
+- [ ] Confirmar colección propia allowlisted, estado Draft y autorización server-side antes de la operación.
+- [ ] Respetar hooks, DAL y restricciones por colección. La excepción Draft no deroga controles de producción ni autoriza Wix Apps.
+- [ ] Conservar trazas estructuradas ligeras sin PII; no usar `RegistroIntegracion` ni `ControlOperativo` como almacén de snapshots.
+- [ ] Antes del cutover, probar rechazo en `PRODUCTION_LOCKED`, restauración/verificación de restricciones y aprobación expresa.
+- No hacer wipe global ni borrar ledgers, cierres o registros protegidos por append-only.
