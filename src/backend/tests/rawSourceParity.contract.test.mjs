@@ -136,7 +136,7 @@ test("SharePoint parity maps a content-download 404 to MISSING_IN_SHAREPOINT", a
   const h = parityDeps({
     request: async (url) => url.endsWith("/content")
       ? { status: 404, ok: false, text: async () => "{}" }
-      : { status: 200, ok: true, text: async () => JSON.stringify({ ...item, file: { hashes: {} } }) },
+       : { status: 200, ok: true, text: async () => JSON.stringify({ ...item, id: "sp-item-content-not-found", file: { hashes: {} } }) },
   });
   delete h.deps.downloadBytes;
   const result = await verifySharePointDriveItemParity({
@@ -163,7 +163,7 @@ test("SharePoint parity hashes the exact downloaded bytes with SHA-256", async (
     },
   });
   const result = await verifySharePointDriveItemParity({
-    itemId: "sp-item-binary", relativePath, expectedSha256: expectedBytesHash,
+    itemId: "sp-item-1", relativePath, expectedSha256: expectedBytesHash,
   }, h.deps);
   assert.equal(result.ok, true);
   assert.equal(result.matched, true);
