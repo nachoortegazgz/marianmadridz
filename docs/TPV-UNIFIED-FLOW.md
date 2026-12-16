@@ -110,12 +110,12 @@ La página TPV debe usar exclusivamente la configuración nativa de Wix Members 
 
 No mantener listas paralelas de roles, usuarios, staff o capacidades en `internalConfig.js`, CMS, HTML ni WebMethods TPV v3.
 
-- Los WebMethods TPV v3 conservan `Permissions.Anyone` y validan un token Wix activo `USER` o `MEMBER` mediante `getTpvIdentityContext()`. Esta comprobación autentica y atribuye la llamada; no replica el filtro funcional de roles.
-- `MapaStaff` solo aporta nombre visible opcional. No concede ni deniega acceso.
+- Los WebMethods TPV de `main` usan `Permissions.SiteMember` en transporte y `requireStaffCollaboratorAccess()` en backend; cierre Z y migraciones añaden `requireMarianManager()`. Un token `USER` puede ser identificado/atribuido por `getTpvIdentityContext()`, pero no supera el transporte `SiteMember`. La propuesta para admitir colaboradores USER mediante asociación Bookings Staff está aislada en PR #1397 (Draft, no mergeable; Runtime pendiente) y no describe el comportamiento integrado.
+- `MapaStaff` no sustituye la autorización de colaborador; cualquier atribución opcional se aplica después del guard.
 - Los límites GCRA son protección de abuso/capacidad, no RBAC.
 - Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
 - `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js`; no importarlos como guards TPV v3.
-- La implementación fiscal legacy de `cajas.web.js` está retirada. `registerManualTransaction()` y `registerBookingPayment()` permanecen solo como interfaces de compatibilidad fail-closed (`LEGACY_FISCAL_WRITES_DISABLED`); no firman, generan QR ni escriben `MovimientosCaja`. `citasManager.confirmPayment()` aún consume `registerBookingPayment()` y por tanto no puede completar el ledger hasta migrarse al writer fiscal canónico. `updateCajaActualFromMovement()`, la cola de compensaciones y el verificador histórico permanecen activos.
+- La implementación fiscal legacy de `cajas.web.js` está retirada. `registerManualTransaction()` y `registerBookingPayment()` permanecen solo como interfaces de compatibilidad fail-closed (`LEGACY_FISCAL_WRITES_DISABLED`); no firman, generan QR ni escriben `MovimientosCaja`. `citasManager.confirmPayment()` ya no invoca `registerBookingPayment()`: verifica Wix Orders, delega la reconciliación de la proyección `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal` y persiste `PAYMENT_CONFIRMED` tras confirmar estado PAID. Esta ruta no crea movimiento fiscal; ledger ausente permanece en `PENDING_RECOVERY`/`MANUAL_REVIEW_REQUIRED`. `crons.js` no invoca el tombstone. `updateCajaActualFromMovement()`, la cola de compensaciones y el verificador histórico permanecen activos.
 
 **Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Por ello cada WebMethod aplica su propia frontera de transporte y autorización backend; la visibilidad nativa de página no sustituye `Permissions.SiteMember` ni los guards de colaborador/dirección.
 
