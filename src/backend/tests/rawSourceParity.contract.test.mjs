@@ -158,11 +158,11 @@ test("SharePoint parity hashes the exact downloaded bytes with SHA-256", async (
     downloadBytes: async () => bytes,
   });
   const result = await verifySharePointDriveItemParity({
-    itemId: "sp-item-binary", relativePath, expectedSha256: expected,
+    itemId: "sp-item-binary", relativePath, expectedSha256: expectedBytesHash,
   }, h.deps);
   assert.equal(result.ok, true);
-  assert.equal(result.matched, false);
-  assert.equal(result.reason, "SHA256_MISMATCH");
+  assert.equal(result.matched, true);
+  assert.equal(result.reason, "MATCHED");
   assert.equal(result.actualSha256, expectedBytesHash);
 });
 
