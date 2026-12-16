@@ -61,9 +61,9 @@ La raíz 05_Paquetes_Gestoria_Trimestral se reserva a derivados; nunca recibe en
 - Si Graph no proporciona `file.hashes.sha256Hash`, el verificador descarga el contenido como bytes y calcula SHA-256 sobre esos bytes. El digest se compara con `contentChecksum` del recibo inmutable del outbox, que se calculó sobre la serialización UTF-8 entregada.
 - Los contratos offline cubren MATCHED, ausencia, SHA256_MISMATCH y alertas estructuradas/deduplicadas en ControlOperativo. La suite está registrada en `run-layer2.mjs`.
 
-## Discrepancia de mapa físico pendiente de reconciliación
+## Paridad router → aprovisionador
 
-El contrato ejecutable de esta rama y el provisionador versionado siguen usando ocho raíces físicas, con diez dominios distribuidos bajo 06/07/08. La propuesta de diez carpetas físicas `01_Reservas`…`10_Documentos_Adjuntos` comunicada para el tenant no coincide con ese contrato y no define una ruta inequívoca para `inventory` y `labor`. No ampliar el allowlist ni reubicar datos hasta aprobar un mapa dominio→ruta que preserve el aislamiento laboral y fiscal y actualizar conjuntamente router, transporte, provisionador y tests.
+`rawSharePointRouting.js` es la SSOT ejecutable y no se modifica para acomodar nomenclaturas externas. El aprovisionador replica sus diez dominios: ocho carpetas terminales bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`, inventario bajo la raíz 06 y jornada laboral bajo la raíz 07 aislada. El subárbol sintético inserta `_QA_SINTETICO` inmediatamente después de cada raíz funcional. La verificación GET-only valida por defecto las particiones `2026/12` y `2027/01`; otros meses requieren indicación explícita. Los tests contractuales comparan los diez dominios del router con las rutas del script.
 
 ## Custodia de los datos originales
 
