@@ -1,5 +1,21 @@
 # Estado vigente — corte de auditoría 2026-12-16
 
+## Revisión de tareas reabiertas — corte main 2026-12-16
+
+**HEAD verificado:** `8e4398450e74d820f503d2abec15d5b6ac99a95c`.
+
+- **#237 inventario:** módulo `src/backend/inventario.web.js` ausente; el webhook `wixEcom_onOrderCreated` declara `WIX_NATIVE` / `NO_CUSTOM_STOCK_WRITE`. Código propio retirado [Verificado en código]. Reserva/descuento/cancelación/refund/restock nativos y read-back Wix [No comprobado]. Issue abierta para aceptación Runtime.
+- **#522 flags Bookings:** `reservas.web.js` deriva online/in-person payment options y `onlineBooking.enabled` del servicio nativo; `bookingSaga.js` falla cerrado si onlineBooking no está habilitado [Verificado en código]. Ocho servicios ocultos con discrepancia IN_PERSON documentada en lectura 2026-11-30; decisión de negocio y E2E Runtime pendientes. Issue abierta.
+- **#525 CajaActual:** proyección fiscal/webhook/TPV usa lock fiscal compartido; contratos FISCAL-CHAIN-09/10 cubren lock común y CAS version/expiry [Verificado en código/tests]. No se ejecutó la suite durante esta revisión. Concurrencia Runtime, fencing y read-back CMS [No comprobado]. Issue abierta solo como gate Runtime.
+- **#416 compensaciones:** sigue abierta. Última lectura Wix documentada 2026-12-15: tres controles `PENDING_RECOVERY`, sin `QA_SYNTHETIC_DISPOSITION`; no reintentar, no fabricar ledger y no publicar hasta disponerlos append-only o establecer cuarentena probada.
+- Los hallazgos y límites se añadieron como comentarios de auditoría a #237, #522 y #525. Ninguna issue se cerró por inferencia.
+
+### CI post-merge y documental
+- SHA `8e4398450e74d820f503d2abec15d5b6ac99a95c`: Backend offline quality gates SUCCESS (run 49877004218): Layer 1 55 suites/712 tests/0 fallos; Layer 2 47 suites/505 tests/0 fallos; suite completa 176 suites/1.553 tests/0 fallos; ESLint SUCCESS.
+- Documentation quality SUCCESS (run 49877004157); Gitleaks full-history scan SUCCESS (run 49877004304).
+- Estos checks son offline/estáticos; no acreditan Wix Runtime, CMS read-back ni aceptación comercial/fiscal.
+
+
 ## Confirmación de pagos de reservas — auditoría persistente restaurada (2026-12-16)
 
 - **PR #1402** fusionada por squash en `main`: `b8a80faa9cf1f52f071c0f935b382db5a713ae18`.
