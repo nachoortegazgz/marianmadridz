@@ -1,6 +1,6 @@
 # Estado vigente — corte de auditoría 2026-12-16
 
-**HEAD de `main` tras integrar PR #1400 y actualizar esta auditoría:** `70849048925c11ce847f76f71cf2045e582a0828`.
+**Merge de PR #1400:** `840689399cf0232a80b8b706612303f269539610`. La auditoría y los runbooks se actualizaron en commits posteriores; consulta el HEAD actual de GitHub para el SHA vigente.
 **PR #1399:** fusionada; escritor fiscal legacy de cajas retirado y wrappers fail-closed. **PR #1400:** fusionada; `citasManager.confirmPayment` deja de llamar al tombstone `registerBookingPayment` y delega la reparación de `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal`. Evidencia y límites en `docs/audits/2026-12-16-CONFIRM-PAYMENT-CANONICAL-RECONCILIATION.md`.
 **Estado de release:** **NO-GO comercial y fiscal**. Sitio Wix despublicado/Draft; no publicar ni activar integraciones externas sin instrucción expresa.
 
@@ -38,7 +38,7 @@
 - **Inventario personalizado (#237):** retirada confirmada. No existe `src/backend/inventario.web.js`, el flujo de eventos no importa el escritor propio y Wix Stores V3 queda como autoridad del stock.
 - **Reservas nativas (#522):** `reservas.web.js` mapea las opciones de pago y reserva de Wix Bookings; `bookingSaga.js` consume las señales diferenciadas. E2E Runtime pendiente.
 - **Proyección de caja (#525):** la proyección `CajaActual` usa el lock fiscal compartido y mantiene el guard de origen TPV. Código integrado; Runtime y reconciliación de datos pendientes.
-- **Escritor fiscal legacy (#1382):** el kill switch anterior no había retirado la implementación; la rama actual elimina el signer/QR, la asignación de secuencia y la escritura fiscal legacy. Los wrappers quedan fail-closed. `citasManager.confirmPayment` sigue pendiente de migración al writer canónico.
+- **Escritor fiscal legacy (#1382):** PR #1399 eliminó signer/QR, asignación de secuencia y escritura fiscal legacy; los wrappers quedaron fail-closed. PR #1400 eliminó la última dependencia desde `citasManager.confirmPayment`, que ahora delega solo la reparación de `CitasF2` en el reconciliador de `events.js`.
 - **Recuperación de reservas (#523) y área privada (#188):** no se consideran aceptadas sin sus pruebas E2E Runtime.
 - **Configuración fiscal (#415):** no se considera resuelta mientras falten la configuración fiscal operativa y la aceptación SIF correspondiente.
 - **Protección de rama (#210):** no está completada; GitHub devuelve `protected=false`.
@@ -46,7 +46,7 @@
 ## Bloqueos funcionales y de aceptación
 
 1. Reservas duales: siguen pendientes Cart V2, pagos tardíos y ciclo de vida nativo F2 (#1204, #1210, #1212).
-2. Pagos de reservas: el consumidor `citasManager.confirmPayment` todavía llama a la API legacy tombstone; no hay migración probada al writer fiscal canónico.
+2. Pagos de reservas: dependencia legacy retirada por PR #1400. Pendiente Runtime y read-back real del reconciliador; la confirmación no emite por sí sola el movimiento fiscal.
 3. Integridad económica: las compensaciones y la caja deben conciliarse con evidencia actual de CMS antes de habilitar escritores.
 4. Fiscalidad: Veri*Factu/SIF no está certificado; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`.
 5. Seguridad de repositorio: activar y verificar branch protection, required checks y revisión obligatoria.
