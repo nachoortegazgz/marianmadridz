@@ -359,8 +359,8 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: false,
     }),
     UNAUTHORIZED: Object.freeze({
-        message: "Necesitas iniciar sesión para acceder a esta operación.",
-        solution: "Inicia sesión con tu cuenta Wix y vuelve a intentarlo.",
+        message: "Se requiere una sesión activa de colaborador Staff autorizado o de Dirección para esta operación.",
+        solution: "Inicia sesión con una cuenta Wix vinculada a Bookings Staff; para funciones de Dirección, solicita la autorización correspondiente.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
