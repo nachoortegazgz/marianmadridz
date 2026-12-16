@@ -4,13 +4,15 @@
 
 ## P0 — CMS Draft maintenance (issue #1403)
 
-**Implementación integrada; aceptación Runtime pendiente.** PR #1404/#1405 fusionadas. Hooks, allowlist, DAL y WebMethods: [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+**Implementación CMS Draft integrada; aceptación Runtime pendiente.** PR #1404 (`528582d7...`) y PR #1406 (`3defd538...`) fusionadas. Hooks, allowlist, DAL y WebMethods: [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
 
 - En Draft se permite mantenimiento controlado de 16 colecciones propias con autorización server-side.
 - No se exige backup persistente, snapshot CMS recuperable ni marcadores retroactivos `recordNature/testRunId` para registros existentes.
 - Nunca incluir Wix Apps ni abrir permisos `ANYONE`.
 - En `PRODUCTION_LOCKED` no se admiten excepciones, incluso para `siteOwner`.
 - Runtime Preview, matriz real de permisos y prueba de rechazo de producción pendientes.
+- `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`; los endpoints `registerManualTransaction` y `registerBookingPayment` son tombstones fail-closed. No existen los antiguos métodos internos de escritura.
+- `src/backend/jobs.config` declara **17 cron jobs**. `citasManager.confirmPayment` ya no llama al tombstone `registerBookingPayment`; la reconciliación de CitasF2 no emite movimiento fiscal.
 
 **Estado vivo y evidencia:** [STATE-NOW](STATE-NOW.md).  
 **Veredicto vigente:** **NO-GO comercial y fiscal**.
