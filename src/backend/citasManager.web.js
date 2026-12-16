@@ -581,11 +581,19 @@ export const confirmPayment = webMethod(
             });
 
             if (alreadyPaid) {
+                const fiscalStatuses = new Set(
+                    citas
+                        .map((cita) => _safeTrim(_getCitaMeta(cita).fiscalLedgerStatus).toUpperCase())
+                        .filter(Boolean)
+                );
+                const fiscalLedgerStatus = fiscalStatuses.size === 1
+                    ? Array.from(fiscalStatuses)[0]
+                    : "MANUAL_REVIEW_REQUIRED";
                 return {
                     status: "SUCCESS",
                     data: {
                         paymentStatus: PAYMENT_STATUS.PAID,
-                        fiscalLedgerStatus: "RECONCILIATION_REQUIRED",
+                        fiscalLedgerStatus,
                         confirmed: true,
                         amount: requestedAmount,
                         idempotent: true,
