@@ -275,6 +275,9 @@ export const RAW_SOURCE_CAPTURE_MODE = "disabled";
  */
 export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
 
+/** Legacy caja fiscal writers are retired; keep their compatibility endpoints disabled. */
+export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;
+
 /**
  * Booking participant notifications remain disabled until a separately reviewed
  * production release explicitly enables the customer-notification path.
