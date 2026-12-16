@@ -23,15 +23,16 @@ export function getCmsMaintenanceMode(config = {}) {
     : CMS_MAINTENANCE_MODE.LOCKED;
 }
 
-export function authorizeCmsDraftHook({ collectionName, context, operation, config } = {}) {
+export function authorizeCmsDraftHook({ collectionName, context, operation, itemId, config } = {}) {
   if (getCmsMaintenanceMode(config) !== CMS_MAINTENANCE_MODE.DRAFT) {
     return Object.freeze({ allowed: false, mode: CMS_MAINTENANCE_MODE.LOCKED, reason: "PRODUCTION_LOCKED" });
   }
   if (!CMS_DRAFT_OWN_COLLECTIONS.includes(collectionName)) {
     return Object.freeze({ allowed: false, mode: CMS_MAINTENANCE_MODE.DRAFT, reason: "COLLECTION_NOT_OWNED" });
   }
-  if (context?.userRole !== "siteOwner") {
-    return Object.freeze({ allowed: false, mode: CMS_MAINTENANCE_MODE.DRAFT, reason: "SITE_OWNER_REQUIRED" });
+  if (context?.userRole !== "siteOwner" &&
+      !consumeDraftServerMaintenanceScope(collectionName, operation, itemId)) {
+    return Object.freeze({ allowed: false, mode: CMS_MAINTENANCE_MODE.DRAFT, reason: "SITE_OWNER_OR_SERVER_SCOPE_REQUIRED" });
   }
   return Object.freeze({ allowed: true, mode: CMS_MAINTENANCE_MODE.DRAFT, operation });
 }
