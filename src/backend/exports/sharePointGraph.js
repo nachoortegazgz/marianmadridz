@@ -208,6 +208,42 @@ function validateRawParityPath(relativePath) {
     return { folderPath: parts.slice(0, -1).join("/"), fileName: parts[parts.length - 1] };
 }
 
+/** Resolve a RAW QA folder using GET-only Graph calls. A 404 at any path
+ * segment means the artifact is not present yet, not an exceptional failure.
+ */
+async function resolveExistingRawFolderForParity(driveId, folderPath, request) {
+    const rootResponse = await request(
+        `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root?$select=id`,
+        { method: "GET" }
+    );
+    if (rootResponse.status === 404) return null;
+    const root = await readJson(rootResponse, "RAW_GRAPH_PARITY_FOLDER_READ_FAILED");
+    if (!root?.id) throw fail("RAW_GRAPH_DRIVE_ROOT_ID_MISSING");
+
+    const segments = String(folderPath || "").split("/").filter(Boolean);
+    if (!segments.length) throw fail("RAW_GRAPH_FOLDER_PATH_INVALID");
+    let parentId = String(root.id);
+    for (const segment of segments) {
+        let url = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children?$select=id,name,folder`;
+        let children = [];
+        let pages = 0;
+        while (url && pages < 5) {
+            const response = await request(url, { method: "GET" });
+            if (response.status === 404) return null;
+            const body = await readJson(response, "RAW_GRAPH_PARITY_FOLDER_READ_FAILED");
+            children.push(...(Array.isArray(body?.value) ? body.value : []));
+            url = typeof body?.["@odata.nextLink"] === "string" ? body["@odata.nextLink"] : "";
+            pages += 1;
+        }
+        if (url) throw fail("RAW_GRAPH_PARITY_FOLDER_PAGINATION_LIMIT");
+        const existing = children.find((item) => item?.name === segment);
+        if (!existing) return null;
+        if (!existing.folder || !existing.id) throw fail("RAW_GRAPH_TARGET_FOLDER_TYPE_INVALID");
+        parentId = String(existing.id);
+    }
+    return parentId;
+}
+
 /**
  * Read-only parity check for a single already-delivered RAW artifact.
  * No SharePoint resource is created, updated, moved or deleted.
@@ -226,7 +262,7 @@ export async function verifySharePointDriveItemParity(
     const token = deps.token || await (deps.acquireToken || acquireRawSharePointToken)(credentials);
     const request = deps.request || ((url, options) => rawGraphFetch(url, token, options));
     const resolveFolder = deps.resolveFolder || ((driveId, folderPath) =>
-        resolveExistingFolder(driveId, folderPath, token));
+        resolveExistingRawFolderForParity(driveId, folderPath, request));
     const getItem = deps.getItem || (async (id) => {
         const response = await request(
             `${GRAPH_ROOT}/drives/${encodeURIComponent(credentials.driveId)}/items/${encodeURIComponent(id)}?$select=id,name,file,parentReference`,
@@ -240,6 +276,7 @@ export async function verifySharePointDriveItemParity(
             `${GRAPH_ROOT}/drives/${encodeURIComponent(credentials.driveId)}/items/${encodeURIComponent(id)}/content`,
             { method: "GET" }
         );
+        if (response.status === 404) return null;
         if (!response.ok) throw fail("RAW_GRAPH_PARITY_CONTENT_READ_FAILED");
         return new Uint8Array(await response.arrayBuffer());
     });
@@ -252,6 +289,12 @@ export async function verifySharePointDriveItemParity(
             syntheticQaPath(path.folderPath),
             token
         );
+        if (!folderId) {
+            return {
+                ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT",
+                itemId, actualSha256: null, expectedSha256,
+            };
+        }
     } catch (error) {
         if (error?.code === "RAW_GRAPH_TARGET_FOLDER_NOT_PROVISIONED" ||
             error?.code === "RAW_GRAPH_TARGET_FOLDER_READ_FAILED") {
@@ -276,6 +319,12 @@ export async function verifySharePointDriveItemParity(
     let actualSha256 = parseSharePointItemHash(item);
     if (!actualSha256) {
         const bytes = await downloadBytes(itemId);
+        if (!bytes) {
+            return {
+                ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT",
+                itemId, actualSha256: null, expectedSha256,
+            };
+        }
         actualSha256 = await hashBytes(bytes);
     }
     const matched = actualSha256 === expectedSha256;
