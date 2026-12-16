@@ -9,6 +9,9 @@ STANDARDS: G10 ASCII Strict. Sin suppressAuth. Acceso CMS centralizado
 */
 
 import { items } from "@wix/data";
+import { logger } from "backend/logger";
+import { resolveCmsDraftMaintenanceMode, withDraftServerMaintenanceScope } from "backend/cmsDraftMaintenancePolicy";
+import { assertAdminDraftMaintenanceAllowed } from "backend/dataAccessPolicy";
 import { auth } from "@wix/essentials";
 import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE } from "backend/internalConfig";
 import {
@@ -157,6 +160,7 @@ function normalizeSort(sort) {
 }
 
 const elevatedGet = auth.elevate(items.get);
+const elevatedRemove = auth.elevate(items.remove);
 const elevatedInsert = auth.elevate(items.insert);
 const elevatedUpdate = auth.elevate(items.update);
 const elevatedSave = auth.elevate(items.save);
@@ -426,6 +430,137 @@ export async function removeById(collection, idOrItem, options = {}) {
 
     assertRemoveAllowed(collection, id);
     throw dataAccessError("CMS_DELETE_PROHIBITED");
+}
+
+
+function assertAdminDraftMode(collection, operation) {
+    if (resolveCmsDraftMaintenanceMode() !== "DRAFT_MAINTENANCE") {
+        throw dataAccessError("CMS_DRAFT_PRODUCTION_LOCKED");
+    }
+    assertAdminDraftMaintenanceAllowed(collection, operation);
+}
+
+function normalizeExpectedUpdatedDate(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (!value || !Number.isFinite(date.getTime())) {
+        throw dataAccessError("CMS_DRAFT_EXPECTED_VERSION_REQUIRED");
+    }
+    return date.getTime();
+}
+
+function assertExpectedVersion(existing, expectedUpdatedDate) {
+    const expected = normalizeExpectedUpdatedDate(expectedUpdatedDate);
+    const actual = existing?._updatedDate instanceof Date
+        ? existing._updatedDate.getTime()
+        : new Date(existing?._updatedDate).getTime();
+    if (!Number.isFinite(actual) || actual !== expected) {
+        throw dataAccessError("CMS_DRAFT_CONCURRENCY_CONFLICT");
+    }
+}
+
+function assertDraftControlRemovalSafe(collection, existing) {
+    if (collection !== OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) return;
+    const type = String(existing?.controlType || "").toUpperCase();
+    if (type === "WEBHOOK_EVENT") {
+        throw dataAccessError("CMS_DRAFT_WEBHOOK_EVENT_DELETE_PROHIBITED");
+    }
+    const status = String(existing?.status || "").toUpperCase();
+    const expiresAt = existing?.expiresAt ? new Date(existing.expiresAt).getTime() : 0;
+    const activeLock = ["LOCK", "SLOT_LOCK", "IDEMPOTENCY", "WEBHOOK_CLAIM", "TPV_AUDIT"].includes(type) &&
+        ["ACTIVE", "CLAIMED", "PENDING", "PROCESSING", "LOCKED"].includes(status) &&
+        (!Number.isFinite(expiresAt) || expiresAt > Date.now());
+    if (activeLock) throw dataAccessError("CMS_DRAFT_ACTIVE_CONTROL_LOCK_DELETE_PROHIBITED");
+}
+
+export async function adminDraftReadItems({ collection, limit = 100, offset = 0 } = {}) {
+    assertAdminDraftMode(collection, "READ");
+    const result = await executeQuery({
+        collection, limit: Math.min(normalizeLimit(limit), 100),
+        offset: normalizeOffset(offset), consistency: CONSISTENCY.STRONG,
+    });
+    logger.info("CMS Draft administrative read", {
+        collection, operation: "READ", count: result.items.length,
+    });
+    return result;
+}
+
+export async function adminDraftInsertItem(collection, item, { traceId, authorizedBy } = {}) {
+    assertAdminDraftMode(collection, "INSERT");
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+        throw dataAccessError("CMS_DRAFT_ITEM_INVALID");
+    }
+    return withDraftServerMaintenanceScope({
+        collectionName: collection, operation: "INSERT", itemId: null,
+        traceId, authorizedBy,
+    }, async () => {
+        const inserted = await elevatedInsert(collection, item);
+        const id = inserted?._id || item?._id;
+        if (!id) throw dataAccessError("CMS_DRAFT_INSERT_READBACK_ID_MISSING");
+        const readback = await getItem(collection, id, CONSISTENCY.STRONG);
+        if (!readback) throw dataAccessError("CMS_DRAFT_INSERT_READBACK_FAILED");
+        logger.info("CMS Draft administrative mutation", {
+            traceId, collection, operation: "INSERT", verified: true,
+        });
+        return readback;
+    });
+}
+
+export async function adminDraftUpdateItem(collection, item, {
+    expectedUpdatedDate, traceId, authorizedBy,
+} = {}) {
+    assertAdminDraftMode(collection, "UPDATE");
+    const id = String(item?._id || "").trim();
+    if (!id) throw dataAccessError("CMS_DRAFT_ITEM_ID_REQUIRED");
+    const existing = await getItem(collection, id, CONSISTENCY.STRONG);
+    if (!existing) throw dataAccessError("CMS_DRAFT_UPDATE_TARGET_NOT_FOUND");
+    assertExpectedVersion(existing, expectedUpdatedDate);
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+        throw dataAccessError("CMS_DRAFT_ITEM_INVALID");
+    }
+    for (const field of ["_owner", "_createdDate", "_updatedDate"]) {
+        if (Object.prototype.hasOwnProperty.call(item, field)) {
+            throw dataAccessError("CMS_DRAFT_SYSTEM_FIELD_MUTATION_DENIED");
+        }
+    }
+    const next = { ...existing, ...item, _id: id };
+    return withDraftServerMaintenanceScope({
+        collectionName: collection, operation: "UPDATE", itemId: id,
+        traceId, authorizedBy,
+    }, async () => {
+        await elevatedUpdate(collection, next);
+        const readback = await getItem(collection, id, CONSISTENCY.STRONG);
+        if (!readback || readback._id !== id) {
+            throw dataAccessError("CMS_DRAFT_UPDATE_READBACK_FAILED");
+        }
+        logger.info("CMS Draft administrative mutation", {
+            traceId, collection, operation: "UPDATE", verified: true,
+        });
+        return readback;
+    });
+}
+
+export async function adminDraftRemoveItem(collection, id, {
+    expectedUpdatedDate, traceId, authorizedBy,
+} = {}) {
+    assertAdminDraftMode(collection, "REMOVE");
+    const normalizedId = String(id || "").trim();
+    if (!normalizedId) throw dataAccessError("CMS_DRAFT_ITEM_ID_REQUIRED");
+    const existing = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
+    if (!existing) throw dataAccessError("CMS_DRAFT_REMOVE_TARGET_NOT_FOUND");
+    assertExpectedVersion(existing, expectedUpdatedDate);
+    assertDraftControlRemovalSafe(collection, existing);
+    return withDraftServerMaintenanceScope({
+        collectionName: collection, operation: "REMOVE", itemId: normalizedId,
+        traceId, authorizedBy,
+    }, async () => {
+        await elevatedRemove(collection, normalizedId, {});
+        const readback = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
+        if (readback !== null) throw dataAccessError("CMS_DRAFT_REMOVE_READBACK_FAILED");
+        logger.info("CMS Draft administrative mutation", {
+            traceId, collection, operation: "REMOVE", verified: true,
+        });
+        return { _id: normalizedId, deleted: true };
+    });
 }
 
 export function bulkInsert() {
