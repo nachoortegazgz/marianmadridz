@@ -1,5 +1,15 @@
 # Estado vigente — corte de auditoría 2026-12-16
 
+## Confirmación de pagos de reservas — auditoría persistente restaurada (2026-12-16)
+
+- **PR #1402** fusionada por squash en `main`: `b8a80faa9cf1f52f071c0f935b382db5a713ae18`.
+- `citasManager.confirmPayment` persiste `PAYMENT_CONFIRMED` mediante `logAuditEvent` solo después de verificar Wix Orders y confirmar la proyección CitasF2 como pagada. El evento incluye orderId, bookingIds, importe verificado, estado fiscal explícito, updatedCount y traceId.
+- La persistencia usa el camino existente `ControlOperativo`/audit; el cambio no crea movimiento fiscal ni reactiva los tombstones legacy.
+- CI de PR #1402: Backend offline quality gates SUCCESS (run 49875644818), suite completa 176 suites / 1.553 tests / 0 fallos, P0 tests 101/101, SDK verifiers y ESLint SUCCESS; Gitleaks SUCCESS (run 49875644786). `npm audit` quedó SKIPPED por configuración de PR.
+- CI post-merge del SHA anterior: Backend run 49876888005 y Gitleaks run 49876887996 estaban **in progress** en la última consulta; no registrar aún como SUCCESS.
+- [No comprobado] persistencia real/read-back CMS, Wix Preview/Runtime, webhook y pago real. Release permanece **NO-GO**.
+
+
 **Merge de PR #1400:** `840689399cf0232a80b8b706612303f269539610`. La auditoría y los runbooks se actualizaron en commits posteriores; consulta el HEAD actual de GitHub para el SHA vigente.
 **PR #1399:** fusionada; escritor fiscal legacy de cajas retirado y wrappers fail-closed. **PR #1400:** fusionada; `citasManager.confirmPayment` delega la reparación de `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal`. **PR #1401:** fusionada; el reconciliador cubre `PENDING_PAYMENT` y `PENDING_LEDGER` para cerrar la carrera checkout/webhook tras verificar Wix Orders. Evidencia y límites en `docs/audits/2026-12-16-CONFIRM-PAYMENT-CANONICAL-RECONCILIATION.md`.
 **Estado de release:** **NO-GO comercial y fiscal**. Sitio Wix despublicado/Draft; no publicar ni activar integraciones externas sin instrucción expresa.
