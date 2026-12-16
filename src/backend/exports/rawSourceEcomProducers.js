@@ -33,6 +33,7 @@ function preserveSourcePayload(value) {
 }
 
 function sourceTimestamp(event, subject) {
+    const order = orderFrom(event);
     const candidates = [
         event?.metadata?.createdDate,
         event?.metadata?.createdAt,
@@ -43,6 +44,10 @@ function sourceTimestamp(event, subject) {
         subject?.createdAt,
         subject?.updatedDate,
         subject?.updatedAt,
+        order?.createdDate,
+        order?.createdAt,
+        order?.updatedDate,
+        order?.updatedAt,
     ];
     const value = candidates.find((candidate) =>
         candidate !== undefined && candidate !== null && candidate !== ""
@@ -113,7 +118,7 @@ export async function captureEcomPaymentCore(event, deps = {}) {
     const order = orderFrom(event);
     const orderId = cleanText(order?._id || order?.id || event?.entityId || event?.data?.entityId, 200);
     const transaction = event?.data?.transaction || event?.transaction || event?.payment || {};
-    const identity = eventIdentity(event, transaction || order);
+    const identity = eventIdentity(event, transaction && Object.keys(transaction).length ? transaction : order);
     const paymentStatus = cleanText(order?.paymentStatus, 40)?.toUpperCase();
     if (!orderId || !identity.eventId || !["PAID", "FULLY_PAID", "PAID_FULL"].includes(paymentStatus)) {
         return fail("ECOM_PAYMENT_NOT_CONFIRMED");
