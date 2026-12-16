@@ -11,14 +11,14 @@ test("PHASE1-TPV-01 authorization errors explain Staff/Direction access and neve
     const end = controller.indexOf("function errorEnvelope(", start);
     const catalog = controller.slice(start, end);
     for (const code of ["AUTH_REQUIRED", "UNAUTHORIZED", "FORBIDDEN", "ACCESS_DENIED"]) {
-        const match = catalog.match(new RegExp(code + ": Object\\.freeze\\(\\{[\\s\\S]*?\\n    \\}\\),"));
+        const match = catalog.match(new RegExp(code + ": Object\\.freeze\\(\\{[\s\S]*?\\n    \\}\\),"));
         assert.ok(match, code + " must be present");
         assert.match(match[0], /requiresReconciliation: false/);
     }
-    assert.match(catalog, /AUTH_REQUIRED:[\\s\\S]*?Bookings Staff/);
-    assert.match(catalog, /UNAUTHORIZED:[\\s\\S]*?Bookings Staff/);
-    assert.match(catalog, /FORBIDDEN:[\\s\\S]*?colaborador Staff/);
-    assert.match(catalog, /ACCESS_DENIED:[\\s\\S]*?Dirección/);
+    assert.match(catalog, /AUTH_REQUIRED:[\s\S]*?Bookings Staff/);
+    assert.match(catalog, /UNAUTHORIZED:[\s\S]*?Bookings Staff/);
+    assert.match(catalog, /FORBIDDEN:[\s\S]*?colaborador Staff/);
+    assert.match(catalog, /ACCESS_DENIED:[\s\S]*?Dirección/);
     assert.doesNotMatch(catalog, /solo acceso nativo configurado en Wix/i);
 });
 
@@ -26,8 +26,8 @@ test("PHASE1-TPV-02 legacy fiscal compatibility endpoints remain fail-closed", a
     const [config, cajas] = await Promise.all([source("internalConfig.js"), source("cajas.web.js")]);
     assert.match(config, /export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;/);
     assert.match(config, /export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;/);
-    assert.match(cajas, /registerManualTransaction = webMethod\\([\\s\\n]*Permissions\\.SiteMember/);
-    assert.match(cajas, /export async function registerBookingPayment\\(\\.\\.\\.args\\)/);
+    assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
+    assert.match(cajas, /export async function registerBookingPayment\(\.\.\.args\\)/);
     assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
     assert.doesNotMatch(cajas, /_registerManualTransactionInternal|registerBookingPaymentInternal/);
     assert.doesNotMatch(cajas, /suppressAuth|wix-data/);
@@ -39,9 +39,9 @@ test("PHASE1-CMS-01 Draft DAL explicitly rejects deletion of the CajaActual sing
     ]);
     assert.match(config, /CAJA_PRINCIPAL: "CAJA_PRINCIPAL"/);
     assert.match(dal, /CAJA_SINGLETON_DELETE_FORBIDDEN/);
-    assert.match(dal, /BUSINESS_COLLECTIONS\\.CAJA_ACTUAL/);
-    assert.match(dal, /SINGLETONS\\.CAJA_PRINCIPAL/);
+    assert.match(dal, /BUSINESS_COLLECTIONS\.CAJA_ACTUAL/);
+    assert.match(dal, /SINGLETONS\.CAJA_PRINCIPAL/);
     assert.match(hooks, /CAJA_SINGLETON_DELETE_FORBIDDEN/);
-    assert.match(hooks, /authorizeCmsDraftHook\\([\\s\\S]*?operation: "REMOVE"/);
+    assert.match(hooks, /authorizeCmsDraftHook\([\s\S]*?operation: "REMOVE"/);
     assert.match(hooks, /adminDraftUpdateItem|CajaActual_beforeUpdate/);
 });
