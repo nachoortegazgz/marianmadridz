@@ -1,20 +1,45 @@
 # Estado vigente — corte de auditoría 2026-12-16
 
-## P0 — mantenimiento CMS sintético durante Draft (issue #1403)
+## Fase 1 — seguridad TPV, caja y consolidación CMS (T1.1–T1.4)
 
-- Estado: **PENDIENTE DE IMPLEMENTACIÓN**. El propietario ordena habilitar lectura, alta, edición y borrado controlado de registros sintéticos CMS durante Draft para pruebas realistas y limpieza preproducción.
-- Sitio QA: `188bed94-177c-4bc9-a9f0-35080d874f3e`; GetSiteContext consultado el 2026-12-16 devuelve **Draft**.
-- Lectura Wix read-only: 45 colecciones inventariadas con permisos actuales. Las colecciones NATIVE críticas usan `PRIVILEGED`; las colecciones WIX_APP tienen propietario de aplicación y no se deben mutar directamente.
-- Causa de los bloqueos: `dataAccessPolicy.js` limita allowlists de update/remove y `data.js` contiene hooks de inmutabilidad.
-- **Hallazgo adicional CMS:** Wix documenta que `beforeUpdate(item, context)` y `beforeRemove(itemId, context)` se ejecutan también para ediciones/borrados desde CMS y que `context.userRole` identifica al actor (ejemplo oficial `siteOwner`). Es la frontera que debe permitir la edición Draft del owner, preservando validaciones. `ricosSiteContext.getSiteUrl()` devuelve `published`, pero su disponibilidad específica en backend Velo no está acreditada; no usarla en seguridad hasta comprobarla. PR #439 solo habilitó edición selectiva de filas TPV sintéticas, no mantenimiento CMS general.
-- Implementación exigida: guard ADMIN en servidor + siteId QA + prueba fiable del estado Draft o doble llave server-side y gate de publicación; allowlist por colección y marcador/test-run; backup, IDs explícitos, auditoría y read-back; preservar APIs WIX_APP y no abrir ANYONE.
-- Los registros de fiscalidad, contabilidad, jornada, cierres y webhook solo podrán corregirse/eliminarse si están identificados como sintéticos dentro del alcance autorizado y con evidencia/backup. Locks activos, claims de idempotencia/replay y datos no identificados quedan protegidos.
-- Sin pagos/capturas/reembolsos reales, notificaciones, automatizaciones externas, AEAT, inventario externo ni hardware.
-- Antes de producción: reset sintético aprobado, restaurar/verificar bloqueos, apagar capacidad de mantenimiento y CI/Runtime de regresión. Release NO-GO hasta completar el gate.
-- Issue de seguimiento: https://github.com/nachoortegazgz/marianmadridz/issues/1403.
+**Baseline:** `3defd5382e55e116d5ab13cc2ab02808bcd12b97` (PR #1406; CI push Backend `49901254265`, Documentation `49901254312`, Secret scanning `49901254301`: SUCCESS).
+
+- T1.1: catálogo TPV clasifica `AUTH_REQUIRED`, `UNAUTHORIZED`, `FORBIDDEN` y `ACCESS_DENIED` sin exigir conciliación; los mensajes identifican sesión Staff/Bookings y autorización Dirección.
+- T1.2: `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`. Los endpoints legacy `registerManualTransaction` y `registerBookingPayment` siguen siendo tombstones; no existen `_registerManualTransactionInternal` ni `registerBookingPaymentInternal`. Ambos gates legacy/AEAT se comprueban en ese orden; no se reintroduce escritura fiscal.
+- T1.3: `adminDraftRemoveItem` y `CajaActual_beforeRemove` rechazan explícitamente borrar `CAJA_PRINCIPAL` (`SINGLE_ITEM_ID`/`singletonKey`). La actualización controlada sigue disponible mediante `adminDraftUpdateItem`/`beforeUpdate`; otras filas solo se eliminan bajo autorización Draft y política de colección.
+- T1.4: estado, release readiness y checklist reorganizados en Fases 2–6.
+- PR #1407 fusionada mediante squash en `main`: `055a87e3ae66decaebf5147aa5ef5d3090511974`. CI post-merge en ese HEAD: Backend `49904747666`, Documentation quality `49904747768` y Secret scanning `49904747826` — los tres `SUCCESS`.
+
+**Invariantes:** `CMS_DRAFT_MAINTENANCE_ENABLED=true`; `RAW_SOURCE_CAPTURE_MODE="disabled"`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`; **RELEASE: NO-GO**. No se modifican `src/backend/aeat*.js` ni `services/aeat_validator/`.
 
 
-## Revisión de tareas reabiertas — corte main 2026-12-16
+## Cierre documental T1.4 — Fase 1
+
+- PR #1404: merge `528582d7e3b3a98a5ddd28353316e2b8088fd615`.
+- PR #1406: merge `3defd5382e55e116d5ab13cc2ab02808bcd12b97`.
+- PR #1407: squash-merge `055a87e3ae66decaebf5147aa5ef5d3090511974`; CI post-merge Backend `49904747666`, Documentation quality `49904747768` y Secret scanning `49904747826`: los tres `SUCCESS`.
+- T1.1–T1.3 implementados y validados; T1.4 consolida este estado. Fase 1 cerrada en `main`.
+
+## Actualización rectora CMS Draft — 2026-12-16
+
+PR #1404 y #1406 integradas en `main`. Merge #1404 `528582d7e3b3a98a5ddd28353316e2b8088fd615`; merge #1406 `3defd5382e55e116d5ab13cc2ab02808bcd12b97`. CI post-merge Backend run `49895146303` y Secret scanning run `49895146480`: SUCCESS; Gitleaks full-history y Backend quality: SUCCESS. 16 colecciones propias allowlisted; 29 Wix Apps excluidas. Permisos observados: 3 propias `CMS_EDITOR`, 13 `PRIVILEGED`, ninguna propia `ANYONE`. Código integrado; Wix Runtime y matriz real de permisos por usuario/complemento no comprobados. En Draft no se exigen backups persistentes ni campos retroactivos para editar/borrar registros existentes. `PRODUCTION_LOCKED` rechaza toda excepción. Ver [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+
+
+## P0 — mantenimiento CMS Draft (issue #1403) — estado vigente 2026-12-16
+
+**IMPLEMENTACIÓN INTEGRADA; ACEPTACIÓN WIX RUNTIME PENDIENTE.** Ver [auditoría técnica CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+
+- [x] PR #1404: `528582d7e3b3a98a5ddd28353316e2b8088fd615`.
+- [x] PR #1406: `3defd5382e55e116d5ab13cc2ab02808bcd12b97`.
+- [x] Hooks CMS, allowlist 16 colecciones propias, guard `siteOwner`.
+- [x] DAL administrativo y cuatro WebMethods con guards backend.
+- [x] Scope one-shot, strong reads, control `_updatedDate`, read-back y trazas sin PII.
+- [x] Backend offline run `49895146303` SUCCESS; Secret scanning run `49895146480` SUCCESS.
+- [ ] Runtime Wix Preview, matriz de usuarios y rechazo `PRODUCTION_LOCKED`.
+
+**Directriz corregida del propietario:** en Draft no se exigen backups persistentes, snapshots CMS recuperables ni campos retroactivos `recordNature/testRunId` para editar/borrar registros existentes. Se permite mantenimiento controlado de colecciones propias. No se extiende a producción ni Wix Apps. No usar `RegistroIntegracion` ni `ControlOperativo` como almacén de snapshots.
+
+\n## Revisión de tareas reabiertas — corte main 2026-12-16
 
 **SHA de código usado para esta revalidación:** `8e4398450e74d820f503d2abec15d5b6ac99a95c`. La documentación P0 de CMS Draft se actualizó después en `5c76685361896c3eecd85e5a777f9597291cccb8`; no se atribuyen los hallazgos de código a ese commit documental.
 

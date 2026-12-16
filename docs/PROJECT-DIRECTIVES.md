@@ -29,8 +29,19 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - No crear ni exigir un segundo sitio QA. No volver a introducir advertencias, bloqueos o procedimientos basados en la hipótesis de que este sitio atiende clientes reales o contiene actividad comercial real.
 - Toda operación ejecutada en este sitio dentro del proyecto es una operación QA. Cada registro de prueba nuevo debe llevar un marcador `PRUEBA-AAAAMMDD-XXXXXXX` o `QA-AAAAMMDD-XXXXXXX`, generado y validado por el helper compartido; se propaga a conceptos y códigos de referencia correlacionados. **La fecha nunca clasifica** un registro.
 - `testRunId`, `traceId`, SHA y entorno son metadatos de trazabilidad, no clasificadores alternativos.
+- **Excepción Draft aprobada 2026-12-16:** los marcadores y metadatos se aplican a registros nuevos; no son requisito retroactivo para editar/borrar registros existentes durante mantenimiento Draft autorizado. No exigir `recordNature/testRunId` retroactivos.
 - No reutilizar sesiones singleton abiertas ni registros de otro `testRunId`; reconciliar mediante el flujo canónico. No fabricar identidades de clientes múltiples: usar la identidad QA autorizada.
 - Proteger secretos, tokens y datos personales: nunca incluirlos en el repositorio, fixtures versionados, logs, capturas o artefactos.
+
+### 3.1 Mantenimiento CMS Draft — directriz vigente 2026-12-16
+
+- PR #1404/#1405 integran política, hooks, DAL administrativo y WebMethods; evidencia en [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+- En Draft se permite CRUD individual controlado en las 16 colecciones propias allowlisted, sujeto a guards server-side.
+- No se requiere backup persistente, snapshot CMS recuperable ni campos retroactivos `recordNature/testRunId` para registros existentes.
+- No modificar colecciones Wix Apps; nunca conceder `Permissions.Anyone` ni permisos desde frontend/`postMessage`.
+- CMS Editor exige `siteOwner`; WebMethods exigen autorización staff y `MarianManager`.
+- En `PRODUCTION_LOCKED` se rechazan todas las excepciones Draft, incluso para `siteOwner`.
+- Se mantienen restricciones append-only, fiscales, laborales y contables. No usar `RegistroIntegracion` ni `ControlOperativo` como almacén de snapshots.
 
 ## 4. Efectos externos y seguridad
 - **TPV — acceso USER/MEMBER:** admitir colaboradores Wix `USER` y miembros `MEMBER` autorizados. La visibilidad de página Wix para `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO` es UX, no autorización WebMethod. El transporte `Permissions.Anyone` se usa solo para no bloquear `USER`; cada WebMethod debe aplicar autorización server-side fail-closed: `MEMBER` por `memberId` + `contactId`, `USER` por `associatedWixIdentity.identificationData.wixUserId` en Bookings Staff conectado. `getTpvIdentityContext()` solo identifica/atribuye, no autoriza. Mapping ausente/ambiguo debe denegar. Cierre Z y operaciones administrativas requieren además `requireTpvMarianManager(traceId)`. No confiar en HTML, navegador, email o `MapaStaff` como fuente de autorización. Mantener pruebas negativas Visitor/USER/MEMBER y verificación Runtime antes de certificar.

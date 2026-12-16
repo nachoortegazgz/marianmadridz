@@ -6,10 +6,15 @@
 
 ## P0 — CMS Draft maintenance (issue #1403)
 
-**Objetivo:** habilitar lectura/alta/edición/borrado controlado de registros sintéticos CMS en Draft para pruebas realistas y limpieza preproducción.
+**Estado: IMPLEMENTACIÓN INTEGRADA; ACEPTACIÓN WIX RUNTIME PENDIENTE.** PR #1404 y #1405 integran la política Draft, hooks CMS, allowlist de 16 colecciones propias, DAL administrativo y cuatro WebMethods protegidos. Evidencia: [auditoría técnica CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
 
-**Estado:** pendiente de implementación. Diagnóstico de 45 colecciones y permisos completado; PR #439 solo cubre movimientos TPV sintéticos. Implementar guard ADMIN server-side ligado al Site ID QA y estado Draft/doble llave; allowlist y marcadores por colección; backup, IDs explícitos, auditoría, read-back y rollback. No mutar WIX_APP directamente ni abrir ANYONE. Proteger claims/replay/locks activos y registros no demostrados sintéticos. Restaurar append-only y apagar la capacidad antes de producción.
-
+- PR #1404 merge: `528582d7e3b3a98a5ddd28353316e2b8088fd615`.
+- PR #1405 merge: `820c8e9737609d4242ddc6dff33f0a704cec547a`.
+- Backend offline post-merge run `49895146303` SUCCESS; Secret scanning run `49895146480` SUCCESS; Gitleaks full-history y Backend quality SUCCESS.
+- En Draft no se exige backup persistente, snapshot CMS recuperable ni campos retroactivos `recordNature/testRunId` para editar/borrar registros existentes. Se permite mantenimiento controlado de colecciones propias.
+- No modificar Wix Apps ni abrir `Permissions.Anyone`; no conceder permisos desde frontend.
+- En `PRODUCTION_LOCKED` se rechazan todas las excepciones, incluso para `siteOwner`; se mantienen append-only y restricciones fiscales/laborales/contables.
+- Runtime Preview, matriz de permisos real por usuario/complemento y prueba de rechazo de producción siguen pendientes.
 
 **Documento rector de ejecución:** consolida el plan MVP-01..MVP-34 recibido el 2026-12-13 con evidencia del repositorio y las últimas auditorías.
 **Baseline contrastado:** `main` incluye el merge de PR #1247 en `c8d3516b768bbd1897737811ac18a0f61f17390a`; PR #1245, #1246 y #1247 están fusionadas. PR #1247 superó Backend offline quality gates, Gitleaks y Documentation quality (runs 49099615337, 49099615339 y 49099615394).

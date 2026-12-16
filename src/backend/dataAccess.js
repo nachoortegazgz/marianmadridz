@@ -13,7 +13,7 @@ import { logger } from "backend/logger";
 import { resolveCmsDraftMaintenanceMode, withDraftServerMaintenanceScope } from "backend/cmsDraftMaintenancePolicy";
 import { assertAdminDraftMaintenanceAllowed } from "backend/dataAccessPolicy";
 import { auth } from "@wix/essentials";
-import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE, SINGLETONS } from "backend/internalConfig";
 import {
     assertControlOperativo,
     assertCanonicalControlFields,
@@ -545,8 +545,18 @@ export async function adminDraftRemoveItem(collection, id, {
     assertAdminDraftMode(collection, "REMOVE");
     const normalizedId = String(id || "").trim();
     if (!normalizedId) throw dataAccessError("CMS_DRAFT_ITEM_ID_REQUIRED");
+    if (collection === BUSINESS_COLLECTIONS.CAJA_ACTUAL &&
+        (normalizedId === SINGLETONS.CAJA_PRINCIPAL ||
+            normalizedId === SINGLETONS.CAJA_ACTUAL_ITEM_ID)) {
+        throw dataAccessError("CAJA_SINGLETON_DELETE_FORBIDDEN");
+    }
     const existing = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
     if (!existing) throw dataAccessError("CMS_DRAFT_REMOVE_TARGET_NOT_FOUND");
+    if (collection === BUSINESS_COLLECTIONS.CAJA_ACTUAL &&
+        (existing.singletonKey === SINGLETONS.CAJA_PRINCIPAL ||
+            existing._id === SINGLETONS.CAJA_ACTUAL_ITEM_ID)) {
+        throw dataAccessError("CAJA_SINGLETON_DELETE_FORBIDDEN");
+    }
     assertExpectedVersion(existing, expectedUpdatedDate);
     assertDraftControlRemovalSafe(collection, existing);
     return withDraftServerMaintenanceScope({

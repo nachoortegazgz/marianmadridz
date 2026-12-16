@@ -1,7 +1,9 @@
 # Política de pruebas y persistencia QA — Marian Madrid
 
-**Vigencia:** 2026-12-11 · **Autoridad:** instrucciones vigentes del propietario.  
+**Vigencia:** 2026-12-16 · **Autoridad:** instrucciones vigentes del propietario.  
 **Estado único:** [STATE-NOW](STATE-NOW.md) · **Runbook Preview:** [PREVIEW-SANDBOX-AUTHENTICATED-TPV](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
+
+> **Addendum vigente 2026-12-16 — CMS Draft:** marcadores `PRUEBA-`/`QA-` y `testRunId` se exigen para clasificar/correlacionar registros nuevos; no son requisitos retroactivos para registros existentes que deban editarse o borrarse durante mantenimiento Draft autorizado. En Draft no se exige backup persistente ni snapshot CMS recuperable. La excepción se limita a colecciones propias allowlisted y guards backend; no se extiende a Wix Apps ni producción. En `PRODUCTION_LOCKED` prevalecen los bloqueos e inmutabilidad aplicables. Ver [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
 
 ## 1. Clasificación y lógica única
 
