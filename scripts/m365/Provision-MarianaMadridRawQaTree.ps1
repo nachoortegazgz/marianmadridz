@@ -22,6 +22,16 @@ $AuthorizedRoots = @(
     '07_Laboral_RD8_2019',
     '08_Auditoria_y_Trazabilidad'
 )
+$FunctionalRoots = @(
+    '01_Facturacion_Emitida',
+    '02_Facturacion_Recibida_Proveedores',
+    '03_Cierres_Z_Diarios',
+    '04_Libros_Registro_AEAT',
+    '05_Paquetes_Gestoria_Trimestral',
+    '06_Inventario_y_Stock',
+    '07_Laboral_RD8_2019',
+    '08_Auditoria_y_Trazabilidad'
+)
 $RawDomains = @(
     '01_Reservas',
     '02_Pedidos',
@@ -203,6 +213,15 @@ foreach ($monthPath in $Months) {
 }
 
 $create = -not $VerifyOnly
+# Validate all eight existing functional roots without ever creating a root.
+$rootResults = foreach ($rootName in $FunctionalRoots) {
+    $folder = Get-ChildFolder -ParentId ([string]$root.id) -Name $rootName
+    [pscustomobject]@{
+        Name = $rootName
+        Status = if ($folder) { 'VERIFIED' } else { 'MISSING' }
+    }
+}
+$missingRoots = @($rootResults | Where-Object { $_.Status -ne 'VERIFIED' })
 $results = foreach ($path in $paths) {
     Resolve-QaPath -RelativePath $path -Create:$create
 }
@@ -214,10 +233,14 @@ $output = [pscustomobject]@{
     SitesSelectedWriteGrant = $true
     GrantRoles = $grantRoles
     Months = $Months
+    ExpectedRootCount = $FunctionalRoots.Count
+    VerifiedRootCount = @($rootResults | Where-Object { $_.Status -eq 'VERIFIED' }).Count
+    MissingRootCount = $missingRoots.Count
+    Roots = @($rootResults)
     ExpectedPathCount = $paths.Count
     VerifiedPathCount = @($results | Where-Object { $_.Status -eq 'VERIFIED' }).Count
     MissingPathCount = $missing.Count
-    Success = ($missing.Count -eq 0)
+    Success = ($missingRoots.Count -eq 0 -and $missing.Count -eq 0)
     GeneratedAtUtc = [DateTime]::UtcNow.ToString('o')
     Paths = @($results | ForEach-Object {
         [pscustomobject]@{
@@ -233,7 +256,7 @@ if ($ReportPath) {
     [System.IO.File]::WriteAllText($ReportPath, $json + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
 }
 Write-Output $json
-if ($missing.Count -gt 0) {
-    throw 'Faltan rutas RAW QA. Revisa el informe; no se han creado raíces de negocio ni modificado ACL.'
+if ($missingRoots.Count -gt 0 -or $missing.Count -gt 0) {
+    throw 'Faltan raíces funcionales o rutas RAW QA. Revisa el informe; no se han creado raíces de negocio ni modificado ACL.'
 }
-Write-Host 'OK: rutas RAW QA canónicas verificadas. No se han creado archivos de negocio ni modificado ACL.' -ForegroundColor Green
+Write-Host 'OK: ocho raíces funcionales y rutas RAW QA canónicas verificadas. No se han creado archivos de negocio ni modificado ACL.' -ForegroundColor Green
