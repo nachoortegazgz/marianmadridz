@@ -119,7 +119,7 @@
 - [x] Mantener `AEAT_TPV_FISCAL_WRITES_ENABLED=false`: writer TPV local ledger/outbox bloqueado antes de lectura CMS y escritura.
 - [ ] Mantener `TEST_EXTERNAL` separado de `PRODUCTION`; producción y remisiones AEAT continúan deshabilitadas.
 - [ ] Completar/validar en Runtime el procesador canónico de compensaciones `EVENT_LOG_ORDER`/`EVENT_LOG`; no confundir reconciliación operativa `CitasF2` con emisión fiscal ni marcar `RECORDED` sin movimiento fiscal verificado.
-- [x] Retirar la dependencia de `citasManager.confirmPayment` respecto al tombstone `cajas.web.registerBookingPayment`: PR #1400 delega la reparación de `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal`, sin segundo writer fiscal. CI offline PR #1400 SUCCESS (1.553 tests, 0 fallos).
+- [x] Retirar la dependencia de `citasManager.confirmPayment` respecto al tombstone `cajas.web.registerBookingPayment`: PR #1400 delega la reparación de `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal`, sin segundo writer fiscal. PR #1401 cierra la carrera checkout/webhook admitiendo `PENDING_PAYMENT` y `PENDING_LEDGER` solo tras verificar Wix Orders. CI de ambas PRs SUCCESS (1.553 tests, 0 fallos).
 - [ ] No crear colecciones, secretos, certificados o writers fiscales en CMS Live sin contrato aprobado y autorización.
 
 ## 5. Automatizaciones y continuidad
