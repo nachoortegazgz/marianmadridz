@@ -1577,3 +1577,10 @@ export function RegistroIntegracion_beforeRemove(item, context) { return _draftO
 export function ConfigRegistroJornada_beforeInsert(item, context) { return _draftOwnerMutation("ConfigRegistroJornada", context, "INSERT", item); }
 export function ConfigRegistroJornada_beforeUpdate(item, context) { return _draftOwnerMutation("ConfigRegistroJornada", context, "UPDATE", item); }
 export function ConfigRegistroJornada_beforeRemove(item, context) { return _draftOwnerMutation("ConfigRegistroJornada", context, "REMOVE", undefined); }
+
+export function ServiciosCatalogo_beforeInsert(item, context) { return _draftOwnerMutation("ServiciosCatalogo", context, "INSERT", item); }
+export function ServiciosCatalogo_beforeUpdate(item, context) { return _draftOwnerMutation("ServiciosCatalogo", context, "UPDATE", item); }
+export function ServiciosCatalogo_beforeRemove(item, context) { return _draftOwnerMutation("ServiciosCatalogo", context, "REMOVE", undefined); }
+export function ComplementosCatalogo_beforeInsert(item, context) { return _draftOwnerMutation("ComplementosCatalogo", context, "INSERT", item); }
+export function ComplementosCatalogo_beforeUpdate(item, context) { return _draftOwnerMutation("ComplementosCatalogo", context, "UPDATE", item); }
+export function ComplementosCatalogo_beforeRemove(item, context) { return _draftOwnerMutation("ComplementosCatalogo", context, "REMOVE", undefined); }
