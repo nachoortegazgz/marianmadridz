@@ -8,6 +8,7 @@ await import("./loader.mjs");
 const {
   verifySharePointDriveItemParity,
 } = await import("../exports/sharePointGraph.js");
+const { hashSHA256Bytes } = await import("../securityEngine.js");
 const {
   createRawSourceOutboxAdapter,
 } = await import("../exports/rawSourceOutbox.js");
@@ -158,7 +159,7 @@ test("SharePoint parity hashes the exact downloaded bytes with SHA-256", async (
     downloadBytes: async () => bytes,
     hashBytes: async (downloaded) => {
       assert.deepEqual([...downloaded], [...bytes]);
-      return createHash("sha256").update(Buffer.from(downloaded)).digest("hex");
+      return hashSHA256Bytes(downloaded);
     },
   });
   const result = await verifySharePointDriveItemParity({
