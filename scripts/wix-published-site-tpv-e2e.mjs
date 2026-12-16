@@ -595,13 +595,18 @@ async function runQa001NonStaff(browserInstance) {
         assert.equal(finalUrl.searchParams.get("rc"), "test-site", "QA001_PREVIEW_MARKER_LOST");
         const qaFrame = await waitForTpvFrame(qaPage, 15000);
         await qaFrame.waitForFunction(() => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object", null, { timeout: 30000 });
+        // MM_CONTEXT intentionally carries no authorization role. The Preview
+        // storage state is the isolated site-member credential; Permissions.SiteMember
+        // plus the backend's exact FORBIDDEN response proves the staff guard ran.
         const qaRuntimeContext = await qaFrame.evaluate(() => window.__tpvE2eContext || null);
-        const qaRole = qaRuntimeContext?.data?.role || qaRuntimeContext?.role || null;
-        assert.ok(qaRole, "QA001_MEMBER_ROLE_NOT_RESOLVED");
-        assert.doesNotMatch(String(qaRole), /STAFF|ADMIN|OWNER|MANAGER|COLLABORATOR/i, "QA001_SESSION_RESOLVED_AS_STAFF");
+        assert.ok(qaRuntimeContext && typeof qaRuntimeContext === "object", "QA001_MEMBER_CONTEXT_NOT_RESOLVED");
         const envelope = await invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000);
         const serialized = JSON.stringify(envelope || {});
-        const forbidden = /FORBIDDEN|ACCESS_DENIED|NOT_AUTHORIZED|UNAUTHORIZED|STAFF_REQUIRED|COLLABORATOR_REQUIRED/i.test(serialized);
+        const forbidden = (function containsForbiddenCode(value) {
+            if (!value || typeof value !== "object") return false;
+            if (value.code === "FORBIDDEN") return true;
+            return Object.values(value).some(containsForbiddenCode);
+        })(envelope);
         const requiresReconciliationFalse = (function containsFalseFlag(value) {
             if (!value || typeof value !== "object") return false;
             for (const [key, nested] of Object.entries(value)) {
