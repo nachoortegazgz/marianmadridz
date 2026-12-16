@@ -27,7 +27,7 @@ test("PHASE1-TPV-02 legacy fiscal compatibility endpoints remain fail-closed", a
     assert.match(config, /export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;/);
     assert.match(config, /export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;/);
     assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
-    assert.match(cajas, /export async function registerBookingPayment\(\.\.\.args\\)/);
+    assert.match(cajas, /export async function registerBookingPayment\(\.\.\.args\)/);
     assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
     assert.doesNotMatch(cajas, /_registerManualTransactionInternal|registerBookingPaymentInternal/);
     assert.doesNotMatch(cajas, /suppressAuth|wix-data/);
