@@ -259,3 +259,20 @@ El mapa aprobado por el propietario y el código de enrutamiento se consolidan e
 - La acción de creación de carpetas disponible en esta sesión no permite fijar driveId exacto. No se invocó para evitar que la biblioteca predeterminada Documentos vuelva a ser destino. SharePoint no ha cambiado.
 
 El detalle de ocho raíces, rutas mensuales, metadatos/IDs técnicos y gates se encuentra en el mapa enlazado. La producción permanece NO-GO y EXTERNAL_INTEGRATION_READ_ONLY=true hasta completar ACL, retención, writer raw y E2E sintético.
+
+
+## Lectura física runtime — 2026-12-16 (solo lectura)
+
+Comprobación nueva mediante Microsoft Graph delegado, cuenta operativa `marian@marianmadrid.onmicrosoft.com`, sin operaciones de escritura:
+
+- Sitio: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`.
+- Biblioteca: `MarianMadrid_RegistroFiscal`; Drive ID coincide con la sección 1.
+- Lectura del root: seis raíces físicas, exactamente `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`. La respuesta Graph no devolvió siguiente página.
+- Por tanto, `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019` siguen sin estar provisionadas en esta biblioteca en esta lectura.
+- Bajo `08_Auditoria_y_Trazabilidad` existen `_QA_SINTETICO/01_Fuentes_Atomicas_Raw` y las diez carpetas funcionales previstas: Reservas, Pedidos, TPV/Ventas, Pagos, Caja/Movimientos, Cierres Z, Facturas AEAT, Devoluciones, Auditoría y Documentos/Adjuntos.
+- Cada categoría expone las carpetas de año `2026` y `2027`. La lectura de `01_Reservas/2026` encontró `12` con `childCount=0`; no se ha demostrado presencia de ficheros sintéticos, entrega, read-back ni igualdad SHA-256.
+- El árbol histórico bajo `08/01_Fuentes_Atomicas_Raw` también contiene las ocho áreas RAW originales (Reservas, Pedidos, Pagos/Transacciones, TPV, Caja, Devoluciones/Reembolsos, Facturas y Documentos). No se modificó ese árbol.
+
+**Interpretación:** la existencia de las carpetas QA no acredita que el Round-Trip funcione. Se mantiene `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se abrió `openRawSyntheticQaWindow`, no se cargaron fixtures y no se cambió ningún elemento. La certificación E2E exige una ventana sintética autorizada, evidencia de bytes/hash de origen, carga y lectura posterior, y recibo/ledger de entrega.
+
+Esta lectura delegada confirma el árbol visible para la identidad operativa; no acredita el grant app-only de Wix, ACL efectivas para todos los grupos, retención, DLP, versionado ni capacidad de escritura del transporte.
