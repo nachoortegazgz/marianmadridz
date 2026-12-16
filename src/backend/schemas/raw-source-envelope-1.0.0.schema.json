@@ -110,6 +110,13 @@
     },
     "deliveryEventId": {
       "type": "string"
+    },
+    "occurredAtSource": {
+      "type": "string",
+      "enum": [
+        "source_event",
+        "system_fallback"
+      ]
     }
   }
 }

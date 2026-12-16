@@ -5,13 +5,13 @@
 const REQUIRED_TEXT = ["eventId", "sourceSystem", "sourceDomain"];
 const SOURCE_DOMAINS = new Set(["bookings", "orders", "payments", "tpv", "cash", "invoices", "refunds", "inventory", "labor", "documents"]);
 const ENVIRONMENTS = new Set(["development", "synthetic-qa", "production"]);
-const OPTIONAL_TEXT = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "timeZone", "correlationId", "integrationId", "deliveryEventId", "traceId", "testRunId"];
+const OPTIONAL_TEXT = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "timeZone", "correlationId", "integrationId", "deliveryEventId", "traceId", "testRunId", "occurredAtSource"];
 const INPUT_FIELDS = new Set([
   "schemaVersion", "eventId", "eventType", "sourceSystem", "sourceDomain",
   "sourceRecordId", "sourceCollection", "sourceRevision", "occurredAt",
   "recordedAt", "exportedAt", "timeZone", "payloadContentType", "rawPayload",
   "sourceDocument", "relatedEventIds", "correlationId", "environment",
-  "integrationId", "deliveryEventId", "traceId", "testRunId",
+  "integrationId", "deliveryEventId", "traceId", "testRunId", "occurredAtSource",
 ]);
 
 function hasText(value) {
@@ -57,6 +57,10 @@ function validateOptionalFields(input) {
   if (Object.prototype.hasOwnProperty.call(input, "environment") &&
       (typeof input.environment !== "string" || !ENVIRONMENTS.has(input.environment))) {
     throw new TypeError("RAW_ENVELOPE_ENVIRONMENT_INVALID");
+  }
+  if (Object.prototype.hasOwnProperty.call(input, "occurredAtSource") &&
+      !["source_event", "system_fallback"].includes(input.occurredAtSource)) {
+    throw new TypeError("RAW_ENVELOPE_OCCURREDAT_SOURCE_INVALID");
   }
   if (Object.prototype.hasOwnProperty.call(input, "payloadContentType") && input.payloadContentType !== "application/json") {
     throw new TypeError("RAW_ENVELOPE_PAYLOAD_CONTENT_TYPE_INVALID");
@@ -137,7 +141,7 @@ export function buildRawSourceEnvelope(input) {
     sourceSystem: input.sourceSystem,
     rawPayload: input.rawPayload,
   };
-  const optionalFields = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "recordedAt", "exportedAt", "timeZone", "payloadContentType", "sourceDocument", "relatedEventIds", "environment", "correlationId", "integrationId", "deliveryEventId", "traceId", "testRunId"];
+  const optionalFields = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "recordedAt", "exportedAt", "timeZone", "payloadContentType", "sourceDocument", "relatedEventIds", "environment", "correlationId", "integrationId", "deliveryEventId", "traceId", "testRunId", "occurredAtSource"];
   for (const field of optionalFields) {
     if (Object.prototype.hasOwnProperty.call(input, field)) envelope[field] = input[field];
   }

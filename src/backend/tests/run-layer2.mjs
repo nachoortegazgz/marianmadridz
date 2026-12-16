@@ -18,6 +18,7 @@ const suites = [
   "sharePointGraph.contract.test.mjs",
   "sharePointGraph.offline.integration.test.mjs",
   "rawSharePointRouting.test.mjs",
+  "rawSourceRoutingProvisioner.contract.test.mjs",
   "rawCaptureContext.test.mjs",
   "rawSourceWriter.test.mjs",
   "rawSourceCashLabor.producers.contract.test.mjs",

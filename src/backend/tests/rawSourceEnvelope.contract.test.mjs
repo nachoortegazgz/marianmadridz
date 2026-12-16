@@ -76,6 +76,7 @@ test("schema is stable Draft 2020-12 and aligned with helper enums", () => {
   assert.equal(schema.$id, "urn:marianmadrid:raw-source-envelope:1.0.0");
   assert.equal(schema.properties.rawPayload.type, "object");
   assert.deepEqual(schema.properties.sourceDomain.enum, ["bookings", "orders", "payments", "tpv", "cash", "invoices", "refunds", "inventory", "labor", "documents"]);
+  assert.deepEqual(schema.properties.occurredAtSource.enum, ["source_event", "system_fallback"]);
   assert.deepEqual(schema.properties.environment.enum, ["development", "synthetic-qa", "production"]);
   assert.deepEqual(schema.required, ["schemaVersion", "eventId", "sourceDomain", "occurredAt", "sourceSystem", "rawPayload"]);
 });
@@ -115,4 +116,11 @@ test("rejects unknown top-level fields and unsupported envelope schema versions"
   assert.throws(() => buildRawSourceEnvelope(validInput({ schemaVersion: "2.0.0" })),
     /RAW_ENVELOPE_SCHEMA_VERSION_UNSUPPORTED/);
   assert.doesNotThrow(() => buildRawSourceEnvelope(validInput({ schemaVersion: "1.0.0" })));
+});
+
+test("validates and preserves source timestamp provenance", () => {
+  const envelope = buildRawSourceEnvelope(validInput({ occurredAtSource: "source_event" }));
+  assert.equal(envelope.occurredAtSource, "source_event");
+  assert.throws(() => buildRawSourceEnvelope(validInput({ occurredAtSource: "worker_guess" })),
+    /RAW_ENVELOPE_OCCURREDAT_SOURCE_INVALID/);
 });

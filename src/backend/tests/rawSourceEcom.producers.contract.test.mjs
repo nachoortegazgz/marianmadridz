@@ -26,47 +26,98 @@ function harness() {
   } };
 }
 
-test("orders producer writes versioned, minimized order envelope", async () => {
+test("orders producer preserves the complete source event and masks prohibited PII", async () => {
+  const source = { ...event, data: { ...event.data, order: {
+    ...event.data.order, email: "private@example.test", lineItems: [{ id: "line-1", quantity: 2 }],
+    paymentDetails: { cardNumber: "4111111111111111", cvv: "123" },
+  } } };
   const h = harness();
-  const result = await captureEcomOrderCore(event, h.deps);
+  const result = await captureEcomOrderCore(source, h.deps);
   assert.equal(result.status, "CAPTURED_LOCAL");
   assert.equal(h.events[0].sourceDomain, "orders");
   assert.equal(h.events[0].eventType, "ECOM_ORDER_CREATED");
   assert.equal(h.events[0].schemaVersion, "1.0.0");
-  assert.deepEqual(Object.keys(h.events[0].rawPayload).sort(), [
-    "currency", "fulfillmentStatus", "lineCount", "orderId", "orderNumber",
-    "paymentStatus", "subtotalMinor", "taxMinor", "totalMinor", "traceId", "webhookEventId",
-  ].sort());
-  assert.equal(h.events[0].rawPayload.totalMinor, 1210);
+  assert.deepEqual(h.events[0].rawPayload, {
+    ...source, data: { ...source.data, order: {
+      ...source.data.order, email: "[REDACTED]",
+      paymentDetails: { cardNumber: "[REDACTED]", cvv: "[REDACTED]" },
+    } },
+  });
+  assert.equal(h.events[0].rawPayload.data.order.lineItems[0].quantity, 2);
+  assert.equal(h.events[0].occurredAt, "2026-12-14T20:00:00.000Z");
+  assert.equal(h.events[0].occurredAtSource, "source_event");
+  assert.equal(source.data.order.email, "private@example.test", "source event is not mutated");
 });
 
-test("payments producer is separate and requires confirmed payment", async () => {
+test("payments producer preserves the complete Wix event and still requires confirmed payment", async () => {
   const h = harness();
   const result = await captureEcomPaymentCore(event, h.deps);
   assert.equal(result.status, "CAPTURED_LOCAL");
   assert.equal(h.events[0].sourceDomain, "payments");
   assert.equal(h.events[0].sourceCollection, "OrderTransactions");
   assert.equal(h.events[0].eventType, "ECOM_PAYMENT_UPDATED");
-  assert.equal(h.events[0].rawPayload.amountMinor, 1210);
-  assert.equal(h.events[0].rawPayload.transactionId, "order-001:wix-event-001");
+  assert.deepEqual(h.events[0].rawPayload, event);
+  assert.equal(h.events[0].occurredAtSource, "source_event");
   const noPay = await captureEcomPaymentCore({ ...event, data: { order: { ...event.data.order, paymentStatus: "PENDING" } } }, h.deps);
   assert.equal(noPay.status, "NOT_QUEUED");
   assert.equal(h.events.length, 1);
 });
 
-test("refund producer emits only newly persisted refunds and sanitizes reason", async () => {
+test("refund producer preserves both original event and resolved refund record", async () => {
   const h = harness();
-  await captureEcomRefundsCore(event, { completedRefunds: [{
+  const refund = {
     refundId: "refund-1", refundAmount: "2.10", transactionId: "REFUND-order-001-refund-1",
-    reason: "customer requested refund",
-  }], ...h.deps });
+    reason: "customer requested refund", createdDate: "2026-12-15T10:00:00Z",
+    paymentDetails: { cardNumber: "4111111111111111" },
+  };
+  await captureEcomRefundsCore(event, { completedRefunds: [refund], ...h.deps });
   assert.equal(h.events[0].sourceDomain, "refunds");
   assert.equal(h.events[0].sourceCollection, "OrderRefunds");
   assert.equal(h.events[0].eventType, "ECOM_REFUND_COMPLETED");
-  assert.equal(h.events[0].rawPayload.reason, "CUSTOMER_REQUESTED_REFUND");
-  assert.deepEqual(Object.keys(h.events[0].rawPayload).sort(), [
-    "amountMinor", "currency", "orderId", "reason", "refundId", "refundStatus", "traceId", "transactionId",
-  ].sort());
+  assert.deepEqual(h.events[0].rawPayload.sourceEvent, event);
+  assert.deepEqual(h.events[0].rawPayload.completedRefund, {
+    ...refund, paymentDetails: { cardNumber: "[REDACTED]" },
+  });
+  assert.equal(h.events[0].occurredAt, "2026-12-14T20:00:00.000Z");
+});
+
+test("source timestamp is retained exactly; missing timestamp is explicitly marked as system fallback", async () => {
+  const sourceTimestamp = "2026-12-14T22:30:00.123+01:00";
+  const h = harness();
+  await captureEcomOrderCore({
+    metadata: { id: "wix-event-offset", createdDate: sourceTimestamp },
+    data: { order: { id: "order-offset", paymentStatus: "PAID" } },
+  }, h.deps);
+  assert.equal(h.events[0].occurredAt, sourceTimestamp);
+  assert.equal(h.events[0].occurredAtSource, "source_event");
+
+  const fallback = harness();
+  await captureEcomOrderCore({
+    metadata: { id: "wix-event-no-date" },
+    data: { order: { id: "order-no-date" } },
+  }, fallback.deps);
+  assert.match(fallback.events[0].occurredAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(fallback.events[0].occurredAtSource, "system_fallback");
+});
+
+test("uses the source record timestamp when the Wix event envelope has no timestamp", async () => {
+  const h = harness();
+  await captureEcomOrderCore({
+    metadata: { id: "wix-event-record-date" },
+    data: { order: { id: "order-record-date", createdDate: "2026-12-10T09:15:00+01:00" } },
+  }, h.deps);
+  assert.equal(h.events[0].occurredAt, "2026-12-10T09:15:00+01:00");
+  assert.equal(h.events[0].occurredAtSource, "source_event");
+});
+
+test("invalid source timestamp is rejected instead of silently replaced by worker time", async () => {
+  const h = harness();
+  const result = await captureEcomOrderCore({
+    metadata: { id: "wix-event-bad-date", createdDate: "not-a-date" },
+    data: { order: { id: "order-bad-date" } },
+  }, h.deps);
+  assert.equal(result.errorCode, "ECOM_EVENT_TIMESTAMP_INVALID");
+  assert.equal(h.events.length, 0);
 });
 
 test("all producer cores preserve disabled capture and swallow sync/async writer failures", async () => {
@@ -132,7 +183,11 @@ test("authorized capture uses the real envelope writer and reserves three distin
     },
   };
   const writeEvent = (record) => writeRawSourceEvent(record, adapters);
-  await captureEcomOrderCore(event, { writeEvent });
+  const eventWithPii = {
+    ...event,
+    data: { ...event.data, order: { ...event.data.order, email: "private@example.test" } },
+  };
+  await captureEcomOrderCore(eventWithPii, { writeEvent });
   await captureEcomPaymentCore(event, { writeEvent });
   await captureEcomRefundsCore(event, {
     completedRefunds: [{ refundId: "refund-writer-1", refundAmount: "2.10", reason: "customer request" }],
@@ -148,6 +203,7 @@ test("authorized capture uses the real envelope writer and reserves three distin
     assert.equal(envelope.sourceSystem, "WIX_ECOMMERCE");
     assert.equal(envelope.sourceDomain, record.sourceDomain);
     assert.equal(envelope.environment, "synthetic-qa");
+    assert.equal(envelope.occurredAtSource, "source_event");
     assert.equal(record.eventKey, buildRawSourceEventKey({
       sourceSystem: "WIX_ECOMMERCE",
       sourceDomain: record.sourceDomain,
@@ -155,9 +211,11 @@ test("authorized capture uses the real envelope writer and reserves three distin
     }));
     assert.equal(record.status, "PENDING");
   }
-  assert.equal(reserved[0].serialized.includes("email"), false);
-  assert.equal(reserved[1].serialized.includes("phone"), false);
-  assert.equal(reserved[2].serialized.includes("customer request"), false);
+  assert.equal(JSON.parse(reserved[0].serialized).rawPayload.data.order.email, "[REDACTED]");
+  assert.deepEqual(JSON.parse(reserved[1].serialized).rawPayload, event);
+  assert.deepEqual(JSON.parse(reserved[2].serialized).rawPayload.completedRefund, {
+    refundId: "refund-writer-1", refundAmount: "2.10", reason: "customer request",
+  });
 });
 
 test("real writer adapter keeps all three eCommerce domains NOT_QUEUED when capture authorization is disabled", async () => {
