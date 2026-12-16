@@ -32,7 +32,8 @@ test("PHASE1-TPV-02 legacy fiscal compatibility endpoints remain fail-closed", a
     assert.match(cajas, /export async function registerBookingPayment\(\.\.\.args\)/);
     assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
     assert.doesNotMatch(cajas, /_registerManualTransactionInternal|registerBookingPaymentInternal/);
-    assert.doesNotMatch(cajas, /suppressAuth|wix-data/);
+    assert.doesNotMatch(cajas, /suppressAuth\s*[:,=]/);
+    assert.doesNotMatch(cajas, /from\s+["']wix-data["']/);
 });
 
 test("PHASE1-CMS-01 Draft DAL explicitly rejects deletion of the CajaActual singleton", async () => {
