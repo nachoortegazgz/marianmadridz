@@ -183,7 +183,11 @@ test("authorized capture uses the real envelope writer and reserves three distin
     },
   };
   const writeEvent = (record) => writeRawSourceEvent(record, adapters);
-  await captureEcomOrderCore(event, { writeEvent });
+  const eventWithPii = {
+    ...event,
+    data: { ...event.data, order: { ...event.data.order, email: "private@example.test" } },
+  };
+  await captureEcomOrderCore(eventWithPii, { writeEvent });
   await captureEcomPaymentCore(event, { writeEvent });
   await captureEcomRefundsCore(event, {
     completedRefunds: [{ refundId: "refund-writer-1", refundAmount: "2.10", reason: "customer request" }],
