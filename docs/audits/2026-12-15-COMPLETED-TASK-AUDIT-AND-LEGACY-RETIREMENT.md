@@ -97,3 +97,13 @@ La CI de la rama debe validar suite offline, Layer 1, Layer 2, ESLint, verificad
 
 Se reabrieron 21 incidencias cerradas prematuramente porque sus criterios Runtime, CMS o de gobierno no estaban acreditados: #434, #435, #237, #522, #159, #261, #471, #224, #260, #173, #223, #520, #290, #291, #525, #523, #188, #441, #162, #415 y #210. #261 tiene permisos CMS endurecidos verificados; queda pendiente la prueba de escritores backend elevados. El resto mantiene los gates indicados en las incidencias y en el informe de auditoría.
 
+
+## Resultado final de CI y merge — 2026-12-16
+
+- HEAD final de PR: `8364694cb9dfe5c79dcd429fde3bf7b69dcb965f`.
+- Backend offline quality gates: SUCCESS, run [49870466889](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49870466889). Layer 1, Layer 2, suite completa (176 suites; 1.553 tests; 0 fallos), tests P0 modificados, verificadores SDK e ESLint: SUCCESS.
+- Documentation quality: SUCCESS, run [49870466765](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49870466765).
+- Secret scanning: SUCCESS, run [49870466267](https://github.com/nachoortegazgz/marianmadridz/actions/runs/49870466267).
+- PR #1399 fusionada mediante squash. Merge SHA y HEAD de `main` verificado: `59c06532e8326da87eea3f2d142c6c60ec64de95`.
+- Checks post-merge de `main` al verificar el cierre: Backend offline run `49870910444` y Secret scanning run `49870909974`, ambos todavía `in_progress`.
+- [No comprobado] Wix Preview/Runtime, identidad USER/MEMBER real, Bookings checkout, CMS read-back posterior al merge, pagos, remisión AEAT y sincronización del SHA desplegado. La integración no cambia el veredicto **NO-GO**.
