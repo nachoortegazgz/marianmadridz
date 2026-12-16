@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)][string]$AdminAppId,
     [Parameter(Mandatory)][string]$CertificateThumbprint,
     [string]$ApplicationClientId = '7f2fe5bf-b5b2-483a-bafd-d3479e11ffef',
-    [string[]]$Months = @(),
+    [string[]]$Months = @('2026/12', '2027/01'),
     [string]$ReportPath = ''
 )
 
@@ -43,8 +43,7 @@ if ($ApplicationClientId -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4
     throw 'ApplicationClientId debe ser el ClientId GUID de la aplicación Wix Sites.Selected.'
 }
 if (@($Months).Count -eq 0) {
-    $currentMonth = Get-Date
-    $Months = @($currentMonth.ToString('yyyy/MM'), $currentMonth.AddMonths(1).ToString('yyyy/MM'))
+    throw 'La lista de meses debe contener al menos una partición explícita.'
 }
 $Months = @($Months | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ } | Select-Object -Unique)
 foreach ($monthPath in $Months) {
@@ -187,9 +186,10 @@ function Resolve-QaPath {
     }
 }
 
-# Build paths from rawSharePointRouting.js. syntheticQaPath() inserts _QA_SINTETICO
-# immediately after each allowed first-level root. 05 is deliberately excluded:
-# it is a quarterly-package destination, not a RAW source domain.
+# SSOT: src/backend/exports/rawSharePointRouting.js.
+# The eight 08-root terminal folders are listed in $RawDomains; inventory and
+# labor are provisioned in their isolated 06/07 roots. QA inserts _QA_SINTETICO
+# immediately after each functional root. 05 is derived-only and never RAW.
 $paths = [System.Collections.Generic.List[string]]::new()
 foreach ($monthPath in $Months) {
     $parts = $monthPath.Split('/')
