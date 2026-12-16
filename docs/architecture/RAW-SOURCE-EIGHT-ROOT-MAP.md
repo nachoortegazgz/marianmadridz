@@ -27,6 +27,10 @@ Regla cardinal: exactamente ocho carpetas de primer nivel. No crear ni utilizar 
 - Los derivados de gestoría se guardan únicamente en 05_Paquetes_Gestoria_Trimestral y, según formato/aceptación profesional, bajo 04_Libros_Registro_AEAT. No se escriben en el subárbol raw.
 - Las carpetas históricas existentes no se mueven, renombran ni reclasifican.
 
+## Correspondencia canónica con el router
+
+El único mapa de destinos RAW ejecutable es `src/backend/exports/rawSharePointRouting.js`. Sus diez claves son `bookings`, `orders`, `payments`, `tpv`, `cash`, `invoices`, `refunds`, `inventory`, `labor` y `documents`. Las ocho carpetas terminales 01–08 se encuentran bajo el subárbol RAW de la raíz 08; `inventory` permanece en 06 y `labor` en 07 con aislamiento propio. El aprovisionador PowerShell y sus tests contractuales replican estas rutas, sin renombrar ni ampliar el router. La verificación de particiones usa por defecto `2026/12` y `2027/01`.
+
 ## Aislamiento sintético
 
 `_QA_SINTETICO` es una subcarpeta dentro de la raíz funcional correspondiente, nunca una novena raíz: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` para C3 y bajo las raíces `06`, `07` y `08` para RAW. Los escritores deben resolver carpetas preexistentes; no crear automáticamente subcarpetas QA. Su existencia física y ACL separada se verifican antes de cualquier habilitación de escritura.
