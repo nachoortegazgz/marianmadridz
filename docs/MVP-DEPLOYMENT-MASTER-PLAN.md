@@ -4,6 +4,13 @@
 
 # Plan maestro de despliegue MVP — Marian Madrid
 
+## P0 — CMS Draft maintenance (issue #1403)
+
+**Objetivo:** habilitar lectura/alta/edición/borrado controlado de registros sintéticos CMS en Draft para pruebas realistas y limpieza preproducción.
+
+**Estado:** pendiente de implementación. Diagnóstico de 45 colecciones y permisos completado; PR #439 solo cubre movimientos TPV sintéticos. Implementar guard ADMIN server-side ligado al Site ID QA y estado Draft/doble llave; allowlist y marcadores por colección; backup, IDs explícitos, auditoría, read-back y rollback. No mutar WIX_APP directamente ni abrir ANYONE. Proteger claims/replay/locks activos y registros no demostrados sintéticos. Restaurar append-only y apagar la capacidad antes de producción.
+
+
 **Documento rector de ejecución:** consolida el plan MVP-01..MVP-34 recibido el 2026-12-13 con evidencia del repositorio y las últimas auditorías.
 **Baseline contrastado:** `main` incluye el merge de PR #1247 en `c8d3516b768bbd1897737811ac18a0f61f17390a`; PR #1245, #1246 y #1247 están fusionadas. PR #1247 superó Backend offline quality gates, Gitleaks y Documentation quality (runs 49099615337, 49099615339 y 49099615394).
 **Release actual:** **NO-GO** hasta superar los gates de Runtime, aceptación y publicación de este documento.
