@@ -1,13 +1,13 @@
 # Estado vigente — corte de auditoría 2026-12-16
 
-**HEAD de `main` tras integrar PR #1399:** `59c06532e8326da87eea3f2d142c6c60ec64de95`.
+**HEAD funcional de `main` tras integrar PR #1399:** `59c06532e8326da87eea3f2d142c6c60ec64de95`. **HEAD documental actual de `main` en este corte:** `1cec3f86356c9a19b7865cd136b0cd550f99fc20`.
 **PR #1399:** fusionada mediante squash. Retirada del writer fiscal legacy de cajas y de sus helpers inalcanzables; wrappers públicos fail-closed. La CI de PR terminó SUCCESS; los checks post-merge estaban en ejecución al cerrar este corte.
 **Estado de release:** **NO-GO comercial y fiscal**. Sitio Wix despublicado/Draft; no publicar ni activar integraciones externas sin instrucción expresa.
 
 ## Estado de GitHub y CI
 
 - Permanece abierta en Draft la PR #1397 de autorización TPV USER/MEMBER. No se debe fusionar sin validar el contrato de identidad y autorización en Wix Runtime.
-- PR #1399 está integrada en `main` (`59c06532e8326da87eea3f2d142c6c60ec64de95`); su CI de PR pasó: 1.553 tests offline, Layer 1/2, validadores SDK, ESLint, Documentation quality y Secret scanning. Los checks post-merge de `main` aún estaban en ejecución en este corte.
+- PR #1399 está integrada en `main` (`59c06532e8326da87eea3f2d142c6c60ec64de95`). En el HEAD documental `1cec3f86356c9a19b7865cd136b0cd550f99fc20`, los checks post-merge terminaron SUCCESS: Layer 1 (55 suites/712 tests), Layer 2 (47 suites/505 tests), suite completa (176 suites/1.553 tests/0 fallos), npm audit, validadores SDK, ESLint, Documentation quality y Secret scanning.
 - Backend offline quality gates y Secret scanning del HEAD base terminaron SUCCESS. No acreditan Wix Runtime, checkout Bookings, CMS read-back ni aceptación fiscal.
 - La rama `main` devuelve `protected=false` en la API de GitHub. La configuración de protección no está habilitada; el endpoint de detalle de protección no pudo leerse con los permisos disponibles. Esto es un bloqueo de gobierno del repositorio, no un fallo de código.
 - No se ha ejecutado Wix Preview, Graph/SharePoint, pagos, escritura CMS productiva, publicación Wix ni remisión AEAT en esta auditoría.
