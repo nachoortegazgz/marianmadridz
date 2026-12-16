@@ -19,7 +19,7 @@ function response(status, body, bytes) {
   return {
     status,
     ok: status >= 200 && status < 300,
-    async text() { return typeof body === "string" ? body : JSON.stringify(body ?? {}); },
+    async text() { return bytes ? new TextDecoder().decode(bytes) : (typeof body === "string" ? body : JSON.stringify(body ?? {})); },
     async arrayBuffer() { return bytes ? Uint8Array.from(bytes).buffer : new ArrayBuffer(0); },
   };
 }
