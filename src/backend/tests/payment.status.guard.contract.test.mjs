@@ -9,6 +9,13 @@ const source = readFileSync(join(here, '..', 'citasManager.web.js'), 'utf8').rep
 const eventsSource = readFileSync(join(here, '..', 'events.js'), 'utf8').replace(/\r\n/g, '\n');
 const eventLogSource = readFileSync(join(here, '..', 'eventLog.js'), 'utf8').replace(/\r\n/g, '\n');
 
+function confirmationFlow() {
+  const start = source.indexOf('export const confirmPayment = webMethod(');
+  const end = source.indexOf('// =============================================================================\n// ORDER VALIDATION', start);
+  assert.ok(start >= 0 && end > start, 'confirmPayment must be a complete, bounded WebMethod');
+  return source.slice(start, end);
+}
+
 test('PAY-GUARD-01 rejects noncanonical booking states before payment reconciliation', () => {
   const validateStart = source.indexOf('async function _validatePaymentCitaSet(');
   const validateEnd = source.indexOf('async function _validatePaymentIdempotency(', validateStart);
@@ -16,36 +23,33 @@ test('PAY-GUARD-01 rejects noncanonical booking states before payment reconcilia
   const validator = source.slice(validateStart, validateEnd);
   assert.match(validator, /BLOCKED_PAYMENT_STATES\.has\(bookingStatus\)\s*\|\|\s*\(bookingStatus\s*&&\s*!ALLOWED_PAYMENT_CONFIRMATION_STATES\.has\(bookingStatus\)\)/);
 
-  const confirmStart = source.indexOf('export const confirmPayment = webMethod(');
-  assert.ok(confirmStart >= 0);
-  const confirmEnd = source.indexOf('// =============================================================================\\n// ORDER VALIDATION', confirmStart);\n  assert.ok(confirmEnd > confirmStart);\n  const confirmFlow = source.slice(confirmStart, confirmEnd);
-  const validationIndex = confirmFlow.indexOf('await _validatePaymentCitaSet(citas, orderId, traceId)');
-  const orderIndex = confirmFlow.indexOf('await _getValidatedPaidOrder(');
-  const reconcileIndex = confirmFlow.indexOf('await reconcilePendingCitasPaymentProjectionInternal(');
+  const flow = confirmationFlow();
+  const validationIndex = flow.indexOf('await _validatePaymentCitaSet(citas, orderId, traceId)');
+  const orderIndex = flow.indexOf('await _getValidatedPaidOrder(');
+  const reconcileIndex = flow.indexOf('await reconcilePendingCitasPaymentProjectionInternal(');
   assert.ok(validationIndex >= 0);
   assert.ok(orderIndex > validationIndex);
   assert.ok(reconcileIndex > orderIndex);
-  assert.doesNotMatch(confirmFlow, /registerBookingPayment|registrarEventoEconomico|dalInsert\(/);
+  assert.doesNotMatch(flow, /registerBookingPayment|registrarEventoEconomico|dalInsert\(/);
 });
 
 test('PAY-GUARD-02 confirmation validates member ownership, dual pair and native order booking IDs', () => {
-  const confirmStart = source.indexOf('export const confirmPayment = webMethod(');
-  const confirmFlow = source.slice(confirmStart);
-  assert.match(confirmFlow, /Permissions\.SiteMember/);
-  assert.match(confirmFlow, /_getCurrentMemberInfo\(\)/);
-  assert.match(confirmFlow, /_assertBookingOwner\(cita, traceId, sessionMember\)/);
-  assert.match(confirmFlow, /_findCitasByPairToken\(pairToken\)/);
-  assert.match(confirmFlow, /WIX_CATALOG_APP_IDS\.BOOKINGS/);
-  assert.match(confirmFlow, /reconcilePendingCitasPaymentProjectionInternal\(/);
-  assert.doesNotMatch(confirmFlow, /cashMovementId|linkedBookingIds|taxBase:|taxAmount:/);
+  const flow = confirmationFlow();
+  assert.match(flow, /Permissions\.SiteMember/);
+  assert.match(flow, /_getCurrentMemberInfo\(\)/);
+  assert.match(flow, /_assertBookingOwner\(cita, traceId, sessionMember\)/);
+  assert.match(flow, /_findCitasByPairToken\(pairToken\)/);
+  assert.match(source, /WIX_CATALOG_APP_IDS\.BOOKINGS/);
+  assert.match(flow, /reconcilePendingCitasPaymentProjectionInternal\(/);
+  assert.doesNotMatch(flow, /cashMovementId|linkedBookingIds|taxBase:|taxAmount:/);
   assert.match(source, /resolveOrderLedgerAmount\(order\)/);
 });
 
 test('PAY-GUARD-03 canonical reconciler repairs partial CitasF2 projections without a second fiscal writer', () => {
-  const confirmStart = source.indexOf('export const confirmPayment = webMethod(');
-  const confirmFlow = source.slice(confirmStart);
-  assert.match(confirmFlow, /PAYMENT_PROJECTION_NOT_PENDING/);
-  assert.match(confirmFlow, /fiscalLedgerStatus/);
+  const flow = confirmationFlow();
+  assert.match(flow, /PAYMENT_PROJECTION_NOT_PENDING/);
+  assert.match(flow, /fiscalLedgerStatus/);
+  assert.match(source, /reconcilePendingCitasPaymentProjectionInternal/);
   assert.doesNotMatch(source, /_setCitasPaymentState|registerBookingPayment/);
 
   const recoveryStart = eventsSource.indexOf('export async function reconcilePendingCitasPaymentProjectionInternal(');
@@ -61,9 +65,10 @@ test('PAY-GUARD-03 canonical reconciler repairs partial CitasF2 projections with
 });
 
 test('PAY-GUARD-04 confirmPayment rejects missing or malformed requested amounts before order lookup', () => {
-  assert.match(source, /const requestedAmount = parseFiniteNumber\(payload\?\.amount\)/);
-  assert.match(source, /requestedAmount === null \|\| requestedAmount <= 0/);
-  assert.match(source, /code: "INVALID_AMOUNT"/);
+  const flow = confirmationFlow();
+  assert.match(flow, /const requestedAmount = parseFiniteNumber\(payload\?\.amount\)/);
+  assert.match(flow, /requestedAmount === null \|\| requestedAmount <= 0/);
+  assert.match(flow, /code: "INVALID_AMOUNT"/);
   assert.doesNotMatch(source, /_readPositiveAmount/);
 });
 
