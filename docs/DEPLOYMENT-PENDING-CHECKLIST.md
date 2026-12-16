@@ -36,15 +36,25 @@
 
 ## P0 — CMS Draft maintenance (issue #1403)
 
-- [ ] Habilitar lectura y CRUD ADMIN de registros sintéticos en colecciones CMS propias durante Draft.
-- [ ] Confirmar estado Draft en servidor o doble llave server-side con siteId QA y gate de publicación fail-closed.
-- [ ] Inventariar allowlist de colecciones y exclusiones WIX_APP; preservar dedupe/replay, locks activos y evidencia no sintética.
-- [ ] Implementar guard ADMIN, backup/export, IDs explícitos, traceId/auditoría, read-back y rollback.
-- [ ] Tests positivos/negativos DAL + hooks; CI offline.
-- [ ] Ejecutar Wix Preview/Sandbox y comprobar CRUD/read-back real.
-- [ ] Reset controlado preproducción, restauración append-only y prueba de rechazo de update/remove antes de cualquier publicación.
+**Estado actualizado al 2026-12-16: IMPLEMENTACIÓN DE CÓDIGO INTEGRADA; ACEPTACIÓN WIX RUNTIME PENDIENTE.** La lista original de tareas de implementación queda superada por PR #1404 y #1405.
 
-**Estado:** PENDIENTE. Bloqueante para pruebas realistas y limpieza preproducción. No cambiar permisos a ANYONE ni modificar colecciones WIX_APP.
+- [x] Política Draft separada de producción: `DRAFT_MAINTENANCE` solo con `PRODUCTION_APPROVED === false` y flag explícito; en `PRODUCTION_LOCKED` no se admiten excepciones.
+- [x] Allowlist de las 16 colecciones propias; exclusión de colecciones Wix Apps y prohibición de `Permissions.Anyone`.
+- [x] Hooks CMS `beforeInsert/beforeUpdate/beforeRemove` con control `siteOwner` para CMS Editor y trazas ligeras sin PII.
+- [x] DAL administrativo explícito: lectura, insert, update y remove; scope efímero one-shot servidor, strong reads, control de concurrencia por `_updatedDate` y read-back.
+- [x] WebMethods con `Permissions.SiteMember`, autorización staff + Marian Manager y rate limit. Sin `bulkRemove` público; genéricos `updateItem/removeById` intactos.
+- [x] Tests contractuales offline incorporados a Layer 2.
+- [x] PR #1404 fusionada: `528582d7e3b3a98a5ddd28353316e2b8088fd615`.
+- [x] PR #1405 fusionada: `820c8e9737609d4242ddc6dff33f0a704cec547a`.
+- [x] CI post-merge PR #1405: Backend offline quality gates run 49895146303 SUCCESS; Secret scanning run 49895146480 SUCCESS.
+- [ ] Ejecutar Wix Preview/Runtime autenticado: comprobar lectura/insert/update/remove en CMS propio, hooks CMS Editor y read-back real por operación.
+- [ ] Verificar sincronización del SHA Velo en el sitio Wix Draft y probar autorización real Staff/Marian Manager; CI offline no acredita Runtime.
+- [ ] Preparar y ejecutar, antes de producción, reset sintético controlado con aprobación, recuento y read-back; restaurar/verificar append-only y restricciones de producción.
+- [ ] Mantener el gate de publicación fail-closed y demostrar que `PRODUCTION_LOCKED` rechaza las operaciones administrativas.
+
+**Nota de alcance aprobada por el propietario (2026-12-16):** en Draft no se exige colección persistente de backups ni snapshots CMS recuperables, ni campos retroactivos `recordNature/testRunId`. Se permiten ediciones/borrados controlados para desarrollo y limpieza prelaunch. No usar `RegistroIntegracion` ni `ControlOperativo` como almacén de snapshots.
+
+**Límites:** no tocar `aeat*.js` ni `services/aeat_validator/`; no modificar colecciones Wix Apps; no abrir `ANYONE`; no activar pagos, AEAT, notificaciones, automatizaciones externas, captura RAW ni publicación. `RELEASE: NO-GO` se mantiene hasta completar los gates comerciales/fiscales y Runtime.
 
 
 
