@@ -25,7 +25,8 @@ test("TPV maps backend authorization denials without requesting cash reconciliat
     assert.ok(catalog.includes("colaborador Staff"));
     assert.ok(catalog.includes("Dirección"));
     assert.ok(catalog.includes("ACCESS_DENIED: Object.freeze({"));
-    assert.ok(catalog.includes("valida también en backend"));
+    assert.ok(catalog.includes("Bookings Staff"));
+    assert.doesNotMatch(catalog, /solo acceso nativo configurado en Wix/i);
 });
 
 test("retired caja writer is absent; compatibility wrappers cannot create fiscal movements", async () => {
@@ -35,7 +36,7 @@ test("retired caja writer is absent; compatibility wrappers cannot create fiscal
     ]);
 
     assert.match(config, /export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;/);
-    assert.doesNotMatch(config, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED/);
+    assert.match(config, /export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;/);
     assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
     assert.match(cajas, /requireStaffCollaboratorAccess\(traceId\)/);
     assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
