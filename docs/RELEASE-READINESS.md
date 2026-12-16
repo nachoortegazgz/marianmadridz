@@ -1,6 +1,11 @@
 **Plan de ejecución MVP:** [MVP-DEPLOYMENT-MASTER-PLAN](MVP-DEPLOYMENT-MASTER-PLAN.md). La cola atómica, estados y dependencias vigentes están centralizados allí; esta página conserva los gates de aceptación.
 
-# Release readiness — Marian Madrid
+# Release readiness
+
+## P0 — CMS Draft maintenance (issue #1403)
+
+**NO-GO gate:** el mantenimiento CRUD de registros sintéticos CMS durante Draft está pendiente. No publicar hasta implementar guard ADMIN server-side ligado al Site ID QA y al estado Draft (o doble llave server-side documentada), allowlists por colección, backup/auditoría/read-back, protección de WIX_APP y reset preproducción. La capacidad debe quedar deshabilitada y los bloqueos de integridad restaurados antes de producción.
+ — Marian Madrid
 
 **Estado vivo y evidencia:** [STATE-NOW](STATE-NOW.md).  
 **Veredicto vigente:** **NO-GO comercial y fiscal**.
