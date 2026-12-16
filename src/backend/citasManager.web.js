@@ -770,7 +770,7 @@ async function _getValidatedPaidOrder(
         );
     }
 
-    return { order, finalAmount, bookingLineItems };
+    return { finalAmount };
 }
 
 async function _validatePaymentCitaSet(citas, orderId, traceId) {
