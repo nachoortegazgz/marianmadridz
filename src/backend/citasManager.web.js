@@ -644,6 +644,23 @@ export const confirmPayment = webMethod(
                 );
             }
 
+            await logAuditEvent(
+                "PAYMENT_CONFIRMED",
+                "INFO",
+                "Booking payment verified by Wix Orders and CitasF2 projection reconciled.",
+                {
+                    orderId,
+                    bookingIds,
+                    amount: finalAmount,
+                    fiscalLedgerStatus,
+                    updatedCount: projection?.updatedCount ?? null,
+                    traceId,
+                },
+                traceId,
+                orderId,
+                AUDIT_SOURCE
+            );
+
             log.info("BOOKING_PAYMENT_RECONCILED", {
                 orderId,
                 bookingIds,
