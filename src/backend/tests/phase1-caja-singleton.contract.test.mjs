@@ -11,9 +11,11 @@ test("PHASE1-TPV-01 authorization errors explain Staff/Direction access and neve
     const end = controller.indexOf("function errorEnvelope(", start);
     const catalog = controller.slice(start, end);
     for (const code of ["AUTH_REQUIRED", "UNAUTHORIZED", "FORBIDDEN", "ACCESS_DENIED"]) {
-        const match = catalog.match(new RegExp(code + ": Object\\.freeze\\(\\{[\s\S]*?\\n    \\}\\),"));
-        assert.ok(match, code + " must be present");
-        assert.match(match[0], /requiresReconciliation: false/);
+        const entryStart = catalog.indexOf(code + ": Object.freeze({");
+        assert.ok(entryStart >= 0, code + " must be present");
+        const entryEnd = catalog.indexOf("\n    }),", entryStart);
+        assert.ok(entryEnd > entryStart, code + " must close its catalog entry");
+        assert.match(catalog.slice(entryStart, entryEnd), /requiresReconciliation: false/);
     }
     assert.match(catalog, /AUTH_REQUIRED:[\s\S]*?Bookings Staff/);
     assert.match(catalog, /UNAUTHORIZED:[\s\S]*?Bookings Staff/);
