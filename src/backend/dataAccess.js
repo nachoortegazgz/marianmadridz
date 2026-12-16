@@ -490,7 +490,7 @@ export async function adminDraftInsertItem(collection, item, { traceId, authoriz
         throw dataAccessError("CMS_DRAFT_ITEM_INVALID");
     }
     return withDraftServerMaintenanceScope({
-        collectionName: collection, operation: "INSERT", itemId: item?._id || null,
+        collectionName: collection, operation: "INSERT", itemId: null,
         traceId, authorizedBy,
     }, async () => {
         const inserted = await elevatedInsert(collection, item);
