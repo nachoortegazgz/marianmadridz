@@ -461,14 +461,14 @@ function assertExpectedVersion(existing, expectedUpdatedDate) {
 function assertDraftControlRemovalSafe(collection, existing) {
     if (collection !== OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) return;
     const type = String(existing?.controlType || "").toUpperCase();
-    if (type === "WEBHOOK_EVENT") {
+    if (["WEBHOOK_EVENT", "WEBHOOK_CLAIM", "DEDUPE_KEY", "LEDGER_IDEMPOTENCY", "TPV_AUDIT_EVENT"].includes(type)) {
         throw dataAccessError("CMS_DRAFT_WEBHOOK_EVENT_DELETE_PROHIBITED");
     }
     const status = String(existing?.status || "").toUpperCase();
     const expiresAt = existing?.expiresAt ? new Date(existing.expiresAt).getTime() : 0;
-    const activeLock = ["LOCK", "SLOT_LOCK", "IDEMPOTENCY", "WEBHOOK_CLAIM", "TPV_AUDIT"].includes(type) &&
-        ["ACTIVE", "CLAIMED", "PENDING", "PROCESSING", "LOCKED"].includes(status) &&
-        (!Number.isFinite(expiresAt) || expiresAt > Date.now());
+    const activeLock = ["SLOT_LOCK", "IDEMPOTENCY", "TPV_REFUND_LOCK", "TPV_SESSION_LOCK", "TPV_PHYSICAL_LEDGER_LOCK"].includes(type) &&
+        (!Number.isFinite(expiresAt) || expiresAt > Date.now() ||
+            ["ACTIVE", "CLAIMED", "PENDING", "PROCESSING", "LOCKED"].includes(status));
     if (activeLock) throw dataAccessError("CMS_DRAFT_ACTIVE_CONTROL_LOCK_DELETE_PROHIBITED");
 }
 
