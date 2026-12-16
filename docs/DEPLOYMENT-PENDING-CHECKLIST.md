@@ -1,7 +1,7 @@
 # Checklist de despliegue y aceptación — Marian Madrid
 
 **Estado rector:** [STATE-NOW](STATE-NOW.md) · **Release:** **NO-GO comercial y fiscal**.
-La Fase 1 (T1.1–T1.4) está integrada en `main` mediante PR #1407 (`055a87e3ae66decaebf5147aa5ef5d3090511974`); esta checklist conserva únicamente los siguientes hitos pendientes.
+La Fase 1 (T1.1–T1.4) está integrada en `main`: PR #1404 (`528582d7...`), PR #1406 (`3defd538...`) y PR #1407 (`055a87e3ae66decaebf5147aa5ef5d3090511974`). Esta checklist conserva únicamente las Fases 2, 3, 5 y 6 pendientes; Preview se incorpora a Fase 2.
 
 ## Fase 2 — Wix Editor / Velo
 
@@ -21,13 +21,14 @@ La Fase 1 (T1.1–T1.4) está integrada en `main` mediante PR #1407 (`055a87e3ae
 - [ ] Verificar las ocho carpetas/rutas previstas y su correspondencia con año/mes; no crear ni borrar contenido fuera del plan aprobado.
 - [ ] Mantener `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente y `EXTERNAL_INTEGRATION_READ_ONLY=true`; no ejecutar entregas ni escrituras.
 
-## Fase 4 — Preview / pruebas autenticadas
+## Fase 3 — Microsoft 365 / SharePoint / Power Automate
 
-- [ ] Sincronizar y verificar el SHA exacto en Wix Preview; preservar `?rc=test-site`.
-- [ ] Completar Playwright autenticado para reservas simple y dual, concurrencia, compra de bono, devoluciones y flujos TPV.
-- [ ] Comprobar Staff, usuario no Staff y Dirección con identidades reales; verificar errores de autorización sin conciliación falsa.
-- [ ] Verificar persistencia/read-back y aislamiento de notificaciones, automatizaciones y datos sintéticos.
-- [ ] No habilitar escrituras comerciales, pagos, hardware ni transporte externo durante pruebas read-only.
+- [ ] Verificar MFA y acceso administrativo de las cuentas autorizadas; documentar Break Glass.
+- [ ] Verificar ACL efectiva de biblioteca y sitio, roles sin borrado, versionado y retención/Purview según licencia.
+- [ ] Verificar principal Graph, `Sites.Selected` y permisos mínimos efectivos sin revelar secretos.
+- [ ] Inventariar y revisar PA-01…PA-05, conexiones y propietarios; detectar escritores paralelos y evitar duplicidad de eventos.
+- [ ] Verificar las ocho carpetas/rutas previstas y su correspondencia con año/mes; no crear ni borrar contenido fuera del plan aprobado.
+- [ ] Mantener `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente y `EXTERNAL_INTEGRATION_READ_ONLY=true`; no ejecutar entregas ni escrituras.
 
 ## Fase 5 — AEAT / fiscalidad / hardware
 
