@@ -54,8 +54,10 @@ test("BOOKING-PAYMENT-04 cron repairs historical pending projections from author
         "export async function reconcilePendingCitasPaymentProjectionInternal",
         "// WEBHOOK: BOOKING CONFIRMED"
     );
+    assert.match(reconciliation, /PAYMENT_STATUS\.PENDING_PAYMENT/);
     assert.match(reconciliation, /PAYMENT_STATUS\.PENDING_LEDGER/);
     assert.match(reconciliation, /_resolveVerifiedOrderChannel/);
+    assert.match(reconciliation, /checkout can race the Wix payment webhook/i);
     assert.match(reconciliation, /_getBookingLineAmountMap/);
     assert.match(reconciliation, /"PENDING_RECOVERY"/);
     assert.match(reconciliation, /"MANUAL_REVIEW_REQUIRED"/);
