@@ -34,6 +34,20 @@
 
 # Checklist de despliegue y aceptación — Marian Madrid
 
+## P0 — CMS Draft maintenance (issue #1403)
+
+- [ ] Habilitar lectura y CRUD ADMIN de registros sintéticos en colecciones CMS propias durante Draft.
+- [ ] Confirmar estado Draft en servidor o doble llave server-side con siteId QA y gate de publicación fail-closed.
+- [ ] Inventariar allowlist de colecciones y exclusiones WIX_APP; preservar dedupe/replay, locks activos y evidencia no sintética.
+- [ ] Implementar guard ADMIN, backup/export, IDs explícitos, traceId/auditoría, read-back y rollback.
+- [ ] Tests positivos/negativos DAL + hooks; CI offline.
+- [ ] Ejecutar Wix Preview/Sandbox y comprobar CRUD/read-back real.
+- [ ] Reset controlado preproducción, restauración append-only y prueba de rechazo de update/remove antes de cualquier publicación.
+
+**Estado:** PENDIENTE. Bloqueante para pruebas realistas y limpieza preproducción. No cambiar permisos a ANYONE ni modificar colecciones WIX_APP.
+
+
+
 **Estado rector:** [STATE-NOW](STATE-NOW.md).  
 **Estado live de capa externa:** [LIVE-EXTERNAL-CONFIGURATION-STATUS](audits/2026-12-13-LIVE-EXTERNAL-CONFIGURATION-STATUS.md); detalle propuesto PA-01..PA-05: [POWER-AUTOMATE-PA01-PA05-DETAILS](architecture/POWER-AUTOMATE-PA01-PA05-DETAILS.md).  
 **Gates de liberación:** [RELEASE-READINESS](RELEASE-READINESS.md).  
