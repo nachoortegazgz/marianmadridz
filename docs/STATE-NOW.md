@@ -5,7 +5,8 @@
 - Estado: **PENDIENTE DE IMPLEMENTACIÓN**. El propietario ordena habilitar lectura, alta, edición y borrado controlado de registros sintéticos CMS durante Draft para pruebas realistas y limpieza preproducción.
 - Sitio QA: `188bed94-177c-4bc9-a9f0-35080d874f3e`; GetSiteContext consultado el 2026-12-16 devuelve **Draft**.
 - Lectura Wix read-only: 45 colecciones inventariadas con permisos actuales. Las colecciones NATIVE críticas usan `PRIVILEGED`; las colecciones WIX_APP tienen propietario de aplicación y no se deben mutar directamente.
-- Causa de los bloqueos: `dataAccessPolicy.js` limita allowlists de update/remove y `data.js` contiene hooks de inmutabilidad. PR #439 solo habilitó edición selectiva de filas TPV sintéticas, no mantenimiento CMS general.
+- Causa de los bloqueos: `dataAccessPolicy.js` limita allowlists de update/remove y `data.js` contiene hooks de inmutabilidad.
+- **Hallazgo adicional CMS:** Wix documenta que `beforeUpdate(item, context)` y `beforeRemove(itemId, context)` se ejecutan también para ediciones/borrados desde CMS y que `context.userRole` identifica al actor (ejemplo oficial `siteOwner`). Es la frontera que debe permitir la edición Draft del owner, preservando validaciones. `ricosSiteContext.getSiteUrl()` devuelve `published`, pero su disponibilidad específica en backend Velo no está acreditada; no usarla en seguridad hasta comprobarla. PR #439 solo habilitó edición selectiva de filas TPV sintéticas, no mantenimiento CMS general.
 - Implementación exigida: guard ADMIN en servidor + siteId QA + prueba fiable del estado Draft o doble llave server-side y gate de publicación; allowlist por colección y marcador/test-run; backup, IDs explícitos, auditoría y read-back; preservar APIs WIX_APP y no abrir ANYONE.
 - Los registros de fiscalidad, contabilidad, jornada, cierres y webhook solo podrán corregirse/eliminarse si están identificados como sintéticos dentro del alcance autorizado y con evidencia/backup. Locks activos, claims de idempotencia/replay y datos no identificados quedan protegidos.
 - Sin pagos/capturas/reembolsos reales, notificaciones, automatizaciones externas, AEAT, inventario externo ni hardware.
@@ -15,7 +16,7 @@
 
 ## Revisión de tareas reabiertas — corte main 2026-12-16
 
-**HEAD verificado:** `8e4398450e74d820f503d2abec15d5b6ac99a95c`.
+**SHA de código usado para esta revalidación:** `8e4398450e74d820f503d2abec15d5b6ac99a95c`. La documentación P0 de CMS Draft se actualizó después en `5c76685361896c3eecd85e5a777f9597291cccb8`; no se atribuyen los hallazgos de código a ese commit documental.
 
 - **#237 inventario:** módulo `src/backend/inventario.web.js` ausente; el webhook `wixEcom_onOrderCreated` declara `WIX_NATIVE` / `NO_CUSTOM_STOCK_WRITE`. Código propio retirado [Verificado en código]. Reserva/descuento/cancelación/refund/restock nativos y read-back Wix [No comprobado]. Issue abierta para aceptación Runtime.
 - **#522 flags Bookings:** `reservas.web.js` deriva online/in-person payment options y `onlineBooking.enabled` del servicio nativo; `bookingSaga.js` falla cerrado si onlineBooking no está habilitado [Verificado en código]. Ocho servicios ocultos con discrepancia IN_PERSON documentada en lectura 2026-11-30; decisión de negocio y E2E Runtime pendientes. Issue abierta.
