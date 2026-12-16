@@ -49,6 +49,11 @@ test('PAY-GUARD-03 canonical reconciler repairs partial CitasF2 projections with
   const flow = confirmationFlow();
   assert.match(flow, /PAYMENT_PROJECTION_NOT_PENDING/);
   assert.match(flow, /fiscalLedgerStatus/);
+  const reconcileIndex = flow.indexOf('await reconcilePendingCitasPaymentProjectionInternal(');
+  const auditIndex = flow.indexOf('await logAuditEvent(');
+  assert.ok(reconcileIndex >= 0 && auditIndex > reconcileIndex, 'successful projection reconciliation must be persistently audited');
+  assert.match(flow, /"PAYMENT_CONFIRMED"/);
+  assert.match(flow, /fiscalLedgerStatus,/);
   assert.match(source, /reconcilePendingCitasPaymentProjectionInternal/);
   assert.doesNotMatch(source, /_setCitasPaymentState|registerBookingPayment/);
 
