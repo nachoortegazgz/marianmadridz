@@ -870,11 +870,17 @@ export function CajaActual_beforeRemove() {
 // BLOQUE 5 - SERVICIOS CATALOGO
 // =============================================================================
 
-export function ServiciosCatalogo_beforeInsert(item) {
+export function ServiciosCatalogo_beforeInsert(item, context) {
+    const _draft = authorizeCmsDraftHook({ collectionName: "ServiciosCatalogo", context, operation: "INSERT" });
+    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "ServiciosCatalogo", operation: "INSERT" }); return item; }
+
     return _validateServiciosCatalogoSchema(item);
 }
 
-export function ServiciosCatalogo_beforeUpdate(item) {
+export function ServiciosCatalogo_beforeUpdate(item, context) {
+    const _draft = authorizeCmsDraftHook({ collectionName: "ServiciosCatalogo", context, operation: "UPDATE" });
+    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "ServiciosCatalogo", operation: "UPDATE" }); return item; }
+
     return _validateServiciosCatalogoSchema(item);
 }
 
@@ -1462,8 +1468,14 @@ export function CitasF2_beforeRemove() {
 // BLOQUE 18 - COMPLEMENTOS CATALOGO
 // =============================================================================
 
-export function ComplementosCatalogo_beforeInsert(item) { return _validateComplementosCatalogo(item); }
-export function ComplementosCatalogo_beforeUpdate(item) { return _validateComplementosCatalogo(item); }
+export function ComplementosCatalogo_beforeInsert(item, context) {
+    const _draft = authorizeCmsDraftHook({ collectionName: "ComplementosCatalogo", context, operation: "INSERT" });
+    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "ComplementosCatalogo", operation: "INSERT" }); return item; }
+ return _validateComplementosCatalogo(item); }
+export function ComplementosCatalogo_beforeUpdate(item, context) {
+    const _draft = authorizeCmsDraftHook({ collectionName: "ComplementosCatalogo", context, operation: "UPDATE" });
+    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "ComplementosCatalogo", operation: "UPDATE" }); return item; }
+ return _validateComplementosCatalogo(item); }
 
 function _validateComplementosCatalogo(item) {
     if (!item || typeof item !== "object") return item;
@@ -1525,6 +1537,13 @@ function _validateComplementosCatalogo(item) {
     }
     return item;
 }
+export function ServiciosCatalogo_beforeRemove(item, context) {
+    return _draftOwnerMutation("ServiciosCatalogo", context, "REMOVE", undefined);
+}
+export function ComplementosCatalogo_beforeRemove(item, context) {
+    return _draftOwnerMutation("ComplementosCatalogo", context, "REMOVE", undefined);
+}
+
 
 // =============================================================================
 
