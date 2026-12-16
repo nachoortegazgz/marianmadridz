@@ -585,7 +585,7 @@ async function runQa001NonStaff(browserInstance) {
         const denialText = /access denied|forbidden|not authorized|no autorizado|acceso denegado|no tienes permiso|sin permisos|inicia sesión para acceder|members only|members-only|page is restricted|restricted page|solo miembros|solo para miembros|página restringida/i.test(bodyText);
         const redirectedFromTpv = finalUrl.origin === target.origin && finalUrl.pathname !== tpvPagePath && /login|signin|members|unauthorized|forbidden|access-denied/i.test(finalUrl.pathname);
         if (status === 401 || status === 403 || denialText || redirectedFromTpv) {
-            report.qa001 = { executed: true, passed: true, outcome: "NATIVE_VISIBILITY_BLOCKED", httpStatus: status, redirectedToAccessGate: redirectedFromTpv, denialTextDetected: denialText };
+            report.qa001 = { executed: true, passed: false, outcome: "NATIVE_VISIBILITY_BLOCKED_BACKEND_NOT_EXERCISED", httpStatus: status, redirectedToAccessGate: redirectedFromTpv, denialTextDetected: denialText };
             await persistReport();
             return;
         }
@@ -827,6 +827,13 @@ async function run() {
                 report.readOnlyAudit = { skipped: true, reason: "CAPABILITY_NOT_GRANTED" };
             }
         }
+        // QA-001 is a backend authorization proof, not a page-visibility smoke.
+        // Require an isolated non-staff MEMBER session and a real FORBIDDEN
+        // response from the protected CASHIER_STATE WebMethod before passing.
+        await runQa001NonStaff(browser);
+        assert.equal(report.qa001.executed, true, "QA001_NOT_EXECUTED");
+        assert.equal(report.qa001.passed, true, "QA001_BACKEND_FORBIDDEN_NOT_PROVEN");
+
         report.result = "PASS_READ_ONLY";
         report.completedPhase = phase;
         const invokedMethods = report.operations.map((operation) => operation.name);
