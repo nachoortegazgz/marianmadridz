@@ -40,7 +40,7 @@ import { queryFirstItem, queryItems, wql, CONSISTENCY, insertItem as dalInsert, 
 import {
     BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE, SDK_CONFIG,
     WIX_CATALOG_APP_IDS, CITAS_BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, CHANNEL_TYPE,
-    MOVEMENT_TYPE, BOOKING_TYPE, BOOKING_FIELDS, ROL_WEBSITE
+    BOOKING_TYPE, BOOKING_FIELDS, ROL_WEBSITE
 } from "backend/internalConfig";
 import {
     makeTraceId, _safeTrim, _looksLikeGuid, _normalizeLocalIsoStr,
@@ -54,8 +54,8 @@ import {
 } from "backend/booking/bookingUtils";
 import { executeBookingSaga, _startLockHeartbeat } from "backend/booking/bookingSaga";
 import { normalizeError, _handleError, ERROR_CODES, createBookingError, _updateCitaSafe, _forceStaffInPristineSlot, generateSlotKey, _lockSlotKeyOrFail, _unlockSlotKey } from "backend/booking/bookingCore";
-import { registerBookingPayment } from "backend/cajas.web.js";
-import { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "backend/fiscalOrderData";
+import { resolveOrderLedgerAmount } from "backend/fiscalOrderData";
+import { reconcilePendingCitasPaymentProjectionInternal } from "backend/events.js";
 import { rateLimiter } from "backend/security";
 import { logger } from "backend/logger";
 import { logAuditEvent } from "backend/audit";
@@ -90,9 +90,7 @@ const AUDIT_SOURCE = "backend/citasManager.web.js";
 const FIELD_BOOKING_ID = BOOKING_FIELDS?.BOOKING_ID || "bookingId";
 const FIELD_STATUS = BOOKING_FIELDS?.STATUS || "bookingStatus";
 const FIELD_PAYMENT_STATUS = BOOKING_FIELDS?.PAYMENT_STATUS || "paymentStatus";
-const FIELD_CASH_MOVEMENT_ID = BOOKING_FIELDS.CASH_MOVEMENT_ID;
 const FIELD_ORDER_ID = BOOKING_FIELDS.ORDER_ID;
-const FIELD_TRACE_ID = BOOKING_FIELDS?.TRACE_ID || "traceId";
 const FIELD_SERVICE_ID = BOOKING_FIELDS?.SERVICE_ID || "serviceId";
 const FIELD_RESOURCE_ID = BOOKING_FIELDS?.RESOURCE_ID || "resourceId";
 const FIELD_SLOT_START = BOOKING_FIELDS?.SLOT_START || "slotStart";
@@ -506,6 +504,7 @@ export const confirmPayment = webMethod(
                     error: {
                         code: "INVALID_AMOUNT",
                         message: "Importe positivo y decimal válido requerido.",
+                        traceId,
                     },
                 };
             }
@@ -516,45 +515,35 @@ export const confirmPayment = webMethod(
                     data: null,
                     error: {
                         code: "INVALID_PAYLOAD",
-                        message: "orderId and valid bookingIds are required.",
+                        message: "orderId and bookingIds are required.",
+                        traceId,
                     },
                 };
             }
 
             const citas = [];
             for (const bookingId of bookingIds) {
-                const cita = await _findCitaByOrderAndBookingId(
-                    orderId,
-                    bookingId
-                );
+                const cita = await _findCitaByBookingId(bookingId);
                 if (!cita) {
-                    return {
-                        status: "ERROR",
-                        data: null,
-                        error: {
-                            code: "CITA_NOT_FOUND",
-                            message: "Booking record was not found.",
-                        },
-                    };
+                    throw createBookingError(
+                        ERROR_CODES.INVALID_PAYLOAD,
+                        "Booking not found.",
+                        { traceId, bookingId }
+                    );
                 }
                 await _assertBookingOwner(cita, traceId, sessionMember);
                 citas.push(cita);
             }
 
-            const expandedCitas = new Map(
-                citas.map(cita => [
-                    _safeTrim(cita?.[FIELD_BOOKING_ID] || cita?.bookingId || ""),
-                    cita,
-                ])
-            );
-            for (const cita of citas) {
-                const meta = _getCitaMeta(cita);
-                const pairToken = _safeTrim(
-                    cita?.[FIELD_PAIR_TOKEN] || meta.pairToken || ""
-                );
-                if (!pairToken) continue;
-
+            const pairToken = _safeTrim(_getCitaMeta(citas[0])?.pairToken || "");
+            if (pairToken) {
                 const pairedCitas = await _findCitasByPairToken(pairToken);
+                const expandedCitas = new Map(
+                    citas.map((cita) => [
+                        _safeTrim(cita?.[FIELD_BOOKING_ID] || cita?.bookingId || ""),
+                        cita,
+                    ])
+                );
                 for (const pairedCita of pairedCitas) {
                     const pairedBookingId = _safeTrim(
                         pairedCita?.[FIELD_BOOKING_ID] || pairedCita?.bookingId || ""
@@ -563,8 +552,8 @@ export const confirmPayment = webMethod(
                     await _assertBookingOwner(pairedCita, traceId, sessionMember);
                     expandedCitas.set(pairedBookingId, pairedCita);
                 }
+                citas.splice(0, citas.length, ...expandedCitas.values());
             }
-            citas.splice(0, citas.length, ...expandedCitas.values());
 
             await _validatePaymentCitaSet(citas, orderId, traceId);
             await _validatePaymentIdempotency(citas, orderId, traceId);
@@ -592,155 +581,85 @@ export const confirmPayment = webMethod(
             });
 
             if (alreadyPaid) {
+                const fiscalStatuses = new Set(
+                    citas
+                        .map((cita) => _safeTrim(_getCitaMeta(cita).fiscalLedgerStatus).toUpperCase())
+                        .filter(Boolean)
+                );
+                const fiscalLedgerStatus = fiscalStatuses.size === 1
+                    ? Array.from(fiscalStatuses)[0]
+                    : "MANUAL_REVIEW_REQUIRED";
                 return {
                     status: "SUCCESS",
                     data: {
                         paymentStatus: PAYMENT_STATUS.PAID,
+                        fiscalLedgerStatus,
                         confirmed: true,
-                        amount: requestedAmount || 0,
+                        amount: requestedAmount,
                         idempotent: true,
                     },
                     error: null,
                 };
             }
 
-            const { finalAmount, fiscalTaxData } = await _getValidatedPaidOrder(
+            const { finalAmount } = await _getValidatedPaidOrder(
                 orderId,
                 bookingIds,
                 requestedAmount,
                 traceId
             );
 
-            const linkedBookingIds = citas.map(cita => _safeTrim(cita?.[FIELD_BOOKING_ID] || cita?.bookingId || "")).filter(Boolean).join(",");
-
-            const ledgerResult = await registerBookingPayment(
-                linkedBookingIds,
-                finalAmount,
-                PAYMENT_METHOD.WIX_PAYMENTS,
-                {
-                    concept: "Online booking payment",
-                    resourceId: "online",
-                    traceId,
-                    transactionId: `ORDER-${orderId}`,
-                    orderId,
-                    origen: "WIX_ECOM_PAYMENT_CONFIRM",
-                    movementType: MOVEMENT_TYPE.VENTA_ONLINE,
-                    channelType: CHANNEL_TYPE.ONLINE,
-                    taxBase: fiscalTaxData.taxBase,
-                    taxAmount: fiscalTaxData.taxAmount,
-                    tipoImpositivo: fiscalTaxData.tipoImpositivo,
-                }
-            );
-
-            const ledgerPersisted = ["SUCCESS", "PARTIAL"].includes(ledgerResult?.status) &&
-                Boolean(ledgerResult?.data?.cabeceraId || ledgerResult?.data?._id);
-
-            if (!ledgerPersisted) {
-                await logAuditEvent(
-                    "PAYMENT_LEDGER_FAILED",
-                    "ERROR",
-                    "Payment ledger registration failed.",
-                    {
-                        orderId,
-                        traceId,
-                        error: ledgerResult?.error?.message || null,
-                    },
-                    traceId,
-                    orderId,
-                    AUDIT_SOURCE
-                );
-                return {
-                    status: "ERROR",
-                    data: null,
-                    error: {
-                        code: "LEDGER_FAIL",
-                        message:
-                            ledgerResult?.error?.message ||
-                            "Payment registration failed.",
-                    },
-                };
-            }
-
-            const cashMovementId =
-                ledgerResult?.data?.cabeceraId ||
-                ledgerResult?.data?._id ||
-                null;
-
-            if (!cashMovementId) {
-                await logAuditEvent(
-                    "PAYMENT_LEDGER_FAILED",
-                    "ERROR",
-                    "Ledger registered without cash movement reference.",
-                    { orderId, traceId, error: "LEDGER_REFERENCE_MISSING" },
-                    traceId,
-                    orderId,
-                    AUDIT_SOURCE
-                );
-                return {
-                    status: "ERROR",
-                    data: null,
-                    error: {
-                        code: "LEDGER_REFERENCE_MISSING",
-                        message:
-                            "Payment could not be confirmed: ledger reference missing.",
-                    },
-                };
-            }
-
-            try {
-                await _setCitasPaymentState(
-                    citas,
-                    PAYMENT_STATUS.PAID,
-                    orderId,
-                    cashMovementId,
-                    traceId
-                );
-            } catch (stateError) {
-                await logAuditEvent(
-                    "PAYMENT_STATE_UPDATE_REQUIRED",
-                    "ERROR",
-                    "Fiscal payment exists; booking state requires retry.",
-                    {
-                        orderId,
-                        transactionId: `ORDER-${orderId}`,
-                        cashMovementId,
-                        bookingIds: citas.map(cita => _safeTrim(cita?.[FIELD_BOOKING_ID] || cita?.bookingId || "")).filter(Boolean),
-                        traceId,
-                        error: stateError?.message || String(stateError),
-                    },
-                    traceId,
-                    orderId,
-                    AUDIT_SOURCE
-                );
-                return {
-                    status: "ERROR",
-                    data: null,
-                    error: {
-                        code: "PAYMENT_STATE_UPDATE_REQUIRED",
-                        message:
-                            "Payment is recorded. Retry reservation reconciliation; the existing ORDER transaction will be reused.",
-                        transactionId: `ORDER-${orderId}`,
-                        cashMovementId,
-                    },
-                };
-            }
-
-            await logAuditEvent(
-                "PAYMENT_CONFIRMED",
-                "INFO",
-                "Booking payment confirmed.",
-                { orderId, bookingIds, amount: finalAmount, traceId },
-                traceId,
+            // Wix Orders/webhooks and the canonical events.js recovery pipeline
+            // own fiscal persistence. This endpoint only requests reconciliation
+            // of the operational CitasF2 projection; it never creates a second
+            // fiscal movement or bypasses the retired caja writer.
+            const projection = await reconcilePendingCitasPaymentProjectionInternal(
                 orderId,
-                AUDIT_SOURCE
+                traceId
             );
+
+            if (projection?.skipped) {
+                return {
+                    status: "ERROR",
+                    data: null,
+                    error: {
+                        code: "PAYMENT_PROJECTION_NOT_PENDING",
+                        message: "No existe una proyección CitasF2 pendiente que pueda reconciliarse. Revisa el estado nativo del pedido y su trazabilidad.",
+                        traceId,
+                    },
+                };
+            }
+
+            const fiscalLedgerStatus = _safeTrim(
+                projection?.fiscalLedgerStatus || "MANUAL_REVIEW_REQUIRED"
+            ).toUpperCase();
+            const reconciledPaymentStatus = _safeTrim(
+                projection?.paymentStatus || PAYMENT_STATUS.PAID
+            ).toUpperCase();
+            if (reconciledPaymentStatus !== PAYMENT_STATUS.PAID) {
+                throw createBookingError(
+                    ERROR_CODES.DATABASE_ERROR,
+                    "Wix order payment was verified but the CitasF2 projection is not confirmed as paid.",
+                    { traceId, orderId, fiscalLedgerStatus, projection }
+                );
+            }
+
+            log.info("BOOKING_PAYMENT_RECONCILED", {
+                orderId,
+                bookingIds,
+                fiscalLedgerStatus,
+                updatedCount: projection?.updatedCount ?? null,
+                traceId,
+            });
 
             return {
                 status: "SUCCESS",
                 data: {
                     paymentStatus: PAYMENT_STATUS.PAID,
+                    fiscalLedgerStatus,
                     confirmed: true,
                     amount: finalAmount,
+                    updatedCount: projection?.updatedCount ?? null,
                 },
                 error: null,
             };
@@ -757,6 +676,7 @@ export const confirmPayment = webMethod(
                 error: {
                     code: normalized.code || "CONFIRM_PAY_FAIL",
                     message: normalized.message,
+                    traceId,
                 },
             };
         }
@@ -844,7 +764,6 @@ async function _getValidatedPaidOrder(
             { traceId, orderId: normalizedOrderId }
         );
     }
-    const fiscalTaxData = resolveOrderFiscalTaxData(order);
     const requestedAmount = requestedTotalAmount == null
         ? null
         : Number(requestedTotalAmount);
@@ -859,7 +778,7 @@ async function _getValidatedPaidOrder(
         );
     }
 
-    return { order, finalAmount, bookingLineItems, fiscalTaxData };
+    return { finalAmount };
 }
 
 async function _validatePaymentCitaSet(citas, orderId, traceId) {
@@ -931,50 +850,6 @@ async function _validatePaymentIdempotency(citas, orderId, traceId) {
     // A mixed PAID/unpaid pair is a recoverable partial write. Every row already
     // marked PAID was checked above to belong to this order; confirmPayment can
     // reuse ORDER-{orderId} and repair the remaining CitasF2 rows.
-}
-
-async function _setCitasPaymentState(
-    citas,
-    paymentState,
-    orderId,
-    cashMovementId,
-    traceId
-) {
-    for (const cita of citas) {
-        const bookingId = _safeTrim(
-            cita?.[FIELD_BOOKING_ID] || cita?.bookingId || ""
-        );
-        if (!bookingId) {
-            throw createBookingError(
-                ERROR_CODES.INVALID_PAYLOAD,
-                "Booking identifier is missing.",
-                { traceId }
-            );
-        }
-
-        await _updateCitaSafe(
-            bookingId,
-            (currentCita) => {
-                const meta = { ..._getCitaMeta(currentCita) };
-                for (const key of ["bookingStatus", "paymentStatus", "orderId", "cashMovementId"]) {
-                    delete meta[key];
-                }
-                return {
-                    ...currentCita,
-                    [FIELD_PAYMENT_STATUS]: paymentState,
-                    [FIELD_CASH_MOVEMENT_ID]: cashMovementId || null,
-                    [FIELD_ORDER_ID]: orderId || null,
-                    [FIELD_TRACE_ID]: traceId,
-                    meta: {
-                        ...meta,
-                        fechaConfirmacionPago: new Date(),
-                    },
-                };
-            },
-            traceId,
-            "citasManager_setPaymentState"
-        );
-    }
 }
 
 // =============================================================================
