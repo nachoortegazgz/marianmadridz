@@ -242,6 +242,23 @@ test('HOOK-CAJA-00 blocks update when persisted CajaActual state cannot be read'
   wixDataMock._reset();
 });
 
+test('HOOK-CAJA-REMOVE-01 rejects CAJA_PRINCIPAL but permits an authorized Draft non-singleton row', async () => {
+  wixDataMock._reset();
+  wixDataMock._seed('CajaActual', [
+    { _id: 'SINGLE_ITEM_ID', singletonKey: 'CAJA_PRINCIPAL' },
+    { _id: 'CAJA_SYNTHETIC_ROW', singletonKey: 'CAJA_SYNTHETIC_ROW' },
+  ]);
+  await assert.rejects(
+    () => H.CajaActual_beforeRemove('SINGLE_ITEM_ID', { userRole: 'siteOwner' }),
+    (error) => error?.code === 'CAJA_SINGLETON_DELETE_FORBIDDEN'
+  );
+  assert.equal(
+    await H.CajaActual_beforeRemove('CAJA_SYNTHETIC_ROW', { userRole: 'siteOwner' }),
+    undefined
+  );
+  wixDataMock._reset();
+});
+
 test('HOOK-CAJA-01 rejects write without traceId', () => {
   const item = cajaBase();
   delete item.traceId;
