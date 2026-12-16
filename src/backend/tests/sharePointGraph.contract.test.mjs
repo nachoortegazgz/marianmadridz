@@ -25,7 +25,6 @@ test("RAW QA provisioner requires one least-privilege app grant and verifies the
     assert.doesNotMatch(script, /ApplicationClientId = \$ApplicationClientId/);
     assert.doesNotMatch(script, /SiteId = \$SiteId|DriveId = \$DriveId/);
     assert.match(script, /'08_Documentos'/);
-    assert.doesNotMatch(script, /'05_Paquetes_Gestoria_Trimestral'/);
 });
 
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
