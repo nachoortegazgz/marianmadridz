@@ -1054,12 +1054,25 @@ export async function reconcilePendingCitasPaymentProjectionInternal(
         throw new Error("CITAS_PAYMENT_PROJECTION_ORDER_ID_INVALID");
     }
 
-    const pendingResult = await dalQuery(CITAS_COL)
-        .eq(BOOKING_FIELDS.ORDER_ID, normalizedOrderId)
-        .eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.PENDING_LEDGER)
-        .limit(20)
-        .find(STRONG_READ);
-    const pendingRows = Array.isArray(pendingResult?.items) ? pendingResult.items : [];
+    // Checkout can race the Wix payment webhook. Native booking projection
+    // starts as PENDING_PAYMENT; a prior interrupted fiscal migration may leave
+    // PENDING_LEDGER. Both states are eligible only after Wix Orders confirms
+    // PAID below. Never infer payment from the CMS status itself.
+    const pendingResults = await Promise.all([
+        dalQuery(CITAS_COL)
+            .eq(BOOKING_FIELDS.ORDER_ID, normalizedOrderId)
+            .eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.PENDING_PAYMENT)
+            .limit(20)
+            .find(STRONG_READ),
+        dalQuery(CITAS_COL)
+            .eq(BOOKING_FIELDS.ORDER_ID, normalizedOrderId)
+            .eq(BOOKING_FIELDS.PAYMENT_STATUS, PAYMENT_STATUS.PENDING_LEDGER)
+            .limit(20)
+            .find(STRONG_READ),
+    ]);
+    const pendingRows = pendingResults.flatMap((result) =>
+        Array.isArray(result?.items) ? result.items : []
+    );
     if (!pendingRows.length) {
         return { orderId: normalizedOrderId, skipped: true, reason: "NO_PENDING_CITAS_PROJECTION" };
     }
