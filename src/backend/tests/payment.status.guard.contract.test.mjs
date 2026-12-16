@@ -5,16 +5,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(join(here, '..', 'citasManager.web.js'), 'utf8').replace(/\\r\\n/g, '\\n');
-const eventsSource = readFileSync(join(here, '..', 'events.js'), 'utf8').replace(/\\r\\n/g, '\\n');
-const eventLogSource = readFileSync(join(here, '..', 'eventLog.js'), 'utf8').replace(/\\r\\n/g, '\\n');
+const source = readFileSync(join(here, '..', 'citasManager.web.js'), 'utf8').replace(/\r\n/g, '\n');
+const eventsSource = readFileSync(join(here, '..', 'events.js'), 'utf8').replace(/\r\n/g, '\n');
+const eventLogSource = readFileSync(join(here, '..', 'eventLog.js'), 'utf8').replace(/\r\n/g, '\n');
 
 test('PAY-GUARD-01 rejects noncanonical booking states before payment reconciliation', () => {
   const validateStart = source.indexOf('async function _validatePaymentCitaSet(');
   const validateEnd = source.indexOf('async function _validatePaymentIdempotency(', validateStart);
   assert.ok(validateStart >= 0 && validateEnd > validateStart);
   const validator = source.slice(validateStart, validateEnd);
-  assert.match(validator, /BLOCKED_PAYMENT_STATES\\.has\\(bookingStatus\\)\\s*\\|\\|\\s*\\(bookingStatus\\s*&&\\s*!ALLOWED_PAYMENT_CONFIRMATION_STATES\\.has\\(bookingStatus\\)\\)/);
+  assert.match(validator, /BLOCKED_PAYMENT_STATES\.has\(bookingStatus\)\s*\|\|\s*\(bookingStatus\s*&&\s*!ALLOWED_PAYMENT_CONFIRMATION_STATES\.has\(bookingStatus\)\)/);
 
   const confirmStart = source.indexOf('export const confirmPayment = webMethod(');
   assert.ok(confirmStart >= 0);
@@ -25,20 +25,20 @@ test('PAY-GUARD-01 rejects noncanonical booking states before payment reconcilia
   assert.ok(validationIndex >= 0);
   assert.ok(orderIndex > validationIndex);
   assert.ok(reconcileIndex > orderIndex);
-  assert.doesNotMatch(confirmFlow, /registerBookingPayment|registrarEventoEconomico|dalInsert\\(/);
+  assert.doesNotMatch(confirmFlow, /registerBookingPayment|registrarEventoEconomico|dalInsert\(/);
 });
 
 test('PAY-GUARD-02 confirmation validates member ownership, dual pair and native order booking IDs', () => {
   const confirmStart = source.indexOf('export const confirmPayment = webMethod(');
   const confirmFlow = source.slice(confirmStart);
-  assert.match(confirmFlow, /Permissions\\.SiteMember/);
-  assert.match(confirmFlow, /_getCurrentMemberInfo\\(\\)/);
-  assert.match(confirmFlow, /_assertBookingOwner\\(cita, traceId, sessionMember\\)/);
-  assert.match(confirmFlow, /_findCitasByPairToken\\(pairToken\\)/);
-  assert.match(confirmFlow, /WIX_CATALOG_APP_IDS\\.BOOKINGS/);
-  assert.match(confirmFlow, /reconcilePendingCitasPaymentProjectionInternal\\(/);
+  assert.match(confirmFlow, /Permissions\.SiteMember/);
+  assert.match(confirmFlow, /_getCurrentMemberInfo\(\)/);
+  assert.match(confirmFlow, /_assertBookingOwner\(cita, traceId, sessionMember\)/);
+  assert.match(confirmFlow, /_findCitasByPairToken\(pairToken\)/);
+  assert.match(confirmFlow, /WIX_CATALOG_APP_IDS\.BOOKINGS/);
+  assert.match(confirmFlow, /reconcilePendingCitasPaymentProjectionInternal\(/);
   assert.doesNotMatch(confirmFlow, /cashMovementId|linkedBookingIds|taxBase:|taxAmount:/);
-  assert.match(source, /resolveOrderLedgerAmount\\(order\\)/);
+  assert.match(source, /resolveOrderLedgerAmount\(order\)/);
 });
 
 test('PAY-GUARD-03 canonical reconciler repairs partial CitasF2 projections without a second fiscal writer', () => {
@@ -49,20 +49,20 @@ test('PAY-GUARD-03 canonical reconciler repairs partial CitasF2 projections with
   assert.doesNotMatch(source, /_setCitasPaymentState|registerBookingPayment/);
 
   const recoveryStart = eventsSource.indexOf('export async function reconcilePendingCitasPaymentProjectionInternal(');
-  const recoveryEnd = eventsSource.indexOf('// ============================================================================\\n// WEBHOOK: BOOKING CONFIRMED', recoveryStart);
+  const recoveryEnd = eventsSource.indexOf('// ============================================================================\n// WEBHOOK: BOOKING CONFIRMED', recoveryStart);
   assert.ok(recoveryStart >= 0 && recoveryEnd > recoveryStart);
   const recovery = eventsSource.slice(recoveryStart, recoveryEnd);
-  assert.match(recovery, /PAYMENT_STATUS\\.PENDING_LEDGER/);
-  assert.match(recovery, /reconcilePaidCitasFromLedgerInternal\\(/);
+  assert.match(recovery, /PAYMENT_STATUS\.PENDING_LEDGER/);
+  assert.match(recovery, /reconcilePaidCitasFromLedgerInternal\(/);
   assert.match(recovery, /fiscalLedgerStatus = "PENDING_RECOVERY"/);
   assert.match(recovery, /fiscalLedgerStatus = "MANUAL_REVIEW_REQUIRED"/);
-  assert.match(recovery, /_markCitasPaidByBookingIds\\(/);
-  assert.match(eventLogSource, /\\.eq\\("transactionId", transactionId\\)/);
+  assert.match(recovery, /_markCitasPaidByBookingIds\(/);
+  assert.match(eventLogSource, /\.eq\("transactionId", transactionId\)/);
 });
 
 test('PAY-GUARD-04 confirmPayment rejects missing or malformed requested amounts before order lookup', () => {
-  assert.match(source, /const requestedAmount = parseFiniteNumber\\(payload\\?\\.amount\\)/);
-  assert.match(source, /requestedAmount === null \\|\\| requestedAmount <= 0/);
+  assert.match(source, /const requestedAmount = parseFiniteNumber\(payload\?\.amount\)/);
+  assert.match(source, /requestedAmount === null \|\| requestedAmount <= 0/);
   assert.match(source, /code: "INVALID_AMOUNT"/);
   assert.doesNotMatch(source, /_readPositiveAmount/);
 });
@@ -75,7 +75,7 @@ test('PAY-REFUND-01 refunds are idempotent, bounded by the original amount and p
   assert.match(eventsSource, /refundTaxBase/);
   assert.match(eventsSource, /refundTaxAmount/);
   assert.match(eventsSource, /REFUND_REJECTED_INTEGRITY/);
-  assert.match(eventsSource, /\\.limit\\(1000\\)/);
+  assert.match(eventsSource, /\.limit\(1000\)/);
 });
 
 test('PAY-REFUND-02 cumulative refund cap is revalidated under the shared fiscal ledger lock', () => {
