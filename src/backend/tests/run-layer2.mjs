@@ -40,6 +40,7 @@ const suites = [
   "data.hooks.test.mjs",
   "cmsDraftMaintenancePolicy.contract.test.mjs",
   "cmsDraftMaintenanceServerScope.contract.test.mjs",
+  "cmsMaintenanceDalWeb.contract.test.mjs",
   "aeatFiscalLedger.test.mjs",
   "tpv.physical-ledger.contract.test.mjs",
   "tpv.session-summary.core.test.mjs",
