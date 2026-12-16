@@ -29,6 +29,8 @@ import {
     TIPO_FACTURA,
     CONTROL_TYPE,
     TPV_LEDGER_SOURCE,
+    AEAT_TPV_FISCAL_WRITES_ENABLED,
+    LEGACY_CAJAS_FISCAL_WRITES_ENABLED,
     normalizeMovementKeys,
 } from "backend/internalConfig";
 
@@ -326,11 +328,19 @@ function _buildInternalFiscalChainPayload(movement, generatedAt) {
 }
 
 function _legacyFiscalWriterDisabled(traceId) {
+    // Defense in depth: legacy writes require their dedicated opt-in first,
+    // then the canonical AEAT fiscal-write gate. The implementation remains
+    // retired even if both flags are ever changed; these endpoints are tombstones.
+    const code = LEGACY_CAJAS_FISCAL_WRITES_ENABLED !== true
+        ? "LEGACY_FISCAL_WRITES_DISABLED"
+        : (AEAT_TPV_FISCAL_WRITES_ENABLED !== true
+            ? "AEAT_TPV_FISCAL_WRITES_DISABLED"
+            : "LEGACY_FISCAL_WRITER_RETIRED");
     return {
         status: "ERROR",
         data: null,
         error: {
-            code: "LEGACY_FISCAL_WRITES_DISABLED",
+            code,
             message: "El escritor fiscal legacy de cajas fue retirado; requiere migración al contrato fiscal canónico.",
             traceId: traceId || null,
         },
