@@ -74,8 +74,8 @@ La Fase 1 (T1.1–T1.4) está integrada en `main`: PR #1404 (`528582d7...`), PR 
 
 ### Evidencia ACL y automatizaciones M365 — 2026-12-17
 
-- [x] Leer metadatos de permisos de las ocho raíces SharePoint e identificar grupos: Propietarios=owner en todas; Integrantes=write en 01–04/06 y read en 08; Visitantes=read en 01–04/06; sin entradas explícitas de Integrantes/Visitantes en 05/07. `existingAccess/read` sin principal aparece en todas.
-- [ ] Aprobar mapa de roles para 05/07/08 y verificar acceso efectivo por usuario/grupo, incluyendo marian@ y admin@; comprobar lectura de gestor en fuentes y escritura solo en derivados. No modificar ACL hasta resolver el alcance de grupos Integrantes/Visitantes.
+- [x] Leer metadatos de permisos de las ocho raíces: Propietarios=owner en todas; Integrantes=write en 01–04/06 y read en 08; Visitantes=read en 01–04/06; sin entradas explícitas de Integrantes/Visitantes en 05/07. Primary/marian@ devuelve `existingAccess/read` en las ocho; ADMIN/admin@ devuelve una entrada `owner` sin principal expandido en las ocho.
+- [ ] Conciliar la diferencia de acceso observada entre Primary/marian@ (read) y ADMIN/admin@ (owner) con la política aprobada. Aprobar mapa de roles para 05/07/08 y validar lectura de gestor en fuentes/escritura solo en derivados. No modificar ACL hasta cerrar el alcance de Integrantes/Visitantes y cuentas individuales.
 - [ ] Verificar grant app-only de Wix `Sites.Selected: write` mediante el workflow protegido; la lectura delegada no es suficiente.
 - [ ] Configurar Environment `m365-qa-provision`, reviewers y secretos app-only; después ejecutar el workflow manual de provisión QA con confirmación `PROVISION_QA_TREE_ONLY` y realizar read-back.
 - [ ] Inventariar PA-01…PA-05: propietario, trigger, conexiones, referencias, permisos, destino, retries, concurrencia, idempotencia y escritor efectivo. En esta sesión no se inspeccionaron ni modificaron flujos de Power Automate.
