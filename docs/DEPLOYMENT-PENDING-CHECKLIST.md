@@ -25,7 +25,8 @@
 
 - [x] Los flujos antiguos de Power Automate del entorno `marianmadrid (default)` han sido eliminados; el entorno parte de cero (confirmación del operador).
 - [x] Las listas `MM_IntegrationEvents`, `MM_IntegrationReconciliation`, `MM_IntegrationDeadLetter` y `MM_IntegrationHealth` están creadas, alineadas con `docs/power-automate/SCHEMAS.md` y con herencia de permisos rota.
-- [ ] Crear únicamente los nuevos flujos aprobados desde el diseño PA-01..PA-05; revisar Flow ID, trigger, allowlist de rutas canónicas, acciones, propietario, conexiones, retries, concurrencia, idempotencia y escritor efectivo antes de activar.
+- [x] Crear PA-01..PA-05 como flujos manuales editables y ejecutar E2E sintético inicial + repetición deduplicada; evidencias y Flow IDs en `docs/audits/2026-12-17-POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md`.
+- [ ] Completar revisión de definición, allowlist de rutas canónicas, propietario, conexiones, retries, concurrencia, unicidad física e idempotencia antes de activar triggers automáticos.
 - [ ] Verificar PA-01..PA-05 contra `POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md` v1.2: no `_QA_SINTETICO`, no creación de carpetas, no escrituras de archivos, laboral bajo `07/AAAA/Registros_Horarios_Mensuales/MM`.
 - [x] Implementado en `main` el endpoint GET-only versionado `get_rawSourceReconcile`, autenticado por `MM_RAW_RECONCILE_API_TOKEN`, lectura fuerte y respuesta minimizada con join de recibos.
 - [ ] Provisionar `MM_RAW_RECONCILE_API_TOKEN` en Wix Secrets Manager, sincronizar el backend en Wix Draft/Preview y probar 401/403, paginación, filtros, minimización y read-back autenticado. No publicar ni declarar conciliación Runtime hasta aprobación.
@@ -103,7 +104,8 @@ gh secret set WIX_TPV_NON_STAFF_STORAGE_STATE_JSON --repo nachoortegazgz/marianm
 
 ### Orden PA
 
-- [ ] Crear PA-04 y PA-05 con estado inicial `OFF`, siguiendo las especificaciones versionadas. No activar flujos hasta validar propietarios, conexiones, idempotencia, concurrencia y escritor único.
+- [x] PA-04 y PA-05 creados como base editable. Estado técnico `Started`, pero únicamente con trigger manual Request/Button; no tienen Recurrence ni trigger de SharePoint.
+- [ ] No activar triggers automáticos hasta validar propietarios, conexiones, idempotencia, concurrencia, ACL e índice único. No interpretar `Started` como ingestión automática.
 
 ### Fiscal
 
@@ -112,3 +114,15 @@ gh secret set WIX_TPV_NON_STAFF_STORAGE_STATE_JSON --repo nachoortegazgz/marianm
 - [ ] Mantener `MM_FISCAL_ISSUER_CONFIG` sin cargar hasta completar los datos fiscales oficiales y la revisión legal.
 
 No publicar Wix, no activar captura RAW, no habilitar escritores AEAT/TPV/caja/fichaje y mantener `RELEASE: NO-GO`.
+
+
+## Addendum — auditoría de ejecución, impacto y deuda — 17-12-2026
+
+La auditoría de ejecución más reciente está en [PROJECT-ACTIONS-EXECUTION-AUDIT.md](audits/2026-12-17-PROJECT-ACTIONS-EXECUTION-AUDIT.md). Sustituye el estado anterior de PA-01..PA-05 y conserva como pendientes los gates que no han sido acreditados.
+
+- PA-01..PA-05: cinco flujos existentes, todos Started con trigger manual Button; diez ejecuciones tenant (una de inserción y una repetición deduplicada por flujo) con estado Succeeded. Las filas sintéticas permanecen en las listas técnicas como evidencias.
+- No se ha habilitado trigger automático ni escritor Wix/Graph. La deduplicación read-before-write se probó secuencialmente; sin unicidad física no se acredita concurrencia.
+- El inventario de código declara 17 jobs en `src/backend/jobs.config`; la paridad de 17 exports está cubierta por `crons.jobsConfigParity.test.mjs`. Esto no demuestra que los 17 schedules estén instalados/activos en Wix.
+- La rama de auditoría tiene cuatro workflows CI SUCCESS en el último head; npm audit y artefactos se omiten en pull_request. Los workflows Runtime Wix no se ejecutaron.
+- ChatGPT tiene una tarea activa de revisión documental semanal; las otras dos tareas de automatización del inventario están desactivadas/finalizadas o pausadas.
+- RELEASE permanece NO-GO. Mantener sin cambios los gates fiscales, comerciales, RAW y de fichaje.
