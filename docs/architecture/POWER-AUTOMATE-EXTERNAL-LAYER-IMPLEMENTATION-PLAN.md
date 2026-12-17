@@ -159,7 +159,7 @@ El replay de RawSourceOutbox y el backfill histórico son procesos distintos. `r
 
 **Estado:** diseño documentado; backfill no implementado ni ejecutado. El booking demo af76060d-c8d4-4a7c-b7f6-c115692a0155 no se debe convertir en evento de negocio real; solo podría usarse como fixture QA claramente sintético.
 
-## 6. Seguridad y ALM
+## 7. Seguridad y ALM
 
 - PA: lectura de la biblioteca y escritura únicamente en listas técnicas aprobadas. Sin permisos para crear/modificar/eliminar archivos o carpetas.
 - Wix Graph: único writer de archivos RAW, con grant/ACL efectivos verificados y gates independientes. El código actual permanece cerrado por configuración; CI verde no habilita runtime.
@@ -168,7 +168,7 @@ El replay de RawSourceOutbox y el backfill histórico son procesos distintos. `r
 - Todos los flujos apagados hasta pruebas y aprobación. PA-02/05 manuales inicialmente.
 - Exportar solución Power Platform real a GitHub solo después de obtenerla del tenant; no crear placeholders que parezcan exports reales.
 
-## 7. Aceptación y pruebas
+## 8. Aceptación y pruebas
 
 | Caso | Esperado |
 |---|---|
@@ -185,7 +185,7 @@ El replay de RawSourceOutbox y el backfill histórico son procesos distintos. `r
 | PA sin permiso sobre biblioteca | Cualquier mutación devuelve 403 |
 | PA escribe en lista técnica aprobada | Solo operación explícitamente permitida |
 
-## 8. Estado y siguientes gates
+## 9. Estado y siguientes gates
 
 **Comprobado en código/documentación:** router de diez dominios; transporte RAW con allowlist canónica; ocho raíces físicas observadas y QA eliminado; rutas de inventario y laboral diferenciadas; outbox Wix con claves, hashes y recibos.
 
