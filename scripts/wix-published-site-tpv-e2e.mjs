@@ -58,7 +58,7 @@ function createRecordMarker() {
     }).format(new Date()).replace(/-/g, "");
     const uniquePart = randomInt(0, 36 ** 7).toString(36).toUpperCase().padStart(7, "0");
     const marker = `QA-${datePart}-${uniquePart}`;
-    if (!isPruebaMarker(marker)) throw new Error("QA_RECORD_MARKER_GENERATION_FAILED");
+    if (!isQaMarker(marker)) throw new Error("QA_RECORD_MARKER_GENERATION_FAILED");
     return marker;
 }
 
