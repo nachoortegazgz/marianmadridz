@@ -7,10 +7,9 @@ function cleanText(value, maxLength = 120) {
 }
 
 async function resolveOperatorDisplayMapping(identity, traceId) {
-    const memberId = identity?.identityKind === "MEMBER"
-        ? cleanText(identity?.subjectId, 128)
-        : "";
-    if (!memberId) {
+    const identityType = identity?.identityKind || identity?.subjectType;
+    const subjectId = cleanText(identity?.subjectId, 128);
+    if (!subjectId || !["USER", "MEMBER"].includes(identityType)) {
         return {
             memberId: null,
             staffMemberId: null,
@@ -21,7 +20,11 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
 
     try {
         const directory = await listStaff(traceId);
-        const matches = directory.filter((staff) => staff.memberId === memberId);
+        const matches = directory.filter((staff) => (
+            identityType === "MEMBER"
+                ? staff.memberId === subjectId
+                : staff.wixUserId === subjectId
+        ));
         if (matches.length !== 1) {
             const status = matches.length > 1 ? "AMBIGUOUS" : "UNMAPPED";
             if (status === "AMBIGUOUS") {
@@ -32,7 +35,7 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
                 });
             }
             return {
-                memberId,
+                memberId: identityType === "MEMBER" ? subjectId : null,
                 staffMemberId: null,
                 operatorDisplayName: null,
                 attributionStatus: status,
@@ -42,7 +45,7 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
         const staff = matches[0];
         const displayName = cleanText(staff.displayName);
         return {
-            memberId,
+            memberId: identityType === "MEMBER" ? subjectId : null,
             staffMemberId: cleanText(staff.staffMemberId, 128) || null,
             operatorDisplayName: displayName || null,
             attributionStatus: displayName ? "MAPPED" : "UNMAPPED",
@@ -54,7 +57,7 @@ async function resolveOperatorDisplayMapping(identity, traceId) {
             errorCode: cleanText(error?.code || error?.message || "BOOKINGS_STAFF_LOOKUP_FAILED", 100),
         });
         return {
-            memberId,
+            memberId: identityType === "MEMBER" ? subjectId : null,
             staffMemberId: null,
             operatorDisplayName: null,
             attributionStatus: "UNAVAILABLE",
