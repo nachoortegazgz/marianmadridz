@@ -1,11 +1,11 @@
-name: Wix Editor Preview — authenticated TPV read-only
+name: Wix Test Site — authenticated TPV read-only (shared collections)
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
   workflow_dispatch:
     inputs:
       preview_url:
-        description: "Wix Editor Preview URL for the custom TPV route"
+        description: "Wix Test Site URL for the custom TPV route"
         required: true
         type: string
         default: "https://www.marianmadrid.es/tpv?rc=test-site"
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   preview-authenticated-readonly:
-    name: Wix Editor Preview — authenticated TPV read-only
+    name: Wix Test Site — authenticated TPV read-only (shared collections)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -32,7 +32,7 @@ jobs:
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
       WIX_TPV_E2E_REPORT: tpv-preview-summary.json
-      WIX_TPV_ENVIRONMENT: WIX_EDITOR_PREVIEW
+      WIX_TPV_ENVIRONMENT: WIX_TEST_SITE
       PLAYWRIGHT_CHANNEL: msedge
 
     steps:
@@ -143,7 +143,7 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
-      - name: Run authenticated read-only TPV checks against Wix Editor Preview
+      - name: Run authenticated read-only TPV checks against Wix Test Site (shared collections)
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
@@ -177,7 +177,7 @@ jobs:
           console.log("- Result: " + report.result);
           console.log("- HTTP: " + report.tpvPageHttpStatus);
           console.log("- Business writes: " + report.businessWebMethodsInvoked);
-          console.log("- CMS Sandbox confirmed: " + report.safeQaAnnotation?.cmsSandboxConfirmed);
+          console.log("- Data plane: " + report.dataEnvironment);
           console.log("- Safe annotation: " + report.safeQaAnnotation?.markerFormat + "; writesEnabled=" + report.safeQaAnnotation?.writesEnabled);
           console.log("- QA-001 non-staff backend denial: executed=" + report.qa001.executed + "; passed=" + report.qa001.passed + "; outcome=" + report.qa001.outcome + "; FORBIDDEN=" + (report.qa001.forbidden === true) + "; requiresReconciliation=" + report.qa001.requiresReconciliation);
           console.log("- Session open / sale / payment / refund / Z: none");
