@@ -38,7 +38,7 @@ function normalizeSystemInfo(v){
  const producerTaxId=text(v.taxId,"sifConfig.taxId",20).toUpperCase();
  if(!/^[A-Z0-9]{9}$/.test(producerTaxId))fail("AEAT_SNAPSHOT_SIF_PRODUCER_TAX_ID_SHAPE_INVALID");
  const fechaInicioVerifactu=text(v.fechaInicioVerifactu,"sifConfig.fechaInicioVerifactu",10);
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(fechaInicioVerifactu))fail("AEAT_SNAPSHOT_SIF_DATE_INVALID");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(fechaInicioVerifactu))fail("AEAT_SNAPSHOT_SIF_DATE_INVALID");
  return{producerTaxId,producerLegalName:text(v.legalName,"sifConfig.legalName",120),softwareName:text(v.sistemaInformaticoNombre,"sifConfig.sistemaInformaticoNombre",30),softwareId:id,version:text(v.verifactuVersion,"sifConfig.verifactuVersion",50),installationNumber:text(v.numeroInstalacion,"sifConfig.numeroInstalacion",100),verifactuOnlyUse:flag(v.tipoUsoPosibleSoloVerifactu,"tipoUsoPosibleSoloVerifactu"),multiTaxpayerUse:flag(v.tipoUsoPosibleMultiOT,"tipoUsoPosibleMultiOT"),multipleTaxpayersIndicator:flag(v.indicadorMultiplesOT,"indicadorMultiplesOT"),fechaInicioVerifactu};
 }
 function normalizeRecipient(v,f="recipient"){if(v==null)return null;object(v,f);keys(v,["taxId","legalName","validated","isBusiness"],f);if(v.validated!==true)fail("AEAT_SNAPSHOT_RECIPIENT_NOT_VALIDATED");const id=text(v.taxId,f+".taxId",20).toUpperCase();if(!/^[A-Z0-9]{9}$/.test(id))fail("AEAT_SNAPSHOT_RECIPIENT_TAX_ID_SHAPE_INVALID");if(v.isBusiness!==undefined&&typeof v.isBusiness!=="boolean")fail("AEAT_SNAPSHOT_RECIPIENT_KIND_INVALID");const out={taxId:id,legalName:text(v.legalName,f+".legalName",120),validated:true};if(v.isBusiness!==undefined)out.isBusiness=v.isBusiness;return out;}
