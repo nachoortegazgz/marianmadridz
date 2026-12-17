@@ -1,5 +1,9 @@
 # Estado vigente — 17/12/2026 03:40 CET
 
+## Baseline funcional histórica verificada
+
+- **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (referencia histórica de aceptación funcional; no sustituye al HEAD actual ni acredita pruebas online).
+
 ## Baseline GitHub verificada
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
@@ -31,7 +35,7 @@ No activar captura RAW, entrega Graph, escritores fiscales, fichaje, notificacio
 
 ## Fase 1 — Core, CMS y TPV
 
-La implementación y los contratos offline integrados en main tienen CI verde. La política CMS Draft es allowlisted y no habilita colecciones Wix Apps ni acceso anónimo. La validación Wix Runtime, sincronización real Velo y comprobación de Draft siguen pendientes. No confundir éxito offline con aceptación runtime.
+El modelo de caja mantiene la misma colección física `MovimientosCaja`; No hay dos colecciones físicas ni una caja unificada. La implementación y los contratos offline integrados en main tienen CI verde. La política CMS Draft es allowlisted y no habilita colecciones Wix Apps ni acceso anónimo. La validación Wix Runtime, sincronización real Velo y comprobación de Draft siguen pendientes. No confundir éxito offline con aceptación runtime.
 
 ## Fase 2 — Wix Preview / Runtime
 
@@ -68,4 +72,4 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 
 **Repositorio:** consolidado; 0 PR abiertas; CI de main 3/3 SUCCESS.  
 **Integración Wix Runtime/M365/AEAT:** aceptación incompleta.  
-**Release:** **NO-GO**. Mantener fail-closed y no habilitar escrituras comerciales, fiscales o externas.
+**Release:** **NO-GO**. Release comercial permanece **NO-GO**. Mantener fail-closed y no habilitar escrituras comerciales, fiscales o externas.
