@@ -100,3 +100,8 @@ Secuencia de GO:
 
 ---
 **Mantenimiento:** toda actualización debe indicar fecha, SHA y evidencia. Diferenciar implementación, configuración, permisos, ejecución y prueba física.
+
+
+## Actualización 2026-12-17 — Power Automate
+
+El catálogo normativo único PA-01..PA-05 se define en [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12](../architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). Las propuestas anteriores PA-01 de correo de proveedores, PA-04 de carpetas QA, PA-02B/Cierre Z, C3 y evidencia laboral quedan fuera del catálogo. No se afirma que los cinco flujos nuevos existan en el tenant. Los flujos históricos mencionados por el usuario siguen sin definición inspeccionada y no se eliminan/desactivan sin inventario y análisis de dependencias.
