@@ -32,7 +32,6 @@ jobs:
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
       WIX_TPV_E2E_REPORT: tpv-preview-summary.json
-      WIX_TPV_ENVIRONMENT: WIX_TEST_SITE
       PLAYWRIGHT_CHANNEL: msedge
 
     steps:
