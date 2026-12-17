@@ -32,6 +32,10 @@ test("PowerShell QA provisioner mirrors all ten router domains and isolated root
   assert.match(script, /07_Laboral_RD8_2019\/01_Fuentes_Atomicas_Raw/);
   assert.match(script, /08_Auditoria_y_Trazabilidad\/01_Fuentes_Atomicas_Raw/);
   assert.match(script, /\$RawDomains/);
+  assert.match(script, /_QA_SINTETICO/);
+  assert.match(script, /Movimientos_Fuente\/\$year\/\$month/);
+  assert.match(script, /Registros_Horarios_Mensuales\/\$month/);
+  assert.match(script, /\$paths\.Add\("08_Auditoria_y_Trazabilidad\/01_Fuentes_Atomicas_Raw\/\$domain\/\$year\/\$month"\)/);
   const functionalRoots = [
     "01_Facturacion_Emitida", "02_Facturacion_Recibida_Proveedores",
     "03_Cierres_Z_Diarios", "04_Libros_Registro_AEAT",
