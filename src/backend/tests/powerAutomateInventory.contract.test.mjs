@@ -21,5 +21,5 @@ test("Power Automate inventory is read-only and scoped to the exact default envi
   assert.match(script, /PermissionsChanged = \$false/);
   assert.doesNotMatch(script, /\b(Set|Enable|Disable|Remove|New)-AdminFlow\b/i);
   assert.doesNotMatch(script, /ClientSecret|Password\s*=|ConvertTo-SecureString/i);
-  assert.doesNotMatch(script, /Export-PowerApp|FlowDefinition|connectionParameters/i);
+  assert.doesNotMatch(script, /\bGet-Flow\b|Export-PowerApp|connectionParameters/i);
 });
