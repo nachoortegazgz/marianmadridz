@@ -291,7 +291,7 @@ RELEASE = NO-GO
 - Asignaciones Graph observadas en las ocho carpetas RAW terminales: grupo `Integrantes de la Marian Madrid - Archivo de Cumplimiento` (principalId 5) = `read`; propietarios = `owner`; `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` = `write`. El resumen de permisos no acredita ACL recursiva completa, herencia efectiva ni el grant app-only de Wix.
 - En la partición de inventario se observa `Integrantes=write`; en la partición laboral 2026 no aparece una asignación de Integrantes. No se modificaron ACL, grupos, archivos, carpetas ni listas.
 - Los listados de las particiones mensuales devuelven cero elementos. No se han creado carpetas 2027/01 ni se ha usado la biblioteca como zona de pruebas.
-- Existen las cuatro listas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter y MM_IntegrationHealth; todas devuelven 0 filas. El conector de lectura no expone columnas cuando están vacías, por lo que esquema físico e ACL por lista siguen sin verificarse. FlowStudio permite inventario admin de flows (0) y lectura/actualización de existentes; no hay acción directa de creación de flows en las herramientas expuestas.
+- Existen las cuatro listas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter y MM_IntegrationHealth; todas devuelven 0 filas. El esquema dinámico de SharePoint ha expuesto 15/9/11/10 columnas físicas, tipos, required y Choices. Title es el único campo required; las claves idempotentes aparecen opcionales. Indexed/EnforceUniqueValues y ACL por lista siguen sin verificarse. Result carece de cuatro estados previstos en el plan y Domain incluye el valor adicional rejected. FlowStudio permite inventario admin de flows (0), lectura y actualización; update_live_flow puede crear, pero no se ha usado para crear flujos.
 
 ### Estado de puertas
 
@@ -318,7 +318,7 @@ RELEASE = NO-GO
 ### Gates pendientes
 
 - App-only Sites.Selected del principal Wix y MM_RAW_RECONCILE_API_TOKEN no verificados funcionalmente.
-- Esquema físico y ACL por lista de las cuatro MM_Integration* no verificados.
+- Columnas, tipos y Choices de las cuatro MM_Integration* verificados; Indexed/EnforceUniqueValues y ACL efectiva por lista siguen NOT VERIFIED. Corregir Choice Result y decidir Domain=rejected antes de despliegue.
 - PA-01..PA-05 no desplegados; el entorno Default muestra 0 flows.
 - Backfill histórico, Wix Runtime, entrega Graph create-only, read-back SHA-256 y reconciliación end-to-end pendientes.
 - Mantener Release NO-GO; no sincronizar el branch con Wix ni activar writers.
