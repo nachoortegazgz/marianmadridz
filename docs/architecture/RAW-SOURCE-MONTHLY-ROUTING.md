@@ -65,6 +65,12 @@ La raíz 05_Paquetes_Gestoria_Trimestral se reserva a derivados; nunca recibe en
 
 `rawSharePointRouting.js` es la SSOT ejecutable. El transporte RAW valida exactamente sus diez rutas y no inserta prefijo QA. Las ocho rutas operativas residen bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`; inventario bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`; laboral bajo `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`. El router no provisiona carpetas; las particiones año/mes deben existir y comprobarse mediante GET antes de una entrega autorizada.
 
+## Selector de destino y autorización de escritura
+
+`EXPORT_TARGET_MODE` es un selector de política con valor inicial `QA_SINTETICO`; no cambia la ruta física. Ambos modos resuelven exclusivamente rutas relativas a la biblioteca canónica `MarianMadrid_RegistroFiscal`, sin prefijo `_QA_SINTETICO` ni fallback hacia otras bibliotecas. El aislamiento QA se aplica por identidad/entorno, secretos y permisos del transporte, no mediante una segunda jerarquía física.
+
+Una solicitud explícita de destino `PRODUCTION` mientras la configuración permanezca en `QA_SINTETICO` se rechaza en el writer antes de reservar outbox o invocar Graph, devuelve `403` y solicita una alerta deduplicada en `ControlOperativo`. El selector nunca anula `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE=disabled`, los gates AEAT ni la aprobación de despliegue. Si no puede persistirse la alerta, la operación continúa bloqueada y devuelve la laguna de auditoría.
+
 ## Custodia de los datos originales
 
 - Un evento fuente por registro/evento original; conservar eventId, eventType, IDs de origen, revisión, valores, tipos, ausentes/null, arrays, precisión, timestamps y zona horaria tal como los proporciona el sistema.
