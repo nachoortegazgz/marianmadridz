@@ -74,5 +74,5 @@ test("read-only parity remains GET-only and SHA-256 hashes exact downloaded byte
 
   const bytes = Buffer.from([0, 1, 2, 127, 128, 255]);
   const expected = createHash("sha256").update(bytes).digest("hex");
-  assert.equal(expected, "7b5b2b1f5f8b5a0e2e8a4c9f3f5b2e0c8f7e7b6c5a4d3e2f1a0b9c8d7e6f5a4b".slice(0, 64));
+  assert.equal(expected, "da2cb6ad175bc966de5e79c6e16777f8a98b610c2424a894132df2815be50677".slice(0, 64));
 });
