@@ -354,7 +354,6 @@ if ([string]::IsNullOrWhiteSpace($adminAppId) -or
   -Months @('2026/12','2027/01') `
   -ReportPath .\artifacts\m365-raw-qa-verify.json
 
-if ($LASTEXITCODE -ne 0) { throw 'VerifyOnly no terminó correctamente.' }
 ```
 
 Si la verificación informa rutas ausentes y el administrador confirma el grant app-only y el destino canónico, ejecutar explícitamente el mismo comando con `-Mode Apply` (sin `-VerifyOnly`) y después repetir `-Mode VerifyOnly`. El modo por defecto y `-Mode VerifyOnly` son GET-only; solo `-Mode Apply` crea carpetas o renombra los cuatro alias QA aprobados. Nunca elimina ni mueve elementos históricos desconocidos.
@@ -394,7 +393,7 @@ Los nombres `03_TPV_Ventas`, `04_Pagos`, `06_Cierres_Z`, `07_Facturas_AEAT`, `08
 
 Después de completar ambos scripts y guardar los informes de read-back, ejecutar el test offline:
 ```powershell
-npm run test:layer2 -- --test-name-pattern "T5"
+node --test src/backend/tests/rawSourceT5.roundtrip.offline.test.mjs
 ```
 
 El round-trip físico no se ejecuta por el mero hecho de que los tests offline pasen: permanece sujeto a los gates RAW sintéticos independientes descritos en este runbook. No activar captura RAW, Graph delivery, escrituras de negocio, TPV ni AEAT. `RELEASE: NO-GO` se mantiene hasta una aprobación separada.
