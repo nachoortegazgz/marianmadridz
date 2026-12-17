@@ -2,7 +2,7 @@
 
 ## Dictamen
 
-**La implementación PA sigue incompleta, pero hay una superficie de lectura y administración de flows expuesta a esta sesión mediante FlowStudio.** El inventario admin del entorno Default-f1524d4e-8509-4e25-b280-dc69d338c1f5 devuelve 0 flows. Las conexiones y los metadatos de entorno son consultables; se puede leer/actualizar flows existentes, pero no se ha creado ni activado ninguno. El inventario de 0 flows debe interpretarse junto con la confirmación previa del operador de que los flows heredados se eliminaron. No se ha probado aún la creación de un flow nuevo.
+**La implementación PA sigue incompleta, pero hay una superficie de lectura y administración de flows expuesta a esta sesión mediante FlowStudio.** El inventario admin del entorno Default-f1524d4e-8509-4e25-b280-dc69d338c1f5 devuelve 0 flows. Las conexiones y los metadatos de entorno son consultables; se puede leer/actualizar flows existentes, pero no se ha creado ni activado ninguno. El inventario de 0 flows debe interpretarse junto con la confirmación previa del operador de que los flows heredados se eliminaron. FlowStudio expone update_live_flow, que crea un flow nuevo si se omite flowName; la capacidad está confirmada por su esquema, pero no se ha invocado y no se ha creado ningún flow.
 
 Se ejecutaron lecturas reales de Wix y SharePoint para cerrar los prerequisitos técnicos y detectar bloqueos concretos. No se modificaron flujos, listas, carpetas, permisos, conexiones ni datos.
 
