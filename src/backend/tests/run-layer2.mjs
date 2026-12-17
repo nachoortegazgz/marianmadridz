@@ -21,6 +21,7 @@ const suites = [
   "sharePointGraph.offline.integration.test.mjs",
   "rawSourceT5.roundtrip.offline.test.mjs",
   "rawSharePointRouting.test.mjs",
+  "rawSourceRouting.test.mjs",
   "rawSourceRoutingProvisioner.contract.test.mjs",
   "rawSharePointFullAlignment.contract.test.mjs",
   "m365QaProvisionWorkflow.contract.test.mjs",
