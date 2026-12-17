@@ -59,6 +59,7 @@ test("RAW Bookings captures every supported native lifecycle event without renam
         assert.equal(captured.sourceRecordId, BOOKING_ID);
         assert.equal(captured.sourceRevision, "7");
         assert.equal(captured.occurredAt, "2026-12-17T10:15:30.000Z");
+        assert.equal(captured.occurredAtSource, "source_event");
         assert.equal(captured.eventKey.includes("WIX_BOOKINGS_V2"), true);
         assert.equal(captured.rawPayload.bookingId, BOOKING_ID);
         assert.equal(captured.rawPayload.bookingStatus, status);
