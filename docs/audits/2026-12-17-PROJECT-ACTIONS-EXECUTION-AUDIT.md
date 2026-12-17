@@ -162,3 +162,16 @@ No declarar la auditoría completa ni release GO hasta:
 8. Mantener los datos de prueba identificados; retirar únicamente artefactos cuya eliminación haya sido aprobada y cuyo efecto colateral se haya descartado.
 
 **Resultado final:** avances de código y PA documentados y parcialmente verificados; ejecución completa del proyecto NO acreditada. No fusionar, publicar ni abrir gates.
+
+
+## 11. Wix CMS RawSourceOutbox — read-back conectado — 17-12-2026 20:18 CET
+
+Consulta exclusivamente GET/COUNT mediante la conexión Wix al siteId `188bed94-177c-4bc9-a9f0-35080d874f3e`; no se modificaron colecciones, elementos ni índices.
+
+- `GET /data/v2/collections`: 45 colecciones devueltas; `RawSourceOutbox` existe con displayName `RAW Source Outbox — eventos originales`, revisión 19 y 35 campos.
+- Permisos reales devueltos por la colección: `read=ADMIN`, `insert=ADMIN`, `update=ADMIN`, `remove=ADMIN`.
+- `serialized`: TEXT, encrypted=true, immutable=true. `eventKey`, `contentChecksum`, `recordType`, `occurredAt`, `eventId`, `createdAt`, `environment`, `status`, `fileName`, `relativePath` y `sourceDomain` constan como required e immutable. `idempotencyKey` también es required, pero su flag physical immutable es false; varios campos de proyección/entrega son mutables a nivel de esquema. El permiso ADMIN y el patrón insert-only del adapter limitan el acceso, pero no equivalen a una prueba Runtime de inmutabilidad.
+- `POST /wix-data/v2/items/count`: totalCount=0 en el site consultado.
+- `GET /wix-data/v2/indexes?dataCollectionId=RawSourceOutbox`: dos índices ACTIVE de sistema: `_createdDate DESC` y `_id ASC`. No hay índice custom unique para `eventKey`.
+- El código reserva eventos con `_id = raw_ + SHA256(eventKey)` y usa insert/read-back. El índice no-unique de sistema sobre `_id` no acredita por sí mismo la semántica de colisión; la unicidad primaria de `_id` y el comportamiento ante respuesta perdida deben probarse en Runtime con un registro QA. No crear un índice unique sobre `eventKey`: eventos y recibos comparten eventKey por diseño.
+- Resultado: colección y esquema conectados verificados; persistencia, colisión de `_id`, lectura fuerte y recuperación siguen sin E2E Runtime. Mantener `RAW_SOURCE_CAPTURE_MODE=disabled` y `EXTERNAL_INTEGRATION_READ_ONLY=true`.
