@@ -51,18 +51,19 @@ function normalizeAfter(value) {
     return timestamp;
 }
 
-function projectRecord(record) {
+function projectRecord(record, receipt = null) {
     const occurredAt = record?.occurredAt instanceof Date
         ? record.occurredAt.toISOString()
         : (typeof record?.occurredAt === "string" ? record.occurredAt : null);
-    const deliveredAt = record?.deliveredAt instanceof Date
-        ? record.deliveredAt.toISOString()
-        : (typeof record?.deliveredAt === "string" ? record.deliveredAt : null);
+    const receiptDate = receipt?.deliveredAt;
+    const deliveredAt = receiptDate instanceof Date
+        ? receiptDate.toISOString()
+        : (typeof receiptDate === "string" ? receiptDate : null);
     return {
         eventId: record?.eventId || null,
         eventKey: record?.eventKey || null,
         sourceDomain: record?.sourceDomain || null,
-        deliveryStatus: record?.deliveryStatus || null,
+        deliveryStatus: receipt ? "DELIVERED" : (record?.deliveryStatus || "PENDING"),
         contentChecksum: record?.contentChecksum || null,
         relativePath: record?.relativePath || null,
         fileName: record?.fileName || null,
@@ -153,7 +154,30 @@ export function createRawSourceReconcileHandler({
                 offset,
                 consistency: CONSISTENCY.STRONG,
             });
-            const items = Array.isArray(page?.items) ? page.items.map(projectRecord) : [];
+            const eventRows = Array.isArray(page?.items) ? page.items : [];
+            const eventKeys = eventRows
+                .map((record) => record?.eventKey)
+                .filter((eventKey) => typeof eventKey === "string" && eventKey);
+            const receiptRows = eventKeys.length > 0
+                ? await query({
+                    dataCollectionId: BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX,
+                    filter: wql.and(
+                        wql.eq("recordType", "RAW_SOURCE_DELIVERY_RECEIPT"),
+                        wql.in("eventKey", eventKeys)
+                    ),
+                    sort: [{ fieldName: "deliveredAt", order: "DESC" }],
+                    limit: Math.min(MAX_LIMIT, eventKeys.length),
+                    offset: 0,
+                    consistency: CONSISTENCY.STRONG,
+                })
+                : { items: [] };
+            const receiptsByEventKey = new Map(
+                (Array.isArray(receiptRows?.items) ? receiptRows.items : [])
+                    .map((receipt) => [receipt.eventKey, receipt])
+            );
+            const items = eventRows.map((record) =>
+                projectRecord(record, receiptsByEventKey.get(record.eventKey) || null)
+            );
             const hasNext = page?.hasNext === true;
             const nextOffset = hasNext ? offset + items.length : null;
             return result(200, {
