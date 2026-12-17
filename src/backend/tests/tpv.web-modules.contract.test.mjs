@@ -801,6 +801,9 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
     assert.match(first.manifest.exportId, /^PRUEBA-\d{8}-C3Q4MMX-MM-C3-ACCOUNTING-2026-Q4-V1\.1\.0$/);
     assert.equal(first.manifest.artifactId, second.manifest.artifactId);
     assert.equal(first.manifest.contentChecksum, second.manifest.contentChecksum);
+    const later = buildQuarterlyRegistryPackage({ ...input, generatedAt: "2026-11-28T12:00:00.000Z" });
+    assert.equal(later.manifest.exportId, first.manifest.exportId);
+    assert.equal(later.manifest.artifactId, first.manifest.artifactId);
     assert.equal(first.manifest.recordCount, 1);
     assert.equal(first.manifest.deliveryStatus, "PREPARED_NOT_DELIVERED");
     assert.equal(first.manifest.dataClassification, "SYNTHETIC_TEST");
