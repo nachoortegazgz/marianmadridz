@@ -20,6 +20,7 @@ const suites = [
   "rawSourceT5.roundtrip.offline.test.mjs",
   "rawSharePointRouting.test.mjs",
   "rawSourceRoutingProvisioner.contract.test.mjs",
+  "rawSharePointFullAlignment.contract.test.mjs",
   "m365QaProvisionWorkflow.contract.test.mjs",
   "powerAutomateInventory.contract.test.mjs",
   "powerAutomateInventory.contract.test.mjs",

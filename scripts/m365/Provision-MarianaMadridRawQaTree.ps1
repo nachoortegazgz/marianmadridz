@@ -2,6 +2,7 @@
 #requires -Modules Microsoft.Graph.Authentication
 [CmdletBinding()]
 param(
+    [ValidateSet('VerifyOnly', 'Apply')][string]$Mode = 'VerifyOnly',
     [switch]$VerifyOnly,
     [Parameter(Mandatory)][string]$AdminAppId,
     [Parameter(Mandatory)][string]$CertificateThumbprint,
@@ -11,6 +12,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($VerifyOnly -and $Mode -eq 'Apply') { throw 'Usa -Mode VerifyOnly o -Mode Apply, no ambos.' }
+$apply = ($Mode -eq 'Apply') -and -not $VerifyOnly
 $TenantId = 'f1524d4e-8509-4e25-b280-dc69d338c1f5'
 $SiteId = 'marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba'
 $DriveId = 'b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'
@@ -44,7 +47,8 @@ $RawDomains = @(
 )
 
 # Contract guard: eight approved operational folders under 08, plus isolated
-# inventory (06) and labor (07) routes. Never rename or move historical folders.
+# inventory (06) and labor (07) routes. Only explicit QA legacy aliases below
+# may be renamed, preserving the existing folder item and all descendants.
 if ($RawDomains.Count -ne 8 -or @($RawDomains | Select-Object -Unique).Count -ne 8) {
     throw 'El mapa raw aprobado debe contener exactamente ocho dominios únicos bajo 08.'
 }
@@ -205,10 +209,48 @@ function Resolve-QaPath {
     }
 }
 
+# Canonicalize known legacy labels only below the approved QA RAW operational root.
+# VerifyOnly reports aliases as missing canonical paths; Apply renames the same
+# SharePoint DriveItem after confirming the canonical target does not exist.
+$create = $apply
+$operationalRawRoot = Resolve-QaPath -RelativePath '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw' -Create:$create
+$legacyAliases = @(
+    [pscustomobject]@{ Canonical = '03_Pagos_Transacciones'; Legacy = '04_Pagos' },
+    [pscustomobject]@{ Canonical = '04_TPV'; Legacy = '03_TPV_Ventas' },
+    [pscustomobject]@{ Canonical = '06_Devoluciones_Reembolsos'; Legacy = '08_Devoluciones' },
+    [pscustomobject]@{ Canonical = '07_Facturas'; Legacy = '07_Facturas_AEAT' }
+)
+$legacyResults = if (-not $operationalRawRoot.ItemId) {
+    @($legacyAliases | ForEach-Object {
+        [pscustomobject]@{ Legacy = $_.Legacy; Canonical = $_.Canonical; Status = 'PARENT_MISSING' }
+    })
+} else {
+    foreach ($alias in $legacyAliases) {
+    $canonical = Get-ChildFolder -ParentId ([string]$operationalRawRoot.ItemId) -Name $alias.Canonical
+    $legacy = Get-ChildFolder -ParentId ([string]$operationalRawRoot.ItemId) -Name $alias.Legacy
+    if ($canonical -and $legacy) {
+        throw "Colisión: existen '$($alias.Canonical)' y su alias '$($alias.Legacy)'. No se sobrescribe ni elimina ninguno."
+    }
+    if ($legacy -and -not $canonical -and $create) {
+        $body = @{ name = $alias.Canonical } | ConvertTo-Json -Depth 3
+        $null = Invoke-MgGraphRequest -Method PATCH -Uri "$driveUri/items/$([uri]::EscapeDataString([string]$legacy.id))" -ContentType 'application/json' -Body $body
+        $readBack = Invoke-MgGraphRequest -Method GET -Uri "$driveUri/items/$([uri]::EscapeDataString([string]$legacy.id))?%24select=id,name,folder,parentReference"
+        if ($readBack.name -cne $alias.Canonical -or $readBack.parentReference.id -cne $operationalRawRoot.ItemId -or -not $readBack.folder) {
+            throw "Read-back fallido al renombrar '$($alias.Legacy)' a '$($alias.Canonical)'."
+        }
+        [pscustomobject]@{ Legacy = $alias.Legacy; Canonical = $alias.Canonical; Status = 'RENAMED' }
+    } elseif ($legacy -and -not $canonical) {
+        [pscustomobject]@{ Legacy = $alias.Legacy; Canonical = $alias.Canonical; Status = 'LEGACY_NAME_MISMATCH' }
+    } else {
+        [pscustomobject]@{ Legacy = $alias.Legacy; Canonical = $alias.Canonical; Status = 'CANONICAL' }
+    }
+    }
+}
+
 # SSOT: src/backend/exports/rawSharePointRouting.js.
 # The eight 08-root terminal folders are listed in $RawDomains; inventory and
 # labor are provisioned in their isolated 06/07 roots. QA inserts _QA_SINTETICO
-# immediately after each functional root. 05 is derived-only and never RAW.
+# immediately after each functional root. Top-level root 05 is derived; RAW cash domain 05 lives under 08.
 $paths = [System.Collections.Generic.List[string]]::new()
 foreach ($monthPath in $Months) {
     $parts = $monthPath.Split('/')
@@ -236,7 +278,7 @@ $results = foreach ($path in $paths) {
 }
 $missing = @($results | Where-Object { $_.Status -ne 'VERIFIED' })
 $output = [pscustomobject]@{
-    Mode = if ($VerifyOnly) { 'VERIFY_ONLY_READ_ONLY' } else { 'CREATE_OR_VERIFY_QA_TREE' }
+    Mode = if ($create) { 'APPLY' } else { 'VERIFY_ONLY_READ_ONLY' }
     Site = 'MarianMadridCumplimiento'
     Library = $LibraryName
     SitesSelectedWriteGrant = $true
@@ -251,6 +293,7 @@ $output = [pscustomobject]@{
     MissingPathCount = $missing.Count
     Success = ($missingRoots.Count -eq 0 -and $missing.Count -eq 0)
     GeneratedAtUtc = [DateTime]::UtcNow.ToString('o')
+    LegacyAliases = @($legacyResults)
     Paths = @($results | ForEach-Object {
         [pscustomobject]@{
             Path = $_.Path
@@ -265,7 +308,7 @@ if ($ReportPath) {
     [System.IO.File]::WriteAllText($ReportPath, $json + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
 }
 Write-Output $json
-if ($missingRoots.Count -gt 0 -or $missing.Count -gt 0) {
+if ($missingRoots.Count -gt 0 -or $missing.Count -gt 0 -or @($legacyResults | Where-Object { $_.Status -eq 'LEGACY_NAME_MISMATCH' }).Count -gt 0) {
     throw 'Faltan raíces funcionales o rutas RAW QA. Revisa el informe; no se han creado raíces de negocio ni modificado ACL.'
 }
-Write-Host 'OK: ocho raíces funcionales y rutas RAW QA canónicas verificadas. No se han creado archivos de negocio ni modificado ACL.' -ForegroundColor Green
+Write-Host 'OK: ocho raíces funcionales y diez rutas RAW QA canónicas verificadas. Los alias QA permitidos se han renombrado sin eliminar contenido; no se han modificado ACL.' -ForegroundColor Green

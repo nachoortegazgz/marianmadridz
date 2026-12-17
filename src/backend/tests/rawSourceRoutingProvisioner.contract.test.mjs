@@ -53,10 +53,10 @@ test("PowerShell QA provisioner mirrors all ten router domains and isolated root
 test("VerifyOnly defaults to 2026/12 and 2027/01 and checks all paths without creating them", async () => {
   const script = await read("scripts/m365/Provision-MarianaMadridRawQaTree.ps1");
   assert.match(script, /\[string\[\]\]\$Months = @\('2026\/12', '2027\/01'\)/);
-  assert.match(script, /\$create = -not \$VerifyOnly/);
+  assert.match(script, /\$apply = \(\$Mode -eq 'Apply'\) -and -not \$VerifyOnly/);
   assert.match(script, /Get-ChildFolder -ParentId \$parentId -Name \$segment/);
   assert.match(script, /Ensure-ChildFolder -ParentId \$parentId -Name \$segment/);
   assert.match(script, /ExpectedPathCount = \$paths\.Count/);
   assert.match(script, /MissingPathCount = \$missing\.Count/);
-  assert.match(script, /Mode = if \(\$VerifyOnly\) \{ 'VERIFY_ONLY_READ_ONLY' \}/);
+  assert.match(script, /Mode = if \(\$create\) \{ 'APPLY' \} else \{ 'VERIFY_ONLY_READ_ONLY' \}/);
 });

@@ -15,7 +15,7 @@ test("M365 QA provisioning requires a protected environment and explicit QA-only
   assert.match(workflow, /M365_ADMIN_CERT_PFX_BASE64/);
   assert.match(workflow, /M365_ADMIN_CERT_PASSWORD/);
   assert.match(workflow, /M365_ADMIN_APP_ID/);
-  assert.match(workflow, /\$report\.Mode -cne 'CREATE_OR_VERIFY_QA_TREE'/);
+  assert.match(workflow, /\$report\.Mode -cne 'APPLY'/);
   assert.doesNotMatch(workflow, /RAW_SOURCE_CAPTURE_MODE\s*=\s*["']enabled["']/i);
 });
 
@@ -26,7 +26,10 @@ test("M365 QA provisioner targets the canonical drive and creates folders only",
   assert.match(script, /folder = @\{\}/);
   assert.match(script, /-Method POST -Uri "\$driveUri\/items\/.*\/children"/);
   assert.match(script, /-Method GET -Uri "\$BaseUri\/sites\/\$SiteId\/permissions/);
-  assert.doesNotMatch(script, /-Method (PUT|PATCH|DELETE)/i);
+  assert.match(script, /-Method PATCH -Uri \"\$driveUri\/items\/.*\"/);
+  assert.doesNotMatch(script, /-Method (PUT|DELETE)/i);
+  assert.match(script, /Canonical = '04_TPV'; Legacy = '03_TPV_Ventas'/);
+  assert.match(script, /canonical target does not exist/i);
   assert.doesNotMatch(script, /uploadSession|createUploadSession|Set-MgSitePermission/i);
   assert.match(script, /parentReference\.driveId -cne \$DriveId/);
 });
