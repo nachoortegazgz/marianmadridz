@@ -143,26 +143,7 @@ function Ensure-ChildFolder {
     $existing = Get-ChildFolder -ParentId $ParentId -Name $Name
     if ($existing) { return $existing }
 
-    # Rename only unambiguous legacy names in the synthetic RAW subtree.
-    # This is a metadata PATCH of the same DriveItem; it never deletes or moves
-    # descendants. If both names exist, stop for manual reconciliation.
-    $legacyAliases = @{
-        '03_Pagos_Transacciones' = @('04_Pagos')
-        '04_TPV' = @('03_TPV_Ventas')
-        '06_Devoluciones_Reembolsos' = @('08_Devoluciones')
-        '07_Facturas' = @('07_Facturas_AEAT')
-    }
-    if ($legacyAliases.ContainsKey($Name)) {
-        $legacy = @($legacyAliases[$Name] | ForEach-Object {
-            Get-ChildFolder -ParentId $ParentId -Name $_
-        } | Where-Object { $_ })
-        if ($legacy.Count -gt 1) {
-            throw "Se detectaron varios alias para '$Name'. Reconciliación manual requerida."
-        }
-        if ($legacy.Count -eq 1) {
-            if (-not $Create) { return $null }
-            $legacyItem = $legacy[0]
-            $body = @{ name = $Name } | ConvertTo-Json -Depth 3
+    $body = @{ name = $Name } | ConvertTo-Json -Depth 3
             $renamed = Invoke-MgGraphRequest -Method PATCH -Uri "$driveUri/items/$([uri]::EscapeDataString([string]$legacyItem.id))" -ContentType 'application/json' -Body $body
             $verifiedRename = Invoke-MgGraphRequest -Method GET -Uri "$driveUri/items/$([uri]::EscapeDataString([string]$legacyItem.id))?%24select=id,name,folder,parentReference,webUrl"
             if ($verifiedRename.id -cne $legacyItem.id -or $verifiedRename.name -cne $Name -or
