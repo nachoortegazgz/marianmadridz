@@ -303,7 +303,7 @@ test("TPV runtime uses a neutral contract and client idempotency keys are bounde
 // registrarVenta idempotency and Catalog V3 product-not-found behavior are covered by
 // tpv.web-modules.contract.test.mjs. Draft Orders are intentionally not used: the
 // active writer creates a native POS Order and explicitly excludes Draft Orders.
-test("every TPV WebMethod uses SiteMember transport and connected staff authorization", async () => {
+test("every TPV WebMethod uses USER MEMBER transport and connected staff authorization", async () => {
     const files = [
         "tpvAuditoria.web.js", "tpvCaja.web.js", "tpvCatalogo.web.js",
         "tpvCierres.web.js", "tpvExport.web.js", "tpvMovimientos.web.js",
@@ -316,10 +316,16 @@ test("every TPV WebMethod uses SiteMember transport and connected staff authoriz
         assert.ok(declarations.length > 0, fileName + " must expose WebMethods");
         for (const methodName of declarations) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/, methodName + " must require a site member");
-            assert.doesNotMatch(block, /Permissions\.(?:Anyone|Admin)/, methodName + " must not use a broader transport permission");
-            assert.match(block, /requireStaffCollaboratorAccess|resolveTpvContext/, methodName + " must require a connected staff collaborator");
-            assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve identity before domain access");
+            assert.match(block, /webMethod\(\s*Permissions\.Anyone/, methodName + " must admit USER/MEMBER at transport");
+            assert.doesNotMatch(block, /Permissions\.(?:SiteMember|Admin)/, methodName + " must not block USER at transport");
+            if (fileName === "tpvVentas.web.js" && methodName === "registrarVenta") {
+                const core = source.slice(source.indexOf("async function registrarVentaCore"));
+                assert.match(core, /await requireTpvStaffCollaboratorAccess/, methodName + " core must require connected staff before domain access");
+                assert.match(core, /getTpvIdentityContext/, methodName + " core must resolve identity after authorization");
+            } else {
+                assert.match(block, /requireTpvStaffCollaboratorAccess|resolveTpvContext/, methodName + " must require a connected staff collaborator");
+                assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve identity before domain access");
+            }
         }
     }
 });
@@ -380,15 +386,15 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
             const block = getWebMethodSource(source, methodName);
             const attribution = block.search(/await getTpvIdentityContext\(|await getTpvOperatorContext\(|await resolveTpvContext\(/);
             assert.notEqual(attribution, -1, methodName + " must authenticate identity before writes");
-            assert.match(block, /requireStaffCollaboratorAccess\(traceId\)|resolveTpvContext\(traceId\)/, methodName + " must enforce the connected staff guard");
+            assert.match(block, /requireTpvStaffCollaboratorAccess\(traceId\)|resolveTpvContext\(traceId\)/, methodName + " must enforce the connected staff guard");
             const firstWrite = block.search(writeOperations);
             assert.ok(firstWrite < 0 || attribution < firstWrite, methodName + " must resolve attribution before writes");
         }
 
         for (const methodName of policy.informational || []) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /webMethod\(\s*Permissions\.SiteMember/);
-            assert.match(block, /requireStaffCollaboratorAccess|resolveTpvContext/);
+            assert.match(block, /webMethod\(\s*Permissions\.Anyone/);
+            assert.match(block, /requireTpvStaffCollaboratorAccess|resolveTpvContext/);
             assert.match(block, /getTpvIdentityContext|resolveTpvContext/);
         }
 
