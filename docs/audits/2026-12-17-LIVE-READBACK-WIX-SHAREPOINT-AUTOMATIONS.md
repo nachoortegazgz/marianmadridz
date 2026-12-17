@@ -150,7 +150,7 @@ Seguimiento: issue #523 (P1). Mantener RELEASE NO-GO.
 ### Estado de integración
 
 - `main`: `d34dafd874b0b9861b6fcea5d9a32612cc0de35f`.
-- PR #1463: HEAD `ef9b42ce99da8e955e50371ca4947b1f0592eeae`, 7 commits ahead / 0 behind, 34 archivos. En este HEAD, Backend quality gates y Markdown local links están queued; Gitleaks y PowerShell parse en ejecución. Sigue Draft por falta de Wix Preview E2E autenticado y sincronización del código en Editor.
+- PR #1463: abierta en Draft, 34 archivos respecto a main y sin divergencia de base; los checks del HEAD actual están en curso. Los checks SUCCESS de HEADs anteriores no acreditan el HEAD actual. Sigue pendiente Wix Preview E2E autenticado y sincronización del código en Editor.
 - PR #1473, #1468, #1464 y #1472 fusionadas. #1467 cerrada sin merge.
 - La biblioteca Documentos permanece presente y vacía. El script PnP de reciclaje está integrado, no ejecutado y requiere confirmación operativa de dependencias y retención.
 - Gates de escritura RAW y externa permanecen deshabilitados; RELEASE NO-GO.
