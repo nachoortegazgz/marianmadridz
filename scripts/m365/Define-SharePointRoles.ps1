@@ -7,7 +7,6 @@ param(
     [string]$Tenant = 'marianmadrid.onmicrosoft.com',
     [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
     [string]$GroupName = 'Integrantes',
-    [string]$UserLogin = 'integrantes@marianmadrid.es',
     [switch]$Apply
 )
 
@@ -115,7 +114,6 @@ $report = foreach ($rootName in $TargetRoots) {
     Site = $SiteUrl
     Library = $LibraryName
     Group = $GroupName
-    UserLogin = $UserLogin
     Role = $RoleName
     Apply = [bool]$Apply
     ForbiddenPermissions = $Forbidden
