@@ -148,3 +148,36 @@ El recuento en vivo confirma que no hay reservas ni recibos RAW registrados en e
 La colección `AeatFiscalOutbox` también está vacía y restringida a ADMIN; no se ha intentado insertar ni modificar datos.
 
 **No se escribieron datos ni se alteró ningún esquema Wix.** Esta lectura refuerza el dictamen NO-GO: el modelo de almacenamiento está preparado parcialmente, pero todavía no existe flujo operativo demostrado.
+
+
+## Addendum — lectura ampliada ACL de las ocho raíces (17-12-2026)
+
+Se volvió a leer con la conexión ADMIN la lista de permisos Graph de las ocho carpetas raíz y de los subárboles RAW, Inventario y Laboral. Resultado de asignaciones devueltas:
+
+| Raíz | Grupo Integrantes | Propietarios | Visitantes |
+|---|---|---|---|
+| 01 Facturación emitida | write | owner | read |
+| 02 Facturación recibida/proveedores | write | owner | read |
+| 03 Cierres Z diarios | write | owner | read |
+| 04 Libros registro AEAT | write | owner | read |
+| 05 Paquetes gestoría trimestral | sin asignación visible | owner | sin asignación visible |
+| 06 Inventario y stock | write | owner | read |
+| 07 Laboral RD8/2019 | sin asignación visible | owner | sin asignación visible |
+| 08 Auditoría y trazabilidad | read | owner | sin asignación visible |
+
+Subárboles comprobados:
+- `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw`, `Actas_Ajuste_Recuento` y `Cierres_Inventario_Anual`: Integrantes = `write`.
+- Las ocho carpetas de dominio dentro de `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`: Integrantes = `read`.
+- `07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales`: no aparece asignación del grupo Integrantes; propietarios = `owner`, además de un permiso `existingAccess` devuelto por Graph.
+
+La lectura de `get_drive_item` confirma que las ocho raíces son carpetas en la biblioteca canónica. El catálogo de etiquetas de sensibilidad devuelto para el tenant está vacío (`value=[]`); esto no demuestra ausencia de políticas de retención o DLP, que no se han consultado.
+
+### Interpretación y riesgo
+
+1. No es solo una excepción en Inventario: las raíces 01–04 también devuelven `write` para Integrantes. Por tanto, la matriz ACL real es heterogénea y más amplia que la descrita por el script actual, que solo intenta endurecer 06 y 08.
+2. El grupo Integrantes con `write` en 01–04 y 06 no cumple una política de custodia estricta de registros inmutables si ese rol permite modificar o borrar documentos.
+3. No se debe ejecutar el script existente con `-Apply`: no cubre 01–04 ni 07 y no define una política aprobada para cada raíz. Tampoco se debe cambiar el rol general del grupo sin verificar usuarios, procesos y acceso de recuperación.
+4. `existingAccess` es un permiso de enlace/compartición que Graph no atribuye a un principal concreto en esta salida; no debe interpretarse como una ACL explícita del grupo.
+5. Estas son asignaciones visibles, no una resolución exhaustiva de herencia, grupos anidados, acceso app-only o permisos efectivos. Se requiere una exportación PnP/CSOM con `HasUniqueRoleAssignments`, `RoleAssignments` y grupos anidados para cerrar el análisis.
+
+**Decisión:** riesgo P0 de gobernanza ACL; mantener los gates de captura/entrega cerrados hasta aprobar la matriz objetivo por dominio y ejecutar read-back completo.
