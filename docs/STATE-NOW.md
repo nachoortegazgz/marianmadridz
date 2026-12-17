@@ -312,7 +312,7 @@ RELEASE = NO-GO
 
 ### Wix
 
-- RawSourceOutbox existe, revisión 19, 35 campos, NATIVE. serialized TEXT required, encrypted=true e immutable=true; payload OBJECT unencrypted guarda solo el puntero/checksum. Permisos configurados read/insert/update/remove=ADMIN. CountDataItems fuertemente consistente=0.
+- RawSourceOutbox existe, revisión 19, 35 campos, NATIVE. serialized TEXT required, encrypted=true e immutable=true; payload OBJECT unencrypted guarda solo el puntero/checksum. Permisos configurados read/insert/update/remove=ADMIN. CountDataItems fuertemente consistente=0. ListIndexes devuelve solo _createdDate y _id SYSTEM; la idempotencia se apoya en _id determinista raw_<SHA256(eventKey)> + insertOrRead, no en unique(eventKey), porque el receipt comparte eventKey. Runtime concurrente pendiente.
 - La lectura de configuración no acredita productor runtime ni entrega Graph. RAW_SOURCE_CAPTURE_MODE permanece disabled y EXTERNAL_INTEGRATION_READ_ONLY=true.
 
 ### Gates pendientes
@@ -320,5 +320,5 @@ RELEASE = NO-GO
 - App-only Sites.Selected del principal Wix y MM_RAW_RECONCILE_API_TOKEN no verificados funcionalmente.
 - Columnas, tipos y Choices de las cuatro MM_Integration* verificados; Indexed/EnforceUniqueValues y ACL efectiva por lista siguen NOT VERIFIED. Corregir Choice Result y decidir Domain=rejected antes de despliegue.
 - PA-01..PA-05 no desplegados; el entorno Default muestra 0 flows.
-- Backfill histórico, Wix Runtime, entrega Graph create-only, read-back SHA-256 y reconciliación end-to-end pendientes.
+- Diseño de backfill histórico documentado; implementación y ejecución pendientes. Wix Runtime, entrega Graph create-only, read-back SHA-256 y reconciliación end-to-end pendientes.
 - Mantener Release NO-GO; no sincronizar el branch con Wix ni activar writers.
