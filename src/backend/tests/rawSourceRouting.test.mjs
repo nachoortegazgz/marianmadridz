@@ -17,14 +17,14 @@ test("configured export target remains QA and all safety latches remain closed",
 });
 
 test("PRODUCTION mode routes only to the canonical library-relative root, without a QA subtree", () => {
-    const path = resolveRawSourceMonthPath({ sourceDomain: "bookings", occurredAt });
+    const path = resolveRawSourceMonthPath({ sourceDomain: "bookings", occurredAt, targetMode: "PRODUCTION" });
     assert.equal(path, canonical);
     assert.doesNotMatch(path, /_QA_SINTETICO/i);
     assert.doesNotMatch(path, /Documentos compartidos|Shared Documents|Documentos/i);
 });
 
 test("QA_SINTETICO mode uses the same canonical physical layout; QA is a policy mode, not a path prefix", () => {
-    const path = resolveRawSourceMonthPath({ sourceDomain: "bookings", occurredAt });
+    const path = resolveRawSourceMonthPath({ sourceDomain: "bookings", occurredAt, targetMode: "QA_SINTETICO" });
     assert.equal(path, canonical);
     assert.doesNotMatch(path, /_QA_SINTETICO/i);
 });
