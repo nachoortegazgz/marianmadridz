@@ -102,7 +102,7 @@ test("RAW Graph transport uses canonical library paths without recreating the de
         assert.ok(transport.includes("SECRETS.GRAPH_SITE_ID") || transport.includes("SECRETS.GRAPH_DRIVE_ID"));
         assert.ok(transport.includes("RAW_LIBRARY_NAME"));
         assert.ok(transport.includes("RAW_GRAPH_EXTERNAL_READ_ONLY"));
-        assert.ok(transport.includes("RAW_CANONICAL_ALLOWED_PATHS.some"));
+        assert.ok(transport.includes("isAllowedRawFolderPath"));
         assert.ok(transport.includes("isAllowedRawFolderPath(canonicalRelativePath)"));
         assert.ok(transport.includes("canonicalRawPath(normalizedPath)"));
         assert.ok(!transport.includes("_QA_SINTETICO"));
