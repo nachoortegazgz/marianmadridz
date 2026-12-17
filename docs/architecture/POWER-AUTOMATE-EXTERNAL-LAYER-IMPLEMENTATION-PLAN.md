@@ -159,3 +159,17 @@ Antes de crear listas: revisar nombres existentes, columnas, unicidad, retenció
 6. Certificar permisos efectivos y casos negativos antes de cualquier activación.
 
 **Gates inmutables de este corte:** `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; AEAT/TPV/caja/laboral writes disabled; `RELEASE: NO-GO`. No publicar Wix, activar Power Automate ni habilitar entregas como consecuencia de esta actualización documental.
+
+
+## Addendum de read-back real — 2026-12-17
+
+La auditoría autenticada posterior está en [POWER-AUTOMATE-TENANT-AND-PHYSICAL-READBACK.md](../audits/2026-12-17-POWER-AUTOMATE-TENANT-AND-PHYSICAL-READBACK.md). Precisa el estado real de los prerequisitos:
+
+- Las ocho raíces y las ocho carpetas terminales de operaciones bajo 08 existen, pero ninguna contiene particiones AAAA/MM.
+- La ruta de inventario hasta Movimientos_Fuente existe y está vacía; la partición mensual no existe.
+- La ruta laboral 07/2026/Registros_Horarios_Mensuales existe y está vacía; no existe MM. La carpeta legacy 07/01_Fuentes_Atomicas_Raw está vacía y no se usa.
+- No existen las cuatro listas técnicas propuestas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter ni MM_IntegrationHealth.
+- El conteo Wix consistente de RawSourceOutbox es 0. El adaptador y los endpoints actuales siguen en modo synthetic-qa; no existe endpoint GET-only de servicio para PA-02.
+- Las herramientas disponibles en esta sesión no exponen Power Automate Management ni Power Platform Admin para inventariar o desplegar flows. Las conexiones del tenant confirmadas por el propietario no equivalen a acciones invocables aquí.
+
+Por tanto, el diseño está alineado, pero PA-01..PA-05 siguen sin despliegue. PA-02 permanece en SHAREPOINT_OBSERVATION_ONLY hasta que se apruebe e implemente un canal Wix de lectura de servicio a servicio. No crear carpetas, listas ni flujos por aproximación; mantener todos los gates cerrados.

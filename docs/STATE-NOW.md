@@ -79,3 +79,20 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 - La única especificación implementable PA-01..PA-05 está en [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).
 - Los diseños anteriores de recepción HTTP, escritura de archivos por PA, precreación QA, correo de proveedores, Cierre Z/PA-02B y evidencia laboral quedan retirados de este catálogo.
 - No se ha inspeccionado ni eliminado ningún flujo del tenant. Los nombres Wix Fiscal España, Gestor Wix Microsoft, FLUJO CIERRE Z DIARIO y FLUJO REGISTRO CONTA siguen requiriendo inventario read-only y análisis de dependencias.
+
+
+## Addendum — Power Automate / SharePoint live read-back (17-12-2026)
+
+- PR #1443 dejó alineado el diseño PA-01..PA-05 con las rutas canónicas, pero no desplegó flows.
+- Read-back Graph autenticado: sitio MarianMadridCumplimiento, biblioteca MarianMadrid_RegistroFiscal, ocho raíces funcionales presentes.
+- Ocho carpetas terminales 01–08 bajo 08/01_Fuentes_Atomicas_Raw presentes; ninguna contiene particiones AAAA/MM.
+- Inventario: 06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente existe y está vacío.
+- Laboral: 07/2026/Registros_Horarios_Mensuales existe y está vacío; no hay MM. 07/01_Fuentes_Atomicas_Raw es legacy vacío y no se usa.
+- No existen listas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter ni MM_IntegrationHealth.
+- Wix RawSourceOutbox count con consistentRead=true: 0. El código de outbox actual sigue filtrando synthetic-qa; endpoint GET-only para PA-02 no desplegado.
+- Herramientas ChatGPT disponibles: Wix, SharePoint y GitHub; no hay acciones invocables de Power Automate Management / Power Platform Admin. La búsqueda de plugin Power Automate no encontró conector instalable.
+- Flujos PA-01..PA-05 y flujos históricos tenant siguen sin inventario/definición y no se han creado/editado. La conciliación end-to-end no está certificada.
+
+Auditoría: docs/audits/2026-12-17-POWER-AUTOMATE-TENANT-AND-PHYSICAL-READBACK.md.
+
+Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crear particiones mensuales, listas ni flows como workaround.
