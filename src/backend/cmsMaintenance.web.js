@@ -2,8 +2,8 @@ import { Permissions, webMethod } from "wix-web-module";
 import {
     enforceTpvRateLimit,
     getTpvIdentityContext,
-    requireMarianManager,
-    requireStaffCollaboratorAccess,
+    requireTpvMarianManager,
+    requireTpvStaffCollaboratorAccess,
 } from "backend/security";
 import {
     adminDraftReadItems,
@@ -24,8 +24,8 @@ function failure(error, code, traceId) {
 }
 
 async function authorizeDraftMaintenance(traceId) {
-    await requireStaffCollaboratorAccess(traceId);
-    await requireMarianManager(traceId);
+    await requireTpvStaffCollaboratorAccess(traceId);
+    await requireTpvMarianManager(traceId);
     const identity = await getTpvIdentityContext(traceId);
     await enforceTpvRateLimit(identity.operatorId, traceId, "CMS_DRAFT_MAINTENANCE");
 }
@@ -39,7 +39,7 @@ function validateCollection(value) {
 
 /** Manager-only, individual CMS maintenance while the server is in Draft mode. */
 export const readDraftCmsItems = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("cms-draft-read");
         try {
@@ -58,7 +58,7 @@ export const readDraftCmsItems = webMethod(
 );
 
 export const insertDraftCmsItem = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("cms-draft-insert");
         try {
@@ -76,7 +76,7 @@ export const insertDraftCmsItem = webMethod(
 );
 
 export const updateDraftCmsItem = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("cms-draft-update");
         try {
@@ -95,7 +95,7 @@ export const updateDraftCmsItem = webMethod(
 );
 
 export const removeDraftCmsItem = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("cms-draft-remove");
         try {
