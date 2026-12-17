@@ -15,7 +15,7 @@ test("legacy SharePoint QA workflows are no-op and cannot connect or provision",
     const workflow = await readFile(join(root, ".github", "workflows", name), "utf8");
     assert.match(workflow, /No-op/);
     assert.match(workflow, /_QA_SINTETICO/);
-    assert.doesNotMatch(workflow, /M365_ADMIN_CERT_PFX_BASE64|M365_ADMIN_APP_ID|Microsoft.Graph|Provision-MarianaMadridRawQaTree|Invoke-MgGraphRequest|Method POST/);
+    assert.doesNotMatch(workflow, /M365_ADMIN_CERT_PFX_BASE64|M365_ADMIN_APP_ID|Connect-MgGraph|Invoke-MgGraphRequest|Install-Module|Provision-MarianaMadridRawQaTree|Method POST/);
   }
   const script = await readFile(join(root, "scripts", "m365", "Provision-MarianaMadridRawQaTree.ps1"), "utf8");
   assert.match(script, /SCRIPT_RETIRED/);
