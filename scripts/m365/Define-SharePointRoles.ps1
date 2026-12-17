@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)][string]$ClientId,
     [string]$Tenant = 'marianmadrid.onmicrosoft.com',
     [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
-    [string]$GroupName = 'Integrantes',
+    [string]$GroupName = 'Integrantes de la Marian Madrid - Archivo de Cumplimiento',
     [switch]$Apply
 )
 
@@ -32,7 +32,9 @@ if (-not $library -or -not $group) { throw 'No se encontró la biblioteca o el g
 $existingRole = Get-PnPRoleDefinition -Identity $RoleName -ErrorAction SilentlyContinue
 if (-not $existingRole) {
     if ($Apply) {
-        Add-PnPRoleDefinition -RoleName $RoleName -Description 'Permite lectura y alta de elementos; prohíbe editar y borrar elementos/versiones.' -Clone 'Contribute' -Exclude $Forbidden -Connection $connection
+        $contrib = Get-PnPRoleDefinition -Identity 'Contribute' -Connection $connection
+        if (-not $contrib) { throw 'No se encontró el rol base Contribute.' }
+        Add-PnPRoleDefinition -RoleName $RoleName -Description 'Permite lectura y alta de elementos; prohíbe editar y borrar elementos/versiones.' -Clone $contrib -Exclude $Forbidden -Connection $connection
         $existingRole = Get-PnPRoleDefinition -Identity $RoleName
     } else {
         Write-Output "PLAN: crear $RoleName clonando Contribute y excluyendo $($Forbidden -join ', ')."

@@ -19,7 +19,8 @@ test("RAW QA provisioner requires one least-privilege app grant and verifies the
     assert.match(script, /\$verified\.parentReference\.driveId -cne \$DriveId/);
     assert.match(script, /Connect-MgGraph -TenantId \$TenantId -ClientId \$AdminAppId -CertificateThumbprint \$CertificateThumbprint/);
     assert.match(script, /\$context\.AuthType -cne 'AppOnly'/);
-    assert.match(script, /\$create = -not \$VerifyOnly/);
+    assert.match(script, /\$create = \$apply/);
+    assert.match(script, /\$Mode = 'VerifyOnly'/);
     assert.match(script, /GeneratedAtUtc = \[DateTime\]::UtcNow\.ToString/);
     assert.match(script, /Paths = @\(\$results \| ForEach-Object/);
     assert.doesNotMatch(script, /ApplicationClientId = \$ApplicationClientId/);
