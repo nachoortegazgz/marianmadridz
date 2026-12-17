@@ -9,6 +9,7 @@ SECURITY: Backend only. Never return secret values through public web methods.
 
 import { secrets } from "@wix/secrets";
 import { auth } from "@wix/essentials";
+import { isValidNifOrEuVat } from "backend/validation";
 
 const elevatedGetSecretValue = auth.elevate(secrets.getSecretValue);
 
@@ -76,7 +77,7 @@ function normalizeFiscalIssuerConfig(raw, traceId) {
     const softwareVersion = typeof raw.softwareVersion === "string" ? raw.softwareVersion.trim() : "";
     const softwareId = typeof raw.softwareId === "string" ? raw.softwareId.trim().toUpperCase() : "";
     const installationNumber = typeof raw.installationNumber === "string" ? raw.installationNumber.trim() : "";
-    if (!/^[A-Z0-9]{9}$/.test(nifEmisor) || !razonSocial || razonSocial.length > 120 ||
+    if (!isValidNifOrEuVat(nifEmisor) || nifEmisor.length !== 9 || !razonSocial || razonSocial.length > 120 ||
         !domicilioFiscal || domicilioFiscal.length > 300 || !softwareName || softwareName.length > 30 ||
         !softwareVersion || softwareVersion.length > 50 || !/^[A-Z0-9]{2}$/.test(softwareId) ||
         !installationNumber || installationNumber.length > 100) {
