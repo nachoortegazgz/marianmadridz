@@ -165,21 +165,35 @@ const PROYECCION_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.API_MS;
 // FISCAL ISSUER CONFIG — WIX SECRETS MANAGER SSOT
 // ============================================================================
 
+function _buildFiscalSystemConfig(sifConfig) {
+    if (!sifConfig || sifConfig.source !== "WIX_SECRETS_MANAGER") {
+        throw createActionableError({
+            code: "FISCAL_CONFIG_MISSING",
+            userMessage: "Configuración fiscal no disponible. Contacta al responsable legal.",
+            technicalDetail: "No se recibió un objeto SIF validado desde Wix Secrets Manager.",
+            remediation: ["Verificar MM_FISCAL_ISSUER_CONFIG en Wix Secrets Manager.", "Mantener deshabilitadas las escrituras fiscales hasta validar la configuración."],
+            contextSnapshot: { source: sifConfig?.source || null },
+            retryable: false,
+        });
+    }
+    return Object.freeze({
+        sistemaInformaticoNombre: sifConfig.sistemaInformaticoNombre,
+        idSistemaInformatico: sifConfig.idSistemaInformatico,
+        version: sifConfig.verifactuVersion,
+        numeroInstalacion: sifConfig.numeroInstalacion,
+        tipoUsoPosibleSoloVerifactu: sifConfig.tipoUsoPosibleSoloVerifactu ? "S" : "N",
+        tipoUsoPosibleMultiOT: sifConfig.tipoUsoPosibleMultiOT ? "S" : "N",
+        indicadorMultiplesOT: sifConfig.indicadorMultiplesOT ? "S" : "N",
+        nifProductor: sifConfig.taxId,
+        nombreRazonProductor: sifConfig.legalName,
+        fechaInicioVerifactu: sifConfig.fechaInicioVerifactu,
+    });
+}
+
 async function _getFiscalSystemConfig(traceId) {
     try {
         const { sifConfig } = await getFiscalIssuerConfig(traceId);
-        return Object.freeze({
-            sistemaInformaticoNombre: sifConfig.sistemaInformaticoNombre,
-            idSistemaInformatico: sifConfig.idSistemaInformatico,
-            version: sifConfig.verifactuVersion,
-            numeroInstalacion: sifConfig.numeroInstalacion,
-            tipoUsoPosibleSoloVerifactu: sifConfig.tipoUsoPosibleSoloVerifactu ? "S" : "N",
-            tipoUsoPosibleMultiOT: sifConfig.tipoUsoPosibleMultiOT ? "S" : "N",
-            indicadorMultiplesOT: sifConfig.indicadorMultiplesOT ? "S" : "N",
-            nifProductor: sifConfig.taxId,
-            nombreRazonProductor: sifConfig.legalName,
-            fechaInicioVerifactu: sifConfig.fechaInicioVerifactu,
-        });
+        return _buildFiscalSystemConfig(sifConfig);
     } catch (cause) {
         log.error("FISCAL_CONFIG_READ_FAILED", { traceId, code: cause?.code || "UNKNOWN" });
         throw createActionableError({
