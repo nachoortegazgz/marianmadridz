@@ -117,3 +117,14 @@ Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crea
 - En `RawSourceOutbox`, `serialized` está marcado `encrypted=true`; `payload` es OBJECT no cifrado, pero el writer lo limita al puntero `{storageField:"serialized", contentChecksum}`. La suite offline prueba que no incluye el payload de negocio. Mantener esta restricción y revisar todos los escritores que puedan tocar el campo.
 - Lectura exclusivamente GET y count; no se modificaron colecciones ni datos. Outbox vacío confirma ausencia de flujo de captura/entrega real.
 - Auditoría ampliada en [2026-12-17-CAPA3-ACL-AND-RAW-GATES.md](audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md). **RELEASE NO-GO**.
+
+
+## Addendum — ACL SharePoint ampliada (17-12-2026)
+
+- Read-back Graph de las ocho raíces: Integrantes = write en 01, 02, 03, 04 y 06; sin asignación visible en 05 y 07; read en 08.
+- En 06, las carpetas 03_Fuentes_Atomicas_Raw, Actas_Ajuste_Recuento y Cierres_Inventario_Anual también devuelven write para Integrantes.
+- Las ocho carpetas terminales RAW de 08 devuelven read para Integrantes.
+- La carpeta laboral 07/2026/Registros_Horarios_Mensuales no devuelve asignación de Integrantes.
+- El catálogo Graph de etiquetas de sensibilidad devolvió vacío. No equivale a auditoría de retención/DLP.
+- Riesgo P0: el script Define-SharePointRoles.ps1 solo intenta endurecer 06 y 08; no cubre las raíces 01–04 ni la segregación de 07. No ejecutar -Apply sin matriz aprobada y auditoría PnP/CSOM de herencia/grupos anidados.
+- Detalle y límites de la evidencia: [2026-12-17-CAPA3-ACL-AND-RAW-GATES.md](audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md).
