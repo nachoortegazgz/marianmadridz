@@ -88,7 +88,7 @@ $report = foreach ($rootName in $TargetRoots) {
         $assignment.RemovedWrite = $true
         $assignment.AssignedAppendOnly = $true
 
-        Get-PnPProperty -ClientObject $folder -Property ListItemAllFields | Out-Null
+        $folder = Get-PnPFolder -Url $folderUrl -Includes ListItemAllFields -Connection $connection
         Get-PnPProperty -ClientObject $folder.ListItemAllFields -Property RoleAssignments,HasUniqueRoleAssignments | Out-Null
         $groupRoles = @()
         foreach ($roleAssignment in $folder.ListItemAllFields.RoleAssignments) {
