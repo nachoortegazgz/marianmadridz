@@ -14,6 +14,8 @@ $ErrorActionPreference = 'Stop'
 $RoleName = 'Wix_AppendOnly_SinBorrado'
 $TargetRoots = @('06_Inventario_y_Stock', '08_Auditoria_y_Trazabilidad')
 $Forbidden = @('DeleteListItems', 'DeleteVersions', 'EditListItems')
+# Use PnP's named PermissionKind exclusions rather than a scalar 0xFFFFFFB3 mask;
+# BasePermissions is a CSOM mask pair and the enum-based API is auditable/read-back verifiable.
 
 if ($ClientId -notmatch '^[0-9a-fA-F-]{36}$') { throw 'ClientId debe ser un GUID.' }
 if ($SiteUrl -notmatch '^https://[^/]+\.sharepoint\.com/sites/MarianMadridCumplimiento/?$') {
