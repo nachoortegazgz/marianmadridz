@@ -76,7 +76,8 @@ test("schema is stable Draft 2020-12 and aligned with helper enums", () => {
   assert.equal(schema.$id, "urn:marianmadrid:raw-source-envelope:1.0.0");
   assert.equal(schema.properties.rawPayload.type, "object");
   assert.deepEqual(schema.properties.sourceDomain.enum, ["bookings", "orders", "payments", "tpv", "cash", "invoices", "refunds", "inventory", "labor", "documents"]);
-  assert.deepEqual(schema.properties.occurredAtSource.enum, ["source_event", "system_fallback"]);
+  assert.deepEqual(schema.properties.occurredAtSource.enum, ["source_event"]);
+  assert.throws(() => buildRawSourceEnvelope(validInput({ occurredAtSource: "system_fallback" })), /RAW_ENVELOPE_OCCURREDAT_SOURCE_INVALID/);
   assert.deepEqual(schema.properties.environment.enum, ["development", "synthetic-qa", "production"]);
   assert.deepEqual(schema.required, ["schemaVersion", "eventId", "sourceDomain", "occurredAt", "sourceSystem", "rawPayload"]);
 });
