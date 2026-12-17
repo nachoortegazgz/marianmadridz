@@ -32,6 +32,18 @@ test("PowerShell QA provisioner mirrors all ten router domains and isolated root
   assert.match(script, /07_Laboral_RD8_2019\/01_Fuentes_Atomicas_Raw/);
   assert.match(script, /08_Auditoria_y_Trazabilidad\/01_Fuentes_Atomicas_Raw/);
   assert.match(script, /\$RawDomains/);
+  const functionalRoots = [
+    "01_Facturacion_Emitida", "02_Facturacion_Recibida_Proveedores",
+    "03_Cierres_Z_Diarios", "04_Libros_Registro_AEAT",
+    "05_Paquetes_Gestoria_Trimestral", "06_Inventario_y_Stock",
+    "07_Laboral_RD8_2019", "08_Auditoria_y_Trazabilidad",
+  ];
+  for (const rootName of functionalRoots) {
+    assert.ok(script.includes(`'${rootName}'`), `missing functional root ${rootName}`);
+  }
+  assert.match(script, /ExpectedRootCount = \$FunctionalRoots\.Count/);
+  assert.match(script, /MissingRootCount = \$missingRoots\.Count/);
+  assert.match(script, /Success = \(\$missingRoots\.Count -eq 0 -and \$missing\.Count -eq 0\)/);
 });
 
 test("VerifyOnly defaults to 2026/12 and 2027/01 and checks all paths without creating them", async () => {
