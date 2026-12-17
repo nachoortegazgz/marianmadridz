@@ -38,9 +38,21 @@ test("EVENTS-VELO-03 refunds use stable order payment-status and order-updated e
   assert.doesNotMatch(source, /export async function wixEcom_onOrderTransactionsUpdated/);
 });
 
-test("EVENTS-REFUND-01 marks each refund with its originating event type", () => {
-  assert.match(source, /isEventProcessed\(eventId, "ORDER_PAYMENT_STATUS_UPDATED"\)[\s\S]*?markEventAsProcessed\(eventId, "ORDER_PAYMENT_STATUS_UPDATED"/);
-  assert.match(source, /isEventProcessed\(eventId, "ORDER_UPDATED"\)[\s\S]*?markEventAsProcessed\(eventId, "ORDER_UPDATED"/);
+test("EVENTS-REFUND-01 preserves refund replay recovery and marks only after RAW capture", () => {
+  const paymentStart = source.indexOf("async function _handleWixEcom_onOrderPaymentStatusUpdated");
+  const orderUpdatedStart = source.indexOf("async function _handleWixEcom_onOrderUpdated");
+  const wrapperStart = source.indexOf("async function _runClaimedWixEvent");
+  const wrapperEnd = source.indexOf("\n// Wix Velo's documented module prefix", wrapperStart);
+  const paymentHandler = source.slice(paymentStart, orderUpdatedStart);
+  const orderUpdatedHandler = source.slice(orderUpdatedStart, wrapperStart);
+  const wrapper = source.slice(wrapperStart, wrapperEnd);
+  assert.match(paymentHandler, /isEventProcessed\(eventId, "ORDER_PAYMENT_STATUS_UPDATED"\)/);
+  assert.match(paymentHandler, /processOrderRefundTransactions\(/);
+  assert.match(orderUpdatedHandler, /isEventProcessed\(eventId, "ORDER_UPDATED"\)/);
+  assert.match(orderUpdatedHandler, /processOrderRefundTransactions\(/);
+  assert.match(wrapper, /captureEcomRefundsCore\(eventPayload, \{ completedRefunds: result\.completedRefunds \}\)/);
+  assert.ok(wrapper.indexOf("captureEcomRefundsCore") < wrapper.indexOf("markEventAsProcessed"));
+  assert.match(wrapper, /markEventAsProcessed\(eventId, eventType, traceId/);
   assert.doesNotMatch(source, /markEventAsProcessed\(eventId, "ORDER_REFUND_STATUS_UPDATED"/);
   assert.doesNotMatch(source, /markEventAsProcessed\(eventId, "ORDER_REFUND_ORDER_UPDATED"/);
 });
