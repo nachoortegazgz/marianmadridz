@@ -228,7 +228,12 @@ $legacyAliases = @(
     [pscustomobject]@{ Canonical = '06_Devoluciones_Reembolsos'; Legacy = '08_Devoluciones' },
     [pscustomobject]@{ Canonical = '07_Facturas'; Legacy = '07_Facturas_AEAT' }
 )
-$legacyResults = foreach ($alias in $legacyAliases) {
+$legacyResults = if (-not $operationalRawRoot.ItemId) {
+    @($legacyAliases | ForEach-Object {
+        [pscustomobject]@{ Legacy = $_.Legacy; Canonical = $_.Canonical; Status = 'PARENT_MISSING' }
+    })
+} else {
+    foreach ($alias in $legacyAliases) {
     $canonical = Get-ChildFolder -ParentId ([string]$operationalRawRoot.ItemId) -Name $alias.Canonical
     $legacy = Get-ChildFolder -ParentId ([string]$operationalRawRoot.ItemId) -Name $alias.Legacy
     if ($canonical -and $legacy) {
@@ -246,6 +251,7 @@ $legacyResults = foreach ($alias in $legacyAliases) {
         [pscustomobject]@{ Legacy = $alias.Legacy; Canonical = $alias.Canonical; Status = 'LEGACY_NAME_MISMATCH' }
     } else {
         [pscustomobject]@{ Legacy = $alias.Legacy; Canonical = $alias.Canonical; Status = 'CANONICAL' }
+    }
     }
 }
 
