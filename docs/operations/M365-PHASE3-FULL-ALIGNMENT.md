@@ -16,6 +16,8 @@ Prerequisites:
   The script verifies that grant before proceeding.
 - Existing eight library roots must already exist.
 
+The provisioner defaults to read-only. Use an explicit `-Mode Apply` for writes.
+
 First run read-only verification:
 
 ```powershell
@@ -35,6 +37,7 @@ Then apply the idempotent provisioning and read-back:
 pwsh -NoProfile -File .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 `
   -AdminAppId $adminAppId `
   -CertificateThumbprint $thumbprint `
+  -Mode Apply `
   -Months @('2026/12','2027/01') `
   -ReportPath .\artifacts\m365-raw-qa-apply.json
 ```
