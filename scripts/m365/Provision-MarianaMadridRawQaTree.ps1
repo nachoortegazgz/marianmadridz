@@ -143,17 +143,6 @@ function Ensure-ChildFolder {
     $existing = Get-ChildFolder -ParentId $ParentId -Name $Name
     if ($existing) { return $existing }
 
-    $body = @{ name = $Name } | ConvertTo-Json -Depth 3
-            $renamed = Invoke-MgGraphRequest -Method PATCH -Uri "$driveUri/items/$([uri]::EscapeDataString([string]$legacyItem.id))" -ContentType 'application/json' -Body $body
-            $verifiedRename = Invoke-MgGraphRequest -Method GET -Uri "$driveUri/items/$([uri]::EscapeDataString([string]$legacyItem.id))?%24select=id,name,folder,parentReference,webUrl"
-            if ($verifiedRename.id -cne $legacyItem.id -or $verifiedRename.name -cne $Name -or
-                $verifiedRename.parentReference.id -cne $ParentId -or -not $verifiedRename.folder) {
-                throw "No se pudo verificar el renombrado no destructivo '$($legacyItem.name)' a '$Name'."
-            }
-            return $verifiedRename
-        }
-    }
-
     $body = @{
         name = $Name
         folder = @{}
