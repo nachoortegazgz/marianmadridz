@@ -5,6 +5,7 @@
 const REQUIRED_TEXT = ["eventId", "sourceSystem", "sourceDomain"];
 const SOURCE_DOMAINS = new Set(["bookings", "orders", "payments", "tpv", "cash", "invoices", "refunds", "inventory", "labor", "documents"]);
 const ENVIRONMENTS = new Set(["development", "synthetic-qa", "production"]);
+const OCCURRED_AT_SOURCES = new Set(["source_event", "source_record_updated_at", "source_record_created_at"]);
 const OPTIONAL_TEXT = ["eventType", "sourceRecordId", "sourceCollection", "sourceRevision", "timeZone", "correlationId", "integrationId", "deliveryEventId", "traceId", "testRunId", "occurredAtSource"];
 const INPUT_FIELDS = new Set([
   "schemaVersion", "eventId", "eventType", "sourceSystem", "sourceDomain",
@@ -59,7 +60,7 @@ function validateOptionalFields(input) {
     throw new TypeError("RAW_ENVELOPE_ENVIRONMENT_INVALID");
   }
   if (Object.prototype.hasOwnProperty.call(input, "occurredAtSource") &&
-      input.occurredAtSource !== "source_event") {
+      !OCCURRED_AT_SOURCES.has(input.occurredAtSource)) {
     throw new TypeError("RAW_ENVELOPE_OCCURREDAT_SOURCE_INVALID");
   }
   if (Object.prototype.hasOwnProperty.call(input, "payloadContentType") && input.payloadContentType !== "application/json") {
