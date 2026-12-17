@@ -66,7 +66,7 @@ Solo se registran nombres. No se incluyen valores, fragmentos, ejemplos con valo
 | `MM_GRAPH_DRIVE_ID` | Wix Secrets Manager | Drive ID de biblioteca SharePoint | Actualización solo tras verificar biblioteca; responsable no especificado. | Nombre canónico en `mmSecrets.js:39` [V]. |
 | `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` | Wix Secrets Manager | Opt-in para entrega sintética SharePoint | No crear/activar hasta que el propietario autorice y los gates QA se verifiquen. | Nombre canónico en código; ausencia reportada en evidencias M365 fechadas [V/R]. No es credencial. |
 | `SECRET_FISCALKEY` | Custodia prevista: Wix Secrets Manager; confirmar propietario de custodia | Material fiscal/firmador usado por módulos legacy | Rotación/responsable no especificados. | Nombre en `mmSecrets.js:27` [V]; valor y presencia no comprobados. |
-| `FISCAL_NIF_EMISOR` | Custodia prevista: Wix Secrets Manager; confirmar propietario de custodia | Identificación fiscal del emisor | No es secreto de autenticación; responsable de mantenimiento no especificado. | Nombre en `mmSecrets.js:28` [V]. |
+| `FISCAL_NIF_EMISOR` | Wix Secrets Manager (si aún existe) | Clave legacy retirada del mapa de código tras grep global sin consumidores activos en `main`. | No borrar el secreto externo hasta confirmar dependencias fuera del repositorio y revisar la custodia. | Retirada del mapa `SECRETS` en la micro-PR 2B; no se leyó ni eliminó su valor externo. |
 | `FISCAL_SIGNER_ENDPOINT` | Wix Secrets Manager según contrato de secretos del proyecto | Endpoint del servicio firmador | Responsable/rotación no especificados. | Nombre en `mmSecrets.js:31` [V]. |
 | `FISCAL_SIGNER_BEARER` | Wix Secrets Manager según contrato de secretos del proyecto | Autenticación bearer al firmador | Rotación del bearer coordinada con el servicio firmador; responsable/periodicidad no especificados. | Nombre en `mmSecrets.js:32` [V]. |
 | `MM_AEAT_GATEWAY_URL` | Wix Secrets Manager | URL del gateway Render TEST_EXTERNAL | Configurar solo tras despliegue aprobado; responsable no especificado. | Declarado como pendiente de configuración en README del gateway [R]. |
@@ -85,3 +85,12 @@ Solo se registran nombres. No se incluyen valores, fragmentos, ejemplos con valo
 - **[NOT RUN]** No se ejecutaron los comandos de CLI, no se autenticó Wix, no se accedió a Render, Graph, SharePoint, Power Automate ni AEAT.
 - No se ha identificado en los documentos inspeccionados un responsable nominal ni una periodicidad formal de rotación para la mayoría de claves. No se inventan; deben asignarse en el registro de custodia autorizado.
 - No se ha realizado un secret scan integral de los 374 Markdown en esta sesión. El workflow Secret scanning de la PR actual se encuentra en ejecución al corte; su conclusión debe consultarse en GitHub Actions.
+
+
+## Addendum de vigencia — 17/12/2026
+
+- `MM_RAW_RECONCILE_API_TOKEN`: nombre canónico en `src/backend/mmSecrets.js`; debe provisionarse en Wix Secrets Manager antes de activar PA-02. El endpoint GET-only ya está en código; no se ha leído ni creado el valor.
+- `FISCAL_NIF_EMISOR`: eliminado de `SECRETS` porque no hay consumidores activos en código. No se ha eliminado el secreto externo ni se afirma que esté ausente en Wix.
+- `SECRET_FISCALKEY`: se conserva porque `securityEngine.js` y `horario.web.js` siguen leyéndolo para firma/verificación de fichajes.
+- `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID` y `MM_GRAPH_DRIVE_ID` siguen siendo necesarios para el provisionamiento local SharePoint. No se han leído valores ni ejecutado los scripts de operador.
+- PR #1450 integra `Define-SharePointRoles.ps1` y `Provision-SharePointMonthlyPartitions.ps1`; ambos están listos para ejecución local controlada. Su presencia en GitHub no demuestra que ACL o particiones hayan sido aplicadas.
