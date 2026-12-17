@@ -1,3 +1,7 @@
+> **AVISO DE SUSPENSIÓN — 2026-12-17:** este runbook conserva pasos históricos de QA sintético y provisión de `_QA_SINTETICO`. No ejecutar sus pasos que abran ventanas QA, aprovisionen carpetas, preparen rutas `synthetic-qa` o habiliten el writer. El destino objetivo es la biblioteca original `MarianMadrid_RegistroFiscal`, sin árbol QA; la única especificación vigente de la capa externa y sus flujos PA-01..PA-05 es [el plan de implementación, sección 12](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). Las barreras `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RELEASE: NO-GO` permanecen activas. Este runbook se conserva como evidencia histórica de procedimientos previos; no es una autorización de ejecución.
+
+---
+
 # Guion del operador humano — Fase 1 Wix Draft + M365
 
 ## Corte E3.3 — verificación previa del operador (2026-12-14; documentación alineada tras PR #1385)
