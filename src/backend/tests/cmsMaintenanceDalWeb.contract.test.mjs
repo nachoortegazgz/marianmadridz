@@ -29,11 +29,13 @@ test("CMS-DRAFT-DAL-02 generic mutation methods remain independently guarded", (
     assert.match(genericRemove, /CMS_DELETE_PROHIBITED/);
 });
 
-test("CMS-DRAFT-WEB-01 all public maintenance methods require SiteMember, Staff and MarianManager", () => {
+test("CMS-DRAFT-WEB-01 public maintenance methods accept USER/MEMBER transport and enforce staff-manager authorization server-side", () => {
     const source = readFileSync(resolve(root, "cmsMaintenance.web.js"), "utf8");
-    assert.equal((source.match(/webMethod\(\s*Permissions\.SiteMember/g) || []).length, 4);
-    assert.equal((source.match(/await requireStaffCollaboratorAccess\(traceId\)/g) || []).length, 1);
-    assert.equal((source.match(/await requireMarianManager\(traceId\)/g) || []).length, 1);
+    assert.equal((source.match(/webMethod\(\s*Permissions\.Anyone/g) || []).length, 4);
+    assert.doesNotMatch(source, /Permissions\.SiteMember/);
+    assert.equal((source.match(/await requireTpvStaffCollaboratorAccess\(traceId\)/g) || []).length, 1);
+    assert.equal((source.match(/await requireTpvMarianManager\(traceId\)/g) || []).length, 1);
+    assert.match(source, /getTpvIdentityContext\(traceId\)/);
     assert.match(source, /await enforceTpvRateLimit\(/);
     assert.doesNotMatch(source, /deps\s*:/);
     assert.doesNotMatch(source, /bulkRemove/);
