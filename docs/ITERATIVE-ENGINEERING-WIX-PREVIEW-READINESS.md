@@ -87,3 +87,11 @@ The output of this process is **Preview E2E ready**, not production ready. Produ
 - Updated PR head `ccac188ae4a58dff3d842842caacf2057d1027a7`: GitHub Actions completed successfully. Literal results: Layer 1 `suites=55 pass=721 fail=0`; Layer 2 `suites=63 pass=555 fail=0`; complete offline suite `suites=191 pass=1606 fail=0 failedSuites=0`; targeted dual-booking suite `tests=7 pass=7 fail=0`; SDK cart/transactions/TPV verifiers SUCCESS; ESLint and npx ESLint SUCCESS; Gitleaks SUCCESS; Markdown local links SUCCESS.
 - CI run: `50070238662` (backend), `50070238674` (Gitleaks), `50070238656` (documentation). These results belong to the exact SHA above. This is offline/contract evidence only, not Wix Preview Runtime evidence.
 - Iteration 1 offline gate: PASS. Preview read-only and synthetic-write gates remain NOT RUN.
+
+### Iteration 2 — UI response alignment for server-derived F2
+
+- Baseline: `main` at `a77cbebbf73a2a77768b146edf0f781a588cfebd`.
+- Trace finding: the booking page classified the expected result as dual only when `requestPayload.slotF2` existed. After the server-side F1-only derivation, a valid dual result could therefore be rejected by the confirmation layer as incomplete even though both Bookings records had been created.
+- Correction: the page now derives the expected dual/single contract from the selected catalog service's `allowCombine` flag. The saga returns its authoritative resolved `f2Start`/`f2End`; the confirmation lightbox uses those values when the client did not send F2 boundaries.
+- Added `calendar.dual-booking-response.contract.test.mjs` to Layer 1 to guard classification, server response fields and confirmation display fallback.
+- Safety: no booking, checkout, CMS or external side effect is invoked by these contract tests. Verification is pending on this PR head; Wix Preview remains a separate gate.
