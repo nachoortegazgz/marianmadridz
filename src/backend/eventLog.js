@@ -25,9 +25,8 @@ CAMBIOS DE ALINEACION v5015-ALIGNED (respecto a v5009-FISCAL-V20.1):
           y forma parte de la clasificación de reembolsos. No existe
           MOVEMENT_TYPE.DEVOLUCION_PRODUCTO; no usarlo como enum.
   ALN-07: La identidad del SIF y los indicadores AEAT se resuelven
-          exclusivamente desde MapaStaff CONFIG_SISTEMA. La ausencia,
-          duplicidad o incompletitud bloquea el escritor fiscal; no hay
-          fallback local ni valores derivados de la marca comercial.
+          exclusivamente desde MM_FISCAL_ISSUER_CONFIG en Wix Secrets Manager;
+          la ausencia o invalidez bloquea el escritor fiscal.
   ALN-08: wixData.query/get/insert/save -> dalQuery/dalGet/dalInsert/
           dalSave (dataAccess v2.1).
   ALN-09: _buildFiscalPayloadSnapshot usa únicamente la configuración
@@ -68,7 +67,7 @@ import {
 
 import { readMovementField, readMovementHash } from "backend/data";
 import { getFiscalIssuerConfig } from "backend/secretAccess";
-import { assertFiscalMovementInputEnums, isValidNifOrEuVat } from "backend/validation";
+import { assertFiscalMovementInputEnums } from "backend/validation";
 
 import { hashChain } from "backend/securityEngine";
 import { buildEventLogFiscalChainPayload } from "backend/fiscalHashPayload";
