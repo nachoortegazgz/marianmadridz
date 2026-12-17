@@ -286,7 +286,7 @@ export function createRawSourceOutboxAdapter({
         async markDelivered(record) {
             const transportItemId = String(record?.transport?.itemId || "").trim();
             if (!transportItemId) throw fail("RAW_OUTBOX_TRANSPORT_ITEM_ID_REQUIRED");
-            const payloadHash = await hashFn(JSON.stringify(recordEnvelopePayload(record)));
+            const payloadHash = await hashFn(serializeRawSourceEnvelope(recordEnvelopePayload(record)));
             const physical = buildPhysicalFields({ ...record, status: "DELIVERED" }, 1, transportItemId, payloadHash);
             const digest = await hashFn(record.eventKey);
             const item = {
