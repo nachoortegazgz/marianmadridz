@@ -54,11 +54,11 @@ Bajo 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw existen las ocho carpet
 - 07_Facturas
 - 08_Documentos
 
-Ninguna de las ocho carpetas terminales contiene particiones año/mes en la lectura actual.
+Las ocho carpetas terminales contienen la partición 2026/12. Se ha leído cada carpeta 2026 y se ha confirmado el subdirectorio 12 con childCount=0. No se observó 2027/01 en las raíces consultadas.
 
 Inventario:
-- 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente existe, pero está vacía; no hay AAAA/MM.
-- 07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales existe, pero está vacía; no hay carpeta MM.
+- 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/2026/12 existe y está vacía (childCount=0).
+- 07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales/12 existe y está vacía (childCount=0).
 - También existe una carpeta legacy vacía 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw; no forma parte de la ruta canónica del router y no debe usarse.
 - No se observó _QA_SINTETICO en la raíz ni en los subárboles consultados.
 
@@ -223,3 +223,9 @@ Esta revalidación sustituye cualquier afirmación anterior incompatible con las
 5. Mantener backfill, captura RAW y entrega Graph bloqueados hasta aprobación de destino y prueba runtime sintética completa.
 
 **Estado de salida:** sigue siendo NO-GO. Se ha reducido la incertidumbre del inventario PA y de la ACL de una carpeta; no se han satisfecho los gates de schema/ACL de listas, app-only, secreto, backfill ni E2E runtime.
+
+## Addendum de particiones mensuales — 17-12-2026
+
+Read-back directo de las diez rutas canónicas en MarianMadrid_RegistroFiscal, usando el drive ID explícito. Resultado: ocho dominios RAW más Inventario y Laboral tienen la carpeta 2026/12 creada y vacía. En los ocho dominios RAW, cada carpeta 2026 contiene únicamente 12; cada carpeta 12 tiene childCount=0. Inventario Movimientos_Fuente/2026/12 y Laboral 2026/Registros_Horarios_Mensuales/12 también tienen childCount=0. No se crearon ni modificaron carpetas durante esta lectura.
+
+Por tanto, el bloqueo de particiones mensuales ya no es 2026/12: esa partición existe. La siguiente partición pendiente indicada en el plan es 2027/01, que no aparece en las raíces consultadas. No se crea automáticamente y su aprovisionamiento sigue sujeto a la aprobación del operador.
