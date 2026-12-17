@@ -157,6 +157,6 @@ No existen todavía evidencias de que estos sobres se emitan desde Wix Runtime. 
 
 ### Addendum de implementación — 2026-12-17
 
-La afirmación histórica de ausencia total de productores queda corregida: el código actual contiene productores parciales para Orders/payment status, snapshots de refunds, bookingSaga, ventas TPV, cierres Z y fichajes. La PR #1446 adelanta la captura eCommerce original antes del handler de negocio, añade ORDER_CANCELED y preserva todos los estados del evento de payment status con su identidad nativa.
+La afirmación histórica de ausencia total de productores queda corregida: el código actual contiene productores parciales para Orders/payment status, snapshots de refunds, bookingSaga, ventas TPV, cierres Z y fichajes. La PR #1446 integrada en main (merge commit 41a51514ba5566e2ff133bc7acbc004446c731f1) adelanta la captura eCommerce original antes del handler de negocio, añade ORDER_CANCELED y preserva todos los estados del evento de payment status con su identidad nativa.
 
 Este wiring no cubre todavía los eventos nativos completos del ciclo Bookings, los webhooks Cashier, facturas, inventario ni documentos. Tampoco acredita emisión en Wix Runtime, persistencia CMS ni entrega SharePoint. El Outbox live sigue vacío y los gates permanecen cerrados.
