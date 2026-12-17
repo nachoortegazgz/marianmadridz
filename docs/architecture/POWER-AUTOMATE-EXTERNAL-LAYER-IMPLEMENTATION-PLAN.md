@@ -109,14 +109,28 @@ Registrar `DeliveryEventId`, `EventKey` si está disponible, `CorrelationId`, `S
 
 Métricas agregadas: antigüedad de pendientes, observaciones incompletas, dead-letter abiertos, diferencias de conciliación y última ejecución. No inferir disponibilidad de Wix ni salud de producción desde un flujo manual.
 
-## 5. Listas técnicas — existencia confirmada, esquema pendiente
+## 5. Listas técnicas — existencia y columnas verificadas; integridad/ACL pendiente
 
-- `MM_IntegrationEvents`: observaciones de PA-01, clave idempotente basada en driveId+itemId; metadatos mínimos.
-- `MM_IntegrationReconciliation`: resultados de PA-02; referencias, estados y hashes solo si provienen de evidencia confiable.
-- `MM_IntegrationDeadLetter`: errores minimizados y deduplicados.
-- `MM_IntegrationHealth`: contadores agregados por flujo/ventana.
+Read-back conectado 17-12-2026: existen las cuatro listas en MarianMadridCumplimiento y cada una devuelve 0 elementos. No crear duplicados ni insertar filas de prueba.
 
-Read-back Graph autenticado del 2026-12-17: las cuatro listas existen en el sitio `MarianMadridCumplimiento` y cada una devuelve 0 elementos. No crear duplicados. La lectura realizada no inspeccionó columnas, tipos, valores de elección, índices, unicidad, retención ni ACL efectivas; verificar esos aspectos antes de desplegar PA. No escribir dentro de carpetas fuente.
+El conector SharePoint resolvió el esquema dinámico de PatchItem.item para cada lista. Se verificaron nombres, tipos, required y opciones Choice; el total dinámico incluye propiedades anidadas Choice y ContentType, por lo que se indican también las columnas físicas principales:
+
+| Lista | Columnas físicas principales | Choice / opciones |
+|---|---|---|
+| MM_IntegrationEvents | Title (required), ObservationKey, DriveId, ItemId, FileName, RelativePath, FileSize (number), ETag, SharePointCreatedAt (date-time), Domain, RouteStatus, ObservationStatus, ErrorCode, FlowRunId, ObservedAt (date-time) | Domain: bookings, orders, payments, tpv, cash, refunds, invoices, documents, inventory, labor, rejected. RouteStatus: ALLOWED, REJECTED, PATH_PERIOD_UNVERIFIED. ObservationStatus: OBSERVED, DUPLICATE, ERROR. |
+| MM_IntegrationReconciliation | Title (required), ReconciliationKey, ObservationKey, ItemId, RelativePath, Result, WixEvidenceAvailable (boolean), DetailsCode, CheckedAt (date-time) | Result: SHAREPOINT_OBSERVATION_ONLY, MATCHED, MISSING_IN_SHAREPOINT, PATH_MISMATCH, ITEM_MISMATCH, INCOMPLETE_EVIDENCE. |
+| MM_IntegrationDeadLetter | Title (required), DeadLetterKey, FlowName, FlowRunId, ObservationKey, ItemId, FailureStage, ErrorCode, RetryCount (number), Status, CreatedAt (date-time) | FlowName: PA-01..PA-05. Status: OPEN, TRIAGED, RESOLVED. |
+| MM_IntegrationHealth | Title (required), HealthKey, FlowName, WindowStart/WindowEnd (date-time), ObservedCount/ErrorCount/OpenDeadLetterCount (number), HealthStatus, CheckedAt (date-time) | HealthStatus: OK, WARNING, ERROR, INCOMPLETE. |
+
+### Discrepancias y controles aún no acreditados
+
+- El plan de conciliación enumera también MISSING_IN_WIX_OUTBOX, CHECKSUM_UNVERIFIED, CHECKSUM_MISMATCH y DUPLICATE. Esos cuatro valores no están presentes en la Choice Result de MM_IntegrationReconciliation. Resolver mediante cambio de schema aprobado o ajustar el catálogo; no emitir esos estados hasta entonces.
+- Domain en MM_IntegrationEvents incluye además rejected, que no es uno de los diez dominios del router. Confirmar si es una categoría de rechazo intencional o un valor obsoleto; no mapearlo como sourceDomain sin decisión.
+- Title es la única columna que el conector marca required en las cuatro listas. ObservationKey, ReconciliationKey, DeadLetterKey y HealthKey aparecen opcionales. La lectura dinámica no acredita Indexed ni EnforceUniqueValues; verificar índices y unicidad antes de diseñar idempotencia física.
+- No se ha podido leer la ACL efectiva por lista ni permisos de aplicación. La lectura de permisos de carpetas de biblioteca no demuestra ACL de listas.
+- El conector de filas devuelve cero elementos y no columnas cuando la lista está vacía; la lectura dinámica de PatchItem sí expone columnas y Choices. No se insertaron elementos para probar.
+
+**Gate de despliegue:** no crear ni activar PA-01..PA-05 hasta resolver la discrepancia de Result, decidir el valor Domain=rejected, certificar Indexed/EnforceUniqueValues y leer ACL por lista y principal. Los cuatro lists siguen vacíos.
 
 ## 6. Seguridad y ALM
 
