@@ -154,3 +154,12 @@ Seguimiento: issue #523 (P1). Mantener RELEASE NO-GO.
 - PR #1473, #1468, #1464 y #1472 fusionadas. #1467 cerrada sin merge.
 - La biblioteca Documentos permanece presente y vacía. El script PnP de reciclaje está integrado, no ejecutado y requiere confirmación operativa de dependencias y retención.
 - Gates de escritura RAW y externa permanecen deshabilitados; RELEASE NO-GO.
+
+
+### ControlOperativo — correlación de eventos de las 20 proyecciones
+
+- 128 filas leídas; 20 bookingId únicos en CitasF2.
+- 14/20 bookingId tienen al menos un marker correlacionado; 25 filas correlacionadas: BOOKING_CREATED=10, BOOKING_CONFIRMED=7, BOOKING_RESCHEDULED=1 y 7 filas sin eventType clasificable.
+- BOOKING_CANCELED correlacionados=0.
+- Los 6 bookingId restantes no tienen marker correlacionado en el conjunto leído.
+- Esto acredita ausencia de marker de cancelación, no demuestra si Wix no emitió el evento, si no estaba registrado el handler o si el handler falló antes de persistir. La causa requiere inspección del Runtime/registro de eventos y logs en Wix Classic.
