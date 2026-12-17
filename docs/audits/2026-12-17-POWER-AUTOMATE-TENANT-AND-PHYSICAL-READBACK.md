@@ -109,3 +109,60 @@ Los flujos históricos citados por el propietario (Wix Fiscal España, Gestor Wi
 - RELEASE: NO-GO
 
 **Resultado final:** read-back Wix/SharePoint ejecutado y bloqueos concretos documentados. Diseño PA sigue alineado, pero implementación tenant y conciliación end-to-end no completadas. No se ha simulado éxito ni se han realizado cambios de producción.
+
+
+## Addendum de revalidación conectada — 2026-12-17, sesión posterior
+
+Esta comprobación posterior dispone de acciones FlowStudio para lectura del entorno Power Platform. Prevalece sobre las afirmaciones anteriores de que no había ninguna acción invocable para listar flujos o conexiones; no convierte el diseño PA en una implementación desplegada.
+
+### Power Automate / Power Apps
+
+- Entorno consultado: `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`.
+- `list_live_flows` en modo `admin`: 0 flujos.
+- `list_live_flows` en modo `owner`: 0 flujos.
+- `list_canvas_apps`: 0 aplicaciones Canvas.
+- `list_live_connections`: 15 conexiones; todas devuelven estado `Connected`.
+- Las tres conexiones SharePoint devuelven prueba de conexión HTTP 200 y enumeran el sitio canónico. Dos muestran `expirationTime` anteriores en sus metadatos, pero la prueba operativa sigue siendo 200; no se ha forzado una reautenticación.
+- No se ha encontrado ningún flujo PA-01..PA-05 ni flujo histórico activo que modificar. No se ha creado ni activado ninguno.
+
+### Listas técnicas
+
+Las cuatro listas existen y sus lecturas GET devuelven cero elementos:
+
+| Lista | List ID | Elementos |
+|---|---|---:|
+| MM_IntegrationEvents | `60c686d6-bd3e-4701-b5f7-ffd4c543e060` | 0 |
+| MM_IntegrationReconciliation | `819ecc1a-621a-4af7-bb58-f5f028970eb2` | 0 |
+| MM_IntegrationDeadLetter | `818151b5-b90f-4835-9121-fe8e262baddf` | 0 |
+| MM_IntegrationHealth | `b05eea01-5c64-4a66-9d2a-c31b2ce56b2b` | 0 |
+
+La lectura de tabla del conector devuelve `columns=[]` al no haber filas; por tanto, no acredita el esquema físico de columnas, tipos, unicidad, índices ni ACL de estas listas. El esquema documental de `docs/power-automate/SCHEMAS.md` sigue siendo el contrato esperado, no una prueba del esquema aplicado.
+
+### Particiones RAW y permisos observados
+
+- Las ocho carpetas terminales de dominio RAW tienen partición física `2026/12`; las ocho lecturas de esa partición devuelven cero archivos. Esta observación corrige la afirmación anterior de que no existía ninguna partición mensual. No se ha verificado aquí `2027/01`, inventario ni laboral.
+- En las ocho carpetas terminales, `list_item_permissions` devuelve el mismo patrón: grupo Owners con `owner`, grupo `Integrantes` con `read`, dos asignaciones directas de cuentas humanas con `write`, una identidad federada con `owner` y un enlace `existingAccess` con `read`.
+- No aparece un principal de aplicación Wix en esas concesiones de elemento. Esta lectura delegada no sustituye `GET /sites/{site-id}/permissions` y no permite concluir que el grant app-only `Sites.Selected` falte.
+- Las tres conexiones SharePoint son delegadas; su HTTP 200 no acredita el principal de servicio de Wix ni su acceso app-only.
+
+### Corrección de seguridad del script ACL
+
+La versión anterior de `scripts/m365/Define-SharePointRoles.ps1` podía conceder el rol `Wix_AppendOnly_SinBorrado` —con capacidad de alta de elementos— al grupo general `Integrantes`. Eso ampliaba la capacidad de escritura a los miembros del grupo y no respetaba el modelo de writer único Wix.
+
+La versión corregida:
+- conserva `Integrantes` en `Read`;
+- elimina asignaciones `Contribute`, `Write`, `Edit` y el rol append-only heredado cuando se ejecute con `-Apply`;
+- incluye `07_Laboral_RD8_2019`;
+- no concede escritura a usuarios ni aplicaciones;
+- exige read-back y mantiene `-Apply` como acción explícita.
+
+El script solo se ha modificado en GitHub. No se ha ejecutado contra SharePoint.
+
+### Bloqueos que siguen abiertos
+
+1. Grant app-only `Sites.Selected` y rol `write` del principal `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`: requiere lectura autoritativa Entra/Graph del sitio. No hay herramienta de administración Entra disponible en esta sesión.
+2. Secret Wix `MM_RAW_RECONCILE_API_TOKEN`: no se ha verificado su provisión en Wix Secrets Manager. El endpoint GET-only `get_rawSourceReconcile` existe en el código, pero no se ha probado en Runtime ni sincronizado en esta sesión.
+3. Esquemas físicos y ACL de las cuatro listas técnicas: requieren lectura de columnas y permisos con Graph/SharePoint REST o PnP.PowerShell.
+4. Captura y entrega RAW siguen deshabilitadas; Outbox no tiene eventos que conciliar. No habilitar para compensar los bloqueos anteriores.
+
+**Resultado de esta revalidación:** inventario Power Automate/Power Apps y conexiones realizado; listas y particiones consultadas; política ACL del grupo corregida en código. Sin cambios en recursos M365, sin creación/activación de flows, sin cambios de secretos o permisos y sin apertura de gates.
