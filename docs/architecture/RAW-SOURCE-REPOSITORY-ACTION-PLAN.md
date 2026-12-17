@@ -1,3 +1,7 @@
+> **RECTIFICACIÓN 2026-12-17:** el diseño objetivo utiliza exclusivamente MarianMadridCumplimiento/MarianMadrid_RegistroFiscal, sin carpetas QA como destino. La carpeta histórica _QA_SINTETICO no se considera eliminada por esta decisión. Wix backend/Graph es el único writer de archivos RAW; Power Automate solo observa, valida, concilia, registra incidencias técnicas y alerta. Para el plan de flujos y archivos de repositorio, ver [dossier corregido](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). No ejecutar instrucciones anteriores que ordenen usar el árbol QA o una biblioteca alternativa.
+
+---
+
 > **RECTIFICACIÓN VIGENTE 2026-12-13:** único destino SharePoint: `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. No mantener, utilizar ni aprovisionar el sitio QA externo o biblioteca `Documents`. El propietario confirmó reconexión y ampliación de permisos de ambos perfiles SharePoint; el consentimiento/app-only previamente confirmado debe aprovecharse, pero el grant del sitio externo no demuestra acceso al sitio canónico. Ver [STATE-NOW](../STATE-NOW.md) y [auditoría de reconciliación](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).
 
 ---
