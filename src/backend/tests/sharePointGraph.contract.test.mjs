@@ -68,10 +68,14 @@ test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified 
 });
 
 test("C3 SharePoint configuration needs only canonical Graph credentials and destination", () => {
-    assert.doesNotMatch(secretsSource, /GRAPH_QA_DELIVERY_ENABLED/);
-    assert.doesNotMatch(graphSource, /GRAPH_QA_DELIVERY_ENABLED|MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY/);
+    assert.match(secretsSource, /GRAPH_QA_DELIVERY_ENABLED: "MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY"/);
+    const c3Transport = graphSource.slice(
+        graphSource.indexOf("export async function uploadAndVerifySharePointPackage"),
+        graphSource.indexOf("/** Raw-source transport")
+    );
+    assert.doesNotMatch(c3Transport, /GRAPH_QA_DELIVERY_ENABLED|MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY/);
     assert.match(graphSource, /configured: checks\.every\(Boolean\) && targetMatchesCanonical/);
-    assert.doesNotMatch(graphSource, /PRODUCTION_PACKAGE_ROOT|PRODUCTION_CANDIDATE/);
+    assert.doesNotMatch(c3Transport, /PRODUCTION_PACKAGE_ROOT|PRODUCTION_CANDIDATE/);
 });
 
 

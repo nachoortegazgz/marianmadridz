@@ -37,6 +37,8 @@ export const SECRETS = Object.freeze({
     GRAPH_CLIENT_SECRET: "MM_GRAPH_CLIENT_SECRET",
     GRAPH_SITE_ID: "MM_GRAPH_SITE_ID",
     GRAPH_DRIVE_ID: "MM_GRAPH_DRIVE_ID",
+    // Retained only for the separate RAW transport, which remains read-only.
+    GRAPH_QA_DELIVERY_ENABLED: "MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY",
     // Independent server-only key for short-lived local RAW synthetic capture windows.
     RAW_SYNTHETIC_CAPTURE_WINDOW: "MM_RAW_SYNTHETIC_CAPTURE_WINDOW",
     // PA-02 server-to-server read-only RAW reconciliation token.
