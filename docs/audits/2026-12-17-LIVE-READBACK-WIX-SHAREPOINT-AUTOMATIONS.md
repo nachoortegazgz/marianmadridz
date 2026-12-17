@@ -127,3 +127,30 @@ Se revalidaron las 20 proyecciones CitasF2 mediante Wix Data API y los 20 IDs me
 - Aunque el propietario ha declarado que los registros del sitio Draft son sintéticos, 17 filas carecen de recordNature y dos casos muestran pago nativo PAID. No se hará una reparación manual hasta completar identificación por fila y conciliación financiera independiente.
 
 Seguimiento: issue #523 (P1). Mantener RELEASE NO-GO.
+
+
+## Revalidación conectada adicional — 17-12-2026 (solo lectura)
+
+### RawSourceOutbox
+
+- Wix Data API Get Data Collection: revisión 19, colección NATIVE, 35 campos, 0 elementos.
+- Permisos nativos: insert/update/remove/read = ADMIN.
+- `serialized`: TEXT, required, encrypted=true, immutable=true.
+- `payload`: OBJECT, required, encrypted=false; el contrato de productor guarda solo un puntero/checksum, no el payload fuente.
+- No se ejecutó insert, update, replay ni limpieza. La lectura no demuestra el comportamiento de `auth.elevate` ni la persistencia del writer en Wix Runtime.
+
+### Reproducción de issue #523
+
+- CitasF2: revisión 61, 20 filas, 20 bookingId únicos. `bookingStatus`: 17 CONFIRMED, 3 PENDING. `paymentStatus`: 17 NOT_PAID, 1 EXEMPT, 2 PENDING_LEDGER. `recordNature`: 3 PRUEBA, 17 sin valor. `meta.nativeStatusReconciliation`: 0 filas.
+- Bookings Reader V2: 20/20 IDs correlacionados; 20 CANCELED. Estados de pago nativos: 14 NOT_PAID, 1 EXEMPT, 2 PAID, 3 UNDEFINED.
+- Divergencia de estado: 20/20. Divergencia de pago: 5 filas. No se leyeron contactos, órdenes ni transacciones.
+- La API Bookings Reader V2 expone `createdDate` y `updatedDate`, pero no una fecha de cancelación independiente. No inferir el momento de cancelación a partir de `updatedDate`.
+- No se ejecutó `reconcileMissingConfirmedBookingProjections`, no se reinyectaron eventos y no se modificaron reservas, proyecciones, pagos, compensaciones ni ledgers. Issue #523 sigue abierta P1.
+
+### Estado de integración
+
+- `main`: `d34dafd874b0b9861b6fcea5d9a32612cc0de35f`.
+- PR #1463: HEAD `f0636d317f9be4e2afc1ec12e29ee460695ae784`, 2 commits ahead / 0 behind, 32 archivos; cuatro checks SUCCESS (Backend quality gates, Markdown local links, Gitleaks, PowerShell parse). Sigue Draft por falta de Wix Preview E2E autenticado y sincronización del código en Editor.
+- PR #1473, #1468, #1464 y #1472 fusionadas. #1467 cerrada sin merge.
+- La biblioteca Documentos permanece presente y vacía. El script PnP de reciclaje está integrado, no ejecutado y requiere confirmación operativa de dependencias y retención.
+- Gates de escritura RAW y externa permanecen deshabilitados; RELEASE NO-GO.
