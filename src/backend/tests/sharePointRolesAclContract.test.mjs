@@ -28,6 +28,8 @@ test("SharePoint ACL script keeps gestoría and labor records restricted from ge
   assert.match(restrictedBlock, /DesiredRole\s*=\s*'NO_ACCESS'/);
   assert.match(restrictedBlock, /HasUniqueRoleAssignments/);
   assert.match(restrictedBlock, /ACL laboral insegura/);
+  assert.match(restrictedBlock, /ErrorAction Stop/);
+  assert.doesNotMatch(restrictedBlock, /SilentlyContinue/);
   assert.match(restrictedBlock, /-RemoveRole\s+\$role/);
   assert.doesNotMatch(restrictedBlock, /-AddRole\s+\$ReadRole/);
 });
