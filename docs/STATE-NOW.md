@@ -306,7 +306,7 @@ RELEASE = NO-GO
 ### SharePoint
 
 - Las diez rutas canónicas 2026/12 existen y están vacías: ocho dominios RAW, Inventario y Laboral. 2027/01 no aparece en las raíces consultadas. No se crearon ni modificaron carpetas.
-- Integrantes=write heredado en 06_Inventario_y_Stock; Integrantes=read en 08_Auditoria_y_Trazabilidad y subárbol RAW. 05_Paquetes_Gestoria_Trimestral y 07_Laboral_RD8_2019 no muestran asignación de Integrantes; ambos tienen permisos directos write para las dos cuentas administrativas, además de enlaces existingAccess read devueltos por Graph.
+- Integrantes=write heredado en 06_Inventario_y_Stock; Integrantes=read en 08_Auditoria_y_Trazabilidad y subárbol RAW. Visitantes=read heredado en 06/Movimientos_Fuente; la membresía de ese grupo no se ha verificado. 05_Paquetes_Gestoria_Trimestral y 07_Laboral_RD8_2019 no muestran asignación de Integrantes; ambos tienen permisos directos write para las dos cuentas administrativas, además de enlaces existingAccess read devueltos por Graph.
 - La rama PR #1463 corrige Define-SharePointRoles.ps1: lectura general solo en raíces operativas aprobadas; 05 y 07 son RestrictedRoots, requieren ACL única y quedan sin acceso para Integrantes. Si heredan permisos, -Apply falla sin romper herencia. No se ejecutó -Apply ni se alteraron ACL.
 - Las tres conexiones SharePoint delegadas pasaron TestConnection HTTP 200. Dos muestran expirationTime anterior a la prueba, pero la autenticación funcionó; investigar discrepancia sin recrear conexiones.
 
