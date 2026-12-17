@@ -138,3 +138,13 @@ Authenticated, strongly consistent Wix Data Collection read of RawSourceOutbox:
 - payload: OBJECT, required, encrypted=false. The adapter stores only the pointer {storageField:"serialized", contentChecksum}; no raw payload duplication.
 - Strongly consistent Count Data Items returned totalCount=0. No insert, update, delete, or schema mutation was performed.
 - The current collection metadata confirms that a duplicate collection must not be created. Runtime producer capture and SharePoint Graph delivery remain disabled; collection existence and encryption configuration do not prove an E2E write.
+
+## Addendum — índices Wix y semántica de idempotencia (2026-12-17)
+
+ListIndexes(RawSourceOutbox) devuelve únicamente dos índices SYSTEM activos: _createdDate DESC y _id ASC. No hay índices USER/AUTO sobre eventKey, recordType, status, environment, createdAt o deliveredAt.
+
+Esto no significa que la reserva sea no idempotente: rawSourceOutbox reserva cada evento con _id determinista raw_<SHA256(eventKey)> y `insertOrRead` verifica eventKey + contentChecksum tras una colisión. El delivery receipt usa otro _id determinista raw_<SHA256(eventKey)>_delivered_1 y comparte intencionadamente el mismo eventKey que el evento. Por tanto, **no crear un índice unique sobre eventKey**: impediría guardar el receipt.
+
+Las pruebas offline cubren dos reservas concurrentes con un único owner y un duplicado, y conflicto de checksum fail-closed. La colisión real del CMS Wix aún debe validarse en Runtime sintético.
+
+El único punto de rendimiento pendiente es la consulta listPending/listRecentDeliveredReceipts, que filtra por recordType/status/environment y ordena por createdAt/deliveredAt/eventKey sin índices compuestos. No bloquea la idempotencia por _id; revisar un índice compuesto no único antes de volumen productivo y solo tras medir.
