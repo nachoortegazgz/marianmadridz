@@ -23,8 +23,13 @@ $TargetRoots = @(
     '03_Cierres_Z_Diarios',
     '04_Libros_Registro_AEAT',
     '06_Inventario_y_Stock',
-    '07_Laboral_RD8_2019',
     '08_Auditoria_y_Trazabilidad'
+)
+# Laboral contains employee time records and is intentionally not readable by
+# the general Integrantes group (RD 8/2019). Keep its ACL isolated from the
+# library-root Read assignment and fail closed if inheritance is enabled.
+$RestrictedRoots = @(
+    '07_Laboral_RD8_2019'
 )
 
 if ($ClientId -notmatch '^[0-9a-fA-F-]{36}$') { throw 'ClientId debe ser un GUID.' }
@@ -51,12 +56,56 @@ function Get-GroupRoles {
     return @()
 }
 
+function Get-FolderHasUniqueRoleAssignments {
+    param([Parameter(Mandatory)][string]$FolderUrl)
+    $folder = Get-PnPFolder -Url $FolderUrl -Includes ListItemAllFields -Connection $connection
+    Get-PnPProperty -ClientObject $folder.ListItemAllFields -Property HasUniqueRoleAssignments | Out-Null
+    return [bool]$folder.ListItemAllFields.HasUniqueRoleAssignments
+}
+
 # Preserve file history and prevent search crawling. Apply remains opt-in.
 if ($Apply) {
     Set-PnPList -Identity $LibraryName -EnableVersioning $true -MajorVersions 500 -NoCrawl -Connection $connection
     $library = Get-PnPList -Identity $LibraryName -Includes RootFolder,EnableVersioning,MajorVersionLimit,NoCrawl
     if (-not $library.EnableVersioning -or [int]$library.MajorVersionLimit -ne 500 -or -not $library.NoCrawl) {
         throw 'Read-back fallido: versionado=500 y NoCrawl=true no quedaron aplicados.'
+    }
+}
+
+$restrictedReport = foreach ($rootName in $RestrictedRoots) {
+    $folderUrl = "$($library.RootFolder.ServerRelativeUrl.TrimEnd('/'))/$rootName"
+    $folder = Get-PnPFolder -Url $folderUrl -ErrorAction SilentlyContinue -Connection $connection
+    if (-not $folder) { throw "No existe la raíz restringida canónica $($folderUrl)." }
+
+    $hasUniqueRoleAssignments = Get-FolderHasUniqueRoleAssignments -FolderUrl $folderUrl
+    $currentRoles = @(Get-GroupRoles -FolderUrl $folderUrl)
+    $removedRoles = @()
+
+    if ($Apply) {
+        if (-not $hasUniqueRoleAssignments) {
+            throw "ACL laboral insegura: $folderUrl hereda permisos. No se rompe herencia automáticamente."
+        }
+        foreach ($role in $currentRoles) {
+            Set-PnPFolderPermission -List $LibraryName -Identity $folderUrl -Group $GroupName -RemoveRole $role -Connection $connection
+            $removedRoles += $role
+        }
+        $currentRoles = @(Get-GroupRoles -FolderUrl $folderUrl)
+        if ($currentRoles.Count -gt 0) {
+            throw "Read-back ACL fallido: $GroupName conserva acceso a $folderUrl ($($currentRoles -join ', '))."
+        }
+    }
+
+    [pscustomobject]@{
+        Root = $rootName
+        Group = $GroupName
+        CurrentRoles = $currentRoles
+        DesiredRole = 'NO_ACCESS'
+        RemovedRoles = $removedRoles
+        HasUniqueRoleAssignments = $hasUniqueRoleAssignments
+        Action = if ($Apply) { 'APPLY_NO_ACCESS' }
+            elseif ($currentRoles.Count -gt 0) { 'REVIEW_REQUIRED' }
+            elseif ($hasUniqueRoleAssignments) { 'VERIFY_ONLY' }
+            else { 'INHERITANCE_REVIEW_REQUIRED' }
     }
 }
 
@@ -109,6 +158,7 @@ $report = foreach ($rootName in $TargetRoots) {
     Apply = [bool]$Apply
     ForbiddenRoles = $ForbiddenRoles
     Roots = @($report)
+    RestrictedRoots = @($restrictedReport)
     Versioning = [pscustomobject]@{
         Enabled = [bool]$library.EnableVersioning
         MajorVersionsCurrent = $library.MajorVersionLimit
@@ -116,5 +166,5 @@ $report = foreach ($rootName in $TargetRoots) {
         NoCrawlCurrent = [bool]$library.NoCrawl
         NoCrawlDesired = $true
     }
-    Warning = 'Este script mantiene Integrantes en lectura. No concede escritura a usuarios ni aplicaciones. Verificar por separado permisos directos, herencia, grupos anidados y el grant app-only Sites.Selected del principal Wix.'
+    Warning = 'Integrantes queda en lectura solo en raíces operativas aprobadas; 07_Laboral_RD8_2019 queda sin acceso para el grupo general y exige ACL única. No se alteran permisos directos de usuarios ni se concede escritura a aplicaciones. Verificar grupos anidados y grant app-only Sites.Selected por separado.'
 } | ConvertTo-Json -Depth 8
