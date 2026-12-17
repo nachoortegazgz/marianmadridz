@@ -2556,14 +2556,16 @@ async function processOrderRefundTransactions(
         });
     }
 
-    // Pending provider transactions must not suppress already completed
-    // source facts. Return the completed snapshots for RAW capture and expose
-    // the pending state explicitly; a later native order event will reconcile
-    // any transaction that has not reached a terminal provider status yet.
+    // Do not write a fiscal correction or mark the webhook complete while
+    // any provider transaction is unresolved. The event claim remains retryable;
+    // a later delivery re-reads the authoritative transaction state.
+    if (hasPendingRefundTransactions) {
+        throw new Error("REFUND_TRANSACTIONS_PENDING");
+    }
+
     return {
         completedRefundCount: sourceRefunds.length,
         completedRefunds: sourceRefunds,
-        pendingRefundTransactions: hasPendingRefundTransactions,
     };
 }
 
