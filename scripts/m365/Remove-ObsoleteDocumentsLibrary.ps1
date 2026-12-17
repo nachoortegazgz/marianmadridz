@@ -9,6 +9,7 @@ param(
     [string]$ConfirmTarget,
     [switch]$Apply,
     [switch]$ConfirmNoFlowDependencies,
+    [switch]$ConfirmNoAppOrLookupDependencies,
     [switch]$ConfirmNoRetentionHold
 )
 
@@ -27,6 +28,9 @@ if ($ConfirmTarget -ne $ExpectedTarget) {
 }
 if ($Apply -and -not $ConfirmNoFlowDependencies) {
     throw 'Antes de aplicar, confirme que ningún flow/app depende de Documentos con -ConfirmNoFlowDependencies.'
+}
+if ($Apply -and -not $ConfirmNoAppOrLookupDependencies) {
+    throw 'Antes de aplicar, confirme que no hay apps, lookups ni integraciones dependientes con -ConfirmNoAppOrLookupDependencies.'
 }
 if ($Apply -and -not $ConfirmNoRetentionHold) {
     throw 'Antes de aplicar, confirme que no hay retención/hold legal con -ConfirmNoRetentionHold.'
@@ -58,6 +62,7 @@ $plan = [pscustomobject]@{
     Action = if ($Apply) { 'RECYCLE_EMPTY_LIBRARY' } else { 'PLAN_ONLY' }
     RecycleBin = $true
     FlowDependenciesConfirmed = [bool]$ConfirmNoFlowDependencies
+    AppOrLookupDependenciesConfirmed = [bool]$ConfirmNoAppOrLookupDependencies
     RetentionHoldConfirmed = [bool]$ConfirmNoRetentionHold
 }
 
