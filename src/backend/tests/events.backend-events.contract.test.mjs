@@ -95,3 +95,13 @@ test("EVENTS-RAW-02 retries an event claim when an authorized synthetic capture 
   assert.match(claimBody, /CAPTURED_LOCAL/);
   assert.match(claimBody, /DELIVERED_RECEIPT_UNCONFIRMED/);
 });
+
+
+test("EVENTS-REFUND-02 completed refund snapshots remain capturable while other provider refunds are pending", () => {
+  const start = source.indexOf("async function processOrderRefundTransactions(");
+  const end = source.indexOf("\nasync function processCompletedEcommerceRefund(", start);
+  const processor = source.slice(start, end);
+  assert.match(processor, /pendingRefundTransactions: hasPendingRefundTransactions/);
+  assert.match(processor, /completedRefunds: sourceRefunds/);
+  assert.doesNotMatch(processor, /throw new Error\("REFUND_TRANSACTIONS_PENDING"\)/);
+});
