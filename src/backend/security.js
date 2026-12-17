@@ -62,7 +62,7 @@ const ALLOWED_STAFF_ROLES = Object.freeze([
     ROL_WEBSITE.ESTILISTA,
 ]);
 
-// Legacy cash-role helper for non-v3 cash/fiscal routes; never used by TPV v3.
+// Legacy cashier-role indicator for the ZONA MARIAN compatibility DTO; never a TPV v3 guard.
 const LEGACY_CASHIER_ROLES = Object.freeze([
     ROL_WEBSITE.ADMIN,
     ROL_WEBSITE.GESTION,
