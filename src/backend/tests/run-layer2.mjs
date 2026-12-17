@@ -25,6 +25,7 @@ const suites = [
   "rawSourceCashLabor.producers.contract.test.mjs",
   "rawSourceTpvBooking.producers.contract.test.mjs",
   "rawSourceParity.contract.test.mjs",
+  "zonaMarianRawParity.contract.test.mjs",
   "rawSourceEcom.producers.contract.test.mjs",
   "rawSourceDispatch.test.mjs",
   "rawSourceOutbox.test.mjs",
