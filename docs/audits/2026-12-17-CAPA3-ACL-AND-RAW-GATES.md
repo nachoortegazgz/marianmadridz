@@ -78,11 +78,14 @@ Esto significa que no existe un camino de captura/entrega de datos reales habili
 5. Probar lectura Graph del principal y documentar el resultado; cualquier prueba de escritura debe esperar a una autorización y entorno de prueba aislado.
 
 ### P0 — contrato Wix de captura
-1. Inventariar todos los productores que llaman a `writeRawSourceEventCore`.
+**Hallazgo estático adicional:** la búsqueda de referencias a `writeRawSourceEventCore`, `writeRawSourceEvent` y `dispatchRawSourceBestEffort` no encuentra wiring desde handlers/eventos de negocio a productores de dominio. El core solo se invoca desde el wrapper público y desde tests; el dispatcher existe como frontera best-effort, pero no está conectado a productores. Por tanto, los diez dominios de routing no equivalen a diez capturadores operativos y no hay evidencia de captura RAW de reservas, pedidos, pagos, TPV, caja, facturas, devoluciones, documentos, inventario o laboral.
+
+1. Diseñar y revisar los productores por dominio; no conectar un handler hasta definir evento fuente, identificador inmutable, revisión, `occurredAt`, clasificación, minimización y política de reintento.
 2. Documentar para cada dominio origen, esquema, evento, timestamp, clasificación y política de minimización.
 3. Separar explícitamente captura local, entrega sintética y eventual entrega real.
 4. Definir aprobación legal/operativa y pruebas de no pérdida antes de soportar un entorno no sintético.
 5. No aceptar un parámetro de navegador como prueba de entorno o autorización.
+6. Mantener el despacho best-effort para que una incidencia RAW nunca revierta ni interrumpa una transacción comercial.
 
 ### P1 — conciliación de servicio
 1. El método actual de lectura de recibos está filtrado a `synthetic-qa`.
@@ -96,6 +99,10 @@ Esto significa que no existe un camino de captura/entrega de datos reales habili
 2. No crear carpetas desde eventos ni desde Power Automate.
 3. Verificar versionado, retención, auditoría, DLP y protección contra eliminación antes de producción.
 4. Tratar laboral como dominio segregado, con ACL propia.
+
+## Hallazgo crítico: ausencia de productores conectados
+
+La existencia de `rawSourceWriter.js`, `rawSourceDispatch.js`, diez rutas y suites offline demuestra componentes reutilizables, no captura real. El wrapper `writeRawSourceEvent()` depende de un contexto server-side autorizado; con el gate actual `disabled` no reserva nada. El dispatcher `dispatchRawSourceBestEffort()` es una utilidad genérica, no un hook de Wix conectado a los eventos nativos. No se debe declarar cobertura por dominio hasta que cada productor esté cableado, revisado y probado en runtime.
 
 ## Acciones ejecutadas en esta auditoría
 
