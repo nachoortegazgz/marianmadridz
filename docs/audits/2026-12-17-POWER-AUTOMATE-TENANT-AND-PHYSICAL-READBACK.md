@@ -171,3 +171,8 @@ El script solo se ha modificado en GitHub. No se ha ejecutado contra SharePoint.
 ### Wix Secrets Manager — revalidación posterior
 
 Se intentó consultar únicamente los metadatos de secretos mediante la operación oficial List Secret Info. La identidad Wix conectada devolvió HTTP 403; no se leyó ningún valor secreto ni se modificó configuración. Por tanto, la presencia actual de `MM_RAW_RECONCILE_API_TOKEN` no pudo revalidarse en esta sesión. El último inventario documentado de nombres no lo incluía; sigue pendiente de provisión/verificación por el operador en Wix Secrets Manager.
+
+
+### Ampliación de particiones operativas — ocho dominios RAW
+
+La lectura de los ocho directorios de dominio confirma que cada uno contiene únicamente la carpeta de año `2026`; dentro de ella solo aparece `12`. Las ocho particiones `2026/12` están vacías. No aparece carpeta `2027` ni partición `2027/01` en ninguno de los ocho dominios. No se crearon carpetas. Inventario y laboral siguen sin relectura completa en esta ampliación.
