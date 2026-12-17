@@ -2,6 +2,13 @@ import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
 import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
 
 function validDate(value) {
+    if (value instanceof Date) {
+        return Number.isFinite(value.getTime()) ? value.toISOString() : null;
+    }
+    if (typeof value === "number" && Number.isFinite(value)) {
+        const date = new Date(value);
+        return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+    }
     if (typeof value !== "string" || !value.trim()) return null;
     const date = new Date(value);
     return Number.isFinite(date.getTime()) ? date.toISOString() : null;
@@ -13,21 +20,43 @@ function safeText(value, maxLength = 200) {
         : "";
 }
 
+function sourceOccurrenceTime(event, booking) {
+    // The immutable native event timestamp wins. Older Wix event wrappers may
+    // omit eventTime, so fall back only to source-record timestamps, never the
+    // worker clock or appointment start time.
+    const candidates = [
+        event?.metadata?.eventTime,
+        event?.eventTime,
+        event?.metadata?.createdDate,
+        event?.metadata?.timestamp,
+        booking?.updatedDate,
+        booking?.createdDate,
+        booking?._createdDate,
+    ];
+    for (const candidate of candidates) {
+        const occurredAt = validDate(candidate);
+        if (occurredAt) return occurredAt;
+    }
+    return null;
+}
+
 /**
- * Captures only technical Bookings lifecycle metadata after the native event
- * handler has completed successfully. Never forwards Wix's raw event object.
+ * Captures a minimized, PII-free Bookings V2 lifecycle fact after the native
+ * handler has completed. eventType is preserved exactly as Wix delivered it.
+ * The writer's outbox key makes retries/replays idempotent.
  */
 export async function captureRawBookingLifecycle(eventPayload, {
     eventType,
     traceId = "",
     dispatch = dispatchRawSourceBestEffort,
 } = {}) {
-    const rawEventType = eventType === "BOOKING_CANCELED"
-        ? "BOOKING_CANCELLED"
-        : eventType === "BOOKING_RESCHEDULED"
-            ? "BOOKING_RESCHEDULED"
-            : "";
-    if (!rawEventType) {
+    const supportedEventTypes = new Set([
+        "BOOKING_CREATED",
+        "BOOKING_CONFIRMED",
+        "BOOKING_RESCHEDULED",
+        "BOOKING_CANCELED",
+    ]);
+    if (!supportedEventTypes.has(eventType)) {
         return { status: "NOT_QUEUED", errorCode: "RAW_BOOKING_EVENT_TYPE_UNSUPPORTED" };
     }
 
@@ -35,12 +64,12 @@ export async function captureRawBookingLifecycle(eventPayload, {
     const booking = eventPayload?.data?.booking || eventPayload?.entity || {};
     const eventId = safeText(metadata.id, 128);
     const bookingId = safeText(booking._id || booking.id, 128);
-    const occurredAt = validDate(metadata.eventTime);
+    const occurredAt = sourceOccurrenceTime(eventPayload, booking);
     if (!eventId || !bookingId || !occurredAt) {
         return { status: "NOT_QUEUED", errorCode: "RAW_BOOKING_SOURCE_METADATA_INVALID" };
     }
 
-    const slot = booking?.bookedEntity?.slot || {};
+    const slot = booking?.bookedEntity?.slot || booking?.bookedEntity?.item?.slot || {};
     const revisionValue = booking.revision;
     const sourceRevision = revisionValue === undefined || revisionValue === null
         ? ""
@@ -61,14 +90,14 @@ export async function captureRawBookingLifecycle(eventPayload, {
     return dispatch({
         eventId,
         eventKey: buildRawSourceEventKey({
-            sourceSystem: "wix-bookings-v2",
+            sourceSystem: "WIX_BOOKINGS_V2",
             sourceDomain: "bookings",
             eventId,
             sourceRevision,
         }),
-        eventType: rawEventType,
+        eventType,
         schemaVersion: "1.0.0",
-        sourceSystem: "wix-bookings-v2",
+        sourceSystem: "WIX_BOOKINGS_V2",
         sourceDomain: "bookings",
         sourceCollection: "Bookings",
         sourceRecordId: bookingId,
