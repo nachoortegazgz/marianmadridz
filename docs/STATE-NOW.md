@@ -107,3 +107,13 @@ Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crea
 - El writer/Outbox siguen limitados a `synthetic-qa`; el gate global read-only y captura disabled impiden reservas y entregas. No cambiar esos gates aisladamente.
 - Pendiente P0: ACL completa + identidad/grant app-only; contrato y wiring revisado de productores por dominio. Pendiente P1: endpoint Wix autenticado GET-only para conciliación PA-02, particiones mensuales y controles de retención.
 - No se modificaron permisos, secretos, carpetas, listas, flujos, CMS ni datos Wix. **RELEASE NO-GO**.
+
+
+## Addendum — lectura CMS Wix en vivo (17-12-2026)
+
+- Consulta GET de colecciones Wix: 45 colecciones.
+- `RawSourceOutbox`: NATIVE, recuento 0, permisos de colección insert/update/remove/read = ADMIN.
+- `AeatFiscalOutbox`: NATIVE, recuento 0, permisos de colección insert/update/remove/read = ADMIN.
+- En `RawSourceOutbox`, `serialized` está marcado `encrypted=true`; `payload` es OBJECT no cifrado, pero el writer lo limita al puntero `{storageField:"serialized", contentChecksum}`. La suite offline prueba que no incluye el payload de negocio. Mantener esta restricción y revisar todos los escritores que puedan tocar el campo.
+- Lectura exclusivamente GET y count; no se modificaron colecciones ni datos. Outbox vacío confirma ausencia de flujo de captura/entrega real.
+- Auditoría ampliada en [2026-12-17-CAPA3-ACL-AND-RAW-GATES.md](audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md). **RELEASE NO-GO**.
