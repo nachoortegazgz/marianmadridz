@@ -243,3 +243,7 @@ Read-back directo de permisos efectivos de carpetas en MarianMadrid_RegistroFisc
 Se inspeccionaron los descendientes existentes de 05_Paquetes_Gestoria_Trimestral/2026-T4 (Acuse_Envio_AEAT, Mayor_Contable, Resumen_IVA_IRPF) y de 07_Laboral_RD8_2019 (2026/Registros_Horarios_Mensuales y la carpeta hermana no canónica 01_Fuentes_Atomicas_Raw). Las asignaciones Graph devueltas en esos descendientes son heredadas desde la raíz y no muestran Integrantes; propietarios y las dos cuentas administrativas mantienen sus roles heredados. Se conservan los enlaces existingAccess de lectura observados; no se revocaron.
 
 Las raíces 05 y 07 devuelven asignaciones directas (inherited_from null), mientras que los descendientes devuelven inherited_from no nulo. Esto es consistente con ACL únicas en las raíces, pero el booleano CSOM HasUniqueRoleAssignments no se ha leído directamente. El script actualizado comprobará ese booleano antes de cualquier cambio y abortará si no es único.
+
+## Addendum de grupo Visitantes en Inventario — 17-12-2026
+
+El read-back de 06_Inventario_y_Stock y de su ruta Movimientos_Fuente/2026/12 muestra también al grupo SharePoint Visitantes de la Marian Madrid - Archivo de Cumplimiento con rol read heredado. Integrantes aparece con write heredado. El script de PR #1463 solo corrige Integrantes; no cambia Visitantes ni permisos individuales. La pertenencia efectiva del grupo Visitantes no se ha podido enumerar desde los conectores disponibles, por lo que su acceso de lectura a Inventario queda como punto de revisión. No se revocó.
