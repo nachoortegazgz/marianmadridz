@@ -36,7 +36,7 @@ function parityDeps(overrides = {}) {
       token: "qa-token",
       resolveFolder: async (driveId, folderPath) => {
         assert.equal(driveId, DRIVE_ID);
-        assert.match(folderPath, /_QA_SINTETICO/);
+        assert.equal(folderPath, relativePath.slice(0, relativePath.lastIndexOf("/")));
         return "qa-folder-id";
       },
       request: async (url, options) => {
@@ -64,7 +64,7 @@ test("SharePoint item parity returns MATCHED from a GET-only metadata hash", asy
   assert.deepEqual(h.calls.map((call) => call.method), ["GET"]);
 });
 
-test("SharePoint item parity returns MISSING_IN_SHAREPOINT when the QA folder is absent", async () => {
+test("SharePoint item parity returns MISSING_IN_SHAREPOINT when the canonical folder is absent", async () => {
   const h = parityDeps({
     resolveFolder: async () => {
       const error = new Error("not provisioned");
@@ -99,7 +99,7 @@ test("SharePoint item parity returns SHA256_MISMATCH and hashes downloaded bytes
   assert.equal(result.actualSha256, "b".repeat(64));
 });
 
-test("SharePoint parity maps a Graph 404 while resolving any QA folder segment to MISSING_IN_SHAREPOINT", async () => {
+test("SharePoint parity maps a Graph 404 while resolving any canonical folder segment to MISSING_IN_SHAREPOINT", async () => {
   const h = parityDeps({
     resolveFolder: undefined,
     request: async (url, options) => {

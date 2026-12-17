@@ -31,7 +31,7 @@ function graphHarness({ mismatch = false, missing = false } = {}) {
   let folderId = null;
   const provisionPath = (relativePath) => {
     const parts = String(relativePath).split("/").filter(Boolean);
-    const pathSegments = [parts[0], "_QA_SINTETICO", ...parts.slice(1)];
+    const pathSegments = parts;
     let parentId = "root";
     for (const name of pathSegments) {
       let id = [...folders.entries()].find(([, node]) =>
@@ -163,7 +163,7 @@ test("T5 unified synthetic RAW -> Graph create-only -> parity SHA-256 read-back 
         token: "mock-graph-token",
         resolveFolder: async (driveId, folderPath) => {
           assert.equal(driveId, DRIVE_ID);
-          assert.match(folderPath, /_QA_SINTETICO/);
+          assert.ok(!folderPath.includes("_QA_SINTETICO"));
           return harness.folderId;
         },
         getItem: async (itemId) => {
@@ -193,7 +193,7 @@ test("T5 unified synthetic RAW -> Graph create-only -> parity SHA-256 read-back 
   assert.ok(harness.calls.filter((call) => call.method === "GET").length >= 5);
 });
 
-test("T5 canonical router exposes all ten domains and maps them below the isolated QA root", () => {
+test("T5 canonical router exposes all ten domains and maps them below the existing library roots", () => {
   const expectedDomains = [
     "bookings", "orders", "payments", "tpv", "cash",
     "invoices", "refunds", "inventory", "labor", "documents",
@@ -207,7 +207,7 @@ test("T5 canonical router exposes all ten domains and maps them below the isolat
     invoices: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/",
     refunds: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos/",
     inventory: "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/",
-    labor: "07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/2026/Registros_Horarios_Mensuales/",
+    labor: "07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales/",
     documents: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/",
   };
   const domains = getRawSourceRouteDomains();
@@ -229,7 +229,7 @@ test("T5 canonical router exposes all ten domains and maps them below the isolat
     assert.ok(
       path.startsWith("08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/") ||
       path.startsWith("06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/") ||
-      path.startsWith("07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/")
+      path.startsWith("07_Laboral_RD8_2019/")
     );
   }
 });

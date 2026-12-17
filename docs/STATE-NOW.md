@@ -48,17 +48,16 @@ Pendiente:
 
 ## Fase 3 — Microsoft 365 / SharePoint
 
-- Sitio y biblioteca canónicos identificados; ocho raíces funcionales confirmadas por lectura delegada 17/12.
-- Existe un árbol histórico `_QA_SINTETICO` bajo `08_Auditoria_y_Trazabilidad` según read-back anterior. Queda fuera del diseño de destino y del router objetivo; su eliminación física no se ha ejecutado y requiere inventario/retención y operación separada.
-- Particiones 2026/2027, incluidas `2026/12` y `2027/01`, verificadas en esos siete dominios.
-- Faltan los subárboles QA de inventario (06) y laboral (07).
-- ACL observadas parcialmente: 06 Integrantes=write; 08 Integrantes=read; QA bajo 08 Integrantes=read; 07 solo Propietarios visible. No se acredita rol append-only personalizado.
-- Grant de recurso Graph `Sites.Selected: write` para la app Wix no verificado.
-- Workflow protegido exact-drive presente, pero ejecución y read-back físico no acreditados.
-- Power Automate: inventario y revisión de triggers/actions/conexiones pendientes. No afirmar que los flujos existentes estén operativos o validados.
-- Round-trip Wix → Graph → SharePoint, SHA-256 read-back e idempotencia física pendientes.
+- Sitio y biblioteca canónicos: `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`.
+- Lectura Graph GET-only del 17/12/2026 confirmó las ocho raíces funcionales; el usuario confirmó la eliminación física de las carpetas QA y la lectura de raíz no devolvió `_QA_SINTETICO`. No recrear QA ni usar `Documents`.
+- El subárbol RAW operativo está en `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` con ocho dominios; la ruta de inventario está en `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.
+- La ruta laboral física observada es `07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales`. El router se alinea para generar `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`; la carpeta hermana `01_Fuentes_Atomicas_Raw` no es destino laboral.
+- La matriz Wix→SharePoint enumera 16 colecciones NATIVE y 756 campos físicos en `docs/audits/WIX-SHAREPOINT-FIELD-MAP-2026-12-17.json`. La correspondencia de campos es al envelope/artefacto, no una columna por campo CMS. WIX_APP sigue sujeto a APIs/eventos autoritativos y minimización.
+- No se ha certificado ACL efectiva por dominio ni grant Graph app-only `Sites.Selected`; el árbol de carpetas no equivale a autorización de escritura.
+- Power Automate: catálogo PA-01..PA-05 documentado; inventario/definición real de flujos y despliegue no acreditados. No afirmar que los flujos existentes estén operativos o validados.
+- Round-trip Wix→Graph→SharePoint, create-only y read-back SHA-256 siguen pendientes. No provisionar carpetas desde eventos sin gate explícito.
 
-No usar el conector path-based que escribe en la biblioteca predeterminada `Documentos` para provisionar la biblioteca fiscal.
+Mantener captura RAW deshabilitada, integración externa read-only y escritores fiscales/laborales/comerciales bloqueados.
 
 ## AEAT / fiscalidad
 

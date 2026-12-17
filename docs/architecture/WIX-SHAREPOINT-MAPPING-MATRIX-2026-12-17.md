@@ -3,14 +3,14 @@
 **Corte de evidencia:** 2026-12-17.  
 **Sitio Wix:** `188bed94-177c-4bc9-a9f0-35080d874f3e` (Draft).  
 **Biblioteca única:** `MarianMadrid_RegistroFiscal`.  
-**Estado:** matriz de diseño validada contra el inventario físico Wix, el router y los contratos del repositorio. No habilita escritores ni acredita E2E.
+**Estado:** matriz de diseño parcial. Inventario de esquema Wix completo; mapeo funcional de 16 colecciones NATIVE; reconciliación física SharePoint GET-only incorporada. La correspondencia campo-a-artefacto está definida en el manifiesto complementario; productores, subcampos OBJECT/ARRAY y entrega E2E siguen sin certificación. No habilita escritores.
 
 ## 1. Autoridad, límites y método
 
 - Wix CMS y las APIs nativas Wix son SSOT. SharePoint conserva copias fuente originales y derivados profesionales segregados; nunca devuelve datos a Wix.
 - La lectura Wix `GET /wix-data/v2/collections?paging.limit=1000&paging.offset=0` devolvió HTTP 200, total 45: 16 colecciones NATIVE y 29 WIX_APP. Esta matriz utiliza los 16 esquemas NATIVE completos (claves/tipos de negocio) y los nombres de las 29 colecciones WIX_APP. Las colecciones WIX_APP son propiedad de Wix; no modificar sus esquemas.
 - Se contrastó `src/backend/exports/rawSharePointRouting.js`, `RAW-SOURCE-EVENT-CONTRACTS.md`, `RAW-SOURCE-EIGHT-ROOT-MAP.md`, `RAW-SOURCE-MONTHLY-ROUTING.md`, `RAW-SOURCE-OUTBOX-CMS-CONTRACT.md`, la arquitectura SharePoint y la auditoría de lineage.
-- La presencia de un campo o colección no demuestra que exista un productor activo, que el valor esté poblado, ni que un evento se archive. Los tipos OBJECT/ARRAY requieren contrato versionado de subcampos.
+- La presencia de un campo o colección no demuestra que exista un productor activo, que el valor esté poblado, ni que un evento se archive. Los tipos OBJECT/ARRAY requieren contrato versionado de subcampos. El archivo SharePoint es un artefacto (envelope/adjunto) y no una columna por cada campo CMS: los campos de negocio admitidos viajan en `payload` con su clave y tipo Wix, mientras que los metadatos de transporte se proyectan al envelope; no se deben inventar columnas ni aplanar objetos.
 
 ## 2. Mapa canónico de las ocho raíces
 
@@ -44,7 +44,7 @@ La columna «ruta» identifica el destino de custodia documental o el dominio de
 | `MovimientosCaja` (119) | `transactionId/numSerieFactura/previousRecordHash/hash/traceId:TEXT`, `sequenceNumber/amount/totalAmount/taxBase/taxAmount:NUMBER`, `recordTimestamp/generationTimestamp: DATETIME`, `fechaOperacion/fechaExpedicionFactura:DATE`, `movementType/cashOperationType/paymentMethod/channelType/operationDescription:TEXT`, `lineItems/desgloseDetallado/payloadFiscal/sistemaInformatico:OBJECT`, referencias `bookingId/orderId/refundId/staffResourceId:TEXT` | 08/05_Caja_Movimientos; 08/07_Facturas solo para el hecho documental factura; 03 para cierre que los agrupa | Ledger fuente compartido de movimientos de caja/fiscales. Conservar un evento por movimiento y sus hashes/IDs. No crear segunda colección de caja; no asumir que todo movimiento es factura. |
 | `RawSourceOutbox` (19) | `eventId/eventType/sourceDomain/sourceCollection/sourceItemId/idempotencyKey/schemaVersion:TEXT`, `occurredAt/createdAt: DATETIME`, `relativePath/fileName:TEXT`, `contentChecksum/payloadHash:TEXT`, `serialized:TEXT` cifrado, `payload:OBJECT` puntero no sensible, `status/deliveryStatus:TEXT`, `attempt/deliveryAttempts:NUMBER` | Ledger técnico de 08/06/07 según ruta original; no es carpeta ni fuente de negocio | Outbox append-only para entrega. El objeto `payload` no debe contener datos raw; envelope completo solo en `serialized` cifrado. No reutilizar `RegistroIntegracion` ni `AeatFiscalOutbox`. |
 | `RegistroIntegracion` (5) | `eventId/eventType/sourceModule/sourceCollection/sourceItemId/idempotencyKey/schemaVersion:TEXT`, `occurredAt/nextAttemptAt/deliveredAt:DATETIME`, `payload:OBJECT`, `payloadHash:TEXT`, `deliveryStatus/lastDeliveryError:TEXT`, `deliveryAttempts:NUMBER`, `traceId/correlationId:TEXT` | 08/Logs_Integridad_HashChain o registro técnico segregado | Envelope de integración/estado; no es ledger transaccional ni sustituto de RawSourceOutbox. No guardar snapshot fuente completo sin política de cifrado/minimización. |
-| `RegistrosHorariosStaff` (3) | `recordId/laborRecordId/memberId/resourceId:TEXT`, `clockEventType/recordType/source:TEXT`, `recordedAt: DATETIME`, `workDate:DATE`, `dayKey/monthKey/timeZone:TEXT`, `clockInAt/clockOutAt:DATETIME`, `workedMinutes:NUMBER`, `recordHash/previousRecordHash/signature:TEXT`, `schemaVersion/traceId:TEXT` | 07/Registros_Horarios_Mensuales | Registro laboral append-only. Preservar original, firma/hash, actor y correcciones como nuevos eventos. En el corte no se acreditó captura persistida; writer sigue bloqueado. |
+| `RegistrosHorariosStaff` (3) | `recordId/laborRecordId/memberId/resourceId:TEXT`, `clockEventType/recordType/source:TEXT`, `recordedAt: DATETIME`, `workDate:DATE`, `dayKey/monthKey/timeZone:TEXT`, `clockInAt/clockOutAt:DATETIME`, `workedMinutes:NUMBER`, `recordHash/previousRecordHash/signature:TEXT`, `schemaVersion/traceId:TEXT` | 07/AAAA/Registros_Horarios_Mensuales/MM | Registro laboral append-only. Preservar original, firma/hash, actor y correcciones como nuevos eventos. En el corte no se acreditó captura persistida; writer sigue bloqueado. |
 | `ServiciosCatalogo` (206) | `serviceId/title/sku/categoryId/itemNature:TEXT`, `price:NUMBER`, `taxIncluded:BOOLEAN`, `tipoImpositivo:NUMBER`, `totalDuration:NUMBER`, `staffMembers:MULTI_REFERENCE`, `bookingsStaff:ARRAY_STRING`, `internalNotes:TEXT` | 08/02_Pedidos como referencia de línea; 08/01_Reservas como servicio relacionado | Catálogo de servicios; no es evento de reserva/venta. Minimizar `internalNotes`; conservar referencia nativa de Bookings además de serviceId. |
 | `TransaccionesTPV` (8) | `sessionId/orderId/operatorId/operatorResourceId:TEXT`, `lineas/paymentSelection:ARRAY`, importes `subtotalNeto/ impuestosTotal/totalVenta:NUMBER` y equivalentes Minor, `medioPago/status/sourceType/currency/traceId:TEXT`, `createdAt/recordTimestamp:DATETIME`, `requestFingerprint:TEXT` | 08/04_TPV; pagos confirmados van además a 08/03_Pagos_Transacciones cuando la fuente de pago lo confirma | Intención/operación TPV, no acredita por sí sola captura/settlement. Separar parciales, pagos y Ticket X; no tratar `sessionId` como transactionId. |
 
@@ -76,7 +76,7 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 | `idempotencyKey` | eventId nativo + source system/domain; si no existe, identidad determinista versionada por fuente/tipo/recordId/revisión | Única por evento fuente; conflicto de hash = cuarentena, no overwrite. |
 | `payloadHash/contentChecksum` | Hash calculado sobre bytes UTF-8 exactos serializados para transporte | SHA-256 del artefacto exportado; no afirmar que es hash nativo del registro si no existía. |
 | `serialized` | Envelope original sujeto a minimización versionada | Texto cifrado e inmutable; `payload` CMS es solo puntero no sensible. |
-| `relativePath` | `resolveRawSourceMonthPath({sourceDomain, occurredAt, timeZone})` | Solo los diez dominios allowlisted; año/mes por occurredAt; labor conserva jerarquía especial. |
+| `relativePath` | `resolveRawSourceMonthPath({sourceDomain, occurredAt, timeZone})` | Solo los diez dominios allowlisted; año/mes por occurredAt; labor conserva jerarquía anual especial bajo `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`. |
 | `deliveryStatus/attempt/transportItemId/webUrl` | Outbox y respuesta Graph | Metadatos técnicos fuera del payload original; recibo append-only separado. |
 
 ## 6. Reglas exactas del router (SSOT ejecutable)
@@ -92,9 +92,9 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 | `invoices` | 08/07_Facturas | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/AAAA/MM` |
 | `documents` | 08/08_Documentos | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/AAAA/MM` |
 | `inventory` | 06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM` |
-| `labor` | 07/01_Fuentes_Atomicas_Raw/Registros_Horarios_Mensuales | `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM` |
+| `labor` | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales` | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM` — router y prueba alineados con la estructura física observada; ACL y writer laboral siguen bloqueados |
 
-`05_Paquetes_Gestoria_Trimestral` no es una ruta del router raw; `04_Libros_Registro_AEAT` tampoco recibe eventos raw. El código antepone `_QA_SINTETICO` a la raíz funcional en el modo QA, nunca crea una novena raíz. Las rutas lógicas no prueban que las carpetas/ACL existan ni que el writer esté habilitado.
+`05_Paquetes_Gestoria_Trimestral` no es una ruta del router raw; `04_Libros_Registro_AEAT` tampoco recibe eventos raw. El router genera rutas relativas a la biblioteca canónica y no antepone `_QA_SINTETICO`. No debe crear carpetas por el mero hecho de recibir un evento: las rutas lógicas no prueban que las carpetas/ACL existan ni que el writer esté habilitado.
 
 ## 7. Brechas, controles y criterios de aceptación
 
@@ -110,10 +110,10 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 ## 8. Resultado de validación de esta matriz
 
 - **Esquema Wix:** PASS de lectura — HTTP 200, 45 colecciones, 16 NATIVE y 29 WIX_APP; los campos listados proceden del GET físico del 2026-12-17.
-- **Correspondencia de las 8 raíces:** PASS de consistencia documental — las 10 rutas raw del router se distribuyen en raíz 08 (8 dominios), 06 (inventory) y 07 (labor); raíces 01–05 se reservan a documentos fuente/derivados según su naturaleza.
-- **Paridad con router:** PASS estático — nombres de los 10 dominios y jerarquía contrastados con `rawSharePointRouting.js` y `RAW-SOURCE-MONTHLY-ROUTING.md`.
+- **Correspondencia de raíces:** PASS para las ocho carpetas raíz y los ocho subdirectorios RAW observados bajo 08; rutas anuales/mensuales solo parcialmente presentes.
+- **Paridad con router:** PASS estático — diez dominios alineados con sus carpetas terminales y la jerarquía laboral física observada; la existencia de carpetas año/mes no se presume.
 - **Productores y cobertura de eventos:** PARTIAL / NOT PROVEN — la matriz no afirma wiring completo de Wix Apps, webhooks, writers ni flujos Power Automate.
-- **Destino físico, ACL y entrega:** NOT PROVEN — la ruta lógica no acredita carpeta QA, grant app-only, permisos, read-back ni SHA-256 E2E.
+- **Destino físico, ACL y entrega:** NOT PROVEN — la existencia de carpetas no acredita grant app-only, permisos efectivos, read-back ni SHA-256 E2E.
 - **Escrituras:** NONE — esta operación solo lee Wix/GitHub y documenta. No modifica CMS, SharePoint, secretos, permisos, flujos ni publicación.
 
 **Fail-closed obligatorio:** `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; escritores fiscales/TPV/caja/laborales deshabilitados; `RELEASE: NO-GO`. No activar transporte ni publicar Wix con esta matriz.
@@ -124,3 +124,49 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 Se completó una lectura GET-only de las 45 definiciones CMS del sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`: 16 colecciones `NATIVE` y 29 `WIX_APP`, sin errores. El manifiesto de campos, tipos, marcas de sistema, permisos de colección y permisos de datos queda versionado en [WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json](../audits/WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json).
 
 Este inventario no contiene registros CMS ni datos personales. Es una instantánea del esquema; no prueba el payload efectivo de eventos ni la ejecución de Velo en Runtime.
+
+
+## 9. Reconciliación física de la biblioteca — lectura Graph 2026-12-17
+
+Biblioteca consultada: `MarianMadrid_RegistroFiscal`, sitio `MarianMadridCumplimiento`, drive `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`. La lectura fue GET-only con la conexión ADMIN. Se observaron exactamente estas ocho carpetas raíz:
+
+| Raíz física observada | Contenido inmediato observado | Estado frente a la matriz |
+|---|---|---|
+| `01_Facturacion_Emitida` | `2026/10` | Existe la ruta anual/mensual observada; la matriz no afirma productor de factura activo. |
+| `02_Facturacion_Recibida_Proveedores` | `2026/10` | Carpeta existe; no hay colección Wix NATIVE de factura recibida acreditada. |
+| `03_Cierres_Z_Diarios` | `2026/10` | Carpeta existe; requiere documento de cierre real y no simulado. |
+| `04_Libros_Registro_AEAT` | `Libros_Bienes_Inversion`, `Libros_Facturas_Expedidas`, `Libros_Facturas_Recibidas` | Subcarpetas observadas; destino derivado, no RAW. |
+| `05_Paquetes_Gestoria_Trimestral` | `2026-T4` | Carpeta trimestral observada; no es ruta RAW. |
+| `06_Inventario_y_Stock` | `03_Fuentes_Atomicas_Raw/Movimientos_Fuente`, `Actas_Ajuste_Recuento`, `Cierres_Inventario_Anual` | La ruta terminal de inventario existe; no se observaron carpetas año/mes dentro de ella. |
+| `07_Laboral_RD8_2019` | `01_Fuentes_Atomicas_Raw` (vacía) y `2026/Registros_Horarios_Mensuales` | La ruta física observada usa `2026/Registros_Horarios_Mensuales`; el router actualizado genera `AAAA/Registros_Horarios_Mensuales/MM`. La carpeta `01_Fuentes_Atomicas_Raw` hermana permanece fuera de la ruta laboral. |
+| `08_Auditoria_y_Trazabilidad` | `01_Fuentes_Atomicas_Raw`, `ADRs_Decisiones_Arquitectura`, `Alertas_Sistema`, `Logs_Integridad_HashChain` | Existe el subárbol RAW con ocho dominios. |
+
+Los ocho directorios RAW observados bajo `08/01_Fuentes_Atomicas_Raw` son exactamente: `01_Reservas`, `02_Pedidos`, `03_Pagos_Transacciones`, `04_TPV`, `05_Caja_Movimientos`, `06_Devoluciones_Reembolsos`, `07_Facturas`, `08_Documentos`. En esta lectura todos tenían `childCount=0`: **las rutas terminales existen, pero no se verificaron subcarpetas de año/mes**. No crear carpetas por esta matriz; el provisionamiento dinámico solo podrá ejecutarse con un gate aprobado y con nombres derivados de `occurredAt`.
+
+La ruta de inventario `06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` existe y estaba vacía (`childCount=0`). La ruta laboral `07/2026/Registros_Horarios_Mensuales` fue observada físicamente; la carpeta hermana `07/01_Fuentes_Atomicas_Raw` no forma parte del destino laboral del router. La consulta se detuvo al alcanzar rate limit; no se interpreta ausencia de datos fuera de los elementos listados.
+
+## 10. Contrato campo Wix → artefacto SharePoint
+
+El manifiesto `../audits/WIX-SHAREPOINT-FIELD-MAP-2026-12-17.json` enumera **cada campo de las 16 colecciones NATIVE** desde el inventario Wix GET completo, con clave exacta, tipo Wix, colección de origen, clasificación de sistema y destino lógico. La correspondencia es de archivo, no de columnas SharePoint:
+
+- Campos de negocio admitidos: `payload.<clave exacta>`, preservando tipo/valor/null y estructura; los OBJECT/ARRAY se conservan opacos hasta que exista contrato de subcampos.
+- Identidad: `sourceCollection` y `sourceRecordId` identifican colección y `_id`; nunca sustituir por el ID de SharePoint.
+- `_createdDate` y `_updatedDate`: solo metadatos de origen cuando la finalidad requiera conservarlos; no sustituyen `occurredAt`.
+- `_owner`, datos de contacto, NIF, direcciones, notas internas y payloads con credenciales/tokens: excluidos o minimizados por política; no copiar por defecto.
+- Los campos de ledger fiscal, outbox, cierres y libros contables son derivados/técnicos; no se convierten en hechos RAW ni se archivan como factura/venta.
+- Colecciones WIX_APP: solo se usan las APIs/eventos autoritativos indicados en §4; no se exportan dumps de colecciones administradas ni se altera su esquema.
+
+**Estado campo-a-campo:** cobertura de inventario 16/16 colecciones NATIVE y todas sus claves físicas en el manifiesto; la autorización de cada valor para exportación sigue condicionada por finalidad, productor, privacidad y estado del gate. No se afirma que cada campo de todas las 45 colecciones tenga permiso o productor de exportación.
+
+## 11. Estado de aceptación actualizado
+
+- Esquema Wix NATIVE: PASS de inventario (16 colecciones; todos los campos físicos incluidos en manifiesto).
+- WIX_APP: PARTIAL; se identifican colecciones/API relevantes, pero no se autoriza copia de dumps ni se ha producido matriz de cada campo de 29 colecciones administradas.
+- Ocho raíces físicas: PASS de existencia en lectura Graph.
+- Ocho subcarpetas RAW de 08: PASS de existencia; meses/años: NOT PRESENT / no verificados bajo las rutas RAW.
+- Inventario: ruta terminal presente; calendario mensual no observado.
+- Laboral: PASS de paridad estática de ruta; carpeta anual/mensual exacta para 2026 observada. ACL, contenido y autorización del writer laboral: NOT PROVEN.
+- Productores/eventos: PARTIAL / NOT PROVEN.
+- ACL por dominio y app-only Graph: NOT PROVEN.
+- E2E y read-back de bytes: NOT RUN.
+- Escrituras: NONE; no se crearon carpetas, listas, archivos ni registros.

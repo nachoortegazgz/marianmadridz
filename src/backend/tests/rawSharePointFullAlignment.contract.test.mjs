@@ -10,39 +10,37 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
 const read = (path) => readFile(join(root, path), "utf8");
 
-test("canonical RAW provisioner creates all ten router destinations for both QA months", async () => {
-  const script = await read("scripts/m365/Provision-MarianaMadridRawQaTree.ps1");
+test("canonical RAW routing matches existing library tree for year/month partitions", () => {
   const domains = getRawSourceRouteDomains();
   assert.equal(domains.length, 10);
-  const months = [
-    { occurredAt: "2026-12-15T10:00:00Z", suffix: "/2026/12", laborSuffix: "/2026/Registros_Horarios_Mensuales/12" },
-    { occurredAt: "2027-01-15T10:00:00Z", suffix: "/2027/01", laborSuffix: "/2027/Registros_Horarios_Mensuales/01" },
-  ];
-  for (const month of months) {
-    for (const sourceDomain of domains) {
-      const path = resolveRawSourceMonthPath({ sourceDomain, occurredAt: month.occurredAt });
-      assert.ok(path.endsWith(sourceDomain === "labor" ? month.laborSuffix : month.suffix), `${sourceDomain} month partition mismatch`);
-      const [functionalRoot, ...segments] = path.split("/");
-      assert.ok(script.includes(`'${functionalRoot}'`), `missing functional root ${functionalRoot}`);
-      for (const segment of segments) {
-        if (/^(?:0[1-8]_.*|Movimientos_Fuente|Registros_Horarios_Mensuales|202[67]|0[1-9]|1[0-2])$/.test(segment)) {
-          assert.ok(script.includes(segment), `provisioner missing route segment ${segment}`);
-        }
-      }
+  const expectedRoots = {
+    bookings: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas",
+    orders: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos",
+    payments: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones",
+    tpv: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV",
+    cash: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos",
+    refunds: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos",
+    invoices: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas",
+    documents: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos",
+    inventory: "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente",
+    labor: "07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales",
+  };
+  for (const sourceDomain of domains) {
+    for (const [occurredAt, suffix] of [
+      ["2026-12-15T10:00:00Z", "/2026/12"],
+      ["2027-01-15T10:00:00Z", "/2027/01"],
+    ]) {
+      const path = resolveRawSourceMonthPath({ sourceDomain, occurredAt });
+      const expected = sourceDomain === "labor"
+        ? expectedRoots.labor.replace("/2026/", "/" + occurredAt.slice(0, 4) + "/") + "/" + occurredAt.slice(5, 7)
+        : expectedRoots[sourceDomain] + suffix;
+      assert.equal(path, expected, sourceDomain + " route mismatch");
+      assert.ok(!path.includes("_QA_SINTETICO"));
     }
   }
-  for (const canonical of [
-    "01_Reservas", "02_Pedidos", "03_Pagos_Transacciones", "04_TPV",
-    "05_Caja_Movimientos", "06_Devoluciones_Reembolsos", "07_Facturas", "08_Documentos",
-    "Movimientos_Fuente", "Registros_Horarios_Mensuales",
-  ]) assert.ok(script.includes(canonical), `missing canonical segment ${canonical}`);
-  assert.match(script, /'03_TPV_Ventas'/);
-  assert.match(script, /'04_Pagos'/);
-  assert.match(script, /'07_Facturas_AEAT'/);
-  assert.match(script, /'08_Devoluciones'/);
-  assert.match(script, /Method PATCH/);
-  assert.match(script, /LEGACY_NAME_MISMATCH/);
-  assert.doesNotMatch(script, /'06_Cierres_Z'/);
+  assert.equal(expectedRoots.bookings.split("/")[0], "08_Auditoria_y_Trazabilidad");
+  assert.equal(expectedRoots.inventory.split("/")[0], "06_Inventario_y_Stock");
+  assert.equal(expectedRoots.labor.split("/")[0], "07_Laboral_RD8_2019");
 });
 
 test("append-only SharePoint role is cloned from Contribute and excludes delete/edit rights", async () => {

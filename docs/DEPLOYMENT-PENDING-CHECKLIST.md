@@ -13,10 +13,9 @@
 
 ## 2. Microsoft 365 / SharePoint
 
-- [ ] Ejecutar `Provision-MarianaMadridRawQaTree.ps1 -Mode VerifyOnly` y revisar el informe. El modo Apply solo se autoriza tras validar el destino canónico, grant app-only y rutas previstas.
-- [ ] Ejecutar `Define-SharePointRoles.ps1` en modo preview; comprobar grupo, rol y alcance. Usar `-Apply` solo tras aprobación específica y read-back posterior.
-- [ ] Verificar permisos efectivos, app-only `Sites.Selected`, versionado/retención y rutas QA; conservar JSON de evidencia.
-- [ ] Ejecutar el workflow protegido de preflight/provisión solo con Environment, reviewers, certificado y confirmación requeridos configurados. No crear diez raíces físicas: el router define diez dominios lógicos sobre ocho raíces.
+- [x] Retirados el aprovisionador `Provision-MarianaMadridRawQaTree.ps1` y los workflows QA/preflight heredados: son no-op y no conectan a Graph ni crean carpetas.
+- [ ] Verificar permisos efectivos por dominio, grant app-only `Sites.Selected`, versionado/retención y existencia de rutas año/mes mediante una auditoría GET-only nueva sobre el árbol canónico. No provisionar carpetas en esta fase.
+- [ ] Ejecutar `Define-SharePointRoles.ps1` en modo preview; comprobar grupo, rol y alcance. No aplicar cambios de ACL sin aprobación específica y read-back posterior.
 
 ## 3. Power Automate
 

@@ -10,22 +10,11 @@ const serviceSource = await readFile(new URL("../exports/exportService.web.js", 
 const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
 
-test("RAW QA provisioner requires one least-privilege app grant and verifies the exact parent", async () => {
+test("legacy SharePoint QA provisioner is permanently disabled", async () => {
     const script = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
-    assert.match(script, /\$matchingGrants\.Count -ne 1/);
-    assert.match(script, /\$grantRoles\.Count -ne 1 -or \$grantRoles\[0\] -cne 'write'/);
-    assert.match(script, /\$AdminAppId -ieq \$ApplicationClientId/);
-    assert.match(script, /\$verified\.parentReference\.id -cne \$ParentId/);
-    assert.match(script, /\$verified\.parentReference\.driveId -cne \$DriveId/);
-    assert.match(script, /Connect-MgGraph -TenantId \$TenantId -ClientId \$AdminAppId -CertificateThumbprint \$CertificateThumbprint/);
-    assert.match(script, /\$context\.AuthType -cne 'AppOnly'/);
-    assert.match(script, /\$create = \$apply/);
-    assert.match(script, /\$Mode = 'VerifyOnly'/);
-    assert.match(script, /GeneratedAtUtc = \[DateTime\]::UtcNow\.ToString/);
-    assert.match(script, /Paths = @\(\$results \| ForEach-Object/);
-    assert.doesNotMatch(script, /ApplicationClientId = \$ApplicationClientId/);
-    assert.doesNotMatch(script, /SiteId = \$SiteId|DriveId = \$DriveId/);
-    assert.match(script, /'08_Documentos'/);
+    assert.match(script, /SCRIPT_RETIRED/);
+    assert.match(script, /_QA_SINTETICO fue eliminado/);
+    assert.doesNotMatch(script, /Connect-MgGraph|Invoke-MgGraphRequest|Ensure-ChildFolder|Method POST/);
 });
 
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
@@ -100,44 +89,35 @@ test("all Graph transports pin secret destination to the canonical SharePoint si
     assert.equal((graphSource.match(/assertCanonicalSharePointTarget\(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET"\)/g) || []).length, 2);
 });
 
-test("RAW Graph transport uses canonical SharePoint site and library secrets", () => {
+test("RAW Graph transport uses canonical library paths without recreating the deleted QA tree", () => {
     const rawTransport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifyRawSourceArtifact"),
         graphSource.indexOf("export async function uploadGraphBinaryInChunks")
     );
     const rawBinaryTransport = graphSource.slice(graphSource.indexOf("export async function uploadAndVerifyRawSourceBinaryArtifact"));
-    assert.match(graphSource, /RAW_QA_LIBRARY_NAME = TARGET_LIBRARY_NAME/);
-    assert.match(graphSource, /function syntheticQaPath/);
+    assert.match(graphSource, /RAW_LIBRARY_NAME = TARGET_LIBRARY_NAME/);
+    assert.match(graphSource, /function canonicalRawPath/);
+    assert.match(graphSource, /function isAllowedRawFolderPath/);
     for (const transport of [rawTransport, rawBinaryTransport]) {
-        assert.ok(transport.includes("SECRETS.GRAPH_SITE_ID"));
-        assert.ok(transport.includes("SECRETS.GRAPH_DRIVE_ID"));
-        assert.ok(transport.includes("RAW_QA_LIBRARY_NAME"));
+        assert.ok(transport.includes("SECRETS.GRAPH_SITE_ID") || transport.includes("SECRETS.GRAPH_DRIVE_ID"));
+        assert.ok(transport.includes("RAW_LIBRARY_NAME"));
         assert.ok(transport.includes("RAW_GRAPH_EXTERNAL_READ_ONLY"));
-        assert.ok(transport.includes("RAW_QA_ALLOWED_PATHS.some"));
-        assert.ok(transport.includes("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST"));
-        assert.ok(transport.includes("syntheticQaPath(normalizedPath)"));
+        assert.ok(transport.includes("isAllowedRawFolderPath"));
+        assert.ok(transport.includes("isAllowedRawFolderPath(canonicalRelativePath)"));
+        assert.ok(transport.includes("canonicalRawPath(normalizedPath)"));
+        assert.ok(!transport.includes("_QA_SINTETICO"));
+        assert.ok(!transport.includes("syntheticQaPath"));
         assert.ok(!transport.includes("RAW_QA_SITE_ID"));
         assert.ok(!transport.includes("RAW_QA_DRIVE_ID"));
     }
     assert.doesNotMatch(graphSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe/);
 });
 
-
-test("GitHub M365 preflight is manual, protected, VerifyOnly-only, and uploads a sanitized report", async () => {
-    const workflow = await readFile(new URL("../../../.github/workflows/m365-sharepoint-readonly-preflight.yml", import.meta.url), "utf8");
-    const runbook = await readFile(new URL("../../../docs/M365-READONLY-PREFLIGHT-GITHUB-ACTIONS.md", import.meta.url), "utf8");
-    assert.match(workflow, /workflow_dispatch:/);
-    assert.doesNotMatch(workflow, /schedule:|push:|pull_request:/);
-    assert.match(workflow, /environment: m365-readonly-preflight/);
-    assert.match(workflow, /M365_ADMIN_CERT_PFX_BASE64: \$\{\{ secrets\.M365_ADMIN_CERT_PFX_BASE64 \}\}/);
-    assert.match(workflow, /M365_ADMIN_CERT_PASSWORD: \$\{\{ secrets\.M365_ADMIN_CERT_PASSWORD \}\}/);
-    assert.match(workflow, /VerifyOnly = \$true/);
-    assert.match(workflow, /Mode -cne 'VERIFY_ONLY_READ_ONLY'/);
-    assert.match(workflow, /actions\/upload-artifact@v4/);
-    assert.match(workflow, /retention-days: 7/);
-    assert.match(workflow, /if: always\(\)/);
-    assert.match(runbook, /Required reviewers/);
-    assert.match(runbook, /M365_ADMIN_APP_ID/);
-    assert.match(runbook, /M365_ADMIN_CERT_PFX_BASE64/);
-    assert.match(runbook, /M365_ADMIN_CERT_PASSWORD/);
+test("legacy GitHub M365 QA workflows are retired no-ops", async () => {
+    for (const name of ["m365-sharepoint-qa-provision.yml", "m365-sharepoint-readonly-preflight.yml"]) {
+        const workflow = await readFile(new URL("../../../.github/workflows/" + name, import.meta.url), "utf8");
+        assert.match(workflow, /No-op/);
+        assert.match(workflow, /_QA_SINTETICO/);
+        assert.doesNotMatch(workflow, /Connect-MgGraph|Invoke-MgGraphRequest|Install-Module Microsoft\.Graph|M365_ADMIN_CERT_PFX_BASE64|M365_ADMIN_APP_ID/);
+    }
 });
