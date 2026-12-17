@@ -128,7 +128,7 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 
 ## Dictamen
 
-**Repositorio:** PR #1463 abierta en draft sobre rama fix/raw-source-e2e-contracts-20261217; main sin modificar. Head d1cd72fac4130c1fc17df730ede887f373fd6dbd; backend offline (193 suites/1.615 tests), PowerShell syntax, documentación y secret scanning: SUCCESS. npm audit se omite deliberadamente en eventos pull_request y no se considera validado.  
+**Repositorio:** PR #1463 abierta en draft sobre rama fix/raw-source-e2e-contracts-20261217; main sin modificar. Head 19b8963c6dc93aacf98662e5687d3216b554ace2; backend offline (193 suites/1.615 tests), PowerShell syntax, documentación y secret scanning: SUCCESS. npm audit se omite deliberadamente en eventos pull_request y no se considera validado.  
 **Integración Wix Runtime/M365/AEAT:** aceptación incompleta.  
 **Release:** **NO-GO**. Release comercial permanece **NO-GO**. Mantener fail-closed y no habilitar escrituras comerciales, fiscales o externas.
 
