@@ -10,6 +10,11 @@ const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
 const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
 const CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B";
 const RAW_LIBRARY_NAME = TARGET_LIBRARY_NAME;
+const RAW_CANONICAL_ALLOWED_PATHS = Object.freeze([
+    "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/",
+    "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/",
+    "07_Laboral_RD8_2019/",
+]);
 
 export function isCanonicalSharePointTarget(siteId, driveId) {
     return typeof siteId === "string" && typeof driveId === "string" &&
@@ -210,7 +215,7 @@ function validateRawParityPath(relativePath) {
     return { folderPath: parts.slice(0, -1).join("/"), fileName: parts[parts.length - 1] };
 }
 
-/** Resolve a RAW QA folder using GET-only Graph calls. A 404 at any path
+/** Resolve an existing canonical RAW folder using GET-only Graph calls. A 404 at any path
  * segment means the artifact is not present yet, not an exceptional failure.
  */
 async function resolveExistingRawFolderForParity(driveId, folderPath, request) {
@@ -608,7 +613,7 @@ export async function uploadAndVerifyRawSourceArtifact(artifact, deps = {}) {
     );
     const selected = (Array.isArray(drives.body?.value) ? drives.body.value : [])
         .find((drive) => drive?.id === driveId && drive?.name === RAW_LIBRARY_NAME);
-    if (!selected) throw fail("RAW_GRAPH_QA_DRIVE_SITE_MISMATCH");
+    if (!selected) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
 
     await resolveExistingFolder(driveId, canonicalRelativePath, token, rawGraphRequest);
     const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodePath(relativePath);
@@ -775,7 +780,7 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
     const drives = await graphRequest(`${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name`,
         token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
-    const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId && drive?.name === RAW_QA_LIBRARY_NAME);
+    const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId && drive?.name === RAW_LIBRARY_NAME);
     if (!selected) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
     await resolveExistingFolder(driveId, canonicalRelativePath, token);
     const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
