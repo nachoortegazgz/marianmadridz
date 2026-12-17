@@ -1,3 +1,7 @@
+> **AVISO DE LEGADO — 2026-12-17:** este anexo contiene decisiones antiguas de separación QA y procesos previos. No es una especificación de Power Automate vigente. Las instrucciones de usar _QA_SINTETICO como destino, crear carpetas QA o asignar a PA acciones de escritura de archivos quedan supersedidas. Para el diseño normativo de PA-01..PA-05 y la implementación sobre la biblioteca real, usar [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). Conservar este archivo solo como contexto histórico; no ejecutar sus pasos de despliegue.
+
+---
+
 > [!CAUTION]
 > **BORRADOR TEÓRICO NO NORMATIVO — NO EJECUTAR DIRECTAMENTE (corte 2026-12-14).**
 >
