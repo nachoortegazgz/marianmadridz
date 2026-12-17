@@ -13,7 +13,6 @@ test("published-site smoke is manual-only, anonymous and read-only", async () =>
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_TARGET: published/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
-    assert.match(workflow, /shared collections/);
     assert.match(workflow, /WIX_STORAGE_STATE_PATH: ""/);
     assert.match(workflow, /Enforce anonymous read-only published target/);
     assert.match(workflow, /test "\$WIX_TPV_TARGET" = "published"/);
@@ -46,15 +45,16 @@ test("Wix Test Site workflow is manual-only, read-only and supports an explicit 
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
     assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \|\| 'https:\/\/www\.marianmadrid\.es\/tpv\?rc=test-site' \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
+    assert.match(workflow, /shared collections/);
     assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
     assert.match(workflow, /wix login --api-key "\$CLI_API_KEY"/);
     assert.match(workflow, /wix whoami >\/dev\/null/);
     assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
     assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
-    assert.match(workflow, /Initialize private Preview storage path/);
+    assert.match(workflow, /Initialize private Test Site storage path/);
     assert.match(workflow, /WIX_STORAGE_STATE_PATH=\$RUNNER_TEMP\/mm-preview\/storage-state\.json/);
     assert.doesNotMatch(workflow, /WIX_STORAGE_STATE_PATH:\s*\$\{\{\s*runner\.temp/);
-    assert.match(workflow, /Remove private Preview storage state/);
+    assert.match(workflow, /Remove private Test Site storage state/);
     assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
     assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_OPENING_CASH|WIX_TPV_E2E_MODE: (?!read-only)/);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
@@ -67,9 +67,9 @@ test("TPV Preview secret validation runs in a step, never in job-level condition
     const jobHeaderEnd = jobsSection.indexOf("\n    steps:");
     const jobHeader = jobHeaderEnd >= 0 ? jobsSection.slice(0, jobHeaderEnd) : jobsSection;
     assert.doesNotMatch(jobHeader, /\bif:.*secrets\./);
-    assert.match(workflow, /- name: Validate and materialize private Preview storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
+    assert.match(workflow, /- name: Validate and materialize private Test Site storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
     assert.match(workflow, /test "\$WIX_TPV_E2E_MODE" = "read-only"/);
-    assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: unexpected Wix Preview target/);
+    assert.match(workflow, /TEST_SITE_RUNTIME_BLOCKED: unexpected Wix Test Site target/);
     assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured/);
 });
 
