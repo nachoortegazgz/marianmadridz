@@ -446,3 +446,17 @@ test('QA-DUAL-BOOKING-06 rejects an F2 start that differs from the configured ex
   assert.equal(confirmationCalls.length, 0);
   assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0);
 });
+
+
+test('QA-DUAL-BOOKING-07 rejects a partial client-supplied F2 interval', async () => {
+  seedCatalog();
+  const payload = bookingPayload('trace-qa-dual-partial-f2-001');
+  payload.slotF2 = { localEndDate: F2_END };
+
+  const result = await executeBookingSaga(payload);
+
+  assert.equal(result.status, 'ERROR');
+  assert.equal(result.error?.code, 'INVALID_PAYLOAD');
+  assert.equal(result.error?.message, 'Dual booking requires both F2 slot boundaries or neither');
+  assert.equal(writerCalls.length, 0, 'incomplete F2 input must fail before native writes');
+});
