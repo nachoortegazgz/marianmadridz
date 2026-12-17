@@ -55,6 +55,12 @@ test("SharePoint Integrantes remains read-only and the canonical labor root is c
   assert.doesNotMatch(script, /Add-PnPRoleDefinition/);
   assert.ok(!script.includes("-AddRole $RoleName"));
   assert.ok(script.includes("if ($Apply)"));
+  assert.ok(script.includes("if ($Apply -and -not $hasUniqueRoleAssignments)"), "restricted roots must have unique ACLs before removal");
+  const restrictedBlock = script.slice(script.indexOf("$restrictedReport = foreach"), script.indexOf("$report = foreach"));
+  assert.match(restrictedBlock, /foreach \(\$role in \$plan\.CurrentRoles\)/);
+  assert.match(restrictedBlock, /-RemoveRole \$role/);
+  assert.match(restrictedBlock, /if \(\$currentRoles\.Count -gt 0\)/);
+  assert.ok(restrictedBlock.includes("DesiredRole = 'NO_ACCESS'"));
 });
 
 test("read-only parity remains GET-only and SHA-256 hashes exact downloaded bytes", async () => {
