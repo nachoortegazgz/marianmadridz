@@ -53,7 +53,7 @@ test("booking producer emits only after a completed new saga and excludes replay
   assert.match(saga, /if \(txResult && txResult\.success && txResult\.isNew === false\)[\s\S]*?idempotent: true[\s\S]*?return \{/);
   assert.match(saga, /const completeResult = await _completeTransaction\([\s\S]*?if \(!completeResult \|\| !completeResult\.ok\)[\s\S]*?status: "ERROR"/);
   assert.match(saga, /const successResult = \{ status: "SUCCESS", data: finalResult, error: null \}/);
-  assert.match(saga, /sourceSystem: "wix-bookings-v2"/);
+  assert.match(saga, /sourceSystem: "WIX_BOOKINGS_V2"/);
   assert.match(saga, /sourceDomain: "bookings"/);
   assert.match(saga, /eventType: finalResult\.isDual \? "BOOKING_DUAL_CREATED" : "BOOKING_CREATED"/);
   assert.match(saga, /sourceCollection: finalResult\.isDual \? "CitasF2" : "Bookings"/);
