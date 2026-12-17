@@ -1,0 +1,84 @@
+# Iterative engineering and safe Wix Preview readiness
+
+**Purpose:** advance the repository through small, independently reviewable iterations until the same production-intended code is ready for controlled Wix Editor Preview E2E. This document does not authorize publication, live customer operations, fiscal writes, or external delivery.
+
+## 1. Non-negotiable invariants
+
+- Wix remains the source of truth for native Bookings, Stores, Payments and site configuration; GitHub is the source of truth for versioned code; SharePoint is the evidence/archive destination.
+- A dual service has one customer-facing/catalogue phase (F1) and one internal linked phase (F2).
+- The customer selects and pays only F1. F2 is created automatically by the server, has a zero amount, uses the internal/offline payment option, and never starts a second checkout.
+- F2 start = F1 end + `ServiciosCatalogo.exposureDuration`; the gap is not a bookable service interval.
+- F1 and F2 must use the same available professional/resource and both native Bookings slots must pass availability validation.
+- A partial saga must compensate native bookings or durably queue recovery; it must not report a successful dual booking with an orphaned phase.
+- Preserve server-side identity/role checks, idempotency, CAS locks, strong reads, structured errors, trace IDs, compensation and audit history.
+- Keep participant notifications, AEAT/fiscal writers, RAW capture/delivery and other external effects disabled unless their separate gates are explicitly approved.
+- No real customer, payment, invoice, refund, email, SMS, fiscal submission or production SharePoint write is permitted in offline or read-only Preview gates.
+
+## 2. Iteration loop
+
+Each iteration is a bounded change set on a branch created from the current verified `main` SHA.
+
+1. **Baseline:** read the current branch head, relevant code, contracts, workflows and docs. Record exact SHA and identify affected consumers.
+2. **Trace:** follow the complete path from UI/message contract through WebMethod, saga/core, Wix SDK writer, CMS projection and any external connector. Identify source-of-truth and side-effect boundaries.
+3. **Hypothesis:** state the reproducible defect or missing acceptance assertion. Do not remove a guard merely because it blocks a test; classify it as (a) artificial QA friction, (b) genuine security/integrity control, or (c) unresolved dependency.
+4. **Minimal patch:** change only the responsible module and its tests/docs. No parallel test-only business logic. Tests must exercise the same domain rules as production code.
+5. **Offline verification:** run syntax/lint, targeted tests, affected layer tests and full suite as applicable. Record literal command output and exact tested SHA. A contract/static test is not runtime evidence.
+6. **PR verification:** open a PR, wait for required checks on its exact head SHA, inspect changed files and review findings. Correct failures and restart the loop.
+7. **Merge:** merge only when all required checks are green, no unresolved review/security findings remain, the diff is scoped, and branch head has not moved. Re-read `main` after merge.
+8. **Restart:** use the new main SHA as the next baseline. Never reuse test results from a different SHA.
+
+If a required command or runtime cannot be executed from the available environment, mark it `NOT RUN` with the missing capability; do not infer PASS.
+
+## 3. Test layers and acceptance gates
+
+### Gate A — offline code
+
+- `npm ci --no-audit --no-fund`
+- `npm run test:layer1`
+- `npm run test:layer2`
+- `npm test`
+- `npm run lint`
+- SDK contract verifiers and secret scanning required by repository CI.
+- Targeted dual-booking tests must cover: F1-only input, server-derived F2 interval, exact exposure gap, F2 amount zero, F2 offline payment option, same resource, idempotent replay, lock release, F2 writer failure, partial CMS persistence and compensation recovery.
+
+### Gate B — Wix Preview read-only
+
+- Run only against the exact Editor Preview URL with the repository's `rc=test-site` marker.
+- Run anonymous and authenticated read-only workflows separately.
+- Verify catalogue visibility, F1 service selection, availability discovery and the derived F2 slot/resource feasibility.
+- Instrument and block booking-create POSTs and WebModule submit messages; prove zero business writes, cancellations, checkout/payment requests and notifications.
+- Treat UI availability as partial evidence. It does not prove saga creation, CMS persistence or full dual lifecycle.
+
+### Gate C — Wix Preview synthetic-write E2E
+
+Only after Gate A and B pass, and only with explicitly isolated synthetic QA identity/data:
+- Create F1 and F2 through the real saga/WebMethods, not direct fixture insertion.
+- Assert one checkout/payment intent for F1 only; F2 is zero-valued and internal.
+- Assert exact `exposureDuration`, same staff/resource, both Bookings IDs and matching pair token.
+- Read back both native Bookings and CMS projections.
+- Exercise idempotent replay, duplicate submission, concurrent slot contention, timeout/uncertain writer result, F2 failure and partial persistence.
+- Verify compensation or durable recovery and confirm every acquired lock is released.
+- Delete only the uniquely identified synthetic fixture if the test contract permits it; retain append-only audit evidence.
+
+### Gate D — M365 / SharePoint
+
+- Start with Graph GET-only inventory of site, library, canonical folders, list metadata, effective permissions and inheritance.
+- Do not use the fiscal RAW library as a QA write target. Do not change ACL or create folders while effective permissions and inheritance are not proven.
+- Power Automate PA-01…PA-05 inventory must be performed with an authorized Power Platform management capability; SharePoint access alone does not prove flow state.
+- Any future synthetic write test requires a separately approved isolated QA destination, least-privilege app permissions, deterministic artifact identity, SHA-256 read-back, idempotency and cleanup evidence.
+- Keep external integration read-only until those controls are independently verified.
+
+## 4. Release boundary
+
+The output of this process is **Preview E2E ready**, not production ready. Production remains NO-GO until business acceptance, legal/fiscal review, operational reconciliation, rollback and monitoring are separately evidenced. A green offline suite or read-only Preview run cannot authorize production.
+
+## 5. Iteration log
+
+### Iteration 1 — automatic F2 derivation and exact gap
+
+- Baseline: `main` at `983bf9c782e9e261697105d709a6bd7eeea1493b`.
+- Scope: `src/backend/tests/qa.dual-booking.writer.offline.test.mjs`.
+- Added offline regression assertions for a request containing F1 only (server derives F2 from F1 end + `exposureDuration`) and for rejection of a supplied F2 start that violates the exact configured gap.
+- Existing saga code already derives F2 start/end when both F2 dates are absent and validates the exact gap before writer execution; this iteration adds explicit regression coverage rather than changing working business logic.
+- Branch: `work/dual-booking-auto-f2-gap-20261217`.
+- Verification status at commit: tests not yet executed; PR/CI pending. Do not mark this iteration PASS until the exact PR head checks complete.
