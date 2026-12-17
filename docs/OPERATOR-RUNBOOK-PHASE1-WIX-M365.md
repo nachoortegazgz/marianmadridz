@@ -315,3 +315,10 @@ Detener el procedimiento ante un grant duplicado/ambiguo, raíz existente con ti
 - [Create a new folder in a drive — Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0)
 - [Wix siteWindow.viewMode()](https://dev.wix.com/docs/sdk/frontend-modules/window/view-mode)
 - [Wix siteWindow.env()](https://dev.wix.com/docs/sdk/frontend-modules/window/rendering/env)
+
+
+## 9. Estado de acceso a Power Automate y SharePoint — 2026-12-17
+
+La integración SharePoint conectada permite lectura delegada de sitio, bibliotecas, carpetas y metadatos de permisos. No expone administración de Power Automate ni ejecución/lectura de flujos; por tanto, PA-01…PA-05 no se han inspeccionado ni modificado desde esta sesión. No asumir que los flujos existentes están activos, correctos o deshabilitados: revisar su propietario, conexiones, triggers, acciones, concurrencia, reintentos, idempotencia y escritor final en Power Automate.
+
+La lectura de ACL sobre las ocho raíces muestra roles `owner/read/write` variables, pero el conector no expone los principales en sus entradas. No asignar dichos roles a identidades concretas sin una consulta Graph completa. No modificar ACL desde el conector. Para crear carpetas QA, usar exclusivamente el workflow `.github/workflows/m365-sharepoint-qa-provision.yml` con Drive ID exacto, Environment protegido y confirmación; el workflow GET-only no crea carpetas.
