@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createFiscalIssuerConfigReader } from "../secretAccess.js";
 
 const validConfig = {
-    nifEmisor: "B00000001",
+    nifEmisor: "B12345674",
     razonSocial: "MARIAN MADRID SL",
     domicilioFiscal: "Zaragoza, España",
     softwareName: "MarianMadridSIF",
