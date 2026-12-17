@@ -25,6 +25,7 @@ const suites = [
   "rawSourceRoutingProvisioner.contract.test.mjs",
   "rawSharePointFullAlignment.contract.test.mjs",
   "m365QaProvisionWorkflow.contract.test.mjs",
+  "m365ObsoleteDocumentsLibraryRemoval.contract.test.mjs",
   "powerAutomateInventory.contract.test.mjs",
   "rawCaptureContext.test.mjs",
   "rawSourceWriter.test.mjs",
