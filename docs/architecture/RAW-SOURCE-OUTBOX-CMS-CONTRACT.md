@@ -128,3 +128,13 @@ The latest authenticated Wix Get Data Collection read supersedes the revision-18
 - No Wix item insert/read-back was performed. The collection remains empty.
 
 The current main implementation must be evaluated at the HEAD recorded in STATE-NOW; this historical commit reference is not a live baseline. Offline memoryStore tests do not prove Wix Runtime/CMS insertion. P0-03 remains BLOCKED until synthetic insert/read-back, binary outbox/recovery, authentic fixtures and producers are verified.
+
+## Addendum — live Wix schema revalidation (2026-12-17)
+
+Authenticated, strongly consistent Wix Data Collection read of RawSourceOutbox:
+- Collection ID RawSourceOutbox; revision 19; type NATIVE; updatedDate 2026-12-13T20:14:41.374Z; 35 fields.
+- Configured collection permissions returned by Get Data Collection: read/insert/update/remove = ADMIN. The separate allowedDataPermissions booleans are the current caller's allowed operations, not public access levels.
+- serialized: TEXT, required, encrypted=true, immutable=true. It contains the canonical serialized envelope and rawPayload; encryption is configured at the Wix field level, not implemented by JavaScript in rawSourceWriterCore.
+- payload: OBJECT, required, encrypted=false. The adapter stores only the pointer {storageField:"serialized", contentChecksum}; no raw payload duplication.
+- Strongly consistent Count Data Items returned totalCount=0. No insert, update, delete, or schema mutation was performed.
+- The current collection metadata confirms that a duplicate collection must not be created. Runtime producer capture and SharePoint Graph delivery remain disabled; collection existence and encryption configuration do not prove an E2E write.
