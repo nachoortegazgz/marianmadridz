@@ -25,7 +25,7 @@ test("TPV producer dispatches only a new fully paid confirmed native order", asy
   assert.match(source, /paymentSummary\.paymentPersisted === true && paymentSummary\.ledgerPersisted === true/);
   assert.match(source, /eventId = "evt_tpv_" \+ txId/);
   assert.match(source, /eventType: "TPV_SALE_COMPLETED"/);
-  assert.match(source, /sourceSystem: "tpv-native"/);
+  assert.match(source, /sourceSystem: "MARIAN_TPV"/);
   assert.match(source, /sourceDomain: "tpv"/);
   assert.match(source, /sourceCollection: "TransaccionesTPV"/);
   assert.match(source, /const occurredAt = resolveTpvSaleOccurredAt\(saved\.createdAt\)/);
