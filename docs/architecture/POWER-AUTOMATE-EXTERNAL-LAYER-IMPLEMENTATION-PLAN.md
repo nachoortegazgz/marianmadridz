@@ -130,7 +130,15 @@ El conector SharePoint resolvió el esquema dinámico de PatchItem.item para cad
 - No se ha podido leer la ACL efectiva por lista ni permisos de aplicación. La lectura de permisos de carpetas de biblioteca no demuestra ACL de listas.
 - El conector de filas devuelve cero elementos y no columnas cuando la lista está vacía; la lectura dinámica de PatchItem sí expone columnas y Choices. No se insertaron elementos para probar.
 
-**Gate de despliegue:** no crear ni activar PA-01..PA-05 hasta resolver la discrepancia de Result, decidir el valor Domain=rejected, certificar Indexed/EnforceUniqueValues y leer ACL por lista y principal. Los cuatro lists siguen vacíos.
+### Delta de esquema recomendado (requiere aprobación)
+
+- Mantener `Title` obligatorio y escribirlo en cada Create item.
+- Hacer `ObservationKey`, `ReconciliationKey`, `DeadLetterKey` y `HealthKey` obligatorios. Verificar primero si ya tienen índice único; si no, crear un índice único por clave después de confirmar que la lista sigue vacía.
+- Añadir a `MM_IntegrationReconciliation.Result` los valores `MISSING_IN_WIX_OUTBOX`, `CHECKSUM_UNVERIFIED`, `CHECKSUM_MISMATCH` y `DUPLICATE`, o aprobar una revisión explícita del catálogo del plan.
+- Decidir si `Domain=rejected` se elimina como valor obsoleto o se mantiene como categoría de auditoría separada; no confundirlo con `sourceDomain`.
+- Validar como enteros `FileSize`, `RetryCount`, `ObservedCount`, `ErrorCount` y `OpenDeadLetterCount` en los flows; el conector los expone como Number/double.
+
+**Gate de despliegue:** no crear ni activar PA-01..PA-05 hasta resolver la discrepancia de Result, decidir el valor Domain=rejected, certificar Indexed/EnforceUniqueValues y leer ACL por lista y principal. Los cuatro lists siguen vacíos. El delta de esquema anterior está propuesto, no aplicado.
 
 ## 6. Backfill histórico — diseño requerido, implementación bloqueada
 
