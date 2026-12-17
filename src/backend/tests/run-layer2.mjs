@@ -31,6 +31,7 @@ const suites = [
   "zonaMarianRawParity.contract.test.mjs",
   "rawSourceEcom.producers.contract.test.mjs",
   "rawSourceDispatch.test.mjs",
+  "rawSourceDispatchRouting.contract.test.mjs",
   "rawSourceOutbox.test.mjs",
   "rawSourceRecovery.test.mjs",
   "rawSourceRecovery.e2e.offline.test.mjs",
