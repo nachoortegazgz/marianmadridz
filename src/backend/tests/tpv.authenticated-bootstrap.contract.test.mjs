@@ -150,10 +150,10 @@ test("TPV initial cashier bootstrap preserves traceId and customer picker anchor
 });
 
 test("administrative event, timeclock and fiscal-config methods enforce layered backend authorization", async () => {
-    const [eventLog, timeclock, fiscalSeeder, security, securityWeb, caja] = await Promise.all([
+    const [eventLog, timeclock, fiscalSecrets, security, securityWeb, caja] = await Promise.all([
         source("eventLog.js"),
         source("horario.web.js"),
-        source("migrations/seedFiscalSystemConfig.web.js"),
+        source("secretAccess.js"),
         source("security.js"),
         source("security.web.js"),
         source("cajas.web.js"),
