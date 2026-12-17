@@ -1,4 +1,4 @@
-# Authenticated TPV E2E — Wix Preview Sandbox
+# Authenticated TPV E2E — Wix Editor Preview
 
 **Estado:** runner con destino Preview separado del sitio LIVE; ejecución Preview aún pendiente.  
 **Runner:** `scripts/wix-published-site-tpv-e2e.mjs`.  
@@ -7,7 +7,7 @@
 
 ## 1. Objetivo y separación
 
-Este runner prueba el HTML Component TPV, el bridge `postMessage`, los WebMethods y el read-back CMS en Wix Editor Preview. Según la configuración confirmada por el propietario, Preview usa CMS Sandbox mientras el sitio LIVE publicado continúa atendiendo usuarios. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+Este runner prueba el HTML Component TPV, el bridge `postMessage`, los WebMethods y el read-back CMS en Wix Editor Preview. Preview asigna rol Admin. El uso de CMS Sandbox depende de que el interruptor Sandbox esté habilitado en el Editor; Wix lo mantiene deshabilitado por defecto. Hasta verificar ese ajuste, el plano CMS se clasifica como no verificado. Las colecciones de Wix Apps usan Live incluso cuando Sandbox está habilitado. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 
 - Preview usa exclusivamente `WIX_TPV_TARGET=preview` y `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site`.
 - LIVE usa `WIX_TPV_TARGET=published` y `WIX_RUNTIME_URL=https://www.marianmadrid.es`; el runner mantiene esta ruta separada.
@@ -49,12 +49,12 @@ npm ci --ignore-scripts --include=dev --no-audit --no-fund
 $env:WIX_TPV_TARGET = "preview"
 $env:WIX_PREVIEW_URL = "https://www.marianmadrid.es/tpv?rc=test-site"
 $env:WIX_TPV_PAGE_PATH = "/tpv"
-$env:WIX_TPV_E2E_MODE = "read-only"
+$env:WIX_TPV_E2E_MODE = "read-only"\n# Solo para escrituras QA, después de comprobar CMS > Advanced Settings > Sandbox:\n# $env:WIX_TPV_CMS_SANDBOX_CONFIRMED = "YES"
 $env:WIX_STORAGE_STATE_PATH = "C:\secure\marianmadrid-qa-storage-state.json"
 $env:WIX_TPV_E2E_REPORT = ".\artifacts\wix-published-site-tpv-e2e-report.json"
 $env:PLAYWRIGHT_MODULE_ROOT = (npm root)
-$env:WIX_TPV_ENVIRONMENT = "WIX_EDITOR_PREVIEW_SANDBOX"
-$env:WIX_TPV_DATA_ENVIRONMENT = "WIX_PREVIEW_SANDBOX"
+$env:WIX_TPV_ENVIRONMENT = "WIX_EDITOR_PREVIEW"
+$env:WIX_TPV_DATA_ENVIRONMENT = "WIX_PREVIEW_CMS_UNVERIFIED"
 New-Item -ItemType Directory -Force .\artifacts | Out-Null
 node .\scripts\wix-published-site-tpv-e2e.mjs
 ```
@@ -83,11 +83,11 @@ Requisitos acumulativos:
 
 `session-open` abre una sesión sintética. `e2e` ejecuta ventas, pagos manuales/offline, replays idempotentes, devoluciones, exportación y cierre Z. No invoca PSP externo; el runner debe seguir registrando `externalPaymentsInvoked=false`. La prueba usa el marcador `PRUEBA-AAAAMMDD-XXXXXXX`.
 
-No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E se limitan a Preview Sandbox. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
+No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E solo se permiten en Editor Preview después de verificar que CMS Sandbox está habilitado; la confirmación se expresa mediante WIX_TPV_CMS_SANDBOX_CONFIRMED=YES. Las colecciones de Wix Apps no quedan aisladas por este ajuste. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
 
 ## 5. Interpretación de resultados
 
-- `PASS_READ_ONLY`: solo acredita lectura, bridge, permisos y capacidades en Preview Sandbox.
+- `PASS_READ_ONLY`: solo acredita lectura, bridge, permisos y capacidades en Wix Editor Preview; no acredita que CMS Sandbox esté habilitado.
 - `PASS_SESSION_OPEN`: acredita apertura sintética y read-back de la sesión.
 - `PASS` / resultado E2E: acredita únicamente los casos y persistencias incluidos en el informe.
 - `FAIL`: revisar `failedPhase`, `operations`, `postChecks` y `cleanup`. Si el runner abrió una sesión, revisar el resultado de safe cleanup y el estado de caja antes de repetir.
