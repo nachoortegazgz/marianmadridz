@@ -64,7 +64,7 @@ function graphHarness({ mismatch = false, missing = false } = {}) {
     }
     if (method === "PUT" && url.includes("/root:/")) {
       const id = "graph-item-t5-001";
-      const fileName = decodeURIComponent(url.split("/").pop().split(":/")[0]);
+      const uploadedPath = url.split("/root:/")[1]?.split(":/content")[0] || "";\n      const fileName = decodeURIComponent(uploadedPath.split("/").at(-1) || "");
       const parentReference = { driveId: DRIVE_ID, id: folderId };
       files.set(id, { bytes: new TextEncoder().encode(String(options.body)), fileName, parentReference });
       return response(201, { id, name: fileName, webUrl: "https://sharepoint.invalid/item/" + id, parentReference });
