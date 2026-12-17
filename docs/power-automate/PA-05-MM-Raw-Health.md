@@ -1,0 +1,32 @@
+# PA-05 — MM-Raw-Health
+
+**Tipo:** Instant cloud flow (Manually trigger a flow).  
+**Trigger:** Manual; sin recurrence durante certificación.  
+**Estado inicial:** OFF.
+
+## Objetivo
+
+Generar una instantánea agregada de salud a partir de las listas técnicas. No afirmar salud de Wix, Graph ni producción: solo medir observaciones PA visibles.
+
+## Acciones
+
+1. Trigger **Manually trigger a flow**, sin entradas.
+2. **Get items — MM_IntegrationEvents**: seleccionar ObservationStatus y ObservedAt; limitar a ventana acordada.
+3. **Get items — MM_IntegrationReconciliation**: seleccionar Result y CheckedAt.
+4. **Get items — MM_IntegrationDeadLetter**: seleccionar Status y CreatedAt.
+5. Calcular contadores agregados: ObservedCount, ErrorCount, OpenDeadLetterCount, resultados incompletos/discrepantes.
+6. Determinar HealthStatus:
+   - ERROR si hay dead letters OPEN o errores de flujo.
+   - WARNING si hay observaciones incompletas o resultados no conciliados.
+   - OK solo si no hay incidencias en el conjunto consultado.
+   - INCOMPLETE si alguna lista no está disponible o el lote está truncado.
+7. **Create item — MM_IntegrationHealth** con HealthKey única, ventana, contadores y CheckedAt.
+8. Opcional: notificación a Teams/Outlook solo después de aprobar destinatario, conexión y contenido minimizado. No incluir nombres de archivos ni identificadores personales.
+
+## Pruebas
+
+- Listas vacías: INCOMPLETE (no afirmar sistema sano por falta de datos).
+- Dead-letter OPEN: ERROR.
+- Observaciones sin evidencia Wix: WARNING/INCOMPLETE, nunca MATCHED.
+- Lote truncado o lista inaccesible: INCOMPLETE.
+- Ejecución solo manual; no recurrencia ni activación automática.
