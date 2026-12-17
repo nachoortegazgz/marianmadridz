@@ -1,106 +1,27 @@
-# M365 Phase 3 — SharePoint RAW QA alignment
+# M365 Phase 3 — procedimiento QA retirado
 
-This runbook provisions only the approved synthetic QA paths in the existing
-`MarianMadrid_RegistroFiscal` library. It does not create business roots,
-upload files, delete data, change Wix, or enable production writes.
+> **RETIRADO — 2026-12-17. NO EJECUTAR.** Este runbook aprovisionaba carpetas bajo _QA_SINTETICO. El usuario confirmó la eliminación de ese árbol y la lectura GET-only posterior no lo encontró en la raíz de la biblioteca canónica. El script de provisión y los workflows heredados están retirados como no-op. No recrear carpetas ni ejecutar comandos conservados en historial.
 
-## 1. Provision the RAW QA tree
+## Estado vigente
 
-Prerequisites:
-- PowerShell 7 and `Microsoft.Graph.Authentication`.
-- A dedicated administrative Entra application, distinct from Wix app
-  `7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`, with app-only
-  `Sites.FullControl.All` and a certificate installed in the local certificate
-  store.
-- The Wix app must retain only its site-scoped `Sites.Selected: write` grant.
-  The script verifies that grant before proceeding.
-- Existing eight library roots must already exist.
+- Sitio: MarianMadridCumplimiento.
+- Biblioteca: MarianMadrid_RegistroFiscal.
+- Ocho raíces físicas funcionales ya observadas.
+- Router RAW: diez dominios sobre ocho raíces; rutas directas, sin prefijo QA.
+- Laboral: 07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM.
+- Inventario: 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM.
+- Ocho dominios operativos: 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/{dominio}/AAAA/MM.
+- El router no crea carpetas. Las particiones mensuales deben existir antes de cualquier entrega autorizada.
 
-The provisioner defaults to read-only. Use an explicit `-Mode Apply` for writes.
+## Fuente normativa
 
-First run read-only verification:
+- [Plan PA v1.2](../architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).
+- [Mapa de ocho raíces](../architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md).
+- [Enrutamiento mensual](../architecture/RAW-SOURCE-MONTHLY-ROUTING.md).
+- [Estado actual](../STATE-NOW.md).
 
-```powershell
-$adminAppId = $env:M365_ADMIN_APP_ID
-$thumbprint = $env:M365_ADMIN_CERT_THUMBPRINT
+## Restricciones
 
-pwsh -NoProfile -File .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 `
-  -AdminAppId $adminAppId `
-  -CertificateThumbprint $thumbprint `
-  -VerifyOnly `
-  -ReportPath .\artifacts\m365-raw-qa-verify.json
-```
+Power Automate no es writer de archivos RAW. Wix backend/Graph es el único writer autorizado cuando los gates independientes se hayan certificado. Los flujos PA-01..PA-05 siguen sin definición/export/ejecución del tenant verificados. No se ha certificado conciliación end-to-end con Wix Outbox; requiere endpoint Wix autenticado GET-only.
 
-Then apply the idempotent provisioning and read-back:
-
-```powershell
-pwsh -NoProfile -File .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 `
-  -AdminAppId $adminAppId `
-  -CertificateThumbprint $thumbprint `
-  -Mode Apply `
-  -Months @('2026/12','2027/01') `
-  -ReportPath .\artifacts\m365-raw-qa-apply.json
-```
-
-The expected logical destinations are the eight operational domains under
-`08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`, plus inventory under
-`06_Inventario_y_Stock` and labor under `07_Laboral_RD8_2019`. Each receives
-`_QA_SINTETICO` and the specified month partitions.
-
-Only these unambiguous aliases inside the QA operational RAW root may be
-renamed in place: `04_Pagos` → `03_Pagos_Transacciones`,
-`03_TPV_Ventas` → `04_TPV`, `08_Devoluciones` →
-`06_Devoluciones_Reembolsos`, and `07_Facturas_AEAT` → `07_Facturas`.
-The same SharePoint DriveItem is renamed; descendants are preserved. If both
-legacy and canonical names exist, the script stops. `06_Cierres_Z` is not a
-router domain and is deliberately not renamed or created as RAW; daily Z
-closures remain represented by the approved `03_Cierres_Z_Diarios` business
-root.
-
-## 2. Create and assign the append-only role
-
-Prerequisites:
-- PnP.PowerShell and an interactive delegated PnP app authorized for the
-  SharePoint site.
-- The SharePoint group `Integrantes` and the two canonical roots exist.
-
-Preview the operation (no ACL writes):
-
-```powershell
-pwsh -NoProfile -File .\scripts\m365\Define-SharePointRoles.ps1 `
-  -SiteUrl 'https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento' `
-  -ClientId $env:M365_PNP_CLIENT_ID
-```
-
-Apply and verify the role assignments:
-
-```powershell
-pwsh -NoProfile -File .\scripts\m365\Define-SharePointRoles.ps1 `
-  -SiteUrl 'https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento' `
-  -ClientId $env:M365_PNP_CLIENT_ID `
-  -Apply
-```
-
-The custom role clones `Contribute` but excludes `DeleteListItems`,
-`DeleteVersions`, and `EditListItems`; it retains `AddListItems`. The
-script removes `Contribute` and `Write` from `Integrantes` and assigns the
-custom role on roots 06 and 08. It does not clear unrelated principals or
-change other roots.
-
-The supplied scalar mask `0xFFFFFFB3` is intentionally not used: the script
-uses PnP's named `PermissionKind` exclusions and verifies the effective role
-flags through CSOM. This is less ambiguous than relying on a hand-packed mask.
-
-## 3. Read-back parity
-
-Wix `verifyRawSourceParity` checks recent delivered receipts using
-`verifySharePointDriveItemParity`. Graph verification is GET-only; content
-bytes are hashed with SHA-256. A mismatch emits a deduplicated structured alert
-to `ControlOperativo`; it never renames, recreates, uploads, or repairs a
-SharePoint item.
-
-## 4. Production posture
-
-Keep `RELEASE: NO-GO`, `EXTERNAL_INTEGRATION_READ_ONLY=true`,
-`RAW_SOURCE_CAPTURE_MODE=disabled`, and all commercial/fiscal write flags
-disabled. This runbook is for QA tree and permission preparation only.
+Mantener RAW_SOURCE_CAPTURE_MODE=disabled, EXTERNAL_INTEGRATION_READ_ONLY=true y RELEASE: NO-GO.
