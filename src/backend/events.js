@@ -3571,18 +3571,43 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
         eventType,
         traceId,
         handler: async () => {
-            const result = await handler(eventPayload);
-            // The durable claim is already held and the domain handler has returned
-            // only after its CMS effects. RAW dispatch is deliberately best-effort.
-            if (eventType === "ORDER_CREATED" && result?.duplicate !== true && result?.reconciled !== true) {
-                await captureEcomOrderCore(eventPayload);
-            } else if (eventType === "ORDER_UPDATED" && result?.skipped !== "ORDER_NOT_REFUNDED" && result?.duplicate !== true) {
-                await captureEcomOrderCore(eventPayload, { eventType: "ECOM_ORDER_UPDATED" });
-            } else if (eventType === "ORDER_PAYMENT_STATUS_UPDATED" && result?.duplicate !== true) {
-                await captureEcomPaymentCore(eventPayload);
+            // Preserve the original Wix event before business normalization,
+            // projection, fiscal processing or marker writes. The dispatcher is
+            // best-effort and the global RAW gate remains closed by default, so
+            // capture failures can never abort the commercial event handler.
+            const captureNonBlocking = async (captureType, capture) => {
+                try {
+                    await capture();
+                } catch (error) {
+                    log.warn("RAW_SOURCE_EVENT_CAPTURE_NON_BLOCKING_ERROR", {
+                        captureType,
+                        traceId,
+                        errorCode: /^[A-Z0-9_]{1,100}$/.test(String(error?.code || ""))
+                            ? String(error.code)
+                            : "RAW_SOURCE_CAPTURE_FAILED",
+                    });
+                }
+            };
+            if (["ORDER_CREATED", "ORDER_UPDATED", "ORDER_CANCELED"].includes(eventType)) {
+                await captureNonBlocking(eventType, () =>
+                    captureEcomOrderCore(eventPayload, { eventType })
+                );
+            } else if (eventType === "ORDER_PAYMENT_STATUS_UPDATED") {
+                await captureNonBlocking(eventType, () =>
+                    captureEcomPaymentCore(eventPayload)
+                );
             }
+
+            const result = await handler(eventPayload);
+
+            // Refund transaction rows are resolved by the domain handler from
+            // the authoritative Order Transactions API. Preserve them as a
+            // separate post-handler snapshot; the original event above is
+            // already captured independently.
             if (Array.isArray(result?.completedRefunds) && result.completedRefunds.length) {
-                await captureEcomRefundsCore(eventPayload, { completedRefunds: result.completedRefunds });
+                await captureNonBlocking("ORDER_REFUND_TRANSACTION_SNAPSHOT", () =>
+                    captureEcomRefundsCore(eventPayload, { completedRefunds: result.completedRefunds })
+                );
             }
             if (!(await isEventProcessed(eventId, eventType))) {
                 const order = eventPayload?.data?.order ||
