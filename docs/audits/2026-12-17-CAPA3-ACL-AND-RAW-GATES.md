@@ -211,3 +211,17 @@ La lectura de `get_drive_item` confirma que las ocho raíces son carpetas en la 
 Los gates siguen cerrados (`RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true`). No hay deploy Wix ni inserciones CMS; los recuentos en vivo de RawSourceOutbox y AeatFiscalOutbox siguen en cero en la última lectura. Esta corrección de código no demuestra entrega Runtime.
 
 **Dictamen:** existe wiring parcial en varios dominios, pero no captura RAW integral ni E2E. RELEASE NO-GO se mantiene.
+
+
+## Addendum — autorización de captura sintética local (17-12-2026)
+
+Se consultó en Wix CMS, en modo solo lectura, ControlOperativo con los mismos criterios que usa el resolver de captura:
+- controlType = SYSTEM_FLAG
+- dedupeKey = RAW_SYNTHETIC_CAPTURE_WINDOW
+- status = ACTIVE
+
+**Resultado: 0 registros activos.** No existe una ventana temporal activa para autorizar captura sintética local. Además, el código mantiene RAW_SOURCE_CAPTURE_MODE=disabled y EXTERNAL_INTEGRATION_READ_ONLY=true.
+
+El resolver requiere simultáneamente modo qa_synthetic_local, secreto RAW_SYNTHETIC_CAPTURE_WINDOW, hash SHA-256 coincidente, actor autorizado y expiración máxima de 15 minutos. No se consultó ni expuso ningún valor secreto; no hay herramienta disponible en esta conexión para verificar su existencia o contenido.
+
+**Decisión:** no crear una ventana ni activar captura en esta intervención. La preparación de la PR #1446 no cambia los gates y no produce escrituras CMS.
