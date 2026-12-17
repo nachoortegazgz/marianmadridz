@@ -1,110 +1,101 @@
-# MASTER KNOWLEDGE BASE: MarianMadridZ
+# MASTER KNOWLEDGE BASE — MarianMadridZ
 
-**Fecha de corte:** 17/12/2026  
-**Propósito:** SSOT (Fuente Única de Verdad) de decisiones, arquitectura y operativa. Este documento sobrevive a las sesiones de chat.
+**Corte verificado:** 17/12/2026 03:40 CET  
+**Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
+**HEAD verificado:** `a211a5e939664298af9534729c16fc14ddf5478b`  
+**Propósito:** consolidar decisiones y estado; no sustituye código, tests ni evidencia de ejecución en Wix/Microsoft 365.
 
-> **Jerarquía de verdad:** el código vigente en `main`, sus tests y la configuración efectiva prevalecen sobre chats, borradores y documentación histórica. Este documento consolida decisiones; no sustituye contratos ejecutables ni evidencia de ejecución en Wix/Microsoft 365.
+> **Precedencia:** código y tests de `main` → configuración y permisos efectivos leídos → pruebas runtime/tenant → documentación. Una ruta calculada, un script o CI verde no prueban una operación física.
 
-## 1. Filosofía de Desarrollo
+## 1. Invariantes de seguridad
 
-- **Código = Verdad:** la documentación interna (chats, planes antiguos) es secundaria. Si hay conflicto, el código en `main` y sus tests son los que mandan.
-- **Fail-Closed:** toda funcionalidad nueva debe ser inofensiva por defecto. Los bloqueos (`RELEASE: NO-GO`, `EXTERNAL_INTEGRATION_READ_ONLY = true`) son la capa de seguridad principal.
-- **Trazabilidad:** los eventos deben conservar los identificadores de trazabilidad y correlación definidos por su contrato, timestamp ISO-8601 y evidencia de integridad SHA-256 cuando aplique. No añadir campos obligatorios al envelope sin actualizar esquema, writer y tests conjuntamente.
-- **Evidencia:** distinguir siempre entre código implementado, configuración, permisos leídos, ejecución y prueba física. Una ruta resuelta no demuestra que la carpeta exista ni que tenga ACL adecuadas.
+Valores contrastados en `src/backend/internalConfig.js`:
 
-## 2. Configuración Operativa (flags de `internalConfig.js`)
+- `RAW_SOURCE_CAPTURE_MODE = "disabled"`
+- `EXTERNAL_INTEGRATION_READ_ONLY = true`
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`; entorno permitido: `TEST_EXTERNAL`
+- `AEAT_TPV_FISCAL_WRITES_ENABLED = false`
+- `LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false`
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false`
+- `CMS_DRAFT_MAINTENANCE_ENABLED = true`, con allowlist de colecciones propias; esta bandera no demuestra por sí sola que el sitio siga en Draft. Debe deshabilitarse y verificarse antes de publicar.
+- `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false` (contrato/configuración de seguridad vigente).
+- **Release: NO-GO.** No activar writers, publicación ni automatizaciones externas por haber superado CI.
 
-*Valores de seguridad que deben mantenerse hasta una aprobación formal de GO y pruebas verificadas:*
+## 2. Arquitectura y decisiones vigentes
 
-- `RAW_SOURCE_CAPTURE_MODE`: `"disabled"`
-- `EXTERNAL_INTEGRATION_READ_ONLY`: `true`
-- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED`: `false`
-- `AEAT_TPV_FISCAL_WRITES_ENABLED`: `false`
-- `LEGACY_CAJAS_FISCAL_WRITES_ENABLED`: `false`
-- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED`: `false`
-- `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED`: `false`
-- `CMS_DRAFT_MAINTENANCE_ENABLED`: `true` (solo mientras el sitio permanezca en Draft; debe revisarse antes de publicar en Live).
+- **Wix es SSOT** de los datos y procesos de negocio. SharePoint es custodia/registro externo complementario; no escribe de vuelta en Wix.
+- **Power Automate** es auxiliar. No es el writer RAW ni se considera inspeccionado/validado sin exportar configuración, revisar acciones/conexiones y comprobar ejecución en el tenant.
+- La entrega RAW prevista corresponde al backend Wix mediante Graph app-only; está bloqueada por `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+- `RawSourceOutbox` es append-only en la capa de aplicación. Eso no equivale a WORM ni prueba no sobrescritura/borrado en SharePoint.
+- Los registros fuente conservan su identidad y naturaleza; las correcciones se relacionan como nuevos eventos. No convertir reservas en facturas, pedidos en cobros ni agenda en fichajes.
+- AEAT/VeriFactu: solo `TEST_EXTERNAL`; producción no aprobada. No declarar conformidad sin validación oficial y runtime.
+- TPV: autorización basada en `Permissions.SiteMember` y `requireStaffCollaboratorAccess`; no usar `MapaStaff` ni `Permissions.Anyone` como autorización.
+- Mantener históricos y carpetas no canónicas. No mover, renombrar ni borrar por inferencia.
 
-**Nota de verificación:** los valores anteriores se contrastaron con `src/backend/internalConfig.js` en la rama `main` al redactar esta revisión. Cualquier cambio futuro exige revisar código, tests y controles de release; no se habilitan escrituras comerciales o fiscales por inferencia documental.
+## 3. Mapa lógico RAW — autoridad del código
 
-## 3. Mapa Canónico de Rutas (SharePoint)
+El resolver puro `src/backend/exports/rawSharePointRouting.js` define diez dominios lógicos sobre ocho raíces funcionales. Calcula rutas; no crea carpetas, escribe ni concede permisos.
 
-El enrutador ejecutable `src/backend/exports/rawSharePointRouting.js` es la autoridad para los diez dominios lógicos. El aprovisionador PowerShell y sus tests contractuales deben mantener paridad con él. El layout aprobado utiliza ocho raíces funcionales; no existe una novena raíz RAW.
+| Dominio | Destino lógico |
+|---|---|
+| bookings | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas` |
+| orders | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos` |
+| payments | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones` |
+| tpv | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV` |
+| cash | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos` |
+| refunds | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos` |
+| invoices | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas` |
+| documents | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos` |
+| inventory | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` |
+| labor | `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/Registros_Horarios_Mensuales` |
 
-### 3.1 Dominios y destinos canónicos
+Las rutas mensuales derivan de `occurredAt` y la zona horaria de la fuente, nunca del reloj del worker ni de `exportedAt`. Laboral conserva la jerarquía especial de año / `Registros_Horarios_Mensuales` / mes. No crear una novena raíz RAW ni aprovisionar las nomenclaturas antiguas `03_TPV_Ventas`, `04_Pagos`, `06_Cierres_Z`, etc.
 
-1. `bookings` → `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas`
-2. `orders` → `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos`
-3. `payments` → `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones`
-4. `tpv` → `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV`
-5. `cash` → `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos`
-6. `refunds` → `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos`
-7. `invoices` → `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas`
-8. `documents` → `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos`
-9. `inventory` → `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`
-10. `labor` → `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/Registros_Horarios_Mensuales`
+## 4. SharePoint — evidencia física y límites
 
-Los eventos sintéticos se confinan al subárbol `_QA_SINTETICO` de la raíz funcional correspondiente. La partición mensual se calcula a partir de `occurredAt` y de la zona horaria declarada por la fuente, nunca a partir del reloj del worker ni de `exportedAt`. Laboral conserva su jerarquía especial de año / `Registros_Horarios_Mensuales` / mes.
+Destino canónico: sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`.
 
-### 3.2 Reconciliación de nomenclaturas anteriores
+- **Raíces:** las ocho raíces funcionales están confirmadas por lectura delegada del 17/12/2026.
+- **QA bajo 08:** se verificaron siete dominios canónicos (`01_Reservas` a `07_Facturas)); falta `08_Documentos`. Se observaron particiones de año 2026/2027 y meses `2026/12`, `2027/01` en los siete dominios.
+- **QA bajo 06 y 07:** no están acreditados los subárboles `_QA_SINTETICO` de inventario y laboral.
+- **Históricos:** permanecen carpetas adicionales `06_Cierres_Z`, `09_Auditoria_Sistema` y `10_Documentos_Adjuntos`; no son destinos del router y no deben borrarse ni renombrarse sin inventario y aprobación.
+- **ACL:** lectura parcial solamente: `Integrantes` con `write` en 06, `read` en 08 y QA bajo 08; 07 solo mostró `Propietarios`. No se acredita un rol personalizado append-only efectivo.
+- **Graph app:** el consentimiento Entra `Sites.Selected` no acredita el grant de recurso `write` en el sitio. El grant app-only de Wix sigue sin verificación autoritativa.
+- **Power Automate:** los flujos `Wix Fiscal España` y `Gestor Wix Microsoft` fueron mencionados en exportación del usuario, pero su configuración/acciones/conexiones no han sido inspeccionadas aquí.
+- **Workflow de aprovisionamiento:** existe workflow protegido exact-drive; no hay evidencia de que se haya ejecutado ni de un read-back posterior completo.
+- No usar acciones path-based contra la biblioteca predeterminada `Documentos` para provisionar `MarianMadrid_RegistroFiscal`.
 
-El borrador recibido para este documento proponía destinos como `03_TPV_Ventas`, `04_Pagos`, `06_Cierres_Z`, `07_Facturas_AEAT`, `08_Devoluciones`, `09_Auditoria_Sistema` y `10_Documentos_Adjuntos`. **No son el mapa ejecutable vigente** y no deben aprovisionarse ni utilizarse como destinos nuevos. En particular, `cash` incluye el dominio de caja/cierre Z; `invoices` y `refunds` tienen destinos separados según el router. Conservar los elementos históricos existentes: no renombrarlos, moverlos ni borrarlos por inferencia.
+**Conclusión M365:** diseño y scripts presentes; árbol QA incompleto, ACL/grant app-only incompletos o no acreditados, y round-trip físico Wix → Graph → SharePoint no ejecutado. No habilitar escrituras.
 
-### 3.3 Límites de la evidencia
+## 5. Wix, CMS, runtime y fiscal
 
-`rawSharePointRouting.js` es un resolvedor puro: calcula rutas, no crea carpetas, no escribe archivos y no concede permisos. El árbol físico, las ACL y el grant de la aplicación deben verificarse por separado. El árbol QA completo no se considera provisionado hasta completar aprovisionamiento protegido y lectura posterior de cada ruta.
+- La configuración de mantenimiento CMS Draft está habilitada en código para allowlist de colecciones propias. No autoriza colecciones Wix Apps, acceso anónimo ni publicación. La condición Draft y los tests Wix Runtime positivos/negativos siguen necesitando prueba actual.
+- Fase Wix Preview/Runtime: sincronización real Velo, recorridos autenticados read-only y Playwright no se consideran completados por tests offline.
+- Reservas duales/Cart V2: el ciclo nativo de F2, carreras de pago tardío y disponibilidad de entorno de checkout Bookings no están aceptados por runtime.
+- CajaActual, TPV, inventario, permisos CMS y conciliaciones históricas mantienen issues abiertos cuando falta prueba de runtime/read-back.
+- AEAT/VeriFactu sigue sin aceptación oficial completa, validación integral de XSD/firmas/QR ni aprobación productiva.
 
-## 4. Decisiones Técnicas (Memoria del Proyecto)
+## 6. Estado GitHub verificado
 
-- **SSOT de negocio:** Wix es el sistema de registro principal. SharePoint es la capa externa de registro, cumplimiento y trazabilidad; no sustituye las colecciones/procesos Wix.
-- **Power Automate:** no es el escritor de datos RAW. Su uso debe limitarse a automatización auxiliar (por ejemplo, alertas/webhooks y tareas operativas expresamente aprobadas). Ningún flujo se considera activo, inspeccionado o validado sin evidencia de su configuración y ejecución real en el tenant.
-- **Escritura externa:** el diseño previsto reserva la entrega RAW al backend Wix mediante Microsoft Graph app-only. La entrega permanece bloqueada mientras `EXTERNAL_INTEGRATION_READ_ONLY=true`; no se presume que el permiso `Sites.Selected` esté concedido por existir un App ID o secretos.
-- **Inmutabilidad:** `RawSourceOutbox` es una colección de eventos con política append-only en el modelo de aplicación. La inmutabilidad física en SharePoint requiere writer create-only, permisos adecuados y pruebas de no sobrescritura/no borrado; no se da por acreditada por el nombre de la colección. Correcciones/reintentos deben vincularse al evento padre (`parentEventId`) cuando lo exija el contrato.
-- **TPV:** la autorización se basa en `Permissions.SiteMember` y `requireStaffCollaboratorAccess` mediante la API Wix Staff. No autorizar mediante `MapaStaff` ni `Permissions.Anyone`.
-- **Cierre Z:** `finalizeTpvZClose` debe excluir ramas `replayed` para evitar duplicados, según el contrato y sus tests.
-- **AEAT/VeriFactu:** el entorno permitido por configuración es `TEST_EXTERNAL`; producción no está aprobada. No activar escritores fiscales ni afirmar conformidad oficial total sin ejecutar validaciones oficiales y pruebas requeridas.
-- **Release:** `NO-GO` hasta que estén cerradas las verificaciones técnicas, de Wix Runtime, M365, seguridad y operación.
+- `main`: `a211a5e939664298af9534729c16fc14ddf5478b`.
+- Último commit: merge de PR #1432, incorporación de esta base maestra.
+- Runs de `push` sobre ese SHA: Backend offline quality gates #8689 **success**; Documentation quality #1484 **success**; Secret scanning #7942 **success**.
+- PR abiertas: **0**.
+- Issues abiertos: **30**. No se cierran por cambios documentales o CI offline; cada cierre exige satisfacer sus criterios, incluidos runtime/tenant cuando corresponda.
+- La PR #1432 se fusionó con 3/3 checks previos exitosos. CI offline no certifica Wix Runtime, M365 ni AEAT.
 
-## 5. Secretos y Credenciales (Gestión)
+## 7. Secretos y despliegue
 
-### 5.1 Wix Secrets
+Los nombres de secretos se deben confirmar contra los lectores activos del código. Nunca documentar valores. Wix Secrets/almacenes protegidos son la ubicación de credenciales; no imprimir tokens, secretos ni estados autenticados.
 
-Los nombres de secretos de integración previstos incluyen:
+Secuencia de GO:
+1. Core: CI, contratos, flags y protección de ramas.
+2. Wix: confirmar Draft, sincronización Velo y pruebas autenticadas read-only.
+3. M365 QA: completar árbol exact-drive, ACL, grant app-only; después round-trip sintético, read-back, hash, idempotencia y rollback.
+4. Fiscal: pruebas externas oficiales y revisión profesional; sin escrituras reales.
+5. Cutover: limpieza sintética aprobada, permisos, evidencias y autorización GO explícita.
 
-- `MM_GRAPH_TENANT_ID`
-- `MM_GRAPH_CLIENT_ID`
-- `MM_GRAPH_CLIENT_SECRET`
-- `MM_GRAPH_SITE_ID`
-- `MM_GRAPH_DRIVE_ID`
-- `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY`
-
-Confirmar los nombres exactos contra los lectores de secretos del código antes de configurar. Mantener valores únicamente en Wix Secrets / almacenes protegidos; nunca incluir valores en logs, commits, issues o documentación.
-
-### 5.2 GitHub Secrets (solo E2E)
-
-- `WIX_PREVIEW_URL`
-- `WIX_TPV_STORAGE_STATE_JSON`
-- `WIX_BOOKING_STORAGE_STATE_JSON`
-
-No imprimir, copiar a artefactos públicos ni registrar los valores de secretos o estados autenticados. Rotar cualquier credencial expuesta.
-
-## 6. Runbook de Despliegue (GO checklist)
-
-1. **Fase 1 — Core y seguridad:** CI verde, tests offline validados, contratos y flags fail-closed verificados. El estado de CI debe leerse del último run asociado a `main`; no es una garantía permanente.
-2. **Fase 2 — Preview Wix:** verificar sitio Draft/Preview, sincronización real del código Velo, widgets, permisos nativos y recorridos autenticados de solo lectura.
-3. **Fase 3 — Integración M365 QA:** verificar biblioteca/Drive canónicos, árbol QA, ACL y grant app-only. Solo con aprobación explícita y ventana acotada se podrá habilitar una prueba sintética; ejecutar round-trip, read-back, hash/paridad e idempotencia. Restaurar los bloqueos al terminar.
-4. **Fase 4 — Fiscal:** ejecutar las pruebas AEAT en `TEST_EXTERNAL`, validar esquemas/algoritmos oficiales y hardware de salón en entorno de prueba. No realizar escrituras fiscales productivas.
-5. **Fase 5 — Cutover:** retirar datos sintéticos conforme al procedimiento aprobado, revisar permisos y evidencias, aprobar GO formal y habilitar flags de forma escalonada. No publicar ni activar por el mero hecho de completar este checklist.
-
-## 7. Estado de referencia al 17/12/2026
-
-- Repositorio `main` consolidado en el commit de referencia `5bbb267da0579f67bd9931582ece2590c654b4f8` al redactar este documento.
-- Las barreras de captura RAW, entrega externa, AEAT producción, escritores fiscales TPV/legacy y fichaje permanecen cerradas.
-- La existencia de ocho raíces SharePoint fue observada, pero el árbol QA tenía carencias: faltaba `08_Documentos` bajo el RAW QA; no estaban completos los subárboles QA de inventario y laboral.
-- Las ACL efectivas, el rol append-only personalizado y el grant app-only `Sites.Selected` no estaban verificados de extremo a extremo.
-- La inspección/validación de flujos Power Automate y la prueba física Wix → Graph → SharePoint seguían pendientes.
-- Por tanto, este estado documental **no certifica** que la integración esté lista para pruebas controladas con escritura. Mantener `RELEASE: NO-GO` y todas las barreras fail-closed.
+**Dictamen:** repositorio consolidado y CI de main verde; no listo para escrituras externas, aceptación runtime completa, publicación ni producción. Mantener todos los bloqueos y `RELEASE: NO-GO`.
 
 ---
-
-**Mantenimiento:** actualizar este archivo mediante PR cuando cambien contratos, rutas, flags o decisiones arquitectónicas. Toda afirmación de estado debe indicar fecha y evidencia; no convertir objetivos o configuraciones previstas en hechos verificados.
+**Mantenimiento:** toda actualización debe indicar fecha, SHA y evidencia. Diferenciar implementación, configuración, permisos, ejecución y prueba física.
