@@ -60,7 +60,7 @@ import { orders, orderTransactions } from "@wix/ecom";
 import { extendedBookings } from "@wix/bookings";
 import { auth } from "@wix/essentials";
 import { resolveCompletedRefunds } from "backend/refundTransactions";
-import { getSecretValue } from "backend/secretAccess";
+import { getFiscalIssuerConfig } from "backend/secretAccess";
 import { runWithWebhookEventClaim, getWebhookEventClaimId } from "backend/webhookEventClaims";
 import { captureEcomOrderCore, captureEcomPaymentCore, captureEcomRefundsCore } from "backend/exports/rawSourceEcomProducers";
 
@@ -105,7 +105,6 @@ import {
     EVENT_TYPE,
 } from "backend/internalConfig";
 
-import { SECRETS } from "backend/mmSecrets";
 import { logger } from "backend/logger";
 import { normalizeError, _updateCitaSafe, _persistBooking } from "backend/booking/bookingCore";
 import { queueFiscalRecovery, updateCajaActualFromMovement } from "backend/cajas.web";
@@ -151,7 +150,6 @@ const WEBHOOK_RETRY_DELAY_MS =
     SDK_CONFIG.EVENTS.RETRY_BASE_BACKOFF_MS;
 const API_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.WEBHOOK_MS;
 
-const EMISOR_FALLBACK_NAME = "MARIAN MADRID";
 const EVENT_TTL_HOURS = 72;
 
 const STRONG_READ = Object.freeze({ consistencyMode: "strong" });
@@ -251,26 +249,14 @@ async function _expandBookingIdsWithPair(bookingIds) {
 // EMISOR FISCAL CACHE
 // ============================================================================
 
-let _emisorCache = null;
-
 async function _getEmisorFiscal() {
-    if (_emisorCache) return _emisorCache;
-    const nif = await getSecretValue(SECRETS.FISCAL_NIF_EMISOR);
-    const normalizedNif = _safeTrim(nif).toUpperCase();
-    if (!normalizedNif) {
-        const error = new Error("FISCAL_NIF_EMISOR_REQUIRED");
-        error.code = "FISCAL_NIF_EMISOR_REQUIRED";
-        throw error;
-    }
-
-    _emisorCache = {
-        nifEmisor: normalizedNif,
-        issuerLegalName: EMISOR_FALLBACK_NAME,
-    };
-    return _emisorCache;
+    const config = await getFiscalIssuerConfig("wix-event-emitter");
+    return Object.freeze({
+        nifEmisor: config.issuer.taxId,
+        issuerLegalName: config.issuer.legalName,
+    });
 }
 
-// ============================================================================
 // EVENT STRUCTURE VALIDATION
 // ============================================================================
 
