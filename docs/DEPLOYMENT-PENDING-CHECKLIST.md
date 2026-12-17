@@ -1,12 +1,12 @@
 # Checklist de despliegue MVP — operador
 
-**Baseline:** `main` · `5765a78d446467761ad44e52b29e2bf42861bc79`  
-**CI push:** Backend, Documentation y Secret scanning — SUCCESS.  
+**Corte de referencia:** 17/12/2026. Main consolidada mediante PR #1433; baseline técnica previa `a211a5e939664298af9534729c16fc14ddf5478b`.  
+**CI:** Backend offline, Documentation y Secret scanning SUCCESS en la baseline; repetir/consultar los runs del SHA que se vaya a probar.  
 **Release:** **NO-GO** para publicación/producción. Esta lista cubre únicamente la ejecución controlada pendiente.
 
 ## 1. Wix Editor / Preview / Runtime
 
-- [ ] Sincronizar Velo desde el SHA exacto anterior y verificar read-back de los archivos.
+- [ ] Sincronizar Velo desde el SHA aprobado para la ventana de pruebas y verificar read-back de los archivos; registrar ese SHA en la evidencia.
 - [ ] Confirmar en Wix que el sitio sigue en Draft; no publicar.
 - [ ] Ejecutar pruebas autenticadas de CMS/identidad y Playwright read-only para reservas simple/dual y TPV; no crear/cancelar reservas, cobrar, reembolsar ni disparar notificaciones.
 - [ ] Guardar evidencia con SHA, identidad, trazas y confirmación de cero escrituras comerciales.
