@@ -95,3 +95,11 @@ The output of this process is **Preview E2E ready**, not production ready. Produ
 - Correction: the page now derives the expected dual/single contract from the selected catalog service's `allowCombine` flag. The saga returns its authoritative resolved `f2Start`/`f2End`; the confirmation lightbox uses those values when the client did not send F2 boundaries.
 - Added `calendar.dual-booking-response.contract.test.mjs` to Layer 1 to guard classification, server response fields and confirmation display fallback.
 - Safety: no booking, checkout, CMS or external side effect is invoked by these contract tests. CI for SHA `13933dff900c8946cc6eed77106c5d7dd864cff6` passed: Layer 1 `56 suites / 724 PASS / 0 FAIL`; Layer 2 `63 suites / 555 PASS / 0 FAIL`; full suite `192 suites / 1609 PASS / 0 FAIL`; new UI contract `3/3 PASS`; SDK verifiers, ESLint, Gitleaks and Markdown local links SUCCESS. Wix Preview remains a separate gate and is NOT RUN.
+
+### Iteration 3 — authenticated Preview evidence path
+
+- Baseline: `main` at `1f96edf51339859a84547350434e21960a90f84f`.
+- Trace finding: the authenticated read-only workflow wrote and uploaded `marian-runtime-booking-readonly-report.json`, but its summary step tested/read `wix-booking-preview-authenticated-readonly-report.json`. The runtime evidence could be present while the summary incorrectly reported `NOT_REACHED`.
+- Correction: align the summary existence check and JSON read with the single report path already configured in `WIX_BOOKING_READONLY_REPORT` and artifact upload.
+- Added assertions to `wix.booking.preview.readonly.contract.test.mjs` so report-path parity is enforced in Layer 2.
+- Verification `[CI offline ejecutado]`: PR #1459 head `32d57ba6dec322529f229e582666c2ffa06b8834` passed Layer 1 (`56 suites / 724 PASS / 0 FAIL`), Layer 2 (`63 suites / 555 PASS / 0 FAIL`), full offline suite (`192 suites / 1609 PASS / 0 FAIL`), SDK contract verifiers, ESLint, Gitleaks and Markdown local links. The report-path contract assertions are included in Layer 2. Wix Preview online was NOT RUN; no browser session or booking/payment mutation was started.

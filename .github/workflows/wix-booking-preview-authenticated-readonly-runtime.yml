@@ -125,10 +125,10 @@ jobs:
       - name: Publish authenticated read-only summary
         if: always()
         run: |
-          if [ -s wix-booking-preview-authenticated-readonly-report.json ]; then
+          if [ -s marian-runtime-booking-readonly-report.json ]; then
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
-          const report = JSON.parse(await readFile("wix-booking-preview-authenticated-readonly-report.json", "utf8"));
+          const report = JSON.parse(await readFile("marian-runtime-booking-readonly-report.json", "utf8"));
           console.log("## Wix Booking Preview — authenticated read-only");
           console.log("- Result: " + report.result);
           console.log("- Authentication: " + report.authenticationMode);
