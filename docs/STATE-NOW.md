@@ -1590,3 +1590,8 @@ Se consultaron permisos en las ocho raíces mediante Graph delegado, usando las 
 - 05 y 07: no se observó entrada explícita para Integrantes ni Visitantes.
 
 Esto evidencia que la conexión Primary tiene `read` visible a nivel de carpeta mientras ADMIN recibe `owner`; no se modifica ACL porque la identidad y el alcance esperado de escritura de `marian@` deben conciliarse con la política de mínima atribución. No ampliar permisos por inferencia: aprobar antes el mapa de roles previsto para 05/07/08 y la separación gestor/fuentes/derivados. La lectura delegada tampoco demuestra el grant app-only Wix `Sites.Selected`. Power Automate PA-01…PA-05 no se inspeccionó ni modificó; las integraciones conectadas no exponen administración/ejecución de Power Automate en esta sesión.
+
+
+## Power Automate — inventario read-only preparado
+
+Se añade `scripts/m365/Export-PowerAutomateInventory.ps1` para el entorno default de Power Platform. Usa inicio de sesión interactivo MFA y cmdlets oficiales `Get-AdminPowerAppEnvironment`, `Get-AdminFlow`, `Get-AdminFlowOwnerRole` y `Get-AdminPowerAppConnection`; exporta solo metadatos/roles/conexiones permitidos, nunca definiciones ni secretos, y no cambia estados, propietarios, conexiones o ACL. Contrato offline registrado en Layer 2. El script no se ha ejecutado en el tenant; PA-01…PA-05 siguen pendientes de inventario y revisión manual de triggers/acciones.
