@@ -1,6 +1,6 @@
 # Esquema mínimo de listas técnicas SharePoint
 
-Estas listas aún deben crearse y verificarse en el sitio `MarianMadridCumplimiento`. No crearlas dentro de la biblioteca `MarianMadrid_RegistroFiscal`; son listas del sitio.
+**Estado de existencia (read-back Graph, 2026-12-17):** las cuatro listas descritas abajo existen como listas del sitio `MarianMadridCumplimiento`, fuera de la biblioteca `MarianMadrid_RegistroFiscal`. La consulta GET devolvió cero elementos en cada lista. La existencia no certifica que las columnas, tipos, opciones, unicidad, índices, permisos efectivos o retención coincidan con este diseño; esos contratos siguen pendientes de inspección de columnas y ACL.
 
 Tipos indicados según columnas SharePoint. Conservar los nombres internos simples (sin espacios ni acentos). Añadir Title si SharePoint lo exige, pero no usarlo como clave primaria.
 
@@ -74,6 +74,13 @@ No guardar `Error.message` completo si puede contener datos sensibles; usar cód
 | OpenDeadLetterCount | Número | Sí | Total agregado |
 | HealthStatus | Elección | Sí | OK, WARNING, ERROR, INCOMPLETE |
 | CheckedAt | Fecha/hora | Sí | Momento de cálculo |
+
+## Estado de verificación y permisos
+
+- Existencia de las cuatro listas: verificada por Microsoft Graph GET.
+- Recuento observado: 0 elementos en cada lista (`MM_IntegrationEvents`, `MM_IntegrationReconciliation`, `MM_IntegrationDeadLetter`, `MM_IntegrationHealth`).
+- Esquema físico de columnas y restricciones: NO VERIFICADO en este read-back.
+- Flujos Power Automate PA-01..PA-05: no se acredita despliegue ni ejecución.
 
 ## Permisos
 
