@@ -68,7 +68,7 @@ const configuredRuntimeUrl = runtimeTarget === "preview"
     ? validateWixPreviewUrl(baseURL)
     : validatePublishedSiteUrl(baseURL);
 assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
-assert.ok(!writeMode || runtimeTarget === "preview", "TPV_OPERATIONAL_WRITES_REQUIRE_WIX_PREVIEW_CMS_UNVERIFIED");
+assert.ok(!writeMode || runtimeTarget === "preview", "TPV_OPERATIONAL_WRITES_REQUIRE_WIX_EDITOR_PREVIEW");
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
