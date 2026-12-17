@@ -356,3 +356,19 @@ La retirada documental de diseños antiguos no elimina ni desactiva esos objetos
 9. No activar producción ni cambiar los gates RAW/AEAT/TPV/laboral por el mero despliegue documental.
 
 **Decisión final:** una sola solución Power Platform, cinco flujos PA-01..PA-05 con los nombres exactos anteriores, un writer RAW Wix/Graph y una única biblioteca original real. Ninguna versión alternativa de PA-01..PA-05 queda vigente.
+
+
+### 12.11 Prerrequisito de alineación del código Wix (bloqueante)
+
+La especificación PA anterior no convierte el writer actual en apto para la biblioteca real. El repositorio todavía contiene controles de ejecución ligados a `synthetic-qa` y al prefijo `_QA_SINTETICO`. Antes de considerar implementable la entrega real, una PR de código separada deberá auditar y alinear, como mínimo:
+
+- `src/backend/rawSource/rawEnvelope.js`: enum de `environment` y contrato de eventos; no permitir que el valor `synthetic-qa` sea la ruta de ejecución de la capa real.
+- `src/backend/exports/rawSourceWriterCore.js`: retirar la condición que exige `environment === "synthetic-qa"`; sustituirla por gates fail-closed y una política de destino canónico que permanezca bloqueada mientras la captura esté deshabilitada.
+- `src/backend/exports/rawSourceOutbox.js` y `src/backend/exports/rawSourceRecovery.js`: retirar filtros de consulta/recuperación que seleccionan exclusivamente `synthetic-qa`; definir contrato y estados de reserva para el destino real sin habilitar la entrega.
+- `src/backend/exports/exportService.web.js`: revisar contadores y filtros que solo contabilizan `synthetic-qa`; no mezclar estados históricos de QA con producción.
+- `src/backend/exports/rawCaptureContextCore.js`, `rawCaptureWindow.web.js`, `mmSecrets.js` e `internalConfig.js`: retirar la autorización de ventanas QA como mecanismo de habilitación del canal real; mantener gates apagados.
+- Tests offline/contractuales: actualizar fixtures, enums, recuperación, allowlist, idempotencia, fecha de origen, checksum, permisos y no-overwrite. No realizar llamadas online ni crear documentos en SharePoint en esta PR.
+
+**Regla de seguridad:** la migración de código no cambia automáticamente `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true` ni `RELEASE: NO-GO`. El valor `production` puede existir como etiqueta contractual, pero no puede habilitar una escritura sin aprobación separada, ACL verificadas, Graph read-back, E2E y gates legales/operativos. Los tests usan fixtures locales y mocks; no se debe conservar un modo QA que escriba en la biblioteca real.
+
+La documentación de `RAW-SOURCE-OUTBOX-CMS-CONTRACT.md` describe el contrato implementado/histórico de la fase sintética; no es el contrato objetivo de producción hasta que se complete esta migración.
