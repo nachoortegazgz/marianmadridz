@@ -1580,10 +1580,12 @@ Los checks de PR en el HEAD exacto `ad7fe5ae82758ed6adce3fe68c030aa275f65189` te
 
 ## SharePoint ACL delegated readback — 2026-12-17
 
-Se consultaron permisos en las ocho raíces mediante Graph delegado. Las respuestas devuelven entradas de roles pero no identifican los principales en los campos expuestos por el conector; por tanto, este resumen no atribuye cada rol a marian@, admin@, la app Wix ni grupos concretos:
+Se consultaron permisos en las ocho raíces mediante Graph delegado. Los principales de grupo sí están identificados en las respuestas:
 
-- 01, 02, 03, 04 y 06: cada raíz devolvió cuatro entradas: `owner`, `read`, `write` y `existingAccess/read`.
-- 05 y 07: cada raíz devolvió dos entradas: `owner` y `existingAccess/read`; no se observó una entrada explícita `write`.
-- 08: tres entradas: `owner`, `read` y `existingAccess/read`; no se observó una entrada explícita `write`.
+- Todas las raíces: `Propietarios Marian Madrid - Archivo de Cumplimiento` con `owner`.
+- 01–04 y 06: `Integrantes de la Marian Madrid - Archivo de Cumplimiento` con `write`, y `Visitantes de la Marian Madrid - Archivo de Cumplimiento` con `read`.
+- 08: `Integrantes de la Marian Madrid - Archivo de Cumplimiento` solo con `read`; no se observó entrada explícita de `write` ni grupo Visitantes.
+- 05 y 07: no se observó entrada explícita para Integrantes ni Visitantes; además del grupo Propietarios solo aparece `existingAccess/read` sin principal identificable.
+- Las ocho raíces devuelven también una entrada `existingAccess/read` sin principal identificable.
 
-La lectura es evidencia de metadatos de permisos, no una prueba de acceso efectivo por usuario ni del grant app-only Wix `Sites.Selected`. No se cambió ninguna ACL. Power Automate PA-01…PA-05 tampoco se inspeccionó ni modificó en esta sesión; las integraciones conectadas disponibles no exponen acciones de administración/ejecución de Power Automate. La auditoría de flujos y sus conexiones sigue pendiente.
+Esto demuestra ACL de grupo heterogéneas; no permite atribuir permisos a marian@, admin@ ni a la app Wix. No se cambió ninguna ACL. No ampliar permisos por inferencia: confirmar antes el mapa de roles previsto para 05/07/08 y la separación gestor/fuentes/derivados. La lectura delegada tampoco demuestra el grant app-only Wix `Sites.Selected`. Power Automate PA-01…PA-05 no se inspeccionó ni modificó; las integraciones conectadas no exponen administración/ejecución de Power Automate en esta sesión.
