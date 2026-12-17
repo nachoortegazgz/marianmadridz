@@ -21,8 +21,26 @@ function date(v,f){const s=text(v,f,10),m=/^(\d{2})-(\d{2})-(\d{4})$/.exec(s);if
 function money(v){const sign=v<0?"-":"",n=Math.abs(v);return sign+Math.floor(n/100)+"."+String(n%100).padStart(2,"0");}
 function freezeDeep(v){if(v&&typeof v==="object"&&!Object.isFrozen(v)){Object.freeze(v);for(const x of Object.values(v))freezeDeep(x);}return v;}
 function flag(v,f){if(typeof v!=="boolean")fail("AEAT_SNAPSHOT_SIF_FLAG_REQUIRED:"+f);return v?"S":"N";}
-function normalizeIssuer(v){object(v,"issuer");keys(v,["_id","sourceCollection","recordType","taxId","legalName"],"issuer");if(v._id!=="CONFIG_SISTEMA_FISCAL"||v.sourceCollection!=="MapaStaff"||v.recordType!=="CONFIG_SISTEMA")fail("AEAT_SNAPSHOT_ISSUER_SOURCE_INVALID");const taxId=text(v.taxId,"issuer.taxId",20).toUpperCase();if(!/^[A-Z0-9]{9}$/.test(taxId))fail("AEAT_SNAPSHOT_ISSUER_TAX_ID_SHAPE_INVALID");return{taxId,legalName:text(v.legalName,"issuer.legalName",120)};}
-function normalizeSystemInfo(v){object(v,"sifConfig");keys(v,["_id","sourceCollection","recordType","taxId","legalName","sistemaInformaticoNombre","idSistemaInformatico","verifactuVersion","numeroInstalacion","tipoUsoPosibleSoloVerifactu","tipoUsoPosibleMultiOT","indicadorMultiplesOT"],"sifConfig");if(v._id!=="CONFIG_SISTEMA_FISCAL"||v.sourceCollection!=="MapaStaff"||v.recordType!=="CONFIG_SISTEMA")fail("AEAT_SNAPSHOT_SIF_SOURCE_INVALID");const id=text(v.idSistemaInformatico,"sifConfig.idSistemaInformatico",2).toUpperCase();if(!/^[A-Z0-9]{2}$/.test(id))fail("AEAT_SNAPSHOT_SIF_ID_INVALID");return{producerTaxId:(()=>{const id=text(v.taxId,"sifConfig.taxId",20).toUpperCase();if(!/^[A-Z0-9]{9}$/.test(id))fail("AEAT_SNAPSHOT_SIF_PRODUCER_TAX_ID_SHAPE_INVALID");return id;})(),producerLegalName:text(v.legalName,"sifConfig.legalName",120),softwareName:text(v.sistemaInformaticoNombre,"sifConfig.sistemaInformaticoNombre",30),softwareId:id,version:text(v.verifactuVersion,"sifConfig.verifactuVersion",50),installationNumber:text(v.numeroInstalacion,"sifConfig.numeroInstalacion",100),verifactuOnlyUse:flag(v.tipoUsoPosibleSoloVerifactu,"tipoUsoPosibleSoloVerifactu"),multiTaxpayerUse:flag(v.tipoUsoPosibleMultiOT,"tipoUsoPosibleMultiOT"),multipleTaxpayersIndicator:flag(v.indicadorMultiplesOT,"indicadorMultiplesOT")};}
+function normalizeIssuer(v){
+ object(v,"issuer");
+ keys(v,["source","taxId","legalName","domicilioFiscal"],"issuer");
+ if(v.source!=="WIX_SECRETS_MANAGER")fail("AEAT_SNAPSHOT_ISSUER_SOURCE_INVALID");
+ const taxId=text(v.taxId,"issuer.taxId",20).toUpperCase();
+ if(!/^[A-Z0-9]{9}$/.test(taxId))fail("AEAT_SNAPSHOT_ISSUER_TAX_ID_SHAPE_INVALID");
+ return{taxId,legalName:text(v.legalName,"issuer.legalName",120),domicilioFiscal:text(v.domicilioFiscal,"issuer.domicilioFiscal",300)};
+}
+function normalizeSystemInfo(v){
+ object(v,"sifConfig");
+ keys(v,["source","taxId","legalName","sistemaInformaticoNombre","idSistemaInformatico","verifactuVersion","numeroInstalacion","tipoUsoPosibleSoloVerifactu","tipoUsoPosibleMultiOT","indicadorMultiplesOT","fechaInicioVerifactu"],"sifConfig");
+ if(v.source!=="WIX_SECRETS_MANAGER")fail("AEAT_SNAPSHOT_SIF_SOURCE_INVALID");
+ const id=text(v.idSistemaInformatico,"sifConfig.idSistemaInformatico",2).toUpperCase();
+ if(!/^[A-Z0-9]{2}$/.test(id))fail("AEAT_SNAPSHOT_SIF_ID_INVALID");
+ const producerTaxId=text(v.taxId,"sifConfig.taxId",20).toUpperCase();
+ if(!/^[A-Z0-9]{9}$/.test(producerTaxId))fail("AEAT_SNAPSHOT_SIF_PRODUCER_TAX_ID_SHAPE_INVALID");
+ const fechaInicioVerifactu=text(v.fechaInicioVerifactu,"sifConfig.fechaInicioVerifactu",10);
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(fechaInicioVerifactu))fail("AEAT_SNAPSHOT_SIF_DATE_INVALID");
+ return{producerTaxId,producerLegalName:text(v.legalName,"sifConfig.legalName",120),softwareName:text(v.sistemaInformaticoNombre,"sifConfig.sistemaInformaticoNombre",30),softwareId:id,version:text(v.verifactuVersion,"sifConfig.verifactuVersion",50),installationNumber:text(v.numeroInstalacion,"sifConfig.numeroInstalacion",100),verifactuOnlyUse:flag(v.tipoUsoPosibleSoloVerifactu,"tipoUsoPosibleSoloVerifactu"),multiTaxpayerUse:flag(v.tipoUsoPosibleMultiOT,"tipoUsoPosibleMultiOT"),multipleTaxpayersIndicator:flag(v.indicadorMultiplesOT,"indicadorMultiplesOT"),fechaInicioVerifactu};
+}
 function normalizeRecipient(v,f="recipient"){if(v==null)return null;object(v,f);keys(v,["taxId","legalName","validated","isBusiness"],f);if(v.validated!==true)fail("AEAT_SNAPSHOT_RECIPIENT_NOT_VALIDATED");const id=text(v.taxId,f+".taxId",20).toUpperCase();if(!/^[A-Z0-9]{9}$/.test(id))fail("AEAT_SNAPSHOT_RECIPIENT_TAX_ID_SHAPE_INVALID");if(v.isBusiness!==undefined&&typeof v.isBusiness!=="boolean")fail("AEAT_SNAPSHOT_RECIPIENT_KIND_INVALID");const out={taxId:id,legalName:text(v.legalName,f+".legalName",120),validated:true};if(v.isBusiness!==undefined)out.isBusiness=v.isBusiness;return out;}
 function normalizePaymentReconciliation(v,field="source.paymentReconciliation"){
  if(v===undefined||v===null)return null;
