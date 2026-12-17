@@ -45,14 +45,14 @@ test("canonical RAW routing matches existing library tree for year/month partiti
 
 test("SharePoint Integrantes remains read-only and the canonical labor root is covered", async () => {
   const script = await read("scripts/m365/Define-SharePointRoles.ps1");
-  assert.match(script, /\\$ReadRole = 'Read'/);
-  assert.match(script, /\\$ForbiddenRoles = \\@\\('Contribute', 'Write', 'Edit', 'Wix_AppendOnly_SinBorrado'\\)/);
-  assert.match(script, /-AddRole \\$ReadRole/);
-  assert.match(script, /'07_Laboral_RD8_2019'/);
-  assert.match(script, /Sites\\.Selected/);
+  assert.ok(script.includes("$ReadRole = 'Read'"));
+  assert.ok(script.includes("$ForbiddenRoles = @('Contribute', 'Write', 'Edit', 'Wix_AppendOnly_SinBorrado')"));
+  assert.ok(script.includes("-AddRole $ReadRole"));
+  assert.ok(script.includes("'07_Laboral_RD8_2019'"));
+  assert.ok(script.includes("Sites.Selected"));
   assert.doesNotMatch(script, /Add-PnPRoleDefinition/);
-  assert.doesNotMatch(script, /-AddRole \\$RoleName/);
-  assert.match(script, /if \\(\\$Apply\\)/);
+  assert.ok(!script.includes("-AddRole $RoleName"));
+  assert.ok(script.includes("if ($Apply)"));
 });
 
 test("read-only parity remains GET-only and SHA-256 hashes exact downloaded bytes", async () => {
