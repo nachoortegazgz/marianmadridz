@@ -25,7 +25,7 @@ La vía oficial para probar código de Wix Editor/Classic sin publicar es Git In
 
 1. Clonar este repositorio en un IDE local o cloud IDE.
 2. Usar Node.js `24.22.1` o superior e instalar `@wix/cli` globalmente.
-3. Autenticar el CLI con una API key Wix que tenga el permiso **Wix CLI - Git Integration**. Si se usa GitHub Actions, guardarla como secreto `WIX_CLI_API_KEY`; nunca introducirla en código ni en el chat.
+3. Autenticar el CLI con una API key Wix que tenga el permiso **Wix CLI - Git Integration**. En GitHub Actions se consume el secreto de repositorio `CLI_API_KEY` mediante `wix login --api-key "$CLI_API_KEY"`; nunca introducir su valor en código ni en el chat.
 4. Ejecutar `wix dev`. En un cloud IDE como GitHub Codespaces, ejecutar `wix dev --tunnel`.
 5. Abrir el Local Editor y pulsar **Preview**. El código local se sincroniza con el Local Editor; los cambios de código llegan al Regular Editor al hacer push a GitHub.
 
@@ -37,7 +37,7 @@ Límites relevantes:
 
 [No comprobado] No hay lectura de vuelta que confirme qué SHA está cargado ahora mismo en el Editor. El contexto Wix consultado muestra el sitio en estado Draft, Editor clásico y Velo habilitado. Este entorno de ejecución tiene Node `22.16.0`, no tiene Wix CLI instalado ni una API key Wix disponible; no se ha ejecutado `wix dev`.
 
-La API de integración GitHub disponible en esta sesión no permite leer ni modificar secretos. El secreto Playwright `WIX_TPV_STORAGE_STATE_JSON` y la API key `WIX_CLI_API_KEY` no se han inspeccionado ni modificado. No compartir sus valores por chat.
+La CLI API key y el storage state Playwright son credenciales distintas: `CLI_API_KEY` autentica Wix CLI, pero no crea una sesión de navegador ni sustituye `WIX_TPV_STORAGE_STATE_JSON`. El workflow valida ambas credenciales sin imprimir sus valores. La integración GitHub no permite leer ni modificar secretos desde esta sesión.
 
 ## 3. Ejecución read-only
 
