@@ -50,7 +50,6 @@ export async function prepareExternalRegistryPackageInternal({ year, quarter, tr
 }
 
 export async function deliverExternalRegistryPackageInternal({ artifactId, traceId } = {}) {
-    if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("C3_READ_ONLY_MODE");
     const normalizedArtifactId = String(artifactId || "").trim();
     if (!/^[a-f0-9]{64}$/.test(normalizedArtifactId)) throw fail("C3_DELIVERY_ARTIFACT_ID_INVALID");
     if (!String(traceId || "").trim()) throw fail("C3_OUTBOX_TRACE_ID_REQUIRED");
