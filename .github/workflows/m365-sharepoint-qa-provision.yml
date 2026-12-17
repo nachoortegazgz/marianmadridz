@@ -92,12 +92,12 @@ jobs:
           }
           $reportPath = Join-Path $env:RUNNER_TEMP 'm365-sharepoint-qa-provision.json'
           $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'scripts/m365/Provision-MarianaMadridRawQaTree.ps1'
-          & $scriptPath -AdminAppId $env:M365_ADMIN_APP_ID -CertificateThumbprint $env:CERTIFICATE_THUMBPRINT -Months $months -ReportPath $reportPath
+          & $scriptPath -Mode Apply -AdminAppId $env:M365_ADMIN_APP_ID -CertificateThumbprint $env:CERTIFICATE_THUMBPRINT -Months $months -ReportPath $reportPath
           if (-not (Test-Path -LiteralPath $reportPath -PathType Leaf)) {
             throw 'Provisioner did not produce its sanitized JSON report.'
           }
           $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
-          if ($report.Mode -cne 'CREATE_OR_VERIFY_QA_TREE' -or
+          if ($report.Mode -cne 'APPLY' -or
               $report.ExpectedRootCount -ne 8 -or
               $report.MissingRootCount -ne 0 -or
               $report.MissingPathCount -ne 0 -or
