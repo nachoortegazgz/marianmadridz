@@ -1,4 +1,4 @@
-> **RECTIFICACIÓN 2026-12-17:** el diseño objetivo utiliza exclusivamente MarianMadridCumplimiento/MarianMadrid_RegistroFiscal, sin carpetas QA como destino. La carpeta histórica _QA_SINTETICO no se considera eliminada por esta decisión. Wix backend/Graph es el único writer de archivos RAW; Power Automate solo observa, valida, concilia, registra incidencias técnicas y alerta. Para el plan de flujos y archivos de repositorio, ver [dossier corregido](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). No ejecutar instrucciones anteriores que ordenen usar el árbol QA o una biblioteca alternativa.
+> **RECTIFICACIÓN 2026-12-17:** el único destino SharePoint del proyecto es `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. El sitio QA externo y `Documents` están revocados; la lectura más reciente no observó `_QA_SINTETICO` y no se debe recrear ni usar como destino. La ruta `_QA_SINTETICO` que aún aparece en el transporte C3 heredado no es una autorización de provisión ni de entrega. Wix backend/Graph es el único writer previsto para archivos RAW; Power Automate solo observa, valida, concilia, registra incidencias técnicas y alerta. La conexión con gestoría/C3 está temporalmente fuera de alcance. Para el plan vigente de flujos y archivos, ver [dossier corregido](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). No ejecutar instrucciones históricas que ordenen usar el árbol QA, un sitio alternativo o una biblioteca `Documents`.
 
 ---
 
@@ -62,7 +62,10 @@ Para cada proceso documentar: fuente autoritativa, writer/webhook/job, ID origin
 
 **Gate:** E2E Wix Runtime → Graph app-only → SharePoint → read-back con hash coincidente y ACL correcta.
 
-### Fase 5 — Trabajo de gestoría (P2)
+### Fase 5 — Trabajo de gestoría (P2, PAUSADA)
+**Fuera del alcance de ejecución actual por decisión del propietario.** No configurar accesos, entregas, paquetes ni aprobaciones para gestoría hasta una autorización específica.
+
+Cuando se reactive, el trabajo previsto será:
 - Confirmar usuarios y permisos directos.
 - Acordar estructura de derivados, formatos, nomenclatura, acuses y ciclo de revisión.
 - Cada derivado identifica fuentes, versiones, periodo, autor, fecha, reglas y estado.
@@ -70,7 +73,7 @@ Para cada proceso documentar: fuente autoritativa, writer/webhook/job, ID origin
 
 **Gate:** aceptación escrita del gestor/contable y prueba con un conjunto sintético representativo.
 
-### Fase 6 — Revisión normativa y operación (P2)
+### Fase 6 — Revisión normativa y operación (P2, NO HABILITA PRODUCCIÓN)
 - Asesoría confirma forma jurídica, actividad, régimen IVA/IRPF/IS, SII/SIF/VERI*FACTU, obligaciones laborales y plazos de conservación.
 - Privacidad confirma bases, finalidades, minimización, accesos y retención.
 - El repositorio fuente no se presenta como sustituto de libros, SIF, AEAT o registro horario legal.
@@ -197,12 +200,12 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 - El diseño PA-01..PA-05 continúa siendo diseño documental; no hay evidencia online de despliegue o ejecuciones.
 
 ### Corrección del orden de ejecución
-1. **No ejecutar** el legado `Provision-MarianaMadridFiscalFolders.ps1`: apunta al sitio histórico de cumplimiento y no es el provisionador del QA RAW. El árbol QA de 37 carpetas y diez rutas terminales consta como creado y leído de vuelta en `SHAREPOINT-RAW-QA-PROVISIONING.md`; no duplicar carpetas.
-2. Mantener el destino RAW fijado en código al sitio QA dedicado, biblioteca `Documents` y su Drive ID exacto. No cambiarlo al Drive de `MarianMadrid_RegistroFiscal` ni reutilizar el perfil C3.
-3. Revalidar desde una identidad autorizada el acceso al sitio QA y hacer read-back de las diez rutas terminales, metadatos y ACL. En la sesión del 2026-12-13 el sitio QA devolvió HTTP 403; hasta recuperar acceso, el estado es NO VERIFICADO EN VIVO.
+1. No ejecutar el legado `Provision-MarianaMadridFiscalFolders.ps1` ni ningún aprovisionador dirigido a sitios/bibliotecas alternativos.
+2. Mantener todo el transporte RAW fijado a `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal` y a sus Site ID/Drive ID canónicos. El código vigente de `sharePointGraph.js` ya fija esa biblioteca y valida el destino canónico.
+3. No recrear `_QA_SINTETICO` ni usar la carpeta trimestral de gestoría como QA. La ruta QA sintética dentro de la biblioteca canónica requiere un diseño y ACL nuevos aprobados antes de cualquier escritura; no está provisionada ni autorizada actualmente.
 4. Completar inventario recursivo del histórico y de las ramas RAW/derivadas antes de aprobar nuevas rutas. No crear carpetas por llegada de eventos ni mover, renombrar o reclasificar histórico.
 5. Inspeccionar ACL efectiva para gestoría, `admin@marianmadrid.es`, `marian@marianmadrid.onmicrosoft.com`, sistema y principal de aplicación; la lectura actual con `roles: []` no acredita permisos efectivos. No cambiar permisos hasta aprobar la matriz.
 6. Para Power Automate, utilizar las conexiones administrativas ya autenticadas y habilitar una superficie invocable verificable o importar el export de Solution/flows. Inspeccionar environment, solutions, cloud flows, connection references, DLP y owners; no recrear conexiones confirmadas.
 7. No crear ni activar PA-01..PA-05 ni habilitar entrega Graph hasta validar contrato, autenticación, destino QA, idempotencia, secure inputs/outputs, ACL, retención y aprobación específica. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`.
 
-**Resultado:** sitio y biblioteca accesibles por lectura; estructura física incompleta; ACL individual/app-only sin acreditar; Power Automate connections confirmadas por la propietaria, pero flows no inspeccionables desde esta sesión. Producción **NO-GO**.
+**Resultado histórico del corte 2026-12-13:** sitio y biblioteca accesibles por lectura; estructura física incompleta en ese momento; ACL individual/app-only sin acreditar; Power Automate connections confirmadas por la propietaria, pero flows no inspeccionables desde esa sesión. Las observaciones de ese corte no describen por sí solas el estado físico posterior. Ver addenda 2026-12-17 en [STATE-NOW](../STATE-NOW.md). Producción **NO-GO**.
