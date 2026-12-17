@@ -67,3 +67,4 @@ La Fase 1 (T1.1–T1.4) está integrada en `main`: PR #1404 (`528582d7...`), PR 
 - [ ] Verificar el secreto real `MM_FISCAL_ISSUER_CONFIG` en Wix mediante lectura de presencia/estructura sin revelar su valor. Runtime/credenciales reales requieren gate independiente.
 
 **Estado:** migración global de configuración fiscal **ABIERTA**. El contrato de secreto existe en código; los consumidores legacy y la configuración operativa real no están cerrados.
+- [ ] En Wix Preview autenticado, validar por separado sesión USER y MEMBER: identidad CONNECTED Bookings Staff exacta, denegación de visitante/no vinculado, rechazo de duplicados y operaciones de gerencia. `Permissions.Anyone` no debe interpretarse como autorización de negocio.
