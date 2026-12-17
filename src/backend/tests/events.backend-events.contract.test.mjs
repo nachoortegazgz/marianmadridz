@@ -59,3 +59,27 @@ test("EVENTS-MONEY-01 booking and refund projections use strict decimal and mino
   assert.match(source, /toMinorUnitsExact\(Math\.abs\(originalAmountValue\), 2, true\)/);
   assert.doesNotMatch(source, /validTotalAmountType|Number\(rawTotalAmount\)/);
 });
+
+
+test("EVENTS-RAW-01 captures every native Bookings lifecycle transition without using the CMS marker as a capture skip", () => {
+  const claimStart = source.indexOf("async function _runClaimedWixEvent");
+  const claimEnd = source.indexOf("\\n// Wix Velo's documented module prefix", claimStart);
+  const claimBody = source.slice(claimStart, claimEnd);
+  assert.match(claimBody, /"BOOKING_CREATED"/);
+  assert.match(claimBody, /"BOOKING_CONFIRMED"/);
+  assert.match(claimBody, /"BOOKING_RESCHEDULED"/);
+  assert.match(claimBody, /"BOOKING_CANCELED"/);
+  assert.match(claimBody, /captureRawBookingLifecycle\(eventPayload, \{ eventType, traceId \}\)/);
+  assert.doesNotMatch(claimBody, /bookingEventWasProcessed/);
+});
+
+test("EVENTS-RAW-02 retries an event claim when an authorized synthetic capture is not reserved", () => {
+  const claimStart = source.indexOf("async function _runClaimedWixEvent");
+  const claimEnd = source.indexOf("\\n// Wix Velo's documented module prefix", claimStart);
+  const claimBody = source.slice(claimStart, claimEnd);
+  assert.match(claimBody, /CAPTURE_POLICY_BLOCKED_CODES/);
+  assert.match(claimBody, /RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED/);
+  assert.match(claimBody, /RAW_SOURCE_CAPTURE_MODE === "qa_synthetic_local"/);
+  assert.match(claimBody, /CAPTURED_LOCAL/);
+  assert.match(claimBody, /DELIVERED_RECEIPT_UNCONFIRMED/);
+});
