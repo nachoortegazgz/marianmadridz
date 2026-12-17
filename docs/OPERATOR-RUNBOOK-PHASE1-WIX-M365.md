@@ -285,7 +285,7 @@ El aprovisionador QA fue retirado y no debe ejecutarse. No usar scripts heredado
 
 ### 10.2 ACL de Integrantes — lectura operativa y raíces restringidas
 
-El grupo Integrantes es observador, no writer RAW. El script `scripts/m365/Define-SharePointRoles.ps1` mantiene `Read` en biblioteca/raíces operativas aprobadas (01–04, 06 y 08), y `NO_ACCESS` en `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`. Para 05/07 exige `HasUniqueRoleAssignments`; si una raíz restringida hereda permisos, `-Apply` falla sin romper la herencia.
+El grupo Integrantes es observador, no writer RAW. El script `scripts/m365/Define-SharePointRoles.ps1` mantiene `Read` en la raíz de la biblioteca y en las raíces operativas aprobadas (01–04, 06 y 08), y `NO_ACCESS` en `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`. Para 05/07 exige `HasUniqueRoleAssignments`; si una raíz restringida hereda permisos, `-Apply` falla sin romper la herencia.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
