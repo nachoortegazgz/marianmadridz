@@ -88,7 +88,7 @@ $report = foreach ($rootName in $TargetRoots) {
         }
         $remainingForbidden = @($currentRoles | Where-Object { $_ -in $ForbiddenRoles })
         if ($remainingForbidden.Count -gt 0) {
-            throw "Read-back detecta escritura para $GroupName en $folderUrl: $($remainingForbidden -join ', ')."
+            throw "Read-back detecta escritura para $GroupName en $($folderUrl): $($remainingForbidden -join ', ')."
         }
     }
 
