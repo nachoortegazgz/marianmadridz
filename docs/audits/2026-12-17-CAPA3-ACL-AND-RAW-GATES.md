@@ -1,0 +1,118 @@
+# Auditoría de ACL y gates de captura RAW — 2026-12-17
+
+**Alcance:** lectura de código en `main`, permisos Graph de elementos seleccionados de la biblioteca canónica y estado de seguridad del transporte.  
+**Repositorio auditado:** `nachoortegazgz/marianmadridz`  
+**HEAD auditado:** `eb0435b975d1f3c965000eb38ae1c6623d21b8c1`  
+**Sitio:** `MarianMadridCumplimiento`  
+**Biblioteca:** `MarianMadrid_RegistroFiscal`
+
+## Dictamen
+
+**NO-GO para activar captura o entrega RAW.** Se confirma una discrepancia de permisos en la carpeta de inventario y no se ha acreditado el grant app-only del principal Graph. El código mantiene correctamente los gates cerrados; no deben relajarse hasta cerrar los prerrequisitos.
+
+## Evidencia de permisos Graph
+
+La consulta `list_item_permissions` devolvió las siguientes asignaciones para los elementos consultados:
+
+| Elemento | Asignación relevante observada | Lectura |
+|---|---|---|
+| `06_Inventario_y_Stock` | Grupo Integrantes: `write` | Discrepa del rol append-only esperado |
+| `07_Laboral_RD8_2019` | No apareció asignación de grupo Integrantes; sí propietarios y `existingAccess: read` | No acredita ACL laboral segregada ni acceso del writer |
+| `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` | Grupo Integrantes: `read` | No acredita permiso de escritura para el principal Graph |
+| Raíz de biblioteca (lectura previa) | Grupo Integrantes: `write` | Permiso amplio heredable que debe reconciliarse con ACL únicas de carpetas |
+
+**Límite de esta evidencia:** la salida de permisos es una instantánea de asignaciones devueltas por Graph para elementos concretos. No es una evaluación completa de permisos efectivos de cada usuario o aplicación, no demuestra el principal efectivo usado por Wix y no sustituye la inspección de herencia, grupos anidados, enlaces compartidos y permisos de aplicación.
+
+## Discrepancia con el script de endurecimiento
+
+`scripts/m365/Define-SharePointRoles.ps1` define el rol `Wix_AppendOnly_SinBorrado` y contempla retirar `Contribute`/`Write` al grupo Integrantes en las raíces 06 y 08, para asignar el rol restringido. Sin embargo:
+
+- La lectura actual de 06 sigue mostrando `write` para Integrantes.
+- La lectura actual de 08 muestra `read` para Integrantes.
+- No se ha ejecutado aquí el script PnP ni se ha probado su parámetro `-Apply`.
+- El script no cubre la ACL específica de Laboral (07).
+- No se ha acreditado el resultado de una ejecución anterior ni su read-back completo.
+
+**Acción:** no ejecutar `-Apply` a ciegas. Primero obtener ACL de raíz y subcarpetas, `HasUniqueRoleAssignments`, grupos y roles, y confirmar el modelo objetivo por dominio. Después preparar un cambio idempotente, aplicarlo en una ventana autorizada y volver a leer todas las asignaciones.
+
+## Código y gates comprobados
+
+En `src/backend/internalConfig.js`:
+
+- `RAW_SOURCE_CAPTURE_MODE = "disabled"`.
+- `EXTERNAL_INTEGRATION_READ_ONLY = true`.
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`.
+- Escrituras fiscales TPV/caja y fichaje deshabilitadas.
+
+En `src/backend/exports/rawSourceWriterCore.js`:
+
+- El escritor rechaza entornos distintos de `synthetic-qa`.
+- Calcula ruta mensual desde `occurredAt`.
+- Reserva en el Outbox antes de transportar.
+- Exige recibo de entrega y read-back verificado para declarar `DELIVERED`.
+
+En `src/backend/exports/rawSourceOutbox.js`:
+
+- `listPending`, `reserveEvent`, `appendRecoveryEvent` y `listRecentDeliveredReceipts` filtran o validan `environment === "synthetic-qa"`.
+- El Outbox es append-only por eventos y recibos inmutables.
+- El CMS no debe recibir payload RAW en el campo no cifrado `payload`; se conserva un puntero/checksum.
+
+En `src/backend/exports/sharePointGraph.js`:
+
+- El transporte exige `environment === "synthetic-qa"`.
+- Exige `GRAPH_QA_DELIVERY_ENABLED=true`.
+- Rechaza cuando `EXTERNAL_INTEGRATION_READ_ONLY` está activo.
+- Comprueba destino canónico y ruta allowlisted.
+- Resuelve carpetas existentes sin crearlas.
+- Usa creación sin sobrescritura y read-back SHA-256.
+
+Esto significa que no existe un camino de captura/entrega de datos reales habilitado. **No se debe eliminar el filtro sintético ni activar flags como solución aislada.**
+
+## Bloqueos priorizados
+
+### P0 — ACL / identidad Graph
+1. Obtener la ACL completa de biblioteca, 06, 07, 08 y subcarpetas terminales.
+2. Identificar herencia y permisos únicos.
+3. Identificar el principal de aplicación Wix/Graph por client ID (sin revelar secretos).
+4. Verificar consentimiento `Sites.Selected` y grant específico sobre el sitio.
+5. Probar lectura Graph del principal y documentar el resultado; cualquier prueba de escritura debe esperar a una autorización y entorno de prueba aislado.
+
+### P0 — contrato Wix de captura
+1. Inventariar todos los productores que llaman a `writeRawSourceEventCore`.
+2. Documentar para cada dominio origen, esquema, evento, timestamp, clasificación y política de minimización.
+3. Separar explícitamente captura local, entrega sintética y eventual entrega real.
+4. Definir aprobación legal/operativa y pruebas de no pérdida antes de soportar un entorno no sintético.
+5. No aceptar un parámetro de navegador como prueba de entorno o autorización.
+
+### P1 — conciliación de servicio
+1. El método actual de lectura de recibos está filtrado a `synthetic-qa`.
+2. No se ha acreditado un endpoint Wix autenticado de servicio a servicio GET-only para PA-02.
+3. Diseñar identidad no interactiva, autenticación, paginación, límites, DTO minimizado, protección anti-replay y auditoría.
+4. No exponer payload RAW, PII, tokens, secretos ni credenciales.
+5. Hasta desplegar y probar ese endpoint, PA-02 solo puede declarar `SHAREPOINT_OBSERVATION_ONLY`.
+
+### P1 — particiones y retención
+1. Las carpetas terminales observadas no acreditan todas las particiones año/mes.
+2. No crear carpetas desde eventos ni desde Power Automate.
+3. Verificar versionado, retención, auditoría, DLP y protección contra eliminación antes de producción.
+4. Tratar laboral como dominio segregado, con ACL propia.
+
+## Acciones ejecutadas en esta auditoría
+
+- Lectura de repositorio y módulos de router, Outbox, writer, transporte, configuración y plan Power Automate.
+- Lectura Graph de sitio/biblioteca y permisos de elementos seleccionados.
+- Confirmación de que el script PnP define el rol append-only, pero la lectura actual no demuestra que esté aplicado a Inventario.
+- No se modificaron permisos, secretos, carpetas, listas, flujos, colecciones ni datos Wix.
+- No se habilitó ninguna escritura.
+
+## Criterio de salida
+
+No cambiar `RAW_SOURCE_CAPTURE_MODE`, `EXTERNAL_INTEGRATION_READ_ONLY`, el gate Graph ni los writers fiscales/laborales/comerciales hasta que:
+- ACL y principal Graph estén certificados;
+- el contrato de captura y la minimización estén aprobados;
+- exista endpoint de conciliación de solo lectura cuando PA-02 lo requiera;
+- las particiones necesarias existan y sus ACL estén verificadas;
+- una prueba sintética aislada acredite create-only, idempotencia, recuperación, read-back y SHA-256;
+- una aprobación independiente autorice cualquier cambio de modo.
+
+**Estado final: RELEASE NO-GO.**
