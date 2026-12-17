@@ -17,7 +17,7 @@ test("obsolete Documents library removal is exact-target, empty-only, dependency
   assert.match(script, /ConfirmNoAppOrLookupDependencies/);
   assert.match(script, /ConfirmNoRetentionHold/);
   assert.match(script, /BaseTemplate -ne 101/);
-  assert.match(script, /\\$itemCount -ne 0 -or \\$items\\.Count -ne 0/);
+  assert.match(script, /\$itemCount -ne 0 -or \$items\.Count -ne 0/);
   assert.ok(script.indexOf("$items = @(") < script.indexOf("Remove-PnPList -Identity"));
   assert.match(script, /Remove-PnPList -Identity \$LibraryName -Recycle -Force/);
   assert.match(script, /Read-back fallido/);
