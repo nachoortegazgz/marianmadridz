@@ -99,6 +99,7 @@ import {
     CHANNEL_TYPE,
     BOOKING_FIELDS,
     SDK_CONFIG,
+    RAW_SOURCE_CAPTURE_MODE,
     TIPO_FACTURA,
     CORRECTION_REASON,
     FISCAL_ROLE,
@@ -3572,27 +3573,67 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
         eventType,
         traceId,
         handler: async () => {
-            // Preserve the original Wix event before business normalization,
-            // projection, fiscal processing or the completed-event marker. The
-            // event claim is already held. Dispatch is best-effort and the global
-            // RAW gate remains closed by default, so capture cannot abort commerce.
+            // Capture is attempted inside the durable event claim. A transport
+            // failure is collected while the idempotent business handler completes;
+            // in an explicitly authorized QA capture window, the claim is then
+            // released as retryable so Wix redelivery can finish the RAW reservation.
+            const CAPTURE_SUCCESS_STATUSES = new Set([
+                "CAPTURED_LOCAL",
+                "DELIVERED",
+                "DUPLICATE",
+                "QUEUED_OFFLINE",
+                "DELIVERED_RECEIPT_UNCONFIRMED",
+            ]);
+            const CAPTURE_POLICY_BLOCKED_CODES = new Set([
+                "RAW_CAPTURE_DISABLED",
+                "RAW_ENVIRONMENT_UNVERIFIED",
+            ]);
+            const rawCaptureFailures = [];
             const captureNonBlocking = async (captureType, capture) => {
+                let captureResult;
                 try {
-                    await capture();
+                    captureResult = await capture();
                 } catch (error) {
+                    const errorCode = /^[A-Z0-9_]{1,100}$/.test(String(error?.code || ""))
+                        ? String(error.code)
+                        : "RAW_SOURCE_CAPTURE_FAILED";
+                    rawCaptureFailures.push({ captureType, errorCode });
                     log.warn("RAW_SOURCE_EVENT_CAPTURE_NON_BLOCKING_ERROR", {
                         captureType,
                         traceId,
-                        errorCode: /^[A-Z0-9_]{1,100}$/.test(String(error?.code || ""))
-                            ? String(error.code)
-                            : "RAW_SOURCE_CAPTURE_FAILED",
+                        errorCode,
+                    });
+                    return { status: "DISPATCH_FAILED", errorCode };
+                }
+
+                const outcomes = Array.isArray(captureResult) ? captureResult : [captureResult];
+                const failed = outcomes.find((outcome) => {
+                    if (!outcome || typeof outcome !== "object") return true;
+                    if (outcome.status === "NOT_QUEUED") {
+                        return !CAPTURE_POLICY_BLOCKED_CODES.has(String(outcome.errorCode || ""));
+                    }
+                    return !CAPTURE_SUCCESS_STATUSES.has(outcome.status);
+                });
+                if (failed) {
+                    const errorCode = /^[A-Z0-9_]{1,100}$/.test(String(failed.errorCode || ""))
+                        ? String(failed.errorCode)
+                        : "RAW_SOURCE_CAPTURE_RESULT_INVALID";
+                    rawCaptureFailures.push({ captureType, errorCode });
+                    log.warn("RAW_SOURCE_EVENT_CAPTURE_NON_BLOCKING_ERROR", {
+                        captureType,
+                        traceId,
+                        errorCode,
                     });
                 }
+                return captureResult;
             };
-            const isBookingLifecycleEvent = ["BOOKING_RESCHEDULED", "BOOKING_CANCELED"].includes(eventType);
-            const bookingEventWasProcessed = isBookingLifecycleEvent
-                ? await isEventProcessed(eventId, eventType)
-                : false;
+
+            const isBookingLifecycleEvent = [
+                "BOOKING_CREATED",
+                "BOOKING_CONFIRMED",
+                "BOOKING_RESCHEDULED",
+                "BOOKING_CANCELED",
+            ].includes(eventType);
 
             if (["ORDER_CREATED", "ORDER_UPDATED", "ORDER_CANCELED"].includes(eventType)) {
                 await captureNonBlocking(eventType, () =>
@@ -3606,22 +3647,18 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
 
             const result = await handler(eventPayload);
 
-            // Capture only a newly processed, successful native Bookings lifecycle
-            // transition. The event handler has already confirmed its CMS projection
-            // and durable marker; stale revisions and replays are deliberately skipped.
-            if (isBookingLifecycleEvent &&
-                !bookingEventWasProcessed &&
-                result?.status === "OK" &&
-                result?.stale !== true) {
+            // Bookings source facts are captured for all four native lifecycle
+            // transitions, including duplicate/replayed domain projections.
+            // Outbox event keys provide deduplication; WEBHOOK_EVENT markers must
+            // never suppress a missing RAW capture on a retry.
+            if (isBookingLifecycleEvent && result?.status === "OK") {
                 await captureNonBlocking(eventType, () =>
                     captureRawBookingLifecycle(eventPayload, { eventType, traceId })
                 );
             }
 
-            // Refund transaction rows are resolved by the domain handler from
-            // the authoritative Order Transactions API. Preserve them as a
-            // separate post-handler snapshot; the original event above is
-            // already captured independently.
+            // Refund transaction rows come from the authoritative Order
+            // Transactions API and are preserved as distinct RAW source events.
             if (Array.isArray(result?.completedRefunds) && result.completedRefunds.length) {
                 await captureNonBlocking("ORDER_REFUND_TRANSACTION_SNAPSHOT", () =>
                     captureEcomRefundsCore(eventPayload, { completedRefunds: result.completedRefunds })
@@ -3643,7 +3680,19 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                     markerFallback: true,
                 });
             }
-            return result;
+
+            // The business transition has already run and its own writes are
+            // idempotent. Do not complete the event claim when an authorized RAW
+            // capture failed: Wix can redeliver and the outbox key prevents dupes.
+            const shouldRetryRawCapture =
+                RAW_SOURCE_CAPTURE_MODE === "qa_synthetic_local" && rawCaptureFailures.length > 0;
+            if (shouldRetryRawCapture) {
+                const failure = new Error("RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED");
+                failure.code = "RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED";
+                failure.details = { failures: rawCaptureFailures.slice(0, 5) };
+                throw failure;
+            }
+                        return result;
         },
     });
 }
