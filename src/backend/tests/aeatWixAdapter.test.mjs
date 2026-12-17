@@ -1,7 +1,7 @@
 import test from "node:test";import assert from "node:assert/strict";
 import {buildAeatSnapshotFromTpv,buildAeatSnapshotFromWix,buildAeatRefundSnapshot} from "../aeatWixAdapter.js";
-const issuer={_id:"CONFIG_SISTEMA_FISCAL",sourceCollection:"MapaStaff",recordType:"CONFIG_SISTEMA",taxId:"12345678Z",legalName:"EMISOR VALIDADO"};
-const sifConfig={...issuer,sistemaInformaticoNombre:"MarianMadridSIF",idSistemaInformatico:"MM",verifactuVersion:"1.0.0",numeroInstalacion:"0001",tipoUsoPosibleSoloVerifactu:false,tipoUsoPosibleMultiOT:false,indicadorMultiplesOT:false};
+const issuer={source:"WIX_SECRETS_MANAGER",taxId:"12345678Z",legalName:"EMISOR VALIDADO",domicilioFiscal:"Zaragoza, España"};
+const sifConfig={source:"WIX_SECRETS_MANAGER",taxId:issuer.taxId,legalName:issuer.legalName,sistemaInformaticoNombre:"MarianMadridSIF",idSistemaInformatico:"MM",verifactuVersion:"1.0.0",numeroInstalacion:"0001",tipoUsoPosibleSoloVerifactu:false,tipoUsoPosibleMultiOT:false,indicadorMultiplesOT:false,fechaInicioVerifactu:"2027-01-01"};
 const invoice={number:"MM-2026-001",issueDate:"11-12-2026",operationDate:"11-12-2026",description:"Servicio peluquería",fullInvoiceRequested:false};
 const tx=(id,amount)=>({orderTransactions:{orderId:id,payments:[{id:"PAY-1",status:"SUCCEEDED",amount:{amount}}]}});
 const order=(rate="0.21",total="121.00",base="100.00",tax="21.00",extra={})=>({_id:"ORDER-1",currency:"EUR",paymentStatus:"PAID",priceSummary:{total:{amount:total},tax:{amount:tax}},taxInfo:{totalTax:{amount:tax},totalExempt:{amount:"0.00"}},lineItems:[{_id:"L1",productName:{original:"Servicio"},quantity:1,totalPriceAfterTax:{amount:total},taxInfo:{taxableAmount:{amount:base},taxAmount:{amount:tax},taxRate:rate},...extra}]});

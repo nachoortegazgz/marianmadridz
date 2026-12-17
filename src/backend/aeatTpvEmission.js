@@ -1,5 +1,5 @@
-import { AEAT_TPV_FISCAL_WRITES_ENABLED, BUSINESS_COLLECTIONS } from "backend/internalConfig";
-import { CONSISTENCY, getItem } from "backend/dataAccess";
+import { AEAT_TPV_FISCAL_WRITES_ENABLED } from "backend/internalConfig";
+import { getFiscalIssuerConfig } from "backend/secretAccess";
 import { isValidNifOrEuVat } from "backend/validation";
 import { buildAeatSnapshotFromTpv } from "backend/aeatWixAdapter";
 import { buildAeatAltaRecordXml } from "backend/aeatRecordBuilder";
@@ -11,52 +11,6 @@ function deferred(code, traceId, extra = {}) {
     return Object.freeze({ status: "DEFERRED", code, traceId, ...extra });
 }
 
-function fiscalConfiguration(record) {
-    if (!record || record._id !== "CONFIG_SISTEMA_FISCAL" || record.recordType !== "CONFIG_SISTEMA") {
-        return null;
-    }
-    const taxId = String(record.taxId || "").trim().toUpperCase();
-    const legalName = String(record.legalName || "").trim();
-    const requiredText = [
-        record.sistemaInformaticoNombre,
-        record.idSistemaInformatico,
-        record.verifactuVersion,
-        record.numeroInstalacion,
-    ];
-    const requiredFlags = [
-        record.tipoUsoPosibleSoloVerifactu,
-        record.tipoUsoPosibleMultiOT,
-        record.indicadorMultiplesOT,
-    ];
-    if (!isValidNifOrEuVat(taxId) || taxId.length !== 9 || !legalName ||
-        requiredText.some((value) => !String(value || "").trim()) ||
-        requiredFlags.some((value) => typeof value !== "boolean")) {
-        return null;
-    }
-    return {
-        issuer: {
-            _id: "CONFIG_SISTEMA_FISCAL",
-            sourceCollection: "MapaStaff",
-            recordType: "CONFIG_SISTEMA",
-            taxId,
-            legalName,
-        },
-        sifConfig: {
-            _id: "CONFIG_SISTEMA_FISCAL",
-            sourceCollection: "MapaStaff",
-            recordType: "CONFIG_SISTEMA",
-            taxId,
-            legalName,
-            sistemaInformaticoNombre: String(record.sistemaInformaticoNombre).trim(),
-            idSistemaInformatico: String(record.idSistemaInformatico).trim().toUpperCase(),
-            verifactuVersion: String(record.verifactuVersion).trim(),
-            numeroInstalacion: String(record.numeroInstalacion).trim(),
-            tipoUsoPosibleSoloVerifactu: record.tipoUsoPosibleSoloVerifactu,
-            tipoUsoPosibleMultiOT: record.tipoUsoPosibleMultiOT,
-            indicadorMultiplesOT: record.indicadorMultiplesOT,
-        },
-    };
-}
 
 function buildRecipient(record) {
     if (!record) return null;
@@ -100,20 +54,12 @@ export async function appendAeatFiscalRecordForTpvSale(saleRecord, traceId) {
         return deferred("AEAT_RECIPIENT_REQUIRED_F1", traceId);
     }
 
-    let configRecord;
+    let config;
     try {
-        configRecord = await getItem(
-            BUSINESS_COLLECTIONS.MAPA_STAFF,
-            "CONFIG_SISTEMA_FISCAL",
-            CONSISTENCY.STRONG
-        );
+        config = await getFiscalIssuerConfig(traceId);
     } catch (error) {
-        return deferred("AEAT_FISCAL_CONFIG_COLLECTION_UNAVAILABLE", traceId, {
-            causeCode: String(error?.code || "CMS_READ_FAILED"),
-        });
+        return deferred(String(error?.code || "AEAT_FISCAL_CONFIG_UNAVAILABLE"), traceId);
     }
-    const config = fiscalConfiguration(configRecord);
-    if (!config) return deferred("AEAT_FISCAL_CONFIG_MISSING_OR_INCOMPLETE", traceId);
 
     const generatedAt = new Date().toISOString();
     try {

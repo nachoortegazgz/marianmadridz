@@ -9,6 +9,8 @@ SECURITY: Backend only. Never return secret values through public web methods.
 
 import { secrets } from "@wix/secrets";
 import { auth } from "@wix/essentials";
+import { isValidNifOrEuVat } from "backend/validation";
+import { SECRETS } from "backend/mmSecrets";
 
 const elevatedGetSecretValue = auth.elevate(secrets.getSecretValue);
 
@@ -44,3 +46,107 @@ export async function getSecretValue(name) {
     // Preserve the exact secret bytes represented by the SDK string.
     return response.value;
 }
+
+
+const FISCAL_CONFIG_CACHE_TTL_MS = 30_000;
+
+function fiscalConfigError(code, traceId) {
+    const error = new Error(code);
+    error.code = code;
+    if (traceId) error.traceId = String(traceId).slice(0, 128);
+    return error;
+}
+
+function normalizeFiscalIssuerConfig(raw, traceId) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        throw fiscalConfigError("FISCAL_ISSUER_CONFIG_INVALID", traceId);
+    }
+    const allowed = [
+        "nifEmisor", "razonSocial", "domicilioFiscal", "softwareName",
+        "softwareVersion", "softwareId", "installationNumber",
+        "verifactuOnlyUse", "multiTaxpayerUse", "multipleTaxpayersIndicator",
+        "fechaInicioVerifactu", "series",
+    ];
+    if (Object.keys(raw).some((key) => !allowed.includes(key))) {
+        throw fiscalConfigError("FISCAL_ISSUER_CONFIG_FIELDS_INVALID", traceId);
+    }
+    const nifEmisor = typeof raw.nifEmisor === "string" ? raw.nifEmisor.trim().toUpperCase() : "";
+    const razonSocial = typeof raw.razonSocial === "string" ? raw.razonSocial.trim() : "";
+    const domicilioFiscal = typeof raw.domicilioFiscal === "string" ? raw.domicilioFiscal.trim() : "";
+    const softwareName = typeof raw.softwareName === "string" ? raw.softwareName.trim() : "";
+    const softwareVersion = typeof raw.softwareVersion === "string" ? raw.softwareVersion.trim() : "";
+    const softwareId = typeof raw.softwareId === "string" ? raw.softwareId.trim().toUpperCase() : "";
+    const installationNumber = typeof raw.installationNumber === "string" ? raw.installationNumber.trim() : "";
+    if (!isValidNifOrEuVat(nifEmisor) || nifEmisor.length !== 9 || !razonSocial || razonSocial.length > 120 ||
+        !domicilioFiscal || domicilioFiscal.length > 300 || !softwareName || softwareName.length > 30 ||
+        !softwareVersion || softwareVersion.length > 50 || !/^[A-Z0-9]{2}$/.test(softwareId) ||
+        !installationNumber || installationNumber.length > 100) {
+        throw fiscalConfigError("FISCAL_ISSUER_CONFIG_INCOMPLETE", traceId);
+    }
+    if (typeof raw.verifactuOnlyUse !== "boolean" ||
+        typeof raw.multiTaxpayerUse !== "boolean" ||
+        typeof raw.multipleTaxpayersIndicator !== "boolean") {
+        throw fiscalConfigError("FISCAL_ISSUER_CONFIG_FLAGS_INVALID", traceId);
+    }
+    const date = typeof raw.fechaInicioVerifactu === "string" ? raw.fechaInicioVerifactu.trim() : "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        throw fiscalConfigError("FISCAL_ISSUER_CONFIG_DATE_INVALID", traceId);
+    }
+    const parsedDate = new Date(date + "T00:00:00.000Z");
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
+        throw fiscalConfigError("FISCAL_ISSUER_CONFIG_DATE_INVALID", traceId);
+    }
+    const series = raw.series;
+    if (!series || typeof series !== "object" || Array.isArray(series) ||
+        Object.keys(series).some((key) => !["F1", "F2"].includes(key)) ||
+        !["F1", "F2"].every((key) => typeof series[key] === "string" && series[key].trim() && series[key].trim().length <= 20)) {
+        throw fiscalConfigError("FISCAL_ISSUER_CONFIG_SERIES_INVALID", traceId);
+    }
+    const issuer = Object.freeze({
+        source: "WIX_SECRETS_MANAGER",
+        taxId: nifEmisor,
+        legalName: razonSocial,
+        domicilioFiscal,
+    });
+    const sifConfig = Object.freeze({
+        source: "WIX_SECRETS_MANAGER",
+        taxId: nifEmisor,
+        legalName: razonSocial,
+        sistemaInformaticoNombre: softwareName,
+        idSistemaInformatico: softwareId,
+        verifactuVersion: softwareVersion,
+        numeroInstalacion: installationNumber,
+        tipoUsoPosibleSoloVerifactu: raw.verifactuOnlyUse,
+        tipoUsoPosibleMultiOT: raw.multiTaxpayerUse,
+        indicadorMultiplesOT: raw.multipleTaxpayerIndicator,
+        fechaInicioVerifactu: date,
+    });
+    return Object.freeze({ issuer, sifConfig, series: Object.freeze({ F1: series.F1.trim(), F2: series.F2.trim() }) });
+}
+
+export function createFiscalIssuerConfigReader({ readSecret = getSecretValue, now = Date.now, ttlMs = FISCAL_CONFIG_CACHE_TTL_MS } = {}) {
+    let cached = null;
+    let expiresAt = 0;
+    return async function getFiscalIssuerConfig(traceId) {
+        const currentTime = now();
+        if (cached && currentTime < expiresAt) return cached;
+        let serialized;
+        try {
+            serialized = await readSecret(SECRETS.FISCAL_ISSUER_CONFIG);
+        } catch (cause) {
+            throw fiscalConfigError("FISCAL_ISSUER_SECRET_UNAVAILABLE", traceId);
+        }
+        let parsed;
+        try {
+            parsed = JSON.parse(serialized);
+        } catch {
+            throw fiscalConfigError("FISCAL_ISSUER_SECRET_JSON_INVALID", traceId);
+        }
+        const normalized = normalizeFiscalIssuerConfig(parsed, traceId);
+        cached = normalized;
+        expiresAt = currentTime + Math.max(0, Math.min(Number(ttlMs) || 0, 60_000));
+        return normalized;
+    };
+}
+
+export const getFiscalIssuerConfig = createFiscalIssuerConfigReader();

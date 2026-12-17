@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCanonicalFiscalSnapshot, mapCanonicalFiscalSnapshotToAeat } from "../aeatFiscalSnapshot.js";
-const issuer={_id:"CONFIG_SISTEMA_FISCAL",sourceCollection:"MapaStaff",recordType:"CONFIG_SISTEMA",taxId:"B00000001",legalName:"PRUEBA EMISOR"};
-const sifConfig={_id:"CONFIG_SISTEMA_FISCAL",sourceCollection:"MapaStaff",recordType:"CONFIG_SISTEMA",taxId:"B00000001",legalName:"PRUEBA EMISOR",sistemaInformaticoNombre:"MM SIF",idSistemaInformatico:"MM",verifactuVersion:"1.0.0",numeroInstalacion:"0001",tipoUsoPosibleSoloVerifactu:false,tipoUsoPosibleMultiOT:false,indicadorMultiplesOT:false};
+const issuer={source:"WIX_SECRETS_MANAGER",taxId:"B00000001",legalName:"PRUEBA EMISOR",domicilioFiscal:"Zaragoza, España"};
+const sifConfig={source:"WIX_SECRETS_MANAGER",taxId:"B00000001",legalName:"PRUEBA EMISOR",sistemaInformaticoNombre:"MM SIF",idSistemaInformatico:"MM",verifactuVersion:"1.0.0",numeroInstalacion:"0001",tipoUsoPosibleSoloVerifactu:false,tipoUsoPosibleMultiOT:false,indicadorMultiplesOT:false,fechaInicioVerifactu:"2027-01-01"};
 const invoice={number:"SERIE-0001",issueDate:"11-12-2026",operationDate:"10-12-2026",description:"Servicio peluquería",fullInvoiceRequested:false};
 const tax={taxCode:"01",regimeKey:"01",classification:"S1"};
 const line=(overrides={})=>{
@@ -28,7 +28,7 @@ test("FISCAL-SNAPSHOT-09 F2 refund maps to R5 by differences",()=>{const s=make(
 test("FISCAL-SNAPSHOT-10 F1 refund maps to R1 and preserves recipient",()=>{const s=make(source({type:"TPV_REFUND",lines:[line({grossAmountCents:2000})]}),invoice,{originalInvoice:{id:"F1-1",number:"F1-0001",issueDate:"09-12-2026",type:"F1",amountCents:6500,refundedToDateCents:0,issued:true,recipient}});assert.equal(s.invoice.type,"R1");assert.equal(s.recipient.taxId,recipient.taxId);});
 test("FISCAL-SNAPSHOT-11 formal cancellation preserves original operation date for ConsultaLR",()=>{const s=make(source({type:"FORMAL_CANCELLATION",lines:undefined}),invoice,{formalCancellation:true,originalInvoice:{id:"F2-1",number:"F2-0001",issueDate:"09-12-2026",operationDate:"08-12-2026",type:"F2",amountCents:6500,refundedToDateCents:0,issued:true,recipient:null}});assert.equal(s.recordType,"RegistroAnulacion");assert.equal(s.canceledInvoice.operationDate,"08-12-2026");assert.equal(mapCanonicalFiscalSnapshotToAeat(s).recordType,"RegistroAnulacion");});
 test("FISCAL-SNAPSHOT-12 cash and QA operations are excluded",()=>{for(const type of ["CASH_OPENING","CASH_CHANGE","CASH_WITHDRAWAL","CASH_CLOSE_Z","QA_SIMULACRO"])assert.equal(make(source({type})).status,"EXCLUDED");assert.equal(make(source({id:"QA-20261211-00A1B2C"})).status,"EXCLUDED");});
-test("FISCAL-SNAPSHOT-13 browser source and missing tax metadata fail closed",()=>{assert.throws(()=>make(source({serverResolved:false})),/SERVER_SOURCE_REQUIRED/);assert.throws(()=>make(source({lines:[line({tax:undefined})]})),/OBJECT_REQUIRED/);assert.throws(()=>createCanonicalFiscalSnapshot({source:source(),issuer:{...issuer,sourceCollection:"Browser"},sifConfig,invoice}),/ISSUER_SOURCE_INVALID/);});
+test("FISCAL-SNAPSHOT-13 browser source and missing tax metadata fail closed",()=>{assert.throws(()=>make(source({serverResolved:false})),/SERVER_SOURCE_REQUIRED/);assert.throws(()=>make(source({lines:[line({tax:undefined})]})),/OBJECT_REQUIRED/);assert.throws(()=>createCanonicalFiscalSnapshot({source:source(),issuer:{...issuer,source:"Browser"},sifConfig,invoice}),/ISSUER_SOURCE_INVALID/);});
 test("FISCAL-SNAPSHOT-14 snapshots and mapping are deeply immutable",()=>{const s=make(),m=mapCanonicalFiscalSnapshotToAeat(s);assert.equal(Object.isFrozen(s.lines[0]),true);assert.equal(Object.isFrozen(m.breakdown),true);assert.throws(()=>{s.lines[0].grossAmountCents=1;},TypeError);});
 
 test("FISCAL-SNAPSHOT-15 source system, tax rate and recipient validation cannot be inferred",()=>{

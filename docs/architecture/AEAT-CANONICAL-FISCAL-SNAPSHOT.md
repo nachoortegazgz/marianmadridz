@@ -4,8 +4,9 @@
 Módulo puro `src/backend/aeatFiscalSnapshot.js`. No lee Wix ni CMS, no escribe ledgers, no numera, no firma, no genera QR y no remite a AEAT. La conexión a writers queda expresamente fuera de Fase 1.
 
 ## Autoridad de datos
-- Emisor: singleton `MapaStaff._id=CONFIG_SISTEMA_FISCAL` y `recordType=CONFIG_SISTEMA`.
-- Sistema informático: campos del mismo singleton MapaStaff/CONFIG_SISTEMA_FISCAL (`taxId`, `legalName`, `sistemaInformaticoNombre`, `idSistemaInformatico`, `verifactuVersion`, `numeroInstalacion` y flags booleanas).
+- Emisor y domicilio fiscal: secreto canónico `MM_FISCAL_ISSUER_CONFIG` en Wix Secrets Manager. El acceso se realiza exclusivamente mediante `getSecretValue` elevado con `auth.elevate` y el resolver `getFiscalIssuerConfig` de `backend/secretAccess.js`.
+- Sistema informático: el mismo secreto contiene `softwareName`, `softwareVersion`, `softwareId`, `installationNumber`, los indicadores VeriFactu y `fechaInicioVerifactu`. Las series `F1`/`F2` se validan en el resolver y quedan disponibles en el objeto de configuración.
+- El secreto JSON se valida con esquema cerrado y caché en memoria limitada a 30 segundos. Si falta, es inválido o el proveedor no responde, la resolución falla cerrada; no existe fallback a CMS ni a valores de marca.
 - Líneas, importes, descuentos, tipos IVA y referencias: DTO normalizado por backend desde `TransaccionesTPV`, Wix eCom Orders o Bookings.
 - Destinatario F1: NIF y razón social procedentes de servidor, con `validated=true` tras validación fiscal real.
 - El módulo exige `source.serverResolved=true` y rechaza campos no declarados. La marca es un contrato entre módulos backend; no constituye por sí sola una prueba criptográfica de procedencia.

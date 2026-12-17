@@ -26,6 +26,7 @@ export const SECRETS = Object.freeze({
     // Fiscal (obligatorio Veri*factu)
     FISCAL_KEY: "SECRET_FISCALKEY",
     FISCAL_NIF_EMISOR: "FISCAL_NIF_EMISOR",
+    FISCAL_ISSUER_CONFIG: "MM_FISCAL_ISSUER_CONFIG",
 
     // Firma X.509 delegada en microservicio externo
     FISCAL_SIGNER_ENDPOINT: "FISCAL_SIGNER_ENDPOINT",
