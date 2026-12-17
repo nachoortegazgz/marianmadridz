@@ -61,3 +61,8 @@ Este documento define gates de aceptación; los SHA, runs, inventarios y evidenc
 ## QA folder provisioning — protected workflow (in preparation)
 
 A separate manual workflow `.github/workflows/m365-sharepoint-qa-provision.yml` is being added for empty QA folder provisioning. It requires a dedicated protected Environment, reviewer approval, literal confirmation, an administrative app-only certificate distinct from Wix, and exact canonical Drive/site checks. It is intentionally separate from the GET-only preflight. It has not been run; missing QA folders remain physically pending. No ACL, business data, RAW capture or delivery is changed by the workflow.
+
+
+## TPV identity transport vs authorization — implementation under validation
+
+The USER/MEMBER implementation is being reapplied on a linear branch after the original PR history was rejected by the full-history secret-scanning policy. `Permissions.Anyone` is used only as transport; backend guards must resolve an exact CONNECTED Bookings Staff identity (USER by wixUserId; MEMBER by memberId + contactId), reject ambiguous mappings, and reserve manager actions for the Marian manager role. Offline tests do not establish Wix Runtime identity behavior. Keep the TPV writer and fiscal gates disabled until authenticated USER and MEMBER Preview tests pass.
