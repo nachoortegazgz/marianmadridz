@@ -138,3 +138,11 @@ Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crea
 - Siguen sin productores RAW equivalentes acreditados los dominios de facturas, inventario y documentos; faltan los eventos nativos del ciclo completo de Bookings.
 - No se ha desplegado Wix ni se han habilitado gates. RawSourceOutbox continúa con 0 registros.
 - La corrección y matriz de productores están en docs/audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md. RELEASE NO-GO.
+
+
+## Addendum — ventana de captura sintética (17-12-2026)
+
+- Consulta CMS solo lectura de ControlOperativo con controlType=SYSTEM_FLAG, dedupeKey=RAW_SYNTHETIC_CAPTURE_WINDOW y status=ACTIVE: 0 registros.
+- No hay autorización temporal activa para captura sintética local. El gate de código sigue RAW_SOURCE_CAPTURE_MODE=disabled y EXTERNAL_INTEGRATION_READ_ONLY=true.
+- El resolver exige además secreto y hash válidos, actor autorizado y expiración de máximo 15 minutos. No se leyó ningún secreto ni se creó ventana.
+- Evidencia incorporada a docs/audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md. No se realizaron escrituras CMS.
