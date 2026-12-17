@@ -15,8 +15,9 @@ export async function writeRawSourceEventCore(input, adapters = {}, { captureOnl
     let contentChecksum = null;
     let eventKey = null;
     try {
-        const productionRequested = input?.targetMode === "PRODUCTION" ||
-            String(input?.environment || "").toLowerCase() === "production";
+        const requestedTargetMode = String(input?.targetMode || "").trim().toUpperCase();
+        const productionRequested = requestedTargetMode === "PRODUCTION" ||
+            String(input?.environment || "").trim().toLowerCase() === "production";
         if (productionRequested && EXPORT_TARGET_MODE !== "PRODUCTION") {
             let alertPersisted = false;
             let alertErrorCode = null;
