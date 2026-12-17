@@ -25,7 +25,7 @@ if ($SiteUrl -notmatch '^https://[^/]+\.sharepoint\.com/sites/MarianMadridCumpli
 Connect-PnPOnline -Url $SiteUrl -Tenant $Tenant -ClientId $ClientId -Interactive
 $connection = Get-PnPConnection
 $web = Get-PnPWeb
-$library = Get-PnPList -Identity $LibraryName -Includes RootFolder
+$library = Get-PnPList -Identity $LibraryName -Includes RootFolder,EnableVersioning,MajorVersionLimit,NoCrawl
 $group = Get-PnPGroup -Identity $GroupName
 if (-not $library -or -not $group) { throw 'No se encontró la biblioteca o el grupo exacto.' }
 
@@ -33,7 +33,11 @@ $existingRole = Get-PnPRoleDefinition -Identity $RoleName -ErrorAction SilentlyC
 
 # Retain file history while preventing search crawling of the fiscal library.
 if ($Apply) {
-    Set-PnPList -Identity $LibraryName -EnableVersioning $true -MajorVersions 500 -NoCrawl $true -Connection $connection
+    Set-PnPList -Identity $LibraryName -EnableVersioning $true -MajorVersions 500 -NoCrawl -Connection $connection
+    $library = Get-PnPList -Identity $LibraryName -Includes RootFolder,EnableVersioning,MajorVersionLimit,NoCrawl
+    if (-not $library.EnableVersioning -or [int]$library.MajorVersionLimit -ne 500 -or -not $library.NoCrawl) {
+        throw 'Read-back fallido: versionado=500 y NoCrawl=true no quedaron aplicados.'
+    }
 }
 
 if (-not $existingRole) {
@@ -124,6 +128,6 @@ $report = foreach ($rootName in $TargetRoots) {
     Apply = [bool]$Apply
     ForbiddenPermissions = $Forbidden
     Roots = @($report)
-    Versioning = [pscustomobject]@{ Enabled = [bool]$library.EnableVersioning; MajorVersions = 500; NoCrawl = $true }
+    Versioning = [pscustomobject]@{ Enabled = [bool]$library.EnableVersioning; MajorVersionsCurrent = $library.MajorVersionLimit; MajorVersionsDesired = 500; NoCrawlCurrent = [bool]$library.NoCrawl; NoCrawlDesired = $true }
     Warning = 'El rol se aplica a las asignaciones directas del grupo en las rutas indicadas. Revisar herencia, grupos anidados y permisos directos antes de producción.'
 } | ConvertTo-Json -Depth 8
