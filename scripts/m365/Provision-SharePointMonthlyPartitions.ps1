@@ -120,8 +120,14 @@ foreach ($allowedRoot in $AllowedRoots) {
     }
 
     foreach ($period in $Periods) {
+        $periodParts = @($period.Split('/'))
+        if ($allowedRoot.StartsWith('07_Laboral_RD8_2019/', [System.StringComparison]::Ordinal)) {
+            $rootYear = $segments[1]
+            if ($periodParts[0] -ne $rootYear) { continue }
+            $periodParts = @($periodParts[1])
+        }
         $periodParentId = $parentId
-        foreach ($part in $period.Split('/')) {
+        foreach ($part in $periodParts) {
             $folder = Ensure-Folder -ParentId $periodParentId -Name $part -Create ($Mode -eq 'Apply')
             if (-not $folder.Id) {
                 $results += [pscustomobject]@{ Path = "$allowedRoot/$period"; Period = $period; Status = 'MISSING'; Mode = $Mode }
