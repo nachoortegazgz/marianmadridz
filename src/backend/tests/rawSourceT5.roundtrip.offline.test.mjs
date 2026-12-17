@@ -174,7 +174,7 @@ test("T5 unified synthetic RAW -> Graph create-only -> parity SHA-256 read-back 
   });
 
   assert.equal(outbox.events[0].environment, "synthetic-qa");
-  assert.equal(result.status, "DELIVERED");
+  assert.equal(result.status, "DELIVERED", JSON.stringify(result));
   assert.equal(result.readBackVerified, true);
   assert.equal(parityResult.reason, "MATCHED");
   assert.equal(parityResult.matched, true);
