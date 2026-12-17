@@ -110,6 +110,8 @@ test("Authenticated Preview report classifies QA-011 and QA-012 without overstat
     assert.match(authenticatedWorkflow, /WIX_BOOKING_READONLY_REPORT: marian-runtime-booking-readonly-report\.json/);
     assert.match(authenticatedWorkflow, /name: marian-runtime-booking-readonly-report-/);
     assert.match(authenticatedWorkflow, /path: marian-runtime-booking-readonly-report\.json/);
+    assert.match(authenticatedWorkflow, /if \\[ -s marian-runtime-booking-readonly-report\\.json \\]/);
+    assert.match(authenticatedWorkflow, /readFile\\("marian-runtime-booking-readonly-report\\.json", "utf8"\\)/);
     assert.match(authenticatedWorkflow, /QA-011 dual availability:/);
     assert.match(authenticatedWorkflow, /QA-012 failure\/concurrency coverage:/);
 });
