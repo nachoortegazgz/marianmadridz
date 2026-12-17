@@ -85,6 +85,7 @@ test("RAW Bookings uses a native source-record timestamp when eventTime is omitt
     });
     assert.equal(result.status, "CAPTURED_LOCAL");
     assert.equal(captured.occurredAt, "2026-12-17T10:20:00.000Z");
+    assert.equal(captured.occurredAtSource, "source_record_updated_at");
 });
 
 test("RAW Bookings dispatch failure is returned as DISPATCH_FAILED and does not throw", async () => {
