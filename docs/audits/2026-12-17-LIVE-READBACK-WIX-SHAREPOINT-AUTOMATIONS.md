@@ -101,3 +101,29 @@ Se consultó el catálogo de automatizaciones del sitio, y se hizo Get individua
 4. Verificar app-only Sites.Selected y permiso efectivo del principal Wix desde una identidad autorizada; el conector delegado no lo acredita.
 5. Probar Wix Preview autenticado read-only; no ejecutar Test Automation ni disparar eventos que puedan enviar correos/notificaciones.
 6. Mantener captura/entrega y release bloqueados hasta completar persistencia CMS Runtime, read-back Graph SHA-256, ACL/índices y aprobación independiente.
+
+
+## CitasF2 frente a Bookings Reader V2 — divergencia crítica (solo lectura)
+
+Se revalidaron las 20 proyecciones CitasF2 mediante Wix Data API y los 20 IDs mediante Bookings Reader V2. La consulta de CMS proyectó únicamente bookingId, bookingStatus, paymentStatus, recordNature y meta; la consulta nativa devolvió solo booking.id, booking.status y booking.paymentStatus. No se leyeron contactDetails, órdenes ni transacciones.
+
+| Estado | CitasF2 | Bookings nativo |
+|---|---:|---:|
+| CONFIRMED | 17 | 0 |
+| PENDING | 3 | 0 |
+| CANCELED | 0 | 20 |
+| NOT_PAID | 17 | 14 |
+| EXEMPT | 1 | 1 |
+| PENDING_LEDGER | 2 | 0 |
+| PAID | 0 | 2 |
+| UNDEFINED paymentStatus | 0 | 3 |
+
+- 20/20 IDs existen en Bookings Reader V2 y los 20 están nativamente CANCELED; 20/20 proyecciones están desincronizadas (17 CONFIRMED→CANCELED, 3 PENDING→CANCELED).
+- Cinco divergencias de paymentStatus; dos bookings nativos PAID conservan PENDING_LEDGER en CitasF2. Deben conciliarse financieramente por separado y relacionarse con issue #416; la cancelación no implica reembolso ni asiento.
+- recordNature: 3 PRUEBA y 17 vacío. No hay meta.nativeStatusReconciliation en ninguna de las 20 filas.
+- ControlOperativo: 128 filas, 19 WEBHOOK_EVENT; BOOKING_CREATED=10, BOOKING_CONFIRMED=7, ORDER_REFUND_STATUS_UPDATED=1, BOOKING_RESCHEDULED=1; 0 marcadores BOOKING_CANCELED correlacionados con los 20 IDs.
+- El sitio permanece Draft. El handler BOOKING_CANCELED y el cron reconcileMissingConfirmedBookingProjections existen en código, pero no hay evidencia de Runtime publicado, entrega de eventos o ejecución del cron.
+- El cron es mutador: actualiza CitasF2 y puede crear alertas. No se ejecutó manualmente ni se disparó ningún evento. No se corrigió CMS, no se reinyectaron webhooks y no se tocaron bookings nativos, pagos, movimientos ni ledgers.
+- Aunque el propietario ha declarado que los registros del sitio Draft son sintéticos, 17 filas carecen de recordNature y dos casos muestran pago nativo PAID. No se hará una reparación manual hasta completar identificación por fila y conciliación financiera independiente.
+
+Seguimiento: issue #523 (P1). Mantener RELEASE NO-GO.
