@@ -40,9 +40,22 @@ if (-not $existingRole) {
 if ($existingRole) {
     $existingRole = Get-PnPRoleDefinition -Identity $RoleName
     $base = $existingRole.BasePermissions
-    foreach ($permission in $Forbidden) {
-        if ($base.Has([Microsoft.SharePoint.Client.PermissionKind]::$permission)) {
-            throw "El rol $RoleName conserva el permiso prohibido $permission."
+    $stillForbidden = @($Forbidden | Where-Object {
+        $kind = [System.Enum]::Parse([Microsoft.SharePoint.Client.PermissionKind], $_)
+        $base.Has($kind)
+    })
+    if ($stillForbidden.Count -gt 0) {
+        if ($Apply) {
+            Set-PnPRoleDefinition -Identity $RoleName -Clear $stillForbidden -Connection $connection
+            $existingRole = Get-PnPRoleDefinition -Identity $RoleName
+            $base = $existingRole.BasePermissions
+            $stillForbidden = @($Forbidden | Where-Object {
+                $kind = [System.Enum]::Parse([Microsoft.SharePoint.Client.PermissionKind], $_)
+                $base.Has($kind)
+            })
+        }
+        if ($stillForbidden.Count -gt 0) {
+            throw "El rol $RoleName conserva permisos prohibidos: $($stillForbidden -join ', ')."
         }
     }
     if (-not $base.Has([Microsoft.SharePoint.Client.PermissionKind]::AddListItems)) {
