@@ -202,10 +202,10 @@ test("parity core alerts and deduplicates mismatches without exposing PII", asyn
           relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
           fileName: "a.json", itemId: "item-a", contentChecksum: expected },
         { eventId: "evt-missing", eventKey: "e".repeat(64), sourceDomain: "payments",
-          relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos/2026/12",
+          relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones/2026/12",
           fileName: "b.json", itemId: "item-b", contentChecksum: expected },
         { eventId: "evt-mismatch", eventKey: "f".repeat(64), sourceDomain: "refunds",
-          relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_Reembolsos/2026/12",
+          relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos/2026/12",
           fileName: "c.json", itemId: "item-c", contentChecksum: expected },
       ];
     },
