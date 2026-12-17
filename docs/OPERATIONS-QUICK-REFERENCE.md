@@ -41,9 +41,9 @@
 - La conexión con gestoría y C3 sigue pausada.
 
 ## Siguiente acción crítica
-1. Confirmar si el sitio se publicó al menos una vez y si CMS Sandbox está habilitado para las colecciones implicadas. El sitio está Draft.
+1. Confirmar en Release Manager si existe una revisión Test Site y su exposición. El dominio público acredita publicación previa; GetSiteContext muestra la revisión actual del editor en Draft.
 2. Wix Editor Velo events solo se ejecutan en sitio publicado; Test Site requiere publicación previa y comparte la base CMS con la revisión publicada. Scheduled jobs solo corren en la revisión publicada, no en Test Site.
-3. No publicar ni ejecutar escrituras/cron hasta verificar aislamiento y autorización. Después, sincronizar `events.js` y validar delivery read-only. Solo entonces decidir una reconciliación controlada de CitasF2; nunca tocar reservas nativas ni inferir reembolsos a partir de cancelaciones.
+3. El handler de cancelación actualiza CitasF2/ControlOperativo y puede crear rectificativa/recovery fiscal si la proyección está PAID. No usar ninguno de los 20 bookings observados ni ningún PAID. No ejecutar cron ni escrituras hasta que exista un registro sintético no pagado y autorización explícita; nunca tocar reservas nativas ni inferir reembolsos a partir de cancelaciones.
 
 ## Reglas de seguridad
 - No ejecutar cron jobs manualmente como test.
