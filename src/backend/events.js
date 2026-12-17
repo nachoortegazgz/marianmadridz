@@ -3605,9 +3605,11 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                 "QUEUED_OFFLINE",
                 "DELIVERED_RECEIPT_UNCONFIRMED",
             ]);
-            const CAPTURE_POLICY_BLOCKED_CODES = new Set([
+            const CAPTURE_NON_RETRYABLE_CODES = new Set([
                 "RAW_CAPTURE_DISABLED",
                 "RAW_ENVIRONMENT_UNVERIFIED",
+                "RAW_BOOKING_SOURCE_METADATA_INVALID",
+                "RAW_BOOKING_EVENT_TYPE_UNSUPPORTED",
             ]);
             const rawCaptureFailures = [];
             const captureNonBlocking = async (captureType, capture) => {
@@ -3631,7 +3633,7 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                 const failed = outcomes.find((outcome) => {
                     if (!outcome || typeof outcome !== "object") return true;
                     if (outcome.status === "NOT_QUEUED") {
-                        return !CAPTURE_POLICY_BLOCKED_CODES.has(String(outcome.errorCode || ""));
+                        return !CAPTURE_NON_RETRYABLE_CODES.has(String(outcome.errorCode || ""));
                     }
                     return !CAPTURE_SUCCESS_STATUSES.has(outcome.status);
                 });
