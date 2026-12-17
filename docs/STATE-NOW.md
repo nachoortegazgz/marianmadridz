@@ -1564,15 +1564,29 @@ La documentación del snapshot fiscal se ha corregido para distinguir contrato o
 **Gates sin cambio:** `RAW_SOURCE_CAPTURE_MODE="disabled"`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`; **RELEASE: NO-GO**.
 
 
-## Automatización protegida de aprovisionamiento QA M365 — cambio en preparación
+## Automatización protegida de aprovisionamiento QA M365 — PR #1423 fusionada
 
-Se añade en la rama `feat/m365-qa-provision-protected-workflow-20261217` el workflow manual `.github/workflows/m365-sharepoint-qa-provision.yml`. Separa expresamente la verificación GET-only del aprovisionamiento de carpetas vacías: requiere Environment `m365-qa-provision` con aprobación, confirmación literal `PROVISION_QA_TREE_ONLY`, certificado app-only administrativo distinto de Wix y comprobación del Drive ID canónico y del grant Wix `Sites.Selected: write`. El script solo crea carpetas bajo raíces existentes 06/07/08; no crea raíces, no sube documentos, no modifica ACL ni habilita captura.
+La PR #1423 está fusionada en `main` (`19f2b691eb5bbb94a037ac472d377284c00faec3`). El workflow manual `.github/workflows/m365-sharepoint-qa-provision.yml`. Separa expresamente la verificación GET-only del aprovisionamiento de carpetas vacías: requiere Environment `m365-qa-provision` con aprobación, confirmación literal `PROVISION_QA_TREE_ONLY`, certificado app-only administrativo distinto de Wix y comprobación del Drive ID canónico y del grant Wix `Sites.Selected: write`. El script solo crea carpetas bajo raíces existentes 06/07/08; no crea raíces, no sube documentos, no modifica ACL ni habilita captura.
 
-Se añade contrato offline de seguridad en Layer 2. El workflow aún no se ha ejecutado en GitHub Actions y el Environment/secretos protegidos deben configurarse en el repositorio. La creación física de carpetas no se declara realizada.
+El contrato offline de seguridad en Layer 2 pasó. El workflow aún no se ha ejecutado en GitHub Actions y el Environment/secretos protegidos deben configurarse en el repositorio. La creación física de carpetas no se declara realizada.
 
 
-## TPV USER/MEMBER identity authorization — PR under validation
+## TPV USER/MEMBER identity authorization — PR #1425 fusionada
 
-The functional USER/MEMBER authorization change from legacy PR #1397 has been reapplied to the current main line with linear history. `getTpvIdentityContext` distinguishes USER and MEMBER token subjects; MEMBER must match current memberId plus contactId of a CONNECTED Bookings Staff record, while USER must match the CONNECTED Bookings Staff wixUserId. Ambiguous duplicate mappings fail closed. TPV WebMethods use `Permissions.Anyone` only as the transport layer needed to receive both token types; each business operation remains protected by `requireTpvStaffCollaboratorAccess` and manager-only actions by `requireTpvMarianManager`. Legacy non-TPV staff guards remain unchanged.
+PR #1425 quedó fusionada por squash en `main` con SHA `c63b4a0d49dc4844ea795af9ba3977ab9943b712`. Reaplica el cambio funcional de la antigua PR #1397 con historial lineal. `getTpvIdentityContext` distinguishes USER and MEMBER token subjects; MEMBER must match current memberId plus contactId of a CONNECTED Bookings Staff record, while USER must match the CONNECTED Bookings Staff wixUserId. Ambiguous duplicate mappings fail closed. TPV WebMethods use `Permissions.Anyone` only as the transport layer needed to receive both token types; each business operation remains protected by `requireTpvStaffCollaboratorAccess` and manager-only actions by `requireTpvMarianManager`. Legacy non-TPV staff guards remain unchanged.
 
-This branch is based on the latest main after the M365 provisioning workflow merge, without stale documentation overwrites or merge commits. Offline Layer 1/Layer 2/complete suite and Secret scanning must pass on its exact HEAD. Wix Runtime USER/MEMBER authentication remains a separate acceptance gate. Do not treat this as a production release.
+Los checks de PR en el HEAD exacto `ad7fe5ae82758ed6adce3fe68c030aa275f65189` terminaron SUCCESS: Backend `49944255730`, Documentation `49944255692`, Secret scanning `49944255773` (Layer 1, Layer 2, suite completa y ESLint incluidos). El CI post-merge de `main` está en curso al redactar esta actualización. Wix Runtime USER/MEMBER authentication remains a separate acceptance gate. Do not treat this as a production release.
+
+
+## SharePoint ACL delegated readback — 2026-12-17
+
+Se consultaron permisos en las ocho raíces mediante Graph delegado, usando las dos conexiones:
+
+- `Primary` (`marian@marianmadrid.onmicrosoft.com`): Graph devuelve una entrada `existingAccess` con `read` en cada una de las ocho raíces.
+- `ADMIN` (`admin@marianmadrid.es`): Graph devuelve una entrada adicional `owner` con principal no expandido en cada raíz.
+- Todas las raíces: `Propietarios Marian Madrid - Archivo de Cumplimiento` con `owner`.
+- 01–04 y 06: `Integrantes de la Marian Madrid - Archivo de Cumplimiento` con `write`, y `Visitantes de la Marian Madrid - Archivo de Cumplimiento` con `read`.
+- 08: `Integrantes de la Marian Madrid - Archivo de Cumplimiento` solo con `read`; no se observó entrada explícita de `write` ni grupo Visitantes.
+- 05 y 07: no se observó entrada explícita para Integrantes ni Visitantes.
+
+Esto evidencia que la conexión Primary tiene `read` visible a nivel de carpeta mientras ADMIN recibe `owner`; no se modifica ACL porque la identidad y el alcance esperado de escritura de `marian@` deben conciliarse con la política de mínima atribución. No ampliar permisos por inferencia: aprobar antes el mapa de roles previsto para 05/07/08 y la separación gestor/fuentes/derivados. La lectura delegada tampoco demuestra el grant app-only Wix `Sites.Selected`. Power Automate PA-01…PA-05 no se inspeccionó ni modificó; las integraciones conectadas no exponen administración/ejecución de Power Automate en esta sesión.

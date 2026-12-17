@@ -58,11 +58,20 @@ Este documento define gates de aceptación; los SHA, runs, inventarios y evidenc
 - **Release verdict remains NO-GO commercial and fiscal.** Preserve read-only/capture/AEAT gates until separate acceptance evidence and explicit approval.
 
 
-## QA folder provisioning — protected workflow (in preparation)
+## QA folder provisioning — PR #1423 merged
 
-A separate manual workflow `.github/workflows/m365-sharepoint-qa-provision.yml` is being added for empty QA folder provisioning. It requires a dedicated protected Environment, reviewer approval, literal confirmation, an administrative app-only certificate distinct from Wix, and exact canonical Drive/site checks. It is intentionally separate from the GET-only preflight. It has not been run; missing QA folders remain physically pending. No ACL, business data, RAW capture or delivery is changed by the workflow.
+PR #1423 merged the manual workflow `.github/workflows/m365-sharepoint-qa-provision.yml` for empty QA folder provisioning. It requires a dedicated protected Environment, reviewer approval, literal confirmation, an administrative app-only certificate distinct from Wix, and exact canonical Drive/site checks. It is intentionally separate from the GET-only preflight. It has not been run; missing QA folders remain physically pending. No ACL, business data, RAW capture or delivery is changed by the workflow.
 
 
-## TPV identity transport vs authorization — implementation under validation
+## TPV identity transport vs authorization — PR #1425 merged
 
-The USER/MEMBER implementation is being reapplied on a linear branch after the original PR history was rejected by the full-history secret-scanning policy. `Permissions.Anyone` is used only as transport; backend guards must resolve an exact CONNECTED Bookings Staff identity (USER by wixUserId; MEMBER by memberId + contactId), reject ambiguous mappings, and reserve manager actions for the Marian manager role. Offline tests do not establish Wix Runtime identity behavior. Keep the TPV writer and fiscal gates disabled until authenticated USER and MEMBER Preview tests pass.
+PR #1425 merged the USER/MEMBER implementation with linear history after the original PR was rejected by the full-history secret-scanning policy. `Permissions.Anyone` is used only as transport; backend guards resolve an exact CONNECTED Bookings Staff identity (USER by wixUserId; MEMBER by memberId + contactId), reject ambiguous mappings, and reserve manager actions for the Marian manager role. Offline tests do not establish Wix Runtime identity behavior. Keep the TPV writer and fiscal gates disabled until authenticated USER and MEMBER Preview tests pass.
+
+
+## Updated M365 and TPV gates — 2026-12-17
+
+- PR #1423 merged (`19f2b691eb5bbb94a037ac472d377284c00faec3`): protected manual QA folder provisioning workflow is present. It has not been dispatched. Configure the `m365-qa-provision` Environment, required reviewers and app/certificate secrets before running it.
+- PR #1425 merged (`c63b4a0d49dc4844ea795af9ba3977ab9943b712`): USER/MEMBER transport and backend staff authorization are implemented. Exact PR HEAD passed Backend offline quality gates, Documentation quality and Secret scanning. Authenticated Wix Preview/Runtime tests remain mandatory.
+- Delegated SharePoint permission readback identifies `Propietarios` as `owner` on all eight roots; `Integrantes` has `write` on 01–04 and 06 but only `read` on 08; `Visitantes` has `read` on 01–04 and 06; no explicit Integrantes/Visitantes entries were returned for 05 and 07. The `Primary` connection (`marian@`) receives `existingAccess/read` on all eight roots, while the `ADMIN` connection (`admin@`) receives an `owner` entry with principal not expanded on all eight. This mismatch requires reconciliation against the approved access model; no ACL changes were made. The Wix app-only `Sites.Selected` grant remains unverified.
+- Power Automate flows PA-01…PA-05 remain uninspected and unchanged; there is no connected Power Automate management/action surface in this session. Do not claim flow deployment or activation.
+- **Release remains NO-GO.** No physical QA folder provisioning, Wix Runtime acceptance, RAW delivery, fiscal writer activation or production cutover has occurred.

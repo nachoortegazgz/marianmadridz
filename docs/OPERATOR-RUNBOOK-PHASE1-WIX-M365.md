@@ -315,3 +315,10 @@ Detener el procedimiento ante un grant duplicado/ambiguo, raíz existente con ti
 - [Create a new folder in a drive — Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0)
 - [Wix siteWindow.viewMode()](https://dev.wix.com/docs/sdk/frontend-modules/window/view-mode)
 - [Wix siteWindow.env()](https://dev.wix.com/docs/sdk/frontend-modules/window/rendering/env)
+
+
+## 9. Estado de acceso a Power Automate y SharePoint — 2026-12-17
+
+La integración SharePoint conectada permite lectura delegada de sitio, bibliotecas, carpetas y metadatos de permisos. No expone administración de Power Automate ni ejecución/lectura de flujos; por tanto, PA-01…PA-05 no se han inspeccionado ni modificado desde esta sesión. No asumir que los flujos existentes están activos, correctos o deshabilitados: revisar su propietario, conexiones, triggers, acciones, concurrencia, reintentos, idempotencia y escritor final en Power Automate.
+
+La lectura de ACL sobre las ocho raíces identifica grupos concretos: Propietarios=owner en todas; Integrantes=write en 01–04/06 y read en 08; Visitantes=read en 01–04/06; 05/07 no devuelven entradas explícitas para Integrantes/Visitantes. La conexión Primary (marian@) devuelve `existingAccess/read` en las ocho raíces; la conexión ADMIN (admin@) devuelve una entrada `owner` sin principal expandido en las ocho. Esta divergencia debe reconciliarse con la política de acceso aprobada antes de modificar ACL.
