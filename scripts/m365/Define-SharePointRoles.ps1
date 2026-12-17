@@ -12,7 +12,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $RoleName = 'Wix_AppendOnly_SinBorrado'
-$TargetRoots = @('06_Inventario_y_Stock', '08_Auditoria_y_Trazabilidad')
+$TargetRoots = @('', '01_Facturacion_Emitida', '02_Facturacion_Recibida_Proveedores', '03_Cierres_Z_Diarios', '04_Libros_Registro_AEAT', '06_Inventario_y_Stock', '08_Auditoria_y_Trazabilidad')
 $Forbidden = @('DeleteListItems', 'DeleteVersions', 'EditListItems')
 # Use PnP's named PermissionKind exclusions rather than a scalar 0xFFFFFFB3 mask;
 # BasePermissions is a CSOM mask pair and the enum-based API is auditable/read-back verifiable.
@@ -25,11 +25,21 @@ if ($SiteUrl -notmatch '^https://[^/]+\.sharepoint\.com/sites/MarianMadridCumpli
 Connect-PnPOnline -Url $SiteUrl -Tenant $Tenant -ClientId $ClientId -Interactive
 $connection = Get-PnPConnection
 $web = Get-PnPWeb
-$library = Get-PnPList -Identity $LibraryName -Includes RootFolder
+$library = Get-PnPList -Identity $LibraryName -Includes RootFolder,EnableVersioning,MajorVersionLimit,NoCrawl
 $group = Get-PnPGroup -Identity $GroupName
 if (-not $library -or -not $group) { throw 'No se encontró la biblioteca o el grupo exacto.' }
 
 $existingRole = Get-PnPRoleDefinition -Identity $RoleName -ErrorAction SilentlyContinue
+
+# Retain file history while preventing search crawling of the fiscal library.
+if ($Apply) {
+    Set-PnPList -Identity $LibraryName -EnableVersioning $true -MajorVersions 500 -NoCrawl -Connection $connection
+    $library = Get-PnPList -Identity $LibraryName -Includes RootFolder,EnableVersioning,MajorVersionLimit,NoCrawl
+    if (-not $library.EnableVersioning -or [int]$library.MajorVersionLimit -ne 500 -or -not $library.NoCrawl) {
+        throw 'Read-back fallido: versionado=500 y NoCrawl=true no quedaron aplicados.'
+    }
+}
+
 if (-not $existingRole) {
     if ($Apply) {
         $contrib = Get-PnPRoleDefinition -Identity 'Contribute' -Connection $connection
@@ -68,12 +78,12 @@ if ($existingRole) {
 }
 
 $report = foreach ($rootName in $TargetRoots) {
-    $folderUrl = "$($library.RootFolder.ServerRelativeUrl.TrimEnd('/'))/$rootName"
+    $folderUrl = if ([string]::IsNullOrWhiteSpace($rootName)) { $library.RootFolder.ServerRelativeUrl } else { "$($library.RootFolder.ServerRelativeUrl.TrimEnd('/'))/$rootName" }
     $folder = Get-PnPFolder -Url $folderUrl -ErrorAction SilentlyContinue
-    if (-not $folder) { throw "No existe la raíz canónica $rootName." }
+    if (-not $folder) { throw "No existe la raíz canónica $folderUrl." }
 
     $assignment = [pscustomobject]@{
-        Root = $rootName
+        Root = if ($rootName) { $rootName } else { '<LIBRARY_ROOT>' }
         Group = $GroupName
         Role = $RoleName
         Action = if ($Apply) { 'APPLY' } else { 'PLAN_ONLY' }
@@ -118,5 +128,6 @@ $report = foreach ($rootName in $TargetRoots) {
     Apply = [bool]$Apply
     ForbiddenPermissions = $Forbidden
     Roots = @($report)
-    Warning = 'Este rol impide editar/borrar elementos; SharePoint no ofrece una garantía absoluta de append-only para todos los tipos de contenido y herencias. Revisar ACL heredadas y permisos directos antes de producción.'
+    Versioning = [pscustomobject]@{ Enabled = [bool]$library.EnableVersioning; MajorVersionsCurrent = $library.MajorVersionLimit; MajorVersionsDesired = 500; NoCrawlCurrent = [bool]$library.NoCrawl; NoCrawlDesired = $true }
+    Warning = 'El rol se aplica a las asignaciones directas del grupo en las rutas indicadas. Revisar herencia, grupos anidados y permisos directos antes de producción.'
 } | ConvertTo-Json -Depth 8
