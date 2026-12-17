@@ -1,8 +1,8 @@
 # Matriz vigente de enlace Wix → SharePoint
 
-> **Rectificación vinculante 2026-12-13.** Este documento sustituye la topología de dos sitios que aparece en snapshots anteriores. El único destino del proyecto es `MarianMadridCumplimiento / MarianMadrid_RegistroFiscal`. El sitio `marianmadrid-QA-Sintetico-Integraciones` y la biblioteca `Documents` quedan revocados. No usar sus IDs, rutas ni grants.
+> **Estado verificado 2026-12-17.** Destino único: sitio `MarianMadridCumplimiento` / biblioteca `MarianMadrid_RegistroFiscal`. El sitio QA externo revocado y `Documents` no son destinos del proyecto.
 
-**Estado:** arquitectura y rutas de código parcialmente implementadas; escritor bloqueado; E2E no acreditado.  
+**Estado:** rutas RAW alineadas en código; transporte bloqueado; E2E Runtime y ACL recursiva no acreditados.  
 **Autoridad:** [STATE-NOW](../STATE-NOW.md), [ADR raw-source](ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md), [mapa de ocho raíces](RAW-SOURCE-EIGHT-ROOT-MAP.md).
 
 ## 1. Destino físico único
@@ -13,15 +13,15 @@
 | Site ID | `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba` |
 | Biblioteca | `MarianMadrid_RegistroFiscal` |
 | Drive ID | `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B` |
-| QA | Subárbol sintético dentro de la misma biblioteca, con ACL separadas y aprobadas |
-| Biblioteca `Documentos`/`Documents` | No utilizar |
-| Sitio QA externo | Revocado; no utilizar |
+| Biblioteca `Documentos` | Existe en el sitio, raíz vacía en el último read-back; no utilizar. |
 
-La lectura Graph recursiva del 2026-12-13 enumeró seis raíces físicas en la biblioteca canónica. El mapa lógico aprobado tiene ocho raíces: también contempla `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`. No afirmar que las ocho están físicamente presentes sin nueva lectura. No recrear ni mover históricos.
+Read-back delegado del 2026-12-17: se resolvió el sitio canónico, se enumeraron ambas bibliotecas y la raíz de `MarianMadrid_RegistroFiscal` contiene las ocho raíces funcionales aprobadas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `05_Paquetes_Gestoria_Trimestral`, `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_Auditoria_y_Trazabilidad`. La raíz de `Documentos` devuelve cero elementos. No se modificaron bibliotecas, carpetas ni permisos.
+
+`_QA_SINTETICO` es un área auxiliar, no una novena raíz de negocio. Su ruta física y ACL única deben comprobarse antes de utilizarla; no se presume aislamiento ni se usa como destino RAW. No mover ni modificar históricos.
 
 ## 2. Arquitectura de datos
 
-1. Wix conserva la autoridad de las operaciones y genera los eventos originales.
+1. Wix conserva la autoridad de operaciones y datos nativos.
 2. El envelope RAW identifica el evento; el payload original no se calcula, clasifica ni normaliza semánticamente.
 3. Outbox Wix mantiene reserva, idempotencia y recibo técnico.
 4. Wix Runtime → Microsoft Graph es el único escritor directo RAW previsto.
@@ -40,34 +40,33 @@ La lectura Graph recursiva del 2026-12-13 enumeró seis raíces físicas en la b
 | Caja | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/{AAAA}/{MM}` |
 | Devoluciones | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos/{AAAA}/{MM}` |
 | Facturas | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/{AAAA}/{MM}` |
-| Documentos | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/{AAAA}/{MM}` |
+| Documentos fuente | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/{AAAA}/{MM}` |
 | Inventario | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/{AAAA}/{MM}` |
 | Jornada laboral | `07_Laboral_RD8_2019/{AAAA}/Registros_Horarios_Mensuales/{MM}` |
 
-Las ocho raíces funcionales son las definidas en STATE-NOW. El árbol `_QA_SINTETICO` fue eliminado y no se recreará. RAW usa rutas directas: ocho dominios bajo `08`, inventario bajo `06` y laboral bajo `07/{AAAA}/Registros_Horarios_Mensuales/{MM}`. La existencia física de cada partición y sus ACL deben verificarse antes de cualquier entrega autorizada.
+Las raíces lógicas no prueban la existencia de todas las particiones mensuales ni sus ACL. Verificar cada ruta y permisos antes de cualquier entrega autorizada.
 
-## 4. Discrepancia crítica del código actual
+## 4. Alineación del transporte RAW en código
 
-En el SHA de base revisado, `src/backend/exports/sharePointGraph.js` declara:
-- `TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal"` para una ruta;
-- `RAW_QA_SITE_ID` y `RAW_QA_DRIVE_ID` correspondientes al sitio QA externo revocado;
-- `RAW_QA_LIBRARY_NAME = "Documents"`.
+`src/backend/exports/sharePointGraph.js` fija `TARGET_LIBRARY_NAME = MarianMadrid_RegistroFiscal`, IDs canónicos de sitio/drive y `RAW_LIBRARY_NAME = TARGET_LIBRARY_NAME`. `RAW_CANONICAL_ALLOWED_PATHS` restringe RAW a los subárboles aprobados de 08, 06 y 07. No hay constantes RAW hacia el sitio QA externo ni hacia la biblioteca `Documents`.
 
-El nombre de biblioteca canónico en otra constante no corrige el destino RAW: el transporte RAW utiliza las constantes `RAW_QA_*`. Por tanto, el código RAW no está alineado con el destino autorizado. Es un bloqueo P0; no habilitar writer ni retirar `EXTERNAL_INTEGRATION_READ_ONLY=true` hasta corregir y probarlo.
+`SYNTHETIC_QA_ROOT = _QA_SINTETICO` permanece como ruta heredada exclusiva de C3; RAW no la utiliza. La alineación de constantes no acredita que los secretos Runtime, el token app-only o el grant efectivo estén correctos.
 
-## 5. Accesos y evidencia
-- El propietario confirmó reconexión y ampliación de permisos de `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` el 2026-12-13.
-- El propietario confirmó previamente consentimiento app-only y `Sites.Selected: write`; el grant documentado corresponde al sitio QA externo revocado y no demuestra grant sobre el sitio canónico.
-- El propietario confirmó conexiones Power Automate Management, Power Platform Admin V2 y SharePoint en el tenant; las herramientas de esta sesión no exponen lectura/administración de flows. El inventario y las definiciones reales siguen sin verificarse.
-- Pendiente: ACL efectiva de ambos perfiles en el sitio canónico, grant app-only canónico, token desde Wix Runtime, subárbol QA/ACL y read-back SHA-256.
+## 5. Permisos y evidencia técnica
 
-## 6. Gates
-1. Reconciliar contrato físico `RawSourceOutbox` con adaptador.
-2. Corregir `RAW_QA_SITE_ID`, `RAW_QA_DRIVE_ID`, nombre de biblioteca y allowlist para el destino canónico.
-3. Verificar físicamente QA y ACL dentro de la biblioteca canónica.
-4. Probar ambos perfiles reconectados y el grant app-only del sitio canónico.
-5. Conectar productores por dominio sin alterar payload.
-6. E2E sintético Wix → Graph → SharePoint → read-back SHA-256.
-7. Inventariar y desplegar Power Automate tras verificar conexiones, sin convertirlo en escritor RAW.
+- PR #1466 confirmó `Sites.Selected` y grant `write` sobre el sitio canónico; también siguen presentes permisos globales efectivos `Sites.Read.All`, `Sites.ReadWrite.All` y `Sites.FullControl.All`. No se acredita mínimo privilegio.
+- Read-back Wix Data: `RawSourceOutbox` revisión 19, 35 campos, 0 filas; permisos nativos insert/update/remove/read=ADMIN. `serialized` está cifrado e inmutable; `payload` contiene solo un puntero/checksum.
+- No se ha acreditado token app-only desde Wix Runtime, escritura Graph, read-back SHA-256 ni semántica de idempotencia en Runtime.
+- ACL directa, herencia, grupos anidados y descendientes no están certificados de forma recursiva. El script de ACL de PR #1463 no se ha ejecutado.
+- PA-01..PA-05 son blueprints; las filas técnicas existentes no prueban que los flujos estén publicados/activos ni deduplicación concurrente.
 
-No mover, modificar ni borrar históricos. Producción y E2E permanecen NO-GO hasta superar los gates y obtener autorización expresa.
+## 6. Gates actuales
+
+1. Mantener `RAW_SOURCE_CAPTURE_MODE=disabled` y `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+2. Acreditar identidad/token Runtime y grant efectivo mínimo antes de cualquier escritura.
+3. Verificar ACL exactas, herencia y descendientes antes de aplicar el script.
+4. Verificar aislamiento del área QA y usar solo datos sintéticos autorizados.
+5. Ejecutar E2E RAW → Graph → SharePoint → read-back SHA-256 solo tras autorización independiente.
+6. Mantener C3/gestoría, AEAT y escritores fiscales/comerciales/laborales cerrados.
+
+PR #1473 integra un script protegido para reciclar la biblioteca vacía `Documentos`; no se ha ejecutado y la biblioteca sigue presente. No borrar históricos ni ejecutar mutaciones durante esta pausa. RELEASE permanece NO-GO.
