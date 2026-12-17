@@ -2,7 +2,8 @@
 
 **Corte verificado:** 17/12/2026 03:40 CET  
 **Repositorio:** `nachoortegazgz/marianmadridz` · rama `main`  
-**HEAD verificado:** `a211a5e939664298af9534729c16fc14ddf5478b`  
+**HEAD base al inicio de la reconciliación:** `a211a5e939664298af9534729c16fc14ddf5478b` (antes de fusionar la PR #1433).  
+**Última consolidación documental:** PR #1433, merge `7cd28203de5a738b190ca61e0b6d86d8e72edccf`.  
 **Propósito:** consolidar decisiones y estado; no sustituye código, tests ni evidencia de ejecución en Wix/Microsoft 365.
 
 > **Precedencia:** código y tests de `main` → configuración y permisos efectivos leídos → pruebas runtime/tenant → documentación. Una ruta calculada, un script o CI verde no prueban una operación física.
