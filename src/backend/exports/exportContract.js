@@ -197,7 +197,8 @@ export function buildQuarterlyRegistryPackage({
     };
     const contentChecksum = sha256(canonicalJson(content));
     const dataClassification = classifyExportRows(rows, productionApproved);
-    const exportId = (dataClassification === "SYNTHETIC_TEST" ? "PRUEBA-" : "") + "MM-C3-ACCOUNTING-" + year + "-Q" + quarter + "-V" + schemaVersion;
+    const pruebaId = "PRUEBA-" + generatedAtIso.slice(0, 10).replace(/-/g, "") + "-C3Q" + quarter + "MMX";
+    const exportId = (dataClassification === "SYNTHETIC_TEST" ? pruebaId + "-" : "") + "MM-C3-ACCOUNTING-" + year + "-Q" + quarter + "-V" + schemaVersion;
     const artifactId = sha256(`${exportId}\n${contentChecksum}`);
     const manifest = {
         exportId,

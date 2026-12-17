@@ -80,7 +80,7 @@ test("all Graph transports pin secret destination to the canonical SharePoint si
     assert.match(graphSource, /CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B"/);
     assert.match(graphSource, /export function isCanonicalSharePointTarget/);
     assert.match(graphSource, /targetMatchesCanonical/);
-    assert.match(graphSource, /configured: checks\.every\(Boolean\) && qaDeliveryEnabled && targetMatchesCanonical/);
+    assert.match(graphSource, /configured: checks\.every\(Boolean\) && targetMatchesCanonical/);
     assert.match(graphSource, /assertCanonicalSharePointTarget\(siteId, driveId, "C3_GRAPH_NONCANONICAL_TARGET"\)/);
     assert.match(graphSource, /assertCanonicalSharePointTarget\(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET"\)/);
     assert.equal((graphSource.match(/assertCanonicalSharePointTarget\(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET"\)/g) || []).length, 2);

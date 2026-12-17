@@ -34,7 +34,7 @@ const artifact = {
         period: { year: 2026, quarter: 4 },
         dataClassification: "SYNTHETIC_TEST",
         contentChecksum: checksum,
-        exportId: "PRUEBA-MM-C3-QA",
+        exportId: "PRUEBA-20261217-C3Q4MMX-MM-C3-QA",
         artifactId: "artifact-qa",
     },
     content,
