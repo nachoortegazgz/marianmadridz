@@ -35,7 +35,7 @@ test("orders producer preserves the complete source event and masks prohibited P
   const result = await captureEcomOrderCore(source, h.deps);
   assert.equal(result.status, "CAPTURED_LOCAL");
   assert.equal(h.events[0].sourceDomain, "orders");
-  assert.equal(h.events[0].eventType, "ECOM_ORDER_CREATED");
+  assert.equal(h.events[0].eventType, "ORDER_CREATED");
   assert.equal(h.events[0].schemaVersion, "1.0.0");
   assert.deepEqual(h.events[0].rawPayload, {
     ...source, data: { ...source.data, order: {
@@ -49,18 +49,57 @@ test("orders producer preserves the complete source event and masks prohibited P
   assert.equal(source.data.order.email, "private@example.test", "source event is not mutated");
 });
 
-test("payments producer preserves the complete Wix event and still requires confirmed payment", async () => {
+test("payment-status producer preserves every native order payment transition, including pending", async () => {
   const h = harness();
   const result = await captureEcomPaymentCore(event, h.deps);
   assert.equal(result.status, "CAPTURED_LOCAL");
   assert.equal(h.events[0].sourceDomain, "payments");
-  assert.equal(h.events[0].sourceCollection, "OrderTransactions");
-  assert.equal(h.events[0].eventType, "ECOM_PAYMENT_UPDATED");
+  assert.equal(h.events[0].sourceCollection, "Orders");
+  assert.equal(h.events[0].eventType, "ORDER_PAYMENT_STATUS_UPDATED");
+  assert.equal(h.events[0].eventId, event.metadata.id);
+  assert.equal(h.events[0].sourceRecordId, event.data.order.id);
   assert.deepEqual(h.events[0].rawPayload, event);
   assert.equal(h.events[0].occurredAtSource, "source_event");
-  const noPay = await captureEcomPaymentCore({ ...event, data: { order: { ...event.data.order, paymentStatus: "PENDING" } } }, h.deps);
-  assert.equal(noPay.status, "NOT_QUEUED");
-  assert.equal(h.events.length, 1);
+
+  const pendingEvent = {
+    ...event,
+    metadata: { ...event.metadata, id: "wix-event-pending" },
+    data: { order: { ...event.data.order, paymentStatus: "PENDING" } },
+  };
+  const pending = await captureEcomPaymentCore(pendingEvent, h.deps);
+  assert.equal(pending.status, "CAPTURED_LOCAL");
+  assert.equal(h.events.length, 2);
+  assert.equal(h.events[1].eventId, "wix-event-pending");
+  assert.equal(h.events[1].rawPayload.data.order.paymentStatus, "PENDING");
+});
+
+test("order cancellation is preserved as its own native event before any payment inference", async () => {
+  const h = harness();
+  const canceledEvent = {
+    ...event,
+    metadata: { ...event.metadata, id: "wix-event-canceled" },
+    data: { order: { ...event.data.order, status: "CANCELED", paymentStatus: "PENDING" } },
+  };
+  const result = await captureEcomOrderCore(canceledEvent, {
+    ...h.deps,
+    eventType: "ORDER_CANCELED",
+  });
+  assert.equal(result.status, "CAPTURED_LOCAL");
+  assert.equal(h.events[0].eventId, "wix-event-canceled");
+  assert.equal(h.events[0].eventType, "ORDER_CANCELED");
+  assert.equal(h.events[0].sourceDomain, "orders");
+  assert.equal(h.events[0].rawPayload.data.order.status, "CANCELED");
+});
+
+test("official eventTime takes precedence over mutable order timestamps", async () => {
+  const h = harness();
+  const eventTime = "2026-12-16T08:30:00.000Z";
+  await captureEcomOrderCore({
+    ...event,
+    eventTime,
+    data: { order: { ...event.data.order, createdDate: "2026-12-10T09:00:00.000Z" } },
+  }, h.deps);
+  assert.equal(h.events[0].occurredAt, eventTime);
 });
 
 test("refund producer preserves both original event and resolved refund record", async () => {
@@ -109,6 +148,19 @@ test("uses the source record timestamp when the Wix event envelope has no timest
   assert.equal(h.events[0].occurredAtSource, "source_event");
 });
 
+test("changed order events prefer the source updatedDate over original createdDate", async () => {
+  const h = harness();
+  await captureEcomOrderCore({
+    metadata: { id: "wix-event-order-updated" },
+    data: { order: {
+      id: "order-updated",
+      createdDate: "2026-12-01T08:00:00.000Z",
+      updatedDate: "2026-12-16T12:30:00.000Z",
+    } },
+  }, { ...h.deps, eventType: "ORDER_UPDATED" });
+  assert.equal(h.events[0].occurredAt, "2026-12-16T12:30:00.000Z");
+});
+
 test("invalid source timestamp is rejected instead of silently replaced by worker time", async () => {
   const h = harness();
   const result = await captureEcomOrderCore({
@@ -133,11 +185,11 @@ test("all producer cores preserve disabled capture and swallow sync/async writer
   assert.equal(results[2][0].status, "DISPATCH_FAILED");
 });
 
-test("orders updated producer uses its own event type after the handler has completed", async () => {
+test("orders updated producer preserves the native source event type", async () => {
   const h = harness();
-  const result = await captureEcomOrderCore(event, { ...h.deps, eventType: "ECOM_ORDER_UPDATED" });
+  const result = await captureEcomOrderCore(event, { ...h.deps, eventType: "ORDER_UPDATED" });
   assert.equal(result.status, "CAPTURED_LOCAL");
-  assert.equal(h.events[0].eventType, "ECOM_ORDER_UPDATED");
+  assert.equal(h.events[0].eventType, "ORDER_UPDATED");
 });
 
 test("capture disabled is preserved in orders, payments and refunds domains", async () => {
@@ -161,10 +213,16 @@ test("Wix eCommerce capture is invoked only inside the acquired event-claim call
   const claimStart = source.indexOf("async function _runClaimedWixEvent");
   const claimEnd = source.indexOf("\n// Wix Velo's documented module prefix", claimStart);
   const claimBody = source.slice(claimStart, claimEnd);
-  assert.match(claimBody, /return runWithWebhookEventClaim\([\s\S]*?handler:\s*async\s*\(\)\s*=>\s*\{[\s\S]*?const result = await handler\(eventPayload\)[\s\S]*?captureEcomOrderCore/);
-  assert.match(claimBody, /captureEcomPaymentCore/);
-  assert.match(claimBody, /captureEcomRefundsCore/);
-  assert.match(claimBody, /result\?\.duplicate !== true/);
+  assert.match(claimBody, /return runWithWebhookEventClaim\([\s\S]*?handler:\s*async\s*\(\)\s*=>/);
+  const handlerAt = claimBody.indexOf("const result = await handler(eventPayload)");
+  const orderCaptureAt = claimBody.indexOf("captureEcomOrderCore(eventPayload");
+  const paymentCaptureAt = claimBody.indexOf("captureEcomPaymentCore(eventPayload");
+  const refundCaptureAt = claimBody.indexOf("captureEcomRefundsCore(eventPayload");
+  assert.ok(orderCaptureAt >= 0 && orderCaptureAt < handlerAt, "orders must be captured before business handling");
+  assert.ok(paymentCaptureAt >= 0 && paymentCaptureAt < handlerAt, "payment status must be captured before business handling");
+  assert.ok(refundCaptureAt > handlerAt, "resolved transaction snapshots remain post-handler");
+  assert.match(claimBody, /\["ORDER_CREATED",\s*"ORDER_UPDATED",\s*"ORDER_CANCELED"\]/);
+  assert.match(claimBody, /captureNonBlocking/);
 });
 
 test("authorized capture uses the real envelope writer and reserves three distinct approved domains", async () => {
@@ -195,7 +253,7 @@ test("authorized capture uses the real envelope writer and reserves three distin
 
   assert.equal(reserved.length, 3);
   assert.deepEqual(reserved.map((record) => record.sourceDomain), ["orders", "payments", "refunds"]);
-  assert.deepEqual(reserved.map((record) => JSON.parse(record.serialized).sourceCollection), ["Orders", "OrderTransactions", "OrderRefunds"]);
+  assert.deepEqual(reserved.map((record) => JSON.parse(record.serialized).sourceCollection), ["Orders", "Orders", "OrderRefunds"]);
   for (const record of reserved) {
     const envelope = JSON.parse(record.serialized);
     assert.equal(envelope.schemaVersion, "1.0.0");
@@ -211,6 +269,7 @@ test("authorized capture uses the real envelope writer and reserves three distin
     assert.equal(record.status, "PENDING");
   }
   assert.equal(JSON.parse(reserved[0].serialized).rawPayload.data.order.email, "[REDACTED]");
+  assert.equal(JSON.parse(reserved[1].serialized).eventType, "ORDER_PAYMENT_STATUS_UPDATED");
   assert.deepEqual(JSON.parse(reserved[1].serialized).rawPayload, event);
   assert.deepEqual(JSON.parse(reserved[2].serialized).rawPayload.completedRefund, {
     refundId: "refund-writer-1", refundAmount: "2.10", reason: "customer request",

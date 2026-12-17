@@ -35,19 +35,26 @@ function preserveSourcePayload(value) {
 function sourceTimestamp(event, subject) {
     const order = orderFrom(event);
     const candidates = [
+        // Wix platform event payloads expose eventTime; Velo wrappers may also
+        // expose event metadata timestamps. Prefer the event's own occurrence
+        // time over the mutable entity's created/updated dates.
+        event?.eventTime,
+        event?.metadata?.eventTime,
         event?.metadata?.createdDate,
         event?.metadata?.createdAt,
         event?.metadata?.timestamp,
         event?.createdAt,
         event?.timestamp,
-        subject?.createdDate,
-        subject?.createdAt,
+        // For a changed entity, updatedDate is a closer source timestamp
+        // than the entity's original creation date. eventTime still wins.
         subject?.updatedDate,
         subject?.updatedAt,
-        order?.createdDate,
-        order?.createdAt,
+        subject?.createdDate,
+        subject?.createdAt,
         order?.updatedDate,
         order?.updatedAt,
+        order?.createdDate,
+        order?.createdAt,
     ];
     const value = candidates.find((candidate) =>
         candidate !== undefined && candidate !== null && candidate !== ""
@@ -103,7 +110,7 @@ export async function captureEcomOrderCore(event, deps = {}) {
     return dispatch({
         schemaVersion: "1.0.0",
         eventId: identity.eventId,
-        eventType: deps.eventType || "ECOM_ORDER_CREATED",
+        eventType: deps.eventType || "ORDER_CREATED",
         sourceSystem: "WIX_ECOMMERCE",
         sourceDomain: "orders",
         sourceCollection: "Orders",
@@ -119,23 +126,21 @@ export async function captureEcomOrderCore(event, deps = {}) {
 export async function captureEcomPaymentCore(event, deps = {}) {
     const order = orderFrom(event);
     const orderId = cleanText(order?._id || order?.id || event?.entityId || event?.data?.entityId, 200);
-    const transaction = event?.data?.transaction || event?.transaction || event?.payment || {};
-    const identity = eventIdentity(event, transaction && Object.keys(transaction).length ? transaction : order);
-    const paymentStatus = cleanText(order?.paymentStatus, 40)?.toUpperCase();
-    if (!orderId || !identity.eventId || !["PAID", "FULLY_PAID", "PAID_FULL"].includes(paymentStatus)) {
-        return fail("ECOM_PAYMENT_NOT_CONFIRMED");
-    }
+    const identity = eventIdentity(event, order);
+    if (!orderId || !identity.eventId) return fail("ECOM_PAYMENT_EVENT_IDENTITY_REQUIRED");
     if (!identity.valid) return fail("ECOM_EVENT_TIMESTAMP_INVALID");
-    const transactionId = cleanText(transaction?.id || transaction?._id || transaction?.transactionId ||
-        order?.paymentDetails?.transactionId, 200) || `${orderId}:${identity.eventId}`;
+
+    // This is the native order payment-status event, not an OrderTransactions
+    // record. Preserve every status transition and the native event ID. Actual
+    // payment/refund transactions are separate source facts and snapshots.
     return dispatch({
         schemaVersion: "1.0.0",
-        eventId: `evt_ecom_payment_${identity.eventId}`,
-        eventType: "ECOM_PAYMENT_UPDATED",
+        eventId: identity.eventId,
+        eventType: "ORDER_PAYMENT_STATUS_UPDATED",
         sourceSystem: "WIX_ECOMMERCE",
         sourceDomain: "payments",
-        sourceCollection: "OrderTransactions",
-        sourceRecordId: transactionId,
+        sourceCollection: "Orders",
+        sourceRecordId: orderId,
         occurredAt: identity.occurredAt,
         occurredAtSource: identity.occurredAtSource,
         correlationId: identity.eventId,
