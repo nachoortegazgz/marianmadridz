@@ -117,3 +117,10 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 - **Escrituras:** NONE — esta operación solo lee Wix/GitHub y documenta. No modifica CMS, SharePoint, secretos, permisos, flujos ni publicación.
 
 **Fail-closed obligatorio:** `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; escritores fiscales/TPV/caja/laborales deshabilitados; `RELEASE: NO-GO`. No activar transporte ni publicar Wix con esta matriz.
+
+
+## Revalidación de esquema Wix — 2026-12-17
+
+Se completó una lectura GET-only de las 45 definiciones CMS del sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`: 16 colecciones `NATIVE` y 29 `WIX_APP`, sin errores. El manifiesto de campos, tipos, marcas de sistema, permisos de colección y permisos de datos queda versionado en [WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json](../audits/WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json).
+
+Este inventario no contiene registros CMS ni datos personales. Es una instantánea del esquema; no prueba el payload efectivo de eventos ni la ejecución de Velo en Runtime.
