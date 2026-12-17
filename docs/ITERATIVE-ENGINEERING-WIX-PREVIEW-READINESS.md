@@ -84,4 +84,6 @@ The output of this process is **Preview E2E ready**, not production ready. Produ
 - Added regression coverage for F1-only automatic F2, exact-gap rejection and incomplete F2-boundary rejection.
 - Initial CI evidence: Layer 1 failed exactly on QA-DUAL-BOOKING-05 with `Dual booking requires F2 slot dates`; the other five tests in this suite passed. Gitleaks and Markdown local-links checks passed. This failure is the reason for the production-code correction above.
 - Branch: `work/dual-booking-auto-f2-gap-20261217`.
-- Re-run the complete CI on the updated PR head before merge. Do not mark this iteration PASS until all required checks complete successfully.
+- Updated PR head `ccac188ae4a58dff3d842842caacf2057d1027a7`: GitHub Actions completed successfully. Literal results: Layer 1 `suites=55 pass=721 fail=0`; Layer 2 `suites=63 pass=555 fail=0`; complete offline suite `suites=191 pass=1606 fail=0 failedSuites=0`; targeted dual-booking suite `tests=7 pass=7 fail=0`; SDK cart/transactions/TPV verifiers SUCCESS; ESLint and npx ESLint SUCCESS; Gitleaks SUCCESS; Markdown local links SUCCESS.
+- CI run: `50070238662` (backend), `50070238674` (Gitleaks), `50070238656` (documentation). These results belong to the exact SHA above. This is offline/contract evidence only, not Wix Preview Runtime evidence.
+- Iteration 1 offline gate: PASS. Preview read-only and synthetic-write gates remain NOT RUN.
