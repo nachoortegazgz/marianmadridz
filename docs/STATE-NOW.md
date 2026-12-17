@@ -1542,3 +1542,13 @@ También se integraron PR #1393 (merge `24d7dc8e9d203b3dd1f5513f6ec9491359de10cc
 - Siguientes acciones externas necesarias: sincronizar el código Velo y el HTML en Wix Editor; ejecutar Preview autenticado sin escrituras comerciales; configurar y ejecutar el workflow M365 Readonly Preflight con sus secretos/certificado protegidos y conservar el artefacto de informe. Permanecen además pendientes el cableado RAW de productores restantes, pruebas Playwright autenticadas, colecciones/mapeo AEAT y aceptación Runtime/fiscal completa.
 
 - **HEAD main tras cierre de Zona Marian:** `d4b89eef1b971c4344bcdf1c867a10a572466eb9` (squash PR #1418). Los checks de PR #1418 terminaron SUCCESS en su HEAD exacto; no se atribuyen resultados post-merge que no estén disponibles.
+
+
+## Lectura física delegada SharePoint — 2026-12-17 (solo lectura)
+
+- Conector delegado Primary pudo resolver el sitio `MarianMadridCumplimiento` y enumerar tres bibliotecas. La biblioteca canónica `MarianMadrid_RegistroFiscal` coincide con el Drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B` y el List ID registrado.
+- Lectura del root confirmó las ocho raíces funcionales: 01 Facturación emitida, 02 Facturación recibida, 03 Cierres Z, 04 Libros AEAT, 05 Paquetes Gestoría, 06 Inventario, 07 Laboral y 08 Auditoría. Esta evidencia confirma solo las raíces, no todos sus subárboles.
+- El árbol QA está incompleto/inconsistente: `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` existe con diez dominios, pero usa nombres históricos `03_TPV_Ventas`, `04_Pagos` y `07_Facturas_AEAT`, que no coinciden con el router actual `03_Pagos_Transacciones`, `04_TPV`, `07_Facturas`. Las consultas exactas `06_Inventario_y_Stock/_QA_SINTETICO` y `07_Laboral_RD8_2019/_QA_SINTETICO` devuelven 404. Existen las carpetas RAW no-QA `06/03_Fuentes_Atomicas_Raw` y `07/01_Fuentes_Atomicas_Raw`.
+- Se leyeron permisos efectivos de raíces seleccionadas. La herencia y las concesiones difieren por raíz; algunas lecturas devuelven entradas `existingAccess` sin principal explícito. No se modificó ninguna ACL. No se considera probado el grant app-only `Sites.Selected` de la identidad de Wix: la lectura delegada no sustituye al workflow protegido con certificado.
+- Conclusión: **las ocho raíces existen; el preflight RAW mensual NO está aprobado**. No ejecutar captura ni entrega. Antes de aprovisionar, reconciliar las rutas físicas con el router y utilizar el workflow/script con el Drive ID exacto; no crear carpetas por un conector de destino basado solo en site path.
+- Mantener `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, los writers AEAT/TPV/laboral deshabilitados y **RELEASE: NO-GO**.
