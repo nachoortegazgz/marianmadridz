@@ -237,3 +237,9 @@ Read-back directo de permisos efectivos de carpetas en MarianMadrid_RegistroFisc
 - La raíz 07_Laboral_RD8_2019 no muestra una asignación de Integrantes; sí muestra Propietarios con owner, dos concesiones directas write (admin@marianmadrid.es y marian@marianmadrid.onmicrosoft.com) y un enlace existingAccess con rol read. No se puede asumir que ese enlace sustituye la asignación del grupo.
 - Define-SharePointRoles.ps1 ya incluye 07_Laboral_RD8_2019 y en modo Apply agregaría Read a Integrantes si falta, retirando solo los roles amplios/prohibidos del grupo. No se ejecutó -Apply; no se modificaron ACL.
 - La presencia de dos permisos directos write en la raíz laboral debe contrastarse con el modelo de administración, pero no se retiraron. El script no concede ni revoca esos permisos individuales.
+
+## Addendum de herencia ACL en raíces restringidas — 17-12-2026
+
+Se inspeccionaron los descendientes existentes de 05_Paquetes_Gestoria_Trimestral/2026-T4 (Acuse_Envio_AEAT, Mayor_Contable, Resumen_IVA_IRPF) y de 07_Laboral_RD8_2019 (2026/Registros_Horarios_Mensuales y la carpeta hermana no canónica 01_Fuentes_Atomicas_Raw). Las asignaciones Graph devueltas en esos descendientes son heredadas desde la raíz y no muestran Integrantes; propietarios y las dos cuentas administrativas mantienen sus roles heredados. Se conservan los enlaces existingAccess de lectura observados; no se revocaron.
+
+Las raíces 05 y 07 devuelven asignaciones directas (inherited_from null), mientras que los descendientes devuelven inherited_from no nulo. Esto es consistente con ACL únicas en las raíces, pero el booleano CSOM HasUniqueRoleAssignments no se ha leído directamente. El script actualizado comprobará ese booleano antes de cualquier cambio y abortará si no es único.
