@@ -1580,12 +1580,13 @@ Los checks de PR en el HEAD exacto `ad7fe5ae82758ed6adce3fe68c030aa275f65189` te
 
 ## SharePoint ACL delegated readback — 2026-12-17
 
-Se consultaron permisos en las ocho raíces mediante Graph delegado. Los principales de grupo sí están identificados en las respuestas:
+Se consultaron permisos en las ocho raíces mediante Graph delegado, usando las dos conexiones:
 
+- `Primary` (`marian@marianmadrid.onmicrosoft.com`): Graph devuelve una entrada `existingAccess` con `read` en cada una de las ocho raíces.
+- `ADMIN` (`admin@marianmadrid.es`): Graph devuelve una entrada adicional `owner` con principal no expandido en cada raíz.
 - Todas las raíces: `Propietarios Marian Madrid - Archivo de Cumplimiento` con `owner`.
 - 01–04 y 06: `Integrantes de la Marian Madrid - Archivo de Cumplimiento` con `write`, y `Visitantes de la Marian Madrid - Archivo de Cumplimiento` con `read`.
 - 08: `Integrantes de la Marian Madrid - Archivo de Cumplimiento` solo con `read`; no se observó entrada explícita de `write` ni grupo Visitantes.
-- 05 y 07: no se observó entrada explícita para Integrantes ni Visitantes; además del grupo Propietarios solo aparece `existingAccess/read` sin principal identificable.
-- Las ocho raíces devuelven también una entrada `existingAccess/read` sin principal identificable.
+- 05 y 07: no se observó entrada explícita para Integrantes ni Visitantes.
 
-Esto demuestra ACL de grupo heterogéneas; no permite atribuir permisos a marian@, admin@ ni a la app Wix. No se cambió ninguna ACL. No ampliar permisos por inferencia: confirmar antes el mapa de roles previsto para 05/07/08 y la separación gestor/fuentes/derivados. La lectura delegada tampoco demuestra el grant app-only Wix `Sites.Selected`. Power Automate PA-01…PA-05 no se inspeccionó ni modificó; las integraciones conectadas no exponen administración/ejecución de Power Automate en esta sesión.
+Esto evidencia que la conexión Primary tiene `read` visible a nivel de carpeta mientras ADMIN recibe `owner`; no se modifica ACL porque la identidad y el alcance esperado de escritura de `marian@` deben conciliarse con la política de mínima atribución. No ampliar permisos por inferencia: aprobar antes el mapa de roles previsto para 05/07/08 y la separación gestor/fuentes/derivados. La lectura delegada tampoco demuestra el grant app-only Wix `Sites.Selected`. Power Automate PA-01…PA-05 no se inspeccionó ni modificó; las integraciones conectadas no exponen administración/ejecución de Power Automate en esta sesión.
