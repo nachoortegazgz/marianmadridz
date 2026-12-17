@@ -22,6 +22,7 @@ La Fase 1 (T1.1–T1.4) está integrada en `main`: PR #1404 (`528582d7...`), PR 
 - [ ] Inventariar y revisar PA-01…PA-05, conexiones y propietarios; detectar escritores paralelos y evitar duplicidad de eventos.
 - [ ] Verificar las ocho carpetas/rutas previstas y su correspondencia con año/mes; no crear ni borrar contenido fuera del plan aprobado.
 - [ ] Ejecutar el workflow protegido M365 Readonly Preflight en modo `-VerifyOnly` para `2026/12` y `2027/01`; revisar el artefacto JSON de ocho raíces y rutas RAW, y comprobar app-only `Sites.Selected` sin modificar ACL ni contenido.
+- [ ] Tras sincronizar `src/pages/ZONA MARIAN.gn7mx.js` y `#htmlAdmin.txt` en Wix Editor y validar Preview autenticado, ejecutar «Auditar paridad SharePoint (solo lectura)»; conservar `checked/matched/mismatches` y `traceId`. No activar recuperación ni entrega.
 - [ ] Mantener `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente y `EXTERNAL_INTEGRATION_READ_ONLY=true`; no ejecutar entregas ni escrituras.
 
 ## Fase 5 — AEAT / fiscalidad / Salón
