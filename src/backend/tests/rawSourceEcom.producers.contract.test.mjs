@@ -73,6 +73,35 @@ test("payment-status producer preserves every native order payment transition, i
   assert.equal(h.events[1].rawPayload.data.order.paymentStatus, "PENDING");
 });
 
+test("order cancellation is preserved as its own native event before any payment inference", async () => {
+  const h = harness();
+  const canceledEvent = {
+    ...event,
+    metadata: { ...event.metadata, id: "wix-event-canceled" },
+    data: { order: { ...event.data.order, status: "CANCELED", paymentStatus: "PENDING" } },
+  };
+  const result = await captureEcomOrderCore(canceledEvent, {
+    ...h.deps,
+    eventType: "ORDER_CANCELED",
+  });
+  assert.equal(result.status, "CAPTURED_LOCAL");
+  assert.equal(h.events[0].eventId, "wix-event-canceled");
+  assert.equal(h.events[0].eventType, "ORDER_CANCELED");
+  assert.equal(h.events[0].sourceDomain, "orders");
+  assert.equal(h.events[0].rawPayload.data.order.status, "CANCELED");
+});
+
+test("official eventTime takes precedence over mutable order timestamps", async () => {
+  const h = harness();
+  const eventTime = "2026-12-16T08:30:00.000Z";
+  await captureEcomOrderCore({
+    ...event,
+    eventTime,
+    data: { order: { ...event.data.order, createdDate: "2026-12-10T09:00:00.000Z" } },
+  }, h.deps);
+  assert.equal(h.events[0].occurredAt, eventTime);
+});
+
 test("refund producer preserves both original event and resolved refund record", async () => {
   const h = harness();
   const refund = {
