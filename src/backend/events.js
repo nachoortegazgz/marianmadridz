@@ -106,6 +106,7 @@ import {
 } from "backend/internalConfig";
 
 import { logger } from "backend/logger";
+import { captureRawBookingLifecycle } from "backend/exports/rawBookingLifecycle";
 import { normalizeError, _updateCitaSafe, _persistBooking } from "backend/booking/bookingCore";
 import { queueFiscalRecovery, updateCajaActualFromMovement } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
@@ -3588,6 +3589,11 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                     });
                 }
             };
+            const isBookingLifecycleEvent = ["BOOKING_RESCHEDULED", "BOOKING_CANCELED"].includes(eventType);
+            const bookingEventWasProcessed = isBookingLifecycleEvent
+                ? await isEventProcessed(eventId, eventType)
+                : false;
+
             if (["ORDER_CREATED", "ORDER_UPDATED", "ORDER_CANCELED"].includes(eventType)) {
                 await captureNonBlocking(eventType, () =>
                     captureEcomOrderCore(eventPayload, { eventType })
@@ -3599,6 +3605,18 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
             }
 
             const result = await handler(eventPayload);
+
+            // Capture only a newly processed, successful native Bookings lifecycle
+            // transition. The event handler has already confirmed its CMS projection
+            // and durable marker; stale revisions and replays are deliberately skipped.
+            if (isBookingLifecycleEvent &&
+                !bookingEventWasProcessed &&
+                result?.status === "OK" &&
+                result?.stale !== true) {
+                await captureNonBlocking(eventType, () =>
+                    captureRawBookingLifecycle(eventPayload, { eventType, traceId })
+                );
+            }
 
             // Refund transaction rows are resolved by the domain handler from
             // the authoritative Order Transactions API. Preserve them as a
