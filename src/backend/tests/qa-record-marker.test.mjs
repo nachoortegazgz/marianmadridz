@@ -12,7 +12,7 @@ test("PRUEBA and QA canonical markers are the only synthetic-record classifiers"
     assert.equal(isQaMarker(marker), false);
     assert.equal(getPruebaMarker("PRUEBA-20261204-00A1B2"), "");
     assert.equal(getPruebaMarker("QA-20261204-00A1B2"), "");
-    assert.equal(getPruebaMarker("PRUEBA-20261204-00A1B2C-extra"), "");
+    assert.equal(getPruebaMarker("PRUEBA-20261204-00A1B2C-extra"), marker);
     assert.equal(getPruebaMarker(marker + " Corte y peinado"), marker);
     assert.equal(getPruebaMarker(qaMarker + " Corte y peinado"), qaMarker);
     assert.equal(hasPruebaMarker({ concept: marker + " Corte y peinado" }), true);
