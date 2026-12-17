@@ -68,7 +68,13 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('process.env.WIX_PREVIEW_URL || ""'));
     assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
     assert.ok(source.includes("validateWixPreviewUrl(baseURL)"));
-    assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_SANDBOX" : "PUBLISHED_SITE"'));
+    assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE"'));
+    assert.ok(source.includes('"WIX_PREVIEW_CMS_SANDBOX_CONFIRMED"'));
+    assert.ok(source.includes('"WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED"'));
+    assert.match(source, /cmsSandboxConfirmed \? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" : "WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED"/);
+    assert.ok(source.includes("WIX_TPV_CMS_SANDBOX_CONFIRMED"));
+    assert.ok(source.includes("cmsSandboxConfirmed && externalEffectsGuarded"));
+    assert.ok(source.includes("safeQaAnnotation"));
 });
 
 test("TPV runner preserves native service workers and does not intercept all requests", async () => {
@@ -90,7 +96,7 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.match(source, /automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed/);
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
     assert.ok(source.includes('!writeMode || runtimeTarget === "preview"'));
-    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_PREVIEW_SANDBOX"));
+    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_EDITOR_PREVIEW"));
     assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_NAME || ""'));
     assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
@@ -141,7 +147,7 @@ test("TPV Preview workflow materializes optional MEMBER state safely and never r
     assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"),
         "a generic booking-member session must not be used as proof of a non-staff identity");
     assert.ok(workflow.includes('raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"'));
-    assert.ok(workflow.includes("tpv-sandbox-summary.json"));
+    assert.ok(workflow.includes("tpv-preview-summary.json"));
     assert.ok(workflow.includes("QA-001 non-staff backend denial:"));
     assert.ok(workflow.includes("mode: 0o600"));
     assert.ok(workflow.includes("if: always()"));
@@ -150,4 +156,6 @@ test("TPV Preview workflow materializes optional MEMBER state safely and never r
     const ifLines = workflow.split(/\r?\n/).filter((line) => /^\s*if\s*:/.test(line));
     assert.ok(ifLines.every((line) => !/secrets\./.test(line)), "secrets must not be used in job/step if expressions");
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
+    assert.ok(workflow.includes("report.safeQaAnnotation?.cmsSandboxConfirmed"));
+    assert.ok(workflow.includes("report.safeQaAnnotation?.markerFormat"));
 });
