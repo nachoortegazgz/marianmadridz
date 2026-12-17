@@ -71,6 +71,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_TEST_SITE_SHARED_COLLECTIONS" : "PUBLISHED_SITE"'));
     assert.ok(source.includes('"SHARED_COLLECTIONS_WITH_PUBLISHED"'));
     assert.ok(source.includes('? "SHARED_COLLECTIONS_WITH_PUBLISHED"'));
+    assert.match(source, /report\.environment = runtimeTarget === "preview"/);
+    assert.doesNotMatch(source, /process\.env\.WIX_TPV_(?:DATA_)?ENVIRONMENT/);
     assert.ok(source.includes("WIX_TPV_SHARED_COLLECTIONS_CONFIRMED"));
     assert.ok(source.includes("sharedCollectionsConfirmed && externalEffectsGuarded"));
     assert.ok(source.includes("safeQaAnnotation"));
