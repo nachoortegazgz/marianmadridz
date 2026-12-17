@@ -109,14 +109,14 @@ Registrar `DeliveryEventId`, `EventKey` si está disponible, `CorrelationId`, `S
 
 Métricas agregadas: antigüedad de pendientes, observaciones incompletas, dead-letter abiertos, diferencias de conciliación y última ejecución. No inferir disponibilidad de Wix ni salud de producción desde un flujo manual.
 
-## 5. Listas técnicas propuestas (no desplegadas)
+## 5. Listas técnicas — existencia confirmada, esquema pendiente
 
 - `MM_IntegrationEvents`: observaciones de PA-01, clave idempotente basada en driveId+itemId; metadatos mínimos.
 - `MM_IntegrationReconciliation`: resultados de PA-02; referencias, estados y hashes solo si provienen de evidencia confiable.
 - `MM_IntegrationDeadLetter`: errores minimizados y deduplicados.
 - `MM_IntegrationHealth`: contadores agregados por flujo/ventana.
 
-Antes de crear listas: revisar nombres existentes, columnas, unicidad, retención, permisos y DLP. No crear duplicados ni escribir dentro de carpetas fuente.
+Read-back Graph autenticado del 2026-12-17: las cuatro listas existen en el sitio `MarianMadridCumplimiento` y cada una devuelve 0 elementos. No crear duplicados. La lectura realizada no inspeccionó columnas, tipos, valores de elección, índices, unicidad, retención ni ACL efectivas; verificar esos aspectos antes de desplegar PA. No escribir dentro de carpetas fuente.
 
 ## 6. Seguridad y ALM
 
@@ -168,8 +168,20 @@ La auditoría autenticada posterior está en [POWER-AUTOMATE-TENANT-AND-PHYSICAL
 - Las ocho raíces y las ocho carpetas terminales de operaciones bajo 08 existen, pero ninguna contiene particiones AAAA/MM.
 - La ruta de inventario hasta Movimientos_Fuente existe y está vacía; la partición mensual no existe.
 - La ruta laboral 07/2026/Registros_Horarios_Mensuales existe y está vacía; no existe MM. La carpeta legacy 07/01_Fuentes_Atomicas_Raw está vacía y no se usa.
-- No existen las cuatro listas técnicas propuestas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter ni MM_IntegrationHealth.
+- Read-back posterior de este corte: las cuatro listas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter y MM_IntegrationHealth sí existen; el GET de cada una devuelve 0 elementos. La inspección de columnas y ACL efectivas permanece pendiente.
 - El conteo Wix consistente de RawSourceOutbox es 0. El adaptador y los endpoints actuales siguen en modo synthetic-qa; no existe endpoint GET-only de servicio para PA-02.
 - Las herramientas disponibles en esta sesión no exponen Power Automate Management ni Power Platform Admin para inventariar o desplegar flows. Las conexiones del tenant confirmadas por el propietario no equivalen a acciones invocables aquí.
 
 Por tanto, el diseño está alineado, pero PA-01..PA-05 siguen sin despliegue. PA-02 permanece en SHAREPOINT_OBSERVATION_ONLY hasta que se apruebe e implemente un canal Wix de lectura de servicio a servicio. No crear carpetas, listas ni flujos por aproximación; mantener todos los gates cerrados.
+
+
+## Addendum de read-back de esta sesión — 2026-12-17 16:08 CET
+
+- Sitio resuelto por Graph: `MarianMadridCumplimiento` (`Marian Madrid - Archivo de Cumplimiento`).
+- Biblioteca `MarianMadrid_RegistroFiscal` presente.
+- Listas del sitio presentes: `MM_IntegrationEvents`, `MM_IntegrationReconciliation`, `MM_IntegrationDeadLetter` y `MM_IntegrationHealth`.
+- Lectura de elementos: 0 filas en cada lista; no se efectuaron escrituras.
+- Columnas/esquemas físicos, índices, unicidad, ACL efectivas y retención: no comprobados.
+- No se ejecutó ni modificó Power Automate; las herramientas conectadas no exponen Power Platform/Power Automate Management.
+- El CI offline de `main` en `c504064fa05ac4438553a2f06f46f790765720e8` ejecutó las suites Graph simuladas, round-trip RAW simulado, reservas simple/dual y mantenimiento CMS Draft. No es ejecución tenant E2E.
+- No se subieron archivos ni se crearon elementos SharePoint. Se mantuvieron las notificaciones externas desactivadas y el transporte Graph RAW en read-only.
