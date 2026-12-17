@@ -179,9 +179,9 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
     assert.match(timeclockAdjustment, /Permissions\.SiteMember/);
     assert.match(timeclockAdjustment, /requireStaffCollaboratorAccess\(traceId\)[\s\S]*requireAdmin\(traceId\)/);
 
-    assert.equal((fiscalSeeder.match(/webMethod\([\s\S]*?Permissions\.SiteMember/g) || []).length, 2);
-    assert.equal((fiscalSeeder.match(/requireStaffCollaboratorAccess\(/g) || []).length, 2);
-    assert.equal((fiscalSeeder.match(/requireMarianManager\(/g) || []).length, 2);
+    assert.match(fiscalSecrets, /getFiscalIssuerConfig/);
+    assert.match(fiscalSecrets, /WIX_SECRETS_MANAGER/);
+    assert.doesNotMatch(fiscalSecrets, /CONFIG_SISTEMA_FISCAL/);
 
     // isCajero remains a legacy informational/authorization helper while active
     // consumers in security.web.js and cajas.web.js still depend on that contract.
