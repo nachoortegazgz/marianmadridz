@@ -110,10 +110,10 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 ## 8. Resultado de validación de esta matriz
 
 - **Esquema Wix:** PASS de lectura — HTTP 200, 45 colecciones, 16 NATIVE y 29 WIX_APP; los campos listados proceden del GET físico del 2026-12-17.
-- **Correspondencia de las 8 raíces:** PASS de consistencia documental — las 10 rutas raw del router se distribuyen en raíz 08 (8 dominios), 06 (inventory) y 07 (labor); raíces 01–05 se reservan a documentos fuente/derivados según su naturaleza.
-- **Paridad con router:** PASS estático — nombres de los 10 dominios y jerarquía contrastados con `rawSharePointRouting.js` y `RAW-SOURCE-MONTHLY-ROUTING.md`.
+- **Correspondencia de raíces:** PASS para las ocho carpetas raíz y los ocho subdirectorios RAW observados bajo 08; rutas anuales/mensuales solo parcialmente presentes.
+- **Paridad con router:** PARTIAL — nueve dominios tienen ruta terminal compatible; `labor` no coincide con la jerarquía física observada y debe corregirse en código antes de cualquier captura.
 - **Productores y cobertura de eventos:** PARTIAL / NOT PROVEN — la matriz no afirma wiring completo de Wix Apps, webhooks, writers ni flujos Power Automate.
-- **Destino físico, ACL y entrega:** NOT PROVEN — la ruta lógica no acredita carpeta QA, grant app-only, permisos, read-back ni SHA-256 E2E.
+- **Destino físico, ACL y entrega:** NOT PROVEN — la existencia de carpetas no acredita grant app-only, permisos efectivos, read-back ni SHA-256 E2E.
 - **Escrituras:** NONE — esta operación solo lee Wix/GitHub y documenta. No modifica CMS, SharePoint, secretos, permisos, flujos ni publicación.
 
 **Fail-closed obligatorio:** `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; escritores fiscales/TPV/caja/laborales deshabilitados; `RELEASE: NO-GO`. No activar transporte ni publicar Wix con esta matriz.
