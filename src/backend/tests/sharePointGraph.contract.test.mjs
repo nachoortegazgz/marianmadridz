@@ -113,21 +113,11 @@ test("RAW Graph transport uses canonical library paths without recreating the de
     assert.doesNotMatch(graphSource, /88e0cd3b-cb87-4d13-bc20-18255b5b1378|O83giIfLE028IBglW1sTe/);
 });
 
-test("GitHub M365 preflight is manual, protected, VerifyOnly-only, and uploads a sanitized report", async () => {
-    const workflow = await readFile(new URL("../../../.github/workflows/m365-sharepoint-readonly-preflight.yml", import.meta.url), "utf8");
-    const runbook = await readFile(new URL("../../../docs/M365-READONLY-PREFLIGHT-GITHUB-ACTIONS.md", import.meta.url), "utf8");
-    assert.match(workflow, /workflow_dispatch:/);
-    assert.doesNotMatch(workflow, /schedule:|push:|pull_request:/);
-    assert.match(workflow, /environment: m365-readonly-preflight/);
-    assert.match(workflow, /M365_ADMIN_CERT_PFX_BASE64: \$\{\{ secrets\.M365_ADMIN_CERT_PFX_BASE64 \}\}/);
-    assert.match(workflow, /M365_ADMIN_CERT_PASSWORD: \$\{\{ secrets\.M365_ADMIN_CERT_PASSWORD \}\}/);
-    assert.match(workflow, /VerifyOnly = \$true/);
-    assert.match(workflow, /Mode -cne 'VERIFY_ONLY_READ_ONLY'/);
-    assert.match(workflow, /actions\/upload-artifact@v4/);
-    assert.match(workflow, /retention-days: 7/);
-    assert.match(workflow, /if: always\(\)/);
-    assert.match(runbook, /Required reviewers/);
-    assert.match(runbook, /M365_ADMIN_APP_ID/);
-    assert.match(runbook, /M365_ADMIN_CERT_PFX_BASE64/);
-    assert.match(runbook, /M365_ADMIN_CERT_PASSWORD/);
+test("legacy GitHub M365 QA workflows are retired no-ops", async () => {
+    for (const name of ["m365-sharepoint-qa-provision.yml", "m365-sharepoint-readonly-preflight.yml"]) {
+        const workflow = await readFile(new URL("../../../.github/workflows/" + name, import.meta.url), "utf8");
+        assert.match(workflow, /No-op/);
+        assert.match(workflow, /_QA_SINTETICO/);
+        assert.doesNotMatch(workflow, /Connect-MgGraph|Invoke-MgGraphRequest|Install-Module Microsoft\.Graph|M365_ADMIN_CERT_PFX_BASE64|M365_ADMIN_APP_ID/);
+    }
 });
