@@ -86,6 +86,7 @@ Los estados de sesión son secretos de **GitHub Repository**, no secretos Wix ni
 ```bash
 gh secret set WIX_TPV_STORAGE_STATE_JSON --repo nachoortegazgz/marianmadridz
 gh secret set WIX_BOOKING_STORAGE_STATE_JSON --repo nachoortegazgz/marianmadridz
+gh secret set WIX_TPV_NON_STAFF_STORAGE_STATE_JSON --repo nachoortegazgz/marianmadridz
 ```
 
 - [ ] Generar ambos storage states desde `scripts/playwright-auth.mjs`, con sesiones QA separadas y autenticación mínima. No reutilizar la sesión de producción de un cliente.
