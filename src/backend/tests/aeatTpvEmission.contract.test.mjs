@@ -23,9 +23,9 @@ test("AEAT TPV fiscal ledger/outbox writer is disabled before any configuration 
 
 test("AEAT TPV writer uses the elevated secrets reader and defers unavailable configuration", async () => {
     const source = await readFile(sourceUrl, "utf8");
-    assert.match(source, /getItem\([\s\S]*?BUSINESS_COLLECTIONS\.MAPA_STAFF[\s\S]*?CONFIG_SISTEMA_FISCAL/);
-    assert.match(source, /catch \(error\) \{\s*return deferred\("AEAT_FISCAL_CONFIG_COLLECTION_UNAVAILABLE"/);
-    assert.match(source, /if \(!config\) return deferred\("AEAT_FISCAL_CONFIG_MISSING_OR_INCOMPLETE"/);
+    assert.match(source, /getFiscalIssuerConfig\\(traceId\\)/);
+    assert.match(source, /AEAT_FISCAL_CONFIG_UNAVAILABLE/);
+    assert.doesNotMatch(source, /CONFIG_SISTEMA_FISCAL|MapaStaff|getItem\\(/);
 });
 
 test("AEAT TPV writer defers zero-rate tax mapping and partial outbox failure", async () => {
