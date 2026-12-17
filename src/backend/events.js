@@ -3710,7 +3710,7 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                 failure.details = { failures: rawCaptureFailures.slice(0, 5) };
                 throw failure;
             }
-                        return result;
+            return result;
         },
     });
 }
