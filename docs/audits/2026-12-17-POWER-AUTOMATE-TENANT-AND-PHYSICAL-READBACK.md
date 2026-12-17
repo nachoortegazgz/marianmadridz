@@ -198,8 +198,8 @@ Esta revalidación sustituye cualquier afirmación anterior incompatible con las
 
 - Entorno único devuelto: Default-f1524d4e-8509-4e25-b280-dc69d338c1f5, nombre marianmadrid (default), estado Succeeded, usuario con isAdmin=true, isMember=true y agentAccess=read-write.
 - Inventario de flows en modo admin: 0 flows. PA-01..PA-05 no están desplegados ni activos.
-- Inventario de conexiones: 15 conexiones. La conexión SharePoint shared-sharepointonl-31f6443f-2ab9-41f5-ba3e-899f647339c7 pasó la prueba nativa del conector: HTTP 200. Esto acredita esa conexión delegada, no el grant app-only de Wix.
-- La conexión Power Platform Admin V2 aparece con estado Connected, pero el conector no declara una operación de prueba de conexión; no se considera validación funcional de sus permisos.
+- Inventario de conexiones: 15 conexiones. Las tres conexiones SharePoint (shared-sharepointonl-31f6443f-2ab9-41f5-ba3e-899f647339c7, shared-sharepointonl-289efe5e-af14-4196-ac15-6084ba6f580b y 56fe70fba34749dfb977f8c3d7df01ee) superaron la prueba nativa: HTTP 200 cada una. Dos muestran expirationTime anterior a la hora de la prueba, pero la autenticación delegada respondió correctamente; se registra la discrepancia del metadato sin calificarlas como fallidas. Esto no acredita el grant app-only de Wix.
+- Las dos conexiones Flow Management y la conexión Power Platform Admin V2 aparecen como Connected; esos conectores no declaran una operación TestConnection. Aun así, la enumeración administrativa de entornos y el inventario admin de flows se ejecutaron correctamente; este último devolvió 0 flows.
 - La lectura de las cuatro listas mediante SharePoint connector devolvió 0 filas y ninguna columna en la respuesta. No se puede certificar el esquema físico con ese resultado. No se insertaron filas de prueba.
 
 ### SharePoint — listas y ACL
@@ -218,7 +218,7 @@ Esta revalidación sustituye cualquier afirmación anterior incompatible con las
 
 1. Obtener lectura administrativa de columnas/índices/valores únicos y permisos de las cuatro listas; el conector actual no devuelve columnas cuando las listas están vacías.
 2. Verificar el grant app-only Sites.Selected con una identidad autorizada y confirmar por separado el permiso de sitio para la aplicación Wix.
-3. Revalidar la credencial de la conexión Power Platform Admin V2 y la autenticación de SharePoint después de su fecha de expiración declarada; el test HTTP 200 de la conexión SharePoint observada es evidencia puntual, no garantía permanente.
+3. Mantener monitorización de conexiones: las tres SharePoint pasan HTTP 200 actualmente, aunque dos timestamps expirationTime del inventario son anteriores a la prueba; investigar esa discrepancia con el propietario del entorno, sin recrear ni sustituir conexiones mientras sigan funcionando.
 4. No crear PA-01..PA-05 hasta cerrar esquema/ACL y revisar diseño, propietario, conexiones y estrategia de idempotencia. Mantenerlos inactivos hasta aceptación.
 5. Mantener backfill, captura RAW y entrega Graph bloqueados hasta aprobación de destino y prueba runtime sintética completa.
 
