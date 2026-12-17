@@ -48,7 +48,7 @@ El resolver puro `src/backend/exports/rawSharePointRouting.js` define diez domin
 | invoices | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas` |
 | documents | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos` |
 | inventory | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` |
-| labor | `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/Registros_Horarios_Mensuales` |
+| labor | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM` |
 
 Las rutas mensuales derivan de `occurredAt` y la zona horaria de la fuente, nunca del reloj del worker ni de `exportedAt`. Laboral conserva la jerarquía especial de año / `Registros_Horarios_Mensuales` / mes. No crear una novena raíz RAW ni aprovisionar las nomenclaturas antiguas `03_TPV_Ventas`, `04_Pagos`, `06_Cierres_Z`, etc.
 
@@ -57,16 +57,16 @@ Las rutas mensuales derivan de `occurredAt` y la zona horaria de la fuente, nunc
 Destino canónico: sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`.
 
 - **Raíces:** las ocho raíces funcionales están confirmadas por lectura delegada del 17/12/2026.
-- **QA bajo 08:** se verificaron siete dominios canónicos (`01_Reservas` a `07_Facturas)); falta `08_Documentos`. Se observaron particiones de año 2026/2027 y meses `2026/12`, `2027/01` en los siete dominios.
-- **QA bajo 06 y 07:** no están acreditados los subárboles `_QA_SINTETICO` de inventario y laboral.
+- **Árbol QA:** el usuario confirmó su eliminación y la lectura GET-only de la raíz no devolvió `_QA_SINTETICO`. No recrear carpetas QA.
+- **Rutas RAW:** las carpetas terminales canónicas bajo 08 y las rutas base de inventario 06 y laboral 07 fueron observadas. No se presume la existencia de todas las particiones año/mes.
 - **Históricos:** permanecen carpetas adicionales `06_Cierres_Z`, `09_Auditoria_Sistema` y `10_Documentos_Adjuntos`; no son destinos del router y no deben borrarse ni renombrarse sin inventario y aprobación.
-- **ACL:** lectura parcial solamente: `Integrantes` con `write` en 06, `read` en 08 y QA bajo 08; 07 solo mostró `Propietarios`. No se acredita un rol personalizado append-only efectivo.
+- **ACL:** lectura parcial solamente: `Integrantes` con `write` en 06 y `read` en 08; 07 solo mostró `Propietarios`. No se acredita un rol personalizado append-only efectivo.
 - **Graph app:** el consentimiento Entra `Sites.Selected` no acredita el grant de recurso `write` en el sitio. El grant app-only de Wix sigue sin verificación autoritativa.
 - **Power Automate:** los flujos `Wix Fiscal España` y `Gestor Wix Microsoft` fueron mencionados en exportación del usuario, pero su configuración/acciones/conexiones no han sido inspeccionadas aquí.
-- **Workflow de aprovisionamiento:** existe workflow protegido exact-drive; no hay evidencia de que se haya ejecutado ni de un read-back posterior completo.
+- **Workflow de aprovisionamiento QA:** retirado como no-op; no volver a ejecutarlo.
 - No usar acciones path-based contra la biblioteca predeterminada `Documentos` para provisionar `MarianMadrid_RegistroFiscal`.
 
-**Conclusión M365:** diseño y scripts presentes; árbol QA incompleto, ACL/grant app-only incompletos o no acreditados, y round-trip físico Wix → Graph → SharePoint no ejecutado. No habilitar escrituras.
+**Conclusión M365:** rutas físicas canónicas observadas; árbol QA eliminado; ACL/grant app-only incompletos o no acreditados; round-trip físico Wix → Graph → SharePoint no ejecutado. PA-01..PA-05 están diseñados pero no certificados en tenant. No habilitar escrituras.
 
 ## 5. Wix, CMS, runtime y fiscal
 
