@@ -164,6 +164,8 @@ jobs:
           console.log("- Result: " + report.result);
           console.log("- HTTP: " + report.tpvPageHttpStatus);
           console.log("- Business writes: " + report.businessWebMethodsInvoked);
+          console.log("- CMS Sandbox confirmed: " + report.safeQaAnnotation?.cmsSandboxConfirmed);
+          console.log("- Safe annotation: " + report.safeQaAnnotation?.markerFormat + "; writesEnabled=" + report.safeQaAnnotation?.writesEnabled);
           console.log("- QA-001 non-staff backend denial: executed=" + report.qa001.executed + "; passed=" + report.qa001.passed + "; outcome=" + report.qa001.outcome + "; FORBIDDEN=" + (report.qa001.forbidden === true) + "; requiresReconciliation=" + report.qa001.requiresReconciliation);
           console.log("- Session open / sale / payment / refund / Z: none");
           NODE
