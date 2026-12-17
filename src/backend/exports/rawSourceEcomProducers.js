@@ -45,14 +45,16 @@ function sourceTimestamp(event, subject) {
         event?.metadata?.timestamp,
         event?.createdAt,
         event?.timestamp,
-        subject?.createdDate,
-        subject?.createdAt,
+        // For a changed entity, updatedDate is a closer source timestamp
+        // than the entity's original creation date. eventTime still wins.
         subject?.updatedDate,
         subject?.updatedAt,
-        order?.createdDate,
-        order?.createdAt,
+        subject?.createdDate,
+        subject?.createdAt,
         order?.updatedDate,
         order?.updatedAt,
+        order?.createdDate,
+        order?.createdAt,
     ];
     const value = candidates.find((candidate) =>
         candidate !== undefined && candidate !== null && candidate !== ""
