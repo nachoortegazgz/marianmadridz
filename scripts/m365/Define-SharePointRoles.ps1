@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)][string]$ClientId,
     [string]$Tenant = 'marianmadrid.onmicrosoft.com',
     [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
-    [string]$GroupName = 'Integrantes',
+    [string]$GroupName = 'Integrantes de la Marian Madrid - Archivo de Cumplimiento',
     [switch]$Apply
 )
 
