@@ -103,5 +103,11 @@ test("EVENTS-REFUND-02 incomplete provider refunds remain retryable and cannot r
   const processor = source.slice(start, end);
   assert.match(processor, /if \(hasPendingRefundTransactions\)\s*\{\s*throw new Error\("REFUND_TRANSACTIONS_PENDING"\)/);
   assert.match(processor, /completedRefunds: sourceRefunds/);
-  assert.match(source, /captureEcomPaymentCore\(eventPayload, \{ eventType: eventType \}\)/);
+  const wrapperStart = source.indexOf("async function _runClaimedWixEvent");
+  const wrapperEnd = source.indexOf("\n// Wix Velo's documented module prefix", wrapperStart);
+  const wrapper = source.slice(wrapperStart, wrapperEnd);
+  const paymentCaptureIndex = wrapper.indexOf("captureEcomPaymentCore(eventPayload)");
+  const handlerIndex = wrapper.indexOf("const result = await handler(eventPayload)");
+  assert.ok(paymentCaptureIndex >= 0 && paymentCaptureIndex < handlerIndex,
+    "the native order payment event must be captured before a pending refund handler returns retryable");
 });
