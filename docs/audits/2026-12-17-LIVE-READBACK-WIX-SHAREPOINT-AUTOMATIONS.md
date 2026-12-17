@@ -181,3 +181,12 @@ Documentación oficial vigente consultada:
 - [Recurring Tasks](https://dev.wix.com/docs/overview/backend-services/recurring-tasks): scheduled jobs solo se ejecutan en la revisión publicada; los jobs de la revisión Test Site no corren.
 
 GetSiteContext actual: Editor, Velo enabled, Status Draft, updated 15-12-2026. No hay evidencia en esta sesión de publicación previa. La falta de markers/cron en este estado no demuestra un defecto del handler. No publicar ni ejecutar escrituras en Test Site: sus colecciones CMS no están aisladas de la revisión publicada. Confirmar con el propietario publicación previa y configuración Sandbox CMS antes de diseñar una prueba de Runtime. Mantener el reconciliador sin ejecutar.
+
+
+### Read-back de raíces y evidencia sintética en SharePoint — 17-12-2026
+
+- Sitio canónico resuelto con la conexión `marian@`; drives enumerados: `MarianMadrid_RegistroFiscal` y `Documentos`.
+- La raíz de `Documentos` devolvió 0 elementos. La raíz de `MarianMadrid_RegistroFiscal` devolvió las ocho raíces funcionales aprobadas.
+- En `08_Auditoria_y_Trazabilidad` hay cuatro carpetas y nueve archivos: dos `MM_QA_PERMISSION_PROBE*` y siete `SIM-E2E-20261217-01-*`. Se leyeron solo nombres/tipos/tamaños; no se descargó ni inspeccionó contenido. No se movieron ni eliminaron.
+- `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` contiene los ocho dominios. `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw` contiene `Movimientos_Fuente`. `07_Laboral_RD8_2019` contiene `01_Fuentes_Atomicas_Raw` y `2026`.
+- No se encontró una carpeta `_QA_SINTETICO` en la raíz de la biblioteca. La presencia de ficheros de evidencia bajo 08 no demuestra que tengan ACL aislada ni que sean entregas RAW.
