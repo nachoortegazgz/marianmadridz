@@ -2561,7 +2561,7 @@ async function processOrderRefundTransactions(
     // the pending state explicitly; a later native order event will reconcile
     // any transaction that has not reached a terminal provider status yet.
     return {
-        completedRefundCount: completedRefunds.length,
+        completedRefundCount: sourceRefunds.length,
         completedRefunds: sourceRefunds,
         pendingRefundTransactions: hasPendingRefundTransactions,
     };
