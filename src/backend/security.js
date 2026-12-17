@@ -2,10 +2,12 @@
 MODULE: backend/security.js
 RESPONSIBILITY: legacy site-role helpers, TPV identity attribution and
 distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
-TPV WebMethod authorization is enforced separately by Permissions.SiteMember
-and requireStaffCollaboratorAccess(); manager-only operations add
-requireMarianManager(). getTpvIdentityContext() resolves active USER/MEMBER
-tokens for attribution and is not an authorization substitute.
+TPV WebMethods use Permissions.Anyone only as transport; server authorization
+uses requireTpvStaffCollaboratorAccess() against connected Bookings Staff;
+manager-only TPV operations add requireTpvMarianManager(). Legacy non-TPV staff
+methods retain requireStaffCollaboratorAccess() and requireMarianManager().
+getTpvIdentityContext() resolves active USER/MEMBER tokens for attribution and
+is not an authorization substitute.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
 storage failures fail closed.
 */
@@ -26,7 +28,9 @@ import {
 
 import {
     findStaffByContactId,
+    findStaffByMemberIdentity,
     findStaffByResourceId,
+    findStaffByWixUserId,
     listStaff,
 } from "backend/staff";
 
@@ -555,6 +559,29 @@ export async function isEstilista(traceId = null) {
     return _readStaffRole(staff) === ROL_WEBSITE.ESTILISTA;
 }
 
+async function _resolveStaffByWixUserId(wixUserId, traceId = null) {
+    const id = _safeString(wixUserId);
+    if (!id) return null;
+
+    const candidate = await findStaffByWixUserId(id, traceId);
+    if (!candidate) {
+        await _throwIfAllStaffIdentitiesDisconnected(traceId);
+        return null;
+    }
+    if (!candidate.resourceId ||
+        candidate.wixUserId !== id ||
+        candidate.identityStatus !== "CONNECTED") {
+        log.warn("Bookings Wix user identity mismatch", {
+            traceId,
+            resourceId: candidate.resourceId || null,
+        });
+        return null;
+    }
+    // findStaffByWixUserId performs a fresh exact Wix API filter on every call,
+    // including the CONNECTED status and duplicate detection; do not use cache.
+    return candidate;
+}
+
 async function _resolveStaffCollaboratorContext(traceId = null) {
     const memberInfo = await _getCurrentMemberInfo(traceId);
     if (!memberInfo?.memberId) {
@@ -641,15 +668,15 @@ export async function requireAdmin(traceId = null) {
 /**
  * Resolves the active Wix subject for TPV attribution and rate limiting.
  * This is not the TPV authorization boundary: WebMethods additionally use
- * Permissions.SiteMember and requireStaffCollaboratorAccess(); manager-only
- * operations also require requireMarianManager(). Do not use this helper
+ * Permissions.Anyone as transport and requireTpvStaffCollaboratorAccess(); manager-only
+ * TPV operations also require requireTpvMarianManager(). Do not use this helper
  * alone to authorize an economic or administrative operation.
  */
 function _createTpvAuthenticationRequiredError(traceId, cause = null) {
     const error = new Error("TPV_AUTHENTICATION_REQUIRED");
     error.code = "TPV_AUTHENTICATION_REQUIRED";
     error.traceId = traceId || null;
-    if (cause?.code) error.causeCode = String(cause.code);
+    if (cause) error.causeCode = String(cause?.code || "TOKEN_INFO_UNAVAILABLE");
     return error;
 }
 
@@ -694,6 +721,7 @@ export async function getTpvIdentityContext(traceId = null) {
         rolWebsite: null,
         contactId: null,
         memberId: subjectType === "MEMBER" ? subjectId : null,
+        wixUserId: subjectType === "USER" ? subjectId : null,
         staffRecordId: null,
         isCollaborator: null,
         identityKind: subjectType,
@@ -705,12 +733,109 @@ export async function getTpvIdentityContext(traceId = null) {
 }
 
 // Test harness resets the mocked ControlOperativo store directly.
+/**
+ * TPV-only authorization context. This is intentionally separate from the
+ * legacy member-only staff guard used by non-TPV WebMethods.
+ *
+ * MEMBER: token subjectId must equal the current memberId and the member must
+ * match a CONNECTED Bookings Staff record by memberId + contactId.
+ * USER: token subjectId must match a CONNECTED Bookings Staff wixUserId.
+ */
+async function _resolveTpvStaffCollaboratorContext(traceId = null) {
+    let identity;
+    try {
+        identity = await getTpvIdentityContext(traceId);
+    } catch (error) {
+        if (error?.code === "TPV_AUTHENTICATION_REQUIRED" && !error?.causeCode) {
+            return { identity: null, memberInfo: null, staff: null };
+        }
+        throw error;
+    }
+
+    if (!identity?.identityResolved) {
+        return { identity: null, memberInfo: null, staff: null };
+    }
+
+    if (identity.subjectType === "USER") {
+        const staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
+        return { identity, memberInfo: null, staff };
+    }
+
+    if (identity.subjectType !== "MEMBER") {
+        return { identity: null, memberInfo: null, staff: null };
+    }
+
+    const memberInfo = await _getCurrentMemberInfo(traceId);
+    if (!memberInfo?.memberId || memberInfo.memberId !== identity.subjectId) {
+        return { identity, memberInfo, staff: null };
+    }
+
+    const staff = await findStaffByMemberIdentity(
+        memberInfo.memberId,
+        memberInfo.contactId,
+        traceId
+    );
+    return { identity, memberInfo, staff };
+}
+
+export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
+    const { identity, memberInfo, staff } = await _resolveTpvStaffCollaboratorContext(traceId);
+    const authenticated = identity?.identityResolved === true;
+    const roleWebsite = _readStaffRole(staff);
+    const authorized = Boolean(
+        authenticated &&
+        staff &&
+        ALLOWED_STAFF_ROLES.includes(roleWebsite)
+    );
+    return Object.freeze({
+        authenticated,
+        authorized,
+        identityType: identity?.subjectType || null,
+        subjectId: identity?.subjectId || null,
+        memberId: identity?.subjectType === "MEMBER" ? memberInfo?.memberId || null : null,
+        wixUserId: identity?.subjectType === "USER" ? identity?.subjectId || null : null,
+        contactId: authorized ? staff.contactId || memberInfo?.contactId || null : null,
+        resourceId: authorized ? staff.resourceId : null,
+        staffMemberId: authorized ? staff.staffMemberId : null,
+        displayName: authorized ? staff.displayName : null,
+        roleWebsite: authorized ? roleWebsite : null,
+    });
+}
+
+function _createTpvStaffAccessError(code, traceId) {
+    const message = code === "UNAUTHORIZED"
+        ? "Se requiere una identidad Wix autenticada."
+        : "Se requiere una identidad USER/MEMBER vinculada a Bookings Staff y con rol permitido.";
+    const error = new Error(message);
+    error.code = code;
+    error.traceId = traceId || null;
+    error.meta = { traceId: traceId || null };
+    return error;
+}
+
+export async function requireTpvStaffCollaboratorAccess(traceId = null) {
+    const context = await getTpvStaffCollaboratorAccessContext(traceId);
+    if (!context.authenticated) {
+        throw _createTpvStaffAccessError("UNAUTHORIZED", traceId);
+    }
+    if (!context.authorized) {
+        throw _createTpvStaffAccessError("FORBIDDEN", traceId);
+    }
+    return context;
+}
+
+export async function requireTpvMarianManager(traceId = null) {
+    const context = await getTpvStaffCollaboratorAccessContext(traceId);
+    if (context.authorized !== true || context.roleWebsite !== ROL_WEBSITE.ADMIN) {
+        throw _createAccessDeniedError("MARIAN_MANAGER");
+    }
+    return true;
+}
+
 export async function requireMarianManager(traceId = null) {
     const authorized = await isAdmin(traceId);
-
     if (!authorized) {
         throw _createAccessDeniedError("MARIAN_MANAGER");
     }
-
     return true;
 }
