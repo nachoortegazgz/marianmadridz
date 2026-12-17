@@ -149,12 +149,12 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 - Laboral: 07/2026/Registros_Horarios_Mensuales existe y está vacío; no hay MM. 07/01_Fuentes_Atomicas_Raw es legacy vacío y no se usa.
 - No existen listas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter ni MM_IntegrationHealth.
 - Wix RawSourceOutbox count con consistentRead=true: 0. El código de outbox actual sigue filtrando synthetic-qa; endpoint GET-only para PA-02 no desplegado.
-- Herramientas ChatGPT disponibles: Wix, SharePoint y GitHub; no hay acciones invocables de Power Automate Management / Power Platform Admin. La búsqueda de plugin Power Automate no encontró conector instalable.
-- Flujos PA-01..PA-05 y flujos históricos tenant siguen sin inventario/definición y no se han creado/editado. La conciliación end-to-end no está certificada.
+- Herramientas disponibles: Wix, SharePoint, GitHub y FlowStudio Power Automate. La lectura administrativa de entornos y flows funciona; el inventario actual del entorno Default devuelve 0 flows. update_live_flow permite crear, pero no se ha invocado.
+- PA-01..PA-05 no están desplegados ni activos; el inventario admin devuelve 0 flows. Los nombres históricos no aparecen en el entorno Default. No se han creado/activado flujos nuevos; la conciliación end-to-end no está certificada.
 
 Auditoría: docs/audits/2026-12-17-POWER-AUTOMATE-TENANT-AND-PHYSICAL-READBACK.md.
 
-Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crear particiones mensuales, listas ni flows como workaround.
+Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crear particiones, listas ni flows como workaround ni desplegar PA-01..PA-05 hasta cerrar esquema/ACL y aprobación.
 
 
 ## Addendum — auditoría ACL y captura RAW (17-12-2026)
@@ -225,7 +225,7 @@ Informe detallado: [SESSION-CLOSEOUT-2026-12-17.md](audits/SESSION-CLOSEOUT-2026
 - Read-back SharePoint confirmó grants directos write para admin@marianmadrid.es y marian@marianmadrid.onmicrosoft.com en raíz de biblioteca, ocho carpetas funcionales y ocho carpetas RAW terminales. Esto no certifica ACL efectiva de todos los descendientes ni permisos app-only.
 - Dos archivos probe (MM_QA_PERMISSION_PROBE_20261217.txt y MM_QA_PERMISSION_PROBE_PRIMARY_20261217.txt) siguen pendientes: el borrado devolvió 404 y el listado posterior los mostró presentes. No declarar limpieza completada.
 - La enumeración recursiva recibió 429 con Retry-After 62; la auditoría de ACL de descendientes queda pendiente.
-- Power Automate: cinco blueprints en repo; sin acceso administrativo Power Platform desde esta sesión. No se ha inspeccionado ni modificado ningún flow; las cuatro listas técnicas no están acreditadas.
+- Power Automate: cinco blueprints en repo; FlowStudio expone administración de entorno y flows. El inventario admin actual devuelve 0 flows. Las cuatro listas técnicas existen y están vacías; sus columnas/Choices se han leído dinámicamente, pero Indexed/EnforceUniqueValues y ACL por lista siguen sin verificar.
 - Entorno objetivo confirmado: marianmadrid (default), Default-f1524d4e-8509-4e25-b280-dc69d338c1f5, Europe.
 - Whenever MM · SharePoint QA bridge (read-only) permanece guardado, versión 1, sin publicar, sin ejecutar y con conexión SharePoint en setup-required. Error OAuth AADSTS70011 por mezcla de .default y scopes explícitos. Alternativa OneDrive descartada por scopes read-write excesivos.
 - El usuario confirma que wix-marianmadrid-capa3-sync tiene secreto configurado; no se inspeccionó ni se leyó el valor y no hay cliente API Power Platform ejecutable en esta sesión.
@@ -298,7 +298,7 @@ RELEASE = NO-GO
 - Offline Gate A: PASS para el SHA de PR indicado.
 - Wix Preview read-only Gate B: NOT RUN; GitHub connector no expone `workflow_dispatch` y no se dispone de navegador Preview en esta ejecución.
 - Wix synthetic-write Gate C: NOT RUN; no crear reservas, cobros ni datos comerciales reales.
-- M365 Gate D: GET-only parcial; estructura y asignaciones seleccionadas re-leídas. ACL completa, Power Automate y round-trip Graph permanecen NOT VERIFIED.
+- M365 Gate D: GET-only parcial; inventario PA (0 flows), conexiones y estructura de listas re-leídos. ACL completa por lista, Sites.Selected app-only y round-trip Graph permanecen NOT VERIFIED.
 - Mantener `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, escritores fiscales/comerciales/laborales cerrados y `RELEASE: NO-GO`.
 
 ## Addendum — revalidación conectada y corrección ACL (17-12-2026)
