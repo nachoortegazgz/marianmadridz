@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getTpvIdentityContext, requireStaffCollaboratorAccess } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { validateSaleDraft } from "backend/tpv/tpvValidation";
 import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/tpv/tpvEnvelope";
@@ -122,11 +122,11 @@ function buildSaleReadiness(prepared, validated) {
  * calculation. Client-supplied prices, taxes and totals are deliberately ignored.
  */
 export const validarVentaBorrador = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             assertTpvPaymentMethodsSupported(venta?.pagos);
@@ -801,7 +801,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
         let customerContactId = null;
         let operatorResourceId = null;
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
@@ -1187,18 +1187,18 @@ export async function registrarVentaCore(input = {}, deps = {}) {
 }
 
 export const registrarVenta = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => registrarVentaCore(input)
 );
 
 export const registrarCobroVentaPendiente = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-collect");
         let paymentIntentPersisted = false;
         let requiresReconciliation = false;
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             await enforceTpvRateLimit(operator.operatorId, traceId);
@@ -1417,13 +1417,13 @@ export const registrarCobroVentaPendiente = webMethod(
 );
 
 export const cancelarVentaPendienteTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-cancel");
         let cancellationIntentPersisted = false;
         let requiresReconciliation = false;
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId);
             const saleId = String(input.saleId || "").trim();
@@ -1586,11 +1586,11 @@ export const cancelarVentaPendienteTPV = webMethod(
 );
 
 export const obtenerEstadoVentaTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-readback");
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const idempotencyKey = String(input.idempotencyKey || "").trim();
