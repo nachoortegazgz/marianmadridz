@@ -1,9 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const controller = await readFile(new URL("../../pages/ZONA MARIAN.gn7mx.js", import.meta.url), "utf8");
-const widget = await readFile(new URL("../../../#htmlAdmin.txt", import.meta.url), "utf8");
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..", "..", "..");
+const controller = await readFile(join(root, "src", "pages", "ZONA MARIAN.gn7mx.js"), "utf8");
+const widget = await readFile(join(root, "#htmlAdmin.txt"), "utf8");
 
 test("Zona Marian exposes the protected read-only RAW parity WebMethod through the authenticated bridge", () => {
   assert.match(controller, /verifyRawSourceParity/);
