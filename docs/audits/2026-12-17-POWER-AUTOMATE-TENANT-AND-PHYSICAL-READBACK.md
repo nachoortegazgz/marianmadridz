@@ -229,3 +229,11 @@ Esta revalidación sustituye cualquier afirmación anterior incompatible con las
 Read-back directo de las diez rutas canónicas en MarianMadrid_RegistroFiscal, usando el drive ID explícito. Resultado: ocho dominios RAW más Inventario y Laboral tienen la carpeta 2026/12 creada y vacía. En los ocho dominios RAW, cada carpeta 2026 contiene únicamente 12; cada carpeta 12 tiene childCount=0. Inventario Movimientos_Fuente/2026/12 y Laboral 2026/Registros_Horarios_Mensuales/12 también tienen childCount=0. No se crearon ni modificaron carpetas durante esta lectura.
 
 Por tanto, el bloqueo de particiones mensuales ya no es 2026/12: esa partición existe. La siguiente partición pendiente indicada en el plan es 2027/01, que no aparece en las raíces consultadas. No se crea automáticamente y su aprovisionamiento sigue sujeto a la aprobación del operador.
+
+## Addendum de ACL laboral — 17-12-2026
+
+Read-back directo de permisos efectivos de carpetas en MarianMadrid_RegistroFiscal:
+- 08_Auditoria_y_Trazabilidad y su subcarpeta 01_Fuentes_Atomicas_Raw muestran Integrantes con read y Propietarios con owner. En el subárbol RAW esas asignaciones se heredan.
+- La raíz 07_Laboral_RD8_2019 no muestra una asignación de Integrantes; sí muestra Propietarios con owner, dos concesiones directas write (admin@marianmadrid.es y marian@marianmadrid.onmicrosoft.com) y un enlace existingAccess con rol read. No se puede asumir que ese enlace sustituye la asignación del grupo.
+- Define-SharePointRoles.ps1 ya incluye 07_Laboral_RD8_2019 y en modo Apply agregaría Read a Integrantes si falta, retirando solo los roles amplios/prohibidos del grupo. No se ejecutó -Apply; no se modificaron ACL.
+- La presencia de dos permisos directos write en la raíz laboral debe contrastarse con el modelo de administración, pero no se retiraron. El script no concede ni revoca esos permisos individuales.
