@@ -809,19 +809,18 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
       summary: { refunded: { amount: "10.00" } },
     }],
   };
-  const partialRefund = await events.wixEcom_onOrderPaymentStatusUpdated({
-    metadata: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2" },
-    data: {
-      order: { ...activeOrder, paymentStatus: "PARTIALLY_REFUNDED" },
-      previousPaymentStatus: "PAID",
-    },
-  });
-  assert.equal(partialRefund.status, "OK");
-  assert.equal(partialRefund.completedRefundCount, 1);
-  assert.equal(partialRefund.pendingRefundTransactions, true);
-  assert.equal(partialRefund.completedRefunds.length, 1);
-  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 2,
-    "the succeeded refund transaction must be recorded while the sibling PSP transaction remains pending");
+  await assert.rejects(
+    events.wixEcom_onOrderPaymentStatusUpdated({
+      metadata: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2" },
+      data: {
+        order: { ...activeOrder, paymentStatus: "PARTIALLY_REFUNDED" },
+        previousPaymentStatus: "PAID",
+      },
+    }),
+    /REFUND_TRANSACTIONS_PENDING/
+  );
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 1,
+    "a refund with any unresolved provider transaction must not append a fiscal correction");
 
   activeOrderTransactions.refunds[0].transactions[1].refundStatus = "FAILED";
   const completed = await events.wixEcom_onOrderUpdated({
