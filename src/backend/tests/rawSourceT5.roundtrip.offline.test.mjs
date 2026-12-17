@@ -27,22 +27,23 @@ function response(status, body, bytes) {
 function graphHarness({ mismatch = false, missing = false } = {}) {
   const calls = [];
   const files = new Map();
-  const folders = new Map([["root", "root"]]);
+  const folders = new Map([["root", { parentId: null, name: "root" }]]);
   let folderId = null;
   const provisionPath = (relativePath) => {
     const parts = String(relativePath).split("/").filter(Boolean);
     const pathSegments = [parts[0], "_QA_SINTETICO", ...parts.slice(1)];
-    let parent = "root";
+    let parentId = "root";
     for (const name of pathSegments) {
-      const key = parent + "/" + name;
-      let id = folders.get(key);
+      let id = [...folders.entries()].find(([, node]) =>
+        node.parentId === parentId && node.name === name
+      )?.[0];
       if (!id) {
-        id = "folder-" + pathSegments.slice(0, pathSegments.indexOf(name) + 1).join("-");
-        folders.set(key, id);
+        id = "folder-" + String(folders.size);
+        folders.set(id, { parentId, name });
       }
-      parent = id;
+      parentId = id;
     }
-    folderId = parent;
+    folderId = parentId;
     return folderId;
   };
   const fetchFn = async (url, options = {}) => {
@@ -56,12 +57,9 @@ function graphHarness({ mismatch = false, missing = false } = {}) {
     if (url.includes("/children?")) {
       const match = url.match(/items\/([^/]+)\/children/);
       const parentId = decodeURIComponent(match?.[1] || "");
-      const entry = [...folders.entries()].find(([key, id]) => id === parentId);
-      const prefix = entry ? entry[0] : "";
       const children = [...folders.entries()]
-        .filter(([key]) => key.startsWith(prefix ? prefix + "/" : "") &&
-          key.slice(prefix ? prefix.length + 1 : 0).split("/").length === 1)
-        .map(([key, id]) => ({ id, name: key.split("/").at(-1), folder: {} }));
+        .filter(([, node]) => node.parentId === parentId)
+        .map(([id, node]) => ({ id, name: node.name, folder: {} }));
       return response(200, { value: children });
     }
     if (method === "PUT" && url.includes("/root:/")) {
