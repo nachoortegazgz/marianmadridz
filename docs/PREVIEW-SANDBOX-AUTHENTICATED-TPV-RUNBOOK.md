@@ -49,12 +49,13 @@ npm ci --ignore-scripts --include=dev --no-audit --no-fund
 $env:WIX_TPV_TARGET = "preview"
 $env:WIX_PREVIEW_URL = "https://www.marianmadrid.es/tpv?rc=test-site"
 $env:WIX_TPV_PAGE_PATH = "/tpv"
-$env:WIX_TPV_E2E_MODE = "read-only"\n# Solo para escrituras QA, después de comprobar CMS > Advanced Settings > Sandbox:\n# $env:WIX_TPV_CMS_SANDBOX_CONFIRMED = "YES"
+$env:WIX_TPV_E2E_MODE = "read-only"
+$env:WIX_TPV_CMS_SANDBOX_CONFIRMED = "YES" # confirmado por el propietario; no habilita escrituras por sí solo
 $env:WIX_STORAGE_STATE_PATH = "C:\secure\marianmadrid-qa-storage-state.json"
 $env:WIX_TPV_E2E_REPORT = ".\artifacts\wix-published-site-tpv-e2e-report.json"
 $env:PLAYWRIGHT_MODULE_ROOT = (npm root)
 $env:WIX_TPV_ENVIRONMENT = "WIX_EDITOR_PREVIEW"
-$env:WIX_TPV_DATA_ENVIRONMENT = "WIX_PREVIEW_CMS_UNVERIFIED"
+$env:WIX_TPV_DATA_ENVIRONMENT = "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED"
 New-Item -ItemType Directory -Force .\artifacts | Out-Null
 node .\scripts\wix-published-site-tpv-e2e.mjs
 ```
