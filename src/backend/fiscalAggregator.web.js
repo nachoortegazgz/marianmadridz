@@ -13,14 +13,12 @@ CAMBIOS DE ALINEACION v5015-ALIGNED (respecto a v5009-FISCAL-V20.1):
   ALN-01: COLLECTIONS alias eliminado. Uso de BUSINESS_COLLECTIONS.
   ALN-02: wixData.query(...).find({ suppressAuth, consistentRead }) ->
           dalQuery(...).find(). Cero suppressAuth.
-  ALN-03: _getBusinessTaxId lee BUSINESS_COLLECTIONS.MAPA_STAFF.
-          El singleton CONFIG_SISTEMA se mantiene como
-          unica fuente canonica del NIF emisor.
+  ALN-03: _getBusinessTaxId lee issuer.taxId desde MM_FISCAL_ISSUER_CONFIG
+          en Wix Secrets Manager; no consulta MapaStaff.
   ALN-04: Paginacion: hasNext()/next() del QueryBuilder de dataAccess son
           funciones compatibles con la firma original. next() es async y
           se awaita como en el original.
-  ALN-05: MOVEMENT_TYPE (REEMBOLSO/PROPINA/AJUSTE) y RECORD_TYPE
-          (CONFIG_SISTEMA) sin cambios: coinciden con v12.0.
+  ALN-05: MOVEMENT_TYPE (REEMBOLSO/PROPINA/AJUSTE) coincide con v12.0.
   ALN-06: SDK_CONFIG.JOBS.FISCAL_DAILY_MAX_PAGES y TIMEOUTS.CMS_MS se
           mantienen desde internalConfig v12.0.
 
