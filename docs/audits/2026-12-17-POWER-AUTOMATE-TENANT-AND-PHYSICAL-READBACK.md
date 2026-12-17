@@ -200,7 +200,7 @@ Esta revalidación sustituye cualquier afirmación anterior incompatible con las
 - Inventario de flows en modo admin: 0 flows. PA-01..PA-05 no están desplegados ni activos.
 - Inventario de conexiones: 15 conexiones. Las tres conexiones SharePoint (shared-sharepointonl-31f6443f-2ab9-41f5-ba3e-899f647339c7, shared-sharepointonl-289efe5e-af14-4196-ac15-6084ba6f580b y 56fe70fba34749dfb977f8c3d7df01ee) superaron la prueba nativa: HTTP 200 cada una. Dos muestran expirationTime anterior a la hora de la prueba, pero la autenticación delegada respondió correctamente; se registra la discrepancia del metadato sin calificarlas como fallidas. Esto no acredita el grant app-only de Wix.
 - Las dos conexiones Flow Management y la conexión Power Platform Admin V2 aparecen como Connected; esos conectores no declaran una operación TestConnection. Aun así, la enumeración administrativa de entornos y el inventario admin de flows se ejecutaron correctamente; este último devolvió 0 flows.
-- La lectura de las cuatro listas mediante SharePoint connector devolvió 0 filas y ninguna columna en la respuesta. No se puede certificar el esquema físico con ese resultado. No se insertaron filas de prueba.
+- Las cuatro listas devuelven 0 filas. Aunque read_live_table no devuelve columnas cuando están vacías, el esquema dinámico de SharePoint PatchItem.item sí resolvió columnas, tipos, required y Choices: Events 15 columnas físicas, Reconciliation 9, DeadLetter 11 y Health 10. Title es required en las cuatro; las claves idempotentes aparecen opcionales. No se exponen Indexed/EnforceUniqueValues ni ACL por lista. Result carece de MISSING_IN_WIX_OUTBOX, CHECKSUM_UNVERIFIED, CHECKSUM_MISMATCH y DUPLICATE frente al plan; Domain contiene además rejected. No se insertaron filas.
 
 ### SharePoint — listas y ACL
 
@@ -216,7 +216,7 @@ Esta revalidación sustituye cualquier afirmación anterior incompatible con las
 
 ### Próximas acciones y gates
 
-1. Obtener lectura administrativa de columnas/índices/valores únicos y permisos de las cuatro listas; el conector actual no devuelve columnas cuando las listas están vacías.
+1. Verificar Indexed/EnforceUniqueValues y ACL efectiva por lista; resolver la divergencia de Choice Result (cuatro valores ausentes) y la categoría Domain=rejected antes de desplegar PA.
 2. Verificar el grant app-only Sites.Selected con una identidad autorizada y confirmar por separado el permiso de sitio para la aplicación Wix.
 3. Mantener monitorización de conexiones: las tres SharePoint pasan HTTP 200 actualmente, aunque dos timestamps expirationTime del inventario son anteriores a la prueba; investigar esa discrepancia con el propietario del entorno, sin recrear ni sustituir conexiones mientras sigan funcionando.
 4. No crear PA-01..PA-05 hasta cerrar esquema/ACL y revisar diseño, propietario, conexiones y estrategia de idempotencia. Mantenerlos inactivos hasta aceptación.
