@@ -105,7 +105,7 @@ jobs:
             throw 'QA folder provisioning postcondition failed. Inspect the sanitized artifact; do not enable RAW capture.'
           }
           "## SharePoint QA folder provisioning" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "- Mode: `$($report.Mode)`" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Mode: $($report.Mode)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- Library: $($report.Library)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- Verified roots: $($report.VerifiedRootCount)/8" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "- Verified QA paths: $($report.VerifiedPathCount)/$($report.ExpectedPathCount)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
