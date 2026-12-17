@@ -14,6 +14,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($VerifyOnly -and $Mode -eq 'Apply') { throw 'Usa -Mode VerifyOnly o -Mode Apply, no ambos.' }
 $apply = ($Mode -eq 'Apply') -and -not $VerifyOnly
+if ($VerifyOnly) { $Mode = 'VerifyOnly' }
 $TenantId = 'f1524d4e-8509-4e25-b280-dc69d338c1f5'
 $SiteId = 'marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba'
 $DriveId = 'b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'
@@ -263,7 +264,7 @@ foreach ($monthPath in $Months) {
     }
 }
 
-$create = -not $VerifyOnly
+$create = $apply
 # Validate all eight existing functional roots without ever creating a root.
 $rootResults = foreach ($rootName in $FunctionalRoots) {
     $folder = Get-ChildFolder -ParentId ([string]$root.id) -Name $rootName
@@ -311,4 +312,4 @@ Write-Output $json
 if ($missingRoots.Count -gt 0 -or $missing.Count -gt 0 -or @($legacyResults | Where-Object { $_.Status -eq 'LEGACY_NAME_MISMATCH' }).Count -gt 0) {
     throw 'Faltan raíces funcionales o rutas RAW QA. Revisa el informe; no se han creado raíces de negocio ni modificado ACL.'
 }
-Write-Host 'OK: ocho raíces funcionales y diez rutas RAW QA canónicas verificadas. Los alias QA permitidos se han renombrado sin eliminar contenido; no se han modificado ACL.' -ForegroundColor Green
+Write-Host 'OK: ocho raíces físicas, diez dominios lógicos y particiones RAW QA canónicas verificadas. Los alias QA autorizados se han renombrado sin eliminar contenido; no se han modificado ACL.' -ForegroundColor Green
