@@ -86,3 +86,24 @@ Matriz de captura inicial:
 No conectar todavía los handlers ni habilitar ningún writer. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`. No modificar Wix, SharePoint, Power Automate, ACL, secretos, automatizaciones, webhooks ni datos. No activar el exportador C3 como sustituto raw. No ejecutar pagos ni reservas de prueba en producción.
 
 **Cierre de fase:** queda completada la fase de descubrimiento y diseño contractual de los tres dominios iniciales. La fase P0 de captura raw no queda completada hasta obtener fixtures auténticos, aprobar schemas de payload y superar el round-trip sintético Wix → almacenamiento → read-back/hash.
+
+
+## Addendum de implementación — 2026-12-17
+
+El estado de wiring descrito en el corte 2026-12-13 ha evolucionado. La búsqueda de código actual encuentra productores parciales:
+- eCommerce Orders/payment status desde el wrapper de claims de events.js;
+- refunds como snapshots separados tras la resolución de Order Transactions;
+- bookingSaga para la creación de reservas propias;
+- TPV ventas confirmadas y cierres Z;
+- fichajes laborales.
+
+La PR #1446 adelanta la captura de eventos eCommerce originales al interior del claim y antes del handler de negocio, añade ORDER_CANCELED y captura todos los estados de ORDER_PAYMENT_STATUS_UPDATED conservando el ID/tipo original. El evento payment-status se clasifica como fuente Orders, no como una fila OrderTransactions. La captura sigue siendo best-effort.
+
+No se considera cerrado:
+- los eventos nativos Booking Created/Confirmed/Rescheduled/Canceled completos;
+- los productores de facturas, inventario y documentos;
+- Cashier Payment Event / Refund Created / Refund Updated;
+- fixtures auténticos de Wix Runtime, insert/read-back y conciliación SharePoint;
+- la autorización de captura sintética local y el deploy verificado.
+
+Los gates continúan cerrados. Esta actualización no habilita escritores ni cambia el criterio NO-GO.
