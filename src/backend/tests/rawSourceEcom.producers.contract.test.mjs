@@ -148,6 +148,19 @@ test("uses the source record timestamp when the Wix event envelope has no timest
   assert.equal(h.events[0].occurredAtSource, "source_event");
 });
 
+test("changed order events prefer the source updatedDate over original createdDate", async () => {
+  const h = harness();
+  await captureEcomOrderCore({
+    metadata: { id: "wix-event-order-updated" },
+    data: { order: {
+      id: "order-updated",
+      createdDate: "2026-12-01T08:00:00.000Z",
+      updatedDate: "2026-12-16T12:30:00.000Z",
+    } },
+  }, { ...h.deps, eventType: "ORDER_UPDATED" });
+  assert.equal(h.events[0].occurredAt, "2026-12-16T12:30:00.000Z");
+});
+
 test("invalid source timestamp is rejected instead of silently replaced by worker time", async () => {
   const h = harness();
   const result = await captureEcomOrderCore({
