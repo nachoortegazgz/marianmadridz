@@ -171,3 +171,13 @@ Seguimiento: issue #523 (P1). Mantener RELEASE NO-GO.
 - `RAW_CANONICAL_ALLOWED_PATHS` solo permite subárboles bajo raíces 08, 06 y 07. No aparecen `RAW_QA_SITE_ID`, `RAW_QA_DRIVE_ID` ni un destino de biblioteca `Documents` en el backend.
 - `SYNTHETIC_QA_ROOT = _QA_SINTETICO` permanece como ruta heredada exclusiva de C3; el comentario de código indica expresamente que RAW no la usa. C3 sigue fuera de alcance y bloqueada.
 - Los valores de Secrets Manager no se han leído. Los IDs constantes canónicos y el nombre de biblioteca no demuestran que los secretos Runtime, el token app-only o el grant efectivo estén correctos. `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RAW_SOURCE_CAPTURE_MODE=disabled` permanecen activos.
+
+
+### Modelo de ejecución Wix Editor — bloqueo de Runtime
+
+Documentación oficial vigente consultada:
+- [Events](https://dev.wix.com/docs/overview/backend-services/events): Velo backend event handlers de Wix Editor/Wix Studio solo se disparan en el sitio publicado, no en Preview.
+- [Test Site Considerations](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/test-sites/test-site-considerations): el handler del Test Site requiere que el sitio se haya publicado al menos una vez. La revisión Test Site y la publicada comparten una única base de colecciones CMS.
+- [Recurring Tasks](https://dev.wix.com/docs/overview/backend-services/recurring-tasks): scheduled jobs solo se ejecutan en la revisión publicada; los jobs de la revisión Test Site no corren.
+
+GetSiteContext actual: Editor, Velo enabled, Status Draft, updated 15-12-2026. No hay evidencia en esta sesión de publicación previa. La falta de markers/cron en este estado no demuestra un defecto del handler. No publicar ni ejecutar escrituras en Test Site: sus colecciones CMS no están aisladas de la revisión publicada. Confirmar con el propietario publicación previa y configuración Sandbox CMS antes de diseñar una prueba de Runtime. Mantener el reconciliador sin ejecutar.
