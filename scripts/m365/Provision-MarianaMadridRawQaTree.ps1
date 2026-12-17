@@ -43,6 +43,15 @@ $RawDomains = @(
     '08_Documentos'
 )
 
+# Contract guard: eight approved operational folders under 08, plus isolated
+# inventory (06) and labor (07) routes. Never rename or move historical folders.
+if ($RawDomains.Count -ne 8 -or @($RawDomains | Select-Object -Unique).Count -ne 8) {
+    throw 'El mapa raw aprobado debe contener exactamente ocho dominios únicos bajo 08.'
+}
+if (@($AuthorizedRoots | Select-Object -Unique).Count -ne 3) {
+    throw 'El aprovisionador solo puede crear QA bajo las raíces autorizadas 06/07/08.'
+}
+
 if ($AdminAppId -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
     throw 'AdminAppId debe ser el ClientId GUID de la aplicación administrativa app-only.'
 }
