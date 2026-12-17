@@ -38,7 +38,7 @@ Las ocho carpetas terminales 01–08 de operaciones pertenecen a la raíz 08; in
 
 - `AAAA/MM` se deriva del timestamp fuente `occurredAt` validado, nunca del reloj de PA, `createdAt` de SharePoint ni la hora de exportación.
 - El router calcula una ruta lógica. No prueba que cada carpeta mensual exista.
-- Las lecturas físicas del 17-12-2026 confirmaron las raíces y rutas terminales descritas en `docs/STATE-NOW.md`; no certificaron todas las particiones año/mes. No extrapolar su existencia.
+- El read-back físico del 17-12-2026 confirmó que las diez particiones `2026/12` (ocho dominios RAW, Inventario y Laboral) existen y están vacías. `2027/01` no aparece en las raíces consultadas. Esto no certifica periodos futuros; no extrapolar ni crear carpetas automáticamente.
 - PA no crea ni provisiona carpetas. Un evento cuya ruta mensual no exista es una incidencia `MISSING_CANONICAL_FOLDER`; no se corrige automáticamente.
 - La validación PA puede verificar sintaxis/allowlist de ruta con metadatos. No puede demostrar que el año/mes coincide con `occurredAt` sin una evidencia confiable del writer o un endpoint Wix GET-only.
 
