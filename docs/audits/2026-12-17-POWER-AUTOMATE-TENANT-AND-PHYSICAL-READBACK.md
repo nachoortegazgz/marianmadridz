@@ -176,3 +176,10 @@ Se intentó consultar únicamente los metadatos de secretos mediante la operaci�
 ### Ampliación de particiones operativas — ocho dominios RAW
 
 La lectura de los ocho directorios de dominio confirma que cada uno contiene únicamente la carpeta de año `2026`; dentro de ella solo aparece `12`. Las ocho particiones `2026/12` están vacías. No aparece carpeta `2027` ni partición `2027/01` en ninguno de los ocho dominios. No se crearon carpetas. Inventario y laboral siguen sin relectura completa en esta ampliación.
+
+
+### Requisito de autorización para verificar el grant app-only del sitio
+
+La documentación oficial de Microsoft Graph v1.0 confirma que `GET /sites/{siteId}/permissions` no admite permisos delegados; requiere permiso de aplicación `Sites.FullControl.All`. Por ello, las conexiones SharePoint delegadas que sí devuelven HTTP 200 no pueden verificar de forma concluyente el grant app-only de `wix-marianmadrid-capa3-sync`. No se debe añadir `Sites.FullControl.All` a la aplicación Wix: manténgase `Sites.Selected` y verifíquese el grant desde una identidad de auditoría app-only autorizada o desde el centro de administración de SharePoint.
+
+La lectura de ACL de listas tiene un endpoint distinto (`GET /sites/{siteId}/lists/{listId}/permissions`), cuyo permiso delegado mínimo documentado es `Sites.Read.All`; el conector SharePoint disponible en esta sesión no expone ese endpoint ni la lectura de columnas. Fuentes: [Microsoft Graph — List permissions on a site](https://learn.microsoft.com/en-us/graph/api/site-list-permissions?view=graph-rest-1.0) y [List permissions on a list](https://learn.microsoft.com/en-us/graph/api/list-list-permissions?view=graph-rest-1.0).
