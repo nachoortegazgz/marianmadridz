@@ -10,6 +10,7 @@ const workflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-
 const runner = readFileSync(join(root, "scripts/wix-booking-preview-readonly-e2e.mjs"), "utf8");
 const widgetBridge = readFileSync(join(root, "src/public/widgetBridge.js"), "utf8");
 const calendarPage = readFileSync(join(root, "src/pages/Calendario de reservas 2.q39h6.js"), "utf8");
+const authenticatedWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml"), "utf8");
 
 test("Booking Preview read-only Runtime workflow is manual-only and least-privilege", () => {
     assert.match(workflow, /^  workflow_dispatch:/m);
@@ -98,4 +99,17 @@ test("Booking Preview authenticated read-only workflow requires private state an
     for (const action of actions) {
         assert.match(action, /@[0-9a-f]{40}$/);
     }
+});
+
+test("Authenticated Preview report classifies QA-011 and QA-012 without overstating read-only coverage", () => {
+    assert.match(runner, /qaCoverage:\s*\{/);
+    assert.match(runner, /NOT_VERIFIED_BY_UI_AVAILABILITY_PROBE/);
+    assert.match(runner, /PARTIAL_READ_ONLY_AVAILABILITY/);
+    assert.match(runner, /NOT_EXECUTED_READ_ONLY_SCOPE/);
+    assert.match(runner, /fullDualLifecycleVerified:\s*false/);
+    assert.match(authenticatedWorkflow, /WIX_BOOKING_READONLY_REPORT: marian-runtime-booking-readonly-report\.json/);
+    assert.match(authenticatedWorkflow, /name: marian-runtime-booking-readonly-report-/);
+    assert.match(authenticatedWorkflow, /path: marian-runtime-booking-readonly-report\.json/);
+    assert.match(authenticatedWorkflow, /QA-011 dual availability:/);
+    assert.match(authenticatedWorkflow, /QA-012 failure\/concurrency coverage:/);
 });
