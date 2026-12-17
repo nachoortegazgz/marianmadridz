@@ -224,7 +224,7 @@ test("live RAW producers use sourceSystem identifiers declared by their domain s
     assert.ok(allowed.includes(producer.sourceSystem), producer.sourceSystem + " must be allowed by " + producer.domain);
     assert.match(
       source,
-      new RegExp("sourceSystem\\\\s*:\\\\s*['\\\\\"]" + producer.sourceSystem + "['\\\\\"]"),
+      new RegExp("sourceSystem\\s*:\\s*['\"]" + producer.sourceSystem + "['\"]"),
       producer.path + " must write canonical sourceSystem " + producer.sourceSystem
     );
   }
