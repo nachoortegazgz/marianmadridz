@@ -26,7 +26,7 @@ Solo navegación HTTPS anónima/read-only. No login, cookies, storage state, for
 - Workflow: `.github/workflows/wix-preview-sandbox-tpv.yml`, manual mediante `workflow_dispatch`.
 - Destino: `WIX_TPV_TARGET=preview`.
 - URL permitida: `https://www.marianmadrid.es/tpv?rc=test-site`; el validador rechaza rutas, hosts o parámetros distintos.
-- Datos: Wix Editor Preview; CMS Sandbox no está verificado y Wix lo desactiva por defecto. Las colecciones de Wix Apps usan Live. No ejecutar escrituras hasta confirmar el ajuste Sandbox en el Editor.
+- Datos: Wix Editor Preview; CMS Sandbox confirmado por el propietario del proyecto. Las colecciones de Wix Apps siguen usando Live. Las colecciones de Wix Apps usan Live. No ejecutar escrituras hasta confirmar el ajuste Sandbox en el Editor.
 - Autenticación: secreto privado `WIX_TPV_STORAGE_STATE_JSON`; nunca versionar ni imprimir el storage state.
 - Modo del workflow: `WIX_TPV_E2E_MODE=read-only`. No abre caja, registra ventas, cobra, reembolsa ni genera Ticket X/Z. El workflow elimina el archivo temporal de sesión y conserva un informe anonimizado de retención limitada.
 - El workflow no se ejecuta en eventos `pull_request`; requiere lanzamiento manual.
