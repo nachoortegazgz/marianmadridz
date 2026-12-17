@@ -96,3 +96,35 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 Auditoría: docs/audits/2026-12-17-POWER-AUTOMATE-TENANT-AND-PHYSICAL-READBACK.md.
 
 Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crear particiones mensuales, listas ni flows como workaround.
+
+
+## Addendum — auditoría ACL y captura RAW (17-12-2026)
+
+- Nueva auditoría: [CAPA3-ACL-AND-RAW-GATES](audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md), PR #1445.
+- Lecturas Graph de permisos en elementos seleccionados: Integrantes aparece con `write` en 06 Inventario, sin asignación visible del grupo en 07 Laboral, y con `read` en 08 RAW. La raíz de biblioteca también mostró `write` para Integrantes. Es una instantánea de asignaciones, no una evaluación completa de permisos efectivos ni del principal app-only.
+- El script `Define-SharePointRoles.ps1` prevé rol append-only en 06/08, pero el read-back actual no demuestra que se haya aplicado. No ejecutar `-Apply` sin inventario completo de herencia/ACL y plan aprobado.
+- Búsqueda estática de callers: `writeRawSourceEventCore` solo se invoca desde el wrapper y tests; `dispatchRawSourceBestEffort` no está conectado a productores de eventos de negocio. Los diez dominios son rutas, no diez capturadores operativos.
+- El writer/Outbox siguen limitados a `synthetic-qa`; el gate global read-only y captura disabled impiden reservas y entregas. No cambiar esos gates aisladamente.
+- Pendiente P0: ACL completa + identidad/grant app-only; contrato y wiring revisado de productores por dominio. Pendiente P1: endpoint Wix autenticado GET-only para conciliación PA-02, particiones mensuales y controles de retención.
+- No se modificaron permisos, secretos, carpetas, listas, flujos, CMS ni datos Wix. **RELEASE NO-GO**.
+
+
+## Addendum — lectura CMS Wix en vivo (17-12-2026)
+
+- Consulta GET de colecciones Wix: 45 colecciones.
+- `RawSourceOutbox`: NATIVE, recuento 0, permisos de colección insert/update/remove/read = ADMIN.
+- `AeatFiscalOutbox`: NATIVE, recuento 0, permisos de colección insert/update/remove/read = ADMIN.
+- En `RawSourceOutbox`, `serialized` está marcado `encrypted=true`; `payload` es OBJECT no cifrado, pero el writer lo limita al puntero `{storageField:"serialized", contentChecksum}`. La suite offline prueba que no incluye el payload de negocio. Mantener esta restricción y revisar todos los escritores que puedan tocar el campo.
+- Lectura exclusivamente GET y count; no se modificaron colecciones ni datos. Outbox vacío confirma ausencia de flujo de captura/entrega real.
+- Auditoría ampliada en [2026-12-17-CAPA3-ACL-AND-RAW-GATES.md](audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md). **RELEASE NO-GO**.
+
+
+## Addendum — ACL SharePoint ampliada (17-12-2026)
+
+- Read-back Graph de las ocho raíces: Integrantes = write en 01, 02, 03, 04 y 06; sin asignación visible en 05 y 07; read en 08.
+- En 06, las carpetas 03_Fuentes_Atomicas_Raw, Actas_Ajuste_Recuento y Cierres_Inventario_Anual también devuelven write para Integrantes.
+- Las ocho carpetas terminales RAW de 08 devuelven read para Integrantes.
+- La carpeta laboral 07/2026/Registros_Horarios_Mensuales no devuelve asignación de Integrantes.
+- El catálogo Graph de etiquetas de sensibilidad devolvió vacío. No equivale a auditoría de retención/DLP.
+- Riesgo P0: el script Define-SharePointRoles.ps1 solo intenta endurecer 06 y 08; no cubre las raíces 01–04 ni la segregación de 07. No ejecutar -Apply sin matriz aprobada y auditoría PnP/CSOM de herencia/grupos anidados.
+- Detalle y límites de la evidencia: [2026-12-17-CAPA3-ACL-AND-RAW-GATES.md](audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md).
