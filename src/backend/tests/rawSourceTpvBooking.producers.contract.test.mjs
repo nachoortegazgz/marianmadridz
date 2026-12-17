@@ -11,6 +11,7 @@ test("TPV occurrence timestamp resolver rejects missing and invalid source time 
   assert.equal(resolveTpvSaleOccurredAt(null), null);
   assert.equal(resolveTpvSaleOccurredAt(""), null);
   assert.equal(resolveTpvSaleOccurredAt("not-a-date"), null);
+  assert.equal(resolveTpvSaleOccurredAt("2026-12-14"), null);
   assert.equal(resolveTpvSaleOccurredAt(new Date("invalid")), null);
   assert.equal(resolveTpvSaleOccurredAt("2026-12-14T22:30:00.123+01:00"), "2026-12-14T21:30:00.123Z");
   assert.equal(resolveTpvSaleOccurredAt(new Date("2026-12-14T21:30:00.123Z")), "2026-12-14T21:30:00.123Z");
