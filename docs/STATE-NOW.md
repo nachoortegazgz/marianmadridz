@@ -1,4 +1,63 @@
-# Estado vigente — 17/12/2026 03:40 CET
+# Estado vigente — 17/12/2026
+
+> **Addendum de supersedencia del estado anterior.** Las referencias históricas posteriores a #1446 que indiquen ausencia de las listas MM_Integration*, flujos antiguos, endpoint PA-02 o sincronización de HTML quedan supersedidas por el estado verificado que sigue.
+
+## Estado actual consolidado — PR #1449 a #1451
+
+- Repositorio: `nachoortegazgz/marianmadridz`; rama `main`.
+- HEAD de main antes de esta PR documental: `fff9df85d4fb6736b52e781deddd8e5227359770`.
+- PR #1449 integrada en `b0e6df2a9d28ab6b632e0431819bc44c03a35414`.
+- PR #1450 integrada en `34082267d2a89730b5c932403e014c37ca7b9a90`.
+  - Backend offline quality gates #50030249409: SUCCESS.
+  - Secret scanning #50030249379: SUCCESS.
+  - SharePoint PowerShell syntax #50030249331: SUCCESS.
+- PR #1451 (PA-02 + ciclo RAW Bookings) integrada en `fff9df85d4fb6736b52e781deddd8e5227359770`.
+  - Backend offline quality gates #50031515000: SUCCESS.
+  - Documentation quality #50031515002: SUCCESS.
+  - Secret scanning #50031515048: SUCCESS.
+  - Layer 1, Layer 2, suite offline completa, tests P0 modificados y ESLint: SUCCESS.
+- Las cuatro listas técnicas `MM_IntegrationEvents`, `MM_IntegrationReconciliation`, `MM_IntegrationDeadLetter` y `MM_IntegrationHealth` existen en `MarianMadridCumplimiento`, están alineadas con `docs/power-automate/SCHEMAS.md` y tienen herencia de permisos rota.
+- El usuario confirmó la eliminación de todos los flujos antiguos de Power Automate del entorno `marianmadrid (default)`; el nuevo diseño parte de cero.
+- Los cinco archivos `#html*.txt` de `main` están actualizados en Wix Editor y permanecen en `Draft`. No se ha publicado el sitio.
+- `Define-SharePointRoles.ps1` y `Provision-SharePointMonthlyPartitions.ps1` están preparados para ejecución local del operador. No se afirma que se hayan ejecutado ni que sus ACL/particiones hayan quedado aplicadas.
+- La micro-PR 2B está destinada a cerrar el estado documental y retirar únicamente referencias de código sin consumidores activos; el estado de su merge se registra en el siguiente corte.
+
+## PA-02 y Bookings RAW — estado de código
+
+- Existe `src/backend/http-functions.js::get_rawSourceReconcile`, GET-only y versionado. El token `MM_RAW_RECONCILE_API_TOKEN` se lee en backend mediante Secrets Manager y se compara con `timingSafeEqual`.
+- El endpoint consulta `RawSourceOutbox` con lectura fuerte, paginación limitada a 100 y filtros `eventKey`, `domain` y `after`. Combina eventos con recibos append-only y devuelve únicamente metadatos técnicos permitidos.
+- `events.js` conecta cancelación y reprogramación Bookings V2 tras éxito de la proyección y del marcador, omitiendo replays/revisiones obsoletas. La captura RAW es best-effort y no altera el resultado comercial.
+- El código está integrado en GitHub; **no** se ha provisionado el token, sincronizado en Wix Runtime ni publicado. PA-02 no debe declarar conciliación real hasta completar ese despliegue y la prueba autenticada.
+- No se conecta un productor de facturas RAW desde AEAT. `tpvVentas.web.js` conserva su llamada existente a `aeatTpvEmission`, cuyo gate fiscal permanece cerrado; no se modifican `src/backend/aeat*.js`.
+- Los productores de `inventory` y `documents` quedan diferidos fuera de MVP v1.
+
+## SharePoint / Power Automate — estado de operador
+
+- Las cuatro listas técnicas y los flujos antiguos se encuentran en el estado confirmado arriba; los flujos nuevos aún requieren inventario/diseño, conexiones y ejecución controlada.
+- `Define-SharePointRoles.ps1` cubre raíz de biblioteca y carpetas 01, 02, 03, 04, 06 y 08; incluye versionado 500 y `NoCrawl=true`. Requiere PowerShell 7, PnP.PowerShell, autenticación interactiva y parámetros del operador. Ejecutar primero sin `-Apply`; la aplicación de ACL requiere autorización y read-back.
+- `Provision-SharePointMonthlyPartitions.ps1` ofrece `-Mode Audit | Apply`, PowerShell 5.1/7 y Graph; rutas mensuales alineadas con `sharePointGraph.js::isAllowedRawFolderPath`, sin `_QA_SINTETICO`. Ejecutar primero `Audit`; `Apply` requiere consentimiento y revisión del operador.
+- La existencia de scripts no acredita ACL efectiva, permisos app-only, particiones creadas ni round-trip SharePoint.
+
+## Limpieza de referencias legacy — decisión verificada
+
+- Se retiró `SECRETS.FISCAL_NIF_EMISOR` de `mmSecrets.js`: la búsqueda global de código activo no encontró consumidores de esa clave. No se elimina el secreto externo de Wix Secrets Manager; su retirada allí requiere comprobar dependencias externas.
+- Se conserva `SECRETS.FISCAL_KEY`: sigue consumido por `securityEngine.js` y `horario.web.js`.
+- Se conserva `isCajero` / `LEGACY_CASHIER_ROLES`: `security.web.js` lo consume para el DTO informativo de ZONA MARIAN. No es guard de TPV v3.
+- Se conserva la comprobación de `MapaStaff` en `systemHealthCheck`: la colección mantiene mapeos de personal y proyecciones fiscales/operativas. Se corrigió el comentario que la describía erróneamente como autorización TPV.
+- `src/backend/aeat*.js` y `services/aeat_validator/` permanecen intactos.
+
+## Invariantes de seguridad vigentes
+
+```text
+RAW_SOURCE_CAPTURE_MODE = "disabled"
+EXTERNAL_INTEGRATION_READ_ONLY = true
+RELEASE = NO-GO
+```
+
+También permanecen cerrados los escritores AEAT/TPV fiscal, legacy de caja y fichaje. El estado Draft de Wix se mantiene; CI verde no autoriza publicación ni habilitación de efectos externos.
+
+---
+
 
 ## Baseline funcional histórica verificada
 

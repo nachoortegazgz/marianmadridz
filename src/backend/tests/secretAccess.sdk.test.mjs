@@ -19,7 +19,7 @@ test("getSecretValue propagates provider errors instead of returning an empty st
   const state = globalThis.__mmSecretsState;
   state._error = Object.assign(new Error("Secrets provider unavailable"), { code: "PROVIDER_DOWN" });
   try {
-    await assert.rejects(getSecretValue("FISCAL_NIF_EMISOR"), {
+    await assert.rejects(getSecretValue("PROVIDER_FAILURE_TEST_SECRET"), {
       code: "SECRET_PROVIDER_ERROR",
       providerCode: "PROVIDER_DOWN",
     });

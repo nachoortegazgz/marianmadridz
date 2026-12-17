@@ -26,8 +26,8 @@ AUDIT-WEBHOOK-01 (P0): cleanAuditLogs esta declarado y exportado, pero es
 observacional: cuenta candidatos terminales vencidos sin borrarlos. FAILED y
 WEBHOOK_EVENT se conservan; WEBHOOK_EVENT es append-only (ADR-05). La
 retencion fisica requiere politica aprobada y revision de hooks.
-CRON-P2-01 (P1): systemHealthCheck incluye MapaStaff (autorizacion TPV)
-y TransaccionesTPV (registro de transacciones), ademas del ledger y agenda.
+CRON-P2-01 (P1): systemHealthCheck incluye MapaStaff (directorio de personal y
+mapeos operativos/fiscales) y TransaccionesTPV, ademas del ledger y agenda.
 
 CORRECCIONES v5010-TELEMETRY-ATOMIC:
 CRON-07 (P0): Reemplazo COLLECTIONS por BUSINESS_COLLECTIONS y

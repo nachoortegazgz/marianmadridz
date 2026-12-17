@@ -205,8 +205,8 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
     assert.match(fiscalSecrets, /WIX_SECRETS_MANAGER/);
     assert.doesNotMatch(fiscalSecrets, /CONFIG_SISTEMA_FISCAL/);
 
-    // isCajero remains a legacy informational/authorization helper while active
-    // consumers in security.web.js and cajas.web.js still depend on that contract.
+    // isCajero remains a legacy informational helper consumed by security.web.js;
+    // it is not an authorization guard for TPV v3.
     assert.match(security, /export async function isCajero\(/);
     assert.match(securityWeb, /isCajero/);
     assert.match(caja, /requireStaffCollaboratorAccess/);
