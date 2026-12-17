@@ -138,8 +138,12 @@ function _systemXml(system) {
     _keys(system, [
         "producerLegalName", "producerTaxId", "softwareName", "softwareId",
         "version", "installationNumber", "verifactuOnlyUse",
-        "multiTaxpayerUse", "multipleTaxpayersIndicator",
+        "multiTaxpayerUse", "multipleTaxpayersIndicator", "fechaInicioVerifactu",
     ], "systemInfo");
+    if (system.fechaInicioVerifactu !== undefined &&
+        !/^\\d{4}-\\d{2}-\\d{2}$/.test(_text(system.fechaInicioVerifactu, "systemInfo.fechaInicioVerifactu", 10))) {
+        throw new TypeError("AEAT_RECORD_SIF_START_DATE_INVALID");
+    }
     const id = _text(system.softwareId, "systemInfo.softwareId", 2);
     if (!/^[A-Z0-9]{2}$/.test(id)) {
         throw new TypeError("AEAT_RECORD_SIF_ID_INVALID");
