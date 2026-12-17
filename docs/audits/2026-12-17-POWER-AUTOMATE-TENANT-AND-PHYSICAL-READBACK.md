@@ -247,3 +247,11 @@ Las raíces 05 y 07 devuelven asignaciones directas (inherited_from null), mient
 ## Addendum de grupo Visitantes en Inventario — 17-12-2026
 
 El read-back de 06_Inventario_y_Stock y de su ruta Movimientos_Fuente/2026/12 muestra también al grupo SharePoint Visitantes de la Marian Madrid - Archivo de Cumplimiento con rol read heredado. Integrantes aparece con write heredado. El script de PR #1463 solo corrige Integrantes; no cambia Visitantes ni permisos individuales. La pertenencia efectiva del grupo Visitantes no se ha podido enumerar desde los conectores disponibles, por lo que su acceso de lectura a Inventario queda como punto de revisión. No se revocó.
+
+## Addendum de índices Wix — RawSourceOutbox — 17-12-2026
+
+ListIndexes(RawSourceOutbox) devuelve solo dos índices SYSTEM activos: _createdDate DESC y _id ASC. No hay índices USER/AUTO sobre eventKey, recordType, status, environment, createdAt o deliveredAt.
+
+La ausencia de índice unique en eventKey es intencional: el productor reserva eventos con `_id=raw_<SHA256(eventKey)>` y `insertOrRead`; el receipt usa otro `_id` determinista y comparte eventKey con el evento. Un índice unique sobre eventKey rompería ese contrato. Las pruebas offline verifican un único owner ante reservas concurrentes y checksum mismatch fail-closed; la semántica real del CMS todavía requiere Runtime sintético.
+
+Queda una posible optimización de rendimiento: índices compuestos no únicos para filtros recordType/status/environment y ordenación temporal en listPending/listRecentDeliveredReceipts. No es un bloqueo de idempotencia por `_id`; medir antes de crear índices.
