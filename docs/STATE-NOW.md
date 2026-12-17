@@ -270,3 +270,33 @@ LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false
 STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false
 RELEASE = NO-GO
 ```
+
+
+## Addendum — iteración 1: reserva dual F1→F2 y M365 read-only (17-12-2026)
+
+### GitHub / reservas duales
+
+- PR #1456 integrada mediante squash en `d0b6e5a5584135790f9d2d06be1ad8bba20790e6`; `main` re-leída después del merge y sin PR abiertas.
+- Defecto P1 corregido en `src/backend/booking/bookingSaga.js`: una guarda rechazaba F2 con ambos límites ausentes antes de llegar al cálculo automático. Ahora se aceptan ambos límites ausentes (derivación server-side) o ambos presentes (validación), y se rechaza una entrada parcial.
+- F2 derivada = fin F1 + `ServiciosCatalogo.exposureDuration`; fin F2 = inicio F2 + duración enlazada. La validación del gap exacto y de disponibilidad nativa permanece activa.
+- Regresión offline `qa.dual-booking.writer.offline.test.mjs`: 7/7 PASS, incluidos F1-only, gap no coincidente y F2 parcial.
+- CI PR SHA `ae046addd8c628e3771657e6e8941c7d52a6447b`: Layer 1 `55 suites / 721 PASS / 0 FAIL`; Layer 2 `63 suites / 555 PASS / 0 FAIL`; suite completa `191 suites / 1606 PASS / 0 FAIL`; SDK cart/transactions/TPV, ESLint, Gitleaks y Markdown local links SUCCESS.
+- CI post-merge para SHA `d0b6e5a5584135790f9d2d06be1ad8bba20790e6`: Backend offline, Gitleaks y Documentation quality SUCCESS.
+- Este resultado es offline/CI. No acredita Wix Editor Preview ni Bookings Runtime E2E.
+
+### SharePoint — lectura Graph
+
+- Se revalidaron las diez particiones físicas `2026/12`: ocho dominios operativos bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`, inventario bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` y laboral bajo `07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales/12`. Las diez existen y están vacías.
+- La carpeta laboral `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw` existe como carpeta hermana, pero no es la ruta canónica del router; no se ha eliminado.
+- Asignaciones Graph observadas en las ocho carpetas RAW terminales: grupo `Integrantes de la Marian Madrid - Archivo de Cumplimiento` (principalId 5) = `read`; propietarios = `owner`; `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` = `write`. El resumen de permisos no acredita ACL recursiva completa, herencia efectiva ni el grant app-only de Wix.
+- En la partición de inventario se observa `Integrantes=write`; en la partición laboral 2026 no aparece una asignación de Integrantes. No se modificaron ACL, grupos, archivos, carpetas ni listas.
+- Los listados de las particiones mensuales devuelven cero elementos. No se han creado carpetas 2027/01 ni se ha usado la biblioteca como zona de pruebas.
+- Las listas técnicas MM_Integration* continúan fuera del alcance de este cambio; Power Automate no dispone de conector de administración invocable en esta sesión. El script de inventario sigue siendo ejecución administrativa interactiva pendiente.
+
+### Estado de puertas
+
+- Offline Gate A: PASS para el SHA de PR indicado.
+- Wix Preview read-only Gate B: NOT RUN; GitHub connector no expone `workflow_dispatch` y no se dispone de navegador Preview en esta ejecución.
+- Wix synthetic-write Gate C: NOT RUN; no crear reservas, cobros ni datos comerciales reales.
+- M365 Gate D: GET-only parcial; estructura y asignaciones seleccionadas re-leídas. ACL completa, Power Automate y round-trip Graph permanecen NOT VERIFIED.
+- Mantener `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, escritores fiscales/comerciales/laborales cerrados y `RELEASE: NO-GO`.
