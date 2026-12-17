@@ -29,6 +29,7 @@ $TargetRoots = @(
 # the general Integrantes group (RD 8/2019). Keep its ACL isolated from the
 # library-root Read assignment and fail closed if inheritance is enabled.
 $RestrictedRoots = @(
+    '05_Paquetes_Gestoria_Trimestral',
     '07_Laboral_RD8_2019'
 )
 
@@ -166,5 +167,5 @@ $report = foreach ($rootName in $TargetRoots) {
         NoCrawlCurrent = [bool]$library.NoCrawl
         NoCrawlDesired = $true
     }
-    Warning = 'Integrantes queda en lectura solo en raíces operativas aprobadas; 07_Laboral_RD8_2019 queda sin acceso para el grupo general y exige ACL única. No se alteran permisos directos de usuarios ni se concede escritura a aplicaciones. Verificar grupos anidados y grant app-only Sites.Selected por separado.'
+    Warning = 'Integrantes queda en lectura solo en raíces operativas aprobadas; 05_Paquetes_Gestoria_Trimestral y 07_Laboral_RD8_2019 quedan sin acceso para el grupo general y exigen ACL única. No se alteran permisos directos de usuarios ni enlaces existingAccess, ni se concede escritura a aplicaciones. Verificar grupos anidados y grant app-only Sites.Selected por separado.'
 } | ConvertTo-Json -Depth 8
