@@ -55,7 +55,7 @@ test("unknown route domain fails closed before reservation and preserves the sou
   });
 
   assert.equal(result.status, "NOT_QUEUED");
-  assert.equal(result.errorCode, "RAW_ROUTE_DOMAIN_NOT_ALLOWLISTED");
+  assert.equal(result.errorCode, "RAW_ENVELOPE_SOURCE_DOMAIN_INVALID");
   assert.equal(reservations, 0);
   assert.deepEqual(input, original);
   assert.equal(input.rawPayload.saleId, "tpv-001");
