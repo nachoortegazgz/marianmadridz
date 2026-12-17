@@ -4,7 +4,8 @@
 
 - Repositorio: `nachoortegazgz/marianmadridz`.
 - Rama: `main`.
-- HEAD: `a211a5e939664298af9534729c16fc14ddf5478b`.
+- HEAD base al inicio de la reconciliación: `a211a5e939664298af9534729c16fc14ddf5478b` (antes de PR #1433).  
+- Última consolidación documental: PR #1433, merge `7cd28203de5a738b190ca61e0b6d86d8e72edccf`.
 - Último commit: merge de PR #1432, `docs: add master knowledge base SSOT`.
 - Runs `push` asociados a este SHA:
   - Backend offline quality gates #8689: **SUCCESS**.
