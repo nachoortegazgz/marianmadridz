@@ -20,6 +20,7 @@
 - `LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false`.
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false`.
 - `RELEASE: NO-GO`.
+- Release comercial permanece **NO-GO**.
 
 No activar captura RAW, entrega Graph, escritores fiscales, jornada, automatizaciones externas ni publicación Wix como consecuencia de superar CI.
 
