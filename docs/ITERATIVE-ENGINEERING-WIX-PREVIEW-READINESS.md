@@ -79,6 +79,9 @@ The output of this process is **Preview E2E ready**, not production ready. Produ
 - Baseline: `main` at `983bf9c782e9e261697105d709a6bd7eeea1493b`.
 - Scope: `src/backend/tests/qa.dual-booking.writer.offline.test.mjs`.
 - Added offline regression assertions for a request containing F1 only (server derives F2 from F1 end + `exposureDuration`) and for rejection of a supplied F2 start that violates the exact configured gap.
-- Existing saga code already derives F2 start/end when both F2 dates are absent and validates the exact gap before writer execution; this iteration adds explicit regression coverage rather than changing working business logic.
+- Initial CI run found a real P1 defect: the saga rejected requests with both F2 dates absent before reaching its existing server-derivation branch. The apparent automatic-derivation implementation was unreachable for an F1-only request.
+- Corrected `bookingSaga.js`: accept either both F2 boundaries or neither; reject partial F2 input with a structured `INVALID_PAYLOAD`; when neither is supplied, continue to derive the complete F2 interval from F1 end + `exposureDuration` and linked F2 duration.
+- Added regression coverage for F1-only automatic F2, exact-gap rejection and incomplete F2-boundary rejection.
+- Initial CI evidence: Layer 1 failed exactly on QA-DUAL-BOOKING-05 with `Dual booking requires F2 slot dates`; the other five tests in this suite passed. Gitleaks and Markdown local-links checks passed. This failure is the reason for the production-code correction above.
 - Branch: `work/dual-booking-auto-f2-gap-20261217`.
-- Verification status at commit: tests not yet executed; PR/CI pending. Do not mark this iteration PASS until the exact PR head checks complete.
+- Re-run the complete CI on the updated PR head before merge. Do not mark this iteration PASS until all required checks complete successfully.
