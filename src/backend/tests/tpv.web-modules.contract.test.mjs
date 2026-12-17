@@ -849,15 +849,15 @@ test("C3 production schema classification is approval-gated and rejects syntheti
     assert.equal(C3_EXPORT_PRODUCTION_SCHEMA_VERSION, "2.0.0");
 });
 
-test("PRUEBA classification uses the explicit canonical marker and never a date boundary", () => {
-    const marker = "PRUEBA-20261204-00A1B2C";
+test("QA writes require QA marker while legacy PRUEBA records remain classifiable", () => {
+    const marker = "QA-20261204-00A1B2C";
     assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
     assert.equal(withPruebaPrefix(marker + " Corte y peinado", marker), marker + " Corte y peinado");
     assert.equal(withPruebaPrefix("Corte y peinado", ""), "Corte y peinado");
     assert.equal(withPruebaPrefix("", marker, "RESERVA"), marker + " RESERVA");
-    assert.throws(() => withPruebaPrefix("Reserva", "PRUEBA-20261204-BAD"), /QA_RECORD_MARKER_INVALID/);
+    assert.throws(() => withPruebaPrefix("Reserva", "PRUEBA-20261204-00A1B2C"), /QA_RECORD_MARKER_INVALID/);
     assert.throws(
-        () => withPruebaPrefix("PRUEBA-20261203-00A1B2C Reserva", marker),
+        () => withPruebaPrefix("QA-20261203-00A1B2C Reserva", marker),
         /QA_RECORD_MARKER_CONFLICT/
     );
 });
