@@ -259,3 +259,12 @@ El mapa aprobado por el propietario y el código de enrutamiento se consolidan e
 - La acción de creación de carpetas disponible en esta sesión no permite fijar driveId exacto. No se invocó para evitar que la biblioteca predeterminada Documentos vuelva a ser destino. SharePoint no ha cambiado.
 
 El detalle de ocho raíces, rutas mensuales, metadatos/IDs técnicos y gates se encuentra en el mapa enlazado. La producción permanece NO-GO y EXTERNAL_INTEGRATION_READ_ONLY=true hasta completar ACL, retención, writer raw y E2E sintético.
+
+
+## Reconciliación física y aprovisionamiento QA protegido — 2026-12-17
+
+La lectura delegada del 2026-12-17 confirma las ocho raíces funcionales de la biblioteca canónica `MarianMadrid_RegistroFiscal`; esta evidencia posterior prevalece sobre la lectura del 2026-12-16 que observó solo seis. No se ha demostrado todavía el subárbol QA completo: bajo 08 hay carpetas históricas con nombres que no coinciden con `rawSharePointRouting.js`, y faltan `_QA_SINTETICO` bajo 06 y 07.
+
+Para resolverlo sin usar rutas relativas a la biblioteca predeterminada, el repositorio incorpora un workflow separado `.github/workflows/m365-sharepoint-qa-provision.yml` que ejecuta `Provision-MarianaMadridRawQaTree.ps1` contra el Drive ID canónico verificado. El workflow exige Environment protegido `m365-qa-provision`, aprobación, confirmación literal y app administrativa app-only distinta de Wix. Crea solo carpetas vacías debajo de raíces existentes 06/07/08; no crea raíces, no modifica ACL ni sube hechos/documentos. El workflow todavía no se ha ejecutado; por tanto, el árbol físico sigue pendiente de aprovisionamiento y read-back.
+
+La acción del conector SharePoint path-based sigue sin usarse para crear carpetas: no acepta Drive ID explícito. La provisión se realiza exclusivamente por el script Graph exact-drive y su comprobación de parentReference.driveId.
