@@ -110,7 +110,7 @@ test("failed E2E session inspection is read-only and never auto-runs Ticket Z", 
     assert.match(source, /await inspectOwnedE2eSessionAfterFailure\(\)/);
 });
 
-test("QA-001 uses an isolated optional non-staff session and only a read-only CASHIER_STATE probe", async () => {
+test("QA-001 requires a dedicated non-staff session and only a read-only CASHIER_STATE probe", async () => {
     const source = await readFile(runnerUrl, "utf8");
     assert.ok(source.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_PATH"));
     const start = source.indexOf("async function runQa001NonStaff");
@@ -138,7 +138,11 @@ test("QA-001 uses an isolated optional non-staff session and only a read-only CA
 test("TPV Preview workflow materializes optional MEMBER state safely and never references secrets in job.if", async () => {
     const workflow = await readFile(new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url), "utf8");
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}"));
-    assert.ok(workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON }}"));
+    assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"),
+        "a generic booking-member session must not be used as proof of a non-staff identity");
+    assert.ok(workflow.includes('raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"'));
+    assert.ok(workflow.includes("tpv-sandbox-summary.json"));
+    assert.ok(workflow.includes("QA-001 non-staff backend denial:"));
     assert.ok(workflow.includes("mode: 0o600"));
     assert.ok(workflow.includes("if: always()"));
     assert.ok(workflow.includes('rm -f "$WIX_STORAGE_STATE_PATH"'));

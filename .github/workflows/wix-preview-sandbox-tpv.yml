@@ -31,7 +31,7 @@ jobs:
       WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/tpv?rc=test-site' }}
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
-      WIX_TPV_E2E_REPORT: wix-preview-tpv-e2e-report.json
+      WIX_TPV_E2E_REPORT: tpv-sandbox-summary.json
       WIX_TPV_ENVIRONMENT: WIX_EDITOR_PREVIEW_SANDBOX
       WIX_TPV_DATA_ENVIRONMENT: WIX_PREVIEW_SANDBOX
       PLAYWRIGHT_CHANNEL: msedge
@@ -95,16 +95,15 @@ jobs:
       - name: Validate and materialize optional non-staff MEMBER storage state
         shell: bash
         env:
-          WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON }}
           WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}
           WIX_TPV_E2E_MODE: read-only
           WIX_TPV_NON_STAFF_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-preview/non-staff-storage-state.json
         run: |
           set -euo pipefail
           test "$WIX_TPV_E2E_MODE" = "read-only"
-          raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-${WIX_BOOKING_STORAGE_STATE_JSON:-}}"
+          raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"
           if [ -z "$raw" ]; then
-            echo "QA001_MEMBER_SESSION=NOT_CONFIGURED"
+            echo "QA001_MEMBER_SESSION=NOT_CONFIGURED — QA-001 will fail closed"
             exit 0
           fi
           mkdir -p "$(dirname "$WIX_TPV_NON_STAFF_STORAGE_STATE_PATH")"
@@ -147,23 +146,24 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: wix-preview-sandbox-tpv-${{ github.run_id }}
-          path: wix-preview-tpv-e2e-report.json
+          name: tpv-sandbox-summary-${{ github.run_id }}
+          path: tpv-sandbox-summary.json
           if-no-files-found: warn
           retention-days: 7
 
       - name: Publish Preview summary
         if: always()
         run: |
-          if [ -s wix-preview-tpv-e2e-report.json ]; then
+          if [ -s tpv-sandbox-summary.json ]; then
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
-          const report = JSON.parse(await readFile("wix-preview-tpv-e2e-report.json", "utf8"));
+          const report = JSON.parse(await readFile("tpv-sandbox-summary.json", "utf8"));
           console.log("## Wix Preview Sandbox — authenticated TPV read-only");
           console.log("- Target: " + report.runtimeTarget);
           console.log("- Result: " + report.result);
           console.log("- HTTP: " + report.tpvPageHttpStatus);
           console.log("- Business writes: " + report.businessWebMethodsInvoked);
+          console.log("- QA-001 non-staff backend denial: executed=" + report.qa001.executed + "; passed=" + report.qa001.passed + "; outcome=" + report.qa001.outcome + "; FORBIDDEN=" + (report.qa001.forbidden === true) + "; requiresReconciliation=" + report.qa001.requiresReconciliation);
           console.log("- Session open / sale / payment / refund / Z: none");
           NODE
           else

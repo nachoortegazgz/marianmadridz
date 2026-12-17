@@ -48,6 +48,7 @@ const suites = [
   "tpv.caja-reconciliation.repository.test.mjs",
   "wix.published-site.workflow.contract.test.mjs",
   "wix.published-site.tpv-runner.contract.test.mjs",
+  "wix.booking.preview.readonly.contract.test.mjs",
   "data.hooks.test.mjs",
   "cmsDraftMaintenancePolicy.contract.test.mjs",
   "cmsDraftMaintenanceServerScope.contract.test.mjs",

@@ -86,10 +86,18 @@ Los estados de sesión son secretos de **GitHub Repository**, no secretos Wix ni
 ```bash
 gh secret set WIX_TPV_STORAGE_STATE_JSON --repo nachoortegazgz/marianmadridz
 gh secret set WIX_BOOKING_STORAGE_STATE_JSON --repo nachoortegazgz/marianmadridz
+gh secret set WIX_TPV_NON_STAFF_STORAGE_STATE_JSON --repo nachoortegazgz/marianmadridz
 ```
 
 - [ ] Generar ambos storage states desde `scripts/playwright-auth.mjs`, con sesiones QA separadas y autenticación mínima. No reutilizar la sesión de producción de un cliente.
-- [ ] Verificar el secreto opcional `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON` solo si se va a ejecutar ese caso.
+- [ ] Configurar `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON` con una sesión QA dedicada de un `SiteMember` que no sea colaborador Staff. Es obligatorio para QA-001; no se admite sustituirlo por `WIX_BOOKING_STORAGE_STATE_JSON`.
+- [ ] Despachar manualmente `wix-booking-preview-authenticated-readonly-runtime.yml` y `wix-preview-sandbox-tpv.yml` después de validar los storage states y la URL exacta de Preview. Comandos:
+  ```bash
+  gh workflow run wix-booking-preview-authenticated-readonly-runtime.yml --repo nachoortegazgz/marianmadridz --ref main -f preview_root_url="https://www.marianmadrid.es/?rc=test-site"
+  gh workflow run wix-preview-sandbox-tpv.yml --repo nachoortegazgz/marianmadridz --ref main -f preview_url="https://www.marianmadrid.es/tpv?rc=test-site"
+  ```
+- [ ] Descargar los artefactos `marian-runtime-booking-readonly-report-<run_id>` y `tpv-sandbox-summary-<run_id>`. El primero informa QA-011 como cobertura parcial de disponibilidad (no valida el ciclo dual completo) y QA-012 como no ejecutado en modo read-only; el segundo debe acreditar QA-001 con `FORBIDDEN` y `requiresReconciliation: false`.
+- [ ] Mantener QA-011/QA-012 completos (F1-gap-F2, concurrencia, timeout, replay y recuperación Bookings/CMS) como E2E separado; no inferirlos del sondeo read-only.
 - [ ] Despachar primero los workflows read-only manuales; no ejecutar workflows sandbox-write ni TPV con escrituras.
 - [ ] `WIX_PREVIEW_URL` es input de `workflow_dispatch`, no un secreto.
 
