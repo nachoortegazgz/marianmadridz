@@ -70,3 +70,12 @@ La Fase 1 (T1.1–T1.4) está integrada en `main`: PR #1404 (`528582d7...`), PR 
 
 **Estado:** migración global de configuración fiscal **ABIERTA**. El contrato de secreto existe en código; los consumidores legacy y la configuración operativa real no están cerrados.
 - [ ] En Wix Preview autenticado, validar por separado sesión USER y MEMBER: identidad CONNECTED Bookings Staff exacta, denegación de visitante/no vinculado, rechazo de duplicados y operaciones de gerencia. `Permissions.Anyone` no debe interpretarse como autorización de negocio.
+
+
+### Evidencia ACL y automatizaciones M365 — 2026-12-17
+
+- [x] Leer metadatos de permisos de las ocho raíces SharePoint. Se observan entradas explícitas `write` en 01–04 y 06; no se observan en 05, 07 y 08. La respuesta no expone principales, así que falta correlacionar roles con usuarios/grupos y probar acceso efectivo.
+- [ ] Verificar acceso efectivo de los grupos de negocio y cuentas operativas en 05, 07 y 08; comprobar que el gestor tiene lectura en fuentes y escritura solo en derivados. No cambiar ACL hasta cerrar el mapa de roles.
+- [ ] Verificar grant app-only de Wix `Sites.Selected: write` mediante el workflow protegido; la lectura delegada no es suficiente.
+- [ ] Configurar Environment `m365-qa-provision`, reviewers y secretos app-only; después ejecutar el workflow manual de provisión QA con confirmación `PROVISION_QA_TREE_ONLY` y realizar read-back.
+- [ ] Inventariar PA-01…PA-05: propietario, trigger, conexiones, referencias, permisos, destino, retries, concurrencia, idempotencia y escritor efectivo. En esta sesión no se inspeccionaron ni modificaron flujos de Power Automate.
