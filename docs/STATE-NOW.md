@@ -322,3 +322,15 @@ RELEASE = NO-GO
 - PA-01..PA-05 no desplegados; el entorno Default muestra 0 flows.
 - Diseño de backfill histórico documentado; implementación y ejecución pendientes. Wix Runtime, entrega Graph create-only, read-back SHA-256 y reconciliación end-to-end pendientes.
 - Mantener Release NO-GO; no sincronizar el branch con Wix ni activar writers.
+## Power Automate — actualización tenant E2E 2026-12-17 18:55 CET
+
+- PA-01..PA-05 ya están creados y editables en Default. IDs y pruebas: [auditoría E2E sintética](audits/2026-12-17-POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md).
+- Los cinco flows están Started con trigger manual Request/Button únicamente; sin Recurrence ni suscripción automática de SharePoint. No confundir Started con ingestión automática activa.
+- La conexión SharePoint delegada `shared-sharepointonl-31f6443f-2ab9-41f5-ba3e-899f647339c7` ejecutó lecturas y escrituras en las listas técnicas. No acredita Sites.Selected app-only de Wix.
+- E2E sintético: PA-01 insertó 1 observación en MM_IntegrationEvents; PA-02 y PA-03 insertaron 2 observaciones en MM_IntegrationReconciliation; PA-04 insertó 1 dead-letter; PA-05 insertó 1 health. Todos los títulos llevan [SIMULACRO E2E SIM-PA-20261217-01].
+- Reejecución duplicada en los cinco flows: Succeeded; se encontró la clave existente, la acción de escritura se omitió y se devolvió DUPLICATE. Prueba de deduplicación secuencial, no de concurrencia.
+- Corrección real durante despliegue: PA-05 rechazó item/FlowName/Value porque la columna FlowName es texto; se corrigió a item/FlowName tras leer el esquema dinámico. Se volvió a crear y probar con éxito.
+- PA-01 sigue harness manual y acepta routeStatus desde su payload; no validar rutas automáticamente ni cambiar al trigger de biblioteca hasta implementar allowlist y reglas de path. PA-02 no accede a Wix Outbox; PA-03 no calcula SHA-256; PA-04 no reintenta; PA-05 aún recibe contadores por payload.
+- Las claves idempotentes siguen opcionales y no hay índice único acreditado. Read-before-write no protege contra carrera concurrente; no activar procesamiento paralelo.
+- Los registros sintéticos permanecen en las listas como evidencia; no eliminarlos automáticamente.
+- Estado de salida: base PA editable creada y pruebas sintéticas limitadas satisfactorias; integración automática, app-only Graph, ACL/índices, endpoint Wix GET-only y trigger real pendientes. RELEASE NO-GO, RAW_SOURCE_CAPTURE_MODE=disabled y EXTERNAL_INTEGRATION_READ_ONLY=true.
