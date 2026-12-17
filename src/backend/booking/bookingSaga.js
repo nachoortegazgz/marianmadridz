@@ -1330,6 +1330,9 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             f2LocalEnd = _normalizeLocalIsoStr(
                 slotF2Input.localEndDate || metaCita.f2End
             );
+            // F2 is internal: callers may omit both boundaries so the saga derives
+            // the interval from F1 end + exposureDuration and the linked F2 duration.
+            // A partially supplied interval is ambiguous and must fail closed.
             if (Boolean(f2LocalStart) !== Boolean(f2LocalEnd)) {
                 throw createBookingError(
                     ERROR_CODES.INVALID_PAYLOAD,
