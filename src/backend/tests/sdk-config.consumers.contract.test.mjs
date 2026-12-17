@@ -9,13 +9,14 @@ async function source(path) {
 }
 
 test("SDK_CONFIG is the sole source for shared timeouts, cache limits and security TTL", async () => {
-  const [config, staff, bookingCore, bookingSaga, audit, eventLog, reservas, citasManager, fiscalAggregator] = await Promise.all([
+  const [config, staff, bookingCore, bookingSaga, audit, eventLog, secretAccess, reservas, citasManager, fiscalAggregator] = await Promise.all([
     source("internalConfig.js"),
     source("staff.js"),
     source("booking/bookingCore.js"),
     source("booking/bookingSaga.js"),
     source("audit.js"),
     source("eventLog.js"),
+    source("secretAccess.js"),
     source("reservas.web.js"),
     source("citasManager.web.js"),
     source("fiscalAggregator.web.js"),
@@ -47,7 +48,7 @@ test("SDK_CONFIG is the sole source for shared timeouts, cache limits and securi
     [bookingSaga, "const API_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.API_MS;"],
     [audit, "const API_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.WEBHOOK_MS;"],
     [eventLog, "const PROYECCION_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.API_MS;"],
-    [eventLog, "const FISCAL_SYSTEM_CACHE_TTL_MS = SDK_CONFIG.SECURITY.SECRET_CACHE_TTL_MS;"],
+    [secretAccess, "const FISCAL_SYSTEM_CACHE_TTL_MS = SDK_CONFIG.SECURITY.SECRET_CACHE_TTL_MS;"],
     [reservas, "const WATCHDOG_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.WATCHDOG_MS;"],
     [reservas, "const SERVICE_CACHE_TTL_MS = SDK_CONFIG.CACHE.SERVICES_TTL_MS;"],
     [reservas, "const CACHE_MAX_SIZE = SDK_CONFIG.CACHE.SERVICES_MAX_ENTRIES;"],
@@ -59,7 +60,7 @@ test("SDK_CONFIG is the sole source for shared timeouts, cache limits and securi
     assert.ok(code.includes(contract), "missing consumer contract: " + contract);
   }
 
-  for (const [name, code] of Object.entries({ staff, bookingCore, bookingSaga, audit, eventLog, reservas, citasManager, fiscalAggregator })) {
+  for (const [name, code] of Object.entries({ staff, bookingCore, bookingSaga, audit, eventLog, secretAccess, reservas, citasManager, fiscalAggregator })) {
     for (const obsolete of ["SDK_CONFIG?.CACHE", "SDK_CONFIG?.TIMEOUTS", "SDK_CONFIG?.SECURITY", "SDK_CONFIG?.JOBS"]) {
       assert.ok(!code.includes(obsolete), name + " retains fallback access " + obsolete);
     }
