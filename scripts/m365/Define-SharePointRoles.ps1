@@ -1,0 +1,98 @@
+#requires -Version 7.0
+#requires -Modules PnP.PowerShell
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$SiteUrl,
+    [Parameter(Mandatory)][string]$ClientId,
+    [string]$Tenant = 'marianmadrid.onmicrosoft.com',
+    [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
+    [string]$GroupName = 'Integrantes',
+    [switch]$Apply
+)
+
+$ErrorActionPreference = 'Stop'
+$RoleName = 'Wix_AppendOnly_SinBorrado'
+$TargetRoots = @('06_Inventario_y_Stock', '08_Auditoria_y_Trazabilidad')
+$Forbidden = @('DeleteListItems', 'DeleteVersions', 'EditListItems')
+
+if ($ClientId -notmatch '^[0-9a-fA-F-]{36}$') { throw 'ClientId debe ser un GUID.' }
+if ($SiteUrl -notmatch '^https://[^/]+\.sharepoint\.com/sites/MarianMadridCumplimiento/?$') {
+    throw 'SiteUrl debe ser el sitio canónico MarianMadridCumplimiento.'
+}
+
+Connect-PnPOnline -Url $SiteUrl -Tenant $Tenant -ClientId $ClientId -Interactive
+$connection = Get-PnPConnection
+$web = Get-PnPWeb
+$library = Get-PnPList -Identity $LibraryName -Includes RootFolder
+$group = Get-PnPGroup -Identity $GroupName
+if (-not $library -or -not $group) { throw 'No se encontró la biblioteca o el grupo exacto.' }
+
+$existingRole = Get-PnPRoleDefinition -Identity $RoleName -ErrorAction SilentlyContinue
+if (-not $existingRole) {
+    if ($Apply) {
+        Add-PnPRoleDefinition -RoleName $RoleName -Description 'Permite lectura y alta de elementos; prohíbe editar y borrar elementos/versiones.' -Clone 'Contribute' -Exclude $Forbidden -Connection $connection
+        $existingRole = Get-PnPRoleDefinition -Identity $RoleName
+    } else {
+        Write-Output "PLAN: crear $RoleName clonando Contribute y excluyendo $($Forbidden -join ', ')."
+    }
+}
+
+if ($existingRole) {
+    $existingRole = Get-PnPRoleDefinition -Identity $RoleName
+    $base = $existingRole.BasePermissions
+    foreach ($permission in $Forbidden) {
+        if ($base.Has([Microsoft.SharePoint.Client.PermissionKind]::$permission)) {
+            throw "El rol $RoleName conserva el permiso prohibido $permission."
+        }
+    }
+    if (-not $base.Has([Microsoft.SharePoint.Client.PermissionKind]::AddListItems)) {
+        throw "El rol $RoleName no permite AddListItems; no es append-only utilizable."
+    }
+}
+
+$report = foreach ($rootName in $TargetRoots) {
+    $folderUrl = "$($library.RootFolder.ServerRelativeUrl.TrimEnd('/'))/$rootName"
+    $folder = Get-PnPFolder -Url $folderUrl -ErrorAction SilentlyContinue
+    if (-not $folder) { throw "No existe la raíz canónica $rootName." }
+
+    $assignment = [pscustomobject]@{
+        Root = $rootName
+        Group = $GroupName
+        Role = $RoleName
+        Action = if ($Apply) { 'APPLY' } else { 'PLAN_ONLY' }
+        RemovedContribute = $false
+        RemovedWrite = $false
+        AssignedAppendOnly = $false
+    }
+
+    if ($Apply) {
+        Set-PnPFolderPermission -List $LibraryName -Identity $folderUrl -Group $GroupName -RemoveRole 'Contribute' -Connection $connection
+        Set-PnPFolderPermission -List $LibraryName -Identity $folderUrl -Group $GroupName -RemoveRole 'Write' -Connection $connection
+        Set-PnPFolderPermission -List $LibraryName -Identity $folderUrl -Group $GroupName -AddRole $RoleName -Connection $connection
+        $assignment.RemovedContribute = $true
+        $assignment.RemovedWrite = $true
+        $assignment.AssignedAppendOnly = $true
+
+        $permissions = Get-PnPFolderPermission -List $LibraryName -Identity $folderUrl -Connection $connection
+        $groupEntry = @($permissions | Where-Object { $_.PrincipalName -eq $GroupName })
+        if (-not $groupEntry -or @($groupEntry.RoleDefinitions | Where-Object { $_.Name -eq $RoleName }).Count -eq 0) {
+            throw "Read-back ACL fallido para $GroupName en $rootName."
+        }
+        if (@($groupEntry.RoleDefinitions | Where-Object { $_.Name -in @('Contribute', 'Write') }).Count -gt 0) {
+            throw "Read-back detecta permisos amplios residuales para $GroupName en $rootName."
+        }
+    }
+
+    $assignment
+}
+
+[pscustomobject]@{
+    Site = $SiteUrl
+    Library = $LibraryName
+    Group = $GroupName
+    Role = $RoleName
+    Apply = [bool]$Apply
+    ForbiddenPermissions = $Forbidden
+    Roots = @($report)
+    Warning = 'Este rol impide editar/borrar elementos; SharePoint no ofrece una garantía absoluta de append-only para todos los tipos de contenido y herencias. Revisar ACL heredadas y permisos directos antes de producción.'
+} | ConvertTo-Json -Depth 8
