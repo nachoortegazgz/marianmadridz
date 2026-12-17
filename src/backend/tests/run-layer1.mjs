@@ -45,6 +45,7 @@ const suites = [
   "booking.availability.saga.test.mjs",
   "qa.simple-booking.writer.offline.test.mjs",
   "qa.dual-booking.writer.offline.test.mjs",
+  "calendar.dual-booking-response.contract.test.mjs",
   "events.unknown-booking-recovery.test.mjs",
   "crons.booking-projection-reconciliation.test.mjs",
   "crons.abandoned-checkout-reconciliation.test.mjs",

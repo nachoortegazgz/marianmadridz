@@ -2408,6 +2408,8 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 pairToken: pairToken,
                 pairTokenSource: tokenResolution.source,
                 isDual: isDual,
+                f2Start: isDual ? f2LocalStart : null,
+                f2End: isDual ? f2LocalEnd : null,
                 resourceId: finalResourceId,
                 location: bookingLocation,
                 requiresPayment: isOnline,
