@@ -1569,3 +1569,10 @@ La documentación del snapshot fiscal se ha corregido para distinguir contrato o
 Se añade en la rama `feat/m365-qa-provision-protected-workflow-20261217` el workflow manual `.github/workflows/m365-sharepoint-qa-provision.yml`. Separa expresamente la verificación GET-only del aprovisionamiento de carpetas vacías: requiere Environment `m365-qa-provision` con aprobación, confirmación literal `PROVISION_QA_TREE_ONLY`, certificado app-only administrativo distinto de Wix y comprobación del Drive ID canónico y del grant Wix `Sites.Selected: write`. El script solo crea carpetas bajo raíces existentes 06/07/08; no crea raíces, no sube documentos, no modifica ACL ni habilita captura.
 
 Se añade contrato offline de seguridad en Layer 2. El workflow aún no se ha ejecutado en GitHub Actions y el Environment/secretos protegidos deben configurarse en el repositorio. La creación física de carpetas no se declara realizada.
+
+
+## TPV USER/MEMBER identity authorization — PR under validation
+
+The functional USER/MEMBER authorization change from legacy PR #1397 has been reapplied to the current main line with linear history. `getTpvIdentityContext` distinguishes USER and MEMBER token subjects; MEMBER must match current memberId plus contactId of a CONNECTED Bookings Staff record, while USER must match the CONNECTED Bookings Staff wixUserId. Ambiguous duplicate mappings fail closed. TPV WebMethods use `Permissions.Anyone` only as the transport layer needed to receive both token types; each business operation remains protected by `requireTpvStaffCollaboratorAccess` and manager-only actions by `requireTpvMarianManager`. Legacy non-TPV staff guards remain unchanged.
+
+This branch is based on the latest main after the M365 provisioning workflow merge, without stale documentation overwrites or merge commits. Offline Layer 1/Layer 2/complete suite and Secret scanning must pass on its exact HEAD. Wix Runtime USER/MEMBER authentication remains a separate acceptance gate. Do not treat this as a production release.
