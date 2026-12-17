@@ -10,6 +10,7 @@ SECURITY: Backend only. Never return secret values through public web methods.
 import { secrets } from "@wix/secrets";
 import { auth } from "@wix/essentials";
 import { isValidNifOrEuVat } from "backend/validation";
+import { SECRETS } from "backend/mmSecrets";
 
 const elevatedGetSecretValue = auth.elevate(secrets.getSecretValue);
 
@@ -47,7 +48,6 @@ export async function getSecretValue(name) {
 }
 
 
-const FISCAL_ISSUER_SECRET = "MM_FISCAL_ISSUER_CONFIG";
 const FISCAL_CONFIG_CACHE_TTL_MS = 30_000;
 
 function fiscalConfigError(code, traceId) {
@@ -132,7 +132,7 @@ export function createFiscalIssuerConfigReader({ readSecret = getSecretValue, no
         if (cached && currentTime < expiresAt) return cached;
         let serialized;
         try {
-            serialized = await readSecret(FISCAL_ISSUER_SECRET);
+            serialized = await readSecret(SECRETS.FISCAL_ISSUER_CONFIG);
         } catch (cause) {
             throw fiscalConfigError("FISCAL_ISSUER_SECRET_UNAVAILABLE", traceId);
         }
