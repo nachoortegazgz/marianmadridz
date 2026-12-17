@@ -1,3 +1,7 @@
+> **ACTUALIZACIÓN 2026-12-17 — CAPA EXTERNA POST-MVP:** la especificación vigente de Power Automate es el catálogo único PA-01..PA-05 de [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). No crear flujos alternativos ni habilitar writers. El canal permanece post-MVP, read-only y NO-GO hasta completar inventario, permisos, solución exportada y pruebas. Los flujos tenant preexistentes deben inventariarse antes de cualquier retirada.
+
+---
+
 > **RECTIFICACIÓN VIGENTE 2026-12-13:** las referencias de esta versión que describen un sitio QA dedicado y biblioteca `Documents` quedan supersedidas. El único destino SharePoint es `MarianMadridCumplimiento/MarianMadrid_RegistroFiscal`. El código actual no contiene constantes hacia el sitio QA externo revocado: usa `SECRETS.GRAPH_SITE_ID` y `SECRETS.GRAPH_DRIVE_ID`, y compara ambos valores con los IDs canónicos antes de solicitar token Graph. Los valores efectivos de Secrets Manager no se han leído y el destino Runtime sigue sin acreditarse. La corrección de código está integrada por PR #1333; falta read-back desde Wix Runtime. El propietario confirmó perfiles SharePoint reconectados/permisos ampliados y consentimiento/app-only previamente verificado; el grant del sitio externo no acredita el sitio canónico. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`.
 
 ---

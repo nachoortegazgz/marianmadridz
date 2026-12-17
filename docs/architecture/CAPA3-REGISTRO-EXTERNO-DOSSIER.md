@@ -1,3 +1,7 @@
+> **AVISO DE LEGADO — 2026-12-17:** este dossier conserva el análisis histórico de la Capa 3 y de paquetes/derivados. Sus referencias PA-01..PA-07 no constituyen el catálogo de flujos RAW y no deben implementarse con esos IDs. El catálogo único vigente para la capa externa es PA-01..PA-05 según [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). Wix backend/Graph es el único writer de archivos RAW; Power Automate solo observa, concilia y registra control técnico. No ejecutar instrucciones históricas de transporte o QA contenidas en este dossier.
+
+---
+
 # Dossier técnico — registro externo, custodia documental y automatización (Capa 3)
 
 **Proyecto:** Marian Madrid · Wix Classic + Velo  

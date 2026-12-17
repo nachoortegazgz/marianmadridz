@@ -49,7 +49,7 @@ Pendiente:
 ## Fase 3 — Microsoft 365 / SharePoint
 
 - Sitio y biblioteca canónicos identificados; ocho raíces funcionales confirmadas por lectura delegada 17/12.
-- Bajo `08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw` hay siete dominios (`01_Reservas` a `07_Facturas`); falta `08_Documentos`.
+- Existe un árbol histórico `_QA_SINTETICO` bajo `08_Auditoria_y_Trazabilidad` según read-back anterior. Queda fuera del diseño de destino y del router objetivo; su eliminación física no se ha ejecutado y requiere inventario/retención y operación separada.
 - Particiones 2026/2027, incluidas `2026/12` y `2027/01`, verificadas en esos siete dominios.
 - Faltan los subárboles QA de inventario (06) y laboral (07).
 - ACL observadas parcialmente: 06 Integrantes=write; 08 Integrantes=read; QA bajo 08 Integrantes=read; 07 solo Propietarios visible. No se acredita rol append-only personalizado.
@@ -73,3 +73,10 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 **Repositorio:** consolidado; 0 PR abiertas; CI de main 3/3 SUCCESS.  
 **Integración Wix Runtime/M365/AEAT:** aceptación incompleta.  
 **Release:** **NO-GO**. Release comercial permanece **NO-GO**. Mantener fail-closed y no habilitar escrituras comerciales, fiscales o externas.
+
+
+## Power Automate — catálogo normativo vigente (17-12-2026)
+
+- La única especificación implementable PA-01..PA-05 está en [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).
+- Los diseños anteriores de recepción HTTP, escritura de archivos por PA, precreación QA, correo de proveedores, Cierre Z/PA-02B y evidencia laboral quedan retirados de este catálogo.
+- No se ha inspeccionado ni eliminado ningún flujo del tenant. Los nombres Wix Fiscal España, Gestor Wix Microsoft, FLUJO CIERRE Z DIARIO y FLUJO REGISTRO CONTA siguen requiriendo inventario read-only y análisis de dependencias.

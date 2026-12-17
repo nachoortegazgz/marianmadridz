@@ -1,3 +1,7 @@
+> **AVISO DE SUPERSESIÓN — 2026-12-17:** este documento conserva hallazgos históricos de conciliación de contratos, pero las propuestas PA-01 de correo de proveedores, PA-04 de precreación de carpetas QA, PA-02B/Cierre Z, PA-03/C3 y PA-05/evidencia laboral NO son flujos vigentes de la capa externa RAW. No ejecutarlas ni asignarles los IDs PA-01..PA-05. El único catálogo implementable está en [el plan rector, sección 12](../architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). Esta nota no invalida los hallazgos técnicos históricos sobre contratos Wix/C3.
+
+---
+
 # Reconciliación del dossier Power Automate con contratos Wix — 2026-12-13
 
 ## Dictamen

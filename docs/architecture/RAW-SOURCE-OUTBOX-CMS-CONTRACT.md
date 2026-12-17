@@ -1,3 +1,7 @@
+> **NOTA DE ALCANCE — 2026-12-17:** este documento refleja el contrato/código de la fase sintética anterior, que todavía contiene filtros `synthetic-qa`. No representa el contrato objetivo de la biblioteca real. La migración del envelope/outbox/writer/recovery está pendiente y se especifica en [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12.11](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). No ejecutar escrituras ni cambiar gates basándose únicamente en este documento.
+
+---
+
 # Raw Source Outbox — Wix CMS Contract
 
 > **RECTIFICACIÓN 2026-12-13:** el esquema físico real usa `eventId`, `eventType`, `payload` (OBJECT), `idempotencyKey`, `deliveryStatus`, `deliveryAttempts`, `payloadHash` y `contentChecksum`, entre otros campos. El adaptador implementa el mapeo de los campos obligatorios. El campo CMS `payload` está sin cifrar y se usa únicamente como puntero técnico no sensible; el payload de origen completo permanece dentro de `serialized`, cifrado e inmutable.
