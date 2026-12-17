@@ -41,7 +41,7 @@ La CLI API key y el storage state Playwright son credenciales distintas: `CLI_AP
 
 ## 3. Ejecución read-only
 
-Requisitos: Node/npm instalados, dependencias del repositorio y el secreto privado de GitHub Actions `WIX_TPV_STORAGE_STATE_JSON`, con un storage state Playwright de un miembro QA autorizado. El JSON de sesión no se versiona ni se adjunta al repositorio. La primera petición anónima desde GitHub Actions devolvió HTTP 404; no acredita un fallo del Editor Preview porque no llevaba sesión autenticada.
+Requisitos: Node/npm instalados, dependencias del repositorio y el secreto privado de GitHub Actions `WIX_TPV_STORAGE_STATE_JSON`, con un storage state Playwright de un miembro QA autorizado. El JSON de sesión no se versiona ni se adjunta al repositorio. La primera petición anónima desde GitHub Actions devolvió HTTP 404; no acredita un fallo del Test Site porque no llevaba sesión autenticada.
 
 PowerShell:
 ```powershell
@@ -50,7 +50,6 @@ $env:WIX_TPV_TARGET = "preview"
 $env:WIX_PREVIEW_URL = "https://www.marianmadrid.es/tpv?rc=test-site"
 $env:WIX_TPV_PAGE_PATH = "/tpv"
 $env:WIX_TPV_E2E_MODE = "read-only"
-$env:WIX_TPV_CMS_SANDBOX_CONFIRMED = "" # solo establecer YES tras verificar el interruptor Sandbox en Wix Editor
 $env:WIX_STORAGE_STATE_PATH = "C:\secure\marianmadrid-qa-storage-state.json"
 $env:WIX_TPV_E2E_REPORT = ".\artifacts\wix-published-site-tpv-e2e-report.json"
 $env:PLAYWRIGHT_MODULE_ROOT = (npm root)
@@ -71,7 +70,7 @@ El modo read-only no debe llamar `SESSION_OPEN`, ventas, cobros, refunds, Ticket
 
 ## 4. Modos con escrituras — bloqueados hasta autorización explícita
 
-El runner admite `session-open` y `e2e` únicamente cuando `WIX_TPV_TARGET=preview`. El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, verificar el aislamiento de efectos externos y el read-back del entorno Preview.
+El runner admite `session-open` y `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, verificar el aislamiento de efectos externos y el read-back; Test Site comparte colecciones con Published.
 
 Requisitos acumulativos:
 - `WIX_TPV_E2E_ALLOW_WRITES=YES`
@@ -88,9 +87,9 @@ No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E en Test Site
 
 ## 5. Interpretación de resultados
 
-- `PASS_READ_ONLY`: solo acredita lectura, bridge, permisos y capacidades en Wix Editor Preview; no acredita que CMS Sandbox esté habilitado.
+- `PASS_READ_ONLY`: solo acredita lectura, bridge, permisos y capacidades en Wix Test Site; no acredita aislamiento de datos, porque las colecciones se comparten con Published.
 - `PASS_SESSION_OPEN`: acredita apertura sintética y read-back de la sesión.
 - `PASS` / resultado E2E: acredita únicamente los casos y persistencias incluidos en el informe.
 - `FAIL`: revisar `failedPhase`, `operations`, `postChecks` y `cleanup`. Si el runner abrió una sesión, revisar el resultado de safe cleanup y el estado de caja antes de repetir.
 
-Un test offline o un smoke público anónimo contra LIVE no sustituye este Runtime E2E autenticado en Preview. La ejecución debe conservar SHA, testRunId, traceId, informe y read-back. No marcar aceptación fiscal por este runner.
+Un test offline o un smoke público anónimo contra LIVE no sustituye este Runtime E2E autenticado en Test Site. La ejecución debe conservar SHA, testRunId, traceId, informe y read-back. No marcar aceptación fiscal por este runner.
