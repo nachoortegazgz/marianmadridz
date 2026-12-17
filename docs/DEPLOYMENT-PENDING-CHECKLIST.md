@@ -20,7 +20,10 @@
 ## 3. Power Automate
 
 - [ ] Ejecutar `scripts/m365/Export-PowerAutomateInventory.ps1` con MFA y guardar el informe sanitizado.
-- [ ] Revisar PA-01…PA-05: trigger, acciones, propietario, conexiones, retries, concurrencia, idempotencia y escritor efectivo. No activar ni desactivar flujos durante el inventario.
+- [ ] Obtener inventario y export real de Power Automate; revisar Flow ID, trigger, allowlist de rutas canónicas, acciones, propietario, conexiones, retries, concurrencia, idempotencia y escritor efectivo. No activar ni desactivar flujos durante el inventario.
+- [ ] Verificar PA-01..PA-05 contra `POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md` v1.2: no `_QA_SINTETICO`, no creación de carpetas, no escrituras de archivos, laboral bajo `07/AAAA/Registros_Horarios_Mensuales/MM`.
+- [ ] Confirmar endpoint Wix autenticado GET-only para consultar RawSourceOutbox/recibos. Hasta entonces PA-02 solo puede emitir `SHAREPOINT_OBSERVATION_ONLY`; no certificar conciliación Wix↔SharePoint.
+- [ ] Comprobar que las listas técnicas propuestas existen y tienen columnas/índices/permisos aprobados antes de permitir que PA escriba en ellas.
 
 ## 4. Fiscalidad / AEAT
 

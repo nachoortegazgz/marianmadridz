@@ -54,7 +54,7 @@ Pendiente:
 - La ruta laboral física observada es `07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales`. El router se alinea para generar `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`; la carpeta hermana `01_Fuentes_Atomicas_Raw` no es destino laboral.
 - La matriz Wix→SharePoint enumera 16 colecciones NATIVE y 756 campos físicos en `docs/audits/WIX-SHAREPOINT-FIELD-MAP-2026-12-17.json`. La correspondencia de campos es al envelope/artefacto, no una columna por campo CMS. WIX_APP sigue sujeto a APIs/eventos autoritativos y minimización.
 - No se ha certificado ACL efectiva por dominio ni grant Graph app-only `Sites.Selected`; el árbol de carpetas no equivale a autorización de escritura.
-- Power Automate: catálogo PA-01..PA-05 documentado; inventario/definición real de flujos y despliegue no acreditados. No afirmar que los flujos existentes estén operativos o validados.
+- Power Automate: diseño PA-01..PA-05 actualizado a v1.2 y conciliado estáticamente con las diez rutas del router; se corrigieron la ruta laboral y los procedimientos QA obsoletos. Añadida prueba contractual para impedir divergencias futuras. Inventario/definiciones reales, conexiones, owners, triggers, run history y despliegue de flujos siguen sin acreditarse; las herramientas de esta sesión no exponen administración de Power Automate.
 - Round-trip Wix→Graph→SharePoint, create-only y read-back SHA-256 siguen pendientes. No provisionar carpetas desde eventos sin gate explícito.
 
 Mantener captura RAW deshabilitada, integración externa read-only y escritores fiscales/laborales/comerciales bloqueados.

@@ -23,7 +23,7 @@ MarianMadrid_RegistroFiscal/
 │   └── 03_Fuentes_Atomicas_Raw/
 │       └── Movimientos_Fuente/AAAA/MM/
 ├── 07_Laboral_RD8_2019/                     # raíz separada para ACL laboral
-│   └── 01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM/
+│   └── AAAA/Registros_Horarios_Mensuales/MM/
 └── 08_Auditoria_y_Trazabilidad/
     ├── ADRs_Decisiones_Arquitectura/        # existente
     ├── Alertas_Sistema/                     # existente
@@ -53,17 +53,17 @@ La raíz 05_Paquetes_Gestoria_Trimestral se reserva a derivados; nunca recibe en
 | invoices | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/AAAA/MM |
 | documents | 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/AAAA/MM |
 | inventory | 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM |
-| labor | 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM |
+| labor | 07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM |
 
 ## Verificación de paridad SharePoint (GET-only)
 
-- `verifySharePointDriveItemParity` resuelve cada segmento de la ruta QA mediante Graph GET. Un HTTP 404 en la raíz, en cualquier carpeta, en los metadatos del item o durante la descarga de contenido se devuelve como `{ ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT" }`; los errores de autorización, autenticación y servicio no se disfrazan como ausencia.
+- `verifySharePointDriveItemParity` resuelve cada segmento de la ruta canónica mediante Graph GET. Un HTTP 404 en la raíz, en cualquier carpeta, en los metadatos del item o durante la descarga de contenido se devuelve como `{ ok: true, matched: false, reason: "MISSING_IN_SHAREPOINT" }`; los errores de autorización, autenticación y servicio no se disfrazan como ausencia.
 - Si Graph no proporciona `file.hashes.sha256Hash`, el verificador descarga el contenido como bytes y calcula SHA-256 sobre esos bytes. El digest se compara con `contentChecksum` del recibo inmutable del outbox, que se calculó sobre la serialización UTF-8 entregada.
 - Los contratos offline cubren MATCHED, ausencia, SHA256_MISMATCH y alertas estructuradas/deduplicadas en ControlOperativo. La suite está registrada en `run-layer2.mjs`.
 
 ## Paridad router → aprovisionador
 
-`rawSharePointRouting.js` es la SSOT ejecutable y no se modifica para acomodar nomenclaturas externas. El aprovisionador replica sus diez dominios: ocho carpetas terminales bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`, inventario bajo la raíz 06 y jornada laboral bajo la raíz 07 aislada. El subárbol sintético inserta `_QA_SINTETICO` inmediatamente después de cada raíz funcional. La verificación GET-only valida por defecto las particiones `2026/12` y `2027/01`; otros meses requieren indicación explícita. Los tests contractuales comparan los diez dominios del router con las rutas del script.
+`rawSharePointRouting.js` es la SSOT ejecutable. El transporte RAW valida exactamente sus diez rutas y no inserta prefijo QA. Las ocho rutas operativas residen bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`; inventario bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`; laboral bajo `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`. El router no provisiona carpetas; las particiones año/mes deben existir y comprobarse mediante GET antes de una entrega autorizada.
 
 ## Custodia de los datos originales
 

@@ -42,9 +42,9 @@ La lectura Graph recursiva del 2026-12-13 enumeró seis raíces físicas en la b
 | Facturas | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/{AAAA}/{MM}` |
 | Documentos | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/{AAAA}/{MM}` |
 | Inventario | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/{AAAA}/{MM}` |
-| Jornada laboral | `07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/{AAAA}/Registros_Horarios_Mensuales/{MM}` |
+| Jornada laboral | `07_Laboral_RD8_2019/{AAAA}/Registros_Horarios_Mensuales/{MM}` |
 
-Las ocho raíces funcionales son las definidas en STATE-NOW. `_QA_SINTETICO` es una subcarpeta técnica bajo la raíz funcional correspondiente, nunca una novena raíz. C3 se ubica bajo `05_Paquetes_Gestoria_Trimestral`; RAW, bajo `06`, `07` y `08`. La existencia física y ACL separada deben verificarse antes de habilitar cargas.
+Las ocho raíces funcionales son las definidas en STATE-NOW. El árbol `_QA_SINTETICO` fue eliminado y no se recreará. RAW usa rutas directas: ocho dominios bajo `08`, inventario bajo `06` y laboral bajo `07/{AAAA}/Registros_Horarios_Mensuales/{MM}`. La existencia física de cada partición y sus ACL deben verificarse antes de cualquier entrega autorizada.
 
 ## 4. Discrepancia crítica del código actual
 
@@ -58,7 +58,7 @@ El nombre de biblioteca canónico en otra constante no corrige el destino RAW: e
 ## 5. Accesos y evidencia
 - El propietario confirmó reconexión y ampliación de permisos de `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` el 2026-12-13.
 - El propietario confirmó previamente consentimiento app-only y `Sites.Selected: write`; el grant documentado corresponde al sitio QA externo revocado y no demuestra grant sobre el sitio canónico.
-- Las conexiones Power Automate Management, Power Platform Admin V2 y SharePoint están confirmadas como autenticadas por el propietario; los flujos siguen sin inventario/despliegue acreditado.
+- El propietario confirmó conexiones Power Automate Management, Power Platform Admin V2 y SharePoint en el tenant; las herramientas de esta sesión no exponen lectura/administración de flows. El inventario y las definiciones reales siguen sin verificarse.
 - Pendiente: ACL efectiva de ambos perfiles en el sitio canónico, grant app-only canónico, token desde Wix Runtime, subárbol QA/ACL y read-back SHA-256.
 
 ## 6. Gates

@@ -1,8 +1,8 @@
 # Mapa físico de ocho raíces para custodia raw — 2026-12-13
 
-> **Addendum de lectura física 2026-12-13 — prevalece sobre el estado anterior del documento:** las ocho raíces 01–08 existen. El perfil administrador puede enumerarlas; el perfil operativo solo enumera 01/02/03/04/06/08 porque 05 y 07 están restringidas por ACL, no porque falten. Las rutas RAW de 08 y 06 y la raíz RAW de 07 están creadas. El árbol de derivados 05/2026-T4 también existe. No se movió histórico.
+> **Histórico — 2026-12-13; supersedido por la lectura y rectificación del 2026-12-17:** las ocho raíces 01–08 existen. El perfil administrador puede enumerarlas; el perfil operativo solo enumera 01/02/03/04/06/08 porque 05 y 07 están restringidas por ACL, no porque falten. Las rutas RAW de 08 y 06 y la raíz RAW de 07 están creadas. El árbol de derivados 05/2026-T4 también existe. No se movió histórico.
 >
-> **Bloqueo actual:** el transporte antepone `_QA_SINTETICO` como subcarpeta a las rutas de 05/06/07/08, pero ese subárbol no existe en ninguna de las cuatro raíces; tampoco están creados los segmentos dinámicos año/mes dentro de las rutas RAW. `resolveExistingFolder()` no crea carpetas y falla cerrado. No aprovisionar hasta cerrar P1-02 (ACL e identidades). Ver [auditoría P1-01](../audits/2026-12-13-P1-01-SHAREPOINT-PHYSICAL-SEPARATION-READBACK.md).
+> **Rectificación vinculante 2026-12-17:** el árbol `_QA_SINTETICO` fue eliminado y no se recreará. El router y el transporte RAW usan rutas directas en la biblioteca canónica. La ruta laboral es `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`; no incluye `01_Fuentes_Atomicas_Raw`. El aprovisionador/workflows QA están retirados. La existencia de carpetas año/mes no se presume; el transporte falla cerrado si falta alguna.
 
 Estado: mapa lógico aprobado por el propietario para guiar el código; provisionamiento físico y writer raw todavía bloqueados por ACL/operación exacta de drive.
 Biblioteca: MarianMadrid_RegistroFiscal, sitio Marian Madrid - Archivo de Cumplimiento.
@@ -23,7 +23,7 @@ Regla cardinal: exactamente ocho carpetas de primer nivel. No crear ni utilizar 
 
 - Los eventos de reservas, pedidos, pagos, TPV, caja, facturas, devoluciones y documentos se conservan en 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/{dominio}/AAAA/MM.
 - Inventario se conserva en 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM.
-- Jornada se conserva en 07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM.
+- Jornada se conserva en 07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM.
 - Los derivados de gestoría se guardan únicamente en 05_Paquetes_Gestoria_Trimestral y, según formato/aceptación profesional, bajo 04_Libros_Registro_AEAT. No se escriben en el subárbol raw.
 - Las carpetas históricas existentes no se mueven, renombran ni reclasifican.
 
@@ -33,7 +33,7 @@ El único mapa de destinos RAW ejecutable es `src/backend/exports/rawSharePointR
 
 ## Aislamiento sintético
 
-`_QA_SINTETICO` es una subcarpeta dentro de la raíz funcional correspondiente, nunca una novena raíz: `05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO` para C3 y bajo las raíces `06`, `07` y `08` para RAW. Los escritores deben resolver carpetas preexistentes; no crear automáticamente subcarpetas QA. Su existencia física y ACL separada se verifican antes de cualquier habilitación de escritura.
+El árbol `_QA_SINTETICO` está retirado y no es destino de ningún flujo RAW. El router solo calcula rutas directas bajo la biblioteca canónica; no crea carpetas. Los procesos C3 heredados son independientes y no deben confundirse con PA-01..PA-05.
 
 ## Contrato de preservación
 
@@ -55,6 +55,6 @@ La lectura Microsoft Graph con identidad ADMIN enumera las ocho carpetas de prim
 
 Las rutas RAW de 06, 07 y 08 existen. En 08, `01_Fuentes_Atomicas_Raw` contiene las ocho carpetas de dominio (01–08), todas vacías en la lectura. `06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` y `07/01_Fuentes_Atomicas_Raw` también están vacías. La raíz 05 contiene `2026-T4` con tres subcarpetas derivadas.
 
-El subárbol `_QA_SINTETICO` no existe actualmente bajo ninguna de las raíces funcionales 05/06/07/08. En particular, el destino esperado por el writer RAW (`08_Auditoria_y_Trazabilidad/_QA_SINTETICO/01_Fuentes_Atomicas_Raw/{dominio}/AAAA/MM`) devuelve 404, al igual que los segmentos year/month. `resolveExistingFolder()` no crea carpetas y falla cerrado. No aprovisionar hasta cerrar P1-02 (ACL, identidad app-only y operación exacta de drive).
+**Lectura histórica, supersedida:** las pruebas físicas de esta sección describían un árbol QA que ya fue eliminado. La lectura posterior confirmó ocho raíces y rutas terminales canónicas. No extrapolar que todas las carpetas año/mes existan; verificar cada partición por lectura antes de una entrega autorizada.
 
 No se ha escrito ningún evento de negocio, no se ha movido histórico, no se han modificado ACL ni secretos, y no se ha activado Wix/Power Automate. La lectura no prueba app roles Graph/Sites.Selected ni un round-trip del principal de aplicación. `EXTERNAL_INTEGRATION_READ_ONLY=true`; producción NO-GO hasta ACL de aplicación, retención, writer raw, QA sintético y E2E con read-back/hash.

@@ -1,5 +1,7 @@
 # Wix → Power Automate → SharePoint: auditoría de preparación
 
+> **Addendum vinculante 2026-12-17:** la carpeta _QA_SINTETICO fue eliminada según confirmación del usuario y lectura GET-only posterior. La sección 5 antigua que decía que no se había borrado queda supersedida. El diseño de flujo de la sección 4 que asignaba a Power Automate la creación de archivos está retirado; la especificación vigente es PA v1.2: Wix backend/Graph es el único writer RAW y PA solo observa/valida/conciliación técnica. El router usa la ruta laboral 07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM. El inventario/definición real de flujos PA no está disponible en esta sesión; no declarar conciliación de tenant certificada.
+
 **Fecha:** 2026-12-17  
 **Sitio Wix SSOT:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
 **SharePoint:** `/sites/MarianMadridCumplimiento`  
@@ -105,47 +107,24 @@ Runtime action `Send HTTP request` (`139ef4fa-c108-8f9a-c7be-d5f492a2c939 / webh
 
 Antes de crear una automatización productiva se deben resolver el endpoint seguro y licencia, y validar la automatización con la API Validate; Create no valida y cualquier creación debe quedar INACTIVE hasta aprobación expresa.
 
-## 4. Diseño propuesto: Wix → Power Automate → SharePoint
+## 4. Diseño de flujos — sustituido por PA v1.2
 
-### Flujo lógico
+El diseño de esta auditoría que proponía que Power Automate validara el envelope y creara archivos en SharePoint queda retirado. No debe implementarse ni utilizarse como referencia operativa.
 
-1. **Wix SSOT:** evento de negocio nativo; no reconstruir el evento desde proyecciones fiscales/contables.
-2. **Envelope:** `sourceCollection`, `sourceRecordId`, `eventId`, `eventType`, `occurredAt` original, `recordedAt`, `exportedAt`, `idempotencyKey`, `schemaVersion`, `payloadHash`, `contentChecksum`, `serialized`, `relativePath`, `deliveryStatus`.
-3. **Outbox Wix:** reserva determinista por `idempotencyKey`; si ya existe, leer y comparar hash antes de reintentar. No sustituir timestamps originales; fecha ausente o inválida = rechazo fail-closed.
-4. **Entrega:** endpoint autenticado, TLS, firma/verificación de origen, tamaño máximo, allowlist de dominios y validación de esquema. No incluir secretos ni datos personales innecesarios en logs.
-5. **Power Automate:** validar envelope, verificar idempotencia/hash, clasificar por dominio y fecha de llegada, crear archivo en la raíz SharePoint allowlisted, leer de nuevo y confirmar hash/metadata.
-6. **Ack:** actualizar estado técnico del outbox solo tras read-back coincidente. Fallos recuperables permanecen pendientes; conflictos de mismo idempotencyKey con distinto hash pasan a error terminal/alerta.
-7. **SharePoint:** archivo de cumplimiento, no SSOT. No devolver ni sobrescribir datos de Wix desde SharePoint.
+La especificación normativa actual está en [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md v1.2](../architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md) y el resumen en [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md](../architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md). Wix backend/Graph es el único writer de archivos RAW. PA-01 observa propiedades de archivos creados en la biblioteca canónica; PA-02 concilia solo si existe endpoint Wix GET-only; PA-03/04/05 realizan verificación documental, dead-letter y health sin modificar archivos ni Wix.
 
-### Seguridad y límites
+## 5. Estado de eliminación QA — supersede la inspección anterior
 
-- No usar `RegistroIntegracion` ni las colecciones AEAT como atajo de transporte.
-- No activar escrituras fiscales, emisión AEAT, facturas, TPV, caja, reservas ni stock.
-- No enviar adjuntos/documentos binarios por el envelope JSON; usar una ruta de documento separada con hash del byte original.
-- El catálogo Wix ofrece “Send HTTP request”, pero su resolución no demuestra autenticación fuerte, firma HMAC ni cabeceras OAuth configurables. Para seguridad real se necesita Velo/backend o un endpoint intermedio que valide el emisor.
-- El disparador “When an HTTP request is received” de Power Automate debe validarse con la licencia real: la documentación de Microsoft clasifica el conector HTTP entre los premium en sus referencias de licencia. Con el contexto de Power Automate Free/standard connectors indicado anteriormente, no asumir que se puede usar sin licencia adicional. Ver [Microsoft: licensing types](https://learn.microsoft.com/en-us/power-platform/admin/power-automate-licensing/types) y [troubleshooting premium triggers](https://learn.microsoft.com/en-us/troubleshoot/power-platform/power-automate/flow-run-issues/triggers-troubleshoot).
-- Alternativa sin HTTP premium: usar un gateway de integración con autenticación y almacenamiento durable, y disparar Power Automate desde un conector estándar de SharePoint sobre el registro/archivo de entrada. Esta variante requiere revisar quién escribe el staging y cómo se evita que SharePoint se convierta en SSOT.
+La sección histórica de esta auditoría describía un bloqueo de borrado por las limitaciones de las herramientas disponibles entonces. Ese estado ya no es vigente: el usuario confirmó que las carpetas QA fueron eliminadas y la lectura Graph GET-only posterior no devolvió _QA_SINTETICO en la raíz ni en el contenido consultado de 08_Auditoria_y_Trazabilidad.
 
-## 5. Limpieza de `_QA_SINTETICO` — inspección exacta
-
-Biblioteca canónica: `MarianMadrid_RegistroFiscal`.  
-Drive ID: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.  
-Carpeta `_QA_SINTETICO`: item ID `01KPIOMP5LTIMH7ORKN5EIMXIJYMRNUYHC`.
-
-Read-back por `drive_id + folder_id` confirma una carpeta `01_Fuentes_Atomicas_Raw` con 10 subcarpetas de dominio. Cada una tiene `2026/12` y `2027/01`; las 20 carpetas mensuales están vacías (childCount 0, size 0).
-
-**No se ha borrado nada.** La herramienta SharePoint disponible para delete solo admite `hostname`, `site_path`, `item_path`, `link_id`; no acepta drive_id/item_id. El borrado por ruta ya había dado 429/404 y no es una operación segura para repetir. No se ha tocado la carpeta hermana `01_Fuentes_Atomicas_Raw` que existe fuera de `_QA_SINTETICO`, ni ADRs, alertas o hash-chain logs.
-
-Para completar esta operación se necesita una acción Graph DELETE dirigida a:
-`DELETE /drives/{drive-id}/items/{item-id}`
-con el drive e item IDs anteriores y read-back posterior. Esa acción no está expuesta en las herramientas conectadas de esta sesión; no simularla con un path delete ambiguo.
+No recrear el árbol, no repetir operaciones DELETE y no ejecutar el antiguo aprovisionador. La ruta RAW usa directamente la biblioteca canónica; las particiones año/mes se verifican por GET y no se crean automáticamente.
 
 ## 6. Próximas acciones cerradas
 
-1. Hidratar los payload schemas de los triggers seleccionados y el runtime schema de `webhooks-action`; documentar qué datos puede entregar realmente cada evento.
-2. Resolver el endpoint seguro y la licencia/identidad de Power Automate antes de crear cualquier flujo.
-3. Añadir contrato runtime específico para `RawSourceOutbox` antes de abrir captura.
-4. Ejecutar DELETE Graph por drive/item ID cuando la herramienta Graph exacta esté disponible; conservar todas las carpetas funcionales.
+1. Obtener inventario y export real de PA-01..PA-05 y flujos históricos del entorno Default-f1524d4e-8509-4e25-b280-dc69d338c1f5; comparar triggers, rutas, acciones, conexiones, propietarios, retries, concurrencia, idempotencia y run history.
+2. Desplegar y certificar un endpoint Wix autenticado GET-only para RawSourceOutbox/recibos si se requiere conciliación real Wix↔SharePoint.
+3. Verificar listas técnicas PA y permisos efectivos antes de permitir escrituras auxiliares.
+4. Ejecutar pruebas de observación y conciliación con mocks/lecturas, sin escrituras de archivos ni creación de carpetas.
 5. Read-back de este informe, manifiesto, matriz y CI; no promover release mientras sigan los gates de producción cerrados.
 
-**Release:** NO-GO. `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; escrituras fiscales/comerciales desactivadas.
+**Release:** NO-GO. RAW_SOURCE_CAPTURE_MODE=disabled; EXTERNAL_INTEGRATION_READ_ONLY=true; escrituras fiscales/comerciales/laborales desactivadas.

@@ -173,75 +173,15 @@ $verified | Where-Object {
 
 Si no hay identidad administrativa app-only con certificado y Sites.FullControl.All ya aprobada, no ejecutar el grant ni intentar compensarlo con Sites.ReadWrite.All o con la app Wix objetivo.
 
-### 3.3 Verificar y, solo con aprobación, crear las raíces 05 y 07
+### 3.3–3.4 Rutas RAW y aprovisionamiento — PROCEDIMIENTOS RETIRADOS
 
-La lectura física del 2026-12-14 encontró ausentes las raíces 05_Paquetes_Gestoria_Trimestral y 07_Laboral_RD8_2019. El mapa aprobado contiene ocho raíces; no crear una novena. Primero comprobar el root y todas sus páginas:
+**No ejecutar** los antiguos pasos de creación de raíces ni `Provision-MarianaMadridRawQaTree.ps1`. Las ocho raíces físicas de `MarianMadrid_RegistroFiscal` ya fueron observadas; el árbol `_QA_SINTETICO` fue eliminado y los workflows/provisionador QA están retirados como no-op. No recrear carpetas QA ni aplicar `-Mode Apply`.
 
-```powershell
-$root = Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/v1.0/drives/$driveId/root"
-$uri = "https://graph.microsoft.com/v1.0/drives/$driveId/items/$($root.id)/children?%24select=id,name,folder"
-$children = @()
-while ($uri) {
-    $page = Invoke-MgGraphRequest -Method GET -Uri $uri
-    $children += @($page.value)
-    $uri = $page.'@odata.nextLink'
-}
-$children | Select-Object id, name, folder
-```
+La ruta vigente está definida por `src/backend/exports/rawSharePointRouting.js` y la allowlist de `src/backend/exports/sharePointGraph.js`. Las particiones año/mes se comprueban con Graph GET-only; si faltan, se registra la incidencia y no se provisionan automáticamente. Consultar [plan PA v1.2](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md) y [mapa de ocho raíces](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md).
 
-Para crear únicamente una raíz ausente, después de aprobación expresa y tras confirmar que no existe un elemento con ese nombre:
+## 4. Captura RAW sintética — BLOQUEADA
 
-```powershell
-$requiredRoots = @("05_Paquetes_Gestoria_Trimestral", "07_Laboral_RD8_2019")
-foreach ($name in $requiredRoots) {
-    $matches = @($children | Where-Object { $_.name -ceq $name })
-    if ($matches.Count -gt 1) {
-        throw "Hay duplicados para $name; detenerse."
-    }
-    if ($matches.Count -eq 1) {
-        if (-not $matches[0].folder) { throw "$name existe pero no es carpeta." }
-        Write-Host "Ya existe: $name"
-        continue
-    }
-
-    # MUTACIÓN: requiere autorización expresa para crear esta raíz de negocio.
-    $body = @{
-        name = $name
-        folder = @{}
-        "@microsoft.graph.conflictBehavior" = "fail"
-    }
-    New-MgDriveItemChild -DriveId $driveId -DriveItemId $root.id -BodyParameter $body
-}
-```
-
-Volver a ejecutar el bloque GET-only y guardar evidencia sanitizada de que ambas raíces existen una sola vez. No crear carpetas de año/mes ni subárboles QA en este paso.
-
-### 3.4 Verificación del árbol RAW QA sin escrituras
-
-Usar la aplicación administrativa app-only separada (certificado local y permiso Sites.FullControl.All). La aplicación Wix objetivo se conserva con Sites.Selected: write.
-
-```powershell
-$appId = "7f2fe5bf-b5b2-483a-bafd-d3479e11ffef"
-& .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -AdminAppId $adminAppId -CertificateThumbprint $certificateThumbprint -ApplicationClientId $appId -Months @('2026/12','2027/01')
-```
-
-VerifyOnly es GET-only. Verifica las rutas RAW sintéticas completas bajo 06_Inventario_y_Stock, 07_Laboral_RD8_2019 y 08_Auditoria_y_Trazabilidad, respetando los subárboles de rawSharePointRouting.js. La raíz 05_Paquetes_Gestoria_Trimestral queda excluida del allowlist RAW. Meses por defecto: mes actual y siguiente; se pueden fijar con -Months @('2026/12','2027/01'). Si informa rutas ausentes, solo después de comprobar el grant y la biblioteca canónica se puede ejecutar sin -VerifyOnly con autorización administrativa específica. La provisión crea exclusivamente subcarpetas QA bajo raíces existentes; nunca archivos de negocio ni ACL.
-
-## 4. Ventana de captura RAW sintética — TTL 15 minutos
-
-El símbolo real del repositorio es `openRawSyntheticCaptureWindow` en `src/backend/exports/rawCaptureWindow.web.js`; no existe un export llamado `openRawSyntheticQaWindow`. El TTL contractual es `RAW_CAPTURE_WINDOW_TTL_MS = 15 * 60 * 1000`.
-
-**Estado actual: BLOQUEADA.** La función exige `RAW_SOURCE_CAPTURE_MODE = "qa_synthetic_local"`, mientras que el invariante vigente de este proyecto es `RAW_SOURCE_CAPTURE_MODE = "disabled"`. No cambiarlo ni invocar una apertura hasta una autorización separada, explícita y documentada. También exige `EXTERNAL_INTEGRATION_READ_ONLY = true`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`, secreto `RAW_SYNTHETIC_CAPTURE_WINDOW`, colaborador Staff, `requireMarianManager` e identidad de operador verificada.
-
-Cuando exista esa autorización independiente:
-
-1. Verificar los gates reales y el SHA de Velo instalado; no aceptar señales Preview/Live enviadas por el navegador.
-2. Invocar el WebMethod con `{ confirmSyntheticQaWindow: true }`; no enviar `environment`, `viewMode` ni `isPreview`.
-3. Comprobar el resultado `SUCCESS`, el registro `RAW_SOURCE_CAPTURE_WINDOW` en `ControlOperativo` y su `expiresAt`.
-4. Ejecutar únicamente el round-trip sintético previamente aprobado dentro de los 15 minutos.
-5. Dejar expirar la ventana; no prolongarla mediante aperturas repetidas. Verificar que la autorización expirada ya no permite capturar.
-
-Un `NOT_OPENED` no se corrige relajando flags, roles, secretos o validaciones. La ventana no habilita por sí misma entrega Graph ni cambia `EXTERNAL_INTEGRATION_READ_ONLY`.
+La documentación histórica de ventana de captura no autoriza su apertura. Mantener `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RELEASE: NO-GO`. No invocar `openRawSyntheticCaptureWindow`, no activar flags, no habilitar Graph delivery y no ejecutar round-trip físico. El árbol QA de SharePoint fue eliminado y no se recreará. Cualquier futuro ensayo requiere diseño y aprobación separados, rutas canónicas existentes, ACL certificadas y una ventana autorizada.
 
 ## 5. Runner TPV autenticado de Wix Preview
 
@@ -276,9 +216,11 @@ Los valores `YES` son declaraciones de comprobaciones efectivamente realizadas, 
 - [ ] Crear/verificar la columna `MM_EventKey` con tipo adecuado, obligatoriedad cuando corresponda, índice y unicidad; probar colisión/replay antes de producción.
 - [ ] Resolver el resultado Graph `Integrantes: roles []`. Es ambiguo y no acredita ni lectura ni escritura; obtener ACL efectiva por grupo, usuario, herencia, carpeta y principal de aplicación.
 - [ ] Inventariar PA-01..PA-05: propietario, trigger, conexiones, referencias, permisos, destino, política de reintentos, concurrencia, idempotencia y escritor efectivo. Debe existir un solo escritor autorizado por ruta/dominio; prohibir escritores paralelos entre Power Automate, Wix, cron, Graph y procesos manuales.
-- [ ] Verificar las rutas RAW bajo la biblioteca canónica exclusivamente en las raíces 06/07/08, siguiendo exactamente rawSharePointRouting.js y syntheticQaPath(). La raíz 05 es solo para paquetes trimestrales y queda fuera del allowlist RAW. Ejecutar primero Provision-MarianaMadridRawQaTree.ps1 -VerifyOnly -AdminAppId $adminAppId -CertificateThumbprint $thumbprint -ApplicationClientId $appId; VerifyOnly es GET-only.
+- [ ] Verificar por Graph GET-only las rutas canónicas y particiones año/mes. No usar `syntheticQaPath()` ni `Provision-MarianaMadridRawQaTree.ps1`; ambos procedimientos de aprovisionamiento QA están retirados.
+- [ ] Inventariar las definiciones reales de PA-01..PA-05 y comparar con el contrato v1.2: biblioteca canónica, diez patrones, ruta laboral `07/AAAA/Registros_Horarios_Mensuales/MM`, sin acciones de escritura de archivos ni creación de carpetas.
+- [ ] Confirmar endpoint Wix autenticado GET-only para RawSourceOutbox/recibos. Sin él, PA-02 solo puede devolver `SHAREPOINT_OBSERVATION_ONLY`.
 
-**Contrato físico RAW:** sharePointGraph.js antepone _QA_SINTETICO inmediatamente después de la raíz permitida. Las rutas resultantes son 06/07/08 + subárbol RAW + dominio + AAAA/MM según rawSharePointRouting.js. El script de provisión crea solo subcarpetas bajo raíces existentes; nunca crea raíces de negocio, escribe archivos ni modifica ACL. La comprobación de grant app-only usa una aplicación administrativa separada con Sites.FullControl.All; la app Wix objetivo conserva exclusivamente Sites.Selected: write. No usar la biblioteca predeterminada Documentos compartidos en lugar de MarianMadrid_RegistroFiscal.
+**Contrato físico RAW:** rutas directas relativas a `MarianMadrid_RegistroFiscal`; ocho dominios operativos bajo 08, inventario bajo 06 y laboral bajo 07. El router no crea carpetas. La existencia de una ruta mensual y sus ACL deben comprobarse con lectura; no habilitar writer ni PA por el mero hecho de que exista la carpeta raíz.
 
 ## 7. Cutover controlado — Draft → QA → Live
 
@@ -337,30 +279,9 @@ Ejecutar `scripts/m365/Export-PowerAutomateInventory.ps1` desde Windows PowerShe
 
 Este procedimiento sustituye instrucciones anteriores de provisión RAW QA que no coincidan con los scripts actuales. Ejecutar los dos scripts siguientes desde PowerShell 7.4 o superior, en el equipo administrativo con los módulos indicados. No se requiere editar paneles de SharePoint manualmente.
 
-### 10.1 Provisión de rutas
+### 10.1 Rutas — no provisionar
 
-```powershell
-$ErrorActionPreference = 'Stop'
-Import-Module Microsoft.Graph.Authentication
-
-$adminAppId = $env:M365_ADMIN_APP_ID
-$thumbprint = $env:M365_ADMIN_CERT_THUMBPRINT
-if ([string]::IsNullOrWhiteSpace($adminAppId) -or
-    [string]::IsNullOrWhiteSpace($thumbprint)) {
-    throw 'Configura M365_ADMIN_APP_ID y M365_ADMIN_CERT_THUMBPRINT en el equipo.'
-}
-
-& .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 `
-  -Mode VerifyOnly `
-  -AdminAppId $adminAppId `
-  -CertificateThumbprint $thumbprint `
-  -ApplicationClientId '7f2fe5bf-b5b2-483a-bafd-d3479e11ffef' `
-  -Months @('2026/12','2027/01') `
-  -ReportPath .\artifacts\m365-raw-qa-verify.json
-
-```
-
-Si la verificación informa rutas ausentes y el administrador confirma el grant app-only y el destino canónico, ejecutar explícitamente el mismo comando con `-Mode Apply` (sin `-VerifyOnly`) y después repetir `-Mode VerifyOnly`. El modo por defecto y `-Mode VerifyOnly` son GET-only; solo `-Mode Apply` crea carpetas o renombra los cuatro alias QA aprobados. Nunca elimina ni mueve elementos históricos desconocidos.
+El aprovisionador QA fue retirado y no debe ejecutarse. No usar scripts heredados de creación ni renombrado de carpetas. El árbol `_QA_SINTETICO` no existe y no forma parte del diseño. Para comprobar una ruta, usar una auditoría Graph GET-only contra la biblioteca canónica; no crear carpetas año/mes si no existen.
 
 ### 10.2 Rol append-only
 
@@ -387,17 +308,12 @@ if ([string]::IsNullOrWhiteSpace($pnpClientId)) {
 
 El script clona el rol `Contribute` mediante el objeto PnP y excluye `DeleteListItems`, `DeleteVersions` y `EditListItems`; verifica `AddListItems` y el read-back de las asignaciones. Aplica al grupo SharePoint `Integrantes` únicamente en `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`, retirando `Contribute` y `Write` de ese grupo en esas dos carpetas. No usa `-ClearExisting` ni altera otros grupos. La máscara numérica no se usa como sustituto de los flags CSOM: PnP expone exclusiones tipadas `PermissionKind`.
 
-### 10.3 Contrato de diez rutas lógicas
+### 10.3 Contrato vigente de diez rutas lógicas
 
-El router vigente `src/backend/exports/rawSharePointRouting.js` define diez dominios lógicos: `bookings`, `orders`, `payments`, `tpv`, `cash`, `invoices`, `refunds`, `inventory`, `labor` y `documents`. No son diez carpetas raíz independientes. Se enrutan sobre ocho raíces físicas existentes: ocho dominios operativos bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`, inventario bajo `06_Inventario_y_Stock` y laboral bajo `07_Laboral_RD8_2019`. El prefijo `_QA_SINTETICO` se inserta tras cada raíz física. El test T5 comprueba los diez dominios y sus rutas exactas para `2026/12`.
+El router `src/backend/exports/rawSharePointRouting.js` define diez dominios sobre ocho raíces: ocho dominios operativos bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`; inventario bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM`; laboral bajo `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`. La ruta laboral no contiene `01_Fuentes_Atomicas_Raw`. No se antepone `_QA_SINTETICO`. La matriz completa está en el [plan PA v1.2](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).
 
-Los nombres `03_TPV_Ventas`, `04_Pagos`, `06_Cierres_Z`, `07_Facturas_AEAT`, `08_Devoluciones`, `09_Auditoria_Sistema` y `10_Documentos_Adjuntos` no constituyen el mapa actual del router. No crear diez carpetas con esos nombres ni mover/borrar esos elementos históricos por inferencia: el contrato vigente usa `03_Pagos_Transacciones`, `04_TPV`, `05_Caja_Movimientos`, `06_Devoluciones_Reembolsos`, `07_Facturas` y `08_Documentos`, además de los destinos separados de inventario y laboral.
+### 10.4 Validación offline y criterio de cierre
 
-### 10.4 Validación T5 y criterio de cierre
+Ejecutar las pruebas offline del router y transporte desde el repositorio. CI verde solo acredita el comportamiento de código probado con fixtures/mocks; no acredita carpetas año/mes en SharePoint, permisos Graph, despliegue Wix Runtime ni conciliación con Power Automate real.
 
-Después de completar ambos scripts y guardar los informes de read-back, ejecutar el test offline:
-```powershell
-node --test src/backend/tests/rawSourceT5.roundtrip.offline.test.mjs
-```
-
-El round-trip físico no se ejecuta por el mero hecho de que los tests offline pasen: permanece sujeto a los gates RAW sintéticos independientes descritos en este runbook. No activar captura RAW, Graph delivery, escrituras de negocio, TPV ni AEAT. `RELEASE: NO-GO` se mantiene hasta una aprobación separada.
+No realizar round-trip físico ni activar captura RAW/Graph delivery como parte de esta fase. Mantener `RELEASE: NO-GO`.
