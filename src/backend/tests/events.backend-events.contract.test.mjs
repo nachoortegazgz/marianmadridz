@@ -33,7 +33,7 @@ test("EVENTS-VELO-03 refunds use stable order payment-status and order-updated e
   assert.match(source, /FULLY_REFUNDED/);
   assert.match(source, /listTransactionsForSingleOrderElevated/);
   assert.match(source, /resolveCompletedRefunds\(orderTransactionsRecord\)/);
-  assert.match(source, /REFUND_TRANSACTIONS_PENDING/);
+  assert.match(source, /pendingRefundTransactions: hasPendingRefundTransactions/);
   assert.doesNotMatch(source, /export async function wixEcom_onOrderRefunded/);
   assert.doesNotMatch(source, /export async function wixEcom_onOrderTransactionsUpdated/);
 });
