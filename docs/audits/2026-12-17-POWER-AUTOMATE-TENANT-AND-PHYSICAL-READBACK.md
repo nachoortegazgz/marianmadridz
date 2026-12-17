@@ -166,3 +166,8 @@ El script solo se ha modificado en GitHub. No se ha ejecutado contra SharePoint.
 4. Captura y entrega RAW siguen deshabilitadas; Outbox no tiene eventos que conciliar. No habilitar para compensar los bloqueos anteriores.
 
 **Resultado de esta revalidación:** inventario Power Automate/Power Apps y conexiones realizado; listas y particiones consultadas; política ACL del grupo corregida en código. Sin cambios en recursos M365, sin creación/activación de flows, sin cambios de secretos o permisos y sin apertura de gates.
+
+
+### Wix Secrets Manager — revalidación posterior
+
+Se intentó consultar únicamente los metadatos de secretos mediante la operación oficial List Secret Info. La identidad Wix conectada devolvió HTTP 403; no se leyó ningún valor secreto ni se modificó configuración. Por tanto, la presencia actual de `MM_RAW_RECONCILE_API_TOKEN` no pudo revalidarse en esta sesión. El último inventario documentado de nombres no lo incluía; sigue pendiente de provisión/verificación por el operador en Wix Secrets Manager.
