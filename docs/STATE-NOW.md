@@ -96,3 +96,14 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 Auditoría: docs/audits/2026-12-17-POWER-AUTOMATE-TENANT-AND-PHYSICAL-READBACK.md.
 
 Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crear particiones mensuales, listas ni flows como workaround.
+
+
+## Addendum — auditoría ACL y captura RAW (17-12-2026)
+
+- Nueva auditoría: [CAPA3-ACL-AND-RAW-GATES](audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md), PR #1445.
+- Lecturas Graph de permisos en elementos seleccionados: Integrantes aparece con `write` en 06 Inventario, sin asignación visible del grupo en 07 Laboral, y con `read` en 08 RAW. La raíz de biblioteca también mostró `write` para Integrantes. Es una instantánea de asignaciones, no una evaluación completa de permisos efectivos ni del principal app-only.
+- El script `Define-SharePointRoles.ps1` prevé rol append-only en 06/08, pero el read-back actual no demuestra que se haya aplicado. No ejecutar `-Apply` sin inventario completo de herencia/ACL y plan aprobado.
+- Búsqueda estática de callers: `writeRawSourceEventCore` solo se invoca desde el wrapper y tests; `dispatchRawSourceBestEffort` no está conectado a productores de eventos de negocio. Los diez dominios son rutas, no diez capturadores operativos.
+- El writer/Outbox siguen limitados a `synthetic-qa`; el gate global read-only y captura disabled impiden reservas y entregas. No cambiar esos gates aisladamente.
+- Pendiente P0: ACL completa + identidad/grant app-only; contrato y wiring revisado de productores por dominio. Pendiente P1: endpoint Wix autenticado GET-only para conciliación PA-02, particiones mensuales y controles de retención.
+- No se modificaron permisos, secretos, carpetas, listas, flujos, CMS ni datos Wix. **RELEASE NO-GO**.
