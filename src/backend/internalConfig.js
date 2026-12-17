@@ -263,6 +263,15 @@ export const SDK_CONFIG = Object.freeze({
  * Graph delivery at the domain boundary; local CMS capture has its own disabled
  * RAW_SOURCE_CAPTURE_MODE gate and must never be treated as delivery approval.
  */
+/**
+ * RAW SharePoint destination selector. QA remains the only configured target
+ * until a separately reviewed production cutover. This selector never grants
+ * write permission; EXTERNAL_INTEGRATION_READ_ONLY and transport gates remain
+ * independently authoritative.
+ */
+export const EXPORT_TARGET_MODE = "QA_SINTETICO";
+export const EXPORT_TARGET_MODES = Object.freeze(["PRODUCTION", "QA_SINTETICO"]);
+
 export const EXTERNAL_INTEGRATION_READ_ONLY = true;
 
 /** Local CMS capture is opt-in; it never enables external Graph delivery. */
