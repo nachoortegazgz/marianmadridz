@@ -17,8 +17,8 @@ IDENTITY: staffMemberId identifica al profesional Bookings; resourceId
 */
  /*
  P2 OFFICIAL REFERENCE: dev.wix.com — Bookings Staff Member Object.
- Identity authorization must compare associatedWixIdentity.identificationData.memberId
- with the authenticated Wix Members memberId; connection.status alone is insufficient.
+ Identity authorization compares memberId for MEMBER sessions and wixUserId for
+ USER sessions. Both identifiers are accepted only when connection.status is CONNECTED.
  */
 import { staffMembers } from "@wix/bookings";
 import { contactsV5 } from "@wix/crm";
@@ -99,6 +99,9 @@ function _normalizeStaffMember(staff) {
     const memberId = identityStatus === "CONNECTED"
         ? _safeTrim(identificationData.memberId || "")
         : "";
+    const wixUserId = identityStatus === "CONNECTED"
+        ? _safeTrim(identificationData.wixUserId || "")
+        : "";
     const workingHoursSchedules = Array.isArray(resource.workingHoursSchedules)
         ? resource.workingHoursSchedules
         : [];
@@ -116,6 +119,7 @@ function _normalizeStaffMember(staff) {
         identityStatus,
         contactId,
         memberId,
+        wixUserId,
         displayName: _safeTrim(staff.name || ""),
         roleWebsite: _safeTrim(STAFF.WEBSITE_ROLE_BY_RESOURCE_ID[resourceId] || ""),
         workingHoursScheduleIds,
@@ -283,6 +287,71 @@ export async function findStaffByContactId(contactId, traceId = null) {
     const found = all.find((staff) => staff.contactId === id) || null;
     if (found) _indexStaff(found);
     return found;
+}
+
+/**
+ * Resolves a connected Bookings Staff record by the canonical MEMBER identity.
+ * The query is fresh and includes non-service-provider staff; memberId is checked
+ * locally because the V1 query filter supports contactId but not memberId.
+ */
+export async function findStaffByMemberIdentity(memberId, contactId, traceId = null) {
+    const member = _safeTrim(memberId);
+    const contact = _safeTrim(contactId);
+    if (!isValidGuid(member) || !isValidGuid(contact)) return null;
+
+    const matches = await _queryStaffMembers({
+        filter: {
+            "associatedWixIdentity.identificationData.contactId": { $eq: contact },
+            serviceProvider: { $exists: true },
+        },
+        traceId,
+    });
+    const connectedContactMatches = matches.filter((staff) => (
+        staff.identityStatus === "CONNECTED" &&
+        staff.contactId === contact
+    ));
+    if (connectedContactMatches.length > 1) {
+        const error = new Error("STAFF_IDENTITY_AMBIGUOUS");
+        error.code = "STAFF_IDENTITY_AMBIGUOUS";
+        error.traceId = traceId || null;
+        log.error("Wix contact is connected to multiple Bookings Staff records", {
+            traceId: traceId || null,
+            matches: connectedContactMatches.length,
+        });
+        throw error;
+    }
+    return connectedContactMatches.find((staff) => staff.memberId === member) || null;
+}
+
+/**
+ * Resolves a connected Bookings Staff record by its authoritative Wix user ID.
+ * Multiple matches are rejected because choosing one would grant ambiguous access.
+ */
+export async function findStaffByWixUserId(wixUserId, traceId = null) {
+    const id = _safeTrim(wixUserId);
+    if (!id || id.length > 128) return null;
+
+    // This is a fresh, server-side filtered read on every authorization.
+    // serviceProvider {$exists:true} includes non-bookable staff such as managers.
+    const matches = await _queryStaffMembers({
+        filter: {
+            "associatedWixIdentity.identificationData.wixUserId": { $eq: id },
+            serviceProvider: { $exists: true },
+        },
+        traceId,
+    });
+    const exactMatches = matches.filter((staff) => staff.wixUserId === id);
+    if (exactMatches.length > 1) {
+        const error = new Error("STAFF_IDENTITY_AMBIGUOUS");
+        error.code = "STAFF_IDENTITY_AMBIGUOUS";
+        error.traceId = traceId || null;
+        log.error("Wix user is connected to multiple Bookings Staff records", {
+            traceId: traceId || null,
+            matches: exactMatches.length,
+        });
+        throw error;
+    }
+    return exactMatches[0] || null;
 }
 
 export async function findStaffByResourceId(resourceId, traceId = null, options = {}) {
