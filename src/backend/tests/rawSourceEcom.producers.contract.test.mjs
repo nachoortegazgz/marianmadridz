@@ -81,7 +81,7 @@ test("refund producer preserves both original event and resolved refund record",
   assert.equal(h.events[0].occurredAt, "2026-12-14T20:00:00.000Z");
 });
 
-test("source timestamp is retained exactly; missing timestamp is explicitly marked as system fallback", async () => {
+test("source timestamp is retained exactly and missing occurrence time fails closed", async () => {
   const sourceTimestamp = "2026-12-14T22:30:00.123+01:00";
   const h = harness();
   await captureEcomOrderCore({
@@ -91,15 +91,14 @@ test("source timestamp is retained exactly; missing timestamp is explicitly mark
   assert.equal(h.events[0].occurredAt, sourceTimestamp);
   assert.equal(h.events[0].occurredAtSource, "source_event");
 
-  const fallback = harness();
-  await captureEcomOrderCore({
+  const missing = harness();
+  const result = await captureEcomOrderCore({
     metadata: { id: "wix-event-no-date" },
     data: { order: { id: "order-no-date" } },
-  }, fallback.deps);
-  assert.match(fallback.events[0].occurredAt, /^\d{4}-\d{2}-\d{2}T/);
-  assert.equal(fallback.events[0].occurredAtSource, "system_fallback");
+  }, missing.deps);
+  assert.equal(result.errorCode, "ECOM_EVENT_TIMESTAMP_INVALID");
+  assert.equal(missing.events.length, 0, "missing source time must never be replaced by worker time");
 });
-
 test("uses the source record timestamp when the Wix event envelope has no timestamp", async () => {
   const h = harness();
   await captureEcomOrderCore({
@@ -237,4 +236,24 @@ test("real writer adapter keeps all three eCommerce domains NOT_QUEUED when capt
   assert.equal(results[1].status, "NOT_QUEUED");
   assert.equal(results[2][0].status, "NOT_QUEUED");
   assert.equal(reservations, 0);
+});
+
+
+test("payments and refunds fail closed when no source occurrence timestamp exists", async () => {
+  const missingEvent = {
+    metadata: { id: "wix-event-no-occurrence" },
+    data: { order: { id: "order-no-occurrence", paymentStatus: "PAID" } },
+  };
+  const paymentHarness = harness();
+  const payment = await captureEcomPaymentCore(missingEvent, paymentHarness.deps);
+  assert.equal(payment.errorCode, "ECOM_EVENT_TIMESTAMP_INVALID");
+  assert.equal(paymentHarness.events.length, 0);
+
+  const refundHarness = harness();
+  const refunds = await captureEcomRefundsCore(missingEvent, {
+    completedRefunds: [{ refundId: "refund-without-source-time", refundAmount: "1.00" }],
+    ...refundHarness.deps,
+  });
+  assert.equal(refunds[0].errorCode, "ECOM_EVENT_TIMESTAMP_INVALID");
+  assert.equal(refundHarness.events.length, 0);
 });
