@@ -2,7 +2,7 @@
 
 ## Dictamen
 
-**La implementación de los flujos Power Automate no puede completarse ni certificarse desde las herramientas conectadas en esta sesión.** No se ha encontrado ninguna acción de Power Automate Management / Power Platform Admin para listar, exportar, crear, editar o activar flows. La búsqueda de plugins para Power Automate tampoco devuelve un conector de Power Automate instalable. Esto no invalida las conexiones del tenant que el propietario confirmó; significa que no hay una superficie de ejecución PA expuesta a esta sesión.
+**La implementación PA sigue incompleta, pero hay una superficie de lectura y administración de flows expuesta a esta sesión mediante FlowStudio.** El inventario admin del entorno Default-f1524d4e-8509-4e25-b280-dc69d338c1f5 devuelve 0 flows. Las conexiones y los metadatos de entorno son consultables; se puede leer/actualizar flows existentes, pero no se ha creado ni activado ninguno. El inventario de 0 flows debe interpretarse junto con la confirmación previa del operador de que los flows heredados se eliminaron. No se ha probado aún la creación de un flow nuevo.
 
 Se ejecutaron lecturas reales de Wix y SharePoint para cerrar los prerequisitos técnicos y detectar bloqueos concretos. No se modificaron flujos, listas, carpetas, permisos, conexiones ni datos.
 
@@ -11,15 +11,14 @@ Se ejecutaron lecturas reales de Wix y SharePoint para cerrar los prerequisitos 
 | Recurso | Resultado |
 |---|---|
 | Wix MCP | Disponible; lectura autenticada del sitio y APIs Wix |
-| SharePoint connector | Disponible; lectura Graph de sitio, listas y carpetas |
+| SharePoint connector | Disponible; lectura Graph de sitio, listas, carpetas y permisos de elementos |
 | GitHub connector | Disponible; lectura y cambios controlados en repositorio |
-| Power Automate Management actions | No expuestas en esta sesión |
-| Power Platform Admin V2 actions | No expuestas en esta sesión |
-| Plugin Power Automate | Búsqueda sin resultado de conector Power Automate |
-| SharePoint create-list action | No expuesta; solo inventario/lectura de listas |
-| HTTP/Graph arbitrario desde SharePoint connector | No soportado por la acción fetch, que solo obtiene archivos SharePoint/OneDrive |
+| FlowStudio Power Automate | Disponible; inventario owner/admin, lectura, actualización y run history |
+| Power Platform Admin V2 | Conexión registrada como Connected; sin operación de test de conexión declarada |
+| Creación de flows nuevos | No se ha acreditado acción directa de creación; PA-01..PA-05 siguen sin desplegarse |
+| HTTP arbitrario desde SharePoint connector | Existe la acción SharePoint Send an HTTP request to SharePoint dentro de flujos; no se ha ejecutado ni se ha creado un flow para probarla |
 
-No debe confundirse la conexión existente del propietario en Microsoft con las herramientas efectivamente invocables por este agente.
+No debe confundirse una conexión delegada funcional con el grant app-only de Wix. El inventario administrativo de flows y la lectura de conexiones son evidencia del entorno, no prueba de ejecución de los flujos de negocio.
 
 ## 2. Read-back de la biblioteca canónica
 
@@ -30,7 +29,7 @@ Identidad usada: conexión SharePoint ADMIN (admin@marianmadrid.es).
 - Drive ID: b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B.
 - List ID: e5041520-5d71-46fa-9553-cb2c74faaf01.
 - El inventario del sitio devuelve dos bibliotecas visibles: Documentos y MarianMadrid_RegistroFiscal. El destino aprobado sigue siendo únicamente la segunda.
-- No existen actualmente las listas técnicas propuestas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter ni MM_IntegrationHealth. No se crearon.
+- Existen las cuatro listas técnicas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter y MM_IntegrationHealth, verificadas por Graph el 17-12-2026. El inventario actual devuelve 0 filas en cada una. La consulta read_live_table también devuelve columns: []; por tanto, el esquema físico de columnas, tipos, opciones, unicidad e índices continúa sin verificarse.
 
 ### Estructura física observada
 
@@ -190,3 +189,37 @@ La lectura de ACL de listas tiene un endpoint distinto (`GET /sites/{siteId}/lis
 La recuperación actual de `rawSourceRecovery.js` solo pagina y entrega registros `RAW_SOURCE_EVENT` que ya existen en el Outbox con estado `PENDING`; no reconstruye eventos ausentes consultando Wix Bookings u Orders. En el ensayo sintético anterior, el booking `af76060d-cad8-4a7c-b7f6-c115692a0155` no apareció en `CitasF2` ni en `ControlOperativo`, y el read-back de `RawSourceOutbox` devolvió cero registros y ningún marcador `BOOKING_CREATED`. Las evidencias manuales subidas a la raíz de auditoría no equivalen a una reserva RAW creada por el writer nativo.
 
 La corrección de esta rama repara las próximas entregas de eventos; no hace backfill del booking histórico. Antes de declarar completa la cobertura, se necesita un proceso admin de backfill idempotente que lea el registro nativo Wix, genere una instantánea con procedencia `BACKFILL` claramente marcada y capture el resultado en Outbox; no debe inventar el eventId nativo ni modificar los registros históricos. No se ejecutó ni se creó dicho backfill en esta sesión.
+
+## Addendum de revalidación conectada — 17-12-2026, 19:05 Europe/Madrid
+
+Esta revalidación sustituye cualquier afirmación anterior incompatible con las lecturas siguientes. Solo se hicieron operaciones de lectura y pruebas de conexión; no se modificaron flujos, listas, carpetas, permisos, conexiones, secretos ni datos.
+
+### Power Platform / Power Automate
+
+- Entorno único devuelto: Default-f1524d4e-8509-4e25-b280-dc69d338c1f5, nombre marianmadrid (default), estado Succeeded, usuario con isAdmin=true, isMember=true y agentAccess=read-write.
+- Inventario de flows en modo admin: 0 flows. PA-01..PA-05 no están desplegados ni activos.
+- Inventario de conexiones: 15 conexiones. La conexión SharePoint shared-sharepointonl-31f6443f-2ab9-41f5-ba3e-899f647339c7 pasó la prueba nativa del conector: HTTP 200. Esto acredita esa conexión delegada, no el grant app-only de Wix.
+- La conexión Power Platform Admin V2 aparece con estado Connected, pero el conector no declara una operación de prueba de conexión; no se considera validación funcional de sus permisos.
+- La lectura de las cuatro listas mediante SharePoint connector devolvió 0 filas y ninguna columna en la respuesta. No se puede certificar el esquema físico con ese resultado. No se insertaron filas de prueba.
+
+### SharePoint — listas y ACL
+
+- Las cuatro listas técnicas existen en el sitio, separadas de la biblioteca documental canónica. Sus IDs son: Events 60c686d6-bd3e-4701-b5f7-ffd4c543e060; Reconciliation 819ecc1a-621a-4af7-bb58-f5f028970eb2; DeadLetter 818151b5-b90f-4835-9121-fe8e262baddf; Health b05eea01-5c64-4a66-9d2a-c31b2ce56b2b.
+- La ACL efectiva leída para 08_Auditoria_y_Trazabilidad muestra Integrantes con read y Propietarios con owner. También aparecen dos permisos directos write: admin@marianmadrid.es y marian@marianmadrid.onmicrosoft.com. No se alteraron; deben contrastarse con el modelo de administración previsto.
+- La lectura de permisos de esa carpeta no demuestra ACL de las cuatro listas, ni herencia completa, ni el grant app-only de la aplicación Wix.
+
+### Wix y límites mantenidos
+
+- Wix devuelve el sitio Marian Madrid como Draft. No se sincronizó código ni se publicó.
+- No se consultaron ni revelaron valores de secretos. No se habilitó RAW_SOURCE_CAPTURE_MODE, ni escrituras Graph, AEAT, TPV, caja o fichaje.
+- El grant Sites.Selected de wix-marianmadrid-capa3-sync y la credencial MM_RAW_RECONCILE_API_TOKEN siguen sin verificación funcional desde Wix Runtime.
+
+### Próximas acciones y gates
+
+1. Obtener lectura administrativa de columnas/índices/valores únicos y permisos de las cuatro listas; el conector actual no devuelve columnas cuando las listas están vacías.
+2. Verificar el grant app-only Sites.Selected con una identidad autorizada y confirmar por separado el permiso de sitio para la aplicación Wix.
+3. Revalidar la credencial de la conexión Power Platform Admin V2 y la autenticación de SharePoint después de su fecha de expiración declarada; el test HTTP 200 de la conexión SharePoint observada es evidencia puntual, no garantía permanente.
+4. No crear PA-01..PA-05 hasta cerrar esquema/ACL y revisar diseño, propietario, conexiones y estrategia de idempotencia. Mantenerlos inactivos hasta aceptación.
+5. Mantener backfill, captura RAW y entrega Graph bloqueados hasta aprobación de destino y prueba runtime sintética completa.
+
+**Estado de salida:** sigue siendo NO-GO. Se ha reducido la incertidumbre del inventario PA y de la ACL de una carpeta; no se han satisfecho los gates de schema/ACL de listas, app-only, secreto, backfill ni E2E runtime.
