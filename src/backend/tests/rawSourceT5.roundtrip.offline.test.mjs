@@ -219,9 +219,13 @@ test("T5 canonical router exposes all ten domains and maps them below the isolat
   ]));
   for (const domain of expectedDomains) {
     assert.ok(routes[domain].startsWith(expectedPrefixes[domain]), domain + ": " + routes[domain]);
-    assert.match(routes[domain], /\\/2026\\/12$/);
+    if (domain === "labor") {
+      assert.match(routes[domain], /\\/2026\\/Registros_Horarios_Mensuales\\/12$/);
+    } else {
+      assert.match(routes[domain], /\\/2026\\/12$/);
+    }
   }
-  for (const path of routes) {
+  for (const path of Object.values(routes)) {
     assert.ok(
       path.startsWith("08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/") ||
       path.startsWith("06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/") ||
