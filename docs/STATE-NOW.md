@@ -146,3 +146,14 @@ Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crea
 - No hay autorización temporal activa para captura sintética local. El gate de código sigue RAW_SOURCE_CAPTURE_MODE=disabled y EXTERNAL_INTEGRATION_READ_ONLY=true.
 - El resolver exige además secreto y hash válidos, actor autorizado y expiración de máximo 15 minutos. No se leyó ningún secreto ni se creó ventana.
 - Evidencia incorporada a docs/audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md. No se realizaron escrituras CMS.
+
+
+## Validación CI de la captura eCommerce (PR #1446)
+
+- PR #1446 integrada en main: merge commit 41a51514ba5566e2ff133bc7acbc004446c731f1.
+- Documentation quality: SUCCESS, run 50004687431.
+- Secret scanning / Gitleaks full-history: SUCCESS, run 50004687266.
+- Backend offline quality gates: SUCCESS, run 50004687642. Layer 1, Layer 2, suite offline completa, tests P0 modificados, verificadores SDK eCommerce/transactions/TPV y ESLint: SUCCESS.
+- npm audit y upload de informe: SKIPPED por las condiciones del workflow; no se atribuye PASS a ese gate.
+- No se recibió un run de push post-merge asociado al merge commit. La validación demostrada es la de PR #1446 sobre el HEAD revisado.
+- No se ejecutó Wix Runtime ni se desplegó código al sitio. Los gates y el estado RELEASE NO-GO permanecen.
