@@ -874,7 +874,9 @@ test("booking and TPV writers propagate the explicit marker and preserve operati
     assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, input\?\.recordMarker/);
     assert.match(repository, /const traceId = String\(record\.traceId \|\| ""\)\.trim\(\) \|\|/);
     assert.match(repository, /operationDescription: withPruebaPrefix\([\s\S]*?record\.recordMarker/);
-    assert.match(marker, /PRUEBA_MARKER_PATTERN/);
+    assert.match(marker, /QA_MARKER_PATTERN/);
+    assert.match(marker, /isQaMarker\(normalizedMarker\)/);
+    assert.match(marker, /getPruebaMarker/);
     assert.doesNotMatch(marker, /2027-01-01T00:00:00\.000Z|QA_TEST_CUTOFF_MS/);
 });
 
