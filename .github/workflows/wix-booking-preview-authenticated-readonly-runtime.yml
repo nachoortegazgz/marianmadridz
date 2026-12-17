@@ -39,7 +39,7 @@ jobs:
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url || 'https://www.marianmadrid.es/?rc=test-site' }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
-      WIX_BOOKING_READONLY_REPORT: wix-booking-preview-authenticated-readonly-report.json
+      WIX_BOOKING_READONLY_REPORT: marian-runtime-booking-readonly-report.json
       PLAYWRIGHT_CHANNEL: msedge
 
     steps:
@@ -117,8 +117,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: wix-booking-preview-authenticated-readonly-${{ github.run_id }}
-          path: wix-booking-preview-authenticated-readonly-report.json
+          name: marian-runtime-booking-readonly-report-${{ github.run_id }}
+          path: marian-runtime-booking-readonly-report.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -132,8 +132,10 @@ jobs:
           console.log("## Wix Booking Preview — authenticated read-only");
           console.log("- Result: " + report.result);
           console.log("- Authentication: " + report.authenticationMode);
-          console.log("- Discovery: " + report.discovery.result);
-          console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
+          console.log("- Route discovery: " + report.discovery.result);
+          console.log("- QA-011 dual availability: " + report.qaCoverage["QA-011"].result + " (catalog=" + report.qaCoverage["QA-011"].catalogDiscovery + "; dual=" + report.qaCoverage["QA-011"].dualAvailability + "; full lifecycle=" + report.qaCoverage["QA-011"].fullDualLifecycleVerified + ")");
+          console.log("- QA-012 failure/concurrency coverage: " + report.qaCoverage["QA-012"].result);
+          console.log("- Cases: " + report.cases.map((item) => (item.qaId || item.name) + "=" + item.result).join(", "));
           console.log("- Booking submission attempted: " + report.bookingSubmissionAttempted);
           console.log("- Booking create requests observed: " + report.bookingCreateRequestsObserved);
           console.log("- Booking WebModule submit messages blocked: " + report.bookingWebModuleSubmitMessagesBlocked);
