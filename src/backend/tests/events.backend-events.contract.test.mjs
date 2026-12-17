@@ -97,11 +97,11 @@ test("EVENTS-RAW-02 retries an event claim when an authorized synthetic capture 
 });
 
 
-test("EVENTS-REFUND-02 completed refund snapshots remain capturable while other provider refunds are pending", () => {
+test("EVENTS-REFUND-02 incomplete provider refunds remain retryable and cannot reach fiscal writers", () => {
   const start = source.indexOf("async function processOrderRefundTransactions(");
   const end = source.indexOf("\nasync function processCompletedEcommerceRefund(", start);
   const processor = source.slice(start, end);
-  assert.match(processor, /pendingRefundTransactions: hasPendingRefundTransactions/);
+  assert.match(processor, /if \(hasPendingRefundTransactions\)\s*\{\s*throw new Error\("REFUND_TRANSACTIONS_PENDING"\)/);
   assert.match(processor, /completedRefunds: sourceRefunds/);
-  assert.doesNotMatch(processor, /throw new Error\("REFUND_TRANSACTIONS_PENDING"\)/);
+  assert.match(source, /captureEcomPaymentCore\(eventPayload, \{ eventType: eventType \}\)/);
 });
