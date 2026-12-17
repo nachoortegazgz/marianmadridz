@@ -198,7 +198,7 @@ La lectura de `get_drive_item` confirma que las ocho raíces son carpetas en la 
 | Laboral | `horario.web.js` emite fichaje persistido | No cubre correcciones/aprobaciones laborales ni acredita custodia segregada |
 | Facturas, inventario, documentos | No se encontró un productor RAW equivalente en esta búsqueda | Pendientes de contrato, fuente y wiring |
 
-### Corrección implementada en la rama de trabajo
+### Corrección implementada e integrada en main (PR #1446, merge commit 41a51514ba5566e2ff133bc7acbc004446c731f1)
 
 - Se adelanta la captura original de ORDER_CREATED, ORDER_UPDATED, ORDER_CANCELED y ORDER_PAYMENT_STATUS_UPDATED al interior del claim, antes del handler de negocio.
 - El despacho sigue siendo best-effort: errores de captura no interrumpen la operación comercial.

@@ -133,7 +133,7 @@ Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crea
 ## Addendum — wiring parcial y corrección de captura eCommerce (17-12-2026)
 
 - Se corrigió el alcance de la auditoría: hay productores conectados en events.js (eCommerce), bookingSaga.js (alta de saga), tpvVentas.web.js (venta confirmada), tpvCierres.web.js (cierre Z) y horario.web.js (fichajes). Esto no equivale a cobertura integral ni a Runtime E2E.
-- PR #1446 abierta: la captura de eventos eCommerce originales se adelanta antes del handler de negocio, sigue siendo best-effort, añade ORDER_CANCELED y captura todos los estados de ORDER_PAYMENT_STATUS_UPDATED con el ID/tipo original y fuente Orders.
+- PR #1446 integrada en main (merge commit 41a51514ba5566e2ff133bc7acbc004446c731f1): la captura de eventos eCommerce originales se adelanta antes del handler de negocio, sigue siendo best-effort, añade ORDER_CANCELED y captura todos los estados de ORDER_PAYMENT_STATUS_UPDATED con el ID/tipo original y fuente Orders.
 - Refunds de Order Transactions siguen siendo snapshots derivados y separados del evento original.
 - Siguen sin productores RAW equivalentes acreditados los dominios de facturas, inventario y documentos; faltan los eventos nativos del ciclo completo de Bookings.
 - No se ha desplegado Wix ni se han habilitado gates. RawSourceOutbox continúa con 0 registros.
@@ -146,3 +146,14 @@ Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crea
 - No hay autorización temporal activa para captura sintética local. El gate de código sigue RAW_SOURCE_CAPTURE_MODE=disabled y EXTERNAL_INTEGRATION_READ_ONLY=true.
 - El resolver exige además secreto y hash válidos, actor autorizado y expiración de máximo 15 minutos. No se leyó ningún secreto ni se creó ventana.
 - Evidencia incorporada a docs/audits/2026-12-17-CAPA3-ACL-AND-RAW-GATES.md. No se realizaron escrituras CMS.
+
+
+## Validación CI de la captura eCommerce (PR #1446)
+
+- PR #1446 integrada en main: merge commit 41a51514ba5566e2ff133bc7acbc004446c731f1.
+- Documentation quality: SUCCESS, run 50004687431.
+- Secret scanning / Gitleaks full-history: SUCCESS, run 50004687266.
+- Backend offline quality gates: SUCCESS, run 50004687642. Layer 1, Layer 2, suite offline completa, tests P0 modificados, verificadores SDK eCommerce/transactions/TPV y ESLint: SUCCESS.
+- npm audit y upload de informe: SKIPPED por las condiciones del workflow; no se atribuye PASS a ese gate.
+- No se recibió un run de push post-merge asociado al merge commit. La validación demostrada es la de PR #1446 sobre el HEAD revisado.
+- No se ejecutó Wix Runtime ni se desplegó código al sitio. Los gates y el estado RELEASE NO-GO permanecen.

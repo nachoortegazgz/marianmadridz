@@ -97,7 +97,7 @@ El estado de wiring descrito en el corte 2026-12-13 ha evolucionado. La búsqued
 - TPV ventas confirmadas y cierres Z;
 - fichajes laborales.
 
-La PR #1446 adelanta la captura de eventos eCommerce originales al interior del claim y antes del handler de negocio, añade ORDER_CANCELED y captura todos los estados de ORDER_PAYMENT_STATUS_UPDATED conservando el ID/tipo original. El evento payment-status se clasifica como fuente Orders, no como una fila OrderTransactions. La captura sigue siendo best-effort.
+La PR #1446 quedó integrada en main (merge commit 41a51514ba5566e2ff133bc7acbc004446c731f1) y adelanta la captura de eventos eCommerce originales al interior del claim y antes del handler de negocio, añade ORDER_CANCELED y captura todos los estados de ORDER_PAYMENT_STATUS_UPDATED conservando el ID/tipo original. El evento payment-status se clasifica como fuente Orders, no como una fila OrderTransactions. La captura sigue siendo best-effort.
 
 No se considera cerrado:
 - los eventos nativos Booking Created/Confirmed/Rescheduled/Canceled completos;
