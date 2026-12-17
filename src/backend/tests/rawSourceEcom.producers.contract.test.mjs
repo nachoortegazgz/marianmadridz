@@ -185,7 +185,7 @@ test("all producer cores preserve disabled capture and swallow sync/async writer
   assert.equal(results[2][0].status, "DISPATCH_FAILED");
 });
 
-test("orders updated producer uses its own event type after the handler has completed", async () => {
+test("orders updated producer preserves the native source event type", async () => {
   const h = harness();
   const result = await captureEcomOrderCore(event, { ...h.deps, eventType: "ORDER_UPDATED" });
   assert.equal(result.status, "CAPTURED_LOCAL");
