@@ -68,7 +68,10 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('process.env.WIX_PREVIEW_URL || ""'));
     assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
     assert.ok(source.includes("validateWixPreviewUrl(baseURL)"));
-    assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_SANDBOX" : "PUBLISHED_SITE"'));
+    assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE"'));
+    assert.ok(source.includes('"WIX_PREVIEW_CMS_UNVERIFIED"'));
+    assert.ok(source.includes("WIX_TPV_CMS_SANDBOX_CONFIRMED"));
+    assert.ok(source.includes("cmsSandboxConfirmed && externalEffectsGuarded"));
 });
 
 test("TPV runner preserves native service workers and does not intercept all requests", async () => {
@@ -90,7 +93,7 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.match(source, /automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed/);
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
     assert.ok(source.includes('!writeMode || runtimeTarget === "preview"'));
-    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_PREVIEW_SANDBOX"));
+    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_EDITOR_PREVIEW"));
     assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_NAME || ""'));
     assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
