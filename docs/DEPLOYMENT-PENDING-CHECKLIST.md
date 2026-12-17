@@ -15,7 +15,7 @@
 ## 2. Microsoft 365 / SharePoint
 
 - [x] Retirados el aprovisionador `Provision-MarianaMadridRawQaTree.ps1` y los workflows QA/preflight heredados: son no-op y no conectan a Graph ni crean carpetas.
-- [x] Actualizado `Define-SharePointRoles.ps1`: raíz de biblioteca + carpetas 01, 02, 03, 04, 06 y 08; retira `Contribute`/`Write` de Integrantes, versionado mayor 500 y `NoCrawl=true`, con read-back en `-Apply`.
+- [x] Corregido `Define-SharePointRoles.ps1`: mantiene `Integrantes` en `Read`, retira `Contribute`/`Write`/`Edit` y el rol append-only heredado, incluye la raíz laboral 07 y conserva el read-back de versionado 500 y `NoCrawl=true`. El script no concede escritura a usuarios ni aplicaciones.
 - [x] Creado `Provision-SharePointMonthlyPartitions.ps1` con `-Mode Audit | Apply`, PowerShell 5.1/7 y rutas canónicas de `sharePointGraph.js::isAllowedRawFolderPath` (sin `_QA_SINTETICO`).
 - [ ] Operador: ejecutar primero `Define-SharePointRoles.ps1` sin `-Apply` (PLAN_ONLY) con `SiteUrl` y `ClientId` verificados; revisar el informe. Aplicar solo con aprobación expresa y comprobar ACL efectiva/herencia después.
 - [ ] Operador: ejecutar `Provision-SharePointMonthlyPartitions.ps1 -Mode Audit` con tenant autorizado; revisar todas las rutas y periodos 2026/12 y 2027/01. Ejecutar `-Mode Apply` solo tras aprobación y read-back.
@@ -68,8 +68,8 @@ No ejecutar escrituras comerciales, captura RAW, entrega Graph, remisión AEAT n
 - [x] Cuatro listas `MM_Integration*` presentes, alineadas 1:1 con `docs/power-automate/SCHEMAS.md`, herencia rota; GET de cada lista: 0 elementos.
 - [x] Diez rutas terminales `2026/12` presentes y vacías en `MarianMadrid_RegistroFiscal`: ocho RAW, Inventario y Laboral.
 - [ ] Crear únicamente las diez rutas `2027/01` con `scripts/m365/Provision-SharePointMonthlyPartitions.ps1 -Mode Apply`. No usar el conector genérico de carpetas sin DriveId explícito.
-- [ ] Aplicar/revisar `scripts/m365/Define-SharePointRoles.ps1` en modo plan antes de `-Apply`. `Integrantes` sigue teniendo `write` en 01–04 y 06.
-- [ ] Desde SharePoint web, verificar y configurar el rol `Wix_AppendOnly_SinBorrado` y `NoCrawl=true`; validar herencia y permisos efectivos después. Ninguna ACL se cambió desde el conector.
+- [ ] Ejecutar `scripts/m365/Define-SharePointRoles.ps1` en modo plan y revisar el informe. El read-back Graph actual muestra `Integrantes=read` en las ocho carpetas RAW; hay dos asignaciones directas de escritura a cuentas humanas. Revisar si son cuentas administrativas previstas antes de cambiar ACL.
+- [ ] Verificar por separado el grant app-only `Sites.Selected` de `wix-marianmadrid-capa3-sync` y la herencia/ACL efectivas. No conceder escritura al grupo general `Integrantes`; el permiso de aplicación se gestiona a nivel de sitio y el append-only se aplica en el backend Wix. NoCrawl/versionado requieren read-back administrativo. Ninguna ACL se cambió desde el conector.
 
 ### Wix — estado conectado
 
