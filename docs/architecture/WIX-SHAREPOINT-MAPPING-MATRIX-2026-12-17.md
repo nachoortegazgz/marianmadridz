@@ -76,7 +76,7 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 | `idempotencyKey` | eventId nativo + source system/domain; si no existe, identidad determinista versionada por fuente/tipo/recordId/revisión | Única por evento fuente; conflicto de hash = cuarentena, no overwrite. |
 | `payloadHash/contentChecksum` | Hash calculado sobre bytes UTF-8 exactos serializados para transporte | SHA-256 del artefacto exportado; no afirmar que es hash nativo del registro si no existía. |
 | `serialized` | Envelope original sujeto a minimización versionada | Texto cifrado e inmutable; `payload` CMS es solo puntero no sensible. |
-| `relativePath` | `resolveRawSourceMonthPath({sourceDomain, occurredAt, timeZone})` | Solo los diez dominios allowlisted; año/mes por occurredAt; labor conserva jerarquía especial. |
+| `relativePath` | `resolveRawSourceMonthPath({sourceDomain, occurredAt, timeZone})` | Solo los diez dominios allowlisted; año/mes por occurredAt; labor conserva jerarquía anual especial bajo `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`. |
 | `deliveryStatus/attempt/transportItemId/webUrl` | Outbox y respuesta Graph | Metadatos técnicos fuera del payload original; recibo append-only separado. |
 
 ## 6. Reglas exactas del router (SSOT ejecutable)
@@ -92,7 +92,7 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 | `invoices` | 08/07_Facturas | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/AAAA/MM` |
 | `documents` | 08/08_Documentos | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/AAAA/MM` |
 | `inventory` | 06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM` |
-| `labor` | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales` (ruta observada: `2026/Registros_Horarios_Mensuales`) | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM` — **no coincide con el router anterior**; pendiente alinear el código antes de habilitar captura |
+| `labor` | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales` | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM` — router y prueba alineados con la estructura física observada; ACL y writer laboral siguen bloqueados |
 
 `05_Paquetes_Gestoria_Trimestral` no es una ruta del router raw; `04_Libros_Registro_AEAT` tampoco recibe eventos raw. El código antepone `_QA_SINTETICO` a la raíz funcional en el modo QA, nunca crea una novena raíz. Las rutas lógicas no prueban que las carpetas/ACL existan ni que el writer esté habilitado.
 
@@ -111,7 +111,7 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 
 - **Esquema Wix:** PASS de lectura — HTTP 200, 45 colecciones, 16 NATIVE y 29 WIX_APP; los campos listados proceden del GET físico del 2026-12-17.
 - **Correspondencia de raíces:** PASS para las ocho carpetas raíz y los ocho subdirectorios RAW observados bajo 08; rutas anuales/mensuales solo parcialmente presentes.
-- **Paridad con router:** PARTIAL — nueve dominios tienen ruta terminal compatible; `labor` no coincide con la jerarquía física observada y debe corregirse en código antes de cualquier captura.
+- **Paridad con router:** PASS estático — diez dominios alineados con sus carpetas terminales y la jerarquía laboral física observada; la existencia de carpetas año/mes no se presume.
 - **Productores y cobertura de eventos:** PARTIAL / NOT PROVEN — la matriz no afirma wiring completo de Wix Apps, webhooks, writers ni flujos Power Automate.
 - **Destino físico, ACL y entrega:** NOT PROVEN — la existencia de carpetas no acredita grant app-only, permisos efectivos, read-back ni SHA-256 E2E.
 - **Escrituras:** NONE — esta operación solo lee Wix/GitHub y documenta. No modifica CMS, SharePoint, secretos, permisos, flujos ni publicación.
@@ -138,12 +138,12 @@ Biblioteca consultada: `MarianMadrid_RegistroFiscal`, sitio `MarianMadridCumplim
 | `04_Libros_Registro_AEAT` | `Libros_Bienes_Inversion`, `Libros_Facturas_Expedidas`, `Libros_Facturas_Recibidas` | Subcarpetas observadas; destino derivado, no RAW. |
 | `05_Paquetes_Gestoria_Trimestral` | `2026-T4` | Carpeta trimestral observada; no es ruta RAW. |
 | `06_Inventario_y_Stock` | `03_Fuentes_Atomicas_Raw/Movimientos_Fuente`, `Actas_Ajuste_Recuento`, `Cierres_Inventario_Anual` | La ruta terminal de inventario existe; no se observaron carpetas año/mes dentro de ella. |
-| `07_Laboral_RD8_2019` | `01_Fuentes_Atomicas_Raw` (vacía) y `2026/Registros_Horarios_Mensuales` | **Divergencia**: el router previo enviaba a `01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM`; el árbol físico observado usa `2026/Registros_Horarios_Mensuales`. No escribir hasta alinear router y ACL. |
+| `07_Laboral_RD8_2019` | `01_Fuentes_Atomicas_Raw` (vacía) y `2026/Registros_Horarios_Mensuales` | La ruta física observada usa `2026/Registros_Horarios_Mensuales`; el router actualizado genera `AAAA/Registros_Horarios_Mensuales/MM`. La carpeta `01_Fuentes_Atomicas_Raw` hermana permanece fuera de la ruta laboral. |
 | `08_Auditoria_y_Trazabilidad` | `01_Fuentes_Atomicas_Raw`, `ADRs_Decisiones_Arquitectura`, `Alertas_Sistema`, `Logs_Integridad_HashChain` | Existe el subárbol RAW con ocho dominios. |
 
 Los ocho directorios RAW observados bajo `08/01_Fuentes_Atomicas_Raw` son exactamente: `01_Reservas`, `02_Pedidos`, `03_Pagos_Transacciones`, `04_TPV`, `05_Caja_Movimientos`, `06_Devoluciones_Reembolsos`, `07_Facturas`, `08_Documentos`. En esta lectura todos tenían `childCount=0`: **las rutas terminales existen, pero no se verificaron subcarpetas de año/mes**. No crear carpetas por esta matriz; el provisionamiento dinámico solo podrá ejecutarse con un gate aprobado y con nombres derivados de `occurredAt`.
 
-La ruta de inventario `06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` existe y estaba vacía (`childCount=0`). La ruta laboral antigua `07/01_Fuentes_Atomicas_Raw` existe y estaba vacía; la ruta física con calendario observada es `07/2026/Registros_Horarios_Mensuales`. La consulta se detuvo al alcanzar rate limit; no se interpreta ausencia de datos fuera de los elementos listados.
+La ruta de inventario `06/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` existe y estaba vacía (`childCount=0`). La ruta laboral `07/2026/Registros_Horarios_Mensuales` fue observada físicamente; la carpeta hermana `07/01_Fuentes_Atomicas_Raw` no forma parte del destino laboral del router. La consulta se detuvo al alcanzar rate limit; no se interpreta ausencia de datos fuera de los elementos listados.
 
 ## 10. Contrato campo Wix → artefacto SharePoint
 
@@ -165,7 +165,7 @@ El manifiesto `../audits/WIX-SHAREPOINT-FIELD-MAP-2026-12-17.json` enumera **cad
 - Ocho raíces físicas: PASS de existencia en lectura Graph.
 - Ocho subcarpetas RAW de 08: PASS de existencia; meses/años: NOT PRESENT / no verificados bajo las rutas RAW.
 - Inventario: ruta terminal presente; calendario mensual no observado.
-- Laboral: FAIL de paridad de ruta; router antiguo no coincide con árbol físico.
+- Laboral: PASS de paridad estática de ruta; carpeta anual/mensual exacta para 2026 observada. ACL, contenido y autorización del writer laboral: NOT PROVEN.
 - Productores/eventos: PARTIAL / NOT PROVEN.
 - ACL por dominio y app-only Graph: NOT PROVEN.
 - E2E y read-back de bytes: NOT RUN.
