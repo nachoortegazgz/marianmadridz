@@ -2529,14 +2529,14 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 await dispatch({
                     eventId,
                     eventKey: buildRawSourceEventKey({
-                        sourceSystem: "wix-bookings-v2",
+                        sourceSystem: "WIX_BOOKINGS_V2",
                         sourceDomain: "bookings",
                         eventId,
                         sourceRevision: "",
                     }),
                     eventType: finalResult.isDual ? "BOOKING_DUAL_CREATED" : "BOOKING_CREATED",
                     schemaVersion: "1.0.0",
-                    sourceSystem: "wix-bookings-v2",
+                    sourceSystem: "WIX_BOOKINGS_V2",
                     sourceDomain: "bookings",
                     sourceCollection: finalResult.isDual ? "CitasF2" : "Bookings",
                     sourceRecordId: f1BookingId,
