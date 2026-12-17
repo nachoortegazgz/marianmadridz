@@ -234,3 +234,18 @@ Por tanto, el diseño está alineado, pero PA-01..PA-05 siguen sin despliegue. P
 - No se ejecutó ni modificó Power Automate; las herramientas conectadas no exponen Power Platform/Power Automate Management.
 - El CI offline de `main` en `c504064fa05ac4438553a2f06f46f790765720e8` ejecutó las suites Graph simuladas, round-trip RAW simulado, reservas simple/dual y mantenimiento CMS Draft. No es ejecución tenant E2E.
 - No se subieron archivos ni se crearon elementos SharePoint. Se mantuvieron las notificaciones externas desactivadas y el transporte Graph RAW en read-only.
+## Addendum de implementación y pruebas tenant — 2026-12-17 18:55 CET
+
+El inventario y pruebas sintéticas posteriores están documentados en [POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md](../audits/2026-12-17-POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md). Este addendum prevalece sobre las líneas anteriores que decían que no se había creado ningún flow.
+
+- PA-01..PA-05 están creados y editables en Default, cada uno con trigger manual Request/Button. Todos figuran Started, pero no tienen recurrencia ni trigger automático de SharePoint.
+- La conexión SharePoint delegada está conectada y ha permitido GET/POST a las listas técnicas. No es el principal app-only Wix Graph.
+- Las pruebas sintéticas han producido filas etiquetadas en las cuatro listas. PA-01: 1 fila; PA-02: 1; PA-03: 1; PA-04: 1; PA-05: 1. PA-02/PA-03 comparten MM_IntegrationReconciliation, por eso contiene 2 filas.
+- Los cinco flows han completado una ejecución inicial Succeeded. PA-01..PA-05 han completado además una reejecución idempotente: la lectura previa encontró la clave existente, la acción Create/Post quedó Skipped y Compose devolvió DUPLICATE.
+- El primer guardado de PA-05 falló por el nombre del parámetro Choice FlowName/Value; el esquema dinámico mostró que FlowName es texto plano. Se corrigió a item/FlowName y el flow se creó y probó con éxito.
+- PA-01 sigue como harness manual. No cambiarlo al trigger GetOnNewFileItems todavía: no implementa validación independiente de allowlist/ruta/periodo ni clasificación segura de carpetas. El routeStatus es un input de prueba, no una prueba de ruta.
+- PA-02 es SHAREPOINT_OBSERVATION_ONLY; PA-03 registra INCOMPLETE_EVIDENCE/HASH_NOT_VERIFIABLE_NO_BYTES_READ; PA-04 no reintenta; PA-05 registra contadores suministrados por trigger y aún no calcula health de listas reales.
+- Las claves son consultadas antes de insertar, pero sus columnas continúan opcionales y no hay evidencia de índice único. No ejecutar en paralelo hasta certificar unicidad física.
+- Las filas de prueba quedan en las listas como evidencia y no se eliminan automáticamente.
+
+**Estado corregido:** flows base creados y probados con synthetic E2E limitado. La implementación automática completa y la reconciliación Wix↔Graph siguen bloqueadas por los gates anteriores: ACL/índices, endpoint Wix GET-only, app-only grant, secreto, schema y trigger real. RELEASE NO-GO; Wix RAW_CAPTURE disabled y Graph read-only.
