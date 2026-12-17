@@ -185,10 +185,10 @@ La documentación histórica de ventana de captura no autoriza su apertura. Mant
 
 ## 5. Runner TPV autenticado de Wix Preview
 
-El runner de escritura es `scripts/wix-published-site-tpv-e2e.mjs`; la URL se valida con `scripts/published-site-url-guard.mjs`. Para Preview, el destino exacto aprobado por el contrato es:
+El runner `scripts/wix-published-site-tpv-e2e.mjs` valida el destino Test Site mediante `scripts/published-site-url-guard.mjs`. El destino exacto aprobado por el contrato es:
 
-- `WIX_TPV_TARGET=preview`
-- `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site`
+- `WIX_TPV_TARGET=preview` (selector heredado de Test Site)
+- `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site` (Wix Test Site; colecciones compartidas con Published)
 - Ruta de página `/tpv`.
 - Secreto GitHub Actions `WIX_TPV_STORAGE_STATE_JSON`: storage state de una identidad QA autorizada. El workflow lo materializa como fichero temporal; el runner consume `WIX_STORAGE_STATE_PATH`. Nunca imprimir, versionar ni adjuntar el JSON.
 
