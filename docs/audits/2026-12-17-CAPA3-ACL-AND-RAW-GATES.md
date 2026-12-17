@@ -181,3 +181,33 @@ La lectura de `get_drive_item` confirma que las ocho raíces son carpetas en la 
 5. Estas son asignaciones visibles, no una resolución exhaustiva de herencia, grupos anidados, acceso app-only o permisos efectivos. Se requiere una exportación PnP/CSOM con `HasUniqueRoleAssignments`, `RoleAssignments` y grupos anidados para cerrar el análisis.
 
 **Decisión:** riesgo P0 de gobernanza ACL; mantener los gates de captura/entrega cerrados hasta aprobar la matriz objetivo por dominio y ejecutar read-back completo.
+
+
+## Corrección de alcance — wiring parcial de productores Wix (17-12-2026)
+
+**Corrección expresa de una conclusión de la versión inicial:** la búsqueda estática ampliada en el repositorio encontró productores conectados. La afirmación anterior de que no existía ningún caller de dominio era demasiado amplia y queda sustituida por esta matriz.
+
+| Área | Wiring encontrado | Límite |
+|---|---|---|
+| eCommerce Orders | `events.js` llama a `captureEcomOrderCore` para ORDER_CREATED y ORDER_UPDATED | ORDER_CANCELED no estaba incluido; captura después del handler |
+| eCommerce payment status | `events.js` llama a `captureEcomPaymentCore` | Solo admitía PAID y etiquetaba el origen como OrderTransactions aunque el evento es de Orders |
+| Refunds | `captureEcomRefundsCore` tras resolución de transacciones | Es una instantánea derivada de Order Transactions, no el webhook/registro raw original |
+| Reservas | `bookingSaga.js` emite BOOKING_CREATED/BOOKING_DUAL_CREATED | Es un evento de la saga propia con timestamp de worker; no archiva el payload de los eventos nativos Booking Created/Confirmed/Rescheduled/Canceled |
+| TPV | `tpvVentas.web.js` emite venta nueva confirmada | Evento propio de la transacción TPV; no sustituye al evento del proveedor de pagos |
+| Caja | `tpvCierres.web.js` emite cierre Z persistido | No cubre todos los movimientos, aperturas, arqueos ni ajustes de caja |
+| Laboral | `horario.web.js` emite fichaje persistido | No cubre correcciones/aprobaciones laborales ni acredita custodia segregada |
+| Facturas, inventario, documentos | No se encontró un productor RAW equivalente en esta búsqueda | Pendientes de contrato, fuente y wiring |
+
+### Corrección implementada en la rama de trabajo
+
+- Se adelanta la captura original de ORDER_CREATED, ORDER_UPDATED, ORDER_CANCELED y ORDER_PAYMENT_STATUS_UPDATED al interior del claim, antes del handler de negocio.
+- El despacho sigue siendo best-effort: errores de captura no interrumpen la operación comercial.
+- El evento de pago conserva el ID y tipo originales, usa Orders como colección fuente y captura todas las transiciones de estado; no se infiere que cada evento represente un pago liquidado.
+- Los snapshots de refunds resueltos desde Order Transactions permanecen separados y posteriores al handler.
+- Se añade cobertura offline para orden cancelada, timestamp eventTime, estados PENDING y orden de captura anterior al handler.
+
+### Estado que no cambia
+
+Los gates siguen cerrados (`RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true`). No hay deploy Wix ni inserciones CMS; los recuentos en vivo de RawSourceOutbox y AeatFiscalOutbox siguen en cero en la última lectura. Esta corrección de código no demuestra entrega Runtime.
+
+**Dictamen:** existe wiring parcial en varios dominios, pero no captura RAW integral ni E2E. RELEASE NO-GO se mantiene.
