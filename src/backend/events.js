@@ -2041,17 +2041,6 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
         if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
 
         const eventId = event?.metadata?.id || event?.id || event?.eventId || event?._id;
-        if (eventId) {
-            const alreadyProcessed = await isEventProcessed(eventId, "ORDER_PAYMENT_STATUS_UPDATED");
-            if (alreadyProcessed) {
-                log.info("EVENT_DUPLICATE_IGNORED", {
-                    eventId,
-                    eventType: "ORDER_PAYMENT_STATUS_UPDATED",
-                });
-                return { status: "OK", duplicate: true };
-            }
-        }
-
         const orderSource =
             event?.actionEvent?.body?.order ||
             event?.order ||
@@ -2071,6 +2060,31 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
             ...orderSource,
             _id: orderSource?._id || orderSource?.id || orderId,
         };
+        const paymentStatus = String(order?.paymentStatus || "").toUpperCase();
+        if (eventId && await isEventProcessed(eventId, "ORDER_PAYMENT_STATUS_UPDATED")) {
+            // A prior attempt may have completed the fiscal ledger but failed
+            // to reserve the refund's RAW snapshot. Re-read Wix transactions on
+            // replay so the source facts remain available to the outbox writer.
+            if (["PARTIALLY_REFUNDED", "FULLY_REFUNDED"].includes(paymentStatus) &&
+                orderId && orderId !== "unknown") {
+                const channelResolution = await _resolveVerifiedOrderChannel(order, orderId, traceId);
+                if (channelResolution.channelType === "WEB") {
+                    const verifiedOrder = channelResolution.order;
+                    const refundResult = await processOrderRefundTransactions(
+                        orderId,
+                        verifiedOrder?.currency,
+                        traceId,
+                        _getBookingLineAmountMap(verifiedOrder)
+                    );
+                    return { status: "OK", orderId, duplicate: true, ...refundResult };
+                }
+            }
+            log.info("EVENT_DUPLICATE_IGNORED", {
+                eventId,
+                eventType: "ORDER_PAYMENT_STATUS_UPDATED",
+            });
+            return { status: "OK", duplicate: true };
+        }
         if (!orderId || orderId === "unknown") {
             log.warn("PAYMENT_WEBHOOK_MISSING_ORDER_ID", {
                 traceId,
@@ -2093,8 +2107,6 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
             });
         }
 
-        const paymentStatusRaw = order.paymentStatus || "";
-        const paymentStatus = String(paymentStatusRaw).toUpperCase();
         const isPaidStatus = [
             "PAID",
             "FULLY_PAID",
@@ -2135,7 +2147,8 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
                 traceId,
                 refundBookingLineAmounts
             );
-            if (eventId) await markEventAsProcessed(eventId, "ORDER_PAYMENT_STATUS_UPDATED", traceId);
+            // The outer event-claim wrapper writes the processed marker only
+            // after the completed refund snapshots have been captured or queued.
             return { status: "OK", orderId, ...refundResult };
         }
         if (!isPaidStatus) return { status: "OK" };
@@ -2522,30 +2535,32 @@ async function processOrderRefundTransactions(
     });
 
     const completedRefunds = resolveCompletedRefunds(orderTransactionsRecord);
-    const newlyRecordedRefunds = [];
+    const sourceRefunds = [];
     for (const refund of completedRefunds) {
-        const persisted = await processCompletedEcommerceRefund(
+        // Fiscal projection is idempotent by REFUND-{orderId}-{refundId}.
+        // Preserve the authoritative source fact even when its ledger row
+        // already exists or is queued for reconciliation; the RAW outbox has
+        // its own stable event key and must not depend on first-time posting.
+        await processCompletedEcommerceRefund(
             orderId,
             refund.refundId,
             refund.refundAmount,
             traceId,
             bookingLineAmounts
         );
-        if (persisted?.recorded === true) {
-            newlyRecordedRefunds.push({
-                refundId: refund.refundId,
-                refundAmount: refund.refundAmount,
-                reason: refund.reason || refund.reasonCode || null,
-                transactionId: `REFUND-${orderId}-${refund.refundId}`,
-            });
-        }
+        sourceRefunds.push({
+            refundId: refund.refundId,
+            refundAmount: refund.refundAmount,
+            reason: refund.reason || refund.reasonCode || null,
+            transactionId: `REFUND-${orderId}-${refund.refundId}`,
+        });
     }
 
     if (hasPendingRefundTransactions) {
         throw new Error("REFUND_TRANSACTIONS_PENDING");
     }
 
-    return { completedRefundCount: completedRefunds.length, completedRefunds: newlyRecordedRefunds };
+    return { completedRefundCount: completedRefunds.length, completedRefunds: sourceRefunds };
 }
 
 async function processCompletedEcommerceRefund(
@@ -2911,10 +2926,11 @@ async function _handleWixEcom_onOrderUpdated(eventPayload) {
             return { status: "OK", skipped: "ORDER_NOT_REFUNDED" };
         }
 
-        if (await isEventProcessed(eventId, "ORDER_UPDATED")) {
-            return { status: "OK", duplicate: true };
-        }
+        const alreadyProcessed = await isEventProcessed(eventId, "ORDER_UPDATED");
 
+        // Re-run the idempotent refund resolver on event replay. This recovers
+        // completed source transactions when a previous attempt committed the
+        // fiscal projection but did not yet reserve their RAW snapshots.
         const channelResolution = await _resolveVerifiedOrderChannel(order, orderId, traceId);
         const verifiedOrder = channelResolution.order;
         if (channelResolution.channelType !== "WEB") {
@@ -2957,8 +2973,10 @@ async function _handleWixEcom_onOrderUpdated(eventPayload) {
             traceId,
             refundBookingLineAmounts
         );
-        await markEventAsProcessed(eventId, "ORDER_UPDATED", traceId);
-        return { status: "OK", orderId, ...refundResult };
+        // The outer event-claim wrapper records ORDER_UPDATED after RAW refund
+        // snapshots have been reserved. On replay, the existing marker remains
+        // authoritative while this read-back restores the source refund list.
+        return { status: "OK", orderId, ...(alreadyProcessed ? { duplicate: true } : {}), ...refundResult };
     } catch (error) {
         _handleError(error, "wixEcom_onOrderUpdated", traceId);
         throw error;
