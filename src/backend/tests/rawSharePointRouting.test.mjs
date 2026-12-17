@@ -29,11 +29,11 @@ test("accepts fractional seconds in source ISO timestamps", () => {
     }), RAW + "02_Pedidos/2026/01");
 });
 
-test("routes labor under its own top-level area for ACL isolation", () => {
+test("routes labor under the physically observed annual folder for ACL isolation", () => {
     assert.equal(resolveRawSourceMonthPath({
         sourceDomain: "labor",
         occurredAt: "2026-04-15T10:00:00+02:00",
-    }), "07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/2026/Registros_Horarios_Mensuales/04");
+    }), "07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales/04");
 });
 
 test("keeps inventory raw events separate from inventory-derived documents", () => {
