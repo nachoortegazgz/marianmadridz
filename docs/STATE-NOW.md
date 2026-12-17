@@ -1562,3 +1562,10 @@ Auditoría estática de `main` tras PR #1420: existe el resolver `getFiscalIssue
 La documentación del snapshot fiscal se ha corregido para distinguir contrato objetivo de adopción real. La checklist conserva estas migraciones como pendientes de repositorio. No se modificaron módulos criptográficos AEAT, datos CMS, secretos almacenados, permisos externos ni ejecución Wix/SharePoint/Power Automate.
 
 **Gates sin cambio:** `RAW_SOURCE_CAPTURE_MODE="disabled"`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`; **RELEASE: NO-GO**.
+
+
+## Automatización protegida de aprovisionamiento QA M365 — cambio en preparación
+
+Se añade en la rama `feat/m365-qa-provision-protected-workflow-20261217` el workflow manual `.github/workflows/m365-sharepoint-qa-provision.yml`. Separa expresamente la verificación GET-only del aprovisionamiento de carpetas vacías: requiere Environment `m365-qa-provision` con aprobación, confirmación literal `PROVISION_QA_TREE_ONLY`, certificado app-only administrativo distinto de Wix y comprobación del Drive ID canónico y del grant Wix `Sites.Selected: write`. El script solo crea carpetas bajo raíces existentes 06/07/08; no crea raíces, no sube documentos, no modifica ACL ni habilita captura.
+
+Se añade contrato offline de seguridad en Layer 2. El workflow aún no se ha ejecutado en GitHub Actions y el Environment/secretos protegidos deben configurarse en el repositorio. La creación física de carpetas no se declara realizada.

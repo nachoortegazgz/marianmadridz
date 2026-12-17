@@ -1,0 +1,135 @@
+name: M365 SharePoint QA tree provisioning (protected)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type PROVISION_QA_TREE_ONLY to create empty QA folders"
+        required: true
+        type: string
+      months:
+        description: "Months YYYY/MM separated by comma"
+        required: true
+        type: string
+        default: "2026/12,2027/01"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m365-sharepoint-qa-provision
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    name: Graph provision empty QA folders (no business data)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    environment: m365-qa-provision
+    permissions:
+      contents: read
+    steps:
+      - name: Require explicit QA-only confirmation
+        shell: pwsh
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:CONFIRMATION -cne 'PROVISION_QA_TREE_ONLY') {
+            throw 'Confirmation mismatch. No SharePoint connection or write was attempted.'
+          }
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Microsoft Graph Authentication
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module Microsoft.Graph.Authentication -RequiredVersion 2.34.0 -Scope CurrentUser -Force -AllowClobber
+          Import-Module Microsoft.Graph.Authentication -RequiredVersion 2.34.0
+
+      - name: Import protected administrative certificate
+        id: certificate
+        shell: pwsh
+        env:
+          M365_ADMIN_CERT_PFX_BASE64: ${{ secrets.M365_ADMIN_CERT_PFX_BASE64 }}
+          M365_ADMIN_CERT_PASSWORD: ${{ secrets.M365_ADMIN_CERT_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:M365_ADMIN_CERT_PFX_BASE64) -or
+              [string]::IsNullOrWhiteSpace($env:M365_ADMIN_CERT_PASSWORD)) {
+            throw 'Missing protected M365 certificate secrets in m365-qa-provision.'
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'm365-admin-qa-provision.pfx'
+          $bytes = [Convert]::FromBase64String($env:M365_ADMIN_CERT_PFX_BASE64)
+          [System.IO.File]::WriteAllBytes($pfxPath, $bytes)
+          $securePassword = ConvertTo-SecureString $env:M365_ADMIN_CERT_PASSWORD -AsPlainText -Force
+          $certificate = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation 'Cert:\CurrentUser\My' -Password $securePassword
+          if (-not $certificate -or -not $certificate.HasPrivateKey) {
+            throw 'The imported certificate is invalid or has no private key.'
+          }
+          "thumbprint=$($certificate.Thumbprint)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Remove-Item -LiteralPath $pfxPath -Force
+          Remove-Item Env:\M365_ADMIN_CERT_PFX_BASE64
+          Remove-Item Env:\M365_ADMIN_CERT_PASSWORD
+
+      - name: Provision isolated QA folder tree (exact Drive ID)
+        shell: pwsh
+        env:
+          M365_ADMIN_APP_ID: ${{ secrets.M365_ADMIN_APP_ID }}
+          CERTIFICATE_THUMBPRINT: ${{ steps.certificate.outputs.thumbprint }}
+          PROVISION_MONTHS: ${{ inputs.months }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:M365_ADMIN_APP_ID)) {
+            throw 'Missing M365_ADMIN_APP_ID in m365-qa-provision.'
+          }
+          $months = @($env:PROVISION_MONTHS.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+          if ($months.Count -eq 0) { throw 'At least one YYYY/MM month is required.' }
+          foreach ($month in $months) {
+            if ($month -notmatch '^[0-9]{4}/(0[1-9]|1[0-2])$') { throw "Invalid month: $month" }
+          }
+          $reportPath = Join-Path $env:RUNNER_TEMP 'm365-sharepoint-qa-provision.json'
+          $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'scripts/m365/Provision-MarianaMadridRawQaTree.ps1'
+          & $scriptPath -AdminAppId $env:M365_ADMIN_APP_ID -CertificateThumbprint $env:CERTIFICATE_THUMBPRINT -Months $months -ReportPath $reportPath
+          if (-not (Test-Path -LiteralPath $reportPath -PathType Leaf)) {
+            throw 'Provisioner did not produce its sanitized JSON report.'
+          }
+          $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+          if ($report.Mode -cne 'CREATE_OR_VERIFY_QA_TREE' -or
+              $report.ExpectedRootCount -ne 8 -or
+              $report.MissingRootCount -ne 0 -or
+              $report.MissingPathCount -ne 0 -or
+              $report.Success -ne $true) {
+            throw 'QA folder provisioning postcondition failed. Inspect the sanitized artifact; do not enable RAW capture.'
+          }
+          "## SharePoint QA folder provisioning" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Mode: $($report.Mode)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Library: $($report.Library)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Verified roots: $($report.VerifiedRootCount)/8" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Verified QA paths: $($report.VerifiedPathCount)/$($report.ExpectedPathCount)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Months: $($report.Months -join ', ')" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- ACLs changed: no" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- Business files uploaded: no" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "- RAW capture enabled: no" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload sanitized provisioning report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m365-sharepoint-qa-provision
+          path: ${{ runner.temp }}/m365-sharepoint-qa-provision.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove administrative certificate
+        if: always()
+        shell: pwsh
+        env:
+          CERTIFICATE_THUMBPRINT: ${{ steps.certificate.outputs.thumbprint }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:CERTIFICATE_THUMBPRINT)) {
+            Get-Item -Path "Cert:\CurrentUser\My\$($env:CERTIFICATE_THUMBPRINT)" -ErrorAction SilentlyContinue |
+              Remove-Item -Force -ErrorAction SilentlyContinue
+          }

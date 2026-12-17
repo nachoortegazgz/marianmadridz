@@ -56,3 +56,8 @@ Este documento define gates de aceptación; los SHA, runs, inventarios y evidenc
 - **External acceptance remains pending:** execute the protected M365 Readonly Preflight workflow against the canonical tenant/site/drive, retain the JSON artifact, and independently verify ACL, app-only `Sites.Selected`, and the expected QA paths. No folder creation, ACL mutation or physical RAW upload is authorized by the offline pass.
 - Wix Editor synchronization and authenticated Preview/Runtime acceptance remain pending. Other outstanding domains remain as listed in the matrix below, including Playwright simple/dual bookings, remaining RAW producer wiring, AEAT schema/field mapping and fiscal acceptance.
 - **Release verdict remains NO-GO commercial and fiscal.** Preserve read-only/capture/AEAT gates until separate acceptance evidence and explicit approval.
+
+
+## QA folder provisioning — protected workflow (in preparation)
+
+A separate manual workflow `.github/workflows/m365-sharepoint-qa-provision.yml` is being added for empty QA folder provisioning. It requires a dedicated protected Environment, reviewer approval, literal confirmation, an administrative app-only certificate distinct from Wix, and exact canonical Drive/site checks. It is intentionally separate from the GET-only preflight. It has not been run; missing QA folders remain physically pending. No ACL, business data, RAW capture or delivery is changed by the workflow.

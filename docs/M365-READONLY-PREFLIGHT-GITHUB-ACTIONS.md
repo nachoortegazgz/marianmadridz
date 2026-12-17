@@ -74,3 +74,12 @@ repository is not evidence that this live preflight has been executed.
   in the approved audit location if a longer retention period is required.
 - This workflow does not change SharePoint ACLs, create folders, publish Wix,
   enable RAW capture, or authorize fiscal/commercial writes.
+
+
+## Separate protected QA provisioning workflow
+
+The read-only workflow above remains strictly GET-only. Empty QA folder creation is handled separately by `.github/workflows/m365-sharepoint-qa-provision.yml`, which invokes the same PowerShell provisioner without `-VerifyOnly` only after a manual dispatch, exact `PROVISION_QA_TREE_ONLY` confirmation, and approval of the dedicated `m365-qa-provision` GitHub Environment.
+
+Configure that environment with required reviewers and the same three protected secrets (`M365_ADMIN_APP_ID`, `M365_ADMIN_CERT_PFX_BASE64`, `M365_ADMIN_CERT_PASSWORD`). The administrative app must be distinct from the Wix integration app and have tenant-consented `Sites.FullControl.All`. The script independently verifies the canonical site, exact `MarianMadrid_RegistroFiscal` Drive ID, and the Wix app's exact `Sites.Selected: write` grant before creating anything.
+
+The provisioning job creates empty folders only beneath existing roots 06, 07 and 08, for explicitly supplied months. It does not create business roots, upload files, modify ACLs, change Wix, enable capture, or execute a delivery. It is not the read-only preflight and must not be described as one. A successful job still requires a separate read-only verification and subsequent authenticated Wix parity audit.
