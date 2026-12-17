@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createFiscalIssuerConfigReader } from "../secretAccess.js";
+import { __test__ as eventLogTest } from "../eventLog.js";
 
 const validConfig = {
     nifEmisor: "B12345674",
@@ -31,6 +32,23 @@ test("FISCAL-SECRETS-01 reads and normalizes issuer plus SIF config from Wix Sec
     assert.equal(result.sifConfig.sistemaInformaticoNombre, validConfig.softwareName);
     assert.equal(result.sifConfig.idSistemaInformatico, "MM");
     assert.deepEqual(result.series, { F1: "F1", F2: "F2" });
+});
+
+
+test("FISCAL-SECRETS-04 preserves multiTaxpayerUse and maps it to the AEAT S/N contract", async () => {
+    for (const [enabled, expected] of [[true, "S"], [false, "N"]]) {
+        const read = createFiscalIssuerConfigReader({
+            readSecret: async () => JSON.stringify({
+                ...validConfig,
+                multiTaxpayerUse: enabled,
+            }),
+        });
+        const result = await read(`trace-multi-taxpayer-${expected}`);
+        assert.equal(result.sifConfig.tipoUsoPosibleMultiOT, enabled);
+
+        const systemInfo = eventLogTest.buildFiscalSystemConfig(result.sifConfig);
+        assert.equal(systemInfo.tipoUsoPosibleMultiOT, expected);
+    }
 });
 
 test("FISCAL-SECRETS-02 fails closed on missing, malformed and incomplete secrets", async () => {

@@ -59,3 +59,48 @@ RELEASE = NO-GO
 ```
 
 No ejecutar escrituras comerciales, captura RAW, entrega Graph, remisión AEAT ni publicación como parte de esta checklist.
+
+
+## Addendum — estado vivo y pasos de operador (17-12-2026)
+
+### SharePoint — estado conectado
+
+- [x] Cuatro listas `MM_Integration*` presentes, alineadas 1:1 con `docs/power-automate/SCHEMAS.md`, herencia rota; GET de cada lista: 0 elementos.
+- [x] Diez rutas terminales `2026/12` presentes y vacías en `MarianMadrid_RegistroFiscal`: ocho RAW, Inventario y Laboral.
+- [ ] Crear únicamente las diez rutas `2027/01` con `scripts/m365/Provision-SharePointMonthlyPartitions.ps1 -Mode Apply`. No usar el conector genérico de carpetas sin DriveId explícito.
+- [ ] Aplicar/revisar `scripts/m365/Define-SharePointRoles.ps1` en modo plan antes de `-Apply`. `Integrantes` sigue teniendo `write` en 01–04 y 06.
+- [ ] Desde SharePoint web, verificar y configurar el rol `Wix_AppendOnly_SinBorrado` y `NoCrawl=true`; validar herencia y permisos efectivos después. Ninguna ACL se cambió desde el conector.
+
+### Wix — estado conectado
+
+- [x] Seis secretos `MM_GRAPH_*` presentes por nombre. No se leyeron sus valores.
+- [ ] Cargar `MM_FISCAL_ISSUER_CONFIG` y `MM_RAW_RECONCILE_API_TOKEN` en Wix Secrets Manager. No cargar storage state de Playwright en Wix.
+- [x] Cuatro Bookings Staff conectados a Members (`CONNECTED`); Members `APPROVED`/`ACTIVE`. Nacho tiene `serviceProvider=false`.
+- [x] Catálogo CMS: 95 registros; 24 duales con exposición positiva y referencia F2 resuelta. E2E Runtime sigue pendiente.
+- [ ] Crear/verificar en Wix Editor la página `/confirmacion-reserva` si se va a utilizar como retorno directo de checkout. La API de páginas no la lista. El flujo actual Cart V2 no fija `returnUrl`/ `successUrl`; solo navega a `getCheckoutUrl(cartId)`. El Lightbox presencial se invoca desde el calendario, pero su existencia no puede confirmarse mediante el inventario de páginas.
+
+### GitHub Actions — secretos Playwright
+
+Los estados de sesión son secretos de **GitHub Repository**, no secretos Wix ni valores versionados. Configurarlos con GitHub CLI (los comandos solicitan el valor de forma interactiva; no pegarlo en chat ni en código):
+
+```bash
+gh secret set WIX_TPV_STORAGE_STATE_JSON --repo nachoortegazgz/marianmadridz
+gh secret set WIX_BOOKING_STORAGE_STATE_JSON --repo nachoortegazgz/marianmadridz
+```
+
+- [ ] Generar ambos storage states desde `scripts/playwright-auth.mjs`, con sesiones QA separadas y autenticación mínima. No reutilizar la sesión de producción de un cliente.
+- [ ] Verificar el secreto opcional `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON` solo si se va a ejecutar ese caso.
+- [ ] Despachar primero los workflows read-only manuales; no ejecutar workflows sandbox-write ni TPV con escrituras.
+- [ ] `WIX_PREVIEW_URL` es input de `workflow_dispatch`, no un secreto.
+
+### Orden PA
+
+- [ ] Crear PA-04 y PA-05 con estado inicial `OFF`, siguiendo las especificaciones versionadas. No activar flujos hasta validar propietarios, conexiones, idempotencia, concurrencia y escritor único.
+
+### Fiscal
+
+- [x] `secretAccess.js` ya usa `raw.multiTaxpayerUse` en el SHA base; no había typo de producción que corregir.
+- [ ] La PR de regresión añade cobertura de ambos casos (`true → S`, `false → N`) sin cambiar el contrato booleano interno ni tocar `src/backend/aeat*.js` o `services/aeat_validator/`.
+- [ ] Mantener `MM_FISCAL_ISSUER_CONFIG` sin cargar hasta completar los datos fiscales oficiales y la revisión legal.
+
+No publicar Wix, no activar captura RAW, no habilitar escritores AEAT/TPV/caja/fichaje y mantener `RELEASE: NO-GO`.

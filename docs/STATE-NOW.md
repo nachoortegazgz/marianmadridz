@@ -231,3 +231,42 @@ Informe detallado: [SESSION-CLOSEOUT-2026-12-17.md](audits/SESSION-CLOSEOUT-2026
 - El usuario confirma que wix-marianmadrid-capa3-sync tiene secreto configurado; no se inspeccionó ni se leyó el valor y no hay cliente API Power Platform ejecutable en esta sesión.
 - Gates preservados: RAW_SOURCE_CAPTURE_MODE=disabled, EXTERNAL_INTEGRATION_READ_ONLY=true, escritores comerciales/fiscales/laborales deshabilitados, RELEASE: NO-GO.
 - Este addendum precisa las afirmaciones históricas: grants directos de usuario sí verificados en los elementos consultados, pero no equivalen a ACL recursiva, permiso app-only ni autorización de producción.
+
+
+## Addendum — read-back vivo Wix / SharePoint y reservas duales (17-12-2026)
+
+Corte de verificación conectado, sin escrituras en Wix ni SharePoint. El repositorio de este addendum parte de `3a74bb27e9b0a31e26393ad5f0b875554adad107`; los resultados de servicios/CMS proceden de consultas Wix API consistentes.
+
+### SharePoint — MarianMadrid_RegistroFiscal
+
+- Las cuatro listas `MM_IntegrationEvents`, `MM_IntegrationReconciliation`, `MM_IntegrationDeadLetter` y `MM_IntegrationHealth` existen, están alineadas 1:1 con `docs/power-automate/SCHEMAS.md`, tienen herencia rota y cada GET devolvió **0 elementos**.
+- Las diez carpetas terminales del periodo `2026/12` están presentes y vacías: ocho dominios bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`, Inventario en `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente` y Laboral en `07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales/12`.
+- Las diez rutas `2027/01` siguen pendientes. Crearlas únicamente con `scripts/m365/Provision-SharePointMonthlyPartitions.ps1 -Mode Apply`, que resuelve padres mediante Graph/DriveId. No usar el conector genérico de creación de carpetas sin selección explícita de biblioteca.
+- Read-back de permisos: `Integrantes` conserva `write` en raíces 01, 02, 03, 04 y 06. No se acredita que el rol `Wix_AppendOnly_SinBorrado` esté aplicado ni que `NoCrawl=true` haya quedado configurado. No se modificaron ACLs.
+
+### Wix — sitio Marian Madrid, Draft
+
+- Secretos visibles por nombre: presentes los seis `MM_GRAPH_*` (`CLIENT_ID`, `CLIENT_SECRET`, `DRIVE_ID`, `FOLDER_PATH`, `SITE_ID`, `TENANT_ID`). Faltan `MM_FISCAL_ISSUER_CONFIG` y `MM_RAW_RECONCILE_API_TOKEN`. La auditoría no leyó valores.
+- Bookings Staff: cuatro fichas conectadas a Members, estado `CONNECTED`; miembros `APPROVED` y `ACTIVE`: Marian, Nacho, Andrea y Alba. Nacho conserva `serviceProvider=false`.
+- Páginas/rutas listadas por Wix: `/service-page`, `/booking-calendar`, `/reserva-online`, `/tpv` y `/zona-marian`. No aparece una página `/confirmacion-reserva`.
+- El calendario presencial invoca `wixWindow.openLightbox("ConfirmacionReserva", ...)`. El controlador `src/pages/ConfirmacionReserva.q5vps.js` también intenta recuperar `bookingId` o `displayToken` desde la query cuando no recibe contexto de Lightbox. La API de páginas no enumera Lightboxes; por tanto, la existencia/estado del Lightbox no queda certificada por esta lectura.
+- El checkout online no configura una URL de retorno propia: `src/backend/booking/bookingCore.js::createBookingCartCheckout` obtiene `cartV2.getCheckoutUrl(cartId)`; `src/pages/Calendario de reservas 2.q39h6.js` navega a la URL HTTPS devuelta. No hay `returnUrl` ni `successUrl` en ese contrato. La creación de `/confirmacion-reserva` en Wix Editor queda pendiente si se quiere ofrecer una página de retorno directa; no se debe asumir que Cart V2 redirige allí sin configurar/verificar el comportamiento de checkout Wix.
+- `ServiciosCatalogo`: consulta consistente de 95 registros; 24 tienen `exposureDuration > 0` y `phase2Duration > 0`, y las 24 referencias `linkedPhases` resuelven a un registro F2 existente. Ejemplos verificados: Babylights (50/40/60 min), Terapia de Alisado Espejo Premium (45/20/55 min) y Coloración Raíces Perfectas (30/30/40 min), en orden F1/exposición/F2. Esto confirma la configuración dual CMS, no el E2E Runtime de reservas.
+
+### Regresión fiscal — estado real del código
+
+- En el SHA base `3a74bb27e9b0a31e26393ad5f0b875554adad107`, `secretAccess.js` ya asigna `tipoUsoPosibleMultiOT: raw.multiTaxpayerUse`; no existe el identificador erróneo `raw.multipleTaxpayerUse`. Por ello no se altera esa línea.
+- La suite `fiscalIssuerSecrets.contract.test.mjs` no cubría ambos valores de entrada. La PR de seguimiento añade la regresión integrada: `true → S` y `false → N`, pasando por el booleano normalizado de `getFiscalIssuerConfig` y la conversión S/N de `eventLog.js`. El runner Layer 2 ya incluye esta suite.
+- El sitio permanece Draft; ningún secreto se ha cargado y ningún flujo fiscal se ha habilitado.
+
+### Invariantes
+
+```text
+RAW_SOURCE_CAPTURE_MODE = "disabled"
+EXTERNAL_INTEGRATION_READ_ONLY = true
+AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false
+AEAT_TPV_FISCAL_WRITES_ENABLED = false
+LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false
+STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false
+RELEASE = NO-GO
+```
