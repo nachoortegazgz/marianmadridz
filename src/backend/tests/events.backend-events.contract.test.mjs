@@ -75,7 +75,7 @@ test("EVENTS-RAW-01 captures every native Bookings lifecycle transition without 
 
 test("EVENTS-RAW-02 retries an event claim when an authorized synthetic capture is not reserved", () => {
   const claimStart = source.indexOf("async function _runClaimedWixEvent");
-  const claimEnd = source.indexOf("\\n// Wix Velo's documented module prefix", claimStart);
+  const claimEnd = source.indexOf("\n// Wix Velo's documented module prefix", claimStart);
   const claimBody = source.slice(claimStart, claimEnd);
   assert.match(claimBody, /CAPTURE_POLICY_BLOCKED_CODES/);
   assert.match(claimBody, /RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED/);
