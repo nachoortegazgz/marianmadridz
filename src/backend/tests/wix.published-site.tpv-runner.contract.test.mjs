@@ -144,7 +144,7 @@ test("TPV Preview workflow materializes optional MEMBER state safely and never r
     assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"),
         "a generic booking-member session must not be used as proof of a non-staff identity");
     assert.ok(workflow.includes('raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"'));
-    assert.ok(workflow.includes("tpv-sandbox-summary.json"));
+    assert.ok(workflow.includes("tpv-preview-summary.json"));
     assert.ok(workflow.includes("QA-001 non-staff backend denial:"));
     assert.ok(workflow.includes("mode: 0o600"));
     assert.ok(workflow.includes("if: always()"));
