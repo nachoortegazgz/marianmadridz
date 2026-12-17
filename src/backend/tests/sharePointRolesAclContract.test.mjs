@@ -16,6 +16,7 @@ test("SharePoint ACL script keeps gestoría and labor records restricted from ge
   assert.ok(targetRoots, "ordinary read roots must be declared");
   assert.ok(restrictedRoots, "restricted roots must be declared");
   assert.ok(restrictedBlock, "restricted-root handling must be separate");
+  assert.ok(script.indexOf("$restrictedReport") < script.indexOf("$report"), "restricted ACL checks must run before library-root permission changes");
   assert.match(targetRoots, /06_Inventario_y_Stock/);
   assert.match(targetRoots, /08_Auditoria_y_Trazabilidad/);
   assert.doesNotMatch(targetRoots, /05_Paquetes_Gestoria_Trimestral/);
