@@ -327,3 +327,74 @@ La lectura de ACL sobre las ocho raíces identifica grupos concretos: Propietari
 ### Inventario de Power Automate (solo lectura)
 
 Ejecutar `scripts/m365/Export-PowerAutomateInventory.ps1` desde Windows PowerShell 5.1 con la cuenta administrativa y MFA. El script se limita al entorno `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5` y produce un JSON sanitizado con flujos, roles de propietario y conexiones. No exporta definiciones ni secretos, ni modifica flujos/conexiones/permisos. Después revisar manualmente trigger y acciones en Power Automate; el JSON no demuestra ejecución ni idempotencia. Ver [M365-POWERAUTOMATE-READONLY-INVENTORY.md](M365-POWERAUTOMATE-READONLY-INVENTORY.md).
+
+
+## 10. Cierre operativo M365 Fase 3 — provisión final
+
+Este procedimiento sustituye instrucciones anteriores de provisión RAW QA que no coincidan con los scripts actuales. Ejecutar los dos scripts siguientes desde PowerShell 7.4 o superior, en el equipo administrativo con los módulos indicados. No se requiere editar paneles de SharePoint manualmente.
+
+### 10.1 Provisión de rutas
+
+```powershell
+$ErrorActionPreference = 'Stop'
+Import-Module Microsoft.Graph.Authentication
+
+$adminAppId = $env:M365_ADMIN_APP_ID
+$thumbprint = $env:M365_ADMIN_CERT_THUMBPRINT
+if ([string]::IsNullOrWhiteSpace($adminAppId) -or
+    [string]::IsNullOrWhiteSpace($thumbprint)) {
+    throw 'Configura M365_ADMIN_APP_ID y M365_ADMIN_CERT_THUMBPRINT en el equipo.'
+}
+
+& .\scripts\m365\Provision-MarianaMadridRawQaTree.ps1 `
+  -Mode VerifyOnly `
+  -AdminAppId $adminAppId `
+  -CertificateThumbprint $thumbprint `
+  -ApplicationClientId '7f2fe5bf-b5b2-483a-bafd-d3479e11ffef' `
+  -Months @('2026/12','2027/01') `
+  -ReportPath .\artifacts\m365-raw-qa-verify.json
+
+if ($LASTEXITCODE -ne 0) { throw 'VerifyOnly no terminó correctamente.' }
+```
+
+Si la verificación informa rutas ausentes y el administrador confirma el grant app-only y el destino canónico, ejecutar explícitamente el mismo comando con `-Mode Apply` (sin `-VerifyOnly`) y después repetir `-Mode VerifyOnly`. El modo por defecto y `-Mode VerifyOnly` son GET-only; solo `-Mode Apply` crea carpetas o renombra los cuatro alias QA aprobados. Nunca elimina ni mueve elementos históricos desconocidos.
+
+### 10.2 Rol append-only
+
+```powershell
+$ErrorActionPreference = 'Stop'
+Import-Module PnP.PowerShell
+
+$siteUrl = 'https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento'
+$pnpClientId = $env:M365_PNP_CLIENT_ID
+if ([string]::IsNullOrWhiteSpace($pnpClientId)) {
+    throw 'Configura M365_PNP_CLIENT_ID para autenticación interactiva PnP.'
+}
+
+& .\scripts\m365\Define-SharePointRoles.ps1 `
+  -SiteUrl $siteUrl `
+  -ClientId $pnpClientId
+
+# Solo después de revisar el plan y confirmar el grupo y las dos carpetas:
+& .\scripts\m365\Define-SharePointRoles.ps1 `
+  -SiteUrl $siteUrl `
+  -ClientId $pnpClientId `
+  -Apply
+```
+
+El script clona el rol `Contribute` mediante el objeto PnP y excluye `DeleteListItems`, `DeleteVersions` y `EditListItems`; verifica `AddListItems` y el read-back de las asignaciones. Aplica al grupo SharePoint `Integrantes` únicamente en `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`, retirando `Contribute` y `Write` de ese grupo en esas dos carpetas. No usa `-ClearExisting` ni altera otros grupos. La máscara numérica no se usa como sustituto de los flags CSOM: PnP expone exclusiones tipadas `PermissionKind`.
+
+### 10.3 Contrato de diez rutas lógicas
+
+El router vigente `src/backend/exports/rawSharePointRouting.js` define diez dominios lógicos: `bookings`, `orders`, `payments`, `tpv`, `cash`, `invoices`, `refunds`, `inventory`, `labor` y `documents`. No son diez carpetas raíz independientes. Se enrutan sobre ocho raíces físicas existentes: ocho dominios operativos bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`, inventario bajo `06_Inventario_y_Stock` y laboral bajo `07_Laboral_RD8_2019`. El prefijo `_QA_SINTETICO` se inserta tras cada raíz física. El test T5 comprueba los diez dominios y sus rutas exactas para `2026/12`.
+
+Los nombres `03_TPV_Ventas`, `04_Pagos`, `06_Cierres_Z`, `07_Facturas_AEAT`, `08_Devoluciones`, `09_Auditoria_Sistema` y `10_Documentos_Adjuntos` no constituyen el mapa actual del router. No crear diez carpetas con esos nombres ni mover/borrar esos elementos históricos por inferencia: el contrato vigente usa `03_Pagos_Transacciones`, `04_TPV`, `05_Caja_Movimientos`, `06_Devoluciones_Reembolsos`, `07_Facturas` y `08_Documentos`, además de los destinos separados de inventario y laboral.
+
+### 10.4 Validación T5 y criterio de cierre
+
+Después de completar ambos scripts y guardar los informes de read-back, ejecutar el test offline:
+```powershell
+npm run test:layer2 -- --test-name-pattern "T5"
+```
+
+El round-trip físico no se ejecuta por el mero hecho de que los tests offline pasen: permanece sujeto a los gates RAW sintéticos independientes descritos en este runbook. No activar captura RAW, Graph delivery, escrituras de negocio, TPV ni AEAT. `RELEASE: NO-GO` se mantiene hasta una aprobación separada.
