@@ -12,6 +12,8 @@ const suites = [
   "accountingLedger.writer.offline.test.mjs",
   "eventLog.catalog-provider-failure.contract.test.mjs",
   "rawSourceEnvelope.contract.test.mjs",
+  "rawSourceReconcile.http.test.mjs",
+  "rawBookingLifecycle.capture.test.mjs",
   "rawSourceDomainSchemas.contract.test.mjs",
   "crons.jobsConfigParity.test.mjs",
   "crons.export-service.lot-a.contract.test.mjs",
