@@ -52,8 +52,10 @@ function sourceTimestamp(event, subject) {
     const value = candidates.find((candidate) =>
         candidate !== undefined && candidate !== null && candidate !== ""
     );
+    // Never substitute worker time for source occurrence time: doing so can
+    // route a historical event into the wrong year/month and falsify provenance.
     if (value === undefined) {
-        return { occurredAt: new Date().toISOString(), occurredAtSource: "system_fallback", valid: true };
+        return { occurredAt: "", occurredAtSource: "missing", valid: false };
     }
     let occurredAt = "";
     try {
