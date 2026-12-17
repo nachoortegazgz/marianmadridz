@@ -36,13 +36,11 @@ import {
 } from "backend/dataAccess";
 
 import { readMovementField, readMovementHash } from "backend/data";
-import { isValidNifOrEuVat } from "backend/validation";
 
 import {
   BUSINESS_COLLECTIONS,
   SDK_CONFIG,
   MOVEMENT_TYPE,
-  RECORD_TYPE,
   TPV_LEDGER_SOURCE,
 } from "backend/internalConfig";
 
@@ -52,6 +50,7 @@ import { logger } from "backend/logger";
 import { createActionableError } from "backend/errors/actionableError";
 
 import { _toPublicError } from "backend/responseUtils";
+import { getFiscalIssuerConfig } from "backend/secretAccess";
 
 const log = logger;
 const CHUNK_PAGE_SIZE = 100;
@@ -59,7 +58,6 @@ const MAX_PAGES = SDK_CONFIG.JOBS.FISCAL_DAILY_MAX_PAGES;
 const CMS_TIMEOUT_MS = SDK_CONFIG.TIMEOUTS.CMS_MS;
 
 const MOVIMIENTOS_CAJA_COL = BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA;
-const MAPA_STAFF_COL = BUSINESS_COLLECTIONS.MAPA_STAFF;
 
 // =============================================================================
 // BLOQUE 0 - HELPERS DE LECTURA (SSOT-KEYFIELD-02: delegacion total a data.js)
@@ -455,38 +453,8 @@ export async function getLibroRegistroFacturasExpedidasInternal(year, quarter, o
  * not relax fiscal identity validation or authorize fiscal submission.
  */
 async function _getBusinessTaxId() {
-  const config = await withTimeout(
-    dalQuery(MAPA_STAFF_COL)
-      .eq("recordType", RECORD_TYPE.CONFIG_SISTEMA)
-      .limit(2)
-      .find({ consistencyMode: "strong" }),
-    CMS_TIMEOUT_MS,
-    "getBusinessTaxId"
-  );
-  const items = Array.isArray(config?.items) ? config.items : [];
-  if (items.length === 0) {
-    throw createActionableError({ code: "FISCAL_CONFIG_MISSING", userMessage: "Configuración fiscal no disponible. Contacta al responsable legal para completarla.", technicalDetail: "No existe MapaStaff recordType=CONFIG_SISTEMA.", remediation: ["Acceder a Wix CMS → MapaStaff.", "Crear CONFIG_SISTEMA_FISCAL según el contrato fiscal aprobado.", "Validar los datos con AEAT antes de guardar.", "Mantener los writers fiscales deshabilitados hasta certificación.", "Reintentar tras la verificación."], contextSnapshot: { collection: MAPA_STAFF_COL, observedCount: 0 }, retryable: false });
-  }
-  if (items.length !== 1) {
-    throw createActionableError({ code: "FISCAL_CONFIG_NOT_UNIQUE", userMessage: "Hay varias configuraciones fiscales. Contacta al responsable legal para corregirlo.", technicalDetail: "La consulta del singleton fiscal devolvió " + items.length + " registros.", remediation: ["No borrar ni sobrescribir registros desde código.", "Identificar con el responsable legal el registro canónico.", "Resolver la duplicidad mediante procedimiento autorizado.", "Mantener los writers fiscales deshabilitados hasta validar el singleton."], contextSnapshot: { collection: MAPA_STAFF_COL, observedCount: items.length }, retryable: false });
-  }
-
-  const item = items[0];
-  if (
-    _safeTrim(item?.recordType).toUpperCase() !== RECORD_TYPE.CONFIG_SISTEMA ||
-    _safeTrim(item?._id) !== "CONFIG_SISTEMA_FISCAL"
-  ) {
-    throw createActionableError({ code: "FISCAL_CONFIG_MISSING", userMessage: "La configuración fiscal no es canónica. Contacta al responsable legal.", technicalDetail: "El registro CONFIG_SISTEMA no usa el _id CONFIG_SISTEMA_FISCAL.", remediation: ["Revisar el registro en Wix CMS → MapaStaff.", "Confirmar con el responsable legal el singleton fiscal canónico.", "No renombrar ni eliminar registros por código.", "Mantener los writers fiscales deshabilitados hasta validar la configuración."], contextSnapshot: { collection: MAPA_STAFF_COL, recordType: item?.recordType, canonicalIdExpected: "CONFIG_SISTEMA_FISCAL" }, retryable: false });
-  }
-
-  const taxId = _safeTrim(item.taxId);
-  if (!taxId) {
-    throw createActionableError({ code: "FISCAL_CONFIG_INCOMPLETE", userMessage: "Faltan datos fiscales obligatorios. Contacta al responsable legal.", technicalDetail: "El singleton fiscal no contiene taxId.", remediation: ["Revisar el campo taxId del singleton CONFIG_SISTEMA_FISCAL.", "Aportar el identificador fiscal desde documentación legal válida.", "Validar el dato con AEAT y no habilitar writers antes de certificar."], contextSnapshot: { collection: MAPA_STAFF_COL, configId: item?._id || null, missingField: "taxId" }, retryable: false });
-  }
-  if (!isValidNifOrEuVat(taxId)) {
-    throw createActionableError({ code: "FISCAL_CONFIG_INVALID_TAX_ID", userMessage: "El identificador fiscal no es válido. Contacta al responsable legal.", technicalDetail: "taxId no supera isValidNifOrEuVat.", remediation: ["Revisar taxId en CONFIG_SISTEMA_FISCAL.", "Verificar el identificador con documentación oficial y AEAT.", "Mantener deshabilitados los writers hasta corregir y certificar."], contextSnapshot: { collection: MAPA_STAFF_COL, configId: item?._id || null, field: "taxId" }, retryable: false });
-  }
-  return taxId.toUpperCase();
+  const config = await getFiscalIssuerConfig(makeTraceId("fiscal-aggregator"));
+  return config.issuer.taxId;
 }
 
 // =============================================================================
