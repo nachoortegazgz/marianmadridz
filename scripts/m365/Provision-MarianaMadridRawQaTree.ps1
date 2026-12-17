@@ -250,7 +250,7 @@ $legacyResults = if (-not $operationalRawRoot.ItemId) {
 # SSOT: src/backend/exports/rawSharePointRouting.js.
 # The eight 08-root terminal folders are listed in $RawDomains; inventory and
 # labor are provisioned in their isolated 06/07 roots. QA inserts _QA_SINTETICO
-# immediately after each functional root. 05 is derived-only and never RAW.
+# immediately after each functional root. Top-level root 05 is derived; RAW cash domain 05 lives under 08.
 $paths = [System.Collections.Generic.List[string]]::new()
 foreach ($monthPath in $Months) {
     $parts = $monthPath.Split('/')
