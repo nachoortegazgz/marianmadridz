@@ -5,7 +5,7 @@
 ## Estado actual consolidado — PR #1449 a #1451
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama `main`.
-- HEAD de main antes de esta PR documental: `fff9df85d4fb6736b52e781deddd8e5227359770`.
+- PR #1452 (micro-PR 2B) integrada mediante squash-merge en `2157a03cbc764b612e6c2c0c302ec9692a9d443a` (baseline de implementación consolidada; este addendum posterior solo actualiza el estado documental).
 - PR #1449 integrada en `b0e6df2a9d28ab6b632e0431819bc44c03a35414`.
 - PR #1450 integrada en `34082267d2a89730b5c932403e014c37ca7b9a90`.
   - Backend offline quality gates #50030249409: SUCCESS.
@@ -20,7 +20,7 @@
 - El usuario confirmó la eliminación de todos los flujos antiguos de Power Automate del entorno `marianmadrid (default)`; el nuevo diseño parte de cero.
 - Los cinco archivos `#html*.txt` de `main` están actualizados en Wix Editor y permanecen en `Draft`. No se ha publicado el sitio.
 - `Define-SharePointRoles.ps1` y `Provision-SharePointMonthlyPartitions.ps1` están preparados para ejecución local del operador. No se afirma que se hayan ejecutado ni que sus ACL/particiones hayan quedado aplicadas.
-- La micro-PR 2B está destinada a cerrar el estado documental y retirar únicamente referencias de código sin consumidores activos; el estado de su merge se registra en el siguiente corte.
+- PR #1452 (micro-PR 2B) integrada en `2157a03cbc764b612e6c2c0c302ec9692a9d443a`; retiró la clave legacy `SECRETS.FISCAL_NIF_EMISOR` del mapa, corrigió comentarios obsoletos y actualizó el estado operativo. CI: Backend offline #50032136635 SUCCESS; Gitleaks #50032136552 SUCCESS; Markdown local links #50032136568 SUCCESS (el run push #50032099672 también SUCCESS).
 
 ## PA-02 y Bookings RAW — estado de código
 
