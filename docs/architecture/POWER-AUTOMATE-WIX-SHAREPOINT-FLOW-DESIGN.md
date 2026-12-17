@@ -1,34 +1,66 @@
-# Diseño definitivo de flujos Power Automate — MarianMadrid
+# Diseño de flujos Power Automate — MarianMadrid
 
-**Autoridad documental única:** [Plan de implementación de la capa externa](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md), sección 12.  
-**Versión:** 1.1 — 17-12-2026. **Estado:** diseño; no desplegado ni certificado.
+**Autoridad:** [Plan de implementación de la capa externa](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).  
+**Versión:** 1.2 — 17-12-2026. **Estado:** diseño; no desplegado ni certificado en tenant.
 
-## Catálogo único vigente
+## Contrato de destino
 
-| ID | Nombre exacto | Función |
-|---|---|---|
-| PA-01 | MM-Raw-Ingest-Monitor | Observa archivos creados por Wix/Graph en la biblioteca real y registra metadatos mínimos. |
-| PA-02 | MM-Raw-Reconcile | Concilia recibos en modo lectura; sin reintentos de transporte ni writeback Wix. |
-| PA-03 | MM-Raw-Document-Verify | Child flow para validar metadatos/evidencias de documentos. |
-| PA-04 | MM-Raw-DeadLetter | Child flow para registrar fallos técnicos minimizados. |
-| PA-05 | MM-Raw-Health | Supervisa métricas agregadas y emite alertas sin PII. |
+- SSOT: Wix.
+- Único writer de archivos RAW: Wix backend → Microsoft Graph.
+- Destino: sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`.
+- El árbol `_QA_SINTETICO` fue eliminado. No recrearlo.
+- No usar `Documents`, biblioteca alternativa, sitio QA ni raíz 09.
+- PA solo observa/valida metadatos, concilia evidencias, registra estados técnicos auxiliares y alerta. Nunca escribe/actualiza/mueve/elimina archivos fuente ni hace writeback Wix.
 
-**Destino único:** sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`.  
-**Autoridad de datos:** Wix es SSOT. Wix backend → Microsoft Graph es el único writer de archivos RAW.  
-**Prohibiciones:** Power Automate no crea/actualiza/mueve/renombra/elimina archivos RAW, no crea carpetas, no escribe en CMS Wix, no recibe payloads RAW para archivarlos y no usa HTTP anónimo. No existe árbol QA como destino.
+## Rutas que debe reconocer PA-01
 
-## Secuencia
+| Dominio | Patrón relativo canónico |
+|---|---|
+| bookings | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/AAAA/MM` |
+| orders | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/AAAA/MM` |
+| payments | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones/AAAA/MM` |
+| tpv | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV/AAAA/MM` |
+| cash | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/AAAA/MM` |
+| refunds | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos/AAAA/MM` |
+| invoices | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/AAAA/MM` |
+| documents | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/AAAA/MM` |
+| inventory | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM` |
+| labor | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM` |
 
-- PA-01 se dispara por SharePoint `When a file is created (properties only)`, valida allowlist de diez dominios y escribe solo en `MM_IntegrationEvents`.
-- PA-03 se invoca desde PA-01 para `documents`.
-- PA-04 se invoca desde scopes de error de PA-01/02/03 y escribe solo en `MM_IntegrationDeadLetter`.
-- PA-02 y PA-05 son manuales durante certificación; recurrence apagada hasta aprobación de SLA y permisos.
-- Las listas técnicas auxiliares propuestas no se consideran existentes.
+La ruta laboral no contiene `01_Fuentes_Atomicas_Raw`. El año/mes procede de `occurredAt`, no de la fecha de creación del archivo. La existencia física de cada partición mensual no está garantizada: PA no crea carpetas y debe clasificar una ruta ausente como incidencia.
+
+## Catálogo único
+
+| ID | Nombre | Trigger | Acciones / destino |
+|---|---|---|---|
+| PA-01 | MM-Raw-Ingest-Monitor | SharePoint — When a file is created (properties only), biblioteca canónica | Filtrar allowlist exacta, leer propiedades y escribir observación mínima en MM_IntegrationEvents (propuesta) |
+| PA-02 | MM-Raw-Reconcile | Manual durante certificación; recurrence apagada | Comparar observaciones, metadatos SharePoint y endpoint Wix GET-only si existe; resultado en MM_IntegrationReconciliation (propuesta) |
+| PA-03 | MM-Raw-Document-Verify | Child flow desde PA-01 solo para documents | Comprobar metadatos/evidencia de read-back; resultado técnico minimizado |
+| PA-04 | MM-Raw-DeadLetter | Child flow desde scopes de error PA-01/02/03 | Registrar errores mínimos en MM_IntegrationDeadLetter (propuesta) |
+| PA-05 | MM-Raw-Health | Manual durante certificación; recurrence apagada | Métricas agregadas en MM_IntegrationHealth (propuesta), alerta minimizada |
+
+## Conciliación: qué puede demostrar cada capa
+
+**SharePoint Trigger / PA-01:** driveId, itemId, nombre, ruta, tamaño, eTag y timestamps del elemento. No asumir que el trigger expone `eventKey`, `contentChecksum` o `occurredAt` del Outbox Wix.
+
+**Wix Outbox:** conserva `eventKey`, `eventId`, `sourceDomain`, `occurredAt`, `relativePath`, `fileName`, `contentChecksum`, estado y recibos con `transportItemId`. La conexión/endpoint GET-only para que PA consulte estos datos no está desplegado ni verificado.
+
+**Sin endpoint Wix GET-only:** PA-02 solo puede comprobar consistencia de sus observaciones contra el estado actual de SharePoint y debe etiquetar el resultado `SHAREPOINT_OBSERVATION_ONLY`. No declarar conciliación Wix↔SharePoint completa.
+
+**Con endpoint aprobado:** comparar eventKey, dominio, ruta, nombre, checksum declarado, estado Outbox y transportItemId con el elemento SharePoint. Sin hash confiable del writer, `CHECKSUM_UNVERIFIED`; no afirmar que PA recalcula SHA-256.
+
+## Reglas comunes
+
+- Rechazar rutas con `_QA_SINTETICO`, fuera de los diez patrones, con partición inválida o en biblioteca distinta.
+- No usar la fecha SharePoint como sustituto de occurredAt.
+- No crear/provisionar carpetas mensuales.
+- No descargar ni persistir payload RAW, PII, tokens o secretos.
+- No crear ni modificar archivos, metadatos fuente, listas Wix ni registros fiscales/comerciales.
+- Reintentos de entrega pertenecen al writer Wix/Outbox, nunca a PA.
+- Las listas técnicas son propuestas; inventariar antes de crear y comprobar permisos, unicidad y retención.
 
 ## Versiones anteriores retiradas
 
-Quedan fuera de vigencia las propuestas anteriores de PA-01 por HTTP/ingesta de archivos, PA-02 con reintento de entrega, PA-03 como writer binario, PA-04 de aprovisionamiento QA, PA-01 de correo de proveedores, PA-02B/Cierre Z, PA-05 laboral y los PA-01..PA-07 de otros dossiers. No construirlas bajo estos identificadores.
+Quedan retiradas las propuestas de recepción HTTP, escritura de archivos por PA, reintento de entrega, aprovisionamiento QA, correo de proveedores, Cierre Z/PA-02B y evidencia laboral bajo PA-01..PA-05. Los objetos existentes del tenant (Wix Fiscal España, Gestor Wix Microsoft, FLUJO CIERRE Z DIARIO y FLUJO REGISTRO CONTA) no se han inspeccionado ni eliminado; no asumir que coinciden con este catálogo.
 
-Los objetos existentes del tenant (por ejemplo, Wix Fiscal España, Gestor Wix Microsoft, FLUJO CIERRE Z DIARIO y FLUJO REGISTRO CONTA) no se han inspeccionado ni eliminado. Su inventario y eventual retirada requieren una operación separada y evidencia de dependencias.
-
-Mantener RAW_SOURCE_CAPTURE_MODE=disabled, EXTERNAL_INTEGRATION_READ_ONLY=true y RELEASE NO-GO. Para triggers, acciones, listas, esquemas, ACL, errores, licencias y pruebas, prevalece la sección 12 del plan rector.
+Mantener `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RELEASE: NO-GO`. El inventario real de Power Automate y sus definiciones/run history siguen pendientes.
