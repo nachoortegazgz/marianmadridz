@@ -1,3 +1,7 @@
+> **RECTIFICACIÓN 2026-12-17 — LEER ANTES DEL RESTO DEL DOCUMENTO:** este anexo histórico queda subordinado al nuevo [dossier corregido de implementación sobre la biblioteca original](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md) y al [diseño rector actualizado](POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md). No ejecutar instrucciones antiguas de este archivo que mencionen _QA_SINTETICO como destino, ambiente synthetic-qa, biblioteca Documents, writer de archivos por Power Automate o creación/sobrescritura de RAW por PA. El destino único es MarianMadridCumplimiento/MarianMadrid_RegistroFiscal; Wix backend/Graph es el único writer de archivos; PA solo observa, valida, concilia, registra incidencias técnicas y alerta. La carpeta QA histórica no se declara borrada. Flujos no desplegados/no certificados. Mantener fail-closed y RELEASE NO-GO.
+
+---
+
 # Capa externa M365 — análisis detallado de Power Automate PA-01..PA-05
 
 **Fecha:** 2026-12-13  
