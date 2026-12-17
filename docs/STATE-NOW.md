@@ -157,3 +157,18 @@ Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crea
 - npm audit y upload de informe: SKIPPED por las condiciones del workflow; no se atribuye PASS a ese gate.
 - No se recibió un run de push post-merge asociado al merge commit. La validación demostrada es la de PR #1446 sobre el HEAD revisado.
 - No se ejecutó Wix Runtime ni se desplegó código al sitio. Los gates y el estado RELEASE NO-GO permanecen.
+
+## Addendum — cierre de sesión M365 / SharePoint / Power Automate (17-12-2026)
+
+Informe detallado: [SESSION-CLOSEOUT-2026-12-17.md](audits/SESSION-CLOSEOUT-2026-12-17.md).
+
+- Baseline actual verificada antes del cierre: main en 4d02179acb535cfaf77894af147b9b21b688b304; PR #1448 integrada; consulta de PR abiertas devolvió 0.
+- Read-back SharePoint confirmó grants directos write para admin@marianmadrid.es y marian@marianmadrid.onmicrosoft.com en raíz de biblioteca, ocho carpetas funcionales y ocho carpetas RAW terminales. Esto no certifica ACL efectiva de todos los descendientes ni permisos app-only.
+- Dos archivos probe (MM_QA_PERMISSION_PROBE_20261217.txt y MM_QA_PERMISSION_PROBE_PRIMARY_20261217.txt) siguen pendientes: el borrado devolvió 404 y el listado posterior los mostró presentes. No declarar limpieza completada.
+- La enumeración recursiva recibió 429 con Retry-After 62; la auditoría de ACL de descendientes queda pendiente.
+- Power Automate: cinco blueprints en repo; sin acceso administrativo Power Platform desde esta sesión. No se ha inspeccionado ni modificado ningún flow; las cuatro listas técnicas no están acreditadas.
+- Entorno objetivo confirmado: marianmadrid (default), Default-f1524d4e-8509-4e25-b280-dc69d338c1f5, Europe.
+- Whenever MM · SharePoint QA bridge (read-only) permanece guardado, versión 1, sin publicar, sin ejecutar y con conexión SharePoint en setup-required. Error OAuth AADSTS70011 por mezcla de .default y scopes explícitos. Alternativa OneDrive descartada por scopes read-write excesivos.
+- El usuario confirma que wix-marianmadrid-capa3-sync tiene secreto configurado; no se inspeccionó ni se leyó el valor y no hay cliente API Power Platform ejecutable en esta sesión.
+- Gates preservados: RAW_SOURCE_CAPTURE_MODE=disabled, EXTERNAL_INTEGRATION_READ_ONLY=true, escritores comerciales/fiscales/laborales deshabilitados, RELEASE: NO-GO.
+- Este addendum precisa las afirmaciones históricas: grants directos de usuario sí verificados en los elementos consultados, pero no equivalen a ACL recursiva, permiso app-only ni autorización de producción.
