@@ -25,6 +25,8 @@ No activar captura RAW, entrega Graph, escritores fiscales, jornada, automatizac
 
 ## Fase 1 — seguridad CMS/TPV
 
+- El modelo de caja mantiene la misma colección física `MovimientosCaja`; no hay dos colecciones físicas ni una caja unificada. Esta precisión conserva la semántica del modelo y no habilita escritores fiscales.
+
 Integrada en main. La política CMS Draft es específica para colecciones allowlisted y no habilita producción. Los endpoints legacy fiscales de caja permanecen fail-closed. La protección de `CajaActual/CAJA_PRINCIPAL` contra borrado se mantiene. CI offline no equivale a aceptación Wix Runtime.
 
 ## Fase 2 — Wix Preview / Runtime
