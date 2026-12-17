@@ -17,7 +17,7 @@
 
 Read-back delegado del 2026-12-17: se resolvió el sitio canónico, se enumeraron ambas bibliotecas y la raíz de `MarianMadrid_RegistroFiscal` contiene las ocho raíces funcionales aprobadas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `05_Paquetes_Gestoria_Trimestral`, `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_Auditoria_y_Trazabilidad`. La raíz de `Documentos` devuelve cero elementos. No se modificaron bibliotecas, carpetas ni permisos.
 
-`_QA_SINTETICO` es un área auxiliar, no una novena raíz de negocio. Su ruta física y ACL única deben comprobarse antes de utilizarla; no se presume aislamiento ni se usa como destino RAW. No mover ni modificar históricos.
+No se encontró una carpeta raíz `_QA_SINTETICO` en el read-back. Bajo `08_Auditoria_y_Trazabilidad` permanecen nueve archivos de evidencia con nombres `MM_QA_PERMISSION_PROBE*` y `SIM-E2E-*`; no se leyeron sus contenidos, no se movieron ni se borraron y no se consideran artefactos RAW. No presumir ACL única ni aislamiento de esos archivos. No mover ni modificar históricos.
 
 ## 2. Arquitectura de datos
 
