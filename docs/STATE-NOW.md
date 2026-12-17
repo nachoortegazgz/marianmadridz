@@ -1562,3 +1562,10 @@ Auditoría estática de `main` tras PR #1420: existe el resolver `getFiscalIssue
 La documentación del snapshot fiscal se ha corregido para distinguir contrato objetivo de adopción real. La checklist conserva estas migraciones como pendientes de repositorio. No se modificaron módulos criptográficos AEAT, datos CMS, secretos almacenados, permisos externos ni ejecución Wix/SharePoint/Power Automate.
 
 **Gates sin cambio:** `RAW_SOURCE_CAPTURE_MODE="disabled"`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`; **RELEASE: NO-GO**.
+
+
+## TPV USER/MEMBER identity authorization — PR #1424 in validation
+
+PR #1424 reapplies the functional USER/MEMBER authorization change from legacy PR #1397 onto the current main line with linear history. `getTpvIdentityContext` distinguishes USER and MEMBER token subjects; MEMBER must match current memberId plus contactId of a CONNECTED Bookings Staff record, while USER must match the CONNECTED Bookings Staff wixUserId. Ambiguous duplicate mappings fail closed. TPV WebMethods use `Permissions.Anyone` only as the transport layer needed to receive both token types; each business operation remains protected by `requireTpvStaffCollaboratorAccess` and manager-only actions by `requireTpvMarianManager`. Legacy non-TPV staff guards remain unchanged.
+
+The branch is linear and has no merge commits; Secret scanning has passed on its current tested HEAD. Layer 1 and Layer 2 pass; complete offline suite and remaining gates are running. No Wix Runtime USER/MEMBER session has been authenticated in this change, so runtime acceptance remains pending. Do not treat this as a production release.
