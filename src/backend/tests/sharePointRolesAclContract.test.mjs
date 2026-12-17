@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
 
-test("SharePoint ACL script keeps labor records restricted from general Integrantes access", async () => {
+test("SharePoint ACL script keeps gestoría and labor records restricted from general Integrantes access", async () => {
   const script = await readFile(join(root, "scripts", "m365", "Define-SharePointRoles.ps1"), "utf8");
   const targetRoots = script.match(/\$TargetRoots\s*=\s*@\(([\s\S]*?)\)/)?.[1];
   const restrictedRoots = script.match(/\$RestrictedRoots\s*=\s*@\(([\s\S]*?)\)/)?.[1];
@@ -18,7 +18,9 @@ test("SharePoint ACL script keeps labor records restricted from general Integran
   assert.ok(restrictedBlock, "restricted-root handling must be separate");
   assert.match(targetRoots, /06_Inventario_y_Stock/);
   assert.match(targetRoots, /08_Auditoria_y_Trazabilidad/);
+  assert.doesNotMatch(targetRoots, /05_Paquetes_Gestoria_Trimestral/);
   assert.doesNotMatch(targetRoots, /07_Laboral_RD8_2019/);
+  assert.match(restrictedRoots, /05_Paquetes_Gestoria_Trimestral/);
   assert.match(restrictedRoots, /07_Laboral_RD8_2019/);
   assert.match(restrictedBlock, /DesiredRole\s*=\s*'NO_ACCESS'/);
   assert.match(restrictedBlock, /HasUniqueRoleAssignments/);
