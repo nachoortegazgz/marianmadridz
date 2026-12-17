@@ -69,9 +69,10 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
     assert.ok(source.includes("validateWixPreviewUrl(baseURL)"));
     assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE"'));
-    assert.ok(source.includes('"WIX_PREVIEW_CMS_UNVERIFIED"'));
+    assert.ok(source.includes('"WIX_PREVIEW_CMS_SANDBOX_CONFIRMED"'));
     assert.ok(source.includes("WIX_TPV_CMS_SANDBOX_CONFIRMED"));
     assert.ok(source.includes("cmsSandboxConfirmed && externalEffectsGuarded"));
+    assert.ok(source.includes("safeQaAnnotation"));
 });
 
 test("TPV runner preserves native service workers and does not intercept all requests", async () => {
