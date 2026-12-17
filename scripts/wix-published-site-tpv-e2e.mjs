@@ -128,13 +128,13 @@ const report = {
     result: "FAIL",
     environment: runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "WIX_PUBLISHED_SITE",
     qaEnvironmentClassification: runtimeTarget === "preview"
-        ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED"
+        ? cmsSandboxConfirmed ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" : "WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "preview"
-        ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED"
+        ? cmsSandboxConfirmed ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" : "WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED"
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "preview"
-        ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED"
+        ? cmsSandboxConfirmed ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" : "WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
@@ -635,7 +635,7 @@ async function run() {
     report.environment = process.env.WIX_TPV_ENVIRONMENT ||
         (runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "WIX_PUBLISHED_SITE");
     report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
-        (runtimeTarget === "preview" ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" :
+        (runtimeTarget === "preview" ? (cmsSandboxConfirmed ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" : "WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED") :
             qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED");
     report.siteHost = startUrl.hostname;
 
