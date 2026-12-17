@@ -90,7 +90,20 @@ Actions relevantes observadas:
 - Acciones CMS Add/Find/Patch/Query/Update/Delete item están presentes, pero no se deben usar para el archivo RAW de eventos comerciales.
 - También aparecen acciones con efectos financieros o comerciales (crear/enviar factura, cargo diferido); quedan excluidas de esta integración de archivo.
 
-Los triggers se listaron con `basicFieldsOnly=true`; por tanto, el catálogo y las identidades están completos, pero no se han hidratado aún todos los payload schemas. Antes de crear una automatización se deben obtener los esquemas completos de los triggers elegidos y los runtime action schemas de las acciones elegidas.
+Los triggers se listaron con `basicFieldsOnly=true` y después se hidrataron 10 payload schemas seleccionados; las diez lecturas terminaron correctamente. Se verificó también el runtime schema de `webhooks-action`.
+
+Campos relevantes observados:
+- eCommerce `Order placed`: requiere `id`, `status`, `paymentStatus`, `orderNumber`, `createdDate`, `lineItems`, `payments`, `refunds`, `invoices`, `currency` y otros. El payload incluye además datos opcionales de comprador, direcciones y pagos; excluirlos por allowlist.
+- eCommerce `Order paid`: payload resumido con `orderSummary` y `additionalSummary`; no tratar los campos de resumen como libro fiscal.
+- Bookings `Session booked`: requiere `booking_id`, `service_id`, `start_date`, `service_name`, `service_type`, `number_of_participants`, `contact_id`, etc. El esquema también ofrece emails, teléfonos, nombres y links privados; excluir PII y links de gestión.
+- Bookings `Booking canceled`: requiere `booking_id`, `service_id`, `service_name`, `start_date`, `service_type`, `number_of_participants`; contiene además campos opcionales de contacto que deben excluirse.
+- Invoices `Invoice issued` / `Invoice paid`: exponen `invoice_id`, `invoice_number`, `status`, `total`, `issue_date`, `due_date`, `currency` y campos `item_1…item_10`, además de nombre, email, dirección, preview link/password. Para archivo técnico usar IDs, fechas, estado, importe y hash del documento; no copiar PII ni `preview_password`/preview link al envelope.
+- CMS `Item added` / `Item updated`: solo `dataCollectionId` y `id`; `Item deleted`: `id` y `deletedEntity.id/dataCollectionId`. Estos triggers son útiles para identificar un cambio, pero requieren volver a leer el registro original desde Wix con permisos adecuados; no contienen el registro completo.
+- `Webhook received`: requiere `webhookId`.
+
+Runtime action `Send HTTP request` (`139ef4fa-c108-8f9a-c7be-d5f492a2c939 / webhooks-action`) es SYNC y su esquema solo expone `url`, `method` y `wrapParamsWithDataObject`. No ofrece campos configurables de cabecera OAuth/HMAC ni un body mapping explícito. Por tanto, no es suficiente por sí sola para probar autenticación fuerte, firma ni minimización del payload. El diseño debe normalizar y firmar en backend Velo/gateway antes de entrar en Power Automate.
+
+Antes de crear una automatización productiva se deben resolver el endpoint seguro y licencia, y validar la automatización con la API Validate; Create no valida y cualquier creación debe quedar INACTIVE hasta aprobación expresa.
 
 ## 4. Diseño propuesto: Wix → Power Automate → SharePoint
 
