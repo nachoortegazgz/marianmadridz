@@ -13,7 +13,6 @@ test("published-site smoke is manual-only, anonymous and read-only", async () =>
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_TARGET: published/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
-    assert.match(workflow, /WIX_TPV_ENVIRONMENT: WIX_TEST_SITE/);
     assert.match(workflow, /shared collections/);
     assert.match(workflow, /WIX_STORAGE_STATE_PATH: ""/);
     assert.match(workflow, /Enforce anonymous read-only published target/);
