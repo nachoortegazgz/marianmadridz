@@ -14,6 +14,7 @@ test("obsolete Documents library removal is exact-target, empty-only, dependency
   assert.match(script, /LibraryName -ne 'Documentos'/);
   assert.match(script, /ConfirmTarget -ne \$ExpectedTarget/);
   assert.match(script, /ConfirmNoFlowDependencies/);
+  assert.match(script, /ConfirmNoAppOrLookupDependencies/);
   assert.match(script, /ConfirmNoRetentionHold/);
   assert.match(script, /BaseTemplate -ne 101/);
   assert.match(script, /ItemCount -ne 0 -or \$items\.Count -ne 0/);
