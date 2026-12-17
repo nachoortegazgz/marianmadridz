@@ -407,3 +407,56 @@ test('QA-DUAL-BOOKING-04 failed native cancellation queues recovery without mask
   assert.ok(locks.every((row) => row.payload?.lockStatus === 'RELEASED'),
     'slot locks must be released even when native compensation needs recovery');
 });
+
+
+test('QA-DUAL-BOOKING-05 derives the internal F2 slot from F1 end plus exposureDuration when the client supplies only F1', async () => {
+  seedCatalog();
+  const payload = bookingPayload('trace-qa-dual-auto-f2-001');
+  delete payload.slotF2;
+
+  const result = await executeBookingSaga(payload);
+
+  assert.equal(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.equal(result.data.isDual, true);
+  assert.deepEqual(result.data.bookingIds, [BOOKING_F1_ID, BOOKING_F2_ID]);
+  assert.equal(writerCalls.length, 2, 'the server must create F1 and its linked F2');
+  assert.equal(writerCalls[0].booking.bookedEntity.slot.serviceId, F1_SERVICE_ID);
+  assert.equal(writerCalls[1].booking.bookedEntity.slot.serviceId, F2_SERVICE_ID);
+  assert.equal(writerCalls[1].booking.selectedPaymentOption, 'OFFLINE',
+    'the internal F2 phase must not create a second online charge');
+  const citas = wixDataMock._store.get('CitasF2') || [];
+  const citaF1 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F1);
+  const citaF2 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F2);
+  assert.ok(citaF1 && citaF2, 'both phase projections must be persisted');
+  assert.equal(citaF1.totalAmount, 80);
+  assert.equal(citaF2.totalAmount, 0);
+  assert.equal(citaF1.pairToken, citaF2.pairToken);
+});
+
+test('QA-DUAL-BOOKING-06 rejects an F2 start that differs from the configured exposureDuration', async () => {
+  seedCatalog();
+  const payload = bookingPayload('trace-qa-dual-gap-mismatch-001');
+  payload.slotF2.localStartDate = '2026-11-10T10:01:00';
+
+  const result = await executeBookingSaga(payload);
+
+  assert.equal(result.status, 'ERROR');
+  assert.equal(result.error?.code, 'INVALID_PAYLOAD');
+  assert.equal(writerCalls.length, 0, 'no native booking may be created for an invalid exposure gap');
+  assert.equal(confirmationCalls.length, 0);
+  assert.equal((wixDataMock._store.get('CitasF2') || []).length, 0);
+});
+
+
+test('QA-DUAL-BOOKING-07 rejects a partial client-supplied F2 interval', async () => {
+  seedCatalog();
+  const payload = bookingPayload('trace-qa-dual-partial-f2-001');
+  payload.slotF2 = { localEndDate: F2_END };
+
+  const result = await executeBookingSaga(payload);
+
+  assert.equal(result.status, 'ERROR');
+  assert.equal(result.error?.code, 'INVALID_PAYLOAD');
+  assert.equal(result.error?.message, 'Dual booking requires both F2 slot boundaries or neither');
+  assert.equal(writerCalls.length, 0, 'incomplete F2 input must fail before native writes');
+});

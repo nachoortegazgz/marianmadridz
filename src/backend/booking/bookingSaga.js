@@ -1330,11 +1330,18 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             f2LocalEnd = _normalizeLocalIsoStr(
                 slotF2Input.localEndDate || metaCita.f2End
             );
-            if (!f2LocalStart && !f2LocalEnd) {
+            // F2 is internal: callers may omit both boundaries so the saga derives
+            // the interval from F1 end + exposureDuration and the linked F2 duration.
+            // A partially supplied interval is ambiguous and must fail closed.
+            if (Boolean(f2LocalStart) !== Boolean(f2LocalEnd)) {
                 throw createBookingError(
                     ERROR_CODES.INVALID_PAYLOAD,
-                    "Dual booking requires F2 slot dates",
-                    { traceId: traceId }
+                    "Dual booking requires both F2 slot boundaries or neither",
+                    {
+                        traceId: traceId,
+                        f2StartProvided: Boolean(f2LocalStart),
+                        f2EndProvided: Boolean(f2LocalEnd),
+                    }
                 );
             }
 
