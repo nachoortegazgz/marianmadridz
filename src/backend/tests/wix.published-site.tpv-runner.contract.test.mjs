@@ -160,6 +160,6 @@ test("TPV Preview workflow materializes optional MEMBER state safely and never r
     const ifLines = workflow.split(/\r?\n/).filter((line) => /^\s*if\s*:/.test(line));
     assert.ok(ifLines.every((line) => !/secrets\./.test(line)), "secrets must not be used in job/step if expressions");
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
-    assert.ok(workflow.includes("report.safeQaAnnotation?.cmsSandboxConfirmed"));
+    assert.ok(workflow.includes("report.dataEnvironment"));
     assert.ok(workflow.includes("report.safeQaAnnotation?.markerFormat"));
 });
