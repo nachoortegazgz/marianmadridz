@@ -318,14 +318,14 @@ export async function registrarFichajeCore(options = {}, deps = {}) {
         await dispatchRawSourceBestEffort({
             eventId,
             eventKey: buildRawSourceEventKey({
-                sourceSystem: "staff-clocking",
+                sourceSystem: "MARIAN_LABOR",
                 sourceDomain: "labor",
                 eventId,
                 sourceRevision: "",
             }),
             eventType: "STAFF_CLOCK_EVENT",
             schemaVersion: "1.0.0",
-            sourceSystem: "staff-clocking",
+            sourceSystem: "MARIAN_LABOR",
             sourceDomain: "labor",
             sourceCollection: "RegistrosHorariosStaff",
             sourceRecordId: String(saved?._id || ""),

@@ -35,30 +35,34 @@ function preserveSourcePayload(value) {
 function sourceTimestamp(event, subject) {
     const order = orderFrom(event);
     const candidates = [
-        // Wix platform event payloads expose eventTime; Velo wrappers may also
-        // expose event metadata timestamps. Prefer the event's own occurrence
-        // time over the mutable entity's created/updated dates.
-        event?.eventTime,
-        event?.metadata?.eventTime,
-        event?.metadata?.createdDate,
-        event?.metadata?.createdAt,
-        event?.metadata?.timestamp,
-        event?.createdAt,
-        event?.timestamp,
-        // For a changed entity, updatedDate is a closer source timestamp
-        // than the entity's original creation date. eventTime still wins.
-        subject?.updatedDate,
-        subject?.updatedAt,
-        subject?.createdDate,
-        subject?.createdAt,
-        order?.updatedDate,
-        order?.updatedAt,
-        order?.createdDate,
-        order?.createdAt,
+        // Native event metadata is authoritative when available.
+        ...[
+            event?.eventTime,
+            event?.metadata?.eventTime,
+            event?.metadata?.createdDate,
+            event?.metadata?.createdAt,
+            event?.metadata?.timestamp,
+            event?.createdAt,
+            event?.timestamp,
+        ].map((value) => ({ value, source: "source_event" })),
+        // Entity timestamps are useful source facts, but are not the event time.
+        ...[
+            subject?.updatedDate,
+            subject?.updatedAt,
+            order?.updatedDate,
+            order?.updatedAt,
+        ].map((value) => ({ value, source: "source_record_updated_at" })),
+        ...[
+            subject?.createdDate,
+            subject?.createdAt,
+            order?.createdDate,
+            order?.createdAt,
+        ].map((value) => ({ value, source: "source_record_created_at" })),
     ];
-    const value = candidates.find((candidate) =>
-        candidate !== undefined && candidate !== null && candidate !== ""
+    const candidate = candidates.find(({ value }) =>
+        value !== undefined && value !== null && value !== ""
     );
+    const value = candidate?.value;
     // Never substitute worker time for source occurrence time: doing so can
     // route a historical event into the wrong year/month and falsify provenance.
     if (value === undefined) {
@@ -78,7 +82,7 @@ function sourceTimestamp(event, subject) {
         !Number.isNaN(Date.parse(occurredAt));
     return {
         occurredAt,
-        occurredAtSource: "source_event",
+        occurredAtSource: candidate.source,
         valid,
     };
 }

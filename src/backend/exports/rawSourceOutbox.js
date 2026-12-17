@@ -67,9 +67,11 @@ function buildPhysicalFields(record, attempt, transportItemId, payloadHash) {
 }
 
 /**
- * Wix CMS append-only outbox. The event reservation uses a deterministic _id,
- * so only one concurrent insert can own the event. Delivery receipts are
- * separate immutable rows; the original event record is never overwritten.
+ * Wix CMS append-only outbox. The event reservation uses a deterministic _id
+ * as its intended conflict point. Offline tests model insert-or-read behavior;
+ * Wix Runtime duplicate-_id and read-back semantics remain a release gate.
+ * Delivery receipts are separate immutable rows; the original event record
+ * is never overwritten.
  *
  * The physical CMS collection has required fields shared by event and receipt
  * rows. Receipt-only fields (attempt and transportItemId) are omitted from

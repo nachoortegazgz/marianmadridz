@@ -11,7 +11,7 @@ test("cash producer is attached only to a newly persisted Z close and excludes r
   assert.doesNotMatch(replayBranch, /dispatchRawSourceBestEffort/);
   assert.match(source, /const persistedClose = await persistTpvSessionClose\(/);
   assert.match(source, /if \(!replayed && !persistedClose\?\.movement\?\.replayed\)/);
-  assert.match(source, /sourceSystem: "tpv-cierres"/);
+  assert.match(source, /sourceSystem: "MARIAN_CASH"/);
   assert.match(source, /sourceDomain: "cash"/);
   assert.match(source, /sourceCollection: "HistoricoCierresZ"/);
   assert.match(source, /eventType: "CIERRE_Z_COMPLETED"/);
@@ -26,7 +26,7 @@ test("labor producer keeps the write latch before record creation and dispatch",
   const insert = source.indexOf("const saved = await insertRecord(", record);
   const dispatch = source.indexOf("dispatchRawSourceBestEffort(", insert);
   assert.ok(guard >= 0 && record > guard && insert > record && dispatch > insert);
-  assert.match(source, /sourceSystem: "staff-clocking"/);
+  assert.match(source, /sourceSystem: "MARIAN_LABOR"/);
   assert.match(source, /sourceDomain: "labor"/);
   assert.match(source, /sourceCollection: "RegistrosHorariosStaff"/);
   assert.match(source, /eventType: "STAFF_CLOCK_EVENT"/);

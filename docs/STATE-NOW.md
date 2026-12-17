@@ -1,6 +1,11 @@
-> **Revalidación conectada posterior — 17-12-2026.** Informe completo: [LIVE-READBACK-WIX-SHAREPOINT-AUTOMATIONS](audits/2026-12-17-LIVE-READBACK-WIX-SHAREPOINT-AUTOMATIONS.md). Wix CMS: 45 colecciones; RawSourceOutbox=0, CitasF2=20, CajaActual=1, MovimientosCaja=1, RegistrosHorariosStaff=0, HistoricoCierresZ=1, ServiciosCatalogo=95; PaquetesGestoria no existe como colección. SharePoint: las ocho raíces canónicas existen en MarianMadrid_RegistroFiscal. La biblioteca Documentos permanece en el sitio, pero se eliminó su única carpeta duplicada vacía y el read-back posterior de su raíz devuelve 0 elementos; el conector no permite eliminar la biblioteca. Las cuatro listas técnicas conservan cinco filas sintéticas (Events=1, Reconciliation=2, DeadLetter=1, Health=1). Wix Automations: 161/161 IDs consultados por Get; siete ACTIVE, todas PREINSTALLED y bloqueadas por la aplicación; Configuración de control laboral está INACTIVE. No se modificaron automations, colecciones, ACL, secretos ni conexiones. Gates RAW disabled / EXTERNAL read-only / RELEASE NO-GO permanecen.
+> **Revalidación conectada posterior — 17-12-2026.** Informe completo: [LIVE-READBACK-WIX-SHAREPOINT-AUTOMATIONS](audits/2026-12-17-LIVE-READBACK-WIX-SHAREPOINT-AUTOMATIONS.md). Wix CMS: 45 colecciones; RawSourceOutbox=0 (revision 19; serialized encrypted=true/immutable=true; payload unencrypted pointer), CitasF2=20 (17 CONFIRMED y 3 PENDING en CMS frente a 20/20 CANCELED en Bookings Reader V2; dos nativos PAID, 0 markers BOOKING_CANCELED y 0 meta.nativeStatusReconciliation; issue #523 abierta), CajaActual=1, MovimientosCaja=1, RegistrosHorariosStaff=0, HistoricoCierresZ=1, ServiciosCatalogo=95; PaquetesGestoria no existe como colección. SharePoint: las ocho raíces canónicas existen en MarianMadrid_RegistroFiscal. La biblioteca Documentos permanece en el sitio, pero se eliminó su única carpeta duplicada vacía y el read-back posterior de su raíz devuelve 0 elementos; el conector no permite eliminar la biblioteca. Las cuatro listas técnicas conservan cinco filas sintéticas (Events=1, Reconciliation=2, DeadLetter=1, Health=1). Wix Automations: 161/161 IDs consultados por Get; siete ACTIVE, todas PREINSTALLED y bloqueadas por la aplicación; Configuración de control laboral está INACTIVE. No se modificaron automations, colecciones, ACL, secretos ni conexiones. Gates RAW disabled / EXTERNAL read-only / RELEASE NO-GO permanecen.
 
 ---
+
+> **CORTE CONSOLIDADO — 17-12-2026 20:16 CET.** Estado de referencia comprobado sobre el código de la rama en `5e5a580426e164859899b31b7bac52e3d58b2ef7`; la actualización documental de este corte generará un nuevo commit, por lo que este SHA identifica la base comprobada, no el nuevo HEAD. PR #1463 sigue abierta en Draft, sin merge; comparación contra `main`: 98 commits ahead, 0 behind, 32 archivos modificados. `main` no se ha modificado. Los cuatro workflows de ese SHA terminaron SUCCESS: Backend offline quality gates (Layer 1, Layer 2, suite completa, P0, SDK Cart/Transactions/TPV y ESLint), Documentation quality, SharePoint PowerShell syntax y Secret scanning. `npm audit` y la carga del informe figuran SKIPPED en `pull_request`. Wix GetSiteContext confirma el sitio Marian Madrid en Draft; no existe ejecución Wix Preview `workflow_dispatch` acreditada ni read-back que pruebe que el SHA de la rama esté sincronizado en el Editor. **Lectura Graph delegada de las cuatro listas técnicas (17-12):** Events=1, Reconciliation=2, DeadLetter=1, Health=1; total 5 filas sintéticas conservadas. PA-01 registra `OBSERVED` / `PATH_PERIOD_UNVERIFIED`; PA-02 `SHAREPOINT_OBSERVATION_ONLY` sin evidencia Wix; PA-03 `INCOMPLETE_EVIDENCE` / `HASH_NOT_VERIFIABLE_NO_BYTES_READ`; PA-04 `OPEN` / `SIMULATED_503`, RetryCount=0; PA-05 `WARNING`, contadores sintéticos 1/1/1. Esto acredita lectura delegada de esas filas, no acceso app-only de Wix ni reconciliación real. PA-01..PA-05 están en Started con trigger manual Request/Button; 10 ejecuciones previas Succeeded, 5 inserciones + 5 replays secuenciales; no hay triggers automáticos ni deduplicación concurrente acreditada. Los 17 jobs solo están declarados y cubiertos por paridad offline; instalación/ejecución Runtime no verificada. Se mantienen `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, sin publicación ni escrituras comerciales/fiscales/externas, RELEASE NO-GO. **No fusionar:** falta Wix Preview E2E autenticado read-only, sincronización SHA/read-back, y cierre de ACL/índices/app-only/Graph. Las afirmaciones históricas inferiores sobre listas vacías o PA inexistentes quedan supersedidas por este corte.
+
+---
+
 
 # Estado vigente — 17/12/2026
 
@@ -117,7 +122,7 @@ Pendiente:
 - La ruta laboral física observada es `07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales`. El router se alinea para generar `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`; la carpeta hermana `01_Fuentes_Atomicas_Raw` no es destino laboral.
 - La matriz Wix→SharePoint enumera 16 colecciones NATIVE y 756 campos físicos en `docs/audits/WIX-SHAREPOINT-FIELD-MAP-2026-12-17.json`. La correspondencia de campos es al envelope/artefacto, no una columna por campo CMS. WIX_APP sigue sujeto a APIs/eventos autoritativos y minimización.
 - No se ha certificado ACL efectiva por dominio ni grant Graph app-only `Sites.Selected`; el árbol de carpetas no equivale a autorización de escritura.
-- Power Automate: diseño PA-01..PA-05 actualizado a v1.2 y conciliado estáticamente con las diez rutas del router; se corrigieron la ruta laboral y los procedimientos QA obsoletos. Añadida prueba contractual para impedir divergencias futuras. Inventario/definiciones reales, conexiones, owners, triggers, run history y despliegue de flujos siguen sin acreditarse; las herramientas de esta sesión no exponen administración de Power Automate.
+- Power Automate: el corte de inventario de las 19:05 registró 0 flows antes de la ejecución sintética posterior. El addendum PA-01..PA-05 de 20:16 documenta cinco flows manuales en Started y diez ejecuciones sintéticas Succeeded (cinco inserciones y cinco replays secuenciales deduplicados). Read-back SharePoint posterior conserva 1 fila en Events, 2 en Reconciliation, 1 en DeadLetter y 1 en Health. No hay triggers automáticos ni deduplicación concurrente acreditada. La sesión actual revalidó esas cinco filas, pero no dispone de administración Power Automate para revalidar definiciones, propietarios o run history; los flows permanecen limitados a harness manual y no deben activarse automáticamente.
 - Round-trip Wix→Graph→SharePoint, create-only y read-back SHA-256 siguen pendientes. No provisionar carpetas desde eventos sin gate explícito.
 
 Mantener captura RAW deshabilitada, integración externa read-only y escritores fiscales/laborales/comerciales bloqueados.
@@ -132,7 +137,7 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 
 ## Dictamen
 
-**Repositorio:** consolidado; 0 PR abiertas; CI de main 3/3 SUCCESS.  
+**Repositorio:** PR #1463 abierta en draft sobre rama fix/raw-source-e2e-contracts-20261217; main sin modificar. Head 19b8963c6dc93aacf98662e5687d3216b554ace2; backend offline (193 suites/1.615 tests), PowerShell syntax, documentación y secret scanning: SUCCESS. npm audit se omite deliberadamente en eventos pull_request y no se considera validado.  
 **Integración Wix Runtime/M365/AEAT:** aceptación incompleta.  
 **Release:** **NO-GO**. Release comercial permanece **NO-GO**. Mantener fail-closed y no habilitar escrituras comerciales, fiscales o externas.
 
@@ -141,7 +146,7 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 
 - La única especificación implementable PA-01..PA-05 está en [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).
 - Los diseños anteriores de recepción HTTP, escritura de archivos por PA, precreación QA, correo de proveedores, Cierre Z/PA-02B y evidencia laboral quedan retirados de este catálogo.
-- No se ha inspeccionado ni eliminado ningún flujo del tenant. Los nombres Wix Fiscal España, Gestor Wix Microsoft, FLUJO CIERRE Z DIARIO y FLUJO REGISTRO CONTA siguen requiriendo inventario read-only y análisis de dependencias.
+- Inventario administrativo conectado del entorno Default: 0 flows visibles. No hay definiciones actuales que inspeccionar o ejecutar en ese entorno; los nombres históricos Wix Fiscal España, Gestor Wix Microsoft, FLUJO CIERRE Z DIARIO y FLUJO REGISTRO CONTA no aparecen en el inventario actual. No se infiere su eliminación fuera de ese entorno.
 
 
 ## Addendum — Power Automate / SharePoint live read-back (17-12-2026)
@@ -153,12 +158,12 @@ Los 30 issues abiertos siguen representando criterios no acreditados. Los cierre
 - Laboral: 07/2026/Registros_Horarios_Mensuales existe y está vacío; no hay MM. 07/01_Fuentes_Atomicas_Raw es legacy vacío y no se usa.
 - No existen listas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter ni MM_IntegrationHealth.
 - Wix RawSourceOutbox count con consistentRead=true: 0. El código de outbox actual sigue filtrando synthetic-qa; endpoint GET-only para PA-02 no desplegado.
-- Herramientas ChatGPT disponibles: Wix, SharePoint y GitHub; no hay acciones invocables de Power Automate Management / Power Platform Admin. La búsqueda de plugin Power Automate no encontró conector instalable.
-- Flujos PA-01..PA-05 y flujos históricos tenant siguen sin inventario/definición y no se han creado/editado. La conciliación end-to-end no está certificada.
+- Herramientas disponibles: Wix, SharePoint, GitHub y FlowStudio Power Automate. La lectura administrativa de entornos y flows funciona; el inventario actual del entorno Default devuelve 0 flows. update_live_flow permite crear, pero no se ha invocado.
+- PA-01..PA-05 no están desplegados ni activos; el inventario admin devuelve 0 flows. Los nombres históricos no aparecen en el entorno Default. No se han creado/activado flujos nuevos; la conciliación end-to-end no está certificada.
 
 Auditoría: docs/audits/2026-12-17-POWER-AUTOMATE-TENANT-AND-PHYSICAL-READBACK.md.
 
-Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crear particiones mensuales, listas ni flows como workaround.
+Mantener gates RAW/externos/fiscales/laborales cerrados y RELEASE NO-GO. No crear particiones, listas ni flows como workaround ni desplegar PA-01..PA-05 hasta cerrar esquema/ACL y aprobación.
 
 
 ## Addendum — auditoría ACL y captura RAW (17-12-2026)
@@ -229,7 +234,7 @@ Informe detallado: [SESSION-CLOSEOUT-2026-12-17.md](audits/SESSION-CLOSEOUT-2026
 - Read-back SharePoint confirmó grants directos write para admin@marianmadrid.es y marian@marianmadrid.onmicrosoft.com en raíz de biblioteca, ocho carpetas funcionales y ocho carpetas RAW terminales. Esto no certifica ACL efectiva de todos los descendientes ni permisos app-only.
 - Dos archivos probe (MM_QA_PERMISSION_PROBE_20261217.txt y MM_QA_PERMISSION_PROBE_PRIMARY_20261217.txt) siguen pendientes: el borrado devolvió 404 y el listado posterior los mostró presentes. No declarar limpieza completada.
 - La enumeración recursiva recibió 429 con Retry-After 62; la auditoría de ACL de descendientes queda pendiente.
-- Power Automate: cinco blueprints en repo; sin acceso administrativo Power Platform desde esta sesión. No se ha inspeccionado ni modificado ningún flow; las cuatro listas técnicas no están acreditadas.
+- Power Automate: cinco blueprints en repo; FlowStudio expone administración de entorno y flows. El inventario admin actual devuelve 0 flows. Las cuatro listas técnicas existen y están vacías; sus columnas/Choices se han leído dinámicamente, pero Indexed/EnforceUniqueValues y ACL por lista siguen sin verificar.
 - Entorno objetivo confirmado: marianmadrid (default), Default-f1524d4e-8509-4e25-b280-dc69d338c1f5, Europe.
 - Whenever MM · SharePoint QA bridge (read-only) permanece guardado, versión 1, sin publicar, sin ejecutar y con conexión SharePoint en setup-required. Error OAuth AADSTS70011 por mezcla de .default y scopes explícitos. Alternativa OneDrive descartada por scopes read-write excesivos.
 - El usuario confirma que wix-marianmadrid-capa3-sync tiene secreto configurado; no se inspeccionó ni se leyó el valor y no hay cliente API Power Platform ejecutable en esta sesión.
@@ -295,12 +300,46 @@ RELEASE = NO-GO
 - Asignaciones Graph observadas en las ocho carpetas RAW terminales: grupo `Integrantes de la Marian Madrid - Archivo de Cumplimiento` (principalId 5) = `read`; propietarios = `owner`; `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` = `write`. El resumen de permisos no acredita ACL recursiva completa, herencia efectiva ni el grant app-only de Wix.
 - En la partición de inventario se observa `Integrantes=write`; en la partición laboral 2026 no aparece una asignación de Integrantes. No se modificaron ACL, grupos, archivos, carpetas ni listas.
 - Los listados de las particiones mensuales devuelven cero elementos. No se han creado carpetas 2027/01 ni se ha usado la biblioteca como zona de pruebas.
-- Las listas técnicas MM_Integration* continúan fuera del alcance de este cambio; Power Automate no dispone de conector de administración invocable en esta sesión. El script de inventario sigue siendo ejecución administrativa interactiva pendiente.
+- Existen las cuatro listas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter y MM_IntegrationHealth; todas devuelven 0 filas. El esquema dinámico de SharePoint ha expuesto 15/9/11/10 columnas físicas, tipos, required y Choices. Title es el único campo required; las claves idempotentes aparecen opcionales. Indexed/EnforceUniqueValues y ACL por lista siguen sin verificarse. Result carece de cuatro estados previstos en el plan y Domain incluye el valor adicional rejected. FlowStudio permite inventario admin de flows (0), lectura y actualización; update_live_flow puede crear, pero no se ha usado para crear flujos.
 
 ### Estado de puertas
 
 - Offline Gate A: PASS para el SHA de PR indicado.
 - Wix Preview read-only Gate B: NOT RUN; GitHub connector no expone `workflow_dispatch` y no se dispone de navegador Preview en esta ejecución.
 - Wix synthetic-write Gate C: NOT RUN; no crear reservas, cobros ni datos comerciales reales.
-- M365 Gate D: GET-only parcial; estructura y asignaciones seleccionadas re-leídas. ACL completa, Power Automate y round-trip Graph permanecen NOT VERIFIED.
+- M365 Gate D: GET-only parcial; inventario PA (0 flows), conexiones y estructura de listas re-leídos. ACL completa por lista, Sites.Selected app-only y round-trip Graph permanecen NOT VERIFIED.
 - Mantener `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, escritores fiscales/comerciales/laborales cerrados y `RELEASE: NO-GO`.
+
+## Addendum — revalidación conectada y corrección ACL (17-12-2026)
+
+### SharePoint
+
+- Las diez rutas canónicas 2026/12 existen y están vacías: ocho dominios RAW, Inventario y Laboral. 2027/01 no aparece en las raíces consultadas. No se crearon ni modificaron carpetas.
+- Integrantes=write heredado en 06_Inventario_y_Stock; Integrantes=read en 08_Auditoria_y_Trazabilidad y subárbol RAW. Visitantes=read heredado en 06/Movimientos_Fuente; la membresía de ese grupo no se ha verificado. 05_Paquetes_Gestoria_Trimestral y 07_Laboral_RD8_2019 no muestran asignación de Integrantes; ambos tienen permisos directos write para las dos cuentas administrativas, además de enlaces existingAccess read devueltos por Graph.
+- La rama PR #1463 corrige Define-SharePointRoles.ps1: lectura general solo en raíces operativas aprobadas; 05 y 07 son RestrictedRoots, requieren ACL única y quedan sin acceso para Integrantes. Si heredan permisos, -Apply falla sin romper herencia. No se ejecutó -Apply ni se alteraron ACL.
+- Las tres conexiones SharePoint delegadas pasaron TestConnection HTTP 200. Dos muestran expirationTime anterior a la prueba, pero la autenticación funcionó; investigar discrepancia sin recrear conexiones.
+
+### Wix
+
+- RawSourceOutbox existe, revisión 19, 35 campos, NATIVE. serialized TEXT required, encrypted=true e immutable=true; payload OBJECT unencrypted guarda solo el puntero/checksum. Permisos configurados read/insert/update/remove=ADMIN. CountDataItems fuertemente consistente=0. ListIndexes devuelve solo _createdDate y _id SYSTEM; la idempotencia se apoya en _id determinista raw_<SHA256(eventKey)> + insertOrRead, no en unique(eventKey), porque el receipt comparte eventKey. Runtime concurrente pendiente.
+- La lectura de configuración no acredita productor runtime ni entrega Graph. RAW_SOURCE_CAPTURE_MODE permanece disabled y EXTERNAL_INTEGRATION_READ_ONLY=true.
+
+### Gates pendientes
+
+- App-only Sites.Selected del principal Wix y MM_RAW_RECONCILE_API_TOKEN no verificados funcionalmente.
+- Columnas, tipos y Choices de las cuatro MM_Integration* verificados; Indexed/EnforceUniqueValues y ACL efectiva por lista siguen NOT VERIFIED. Corregir Choice Result y decidir Domain=rejected antes de despliegue.
+- PA-01..PA-05 no desplegados; el entorno Default muestra 0 flows.
+- Diseño de backfill histórico documentado; implementación y ejecución pendientes. Wix Runtime, entrega Graph create-only, read-back SHA-256 y reconciliación end-to-end pendientes.
+- Mantener Release NO-GO; no sincronizar el branch con Wix ni activar writers.
+## Power Automate — actualización tenant E2E 2026-12-17 18:55 CET
+
+- PA-01..PA-05 ya están creados y editables en Default. IDs y pruebas: [auditoría E2E sintética](audits/2026-12-17-POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md).
+- Los cinco flows están Started con trigger manual Request/Button únicamente; sin Recurrence ni suscripción automática de SharePoint. No confundir Started con ingestión automática activa.
+- La conexión SharePoint delegada `shared-sharepointonl-31f6443f-2ab9-41f5-ba3e-899f647339c7` ejecutó lecturas y escrituras en las listas técnicas. No acredita Sites.Selected app-only de Wix.
+- E2E sintético: PA-01 insertó 1 observación en MM_IntegrationEvents; PA-02 y PA-03 insertaron 2 observaciones en MM_IntegrationReconciliation; PA-04 insertó 1 dead-letter; PA-05 insertó 1 health. Todos los títulos llevan [SIMULACRO E2E SIM-PA-20261217-01].
+- Reejecución duplicada en los cinco flows: Succeeded; se encontró la clave existente, la acción de escritura se omitió y se devolvió DUPLICATE. Prueba de deduplicación secuencial, no de concurrencia.
+- Corrección real durante despliegue: PA-05 rechazó item/FlowName/Value porque la columna FlowName es texto; se corrigió a item/FlowName tras leer el esquema dinámico. Se volvió a crear y probar con éxito.
+- PA-01 sigue harness manual y acepta routeStatus desde su payload; no validar rutas automáticamente ni cambiar al trigger de biblioteca hasta implementar allowlist y reglas de path. PA-02 no accede a Wix Outbox; PA-03 no calcula SHA-256; PA-04 no reintenta; PA-05 aún recibe contadores por payload.
+- Las claves idempotentes siguen opcionales y no hay índice único acreditado. Read-before-write no protege contra carrera concurrente; no activar procesamiento paralelo.
+- Los registros sintéticos permanecen en las listas como evidencia; no eliminarlos automáticamente.
+- Estado de salida: base PA editable creada y pruebas sintéticas limitadas satisfactorias; integración automática, app-only Graph, ACL/índices, endpoint Wix GET-only y trigger real pendientes. RELEASE NO-GO, RAW_SOURCE_CAPTURE_MODE=disabled y EXTERNAL_INTEGRATION_READ_ONLY=true.

@@ -1101,14 +1101,14 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                             await dispatch({
                                 eventId,
                                 eventKey: buildRawSourceEventKey({
-                                    sourceSystem: "tpv-native",
+                                    sourceSystem: "MARIAN_TPV",
                                     sourceDomain: "tpv",
                                     eventId,
                                     sourceRevision: "",
                                 }),
                                 eventType: "TPV_SALE_COMPLETED",
                                 schemaVersion: "1.0.0",
-                                sourceSystem: "tpv-native",
+                                sourceSystem: "MARIAN_TPV",
                                 sourceDomain: "tpv",
                                 sourceCollection: "TransaccionesTPV",
                                 sourceRecordId: txId,

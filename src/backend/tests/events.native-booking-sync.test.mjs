@@ -820,7 +820,7 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
     /REFUND_TRANSACTIONS_PENDING/
   );
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 1,
-    "a refund with a pending transaction must not append a fiscal correction");
+    "a refund with any unresolved provider transaction must not append a fiscal correction");
 
   activeOrderTransactions.refunds[0].transactions[1].refundStatus = "FAILED";
   const completed = await events.wixEcom_onOrderUpdated({

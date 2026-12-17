@@ -128,3 +128,23 @@ The latest authenticated Wix Get Data Collection read supersedes the revision-18
 - No Wix item insert/read-back was performed. The collection remains empty.
 
 The current main implementation must be evaluated at the HEAD recorded in STATE-NOW; this historical commit reference is not a live baseline. Offline memoryStore tests do not prove Wix Runtime/CMS insertion. P0-03 remains BLOCKED until synthetic insert/read-back, binary outbox/recovery, authentic fixtures and producers are verified.
+
+## Addendum — live Wix schema revalidation (2026-12-17)
+
+Authenticated, strongly consistent Wix Data Collection read of RawSourceOutbox:
+- Collection ID RawSourceOutbox; revision 19; type NATIVE; updatedDate 2026-12-13T20:14:41.374Z; 35 fields.
+- Configured collection permissions returned by Get Data Collection: read/insert/update/remove = ADMIN. The separate allowedDataPermissions booleans are the current caller's allowed operations, not public access levels.
+- serialized: TEXT, required, encrypted=true, immutable=true. It contains the canonical serialized envelope and rawPayload; encryption is configured at the Wix field level, not implemented by JavaScript in rawSourceWriterCore.
+- payload: OBJECT, required, encrypted=false. The adapter stores only the pointer {storageField:"serialized", contentChecksum}; no raw payload duplication.
+- Strongly consistent Count Data Items returned totalCount=0. No insert, update, delete, or schema mutation was performed.
+- The current collection metadata confirms that a duplicate collection must not be created. Runtime producer capture and SharePoint Graph delivery remain disabled; collection existence and encryption configuration do not prove an E2E write.
+
+## Addendum — índices Wix y semántica de idempotencia (2026-12-17)
+
+ListIndexes(RawSourceOutbox) devuelve únicamente dos índices SYSTEM activos: _createdDate DESC y _id ASC. No hay índices USER/AUTO sobre eventKey, recordType, status, environment, createdAt o deliveredAt.
+
+Esto no significa que la reserva sea no idempotente: rawSourceOutbox reserva cada evento con _id determinista raw_<SHA256(eventKey)> y `insertOrRead` verifica eventKey + contentChecksum tras una colisión. El delivery receipt usa otro _id determinista raw_<SHA256(eventKey)>_delivered_1 y comparte intencionadamente el mismo eventKey que el evento. Por tanto, **no crear un índice unique sobre eventKey**: impediría guardar el receipt.
+
+Las pruebas offline cubren dos reservas concurrentes con un único owner y un duplicado, y conflicto de checksum fail-closed. La documentación de Insert Data Item no especifica aquí el conflicto por `_id` duplicado; por tanto, la unicidad/colisión real del CMS Wix y el read-back tras respuesta perdida siguen pendientes de Runtime sintético.
+
+El único punto de rendimiento pendiente es la consulta listPending/listRecentDeliveredReceipts, que filtra por recordType/status/environment y ordena por createdAt/deliveredAt/eventKey sin índices compuestos. No bloquea la idempotencia por _id; revisar un índice compuesto no único antes de volumen productivo y solo tras medir.

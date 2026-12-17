@@ -16,24 +16,22 @@ La consulta `list_item_permissions` devolvió las siguientes asignaciones para l
 
 | Elemento | Asignación relevante observada | Lectura |
 |---|---|---|
-| `06_Inventario_y_Stock` | Grupo Integrantes: `write` | Discrepa del rol append-only esperado |
-| `07_Laboral_RD8_2019` | No apareció asignación de grupo Integrantes; sí propietarios y `existingAccess: read` | No acredita ACL laboral segregada ni acceso del writer |
+| `06_Inventario_y_Stock` | Grupo Integrantes: `write` | Debe quedar en `read` como grupo observador; no es el writer RAW |
+| `07_Laboral_RD8_2019` | No apareció asignación de grupo Integrantes; sí propietarios y `existingAccess: read` | Objetivo: `NO_ACCESS` para Integrantes; el writer es un principal separado |
 | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` | Grupo Integrantes: `read` | No acredita permiso de escritura para el principal Graph |
 | Raíz de biblioteca (lectura previa) | Grupo Integrantes: `write` | Permiso amplio heredable que debe reconciliarse con ACL únicas de carpetas |
 
 **Límite de esta evidencia:** la salida de permisos es una instantánea de asignaciones devueltas por Graph para elementos concretos. No es una evaluación completa de permisos efectivos de cada usuario o aplicación, no demuestra el principal efectivo usado por Wix y no sustituye la inspección de herencia, grupos anidados, enlaces compartidos y permisos de aplicación.
 
-## Discrepancia con el script de endurecimiento
+## Contrato ACL vigente y script de endurecimiento
 
-`scripts/m365/Define-SharePointRoles.ps1` define el rol `Wix_AppendOnly_SinBorrado` y contempla retirar `Contribute`/`Write` al grupo Integrantes en las raíces 06 y 08, para asignar el rol restringido. Sin embargo:
+- El grupo Integrantes es observador, no writer RAW. El objetivo actual es Read en las raíces operativas aprobadas y ausencia de acceso en 05_Gestoria y 07_Laboral.
+- La lectura actual confirma Integrantes=write heredado en 06_Inventario_y_Stock y Integrantes=read en 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw. 05_Paquetes_Gestoria_Trimestral y 07_Laboral_RD8_2019 no muestran asignación de Integrantes; ambos tienen permisos directos para propietarios y las dos cuentas administrativas, además de enlaces existingAccess read devueltos por Graph.
+- La versión inicial del script no protegía correctamente la excepción laboral. En la rama de PR #1463 se corrigió: TargetRoots aplica Read solo a biblioteca/raíces operativas; RestrictedRoots incluye 05 y 07, exige HasUniqueRoleAssignments y elimina cualquier rol del grupo general en esas raíces. Si la carpeta restringida hereda permisos, -Apply falla sin romper la herencia.
+- El script no modifica permisos directos de usuarios, propietarios, enlaces existingAccess ni permisos de aplicación. No se ha ejecutado -Apply; las ACL físicas siguen intactas.
+- El writer Graph debe autorizarse separadamente mediante Sites.Selected y el contrato backend append-only. No conceder escritura a Integrantes ni Sites.FullControl.All a la app Wix.
 
-- La lectura actual de 06 sigue mostrando `write` para Integrantes.
-- La lectura actual de 08 muestra `read` para Integrantes.
-- No se ha ejecutado aquí el script PnP ni se ha probado su parámetro `-Apply`.
-- El script no cubre la ACL específica de Laboral (07).
-- No se ha acreditado el resultado de una ejecución anterior ni su read-back completo.
-
-**Acción:** no ejecutar `-Apply` a ciegas. Primero obtener ACL de raíz y subcarpetas, `HasUniqueRoleAssignments`, grupos y roles, y confirmar el modelo objetivo por dominio. Después preparar un cambio idempotente, aplicarlo en una ventana autorizada y volver a leer todas las asignaciones.
+**Acción:** mantener el script en plan-only hasta confirmar la matriz ACL completa, herencia y permisos de las listas; aplicar solo en una ventana autorizada y volver a leer todas las asignaciones.
 
 ## Código y gates comprobados
 

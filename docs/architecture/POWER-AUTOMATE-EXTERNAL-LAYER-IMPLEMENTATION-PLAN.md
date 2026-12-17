@@ -38,7 +38,7 @@ Las ocho carpetas terminales 01–08 de operaciones pertenecen a la raíz 08; in
 
 - `AAAA/MM` se deriva del timestamp fuente `occurredAt` validado, nunca del reloj de PA, `createdAt` de SharePoint ni la hora de exportación.
 - El router calcula una ruta lógica. No prueba que cada carpeta mensual exista.
-- Las lecturas físicas del 17-12-2026 confirmaron las raíces y rutas terminales descritas en `docs/STATE-NOW.md`; no certificaron todas las particiones año/mes. No extrapolar su existencia.
+- El read-back físico del 17-12-2026 confirmó que las diez particiones `2026/12` (ocho dominios RAW, Inventario y Laboral) existen y están vacías. `2027/01` no aparece en las raíces consultadas. Esto no certifica periodos futuros; no extrapolar ni crear carpetas automáticamente.
 - PA no crea ni provisiona carpetas. Un evento cuya ruta mensual no exista es una incidencia `MISSING_CANONICAL_FOLDER`; no se corrige automáticamente.
 - La validación PA puede verificar sintaxis/allowlist de ruta con metadatos. No puede demostrar que el año/mes coincide con `occurredAt` sin una evidencia confiable del writer o un endpoint Wix GET-only.
 
@@ -109,16 +109,65 @@ Registrar `DeliveryEventId`, `EventKey` si está disponible, `CorrelationId`, `S
 
 Métricas agregadas: antigüedad de pendientes, observaciones incompletas, dead-letter abiertos, diferencias de conciliación y última ejecución. No inferir disponibilidad de Wix ni salud de producción desde un flujo manual.
 
-## 5. Listas técnicas — existencia confirmada, esquema pendiente
+## 5. Listas técnicas — existencia y columnas verificadas; integridad/ACL pendiente
 
-- `MM_IntegrationEvents`: observaciones de PA-01, clave idempotente basada en driveId+itemId; metadatos mínimos.
-- `MM_IntegrationReconciliation`: resultados de PA-02; referencias, estados y hashes solo si provienen de evidencia confiable.
-- `MM_IntegrationDeadLetter`: errores minimizados y deduplicados.
-- `MM_IntegrationHealth`: contadores agregados por flujo/ventana.
+Read-back conectado 17-12-2026: existen las cuatro listas en MarianMadridCumplimiento y cada una devuelve 0 elementos. No crear duplicados ni insertar filas de prueba.
 
-Read-back Graph autenticado del 2026-12-17: las cuatro listas existen en el sitio `MarianMadridCumplimiento` y cada una devuelve 0 elementos. No crear duplicados. La lectura realizada no inspeccionó columnas, tipos, valores de elección, índices, unicidad, retención ni ACL efectivas; verificar esos aspectos antes de desplegar PA. No escribir dentro de carpetas fuente.
+El conector SharePoint resolvió el esquema dinámico de PatchItem.item para cada lista. Se verificaron nombres, tipos, required y opciones Choice; el total dinámico incluye propiedades anidadas Choice y ContentType, por lo que se indican también las columnas físicas principales:
 
-## 6. Seguridad y ALM
+| Lista | Columnas físicas principales | Choice / opciones |
+|---|---|---|
+| MM_IntegrationEvents | Title (required), ObservationKey, DriveId, ItemId, FileName, RelativePath, FileSize (number), ETag, SharePointCreatedAt (date-time), Domain, RouteStatus, ObservationStatus, ErrorCode, FlowRunId, ObservedAt (date-time) | Domain: bookings, orders, payments, tpv, cash, refunds, invoices, documents, inventory, labor, rejected. RouteStatus: ALLOWED, REJECTED, PATH_PERIOD_UNVERIFIED. ObservationStatus: OBSERVED, DUPLICATE, ERROR. |
+| MM_IntegrationReconciliation | Title (required), ReconciliationKey, ObservationKey, ItemId, RelativePath, Result, WixEvidenceAvailable (boolean), DetailsCode, CheckedAt (date-time) | Result: SHAREPOINT_OBSERVATION_ONLY, MATCHED, MISSING_IN_SHAREPOINT, PATH_MISMATCH, ITEM_MISMATCH, INCOMPLETE_EVIDENCE. |
+| MM_IntegrationDeadLetter | Title (required), DeadLetterKey, FlowName, FlowRunId, ObservationKey, ItemId, FailureStage, ErrorCode, RetryCount (number), Status, CreatedAt (date-time) | FlowName: PA-01..PA-05. Status: OPEN, TRIAGED, RESOLVED. |
+| MM_IntegrationHealth | Title (required), HealthKey, FlowName, WindowStart/WindowEnd (date-time), ObservedCount/ErrorCount/OpenDeadLetterCount (number), HealthStatus, CheckedAt (date-time) | HealthStatus: OK, WARNING, ERROR, INCOMPLETE. |
+
+### Discrepancias y controles aún no acreditados
+
+- El plan de conciliación enumera también MISSING_IN_WIX_OUTBOX, CHECKSUM_UNVERIFIED, CHECKSUM_MISMATCH y DUPLICATE. Esos cuatro valores no están presentes en la Choice Result de MM_IntegrationReconciliation. Resolver mediante cambio de schema aprobado o ajustar el catálogo; no emitir esos estados hasta entonces.
+- Domain en MM_IntegrationEvents incluye además rejected, que no es uno de los diez dominios del router. Confirmar si es una categoría de rechazo intencional o un valor obsoleto; no mapearlo como sourceDomain sin decisión.
+- Title es la única columna que el conector marca required en las cuatro listas. ObservationKey, ReconciliationKey, DeadLetterKey y HealthKey aparecen opcionales. La lectura dinámica no acredita Indexed ni EnforceUniqueValues; verificar índices y unicidad antes de diseñar idempotencia física.
+- No se ha podido leer la ACL efectiva por lista ni permisos de aplicación. La lectura de permisos de carpetas de biblioteca no demuestra ACL de listas.
+- El conector de filas devuelve cero elementos y no columnas cuando la lista está vacía; la lectura dinámica de PatchItem sí expone columnas y Choices. No se insertaron elementos para probar.
+
+### Delta de esquema recomendado (requiere aprobación)
+
+- Mantener `Title` obligatorio y escribirlo en cada Create item.
+- Hacer `ObservationKey`, `ReconciliationKey`, `DeadLetterKey` y `HealthKey` obligatorios. Verificar primero si ya tienen índice único; si no, crear un índice único por clave después de confirmar que la lista sigue vacía.
+- Añadir a `MM_IntegrationReconciliation.Result` los valores `MISSING_IN_WIX_OUTBOX`, `CHECKSUM_UNVERIFIED`, `CHECKSUM_MISMATCH` y `DUPLICATE`, o aprobar una revisión explícita del catálogo del plan.
+- Decidir si `Domain=rejected` se elimina como valor obsoleto o se mantiene como categoría de auditoría separada; no confundirlo con `sourceDomain`.
+- Validar como enteros `FileSize`, `RetryCount`, `ObservedCount`, `ErrorCount` y `OpenDeadLetterCount` en los flows; el conector los expone como Number/double.
+
+**Gate de despliegue:** no crear ni activar PA-01..PA-05 hasta resolver la discrepancia de Result, decidir el valor Domain=rejected, certificar Indexed/EnforceUniqueValues y leer ACL por lista y principal. Los cuatro lists siguen vacíos. El delta de esquema anterior está propuesto, no aplicado.
+
+## 6. Backfill histórico — diseño requerido, implementación bloqueada
+
+El replay de RawSourceOutbox y el backfill histórico son procesos distintos. `rawSourceRecovery` solo reintenta reservas Outbox existentes; no reconstruye eventos Wix ausentes. No llamar a handlers de negocio para backfill: podrían volver a ejecutar proyecciones, reservas, pagos, notificaciones o efectos fiscales.
+
+### Contrato propuesto
+
+- Enumerar fuentes Wix existentes por dominio/colección con paginación y watermark; no recorrer colecciones ajenas al mapa canónico.
+- Construir una instantánea histórica por registro fuente, no fingir que se recibió un webhook antiguo. Usar `eventType=HISTORICAL_BACKFILL` y un `eventId` determinista con prefijo `BACKFILL:` basado en sourceSystem, sourceCollection, sourceRecordId y revisión/fecha fuente.
+- Conservar `sourceRecordId` y `sourceCollection` originales. No copiar ni inventar un eventId nativo; dejarlo explícito en el payload de auditoría como ausente/no disponible.
+- Resolver `occurredAt` únicamente desde fecha de evento nativa si la fuente la conserva; en caso contrario usar `createdDate`/`updatedDate` del registro y asignar `occurredAtSource=source_record_created_at` o `source_record_updated_at`. Sin timestamp fuente válido, excluir y reportar el registro.
+- Aplicar los mismos mappers minimizadores por dominio que usan los productores online. No incluir nombre, email, teléfono, dirección, datos de pago ni texto libre con PII. Nunca modificar el registro fuente.
+- Ejecutar primero un planner read-only que produzca manifest con source IDs, keys, timestamps/provenance, hashes, elegibles, duplicados y motivos de exclusión. No crear registros durante el plan.
+- Outbox Wix: reservar con `_id=raw_<SHA256(eventKey)>` y `insert-or-read`; el `_id` es el punto de colisión previsto, pero el comportamiento real de insert duplicado/read-back debe probarse en Wix Runtime antes de permitir concurrencia. No crear índice unique sobre `eventKey`: el evento y su receipt comparten intencionadamente ese valor. Mantener el conflicto de checksum fail-closed. Para listas M365 sí se requieren claves/indexes únicos según su modelo.
+- Separar los lotes por dominio y watermark; limitar tamaño, concurrencia, rate-limit y reintentos. Persistir manifest append-only y checkpoint por lote para reanudación.
+- Mantener el primer ciclo en `synthetic-qa`. La captura actual está disabled y el writer externo read-only; no habilitar producción ni reutilizar `qa_synthetic_local` como autorización de backfill productivo.
+- No proyectar reservas, pedidos, pagos, facturas, caja, fichajes ni libros fiscales durante el backfill. Solo Outbox y entrega/observación externa aprobada.
+
+### Gates antes de implementar o ejecutar
+
+1. Aprobar catálogo fuente→dominio y campos minimizados para las diez rutas.
+2. Acreditar idempotencia física (índices/unique) en RawSourceOutbox y las listas M365 correspondientes.
+3. Implementar planner dry-run y pruebas de estabilidad de eventId/hash, repetición, timestamps ausentes y PII.
+4. Aprobar explícitamente el modo de escritura y el lote; no inferir autorización a partir de que el planner encuentre registros.
+5. Ejecutar un lote sintético, leer de vuelta CMS y SharePoint y reconciliar claves/checksums antes de cualquier lote real.
+
+**Estado:** diseño documentado; backfill no implementado ni ejecutado. El booking demo af76060d-c8d4-4a7c-b7f6-c115692a0155 no se debe convertir en evento de negocio real; solo podría usarse como fixture QA claramente sintético.
+
+## 7. Seguridad y ALM
 
 - PA: lectura de la biblioteca y escritura únicamente en listas técnicas aprobadas. Sin permisos para crear/modificar/eliminar archivos o carpetas.
 - Wix Graph: único writer de archivos RAW, con grant/ACL efectivos verificados y gates independientes. El código actual permanece cerrado por configuración; CI verde no habilita runtime.
@@ -127,7 +176,7 @@ Read-back Graph autenticado del 2026-12-17: las cuatro listas existen en el siti
 - Todos los flujos apagados hasta pruebas y aprobación. PA-02/05 manuales inicialmente.
 - Exportar solución Power Platform real a GitHub solo después de obtenerla del tenant; no crear placeholders que parezcan exports reales.
 
-## 7. Aceptación y pruebas
+## 8. Aceptación y pruebas
 
 | Caso | Esperado |
 |---|---|
@@ -144,7 +193,7 @@ Read-back Graph autenticado del 2026-12-17: las cuatro listas existen en el siti
 | PA sin permiso sobre biblioteca | Cualquier mutación devuelve 403 |
 | PA escribe en lista técnica aprobada | Solo operación explícitamente permitida |
 
-## 8. Estado y siguientes gates
+## 9. Estado y siguientes gates
 
 **Comprobado en código/documentación:** router de diez dominios; transporte RAW con allowlist canónica; ocho raíces físicas observadas y QA eliminado; rutas de inventario y laboral diferenciadas; outbox Wix con claves, hashes y recibos.
 
@@ -185,3 +234,18 @@ Por tanto, el diseño está alineado, pero PA-01..PA-05 siguen sin despliegue. P
 - No se ejecutó ni modificó Power Automate; las herramientas conectadas no exponen Power Platform/Power Automate Management.
 - El CI offline de `main` en `c504064fa05ac4438553a2f06f46f790765720e8` ejecutó las suites Graph simuladas, round-trip RAW simulado, reservas simple/dual y mantenimiento CMS Draft. No es ejecución tenant E2E.
 - No se subieron archivos ni se crearon elementos SharePoint. Se mantuvieron las notificaciones externas desactivadas y el transporte Graph RAW en read-only.
+## Addendum de implementación y pruebas tenant — 2026-12-17 18:55 CET
+
+El inventario y pruebas sintéticas posteriores están documentados en [POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md](../audits/2026-12-17-POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md). Este addendum prevalece sobre las líneas anteriores que decían que no se había creado ningún flow.
+
+- PA-01..PA-05 están creados y editables en Default, cada uno con trigger manual Request/Button. Todos figuran Started, pero no tienen recurrencia ni trigger automático de SharePoint.
+- La conexión SharePoint delegada está conectada y ha permitido GET/POST a las listas técnicas. No es el principal app-only Wix Graph.
+- Las pruebas sintéticas han producido filas etiquetadas en las cuatro listas. PA-01: 1 fila; PA-02: 1; PA-03: 1; PA-04: 1; PA-05: 1. PA-02/PA-03 comparten MM_IntegrationReconciliation, por eso contiene 2 filas.
+- Los cinco flows han completado una ejecución inicial Succeeded. PA-01..PA-05 han completado además una reejecución idempotente: la lectura previa encontró la clave existente, la acción Create/Post quedó Skipped y Compose devolvió DUPLICATE.
+- El primer guardado de PA-05 falló por el nombre del parámetro Choice FlowName/Value; el esquema dinámico mostró que FlowName es texto plano. Se corrigió a item/FlowName y el flow se creó y probó con éxito.
+- PA-01 sigue como harness manual. No cambiarlo al trigger GetOnNewFileItems todavía: no implementa validación independiente de allowlist/ruta/periodo ni clasificación segura de carpetas. El routeStatus es un input de prueba, no una prueba de ruta.
+- PA-02 es SHAREPOINT_OBSERVATION_ONLY; PA-03 registra INCOMPLETE_EVIDENCE/HASH_NOT_VERIFIABLE_NO_BYTES_READ; PA-04 no reintenta; PA-05 registra contadores suministrados por trigger y aún no calcula health de listas reales.
+- Las claves son consultadas antes de insertar, pero sus columnas continúan opcionales y no hay evidencia de índice único. No ejecutar en paralelo hasta certificar unicidad física.
+- Las filas de prueba quedan en las listas como evidencia y no se eliminan automáticamente.
+
+**Estado corregido:** flows base creados y probados con synthetic E2E limitado. La implementación automática completa y la reconciliación Wix↔Graph siguen bloqueadas por los gates anteriores: ACL/índices, endpoint Wix GET-only, app-only grant, secreto, schema y trigger real. RELEASE NO-GO; Wix RAW_CAPTURE disabled y Graph read-only.

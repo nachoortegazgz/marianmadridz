@@ -210,11 +210,11 @@ Los valores `YES` son declaraciones de comprobaciones efectivamente realizadas, 
 
 - [ ] Activar y comprobar MFA para `admin@marianmadrid.es` y `marian@marianmadrid.es`.
 - [ ] Crear/verificar una cuenta de emergencia **Break Glass**, con credenciales custodiadas fuera del flujo diario, alertas y procedimiento de prueba controlado.
-- [ ] Crear y validar el rol SharePoint `Wix_AppendOnly_SinBorrado`: partir de Colaborar y retirar **Eliminar elementos**, **Eliminar versiones** y **Editar elementos**; verificar permisos efectivos por identidad y carpeta. No interpretar la pertenencia a un grupo como prueba de ACL.
+- [ ] Mantener `Integrantes` como grupo observador: `Read` en raíces operativas aprobadas y `NO_ACCESS` en `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`. No asignar a Integrantes el rol `Wix_AppendOnly_SinBorrado`; el writer app-only es un principal separado y su autorización `Sites.Selected` debe verificarse por separado.
 - [ ] Activar versionado principal en `MarianMadrid_RegistroFiscal` con umbral mínimo de 500 versiones y obtener read-back.
 - [ ] Resolver por escrito la decisión Purview: comprobar la licencia/funciones reales de Business Premium o add-on apropiado y su disponibilidad para retención bloqueada; si no se contrata, documentar expresamente el límite: no afirmar WORM/immutabilidad frente a administradores globales.
 - [ ] Crear/verificar la columna `MM_EventKey` con tipo adecuado, obligatoriedad cuando corresponda, índice y unicidad; probar colisión/replay antes de producción.
-- [ ] Resolver el resultado Graph `Integrantes: roles []`. Es ambiguo y no acredita ni lectura ni escritura; obtener ACL efectiva por grupo, usuario, herencia, carpeta y principal de aplicación.
+- [ ] Completar la matriz ACL por grupo, usuario, herencia y principal de aplicación. Read-back 17-12: Integrantes=write heredado en 06, read en 08/RAW, sin asignación en 05 y 07. El script de la rama PR #1463 prepara la corrección, pero `-Apply` no se ha ejecutado.
 - [ ] Inventariar PA-01..PA-05: propietario, trigger, conexiones, referencias, permisos, destino, política de reintentos, concurrencia, idempotencia y escritor efectivo. Debe existir un solo escritor autorizado por ruta/dominio; prohibir escritores paralelos entre Power Automate, Wix, cron, Graph y procesos manuales.
 - [ ] Verificar por Graph GET-only las rutas canónicas y particiones año/mes. No usar `syntheticQaPath()` ni `Provision-MarianaMadridRawQaTree.ps1`; ambos procedimientos de aprovisionamiento QA están retirados.
 - [ ] Inventariar las definiciones reales de PA-01..PA-05 y comparar con el contrato v1.2: biblioteca canónica, diez patrones, ruta laboral `07/AAAA/Registros_Horarios_Mensuales/MM`, sin acciones de escritura de archivos ni creación de carpetas.
@@ -283,7 +283,9 @@ Este procedimiento sustituye instrucciones anteriores de provisión RAW QA que n
 
 El aprovisionador QA fue retirado y no debe ejecutarse. No usar scripts heredados de creación ni renombrado de carpetas. El árbol `_QA_SINTETICO` no existe y no forma parte del diseño. Para comprobar una ruta, usar una auditoría Graph GET-only contra la biblioteca canónica; no crear carpetas año/mes si no existen.
 
-### 10.2 Rol append-only
+### 10.2 ACL de Integrantes — lectura operativa y raíces restringidas
+
+El grupo Integrantes es observador, no writer RAW. El script `scripts/m365/Define-SharePointRoles.ps1` mantiene `Read` en la raíz de la biblioteca y en las raíces operativas aprobadas (01–04, 06 y 08), y `NO_ACCESS` en `05_Paquetes_Gestoria_Trimestral` y `07_Laboral_RD8_2019`. Para 05/07 exige `HasUniqueRoleAssignments`; si una raíz restringida hereda permisos, `-Apply` falla sin romper la herencia.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -299,14 +301,14 @@ if ([string]::IsNullOrWhiteSpace($pnpClientId)) {
   -SiteUrl $siteUrl `
   -ClientId $pnpClientId
 
-# Solo después de revisar el plan y confirmar el grupo y las dos carpetas:
+# Aplicar solo tras revisar el plan, la herencia y la matriz ACL completa:
 & .\scripts\m365\Define-SharePointRoles.ps1 `
   -SiteUrl $siteUrl `
   -ClientId $pnpClientId `
   -Apply
 ```
 
-El script clona el rol `Contribute` mediante el objeto PnP y excluye `DeleteListItems`, `DeleteVersions` y `EditListItems`; verifica `AddListItems` y el read-back de las asignaciones. Aplica al grupo SharePoint `Integrantes` únicamente en `06_Inventario_y_Stock` y `08_Auditoria_y_Trazabilidad`, retirando `Contribute` y `Write` de ese grupo en esas dos carpetas. No usa `-ClearExisting` ni altera otros grupos. La máscara numérica no se usa como sustituto de los flags CSOM: PnP expone exclusiones tipadas `PermissionKind`.
+El script no crea roles personalizados, no concede escritura a Integrantes, no cambia permisos directos de usuarios ni enlaces `existingAccess`, y no concede permisos al principal Wix. El writer app-only requiere su propia verificación `Sites.Selected` y sigue bloqueado. La rama PR #1463 contiene la corrección, pero no se ha ejecutado `-Apply`.
 
 ### 10.3 Contrato vigente de diez rutas lógicas
 
