@@ -7,7 +7,7 @@
 
 ## 1. Objetivo y separación
 
-Este runner prueba el HTML Component TPV, el bridge `postMessage`, los WebMethods y el read-back CMS en Wix Editor Preview. Preview asigna rol Admin. El uso de CMS Sandbox depende de que el interruptor Sandbox esté habilitado en el Editor; Wix lo mantiene deshabilitado por defecto. Hasta verificar ese ajuste, el plano CMS se clasifica como no verificado. Las colecciones de Wix Apps usan Live incluso cuando Sandbox está habilitado. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+Este runner prueba el HTML Component TPV, el bridge `postMessage`, los WebMethods y el read-back CMS en Wix Editor Preview. Preview asigna rol Admin. El uso de CMS Sandbox depende de que el interruptor Sandbox esté habilitado en el Editor; Wix lo mantiene deshabilitado por defecto. Esta PR no aporta evidencia de ese ajuste, por lo que el plano CMS permanece no verificado. Las colecciones de Wix Apps usan Live incluso cuando Sandbox está habilitado. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 
 - Preview usa exclusivamente `WIX_TPV_TARGET=preview` y `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site`.
 - LIVE usa `WIX_TPV_TARGET=published` y `WIX_RUNTIME_URL=https://www.marianmadrid.es`; el runner mantiene esta ruta separada.
@@ -50,7 +50,7 @@ $env:WIX_TPV_TARGET = "preview"
 $env:WIX_PREVIEW_URL = "https://www.marianmadrid.es/tpv?rc=test-site"
 $env:WIX_TPV_PAGE_PATH = "/tpv"
 $env:WIX_TPV_E2E_MODE = "read-only"
-$env:WIX_TPV_CMS_SANDBOX_CONFIRMED = "YES" # confirmado por el propietario; no habilita escrituras por sí solo
+$env:WIX_TPV_CMS_SANDBOX_CONFIRMED = "" # solo establecer YES tras verificar el interruptor Sandbox en Wix Editor
 $env:WIX_STORAGE_STATE_PATH = "C:\secure\marianmadrid-qa-storage-state.json"
 $env:WIX_TPV_E2E_REPORT = ".\artifacts\wix-published-site-tpv-e2e-report.json"
 $env:PLAYWRIGHT_MODULE_ROOT = (npm root)
