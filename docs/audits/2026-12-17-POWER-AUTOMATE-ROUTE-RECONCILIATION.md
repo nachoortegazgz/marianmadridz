@@ -69,3 +69,10 @@ Por tanto, no se puede afirmar que `Wix Fiscal España`, `Gestor Wix Microsoft`,
 5. Probar PA-01/02 con observaciones existentes y mocks, sin escrituras de archivos, sin crear carpetas y con todos los flows deshabilitados hasta la aprobación.
 
 **Estado de seguridad:** `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; escritores fiscales/TPV/caja/laborales deshabilitados; `RELEASE: NO-GO`.
+
+
+## Addendum de ejecución real — 2026-12-17
+
+La inspección de diseño anterior se completó con lecturas autenticadas del sitio y la biblioteca, y con un conteo consistente de RawSourceOutbox. El resultado, rutas físicas observadas, ausencia de listas técnicas, particiones mensuales y endpoint Wix GET-only ausentes, y falta de acciones PA invocables está documentado en [POWER-AUTOMATE-TENANT-AND-PHYSICAL-READBACK.md](2026-12-17-POWER-AUTOMATE-TENANT-AND-PHYSICAL-READBACK.md).
+
+La conciliación de diseño no debe interpretarse como conciliación de tenant: PA-01..PA-05 no están desplegados ni verificados, y los flujos históricos siguen sin inventario. No se cambiaron recursos reales.
