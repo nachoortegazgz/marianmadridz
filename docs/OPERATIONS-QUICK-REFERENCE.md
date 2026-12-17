@@ -10,7 +10,7 @@
 - No usar la biblioteca `Documentos`/`Documents` ni el sitio QA externo revocado.
 
 ## GitHub
-- `main`: `d34dafd874b0b9861b6fcea5d9a32612cc0de35f`; Backend quality gates y Secret scanning: SUCCESS.
+- `main`: `d34dafd874b0b9861b6fcea5d9a32612cc0de35f`; Backend quality gates y Gitleaks full-history scan: SUCCESS.
 - Fusionadas: #1460, #1462, #1464, #1465, #1466, #1468, #1472 y #1473.
 - Única PR abierta en este corte: #1463, Draft, captura RAW Bookings y ACL SharePoint. Checks del último HEAD deben ser SUCCESS; no fusionar por ser mergeable.
 - #1467 está cerrada sin merge. Capa 3/gestoría continúa fuera de alcance.
