@@ -2556,11 +2556,15 @@ async function processOrderRefundTransactions(
         });
     }
 
-    if (hasPendingRefundTransactions) {
-        throw new Error("REFUND_TRANSACTIONS_PENDING");
-    }
-
-    return { completedRefundCount: completedRefunds.length, completedRefunds: sourceRefunds };
+    // Pending provider transactions must not suppress already completed
+    // source facts. Return the completed snapshots for RAW capture and expose
+    // the pending state explicitly; a later native order event will reconcile
+    // any transaction that has not reached a terminal provider status yet.
+    return {
+        completedRefundCount: completedRefunds.length,
+        completedRefunds: sourceRefunds,
+        pendingRefundTransactions: hasPendingRefundTransactions,
+    };
 }
 
 async function processCompletedEcommerceRefund(
