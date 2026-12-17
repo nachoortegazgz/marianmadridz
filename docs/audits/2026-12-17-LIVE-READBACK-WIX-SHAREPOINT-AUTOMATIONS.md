@@ -163,3 +163,11 @@ Seguimiento: issue #523 (P1). Mantener RELEASE NO-GO.
 - BOOKING_CANCELED correlacionados=0.
 - Los 6 bookingId restantes no tienen marker correlacionado en el conjunto leído.
 - Esto acredita ausencia de marker de cancelación, no demuestra si Wix no emitió el evento, si no estaba registrado el handler o si el handler falló antes de persistir. La causa requiere inspección del Runtime/registro de eventos y logs en Wix Classic.
+
+
+### Destino RAW en código — inspección de main
+
+- `src/backend/exports/sharePointGraph.js` fija `TARGET_LIBRARY_NAME = MarianMadrid_RegistroFiscal`, IDs canónicos de sitio/drive y `RAW_LIBRARY_NAME = TARGET_LIBRARY_NAME`.
+- `RAW_CANONICAL_ALLOWED_PATHS` solo permite subárboles bajo raíces 08, 06 y 07. No aparecen `RAW_QA_SITE_ID`, `RAW_QA_DRIVE_ID` ni un destino de biblioteca `Documents` en el backend.
+- `SYNTHETIC_QA_ROOT = _QA_SINTETICO` permanece como ruta heredada exclusiva de C3; el comentario de código indica expresamente que RAW no la usa. C3 sigue fuera de alcance y bloqueada.
+- Los valores de Secrets Manager no se han leído. Los IDs constantes canónicos y el nombre de biblioteca no demuestran que los secretos Runtime, el token app-only o el grant efectivo estén correctos. `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RAW_SOURCE_CAPTURE_MODE=disabled` permanecen activos.
