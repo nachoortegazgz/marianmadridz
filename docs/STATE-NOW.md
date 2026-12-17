@@ -2,7 +2,7 @@
 
 ## Baseline verificada
 
-- Baseline funcional previo a barreras de seguridad verificado: `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (referencia histórica de aceptación funcional; no sustituye al HEAD actual ni acredita pruebas online).
+- **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (referencia histórica de aceptación funcional; no sustituye al HEAD actual ni acredita pruebas online).
 
 - Rama rectora: `main`.
 - HEAD: `5765a78d446467761ad44e52b29e2bf42861bc79`.
