@@ -2,6 +2,7 @@
 #requires -Modules Microsoft.Graph.Authentication
 [CmdletBinding()]
 param(
+    [ValidateSet('VerifyOnly', 'Apply')][string]$Mode = 'VerifyOnly',
     [switch]$VerifyOnly,
     [Parameter(Mandatory)][string]$AdminAppId,
     [Parameter(Mandatory)][string]$CertificateThumbprint,
@@ -11,6 +12,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($VerifyOnly -and $Mode -eq 'Apply') { throw 'Usa -Mode VerifyOnly o -Mode Apply, no ambos.' }
+$apply = ($Mode -eq 'Apply') -and -not $VerifyOnly
 $TenantId = 'f1524d4e-8509-4e25-b280-dc69d338c1f5'
 $SiteId = 'marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba'
 $DriveId = 'b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'
@@ -209,7 +212,7 @@ function Resolve-QaPath {
 # Canonicalize known legacy labels only below the approved QA RAW operational root.
 # VerifyOnly reports aliases as missing canonical paths; Apply renames the same
 # SharePoint DriveItem after confirming the canonical target does not exist.
-$create = -not $VerifyOnly
+$create = $apply
 $operationalRawRoot = Resolve-QaPath -RelativePath '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw' -Create:$create
 $legacyAliases = @(
     [pscustomobject]@{ Canonical = '03_Pagos_Transacciones'; Legacy = '04_Pagos' },
@@ -275,7 +278,7 @@ $results = foreach ($path in $paths) {
 }
 $missing = @($results | Where-Object { $_.Status -ne 'VERIFIED' })
 $output = [pscustomobject]@{
-    Mode = if ($VerifyOnly) { 'VERIFY_ONLY_READ_ONLY' } else { 'CREATE_OR_VERIFY_QA_TREE' }
+    Mode = if ($create) { 'APPLY' } else { 'VERIFY_ONLY_READ_ONLY' }
     Site = 'MarianMadridCumplimiento'
     Library = $LibraryName
     SitesSelectedWriteGrant = $true
