@@ -114,7 +114,9 @@
     "occurredAtSource": {
       "type": "string",
       "enum": [
-        "source_event"
+        "source_event",
+        "source_record_updated_at",
+        "source_record_created_at"
       ]
     }
   }
