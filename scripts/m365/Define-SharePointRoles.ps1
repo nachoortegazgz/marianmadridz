@@ -6,12 +6,13 @@ param(
     [Parameter(Mandatory)][string]$ClientId,
     [string]$Tenant = 'marianmadrid.onmicrosoft.com',
     [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
-    [string]$GroupName = 'Integrantes de la Marian Madrid - Archivo de Cumplimiento',
     [switch]$Apply
 )
 
 $ErrorActionPreference = 'Stop'
 $ReadRole = 'Read'
+# Fixed target: this script must never be repointed to Visitantes or Propietarios.
+$GroupName = 'Integrantes de la Marian Madrid - Archivo de Cumplimiento'
 # Integrantes is an observer group, never a RAW writer. Remove any broad or
 # legacy append-only assignment; the Wix service principal is handled separately
 # through the site-level Sites.Selected grant and backend append-only contract.
