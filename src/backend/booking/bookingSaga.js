@@ -1330,11 +1330,15 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             f2LocalEnd = _normalizeLocalIsoStr(
                 slotF2Input.localEndDate || metaCita.f2End
             );
-            if (!f2LocalStart && !f2LocalEnd) {
+            if (Boolean(f2LocalStart) !== Boolean(f2LocalEnd)) {
                 throw createBookingError(
                     ERROR_CODES.INVALID_PAYLOAD,
-                    "Dual booking requires F2 slot dates",
-                    { traceId: traceId }
+                    "Dual booking requires both F2 slot boundaries or neither",
+                    {
+                        traceId: traceId,
+                        f2StartProvided: Boolean(f2LocalStart),
+                        f2EndProvided: Boolean(f2LocalEnd),
+                    }
                 );
             }
 
