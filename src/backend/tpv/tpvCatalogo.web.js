@@ -6,7 +6,7 @@ import {
     searchTpvContacts,
     resolveTpvContact,
 } from "backend/tpv/tpvNativeDirectory";
-import { enforceTpvRateLimit, getTpvIdentityContext, requireStaffCollaboratorAccess } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { toMinorUnits as toMinorUnitsStrict } from "backend/tpv/tpvUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
@@ -108,12 +108,12 @@ function mapProduct(product) {
 }
 
 export const buscarClientesTPV = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-customer-search");
 
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const result = await searchTpvContacts(input.search);
@@ -139,12 +139,12 @@ export const buscarClientesTPV = webMethod(
 );
 
 export const obtenerServicios = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-services-read");
 
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const paging = normalizePage(input);
@@ -213,12 +213,12 @@ export const obtenerServicios = webMethod(
 );
 
 export const obtenerProductos = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId("tpv-products-read");
 
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const version = await getStoresCatalogVersion();
@@ -319,14 +319,14 @@ export const obtenerProductos = webMethod(
 );
 
 export const obtenerVariantesProducto = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
         const traceId = makeTraceId(
             "tpv-product-variants-read"
         );
 
         try {
-            await requireStaffCollaboratorAccess(traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             const productId = String(
