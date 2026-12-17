@@ -54,3 +54,16 @@ La Fase 1 (T1.1–T1.4) está integrada en `main`: PR #1404 (`528582d7...`), PR 
 - **RELEASE: NO-GO** hasta completar aceptación y cutover formal.
 
 **Referencias:** [Release readiness](RELEASE-READINESS.md) · [Arquitectura SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md) · [Runbook Preview autenticado](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
+
+
+### Subtareas fiscales de repositorio — auditoría 2026-12-17
+
+- [ ] Migrar `eventLog.js` al resolver `getFiscalIssuerConfig`; preservar exactamente el contrato SIF que consume el builder y probar ausencia/invalidación/cache fail-closed.
+- [ ] Migrar `fiscalAggregator.web.js` a `getFiscalIssuerConfig().issuer.taxId`; conservar rechazo cuando la configuración canónica no está disponible.
+- [ ] Migrar `events.js::_getEmisorFiscal` al resolver canónico y eliminar el nombre de emisor hard-coded solo cuando el contrato y sus ocho handlers estén cubiertos.
+- [ ] Auditar `cajas.web.js` y todos sus callers; no retirar `FISCAL_NIF_EMISOR`, `SECRET_FISCALKEY` ni secretos del firmador mientras exista cualquier consumidor activo.
+- [ ] Demostrar que las series F1/F2 del secreto alimentan cada ruta de numeración sin colisiones ni cambios en históricos.
+- [ ] Reconciliar tests contractuales que actualmente fijan el comportamiento legacy; no debilitar tests para hacer pasar la migración.
+- [ ] Verificar el secreto real `MM_FISCAL_ISSUER_CONFIG` en Wix mediante lectura de presencia/estructura sin revelar su valor. Runtime/credenciales reales requieren gate independiente.
+
+**Estado:** migración global de configuración fiscal **ABIERTA**. El contrato de secreto existe en código; los consumidores legacy y la configuración operativa real no están cerrados.
