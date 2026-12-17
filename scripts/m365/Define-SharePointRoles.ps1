@@ -67,7 +67,7 @@ $report = foreach ($rootName in $TargetRoots) {
         "$($library.RootFolder.ServerRelativeUrl.TrimEnd('/'))/$rootName"
     }
     $folder = Get-PnPFolder -Url $folderUrl -ErrorAction SilentlyContinue -Connection $connection
-    if (-not $folder) { throw "No existe la raíz canónica $folderUrl." }
+    if (-not $folder) { throw "No existe la raíz canónica $($folderUrl)." }
 
     $currentRoles = @(Get-GroupRoles -FolderUrl $folderUrl)
     $removedRoles = @()
