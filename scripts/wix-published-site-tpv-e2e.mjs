@@ -57,7 +57,7 @@ function createRecordMarker() {
         day: "2-digit",
     }).format(new Date()).replace(/-/g, "");
     const uniquePart = randomInt(0, 36 ** 7).toString(36).toUpperCase().padStart(7, "0");
-    const marker = `PRUEBA-${datePart}-${uniquePart}`;
+    const marker = `QA-${datePart}-${uniquePart}`;
     if (!isPruebaMarker(marker)) throw new Error("QA_RECORD_MARKER_GENERATION_FAILED");
     return marker;
 }
@@ -146,7 +146,7 @@ const report = {
     cmsSandboxConfirmed,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    safeQaAnnotation: { markerFormat: "PRUEBA-AAAAMMDD-XXXXXXX", cmsSandboxConfirmed, writesEnabled: writeMode },
+    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", cmsSandboxConfirmed, writesEnabled: writeMode },
     writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxConfirmed && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
@@ -154,7 +154,7 @@ const report = {
     testRunId,
     commitSha,
     runtimeTarget: runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE",
-    recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
+    recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
     runtimeHost: null,
@@ -621,7 +621,7 @@ async function runQa001NonStaff(browserInstance) {
         })(envelope);
         assert.ok(forbidden, "QA001_NON_STAFF_BACKEND_DID_NOT_RETURN_FORBIDDEN");
         assert.ok(requiresReconciliationFalse, "QA001_FORBIDDEN_RESPONSE_MUST_SET_REQUIRES_RECONCILIATION_FALSE");
-        report.qa001 = { executed: true, passed: true, outcome: "BACKEND_FORBIDDEN_NO_RECONCILIATION", httpStatus: status, readOnlyOperation: "CASHIER_STATE", memberRole: String(qaRole), forbidden: true, requiresReconciliation: false };
+        report.qa001 = { executed: true, passed: true, outcome: "BACKEND_FORBIDDEN_NO_RECONCILIATION", httpStatus: status, readOnlyOperation: "CASHIER_STATE", forbidden: true, requiresReconciliation: false };
         await persistReport();
     } catch (error) {
         report.qa001 = { executed: true, passed: false, outcome: "FAILED", error: { code: error?.code || "QA001_FAILED", message: String(error?.message || error).slice(0, 500) } };
