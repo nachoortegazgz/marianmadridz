@@ -47,7 +47,7 @@ if (-not $library -or -not $group) { throw 'No se encontró la biblioteca o el g
 
 function Get-GroupRoles {
     param([Parameter(Mandatory)][string]$FolderUrl)
-    $folder = Get-PnPFolder -Url $FolderUrl -Includes ListItemAllFields -Connection $connection
+    $folder = Get-PnPFolder -Url $FolderUrl -Includes ListItemAllFields -Connection $connection -ErrorAction Stop
     Get-PnPProperty -ClientObject $folder.ListItemAllFields -Property RoleAssignments,HasUniqueRoleAssignments | Out-Null
     foreach ($roleAssignment in $folder.ListItemAllFields.RoleAssignments) {
         Get-PnPProperty -ClientObject $roleAssignment -Property Member,RoleDefinitionBindings | Out-Null
@@ -76,8 +76,12 @@ if ($Apply) {
 
 $restrictedReport = foreach ($rootName in $RestrictedRoots) {
     $folderUrl = "$($library.RootFolder.ServerRelativeUrl.TrimEnd('/'))/$rootName"
-    $folder = Get-PnPFolder -Url $folderUrl -ErrorAction SilentlyContinue -Connection $connection
-    if (-not $folder) { throw "No existe la raíz restringida canónica $($folderUrl)." }
+    try {
+        $folder = Get-PnPFolder -Url $folderUrl -ErrorAction Stop -Connection $connection
+    }
+    catch {
+        throw "No se pudo verificar la raíz restringida $($folderUrl); no se asume que falte y no se aplican cambios. $($_.Exception.Message)"
+    }
 
     $hasUniqueRoleAssignments = Get-FolderHasUniqueRoleAssignments -FolderUrl $folderUrl
     $currentRoles = @(Get-GroupRoles -FolderUrl $folderUrl)
