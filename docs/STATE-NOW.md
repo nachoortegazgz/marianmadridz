@@ -1,3 +1,7 @@
+> **Revalidación conectada posterior — 17-12-2026.** Informe completo: [LIVE-READBACK-WIX-SHAREPOINT-AUTOMATIONS](audits/2026-12-17-LIVE-READBACK-WIX-SHAREPOINT-AUTOMATIONS.md). Wix CMS: 45 colecciones; RawSourceOutbox=0, CitasF2=20, CajaActual=1, MovimientosCaja=1, RegistrosHorariosStaff=0, HistoricoCierresZ=1, ServiciosCatalogo=95; PaquetesGestoria no existe como colección. SharePoint: las ocho raíces canónicas existen en MarianMadrid_RegistroFiscal. La biblioteca Documentos permanece en el sitio, pero se eliminó su única carpeta duplicada vacía y el read-back posterior de su raíz devuelve 0 elementos; el conector no permite eliminar la biblioteca. Las cuatro listas técnicas conservan cinco filas sintéticas (Events=1, Reconciliation=2, DeadLetter=1, Health=1). Wix Automations: 161/161 IDs consultados por Get; siete ACTIVE, todas PREINSTALLED y bloqueadas por la aplicación; Configuración de control laboral está INACTIVE. No se modificaron automations, colecciones, ACL, secretos ni conexiones. Gates RAW disabled / EXTERNAL read-only / RELEASE NO-GO permanecen.
+
+---
+
 # Estado vigente — 17/12/2026
 
 > **Addendum de supersedencia del estado anterior.** Las referencias históricas posteriores a #1446 que indiquen ausencia de las listas MM_Integration*, flujos antiguos, endpoint PA-02 o sincronización de HTML quedan supersedidas por el estado verificado que sigue.
