@@ -53,8 +53,6 @@ $env:WIX_TPV_E2E_MODE = "read-only"
 $env:WIX_STORAGE_STATE_PATH = "C:\secure\marianmadrid-qa-storage-state.json"
 $env:WIX_TPV_E2E_REPORT = ".\artifacts\wix-published-site-tpv-e2e-report.json"
 $env:PLAYWRIGHT_MODULE_ROOT = (npm root)
-$env:WIX_TPV_ENVIRONMENT = "WIX_TEST_SITE"
-$env:WIX_TPV_DATA_ENVIRONMENT = "SHARED_COLLECTIONS_WITH_PUBLISHED"
 New-Item -ItemType Directory -Force .\artifacts | Out-Null
 node .\scripts\wix-published-site-tpv-e2e.mjs
 ```
