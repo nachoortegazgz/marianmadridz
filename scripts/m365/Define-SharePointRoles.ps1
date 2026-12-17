@@ -73,12 +73,19 @@ $report = foreach ($rootName in $TargetRoots) {
         $assignment.RemovedWrite = $true
         $assignment.AssignedAppendOnly = $true
 
-        $permissions = Get-PnPFolderPermission -List $LibraryName -Identity $folderUrl -Connection $connection
-        $groupEntry = @($permissions | Where-Object { $_.PrincipalName -eq $GroupName })
-        if (-not $groupEntry -or @($groupEntry.RoleDefinitions | Where-Object { $_.Name -eq $RoleName }).Count -eq 0) {
+        Get-PnPProperty -ClientObject $folder -Property ListItemAllFields | Out-Null
+        Get-PnPProperty -ClientObject $folder.ListItemAllFields -Property RoleAssignments,HasUniqueRoleAssignments | Out-Null
+        $groupRoles = @()
+        foreach ($roleAssignment in $folder.ListItemAllFields.RoleAssignments) {
+            Get-PnPProperty -ClientObject $roleAssignment -Property Member,RoleDefinitionBindings | Out-Null
+            if ($roleAssignment.Member.Title -eq $GroupName) {
+                $groupRoles = @($roleAssignment.RoleDefinitionBindings | ForEach-Object { $_.Name })
+            }
+        }
+        if ($RoleName -notin $groupRoles) {
             throw "Read-back ACL fallido para $GroupName en $rootName."
         }
-        if (@($groupEntry.RoleDefinitions | Where-Object { $_.Name -in @('Contribute', 'Write') }).Count -gt 0) {
+        if (@($groupRoles | Where-Object { $_ -in @('Contribute', 'Write') }).Count -gt 0) {
             throw "Read-back detecta permisos amplios residuales para $GroupName en $rootName."
         }
     }
