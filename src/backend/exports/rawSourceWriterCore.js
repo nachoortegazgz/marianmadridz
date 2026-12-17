@@ -2,6 +2,8 @@ import { hashSHA256 } from "backend/securityEngine";
 import { buildRawSourceEnvelope, buildRawSourceEventKey, serializeRawSourceEnvelope } from "backend/rawSource/rawEnvelope";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { uploadAndVerifyRawSourceArtifact } from "backend/exports/sharePointGraph";
+import { EXPORT_TARGET_MODE } from "backend/internalConfig";
+import { notifyOperationalAlert } from "backend/audit";
 
 /**
  * Writes one canonical RAW event through the dedicated atomic, append-only outbox.
@@ -13,6 +15,39 @@ export async function writeRawSourceEventCore(input, adapters = {}, { captureOnl
     let contentChecksum = null;
     let eventKey = null;
     try {
+        const requestedTargetMode = String(input?.targetMode || "").trim().toUpperCase();
+        const productionRequested = requestedTargetMode === "PRODUCTION" ||
+            String(input?.environment || "").trim().toLowerCase() === "production";
+        if (productionRequested && EXPORT_TARGET_MODE !== "PRODUCTION") {
+            let alertPersisted = false;
+            let alertErrorCode = null;
+            try {
+                const notify = adapters.notifyOperationalAlert || notifyOperationalAlert;
+                const alert = await notify({
+                    alertType: "RAW_EXPORT_PRODUCTION_BLOCKED_BY_QA_MODE",
+                    severity: "ERROR",
+                    message: "Producción RAW bloqueada: EXPORT_TARGET_MODE permanece en QA_SINTETICO.",
+                    data: { requestedTargetMode: "PRODUCTION", configuredTargetMode: EXPORT_TARGET_MODE },
+                    traceId: input?.traceId || null,
+                    entityId: input?.eventId || "RAW_EXPORT",
+                    source: "backend/exports/rawSourceWriterCore.js",
+                    dedupeKey: "RAW_EXPORT_PRODUCTION_BLOCKED_BY_QA_MODE_" +
+                        String(input?.eventId || "UNIDENTIFIED").slice(0, 100),
+                });
+                alertPersisted = alert?.created === true || alert?.duplicate === true;
+                if (!alertPersisted) alertErrorCode = "RAW_EXPORT_BLOCK_ALERT_NOT_PERSISTED";
+            } catch (alertError) {
+                alertErrorCode = String(alertError?.code || "RAW_EXPORT_BLOCK_ALERT_FAILED");
+            }
+            return {
+                status: "NOT_QUEUED",
+                eventId: input?.eventId || null,
+                errorCode: "RAW_EXPORT_TARGET_MODE_FORBIDDEN",
+                httpStatus: 403,
+                alertPersisted,
+                ...(alertErrorCode ? { alertErrorCode } : {}),
+            };
+        }
         envelope = buildRawSourceEnvelope(input);
         if (input?.environment !== "synthetic-qa") {
             throw Object.assign(new Error("RAW_WRITER_ENVIRONMENT_NOT_ALLOWED"), {
