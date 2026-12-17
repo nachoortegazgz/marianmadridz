@@ -219,7 +219,7 @@ function validateBookingResultForConfirmation(result, requestPayload) {
         return { ok: false, code: result?.error?.code || "BOOKING_FAILED" };
     }
     const data = result.data;
-    const expectedDual = Boolean(requestPayload?.slotF2);
+    const expectedDual = serviceAllowsCombine(currentService);
     const bookingIds = Array.isArray(data.bookingIds) ? data.bookingIds : [];
     const expectedChannel = _safeTrim(requestPayload?.channelType).toUpperCase();
     if (
@@ -1700,9 +1700,15 @@ async function handleBooking(
         const slotF1Parts = _splitLocalIsoDateTime(
             requestPayload.slotF1?.localStartDate
         );
-        const slotF2Parts = _splitLocalIsoDateTime(
-            requestPayload.slotF2?.localStartDate
-        );
+        const resolvedF2Start =
+            requestPayload.slotF2?.localStartDate ||
+            bookingResult.data.f2Start ||
+            null;
+        const resolvedF2End =
+            requestPayload.slotF2?.localEndDate ||
+            bookingResult.data.f2End ||
+            null;
+        const slotF2Parts = _splitLocalIsoDateTime(resolvedF2Start);
 
         const lightboxBooking = {
             ...bookingResult.data,
@@ -1713,9 +1719,9 @@ async function handleBooking(
             slotEnd:
                 requestPayload.slotF1?.localEndDate || null,
             slotF2Start:
-                requestPayload.slotF2?.localStartDate || null,
+                resolvedF2Start,
             slotF2End:
-                requestPayload.slotF2?.localEndDate || null,
+                resolvedF2End,
             /* Pre-formateados: el Velo los usará sin tocar slotStart. */
             fecha: slotF1Parts.fecha,
             hora: slotF1Parts.hora,
