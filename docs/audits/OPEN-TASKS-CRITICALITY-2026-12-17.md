@@ -52,6 +52,9 @@
 - [ ] #260: verificar hashes del ledger y anclaje anti-replay con datos de prueba; no recalcular ni alterar históricos productivos.
 - [ ] #164: validar `MessageEvent.source`, origen permitido y handshake real del widget en navegador/Wix Preview.
 - [ ] #210: proteger `main` y exigir checks CI obligatorios antes de merge; verificar branch protection real en GitHub.
+- [ ] #291: comprobar `controlType` y el estado esperado antes de `removeById`; probar que un registro de otro tipo nunca se elimina.
+- [ ] #223: persistir y verificar el snapshot exacto antes de enviar paquetes mensuales/trimestrales; probar hash y read-back del mismo artefacto.
+- [ ] #434: reconciliar el informe predespliegue del 19/11 con el estado real actual y conservar solo hallazgos no supersedidos.
 
 ### SharePoint / Power Automate / Capa 3
 - [ ] Completar ACL efectiva por raíz, carpeta, lista, grupos anidados y principal app-only; prioridad de restricción para 05_Gestoria y 07_Laboral. No ejecutar scripts `-Apply` sin matriz aprobada y read-back.
