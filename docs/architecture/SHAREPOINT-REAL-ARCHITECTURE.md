@@ -263,10 +263,15 @@ El mapa aprobado por el propietario y el código de enrutamiento se consolidan e
 El detalle de ocho raíces, rutas mensuales, metadatos/IDs técnicos y gates se encuentra en el mapa enlazado. La producción permanece NO-GO y EXTERNAL_INTEGRATION_READ_ONLY=true hasta completar ACL, retención, writer raw y E2E sintético.
 
 
-## Reconciliación física y aprovisionamiento QA protegido — 2026-12-17
+## Reconciliación física y rutas canónicas — 2026-12-17
 
-La lectura delegada del 2026-12-17 confirma las ocho raíces funcionales de la biblioteca canónica `MarianMadrid_RegistroFiscal`; esta evidencia posterior prevalece sobre la lectura del 2026-12-16 que observó solo seis. No se ha demostrado todavía el subárbol QA completo: bajo 08 hay carpetas históricas con nombres que no coinciden con `rawSharePointRouting.js`, y faltan `_QA_SINTETICO` bajo 06 y 07.
+La lectura Graph GET-only del 17-12-2026 confirma ocho raíces físicas en la biblioteca canónica `MarianMadrid_RegistroFiscal`. El usuario confirmó la eliminación de las carpetas QA y la lectura de la raíz no devolvió `_QA_SINTETICO`. No se recreará ese árbol.
 
-Para resolverlo sin usar rutas relativas a la biblioteca predeterminada, el repositorio incorpora un workflow separado `.github/workflows/m365-sharepoint-qa-provision.yml` que ejecuta `Provision-MarianaMadridRawQaTree.ps1` contra el Drive ID canónico verificado. El workflow exige Environment protegido `m365-qa-provision`, aprobación, confirmación literal y app administrativa app-only distinta de Wix. Crea solo carpetas vacías debajo de raíces existentes 06/07/08; no crea raíces, no modifica ACL ni sube hechos/documentos. El workflow todavía no se ha ejecutado; por tanto, el árbol físico sigue pendiente de aprovisionamiento y read-back.
+El router `src/backend/exports/rawSharePointRouting.js` y la allowlist RAW de `src/backend/exports/sharePointGraph.js` generan rutas directas relativas a la biblioteca:
+- Ocho dominios operativos bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`.
+- Inventario bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM`.
+- Laboral bajo `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`; no se intercala `01_Fuentes_Atomicas_Raw`.
 
-La acción del conector SharePoint path-based sigue sin usarse para crear carpetas: no acepta Drive ID explícito. La provisión se realiza exclusivamente por el script Graph exact-drive y su comprobación de parentReference.driveId.
+Las rutas terminales se observaron físicamente, pero no todas las particiones año/mes. El router no crea carpetas y el transporte falla cerrado cuando una ruta no existe. No inferir disponibilidad mensual a partir de la existencia de la raíz.
+
+El aprovisionador PowerShell y los workflows heredados de QA/preflight están retirados como no-op. No ejecutarlos ni reconstruirlos. Las ACL efectivas de la identidad Graph writer, el grant app-only y los permisos Power Automate siguen pendientes de certificación. La conciliación con el Outbox Wix requiere un endpoint autenticado GET-only aún no desplegado; hasta entonces PA solo puede hacer observación de SharePoint y no declarar conciliación Wix↔SharePoint completa.
