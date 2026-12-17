@@ -22,6 +22,8 @@ La Fase 1 (T1.1–T1.4) está integrada en `main`: PR #1404 (`528582d7...`), PR 
 - [ ] Inventariar y revisar PA-01…PA-05, conexiones y propietarios; detectar escritores paralelos y evitar duplicidad de eventos.
 - [x] Confirmar por lectura delegada las ocho raíces funcionales de `MarianMadrid_RegistroFiscal` (2026-12-17). Esto no confirma los subárboles QA.
 - [ ] Reconciliar rutas QA: nombres históricos `03_TPV_Ventas`, `04_Pagos`, `07_Facturas_AEAT` difieren del router; `_QA_SINTETICO` falta bajo las raíces 06 y 07. Aprovisionar solo mediante workflow protegido con Drive ID exacto y comprobar años/meses.
+- [ ] Configurar el GitHub Environment protegido `m365-qa-provision` (reviewers + secretos de app/certificado) antes de cualquier aprovisionamiento.
+- [ ] Ejecutar manualmente `M365 SharePoint QA tree provisioning (protected)` con confirmación exacta `PROVISION_QA_TREE_ONLY` y meses autorizados; crear únicamente carpetas QA vacías bajo raíces existentes 06/07/08, sin ACL ni datos.
 - [ ] Ejecutar el workflow protegido M365 Readonly Preflight en modo `-VerifyOnly` para `2026/12` y `2027/01`; revisar el artefacto JSON de ocho raíces y rutas RAW, y comprobar app-only `Sites.Selected` sin modificar ACL ni contenido.
 - [ ] Tras sincronizar `src/pages/ZONA MARIAN.gn7mx.js` y `#htmlAdmin.txt` en Wix Editor y validar Preview autenticado, ejecutar «Auditar paridad SharePoint (solo lectura)»; conservar `checked/matched/mismatches` y `traceId`. No activar recuperación ni entrega.
 - [ ] Mantener `MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY` ausente y `EXTERNAL_INTEGRATION_READ_ONLY=true`; no ejecutar entregas ni escrituras.
