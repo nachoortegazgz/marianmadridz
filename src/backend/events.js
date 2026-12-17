@@ -2556,16 +2556,13 @@ async function processOrderRefundTransactions(
         });
     }
 
-    // Do not write a fiscal correction or mark the webhook complete while
-    // any provider transaction is unresolved. The event claim remains retryable;
-    // a later delivery re-reads the authoritative transaction state.
-    if (hasPendingRefundTransactions) {
-        throw new Error("REFUND_TRANSACTIONS_PENDING");
-    }
-
+    // Return completed refund snapshots even when a different refund remains
+    // pending. The outer event-claim boundary captures these facts first, then
+    // releases the claim as retryable until every provider transaction is final.
     return {
         completedRefundCount: sourceRefunds.length,
         completedRefunds: sourceRefunds,
+        pendingRefundTransactions: hasPendingRefundTransactions,
     };
 }
 
@@ -3688,6 +3685,15 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                     captureEcomRefundsCore(eventPayload, { completedRefunds: result.completedRefunds })
                 );
             }
+            // A pending PSP transaction keeps this native event retryable.
+            // Completed sibling refunds have already been captured above and their
+            // fiscal projections are idempotent on redelivery.
+            if (result?.pendingRefundTransactions === true) {
+                const failure = new Error("REFUND_TRANSACTIONS_PENDING");
+                failure.code = "REFUND_TRANSACTIONS_PENDING";
+                throw failure;
+            }
+
             if (!(await isEventProcessed(eventId, eventType))) {
                 const order = eventPayload?.data?.order ||
                     eventPayload?.order ||
