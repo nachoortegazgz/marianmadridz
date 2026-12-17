@@ -65,19 +65,19 @@ jobs:
           wix whoami >/dev/null
           echo "WIX_CLI_AUTHENTICATION=PASS"
 
-      - name: Initialize private Preview storage path
+      - name: Initialize private Test Site storage path
         shell: bash
         run: |
           set -euo pipefail
           echo "WIX_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-preview/storage-state.json" >> "$GITHUB_ENV"
 
-      - name: Validate Preview target and runner
+      - name: Validate Test Site target and runner
         run: |
           node --check scripts/published-site-url-guard.mjs
           node --check scripts/wix-published-site-tpv-e2e.mjs
           node --test src/backend/tests/wix.published-site.tpv-runner.contract.test.mjs
 
-      - name: Validate and materialize private Preview storage state
+      - name: Validate and materialize private Test Site storage state
         shell: bash
         env:
           WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
@@ -88,7 +88,7 @@ jobs:
           test "$WIX_TPV_E2E_MODE" = "read-only"
           case "$WIX_PREVIEW_URL" in
             https://www.marianmadrid.es/tpv\?rc=test-site|https://www.marianmadrid.es/tpv\?*) ;;
-            *) echo "PREVIEW_RUNTIME_BLOCKED: unexpected Wix Preview target." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
+            *) echo "TEST_SITE_RUNTIME_BLOCKED: unexpected Wix Test Site target." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
           esac
           if [ -z "${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then
             echo "PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -152,11 +152,11 @@ jobs:
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-published-site-tpv-e2e.mjs
 
-      - name: Remove private Preview storage state
+      - name: Remove private Test Site storage state
         if: always()
         run: rm -f "$WIX_STORAGE_STATE_PATH" "${WIX_TPV_NON_STAFF_STORAGE_STATE_PATH:-$RUNNER_TEMP/mm-preview/non-staff-storage-state.json}"
 
-      - name: Upload anonymized Preview evidence
+      - name: Upload anonymized Test Site evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -165,14 +165,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Publish Preview summary
+      - name: Publish Test Site summary
         if: always()
         run: |
           if [ -s tpv-preview-summary.json ]; then
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
           const report = JSON.parse(await readFile("tpv-preview-summary.json", "utf8"));
-          console.log("## Wix Editor Preview — authenticated TPV read-only");
+          console.log("## Wix Test Site — authenticated TPV read-only");
           console.log("- Target: " + report.runtimeTarget);
           console.log("- Result: " + report.result);
           console.log("- HTTP: " + report.tpvPageHttpStatus);
@@ -183,6 +183,6 @@ jobs:
           console.log("- Session open / sale / payment / refund / Z: none");
           NODE
           else
-            echo "## Wix Editor Preview — authenticated TPV read-only" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Wix Test Site — authenticated TPV read-only" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
           fi
