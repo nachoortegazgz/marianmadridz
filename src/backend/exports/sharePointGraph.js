@@ -4,12 +4,12 @@ import { hashSHA256, hashSHA256Bytes } from "backend/securityEngine";
 import { serializeQuarterlyRegistryContent } from "backend/exports/exportContract";
 import { SECRETS } from "backend/mmSecrets";
 import { fetchGraphWithRetry } from "backend/exports/rawGraphRetry";
+import { AEAT_ENVIRONMENT_CONFIG } from "backend/internalConfig";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
 const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
 const CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B";
-const SYNTHETIC_QA_ROOT = "_QA_SINTETICO"; // C3-only legacy path; RAW never uses this root.
 const RAW_LIBRARY_NAME = TARGET_LIBRARY_NAME;
 const RAW_CANONICAL_ALLOWED_PATHS = Object.freeze([
     "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/",
@@ -50,33 +50,26 @@ export async function getSharePointConfigurationStatus() {
         SECRETS.GRAPH_SITE_ID,
         SECRETS.GRAPH_DRIVE_ID,
     ];
-    const [secretResults, qaDeliveryFlag] = await Promise.all([
-        Promise.all(requiredNames.map(async (name) => {
-            try {
-                const value = await getSecretValue(name);
-                return {
-                    present: typeof value === "string" && value.trim().length > 0,
-                    value: typeof value === "string" ? value.trim() : null,
-                };
-            } catch (_) {
-                return { present: false, value: null };
-            }
-        })),
-        getSecretValue(SECRETS.GRAPH_QA_DELIVERY_ENABLED).catch(() => null),
-    ]);
+    const secretResults = await Promise.all(requiredNames.map(async (name) => {
+        try {
+            const value = await getSecretValue(name);
+            return {
+                present: typeof value === "string" && value.trim().length > 0,
+                value: typeof value === "string" ? value.trim() : null,
+            };
+        } catch (_) {
+            return { present: false, value: null };
+        }
+    }));
     const checks = secretResults.map((result) => result.present);
-    const qaDeliveryEnabled = qaDeliveryFlag === "true";
     const targetMatchesCanonical = isCanonicalSharePointTarget(
         secretResults[3].value,
         secretResults[4].value
     );
-    const missingSecrets = requiredNames.filter((name, index) => !checks[index]);
-    if (!qaDeliveryEnabled) missingSecrets.push(SECRETS.GRAPH_QA_DELIVERY_ENABLED);
     return {
-        configured: checks.every(Boolean) && qaDeliveryEnabled && targetMatchesCanonical,
-        qaDeliveryEnabled,
+        configured: checks.every(Boolean) && targetMatchesCanonical,
         targetMatchesCanonical,
-        missingSecrets,
+        missingSecrets: requiredNames.filter((name, index) => !checks[index]),
     };
 }
 
@@ -357,10 +350,13 @@ function targetFolderPath(manifest) {
     if (!Number.isInteger(year) || !Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
         throw fail("C3_GRAPH_ARTIFACT_PERIOD_INVALID");
     }
-    if (manifest.dataClassification !== "SYNTHETIC_TEST") {
-        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
+    const expectedClassification = AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED === true
+        ? "PRODUCTION_FISCAL"
+        : "SYNTHETIC_TEST";
+    if (manifest.dataClassification !== expectedClassification) {
+        throw fail("C3_GRAPH_ARTIFACT_CLASSIFICATION_INVALID");
     }
-    return "05_Paquetes_Gestoria_Trimestral/" + SYNTHETIC_QA_ROOT;
+    return "05_Paquetes_Gestoria_Trimestral/" + year + "-T" + quarter;
 }
 
 async function listFolderChildren(driveId, parentId, token, requestFn = graphRequest) {
@@ -401,11 +397,12 @@ async function resolveExistingFolder(driveId, folderPath, token, requestFn = gra
 
 export async function uploadAndVerifySharePointPackage(artifact) {
     if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
-    if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST") {
-        throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
+    const expectedClassification = AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED === true
+        ? "PRODUCTION_FISCAL"
+        : "SYNTHETIC_TEST";
+    if (artifact.manifest.dataClassification !== expectedClassification) {
+        throw fail("C3_GRAPH_ARTIFACT_CLASSIFICATION_INVALID");
     }
-    const qaDeliveryFlag = await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED);
-    if (qaDeliveryFlag !== "true") throw fail("C3_GRAPH_QA_DELIVERY_DISABLED");
 
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID),

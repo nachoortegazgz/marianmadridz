@@ -1,4 +1,3 @@
-import { EXTERNAL_INTEGRATION_READ_ONLY } from "backend/internalConfig";
 import {
     getQuarterlyTaxSummaryInternal,
     getLibroRegistroFacturasExpedidasInternal,
@@ -44,7 +43,6 @@ async function loadQuarterArtifact({ year, quarter, traceId, generatedAt = new D
 }
 
 export async function prepareExternalRegistryPackageInternal({ year, quarter, traceId, generatedAt } = {}) {
-    if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("C3_READ_ONLY_MODE");
     if (!String(traceId || "").trim()) throw fail("C3_OUTBOX_TRACE_ID_REQUIRED");
     const artifact = await loadQuarterArtifact({ year, quarter, traceId, generatedAt: generatedAt || new Date() });
     const outbox = await appendC3PreparedEvent({ manifest: artifact.manifest, traceId });

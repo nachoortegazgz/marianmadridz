@@ -196,7 +196,8 @@ export function buildQuarterlyRegistryPackage({
         records,
     };
     const contentChecksum = sha256(canonicalJson(content));
-    const exportId = `MM-C3-ACCOUNTING-${year}-Q${quarter}-V${schemaVersion}`;
+    const dataClassification = classifyExportRows(rows, productionApproved);
+    const exportId = (dataClassification === "SYNTHETIC_TEST" ? "PRUEBA-" : "") + "MM-C3-ACCOUNTING-" + year + "-Q" + quarter + "-V" + schemaVersion;
     const artifactId = sha256(`${exportId}\n${contentChecksum}`);
     const manifest = {
         exportId,
@@ -211,7 +212,7 @@ export function buildQuarterlyRegistryPackage({
         checksumAlgorithm: "SHA-256",
         contentChecksum,
         deliveryStatus: "PREPARED_NOT_DELIVERED",
-        dataClassification: classifyExportRows(rows, productionApproved),
+        dataClassification,
         artifactPurpose: productionApproved ? "PRODUCTION_ACCOUNTING_EXPORT" : "ACCOUNTING_REVIEW_DRAFT",
         legalUseStatus: productionApproved ? "PRODUCTION_APPROVED" : "INTERNAL_DRAFT_ONLY",
         reconciliationStatus: "SOURCE_RECONCILIATION_REQUIRED",

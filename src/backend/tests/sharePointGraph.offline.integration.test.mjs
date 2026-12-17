@@ -34,7 +34,7 @@ const artifact = {
         period: { year: 2026, quarter: 4 },
         dataClassification: "SYNTHETIC_TEST",
         contentChecksum: checksum,
-        exportId: "MM-C3-QA",
+        exportId: "PRUEBA-MM-C3-QA",
         artifactId: "artifact-qa",
     },
     content,
@@ -77,10 +77,10 @@ function installGraphMock({ readback = serialized, qaFolderMissing = false } = {
         }
         if (url.pathname === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/items/folder-05/children` && method === "GET") {
             folderListCalls += 1;
-            const existing = qaFolderMissing ? [] : [{ id: "folder-qa", name: "_QA_SINTETICO", folder: {} }];
+            const existing = qaFolderMissing ? [] : [{ id: "folder-q4", name: "2026-T4", folder: {} }];
             return response(200, { value: existing });
         }
-        if (url.pathname.includes(`/root:/05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO/`) && url.pathname.includes(`/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/`) && method === "PUT") {
+        if (url.pathname.includes(`/root:/05_Paquetes_Gestoria_Trimestral/2026-T4/`) && url.pathname.includes(`/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/`) && method === "PUT") {
             assert.match(url.search, /%40microsoft\.graph\.conflictBehavior=fail/);
             assert.equal(init.body, serialized);
             return response(201, { id: "file-qa", webUrl: "https://sharepoint.example.test/file-qa" });
@@ -215,7 +215,7 @@ test("C3 transport trims whitespace from canonical site and drive secrets", asyn
     }
 });
 
-test("SharePoint C3 writer fails closed when the canonical nested QA folder is absent", async () => {
+test("SharePoint C3 writer fails closed when the real quarter folder is absent", async () => {
     const calls = installGraphMock({ qaFolderMissing: true });
     await assert.rejects(uploadAndVerifySharePointPackage(artifact), { code: "RAW_GRAPH_TARGET_FOLDER_NOT_PROVISIONED" });
     assert.equal(calls.some((call) => call.method === "PUT"), false);
@@ -237,19 +237,14 @@ test("SharePoint upload rejects production classifications before requesting Gra
     };
     await assert.rejects(
         uploadAndVerifySharePointPackage(productionArtifact),
-        { code: "C3_GRAPH_PRODUCTION_DELIVERY_DISABLED" },
+        { code: "C3_GRAPH_ARTIFACT_CLASSIFICATION_INVALID" },
     );
 });
 
-test("SharePoint upload requires the explicit synthetic QA secret flag", async () => {
-    const previous = secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY;
+test("SharePoint upload does not require a separate QA delivery secret", async () => {
     delete secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY;
-    try {
-        await assert.rejects(
-            uploadAndVerifySharePointPackage(artifact),
-            { code: "C3_GRAPH_QA_DELIVERY_DISABLED" },
-        );
-    } finally {
-        secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY = previous;
-    }
+    installGraphMock();
+    const result = await uploadAndVerifySharePointPackage(artifact);
+    assert.equal(result.itemId, "file-qa");
+    assert.equal(result.alreadyExisted, false);
 });

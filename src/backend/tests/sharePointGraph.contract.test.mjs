@@ -36,14 +36,12 @@ test("C3 SharePoint delivery prevents overwrite and verifies downloaded bytes by
     assert.match(graphSource, /map\(encodeURIComponent\)/);
 });
 
-test("C3 SharePoint routing follows observed folders and isolates synthetic exports", () => {
+test("C3 SharePoint routes PRUEBA exports into the real quarter folder", () => {
     assert.match(graphSource, /TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal"/);
-    assert.match(graphSource, /SYNTHETIC_QA_ROOT = "_QA_SINTETICO"/);
-    assert.match(graphSource, /dataClassification !== "SYNTHETIC_TEST"/);
-    assert.match(graphSource, /C3_GRAPH_PRODUCTION_DELIVERY_DISABLED/);
-    assert.match(graphSource, /C3_GRAPH_QA_DELIVERY_DISABLED/);
-    assert.match(graphSource, /manifest\.dataClassification !== "SYNTHETIC_TEST"/);
-    assert.match(graphSource, /qaDeliveryFlag !== "true"/);
+    assert.match(graphSource, /05_Paquetes_Gestoria_Trimestral/);
+    assert.match(graphSource, /year \+ "-T" \+ quarter/);
+    assert.match(graphSource, /C3_GRAPH_ARTIFACT_CLASSIFICATION_INVALID/);
+    assert.doesNotMatch(graphSource, /_QA_SINTETICO|GRAPH_QA_DELIVERY_ENABLED|C3_GRAPH_QA_DELIVERY_DISABLED/);
     assert.doesNotMatch(graphSource, /allowCreate/);
     const c3Transport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifySharePointPackage"),
@@ -69,11 +67,10 @@ test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified 
     assert.doesNotMatch(coreSource + serviceSource, /Sites\.ReadWrite\.All/);
 });
 
-test("C3 SharePoint delivery is fail-closed and requires an explicit synthetic QA opt-in", () => {
-    assert.match(secretsSource, /GRAPH_QA_DELIVERY_ENABLED: "MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY"/);
-    assert.match(graphSource, /getSecretValue\(SECRETS\.GRAPH_QA_DELIVERY_ENABLED\)/);
-    assert.match(graphSource, /qaDeliveryFlag === "true"/);
-    assert.match(graphSource, /configured: checks\.every\(Boolean\) && qaDeliveryEnabled && targetMatchesCanonical/);
+test("C3 SharePoint configuration needs only canonical Graph credentials and destination", () => {
+    assert.doesNotMatch(secretsSource, /GRAPH_QA_DELIVERY_ENABLED/);
+    assert.doesNotMatch(graphSource, /GRAPH_QA_DELIVERY_ENABLED|MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY/);
+    assert.match(graphSource, /configured: checks\.every\(Boolean\) && targetMatchesCanonical/);
     assert.doesNotMatch(graphSource, /PRODUCTION_PACKAGE_ROOT|PRODUCTION_CANDIDATE/);
 });
 
