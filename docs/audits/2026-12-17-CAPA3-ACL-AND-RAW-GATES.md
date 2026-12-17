@@ -123,3 +123,28 @@ No cambiar `RAW_SOURCE_CAPTURE_MODE`, `EXTERNAL_INTEGRATION_READ_ONLY`, el gate 
 - una aprobación independiente autorice cualquier cambio de modo.
 
 **Estado final: RELEASE NO-GO.**
+
+
+## Addendum — lectura CMS Wix en vivo (17-12-2026)
+
+Se realizó una consulta REST **GET/POST de conteo, exclusivamente de lectura**, al sitio Wix `188bed94-177c-4bc9-a9f0-35080d874f3e`. La consulta devolvió 45 colecciones.
+
+| Colección | Tipo | Recuento | Permisos declarados |
+|---|---|---:|---|
+| `RawSourceOutbox` | NATIVE | 0 | insert/update/remove/read = ADMIN |
+| `AeatFiscalOutbox` | NATIVE | 0 | insert/update/remove/read = ADMIN |
+
+### Esquema y protección del Outbox RAW
+
+- `serialized`: campo TEXT con `encrypted=true`; contiene el envelope serializado según el contrato de código.
+- `payload`: campo OBJECT con `encrypted=false`. El código actual `buildPhysicalFields()` escribe exclusivamente un puntero no sensible `{ storageField: "serialized", contentChecksum }`, nunca el payload de negocio. La suite `rawSourceOutbox.test.mjs` prueba que no se filtra `orderId` en ese objeto.
+- El campo `payload` no debe recibir nunca el payload RAW completo. La protección real depende también de que ningún otro productor o proceso escriba datos en él.
+- Los permisos de colección están declarados como ADMIN en las cuatro operaciones. Esto no sustituye la auditoría de permisos efectivos de identidad, de los roles CMS ni del acceso de la aplicación Graph.
+
+### Resultado
+
+El recuento en vivo confirma que no hay reservas ni recibos RAW registrados en el Outbox. El recuento cero coincide con los gates cerrados y con la ausencia de productores conectados identificada en la búsqueda estática.
+
+La colección `AeatFiscalOutbox` también está vacía y restringida a ADMIN; no se ha intentado insertar ni modificar datos.
+
+**No se escribieron datos ni se alteró ningún esquema Wix.** Esta lectura refuerza el dictamen NO-GO: el modelo de almacenamiento está preparado parcialmente, pero todavía no existe flujo operativo demostrado.
