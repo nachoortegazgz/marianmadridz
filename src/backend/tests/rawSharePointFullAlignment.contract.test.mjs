@@ -47,7 +47,7 @@ test("canonical RAW provisioner creates all ten router destinations for both QA 
 
 test("append-only SharePoint role is cloned from Contribute and excludes delete/edit rights", async () => {
   const script = await read("scripts/m365/Define-SharePointRoles.ps1");
-  assert.match(script, /Add-PnPRoleDefinition[\s\S]*?-Clone 'Contribute'[\s\S]*?-Exclude \$Forbidden/);
+  assert.match(script, /Get-PnPRoleDefinition -Identity 'Contribute'/);\n  assert.match(script, /Add-PnPRoleDefinition[\s\S]*?-Clone \$contrib[\s\S]*?-Exclude \$Forbidden/);
   for (const permission of ["DeleteListItems", "DeleteVersions", "EditListItems"]) {
     assert.ok(script.includes(permission));
   }
