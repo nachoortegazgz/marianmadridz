@@ -28,17 +28,23 @@ function graphHarness({ mismatch = false, missing = false } = {}) {
   const calls = [];
   const files = new Map();
   const folders = new Map([["root", "root"]]);
-  const pathSegments = [
-    "08_Auditoria_y_Trazabilidad", "_QA_SINTETICO", "01_Fuentes_Atomicas_Raw",
-    "02_Pedidos", "2026", "12",
-  ];
-  let parent = "root";
-  for (const name of pathSegments) {
-    const id = "folder-" + name;
-    folders.set(parent + "/" + name, id);
-    parent = id;
-  }
-  const folderId = parent;
+  let folderId = null;
+  const provisionPath = (relativePath) => {
+    const parts = String(relativePath).split("/").filter(Boolean);
+    const pathSegments = [parts[0], "_QA_SINTETICO", ...parts.slice(1)];
+    let parent = "root";
+    for (const name of pathSegments) {
+      const key = parent + "/" + name;
+      let id = folders.get(key);
+      if (!id) {
+        id = "folder-" + pathSegments.slice(0, pathSegments.indexOf(name) + 1).join("-");
+        folders.set(key, id);
+      }
+      parent = id;
+    }
+    folderId = parent;
+    return folderId;
+  };
   const fetchFn = async (url, options = {}) => {
     const method = String(options.method || "GET").toUpperCase();
     calls.push({ url, method });
@@ -82,7 +88,7 @@ function graphHarness({ mismatch = false, missing = false } = {}) {
     }
     return response(404, { error: { code: "itemNotFound" } });
   };
-  return { calls, files, folderId, fetchFn };
+  return { calls, files, get folderId() { return folderId; }, provisionPath, fetchFn };
 }
 
 function makeOutbox() {
@@ -146,6 +152,8 @@ test("T5 unified synthetic RAW -> Graph create-only -> parity SHA-256 read-back 
   }, {
     outbox,
     transport: async (artifact) => {
+      // The offline Graph fixture provisions only the exact synthetic route emitted by the canonical router.
+      harness.provisionPath(artifact.relativePath);
       const uploaded = await uploadAndVerifyRawSourceArtifact(artifact, transportDeps(harness));
       parityResult = await verifySharePointDriveItemParity({
         itemId: uploaded.itemId,
