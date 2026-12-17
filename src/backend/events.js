@@ -3572,9 +3572,9 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
         traceId,
         handler: async () => {
             // Preserve the original Wix event before business normalization,
-            // projection, fiscal processing or marker writes. The dispatcher is
-            // best-effort and the global RAW gate remains closed by default, so
-            // capture failures can never abort the commercial event handler.
+            // projection, fiscal processing or the completed-event marker. The
+            // event claim is already held. Dispatch is best-effort and the global
+            // RAW gate remains closed by default, so capture cannot abort commerce.
             const captureNonBlocking = async (captureType, capture) => {
                 try {
                     await capture();
