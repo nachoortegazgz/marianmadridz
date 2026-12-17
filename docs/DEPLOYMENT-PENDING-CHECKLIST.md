@@ -79,3 +79,5 @@ La Fase 1 (T1.1–T1.4) está integrada en `main`: PR #1404 (`528582d7...`), PR 
 - [ ] Verificar grant app-only de Wix `Sites.Selected: write` mediante el workflow protegido; la lectura delegada no es suficiente.
 - [ ] Configurar Environment `m365-qa-provision`, reviewers y secretos app-only; después ejecutar el workflow manual de provisión QA con confirmación `PROVISION_QA_TREE_ONLY` y realizar read-back.
 - [ ] Inventariar PA-01…PA-05: propietario, trigger, conexiones, referencias, permisos, destino, retries, concurrencia, idempotencia y escritor efectivo. En esta sesión no se inspeccionaron ni modificaron flujos de Power Automate.
+- [ ] Ejecutar en Windows PowerShell 5.1 `scripts/m365/Export-PowerAutomateInventory.ps1` con cuenta administradora MFA y guardar el JSON sanitizado. Revisar flujos, owners y conexiones del entorno default.
+- [ ] Revisar manualmente triggers, acciones, referencias de conexión, reintentos, concurrencia, idempotencia y escritor final de PA-01…PA-05. No activar/desactivar ni modificar conexiones durante el inventario.

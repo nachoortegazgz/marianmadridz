@@ -75,3 +75,8 @@ PR #1425 merged the USER/MEMBER implementation with linear history after the ori
 - Delegated SharePoint permission readback identifies `Propietarios` as `owner` on all eight roots; `Integrantes` has `write` on 01–04 and 06 but only `read` on 08; `Visitantes` has `read` on 01–04 and 06; no explicit Integrantes/Visitantes entries were returned for 05 and 07. The `Primary` connection (`marian@`) receives `existingAccess/read` on all eight roots, while the `ADMIN` connection (`admin@`) receives an `owner` entry with principal not expanded on all eight. This mismatch requires reconciliation against the approved access model; no ACL changes were made. The Wix app-only `Sites.Selected` grant remains unverified.
 - Power Automate flows PA-01…PA-05 remain uninspected and unchanged; there is no connected Power Automate management/action surface in this session. Do not claim flow deployment or activation.
 - **Release remains NO-GO.** No physical QA folder provisioning, Wix Runtime acceptance, RAW delivery, fiscal writer activation or production cutover has occurred.
+
+
+## Power Automate inventory — code prepared, tenant run pending
+
+The repository now includes a read-only inventory script for the default Power Platform environment. It uses the official admin PowerShell `Get-*` cmdlets, interactive MFA and a sanitized report; it does not export flow definitions or connection secrets and does not change flow state, owners, connections or permissions. It has not been executed against the tenant. PA-01…PA-05 and manual trigger/action review remain open.

@@ -322,3 +322,8 @@ Detener el procedimiento ante un grant duplicado/ambiguo, raíz existente con ti
 La integración SharePoint conectada permite lectura delegada de sitio, bibliotecas, carpetas y metadatos de permisos. No expone administración de Power Automate ni ejecución/lectura de flujos; por tanto, PA-01…PA-05 no se han inspeccionado ni modificado desde esta sesión. No asumir que los flujos existentes están activos, correctos o deshabilitados: revisar su propietario, conexiones, triggers, acciones, concurrencia, reintentos, idempotencia y escritor final en Power Automate.
 
 La lectura de ACL sobre las ocho raíces identifica grupos concretos: Propietarios=owner en todas; Integrantes=write en 01–04/06 y read en 08; Visitantes=read en 01–04/06; 05/07 no devuelven entradas explícitas para Integrantes/Visitantes. La conexión Primary (marian@) devuelve `existingAccess/read` en las ocho raíces; la conexión ADMIN (admin@) devuelve una entrada `owner` sin principal expandido en las ocho. Esta divergencia debe reconciliarse con la política de acceso aprobada antes de modificar ACL.
+
+
+### Inventario de Power Automate (solo lectura)
+
+Ejecutar `scripts/m365/Export-PowerAutomateInventory.ps1` desde Windows PowerShell 5.1 con la cuenta administrativa y MFA. El script se limita al entorno `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5` y produce un JSON sanitizado con flujos, roles de propietario y conexiones. No exporta definiciones ni secretos, ni modifica flujos/conexiones/permisos. Después revisar manualmente trigger y acciones en Power Automate; el JSON no demuestra ejecución ni idempotencia. Ver [M365-POWERAUTOMATE-READONLY-INVENTORY.md](M365-POWERAUTOMATE-READONLY-INVENTORY.md).
