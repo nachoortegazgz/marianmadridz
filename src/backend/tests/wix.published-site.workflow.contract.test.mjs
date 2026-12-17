@@ -45,6 +45,9 @@ test("Wix Preview Sandbox workflow is manual-only, read-only and supports an exp
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
     assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \|\| 'https:\/\/www\.marianmadrid\.es\/tpv\?rc=test-site' \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
+    assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
+    assert.match(workflow, /wix login --api-key "\$CLI_API_KEY"/);
+    assert.match(workflow, /wix whoami >\/dev\/null/);
     assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
     assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
     assert.match(workflow, /Initialize private Preview storage path/);
