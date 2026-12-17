@@ -76,7 +76,7 @@ test("P1-CLOCK-01 timeclock writes and adjustments remain disabled before signin
   assert.ok(adjustment.indexOf("_sealTimeclockRecord(") > adjustmentGuard);
   assert.ok(adjustment.indexOf("insert(REGISTROS_COL") > adjustmentGuard);
 });
-test("P0-CMS-02 fiscal configuration remains in MapaStaff while staff directory lookups use Wix Bookings", async () => {
+test("P0-CMS-02 fiscal issuer configuration uses Wix Secrets Manager while MapaStaff remains for third parties", async () => {
   const [config, hooks, events, eventLog, fiscalAggregator, exportService] = await Promise.all([
     read("internalConfig.js"),
     read("data.js"),
@@ -95,11 +95,13 @@ test("P0-CMS-02 fiscal configuration remains in MapaStaff while staff directory 
   assert.match(events, /import \{ listStaff \} from "backend\/staff"/);
   assert.match(events, /directory\.filter\(\(staff\) => staff\.staffMemberId === id\)/);
   assert.doesNotMatch(events, /MAPA_STAFF_COL|RECORD_TYPE\.STAFF/);
+  assert.match(eventLog, /getFiscalIssuerConfig\(traceId\)/);
+  assert.doesNotMatch(eventLog, /RECORD_TYPE\.CONFIG_SISTEMA|CONFIG_SISTEMA_FISCAL/);
   assert.match(eventLog, /dalQuery\(MAPA_STAFF_COL\)/);
   assert.match(eventLog, /schemaVersion:\s*1/);
   assert.match(eventLog, /traceId:\s*_safeTrim\(traceId\)/);
-  assert.match(fiscalAggregator, /\.eq\("recordType", RECORD_TYPE\.CONFIG_SISTEMA\)/);
-  assert.match(fiscalAggregator, /CONFIG_SISTEMA_FISCAL/);
+  assert.match(fiscalAggregator, /getFiscalIssuerConfig\(traceId\)/);
+  assert.doesNotMatch(fiscalAggregator, /MAPA_STAFF_COL|CONFIG_SISTEMA_FISCAL/);
   assert.match(fiscalAggregator, /_getBusinessTaxId/);
   assert.match(exportService, /prepareExternalRegistryPackage/);
   assert.match(exportService, /requireMarianManager/);
