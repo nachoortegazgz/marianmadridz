@@ -35,3 +35,17 @@ Todos los importes son céntimos enteros seguros. `grossAmountCents` es el impor
 
 ## Inmutabilidad y límites
 El snapshot y sus subobjetos se congelan recursivamente. Los hashes históricos de MovimientosCaja y LibroAsientosContablesDetalle no se leen ni modifican. El mapper devuelve un contrato de datos para el builder, pero no llama al builder ni conecta writers. Los tipos y claves fiscales no declarados se rechazan; no se sustituyen por F1/01/S1 ni por un tipo impositivo supuesto.
+
+
+## Estado de adopción del resolver — auditoría 2026-12-17
+
+Este documento define el contrato canónico previsto; **no acredita que todos los consumidores del repositorio lo utilicen todavía**. La inspección estática de `main` encontró consumidores legacy activos:
+
+- `src/backend/eventLog.js`: mantiene `_buildFiscalSystemConfig` / `_getFiscalSystemConfig` y consulta `MapaStaff` por `recordType=CONFIG_SISTEMA`.
+- `src/backend/fiscalAggregator.web.js`: `_getBusinessTaxId` consulta `MapaStaff` y exige `CONFIG_SISTEMA_FISCAL`.
+- `src/backend/events.js`: `_getEmisorFiscal` lee `SECRETS.FISCAL_NIF_EMISOR` y conserva un nombre de emisor hard-coded.
+- `src/backend/cajas.web.js`: conserva consumidores legacy de secretos fiscales; no se elimina ni se sustituye sin mapear todos sus callers y compensaciones.
+
+Por tanto, el resolver `getFiscalIssuerConfig` en `backend/secretAccess.js` es el contrato canónico para los módulos que ya lo consumen, pero **la migración global del emisor/SIF está ABIERTA**. No configurar ni poblar un secreto real por inferencia, no borrar secretos legacy y no habilitar writers. Las series F1/F2 están validadas por el resolver, pero su uso efectivo en todos los numeradores no está demostrado.
+
+La migración se cerrará únicamente con: (1) todos los consumidores inventariados y migrados, (2) pruebas de contrato por consumidor y de ausencia de lecturas CMS/secretos legacy donde corresponda, (3) pruebas de regresión de series y numeración, y (4) CI verde. La aceptación Wix Runtime y fiscal sigue siendo un gate externo separado.

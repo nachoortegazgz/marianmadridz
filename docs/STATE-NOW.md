@@ -1552,3 +1552,13 @@ También se integraron PR #1393 (merge `24d7dc8e9d203b3dd1f5513f6ec9491359de10cc
 - Se leyeron permisos efectivos de raíces seleccionadas. La herencia y las concesiones difieren por raíz; algunas lecturas devuelven entradas `existingAccess` sin principal explícito. No se modificó ninguna ACL. No se considera probado el grant app-only `Sites.Selected` de la identidad de Wix: la lectura delegada no sustituye al workflow protegido con certificado.
 - Conclusión: **las ocho raíces existen; el preflight RAW mensual NO está aprobado**. No ejecutar captura ni entrega. Antes de aprovisionar, reconciliar las rutas físicas con el router y utilizar el workflow/script con el Drive ID exacto; no crear carpetas por un conector de destino basado solo en site path.
 - Mantener `RAW_SOURCE_CAPTURE_MODE="disabled"`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, los writers AEAT/TPV/laboral deshabilitados y **RELEASE: NO-GO**.
+
+
+
+## Reconciliación fiscal de repositorio — 2026-12-17
+
+Auditoría estática de `main` tras PR #1420: existe el resolver `getFiscalIssuerConfig` en `src/backend/secretAccess.js`, pero la adopción no es global. `eventLog.js` y `fiscalAggregator.web.js` siguen leyendo `MapaStaff::CONFIG_SISTEMA_FISCAL`; `events.js` sigue leyendo `FISCAL_NIF_EMISOR` y usa un nombre de emisor fijo; `cajas.web.js` mantiene consumidores legacy. Las series F1/F2 están validadas por el resolver, pero su propagación a todos los numeradores no está probada. No eliminar secretos ni migrar writers sin call graph y pruebas de equivalencia.
+
+La documentación del snapshot fiscal se ha corregido para distinguir contrato objetivo de adopción real. La checklist conserva estas migraciones como pendientes de repositorio. No se modificaron módulos criptográficos AEAT, datos CMS, secretos almacenados, permisos externos ni ejecución Wix/SharePoint/Power Automate.
+
+**Gates sin cambio:** `RAW_SOURCE_CAPTURE_MODE="disabled"`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`; **RELEASE: NO-GO**.
