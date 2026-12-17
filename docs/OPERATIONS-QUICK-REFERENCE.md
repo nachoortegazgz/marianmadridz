@@ -41,9 +41,9 @@
 - La conexión con gestoría y C3 sigue pausada.
 
 ## Siguiente acción crítica
-1. Verificar en Wix Classic Test Site que `events.js` y `jobs.config` están sincronizados y que el handler Bookings V2 está registrado.
-2. Ejecutar E2E read-only autenticado en Test Site y verificar delivery/markers; no habilitar escritura.
-3. Solo después, decidir una reconciliación controlada de CitasF2. Nunca tocar reservas nativas ni inferir reembolsos a partir de cancelaciones.
+1. Confirmar si el sitio se publicó al menos una vez y si CMS Sandbox está habilitado para las colecciones implicadas. El sitio está Draft.
+2. Wix Editor Velo events solo se ejecutan en sitio publicado; Test Site requiere publicación previa y comparte la base CMS con la revisión publicada. Scheduled jobs solo corren en la revisión publicada, no en Test Site.
+3. No publicar ni ejecutar escrituras/cron hasta verificar aislamiento y autorización. Después, sincronizar `events.js` y validar delivery read-only. Solo entonces decidir una reconciliación controlada de CitasF2; nunca tocar reservas nativas ni inferir reembolsos a partir de cancelaciones.
 
 ## Reglas de seguridad
 - No ejecutar cron jobs manualmente como test.
