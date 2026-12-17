@@ -1326,9 +1326,9 @@ export function initializeTpvPage(widget) {
             ]);
             const config = envelope(configResult);
             // Wix native page permissions control who can open the TPV page.
-            // Backend WebMethods independently require SiteMember and connected
-            // Bookings Staff authorization; denied bootstrap calls remain isolated
-            // so the bridge can report a stable context and preserve per-source errors.
+            // Backend WebMethods admit USER/MEMBER at transport but independently
+            // require a connected Bookings Staff mapping (wixUserId or memberId+contactId);
+            // denied bootstrap calls remain isolated and preserve per-source errors.
             const contextStatus = "SUCCESS";
             return {
                 // Echo only the nonce from the READY request; it remains at the MM_CONTEXT envelope level.
