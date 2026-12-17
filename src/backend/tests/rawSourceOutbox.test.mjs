@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createRawSourceOutboxAdapter } from "../exports/rawSourceOutbox.js";
 import { serializeRawSourceEnvelope } from "../rawSource/rawEnvelope.js";
+import { assertInsertAllowed } from "../dataAccessPolicy.js";
+import { BUSINESS_COLLECTIONS } from "../internalConfig.js";
 
 function memoryStore() {
     const rows = new Map();
@@ -398,4 +400,42 @@ test("quarantine audit identity and content remain stable across recovery run ID
     assert.equal(replay.item.contentChecksum, first.item.contentChecksum);
     const envelope = JSON.parse(replay.item.serialized);
     assert.equal(envelope.rawPayload.recoveryRunId, "QUARANTINE");
+});
+
+test("recovery audit records satisfy the CMS insert policy including their deterministic recovery identity", async () => {
+    const store = memoryStore();
+    const hashFn = async (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn,
+    });
+    const recovery = await adapter.appendRecoveryEvent({
+        record: sample,
+        recoveryRunId: "policy-recovery-run",
+        phase: "ATTEMPT_STARTED",
+    });
+    assert.doesNotThrow(() => assertInsertAllowed(BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX, recovery.item));
+    assert.match(recovery.item._id, /^raw_[a-f0-9]{64}_recovery$/);
+    assert.equal(recovery.item.status, "RECOVERY_EVENT");
+});
+
+test("delivery receipt payloadHash uses the same canonical rawPayload bytes as the reservation", async () => {
+    const store = memoryStore();
+    const hashFn = async (value) => createHash("sha256").update(String(value), "utf8").digest("hex");
+    const adapter = createRawSourceOutboxAdapter({
+        getItemFn: store.getItem,
+        insertItemFn: store.insertItem,
+        hashFn,
+    });
+    await adapter.reserveEvent(sample);
+    const receipt = await adapter.markDelivered({
+        ...sample,
+        transport: { itemId: "sp-canonical-hash-001" },
+    });
+    const rawPayload = JSON.parse(sample.serialized).rawPayload;
+    assert.equal(
+        receipt.payloadHash,
+        createHash("sha256").update(serializeRawSourceEnvelope(rawPayload), "utf8").digest("hex")
+    );
 });
