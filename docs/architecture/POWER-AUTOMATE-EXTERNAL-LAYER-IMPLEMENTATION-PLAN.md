@@ -132,6 +132,33 @@ El conector SharePoint resolvió el esquema dinámico de PatchItem.item para cad
 
 **Gate de despliegue:** no crear ni activar PA-01..PA-05 hasta resolver la discrepancia de Result, decidir el valor Domain=rejected, certificar Indexed/EnforceUniqueValues y leer ACL por lista y principal. Los cuatro lists siguen vacíos.
 
+## 6. Backfill histórico — diseño requerido, implementación bloqueada
+
+El replay de RawSourceOutbox y el backfill histórico son procesos distintos. `rawSourceRecovery` solo reintenta reservas Outbox existentes; no reconstruye eventos Wix ausentes. No llamar a handlers de negocio para backfill: podrían volver a ejecutar proyecciones, reservas, pagos, notificaciones o efectos fiscales.
+
+### Contrato propuesto
+
+- Enumerar fuentes Wix existentes por dominio/colección con paginación y watermark; no recorrer colecciones ajenas al mapa canónico.
+- Construir una instantánea histórica por registro fuente, no fingir que se recibió un webhook antiguo. Usar `eventType=HISTORICAL_BACKFILL` y un `eventId` determinista con prefijo `BACKFILL:` basado en sourceSystem, sourceCollection, sourceRecordId y revisión/fecha fuente.
+- Conservar `sourceRecordId` y `sourceCollection` originales. No copiar ni inventar un eventId nativo; dejarlo explícito en el payload de auditoría como ausente/no disponible.
+- Resolver `occurredAt` únicamente desde fecha de evento nativa si la fuente la conserva; en caso contrario usar `createdDate`/`updatedDate` del registro y asignar `occurredAtSource=source_record_created_at` o `source_record_updated_at`. Sin timestamp fuente válido, excluir y reportar el registro.
+- Aplicar los mismos mappers minimizadores por dominio que usan los productores online. No incluir nombre, email, teléfono, dirección, datos de pago ni texto libre con PII. Nunca modificar el registro fuente.
+- Ejecutar primero un planner read-only que produzca manifest con source IDs, keys, timestamps/provenance, hashes, elegibles, duplicados y motivos de exclusión. No crear registros durante el plan.
+- Antes de cada append, consultar la clave determinista en Outbox y SharePoint. Duplicado existente = skip; nunca update ni overwrite. Exigir índice/unique físico de la clave Outbox antes de permitir concurrencia.
+- Separar los lotes por dominio y watermark; limitar tamaño, concurrencia, rate-limit y reintentos. Persistir manifest append-only y checkpoint por lote para reanudación.
+- Mantener el primer ciclo en `synthetic-qa`. La captura actual está disabled y el writer externo read-only; no habilitar producción ni reutilizar `qa_synthetic_local` como autorización de backfill productivo.
+- No proyectar reservas, pedidos, pagos, facturas, caja, fichajes ni libros fiscales durante el backfill. Solo Outbox y entrega/observación externa aprobada.
+
+### Gates antes de implementar o ejecutar
+
+1. Aprobar catálogo fuente→dominio y campos minimizados para las diez rutas.
+2. Acreditar idempotencia física (índices/unique) en RawSourceOutbox y las listas M365 correspondientes.
+3. Implementar planner dry-run y pruebas de estabilidad de eventId/hash, repetición, timestamps ausentes y PII.
+4. Aprobar explícitamente el modo de escritura y el lote; no inferir autorización a partir de que el planner encuentre registros.
+5. Ejecutar un lote sintético, leer de vuelta CMS y SharePoint y reconciliar claves/checksums antes de cualquier lote real.
+
+**Estado:** diseño documentado; backfill no implementado ni ejecutado. El booking demo af76060d-c8d4-4a7c-b7f6-c115692a0155 no se debe convertir en evento de negocio real; solo podría usarse como fixture QA claramente sintético.
+
 ## 6. Seguridad y ALM
 
 - PA: lectura de la biblioteca y escritura únicamente en listas técnicas aprobadas. Sin permisos para crear/modificar/eliminar archivos o carpetas.
