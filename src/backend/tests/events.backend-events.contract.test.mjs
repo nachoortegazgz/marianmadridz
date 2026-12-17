@@ -89,7 +89,8 @@ test("EVENTS-RAW-02 retries an event claim when an authorized synthetic capture 
   const claimStart = source.indexOf("async function _runClaimedWixEvent");
   const claimEnd = source.indexOf("\n// Wix Velo's documented module prefix", claimStart);
   const claimBody = source.slice(claimStart, claimEnd);
-  assert.match(claimBody, /CAPTURE_POLICY_BLOCKED_CODES/);
+  assert.match(claimBody, /CAPTURE_NON_RETRYABLE_CODES/);
+  assert.match(claimBody, /RAW_BOOKING_SOURCE_METADATA_INVALID/);
   assert.match(claimBody, /RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED/);
   assert.match(claimBody, /RAW_SOURCE_CAPTURE_MODE === "qa_synthetic_local"/);
   assert.match(claimBody, /CAPTURED_LOCAL/);
