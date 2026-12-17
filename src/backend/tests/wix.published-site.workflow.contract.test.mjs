@@ -13,6 +13,8 @@ test("published-site smoke is manual-only, anonymous and read-only", async () =>
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_TARGET: published/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
+    assert.match(workflow, /WIX_TPV_ENVIRONMENT: WIX_TEST_SITE/);
+    assert.match(workflow, /shared collections/);
     assert.match(workflow, /WIX_STORAGE_STATE_PATH: ""/);
     assert.match(workflow, /Enforce anonymous read-only published target/);
     assert.match(workflow, /test "\$WIX_TPV_TARGET" = "published"/);
@@ -37,7 +39,7 @@ test("published-site runtime summary tolerates incomplete smoke reports", async 
     }
 });
 
-test("Wix Preview Sandbox workflow is manual-only, read-only and supports an explicit URL override", async () => {
+test("Wix Test Site workflow is manual-only, read-only and supports an explicit URL override", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
