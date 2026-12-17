@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
 
-const reportPath = process.env.WIX_BOOKING_READONLY_REPORT || "wix-booking-preview-readonly-report.json";
+const reportPath = process.env.WIX_BOOKING_READONLY_REPORT || "marian-runtime-booking-readonly-report.json";
 const previewRootUrl = String(process.env.WIX_BOOKING_PREVIEW_ROOT_URL || "").trim();
 const simpleUrlOverride = String(process.env.WIX_BOOKING_SIMPLE_URL || "").trim();
 const dualUrlOverride = String(process.env.WIX_BOOKING_DUAL_URL || "").trim();
@@ -71,6 +71,18 @@ const report = {
         dualRouteFound: false,
     },
     cases: [],
+    qaCoverage: {
+        "QA-011": {
+            result: "NOT_REACHED",
+            catalogDiscovery: "NOT_VERIFIED_BY_UI_AVAILABILITY_PROBE",
+            dualAvailability: "NOT_REACHED",
+            fullDualLifecycleVerified: false,
+        },
+        "QA-012": {
+            result: "NOT_EXECUTED_READ_ONLY_SCOPE",
+            reason: "Concurrency, duplicate-submit, uncertain-timeout and Bookings/CMS recovery require a separate controlled write-capable QA run.",
+        },
+    },
     bookingSubmissionAttempted: false,
     bookingCreateRequestsObserved: 0,
     bookingWebModuleSubmitMessagesBlocked: 0,
@@ -90,6 +102,18 @@ function safeError(error) {
 }
 
 async function persistReport() {
+    const dualCase = report.cases.find((item) => item.qaId === "QA-011");
+    const dualAvailabilityPassed = report.discovery.result === "PASS" && dualCase?.result === "PASS";
+    report.qaCoverage["QA-011"] = {
+        result: dualAvailabilityPassed ? "PARTIAL_READ_ONLY_AVAILABILITY" : "INCOMPLETE_OR_NOT_REACHED",
+        catalogDiscovery: "NOT_VERIFIED_BY_UI_AVAILABILITY_PROBE",
+        dualAvailability: dualCase?.result || "NOT_REACHED",
+        fullDualLifecycleVerified: false,
+    };
+    report.qaCoverage["QA-012"] = {
+        result: "NOT_EXECUTED_READ_ONLY_SCOPE",
+        reason: "Concurrency, duplicate-submit, uncertain-timeout and Bookings/CMS recovery require a separate controlled write-capable QA run.",
+    };
     report.timestamp = new Date().toISOString();
     await writeFile(reportPath, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
 }
@@ -170,8 +194,8 @@ async function discoverRoutes(browser) {
             source: "explicit-inputs",
         };
         return [
-            { name: "simple", url: simpleOverride, expectedType: "simple" },
-            { name: "dual", url: dualOverride, expectedType: "dual" },
+            { name: "simple", qaId: "QA-010", url: simpleOverride, expectedType: "simple" },
+            { name: "dual", qaId: "QA-011", url: dualOverride, expectedType: "dual" },
         ];
     }
 
@@ -240,8 +264,8 @@ async function discoverRoutes(browser) {
         assert.notEqual(found.simple, found.dual, "BOOKING_SIMPLE_AND_DUAL_ROUTES_MUST_DIFFER");
 
         return [
-            { name: "simple", url: found.simple, expectedType: "simple" },
-            { name: "dual", url: found.dual, expectedType: "dual" },
+            { name: "simple", qaId: "QA-010", url: found.simple, expectedType: "simple" },
+            { name: "dual", qaId: "QA-011", url: found.dual, expectedType: "dual" },
         ];
     } finally {
         await context.close();
@@ -325,6 +349,7 @@ async function runCase(browser, testCase) {
             testCase.name.toUpperCase() + "_UNEXPECTED_BOOKING_CREATE_REQUEST");
 
         const result = {
+            qaId: testCase.qaId,
             name: testCase.name,
             result: "PASS",
             route: safeRoute(page.url()),
@@ -343,6 +368,7 @@ async function runCase(browser, testCase) {
     } catch (error) {
         await recordBlockedBookingMessages().catch(() => 0);
         report.cases.push({
+            qaId: testCase.qaId,
             name: testCase.name,
             result: "FAIL",
             route: safeRoute(page.url()),
