@@ -400,14 +400,14 @@ async function finalizeTpvZClose({
         await dispatchRawSourceBestEffort({
             eventId,
             eventKey: buildRawSourceEventKey({
-                sourceSystem: "tpv-cierres",
+                sourceSystem: "MARIAN_CASH",
                 sourceDomain: "cash",
                 eventId,
                 sourceRevision: "",
             }),
             eventType: "CIERRE_Z_COMPLETED",
             schemaVersion: "1.0.0",
-            sourceSystem: "tpv-cierres",
+            sourceSystem: "MARIAN_CASH",
             sourceDomain: "cash",
             sourceCollection: "HistoricoCierresZ",
             sourceRecordId: String(item.reportId || reportId),
