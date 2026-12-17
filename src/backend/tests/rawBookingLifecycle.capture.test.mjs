@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { captureRawBookingLifecycle } from "../exports/rawBookingLifecycle.js";
+import { dispatchRawSourceBestEffort } from "../exports/rawSourceDispatch.js";
 
 const BOOKING_ID = "11111111-1111-4111-8111-111111111111";
 const EVENT_ID = "22222222-2222-4222-8222-222222222222";
@@ -71,7 +72,12 @@ for (const [nativeType, rawType] of [
 test("RAW Bookings dispatch failure is returned as DISPATCH_FAILED and does not throw", async () => {
     const result = await captureRawBookingLifecycle(event(), {
         eventType: "BOOKING_CANCELED",
-        dispatch: async () => ({ status: "DISPATCH_FAILED", errorCode: "CMS_UNAVAILABLE" }),
+        dispatch: (input) => dispatchRawSourceBestEffort(input, {
+            writeEvent: async () => {
+                throw Object.assign(new Error("CMS unavailable"), { code: "CMS_UNAVAILABLE" });
+            },
+            log: { warn: () => undefined },
+        }),
     });
     assert.deepEqual(result, {
         status: "DISPATCH_FAILED",
