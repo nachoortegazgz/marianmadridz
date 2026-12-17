@@ -1,8 +1,8 @@
 import test from "node:test";import assert from "node:assert/strict";
 import {buildAeatAltaRecordXml} from "../aeatRecordBuilder.js";
 import {createCanonicalFiscalSnapshot} from "../aeatFiscalSnapshot.js";
-const issuer={_id:"CONFIG_SISTEMA_FISCAL",sourceCollection:"MapaStaff",recordType:"CONFIG_SISTEMA",taxId:"12345678Z",legalName:"EMISOR VALIDADO"};
-const sif={...issuer,sistemaInformaticoNombre:"MarianMadridSIF",idSistemaInformatico:"MM",verifactuVersion:"1.0.0",numeroInstalacion:"0001",tipoUsoPosibleSoloVerifactu:false,tipoUsoPosibleMultiOT:false,indicadorMultiplesOT:false};
+const issuer={source:"WIX_SECRETS_MANAGER",taxId:"12345678Z",legalName:"EMISOR VALIDADO",domicilioFiscal:"Zaragoza, España"};
+const sif={source:"WIX_SECRETS_MANAGER",taxId:"12345678Z",legalName:"EMISOR VALIDADO",sistemaInformaticoNombre:"MarianMadridSIF",idSistemaInformatico:"MM",verifactuVersion:"1.0.0",numeroInstalacion:"0001",tipoUsoPosibleSoloVerifactu:false,tipoUsoPosibleMultiOT:false,indicadorMultiplesOT:false,fechaInicioVerifactu:"2027-01-01"};
 const line={lineId:"L1",description:"Servicio",grossAmountCents:12100,discountGrossCents:0,advanceAppliedCents:0,taxableBaseCents:10000,taxQuotaCents:2100,vatRateBps:2100,tax:{taxCode:"01",regimeKey:"01",classification:"S1"}};
 function canonical(original=null,number="MM-001"){const source={type:original?"TPV_REFUND":"TPV_SALE",id:"SALE-1",sourceSystem:"TPV_TRANSACTIONS",serverResolved:true,operationCategory:"HAIRDRESSING",paymentReconciliation:{verified:true,currency:"EUR",amountCents:original?-12100:12100,evidenceType:"TPV_LEDGER",evidenceId:"SALE-1",transactionIds:["PAY-1"]},lines:[line]};return createCanonicalFiscalSnapshot({source,issuer,sifConfig:sif,invoice:{number,issueDate:"11-12-2026",description:"Servicio",fullInvoiceRequested:false,recipient:null},...(original?{originalInvoice:original}:{})});}
 const systemInfo={producerLegalName:"EMISOR VALIDADO",producerTaxId:"12345678Z",softwareName:"MarianMadridSIF",softwareId:"MM",version:"1.0.0",installationNumber:"0001",verifactuOnlyUse:"N",multiTaxpayerUse:"N",multipleTaxpayersIndicator:"N"};
