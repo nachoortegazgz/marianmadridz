@@ -6,6 +6,7 @@ import { writeRawSourceEventCore } from "../exports/rawSourceWriterCore.js";
 const event = (overrides = {}) => ({
   eventId: "evt-route-parity-001",
   eventType: "TPV_SALE_RECORDED",
+  environment: "synthetic-qa",
   sourceSystem: "WIX_TPV",
   sourceDomain: "tpv",
   sourceRecordId: "tpv-001",
