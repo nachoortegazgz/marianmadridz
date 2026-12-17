@@ -65,7 +65,7 @@
 ## Nivel 2 — Duplicidad y lógica paralela
 
 - [ ] **2.1 Serializadores deterministas:** REVISAR equivalencia de bytes, tipos, ciclos y claves; no unificar hasta definir contrato de canonicalización y compatibilidad histórica de hashes.
-- [ ] **2.2 Configuración fiscal: ABIERTA.** `eventLog.js` y `fiscalAggregator.web.js` leen `MapaStaff::CONFIG_SISTEMA_FISCAL`, pero `events.js::_getEmisorFiscal` sigue leyendo `SECRETS.FISCAL_NIF_EMISOR`; `cajas.web.js` también conserva consumidor legacy. No retirar el secreto. Próximo cambio: extraer resolver canónico compartido, migrar `events.js` y probar sus ocho handlers antes de retirar el último uso.
+- [x] **2.2 Configuración fiscal — migración de código en rama.** `eventLog.js`, `fiscalAggregator.web.js` y `events.js` delegan en `getFiscalIssuerConfig` / `MM_FISCAL_ISSUER_CONFIG`; desaparecen las lecturas ejecutables CMS y del secreto escalar en esos consumidores. `cajas.web.js` no contiene referencia ejecutable. Pendiente: CI, pruebas runtime de los handlers y aceptación del secreto real Wix. No borrar el secreto externo sin auditoría de custodia.
 - [ ] **2.3 Fechas Madrid/AEAT:** PARCIAL. Capa 0 ya usa `formatToParts`; localizar cálculos manuales restantes y migrar con tests DST y compatibilidad de formatos.
 - [x] **2.4 Dinero:** PARCIALMENTE CERRADO EN MAIN. `parseFiniteNumber`, `toMinorUnitsExact` y `roundMoney` se consolidaron; persistencia EUR decimal e históricos se mantienen. No cambiar esquema físico a minor units sin migración coordinada.
 - [ ] **2.5 Caché de secretos:** REVISAR TTL y políticas de invalidación. No unificar hasta confirmar todos los consumidores y semántica de rotación.

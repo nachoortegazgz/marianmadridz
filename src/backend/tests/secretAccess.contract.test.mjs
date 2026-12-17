@@ -8,8 +8,9 @@ test("SECRET-FISCAL-01 issuer NIF cache is populated only after a successful sec
     const end = source.indexOf("// EVENT STRUCTURE VALIDATION", start);
     assert.ok(start >= 0 && end > start);
     const body = source.slice(start, end);
-    assert.match(body, /await getSecretValue\(SECRETS\.FISCAL_NIF_EMISOR\)/);
-    assert.match(body, /nifEmisor:\s*normalizedNif/);
+    assert.match(body, /await getFiscalIssuerConfig\("wix-event-fiscal-issuer"\)/);
+    assert.match(body, /nifEmisor:\s*issuer\.taxId/);
+    assert.match(body, /issuerLegalName:\s*issuer\.legalName/);
     assert.doesNotMatch(body, /catch\s*\(/);
     assert.doesNotMatch(body, /nifEmisor:\s*["']{2}/);
 });

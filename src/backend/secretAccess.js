@@ -11,6 +11,7 @@ import { secrets } from "@wix/secrets";
 import { auth } from "@wix/essentials";
 import { isValidNifOrEuVat } from "backend/validation";
 import { SECRETS } from "backend/mmSecrets";
+import { SDK_CONFIG } from "backend/internalConfig";
 
 const elevatedGetSecretValue = auth.elevate(secrets.getSecretValue);
 
@@ -48,7 +49,7 @@ export async function getSecretValue(name) {
 }
 
 
-const FISCAL_CONFIG_CACHE_TTL_MS = 30_000;
+const FISCAL_SYSTEM_CACHE_TTL_MS = SDK_CONFIG.SECURITY.SECRET_CACHE_TTL_MS;
 
 function fiscalConfigError(code, traceId) {
     const error = new Error(code);
@@ -124,7 +125,7 @@ function normalizeFiscalIssuerConfig(raw, traceId) {
     return Object.freeze({ issuer, sifConfig, series: Object.freeze({ F1: series.F1.trim(), F2: series.F2.trim() }) });
 }
 
-export function createFiscalIssuerConfigReader({ readSecret = getSecretValue, now = Date.now, ttlMs = FISCAL_CONFIG_CACHE_TTL_MS } = {}) {
+export function createFiscalIssuerConfigReader({ readSecret = getSecretValue, now = Date.now, ttlMs = FISCAL_SYSTEM_CACHE_TTL_MS } = {}) {
     let cached = null;
     let expiresAt = 0;
     return async function getFiscalIssuerConfig(traceId) {

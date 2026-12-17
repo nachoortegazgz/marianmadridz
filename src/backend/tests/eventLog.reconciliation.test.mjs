@@ -72,56 +72,11 @@ test("EVENTLOG-RECT-01 only referenced RECT cancellation records bypass eCommerc
 });
 
 
-test("EVENTLOG-FISCAL-CONFIG-01 missing SIF configuration fails closed", () => {
-  assert.throws(
-    () => eventLogTest.buildFiscalSystemConfig(null),
-    /FISCAL_CONFIG_MISSING/,
-  );
-  assert.throws(
-    () => eventLogTest.buildFiscalSystemConfig({
-      _id: "wrong-singleton-id",
-      recordType: "CONFIG_SISTEMA",
-    }),
-    /FISCAL_CONFIG_MISSING/,
-  );
-  assert.throws(
-    () => eventLogTest.buildFiscalSystemConfig({
-      _id: "CONFIG_SISTEMA_FISCAL",
-      recordType: "CONFIG_SISTEMA",
-      taxId: "B12345674",
-      legalName: "Titular de prueba",
-      verifactuVersion: "1.0",
-    }),
-    /FISCAL_CONFIG_INCOMPLETE/,
-  );
-});
-
-test("EVENTLOG-FISCAL-CONFIG-03 rejects a tax id with invalid checksum", () => {
-  assert.throws(
-    () => eventLogTest.buildFiscalSystemConfig({
-      _id: "CONFIG_SISTEMA_FISCAL",
-      recordType: "CONFIG_SISTEMA",
-      sistemaInformaticoNombre: "SIF de prueba",
-      idSistemaInformatico: "PRODUCER-001",
-      verifactuVersion: "1.0.0",
-      numeroInstalacion: "1",
-      tipoUsoPosibleSoloVerifactu: false,
-      tipoUsoPosibleMultiOT: true,
-      indicadorMultiplesOT: true,
-      taxId: "X1234567X",
-      legalName: "Titular de prueba",
-      fechaInicioVerifactu: "2027-07-01",
-    }),
-    /FISCAL_CONFIG_INVALID_TAX_ID/
-  );
-});
-
-test("EVENTLOG-FISCAL-CONFIG-02 only complete explicit SIF configuration is accepted", () => {
+test("EVENTLOG-FISCAL-CONFIG-01 maps only validated canonical SIF secret data", () => {
   const config = eventLogTest.buildFiscalSystemConfig({
-    _id: "CONFIG_SISTEMA_FISCAL",
-    recordType: "CONFIG_SISTEMA",
+    source: "WIX_SECRETS_MANAGER",
     sistemaInformaticoNombre: "SIF de prueba",
-    idSistemaInformatico: "PRODUCER-001",
+    idSistemaInformatico: "MM",
     verifactuVersion: "1.0.0",
     numeroInstalacion: "1",
     tipoUsoPosibleSoloVerifactu: false,
@@ -133,7 +88,7 @@ test("EVENTLOG-FISCAL-CONFIG-02 only complete explicit SIF configuration is acce
   });
   assert.deepEqual(config, {
     sistemaInformaticoNombre: "SIF de prueba",
-    idSistemaInformatico: "PRODUCER-001",
+    idSistemaInformatico: "MM",
     version: "1.0.0",
     numeroInstalacion: "1",
     tipoUsoPosibleSoloVerifactu: "N",
@@ -144,4 +99,6 @@ test("EVENTLOG-FISCAL-CONFIG-02 only complete explicit SIF configuration is acce
     fechaInicioVerifactu: "2027-07-01",
   });
   assert.equal(Object.isFrozen(config), true);
+  assert.throws(() => eventLogTest.buildFiscalSystemConfig(null), /FISCAL_CONFIG_MISSING/);
+  assert.throws(() => eventLogTest.buildFiscalSystemConfig({ source: "MAPA_STAFF" }), /FISCAL_CONFIG_MISSING/);
 });

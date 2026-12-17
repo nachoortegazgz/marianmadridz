@@ -569,7 +569,12 @@ test("EVENT-PAYMENT-09 official Wix eCommerce paid event appends WIX_PAYMENTS le
   seedCajaPrincipal();
 
   const secretState = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: "mock-secret" });
-  secretState._map.FISCAL_NIF_EMISOR = "B12345674";
+  secretState._map.MM_FISCAL_ISSUER_CONFIG = JSON.stringify({
+    nifEmisor: "B12345674", razonSocial: "Titular sintético de pruebas", domicilioFiscal: "Zaragoza, España",
+    softwareName: "MarianMadridSIF", softwareVersion: "TEST-ONLY-1.0", softwareId: "MM", installationNumber: "TEST-1",
+    verifactuOnlyUse: false, multiTaxpayerUse: true, multipleTaxpayersIndicator: true,
+    fechaInicioVerifactu: "2027-07-01", series: { F1: "F1", F2: "F2" },
+  });
 
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MAPA_STAFF, [
     syntheticFiscalSystemConfig(),

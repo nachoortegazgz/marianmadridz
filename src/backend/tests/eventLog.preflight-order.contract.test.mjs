@@ -16,6 +16,8 @@ test("FISCAL-PREFLIGHT-01 validates SIF configuration before auxiliary third-par
   const lockAcquire = writer.indexOf("const ledgerLock = await acquireFiscalLedgerLock(traceId);");
 
   assert.ok(configRead >= 0, "canonical SIF preflight exists");
+  assert.match(source, /getFiscalIssuerConfig\(traceId\)/);
+  assert.doesNotMatch(source, /dalQuery\(MAPA_STAFF_COL\)[\s\S]{0,800}CONFIG_SISTEMA/);
   assert.ok(thirdPartyUpsert > configRead, "third-party creation must follow successful SIF validation");
   assert.ok(lockAcquire > thirdPartyUpsert, "ledger lock and financial writes remain after preflight and third-party resolution");
   const executableUpserts = [...writer.matchAll(/^\s*const thirdParty = await _upsertMapaStaff\(\{/gm)];
