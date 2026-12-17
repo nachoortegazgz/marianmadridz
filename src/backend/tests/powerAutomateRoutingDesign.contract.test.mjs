@@ -20,7 +20,9 @@ test("Power Automate design documents match all ten canonical Wix RAW routes", a
       sourceDomain,
       occurredAt: "2026-12-15T10:00:00Z",
     });
-    const pattern = sourceDomain === "labor"\n      ? "07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM"\n      : route.replace("/2026/12", "/AAAA/MM");
+    const pattern = sourceDomain === "labor"
+      ? "07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM"
+      : route.replace("/2026/12", "/AAAA/MM");
     assert.ok(routeDocs.includes(pattern), sourceDomain + " route missing from PA design: " + pattern);
   }
 
