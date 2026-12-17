@@ -15,13 +15,13 @@ test("canonical RAW provisioner creates all ten router destinations for both QA 
   const domains = getRawSourceRouteDomains();
   assert.equal(domains.length, 10);
   const months = [
-    { occurredAt: "2026-12-15T10:00:00Z", suffix: "/2026/12" },
-    { occurredAt: "2027-01-15T10:00:00Z", suffix: "/2027/01" },
+    { occurredAt: "2026-12-15T10:00:00Z", suffix: "/2026/12", laborSuffix: "/2026/Registros_Horarios_Mensuales/12" },
+    { occurredAt: "2027-01-15T10:00:00Z", suffix: "/2027/01", laborSuffix: "/2027/Registros_Horarios_Mensuales/01" },
   ];
   for (const month of months) {
     for (const sourceDomain of domains) {
       const path = resolveRawSourceMonthPath({ sourceDomain, occurredAt: month.occurredAt });
-      assert.ok(path.endsWith(month.suffix), `${sourceDomain} month partition mismatch`);
+      assert.ok(path.endsWith(sourceDomain === "labor" ? month.laborSuffix : month.suffix), `${sourceDomain} month partition mismatch`);
       const [functionalRoot, ...segments] = path.split("/");
       assert.ok(script.includes(`'${functionalRoot}'`), `missing functional root ${functionalRoot}`);
       for (const segment of segments) {
