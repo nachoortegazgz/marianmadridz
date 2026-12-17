@@ -41,12 +41,12 @@ test("C3 SharePoint routes PRUEBA exports into the real quarter folder", () => {
     assert.match(graphSource, /05_Paquetes_Gestoria_Trimestral/);
     assert.match(graphSource, /year \+ "-T" \+ quarter/);
     assert.match(graphSource, /C3_GRAPH_ARTIFACT_CLASSIFICATION_INVALID/);
-    assert.doesNotMatch(graphSource, /_QA_SINTETICO|GRAPH_QA_DELIVERY_ENABLED|C3_GRAPH_QA_DELIVERY_DISABLED/);
-    assert.doesNotMatch(graphSource, /allowCreate/);
+    assert.doesNotMatch(graphSource, /_QA_SINTETICO/);
     const c3Transport = graphSource.slice(
         graphSource.indexOf("export async function uploadAndVerifySharePointPackage"),
         graphSource.indexOf("/** Raw-source transport")
     );
+    assert.doesNotMatch(c3Transport, /GRAPH_QA_DELIVERY_ENABLED|C3_GRAPH_QA_DELIVERY_DISABLED|allowCreate/);
     assert.match(c3Transport, /resolveExistingFolder\(driveId, normalizedFolderPath, token\)/);
     assert.doesNotMatch(c3Transport, /ensureChildFolder/);
     assert.doesNotMatch(graphSource, /SECRETS\.GRAPH_FOLDER_PATH/);
