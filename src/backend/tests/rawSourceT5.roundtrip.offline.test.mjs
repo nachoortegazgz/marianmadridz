@@ -194,17 +194,33 @@ test("T5 unified synthetic RAW -> Graph create-only -> parity SHA-256 read-back 
 });
 
 test("T5 canonical router exposes all ten domains and maps them below the isolated QA root", () => {
+  const expectedDomains = [
+    "bookings", "orders", "payments", "tpv", "cash",
+    "invoices", "refunds", "inventory", "labor", "documents",
+  ];
+  const expectedPrefixes = {
+    bookings: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/",
+    orders: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/",
+    payments: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones/",
+    tpv: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/04_TPV/",
+    cash: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/",
+    invoices: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas/",
+    refunds: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos/",
+    inventory: "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/",
+    labor: "07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/2026/Registros_Horarios_Mensuales/",
+    documents: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/",
+  };
   const domains = getRawSourceRouteDomains();
-  assert.equal(domains.length, 10);
-  const routes = domains.map((sourceDomain) => resolveRawSourceMonthPath({
-    sourceDomain, occurredAt: "2026-12-15T10:00:00.000Z",
-  }));
-  assert.ok(routes.some((path) => path.includes("/03_Pagos_Transacciones/")));
-  assert.ok(routes.some((path) => path.includes("/04_TPV/")));
-  assert.ok(routes.some((path) => path.includes("/07_Facturas/")));
-  assert.ok(routes.some((path) => path.includes("/08_Documentos/")));
-  assert.ok(routes.some((path) => path.startsWith("06_Inventario_y_Stock/")));
-  assert.ok(routes.some((path) => path.startsWith("07_Laboral_RD8_2019/")));
+  assert.deepEqual(domains, expectedDomains);
+  const routes = Object.fromEntries(domains.map((sourceDomain) => [sourceDomain,
+    resolveRawSourceMonthPath({
+      sourceDomain, occurredAt: "2026-12-15T10:00:00.000Z",
+    }),
+  ]));
+  for (const domain of expectedDomains) {
+    assert.ok(routes[domain].startsWith(expectedPrefixes[domain]), domain + ": " + routes[domain]);
+    assert.match(routes[domain], /\\/2026\\/12$/);
+  }
   for (const path of routes) {
     assert.ok(
       path.startsWith("08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/") ||
