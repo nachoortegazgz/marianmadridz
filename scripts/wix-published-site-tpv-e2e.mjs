@@ -631,11 +631,10 @@ async function runQa001NonStaff(browserInstance) {
 async function run() {
     const startUrl = configuredRuntimeUrl;
     assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
-    report.environment = process.env.WIX_TPV_ENVIRONMENT ||
-        (runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE");
-    report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
-        (runtimeTarget === "preview" ? "SHARED_COLLECTIONS_WITH_PUBLISHED" :
-            qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED");
+    report.environment = runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE";
+    report.dataEnvironment = runtimeTarget === "preview"
+        ? "SHARED_COLLECTIONS_WITH_PUBLISHED"
+        : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({
