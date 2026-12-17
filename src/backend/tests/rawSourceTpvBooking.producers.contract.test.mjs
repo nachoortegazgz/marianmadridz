@@ -2,8 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dispatchRawSourceBestEffort } from "../exports/rawSourceDispatch.js";
+import { resolveTpvSaleOccurredAt } from "../tpv/rawTpvTimestamp.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("TPV occurrence timestamp resolver rejects missing and invalid source time without fallback", () => {
+  assert.equal(resolveTpvSaleOccurredAt(undefined), null);
+  assert.equal(resolveTpvSaleOccurredAt(null), null);
+  assert.equal(resolveTpvSaleOccurredAt(""), null);
+  assert.equal(resolveTpvSaleOccurredAt("not-a-date"), null);
+  assert.equal(resolveTpvSaleOccurredAt("2026-12-14"), null);
+  assert.equal(resolveTpvSaleOccurredAt(new Date("invalid")), null);
+  assert.equal(resolveTpvSaleOccurredAt("2026-12-14T22:30:00.123+01:00"), "2026-12-14T21:30:00.123Z");
+  assert.equal(resolveTpvSaleOccurredAt(new Date("2026-12-14T21:30:00.123Z")), "2026-12-14T21:30:00.123Z");
+});
 
 test("TPV producer dispatches only a new fully paid confirmed native order", async () => {
   const source = await read("../tpv/tpvVentas.web.js");
@@ -16,6 +28,9 @@ test("TPV producer dispatches only a new fully paid confirmed native order", asy
   assert.match(source, /sourceSystem: "tpv-native"/);
   assert.match(source, /sourceDomain: "tpv"/);
   assert.match(source, /sourceCollection: "TransaccionesTPV"/);
+  assert.match(source, /const occurredAt = resolveTpvSaleOccurredAt\(saved\.createdAt\)/);
+  assert.match(source, /if \(occurredAt\) \{[\s\S]*?occurredAt,[\s\S]*?\} else \{[\s\S]*?TPV_SOURCE_TIMESTAMP_INVALID/);
+  assert.doesNotMatch(source, /saved\.createdAt \|\| Date\.now\(\)/);
   for (const field of ["transaccionId", "nativeOrderId", "cajaSessionId", "lineCount", "subtotalMinor", "taxMinor", "totalMinor", "paymentMethod", "status", "traceId"]) {
     assert.match(source, new RegExp("\\b" + field + "\\s*:"));
   }
