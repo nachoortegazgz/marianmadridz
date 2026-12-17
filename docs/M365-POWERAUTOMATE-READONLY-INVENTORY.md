@@ -27,7 +27,13 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 El informe JSON contiene únicamente metadatos permitidos y un bloque `Safety` que declara explícitamente que no se exportaron definiciones/secretos ni se cambiaron estados, conexiones o permisos. Guardar el artefacto en la ubicación de auditoría aprobada; no subir exportaciones de definición de flujo ni secretos al repositorio.
 
-## Contrato de conciliación con la biblioteca actual (17-12-2026)\n\nComparar cada definición exportada con `docs/architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md` v1.2. La biblioteca canónica no contiene `_QA_SINTETICO`; no permitir creación de carpetas ni acciones Create/Update/Move/Delete file. La ruta laboral es `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`. Las ocho rutas operativas restantes se agrupan bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`; inventario está bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.\n\nPA-01 puede validar la ruta y observar propiedades, pero no deducir `occurredAt`, `eventKey` ni `contentChecksum` desde el trigger properties-only salvo que el writer los exponga mediante metadatos certificados. PA-02 necesita un endpoint Wix autenticado GET-only para conciliar RawSourceOutbox. Si ese endpoint no existe, el resultado debe etiquetarse `SHAREPOINT_OBSERVATION_ONLY`, nunca como conciliación Wix↔SharePoint completa.\n\n## Procedimiento de auditoría PA-01…PA-05
+## Contrato de conciliación con la biblioteca actual (17-12-2026)
+
+Comparar cada definición exportada con `docs/architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md` v1.2. La biblioteca canónica no contiene `_QA_SINTETICO`; no permitir creación de carpetas ni acciones Create/Update/Move/Delete file. La ruta laboral es `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`. Las ocho rutas operativas restantes se agrupan bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`; inventario está bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.
+
+PA-01 puede validar la ruta y observar propiedades, pero no deducir `occurredAt`, `eventKey` ni `contentChecksum` desde el trigger properties-only salvo que el writer los exponga mediante metadatos certificados. PA-02 necesita un endpoint Wix autenticado GET-only para conciliar RawSourceOutbox. Si ese endpoint no existe, el resultado debe etiquetarse `SHAREPOINT_OBSERVATION_ONLY`, nunca como conciliación Wix↔SharePoint completa.
+
+## Procedimiento de auditoría PA-01…PA-05
 
 1. Ejecutar el inventario y conservar el JSON.
 2. Identificar propietario, co-propietarios y estado de cada flujo, especialmente `Wix Fiscal España` y `Gestor Wix Microsoft`.
