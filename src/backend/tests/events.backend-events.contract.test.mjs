@@ -63,7 +63,7 @@ test("EVENTS-MONEY-01 booking and refund projections use strict decimal and mino
 
 test("EVENTS-RAW-01 captures every native Bookings lifecycle transition without using the CMS marker as a capture skip", () => {
   const claimStart = source.indexOf("async function _runClaimedWixEvent");
-  const claimEnd = source.indexOf("\\n// Wix Velo's documented module prefix", claimStart);
+  const claimEnd = source.indexOf("\n// Wix Velo's documented module prefix", claimStart);
   const claimBody = source.slice(claimStart, claimEnd);
   assert.match(claimBody, /"BOOKING_CREATED"/);
   assert.match(claimBody, /"BOOKING_CONFIRMED"/);
