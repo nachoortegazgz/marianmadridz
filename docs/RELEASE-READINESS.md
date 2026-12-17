@@ -66,3 +66,12 @@ A separate manual workflow `.github/workflows/m365-sharepoint-qa-provision.yml` 
 ## TPV identity transport vs authorization — implementation under validation
 
 The USER/MEMBER implementation is being reapplied on a linear branch after the original PR history was rejected by the full-history secret-scanning policy. `Permissions.Anyone` is used only as transport; backend guards must resolve an exact CONNECTED Bookings Staff identity (USER by wixUserId; MEMBER by memberId + contactId), reject ambiguous mappings, and reserve manager actions for the Marian manager role. Offline tests do not establish Wix Runtime identity behavior. Keep the TPV writer and fiscal gates disabled until authenticated USER and MEMBER Preview tests pass.
+
+
+## Updated M365 and TPV gates — 2026-12-17
+
+- PR #1423 merged (`19f2b691eb5bbb94a037ac472d377284c00faec3`): protected manual QA folder provisioning workflow is present. It has not been dispatched. Configure the `m365-qa-provision` Environment, required reviewers and app/certificate secrets before running it.
+- PR #1425 merged (`c63b4a0d49dc4844ea795af9ba3977ab9943b712`): USER/MEMBER transport and backend staff authorization are implemented. Exact PR HEAD passed Backend offline quality gates, Documentation quality and Secret scanning. Authenticated Wix Preview/Runtime tests remain mandatory.
+- Delegated SharePoint permission metadata readback found explicit `write` entries on roots 01–04 and 06, but not on 05, 07 or 08. Principals were not exposed in the connector response; effective per-user ACL and app-only Wix grant remain unverified. No ACL changes were made.
+- Power Automate flows PA-01…PA-05 remain uninspected and unchanged; there is no connected Power Automate management/action surface in this session. Do not claim flow deployment or activation.
+- **Release remains NO-GO.** No physical QA folder provisioning, Wix Runtime acceptance, RAW delivery, fiscal writer activation or production cutover has occurred.
