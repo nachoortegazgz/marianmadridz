@@ -70,6 +70,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.match(attribution, /const subjectId = _safeString\(tokenInfo\?\.subjectId\)/);
     assert.match(attribution, /const operatorId = "WIX_" \+ subjectType \+ ":" \+ subjectId/);
     assert.match(attribution, /memberId: subjectType === "MEMBER" \? subjectId : null/);
+    assert.match(attribution, /wixUserId: subjectType === "USER" \? subjectId : null/);
     assert.match(attribution, /rolWebsite: null/);
     assert.match(attribution, /isCollaborator: null/);
     assert.match(attribution, /identityResolved = tokenInfo\?\.active === true/);
@@ -82,7 +83,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.doesNotMatch(operatorContext, /TPV_OPERATOR_CONTEXT_UNAVAILABLE|throw new Error/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.match(operatorContext, /import \{ listStaff \} from "backend\/staff"/);
-    assert.match(operatorContext, /directory\.filter\(\(staff\) => staff\.memberId === memberId\)/);
+    assert.match(operatorContext, /identityType === "MEMBER"[\s\S]*?staff\.memberId === subjectId[\s\S]*?staff\.wixUserId === subjectId/);
     assert.doesNotMatch(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF|queryItems|wql\.eq/);
     assert.match(operatorContext, /operatorResourceId: null/);
     assert.doesNotMatch(operatorContext, /rolWebsite.*===|rolBookings.*===|requireCajero/);
@@ -118,7 +119,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.match(sales, /saleReady: saleReadinessBlockers\.length === 0/);
 });
 
-test("TPV WebMethods authenticate Wix identity without role authorization and preserve session lifecycle invariants", async () => {
+test("TPV WebMethods admit USER MEMBER transport and enforce staff context while preserving session lifecycle invariants", async () => {
     const [security, cash, sales, movements, closures, repository] = await Promise.all([
         source("security.js"),
         source("tpv/tpvCaja.web.js"),
@@ -129,17 +130,19 @@ test("TPV WebMethods authenticate Wix identity without role authorization and pr
     ]);
 
     const memberGuardStart = security.indexOf("export async function getTpvIdentityContext");
-    const memberGuardEnd = security.indexOf("\nexport async function requireCajero", memberGuardStart);
+    const memberGuardEnd = security.indexOf("\nasync function _resolveTpvStaffCollaboratorContext", memberGuardStart);
     const memberGuard = security.slice(memberGuardStart, memberGuardEnd);
     assert.match(memberGuard, /auth\.getTokenInfo\(\)/);
     assert.match(memberGuard, /identityResolved = tokenInfo\?\.active === true/);
-    assert.doesNotMatch(memberGuard, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
+    assert.doesNotMatch(memberGuard, /getMyStaffContext|ALLOWED_STAFF_ROLES|roleWebsite|requireTpvStaffCollaboratorAccess/);
+    assert.match(security, /export async function requireTpvStaffCollaboratorAccess/);
+    assert.match(security, /export async function requireTpvMarianManager/);
     assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
 
 
     for (const writer of [cash, closures, movements]) {
-        assert.match(writer, /Permissions\.SiteMember/);
-        assert.doesNotMatch(writer, /Permissions\.Admin/);
+        assert.match(writer, /Permissions\.Anyone/);
+        assert.doesNotMatch(writer, /Permissions\.(?:SiteMember|Admin)/);
         assert.match(writer, /resolveTpvContext\(traceId\)/);
     }
     const movementWriter = movements.slice(
