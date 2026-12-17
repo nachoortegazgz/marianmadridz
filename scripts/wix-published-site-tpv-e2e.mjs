@@ -153,7 +153,7 @@ const report = {
     openingCashMinor,
     testRunId,
     commitSha,
-    runtimeTarget: runtimeTarget === "preview" ? "WIX_TEST_SITE_SHARED_COLLECTIONS" : "PUBLISHED_SITE"
+    runtimeTarget: runtimeTarget === "preview" ? "WIX_TEST_SITE_SHARED_COLLECTIONS" : "PUBLISHED_SITE",
     recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
