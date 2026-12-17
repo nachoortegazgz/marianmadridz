@@ -141,7 +141,7 @@ function _systemXml(system) {
         "multiTaxpayerUse", "multipleTaxpayersIndicator", "fechaInicioVerifactu",
     ], "systemInfo");
     if (system.fechaInicioVerifactu !== undefined &&
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(_text(system.fechaInicioVerifactu, "systemInfo.fechaInicioVerifactu", 10))) {
+        !/^\d{4}-\d{2}-\d{2}$/.test(_text(system.fechaInicioVerifactu, "systemInfo.fechaInicioVerifactu", 10))) {
         throw new TypeError("AEAT_RECORD_SIF_START_DATE_INVALID");
     }
     const id = _text(system.softwareId, "systemInfo.softwareId", 2);
