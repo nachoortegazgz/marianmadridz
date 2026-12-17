@@ -9,8 +9,7 @@ const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
 const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
 const CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B";
-const SYNTHETIC_QA_ROOT = "_QA_SINTETICO";
-const RAW_QA_LIBRARY_NAME = TARGET_LIBRARY_NAME;
+const RAW_LIBRARY_NAME = TARGET_LIBRARY_NAME;
 
 export function isCanonicalSharePointTarget(siteId, driveId) {
     return typeof siteId === "string" && typeof driveId === "string" &&
@@ -21,16 +20,20 @@ function assertCanonicalSharePointTarget(siteId, driveId, errorCode) {
     if (!isCanonicalSharePointTarget(siteId, driveId)) throw fail(errorCode);
 }
 
-function syntheticQaPath(relativePath) {
+function canonicalRawPath(relativePath) {
     const segments = String(relativePath || "").split("/").filter(Boolean);
-    if (segments.length < 2) throw fail("RAW_GRAPH_PATH_INVALID");
-    return [segments[0], SYNTHETIC_QA_ROOT, ...segments.slice(1)].join("/");
+    if (segments.length < 2 || segments.some((part) =>
+        part === "." || part === ".." || part.includes("\\") ||
+        part.includes(":") || /[\u0000-\u001f]/.test(part)
+    )) throw fail("RAW_GRAPH_PATH_INVALID");
+    return segments.join("/");
 }
-const RAW_QA_ALLOWED_PATHS = Object.freeze([
-    "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/",
-    "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/",
-    "07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/",
-]);
+
+function isAllowedRawFolderPath(folderPath) {
+    return /^08_Auditoria_y_Trazabilidad\/01_Fuentes_Atomicas_Raw\/(?:01_Reservas|02_Pedidos|03_Pagos_Transacciones|04_TPV|05_Caja_Movimientos|06_Devoluciones_Reembolsos|07_Facturas|08_Documentos)\/\d{4}\/(?:0[1-9]|1[0-2])$/.test(folderPath) ||
+        /^06_Inventario_y_Stock\/03_Fuentes_Atomicas_Raw\/Movimientos_Fuente\/\d{4}\/(?:0[1-9]|1[0-2])$/.test(folderPath) ||
+        /^07_Laboral_RD8_2019\/\d{4}\/Registros_Horarios_Mensuales\/(?:0[1-9]|1[0-2])$/.test(folderPath);
+}
 
 /** Checks secret presence and canonical destination without returning secret values. */
 export async function getSharePointConfigurationStatus() {
@@ -201,10 +204,9 @@ function validateRawParityPath(relativePath) {
         part.includes("\\") || part.includes(":") || /[\u0000-\u001f]/.test(part))) {
         throw fail("RAW_GRAPH_PARITY_PATH_INVALID");
     }
-    if (!RAW_QA_ALLOWED_PATHS.some((prefix) => relativePath.startsWith(prefix))) {
+    if (parts.length < 2 || !isAllowedRawFolderPath(parts.slice(0, -1).join("/"))) {
         throw fail("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST");
     }
-    if (parts.length < 2) throw fail("RAW_GRAPH_PARITY_PATH_INVALID");
     return { folderPath: parts.slice(0, -1).join("/"), fileName: parts[parts.length - 1] };
 }
 
@@ -286,7 +288,7 @@ export async function verifySharePointDriveItemParity(
     try {
         folderId = await resolveFolder(
             credentials.driveId,
-            syntheticQaPath(path.folderPath),
+            canonicalRawPath(path.folderPath),
             token
         );
         if (!folderId) {
@@ -539,11 +541,12 @@ export async function uploadAndVerifyRawSourceArtifact(artifact, deps = {}) {
         part.includes(":") || /[\u0000-\u001f]/.test(part)
     )) throw fail("RAW_GRAPH_PATH_INVALID");
     const normalizedPath = segments.join("/");
-    if (!RAW_QA_ALLOWED_PATHS.some((prefix) => normalizedPath.startsWith(prefix))) {
+    if (!RAW_CANONICAL_ALLOWED_PATHS.some((prefix) => normalizedPath.startsWith(prefix))) {
         throw fail("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST");
     }
-    const qaRelativePath = syntheticQaPath(normalizedPath);
-    const relativePath = [qaRelativePath, artifact.fileName].join("/");
+    const canonicalRelativePath = canonicalRawPath(normalizedPath);
+    if (!isAllowedRawFolderPath(canonicalRelativePath)) throw fail("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST");
+    const relativePath = [canonicalRelativePath, artifact.fileName].join("/");
 
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         getSecret(SECRETS.GRAPH_TENANT_ID),
@@ -604,10 +607,10 @@ export async function uploadAndVerifyRawSourceArtifact(artifact, deps = {}) {
         "RAW_GRAPH_SITE_ACCESS_DENIED"
     );
     const selected = (Array.isArray(drives.body?.value) ? drives.body.value : [])
-        .find((drive) => drive?.id === driveId && drive?.name === RAW_QA_LIBRARY_NAME);
+        .find((drive) => drive?.id === driveId && drive?.name === RAW_LIBRARY_NAME);
     if (!selected) throw fail("RAW_GRAPH_QA_DRIVE_SITE_MISMATCH");
 
-    await resolveExistingFolder(driveId, qaRelativePath, token, rawGraphRequest);
+    await resolveExistingFolder(driveId, canonicalRelativePath, token, rawGraphRequest);
     const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodePath(relativePath);
     let upload;
     let item;
@@ -745,13 +748,14 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
         part.includes(":") || /[\u0000-\u001f]/.test(part)
     )) throw fail("RAW_GRAPH_PATH_INVALID");
     const normalizedPath = segments.join("/");
-    if (!RAW_QA_ALLOWED_PATHS.some((prefix) => normalizedPath.startsWith(prefix))) {
+    if (!isAllowedRawFolderPath(normalizedPath)) {
         throw fail("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST");
     }
     const expectedChecksum = await hashSHA256Bytes(bytes);
     if (expectedChecksum !== artifact.contentChecksum) throw fail("RAW_GRAPH_BINARY_CHECKSUM_MISMATCH");
-    const qaRelativePath = syntheticQaPath(normalizedPath);
-    const relativePath = [qaRelativePath, artifact.fileName].join("/");
+    const canonicalRelativePath = canonicalRawPath(normalizedPath);
+    if (!isAllowedRawFolderPath(canonicalRelativePath)) throw fail("RAW_GRAPH_PATH_OUTSIDE_RAW_ALLOWLIST");
+    const relativePath = [canonicalRelativePath, artifact.fileName].join("/");
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID),
         secret(SECRETS.GRAPH_CLIENT_ID),
@@ -773,7 +777,7 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
         token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
     const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId && drive?.name === RAW_QA_LIBRARY_NAME);
     if (!selected) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
-    await resolveExistingFolder(driveId, qaRelativePath, token);
+    await resolveExistingFolder(driveId, canonicalRelativePath, token);
     const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
     let item;
     let alreadyExisted = false;
