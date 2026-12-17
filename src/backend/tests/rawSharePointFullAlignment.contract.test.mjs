@@ -43,18 +43,16 @@ test("canonical RAW routing matches existing library tree for year/month partiti
   assert.equal(expectedRoots.labor.split("/")[0], "07_Laboral_RD8_2019");
 });
 
-test("append-only SharePoint role is cloned from Contribute and excludes delete/edit rights", async () => {
+test("SharePoint Integrantes remains read-only and the canonical labor root is covered", async () => {
   const script = await read("scripts/m365/Define-SharePointRoles.ps1");
-  assert.match(script, /Get-PnPRoleDefinition -Identity 'Contribute'/);
-  assert.match(script, /Add-PnPRoleDefinition[\s\S]*?-Clone \$contrib[\s\S]*?-Exclude \$Forbidden/);
-  for (const permission of ["DeleteListItems", "DeleteVersions", "EditListItems"]) {
-    assert.ok(script.includes(permission));
-  }
-  assert.match(script, /'06_Inventario_y_Stock', '08_Auditoria_y_Trazabilidad'/);
-  assert.match(script, /-RemoveRole 'Contribute'/);
-  assert.match(script, /-RemoveRole 'Write'/);
-  assert.match(script, /-AddRole \$RoleName/);
-  assert.match(script, /if \(\$Apply\)/);
+  assert.match(script, /\\$ReadRole = 'Read'/);
+  assert.match(script, /\\$ForbiddenRoles = \\@\\('Contribute', 'Write', 'Edit', 'Wix_AppendOnly_SinBorrado'\\)/);
+  assert.match(script, /-AddRole \\$ReadRole/);
+  assert.match(script, /'07_Laboral_RD8_2019'/);
+  assert.match(script, /Sites\\.Selected/);
+  assert.doesNotMatch(script, /Add-PnPRoleDefinition/);
+  assert.doesNotMatch(script, /-AddRole \\$RoleName/);
+  assert.match(script, /if \\(\\$Apply\\)/);
 });
 
 test("read-only parity remains GET-only and SHA-256 hashes exact downloaded bytes", async () => {
