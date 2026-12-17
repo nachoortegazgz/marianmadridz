@@ -97,17 +97,24 @@ test("EVENTS-RAW-02 retries an event claim when an authorized synthetic capture 
 });
 
 
-test("EVENTS-REFUND-02 incomplete provider refunds remain retryable and cannot reach fiscal writers", () => {
+test("EVENTS-REFUND-02 captures completed sibling refunds before retrying pending PSP events", () => {
   const start = source.indexOf("async function processOrderRefundTransactions(");
   const end = source.indexOf("\nasync function processCompletedEcommerceRefund(", start);
   const processor = source.slice(start, end);
-  assert.match(processor, /if \(hasPendingRefundTransactions\)\s*\{\s*throw new Error\("REFUND_TRANSACTIONS_PENDING"\)/);
   assert.match(processor, /completedRefunds: sourceRefunds/);
+  assert.match(processor, /pendingRefundTransactions: hasPendingRefundTransactions/);
   const wrapperStart = source.indexOf("async function _runClaimedWixEvent");
   const wrapperEnd = source.indexOf("\n// Wix Velo's documented module prefix", wrapperStart);
   const wrapper = source.slice(wrapperStart, wrapperEnd);
   const paymentCaptureIndex = wrapper.indexOf("captureEcomPaymentCore(eventPayload)");
   const handlerIndex = wrapper.indexOf("const result = await handler(eventPayload)");
+  const refundCaptureIndex = wrapper.indexOf("captureEcomRefundsCore(eventPayload");
+  const pendingRetryIndex = wrapper.indexOf("if (result?.pendingRefundTransactions === true)");
+  const markerIndex = wrapper.indexOf("markEventAsProcessed(eventId, eventType");
   assert.ok(paymentCaptureIndex >= 0 && paymentCaptureIndex < handlerIndex,
-    "the native order payment event must be captured before a pending refund handler returns retryable");
+    "the native order payment event must be captured before refund processing");
+  assert.ok(refundCaptureIndex > handlerIndex && refundCaptureIndex < pendingRetryIndex,
+    "completed refund facts must be captured before the event claim is released for retry");
+  assert.ok(pendingRetryIndex < markerIndex,
+    "a pending provider transaction must not receive a completed event marker");
 });
