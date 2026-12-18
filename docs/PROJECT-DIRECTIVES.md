@@ -38,19 +38,18 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - PR #1404/#1405 integran política, hooks, DAL administrativo y WebMethods; evidencia en [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
 - En Draft se permite CRUD individual controlado en las 16 colecciones propias allowlisted, sujeto a guards server-side.
 - No se requiere backup persistente, snapshot CMS recuperable ni campos retroactivos `recordNature/testRunId` para registros existentes.
-- No modificar colecciones Wix Apps; nunca conceder `Permissions.Anyone` ni permisos desde frontend/`postMessage`.
+- No modificar colecciones Wix Apps ni decidir autorización desde frontend/`postMessage`. Los WebMethods TPV usan el contrato específico de transporte y guard server-side descrito en §4; `Permissions.Anyone` no concede por sí solo acceso a los datos.
 - CMS Editor exige `siteOwner`; WebMethods exigen autorización staff y `MarianManager`.
 - En `PRODUCTION_LOCKED` se rechazan todas las excepciones Draft, incluso para `siteOwner`.
 - Se mantienen restricciones append-only, fiscales, laborales y contables. No usar `RegistroIntegracion` ni `ControlOperativo` como almacén de snapshots.
 
 ## 4. Efectos externos y seguridad
-- **TPV — acceso:** la página mantiene la visibilidad nativa de Wix para `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Todos los WebMethods TPV exigen `Permissions.SiteMember` y `requireStaffCollaboratorAccess(traceId)` (directamente o mediante `resolveTpvContext`). Los WebMethods de cierre Z y migraciones administrativas exigen además `requireMarianManager(traceId)`. `MapaStaff` aporta metadatos de atribución, nunca autorización.
+- **TPV — acceso [verificado en código, SHA b1cadecb]:** los WebMethods TPV declaran `Permissions.Anyone` en la frontera de transporte. La autorización server-side exige `requireTpvStaffCollaboratorAccess(traceId)`, directamente o mediante `resolveTpvContext()`. El guard vincula identidad Wix activa USER/MEMBER con una identidad conectada de Bookings Staff y un rol website permitido. Cierre Z y migraciones administrativas añaden `requireTpvMarianManager(traceId)`, que exige rol ADMIN permitido. `getTpvIdentityContext()` resuelve atribución y no autoriza. No usar `Permissions.SiteMember` ni los helpers legacy `requireStaffCollaboratorAccess`/`requireMarianManager` como contrato TPV v3. La visibilidad nativa de página es independiente y no sustituye al guard. Member/no-Member requiere Runtime para acreditarse.
 
 - No ejecutar cargos/capturas bancarias reales, remisiones AEAT, firma fiscal productiva ni comunicaciones a terceros durante QA.
 - Simular éxito, rechazo, error, timeout, respuesta parcial y recuperación de proveedores externos con contratos fieles.
 - Revisar automatizaciones y destinatario efectivo antes de provocar eventos; aplicar la política de QA para el único contacto autorizado.
-- La autorización debe residir en la frontera nativa Wix o backend que corresponda; nunca decidirla en HTML. No confiar en identidad, precios, impuestos, totales o capabilities enviados por el navegador.
-- TPV: la página aplica visibilidad nativa de Wix y el backend aplica defensa en profundidad. Cada WebMethod usa `Permissions.SiteMember` y valida `requireStaffCollaboratorAccess(traceId)`; los métodos administrativos y el cierre Z requieren además `requireMarianManager(traceId)`. La visibilidad de página no se transmite al WebMethod y no sustituye estos guards. No usar `MapaStaff` como fuente de autorización.
+- La autorización debe residir en la frontera Wix/backend que corresponda; nunca decidirla en HTML. No confiar en identidad, precios, impuestos, totales o capabilities enviados por el navegador.
 - `postMessage`: origen permitido validado y nonce/correlación; nunca usar `targetOrigin: "*"` como solución.
 - Importes monetarios en céntimos enteros/helpers canónicos. Idempotencia, locks con liberación segura, recuperación de incertidumbre y ledgers append-only.
 - No borrar ni sobrescribir movimientos contabilizados, auditoría o cierres finalizados. Rectificar con nuevos registros trazables.
