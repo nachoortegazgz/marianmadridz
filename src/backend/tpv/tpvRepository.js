@@ -2123,7 +2123,7 @@ export async function appendTpvAudit({
         eventType: String(eventType || "TPV_AUDIT").slice(0, 80),
         processedAt: new Date(),
         status: "COMPLETED",
-        operationDescription: withPruebaPrefix(String(action || "UNKNOWN"), recordMarker, "UNKNOWN").slice(0, 180),
+        operationDescription: withPruebaPrefix(String(action || "UNKNOWN").slice(0, 170), recordMarker, "UNKNOWN").slice(0, 180),
         payload: {
             ...markedPayload,
             action: String(action || "UNKNOWN").slice(0, 80),
