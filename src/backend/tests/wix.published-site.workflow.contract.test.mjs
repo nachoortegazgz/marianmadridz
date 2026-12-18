@@ -48,7 +48,7 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     assert.match(workflow, /default: read-only/);
     assert.match(workflow, /- session-open/);
     assert.match(workflow, /- e2e/);
-    assert.match(workflow, /WIX_TPV_E2E_MODE: \\$\\{\\{ inputs\\.execution_mode \\}\\}/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.execution_mode \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
     for (const input of [
         "confirm_qa_test_site", "confirm_shared_collections",
@@ -71,7 +71,7 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     assert.doesNotMatch(workflow, /WIX_STORAGE_STATE_PATH:\s*\$\{\{\s*runner\.temp/);
     assert.match(workflow, /Remove private Test Site storage state/);
     assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
-    assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\\|session-open\\|e2e/);
+    assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\|session-open\|e2e/);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
 });
 
