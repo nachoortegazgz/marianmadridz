@@ -11,7 +11,7 @@ Este corte supersede los estados anteriores al merge de PR #1475 y #1476, inclui
 - PR #1475 — **MERGED**. Merge commit `2ccc50ac5cba2ae00f1e41c9ab96140af5c7f683`. Alcance D confirmado: ventas, caja y cierre Z.
 - PR #1476 — **MERGED**. Merge commit `6bf1a51c02f5b1d514218177544d2e7a7584455f`.
 - PR #1474 — **CLOSED, NOT MERGED**.
-- PR #1482 — **OPEN**, corrección de marcadores QA explícitos, Ticket Z, gate CMS compartido y doble QA-001; último head `4f12f821d649d3aeae373fd104efeeb461932257`; CI pendiente de esta revisión, no fusionada.
+- PR #1482 — **OPEN**, corrección de marcadores QA explícitos, Ticket Z, gate CMS compartido y doble QA-001; último head `e089c09590ff82d2c7b467e98f3c67e86cb70000`; CI en curso para esta revisión, no fusionada.
 - PR #1480 — **OPEN**, base `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`, head `e2a7951cf665b0a6517965d9cb46c0980b97bac1`; Documentation quality, Backend quality gates y Gitleaks: **SUCCESS**. No fusionar sin autorización.
 - CI post-merge de `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`: Backend offline quality gates run `50330522972` SUCCESS; Secret scanning run `50330522960` SUCCESS; Documentation quality run `50330523071` SUCCESS.
 
