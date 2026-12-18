@@ -3,13 +3,13 @@
 **Vigencia:** 2026-12-16 · **Autoridad:** instrucciones vigentes del propietario.  
 **Estado único:** [STATE-NOW](STATE-NOW.md) · **Runbook Preview:** [PREVIEW-SANDBOX-AUTHENTICATED-TPV](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 
-> **Addendum vigente 2026-12-16 — CMS Draft:** marcadores `PRUEBA-`/`QA-` y `testRunId` se exigen para clasificar/correlacionar registros nuevos; no son requisitos retroactivos para registros existentes que deban editarse o borrarse durante mantenimiento Draft autorizado. En Draft no se exige backup persistente ni snapshot CMS recuperable. La excepción se limita a colecciones propias allowlisted y guards backend; no se extiende a Wix Apps ni producción. En `PRODUCTION_LOCKED` prevalecen los bloqueos e inmutabilidad aplicables. Ver [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+> **Addendum vigente 2026-12-16 — CMS Draft:** el marcador `QA-AAAAMMDD-XXXXXXX` y `testRunId` se exigen para clasificar/correlacionar registros nuevos; no son requisitos retroactivos para registros existentes que deban editarse o borrarse durante mantenimiento Draft autorizado. En Draft no se exige backup persistente ni snapshot CMS recuperable. La excepción se limita a colecciones propias allowlisted y guards backend; no se extiende a Wix Apps ni producción. En `PRODUCTION_LOCKED` prevalecen los bloqueos e inmutabilidad aplicables. Ver [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
 
 ## 1. Clasificación y lógica única
 
 - Todo dato operativo del proyecto es QA/sintético conforme a la designación del propietario.
 - La fecha nunca clasifica datos. No usar año, fecha de operación, timestamp, dominio, Published, entorno ni flags del cliente para decidir si un registro es QA o real.
-- Los registros sintéticos usan marcadores explícitos `PRUEBA-` o `QA-`. La fecha incluida en el marcador aporta unicidad/trazabilidad; no es una frontera temporal.
+- Los nuevos registros sintéticos usan exclusivamente `QA-AAAAMMDD-XXXXXXX`, generado/validado por `qaRecordMarker.js`. Los marcadores históricos `PRUEBA-` siguen siendo reconocibles para lectura; no se usan en nuevas escrituras. La fecha aporta trazabilidad, nunca clasifica.
 - Pruebas y operativa comparten la misma lógica de dominio. No crear ramas que alteren validaciones, permisos, estados, persistencia, idempotencia o auditoría.
 - Fixtures/adaptadores sustituyen dependencias externas no disponibles o efectos irreversibles, nunca el resultado de la lógica que se prueba.
 - No usar datos de clientas reales ni identidades alternativas para suplir la identidad QA autorizada.
