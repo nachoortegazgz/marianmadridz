@@ -347,6 +347,7 @@ async function finalizeTpvZClose({
         firstCountedByPaymentMethodMinor: firstCountedByPaymentMethodMinor || countedByPaymentMethodMinor,
         secondCountedByPaymentMethodMinor: countAttempt === 2 ? countedByPaymentMethodMinor : null,
         differenceReason,
+        ...(recordMarker ? { recordMarker } : {}),
         closedByMemberId: operator.operatorId,
         actorId: operator.actorId,
         operatorId: operator.operatorId,
