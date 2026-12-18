@@ -937,20 +937,19 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   // como segunda fuente; Math.random solo como ultimo recurso combinado.
   function randomToken() {
     if (globalThis.crypto?.randomUUID) return crypto.randomUUID().replace(/-/g, "");
-    const bytes = new Uint8Array(16);
-    let secureRandom = false;
-    if (typeof globalThis.crypto?.getRandomValues === "function") {
-      try {
-        crypto.getRandomValues(bytes);
-        secureRandom = true;
-      } catch (_) {
-        // Use the documented last-resort fallback below.
-      }
+    const cryptoApi = globalThis.crypto;
+    if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") {
+      const error = new Error("TPV_SECURE_RANDOM_UNAVAILABLE");
+      error.code = "TPV_SECURE_RANDOM_UNAVAILABLE";
+      throw error;
     }
-    if (!secureRandom) {
-      for (let index = 0; index < bytes.length; index += 1) {
-        bytes[index] = Math.floor(Math.random() * 256);
-      }
+    const bytes = new Uint8Array(16);
+    try {
+      cryptoApi.getRandomValues(bytes);
+    } catch (_) {
+      const error = new Error("TPV_SECURE_RANDOM_UNAVAILABLE");
+      error.code = "TPV_SECURE_RANDOM_UNAVAILABLE";
+      throw error;
     }
     // Preserve the UUID v4 contract used by SALE_REGISTER idempotency validation.
     bytes[6] = (bytes[6] & 0x0f) | 0x40;

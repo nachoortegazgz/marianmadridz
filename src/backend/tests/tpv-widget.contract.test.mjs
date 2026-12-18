@@ -146,6 +146,15 @@ test("TPV bridge echoes and enforces the iframe peer bridge ID on context and re
             type: "CASHIER_STATE",
             version: 1,
             bridgeId: peerBridgeId,
+            messageId: "request-without-correlation",
+            payload: {},
+        });
+        assert.equal(handled, 0, "a request without an explicit requestId must be rejected");
+
+        harness.emit({
+            type: "CASHIER_STATE",
+            version: 1,
+            bridgeId: peerBridgeId,
             messageId: "request-valid",
             requestId: "request-valid",
             payload: {},
@@ -633,6 +642,9 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /usePeerBridgeId: true/);
     assert.match(controller, /requireNonce: true/);
     assert.match(bridge, /let pendingContextMessage = null, lastReadyNonce = null, peerBridgeId = null/);
+    assert.match(bridge, /WIDGET_SECURE_RANDOM_UNAVAILABLE/);
+    assert.match(bridge, /new Uint8Array\(32\)/);
+    assert.doesNotMatch(bridge, /Math\.random\(\)/);
     assert.match(bridge, /sourceBridgeId !== peerBridgeId/);
     assert.match(bridge, /outboundBridgeId = usePeerBridgeId && peerBridgeId \? peerBridgeId : bridgeId/);
     assert.match(bridge, /requestId: correlationId/);

@@ -63,7 +63,7 @@ test("TPV HTML script parses and wires every visible POS operation", async () =>
     assert.match(script, /\$\("clearCustomer"\)\.onclick/);
 });
 
-test("TPV randomToken fallback always returns a UUID v4-compatible idempotency token", async () => {
+test("TPV randomToken uses cryptographic randomness and fails closed when unavailable", async () => {
     const html = await read("%23htmlTPV.txt");
     const randomTokenSource = html.match(/function randomToken\(\) \{[\s\S]*?\n  \}/)?.[0];
     assert.ok(randomTokenSource, "randomToken helper must exist");
@@ -79,10 +79,10 @@ test("TPV randomToken fallback always returns a UUID v4-compatible idempotency t
             return bytes;
         },
     });
-    const mathFallback = run(null);
     const uuidV4Pattern = /^[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}$/i;
     assert.match(secureFallback, uuidV4Pattern);
-    assert.match(mathFallback, uuidV4Pattern);
+    assert.throws(() => run(null), { code: "TPV_SECURE_RANDOM_UNAVAILABLE" });
+    assert.throws(() => run({ getRandomValues() { throw new Error("crypto failure"); } }), { code: "TPV_SECURE_RANDOM_UNAVAILABLE" });
 });
 
 test("POS DTOs map to operational WebMethods without trusting client prices or totals", async () => {
@@ -293,6 +293,8 @@ test("TPV payment controller normalizes cash and externally confirmed card/Bizum
     assert.throws(() => context.normalizeSalePayments([{ method: "EFECTIVO", amount: 10, change: 10.01 }]), /TPV_INVALID_PAYMENT_CHANGE/);
 });
 
+
+
 test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted outcomes", async () => {
     const html = await read("%23htmlTPV.txt");
     const keyedAction = html.match(/function keyedAction\([\s\S]*?\n  \}/)?.[0];
@@ -381,8 +383,6 @@ test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted o
     assert.ok(unknownOutcome.key);
     assert.equal(unknownOutcome.error?.outcomeUnknown, true);
 });
-
-
 
 test("TPV production UI has no payment simulator and records only confirmed offline payments", async () => {
     const html = await read("%23htmlTPV.txt");
