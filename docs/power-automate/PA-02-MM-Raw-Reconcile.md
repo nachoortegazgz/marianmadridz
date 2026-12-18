@@ -52,3 +52,21 @@ PA-02 is a design/specification only; the live admin inventory contains zero flo
 Use the live IDs, not the stale GUIDs printed in earlier versions of this file: Events `60c686d6-bd3e-4701-b5f7-ffd4c543e060`; Reconciliation `819ecc1a-621a-4af7-bb58-f5f028970eb2`; DeadLetter `818151b5-b90f-4835-9121-fe8e262baddf`; Health `b05eea01-5c64-4a66-9d2a-c31b2ce56b2b`; canonical library list ID `e5041520-5d71-46fa-9553-cb2c74faaf01`, drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
 
 Read-back of records: one Events observation, two Reconciliation observations, one DeadLetter record and one Health record. All five belong to `SIM-PA-20261217-01` and remain intact. NoCrawl affects search crawling/indexing only; SharePoint ACLs/effective permissions enforce access, including for Copilot. NoCrawl and ACLs were not re-read in this session.
+
+
+## Live implementation — 2026-12-18
+
+Created in solution `MM_RawSource_Integration`; flow ID `1025e1f2-d07a-ca1e-3a70-88feb0177d1c`; read-back state **Stopped**.
+
+- Manual trigger requires `ObservationKey`.
+- Reads one matching Events row, then reads file properties from the canonical `MarianMadrid_RegistroFiscal` library using the live library ID.
+- Creates one Reconciliation item with `Result=SHAREPOINT_OBSERVATION_ONLY`, `WixEvidenceAvailable=false`, and a deterministic `ObservationKey:ETag` key.
+- Uses the standard SharePoint connection reference `new_sharedsharepointonline_71791`; no HTTP/Premium action.
+- No run has been triggered. Unique ReconciliationKey enforcement is relied upon to reject duplicate writes; missing-file/connector-error classification is not yet implemented. Do not claim runtime validation.
+
+
+## Negative-path runtime test — 2026-12-18
+
+The flow now returns `MISSING_EVENT` without attempting a file read or list write when ObservationKey is absent. Synthetic input `QA-PA02-NONEXISTENT-OBSERVATION` returned HTTP 200 / `MISSING_EVENT` / `OBSERVATION_KEY_NOT_FOUND`; run `08584039982100514839922149234CU25` completed **Succeeded**. Flow was immediately stopped. List counts remained Events=1, Reconciliation=2, DeadLetter=1, Health=1. Valid-path and duplicate-path tests remain pending because they require controlled reconciliation writes.
+
+Final action order: find Events row → compose `ObservationKey:ETag` → query ReconciliationKey → return `EXISTING` without file access if found → otherwise read canonical file properties and create `SHAREPOINT_OBSERVATION_ONLY`. The SharePoint unique ReconciliationKey is the final concurrency guard. This definition update was saved while the flow was Stopped; no run or list write followed it.

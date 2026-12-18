@@ -109,3 +109,17 @@ Esta sección supersede cualquier identificador/estado anterior de las listas y 
 - PA-02 design remains manual `SHAREPOINT_OBSERVATION_ONLY`, with no HTTP Premium action. Build order remains PA-04 → PA-03 → PA-01 → PA-02 → PA-05, all OFF after creation and read-back.
 
 **Release: NO-GO.** No source code, PR #1475, Wix publication, fiscal writers, or production settings are changed by this documentation update.
+
+
+## 9. Power Automate live creation — 2026-12-18
+
+Solution `MM_RawSource_Integration` (unmanaged), ID `303a157e-b9f6-f111-a2d0-7ced8d413d0f`, environment `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`.
+
+Three solution flows exist and were read back as Stopped:
+- PA-03 `28f4d409-9c3b-4db6-1ab0-b3db774c2c03`: manual document metadata check; returns HASH_NOT_VERIFIABLE; size/extension policy and runtime tests pending.
+- PA-02 `1025e1f2-d07a-ca1e-3a70-88feb0177d1c`: manual one-record SharePoint-only reconciliation; no HTTP/Premium; runtime tests pending.
+- PA-05 `8634131e-c739-ced0-7ef6-632b81772396`: manual aggregate snapshot; reads up to 500 rows per list query; not time-windowed; runtime tests pending.
+
+All use the existing standard SharePoint connection through solution reference `new_sharedsharepointonline_71791`. Admin inventory returned exactly these three flows, all Stopped. No flow was triggered and the five SIM baseline records were not modified.
+
+PA-01 remains uncreated pending observation of the actual SharePoint trigger payload/path. PA-04 remains uncreated pending a source-defined ErrorCode allowlist. Do not invent either contract. **RELEASE: NO-GO**.
