@@ -12,6 +12,7 @@
 | PR #1476 — retirada de latches RAW | MERGED · `6bf1a51c02f5b1d514218177544d2e7a7584455f` |
 | PR #1474 | CLOSED, NOT MERGED |
 | PR #1480 | OPEN · CI verde · no fusionar sin autorización |
+| PR #1482 | OPEN · corrección QA marker/Ticket Z/shared CMS gate · CI pendiente · no fusionar sin autorización |
 | Main backend quality | SUCCESS · run `50330522972` |
 | Main secret scanning | SUCCESS · run `50330522960` |
 | Main documentation quality | SUCCESS · run `50330523071` |
