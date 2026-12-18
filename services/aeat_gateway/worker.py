@@ -253,15 +253,17 @@ def _run_job(row):
     return _summarize_consultation(response_xml, original_xml)
 
 def run_forever():
-    if os.environ.get("AEAT_EXTERNAL_COMMUNICATIONS_ENABLED", "false").lower() != "true":
-        raise RuntimeError("AEAT_EXTERNAL_COMMUNICATIONS_DISABLED")
-    if os.environ.get("AEAT_GATEWAY_ENVIRONMENT") != "TEST_EXTERNAL":
-        raise RuntimeError("AEAT_GATEWAY_ENVIRONMENT_MUST_BE_TEST_EXTERNAL")
-    fernet_from_secret(os.environ["PAYLOAD_FERNET_KEY"])
     initialize()
     signal.signal(signal.SIGTERM, _handle_shutdown)
     signal.signal(signal.SIGINT, _handle_shutdown)
     while not _SHUTTING_DOWN:
+        if os.environ.get("AEAT_EXTERNAL_COMMUNICATIONS_ENABLED", "false").lower() != "true":
+            _LOG.info("AEAT worker initialized; external communications disabled")
+            time.sleep(30)
+            continue
+        if os.environ.get("AEAT_GATEWAY_ENVIRONMENT") != "TEST_EXTERNAL":
+            raise RuntimeError("AEAT_GATEWAY_ENVIRONMENT_MUST_BE_TEST_EXTERNAL")
+        fernet_from_secret(os.environ["PAYLOAD_FERNET_KEY"])
         try:
             _tls_context()
         except Exception:
