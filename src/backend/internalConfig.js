@@ -252,13 +252,6 @@ export const SDK_CONFIG = Object.freeze({
 
 });
 
-/**
- * RAW SharePoint destination remains synthetic QA. This does not grant access
- * outside the canonical allowlist or bypass the explicit Graph delivery secret.
- */
-export const EXPORT_TARGET_MODE = "QA_SINTETICO";
-export const EXPORT_TARGET_MODES = Object.freeze(["PRODUCTION", "QA_SINTETICO"]);
-
 /** Fiscal registry exports remain read-only pending their separate AEAT/SIF approval. */
 export const FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true;
 
