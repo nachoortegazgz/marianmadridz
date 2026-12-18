@@ -245,6 +245,9 @@ jobs:
           console.log("- External payments invoked: " + report.externalPaymentsInvoked);
           console.log("- Ticket Z invoked: " + report.ticketZInvoked);
           console.log("- Data plane: " + report.dataEnvironment);
+          console.log("- QA site / shared collections / reserved window: " + report.qaSiteConfirmed + " / " + report.sharedCollectionsConfirmed + " / " + report.qaWindowReserved);
+          console.log("- External effects / automations / customer notifications guarded: " + report.externalEffectsGuarded + " / " + report.automationsGuarded + " / " + report.noCustomerNotificationsConfirmed);
+          console.log("- Fictitious transactions confirmed: " + report.fictitiousTransactionsConfirmed);
           console.log("- Safe annotation: " + report.safeQaAnnotation?.markerFormat + "; writesEnabled=" + report.safeQaAnnotation?.writesEnabled);
           console.log("- QA-001 non-staff backend denial: executed=" + report.qa001.executed + "; passed=" + report.qa001.passed + "; outcome=" + report.qa001.outcome + "; FORBIDDEN=" + (report.qa001.forbidden === true) + "; requiresReconciliation=" + report.qa001.requiresReconciliation);
 
