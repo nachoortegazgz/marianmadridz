@@ -68,3 +68,5 @@ Created in solution `MM_RawSource_Integration`; flow ID `1025e1f2-d07a-ca1e-3a70
 ## Negative-path runtime test — 2026-12-18
 
 The flow now returns `MISSING_EVENT` without attempting a file read or list write when ObservationKey is absent. Synthetic input `QA-PA02-NONEXISTENT-OBSERVATION` returned HTTP 200 / `MISSING_EVENT` / `OBSERVATION_KEY_NOT_FOUND`; run `08584039982100514839922149234CU25` completed **Succeeded**. Flow was immediately stopped. List counts remained Events=1, Reconciliation=2, DeadLetter=1, Health=1. Valid-path and duplicate-path tests remain pending because they require controlled reconciliation writes.
+
+Final action order: find Events row → compose `ObservationKey:ETag` → query ReconciliationKey → return `EXISTING` without file access if found → otherwise read canonical file properties and create `SHAREPOINT_OBSERVATION_ONLY`. The SharePoint unique ReconciliationKey is the final concurrency guard. This definition update was saved while the flow was Stopped; no run or list write followed it.
