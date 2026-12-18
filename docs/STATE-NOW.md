@@ -11,7 +11,7 @@ Este corte supersede los estados anteriores al merge de PR #1475 y #1476, inclui
 - PR #1475 — **MERGED**. Merge commit `2ccc50ac5cba2ae00f1e41c9ab96140af5c7f683`. Alcance D confirmado: ventas, caja y cierre Z.
 - PR #1476 — **MERGED**. Merge commit `6bf1a51c02f5b1d514218177544d2e7a7584455f`.
 - PR #1474 — **CLOSED, NOT MERGED**.
-- PR #1482 — **OPEN**, corrección de marcadores QA explícitos, Ticket Z, gate CMS compartido y doble QA-001; CI en curso, no fusionada.
+- PR #1482 — **OPEN**, corrección de marcadores QA explícitos, Ticket Z, gate CMS compartido y doble QA-001; CI **SUCCESS** (`50365779192`, `50365779102`), no fusionada.
 - PR #1480 — **OPEN**, base `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`, head `e2a7951cf665b0a6517965d9cb46c0980b97bac1`; Documentation quality, Backend quality gates y Gitleaks: **SUCCESS**. No fusionar sin autorización.
 - CI post-merge de `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`: Backend offline quality gates run `50330522972` SUCCESS; Secret scanning run `50330522960` SUCCESS; Documentation quality run `50330523071` SUCCESS.
 
@@ -45,7 +45,7 @@ CI SUCCESS no acredita Wix Runtime, publicación ni persistencia real.
 
 Los diez criterios se documentan como **[Derivado]** en `docs/mvp-tpv/MVP-TPV.md`; no se encontró una lista canónica previa en QA-TESTING-POLICY, RELEASE-READINESS, WIX-RUNTIME-E2E-RUNBOOK ni qa/.
 
-- [ ] Publicación previa y disponibilidad real de Wix Test Site; verificar HTTP 200 en `https://www.marianmadrid.es/tpv?rc=test-site`.
+- [ ] Publicación previa y disponibilidad real de Wix Test Site; verificar HTTP 200 en `https://www.marianmadrid.es/tpv?rc=test-site`. [V] `GetSiteContext` devolvió estado `Draft`; HTTP directo del Test Site no verificado, por tanto no afirmar 404 ni 200.
 - [ ] Antes de B4, integrar la corrección del gate incluida en PR #1482: sustituye `WIX_TPV_ISOLATED_CMS_CONFIRMED` (aislamiento físico falso) por `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`, que confirma guardas reales de mutaciones sobre el CMS compartido. Hasta entonces, no ejecutar B4.
 - [ ] Storage states reales y secretos Actions necesarios para el workflow.
 - [ ] E2E read-only autenticado con artefacto y todos los campos contractuales PASS.
