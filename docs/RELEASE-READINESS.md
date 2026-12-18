@@ -1,6 +1,6 @@
 # Release readiness — 2026-12-18
 
-**Base de main:** `6bf1a51c02f5b1d514218177544d2e7a7584455f`.  
+**Base de main:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`.  
 **Veredicto:** **NO-GO**. No autoriza publicación Wix, producción, pagos reales, notificaciones, escritores fiscales ni activación automática de Power Automate.
 
 ## Gates de código y configuración
@@ -34,7 +34,7 @@
 - Seis secretos `MM_GRAPH_*` presentes por nombre.
 - Pendiente cargar `MM_FISCAL_ISSUER_CONFIG` (12 claves) y `MM_RAW_RECONCILE_API_TOKEN`.
 - Pendiente verificar `/confirmacion-reserva` si se configura como retorno directo Cart V2.
-- Pendiente ejecutar `wix-preview-sandbox-tpv.yml`: `read-only` y, después, `e2e` autorizado con datos sintéticos y efectos externos protegidos.
+- Pendiente ejecutar Editor Preview autenticado `read-only`; el rol Preview es Admin y no acredita Member/no-Staff. No tratar `?rc=test-site` como Sandbox aislado: Test Site comparte CMS con Published. E2E write requiere verificar Sandbox por colección, efectos externos y proveedor de pagos antes de habilitarlo.
 
 ## GitHub
 
@@ -43,3 +43,15 @@ PR #1475 continúa en curso y fuera del alcance de esta PR documental. La PR doc
 ## Condición de salida
 
 No cambiar a GO hasta verificar Test Site E2E, read-back de Runtime/CMS, permisos SharePoint/Entra, endpoint/token, PA, conciliación, ausencia de efectos externos no autorizados y aceptación fiscal/operativa aplicable. CI documental u offline no sustituye estos gates.
+
+
+## TPV — closeout técnico verificado (2026-12-18)
+
+- Código actual verificado: WebMethods TPV usan `Permissions.Anyone` como permiso de transporte y guard server-side `requireTpvStaffCollaboratorAccess()` (directo o mediante `resolveTpvContext()`); Cierre Z/migraciones requieren además `requireTpvMarianManager()`. La prueba Member/no-Staff sigue **NOT RUN**.
+- Cada nuevo write sintético debe usar `QA-AAAAMMDD-XXXXXXX`; `PRUEBA-` solo se conserva para lectura histórica. `TransaccionesTPV` carece de campos QA observados en otras colecciones; propagación no acreditada.
+- Wix Site Context confirma Draft, Editor clásico y Velo. No acredita URL Preview ni Sandbox por colección.
+- **Editor Preview** puede usar Sandbox opcional; ejecuta como Admin. **Test Site** (`?rc=test-site`) comparte CMS con Published. No confundirlos ni declarar aislamiento por la URL.
+- Wix Payments está instalado y existen 8 transacciones históricas, incluida una tarjeta aprobada. Estado actual del proveedor no verificado; no autorizar escrituras E2E.
+- Inspección CMS read-only: 45 colecciones; `CajaActual` 1, `TransaccionesTPV` 1, `MovimientosCaja` 1, `AeatFiscalLedger` 0, `AeatFiscalOutbox` 0. No existe `ProcessedEvents` en el inventario; no crear colección paralela.
+- PR #1482 (QA marker/runtime runner) y #1484 (bridge crypto) superaron CI offline, pero Runtime E2E pendiente. No fusionar hasta evidencia Runtime y aceptación.
+- Informe: [WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md](WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md). Release continúa **NO-GO**.
