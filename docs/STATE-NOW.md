@@ -48,7 +48,7 @@ Los diez criterios se documentan como **[Derivado]** en `docs/mvp-tpv/MVP-TPV.md
 - [V] 2026-12-19: la URL configurada `https://www.marianmadrid.es/tpv?rc=test-site` mostró “This domain isn't connected to a site”. Esto solo acredita que ese host no sirve el sitio; no demuestra que DRAFT/Sandbox comparta CMS con Published ni invalida el CMS Sandbox. No usar esa URL hasta confirmar el host/URL de Test Site vigente.
 - [ ] Precondiciones DRAFT: confirmar URL de Test Site vigente → sincronizar Wix Editor al SHA elegido → confirmar DRAFT + CMS Sandbox + modo Test + pasarela real desconectada → generar storage states reales → ejecutar B3 read-only. No publicar ni proteger jobs de Published como sustituto de esta comprobación.
 - [ ] B4 solo puede ejecutarse desde DRAFT con CMS Sandbox, modo Test y pasarela real desconectada, usando el gate `WIX_TPV_DRAFT_SANDBOX_CONFIRMED`. El gate registra confirmación; no configura Wix. Verificar el estado efectivo en Wix antes de habilitar escrituras QA-.
-- [ ] Storage states reales y secretos Actions necesarios para el workflow, solo después de conectar dominio, publicar y sincronizar.
+- [ ] Storage states reales y secretos Actions necesarios para el workflow, solo después de confirmar URL DRAFT accesible, sincronización Wix Editor y DRAFT/Sandbox/Test.
 - [ ] E2E read-only autenticado con artefacto y todos los campos contractuales PASS.
 - [ ] Integrar tras CI y autorización la PR #1482; contiene propagación QA explícita en ventas/caja/cierre Z y evita marcar escrituras reales como sintéticas.
 - [ ] Resolver la limitación del wrapper Wix `onMessage`: el contrato usado expone `event.data`, no un `event.origin` autenticable. No declarar origin+nonce completo en ambos extremos.
