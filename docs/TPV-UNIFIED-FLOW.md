@@ -1,6 +1,6 @@
 # TPV — contrato único, bloqueos y errores
 
-> **Pruebas QA:** para identidad del cliente, notificaciones, marcado `PRUEBA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
+> **Pruebas QA:** para identidad del cliente, notificaciones, marcado `QA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
 
 **Vigencia:** 2026-12-06. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
@@ -14,7 +14,7 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. La visibilidad de la página TPV se configura en Wix Editor; no sustituye la autorización backend. Los WebMethods TPV revisados declaran `Permissions.SiteMember`. Las operaciones protegidas resuelven la identidad Wix en servidor y aplican `requireStaffCollaboratorAccess()` directamente o mediante `resolveTpvContext()`. Ese guard vincula el miembro autenticado con una identidad conectada de Wix Bookings Staff por `memberId` y `contactId`, y comprueba el rol funcional proyectado desde `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID` en `internalConfig.js`. Este mapa de roles sigue siendo configuración local estática: no procede de un rol nativo de Wix ni de Bookings. `MapaStaff` no participa en identidad, roles ni atribución TPV. `getTpvIdentityContext()` por sí solo solo valida el token activo `USER`/`MEMBER`; no debe confundirse con el guard de colaborador.
+Frontend presenta/orquesta. La visibilidad de la página TPV se configura en Wix Editor; no sustituye la autorización backend. Los WebMethods TPV v3 declaran `Permissions.Anyone` como permiso de transporte. La autorización server-side exige `requireTpvStaffCollaboratorAccess()` directamente o mediante `resolveTpvContext()`, que vincula la identidad Wix activa USER/MEMBER con una identidad conectada de Wix Bookings Staff y un rol website permitido. Cierre Z y migraciones administrativas añaden `requireTpvMarianManager()` (ADMIN). `getTpvIdentityContext()` resuelve identidad/atribución, no autoriza. No usar `Permissions.SiteMember` ni helpers legacy como guard TPV v3. La visibilidad nativa de página es independiente y no sustituye al guard. Member/no-Member requiere Runtime para acreditarse.
 
 ## 2. Bloqueos
 
@@ -39,7 +39,7 @@ Un fallo de precondición devuelve error estructurado y recuperable para la oper
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.
+Clasificación QA: todo nuevo registro sintético se identifica mediante `QA-AAAAMMDD-XXXXXXX`, generado/validado por `qaRecordMarker.js`. Los marcadores históricos `PRUEBA-` siguen siendo reconocibles para lectura; no se usan en nuevas escrituras. La fecha, el entorno y los flags cliente no clasifican registros.
 
 Identidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
