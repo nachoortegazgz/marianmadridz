@@ -2114,7 +2114,6 @@ export async function appendTpvAudit({
     const record = {
         ...recordMetadata,
         _id: eventId,
-        recordMarker,
         controlType: CONTROL_TYPE.TPV_AUDIT_EVENT,
         dedupeKey: key,
         traceId: String(traceId || "TPV_AUDIT"),
