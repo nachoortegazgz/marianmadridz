@@ -1422,7 +1422,6 @@ async function run() {
     }
 
     phase = "card-offline-sale";
-    report.manualOfflinePaymentsInvoked += 1;
     report.cardSale = await registerManualOfflineSale("TARJETA", "E2E-CARD");
 
     phase = "bizum-offline-sale";
