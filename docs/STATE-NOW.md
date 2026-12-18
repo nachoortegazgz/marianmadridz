@@ -4,6 +4,8 @@
 
 Este corte supersede los estados anteriores al merge de PR #1475 y #1476, incluidos los snapshots del 17-12.
 
+**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Se conserva como ancla histórica funcional; no sustituye al HEAD actual ni a la aceptación Runtime pendiente.
+
 ## GitHub y CI
 
 - PR #1475 — **MERGED**. Merge commit `2ccc50ac5cba2ae00f1e41c9ab96140af5c7f683`. Alcance D confirmado: ventas, caja y cierre Z.
@@ -13,6 +15,11 @@ Este corte supersede los estados anteriores al merge de PR #1475 y #1476, inclui
 - CI post-merge de `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`: Backend offline quality gates run `50330522972` SUCCESS; Secret scanning run `50330522960` SUCCESS; Documentation quality run `50330523071` SUCCESS.
 
 CI SUCCESS no acredita Wix Runtime, publicación ni persistencia real.
+
+## Modelo físico de caja
+
+- El TPV utiliza la misma colección física `MovimientosCaja` como ledger de movimientos y proyecciones; no hay dos colecciones físicas ni una caja unificada alternativa.
+- La identidad de la sesión y su proyección canónica se mantienen en `CajaActual` y `conceptOperations.tpvRuntime`.
 
 ## Estado de código tras PR #1476
 
@@ -53,4 +60,4 @@ RAW / SharePoint / Power Automate se mantienen fuera del núcleo D. PR #1480 doc
 - [V] Código inspeccionado en `b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.
 - [V] CI de main y PR #1480: SUCCESS, con los run IDs anteriores.
 - [No comprobado] Publicación Wix, SHA cargado en Editor, Test Site HTTP, Actions Secrets actuales, E2E Runtime, ACL e índices SharePoint.
-- **RELEASE: NO-GO.** No publicar ni activar producción desde este proceso.
+- **Release comercial permanece NO-GO.** No publicar ni activar producción desde este proceso.
