@@ -868,27 +868,28 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
         source("qaRecordMarker.js"),
-    assert.match(sales, /const recordMarker = ensureQaRecordMarker\(input\?\.recordMarker/);
-    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, recordMarker/);
-    assert.match(sales, /const recordMarker = ensureQaRecordMarker\\(input\\?\\.recordMarker/);
-    assert.match(sales, /concepto: withPruebaPrefix\\(line\\.concepto, recordMarker/);
-        const next = sales.indexOf("\nasync function ", writerStart + 10);
+        source("tpv/tpvCierres.web.js"),
+    ]);
+    assert.ok(sales.includes("const recordMarker = ensureQaRecordMarker(input?.recordMarker"));
+    assert.ok(sales.includes("concepto: withPruebaPrefix(line.concepto, recordMarker"));
+    for (const auditWriter of ["appendSaleAudit", "appendSaleOrderAudit", "appendSalePaymentAudit", "appendSaleCancellationAudit"]) {
         const writerStart = sales.indexOf("async function " + auditWriter + "(");
-        assert.match(body, /recordMarker: getSaleRecordMarker\(record\)/, auditWriter + " propagates QA marker");
-        const next = sales.indexOf("\\nasync function ", writerStart + 10);
-    assert.match(repository, /markerCandidate \|\| createQaRecordMarker/);
-    assert.match(repository, /record\.recordMarker = recordMarker/);
-    assert.match(repository, /payload:\s*\{\s*\.\.\.markedPayload/);
-    assert.doesNotMatch(repository.slice(repository.indexOf("export async function appendTpvAudit")), /_id: eventId,\s*recordMarker,/);
-    assert.match(cierres, /input\.recordMarker \|\| createQaRecordMarker/);
-    assert.match(cierres, /recordMarker,\s*onPersisted/);
-    assert.doesNotMatch(repository.slice(repository.indexOf("export async function appendTpvAudit")), /_id: eventId,\\s*recordMarker,/);
-    assert.match(cierres, /input\\.recordMarker \\|\\| createQaRecordMarker/);
-    assert.match(cierres, /recordMarker,\\s*onPersisted/);
-    assert.match(marker, /export function createQaRecordMarker/);
-    assert.match(marker, /value\.lineas/);
-    assert.match(marker, /"recordMarker"/);
-    assert.match(marker, /value\\.lineas/);
+        assert.ok(writerStart >= 0, auditWriter + " exists");
+        const next = sales.indexOf(String.fromCharCode(10) + "async function ", writerStart + 10);
+        const body = sales.slice(writerStart, next < 0 ? sales.length : next);
+        assert.ok(body.includes("recordMarker: getSaleRecordMarker(record)"), auditWriter + " propagates QA marker");
+    }
+    assert.ok(repository.includes("markerCandidate || createQaRecordMarker(markerOptions)"));
+    assert.ok(repository.includes("record.recordMarker = recordMarker;"));
+    assert.ok(repository.includes("const markedPayload = { ...payload, recordMarker };"));
+    assert.ok(repository.includes("payload: { ...markedPayload"));
+    assert.ok(!repository.slice(repository.indexOf("export async function appendTpvAudit")).includes("_id: eventId,\n        recordMarker,"));
+    assert.ok(cierres.includes("input.recordMarker || createQaRecordMarker(markerOptions)"));
+    assert.ok(cierres.includes("recordMarker,"));
+    assert.ok(marker.includes("export function createQaRecordMarker"));
+    assert.ok(marker.includes("export function ensureQaRecordMarker"));
+    assert.ok(marker.includes('"recordMarker"'));
+    assert.ok(marker.includes("value.lineas"));
 });
 test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
     const [booking, sales, repository, marker] = await Promise.all([
