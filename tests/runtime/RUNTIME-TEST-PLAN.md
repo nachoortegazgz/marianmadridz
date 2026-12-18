@@ -34,9 +34,9 @@ El propietario confirma que Wix Editor Preview usa automáticamente CMS Sandbox 
 
 Archivo: `.github/workflows/wix-preview-sandbox-tpv.yml`.
 
-- `push` a `main` por cambios TPV/páginas y `workflow_dispatch`; el job fija destino Preview y modo read-only.
-- Fija `WIX_TPV_TARGET=preview` y `WIX_TPV_E2E_MODE=read-only`.
-- Usa la URL Preview aprobada por defecto; el dispatch permite override explícito.
+- `push` a `main` por cambios TPV/páginas y `workflow_dispatch`; el job fija destino Wix Test Site y modo read-only.
+- Fija `WIX_TPV_TARGET=preview` (selector heredado de Test Site) y `WIX_TPV_E2E_MODE=read-only`.
+- Usa `?rc=test-site`, que comparte colecciones con Published; el dispatch permite override explícito dentro del host/ruta permitidos.
 - Requiere `WIX_TPV_STORAGE_STATE_JSON`; valida cookies/origins, materializa el JSON temporal con permisos restrictivos y lo elimina en `always()`.
 - Si falta el secreto, falla antes de abrir el navegador.
 - No abre caja, registra ventas, cobra, reembolsa ni genera Ticket X/Z.

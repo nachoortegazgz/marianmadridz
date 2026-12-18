@@ -6,16 +6,29 @@ param(
     [Parameter(Mandatory)][string]$ClientId,
     [string]$Tenant = 'marianmadrid.onmicrosoft.com',
     [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
-    [string]$GroupName = 'Integrantes de la Marian Madrid - Archivo de Cumplimiento',
     [switch]$Apply
 )
 
 $ErrorActionPreference = 'Stop'
-$RoleName = 'Wix_AppendOnly_SinBorrado'
-$TargetRoots = @('', '01_Facturacion_Emitida', '02_Facturacion_Recibida_Proveedores', '03_Cierres_Z_Diarios', '04_Libros_Registro_AEAT', '06_Inventario_y_Stock', '08_Auditoria_y_Trazabilidad')
-$Forbidden = @('DeleteListItems', 'DeleteVersions', 'EditListItems')
-# Use PnP's named PermissionKind exclusions rather than a scalar 0xFFFFFFB3 mask;
-# BasePermissions is a CSOM mask pair and the enum-based API is auditable/read-back verifiable.
+$ReadRole = 'Read'
+# Fixed target: this script must never be repointed to Visitantes or Propietarios.
+$GroupName = 'Integrantes de la Marian Madrid - Archivo de Cumplimiento'
+# Integrantes is an observer group, never a RAW writer. The Wix service principal is
+# handled separately through the site-level Sites.Selected grant and backend contract.
+$TargetRoots = @(
+    '',
+    '01_Facturacion_Emitida',
+    '02_Facturacion_Recibida_Proveedores',
+    '03_Cierres_Z_Diarios',
+    '04_Libros_Registro_AEAT',
+    '06_Inventario_y_Stock',
+    '08_Auditoria_y_Trazabilidad'
+)
+# These roots must have unique ACLs before removing the group's direct assignment.
+$RestrictedRoots = @(
+    '05_Paquetes_Gestoria_Trimestral',
+    '07_Laboral_RD8_2019'
+)
 
 if ($ClientId -notmatch '^[0-9a-fA-F-]{36}$') { throw 'ClientId debe ser un GUID.' }
 if ($SiteUrl -notmatch '^https://[^/]+\.sharepoint\.com/sites/MarianMadridCumplimiento/?$') {
@@ -24,14 +37,64 @@ if ($SiteUrl -notmatch '^https://[^/]+\.sharepoint\.com/sites/MarianMadridCumpli
 
 Connect-PnPOnline -Url $SiteUrl -Tenant $Tenant -ClientId $ClientId -Interactive
 $connection = Get-PnPConnection
-$web = Get-PnPWeb
 $library = Get-PnPList -Identity $LibraryName -Includes RootFolder,EnableVersioning,MajorVersionLimit,NoCrawl
 $group = Get-PnPGroup -Identity $GroupName
 if (-not $library -or -not $group) { throw 'No se encontró la biblioteca o el grupo exacto.' }
 
-$existingRole = Get-PnPRoleDefinition -Identity $RoleName -ErrorAction SilentlyContinue
+function Get-GroupRoles {
+    param([Parameter(Mandatory)][string]$FolderUrl)
+    $folder = Get-PnPFolder -Url $FolderUrl -Includes ListItemAllFields -Connection $connection -ErrorAction Stop
+    Get-PnPProperty -ClientObject $folder.ListItemAllFields -Property RoleAssignments,HasUniqueRoleAssignments | Out-Null
+    foreach ($roleAssignment in $folder.ListItemAllFields.RoleAssignments) {
+        Get-PnPProperty -ClientObject $roleAssignment -Property Member,RoleDefinitionBindings | Out-Null
+        if ($roleAssignment.Member.Title -eq $GroupName) {
+            return @($roleAssignment.RoleDefinitionBindings | ForEach-Object { $_.Name })
+        }
+    }
+    return @()
+}
 
-# Retain file history while preventing search crawling of the fiscal library.
+function Get-FolderHasUniqueRoleAssignments {
+    param([Parameter(Mandatory)][string]$FolderUrl)
+    $folder = Get-PnPFolder -Url $FolderUrl -Includes ListItemAllFields -Connection $connection -ErrorAction Stop
+    Get-PnPProperty -ClientObject $folder.ListItemAllFields -Property HasUniqueRoleAssignments | Out-Null
+    return [bool]$folder.ListItemAllFields.HasUniqueRoleAssignments
+}
+
+# Preflight every target before the first mutation. A missing folder, inaccessible
+# path or inherited restricted ACL aborts the whole operation without partial writes.
+$rootPlans = foreach ($rootName in $TargetRoots) {
+    $folderUrl = if ([string]::IsNullOrWhiteSpace($rootName)) {
+        $library.RootFolder.ServerRelativeUrl
+    } else {
+        "$($library.RootFolder.ServerRelativeUrl.TrimEnd('/'))/$rootName"
+    }
+    $null = Get-PnPFolder -Url $folderUrl -ErrorAction Stop -Connection $connection
+    [pscustomobject]@{
+        Root = if ($rootName) { $rootName } else { '<LIBRARY_ROOT>' }
+        FolderUrl = $folderUrl
+        CurrentRoles = @(Get-GroupRoles -FolderUrl $folderUrl)
+    }
+}
+
+$restrictedPlans = foreach ($rootName in $RestrictedRoots) {
+    $folderUrl = "$($library.RootFolder.ServerRelativeUrl.TrimEnd('/'))/$rootName"
+    $null = Get-PnPFolder -Url $folderUrl -ErrorAction Stop -Connection $connection
+    $hasUniqueRoleAssignments = Get-FolderHasUniqueRoleAssignments -FolderUrl $folderUrl
+    $currentRoles = @(Get-GroupRoles -FolderUrl $folderUrl)
+    if ($Apply -and -not $hasUniqueRoleAssignments) {
+        throw "ACL restringida insegura: $folderUrl hereda permisos. No se rompe herencia automáticamente."
+    }
+    [pscustomobject]@{
+        Root = $rootName
+        FolderUrl = $folderUrl
+        CurrentRoles = $currentRoles
+        HasUniqueRoleAssignments = $hasUniqueRoleAssignments
+    }
+}
+
+# No writes occur above this line. Apply is explicit and begins only after all
+# folder paths and restricted-root inheritance have passed preflight.
 if ($Apply) {
     Set-PnPList -Identity $LibraryName -EnableVersioning $true -MajorVersions 500 -NoCrawl -Connection $connection
     $library = Get-PnPList -Identity $LibraryName -Includes RootFolder,EnableVersioning,MajorVersionLimit,NoCrawl
@@ -40,94 +103,79 @@ if ($Apply) {
     }
 }
 
-if (-not $existingRole) {
+$restrictedReport = foreach ($plan in $restrictedPlans) {
+    $removedRoles = @()
     if ($Apply) {
-        $contrib = Get-PnPRoleDefinition -Identity 'Contribute' -Connection $connection
-        if (-not $contrib) { throw 'No se encontró el rol base Contribute.' }
-        Add-PnPRoleDefinition -RoleName $RoleName -Description 'Permite lectura y alta de elementos; prohíbe editar y borrar elementos/versiones.' -Clone $contrib -Exclude $Forbidden -Connection $connection
-        $existingRole = Get-PnPRoleDefinition -Identity $RoleName
+        foreach ($role in $plan.CurrentRoles) {
+            Set-PnPFolderPermission -List $LibraryName -Identity $plan.FolderUrl -Group $GroupName -RemoveRole $role -Connection $connection
+            $removedRoles += $role
+        }
+        $currentRoles = @(Get-GroupRoles -FolderUrl $plan.FolderUrl)
+        if ($currentRoles.Count -gt 0) {
+            throw "Read-back ACL fallido: $GroupName conserva asignaciones directas en $($plan.FolderUrl) ($($currentRoles -join ', '))."
+        }
     } else {
-        Write-Output "PLAN: crear $RoleName clonando Contribute y excluyendo $($Forbidden -join ', ')."
+        $currentRoles = @($plan.CurrentRoles)
     }
-}
 
-if ($existingRole) {
-    $existingRole = Get-PnPRoleDefinition -Identity $RoleName
-    $base = $existingRole.BasePermissions
-    $stillForbidden = @($Forbidden | Where-Object {
-        $kind = [System.Enum]::Parse([Microsoft.SharePoint.Client.PermissionKind], $_)
-        $base.Has($kind)
-    })
-    if ($stillForbidden.Count -gt 0) {
-        if ($Apply) {
-            Set-PnPRoleDefinition -Identity $RoleName -Clear $stillForbidden -Connection $connection
-            $existingRole = Get-PnPRoleDefinition -Identity $RoleName
-            $base = $existingRole.BasePermissions
-            $stillForbidden = @($Forbidden | Where-Object {
-                $kind = [System.Enum]::Parse([Microsoft.SharePoint.Client.PermissionKind], $_)
-                $base.Has($kind)
-            })
-        }
-        if ($stillForbidden.Count -gt 0) {
-            throw "El rol $RoleName conserva permisos prohibidos: $($stillForbidden -join ', ')."
-        }
-    }
-    if (-not $base.Has([Microsoft.SharePoint.Client.PermissionKind]::AddListItems)) {
-        throw "El rol $RoleName no permite AddListItems; no es append-only utilizable."
-    }
-}
-
-$report = foreach ($rootName in $TargetRoots) {
-    $folderUrl = if ([string]::IsNullOrWhiteSpace($rootName)) { $library.RootFolder.ServerRelativeUrl } else { "$($library.RootFolder.ServerRelativeUrl.TrimEnd('/'))/$rootName" }
-    $folder = Get-PnPFolder -Url $folderUrl -ErrorAction SilentlyContinue
-    if (-not $folder) { throw "No existe la raíz canónica $folderUrl." }
-
-    $assignment = [pscustomobject]@{
-        Root = if ($rootName) { $rootName } else { '<LIBRARY_ROOT>' }
+    [pscustomobject]@{
+        Root = $plan.Root
         Group = $GroupName
-        Role = $RoleName
-        Action = if ($Apply) { 'APPLY' } else { 'PLAN_ONLY' }
-        RemovedContribute = $false
-        RemovedWrite = $false
-        AssignedAppendOnly = $false
+        CurrentRoles = $currentRoles
+        DesiredRole = 'NO_ACCESS'
+        RemovedRoles = $removedRoles
+        HasUniqueRoleAssignments = $plan.HasUniqueRoleAssignments
+        Action = if ($Apply) { 'APPLY_NO_ACCESS' }
+            elseif ($currentRoles.Count -gt 0) { 'REVIEW_REQUIRED' }
+            elseif ($plan.HasUniqueRoleAssignments) { 'VERIFY_ONLY' }
+            else { 'INHERITANCE_REVIEW_REQUIRED' }
     }
+}
 
+$report = foreach ($plan in $rootPlans) {
+    $removedRoles = @()
     if ($Apply) {
-        Set-PnPFolderPermission -List $LibraryName -Identity $folderUrl -Group $GroupName -RemoveRole 'Contribute' -Connection $connection
-        Set-PnPFolderPermission -List $LibraryName -Identity $folderUrl -Group $GroupName -RemoveRole 'Write' -Connection $connection
-        Set-PnPFolderPermission -List $LibraryName -Identity $folderUrl -Group $GroupName -AddRole $RoleName -Connection $connection
-        $assignment.RemovedContribute = $true
-        $assignment.RemovedWrite = $true
-        $assignment.AssignedAppendOnly = $true
-
-        $folder = Get-PnPFolder -Url $folderUrl -Includes ListItemAllFields -Connection $connection
-        Get-PnPProperty -ClientObject $folder.ListItemAllFields -Property RoleAssignments,HasUniqueRoleAssignments | Out-Null
-        $groupRoles = @()
-        foreach ($roleAssignment in $folder.ListItemAllFields.RoleAssignments) {
-            Get-PnPProperty -ClientObject $roleAssignment -Property Member,RoleDefinitionBindings | Out-Null
-            if ($roleAssignment.Member.Title -eq $GroupName) {
-                $groupRoles = @($roleAssignment.RoleDefinitionBindings | ForEach-Object { $_.Name })
+        foreach ($role in $plan.CurrentRoles) {
+            if ($role -ne $ReadRole) {
+                Set-PnPFolderPermission -List $LibraryName -Identity $plan.FolderUrl -Group $GroupName -RemoveRole $role -Connection $connection
+                $removedRoles += $role
             }
         }
-        if ($RoleName -notin $groupRoles) {
-            throw "Read-back ACL fallido para $GroupName en $rootName."
+        if ($ReadRole -notin $plan.CurrentRoles) {
+            Set-PnPFolderPermission -List $LibraryName -Identity $plan.FolderUrl -Group $GroupName -AddRole $ReadRole -Connection $connection
         }
-        if (@($groupRoles | Where-Object { $_ -in @('Contribute', 'Write') }).Count -gt 0) {
-            throw "Read-back detecta permisos amplios residuales para $GroupName en $rootName."
+
+        $currentRoles = @(Get-GroupRoles -FolderUrl $plan.FolderUrl | Sort-Object -Unique)
+        if ($currentRoles.Count -ne 1 -or $currentRoles[0] -ne $ReadRole) {
+            throw "Read-back ACL no exacta: $GroupName debe tener solo Read en $($plan.FolderUrl); actual: $($currentRoles -join ', ')."
         }
+    } else {
+        $currentRoles = @($plan.CurrentRoles)
     }
 
-    $assignment
+    [pscustomobject]@{
+        Root = $plan.Root
+        Group = $GroupName
+        CurrentRoles = $currentRoles
+        DesiredRole = $ReadRole
+        RemovedRoles = $removedRoles
+        Action = if ($Apply) { 'APPLY' } else { 'PLAN_ONLY' }
+    }
 }
 
 [pscustomobject]@{
     Site = $SiteUrl
     Library = $LibraryName
     Group = $GroupName
-    Role = $RoleName
     Apply = [bool]$Apply
-    ForbiddenPermissions = $Forbidden
     Roots = @($report)
-    Versioning = [pscustomobject]@{ Enabled = [bool]$library.EnableVersioning; MajorVersionsCurrent = $library.MajorVersionLimit; MajorVersionsDesired = 500; NoCrawlCurrent = [bool]$library.NoCrawl; NoCrawlDesired = $true }
-    Warning = 'El rol se aplica a las asignaciones directas del grupo en las rutas indicadas. Revisar herencia, grupos anidados y permisos directos antes de producción.'
+    RestrictedRoots = @($restrictedReport)
+    Versioning = [pscustomobject]@{
+        Enabled = [bool]$library.EnableVersioning
+        MajorVersionsCurrent = $library.MajorVersionLimit
+        MajorVersionsDesired = 500
+        NoCrawlCurrent = [bool]$library.NoCrawl
+        NoCrawlDesired = $true
+    }
+    Warning = 'Integrantes queda en lectura solo en raíces operativas aprobadas; 05_Paquetes_Gestoria_Trimestral y 07_Laboral_RD8_2019 quedan sin asignación directa para el grupo general y exigen ACL única. No se alteran permisos directos de usuarios, grupo Visitantes ni enlaces existingAccess; la membresía de Visitantes y grupos anidados requiere auditoría separada. No se concede escritura a aplicaciones. Verificar el grant app-only Sites.Selected por separado.'
 } | ConvertTo-Json -Depth 8

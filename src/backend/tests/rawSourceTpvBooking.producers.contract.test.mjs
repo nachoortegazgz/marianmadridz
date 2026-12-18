@@ -25,7 +25,7 @@ test("TPV producer dispatches only a new fully paid confirmed native order", asy
   assert.match(source, /paymentSummary\.paymentPersisted === true && paymentSummary\.ledgerPersisted === true/);
   assert.match(source, /eventId = "evt_tpv_" \+ txId/);
   assert.match(source, /eventType: "TPV_SALE_COMPLETED"/);
-  assert.match(source, /sourceSystem: "tpv-native"/);
+  assert.match(source, /sourceSystem: "MARIAN_TPV"/);
   assert.match(source, /sourceDomain: "tpv"/);
   assert.match(source, /sourceCollection: "TransaccionesTPV"/);
   assert.match(source, /const occurredAt = resolveTpvSaleOccurredAt\(saved\.createdAt\)/);
@@ -53,10 +53,11 @@ test("booking producer emits only after a completed new saga and excludes replay
   assert.match(saga, /if \(txResult && txResult\.success && txResult\.isNew === false\)[\s\S]*?idempotent: true[\s\S]*?return \{/);
   assert.match(saga, /const completeResult = await _completeTransaction\([\s\S]*?if \(!completeResult \|\| !completeResult\.ok\)[\s\S]*?status: "ERROR"/);
   assert.match(saga, /const successResult = \{ status: "SUCCESS", data: finalResult, error: null \}/);
-  assert.match(saga, /sourceSystem: "wix-bookings-v2"/);
+  assert.match(saga, /sourceSystem: "WIX_BOOKINGS_V2"/);
   assert.match(saga, /sourceDomain: "bookings"/);
   assert.match(saga, /eventType: finalResult\.isDual \? "BOOKING_DUAL_CREATED" : "BOOKING_CREATED"/);
-  assert.match(saga, /sourceCollection: finalResult\.isDual \? "CitasF2" : "Bookings"/);
+  assert.match(saga, /sourceCollection: "Bookings"/);
+  assert.doesNotMatch(saga, /sourceCollection: finalResult\.isDual \? "CitasF2"/);
   for (const field of ["bookingId", "f1BookingId", "f2BookingId", "citaF2Id", "serviceId", "staffResourceId", "slotStart", "slotEnd", "bookingMode", "status", "traceId"]) {
     assert.match(saga, new RegExp("\\b" + field + "\\s*:"));
   }

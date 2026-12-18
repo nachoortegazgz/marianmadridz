@@ -127,3 +127,66 @@ Se revalidaron las 20 proyecciones CitasF2 mediante Wix Data API y los 20 IDs me
 - Aunque el propietario ha declarado que los registros del sitio Draft son sintéticos, 17 filas carecen de recordNature y dos casos muestran pago nativo PAID. No se hará una reparación manual hasta completar identificación por fila y conciliación financiera independiente.
 
 Seguimiento: issue #523 (P1). Mantener RELEASE NO-GO.
+
+
+## Revalidación conectada adicional — 17-12-2026 (solo lectura)
+
+### RawSourceOutbox
+
+- Wix Data API Get Data Collection: revisión 19, colección NATIVE, 35 campos, 0 elementos.
+- Permisos nativos: insert/update/remove/read = ADMIN.
+- `serialized`: TEXT, required, encrypted=true, immutable=true.
+- `payload`: OBJECT, required, encrypted=false; el contrato de productor guarda solo un puntero/checksum, no el payload fuente.
+- No se ejecutó insert, update, replay ni limpieza. La lectura no demuestra el comportamiento de `auth.elevate` ni la persistencia del writer en Wix Runtime.
+
+### Reproducción de issue #523
+
+- CitasF2: revisión 61, 20 filas, 20 bookingId únicos. `bookingStatus`: 17 CONFIRMED, 3 PENDING. `paymentStatus`: 17 NOT_PAID, 1 EXEMPT, 2 PENDING_LEDGER. `recordNature`: 3 PRUEBA, 17 sin valor. `meta.nativeStatusReconciliation`: 0 filas.
+- Bookings Reader V2: 20/20 IDs correlacionados; 20 CANCELED. Estados de pago nativos: 14 NOT_PAID, 1 EXEMPT, 2 PAID, 3 UNDEFINED.
+- Divergencia de estado: 20/20. Divergencia de pago: 5 filas. No se leyeron contactos, órdenes ni transacciones.
+- La API Bookings Reader V2 expone `createdDate` y `updatedDate`, pero no una fecha de cancelación independiente. No inferir el momento de cancelación a partir de `updatedDate`.
+- No se ejecutó `reconcileMissingConfirmedBookingProjections`, no se reinyectaron eventos y no se modificaron reservas, proyecciones, pagos, compensaciones ni ledgers. Issue #523 sigue abierta P1.
+
+### Estado de integración
+
+- `main`: `d34dafd874b0b9861b6fcea5d9a32612cc0de35f`.
+- PR #1463: abierta en Draft, 34 archivos respecto a main y sin divergencia de base; los checks del HEAD actual están en curso. Los checks SUCCESS de HEADs anteriores no acreditan el HEAD actual. Sigue pendiente Wix Preview E2E autenticado y sincronización del código en Editor.
+- PR #1473, #1468, #1464 y #1472 fusionadas. #1467 cerrada sin merge.
+- La biblioteca Documentos permanece presente y vacía. El script PnP de reciclaje está integrado, no ejecutado y requiere confirmación operativa de dependencias y retención.
+- Gates de escritura RAW y externa permanecen deshabilitados; RELEASE NO-GO.
+
+
+### ControlOperativo — correlación de eventos de las 20 proyecciones
+
+- 128 filas leídas; 20 bookingId únicos en CitasF2.
+- 14/20 bookingId tienen al menos un marker correlacionado; 25 filas correlacionadas: BOOKING_CREATED=10, BOOKING_CONFIRMED=7, BOOKING_RESCHEDULED=1 y 7 filas sin eventType clasificable.
+- BOOKING_CANCELED correlacionados=0.
+- Los 6 bookingId restantes no tienen marker correlacionado en el conjunto leído.
+- Esto acredita ausencia de marker de cancelación, no demuestra si Wix no emitió el evento, si no estaba registrado el handler o si el handler falló antes de persistir. La causa requiere inspección del Runtime/registro de eventos y logs en Wix Classic.
+
+
+### Destino RAW en código — inspección de main
+
+- `src/backend/exports/sharePointGraph.js` fija `TARGET_LIBRARY_NAME = MarianMadrid_RegistroFiscal`, IDs canónicos de sitio/drive y `RAW_LIBRARY_NAME = TARGET_LIBRARY_NAME`.
+- `RAW_CANONICAL_ALLOWED_PATHS` solo permite subárboles bajo raíces 08, 06 y 07. No aparecen `RAW_QA_SITE_ID`, `RAW_QA_DRIVE_ID` ni un destino de biblioteca `Documents` en el backend.
+- `SYNTHETIC_QA_ROOT = _QA_SINTETICO` permanece como ruta heredada exclusiva de C3; el comentario de código indica expresamente que RAW no la usa. C3 sigue fuera de alcance y bloqueada.
+- Los valores de Secrets Manager no se han leído. Los IDs constantes canónicos y el nombre de biblioteca no demuestran que los secretos Runtime, el token app-only o el grant efectivo estén correctos. `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RAW_SOURCE_CAPTURE_MODE=disabled` permanecen activos.
+
+
+### Modelo de ejecución Wix Editor — bloqueo de Runtime
+
+Documentación oficial vigente consultada:
+- [Events](https://dev.wix.com/docs/overview/backend-services/events): Velo backend event handlers de Wix Editor/Wix Studio solo se disparan en el sitio publicado, no en Preview.
+- [Test Site Considerations](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/test-sites/test-site-considerations): el handler del Test Site requiere que el sitio se haya publicado al menos una vez. La revisión Test Site y la publicada comparten una única base de colecciones CMS.
+- [Recurring Tasks](https://dev.wix.com/docs/overview/backend-services/recurring-tasks): scheduled jobs solo se ejecutan en la revisión publicada; los jobs de la revisión Test Site no corren.
+
+GetSiteContext actual: Editor, Velo enabled, Status Draft, updated 15-12-2026. El dominio público `www.marianmadrid.es` devuelve una página pública indexada, lo que acredita que el sitio se publicó al menos una vez; el estado Draft describe la revisión actual del editor y no prueba ausencia de una revisión publicada. No se ha verificado que exista actualmente una revisión Test Site ni su exposición. La falta de markers/cron en este estado no demuestra un defecto del handler. No publicar ni ejecutar escrituras en Test Site: sus colecciones CMS no están aisladas de la revisión publicada. Verificar en Release Manager que existe una revisión Test Site y su exposición; no asumir que CMS Sandbox aísla Test Site, ya que Wix documenta una única base compartida. Mantener el reconciliador sin ejecutar.
+
+
+### Read-back de raíces y evidencia sintética en SharePoint — 17-12-2026
+
+- Sitio canónico resuelto con la conexión `marian@`; drives enumerados: `MarianMadrid_RegistroFiscal` y `Documentos`.
+- La raíz de `Documentos` devolvió 0 elementos. La raíz de `MarianMadrid_RegistroFiscal` devolvió las ocho raíces funcionales aprobadas.
+- En `08_Auditoria_y_Trazabilidad` hay cuatro carpetas y nueve archivos: dos `MM_QA_PERMISSION_PROBE*` y siete `SIM-E2E-20261217-01-*`. Se leyeron solo nombres/tipos/tamaños; no se descargó ni inspeccionó contenido. No se movieron ni eliminaron.
+- `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` contiene los ocho dominios. `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw` contiene `Movimientos_Fuente`. `07_Laboral_RD8_2019` contiene `01_Fuentes_Atomicas_Raw` y `2026`.
+- No se encontró una carpeta `_QA_SINTETICO` en la raíz de la biblioteca. La presencia de ficheros de evidencia bajo 08 no demuestra que tengan ACL aislada ni que sean entregas RAW.

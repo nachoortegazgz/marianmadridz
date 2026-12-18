@@ -73,7 +73,7 @@ test("BOOKING-PAYMENT-03 Wix refund projection is persisted before fiscal rectif
         "// WIX ECOMMERCE TRANSACTION PROCESSORS"
     );
     const refundProjectionIndex = payment.indexOf('_markCitasRefundedByBookingIds(\n                        refundBookingIds');
-    const fiscalProcessorIndex = payment.indexOf("const refundResult = await processOrderRefundTransactions(");
+    const fiscalProcessorIndex = payment.lastIndexOf("const refundResult = await processOrderRefundTransactions(");
     assert.ok(refundProjectionIndex >= 0);
     assert.ok(fiscalProcessorIndex > refundProjectionIndex);
     const refundProcessor = section(

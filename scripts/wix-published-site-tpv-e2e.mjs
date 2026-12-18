@@ -14,7 +14,7 @@ const reportPath = process.env.WIX_TPV_E2E_REPORT;
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
 const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
-const writeMode = executionMode === "session-open" || executionMode === "e2e";
+const writeMode = executionMode === "e2e";
 const openingCashInput = process.env.WIX_TPV_OPENING_CASH;
 const testCustomerName = String(process.env.WIX_QA_CUSTOMER_NAME || "").trim();
 const testCustomerEmail = String(process.env.WIX_QA_CUSTOMER_EMAIL || "").trim();
@@ -46,7 +46,8 @@ const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
-const cmsSandboxConfirmed = process.env.WIX_TPV_CMS_SANDBOX_CONFIRMED === "YES";
+const sharedCollectionsConfirmed = process.env.WIX_TPV_SHARED_COLLECTIONS_CONFIRMED === "YES";
+const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
 function createRecordMarker() {
@@ -57,8 +58,7 @@ function createRecordMarker() {
         day: "2-digit",
     }).format(new Date()).replace(/-/g, "");
     const uniquePart = randomInt(0, 36 ** 7).toString(36).toUpperCase().padStart(7, "0");
-    const marker = `PRUEBA-${datePart}-${uniquePart}`;
-    if (!isPruebaMarker(marker)) throw new Error("QA_RECORD_MARKER_GENERATION_FAILED");
+    const marker = `QA-${datePart}-${uniquePart}`;
     return marker;
 }
 
@@ -67,14 +67,15 @@ assert.ok(["published", "preview"].includes(runtimeTarget), "WIX_TPV_TARGET must
 const configuredRuntimeUrl = runtimeTarget === "preview"
     ? validateWixPreviewUrl(baseURL)
     : validatePublishedSiteUrl(baseURL);
-assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
-assert.ok(!writeMode || runtimeTarget === "preview", "TPV_OPERATIONAL_WRITES_REQUIRE_WIX_EDITOR_PREVIEW");
+assert.ok(["bridge-smoke", "read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only or e2e");
+assert.ok(!writeMode || runtimeTarget === "preview", "TPV_OPERATIONAL_WRITES_REQUIRE_WIX_TEST_SITE");
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
-    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for synthetic records in Wix Editor Preview");
-    assert.ok(cmsSandboxConfirmed, "E2E writes require WIX_TPV_CMS_SANDBOX_CONFIRMED=YES after verifying the CMS Sandbox toggle in Wix Editor");
+    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated QA Test Site");
+    assert.ok(sharedCollectionsConfirmed, "E2E writes require WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES after confirming Test Site writes share collections with Published");
+    assert.ok(qaWindowReserved, "E2E writes require WIX_TPV_QA_WINDOW_RESERVED=YES after reserving the cashier for QA and preventing concurrent live operations");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after auditing and disabling or scoping every relevant Wix Automation");
     assert.ok(noCustomerNotificationsConfirmed, "E2E writes require WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES after verifying native Wix and app notifications are disabled or scoped to the QA identity; this flag does not disable notifications");
@@ -126,15 +127,15 @@ let runtimeOrigin = null;
 
 const report = {
     result: "FAIL",
-    environment: runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "WIX_PUBLISHED_SITE",
+    environment: runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE",
     qaEnvironmentClassification: runtimeTarget === "preview"
-        ? cmsSandboxConfirmed ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" : "WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED"
+        ? "SHARED_COLLECTIONS_WITH_PUBLISHED"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "preview"
-        ? cmsSandboxConfirmed ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" : "WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED"
+        ? "SHARED_COLLECTIONS_WITH_PUBLISHED"
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "preview"
-        ? cmsSandboxConfirmed ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" : "WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED"
+        ? "SHARED_COLLECTIONS_WITH_PUBLISHED"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
@@ -143,18 +144,19 @@ const report = {
     externalEffectsGuarded,
     automationsGuarded,
     noCustomerNotificationsConfirmed,
-    cmsSandboxConfirmed,
+    sharedCollectionsConfirmed,
+    qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    safeQaAnnotation: { markerFormat: "PRUEBA-AAAAMMDD-XXXXXXX", cmsSandboxConfirmed, writesEnabled: writeMode },
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxConfirmed && externalEffectsGuarded &&
+    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", sharedCollectionsConfirmed, writesEnabled: writeMode },
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && sharedCollectionsConfirmed && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
     testRunId,
     commitSha,
-    runtimeTarget: runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE",
-    recordMarkerFormat: "PRUEBA-AAAAMMDD-XXXXXXX",
+    runtimeTarget: runtimeTarget === "preview" ? "WIX_TEST_SITE_SHARED_COLLECTIONS" : "PUBLISHED_SITE",
+    recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
     runtimeHost: null,
@@ -621,7 +623,7 @@ async function runQa001NonStaff(browserInstance) {
         })(envelope);
         assert.ok(forbidden, "QA001_NON_STAFF_BACKEND_DID_NOT_RETURN_FORBIDDEN");
         assert.ok(requiresReconciliationFalse, "QA001_FORBIDDEN_RESPONSE_MUST_SET_REQUIRES_RECONCILIATION_FALSE");
-        report.qa001 = { executed: true, passed: true, outcome: "BACKEND_FORBIDDEN_NO_RECONCILIATION", httpStatus: status, readOnlyOperation: "CASHIER_STATE", memberRole: String(qaRole), forbidden: true, requiresReconciliation: false };
+        report.qa001 = { executed: true, passed: true, outcome: "BACKEND_FORBIDDEN_NO_RECONCILIATION", httpStatus: status, readOnlyOperation: "CASHIER_STATE", forbidden: true, requiresReconciliation: false };
         await persistReport();
     } catch (error) {
         report.qa001 = { executed: true, passed: false, outcome: "FAILED", error: { code: error?.code || "QA001_FAILED", message: String(error?.message || error).slice(0, 500) } };
@@ -632,11 +634,10 @@ async function runQa001NonStaff(browserInstance) {
 async function run() {
     const startUrl = configuredRuntimeUrl;
     assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
-    report.environment = process.env.WIX_TPV_ENVIRONMENT ||
-        (runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "WIX_PUBLISHED_SITE");
-    report.dataEnvironment = process.env.WIX_TPV_DATA_ENVIRONMENT ||
-        (runtimeTarget === "preview" ? (cmsSandboxConfirmed ? "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED" : "WIX_PREVIEW_CMS_SANDBOX_UNVERIFIED") :
-            qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED");
+    report.environment = runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE";
+    report.dataEnvironment = runtimeTarget === "preview"
+        ? "SHARED_COLLECTIONS_WITH_PUBLISHED"
+        : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({
@@ -963,43 +964,6 @@ async function run() {
     );
     await frame.locator("#modalConfirm").click();
     await frame.locator("#modalBackdrop").waitFor({ state: "hidden", timeout: 15000 });
-
-    if (executionMode === "session-open") {
-        phase = "session-open-readback";
-        const readbackEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
-        const readback = assertSuccess(readbackEnvelope, "CASHIER_STATE_AFTER_SESSION_OPEN");
-        const readbackCaja = readback.cajaActual || {};
-        assert.equal(readback.operationalStatus, "ABIERTA");
-        assert.equal(readback.sessionId, sessionId);
-        assert.equal(readback.canOpenSession, false);
-        assert.equal(Math.round(Number(readback.expectedCash) * 100), openingCashMinor);
-        assert.equal(readbackCaja.projectionStatus, "CANONICAL");
-        assert.equal(readbackCaja.sessionId, sessionId);
-        report.sessionOpenReadback = {
-            operationalStatus: readback.operationalStatus,
-            canOpenSession: readback.canOpenSession,
-            sessionId: readback.sessionId,
-            expectedCashMinor: Math.round(Number(readback.expectedCash) * 100),
-            projectionStatus: readbackCaja.projectionStatus,
-            cashRegisterStatus: readbackCaja.cashRegisterStatus || null,
-            cajaSessionId: readbackCaja.sessionId || null,
-            openingMovementId: openData.openingMovementId,
-            openingTransactionId: openData.openingTransactionId,
-            persisted: openData.persisted === true,
-        };
-        report.result = "PASS_SESSION_OPEN";
-        report.completedPhase = phase;
-        report.acceptance = {
-            sessionOpened: true,
-            openingCashMinor,
-            openingMovementReadBack: true,
-            openingSessionReadBack: true,
-            canonicalCajaProjectionReadBack: true,
-            noAdditionalBusinessWrites: true,
-        };
-        await persistReport();
-        return;
-    }
 
     phase = "cash-movement";
     await clearCapturedResponses(frame);

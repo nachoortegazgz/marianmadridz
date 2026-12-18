@@ -1,21 +1,21 @@
-# Authenticated TPV E2E — Wix Editor Preview
+# Authenticated TPV E2E — Wix Test Site
 
-**Estado:** runner con destino Preview separado del sitio LIVE; ejecución Preview aún pendiente.  
+**Estado:** runner autenticado contra Wix Test Site; este destino comparte las colecciones con Published. Ejecución Runtime pendiente.  
 **Runner:** `scripts/wix-published-site-tpv-e2e.mjs`.  
-**URL Preview:** `https://www.marianmadrid.es/tpv?rc=test-site`.  
+**URL Test Site:** `https://www.marianmadrid.es/tpv?rc=test-site`.  
 **URL LIVE:** `https://www.marianmadrid.es/tpv` (solo smoke público read-only; no E2E de escritura).
 
 ## 1. Objetivo y separación
 
-Este runner prueba el HTML Component TPV, el bridge `postMessage`, los WebMethods y el read-back CMS en Wix Editor Preview. Preview asigna rol Admin. El uso de CMS Sandbox depende de que el interruptor Sandbox esté habilitado en el Editor; Wix lo mantiene deshabilitado por defecto. Esta PR no aporta evidencia de ese ajuste, por lo que el plano CMS permanece no verificado. Las colecciones de Wix Apps usan Live incluso cuando Sandbox está habilitado. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+Este runner navega a `?rc=test-site` (Wix Test Site), no a Editor Preview. Wix Test Site comparte las colecciones de datos con Published: cualquier escritura en una colección compartida es visible en el sitio publicado. CMS Sandbox no aísla este destino ni las colecciones de Wix Apps. El workflow es manual y `read-only` por defecto; solo `e2e` se habilita con todas las confirmaciones explícitas y registros `QA-`. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 
-- Preview usa exclusivamente `WIX_TPV_TARGET=preview` y `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site`.
+- Test Site usa `WIX_TPV_TARGET=preview` como selector interno heredado y `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site`; el informe lo identifica como `WIX_TEST_SITE`.
 - LIVE usa `WIX_TPV_TARGET=published` y `WIX_RUNTIME_URL=https://www.marianmadrid.es`; el runner mantiene esta ruta separada.
 - No admite `wix.to`, puertos alternativos, credenciales ni parámetros adicionales.
 - No bloquea service workers ni intercepta globalmente peticiones.
-- Usa `WIX_STORAGE_STATE_PATH` para la sesión QA autenticada en modos `read-only`, `session-open` y `e2e`.
+- Usa `WIX_STORAGE_STATE_PATH` para la sesión QA autenticada en modos `read-only` y `e2e`.
 - El modo por defecto es `read-only`. No abre caja, registra ventas, cobra, devuelve ni genera Ticket X/Z.
-- Los modos con escrituras requieren confirmaciones independientes; no se deben habilitar por defecto ni en CI de PR.
+- Los modos con escrituras requieren confirmaciones independientes, incluyendo `WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES`; no se deben habilitar por defecto ni en CI de PR. Test Site no es un entorno de datos aislado.
 
 ## 2. Wix Git Integration y Local Editor
 
@@ -25,7 +25,7 @@ La vía oficial para probar código de Wix Editor/Classic sin publicar es Git In
 
 1. Clonar este repositorio en un IDE local o cloud IDE.
 2. Usar Node.js `24.22.1` o superior e instalar `@wix/cli` globalmente.
-3. Autenticar el CLI con una API key Wix que tenga el permiso **Wix CLI - Git Integration**. Si se usa GitHub Actions, guardarla como secreto `WIX_CLI_API_KEY`; nunca introducirla en código ni en el chat.
+3. Autenticar el CLI con una API key Wix que tenga el permiso **Wix CLI - Git Integration**. En GitHub Actions se consume el secreto de repositorio `CLI_API_KEY` mediante `wix login --api-key "$CLI_API_KEY"`; nunca introducir su valor en código ni en el chat.
 4. Ejecutar `wix dev`. En un cloud IDE como GitHub Codespaces, ejecutar `wix dev --tunnel`.
 5. Abrir el Local Editor y pulsar **Preview**. El código local se sincroniza con el Local Editor; los cambios de código llegan al Regular Editor al hacer push a GitHub.
 
@@ -37,11 +37,11 @@ Límites relevantes:
 
 [No comprobado] No hay lectura de vuelta que confirme qué SHA está cargado ahora mismo en el Editor. El contexto Wix consultado muestra el sitio en estado Draft, Editor clásico y Velo habilitado. Este entorno de ejecución tiene Node `22.16.0`, no tiene Wix CLI instalado ni una API key Wix disponible; no se ha ejecutado `wix dev`.
 
-La API de integración GitHub disponible en esta sesión no permite leer ni modificar secretos. El secreto Playwright `WIX_TPV_STORAGE_STATE_JSON` y la API key `WIX_CLI_API_KEY` no se han inspeccionado ni modificado. No compartir sus valores por chat.
+La CLI API key y el storage state Playwright son credenciales distintas: `CLI_API_KEY` autentica Wix CLI, pero no crea una sesión de navegador ni sustituye `WIX_TPV_STORAGE_STATE_JSON`. El workflow valida ambas credenciales sin imprimir sus valores. La integración GitHub no permite leer ni modificar secretos desde esta sesión.
 
 ## 3. Ejecución read-only
 
-Requisitos: Node/npm instalados, dependencias del repositorio y el secreto privado de GitHub Actions `WIX_TPV_STORAGE_STATE_JSON`, con un storage state Playwright de un miembro QA autorizado. El JSON de sesión no se versiona ni se adjunta al repositorio. La primera petición anónima desde GitHub Actions devolvió HTTP 404; no acredita un fallo del Editor Preview porque no llevaba sesión autenticada.
+Requisitos: Node/npm instalados, dependencias del repositorio y el secreto privado de GitHub Actions `WIX_TPV_STORAGE_STATE_JSON`, con un storage state Playwright de un miembro QA autorizado. El JSON de sesión no se versiona ni se adjunta al repositorio. La primera petición anónima desde GitHub Actions devolvió HTTP 404; no acredita un fallo del Test Site porque no llevaba sesión autenticada.
 
 PowerShell:
 ```powershell
@@ -50,12 +50,9 @@ $env:WIX_TPV_TARGET = "preview"
 $env:WIX_PREVIEW_URL = "https://www.marianmadrid.es/tpv?rc=test-site"
 $env:WIX_TPV_PAGE_PATH = "/tpv"
 $env:WIX_TPV_E2E_MODE = "read-only"
-$env:WIX_TPV_CMS_SANDBOX_CONFIRMED = "" # solo establecer YES tras verificar el interruptor Sandbox en Wix Editor
 $env:WIX_STORAGE_STATE_PATH = "C:\secure\marianmadrid-qa-storage-state.json"
 $env:WIX_TPV_E2E_REPORT = ".\artifacts\wix-published-site-tpv-e2e-report.json"
 $env:PLAYWRIGHT_MODULE_ROOT = (npm root)
-$env:WIX_TPV_ENVIRONMENT = "WIX_EDITOR_PREVIEW"
-$env:WIX_TPV_DATA_ENVIRONMENT = "WIX_PREVIEW_CMS_SANDBOX_CONFIRMED"
 New-Item -ItemType Directory -Force .\artifacts | Out-Null
 node .\scripts\wix-published-site-tpv-e2e.mjs
 ```
@@ -69,28 +66,30 @@ Resultado esperado: `PASS_READ_ONLY`. El informe debe confirmar:
 
 El modo read-only no debe llamar `SESSION_OPEN`, ventas, cobros, refunds, Ticket X ni Ticket Z.
 
-## 4. Modos con escrituras — bloqueados hasta autorización explícita
+## 4. Modos con escrituras — autorización explícita en workflow_dispatch
 
-El runner admite `session-open` y `e2e` únicamente cuando `WIX_TPV_TARGET=preview`. El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, verificar el aislamiento de efectos externos y el read-back del entorno Preview.
+El runner admite `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, verificar el aislamiento de efectos externos y el read-back; Test Site comparte colecciones con Published. En `workflow_dispatch`, `execution_mode` permanece en `read-only` por defecto; el modo de escritura requiere seleccionar `e2e` y marcar todas las confirmaciones. `opening_cash` es obligatorio para `e2e`. `e2e` exige además los secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; si faltan, el runner se detiene antes de crear ventas.
 
 Requisitos acumulativos:
+- `WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES`
+- `WIX_TPV_QA_WINDOW_RESERVED=YES` — no debe haber operaciones de caja reales durante la prueba; si E2E falla, verificar y cerrar manualmente la sesión QA antes de reanudar.
 - `WIX_TPV_E2E_ALLOW_WRITES=YES`
 - `WIX_TPV_QA_SITE_CONFIRMED=YES`
 - `WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES`
 - `WIX_TPV_AUTOMATIONS_GUARDED=YES`
+- `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`
 - `WIX_TPV_FICTITIOUS_TRANSACTIONS=YES`
 - `WIX_TPV_OPENING_CASH` explícito, en euros con dos decimales como máximo.
 - Para `e2e`: `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE` y `WIX_TPV_TEST_CUSTOMER_CONFIRMED=YES`. Los tres datos de identidad deben guardarse solo como secretos privados; nunca en código, documentación pública ni informes.
 
-`session-open` abre una sesión sintética. `e2e` ejecuta ventas, pagos manuales/offline, replays idempotentes, devoluciones, exportación y cierre Z. No invoca PSP externo; el runner debe seguir registrando `externalPaymentsInvoked=false`. La prueba usa el marcador `PRUEBA-AAAAMMDD-XXXXXXX`.
+`e2e` abre y cierra una sesión sintética, ejecuta ventas, pagos manuales/offline, replays idempotentes, devoluciones, exportación y cierre Z. No invoca PSP externo; el runner debe seguir registrando `externalPaymentsInvoked=false`. La prueba genera marcadores `QA-AAAAMMDD-XXXXXXX`; los marcadores históricos `PRUEBA-` siguen siendo reconocibles para clasificar registros antiguos.
 
-No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E solo se permiten en Editor Preview después de verificar que CMS Sandbox está habilitado; la confirmación se expresa mediante WIX_TPV_CMS_SANDBOX_CONFIRMED=YES. Las colecciones de Wix Apps no quedan aisladas por este ajuste. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
+El workflow permite seleccionar estos modos solo desde `workflow_dispatch`; el valor por defecto sigue siendo `read-only`. No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E en Test Site afectan a las colecciones compartidas con Published. El modo parcial que dejaba una sesión abierta se eliminó; si el E2E falla antes de Ticket Z, el runner solo inspecciona la sesión y exige cierre manual antes de permitir operaciones reales. El gate `WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES` reconoce explícitamente ese hecho; no proporciona aislamiento ni sustituye la verificación de efectos externos. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
 
 ## 5. Interpretación de resultados
 
-- `PASS_READ_ONLY`: solo acredita lectura, bridge, permisos y capacidades en Wix Editor Preview; no acredita que CMS Sandbox esté habilitado.
-- `PASS_SESSION_OPEN`: acredita apertura sintética y read-back de la sesión.
+- `PASS_READ_ONLY`: solo acredita lectura, bridge, permisos y capacidades en Wix Test Site; no acredita aislamiento de datos, porque las colecciones se comparten con Published.
 - `PASS` / resultado E2E: acredita únicamente los casos y persistencias incluidos en el informe.
 - `FAIL`: revisar `failedPhase`, `operations`, `postChecks` y `cleanup`. Si el runner abrió una sesión, revisar el resultado de safe cleanup y el estado de caja antes de repetir.
 
-Un test offline o un smoke público anónimo contra LIVE no sustituye este Runtime E2E autenticado en Preview. La ejecución debe conservar SHA, testRunId, traceId, informe y read-back. No marcar aceptación fiscal por este runner.
+Un test offline o un smoke público anónimo contra LIVE no sustituye este Runtime E2E autenticado en Test Site. La ejecución debe conservar SHA, testRunId, traceId, informe y read-back. No marcar aceptación fiscal por este runner.

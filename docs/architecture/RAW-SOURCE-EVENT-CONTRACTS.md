@@ -32,6 +32,7 @@ Cada dominio tendrá un JSON Schema independiente que compone este sobre. El sob
   "sourceRecordId": "ID original del registro",
   "sourceRevision": "revisión/versión original, si la fuente la proporciona",
   "occurredAt": "timestamp del hecho según la fuente, si existe",
+  "occurredAtSource": "source_event | source_record_updated_at | source_record_created_at",
   "recordedAt": "timestamp de persistencia en el sistema fuente, si existe",
   "exportedAt": "timestamp de captura/exportación",
   "timeZone": "zona declarada por la fuente; no reinterpretar",
@@ -55,6 +56,7 @@ Cada dominio tendrá un JSON Schema independiente que compone este sobre. El sob
 
 Reglas:
 - `eventId` debe conservar el ID de origen cuando exista. Si Wix no expone ID de evento, crear una identidad técnica determinista documentada a partir de sistema, tipo, recordId y revisión; no presentarla como ID nativo.
+- `occurredAtSource` distingue la procedencia temporal: `source_event` solo cuando el timestamp viene del evento nativo; `source_record_updated_at` o `source_record_created_at` cuando el wrapper carece de timestamp de evento y se usa una fecha del registro fuente. Nunca etiquetar una fecha de registro como timestamp de evento ni sustituirla por el reloj del worker.
 - `rawPayload` conserva la estructura recibida o leída de la fuente, sin proyectar a campos normalizados. La política de minimización debe ser explícita, versionada y revisada por privacidad; nunca se altera el registro fuente.
 - `sourceDocument` solo se incluye cuando existe documento. La referencia debe resolver a los bytes originales; SHA-256 se calcula sobre esos bytes, no sobre un PDF regenerado.
 - `occurredAt`, `recordedAt` y `exportedAt` no son intercambiables.

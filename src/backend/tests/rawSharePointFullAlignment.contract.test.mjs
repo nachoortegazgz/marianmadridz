@@ -43,18 +43,24 @@ test("canonical RAW routing matches existing library tree for year/month partiti
   assert.equal(expectedRoots.labor.split("/")[0], "07_Laboral_RD8_2019");
 });
 
-test("append-only SharePoint role is cloned from Contribute and excludes delete/edit rights", async () => {
+test("SharePoint Integrantes remains read-only and the canonical labor root is covered", async () => {
   const script = await read("scripts/m365/Define-SharePointRoles.ps1");
-  assert.match(script, /Get-PnPRoleDefinition -Identity 'Contribute'/);
-  assert.match(script, /Add-PnPRoleDefinition[\s\S]*?-Clone \$contrib[\s\S]*?-Exclude \$Forbidden/);
-  for (const permission of ["DeleteListItems", "DeleteVersions", "EditListItems"]) {
-    assert.ok(script.includes(permission));
-  }
-  assert.match(script, /'06_Inventario_y_Stock', '08_Auditoria_y_Trazabilidad'/);
-  assert.match(script, /-RemoveRole 'Contribute'/);
-  assert.match(script, /-RemoveRole 'Write'/);
-  assert.match(script, /-AddRole \$RoleName/);
-  assert.match(script, /if \(\$Apply\)/);
+  assert.ok(script.includes("$ReadRole = 'Read'"));
+  assert.ok(script.includes("if ($role -ne $ReadRole)"), "all direct roles other than Read must be removed");
+  assert.ok(script.includes("Read-back ACL no exacta"), "read-back must reject any role set other than exactly Read");
+  assert.ok(script.includes("$currentRoles.Count -ne 1 -or $currentRoles[0] -ne $ReadRole"));
+  assert.ok(script.includes("-AddRole $ReadRole"));
+  assert.ok(script.includes("'07_Laboral_RD8_2019'"));
+  assert.ok(script.includes("Sites.Selected"));
+  assert.doesNotMatch(script, /Add-PnPRoleDefinition/);
+  assert.ok(!script.includes("-AddRole $RoleName"));
+  assert.ok(script.includes("if ($Apply)"));
+  assert.ok(script.includes("if ($Apply -and -not $hasUniqueRoleAssignments)"), "restricted roots must have unique ACLs before removal");
+  const restrictedBlock = script.slice(script.indexOf("$restrictedReport = foreach"), script.indexOf("$report = foreach"));
+  assert.match(restrictedBlock, /foreach \(\$role in \$plan\.CurrentRoles\)/);
+  assert.match(restrictedBlock, /-RemoveRole \$role/);
+  assert.match(restrictedBlock, /if \(\$currentRoles\.Count -gt 0\)/);
+  assert.ok(restrictedBlock.includes("DesiredRole = 'NO_ACCESS'"));
 });
 
 test("read-only parity remains GET-only and SHA-256 hashes exact downloaded bytes", async () => {

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { wixDataMock, mocks } from "./loader.mjs";
 import * as IC from "backend/internalConfig.js";
 
@@ -820,7 +821,7 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
     /REFUND_TRANSACTIONS_PENDING/
   );
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 1,
-    "a refund with a pending transaction must not append a fiscal correction");
+    "a refund with any unresolved provider transaction must not append a fiscal correction");
 
   activeOrderTransactions.refunds[0].transactions[1].refundStatus = "FAILED";
   const completed = await events.wixEcom_onOrderUpdated({
@@ -1416,4 +1417,14 @@ test("EVENT-WEBHOOK-CLAIM-01 successful no-op eCommerce delivery still writes an
     ).length,
     1
   );
+});
+
+
+test("RAW Bookings permanent metadata rejections do not release event claims for retry", async () => {
+  const source = await readFile(new URL("../events.js", import.meta.url), "utf8");
+  const policy = source.match(/const CAPTURE_NON_RETRYABLE_CODES = new Set\(\[([\s\S]*?)\]\);/);
+  assert.ok(policy, "RAW capture must declare a non-retryable outcome set");
+  assert.match(policy[1], /RAW_BOOKING_SOURCE_METADATA_INVALID/);
+  assert.match(policy[1], /RAW_BOOKING_EVENT_TYPE_UNSUPPORTED/);
+  assert.match(source, /return !CAPTURE_NON_RETRYABLE_CODES\.has\(String\(outcome\.errorCode \|\| ""\)\)/);
 });
