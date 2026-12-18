@@ -146,6 +146,15 @@ test("TPV bridge echoes and enforces the iframe peer bridge ID on context and re
             type: "CASHIER_STATE",
             version: 1,
             bridgeId: peerBridgeId,
+            messageId: "request-without-correlation",
+            payload: {},
+        });
+        assert.equal(handled, 0, "a request without an explicit requestId must be rejected");
+
+        harness.emit({
+            type: "CASHIER_STATE",
+            version: 1,
+            bridgeId: peerBridgeId,
             messageId: "request-valid",
             requestId: "request-valid",
             payload: {},
