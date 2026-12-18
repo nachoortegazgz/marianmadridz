@@ -60,6 +60,6 @@ CI offline no demuestra sincronización Wix Editor, Runtime, entrega Graph, ACL 
 
 ## Baseline funcional histórica y modelo de caja
 
-Baseline funcional previo a barreras de seguridad verificado: `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Esta referencia histórica no sustituye al HEAD actual ni acredita pruebas online.
+**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Esta referencia histórica no sustituye al HEAD actual ni acredita pruebas online.
 
 El modelo de caja mantiene la misma colección física `MovimientosCaja`. No hay dos colecciones físicas ni una caja unificada. Release comercial permanece **NO-GO**.
