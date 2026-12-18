@@ -65,11 +65,13 @@ La raíz 05_Paquetes_Gestoria_Trimestral se reserva a derivados; nunca recibe en
 
 `rawSharePointRouting.js` es la SSOT ejecutable. El transporte RAW valida exactamente sus diez rutas y no inserta prefijo QA. Las ocho rutas operativas residen bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`; inventario bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`; laboral bajo `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`. El router no provisiona carpetas; las particiones año/mes deben existir y comprobarse mediante GET antes de una entrega autorizada.
 
-## Selector de destino y autorización de escritura
+## Política de entorno y autorización de escritura RAW
 
-`EXPORT_TARGET_MODE` es un selector de política con valor inicial `QA_SINTETICO`; no cambia la ruta física. Ambos modos resuelven exclusivamente rutas relativas a la biblioteca canónica `MarianMadrid_RegistroFiscal`, sin prefijo `_QA_SINTETICO` ni fallback hacia otras bibliotecas. El aislamiento QA se aplica por identidad/entorno, secretos y permisos del transporte, no mediante una segunda jerarquía física.
+Mientras `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED === false`, el writer etiqueta los eventos RAW como `synthetic-qa`. La aprobación de producción cambia la clasificación de entorno; no se utiliza un selector manual de destino para bloquear el circuito RAW.
 
-Una solicitud explícita de destino `PRODUCTION` mientras la configuración permanezca en `QA_SINTETICO` se rechaza en el writer antes de reservar outbox o invocar Graph, devuelve `403` y solicita una alerta deduplicada en `ControlOperativo`. El selector nunca anula `EXTERNAL_INTEGRATION_READ_ONLY=true`, `RAW_SOURCE_CAPTURE_MODE=disabled`, los gates AEAT ni la aprobación de despliegue. Si no puede persistirse la alerta, la operación continúa bloqueada y devuelve la laguna de auditoría.
+La captura y entrega RAW son best-effort respecto al flujo comercial. El transporte escribe únicamente en la biblioteca canónica `MarianMadrid_RegistroFiscal`, valida el siteId/driveId, aplica allowlist estricta de rutas y resuelve carpetas existentes sin aprovisionamiento implícito. La carga es create-only mediante `conflictBehavior=fail`; un conflicto 409/412 se trata como elemento existente y solo se acepta tras read-back y coincidencia SHA-256. No hay sobrescritura ni borrado de fuentes.
+
+La retirada del opt-in manual de Graph no modifica los límites fiscales: `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false` permanecen independientes. AEAT/SIF/QR y los efectos externos fiscales siguen fuera del circuito RAW.
 
 ## Custodia de los datos originales
 
@@ -93,4 +95,4 @@ La relectura GET-only de esta sesión confirma el sitio Marian Madrid - Archivo 
 
 Antes de provisionar: verificar ACL por persona/app, aislamiento laboral, versionado, auditoría, retención y protección de borrado; completar inventario de fuentes/productores; validar QA sintético separado; y disponer de una operación de creación dirigida al drive ID exacto. La creación mensual se habilita solo tras esos gates.
 
-El router solo calcula rutas. No existe aún un writer raw independiente acreditado ni E2E Wix Runtime → Graph app-only → SharePoint → read-back SHA-256. Mantener EXTERNAL_INTEGRATION_READ_ONLY=true; producción NO-GO.
+El router solo calcula rutas. Existe writer RAW y transporte Graph con reserva idempotente, creación sin sobrescritura y read-back SHA-256. Sigue pendiente acreditar E2E Wix Runtime → Graph app-only → SharePoint → read-back SHA-256 en Wix Test Site; producción NO-GO hasta completar esa verificación.
