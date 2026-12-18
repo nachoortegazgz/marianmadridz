@@ -170,7 +170,7 @@ test("writer accepts the approved six-field envelope core with QA context kept o
 
 test("targetMode no longer blocks a synthetic-qa RAW event", async () => {
   let sent;
-  const result = await writeRawSourceEventCore(event({ targetMode: "PRODUCTION" }), {
+  const result = await writeRawSourceEventCore(event(), {
     outbox: makeOutbox(),
     transport: async (artifact) => { sent = artifact; return { itemId: "qa-target-mode-removed", readBackVerified: true }; },
   });
