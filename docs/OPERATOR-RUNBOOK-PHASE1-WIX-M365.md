@@ -1,0 +1,107 @@
+# Runbook operativo — Capa Externa Wix + Microsoft 365
+
+**Corte documental:** 2026-12-18 · **Base de código:** `6bf1a51c02f5b1d514218177544d2e7a7584455f` · **Release:** **NO-GO**.  
+Este runbook sustituye las instrucciones históricas de provisión y captura. No modifica ni habilita código, secretos, permisos, flujos, publicación o escrituras.
+
+## Estado físico confirmado
+
+- SharePoint: sitio `MarianMadridCumplimiento`; biblioteca canónica `MarianMadrid_RegistroFiscal`.
+- Existen las cuatro listas `MM_IntegrationEvents`, `MM_IntegrationReconciliation`, `MM_IntegrationDeadLetter` y `MM_IntegrationHealth`. Están alineadas 1:1 con [SCHEMAS.md](power-automate/SCHEMAS.md), tienen sus cuatro índices únicos y herencia de permisos rota.
+- Las diez particiones terminales `2026/12` existen y están vacías: ocho dominios bajo 08, Inventario bajo 06 y Laboral bajo 07.
+- Power Automate: todos los flujos antiguos fueron eliminados. Los flujos nuevos PA-01..PA-05 se construyen en una Solución y permanecen OFF hasta completar su revisión.
+- Wix Editor: los cinco HTML `#html*.txt` fueron actualizados manualmente; 24/24 servicios duales están verificados en `ServiciosCatalogo`; los seis secretos `MM_GRAPH_*` están presentes por nombre. No implica que sus valores ni Runtime estén validados.
+
+## Flags y límites vigentes
+
+En `src/backend/internalConfig.js`:
+- `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true`
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`
+- `AEAT_TPV_FISCAL_WRITES_ENABLED = false`
+- `LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false`
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false`
+- `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false`
+
+En el transporte RAW se conservan `GRAPH_QA_DELIVERY_ENABLED` y `EXPORT_TARGET_MODE = "QA_SINTETICO"`. También se retiró el módulo temporal `rawCaptureWindow.web.js`. La retirada de controles globales no equivale a aprobación de producción: **RELEASE continúa NO-GO**. No tocar `src/` en esta PR documental.
+
+## Paso A — Provisionar particiones SharePoint 2027/01
+
+Objetivo: crear las diez particiones `2027/01` en la biblioteca canónica; conservar las diez particiones `2026/12` ya existentes y vacías.
+
+Comando solicitado para el procedimiento operativo:
+
+```powershell
+.\scripts\m365\Provision-SharePointMonthlyPartitions.ps1 -Mode Apply -Months @("2026/12","2027/01")
+```
+
+**Compatibilidad del script en la base 6bf1a51c02f5b1d514218177544d2e7a7584455f:** `Provision-SharePointMonthlyPartitions.ps1` declara el parámetro obligatorio `-TenantId` y el parámetro `-Periods`; no declara `-Months`. Por ello, el comando anterior no es ejecutable tal cual contra el archivo actual. La invocación compatible con el script actual requiere el Tenant ID aprobado y esta forma:
+
+```powershell
+.\scripts\m365\Provision-SharePointMonthlyPartitions.ps1 -Mode Apply -TenantId "<TENANT_ID>" -Periods @("2026/12","2027/01")
+```
+
+Antes de `Apply`, revisar el resultado de `-Mode Audit`; no asumir que `Apply` es idempotencia suficiente sin leer su salida. El script valida el sitio, el Drive ID y la biblioteca canónica. La discrepancia `-Months`/ `-Periods` queda documentada; esta PR no modifica el script.
+
+## Paso B — Hardening SharePoint + Entra ID a 0 €
+
+### B1. Permisos append-only para el principal Wix
+
+Crear en SharePoint el nivel personalizado **`Wix_AppendOnly_SinBorrado`**, clonando **Colaborar** y retirando expresamente los permisos **Editar elementos**, **Eliminar elementos** y **Eliminar versiones**. Asignarlo únicamente al principal de integración Wix autorizado, después de validar el grant `Sites.Selected` y el alcance exacto. No asignarlo al grupo general Integrantes.
+
+### B2. Biblioteca y grupo Integrantes
+
+En `MarianMadrid_RegistroFiscal`:
+1. Activar versionado principal con límite de **500** versiones.
+2. Activar **NoCrawl = true** para excluir la biblioteca del rastreo/Copilot.
+3. Retirar el permiso `write` de **Integrantes** en la raíz de la biblioteca y en `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT` y `06_Inventario_y_Stock`. Dejar el grupo con el nivel de lectura aprobado en las raíces operativas y respetar las ACL únicas de 05/07.
+
+### B3. Herramienta PnP
+
+El procedimiento previsto con `Define-SharePointRoles.ps1` requiere PowerShell **7.2**, módulo `PnP.PowerShell` y parámetro `-PnPClientId`. **Discrepancia del archivo en 6bf1a51c02f5b1d514218177544d2e7a7584455f:** el script actualmente declara `#requires -Version 7.0` y parámetro `-ClientId`, no `-PnPClientId`; además su lógica gestiona el grupo Integrantes, versionado y NoCrawl, pero no crea el nivel personalizado `Wix_AppendOnly_SinBorrado`. No ejecutar un comando con `-PnPClientId` contra esta versión: usar la alternativa Web descrita arriba o alinear el script en una PR de código separada. No ocultar esta diferencia ni dar por aplicado el hardening.
+
+### B4. Entra ID
+
+- Habilitar y comprobar **Security Defaults** (MFA) para las cuentas administrativas.
+- Crear y probar una cuenta **Break Glass**, con credenciales custodiadas fuera del uso diario, alertas y procedimiento de recuperación.
+- Coste incremental objetivo: **0 €**; no contratar add-ons para este hito.
+
+Conservar evidencia de configuración y read-back. No afirmar que ACL, NoCrawl, MFA o Break Glass están aplicados hasta comprobarlos en el tenant.
+
+## Paso C — Power Automate PA-01..PA-05 a 0 €
+
+Crear los flujos dentro de una **Solución** y guardarlos inicialmente **OFF**. Usar solo conectores estándar gratuitos de **SharePoint** y **Child Flows**. Orden de construcción:
+
+1. **PA-04** — Dead Letter (Child Flow).
+2. **PA-03** — Document Verify (Child Flow).
+3. **PA-01** — Raw Ingest Monitor.
+4. **PA-02** — Raw Reconcile.
+5. **PA-05** — Health.
+
+Los flujos antiguos ya están eliminados; no restaurarlos. Las cuatro listas técnicas ya están creadas, alineadas con SCHEMAS, con índices únicos y herencia rota.
+
+**Licenciamiento PA-02:** la acción/conector **HTTP requiere Power Automate Premium**. En **Business Standard + Power Automate Free**, PA-02 debe permanecer en modo `SHAREPOINT_OBSERVATION_ONLY`; no configurar la acción HTTP ni simular evidencia Wix. La conciliación real Wix ↔ SharePoint a **0 €** se ejecuta mediante `verifyRawSourceParity` desde **Zona Marian** (WebMethod de lectura/paridad). No elevar permisos ni copiar tokens a Compose/run history.
+
+PA-01..PA-05 permanecen OFF hasta validar propietarios, conexiones, allowlists, límites de concurrencia, idempotencia, permisos de listas y resultados de pruebas. Power Automate no crea, mueve, modifica ni elimina archivos/carpetas RAW; Wix/Graph conserva la responsabilidad de transporte de archivos.
+
+## Paso D — Wix Secrets y Test Site
+
+### D1. Wix Secrets Manager
+
+Cargar los siguientes secretos pendientes, sin revelar sus valores en chat, código o logs:
+
+- `MM_FISCAL_ISSUER_CONFIG`: JSON con exactamente las 12 claves admitidas por el resolver fiscal: `nifEmisor`, `razonSocial`, `domicilioFiscal`, `softwareName`, `softwareVersion`, `softwareId`, `installationNumber`, `verifactuOnlyUse`, `multiTaxpayerUse`, `multipleTaxpayersIndicator`, `fechaInicioVerifactu` y `series`.
+- `MM_RAW_RECONCILE_API_TOKEN`: token aleatorio de alta entropía para el endpoint GET-only `get_rawSourceReconcile`.
+
+Los seis `MM_GRAPH_*` ya están presentes por nombre; verificar sus valores mediante una prueba funcional sanitizada, sin leerlos ni imprimirlos.
+
+### D2. Checkout y retorno de reservas
+
+Verificar en Wix Editor la ruta `/confirmacion-reserva` **solo si se va a utilizar como retorno directo de Cart V2**. No asumir que Cart V2 redirige allí por defecto: comprobar la configuración y el recorrido real del checkout antes de documentar esa ruta como activa.
+
+### D3. Test Site
+
+1. Ejecutar `.github/workflows/wix-preview-sandbox-tpv.yml` en modo **`read-only`** primero.
+2. Revisar identidad, destino Test Site, SHA/runtime, errores y ausencia de escrituras.
+3. Solo después, con autorización de ventana QA, cliente QA aprobado, automatizaciones/notificaciones protegidas y pagos ficticios, ejecutar modo **`e2e`**.
+4. Verificar los resultados y deltas CMS/SharePoint; no inferir aceptación por CI offline.
+
+No publicar Wix, no activar producción, no abrir pagos reales ni remisiones AEAT. El release permanece **NO-GO** hasta cerrar todos los gates y obtener aceptación independiente.
