@@ -1,102 +1,56 @@
 # Estado actual del proyecto — 2026-12-18
 
-**Repositorio:** `nachoortegazgz/marianmadridz` · **main:** `6bf1a51c02f5b1d514218177544d2e7a7584455f` · **Release:** **NO-GO**.  
-Este documento sustituye los snapshots históricos inferiores que mencionen otros HEADs, flags RAW globales, árboles QA, listas inexistentes o flujos antiguos.
+**Repositorio:** `nachoortegazgz/marianmadridz` · **main HEAD:** `b1cadecbfc35a41b76e8c0ca172152fa6cd38b46` · **MVP:** opción D (ventas + caja + cierre Z) · **Release:** **NO-GO**.
 
-## Código integrado en main
+Este corte supersede los estados anteriores al merge de PR #1475 y #1476, incluidos los snapshots del 17-12.
 
-- Retirados `RAW_SOURCE_CAPTURE_MODE`, `EXTERNAL_INTEGRATION_READ_ONLY` y el módulo temporal `rawCaptureWindow.web.js`.
-- Conservados los gates fiscales/laborales/comerciales de seguridad:
-  - `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true`
-  - `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`
-  - `AEAT_TPV_FISCAL_WRITES_ENABLED = false`
-  - `LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false`
-  - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false`
-  - `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false`
-- El transporte RAW conserva `GRAPH_QA_DELIVERY_ENABLED` y `EXPORT_TARGET_MODE = "QA_SINTETICO"`; estos controles no sustituyen los gates fiscales ni convierten el release en GO.
-- `sharePointGraph.js::isAllowedRawFolderPath` valida directamente las diez rutas oficiales: ocho dominios bajo 08, Inventario bajo 06 y Laboral bajo 07.
-- `src/backend/http-functions.js::get_rawSourceReconcile` está implementado en main. Falta `MM_RAW_RECONCILE_API_TOKEN` y la prueba autenticada en Test Site.
+## GitHub y CI
 
-## SharePoint — hitos físicos completados
+- PR #1475 — **MERGED**. Merge commit `2ccc50ac5cba2ae00f1e41c9ab96140af5c7f683`. Alcance D confirmado: ventas, caja y cierre Z.
+- PR #1476 — **MERGED**. Merge commit `6bf1a51c02f5b1d514218177544d2e7a7584455f`.
+- PR #1474 — **CLOSED, NOT MERGED**.
+- PR #1480 — **OPEN**, base `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`, head `e2a7951cf665b0a6517965d9cb46c0980b97bac1`; Documentation quality, Backend quality gates y Gitleaks: **SUCCESS**. No fusionar sin autorización.
+- CI post-merge de `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`: Backend offline quality gates run `50330522972` SUCCESS; Secret scanning run `50330522960` SUCCESS; Documentation quality run `50330523071` SUCCESS.
 
-Sitio `MarianMadridCumplimiento`; biblioteca `MarianMadrid_RegistroFiscal`.
+CI SUCCESS no acredita Wix Runtime, publicación ni persistencia real.
 
-- [x] Listas `MM_IntegrationEvents` — `0a0f40bc-854b-4082-a6e8-e38a6fef50ac`.
-- [x] Listas `MM_IntegrationReconciliation` — `50c0034f-31f1-421f-8534-70cc95d729f1`.
-- [x] Listas `MM_IntegrationDeadLetter` — `86ce3f70-3fc9-47fd-b21e-74d4a7750550`.
-- [x] Listas `MM_IntegrationHealth` — `5a63166d-599a-42a6-9b31-657ee52aa493`.
-- [x] Las cuatro listas están alineadas 1:1 con [SCHEMAS.md](power-automate/SCHEMAS.md), con cuatro índices únicos y herencia de permisos rota.
-- [x] Las diez rutas terminales `2026/12` existen y están vacías.
-- [ ] Provisionar las diez rutas `2027/01` y verificar su read-back.
+## Estado de código tras PR #1476
 
-## Power Automate
+- Retirados `RAW_SOURCE_CAPTURE_MODE`, `EXTERNAL_INTEGRATION_READ_ONLY` y `rawCaptureWindow.web.js`.
+- PR #1476 retiró `GRAPH_QA_DELIVERY_ENABLED` y `EXPORT_TARGET_MODE` del transporte RAW; no deben documentarse como gates vigentes.
+- Permanecen cerrados los gates fiscales: `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`.
+- También permanecen `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`.
+- No modificar `src/backend/aeat*.js`, `services/aeat_validator/` ni los gates anteriores.
 
-- [x] Todos los flujos antiguos fueron eliminados.
-- [ ] Crear/revisar PA-01..PA-05 dentro de una Solución, todos OFF, en orden PA-04 → PA-03 → PA-01 → PA-02 → PA-05.
-- [ ] Mantener PA-02 en `SHAREPOINT_OBSERVATION_ONLY` en Business Standard + Power Automate Free: la acción HTTP requiere Premium.
-- [ ] La conciliación real Wix ↔ SharePoint a 0 € se ejecuta desde Zona Marian mediante `verifyRawSourceParity`.
+## Contrato de autorización TPV — verificado en código
 
-## Wix Editor / Secrets / Runtime
+- Los WebMethods TPV declaran `Permissions.Anyone` como permiso de transporte.
+- La autorización server-side exige `requireTpvStaffCollaboratorAccess()`, directamente o mediante `resolveTpvContext()` (`src/backend/tpv/tpvContext.js:9-11`).
+- El guard vincula identidad Wix activa USER/MEMBER con una identidad conectada de Bookings Staff y rol website permitido (`src/backend/security.js:781-824`).
+- Cierre Z y migraciones administrativas añaden `requireTpvMarianManager()` (`src/backend/security.js:827-832`), que exige el rol ADMIN permitido.
+- `getTpvIdentityContext()` atribuye identidad; no autoriza por sí solo.
+- No se usa `Permissions.SiteMember` ni los helpers legacy `requireStaffCollaboratorAccess` / `requireMarianManager` como guard TPV v3.
+- Member/no-Member en Runtime: **NOT RUN**. La inspección estática no acredita el resultado de Wix.
 
-- [x] Los cinco `#html*.txt` fueron actualizados manualmente en Wix Editor (Draft).
-- [x] 24/24 servicios duales verificados en `ServiciosCatalogo`.
-- [x] Seis secretos `MM_GRAPH_*` presentes por nombre.
-- [ ] Cargar `MM_FISCAL_ISSUER_CONFIG` (12 claves validadas por `secretAccess.js`).
-- [ ] Cargar `MM_RAW_RECONCILE_API_TOKEN`.
-- [ ] Verificar `/confirmacion-reserva` si se habilita retorno directo de Cart V2.
-- [ ] Ejecutar `wix-preview-sandbox-tpv.yml`: primero `read-only`, después `e2e` con autorización QA, efectos externos protegidos y datos sintéticos.
+## MVP D — pendientes de aceptación
 
-## GitHub y aceptación
+- [ ] Publicación previa y disponibilidad real de Wix Test Site; verificar HTTP 200 en `https://www.marianmadrid.es/tpv?rc=test-site`.
+- [ ] Storage states reales y secretos Actions necesarios para el workflow.
+- [ ] E2E read-only autenticado con artefacto y todos los campos contractuales PASS.
+- [ ] Corregir y probar el requisito de marcador QA obligatorio en todos los writers del núcleo; la inspección actual detecta marcadores opcionales en algunas rutas.
+- [ ] Resolver la limitación del wrapper Wix `onMessage`: el contrato usado expone `event.data`, no un `event.origin` autenticable. No declarar origin+nonce completo en ambos extremos.
+- [ ] E2E write QA- tras B3 PASS y autorización explícita, con efectos externos protegidos, read-back CMS, cierre y concurrencia.
+- [ ] Aceptación operativa/fiscal aplicable y autorización final del propietario.
 
-- [ ] PR #1475 continúa en curso; no se modifica desde esta PR documental.
-- [ ] Ejecutar y revisar Test Site E2E con read-back de Runtime, CMS y efectos externos.
-- [ ] Cerrar hardening SharePoint/Entra: rol `Wix_AppendOnly_SinBorrado`, NoCrawl, MFA y Break Glass.
-- [ ] Mantener esta release en **NO-GO** hasta aceptación independiente de todos los gates.
+El workflow `.github/workflows/wix-preview-sandbox-tpv.yml` está configurado, pero no se ha ejecutado en este corte. No hay evidencia Runtime de este SHA.
 
-## Límites
+## Capa externa — no bloquea MVP D
 
-CI offline no demuestra sincronización Wix Editor, Runtime, entrega Graph, ACL efectiva, conciliación, pagos ni aceptación AEAT. No publicar, no habilitar producción y no alterar módulos `aeat*.js`.
+RAW / SharePoint / Power Automate se mantienen fuera del núcleo D. PR #1480 documenta PA-05, con run `08584039966144063934723146740CU15` y read-back QA de Health; sigue abierta y no modifica el núcleo TPV. Los índices únicos de las cuatro listas SharePoint están **NO VERIFICADOS** por read-back Graph de la definición de índices; no afirmar cuatro índices únicos.
 
+## Límites de evidencia
 
-## Baseline funcional histórica y modelo de caja
-
-**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Esta referencia histórica no sustituye al HEAD actual ni acredita pruebas online.
-
-El modelo de caja mantiene la misma colección física `MovimientosCaja`. No hay dos colecciones físicas ni una caja unificada. Release comercial permanece **NO-GO**.
-
-
-## Addendum — M365 / Power Automate live read-back (2026-12-18; supersedes earlier PA/list IDs where different)
-
-- GitHub base inspected: `main` = `0f7472d845a9b7b7519a522d86971a82631c0c9f`; this documentation branch changes only the seven requested Markdown files.
-- Authenticated Power Automate environment: `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`. Admin inventory mode returned **0 flows**. PA-01..PA-05 are therefore **not created** and no OFF state/read-back can be claimed. The supplied `{PEGAR_UNIQUE_NAME_DE_LA_SOLUCION}` is a placeholder, not a solution Unique Name; creation is blocked until the actual Unique Name is supplied.
-- SharePoint connection: `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1`, Connected, authenticated as `admin@marianmadrid.es`. No flow connection references exist to inspect.
-- Live SharePoint list IDs resolved by `list_site_lists` in `MarianMadridCumplimiento`: Events `60c686d6-bd3e-4701-b5f7-ffd4c543e060`; Reconciliation `819ecc1a-621a-4af7-bb58-f5f028970eb2`; DeadLetter `818151b5-b90f-4835-9121-fe8e262baddf`; Health `b05eea01-5c64-4a66-9d2a-c31b2ce56b2b`. These differ from the previously documented IDs `0a0f40bc-854b-4082-a6e8-e38a6fef50ac`, `50c0034f-31f1-421f-8534-70cc95d729f1`, `86ce3f70-3fc9-47fd-b21e-74d4a7750550`, `5a63166d-599a-42a6-9b31-657ee52aa493`. Use the live IDs above for future flow definitions; investigate the discrepancy before any deployment.
-- Live library list ID: `e5041520-5d71-46fa-9553-cb2c74faaf01`; canonical drive ID: `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`. The library is `MarianMadrid_RegistroFiscal` in `MarianMadridCumplimiento`.
-- Preserved baseline records read back: Events=1, Reconciliation=2, DeadLetter=1, Health=1 (five total), all marked `SIM-PA-20261217-01`. Outcomes: PA-01 `OBSERVED/PATH_PERIOD_UNVERIFIED`; PA-02 `SHAREPOINT_OBSERVATION_ONLY`; PA-03 `INCOMPLETE_EVIDENCE/HASH_NOT_VERIFIABLE_NO_BYTES_READ`; PA-04 `OPEN/SIMULATED_503`; PA-05 `WARNING`. Do not delete or reinterpret as production evidence.
-- Operator reports `2027/01` provisioning completed or in progress locally. This session did not inspect the local execution or read back those ten partitions; no folder connector was used.
-- Permission inheritance was previously documented as broken on the four lists; this session did not retrieve list-level ACL/role assignments, so treat that detail as prior evidence, not a fresh 2026-12-18 read-back.
-- `NoCrawl` controls search crawling/indexing behavior. It is not a security boundary or an anti-Copilot ACL. Access protection depends on effective SharePoint permissions/ACLs. The current `NoCrawl` setting was not read back in this session.
-- PA-02 remains manual and `SHAREPOINT_OBSERVATION_ONLY`; no HTTP action or Premium connector is to be added. PA-01..PA-05 remain uncreated, not “created OFF”. **RELEASE: NO-GO**.
-
-
-## Addendum — Power Automate flows created and read back (2026-12-18)
-
-Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f111-a2d0-7ced8d413d0f`. Environment: `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`.
-
-- PA-03 — `28f4d409-9c3b-4db6-1ab0-b3db774c2c03`: created in solution; manual child-flow trigger; validates canonical Documents route and reads file properties only; returns `HASH_NOT_VERIFIABLE` (no content download/hash claim); live read-back state **Stopped**.
-- PA-02 — `1025e1f2-d07a-ca1e-3a70-88feb0177d1c`: created in solution; manual trigger with ObservationKey; reads the matching Events row, reads canonical library file properties and writes `SHAREPOINT_OBSERVATION_ONLY` with WixEvidenceAvailable=false; live read-back state **Stopped**. No HTTP/Premium.
-- PA-05 — `8634131e-c739-ced0-7ef6-632b81772396`: created in solution; manual snapshot reads Events, Reconciliation and OPEN DeadLetter counts and writes one Health row; live read-back state **Stopped**.
-- All three reuse SharePoint connection `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1` through solution connection reference `new_sharedsharepointonline_71791`. Admin inventory read-back returned exactly these three flows, all Stopped. No flow was triggered; existing SIM baseline rows were not changed.
-- PA-01 remains uncreated: the SharePoint trigger output/path format must be observed before implementing routing and deduplication. PA-04 remains uncreated: its controlled ErrorCode allowlist is not specified in the source contract. Do not invent either contract.
-- PA-03 currently does not enforce an approved maximum file size or extension allowlist; that policy is absent from the source docs. It must not be treated as certified document validation.
-- PA-05 is a manual snapshot over a maximum of 500 rows per query, not a time-windowed or production health monitor. No execution test has been run.
-- Flow creation API initially returned Started for new flows; each was immediately set to Stopped and read back as Stopped. All triggers are manual; none was invoked.
-- Release remains **NO-GO**. No Wix publication, production writer, fiscal configuration or existing simulation row was changed.
-
-- PA-03 safe negative-path runtime test: temporarily started, invoked with an invalid DriveId/path and synthetic ObservationKey `QA-PA03-INVALID-ROUTE`; returned HTTP 200 with `Result=REJECTED`, `ErrorCode=DOCUMENT_ROUTE_NOT_ALLOWED`, `FileExists=false`. It was immediately stopped again; no SharePoint action/write was executed. Final read-back remains Stopped.
-
-- SharePoint connection test: `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1` returned HTTP 200 / `ok=true`; site discovery included the canonical `MarianMadridCumplimiento` URL. Technical-list read-back after flow creation remains Events=1, Reconciliation=2, DeadLetter=1, Health=1; baseline unchanged.
-
-- PA-02 was hardened with explicit MISSING_EVENT and duplicate-key branches, deterministic ReconciliationKey lookup, and a response for EXISTING; its synthetic negative-path test (`QA-PA02-NONEXISTENT-OBSERVATION`) completed Succeeded with `MISSING_EVENT/OBSERVATION_KEY_NOT_FOUND`. It was immediately stopped. Technical-list counts remained Events=1, Reconciliation=2, DeadLetter=1, Health=1.
-
-- PA-02 final action order now checks the unique ReconciliationKey before reading file properties; existing keys return `EXISTING` without file access. The unique SharePoint column remains the final race guard. Flow read-back remains Stopped.
+- [V] Código inspeccionado en `b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.
+- [V] CI de main y PR #1480: SUCCESS, con los run IDs anteriores.
+- [No comprobado] Publicación Wix, SHA cargado en Editor, Test Site HTTP, Actions Secrets actuales, E2E Runtime, ACL e índices SharePoint.
+- **RELEASE: NO-GO.** No publicar ni activar producción desde este proceso.
