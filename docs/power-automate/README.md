@@ -64,3 +64,18 @@ SharePoint observa y registra metadatos técnicos. No modifica ni elimina docume
 **Baseline preserved:** Events=1, Reconciliation=2, DeadLetter=1, Health=1, all `SIM-PA-20261217-01`. PA-02 is `SHAREPOINT_OBSERVATION_ONLY` and must contain no HTTP action. `NoCrawl` is a search crawling/indexing preference, not an ACL or Copilot security control; effective SharePoint permissions provide access control. Its current setting and list ACL inheritance were not re-read in this session.
 
 No 2027/01 folders were created via connector. Operator local provisioning remains unverified by this session. **RELEASE: NO-GO**.
+
+
+## Live build read-back — 2026-12-18
+
+Solution `MM_RawSource_Integration` (unmanaged), ID `303a157e-b9f6-f111-a2d0-7ced8d413d0f`. Three flows were created and independently read back as **Stopped**:
+
+| Flow | Flow ID | Live design |
+|---|---|---|
+| PA-03 | `28f4d409-9c3b-4db6-1ab0-b3db774c2c03` | Manual child-flow; canonical Documents path gate; metadata read; returns HASH_NOT_VERIFIABLE |
+| PA-02 | `1025e1f2-d07a-ca1e-3a70-88feb0177d1c` | Manual one-key SharePoint observation; no Wix match claim; standard SharePoint only |
+| PA-05 | `8634131e-c739-ced0-7ef6-632b81772396` | Manual aggregate snapshot; reads three technical lists and writes Health |
+
+All use SharePoint connection `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1` via solution reference `new_sharedsharepointonline_71791`. Admin inventory returned exactly these three flows, all Stopped. No triggers were invoked; SIM baseline records remain untouched.
+
+PA-01 is not created pending an empirical trigger-output/path sample. PA-04 is not created pending the controlled ErrorCode allowlist. PA-03 still lacks an approved size/extension policy and is not certified. PA-05 is a snapshot capped at 500 rows/query, not a time-windowed monitor. Runtime tests remain pending. **RELEASE: NO-GO**.
