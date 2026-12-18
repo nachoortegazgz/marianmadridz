@@ -294,6 +294,96 @@ test("TPV payment controller normalizes cash and externally confirmed card/Bizum
 });
 
 
+
+test("TPV keyedAction clears terminal keys and preserves uncertain/unpersisted outcomes", async () => {
+    const html = await read("%23htmlTPV.txt");
+    const keyedAction = html.match(/function keyedAction\([\s\S]*?\n  \}/)?.[0];
+    assert.ok(keyedAction, "keyedAction helper must exist");
+
+    const execute = async (callImpl) => {
+        const values = new Map();
+        const sessionStorage = {
+            getItem: (key) => values.get(key) ?? null,
+            setItem: (key, value) => values.set(key, value),
+            removeItem: (key) => values.delete(key),
+        };
+        const context = {
+            sessionStorage,
+            crypto: { randomUUID: () => "12345678-1234-4234-8234-123456789abc" },
+            randomToken: () => "test-token",
+            call: callImpl,
+        };
+        new Script(`${keyedAction}\nglobalThis.keyedAction = keyedAction;`).runInNewContext(context);
+        let error = null;
+        try {
+            await context.keyedAction("SALE", "SALE_REGISTER", { total: 10 }, "SALE_REGISTER_RES");
+        } catch (caught) {
+            error = caught;
+        }
+        return { key: values.get("tpv_key_SALE") ?? null, error };
+    };
+
+    const persistedPending = await execute(async () => ({
+        status: "PENDING",
+        data: { persisted: true, paymentStatus: "PENDING", requiresReconciliation: true },
+    }));
+    assert.equal(persistedPending.key, null, "known persisted PENDING releases the UI key for the next ticket");
+    assert.equal(persistedPending.error, null);
+
+    const unpersistedPending = await execute(async () => ({
+        status: "PENDING",
+        data: { persisted: false, requiresReconciliation: true },
+    }));
+    assert.ok(unpersistedPending.key);
+    assert.equal(unpersistedPending.error, null);
+
+    const pendingWithoutPersistence = await execute(async () => ({
+        status: "PENDING",
+        data: null,
+    }));
+    assert.ok(pendingWithoutPersistence.key);
+    assert.equal(pendingWithoutPersistence.error, null);
+
+    const successWithoutPersistence = await execute(async () => ({
+        status: "SUCCESS",
+        data: { persisted: false },
+    }));
+    assert.ok(successWithoutPersistence.key);
+    assert.equal(successWithoutPersistence.error, null);
+
+    const persistedSuccess = await execute(async () => ({
+        status: "SUCCESS",
+        data: { persisted: true },
+    }));
+    assert.equal(persistedSuccess.key, null);
+    assert.equal(persistedSuccess.error, null);
+
+    const persistedError = await execute(async () => {
+        const failure = new Error("projection pending");
+        failure.persisted = true;
+        throw failure;
+    });
+    assert.ok(persistedError.key);
+    assert.equal(persistedError.error?.persisted, true);
+
+    const knownFailure = await execute(async () => {
+        const failure = new Error("validation");
+        failure.code = "TPV_INVALID_INPUT";
+        throw failure;
+    });
+    assert.equal(knownFailure.key, null);
+    assert.equal(knownFailure.error?.code, "TPV_INVALID_INPUT");
+
+    const unknownOutcome = await execute(async () => {
+        const failure = new Error("unknown outcome");
+        failure.outcomeUnknown = true;
+        failure.operationMayContinue = true;
+        throw failure;
+    });
+    assert.ok(unknownOutcome.key);
+    assert.equal(unknownOutcome.error?.outcomeUnknown, true);
+});
+
 test("TPV production UI has no payment simulator and records only confirmed offline payments", async () => {
     const html = await read("%23htmlTPV.txt");
     const controller = await read("src/public/tpvPageController.js");
