@@ -77,3 +77,18 @@ El modelo de caja mantiene la misma colección física `MovimientosCaja`. No hay
 - Permission inheritance was previously documented as broken on the four lists; this session did not retrieve list-level ACL/role assignments, so treat that detail as prior evidence, not a fresh 2026-12-18 read-back.
 - `NoCrawl` controls search crawling/indexing behavior. It is not a security boundary or an anti-Copilot ACL. Access protection depends on effective SharePoint permissions/ACLs. The current `NoCrawl` setting was not read back in this session.
 - PA-02 remains manual and `SHAREPOINT_OBSERVATION_ONLY`; no HTTP action or Premium connector is to be added. PA-01..PA-05 remain uncreated, not “created OFF”. **RELEASE: NO-GO**.
+
+
+## Addendum — Power Automate flows created and read back (2026-12-18)
+
+Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f111-a2d0-7ced8d413d0f`. Environment: `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`.
+
+- PA-03 — `28f4d409-9c3b-4db6-1ab0-b3db774c2c03`: created in solution; manual child-flow trigger; validates canonical Documents route and reads file properties only; returns `HASH_NOT_VERIFIABLE` (no content download/hash claim); live read-back state **Stopped**.
+- PA-02 — `1025e1f2-d07a-ca1e-3a70-88feb0177d1c`: created in solution; manual trigger with ObservationKey; reads the matching Events row, reads canonical library file properties and writes `SHAREPOINT_OBSERVATION_ONLY` with WixEvidenceAvailable=false; live read-back state **Stopped**. No HTTP/Premium.
+- PA-05 — `8634131e-c739-ced0-7ef6-632b81772396`: created in solution; manual snapshot reads Events, Reconciliation and OPEN DeadLetter counts and writes one Health row; live read-back state **Stopped**.
+- All three reuse SharePoint connection `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1` through solution connection reference `new_sharedsharepointonline_71791`. Admin inventory read-back returned exactly these three flows, all Stopped. No flow was triggered; existing SIM baseline rows were not changed.
+- PA-01 remains uncreated: the SharePoint trigger output/path format must be observed before implementing routing and deduplication. PA-04 remains uncreated: its controlled ErrorCode allowlist is not specified in the source contract. Do not invent either contract.
+- PA-03 currently does not enforce an approved maximum file size or extension allowlist; that policy is absent from the source docs. It must not be treated as certified document validation.
+- PA-05 is a manual snapshot over a maximum of 500 rows per query, not a time-windowed or production health monitor. No execution test has been run.
+- Flow creation API initially returned Started for new flows; each was immediately set to Stopped and read back as Stopped. All triggers are manual; none was invoked.
+- Release remains **NO-GO**. No Wix publication, production writer, fiscal configuration or existing simulation row was changed.
