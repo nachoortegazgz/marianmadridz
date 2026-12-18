@@ -200,6 +200,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
+          case "$WIX_TPV_E2E_MODE" in read-only|session-open|e2e) ;; *) echo "TPV_E2E_MODE_INVALID" >&2; exit 1 ;; esac
           test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-published-site-tpv-e2e.mjs
@@ -237,9 +238,9 @@ jobs:
           console.log("- Data plane: " + report.dataEnvironment);
           console.log("- Safe annotation: " + report.safeQaAnnotation?.markerFormat + "; writesEnabled=" + report.safeQaAnnotation?.writesEnabled);
           console.log("- QA-001 non-staff backend denial: executed=" + report.qa001.executed + "; passed=" + report.qa001.passed + "; outcome=" + report.qa001.outcome + "; FORBIDDEN=" + (report.qa001.forbidden === true) + "; requiresReconciliation=" + report.qa001.requiresReconciliation);
-          console.log("- Session open / sale / payment / refund / Z: none");
+
           NODE
           else
-            echo "## Wix Test Site — authenticated TPV read-only" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Wix Test Site — authenticated TPV QA" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
           fi
