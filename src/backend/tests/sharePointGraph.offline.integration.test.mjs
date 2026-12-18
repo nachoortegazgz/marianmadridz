@@ -162,7 +162,7 @@ test("RAW read-back checksum verification rejects divergent bytes", async () => 
     );
 });
 
-test("raw SharePoint transport stays blocked by the global read-only latch before Graph authentication", async () => {
+test("raw SharePoint transport remains disabled unless the explicit QA delivery secret is enabled", async () => {
     const rawContent = JSON.stringify({ eventId: "raw-qa-blocked", sourceDomain: "orders" });
     const rawChecksum = createHash("sha256").update(rawContent, "utf8").digest("hex");
     let calls = 0;
@@ -179,8 +179,8 @@ test("raw SharePoint transport stays blocked by the global read-only latch befor
                 fileName: "orders_ORDER_CREATED_raw-qa-blocked.json",
                 serialized: rawContent,
                 contentChecksum: rawChecksum,
-            }),
-            { code: "RAW_GRAPH_EXTERNAL_READ_ONLY" },
+            }, { getSecret: async () => "false" }),
+            { code: "RAW_GRAPH_QA_DELIVERY_DISABLED" },
         );
         assert.equal(calls, 0);
     } finally {
