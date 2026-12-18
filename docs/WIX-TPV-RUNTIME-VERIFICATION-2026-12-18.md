@@ -63,6 +63,23 @@
 - Abrir el sitio en Preview con `?rc=test-site` y proporcionar la URL exacta junto con una sesión de prueba Wix Member/no-Bookings-Staff.
 - Ejecutar primero read-only; después, solo con controles verificados, ejecutar el runner QA existente y exigir read-back CMS, rechazo sin prefijo, rechazo de usuario no autorizado, concurrencia/idempotencia y cierre Ticket Z.
 
+
+## Aclaración oficial Wix: Editor Preview vs Test Site (2026-12-18)
+
+La documentación oficial distingue dos entornos que el runbook anterior trataba como equivalentes:
+
+- **Editor Preview:** puede utilizar las colecciones Sandbox opcionales cuando están habilitadas. Wix indica que la sesión Preview tiene rol Admin; por tanto, no acredita permisos de Member/no-Staff.
+- **Test Site (`?rc=test-site`):** comparte la misma base de colecciones CMS con la revisión publicada. Las escrituras de ambas revisiones afectan a los mismos datos.
+- **Colecciones de Wix Apps:** algunas solo tienen versión Live; sus cambios pueden afectar a la revisión publicada incluso desde Preview con Sandbox habilitado.
+- Wix Site Context devuelve Draft, pero no identifica la URL de Preview/Test ni confirma Sandbox por colección. La API de inventario REST utilizada en esta sesión no demuestra el selector de entorno.
+- En consecuencia, el criterio "aislamiento Sandbox/Published" no puede atribuirse a `?rc=test-site`. Primero debe identificarse si la URL es Editor Preview o Test Site y verificarse el modo de almacenamiento efectivo. No ejecutar writes hasta ese punto y hasta verificar los proveedores de pago.
+
+Fuentes oficiales consultadas:
+- https://dev.wix.com/docs/develop-websites-sdk/test-your-site/work-with-test-sites/about-test-sites
+- https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/test-sites/test-site-considerations
+- https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/testing-troubleshooting/about-testing-your-code-in-preview-mode
+- https://support.wix.com/en/article/cms-about-sandbox-and-live-collections-and-syncing
+
 ## Fuentes Wix
 
 - [Site Context](https://dev.wix.com/docs/api-reference)
