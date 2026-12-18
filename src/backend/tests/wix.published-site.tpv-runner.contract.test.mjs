@@ -74,6 +74,7 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.match(source, /report\.environment = runtimeTarget === "preview"/);
     assert.doesNotMatch(source, /process\.env\.WIX_TPV_(?:DATA_)?ENVIRONMENT/);
     assert.ok(source.includes("WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED"));
+    assert.ok(source.includes("WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.doesNotMatch(source, /executionMode === "session-open"/);
     assert.ok(source.includes('["bridge-smoke", "read-only", "e2e"]'));
@@ -89,6 +90,7 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*\{\s*\}/);
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS"));
+    assert.doesNotMatch(source, /WIX_SANDBOX_CMS_ISOLATED_FROM_PUBLISHED/);
     assert.ok(source.includes("const ticketZMarker = createRecordMarker();"));
     assert.equal((source.match(/recordMarker: ticketZMarker/g) || []).length, 2,
         "both Ticket Z count attempts must carry the same QA marker");
