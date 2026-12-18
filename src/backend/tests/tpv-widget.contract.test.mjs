@@ -633,6 +633,9 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(controller, /usePeerBridgeId: true/);
     assert.match(controller, /requireNonce: true/);
     assert.match(bridge, /let pendingContextMessage = null, lastReadyNonce = null, peerBridgeId = null/);
+    assert.match(bridge, /WIDGET_SECURE_RANDOM_UNAVAILABLE/);
+    assert.match(bridge, /new Uint8Array\(32\)/);
+    assert.doesNotMatch(bridge, /Math\.random\(\)/);
     assert.match(bridge, /sourceBridgeId !== peerBridgeId/);
     assert.match(bridge, /outboundBridgeId = usePeerBridgeId && peerBridgeId \? peerBridgeId : bridgeId/);
     assert.match(bridge, /requestId: correlationId/);
