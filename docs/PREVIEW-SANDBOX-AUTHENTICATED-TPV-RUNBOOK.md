@@ -74,7 +74,8 @@ Requisitos acumulativos:
 - `WIX_TPV_E2E_ALLOW_WRITES=YES`
 - `WIX_TPV_QA_SITE_CONFIRMED=YES`
 - `WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES`
-- `WIX_TPV_AUTOMATIONS_GUARDED=YES`\n- `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`
+- `WIX_TPV_AUTOMATIONS_GUARDED=YES`
+- `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`
 - `WIX_TPV_FICTITIOUS_TRANSACTIONS=YES`
 - `WIX_TPV_OPENING_CASH` explícito, en euros con dos decimales como máximo.
 - Para `e2e`: `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE` y `WIX_TPV_TEST_CUSTOMER_CONFIRMED=YES`. Los tres datos de identidad deben guardarse solo como secretos privados; nunca en código, documentación pública ni informes.
