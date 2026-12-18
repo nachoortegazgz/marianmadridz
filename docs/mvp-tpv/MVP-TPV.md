@@ -3,7 +3,7 @@
 **Decisión del propietario:** MVP D = **ventas + caja + cierre Z**. Reservas duales, RAW y Power Automate quedan fuera del núcleo y no bloquean su aceptación. No retirar handlers ni comportamiento fuera del alcance hasta demostrar sustituto probado, consumidores y regresión.
 
 **Base auditada:** `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.  
-**Estado de entrega:** **NO-GO**. PR #1482 abierta contiene correcciones de QA marker, Ticket Z y gate CMS compartido; CI pendiente en head `8634613396aeb836079487afd8cad80c7d7f1469`, sin merge. CI PASS no equivale a Wix Runtime ni a despliegue.
+**Estado de entrega:** **NO-GO**. PR #1482 abierta contiene correcciones de QA marker, Ticket Z y gate CMS compartido; CI SUCCESS (`50368213461`, `50368213478`) en head `606f932614c8bb8cf1414e8b9ba69e75a4a0054f`, sin merge. CI PASS no equivale a Wix Runtime ni a despliegue.
 
 ## Diez criterios de aceptación [Derivado]
 
