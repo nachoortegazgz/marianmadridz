@@ -12,7 +12,7 @@
 | PR #1476 — retirada de latches RAW | MERGED · `6bf1a51c02f5b1d514218177544d2e7a7584455f` |
 | PR #1474 | CLOSED, NOT MERGED |
 | PR #1480 | OPEN · CI verde · no fusionar sin autorización |
-| PR #1482 | OPEN · corrección QA marker/Ticket Z/shared CMS gate · CI pendiente · no fusionar sin autorización |
+| PR #1482 | OPEN · corrección QA marker/Ticket Z/shared CMS gate · CI SUCCESS (`50365779192`, `50365779102`) · no fusionar sin autorización |
 | Main backend quality | SUCCESS · run `50330522972` |
 | Main secret scanning | SUCCESS · run `50330522960` |
 | Main documentation quality | SUCCESS · run `50330523071` |
@@ -68,7 +68,7 @@ La lista [Derivado] de diez criterios está en [MVP-TPV](mvp-tpv/MVP-TPV.md); no
 - Workflow: `.github/workflows/wix-preview-sandbox-tpv.yml`, manual, `read-only` por defecto.
 - URL: `https://www.marianmadrid.es/tpv?rc=test-site`.
 - Test Site comparte CMS con Published; no declarar aislamiento físico. Antes de cualquier write, proteger crons, eventos backend, automatizaciones, notificaciones y proveedores externos. El workflow de `main` aún exige `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`, falso para este Test Site. La PR #1482 propone `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`; hasta CI PASS, merge autorizado y verificación de las guardas, B4 permanece bloqueado.
-- Publicación previa, disponibilidad HTTP 200, SHA cargado y secretos Actions actuales: **NO COMPROBADOS**.
+- [V] `GetSiteContext` devolvió `Draft`; publicación previa, disponibilidad HTTP 200, SHA cargado y secretos Actions actuales: **NO COMPROBADOS**.
 - B3 read-only exige sesión staff y sesión non-staff para QA-001. El workflow requiere `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON`; `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON` es necesario para que QA-001 pueda pasar.
 - Cliente QA y secretos `WIX_QA_CUSTOMER_NAME/EMAIL/PHONE` solo son necesarios para el modo e2e; no usar para B3 read-only.
 
