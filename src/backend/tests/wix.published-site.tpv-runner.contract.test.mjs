@@ -121,6 +121,7 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes('process.env.WIX_TPV_E2E_MODE || "read-only"'));
     assert.ok(source.includes("WIX_TPV_E2E_ALLOW_WRITES"));
     assert.ok(source.includes("WIX_TPV_QA_SITE_CONFIRMED"));
+    assert.ok(source.includes("WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.ok(source.includes("WIX_TPV_EXTERNAL_EFFECTS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_AUTOMATIONS_GUARDED"));
