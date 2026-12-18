@@ -52,3 +52,5 @@ Created in solution `MM_RawSource_Integration`; flow ID `28f4d409-9c3b-4db6-1ab0
 ## Negative-path runtime test — 2026-12-18
 
 Temporarily started only for a safe invalid-route test. Input used an invalid DriveId/path and synthetic ObservationKey `QA-PA03-INVALID-ROUTE`; response was HTTP 200, `Result=REJECTED`, `ErrorCode=DOCUMENT_ROUTE_NOT_ALLOWED`, `FileExists=false`. The SharePoint metadata action was not entered. Flow was immediately stopped; live state read-back is **Stopped**. Valid-route runtime test remains pending a real QA file/metadata fixture.
+
+Run history read-back: run `08584039984785859538371635595CU10` completed **Succeeded**. The trigger response above confirms the expected REJECTED result; this is only a negative-path test, not a valid-document test.
