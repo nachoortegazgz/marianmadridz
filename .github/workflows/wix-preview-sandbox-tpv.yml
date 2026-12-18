@@ -91,6 +91,9 @@ jobs:
       WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: ${{ inputs.confirm_no_customer_notifications && 'YES' || '' }}
       WIX_TPV_FICTITIOUS_TRANSACTIONS: ${{ inputs.confirm_fictitious_transactions && 'YES' || '' }}
       WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.confirm_test_customer && 'YES' || '' }}
+      WIX_QA_CUSTOMER_NAME: ${{ secrets.WIX_QA_CUSTOMER_NAME }}
+      WIX_QA_CUSTOMER_EMAIL: ${{ secrets.WIX_QA_CUSTOMER_EMAIL }}
+      WIX_QA_CUSTOMER_PHONE: ${{ secrets.WIX_QA_CUSTOMER_PHONE }}
 
     steps:
       - name: Checkout tested commit
