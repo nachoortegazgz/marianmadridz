@@ -1505,6 +1505,7 @@ async function run() {
 
     phase = "ticket-z-first-count";
     const ticketZIdempotencyKey = randomUUID();
+    const ticketZMarker = createRecordMarker();
     const firstCountByPaymentMethod = {
         ...countedByPaymentMethod,
         EFECTIVO: (expectedCashMinor - 1) / 100,
@@ -1512,6 +1513,7 @@ async function run() {
     const firstCountEnvelope = await invokeWidget(frame, "TICKET_Z", {
         sessionId,
         idempotencyKey: ticketZIdempotencyKey,
+        recordMarker: ticketZMarker,
         countAttempt: 1,
         countedByPaymentMethod: firstCountByPaymentMethod,
         cashWithdrawn: 0,
@@ -1529,6 +1531,7 @@ async function run() {
     const finalCountPayload = {
         sessionId,
         idempotencyKey: ticketZIdempotencyKey,
+        recordMarker: ticketZMarker,
         countAttempt: 2,
         countedByPaymentMethod,
         cashWithdrawn: 0,
