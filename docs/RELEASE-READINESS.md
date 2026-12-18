@@ -60,7 +60,7 @@ No tocar los módulos AEAT ni modificar los gates fiscales.
 | `WIX_TPV_E2E_MODE` | Selector del workflow/runner presente; ejecución NOT RUN |
 | Backend ≤500 LOC / onboarding ≤30 min / README ≤20 líneas | NOT VERIFIED en este SHA |
 
-La lista canónica de diez criterios está en [MVP-TPV](mvp-tpv/MVP-TPV.md). Los estados se actualizan con evidencia, no por inferencia.
+La lista [Derivado] de diez criterios está en [MVP-TPV](mvp-tpv/MVP-TPV.md); no se encontró una lista canónica previa en QA-TESTING-POLICY, RELEASE-READINESS, WIX-RUNTIME-E2E-RUNBOOK ni qa/. Los estados se actualizan con evidencia, no por inferencia.
 
 ## Wix Test Site — precondiciones
 
