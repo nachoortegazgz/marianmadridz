@@ -17,7 +17,7 @@ CI SUCCESS no acredita Wix Runtime, publicación ni persistencia real.
 ## Estado de código tras PR #1476
 
 - Retirados `RAW_SOURCE_CAPTURE_MODE`, `EXTERNAL_INTEGRATION_READ_ONLY` y `rawCaptureWindow.web.js`.
-- PR #1476 retiró `GRAPH_QA_DELIVERY_ENABLED` y `EXPORT_TARGET_MODE` del transporte RAW; no deben documentarse como gates vigentes.
+- PR #1476 retiró gates voluntarios de entrega RAW; no deben documentarse como gates vigentes.
 - Permanecen cerrados los gates fiscales: `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`.
 - También permanecen `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false` y `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`.
 - No modificar `src/backend/aeat*.js`, `services/aeat_validator/` ni los gates anteriores.
