@@ -98,3 +98,5 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - SharePoint connection test: `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1` returned HTTP 200 / `ok=true`; site discovery included the canonical `MarianMadridCumplimiento` URL. Technical-list read-back after flow creation remains Events=1, Reconciliation=2, DeadLetter=1, Health=1; baseline unchanged.
 
 - PA-02 was hardened with explicit MISSING_EVENT and duplicate-key branches, deterministic ReconciliationKey lookup, and a response for EXISTING; its synthetic negative-path test (`QA-PA02-NONEXISTENT-OBSERVATION`) completed Succeeded with `MISSING_EVENT/OBSERVATION_KEY_NOT_FOUND`. It was immediately stopped. Technical-list counts remained Events=1, Reconciliation=2, DeadLetter=1, Health=1.
+
+- PA-02 final action order now checks the unique ReconciliationKey before reading file properties; existing keys return `EXISTING` without file access. The unique SharePoint column remains the final race guard. Flow read-back remains Stopped.
