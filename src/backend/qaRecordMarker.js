@@ -1,8 +1,33 @@
+import { createHash } from "node:crypto";
+
 const QA_MARKER_PATTERN = /^QA-\d{8}-[A-Z0-9]{7}$/;
 const MAX_CONCEPT_LENGTH = 200;
 
 export function isQaMarker(value) {
     return typeof value === "string" && QA_MARKER_PATTERN.test(value.trim().toUpperCase());
+}
+
+export function createQaRecordMarker({ idempotencyKey, sessionId = "", occurredAt = null } = {}) {
+    const key = String(idempotencyKey || "").trim();
+    if (!key) throw new Error("QA_RECORD_MARKER_IDEMPOTENCY_KEY_REQUIRED");
+    const sessionDate = String(sessionId).match(/(\\d{4})-?(\\d{2})-?(\\d{2})$/);
+    const date = sessionDate
+        ? sessionDate.slice(1).join("")
+        : (() => {
+            const parsed = occurredAt ? new Date(occurredAt) : new Date();
+            return Number.isNaN(parsed.getTime())
+                ? new Date().toISOString().slice(0, 10).replace(/-/g, "")
+                : parsed.toISOString().slice(0, 10).replace(/-/g, "");
+        })();
+    const suffix = createHash("sha256").update(key).digest("hex").slice(0, 7).toUpperCase();
+    return "QA-" + date + "-" + suffix;
+}
+
+export function ensureQaRecordMarker(value, options = {}) {
+    const candidate = String(value || "").trim().toUpperCase();
+    if (!candidate) return createQaRecordMarker(options);
+    if (!isQaMarker(candidate)) throw new Error("QA_RECORD_MARKER_INVALID");
+    return candidate;
 }
 
 export function getPruebaMarker(value) {
@@ -16,7 +41,7 @@ export function hasPruebaMarker(value) {
     if (!value || typeof value !== "object") return false;
 
     const fields = [
-        "concept", "concepto", "appointmentNote", "operationDescription",
+        "recordMarker", "concept", "concepto", "appointmentNote", "operationDescription",
         "description", "notes", "externalId", "reference", "referenceCode",
         "paymentReference", "bookingReference", "orderReference",
         "transactionReference", "externalReference", "referenceId",
