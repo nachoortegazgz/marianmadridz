@@ -3,14 +3,14 @@
 **Decisión del propietario:** MVP D = **ventas + caja + cierre Z**. Reservas duales, RAW y Power Automate quedan fuera del núcleo y no bloquean su aceptación. No retirar handlers ni comportamiento fuera del alcance hasta demostrar sustituto probado, consumidores y regresión.
 
 **Base auditada:** `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.  
-**Estado de entrega:** **NO-GO**. PR #1482 abierta contiene correcciones de QA marker, Ticket Z y gate CMS compartido; head actual `d43e4f341819c02806d8a03cf77e2f5fea907e3f`. Último CI completado en el head anterior `e089c09590ff82d2c7b467e98f3c67e86cb70000`: SUCCESS (`50387693972`, `50387693849`); el commit actual de etiqueta workflow está pendiente de CI. Sin merge. CI PASS no equivale a Wix Runtime ni a despliegue.
+**Estado de entrega:** **NO-GO**. PR #1482 abierta; corrección de clasificación DRAFT/Sandbox y gate de escritura en curso. CI del nuevo head pendiente. Sin merge. CI PASS no equivale a Wix Runtime ni a despliegue.
 
 ## Diez criterios de aceptación [Derivado]
 
 | # | Criterio | Evidencia mínima y fuente | Estado actual |
 |---:|---|---|---|
 | 1 | B3 read-only, HTTP 200, TPV real y SHA efectivo | Artefacto `tpv-test-site-summary-<run_id>`: `result`, `tpvPageHttpStatus`, `tpvPageIdentity`, `authenticatedBrowser`, `commitSha`, URL; runner contract test. | **BLOCKED_OPERATOR**: dominio desconectado. La rama #1482 añade `tpvPageIdentity=WIX_TPV_WIDGET`; Runtime NOT RUN. |
-| 2 | B4 write QA-: ventas, caja, pago offline y cierre Z | Artefacto B4 + read-back Wix CMS de ventas/pagos/movimientos/auditoría/Ticket Z/cierre; `cleanup.closed`, `ticketZInvoked`, `externalPaymentsInvoked`; evidencia de concurrencia. | **NOT RUN / BLOCKED_OPERATOR**: depende de B3 PASS, autorización y protección efectiva de Published. |
+| 2 | B4 write QA-: ventas, caja, pago offline y cierre Z | Artefacto B4 + read-back Wix CMS de ventas/pagos/movimientos/auditoría/Ticket Z/cierre; `cleanup.closed`, `ticketZInvoked`, `externalPaymentsInvoked`; evidencia de concurrencia. | **NOT RUN / BLOCKED_OPERATOR**: depende de B3 PASS, autorización y verificación efectiva de DRAFT/Sandbox/Test y pasarela real desconectada. |
 | 3 | Marcador QA obligatorio en writers MVP D | Tests de contrato `tpv.web-modules.contract.test.mjs`; test unitario `ensureQaRecordMarker`; read-back B4 de cada registro con `recordMarker`. | **CODE VERIFIED en PR #1482**, no integrado en main. El test añadido comprueba generación QA y rechazo de PRUEBA en escrituras nuevas. Runtime/read-back NOT RUN. |
 | 4 | Guard real y rechazo de Member sin Bookings Staff; staff ADMIN | Código `tpvContext.js`, `security.js`; B3/B4 artefacto con identidad/rol; QA-001 `FORBIDDEN` + `requiresReconciliation=false`; B4 Cierre Z autorizado como ADMIN. | **CODE VERIFIED / RUNTIME NOT RUN**. QA-001 exige miembro Wix autenticado sin Bookings Staff conectado; staff ADMIN aún requiere evidencia Runtime. |
 | 5 | Idempotencia, locks, read-back y concurrencia | Tests de replay/fingerprint/locks; B4 artefacto + dos invocaciones concurrentes y read-back CMS que prueben un solo resultado lógico. | **CODE VERIFIED PARTIAL**: tests estáticos/offline cubren replay y locks; concurrencia real Runtime y read-back B4 NOT RUN. |
@@ -34,11 +34,11 @@
 
 ## Precondiciones del operador y runbook B2–B4
 
-**Bloqueo de infraestructura confirmado por el propietario (2026-12-19):** `https://www.marianmadrid.es/` y `https://www.marianmadrid.es/tpv?rc=test-site` muestran “This domain isn't connected to a site”. El dominio NO está conectado al sitio Wix. No generar storage states ni despachar workflows hasta que el operador confirme conexión, publicación y sincronización.
+**Acceso Runtime pendiente:** la URL configurada `https://www.marianmadrid.es/tpv?rc=test-site` mostró “This domain isn't connected to a site”. Esto no contradice que DRAFT use CMS Sandbox. Confirmar la URL DRAFT/Test Site accesible antes de generar storage states o despachar el workflow.
 
 Orden obligatorio:
 1. Conectar `www.marianmadrid.es` al sitio Wix correcto y comprobar que la raíz y `/tpv?rc=test-site` dejan de mostrar la página de aparcamiento.
-2. Antes de publicar y durante toda la ventana QA, proteger o pausar REALMENTE todos los jobs programados de Published y las mutaciones backend que compartan CMS. Publicar solo después de aplicar esas protecciones y verificar su estado. Registrar nombres/IDs, estado antes/después, mecanismo de protección y read-back del estado. El booleano `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED` por sí solo no protege nada.
+2. Confirmar en Wix que la ejecución está en DRAFT, usa CMS Sandbox y modo Test, y que la pasarela real está desconectada. El gate `WIX_TPV_DRAFT_SANDBOX_CONFIRMED` es una atestación, no configura Wix; conservar evidencia del estado efectivo.
 3. Sincronizar Wix Editor al SHA que se va a probar y registrar el SHA/revisión efectiva.
 4. Verificar las identidades en Wix antes de generar estados: perfil staff con registro Bookings Staff **CONNECTED** y rol **ADMIN**; perfil QA-001 con cuenta de miembro Wix activa y sin ningún registro Bookings Staff conectado. Registrar la comprobación de ambos perfiles (fecha, estado y rol; sin cookies ni secretos). Generar storage states reales solo después. El perfil staff ADMIN es necesario para `requireTpvMarianManager` y Cierre Z; QA-001 debe alcanzar el backend y recibir `FORBIDDEN` de `CASHIER_STATE`. El runner no puede inferir por sí solo que un `FORBIDDEN` procede de un Member no-staff y no de una sesión anónima: la comprobación de identidad del operador es precondición independiente.
 5. Configurar Actions Secrets: `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON`, `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON`. Para B4 añadir `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`. No fabricar sesiones ni copiar secretos a Wix Secrets Manager.
@@ -57,7 +57,7 @@ Dispatch B3: solo después de pasos 1–4 y con Wix Editor sincronizado.
 
 B4 checklist verificable (además de B3 PASS y autorización explícita del propietario):
 - [ ] Ocho confirmaciones del workflow verdaderas.
-- [ ] Evidencia de jobs/backend Published protegidos/pausados y read-back verificado durante toda la ventana.
+- [ ] Read-back de DRAFT + CMS Sandbox + modo Test + pasarela real desconectada antes y durante la ventana QA.
 - [ ] Caja reservada; apertura ficticia registrada.
 - [ ] Cliente QA único Nacho Ortega resuelto.
 - [ ] Pasarela física desconectada o simulador; ningún cargo externo.
