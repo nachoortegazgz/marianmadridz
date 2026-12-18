@@ -73,6 +73,7 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     }
     assert.match(workflow, /WIX_TPV_OPENING_CASH:/);
     assert.match(workflow, /Test Site/);
+    assert.match(workflow, /shared CMS with Published/);
     assert.match(workflow, /report\.qaWindowReserved/);
     assert.match(workflow, /report\.cleanup\?\.attempted/);
     assert.match(workflow, /report\.cleanup\?\.closed/);
