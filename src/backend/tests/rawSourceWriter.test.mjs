@@ -168,25 +168,15 @@ test("writer accepts the approved six-field envelope core with QA context kept o
   assert.equal(Object.hasOwn(envelope, "sourceRecordId"), false);
 });
 
-test("writer rejects a production environment with 403 and records an operational alert", async () => {
-  let reservations = 0;
-  let transports = 0;
-  const alerts = [];
-  const result = await writeRawSourceEventCore(event({ environment: "production" }), {
-    outbox: { async reserveEvent() { reservations++; return { created: true }; } },
-    transport: async () => { transports++; return {}; },
-    notifyOperationalAlert: async (alert) => {
-      alerts.push(alert);
-      return { created: true, duplicate: false };
-    },
+test("targetMode no longer blocks a synthetic-qa RAW event", async () => {
+  let sent;
+  const result = await writeRawSourceEventCore(event({ targetMode: "PRODUCTION" }), {
+    outbox: makeOutbox(),
+    transport: async (artifact) => { sent = artifact; return { itemId: "qa-target-mode-removed", readBackVerified: true }; },
   });
-  assert.equal(result.status, "NOT_QUEUED");
-  assert.equal(result.errorCode, "RAW_EXPORT_TARGET_MODE_FORBIDDEN");
-  assert.equal(result.httpStatus, 403);
-  assert.equal(result.alertPersisted, true);
-  assert.equal(alerts.length, 1);
-  assert.equal(reservations, 0);
-  assert.equal(transports, 0);
+  assert.equal(result.status, "DELIVERED");
+  assert.equal(sent.environment, "synthetic-qa");
+  assert.equal(sent.relativePath, "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12");
 });
 
 test("source revisions get distinct immutable artifact names without changing the source value", async () => {
