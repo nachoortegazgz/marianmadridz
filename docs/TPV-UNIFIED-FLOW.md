@@ -254,7 +254,7 @@ El lock de sesión protege la proyección de caja y el orden de movimientos; el 
 
 El runner Playwright publicado contiene contratos para parciales TARJETA + BIZUM, replay idempotente y devolución parcial en efectivo por cantidad de línea, enlazada con el `paymentId` Wix original. Los contratos estáticos no significan que el runner se haya ejecutado.
 
-Pendiente de Wix Runtime aislado:
+Pendiente de Wix Runtime controlado (Test Site comparte CMS con Published; requiere protección de efectos externos):
 - dos cobros simultáneos sobre la misma venta;
 - cobro y devolución concurrentes sobre la misma venta;
 - fallo de operación y fallo de liberación, con comprobación de `ACTIVE`, expiración, versión y recuperación;
