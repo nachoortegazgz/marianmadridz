@@ -10,7 +10,7 @@ export function isQaMarker(value) {
 export function createQaRecordMarker({ idempotencyKey, sessionId = "", occurredAt = null } = {}) {
     const key = String(idempotencyKey || "").trim();
     if (!key) throw new Error("QA_RECORD_MARKER_IDEMPOTENCY_KEY_REQUIRED");
-    const sessionDate = String(sessionId).match(/(\\d{4})-?(\\d{2})-?(\\d{2})$/);
+    const sessionDate = String(sessionId).match(/(\d{4})-?(\d{2})-?(\d{2})$/);
     const date = sessionDate
         ? sessionDate.slice(1).join("")
         : (() => {
