@@ -1712,7 +1712,6 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
         { idempotencyKey: key, sessionId, occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt }
     );
     record.recordMarker = recordMarker;
-    record.payload = { ...(record.payload || {}), recordMarker };
     const fingerprint = _fingerprintOf(record);
 
     if (collection !== TPV_COLLECTIONS.SESIONES_CAJA) {
