@@ -43,6 +43,7 @@ No tocar los módulos AEAT ni modificar los gates fiscales.
 - Guard operativo: `requireTpvStaffCollaboratorAccess`, directamente o a través de `resolveTpvContext`.
 - Guard adicional de gerente: `requireTpvMarianManager` para Cierre Z y migraciones administrativas.
 - `getTpvIdentityContext` solo resuelve identidad de atribución.
+- `src/backend/security.web.js:87-93` usa `Permissions.SiteMember` para ZONA MARIAN; no es el contrato TPV.
 - Member/no-Member en Wix Runtime: **NOT RUN**.
 
 ## Gates MVP D
