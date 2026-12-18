@@ -80,6 +80,10 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("sharedCmsMutationsGuarded && qaWindowReserved && externalEffectsGuarded"));
     assert.ok(source.includes("createQaRecordMarker"));
     assert.ok(source.includes('report.result = "PASS";'));
+    assert.ok(source.includes('tpvPageIdentity: "NOT_VERIFIED"'));
+    assert.ok(source.includes('report.tpvPageIdentity = "WIX_TPV_WIDGET"'));
+    assert.ok(source.includes('"TPV_PAGE_NOT_RENDERED"'));
+    assert.doesNotMatch(source, /catch\\s*\\([^)]*\\)\\s*\\{\\s*\\}/);
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
     assert.ok(source.includes("SHARED_CMS_WITH_PUBLISHED"));
     assert.ok(source.includes("const ticketZMarker = createRecordMarker();"));
