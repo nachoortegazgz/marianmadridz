@@ -21,7 +21,7 @@ Frontend presenta/orquesta. La visibilidad de la página TPV se configura en Wix
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Frontera de autorización:** Wix controla la visibilidad y los roles de la página TPV. Cada WebMethod usa `Permissions.SiteMember` y valida `requireStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext`; cierre Z y migraciones exigen además `requireMarianManager(traceId)`. `MapaStaff` no participa en este flujo; la atribución visible opcional se consulta en Wix Bookings.
+- **Frontera de autorización [código verificado en main b1cadecb]:** Wix controla la visibilidad de la página TPV, pero no la autorización del WebMethod. Cada WebMethod usa `Permissions.Anyone` como permiso de transporte y exige `requireTpvStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext()`. Cierre Z y migraciones administrativas añaden `requireTpvMarianManager(traceId)` (ADMIN). `getTpvIdentityContext()` resuelve identidad/atribución, no autoriza. Member/no-Member requiere Runtime para acreditarse.
 - **Wix Editor Preview:** solo el workflow manual autenticado read-only de `QA-TESTING-POLICY.md`; no ejecuta escrituras ni sustituye Runtime. Las escrituras E2E se limitan al runner local en Preview y requieren autorización expresa y las guardas externas descritas en esa política. **Wix CLI Preview está prohibido** y no es fallback.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -110,14 +110,14 @@ La página TPV debe usar exclusivamente la configuración nativa de Wix Members 
 
 No mantener listas paralelas de roles, usuarios, staff o capacidades en `internalConfig.js`, CMS, HTML ni WebMethods TPV v3.
 
-- Los WebMethods TPV de `main` usan `Permissions.SiteMember` en transporte y `requireStaffCollaboratorAccess()` en backend; cierre Z y migraciones añaden `requireMarianManager()`. Un token `USER` puede ser identificado/atribuido por `getTpvIdentityContext()`, pero no supera el transporte `SiteMember`. La propuesta para admitir colaboradores USER mediante asociación Bookings Staff está aislada en PR #1397 (Draft, no mergeable; Runtime pendiente) y no describe el comportamiento integrado.
+- **Contrato vigente de permisos en `main@b1cadecb`:** `Permissions.Anyone` en transporte + `requireTpvStaffCollaboratorAccess()` (directo o mediante `resolveTpvContext`) + `requireTpvMarianManager()` para operaciones de gerente. La antigua propuesta PR #1397 y las referencias a `Permissions.SiteMember`/helpers legacy están supersedidas; no describen el código integrado.
 - `MapaStaff` no sustituye la autorización de colaborador; cualquier atribución opcional se aplica después del guard.
 - Los límites GCRA son protección de abuso/capacidad, no RBAC.
 - Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
 - `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js`; no importarlos como guards TPV v3.
 - La implementación fiscal legacy de `cajas.web.js` está retirada. `registerManualTransaction()` y `registerBookingPayment()` permanecen solo como interfaces de compatibilidad fail-closed (`LEGACY_FISCAL_WRITES_DISABLED`); no firman, generan QR ni escriben `MovimientosCaja`. `citasManager.confirmPayment()` ya no invoca `registerBookingPayment()`: verifica Wix Orders, delega la reconciliación de la proyección `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal` y persiste `PAYMENT_CONFIRMED` tras confirmar estado PAID. Esta ruta no crea movimiento fiscal; ledger ausente permanece en `PENDING_RECOVERY`/`MANUAL_REVIEW_REQUIRED`. `crons.js` no invoca el tombstone. `updateCajaActualFromMovement()`, la cola de compensaciones y el verificador histórico permanecen activos.
 
-**Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Por ello cada WebMethod aplica su propia frontera de transporte y autorización backend; la visibilidad nativa de página no sustituye `Permissions.SiteMember` ni los guards de colaborador/dirección.
+**Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Por ello cada WebMethod aplica su frontera de transporte `Permissions.Anyone` y el guard backend TPV correspondiente; la visibilidad nativa de página no sustituye `requireTpvStaffCollaboratorAccess` ni `requireTpvMarianManager`.
 
 El HTML no es frontera de autorización. El iframe conserva allowlist de origen, nonce, bridgeId, versión y correlación; estos controles protegen el canal, no sustituyen la configuración nativa de acceso.
 
@@ -248,7 +248,7 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 
 El lock de sesión protege la proyección de caja y el orden de movimientos; el lock de venta evita que cobro parcial y devolución de la misma venta entren simultáneamente en sus secciones críticas. La operación mantiene la intención de conciliación antes de invocar el pago Wix y solo la limpia tras persistir pago, movimiento y auditoría.
 
-**Límite de verificación:** los contratos offline prueban el orden de llamada, CAS/versionado, read-back y liberación en el código. No prueban el aislamiento real de dos peticiones concurrentes en CMS Wix. La carrera cobro/devolución, TTL, caída y recuperación siguen pendientes de Wix Runtime aislado.
+**Límite de verificación:** los contratos offline prueban el orden de llamada, CAS/versionado, read-back y liberación en el código. No prueban el aislamiento real de dos peticiones concurrentes en CMS Wix. La carrera cobro/devolución, TTL, caída y recuperación siguen pendientes de Wix Runtime controlado con guardas de efectos externos; Test Site y Published comparten CMS.
 
 ## 14. Estado de validación Runtime de pagos y devoluciones
 
