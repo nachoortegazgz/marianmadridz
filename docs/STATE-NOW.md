@@ -42,6 +42,7 @@ CI SUCCESS no acredita Wix Runtime, publicación ni persistencia real.
 ## MVP D — pendientes de aceptación
 
 - [ ] Publicación previa y disponibilidad real de Wix Test Site; verificar HTTP 200 en `https://www.marianmadrid.es/tpv?rc=test-site`.
+- [ ] Antes de B4, corregir el gate de workflow `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`: afirma aislamiento físico, pero Test Site comparte CMS con Published. No confirmarlo; sustituirlo por una confirmación veraz de guardas de mutaciones del CMS compartido.
 - [ ] Storage states reales y secretos Actions necesarios para el workflow.
 - [ ] E2E read-only autenticado con artefacto y todos los campos contractuales PASS.
 - [ ] Corregir y probar el requisito de marcador QA obligatorio en todos los writers del núcleo; la inspección actual detecta marcadores opcionales en algunas rutas.
