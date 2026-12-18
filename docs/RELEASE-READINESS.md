@@ -67,9 +67,10 @@ La lista [Derivado] de diez criterios está en [MVP-TPV](mvp-tpv/MVP-TPV.md); no
 
 - Workflow: `.github/workflows/wix-preview-sandbox-tpv.yml`, manual, `read-only` por defecto.
 - URL: `https://www.marianmadrid.es/tpv?rc=test-site`.
-- Test Site comparte CMS con Published; no declarar aislamiento físico. Antes de cualquier write, proteger crons, eventos backend, automatizaciones, notificaciones y proveedores externos. El workflow de `main` aún exige `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`, falso para este Test Site. La PR #1482 propone `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`; hasta CI PASS, merge autorizado y verificación de las guardas, B4 permanece bloqueado.
-- [V] `GetSiteContext` devolvió `Draft`; publicación previa, disponibilidad HTTP 200, SHA cargado y secretos Actions actuales: **NO COMPROBADOS**.
-- B3 read-only exige sesión staff y sesión non-staff para QA-001. El workflow requiere `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON`; `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON` es necesario para que QA-001 pueda pasar.
+- Test Site comparte CMS con Published; no declarar aislamiento físico. Antes de cualquier write, proteger crons, eventos backend, automatizaciones, notificaciones y proveedores externos. El workflow de `main` aún exige `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`, falso para este Test Site. La PR #1482 incorpora `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`; el booleano es una atestación, no ejecuta la protección. B4 exige evidencia de qué jobs programados y mutaciones backend de Published se protegieron/pausaron y read-back del estado real durante toda la ventana.
+- [V] 2026-12-19: `www.marianmadrid.es` no está conectado al sitio Wix; la raíz y `/tpv?rc=test-site` muestran “This domain isn't connected to a site”. B3/B4 bloqueados aguas arriba. No generar storage states ni dispatch hasta confirmación del operador.
+- Precondiciones ordenadas: conectar dominio → publicar sitio con jobs/mutaciones de Published realmente protegidos o pausados → sincronizar Wix Editor al SHA elegido → generar storage states reales → ejecutar B3.
+- B3 read-only exige sesión staff ADMIN con Bookings Staff CONNECTED y sesión non-staff de un miembro Wix sin Bookings Staff conectado para QA-001. El workflow requiere `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON` y `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON`. El staff de B4 debe ser ADMIN porque `requireTpvMarianManager` protege Cierre Z.
 - Cliente QA y secretos `WIX_QA_CUSTOMER_NAME/EMAIL/PHONE` solo son necesarios para el modo e2e; no usar para B3 read-only.
 
 ## SharePoint / Power Automate — paralelo, no gating MVP D
