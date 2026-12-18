@@ -925,7 +925,6 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                     ...recordMetadata,
                     _id: idempotencyKey,
                     sessionId,
-                    recordMarker,
                     customerContactId,
                     ...(fiscalRecipient ? { fiscalRecipient } : {}),
                     orderId: null,
