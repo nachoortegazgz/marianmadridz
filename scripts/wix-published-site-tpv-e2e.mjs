@@ -1601,6 +1601,15 @@ async function run() {
     const finalState = assertSuccess(finalStateEnvelope, "CASHIER_STATE_AFTER_CLOSE");
     assert.equal(finalState.operationalStatus, "CERRADA");
     assert.equal(finalState.sessionId, sessionId);
+    report.cleanup = {
+        attempted: false,
+        readOnly: true,
+        writerInvoked: false,
+        closed: finalState.operationalStatus === "CERRADA",
+        reason: "SESSION_CLOSED_BY_TICKET_Z_READBACK",
+        sessionId,
+    };
+    assert.equal(report.cleanup.closed, true, "TICKET_Z_CLEANUP_NOT_CLOSED");
 
     phase = "post-close-ledger-query";
     const finalLedgerEnvelope = await invokeWidget(frame, "CASH_MOVEMENTS_EXPORT", { sessionId });
@@ -1706,6 +1715,7 @@ async function run() {
             Math.round(Number(report.ticketZ?.differenceByPaymentMethod?.[method]) * 100) === 0
         ),
         sessionClosed: true,
+        cleanupClosed: report.cleanup?.closed === true,
     };
     await persistReport();
 }
