@@ -1,45 +1,84 @@
-# Release readiness — 2026-12-18
+# Release readiness — MVP D — 2026-12-18
 
-**Base de main:** `6bf1a51c02f5b1d514218177544d2e7a7584455f`.  
-**Veredicto:** **NO-GO**. No autoriza publicación Wix, producción, pagos reales, notificaciones, escritores fiscales ni activación automática de Power Automate.
+**Base de main:** `b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.  
+**Alcance autorizado:** ventas + caja + cierre Z (PR #1475, MERGED).  
+**Veredicto:** **NO-GO**. Este estado no autoriza publicación Wix, producción, pagos reales, notificaciones ni escritores fiscales.
+
+## GitHub y CI
+
+| Elemento | Estado |
+|---|---|
+| PR #1475 — MVP D | MERGED · `2ccc50ac5cba2ae00f1e41c9ab96140af5c7f683` |
+| PR #1476 — retirada de latches RAW | MERGED · `6bf1a51c02f5b1d514218177544d2e7a7584455f` |
+| PR #1474 | CLOSED, NOT MERGED |
+| PR #1480 | OPEN · CI verde · no fusionar sin autorización |
+| Main backend quality | SUCCESS · run `50330522972` |
+| Main secret scanning | SUCCESS · run `50330522960` |
+| Main documentation quality | SUCCESS · run `50330523071` |
+
+CI offline no demuestra sincronización Wix Editor, Runtime ni persistencia E2E.
 
 ## Gates de código y configuración
 
-| Control | Estado en main |
+| Control | Estado verificado en main |
 |---|---|
-| Latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` | Retirados |
-| Módulo temporal `rawCaptureWindow.web.js` | Retirado |
+| `RAW_SOURCE_CAPTURE_MODE` | Retirado |
+| `EXTERNAL_INTEGRATION_READ_ONLY` | Retirado |
+| `rawCaptureWindow.web.js` | Retirado |
+| `GRAPH_QA_DELIVERY_ENABLED` | Gate retirado por PR #1476; no vigente |
+| `EXPORT_TARGET_MODE` | Gate retirado por PR #1476; no vigente |
 | `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY` | `true` |
 | `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED` | `false` |
 | `AEAT_TPV_FISCAL_WRITES_ENABLED` | `false` |
 | `LEGACY_CAJAS_FISCAL_WRITES_ENABLED` | `false` |
 | `STAFF_CLOCKING_CONFIG.WRITES_ENABLED` | `false` |
 | `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED` | `false` |
-| RAW delivery | `GRAPH_QA_DELIVERY_ENABLED` y `EXPORT_TARGET_MODE="QA_SINTETICO"`; no equivalen a aprobación de producción |
-| Endpoint `get_rawSourceReconcile` | Implementado en main; secreto y prueba Test Site pendientes |
 
-## Evidencia física M365
+No tocar los módulos AEAT ni modificar los gates fiscales.
 
-- Cuatro listas `MM_Integration*` creadas, alineadas 1:1 con SCHEMAS, cuatro índices únicos y herencia rota.
-- Diez particiones `2026/12` presentes y vacías.
-- Diez particiones `2027/01` pendientes.
-- Flujos Power Automate antiguos eliminados.
-- Hardening pendiente: `Wix_AppendOnly_SinBorrado`, retirada de `write` a Integrantes en raíz/01–04/06, versionado 500, NoCrawl, MFA y Break Glass.
-- Los flujos PA-01..PA-05 deben construirse/revisarse dentro de Solución y mantenerse OFF. PA-02 requiere Premium para HTTP; en Business Standard + Power Automate Free queda en `SHAREPOINT_OBSERVATION_ONLY` y la paridad se realiza con `verifyRawSourceParity` desde Zona Marian a 0 €.
+## Contrato de permisos TPV
 
-## Evidencia Wix
+[V] En `b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`:
 
-- Cinco HTML `#html*.txt` actualizados manualmente en Editor Draft.
-- 24/24 servicios duales verificados en `ServiciosCatalogo`.
-- Seis secretos `MM_GRAPH_*` presentes por nombre.
-- Pendiente cargar `MM_FISCAL_ISSUER_CONFIG` (12 claves) y `MM_RAW_RECONCILE_API_TOKEN`.
-- Pendiente verificar `/confirmacion-reserva` si se configura como retorno directo Cart V2.
-- Pendiente ejecutar `wix-preview-sandbox-tpv.yml`: `read-only` y, después, `e2e` autorizado con datos sintéticos y efectos externos protegidos.
+- WebMethods TPV: `Permissions.Anyone` como permiso de transporte.
+- Guard operativo: `requireTpvStaffCollaboratorAccess`, directamente o a través de `resolveTpvContext`.
+- Guard adicional de gerente: `requireTpvMarianManager` para Cierre Z y migraciones administrativas.
+- `getTpvIdentityContext` solo resuelve identidad de atribución.
+- Member/no-Member en Wix Runtime: **NOT RUN**.
 
-## GitHub
+## Gates MVP D
 
-PR #1475 continúa en curso y fuera del alcance de esta PR documental. La PR documental no modifica `src/`, no modifica PR #1475 y no cambia gates de release.
+| Gate | Estado |
+|---|---|
+| Publicación previa y Test Site disponible HTTP 200 | NOT RUN / BLOCKED_OPERATOR |
+| Storage state staff y non-staff + Actions Secrets | BLOCKED_OPERATOR |
+| Wix Test Site read-only E2E | NOT RUN |
+| QA marker obligatorio en todos los writers | FAIL en inspección estática: hay rutas que aceptan marker vacío; requiere fix + regresión |
+| Idempotencia/locks/read-back | CODE VERIFIED PARTIAL; Runtime/concurrencia real NOT RUN |
+| Bridge `event.origin` + nonce en ambos extremos | PARTIAL: Wix `onMessage` expone `event.data`, no un origen autenticable |
+| Céntimos enteros/helpers canónicos | CODE VERIFIED |
+| Ausencia de ramas `modoTest` en código TPV | No se localizaron coincidencias en la búsqueda de código; no equivale a test Runtime |
+| `WIX_TPV_E2E_MODE` | Selector del workflow/runner presente; ejecución NOT RUN |
+| Backend ≤500 LOC / onboarding ≤30 min / README ≤20 líneas | NOT VERIFIED en este SHA |
+
+La lista canónica de diez criterios está en [MVP-TPV](mvp-tpv/MVP-TPV.md). Los estados se actualizan con evidencia, no por inferencia.
+
+## Wix Test Site — precondiciones
+
+- Workflow: `.github/workflows/wix-preview-sandbox-tpv.yml`, manual, `read-only` por defecto.
+- URL: `https://www.marianmadrid.es/tpv?rc=test-site`.
+- Test Site comparte CMS con Published; no declarar aislamiento físico. Antes de cualquier write, proteger crons, eventos backend, automatizaciones, notificaciones y proveedores externos.
+- Publicación previa, disponibilidad HTTP 200, SHA cargado y secretos Actions actuales: **NO COMPROBADOS**.
+- B3 read-only exige sesión staff y sesión non-staff para QA-001. El workflow requiere `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON`; `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON` es necesario para que QA-001 pueda pasar.
+- Cliente QA y secretos `WIX_QA_CUSTOMER_NAME/EMAIL/PHONE` solo son necesarios para el modo e2e; no usar para B3 read-only.
+
+## SharePoint / Power Automate — paralelo, no gating MVP D
+
+- Biblioteca RAW y flujos PA no forman parte del alcance de aceptación del MVP D.
+- PR #1480 sigue OPEN. Registra PA-05 QA run `08584039966144063934723146740CU15`; no fusionar sin autorización.
+- Los cuatro índices únicos de las listas SharePoint: **NO VERIFICADOS**. La existencia de las listas o sus columnas no acredita que el índice esté configurado; requiere read-back Graph de la definición.
+- Particiones 2027/01 corresponden al aprovisionamiento PowerShell del operador; no duplicar.
 
 ## Condición de salida
 
-No cambiar a GO hasta verificar Test Site E2E, read-back de Runtime/CMS, permisos SharePoint/Entra, endpoint/token, PA, conciliación, ausencia de efectos externos no autorizados y aceptación fiscal/operativa aplicable. CI documental u offline no sustituye estos gates.
+No cambiar a GO hasta que B3 read-only y B4 write QA- pasen con artefactos Runtime, read-back de CMS, concurrencia/idempotencia y permisos Member/no-Member contrastados con el contrato anterior; además de la aceptación operativa/fiscal que aplique y autorización explícita del propietario. No ejecutar B4 antes de B3 PASS y autorización. **RELEASE: NO-GO**.
