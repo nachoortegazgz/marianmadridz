@@ -7,7 +7,7 @@
 
 ## 1. Objetivo y separación
 
-Este runner navega a `?rc=test-site` (Wix Test Site), no a Editor Preview. Wix Test Site comparte las colecciones de datos con Published: cualquier escritura en una colección compartida es visible en el sitio publicado. CMS Sandbox no aísla este destino ni las colecciones de Wix Apps. Por eso el workflow permanece manual y `read-only`; no se autoriza escritura por el mero hecho de usar `?rc=test-site`. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+Este runner navega a `?rc=test-site` (Wix Test Site), no a Editor Preview. Wix Test Site comparte las colecciones de datos con Published: cualquier escritura en una colección compartida es visible en el sitio publicado. CMS Sandbox no aísla este destino ni las colecciones de Wix Apps. El workflow es manual y `read-only` por defecto; `session-open` y `e2e` solo se habilitan con todas las confirmaciones explícitas y registros `QA-`. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 
 - Test Site usa `WIX_TPV_TARGET=preview` como selector interno heredado y `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site`; el informe lo identifica como `WIX_TEST_SITE`.
 - LIVE usa `WIX_TPV_TARGET=published` y `WIX_RUNTIME_URL=https://www.marianmadrid.es`; el runner mantiene esta ruta separada.
@@ -66,7 +66,7 @@ Resultado esperado: `PASS_READ_ONLY`. El informe debe confirmar:
 
 El modo read-only no debe llamar `SESSION_OPEN`, ventas, cobros, refunds, Ticket X ni Ticket Z.
 
-## 4. Modos con escrituras — bloqueados hasta autorización explícita
+## 4. Modos con escrituras — autorización explícita en workflow_dispatch
 
 El runner admite `session-open` y `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, verificar el aislamiento de efectos externos y el read-back; Test Site comparte colecciones con Published.
 
@@ -74,14 +74,14 @@ Requisitos acumulativos:
 - `WIX_TPV_E2E_ALLOW_WRITES=YES`
 - `WIX_TPV_QA_SITE_CONFIRMED=YES`
 - `WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES`
-- `WIX_TPV_AUTOMATIONS_GUARDED=YES`
+- `WIX_TPV_AUTOMATIONS_GUARDED=YES`\n- `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`
 - `WIX_TPV_FICTITIOUS_TRANSACTIONS=YES`
 - `WIX_TPV_OPENING_CASH` explícito, en euros con dos decimales como máximo.
 - Para `e2e`: `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE` y `WIX_TPV_TEST_CUSTOMER_CONFIRMED=YES`. Los tres datos de identidad deben guardarse solo como secretos privados; nunca en código, documentación pública ni informes.
 
 `session-open` abre una sesión sintética. `e2e` ejecuta ventas, pagos manuales/offline, replays idempotentes, devoluciones, exportación y cierre Z. No invoca PSP externo; el runner debe seguir registrando `externalPaymentsInvoked=false`. La prueba genera marcadores `QA-AAAAMMDD-XXXXXXX`; los marcadores históricos `PRUEBA-` siguen siendo reconocibles para clasificar registros antiguos.
 
-No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E en Test Site afectan a las colecciones compartidas con Published. El gate `WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES` reconoce explícitamente ese hecho; no proporciona aislamiento ni sustituye la verificación de efectos externos. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
+El workflow permite seleccionar estos modos solo desde `workflow_dispatch`; el valor por defecto sigue siendo `read-only`. No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E en Test Site afectan a las colecciones compartidas con Published. El gate `WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES` reconoce explícitamente ese hecho; no proporciona aislamiento ni sustituye la verificación de efectos externos. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
 
 ## 5. Interpretación de resultados
 
