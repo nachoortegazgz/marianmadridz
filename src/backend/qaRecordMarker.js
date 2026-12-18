@@ -15,9 +15,13 @@ export function createQaRecordMarker({ idempotencyKey, sessionId = "", occurredA
         ? sessionDate.slice(1).join("")
         : (() => {
             const parsed = occurredAt ? new Date(occurredAt) : new Date();
-            return Number.isNaN(parsed.getTime())
-                ? new Date().toISOString().slice(0, 10).replace(/-/g, "")
-                : parsed.toISOString().slice(0, 10).replace(/-/g, "");
+            const validDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+            return new Intl.DateTimeFormat("en-CA", {
+                timeZone: "Europe/Madrid",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+            }).format(validDate).replace(/-/g, "");
         })();
     const digest = createHash("sha256").update(key).digest("hex").slice(0, 16);
     const suffix = (BigInt("0x" + digest) % (36n ** 7n)).toString(36).toUpperCase().padStart(7, "0");
