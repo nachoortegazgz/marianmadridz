@@ -109,3 +109,15 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - The ERROR is explained by the one open simulated DeadLetter; it is not evidence of a production incident. The row is a QA test artifact in the canonical Health list, not a parallel QA list.
 - The FlowStudio MCP monthly call allowance was exhausted immediately after this invocation. Therefore the exact Power Automate run terminal status and final flow state could not be read back through FlowStudio. The SharePoint row proves the write completed; the stop operation returned currentState=Stopped before the quota was reached. Recheck run status and Stopped state when FlowStudio access is restored.
 - No other baseline row was modified. Release remains **NO-GO**.
+
+
+## Addendum — Wix TPV live inspection (2026-12-18)
+
+- Authenticated Wix Site Context confirms Marian Madrid Peluquería y Estética is **Draft**, classic Editor, Velo enabled; Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. Preview URL and Sandbox selector were not returned.
+- Read-only Wix REST inventory: 45 CMS collections. `CajaActual`=1 (`PRUEBA`, `OPEN`); `TransaccionesTPV`=1 (`PRUEBA`, `SIMULATED`); `MovimientosCaja`=1 (`ENTRADA_SIMULADA`); `AeatFiscalLedger`=0; `AeatFiscalOutbox`=0.
+- `TransaccionesTPV` schema lacks `environment`, `fixtureId`, `testRunId`, `commitSha`; those fields exist in `CajaActual` and `MovimientosCaja`. QA marker propagation to transactions is not verified.
+- No `ProcessedEvents` collection exists in the inspected inventory. Do not create a parallel QA collection; verify the existing idempotency implementation before changing storage.
+- The five inspected collections report CMS permissions ADMIN for read/insert/update/remove. This is not a Runtime test of webMethod permissions.
+- Wix Payments app is installed. Payments REST returned 8 historical transactions; one is `com.wix.wixpay.us` / `creditCard` / `APPROVED` dated 2026-03-23. Current provider connection state is not exposed by this evidence; gateway disconnection is **not verified** and blocks writes.
+- No Wix Preview, Member session, Sandbox isolation, Test mode, Runtime E2E, CMS write/read-back, concurrency, Ticket Z close or bridge handshake was executed. No Wix data/configuration was changed.
+- Full evidence and acceptance matrix: [WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md](WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md). Release remains **NO-GO**.
