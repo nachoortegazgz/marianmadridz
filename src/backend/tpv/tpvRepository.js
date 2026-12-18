@@ -6,7 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { ensureQaRecordMarker, getPruebaMarker, hasPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
+import { createQaRecordMarker, ensureQaRecordMarker, getPruebaMarker, hasPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
 import {
@@ -1709,14 +1709,16 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
         record.operationDescription || record.externalReference || record.paymentReference || record.reference ||
         record.payload?.recordMarker || record.payload?.openingReason || record.payload?.externalReference || record.payload?.paymentReference || "";
     const markerCandidate = record.recordMarker || getPruebaMarker(markerSource);
-    const recordMarker = markerCandidate
-        ? ensureQaRecordMarker(markerCandidate, {
-            idempotencyKey: key,
-            sessionId,
-            occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt,
-        })
-        : "";
-    if (recordMarker) record.recordMarker = recordMarker;
+    const markerOptions = {
+        idempotencyKey: key,
+        sessionId,
+        occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt,
+    };
+    const recordMarker = ensureQaRecordMarker(
+        markerCandidate || createQaRecordMarker(markerOptions),
+        markerOptions
+    );
+    record.recordMarker = recordMarker;
     const fingerprint = _fingerprintOf(record);
 
     if (collection !== TPV_COLLECTIONS.SESIONES_CAJA) {
@@ -2114,14 +2116,16 @@ export async function appendTpvAudit({
         payload.operationDescription || payload.reason || payload.concept ||
         payload.externalReference || payload.reference || ""
     );
-    const recordMarker = markerCandidate
-        ? ensureQaRecordMarker(markerCandidate, {
-            idempotencyKey: key,
-            sessionId: payload.sessionId,
-            occurredAt: payload.occurredAt || payload.createdAt,
-        })
-        : "";
-    const markedPayload = recordMarker ? { ...payload, recordMarker } : payload;
+    const markerOptions = {
+        idempotencyKey: key,
+        sessionId: payload.sessionId,
+        occurredAt: payload.occurredAt || payload.createdAt,
+    };
+    const recordMarker = ensureQaRecordMarker(
+        markerCandidate || createQaRecordMarker(markerOptions),
+        markerOptions
+    );
+    const markedPayload = { ...payload, recordMarker };
     const recordMetadata = await createTpvRecordMetadata();
     const record = {
         ...recordMetadata,
@@ -2133,9 +2137,7 @@ export async function appendTpvAudit({
         eventType: String(eventType || "TPV_AUDIT").slice(0, 80),
         processedAt: new Date(),
         status: "COMPLETED",
-        operationDescription: recordMarker
-            ? withPruebaPrefix(String(action || "UNKNOWN").slice(0, 170), recordMarker, "UNKNOWN").slice(0, 180)
-            : String(action || "UNKNOWN").slice(0, 180),
+        operationDescription: withPruebaPrefix(String(action || "UNKNOWN").slice(0, 170), recordMarker, "UNKNOWN").slice(0, 180),
         payload: {
             ...markedPayload,
             action: String(action || "UNKNOWN").slice(0, 80),
