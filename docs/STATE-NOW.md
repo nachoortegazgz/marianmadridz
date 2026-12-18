@@ -60,4 +60,4 @@ RAW / SharePoint / Power Automate se mantienen fuera del núcleo D. PR #1480 doc
 - [V] Código inspeccionado en `b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.
 - [V] CI de main y PR #1480: SUCCESS, con los run IDs anteriores.
 - [No comprobado] Publicación Wix, SHA cargado en Editor, Test Site HTTP, Actions Secrets actuales, E2E Runtime, ACL e índices SharePoint.
-- **Release comercial permanece NO-GO.** No publicar ni activar producción desde este proceso.
+- Release comercial permanece **NO-GO**. No publicar ni activar producción desde este proceso.
