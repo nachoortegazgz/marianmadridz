@@ -6,7 +6,7 @@ P1/P3 OFFICIAL REFERENCES:
   (wixTransactionId / stable transaction key).
 */
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { hasPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
+import { ensureQaRecordMarker, getPruebaMarker, hasPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { parseFiniteNumber, toMinorUnitsExact } from "public/mmUtils";
 import {
@@ -297,7 +297,7 @@ export async function withTpvSessionLock(sessionId, traceId, operation, { allowL
 
 const VOLATILE_FIELDS = new Set([
     "traceId", "createdAt", "openedAt", "closedAt", "occurredAt",
-    "generatedAt", "confirmedAt", "recordTimestamp",
+    "generatedAt", "confirmedAt", "recordTimestamp", "recordMarker",
 ]);
 
 function stripVolatile(value) {
@@ -1216,6 +1216,7 @@ function _sessionFromCaja(caja) {
         actorId: state.actorId || caja.openedBy || null,
         operatorDisplayName: String(state.operatorDisplayName || "").trim() || null,
         operatorResourceId: String(state.operatorResourceId || "").trim() || null,
+        recordMarker: String(state.recordMarker || "").trim() || null,
         payload: {
             sessionId,
             sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
@@ -1521,7 +1522,8 @@ function _sessionCajaPatch(caja, record, eventHash) {
                 operatorId: String(record.operatorId || record.cashierMemberId || "").trim() || null,
                 operatorDisplayName: String(record.operatorDisplayName || "").trim() || null,
                 operatorResourceId: String(record.operatorResourceId || "").trim() || null,
-                requestFingerprint: String(record.requestFingerprint || eventHash || "") || null,
+                recordMarker: String(record.recordMarker || "").trim() || null,
+                 requestFingerprint: String(record.requestFingerprint || eventHash || "") || null,
                 openedAt,
                 closePending: false,
                 closePendingAt: null,
@@ -1694,16 +1696,24 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
             entityType: data?.entityType,
             entityId: data?.entityId,
             traceId: data?.payload?.traceId || data?.traceId,
-            payload: data?.payload || {},
+            payload: { ...(data?.payload || {}), ...(data?.recordMarker ? { recordMarker: data.recordMarker } : {}) },
         });
     }
 
     _assertLogicalCollection(collection);
     const key = normalizeIdempotencyKey(idempotencyKey);
     const record = { ...data };
-    const fingerprint = _fingerprintOf(record);
     const sessionId = String(record.sessionId || record.payload?.sessionId || "").trim();
     const traceId = String(record.traceId || record.payload?.traceId || "").trim();
+    const markerSource = record.recordMarker || record.concept || record.description || record.reason ||
+        record.operationDescription || record.payload?.openingReason || "";
+    const recordMarker = ensureQaRecordMarker(
+        record.recordMarker || getPruebaMarker(markerSource),
+        { idempotencyKey: key, sessionId, occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt }
+    );
+    record.recordMarker = recordMarker;
+    record.payload = { ...(record.payload || {}), recordMarker };
+    const fingerprint = _fingerprintOf(record);
 
     if (collection !== TPV_COLLECTIONS.SESIONES_CAJA) {
         const lockId = makeTpvSessionLockId(sessionId);
@@ -2096,10 +2106,16 @@ export async function appendTpvAudit({
         return { item: existing, replayed: true };
     }
 
+    const recordMarker = ensureQaRecordMarker(
+        payload.recordMarker || getPruebaMarker(payload.operationDescription || payload.reason || ""),
+        { idempotencyKey: key, sessionId: payload.sessionId, occurredAt: payload.occurredAt || payload.createdAt }
+    );
+    const markedPayload = { ...payload, recordMarker };
     const recordMetadata = await createTpvRecordMetadata();
     const record = {
         ...recordMetadata,
         _id: eventId,
+        recordMarker,
         controlType: CONTROL_TYPE.TPV_AUDIT_EVENT,
         dedupeKey: key,
         traceId: String(traceId || "TPV_AUDIT"),
@@ -2107,9 +2123,9 @@ export async function appendTpvAudit({
         eventType: String(eventType || "TPV_AUDIT").slice(0, 80),
         processedAt: new Date(),
         status: "COMPLETED",
-        operationDescription: String(action || "UNKNOWN").slice(0, 180),
+        operationDescription: withPruebaPrefix(String(action || "UNKNOWN"), recordMarker, "UNKNOWN").slice(0, 180),
         payload: {
-            ...payload,
+            ...markedPayload,
             action: String(action || "UNKNOWN").slice(0, 80),
             actorId: String(actorId || "UNKNOWN").slice(0, 100),
             entityType: String(entityType || "TPV").slice(0, 80),
