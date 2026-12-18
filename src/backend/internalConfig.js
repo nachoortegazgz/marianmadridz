@@ -265,6 +265,9 @@ export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
 /** Legacy caja fiscal writers are retired; keep their compatibility endpoints disabled. */
 export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;
 
+/** All outbound AEAT gateway/worker communication stays disconnected. */
+export const AEAT_EXTERNAL_COMMUNICATIONS_ENABLED = false;
+
 /**
  * Booking participant notifications remain disabled until a separately reviewed
  * production release explicitly enables the customer-notification path.

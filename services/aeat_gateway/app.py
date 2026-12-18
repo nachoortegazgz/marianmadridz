@@ -96,6 +96,8 @@ async def submit(request: Request,
                  x_mm_timestamp: str = Header(alias="X-MM-Timestamp"),
                  x_mm_nonce: str = Header(alias="X-MM-Nonce"),
                  x_mm_signature: str = Header(alias="X-MM-Signature")):
+    if os.environ.get("AEAT_EXTERNAL_COMMUNICATIONS_ENABLED", "false").lower() != "true":
+        raise HTTPException(503, "AEAT_EXTERNAL_COMMUNICATIONS_DISABLED")
     raw = await _authenticate(request, x_mm_key_id, x_mm_timestamp, x_mm_nonce, x_mm_signature)
     try:
         payload = Submission.model_validate_json(raw)

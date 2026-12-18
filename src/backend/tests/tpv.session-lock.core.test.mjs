@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { assertTpvSessionLockOwnership } from "../tpv/tpvSessionLockCore.js";
+import { assertTpvSessionLockOwnership } from "../tpv/tpvLockCore.js";
 
 const lock = {
     controlType: "TPV_SESSION_LOCK",

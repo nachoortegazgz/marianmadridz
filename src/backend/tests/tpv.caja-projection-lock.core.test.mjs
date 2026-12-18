@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTpvCajaProjectionLockReleaseError } from "../tpv/tpvCajaProjectionLockCore.js";
+import { createTpvCajaProjectionLockReleaseError } from "../tpv/tpvLockCore.js";
 
 test("projection lock returns no error when release is confirmed", () => {
     const result = createTpvCajaProjectionLockReleaseError({
