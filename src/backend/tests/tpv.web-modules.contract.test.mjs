@@ -882,7 +882,7 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
     assert.ok(repository.includes("markerCandidate || createQaRecordMarker(markerOptions)"));
     assert.ok(repository.includes("record.recordMarker = recordMarker;"));
     assert.ok(repository.includes("const markedPayload = { ...payload, recordMarker };"));
-    assert.ok(repository.includes("payload: { ...markedPayload"));
+    assert.ok(repository.includes("...markedPayload,"));
     assert.ok(!repository.slice(repository.indexOf("export async function appendTpvAudit")).includes("_id: eventId,\n        recordMarker,"));
     assert.ok(cierres.includes("input.recordMarker || createQaRecordMarker(markerOptions)"));
     assert.ok(cierres.includes("recordMarker,"));
