@@ -603,8 +603,8 @@ async function runQa001NonStaff(browserInstance) {
         const qaFrame = await waitForTpvFrame(qaPage, 15000);
         await qaFrame.waitForFunction(() => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object", null, { timeout: 30000 });
         // MM_CONTEXT intentionally carries no authorization role. The Preview
-        // storage state is the Wix member credential; the TPV transport is public,
-        // and the backend staff-collaborator guard must return exact FORBIDDEN.
+        // Operator verifies this storage state's Wix Member/no-Bookings-Staff provenance.
+        // The runner does not infer member identity from MM_CONTEXT or FORBIDDEN alone.
         const qaRuntimeContext = await qaFrame.evaluate(() => window.__tpvE2eContext || null);
         assert.ok(qaRuntimeContext && typeof qaRuntimeContext === "object", "QA001_MEMBER_CONTEXT_NOT_RESOLVED");
         const envelope = await invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000);
