@@ -45,9 +45,10 @@ CI SUCCESS no acredita Wix Runtime, publicación ni persistencia real.
 
 Los diez criterios se documentan como **[Derivado]** en `docs/mvp-tpv/MVP-TPV.md`; no se encontró una lista canónica previa en QA-TESTING-POLICY, RELEASE-READINESS, WIX-RUNTIME-E2E-RUNBOOK ni qa/.
 
-- [ ] Publicación previa y disponibilidad real de Wix Test Site; verificar HTTP 200 en `https://www.marianmadrid.es/tpv?rc=test-site`. [V] `GetSiteContext` devolvió estado `Draft`; HTTP directo del Test Site no verificado, por tanto no afirmar 404 ni 200.
+- [V] 2026-12-19: `https://www.marianmadrid.es/` y `/tpv?rc=test-site` muestran “This domain isn't connected to a site”. El dominio NO está conectado al sitio Wix. B3/B4 bloqueados aguas arriba por dominio/publicación, no por código. No generar storage states ni despachar workflows contra ese dominio hasta confirmación del operador.
+- [ ] Precondiciones ordenadas: conectar dominio → publicar sitio con jobs/mutaciones backend de Published realmente protegidos o pausados → sincronizar Wix Editor al SHA elegido → generar storage states reales → ejecutar B3 read-only.
 - [ ] Antes de B4, integrar la corrección del gate incluida en PR #1482: sustituye `WIX_TPV_ISOLATED_CMS_CONFIRMED` (aislamiento físico falso) por `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`, que confirma guardas reales de mutaciones sobre el CMS compartido. Hasta entonces, no ejecutar B4.
-- [ ] Storage states reales y secretos Actions necesarios para el workflow.
+- [ ] Storage states reales y secretos Actions necesarios para el workflow, solo después de conectar dominio, publicar y sincronizar.
 - [ ] E2E read-only autenticado con artefacto y todos los campos contractuales PASS.
 - [ ] Integrar tras CI y autorización la PR #1482; contiene propagación QA explícita en ventas/caja/cierre Z y evita marcar escrituras reales como sintéticas.
 - [ ] Resolver la limitación del wrapper Wix `onMessage`: el contrato usado expone `event.data`, no un `event.origin` autenticable. No declarar origin+nonce completo en ambos extremos.
