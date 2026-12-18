@@ -171,6 +171,7 @@ const report = {
     paymentsInvoked: false,
     externalPaymentsInvoked: 0,
     manualOfflinePaymentsInvoked: 0,
+    concurrentIdempotency: { tested: false },
     manualCashRefundInvoked: false,
     refundsInvoked: false,
     ticketZInvoked: false,
@@ -1069,7 +1070,6 @@ async function run() {
 
     phase = "sequential-partial-payments";
     report.paymentsInvoked = true;
-    report.manualOfflinePaymentsInvoked += 1;
     const partialSaleTotalMinor = Math.round(Number(pendingSale.totalVenta) * 100);
     const firstPartialMinor = Math.floor(partialSaleTotalMinor / 2);
     const secondPartialMinor = partialSaleTotalMinor - firstPartialMinor;
@@ -1078,7 +1078,7 @@ async function run() {
     const firstPartialIntentId = randomUUID();
     const firstPartialMarker = createRecordMarker();
     const firstPartialReference = withPruebaPrefix("E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase(), firstPartialMarker, "PAGO PARCIAL TARJETA");
-    const firstPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
+    const firstPartialRequest = {
         sessionId,
         saleId: pendingSale.idempotencyKey,
         paymentIntentId: firstPartialIntentId,
@@ -1086,7 +1086,12 @@ async function run() {
         amount: firstPartialMinor / 100,
         externalReference: firstPartialReference,
         externalPaymentConfirmed: true,
-    });
+    };
+    report.manualOfflinePaymentsInvoked += 2;
+    const [firstPartialEnvelope, concurrentPartialEnvelope] = await Promise.all([
+        invokeWidget(frame, "SALE_COLLECT_PAYMENT", firstPartialRequest),
+        invokeWidget(frame, "SALE_COLLECT_PAYMENT", firstPartialRequest),
+    ]);
     const firstPartial = assertPersistedPaymentOutcome(
         firstPartialEnvelope,
         "SALE_COLLECT_PAYMENT_CARD_PARTIAL",
@@ -1094,6 +1099,23 @@ async function run() {
         secondPartialMinor,
         1
     );
+    const concurrentPartial = assertPersistedPaymentOutcome(
+        concurrentPartialEnvelope,
+        "SALE_COLLECT_PAYMENT_CARD_CONCURRENT_REPLAY",
+        "PARTIALLY_PAID",
+        secondPartialMinor,
+        1
+    );
+    assert.equal(concurrentPartial.orderId, firstPartial.orderId);
+    assert.equal(concurrentPartial.paymentSelection[0].paymentId, firstPartial.paymentSelection[0].paymentId);
+    assert.equal(concurrentPartial.paymentSelection[0].ledgerMovementId, firstPartial.paymentSelection[0].ledgerMovementId);
+    report.concurrentIdempotency = {
+        tested: true,
+        operation: "SALE_COLLECT_PAYMENT",
+        attempts: 2,
+        samePaymentId: true,
+        sameLedgerMovementId: true,
+    };
     assert.equal(firstPartial.orderId, pendingSale.orderId);
     assert.equal(firstPartial.paymentSelection[0].medioPago, "TARJETA");
     assert.equal(firstPartial.paymentSelection[0].paymentIntentId, firstPartialIntentId);
@@ -1695,6 +1717,9 @@ async function run() {
         pendingSalePersisted: true,
         sequentialPartialPaymentsPersisted: true,
         partialPaymentReplayIdempotent: true,
+        concurrentIdempotencyVerified: report.concurrentIdempotency?.tested === true &&
+            report.concurrentIdempotency?.samePaymentId === true &&
+            report.concurrentIdempotency?.sameLedgerMovementId === true,
         cashSalePersisted: true,
         cashPaymentPersisted: true,
         cardSalePersisted: true,
