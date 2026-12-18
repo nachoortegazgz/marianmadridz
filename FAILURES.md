@@ -11,3 +11,14 @@ None evidenced in this iteration. No Test Site execution was performed; static f
 - Authenticated Wix Test Site read-only E2E and SHA read-back.
 - Wix Test Site write E2E with QA-prefixed synthetic records, only after CMS isolation and side-effect controls are confirmed.
 - Runtime authorization, persistence/read-back, idempotency and event delivery evidence.
+
+
+## Wix TPV closeout — verified environment and blockers (2026-12-18)
+
+- Site Context confirms Draft/classic Editor/Velo, but not Preview URL or Sandbox selection.
+- Editor Preview can use optional Sandbox collections and runs as Admin; it cannot prove Member/no-Staff authorization.
+- Test Site (`?rc=test-site`) shares CMS collections with Published; writes affect both. Some Wix App collections are Live-only.
+- Wix Payments is installed and historical approved card payment exists; current provider disconnection is not verified. Do not execute writes until Dashboard confirms provider state and external effects are guarded.
+- `TransaccionesTPV` lacks QA marker metadata fields; QA propagation remains unverified. No `ProcessedEvents` collection was found; do not create a parallel collection.
+- This is a configuration/evidence blocker, not a reproduced Runtime failure. No Runtime E2E was executed.
+- Evidence: [docs/WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md](docs/WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md).
