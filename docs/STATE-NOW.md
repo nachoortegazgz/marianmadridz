@@ -121,3 +121,12 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - Wix Payments app is installed. Payments REST returned 8 historical transactions; one is `com.wix.wixpay.us` / `creditCard` / `APPROVED` dated 2026-03-23. Current provider connection state is not exposed by this evidence; gateway disconnection is **not verified** and blocks writes.
 - No Wix Preview, Member session, Sandbox isolation, Test mode, Runtime E2E, CMS write/read-back, concurrency, Ticket Z close or bridge handshake was executed. No Wix data/configuration was changed.
 - Full evidence and acceptance matrix: [WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md](WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md). Release remains **NO-GO**.
+
+
+## Addendum — aclaración oficial de entornos Wix (2026-12-18)
+
+- No equiparar Editor Preview con Test Site. Editor Preview puede usar Sandbox opcional por colección; Wix asigna Admin al Preview, por lo que no prueba permisos Member/no-Staff.
+- Test Site (`?rc=test-site`) comparte la base CMS con la revisión publicada. Sus escrituras afectan a la misma base; no es aislamiento CMS.
+- Algunas colecciones Wix Apps solo tienen versión Live y pueden reflejar cambios incluso desde Preview Sandbox.
+- Site Context actual solo confirma Draft, Editor clásico y Velo. No devuelve URL Preview/Test ni prueba Sandbox por colección.
+- Runbook corregido en PR #1483; evidencia y fuentes oficiales añadidas en PR #1485. No ejecutar E2E write hasta identificar el entorno exacto y verificar la configuración efectiva de pagos y efectos externos.
