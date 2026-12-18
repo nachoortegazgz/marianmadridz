@@ -79,6 +79,7 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('["bridge-smoke", "read-only", "e2e"]'));
     assert.ok(source.includes("sharedCmsMutationsGuarded && qaWindowReserved && externalEffectsGuarded"));
     assert.ok(source.includes("createQaRecordMarker"));
+    assert.ok(source.includes('report.result = "PASS";'));
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
     assert.ok(source.includes("SHARED_CMS_WITH_PUBLISHED"));
     assert.match(source, /externalPaymentsInvoked: 0/);
