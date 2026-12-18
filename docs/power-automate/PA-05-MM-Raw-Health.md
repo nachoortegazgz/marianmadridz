@@ -30,3 +30,15 @@ Generar una instantánea agregada de salud a partir de las listas técnicas. No 
 - Observaciones sin evidencia Wix: WARNING/INCOMPLETE, nunca MATCHED.
 - Lote truncado o lista inaccesible: INCOMPLETE.
 - Ejecución solo manual; no recurrencia ni activación automática.
+
+
+## Live implementation — 2026-12-18
+
+Created in solution `MM_RawSource_Integration`; flow ID `8634131e-c739-ced0-7ef6-632b81772396`; read-back state **Stopped**.
+
+- Manual trigger, no recurrence or notification.
+- Reads Events, Event errors, Reconciliation and OPEN DeadLetter rows (maximum 500 per query).
+- Computes ObservedCount, ErrorCount, OpenDeadLetterCount and a conservative status; any reconciliation rows keep status at WARNING unless an error/dead-letter requires ERROR.
+- Writes one Health snapshot using a unique timestamp-based HealthKey.
+- Uses standard SharePoint solution reference `new_sharedsharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1` / `new_sharedsharepointonline_71791`.
+- No run has been triggered. This is not a time-windowed or production health monitor; pagination/truncation beyond 500 is not yet handled.
