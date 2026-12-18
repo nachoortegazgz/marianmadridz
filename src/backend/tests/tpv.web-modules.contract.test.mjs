@@ -864,10 +864,11 @@ test("marker prefix helper preserves explicit input and historical PRUEBA classi
 
 
 test("TPV business writers stamp QA markers at their persistence boundaries", async () => {
-    const [sales, repository, marker] = await Promise.all([
+    const [sales, repository, marker, cierres] = await Promise.all([
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
         source("qaRecordMarker.js"),
+        source("tpv/tpvCierres.web.js"),
     ]);
     assert.match(sales, /const recordMarker = input\?\.recordMarker\s*\?\s*ensureQaRecordMarker[\s\S]*?: "";/);
     assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, recordMarker/);
@@ -882,6 +883,9 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
     assert.match(marker, /export function ensureQaRecordMarker/);
     assert.match(marker, /"recordMarker"/);
     assert.match(marker, /value\.lineas/);
+    assert.match(cierres, /input\.recordMarker\s*\?\s*ensureQaRecordMarker/);
+    assert.match(cierres, /recordMarker,\s*onPersisted/);
+    assert.match(cierres, /\.\.\.\(recordMarker \? \{ recordMarker \} : \{\}\)/);
 });
 
 test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
