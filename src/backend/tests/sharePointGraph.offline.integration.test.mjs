@@ -23,7 +23,6 @@ Object.assign(secretState._map, {
     MM_GRAPH_CLIENT_SECRET: "secret-qa-only-in-memory",
     MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
     MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
-    MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY: "true",
 });
 
 const content = { issuer: { issuerTaxId: "B00000000" }, records: [] };
@@ -162,30 +161,20 @@ test("RAW read-back checksum verification rejects divergent bytes", async () => 
     );
 });
 
-test("raw SharePoint transport remains disabled unless the explicit QA delivery secret is enabled", async () => {
-    const rawContent = JSON.stringify({ eventId: "raw-qa-blocked", sourceDomain: "orders" });
+test("RAW SharePoint transport uploads and verifies without a manual QA delivery secret", async () => {
+    const rawContent = JSON.stringify({ eventId: "raw-qa-unlatched", sourceDomain: "orders" });
     const rawChecksum = createHash("sha256").update(rawContent, "utf8").digest("hex");
-    let calls = 0;
-    const previousFetch = globalThis.fetch;
-    globalThis.fetch = async () => {
-        calls += 1;
-        throw new Error("RAW_QA_TRANSPORT_MUST_NOT_REACH_NETWORK");
-    };
-    try {
-        await assert.rejects(
-            uploadAndVerifyRawSourceArtifact({
-                environment: "synthetic-qa",
-                relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
-                fileName: "orders_ORDER_CREATED_raw-qa-blocked.json",
-                serialized: rawContent,
-                contentChecksum: rawChecksum,
-            }, { getSecret: async () => "false" }),
-            { code: "RAW_GRAPH_QA_DELIVERY_DISABLED" },
-        );
-        assert.equal(calls, 0);
-    } finally {
-        globalThis.fetch = previousFetch;
-    }
+    const calls = installGraphMock();
+    const result = await uploadAndVerifyRawSourceArtifact({
+        environment: "synthetic-qa",
+        relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
+        fileName: "orders_ORDER_CREATED_raw-qa-unlatched.json",
+        serialized: rawContent,
+        contentChecksum: rawChecksum,
+    });
+    assert.equal(result.readBackVerified, true);
+    assert.equal(result.contentChecksum, rawChecksum);
+    assert.ok(calls.length > 0);
 });
 
 test("SharePoint upload creates the approved synthetic folder, uploads once and verifies bytes by SHA-256", async () => {
@@ -241,15 +230,9 @@ test("SharePoint upload rejects production classifications before requesting Gra
     );
 });
 
-test("SharePoint upload requires the explicit synthetic QA secret flag", async () => {
-    const previous = secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY;
-    delete secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY;
-    try {
-        await assert.rejects(
-            uploadAndVerifySharePointPackage(artifact),
-            { code: "C3_GRAPH_QA_DELIVERY_DISABLED" },
-        );
-    } finally {
-        secretState._map.MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY = previous;
-    }
+test("C3 synthetic transport does not require the removed QA delivery secret", async () => {
+    const calls = installGraphMock();
+    const result = await uploadAndVerifySharePointPackage(artifact);
+    assert.equal(result.itemId, "file-qa");
+    assert.ok(calls.length > 0);
 });
