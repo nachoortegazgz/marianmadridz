@@ -31,14 +31,45 @@
 - Idempotencia y locks: `src/backend/tpv/tpvRepository.js:264-295,1679-1812`.
 - Bridge: `src/public/tpvPageController.js`, `#htmlTPV.txt`, y contrato descrito en `docs/TPV-UNIFIED-FLOW.md`.
 
-## Precondiciones del operador
+## Precondiciones del operador y runbook B2–B4
 
-1. Confirmar que el sitio se publicó previamente y que `https://www.marianmadrid.es/tpv?rc=test-site` responde HTTP 200. [V] `GetSiteContext` devolvió `Draft`; el HTTP directo sigue sin comprobarse. Si 404/unavailable: **BLOCKED_OPERATOR**; no parchear código para ocultar el problema.
-2. El Test Site comparte CMS con Published. Antes de publicar/probar escrituras, proteger cron/eventos backend, automatizaciones y notificaciones; los jobs de Published continúan ejecutándose. El workflow de `main` exige `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`, que afirma aislamiento físico; no establecerlo. La PR #1482 propone `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`; B4 sigue bloqueado hasta CI PASS, merge autorizado y verificación de guardas.
-3. Generar storage states reales mediante `scripts/playwright-auth.mjs` tras leer su interfaz: staff y non-staff para QA-001. El workflow actual no consume un storage state separado de cliente; el cliente QA se configura mediante secretos de identidad.
-4. Configurar en GitHub Actions: `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON`, `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON`; para e2e, `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`.
-5. B3 read-only requiere `authenticatedBrowser=true`, HTTP 200, QA-001 forbidden y cero escrituras/efectos. B4 requiere ocho confirmaciones true, caja ficticia, cliente QA Nacho Ortega, pasarela desconectada/simulador y autorización explícita.
-6. No crear un secreto `MM_FISCAL_ISSUER_CONFIG` para MVP D. `MM_RAW_RECONCILE_API_TOKEN` es no-gating.
+**Bloqueo de infraestructura confirmado por el propietario (2026-12-19):** `https://www.marianmadrid.es/` y `https://www.marianmadrid.es/tpv?rc=test-site` muestran “This domain isn't connected to a site”. El dominio NO está conectado al sitio Wix. No generar storage states ni despachar workflows hasta que el operador confirme conexión, publicación y sincronización.
+
+Orden obligatorio:
+1. Conectar `www.marianmadrid.es` al sitio Wix correcto y comprobar que la raíz y `/tpv?rc=test-site` dejan de mostrar la página de aparcamiento.
+2. Publicar previamente el sitio. Antes de la ventana QA, proteger o pausar REALMENTE todos los jobs programados de Published y las mutaciones backend que compartan CMS. Registrar nombres/IDs, estado antes/después, mecanismo de protección y read-back del estado. El booleano `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED` por sí solo no protege nada.
+3. Sincronizar Wix Editor al SHA que se va a probar y registrar el SHA/revisión efectiva.
+4. Generar storage states reales solo entonces. Perfil staff: identidad Bookings Staff **CONNECTED**, rol **ADMIN** (necesario para `requireTpvMarianManager` y Cierre Z). Perfil QA-001: miembro Wix autenticado, SIN Bookings Staff conectado; debe alcanzar el backend y recibir `FORBIDDEN` de `CASHIER_STATE`.
+5. Configurar Actions Secrets: `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON`, `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON`. Para B4 añadir `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`. No fabricar sesiones ni copiar secretos a Wix Secrets Manager.
+
+Dispatch B3: solo después de pasos 1–4 y con Wix Editor sincronizado.
+- Tras fusionar #1482: `gh workflow run wix-preview-sandbox-tpv.yml --repo nachoortegazgz/marianmadridz --ref main -f execution_mode=read-only -f preview_url="https://www.marianmadrid.es/tpv?rc=test-site"`.
+- Antes de fusionar #1482, alternativa: `--ref fix/tpv-qa-marker-writers-20261218`, pero únicamente si Test Site está sincronizado exactamente a `606f932614c8bb8cf1414e8b9ba69e75a4a0054f`.
+
+**B3 PASS exige el artefacto** `tpv-test-site-summary-<run_id>` con todos estos valores:
+- `result=PASS`, `tpvPageHttpStatus=200`, `authenticatedBrowser=true`.
+- Evidencia de página TPV real (widget iframe + handshake/contexto TPV); una página de aparcamiento con HTTP 200 no pasa.
+- `qa001.executed=true`, `qa001.passed=true`, `qa001.forbidden=true`, `qa001.requiresReconciliation=false`.
+- `externalPaymentsInvoked=0`, `safeQaAnnotation.writesEnabled=false`.
+- `readOnlyAssertions.noBusinessWritesInvoked=true`; `readOnlyAssertions.invokedMethods` limitado a `CASHIER_STATE`, `CASH_MOVEMENTS_EXPORT`, `AUDIT_LIST`.
+- Revisar `run_id`, SHA, URL, fase completada y todos los campos del JSON. FAIL/BLOCKED: diagnosticar paso exacto, reproducir y corregir causa mínima; nunca retry a ciegas ni PASS por HTTP 200 aislado.
+
+B4 checklist verificable (además de B3 PASS y autorización explícita del propietario):
+- [ ] Ocho confirmaciones del workflow verdaderas.
+- [ ] Evidencia de jobs/backend Published protegidos/pausados y read-back verificado durante toda la ventana.
+- [ ] Caja reservada; apertura ficticia registrada.
+- [ ] Cliente QA único Nacho Ortega resuelto.
+- [ ] Pasarela física desconectada o simulador; ningún cargo externo.
+- [ ] Staff Bookings CONNECTED + ADMIN verificado.
+- [ ] Escrituras persistidas solo con `QA-AAAAMMDD-XXXXXXX`; `externalPaymentsInvoked=0`.
+- [ ] `ticketZInvoked=true`, `cleanup.closed=true`.
+- [ ] Cuadre de caja y cierre Z contrastados con read-back CMS.
+- [ ] Replay idempotente y concurrencia comprobados con resultados/read-back; permisos contrastados con Member no-staff y staff ADMIN.
+- [ ] Sin notificaciones reales, AEAT ni efectos externos.
+
+Si falta una evidencia, B4 = BLOCKED_OPERATOR; no se sustituye por marcar una casilla.
+
+No crear un secreto `MM_FISCAL_ISSUER_CONFIG` para MVP D. `MM_RAW_RECONCILE_API_TOKEN` es no-gating.
 
 ## Fuera del núcleo D
 
