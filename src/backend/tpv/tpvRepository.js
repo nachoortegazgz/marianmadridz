@@ -1707,7 +1707,7 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
     const traceId = String(record.traceId || record.payload?.traceId || "").trim();
     const markerSource = record.recordMarker || record.concept || record.description || record.reason ||
         record.operationDescription || record.externalReference || record.paymentReference || record.reference ||
-        record.payload?.openingReason || record.payload?.externalReference || record.payload?.paymentReference || "";
+        record.payload?.recordMarker || record.payload?.openingReason || record.payload?.externalReference || record.payload?.paymentReference || "";
     const markerCandidate = record.recordMarker || getPruebaMarker(markerSource);
     const recordMarker = markerCandidate
         ? ensureQaRecordMarker(markerCandidate, {
