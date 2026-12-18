@@ -1,13 +1,13 @@
 # Authenticated TPV E2E — Wix Test Site
 
-**Estado:** el propietario declara aislado el CMS actual del Wix Test Site. Ejecución Runtime pendiente; el aislamiento no se ha verificado por read-back desde esta sesión.  
+**Estado:** Wix Test Site y Published comparten la misma base CMS. No existe aislamiento físico entre ambas revisiones. Ejecución Runtime y guardas de efectos externos pendientes.  
 **Runner:** `scripts/wix-published-site-tpv-e2e.mjs`.  
 **URL Test Site:** `https://www.marianmadrid.es/tpv?rc=test-site`.  
 **URL LIVE:** `https://www.marianmadrid.es/tpv` (solo smoke público read-only; no E2E de escritura).
 
 ## 1. Objetivo y separación
 
-Este runner navega a `?rc=test-site` (Wix Test Site), no a Editor Preview. El propietario confirma que el CMS actual del Wix Test Site está aislado de Published. La ejecución de escritura queda limitada a ese CMS y a registros `QA-`; la declaración requiere read-back Runtime antes de cerrar el gate. El workflow es manual y `read-only` por defecto; solo `e2e` se habilita con todas las confirmaciones explícitas y registros `QA-`. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+Este runner navega a `?rc=test-site` (Wix Test Site), no a Editor Preview. Test Site y Published comparten la misma base CMS: las escrituras de cualquiera afectan a los mismos datos y los Scheduled Jobs de Published siguen ejecutándose. Antes de cualquier write hay que proteger mutaciones de cron/eventos backend, automatizaciones, notificaciones y proveedores externos. El workflow es manual y `read-only` por defecto; solo `e2e` se habilita tras verificar esas guardas y las confirmaciones explícitas. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 
 - Test Site usa `WIX_TPV_TARGET=preview` como selector interno heredado y `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site`; el informe lo identifica como `WIX_TEST_SITE`.
 - LIVE usa `WIX_TPV_TARGET=published` y `WIX_RUNTIME_URL=https://www.marianmadrid.es`; el runner mantiene esta ruta separada.
@@ -15,7 +15,7 @@ Este runner navega a `?rc=test-site` (Wix Test Site), no a Editor Preview. El pr
 - No bloquea service workers ni intercepta globalmente peticiones.
 - Usa `WIX_STORAGE_STATE_PATH` para la sesión QA autenticada en modos `read-only` y `e2e`.
 - El modo por defecto es `read-only`. No abre caja, registra ventas, cobra, devuelve ni genera Ticket X/Z.
-- Los modos con escrituras requieren confirmaciones independientes, incluyendo `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`; no se deben habilitar por defecto ni en CI de PR. El propietario declara el CMS actual aislado; el flag registra esa declaración y el read-back Runtime se conserva como evidencia de cierre.
+- Los modos con escrituras requieren confirmaciones independientes; no se deben habilitar por defecto ni en CI de PR. El workflow actual conserva el gate `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`, cuyo texto presupone aislamiento físico. Esa afirmación es falsa para Wix Test Site (CMS compartido): no establecer el gate ni ejecutar B4 hasta corregir su semántica para confirmar guardas de mutaciones sobre el CMS compartido.
 
 ## 2. Wix Git Integration y Local Editor
 
@@ -68,7 +68,7 @@ El modo read-only no debe llamar `SESSION_OPEN`, ventas, cobros, refunds, Ticket
 
 ## 4. Modos con escrituras — autorización explícita en workflow_dispatch
 
-El runner admite `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, confirmar los efectos externos y registrar la declaración de aislamiento del CMS; el read-back Runtime queda como evidencia de cierre. En `workflow_dispatch`, `execution_mode` permanece en `read-only` por defecto; el modo de escritura requiere seleccionar `e2e` y marcar todas las confirmaciones. `opening_cash` es obligatorio para `e2e`. `e2e` exige además los secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; si faltan, el runner se detiene antes de crear ventas.
+El runner admite `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlo, confirmar guardas de efectos externos y protección de mutaciones sobre el CMS compartido; el read-back Runtime queda como evidencia de cierre. El gate actual de aislamiento físico impide una confirmación veraz y debe corregirse antes de B4. En `workflow_dispatch`, `execution_mode` permanece en `read-only` por defecto; el modo de escritura requiere seleccionar `e2e` y marcar todas las confirmaciones. `opening_cash` es obligatorio para `e2e`. `e2e` exige además los secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; si faltan, el runner se detiene antes de crear ventas.
 
 Requisitos acumulativos:
 - `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`
@@ -84,7 +84,7 @@ Requisitos acumulativos:
 
 `e2e` abre y cierra una sesión sintética, ejecuta ventas, pagos manuales/offline, replays idempotentes, devoluciones, exportación y cierre Z. No invoca PSP externo; el runner debe seguir registrando `externalPaymentsInvoked=false`. La prueba genera marcadores `QA-AAAAMMDD-XXXXXXX`; los marcadores históricos `PRUEBA-` siguen siendo reconocibles para clasificar registros antiguos.
 
-El workflow permite seleccionar estos modos solo desde `workflow_dispatch`; el valor por defecto sigue siendo `read-only`. No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E quedan dentro del CMS aislado declarado para Test Site. El modo parcial que dejaba una sesión abierta se eliminó; si el E2E falla antes de Ticket Z, el runner solo inspecciona la sesión y exige cierre manual antes de permitir operaciones reales. El gate `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES` registra la declaración del propietario; no verifica por sí mismo el aislamiento ni sustituye la verificación de efectos externos. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
+El workflow permite seleccionar estos modos solo desde `workflow_dispatch`; el valor por defecto sigue siendo `read-only`. No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E impactan el CMS compartido con Published; no existe un CMS aislado para Test Site. El modo parcial que dejaba una sesión abierta se eliminó; si el E2E falla antes de Ticket Z, el runner solo inspecciona la sesión y exige cierre manual antes de permitir operaciones reales. El gate `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES` no es válido como attestation de aislamiento físico y debe permanecer sin confirmar hasta que su semántica se corrija a guardas del CMS compartido. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
 
 ## 5. Interpretación de resultados
 
