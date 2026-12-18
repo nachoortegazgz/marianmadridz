@@ -18,3 +18,4 @@
 - PA-05 no tiene ventana temporal ni paginación >500; es solo snapshot de listas PA.
 - Mantener todos los flujos OFF. No HTTP Premium, escrituras RAW, reintentos Outbox ni activación automática.
 - La conexión SharePoint devolvió HTTP 200; recuentos de listas siguen Events=1, Reconciliation=2, DeadLetter=1, Health=1.
+- PA-05 QA runtime write/read-back verified: QA-prefixed Health row ID 2, `HealthStatus=ERROR` due to the preserved single SIM OPEN DeadLetter; existing SIM Health row ID 1 preserved. Run terminal status and final flow state still need FlowStudio read-back after quota reset.
