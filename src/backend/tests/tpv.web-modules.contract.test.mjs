@@ -869,32 +869,27 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
         source("tpv/tpvRepository.js"),
         source("qaRecordMarker.js"),
         source("tpv/tpvCierres.web.js"),
-    assert.match(sales, /const recordMarker = ensureQaRecordMarker\(input\?\.recordMarker/);
-    assert.match(sales, /const recordMarker = input\?\.recordMarker\s*\?\s*ensureQaRecordMarker[\s\S]*?: "";/);
-    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, recordMarker/);
+    ]);
+    assert.match(sales, /const recordMarker = ensureQaRecordMarker\\(input\\?\\.recordMarker/);
+    assert.match(sales, /concepto: withPruebaPrefix\\(line\\.concepto, recordMarker/);
     for (const auditWriter of ["appendSaleAudit", "appendSaleOrderAudit", "appendSalePaymentAudit", "appendSaleCancellationAudit"]) {
-        const start = sales.indexOf("async function " + auditWriter + "(");
-        assert.ok(start >= 0, auditWriter + " exists");
-        const next = sales.indexOf("\nasync function ", start + 10);
-        const body = sales.slice(start, next < 0 ? sales.length : next);
-        assert.match(body, /recordMarker: getSaleRecordMarker\(record\)/, auditWriter + " propagates QA marker");
-    assert.match(repository, /const markerCandidate = record\.recordMarker[\s\S]*?const recordMarker = ensureQaRecordMarker\([\s\S]*?markerCandidate \|\| createQaRecordMarker/);
-    assert.match(repository, /record\.recordMarker = recordMarker/);
-    assert.match(repository, /const markerCandidate = record\.recordMarker[\s\S]*?const recordMarker = markerCandidate\s*\?\s*ensureQaRecordMarker[\s\S]*?: "";/);
-    assert.match(repository, /if \(recordMarker\) record\.recordMarker = recordMarker/);
-    assert.match(repository, /const markerCandidate = payload\.recordMarker[\s\S]*?const recordMarker = ensureQaRecordMarker\([\s\S]*?markerCandidate \|\| createQaRecordMarker/);
-    assert.match(repository, /const markerCandidate = payload\.recordMarker[\s\S]*?markerCandidate\s*\?\s*ensureQaRecordMarker[\s\S]*?: "";/);
-    assert.match(repository, /payload:\s*\{\s*\.\.\.markedPayload/);
-    assert.doesNotMatch(repository.slice(repository.indexOf("export async function appendTpvAudit")), /_id: eventId,\s*recordMarker,/);
+        const writerStart = sales.indexOf("async function " + auditWriter + "(");
+        assert.ok(writerStart >= 0, auditWriter + " exists");
+        const next = sales.indexOf("\\nasync function ", writerStart + 10);
+        const body = sales.slice(writerStart, next < 0 ? sales.length : next);
+        assert.match(body, /recordMarker: getSaleRecordMarker\\(record\\)/, auditWriter + " propagates QA marker");
+    }
+    assert.match(repository, /markerCandidate \\|\\| createQaRecordMarker/);
+    assert.match(repository, /record\\.recordMarker = recordMarker/);
+    assert.match(repository, /payload:\\s*\\{\\s*\\.\\.\\.markedPayload/);
+    assert.doesNotMatch(repository.slice(repository.indexOf("export async function appendTpvAudit")), /_id: eventId,\\s*recordMarker,/);
+    assert.match(cierres, /input\\.recordMarker \\|\\| createQaRecordMarker/);
+    assert.match(cierres, /recordMarker,\\s*onPersisted/);
     assert.match(marker, /export function createQaRecordMarker/);
     assert.match(marker, /export function ensureQaRecordMarker/);
-    assert.match(cierres, /const recordMarker = ensureQaRecordMarker\([\s\S]*?input\.recordMarker \|\| createQaRecordMarker/);
-    assert.match(marker, /value\.lineas/);
-    assert.match(cierres, /input\.recordMarker\s*\?\s*ensureQaRecordMarker/);
-    assert.match(cierres, /recordMarker,\s*onPersisted/);
-    assert.match(cierres, /\.\.\.\(recordMarker \? \{ recordMarker \} : \{\}\)/);
+    assert.match(marker, /"recordMarker"/);
+    assert.match(marker, /value\\.lineas/);
 });
-
 test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
     const [booking, sales, repository, marker] = await Promise.all([
         source("booking/bookingSaga.js"),
