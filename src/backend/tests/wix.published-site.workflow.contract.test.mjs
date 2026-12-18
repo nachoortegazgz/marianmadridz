@@ -77,6 +77,9 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     assert.match(workflow, /wix login --api-key "\$CLI_API_KEY"/);
     assert.match(workflow, /wix whoami >\/dev\/null/);
     assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
+    assert.match(workflow, /WIX_QA_CUSTOMER_NAME: \$\{\{ secrets\.WIX_QA_CUSTOMER_NAME \}\}/);
+    assert.match(workflow, /WIX_QA_CUSTOMER_EMAIL: \$\{\{ secrets\.WIX_QA_CUSTOMER_EMAIL \}\}/);
+    assert.match(workflow, /WIX_QA_CUSTOMER_PHONE: \$\{\{ secrets\.WIX_QA_CUSTOMER_PHONE \}\}/);
     assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
     assert.match(workflow, /Initialize private Test Site storage path/);
     assert.match(workflow, /WIX_STORAGE_STATE_PATH=\$RUNNER_TEMP\/mm-preview\/storage-state\.json/);
