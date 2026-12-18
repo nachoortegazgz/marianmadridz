@@ -14,7 +14,7 @@ const reportPath = process.env.WIX_TPV_E2E_REPORT;
 const moduleRoot = process.env.PLAYWRIGHT_MODULE_ROOT;
 const tpvPagePath = process.env.WIX_TPV_PAGE_PATH || "/tpv";
 const executionMode = process.env.WIX_TPV_E2E_MODE || "read-only";
-const writeMode = executionMode === "session-open" || executionMode === "e2e";
+const writeMode = executionMode === "e2e";
 const openingCashInput = process.env.WIX_TPV_OPENING_CASH;
 const testCustomerName = String(process.env.WIX_QA_CUSTOMER_NAME || "").trim();
 const testCustomerEmail = String(process.env.WIX_QA_CUSTOMER_EMAIL || "").trim();
@@ -66,7 +66,7 @@ assert.ok(["published", "preview"].includes(runtimeTarget), "WIX_TPV_TARGET must
 const configuredRuntimeUrl = runtimeTarget === "preview"
     ? validateWixPreviewUrl(baseURL)
     : validatePublishedSiteUrl(baseURL);
-assert.ok(["bridge-smoke", "read-only", "session-open", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only, session-open or e2e");
+assert.ok(["bridge-smoke", "read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only or e2e");
 assert.ok(!writeMode || runtimeTarget === "preview", "TPV_OPERATIONAL_WRITES_REQUIRE_WIX_TEST_SITE");
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
@@ -961,43 +961,6 @@ async function run() {
     );
     await frame.locator("#modalConfirm").click();
     await frame.locator("#modalBackdrop").waitFor({ state: "hidden", timeout: 15000 });
-
-    if (executionMode === "session-open") {
-        phase = "session-open-readback";
-        const readbackEnvelope = await invokeWidget(frame, "CASHIER_STATE", {});
-        const readback = assertSuccess(readbackEnvelope, "CASHIER_STATE_AFTER_SESSION_OPEN");
-        const readbackCaja = readback.cajaActual || {};
-        assert.equal(readback.operationalStatus, "ABIERTA");
-        assert.equal(readback.sessionId, sessionId);
-        assert.equal(readback.canOpenSession, false);
-        assert.equal(Math.round(Number(readback.expectedCash) * 100), openingCashMinor);
-        assert.equal(readbackCaja.projectionStatus, "CANONICAL");
-        assert.equal(readbackCaja.sessionId, sessionId);
-        report.sessionOpenReadback = {
-            operationalStatus: readback.operationalStatus,
-            canOpenSession: readback.canOpenSession,
-            sessionId: readback.sessionId,
-            expectedCashMinor: Math.round(Number(readback.expectedCash) * 100),
-            projectionStatus: readbackCaja.projectionStatus,
-            cashRegisterStatus: readbackCaja.cashRegisterStatus || null,
-            cajaSessionId: readbackCaja.sessionId || null,
-            openingMovementId: openData.openingMovementId,
-            openingTransactionId: openData.openingTransactionId,
-            persisted: openData.persisted === true,
-        };
-        report.result = "PASS_SESSION_OPEN";
-        report.completedPhase = phase;
-        report.acceptance = {
-            sessionOpened: true,
-            openingCashMinor,
-            openingMovementReadBack: true,
-            openingSessionReadBack: true,
-            canonicalCajaProjectionReadBack: true,
-            noAdditionalBusinessWrites: true,
-        };
-        await persistReport();
-        return;
-    }
 
     phase = "cash-movement";
     await clearCapturedResponses(frame);
