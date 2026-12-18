@@ -68,7 +68,7 @@ El modo read-only no debe llamar `SESSION_OPEN`, ventas, cobros, refunds, Ticket
 
 ## 4. Modos con escrituras — autorización explícita en workflow_dispatch
 
-El runner admite `session-open` y `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, verificar el aislamiento de efectos externos y el read-back; Test Site comparte colecciones con Published.
+El runner admite `session-open` y `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, verificar el aislamiento de efectos externos y el read-back; Test Site comparte colecciones con Published. En `workflow_dispatch`, `execution_mode` permanece en `read-only` por defecto; los modos de escritura requieren seleccionar `session-open` o `e2e` y marcar todas las confirmaciones. `opening_cash` es obligatorio para ambos. `e2e` exige además los secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; si faltan, el runner se detiene antes de crear ventas.
 
 Requisitos acumulativos:
 - `WIX_TPV_E2E_ALLOW_WRITES=YES`
