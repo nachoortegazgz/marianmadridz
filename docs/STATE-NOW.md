@@ -42,6 +42,8 @@ CI SUCCESS no acredita Wix Runtime, publicación ni persistencia real.
 
 ## MVP D — pendientes de aceptación
 
+Los diez criterios se documentan como **[Derivado]** en `docs/mvp-tpv/MVP-TPV.md`; no se encontró una lista canónica previa en QA-TESTING-POLICY, RELEASE-READINESS, WIX-RUNTIME-E2E-RUNBOOK ni qa/.
+
 - [ ] Publicación previa y disponibilidad real de Wix Test Site; verificar HTTP 200 en `https://www.marianmadrid.es/tpv?rc=test-site`.
 - [ ] Antes de B4, integrar la corrección del gate incluida en PR #1482: sustituye `WIX_TPV_ISOLATED_CMS_CONFIRMED` (aislamiento físico falso) por `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`, que confirma guardas reales de mutaciones sobre el CMS compartido. Hasta entonces, no ejecutar B4.
 - [ ] Storage states reales y secretos Actions necesarios para el workflow.
