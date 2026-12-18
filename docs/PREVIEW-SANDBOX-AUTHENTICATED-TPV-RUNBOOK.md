@@ -1,95 +1,172 @@
-# Authenticated TPV E2E — Wix Test Site
+# TPV — Runbook operador Wix DRAFT / Sandbox
 
-**Estado:** el propietario declara aislado el CMS actual del Wix Test Site. Ejecución Runtime pendiente; el aislamiento no se ha verificado por read-back desde esta sesión.  
+**Estado:** guía operativa. Wix DRAFT usa CMS Sandbox, modo Test y URL Test, separado de Published; el propietario confirma que no hay pasarela real conectada. La configuración efectiva debe comprobarse en Wix antes de B4.  
 **Runner:** `scripts/wix-published-site-tpv-e2e.mjs`.  
-**URL Test Site:** `https://www.marianmadrid.es/tpv?rc=test-site`.  
-**URL LIVE:** `https://www.marianmadrid.es/tpv` (solo smoke público read-only; no E2E de escritura).
+**Estado vivo y criterios:** [STATE-NOW](STATE-NOW.md) · [RELEASE-READINESS](RELEASE-READINESS.md).
 
-## 1. Objetivo y separación
+## 1. Preparar el equipo
 
-Este runner navega a `?rc=test-site` (Wix Test Site), no a Editor Preview. El propietario confirma que el CMS actual del Wix Test Site está aislado de Published. La ejecución de escritura queda limitada a ese CMS y a registros `QA-`; la declaración requiere read-back Runtime antes de cerrar el gate. El workflow es manual y `read-only` por defecto; solo `e2e` se habilita con todas las confirmaciones explícitas y registros `QA-`. El smoke público LIVE permanece anónimo y read-only, definido en [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
+Desde PowerShell, en una terminal nueva:
 
-- Test Site usa `WIX_TPV_TARGET=preview` como selector interno heredado y `WIX_PREVIEW_URL=https://www.marianmadrid.es/tpv?rc=test-site`; el informe lo identifica como `WIX_TEST_SITE`.
-- LIVE usa `WIX_TPV_TARGET=published` y `WIX_RUNTIME_URL=https://www.marianmadrid.es`; el runner mantiene esta ruta separada.
-- No admite `wix.to`, puertos alternativos, credenciales ni parámetros adicionales.
-- No bloquea service workers ni intercepta globalmente peticiones.
-- Usa `WIX_STORAGE_STATE_PATH` para la sesión QA autenticada en modos `read-only` y `e2e`.
-- El modo por defecto es `read-only`. No abre caja, registra ventas, cobra, devuelve ni genera Ticket X/Z.
-- Los modos con escrituras requieren confirmaciones independientes, incluyendo `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`; no se deben habilitar por defecto ni en CI de PR. El propietario declara el CMS actual aislado; el flag registra esa declaración y el read-back Runtime se conserva como evidencia de cierre.
-
-## 2. Wix Git Integration y Local Editor
-
-[Verificado en código] `wix.config.json` contiene el `siteId` de Marian Madrid (`188bed94-177c-4bc9-a9f0-35080d874f3e`) y `uiVersion=15941`. Coincide con el contexto devuelto por Wix. Esto indica que el repositorio está configurado con ese siteId; no demuestra por sí solo que la integración siga activa ni que el último SHA de GitHub ya esté cargado en el Editor.
-
-La vía oficial para probar código de Wix Editor/Classic sin publicar es Git Integration + Local Editor:
-
-1. Clonar este repositorio en un IDE local o cloud IDE.
-2. Usar Node.js `24.22.1` o superior e instalar `@wix/cli` globalmente.
-3. Autenticar el CLI con una API key Wix que tenga el permiso **Wix CLI - Git Integration**. En GitHub Actions se consume el secreto de repositorio `CLI_API_KEY` mediante `wix login --api-key "$CLI_API_KEY"`; nunca introducir su valor en código ni en el chat.
-4. Ejecutar `wix dev`. En un cloud IDE como GitHub Codespaces, ejecutar `wix dev --tunnel`.
-5. Abrir el Local Editor y pulsar **Preview**. El código local se sincroniza con el Local Editor; los cambios de código llegan al Regular Editor al hacer push a GitHub.
-
-Límites relevantes:
-- Los archivos de código son de solo lectura en Local Editor: se editan desde el IDE.
-- No modificar campos de colecciones durante QA: Wix documenta que esos cambios se reflejan inmediatamente en LIVE, incluso antes de publicar.
-- `wix preview` crea una vista compartible, pero no es un Test Site y usa las versiones LIVE de las HTTP Functions. No sustituye a Editor Preview/Sandbox.
-- `wix publish` publica en producción. No ejecutarlo como método de prueba.
-
-[No comprobado] No hay lectura de vuelta que confirme qué SHA está cargado ahora mismo en el Editor. El contexto Wix consultado muestra el sitio en estado Draft, Editor clásico y Velo habilitado. Este entorno de ejecución tiene Node `22.16.0`, no tiene Wix CLI instalado ni una API key Wix disponible; no se ha ejecutado `wix dev`.
-
-La CLI API key y el storage state Playwright son credenciales distintas: `CLI_API_KEY` autentica Wix CLI, pero no crea una sesión de navegador ni sustituye `WIX_TPV_STORAGE_STATE_JSON`. El workflow valida ambas credenciales sin imprimir sus valores. La integración GitHub no permite leer ni modificar secretos desde esta sesión.
-
-## 3. Ejecución read-only
-
-Requisitos: Node/npm instalados, dependencias del repositorio y el secreto privado de GitHub Actions `WIX_TPV_STORAGE_STATE_JSON`, con un storage state Playwright de un miembro QA autorizado. El JSON de sesión no se versiona ni se adjunta al repositorio. La primera petición anónima desde GitHub Actions devolvió HTTP 404; no acredita un fallo del Test Site porque no llevaba sesión autenticada.
-
-PowerShell:
 ```powershell
-npm ci --ignore-scripts --include=dev --no-audit --no-fund
-$env:WIX_TPV_TARGET = "preview"
-$env:WIX_PREVIEW_URL = "https://www.marianmadrid.es/tpv?rc=test-site"
-$env:WIX_TPV_PAGE_PATH = "/tpv"
-$env:WIX_TPV_E2E_MODE = "read-only"
-$env:WIX_STORAGE_STATE_PATH = "C:\secure\marianmadrid-qa-storage-state.json"
-$env:WIX_TPV_E2E_REPORT = ".\artifacts\wix-published-site-tpv-e2e-report.json"
-$env:PLAYWRIGHT_MODULE_ROOT = (npm root)
-New-Item -ItemType Directory -Force .\artifacts | Out-Null
-node .\scripts\wix-published-site-tpv-e2e.mjs
+$ErrorActionPreference = "Stop"
+npm install -g playwright --force
+$env:PLAYWRIGHT_MODULE_ROOT = (npm root -g).Trim()
+if (-not (Test-Path (Join-Path $env:PLAYWRIGHT_MODULE_ROOT "playwright"))) {
+  throw "BLOCKED_OPERATOR: PLAYWRIGHT_GLOBAL_INSTALL_MISSING"
+}
 ```
 
-Resultado esperado: `PASS_READ_ONLY`. El informe debe confirmar:
-- bridge conectado y contexto runtime resuelto;
-- rol y capabilities recibidos;
-- métodos invocados limitados a `CASHIER_STATE`, `CASH_MOVEMENTS_EXPORT` y `AUDIT_LIST`;
-- `noBusinessWritesInvoked=true`;
-- sesión preexistente intacta.
+Clona o actualiza el repositorio y entra en su raíz. No ejecutes comandos desde otra carpeta:
 
-El modo read-only no debe llamar `SESSION_OPEN`, ventas, cobros, refunds, Ticket X ni Ticket Z.
+```powershell
+git clone https://github.com/nachoortegazgz/marianmadridz.git
+Set-Location .\marianmadridz
+git fetch origin
+git switch main
+git pull --ff-only origin main
+if ((git rev-parse --show-toplevel) -ne (Get-Location).Path) {
+  throw "BLOCKED_OPERATOR: NOT_REPOSITORY_ROOT"
+}
+git rev-parse HEAD
+```
 
-## 4. Modos con escrituras — autorización explícita en workflow_dispatch
+El SHA mostrado debe ser el HEAD de `main` indicado en [STATE-NOW](STATE-NOW.md). No sincronices Wix Editor con una rama de PR.
 
-El runner admite `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, confirmar los efectos externos y registrar la declaración de aislamiento del CMS; el read-back Runtime queda como evidencia de cierre. En `workflow_dispatch`, `execution_mode` permanece en `read-only` por defecto; el modo de escritura requiere seleccionar `e2e` y marcar todas las confirmaciones. `opening_cash` es obligatorio para `e2e`. `e2e` exige además los secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; si faltan, el runner se detiene antes de crear ventas.
+## 2. Confirmar URL Test y detectar aparcamiento
 
-Requisitos acumulativos:
-- `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`
-- `WIX_TPV_QA_WINDOW_RESERVED=YES` — no debe haber operaciones de caja reales durante la prueba; si E2E falla, verificar y cerrar manualmente la sesión QA antes de reanudar.
-- `WIX_TPV_E2E_ALLOW_WRITES=YES`
-- `WIX_TPV_QA_SITE_CONFIRMED=YES`
-- `WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES`
-- `WIX_TPV_AUTOMATIONS_GUARDED=YES`
-- `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`
-- `WIX_TPV_FICTITIOUS_TRANSACTIONS=YES`
-- `WIX_TPV_OPENING_CASH` explícito, en euros con dos decimales como máximo.
-- Para `e2e`: `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE` y `WIX_TPV_TEST_CUSTOMER_CONFIRMED=YES`. Los tres datos de identidad deben guardarse solo como secretos privados; nunca en código, documentación pública ni informes.
+Introduce la URL exacta de Wix DRAFT/Test facilitada por el propietario. No reutilices el dominio personalizado si sigue sin estar conectado. No uses LIVE.
 
-`e2e` abre y cierra una sesión sintética, ejecuta ventas, pagos manuales/offline, replays idempotentes, devoluciones, exportación y cierre Z. No invoca PSP externo; el runner debe seguir registrando `externalPaymentsInvoked=false`. La prueba genera marcadores `QA-AAAAMMDD-XXXXXXX`; los marcadores históricos `PRUEBA-` siguen siendo reconocibles para clasificar registros antiguos.
+```powershell
+$TestUrl = (Read-Host "URL HTTPS exacta de Wix DRAFT / Test").Trim()
+$uri = [Uri]$TestUrl
+if (-not $uri.IsAbsoluteUri -or $uri.Scheme -ne "https") {
+  throw "BLOCKED_OPERATOR: TEST_URL_MUST_BE_HTTPS"
+}
+if ($TestUrl -match '[?#].*(token|code|password|session)=') {
+  throw "BLOCKED_OPERATOR: URL_MUST_NOT_CONTAIN_CREDENTIALS"
+}
 
-El workflow permite seleccionar estos modos solo desde `workflow_dispatch`; el valor por defecto sigue siendo `read-only`. No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E quedan dentro del CMS aislado declarado para Test Site. El modo parcial que dejaba una sesión abierta se eliminó; si el E2E falla antes de Ticket Z, el runner solo inspecciona la sesión y exige cierre manual antes de permitir operaciones reales. El gate `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES` registra la declaración del propietario; no verifica por sí mismo el aislamiento ni sustituye la verificación de efectos externos. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
+$status = 0
+$body = ""
+try {
+  $response = Invoke-WebRequest -Uri $TestUrl -MaximumRedirection 5 -TimeoutSec 30 -UseBasicParsing
+  $status = [int]$response.StatusCode
+  $body = [string]$response.Content
+} catch {
+  $http = $_.Exception.Response
+  if ($null -eq $http) {
+    throw "BLOCKED_OPERATOR: URL_UNREACHABLE_OR_TLS_ERROR"
+  }
+  $status = [int]$http.StatusCode
+  $reader = New-Object System.IO.StreamReader($http.GetResponseStream())
+  try { $body = $reader.ReadToEnd() } finally { $reader.Dispose() }
+}
 
-## 5. Interpretación de resultados
+$parkingTokens = @("connected to a site", "Get a Domain", "Claim one now")
+$parkingHit = $parkingTokens | Where-Object { $body.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }
+if ($parkingHit) {
+  throw "BLOCKED_OPERATOR: WIX_DOMAIN_PARKING_PAGE ($($parkingHit -join ', '))"
+}
+if ($status -eq 404) {
+  throw "BLOCKED_OPERATOR: WIX_HTTP_404_NOT_PARKING (URL/page not found; not classified as domain parking)"
+}
+if ($status -ne 200) {
+  throw "BLOCKED_OPERATOR: HTTP_STATUS_$status"
+}
+Write-Output "URL_HTTP=200"
+Write-Output "PARKING_SUBSTRINGS=NONE"
+```
 
-- `PASS_READ_ONLY`: solo acredita lectura, bridge, permisos y capacidades en Wix Test Site; no verifica por sí mismo el aislamiento de datos; refleja únicamente la declaración del propietario.
-- `PASS` / resultado E2E: acredita únicamente los casos y persistencias incluidos en el informe.
-- `FAIL`: revisar `failedPhase`, `operations`, `postChecks` y `cleanup`. Si el runner abrió una sesión, revisar el resultado de safe cleanup y el estado de caja antes de repetir.
+Interpretación obligatoria:
+- Las subcadenas estables `connected to a site`, `Get a Domain` o `Claim one now` identifican la página de aparcamiento; el texto completo puede cambiar.
+- Un HTTP 404 sin esas subcadenas es `WIX_HTTP_404_NOT_PARKING`, no un PASS ni una página de aparcamiento.
+- HTTP 200 solo acredita respuesta HTTP. No acredita que se haya cargado el widget TPV. El runner debe demostrar `tpvPageIdentity=WIX_TPV_WIDGET`.
 
-Un test offline o un smoke público anónimo contra LIVE no sustituye este Runtime E2E autenticado en Test Site. La ejecución debe conservar SHA, testRunId, traceId, informe y read-back. No marcar aceptación fiscal por este runner.
+## 3. Capturar sesiones reales
+
+Instala dependencias del repositorio y crea una sesión por perfil. Completa login y MFA manualmente en el navegador; nunca fabriques cookies ni edites el JSON.
+
+```powershell
+npm ci --ignore-scripts --include=dev --no-audit --no-fund
+$authDir = Join-Path $HOME ".playwright-auth"
+New-Item -ItemType Directory -Force $authDir | Out-Null
+$env:PLAYWRIGHT_MODULE_ROOT = (npm root -g).Trim()
+
+node .\scripts\playwright-auth.mjs login --profile tpv-staff --url $TestUrl --module-root $env:PLAYWRIGHT_MODULE_ROOT --auth-dir $authDir
+node .\scripts\playwright-auth.mjs login --profile tpv-nonstaff --url $TestUrl --module-root $env:PLAYWRIGHT_MODULE_ROOT --auth-dir $authDir
+```
+
+Verifica en Wix, fuera del runner, las identidades: perfil Staff conectado a Bookings Staff con rol ADMIN; perfil QA-001 es Member activo y no tiene Bookings Staff conectado. El runner no puede distinguir por sí solo un Member no-staff de una sesión anónima.
+
+## 4. Validar y subir storage states a GitHub Actions
+
+El siguiente bloque se niega a subir JSON ausente, inválido o sin cookies. No muestra ni registra valores de sesión.
+
+```powershell
+$staffState = Join-Path $authDir "tpv-staff.json"
+$nonStaffState = Join-Path $authDir "tpv-nonstaff.json"
+
+foreach ($file in @($staffState, $nonStaffState)) {
+  if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+    throw "BLOCKED_OPERATOR: STORAGE_STATE_FILE_MISSING"
+  }
+  try { $state = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -ErrorAction Stop }
+  catch { throw "BLOCKED_OPERATOR: STORAGE_STATE_JSON_INVALID" }
+  if ($null -eq $state.cookies -or @($state.cookies).Count -lt 1) {
+    throw "BLOCKED_OPERATOR: STORAGE_STATE_HAS_NO_COOKIES"
+  }
+}
+if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+  throw "BLOCKED_OPERATOR: GITHUB_CLI_MISSING"
+}
+gh auth status
+if ($LASTEXITCODE -ne 0) { throw "BLOCKED_OPERATOR: GH_NOT_AUTHENTICATED" }
+
+$staffJson = Get-Content -LiteralPath $staffState -Raw
+$nonStaffJson = Get-Content -LiteralPath $nonStaffState -Raw
+gh secret set WIX_TPV_STORAGE_STATE_JSON --body $staffJson
+if ($LASTEXITCODE -ne 0) { throw "BLOCKED_OPERATOR: STAFF_SECRET_UPLOAD_FAILED" }
+gh secret set WIX_TPV_NON_STAFF_STORAGE_STATE_JSON --body $nonStaffJson
+if ($LASTEXITCODE -ne 0) { throw "BLOCKED_OPERATOR: NONSTAFF_SECRET_UPLOAD_FAILED" }
+Remove-Variable staffJson, nonStaffJson, state
+```
+
+Ejecuta `gh secret set` solo desde el repositorio correcto y tras confirmar que `gh auth status` corresponde al repositorio autorizado. No escribas secretos en archivos versionados, consola, issues o informes.
+
+## 5. Datos ficticios de cliente para B4
+
+Solicita los datos al operador en tiempo de ejecución. Rechaza placeholders y no los guardes en el repositorio:
+
+```powershell
+$name = (Read-Host "Nombre del cliente QA ficticio").Trim()
+$email = (Read-Host "Email del cliente QA").Trim()
+$phone = (Read-Host "Teléfono del cliente QA, formato internacional").Trim()
+$placeholder = '(?i)^(test|testing|example|sample|placeholder|changeme|foo|bar|xxx|123456|000000|qa@|test@)'
+if (-not $name -or $name -match $placeholder) { throw "BLOCKED_OPERATOR: QA_NAME_PLACEHOLDER" }
+if ($email -notmatch '^[^\s@]+@[^\s@]+\.[^\s@]+$' -or $email -match $placeholder) { throw "BLOCKED_OPERATOR: QA_EMAIL_INVALID_OR_PLACEHOLDER" }
+if ($phone -notmatch '^\+[1-9][0-9]{7,14}$' -or $phone -match $placeholder) { throw "BLOCKED_OPERATOR: QA_PHONE_INVALID_OR_PLACEHOLDER" }
+
+$name | gh secret set WIX_QA_CUSTOMER_NAME
+if ($LASTEXITCODE -ne 0) { throw "BLOCKED_OPERATOR: QA_NAME_SECRET_UPLOAD_FAILED" }
+$email | gh secret set WIX_QA_CUSTOMER_EMAIL
+if ($LASTEXITCODE -ne 0) { throw "BLOCKED_OPERATOR: QA_EMAIL_SECRET_UPLOAD_FAILED" }
+$phone | gh secret set WIX_QA_CUSTOMER_PHONE
+if ($LASTEXITCODE -ne 0) { throw "BLOCKED_OPERATOR: QA_PHONE_SECRET_UPLOAD_FAILED" }
+Remove-Variable name, email, phone
+```
+
+El nombre, email y teléfono deben pertenecer a un contacto ficticio autorizado por el operador. Los valores no se imprimen ni se incluyen en artefactos.
+
+## 6. Secuencia de pruebas
+
+1. Confirma DRAFT + CMS Sandbox + modo Test + pasarela real desconectada en Wix. El gate `WIX_TPV_DRAFT_SANDBOX_CONFIRMED` es una atestación, no configura Wix.
+2. Sincroniza Wix Editor al SHA exacto de `main`; registra la revisión que muestra Wix.
+3. Ejecuta primero B3 `read-only`. Acepta solo artefacto con `result=PASS`, `tpvPageIdentity=WIX_TPV_WIDGET`, sesión autenticada, QA-001 `FORBIDDEN`, `requiresReconciliation=false`, allowlist read-only y `externalPaymentsInvoked=0`.
+4. B4 requiere B3 PASS y autorización explícita en `workflow_dispatch`. Usa caja reservada y fondo ficticio. No ejecutes contra LIVE.
+5. B4 solo pasa si hay ventas/pagos offline QA-, idempotencia concurrente con mismo `paymentId` y `ledgerMovementId`, read-back CMS, Ticket Z y `cleanup.closed=true`. No se invoca PSP externo ni se notifican clientes.
+6. Si un artefacto falla, no repitas a ciegas: revisa `failedPhase`, operaciones, read-back y cleanup. Resuelve la sesión QA antes de otra ejecución.
+
+## 7. Evidencia y estados
+
+Registra SHA de main, URL sin credenciales, run_id, artifact name y valores literales del informe. Usa únicamente `PASS`, `FAIL`, `SKIPPED`, `NOT RUN` o `BLOCKED_OPERATOR`. CI no es Runtime; HTTP 200 no es widget; workflow completado no equivale a despliegue. No publiques Wix ni ejecutes producción desde este procedimiento.
