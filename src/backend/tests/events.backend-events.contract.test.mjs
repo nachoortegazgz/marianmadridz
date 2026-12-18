@@ -85,14 +85,13 @@ test("EVENTS-RAW-01 captures every native Bookings lifecycle transition without 
   assert.doesNotMatch(claimBody, /bookingEventWasProcessed/);
 });
 
-test("EVENTS-RAW-02 retries an event claim when an authorized synthetic capture is not reserved", () => {
+test("EVENTS-RAW-02 RAW capture failures never block completion of the business event", () => {
   const claimStart = source.indexOf("async function _runClaimedWixEvent");
   const claimEnd = source.indexOf("\n// Wix Velo's documented module prefix", claimStart);
   const claimBody = source.slice(claimStart, claimEnd);
-  assert.match(claimBody, /CAPTURE_NON_RETRYABLE_CODES/);
-  assert.match(claimBody, /RAW_BOOKING_SOURCE_METADATA_INVALID/);
-  assert.match(claimBody, /RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED/);
-  assert.match(claimBody, /RAW_SOURCE_CAPTURE_MODE === "qa_synthetic_local"/);
+  assert.match(claimBody, /CAPTURE_SUCCESS_STATUSES/);
+  assert.doesNotMatch(claimBody, /RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED/);
+  assert.doesNotMatch(claimBody, /rawCaptureFailures/);
   assert.match(claimBody, /CAPTURED_LOCAL/);
   assert.match(claimBody, /DELIVERED_RECEIPT_UNCONFIRMED/);
 });

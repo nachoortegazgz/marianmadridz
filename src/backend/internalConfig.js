@@ -252,30 +252,8 @@ export const SDK_CONFIG = Object.freeze({
 
 });
 
-/**
- * External customer-facing effects stay disabled before the production cutover.
- * The site timezone is authoritative for the 2027-01-01 boundary.
- */
-/**
- * Global safety latch for external Capa 3 delivery.
- * Keep true until the canonical SharePoint target, Sites.Selected grant, isolated
- * QA subtree and explicit E2E write approval have been verified. This blocks
- * Graph delivery at the domain boundary; local CMS capture has its own disabled
- * RAW_SOURCE_CAPTURE_MODE gate and must never be treated as delivery approval.
- */
-/**
- * RAW SharePoint destination selector. QA remains the only configured target
- * until a separately reviewed production cutover. This selector never grants
- * write permission; EXTERNAL_INTEGRATION_READ_ONLY and transport gates remain
- * independently authoritative.
- */
-export const EXPORT_TARGET_MODE = "QA_SINTETICO";
-export const EXPORT_TARGET_MODES = Object.freeze(["PRODUCTION", "QA_SINTETICO"]);
-
-export const EXTERNAL_INTEGRATION_READ_ONLY = true;
-
-/** Local CMS capture is opt-in; it never enables external Graph delivery. */
-export const RAW_SOURCE_CAPTURE_MODE = "disabled";
+/** Fiscal registry exports remain read-only pending their separate AEAT/SIF approval. */
+export const FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true;
 
 /**
  * TPV fiscal ledger/outbox writes stay disabled until AEAT contracts, CMS

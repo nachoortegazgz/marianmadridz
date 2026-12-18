@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { EXTERNAL_INTEGRATION_READ_ONLY } from "backend/internalConfig";
+import { FISCAL_EXTERNAL_INTEGRATION_READ_ONLY } from "backend/internalConfig";
 import {
   prepareExternalRegistryPackageInternal,
   deliverExternalRegistryPackageInternal,
 } from "backend/exports/exportCore";
 
-test("C3-READONLY-01 global external integration latch is enabled", () => {
-  assert.equal(EXTERNAL_INTEGRATION_READ_ONLY, true);
+test("C3-READONLY-01 fiscal registry export remains independently read-only", () => {
+  assert.equal(FISCAL_EXTERNAL_INTEGRATION_READ_ONLY, true);
 });
 
 test("C3-READONLY-02 preparation fails closed before reading fiscal data or writing Wix outbox", async () => {

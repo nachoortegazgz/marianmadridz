@@ -119,7 +119,7 @@ function makeOutbox() {
   };
 }
 
-function transportDeps(harness, { readOnly = false } = {}) {
+function transportDeps(harness) {
   return {
     fetchFn: harness.fetchFn,
     getSecret: async (name) => ({
@@ -130,7 +130,6 @@ function transportDeps(harness, { readOnly = false } = {}) {
       MM_GRAPH_DRIVE_ID: DRIVE_ID,
       MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY: "true",
     })[name],
-    isReadOnly: async () => readOnly,
   };
 }
 

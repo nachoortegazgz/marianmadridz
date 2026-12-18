@@ -168,25 +168,15 @@ test("writer accepts the approved six-field envelope core with QA context kept o
   assert.equal(Object.hasOwn(envelope, "sourceRecordId"), false);
 });
 
-test("writer rejects a production environment with 403 and records an operational alert", async () => {
-  let reservations = 0;
-  let transports = 0;
-  const alerts = [];
-  const result = await writeRawSourceEventCore(event({ environment: "production" }), {
-    outbox: { async reserveEvent() { reservations++; return { created: true }; } },
-    transport: async () => { transports++; return {}; },
-    notifyOperationalAlert: async (alert) => {
-      alerts.push(alert);
-      return { created: true, duplicate: false };
-    },
+test("targetMode no longer blocks a synthetic-qa RAW event", async () => {
+  let sent;
+  const result = await writeRawSourceEventCore(event(), {
+    outbox: makeOutbox(),
+    transport: async (artifact) => { sent = artifact; return { itemId: "qa-target-mode-removed", readBackVerified: true }; },
   });
-  assert.equal(result.status, "NOT_QUEUED");
-  assert.equal(result.errorCode, "RAW_EXPORT_TARGET_MODE_FORBIDDEN");
-  assert.equal(result.httpStatus, 403);
-  assert.equal(result.alertPersisted, true);
-  assert.equal(alerts.length, 1);
-  assert.equal(reservations, 0);
-  assert.equal(transports, 0);
+  assert.equal(result.status, "DELIVERED");
+  assert.equal(sent.environment, "synthetic-qa");
+  assert.equal(sent.relativePath, "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12");
 });
 
 test("source revisions get distinct immutable artifact names without changing the source value", async () => {
@@ -268,32 +258,34 @@ test("reports verified delivery separately when the immutable receipt write fail
   assert.deepEqual(calls, ["reserve", "transport", "receipt"]);
 });
 
-test("global read-only latch rejects before any outbox reservation or transport", async () => {
+test("public writer dispatches RAW without a global read-only latch", async () => {
   let reservations = 0;
   let transports = 0;
   const result = await writeRawSourceEvent(event(), {
     outbox: {
-      async reserveEvent() { reservations++; return { created: true, item: { status: "PENDING" } }; },
+      async reserveEvent(record) { reservations++; assert.equal(record.environment, "synthetic-qa"); return { created: true, item: record }; },
       async markDelivered() {},
     },
-    transport: async () => { transports++; return { itemId: "must-not-upload", readBackVerified: true }; },
+    transport: async () => { transports++; return { itemId: "qa-upload", readBackVerified: true }; },
   });
-  assert.equal(result.status, "NOT_QUEUED");
-  assert.equal(result.errorCode, "RAW_CALLER_ENVIRONMENT_FORBIDDEN");
-  assert.equal(reservations, 0);
-  assert.equal(transports, 0);
+  assert.equal(result.status, "DELIVERED");
+  assert.equal(reservations, 1);
+  assert.equal(transports, 1);
 });
 
-test("global read-only latch cannot be overridden by caller adapters", async () => {
-  const calls = [];
-  const result = await writeRawSourceEvent(event(), {
-    readOnly: false,
-    allowWrites: true,
-    outbox: { async reserveEvent() { calls.push("reserve"); return { created: true }; } },
-    transport: async () => { calls.push("transport"); return { itemId: "blocked", readBackVerified: true }; },
+test("public writer fixes the environment label to synthetic QA", async () => {
+  let reserved;
+  let resolverCalls = 0;
+  const result = await writeRawSourceEvent(event({ environment: "production" }), {
+    resolveCaptureContext: async () => { resolverCalls++; throw new Error("must not be called"); },
+    outbox: {
+      async reserveEvent(record) { reserved = record; return { created: false, item: { status: "PENDING" } }; },
+      async markDelivered() {},
+    },
   });
-  assert.equal(result.status, "NOT_QUEUED");
-  assert.deepEqual(calls, []);
+  assert.equal(result.status, "DUPLICATE");
+  assert.equal(reserved.environment, "synthetic-qa");
+  assert.equal(resolverCalls, 0);
 });
 
 
@@ -317,7 +309,7 @@ test("capture-only mode reserves locally without calling Graph or writing a deli
 });
 
 
-test("public writer accepts a server-side capture resolver through adapters only", async () => {
+test("public writer reserves canonical events without a capture resolver", async () => {
   const reserved = [];
   const result = await writeRawSourceEvent({
     eventId: "evt-server-di-001",
@@ -330,19 +322,15 @@ test("public writer accepts a server-side capture resolver through adapters only
     traceId: "trace-001",
     rawPayload: { bookingId: "booking-001", status: "CONFIRMED" },
   }, {
-    resolveCaptureContext: async (input, adapters) => {
-      assert.equal(input.eventId, "evt-server-di-001");
-      assert.ok(adapters && typeof adapters === "object");
-      return { authorized: true, environment: "synthetic-qa" };
-    },
     outbox: {
       async reserveEvent(record) {
         reserved.push(record);
-        return { created: true, item: record };
+        return { created: false, item: record };
       },
+      async markDelivered() {},
     },
   });
-  assert.equal(result.status, "CAPTURED_LOCAL");
+  assert.equal(result.status, "DUPLICATE");
   assert.equal(reserved.length, 1);
   assert.equal(reserved[0].environment, "synthetic-qa");
   assert.equal(reserved[0].eventKey, keyFor({

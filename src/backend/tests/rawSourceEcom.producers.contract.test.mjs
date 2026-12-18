@@ -229,15 +229,12 @@ test("Wix eCommerce capture is invoked only inside the acquired event-claim call
 test("authorized capture uses the real envelope writer and reserves three distinct approved domains", async () => {
   const reserved = [];
   const adapters = {
-    resolveCaptureContext: async (input) => {
-      assert.equal(Object.hasOwn(input, "environment"), false);
-      return { authorized: true, environment: "synthetic-qa" };
-    },
     outbox: {
       reserveEvent: async (record) => {
         reserved.push(record);
-        return { created: true, item: record };
+        return { created: false, item: record };
       },
+      markDelivered: async () => {},
     },
   };
   const writeEvent = (record) => writeRawSourceEvent(record, adapters);

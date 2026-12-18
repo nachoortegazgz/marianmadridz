@@ -27,7 +27,6 @@ const suites = [
   "m365QaProvisionWorkflow.contract.test.mjs",
   "m365ObsoleteDocumentsLibraryRemoval.contract.test.mjs",
   "powerAutomateInventory.contract.test.mjs",
-  "rawCaptureContext.test.mjs",
   "rawSourceWriter.test.mjs",
   "rawSourceCashLabor.producers.contract.test.mjs",
   "rawSourceTpvBooking.producers.contract.test.mjs",

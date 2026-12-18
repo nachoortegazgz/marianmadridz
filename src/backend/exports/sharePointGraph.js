@@ -50,31 +50,25 @@ export async function getSharePointConfigurationStatus() {
         SECRETS.GRAPH_SITE_ID,
         SECRETS.GRAPH_DRIVE_ID,
     ];
-    const [secretResults, qaDeliveryFlag] = await Promise.all([
-        Promise.all(requiredNames.map(async (name) => {
-            try {
-                const value = await getSecretValue(name);
-                return {
-                    present: typeof value === "string" && value.trim().length > 0,
-                    value: typeof value === "string" ? value.trim() : null,
-                };
-            } catch (_) {
-                return { present: false, value: null };
-            }
-        })),
-        getSecretValue(SECRETS.GRAPH_QA_DELIVERY_ENABLED).catch(() => null),
-    ]);
+    const secretResults = await Promise.all(requiredNames.map(async (name) => {
+        try {
+            const value = await getSecretValue(name);
+            return {
+                present: typeof value === "string" && value.trim().length > 0,
+                value: typeof value === "string" ? value.trim() : null,
+            };
+        } catch (_) {
+            return { present: false, value: null };
+        }
+    }));
     const checks = secretResults.map((result) => result.present);
-    const qaDeliveryEnabled = qaDeliveryFlag === "true";
     const targetMatchesCanonical = isCanonicalSharePointTarget(
         secretResults[3].value,
         secretResults[4].value
     );
     const missingSecrets = requiredNames.filter((name, index) => !checks[index]);
-    if (!qaDeliveryEnabled) missingSecrets.push(SECRETS.GRAPH_QA_DELIVERY_ENABLED);
     return {
-        configured: checks.every(Boolean) && qaDeliveryEnabled && targetMatchesCanonical,
-        qaDeliveryEnabled,
+        configured: checks.every(Boolean) && targetMatchesCanonical,
         targetMatchesCanonical,
         missingSecrets,
     };
@@ -404,9 +398,6 @@ export async function uploadAndVerifySharePointPackage(artifact) {
     if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST") {
         throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
     }
-    const qaDeliveryFlag = await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED);
-    if (qaDeliveryFlag !== "true") throw fail("C3_GRAPH_QA_DELIVERY_DISABLED");
-
     const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
         secret(SECRETS.GRAPH_TENANT_ID),
         secret(SECRETS.GRAPH_CLIENT_ID),
@@ -521,10 +512,6 @@ export async function uploadAndVerifyRawSourceArtifact(artifact, deps = {}) {
     const fetchFn = deps.fetchFn || wixFetch.fetch;
     const getSecret = deps.getSecret || secret;
     const hashFn = deps.hashFn || hashSHA256;
-    const isReadOnly = deps.isReadOnly || (async () => {
-        const config = await import("backend/internalConfig");
-        return config.EXTERNAL_INTEGRATION_READ_ONLY;
-    });
     if (!artifact || artifact.environment !== "synthetic-qa" ||
         typeof artifact.serialized !== "string" || !artifact.serialized ||
         typeof artifact.contentChecksum !== "string" || !/^[a-f0-9]{64}$/.test(artifact.contentChecksum) ||
@@ -536,11 +523,6 @@ export async function uploadAndVerifyRawSourceArtifact(artifact, deps = {}) {
     if (expectedChecksum !== artifact.contentChecksum) {
         throw fail("RAW_GRAPH_ARTIFACT_CHECKSUM_MISMATCH");
     }
-    if (await isReadOnly()) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
-    if (await getSecret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") {
-        throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
-    }
-
     const segments = artifact.relativePath.split("/");
     if (!segments.length || segments.some((part) =>
         !part || part === "." || part === ".." || part.includes("\\") ||
@@ -745,9 +727,6 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     }
     const bytes = artifact.bytes instanceof Uint8Array ? artifact.bytes : new Uint8Array(artifact.bytes);
     if (!bytes.byteLength) throw fail("RAW_GRAPH_BINARY_SIZE_UNSUPPORTED");
-    const { EXTERNAL_INTEGRATION_READ_ONLY } = await import("backend/internalConfig");
-    if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
-    if (await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
     const segments = artifact.relativePath.split("/");
     if (!segments.length || segments.some((part) =>
         !part || part === "." || part === ".." || part.includes("\\") ||

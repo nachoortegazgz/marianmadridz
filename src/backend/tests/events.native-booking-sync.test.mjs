@@ -1420,11 +1420,9 @@ test("EVENT-WEBHOOK-CLAIM-01 successful no-op eCommerce delivery still writes an
 });
 
 
-test("RAW Bookings permanent metadata rejections do not release event claims for retry", async () => {
+test("RAW Bookings metadata failures remain best-effort and do not block webhook completion", async () => {
   const source = await readFile(new URL("../events.js", import.meta.url), "utf8");
-  const policy = source.match(/const CAPTURE_NON_RETRYABLE_CODES = new Set\(\[([\s\S]*?)\]\);/);
-  assert.ok(policy, "RAW capture must declare a non-retryable outcome set");
-  assert.match(policy[1], /RAW_BOOKING_SOURCE_METADATA_INVALID/);
-  assert.match(policy[1], /RAW_BOOKING_EVENT_TYPE_UNSUPPORTED/);
-  assert.match(source, /return !CAPTURE_NON_RETRYABLE_CODES\.has\(String\(outcome\.errorCode \|\| ""\)\)/);
+  assert.match(source, /const captureNonBlocking = async/);
+  assert.match(source, /RAW_SOURCE_EVENT_CAPTURE_NON_BLOCKING_ERROR/);
+  assert.doesNotMatch(source, /RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED/);
 });

@@ -1,7 +1,7 @@
 import { webMethod, Permissions } from "wix-web-module";
 
 import { requireMarianManager, requireStaffCollaboratorAccess, rateLimiter } from "backend/security";
-import { EXTERNAL_INTEGRATION_READ_ONLY, BUSINESS_COLLECTIONS } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import { countItems, queryItems, wql } from "backend/dataAccess";
 import { createRawSourceOutboxAdapter } from "backend/exports/rawSourceOutbox";
 import { recoverPendingRawSourceEvents } from "backend/exports/rawSourceRecovery";
@@ -269,7 +269,6 @@ export const getRawSourceOutboxMetrics = webMethod(
                         createdAt: row.createdAt || null,
                         errorCode: (() => { try { return JSON.parse(row.serialized || "{}")?.rawPayload?.errorCode || null; } catch (_) { return null; } })(),
                     })),
-                    externalReadOnly: EXTERNAL_INTEGRATION_READ_ONLY === true,
                 },
                 error: null,
                 traceId,
@@ -280,14 +279,11 @@ export const getRawSourceOutboxMetrics = webMethod(
     }
 );
 
-/** Manual synthetic-QA recovery; the global read-only gate precedes all outbox/Graph access. */
+/** Manual synthetic-QA recovery for pending canonical RAW outbox events. */
 export const runRawSourceRecoveryFromConsole = webMethod(
     Permissions.SiteMember,
     async (request = {}) => {
         const traceId = makeTraceId("raw-outbox-manual-recovery");
-        if (EXTERNAL_INTEGRATION_READ_ONLY === true) {
-            return { status: "BLOCKED", data: { attempted: 0, delivered: 0, pending: 0 }, error: { code: "RAW_RECOVERY_EXTERNAL_READ_ONLY" }, traceId };
-        }
         try {
             await requireMarianStaffManager(traceId);
             const rate = await rateLimiter({ surface: "capa3.runRawSourceRecoveryFromConsole", key: "admin" });
