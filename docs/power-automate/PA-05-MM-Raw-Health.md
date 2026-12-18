@@ -42,3 +42,5 @@ Created in solution `MM_RawSource_Integration`; flow ID `8634131e-c739-ced0-7ef6
 - Writes one Health snapshot using a unique timestamp-based HealthKey.
 - Uses standard SharePoint solution reference `new_sharedsharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1` / `new_sharedsharepointonline_71791`.
 - No run has been triggered. This is not a time-windowed or production health monitor; pagination/truncation beyond 500 is not yet handled.
+
+Read-only OData query verification on 2026-12-18: `ObservationStatus eq 'ERROR'` returned 0 Events rows; `Status eq 'OPEN'` returned the existing single SIM DeadLetter row. Therefore the next manual PA-05 snapshot should report ERROR from the open simulated dead-letter; this is a simulation baseline, not a production incident. No row was created or changed.
