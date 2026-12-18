@@ -3,7 +3,7 @@
 **Decisión del propietario:** MVP D = **ventas + caja + cierre Z**. Reservas duales, RAW y Power Automate quedan fuera del núcleo y no bloquean su aceptación. No retirar handlers ni comportamiento fuera del alcance hasta demostrar sustituto probado, consumidores y regresión.
 
 **Base auditada:** `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.  
-**Estado de entrega:** **NO-GO**. CI PASS no equivale a Wix Runtime ni a despliegue.
+**Estado de entrega:** **NO-GO**. PR #1482 abierta contiene correcciones de QA marker, Ticket Z y gate CMS compartido; CI pendiente. CI PASS no equivale a Wix Runtime ni a despliegue.
 
 ## Diez criterios canónicos de aceptación
 
@@ -11,7 +11,7 @@
 |---:|---|---|
 | 1 | Wix Test Site read-only E2E, HTTP 200 y SHA/revisión efectiva | **NOT RUN / BLOCKED_OPERATOR**. Requiere precondición de publicación, Test Site disponible, sesión y workflow dispatch. |
 | 2 | E2E write QA- con venta, caja, pago offline y cierre Z | **NOT RUN**. Solo después de #1 PASS y autorización explícita; efectos externos protegidos y CMS read-back obligatorio. |
-| 3 | Marcador QA obligatorio en todos los writers del núcleo | **FAIL — defecto estático**. `withPruebaPrefix` permite marker vacío; `registrarVentaCore` lo acepta opcional y las rutas de apertura/movimiento/cierre no tienen una barrera común `isQaMarker` en writer. |
+| 3 | Marcador QA obligatorio en todos los writers del núcleo | **FAIL en main / fix pendiente PR #1482**. La rama propone propagar marcadores explícitos en ventas, auditoría, ledger y Ticket Z, sin marcar escrituras reales. |
 | 4 | Contrato de permisos TPV y rechazo Member/no-Member según guard real | **CODE VERIFIED / RUNTIME NOT RUN**. `Permissions.Anyone` es transporte; guard `requireTpvStaffCollaboratorAccess` directo o vía `resolveTpvContext`; Cierre Z/migraciones añaden `requireTpvMarianManager`. |
 | 5 | Idempotencia, locks y read-back en ventas/caja/cierre | **CODE VERIFIED PARTIAL**. Hay claves deterministas, comparación de fingerprint, locks de sesión/venta y read-back de ledger/proyección; concurrencia real Runtime no probada. |
 | 6 | Bridge `postMessage` con `event.origin` y nonce | **PARTIAL / PLATFORM LIMITATION**. El iframe valida origen/source donde recibe Window Message; Wix `widget.onMessage` usado por el controlador expone `event.data`, no `event.origin` autenticable. No se puede declarar validación estricta en ambos extremos. |
