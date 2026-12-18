@@ -282,7 +282,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
             return { message: null, code: "WIDGET_BRIDGE_ID_INVALID" };
         }
         const messageId = safeMessageId(source.messageId);
-        const requestId = safeMessageId(source.requestId) || messageId;
+        const requestId = safeMessageId(source.requestId);
         const requiresCorrelation = type !== MESSAGE_TYPES.READY;
         if (requiresCorrelation && (!messageId || !requestId)) return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
         return {
