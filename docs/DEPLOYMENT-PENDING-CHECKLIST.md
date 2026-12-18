@@ -52,3 +52,16 @@ Los checks marcados completados reflejan hitos físicos comunicados y confirmado
 - [ ] Completar Test Site E2E y reconciliar deltas CMS/SharePoint.
 - [ ] Mantener escritores AEAT/TPV fiscal, legacy caja y fichaje deshabilitados.
 - [ ] Mantener **RELEASE: NO-GO** hasta que todos los gates tengan evidencia y aceptación independiente.
+
+
+## Addendum — live verification 2026-12-18 (supersedes prior identifiers/status where different)
+
+- [x] Power Automate admin inventory checked: 0 flows visible in the Default environment. PA-01..PA-05 are not created.
+- [ ] Supply the actual unmanaged solution Unique Name. The provided `{PEGAR_UNIQUE_NAME_DE_LA_SOLUCION}` is a placeholder and cannot be used.
+- [x] SharePoint connection read-back: Connected as `admin@marianmadrid.es`.
+- [x] Four technical lists found; use current live GUIDs: Events `60c686d6-bd3e-4701-b5f7-ffd4c543e060`; Reconciliation `819ecc1a-621a-4af7-bb58-f5f028970eb2`; DeadLetter `818151b5-b90f-4835-9121-fe8e262baddf`; Health `b05eea01-5c64-4a66-9d2a-c31b2ce56b2b`. Earlier GUIDs in this document set do not match the live list inventory and must not be used until reconciled.
+- [x] Preserved live simulation baseline: 1 / 2 / 1 / 1 records, all tagged `SIM-PA-20261217-01`; do not delete.
+- [ ] Read back list ACL inheritance, effective permissions, NoCrawl, and the 2027/01 partitions. The operator is handling local partition provisioning; do not use the folder connector.
+- [ ] Build PA-04 → PA-03 → PA-01 → PA-02 → PA-05 in the confirmed solution, all OFF, then read back state, connection references, owners, trigger, and current SharePoint IDs.
+
+**NoCrawl clarification:** this is a search crawl/indexing setting, not a security control against Copilot. Effective SharePoint ACLs/permissions enforce access. NoCrawl itself was not read back in this session. **RELEASE: NO-GO**.

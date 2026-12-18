@@ -94,3 +94,18 @@ Retirados de main: `RAW_SOURCE_CAPTURE_MODE`, `EXTERNAL_INTEGRATION_READ_ONLY`, 
 6. Verificar paridad Wix↔SharePoint y efectos externos; mantener AEAT/producción cerrados.
 
 Esta base de conocimiento es una referencia técnica consolidada; no sustituye contratos de código, normativa oficial ni aceptación empírica.
+
+
+## 8. Corte conectado — 2026-12-18 (main 0f7472d845a9b7b7519a522d86971a82631c0c9f)
+
+Esta sección supersede cualquier identificador/estado anterior de las listas y PA-01..PA-05 que discrepe con el read-back actual. La rama documental se basa en este SHA y modifica solo Markdown.
+
+- Power Automate admin inventory en `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`: **0 flows**. PA-01..PA-05 no están creados; no hay estado OFF ni connection references que verificar. El supuesto Unique Name `{PEGAR_UNIQUE_NAME_DE_LA_SOLUCION}` es un placeholder; falta el identificador real de la solución no administrada.
+- Conexión SharePoint `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1`: Connected, cuenta `admin@marianmadrid.es`.
+- GUID live: Events `60c686d6-bd3e-4701-b5f7-ffd4c543e060`; Reconciliation `819ecc1a-621a-4af7-bb58-f5f028970eb2`; DeadLetter `818151b5-b90f-4835-9121-fe8e262baddf`; Health `b05eea01-5c64-4a66-9d2a-c31b2ce56b2b`; library list ID `e5041520-5d71-46fa-9553-cb2c74faaf01`; drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`. These do not match older GUIDs in this KB; future flow definitions must use live IDs after the discrepancy is reconciled.
+- Preserved simulation rows: Events=1, Reconciliation=2, DeadLetter=1, Health=1; all tagged `SIM-PA-20261217-01`. Their statuses are observation-only/simulated and are not production evidence.
+- Operator reports local `2027/01` provisioning executed or in progress; this session did not read back those folders and did not use the folder connector.
+- ACL inheritance is documented as broken from prior evidence but was not re-read in this session. NoCrawl is search crawling/indexing only, not a security boundary or anti-Copilot control; effective SharePoint ACLs/permissions are the access-control boundary. Neither NoCrawl nor ACLs were re-read now.
+- PA-02 design remains manual `SHAREPOINT_OBSERVATION_ONLY`, with no HTTP Premium action. Build order remains PA-04 → PA-03 → PA-01 → PA-02 → PA-05, all OFF after creation and read-back.
+
+**Release: NO-GO.** No source code, PR #1475, Wix publication, fiscal writers, or production settings are changed by this documentation update.

@@ -43,3 +43,12 @@ En **Business Standard + Power Automate Free**:
 Las cuatro listas técnicas están creadas, alineadas 1:1 con [SCHEMAS.md](SCHEMAS.md), con índices únicos y herencia rota. Los flujos antiguos fueron eliminados. No crear listas duplicadas ni restaurar flujos antiguos.
 
 **Prohibido:** escrituras sobre archivos/carpetas RAW, write-back Wix, reintentos de Outbox o activación automática. **RELEASE: NO-GO**.
+
+
+## Live read-back — 2026-12-18 (superseding identifiers)
+
+PA-02 is a design/specification only; the live admin inventory contains zero flows. It has not been created or saved OFF. The solution Unique Name remains missing (the supplied value is a placeholder). The SharePoint connection available for future flow creation is Connected as `admin@marianmadrid.es`; do not add HTTP/Premium. Keep manual `SHAREPOINT_OBSERVATION_ONLY`.
+
+Use the live IDs, not the stale GUIDs printed in earlier versions of this file: Events `60c686d6-bd3e-4701-b5f7-ffd4c543e060`; Reconciliation `819ecc1a-621a-4af7-bb58-f5f028970eb2`; DeadLetter `818151b5-b90f-4835-9121-fe8e262baddf`; Health `b05eea01-5c64-4a66-9d2a-c31b2ce56b2b`; canonical library list ID `e5041520-5d71-46fa-9553-cb2c74faaf01`, drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+
+Read-back of records: one Events observation, two Reconciliation observations, one DeadLetter record and one Health record. All five belong to `SIM-PA-20261217-01` and remain intact. NoCrawl affects search crawling/indexing only; SharePoint ACLs/effective permissions enforce access, including for Copilot. NoCrawl and ACLs were not re-read in this session.

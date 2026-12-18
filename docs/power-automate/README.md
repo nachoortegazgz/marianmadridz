@@ -53,3 +53,14 @@ La implementación en main no acredita sincronización del editor ni aceptación
 ## Invariantes
 
 SharePoint observa y registra metadatos técnicos. No modifica ni elimina documentos RAW. Wix/Graph es el transporte de archivos. Sin Premium, PA-02 no hace HTTP. **RELEASE: NO-GO**.
+
+
+## Live read-back — 2026-12-18
+
+**Estado de despliegue:** no hay flujos PA-01..PA-05 creados en el entorno Default (inventario admin: 0). El identificador de solución facilitado es un marcador de posición, no un Unique Name válido. La conexión SharePoint sí está Connected como `admin@marianmadrid.es`, ID `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1`. No declarar OFF ni referencias vinculadas hasta crear y leer cada flujo.
+
+**IDs físicos actuales (Graph read-back):** Events `60c686d6-bd3e-4701-b5f7-ffd4c543e060`; Reconciliation `819ecc1a-621a-4af7-bb58-f5f028970eb2`; DeadLetter `818151b5-b90f-4835-9121-fe8e262baddf`; Health `b05eea01-5c64-4a66-9d2a-c31b2ce56b2b`; library list ID `e5041520-5d71-46fa-9553-cb2c74faaf01`; canonical drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`. Previously documented list GUIDs differ; do not build against the old IDs.
+
+**Baseline preserved:** Events=1, Reconciliation=2, DeadLetter=1, Health=1, all `SIM-PA-20261217-01`. PA-02 is `SHAREPOINT_OBSERVATION_ONLY` and must contain no HTTP action. `NoCrawl` is a search crawling/indexing preference, not an ACL or Copilot security control; effective SharePoint permissions provide access control. Its current setting and list ACL inheritance were not re-read in this session.
+
+No 2027/01 folders were created via connector. Operator local provisioning remains unverified by this session. **RELEASE: NO-GO**.
