@@ -34,7 +34,7 @@
 ## Precondiciones del operador
 
 1. Confirmar que el sitio se publicó previamente y que `https://www.marianmadrid.es/tpv?rc=test-site` responde HTTP 200. Si 404/unavailable: **BLOCKED_OPERATOR**; no parchear código para ocultar el problema.
-2. El Test Site comparte CMS con Published. Antes de publicar/probar escrituras, proteger cron/eventos backend, automatizaciones y notificaciones; los jobs de Published continúan ejecutándose.
+2. El Test Site comparte CMS con Published. Antes de publicar/probar escrituras, proteger cron/eventos backend, automatizaciones y notificaciones; los jobs de Published continúan ejecutándose. El workflow actual exige `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`, que afirma aislamiento físico; no establecerlo. B4 queda bloqueado hasta que el gate represente guardas del CMS compartido y estas estén verificadas.
 3. Generar storage states reales mediante `scripts/playwright-auth.mjs` tras leer su interfaz: staff y non-staff para QA-001. El workflow actual no consume un storage state separado de cliente; el cliente QA se configura mediante secretos de identidad.
 4. Configurar en GitHub Actions: `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON`, `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON`; para e2e, `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`.
 5. B3 read-only requiere `authenticatedBrowser=true`, HTTP 200, QA-001 forbidden y cero escrituras/efectos. B4 requiere ocho confirmaciones true, caja ficticia, cliente QA Nacho Ortega, pasarela desconectada/simulador y autorización explícita.
