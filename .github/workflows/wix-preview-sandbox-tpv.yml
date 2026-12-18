@@ -1,4 +1,4 @@
-name: Wix Test Site — authenticated TPV read-only (shared collections)
+name: Wix Test Site — authenticated TPV QA (shared collections)
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
@@ -9,6 +9,55 @@ on:
         required: true
         type: string
         default: "https://www.marianmadrid.es/tpv?rc=test-site"
+      execution_mode:
+        description: "read-only is the default. Writes create QA- records in collections shared with Published."
+        required: true
+        type: choice
+        options:
+          - read-only
+          - session-open
+          - e2e
+        default: read-only
+      opening_cash:
+        description: "Required only for session-open/e2e; fictitious opening cash amount."
+        required: false
+        type: string
+        default: "0.00"
+      confirm_qa_test_site:
+        description: "Confirm this is the designated QA Test Site."
+        required: false
+        type: boolean
+        default: false
+      confirm_shared_collections:
+        description: "Confirm Test Site writes are visible in Published collections."
+        required: false
+        type: boolean
+        default: false
+      confirm_external_effects_guarded:
+        description: "Confirm real charges, AEAT and external effects are guarded."
+        required: false
+        type: boolean
+        default: false
+      confirm_automations_guarded:
+        description: "Confirm relevant Wix Automations are disabled or scoped to the QA identity."
+        required: false
+        type: boolean
+        default: false
+      confirm_no_customer_notifications:
+        description: "Confirm native Wix/app customer notifications are disabled or QA-scoped."
+        required: false
+        type: boolean
+        default: false
+      confirm_fictitious_transactions:
+        description: "Confirm all generated orders/payments/refunds are fictitious QA records."
+        required: false
+        type: boolean
+        default: false
+      confirm_test_customer:
+        description: "Confirm e2e uses only the configured QA test customer."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,17 +71,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  preview-authenticated-readonly:
-    name: Wix Test Site — authenticated TPV read-only (shared collections)
+  test-site-authenticated-tpv:
+    name: Wix Test Site — authenticated TPV QA (shared collections)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       WIX_TPV_TARGET: preview
       WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/tpv?rc=test-site' }}
       WIX_TPV_PAGE_PATH: /tpv
-      WIX_TPV_E2E_MODE: read-only
-      WIX_TPV_E2E_REPORT: tpv-preview-summary.json
+      WIX_TPV_E2E_MODE: ${{ inputs.execution_mode }}
+      WIX_TPV_E2E_REPORT: tpv-test-site-summary.json
       PLAYWRIGHT_CHANNEL: msedge
+      WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
+      WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode == 'read-only' && '' || 'YES' }}
+      WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.confirm_qa_test_site && 'YES' || '' }}
+      WIX_TPV_SHARED_COLLECTIONS_CONFIRMED: ${{ inputs.confirm_shared_collections && 'YES' || '' }}
+      WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.confirm_external_effects_guarded && 'YES' || '' }}
+      WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.confirm_automations_guarded && 'YES' || '' }}
+      WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: ${{ inputs.confirm_no_customer_notifications && 'YES' || '' }}
+      WIX_TPV_FICTITIOUS_TRANSACTIONS: ${{ inputs.confirm_fictitious_transactions && 'YES' || '' }}
+      WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.confirm_test_customer && 'YES' || '' }}
 
     steps:
       - name: Checkout tested commit
@@ -81,10 +139,8 @@ jobs:
         env:
           WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
           WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/tpv?rc=test-site' }}
-          WIX_TPV_E2E_MODE: read-only
         run: |
           set -euo pipefail
-          test "$WIX_TPV_E2E_MODE" = "read-only"
           case "$WIX_PREVIEW_URL" in
             https://www.marianmadrid.es/tpv\?rc=test-site|https://www.marianmadrid.es/tpv\?*) ;;
             *) echo "TEST_SITE_RUNTIME_BLOCKED: unexpected Wix Test Site target." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
@@ -109,11 +165,9 @@ jobs:
         shell: bash
         env:
           WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}
-          WIX_TPV_E2E_MODE: read-only
           WIX_TPV_NON_STAFF_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-preview/non-staff-storage-state.json
         run: |
           set -euo pipefail
-          test "$WIX_TPV_E2E_MODE" = "read-only"
           raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"
           if [ -z "$raw" ]; then
             echo "QA001_MEMBER_SESSION=NOT_CONFIGURED — QA-001 will fail closed"
@@ -142,11 +196,10 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
-      - name: Run authenticated read-only TPV checks against Wix Test Site (shared collections)
+      - name: Run authenticated TPV checks against Wix Test Site (shared collections)
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
-          test "$WIX_TPV_E2E_MODE" = "read-only"
           test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-published-site-tpv-e2e.mjs
@@ -159,23 +212,28 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: tpv-preview-summary-${{ github.run_id }}
-          path: tpv-preview-summary.json
+          name: tpv-test-site-summary-${{ github.run_id }}
+          path: tpv-test-site-summary.json
           if-no-files-found: warn
           retention-days: 7
 
       - name: Publish Test Site summary
         if: always()
         run: |
-          if [ -s tpv-preview-summary.json ]; then
+          if [ -s tpv-test-site-summary.json ]; then
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
-          const report = JSON.parse(await readFile("tpv-preview-summary.json", "utf8"));
-          console.log("## Wix Test Site — authenticated TPV read-only");
+          const report = JSON.parse(await readFile("tpv-test-site-summary.json", "utf8"));
+          console.log("## Wix Test Site — authenticated TPV QA");
           console.log("- Target: " + report.runtimeTarget);
+          console.log("- Mode: " + report.executionMode);
           console.log("- Result: " + report.result);
           console.log("- HTTP: " + report.tpvPageHttpStatus);
-          console.log("- Business writes: " + report.businessWebMethodsInvoked);
+          console.log("- Business WebMethods: " + report.businessWebMethodsInvoked);
+          console.log("- Payments invoked: " + report.paymentsInvoked);
+          console.log("- Manual offline payments: " + report.manualOfflinePaymentsInvoked);
+          console.log("- External payments invoked: " + report.externalPaymentsInvoked);
+          console.log("- Ticket Z invoked: " + report.ticketZInvoked);
           console.log("- Data plane: " + report.dataEnvironment);
           console.log("- Safe annotation: " + report.safeQaAnnotation?.markerFormat + "; writesEnabled=" + report.safeQaAnnotation?.writesEnabled);
           console.log("- QA-001 non-staff backend denial: executed=" + report.qa001.executed + "; passed=" + report.qa001.passed + "; outcome=" + report.qa001.outcome + "; FORBIDDEN=" + (report.qa001.forbidden === true) + "; requiresReconciliation=" + report.qa001.requiresReconciliation);
