@@ -869,13 +869,13 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
         source("tpv/tpvRepository.js"),
         source("qaRecordMarker.js"),
     ]);
-    assert.match(sales, /ensureQaRecordMarker\(input\?\.recordMarker/);
+    assert.match(sales, /const recordMarker = input\?\.recordMarker\s*\?\s*ensureQaRecordMarker[\s\S]*?: "";/);
     assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, recordMarker/);
     assert.match(repository, /ensureQaRecordMarker/);
-    assert.match(repository, /record\.recordMarker = recordMarker/);
-    assert.match(repository, /recordMarker: String\(record\.recordMarker/);
+    assert.match(repository, /const markerCandidate = record\.recordMarker[\s\S]*?const recordMarker = markerCandidate\s*\?\s*ensureQaRecordMarker[\s\S]*?: "";/);
+    assert.match(repository, /if \(recordMarker\) record\.recordMarker = recordMarker/);
     assert.match(repository, /operationDescription: withPruebaPrefix\([\s\S]*?record\.recordMarker/);
-    assert.match(repository, /ensureQaRecordMarker\(\s*payload\.recordMarker/);
+    assert.match(repository, /const markerCandidate = payload\.recordMarker[\s\S]*?markerCandidate\s*\?\s*ensureQaRecordMarker[\s\S]*?: "";/);
     assert.match(repository, /payload:\s*\{\s*\.\.\.markedPayload/);
     assert.doesNotMatch(repository.slice(repository.indexOf("export async function appendTpvAudit")), /_id: eventId,\s*recordMarker,/);
     assert.match(marker, /export function createQaRecordMarker/);
