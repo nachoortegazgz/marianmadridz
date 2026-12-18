@@ -25,8 +25,6 @@ CI offline no demuestra sincronización Wix Editor, Runtime ni persistencia E2E.
 | `RAW_SOURCE_CAPTURE_MODE` | Retirado |
 | `EXTERNAL_INTEGRATION_READ_ONLY` | Retirado |
 | `rawCaptureWindow.web.js` | Retirado |
-| `GRAPH_QA_DELIVERY_ENABLED` | Gate retirado por PR #1476; no vigente |
-| `EXPORT_TARGET_MODE` | Gate retirado por PR #1476; no vigente |
 | `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY` | `true` |
 | `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED` | `false` |
 | `AEAT_TPV_FISCAL_WRITES_ENABLED` | `false` |
