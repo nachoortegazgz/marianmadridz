@@ -3593,10 +3593,7 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
         eventType,
         traceId,
         handler: async () => {
-            // Capture is attempted inside the durable event claim. A transport
-            // failure is collected while the idempotent business handler completes;
-            // in an explicitly authorized QA capture window, the claim is then
-            // released as retryable so Wix redelivery can finish the RAW reservation.
+            // RAW capture is best-effort and must never block the business event.
             const CAPTURE_SUCCESS_STATUSES = new Set([
                 "CAPTURED_LOCAL",
                 "DELIVERED",
@@ -3604,13 +3601,6 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                 "QUEUED_OFFLINE",
                 "DELIVERED_RECEIPT_UNCONFIRMED",
             ]);
-            const CAPTURE_NON_RETRYABLE_CODES = new Set([
-                "RAW_CAPTURE_DISABLED",
-                "RAW_ENVIRONMENT_UNVERIFIED",
-                "RAW_BOOKING_SOURCE_METADATA_INVALID",
-                "RAW_BOOKING_EVENT_TYPE_UNSUPPORTED",
-            ]);
-            const rawCaptureFailures = [];
             const captureNonBlocking = async (captureType, capture) => {
                 let captureResult;
                 try {
@@ -3619,7 +3609,6 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                     const errorCode = /^[A-Z0-9_]{1,100}$/.test(String(error?.code || ""))
                         ? String(error.code)
                         : "RAW_SOURCE_CAPTURE_FAILED";
-                    rawCaptureFailures.push({ captureType, errorCode });
                     log.warn("RAW_SOURCE_EVENT_CAPTURE_NON_BLOCKING_ERROR", {
                         captureType,
                         traceId,
@@ -3631,16 +3620,12 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                 const outcomes = Array.isArray(captureResult) ? captureResult : [captureResult];
                 const failed = outcomes.find((outcome) => {
                     if (!outcome || typeof outcome !== "object") return true;
-                    if (outcome.status === "NOT_QUEUED") {
-                        return !CAPTURE_NON_RETRYABLE_CODES.has(String(outcome.errorCode || ""));
-                    }
                     return !CAPTURE_SUCCESS_STATUSES.has(outcome.status);
                 });
                 if (failed) {
                     const errorCode = /^[A-Z0-9_]{1,100}$/.test(String(failed.errorCode || ""))
                         ? String(failed.errorCode)
                         : "RAW_SOURCE_CAPTURE_RESULT_INVALID";
-                    rawCaptureFailures.push({ captureType, errorCode });
                     log.warn("RAW_SOURCE_EVENT_CAPTURE_NON_BLOCKING_ERROR", {
                         captureType,
                         traceId,
@@ -3712,16 +3697,6 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
                 });
             }
 
-            // The business transition has already run and its own writes are
-            // idempotent. Do not complete the event claim when RAW capture fails:
-            // Wix can redeliver and the outbox key prevents duplicates.
-            const shouldRetryRawCapture = rawCaptureFailures.length > 0;
-            if (shouldRetryRawCapture) {
-                const failure = new Error("RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED");
-                failure.code = "RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED";
-                failure.details = { failures: rawCaptureFailures.slice(0, 5) };
-                throw failure;
-            }
             return result;
         },
     });
