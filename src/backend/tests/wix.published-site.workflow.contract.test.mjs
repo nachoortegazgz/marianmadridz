@@ -12,26 +12,11 @@ test("published-site smoke is manual-only, anonymous and read-only", async () =>
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_TARGET: published/);
-    assert.match(workflow, /execution_mode:/);
-    assert.match(workflow, /default: read-only/);
-    assert.match(workflow, /- session-open/);
-    assert.match(workflow, /- e2e/);
-    assert.match(workflow, /WIX_TPV_E2E_MODE: \\$\\{\\{ inputs\\.execution_mode \\}\\}/);
-    assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
-    for (const input of [
-        "confirm_qa_test_site", "confirm_shared_collections",
-        "confirm_external_effects_guarded", "confirm_automations_guarded",
-        "confirm_no_customer_notifications", "confirm_fictitious_transactions",
-    ]) {
-        assert.match(workflow, new RegExp(input + ":"));
-        assert.match(workflow, new RegExp(input + ":[\\s\\S]*?default: false"));
-    }
-    assert.match(workflow, /WIX_TPV_TEST_CUSTOMER_CONFIRMED:/);
-    assert.match(workflow, /WIX_TPV_OPENING_CASH:/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /WIX_STORAGE_STATE_PATH: ""/);
     assert.match(workflow, /Enforce anonymous read-only published target/);
     assert.match(workflow, /test "\$WIX_TPV_TARGET" = "published"/);
-    assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\\|session-open\\|e2e/);
+    assert.match(workflow, /test "\$WIX_TPV_E2E_MODE" = "read-only"/);
     assert.match(workflow, /test -z "\$\{WIX_STORAGE_STATE_PATH:-\}"/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
     assert.match(workflow, /^  workflow_dispatch:/m);
@@ -59,7 +44,22 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
     assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \|\| 'https:\/\/www\.marianmadrid\.es\/tpv\?rc=test-site' \}\}/);
-    assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
+    assert.match(workflow, /execution_mode:/);
+    assert.match(workflow, /default: read-only/);
+    assert.match(workflow, /- session-open/);
+    assert.match(workflow, /- e2e/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: \\$\\{\\{ inputs\\.execution_mode \\}\\}/);
+    assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
+    for (const input of [
+        "confirm_qa_test_site", "confirm_shared_collections",
+        "confirm_external_effects_guarded", "confirm_automations_guarded",
+        "confirm_no_customer_notifications", "confirm_fictitious_transactions",
+    ]) {
+        assert.match(workflow, new RegExp(input + ":"));
+        assert.match(workflow, new RegExp(input + ":[\\s\\S]*?default: false"));
+    }
+    assert.match(workflow, /WIX_TPV_TEST_CUSTOMER_CONFIRMED:/);
+    assert.match(workflow, /WIX_TPV_OPENING_CASH:/);
     assert.match(workflow, /shared collections/);
     assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
     assert.match(workflow, /wix login --api-key "\$CLI_API_KEY"/);
@@ -83,7 +83,7 @@ test("TPV Preview secret validation runs in a step, never in job-level condition
     const jobHeader = jobHeaderEnd >= 0 ? jobsSection.slice(0, jobHeaderEnd) : jobsSection;
     assert.doesNotMatch(jobHeader, /\bif:.*secrets\./);
     assert.match(workflow, /- name: Validate and materialize private Test Site storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
-    assert.match(workflow, /test "\$WIX_TPV_E2E_MODE" = "read-only"/);
+    assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\|session-open\|e2e/);
     assert.match(workflow, /TEST_SITE_RUNTIME_BLOCKED: unexpected Wix Test Site target/);
     assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured/);
 });
