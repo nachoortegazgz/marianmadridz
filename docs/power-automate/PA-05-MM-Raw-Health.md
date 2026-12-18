@@ -44,3 +44,10 @@ Created in solution `MM_RawSource_Integration`; flow ID `8634131e-c739-ced0-7ef6
 - No run has been triggered. This is not a time-windowed or production health monitor; pagination/truncation beyond 500 is not yet handled.
 
 Read-only OData query verification on 2026-12-18: `ObservationStatus eq 'ERROR'` returned 0 Events rows; `Status eq 'OPEN'` returned the existing single SIM DeadLetter row. Therefore the next manual PA-05 snapshot should report ERROR from the open simulated dead-letter; this is a simulation baseline, not a production incident. No row was created or changed.
+
+
+## QA runtime test — 2026-12-18
+
+The write action was changed to a mandatory QA namespace for this test: Title `QA-PA05 health snapshot`; HealthKey prefix `QA-PA05:`. Manual run ID: `08584039966144063934723146740CU15`. The flow was stopped immediately after invocation (stop API returned `currentState=Stopped`).
+
+Graph read-back from the canonical `MM_IntegrationHealth` list confirmed new item ID 2 with HealthStatus `ERROR`, ObservedCount=1, ErrorCount=0 and OpenDeadLetterCount=1. The single OPEN DeadLetter is the preserved SIM baseline, not a production incident. Existing SIM Health item ID 1 was unchanged. This verifies the manual trigger → SharePoint reads → QA Health write → Graph read-back path. FlowStudio quota was exhausted before run terminal status/final state could be fetched; recheck both when access is restored.
