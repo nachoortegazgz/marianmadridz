@@ -71,6 +71,8 @@ El modo read-only no debe llamar `SESSION_OPEN`, ventas, cobros, refunds, Ticket
 El runner admite `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlos, verificar el aislamiento de efectos externos y el read-back; Test Site comparte colecciones con Published. En `workflow_dispatch`, `execution_mode` permanece en `read-only` por defecto; el modo de escritura requiere seleccionar `e2e` y marcar todas las confirmaciones. `opening_cash` es obligatorio para `e2e`. `e2e` exige además los secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; si faltan, el runner se detiene antes de crear ventas.
 
 Requisitos acumulativos:
+- `WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES`
+- `WIX_TPV_QA_WINDOW_RESERVED=YES` — no debe haber operaciones de caja reales durante la prueba; si E2E falla, verificar y cerrar manualmente la sesión QA antes de reanudar.
 - `WIX_TPV_E2E_ALLOW_WRITES=YES`
 - `WIX_TPV_QA_SITE_CONFIRMED=YES`
 - `WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES`
@@ -82,7 +84,7 @@ Requisitos acumulativos:
 
 `e2e` abre y cierra una sesión sintética, ejecuta ventas, pagos manuales/offline, replays idempotentes, devoluciones, exportación y cierre Z. No invoca PSP externo; el runner debe seguir registrando `externalPaymentsInvoked=false`. La prueba genera marcadores `QA-AAAAMMDD-XXXXXXX`; los marcadores históricos `PRUEBA-` siguen siendo reconocibles para clasificar registros antiguos.
 
-El workflow permite seleccionar estos modos solo desde `workflow_dispatch`; el valor por defecto sigue siendo `read-only`. No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E en Test Site afectan a las colecciones compartidas con Published. El gate `WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES` reconoce explícitamente ese hecho; no proporciona aislamiento ni sustituye la verificación de efectos externos. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
+El workflow permite seleccionar estos modos solo desde `workflow_dispatch`; el valor por defecto sigue siendo `read-only`. No ejecutar estos modos desde PR ni contra LIVE. Las escrituras E2E en Test Site afectan a las colecciones compartidas con Published. El modo parcial que dejaba una sesión abierta se eliminó; si el E2E falla antes de Ticket Z, el runner solo inspecciona la sesión y exige cierre manual antes de permitir operaciones reales. El gate `WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES` reconoce explícitamente ese hecho; no proporciona aislamiento ni sustituye la verificación de efectos externos. No habilitar los flags por inferencia: deben reflejar comprobaciones efectivas de automations, notificaciones, gateway y AEAT.
 
 ## 5. Interpretación de resultados
 
