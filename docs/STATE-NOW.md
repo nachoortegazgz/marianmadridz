@@ -18,7 +18,7 @@ CI SUCCESS no acredita Wix Runtime, publicación ni persistencia real.
 
 ## Modelo físico de caja
 
-- El TPV utiliza la misma colección física `MovimientosCaja` como ledger de movimientos y proyecciones; no hay dos colecciones físicas ni una caja unificada alternativa.
+- El TPV utiliza la misma colección física `MovimientosCaja` como ledger de movimientos y proyecciones; No hay dos colecciones físicas ni una caja unificada.
 - La identidad de la sesión y su proyección canónica se mantienen en `CajaActual` y `conceptOperations.tpvRuntime`.
 
 ## Estado de código tras PR #1476
