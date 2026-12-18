@@ -22,8 +22,7 @@ import { TPV_COLLECTIONS, TPV_EVENT_MOVEMENT_TYPES, TPV_LEGACY_EVENT_MOVEMENT_TY
 import { findPendingTpvRefunds } from "backend/tpv/tpvRefundCore";
 import { logger } from "backend/logger";
 import { createPersistedTpvProjectionError } from "backend/tpv/tpvMovementContracts";
-import { assertTpvSessionLockOwnership } from "backend/tpv/tpvSessionLockCore";
-import { createTpvCajaProjectionLockReleaseError } from "backend/tpv/tpvCajaProjectionLockCore";
+import { assertTpvSessionLockOwnership, createTpvCajaProjectionLockReleaseError } from "backend/tpv/tpvLockCore";
 import { buildCanonicalSyntheticLegacyCajaProjection, buildCanonicalUnverifiedCajaProjection, buildCanonicalTpvCajaBootstrap, isLegacyUnverifiedCajaActualReconciliable, isSyntheticLegacyCajaActualMigratable } from "backend/tpv/tpvCajaReconciliationCore";
 import {
 

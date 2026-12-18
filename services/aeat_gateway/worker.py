@@ -253,6 +253,8 @@ def _run_job(row):
     return _summarize_consultation(response_xml, original_xml)
 
 def run_forever():
+    if os.environ.get("AEAT_EXTERNAL_COMMUNICATIONS_ENABLED", "false").lower() != "true":
+        raise RuntimeError("AEAT_EXTERNAL_COMMUNICATIONS_DISABLED")
     if os.environ.get("AEAT_GATEWAY_ENVIRONMENT") != "TEST_EXTERNAL":
         raise RuntimeError("AEAT_GATEWAY_ENVIRONMENT_MUST_BE_TEST_EXTERNAL")
     fernet_from_secret(os.environ["PAYLOAD_FERNET_KEY"])

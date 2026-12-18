@@ -5,11 +5,18 @@ import { acquireAeatFiscalLedgerLock, assertAeatFiscalLedgerLock, releaseAeatFis
 import { AEAT_SCHEMA_SET_VERSION, AEAT_SCHEMA_BUNDLE_SHA256 } from "backend/aeatSchemaRegistry";
 import { logger } from "backend/logger";
 import { getSecretValue } from "backend/secretAccess";
+import { AEAT_EXTERNAL_COMMUNICATIONS_ENABLED } from "backend/internalConfig";
 
 const LEDGER = "AeatFiscalLedger";
 const OUTBOX = "AeatFiscalOutbox";
 const KEY_ID = "wix-test";
 const log = logger;
+
+function assertAeatExternalCommunicationsEnabled() {
+    if (AEAT_EXTERNAL_COMMUNICATIONS_ENABLED !== true) {
+        throw new Error("AEAT_EXTERNAL_COMMUNICATIONS_DISABLED");
+    }
+}
 
 function trace(value) {
     return /^[A-Za-z0-9_-]{8,80}$/.test(String(value || ""))
@@ -66,6 +73,7 @@ async function gatewayConfig() {
     return { baseUrl, secret: Buffer.from(secret, "utf8") };
 }
 async function gatewayRequest(method, path, body, traceId) {
+    assertAeatExternalCommunicationsEnabled();
     const config = await gatewayConfig();
     const bodyText = body === undefined ? "" : JSON.stringify(body);
     const timestamp = String(Math.floor(Date.now() / 1000));
@@ -142,6 +150,7 @@ async function actor(options = {}) {
 export async function submitAeatFiscalRecordInternal(ledgerRecordId, options = {}) {
     const traceId = trace(options?.traceId);
     try {
+        assertAeatExternalCommunicationsEnabled();
         const actorId = await actor(options);
         const prepared = await withLedgerLock(ledgerRecordId, traceId, async ({ ledger, outbox }) => {
             if (!["ALTA", "ANULACION"].includes(ledger.recordType)) throw new Error("AEAT_LEDGER_RECORD_TYPE_INVALID");
@@ -206,6 +215,7 @@ export async function submitAeatFiscalRecordInternal(ledgerRecordId, options = {
 export async function refreshAeatFiscalDeliveryInternal(ledgerRecordId, options = {}) {
     const traceId = trace(options?.traceId);
     try {
+        assertAeatExternalCommunicationsEnabled();
         await actor(options);
         const { outbox } = await readPair(ledgerRecordId);
         const jobId = String(outbox.aeatResponseGatewayJobId || "");
@@ -257,6 +267,7 @@ export async function refreshAeatFiscalDeliveryInternal(ledgerRecordId, options 
 export async function requestAeatConsultaInternal(ledgerRecordId, options = {}) {
     const traceId = trace(options?.traceId);
     try {
+        assertAeatExternalCommunicationsEnabled();
         const actorId = await actor(options);
         const prepared = await withLedgerLock(ledgerRecordId, traceId, async ({ ledger, outbox }) => {
             if (outbox.deliveryStatus !== "TERMINAL_ERROR" || !outbox.aeatResponseGatewayJobId) throw new Error("AEAT_CONSULTA_NOT_ELIGIBLE");
@@ -321,6 +332,7 @@ export async function requestAeatConsultaInternal(ledgerRecordId, options = {}) 
 export async function refreshAeatConsultaInternal(ledgerRecordId, options = {}) {
     const traceId = trace(options?.traceId);
     try {
+        assertAeatExternalCommunicationsEnabled();
         await actor(options);
         const { outbox } = await readPair(ledgerRecordId);
         const jobId = String(outbox.aeatResponseConsultaGatewayJobId || "");
@@ -360,6 +372,7 @@ export async function syncAeatFiscalGatewayInternal(options = {}) {
     const traceId = trace(options?.traceId);
     const result = { ok: true, submitted: 0, refreshed: 0, consultations: 0, pending: 0, failed: 0, errors: [], traceId };
     try {
+        assertAeatExternalCommunicationsEnabled();
         const [toSubmit, toRefresh, toConsult] = await Promise.all([
             queryItems({ dataCollectionId: OUTBOX, filter: { deliveryStatus: { $in: ["PENDING", "RETRYABLE_ERROR"] } }, limit: 25, consistency: CONSISTENCY.STRONG }),
             queryItems({ dataCollectionId: OUTBOX, filter: { deliveryStatus: { $eq: "SENDING" } }, limit: 25, consistency: CONSISTENCY.STRONG }),

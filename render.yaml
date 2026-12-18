@@ -4,6 +4,8 @@
 envVarGroups:
   - name: mm-aeat-gateway-test-common
     envVars:
+      - key: AEAT_EXTERNAL_COMMUNICATIONS_ENABLED
+        value: "false"
       - key: AEAT_GATEWAY_ENVIRONMENT
         value: TEST_EXTERNAL
       - key: PAYLOAD_FERNET_KEY

@@ -28,3 +28,23 @@ test("AEAT gateway WebMethods require Wix Admin and the application admin guard"
 });
 
 // This contract guards the public authorization boundary; the system cron stays internal.
+
+test("AEAT outbound gateway bridge is fail-closed before CMS access or HTTP", async () => {
+    const config = await read("src/backend/internalConfig.js");
+    const bridge = await read("src/backend/aeatGatewayBridge.js");
+    assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED = false/);
+    assert.match(bridge, /function assertAeatExternalCommunicationsEnabled\(\)/);
+    assert.match(bridge, /async function gatewayRequest\([\s\S]*?assertAeatExternalCommunicationsEnabled\(\);[\s\S]*?await fetch\(/);
+    for (const name of [
+        "submitAeatFiscalRecordInternal",
+        "refreshAeatFiscalDeliveryInternal",
+        "requestAeatConsultaInternal",
+        "refreshAeatConsultaInternal",
+        "syncAeatFiscalGatewayInternal",
+    ]) {
+        const start = bridge.indexOf(`export async function ${name}(`);
+        const next = bridge.indexOf("\nexport async function ", start + 1);
+        const block = bridge.slice(start, next < 0 ? undefined : next);
+        assert.ok(block.indexOf("assertAeatExternalCommunicationsEnabled();") >= 0, name + " must stop before side effects");
+    }
+});
