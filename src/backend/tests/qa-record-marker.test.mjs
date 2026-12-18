@@ -52,6 +52,7 @@ test("new QA markers are deterministic per operation and never classify by date"
     assert.notEqual(createQaRecordMarker({ ...operation, idempotencyKey: "TPV-TEST-SALE-0002" }), marker);
     assert.equal(ensureQaRecordMarker(marker, operation), marker);
     assert.equal(isQaMarker(marker), true);
+    assert.equal(hasPruebaMarker({ recordMarker: marker }), true);
     assert.throws(() => ensureQaRecordMarker("PRUEBA-20261218-00A1B2C", operation), /QA_RECORD_MARKER_INVALID/);
     assert.throws(() => createQaRecordMarker({ sessionId: operation.sessionId }), /QA_RECORD_MARKER_IDEMPOTENCY_KEY_REQUIRED/);
 });
