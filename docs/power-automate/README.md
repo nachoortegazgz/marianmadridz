@@ -1,61 +1,55 @@
-# Power Automate — cinco flujos nuevos (blueprints manuales)
+# Power Automate — Capa Externa PA-01..PA-05
 
-**Fecha:** 2026-12-17  
-**Estado:** especificaciones de construcción manual; no son exports ZIP ni flujos desplegados.  
-**Entorno objetivo:** `marianmadrid (default)`, `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`.  
-**Sitio:** `/sites/MarianMadridCumplimiento`  
-**Biblioteca:** `MarianMadrid_RegistroFiscal`.
+**Corte:** 2026-12-18 · **Entorno:** `marianmadrid (default)` · **Solución:** crear y mantener en estado **OFF**.  
+**Licencia objetivo:** 0 € incremental con conectores estándar SharePoint + Child Flows.  
+**Release:** **NO-GO**.
 
-## Importante: orden de construcción
+## Estado físico confirmado
 
-El repositorio no puede fabricar un paquete de solución válido sin los IDs reales de conexión y los recursos que aún no existen en el tenant. Estos archivos son guías reproducibles, con nombres, triggers, acciones, condiciones, expresiones, columnas y pruebas. Crear cada flujo manualmente siguiendo su archivo; no importar estos Markdown como si fueran una solución.
+- Las listas `MM_IntegrationEvents`, `MM_IntegrationReconciliation`, `MM_IntegrationDeadLetter` y `MM_IntegrationHealth` están creadas en `MarianMadridCumplimiento`, alineadas 1:1 con [SCHEMAS.md](SCHEMAS.md), con cuatro índices únicos y herencia de permisos rota.
+- Todos los flujos antiguos fueron eliminados. No restaurarlos.
+- Los flujos nuevos PA-01..PA-05 se deben construir dentro de una Solución y guardar OFF. La existencia de las listas no autoriza activar flujos.
 
-**No crear/activar todavía PA-01..PA-05** hasta completar los prerequisitos siguientes.
+## Orden de construcción
 
-## Prerequisitos bloqueantes
+| Orden | Flujo | Papel | Estado de salida |
+|---:|---|---|---|
+| 1 | PA-04 — MM-Raw-DeadLetter | Child Flow | OFF |
+| 2 | PA-03 — MM-Raw-Document-Verify | Child Flow | OFF |
+| 3 | PA-01 — MM-Raw-Ingest-Monitor | Observación de archivos | OFF |
+| 4 | PA-02 — MM-Raw-Reconcile | Observación SharePoint / conciliación | OFF |
+| 5 | PA-05 — MM-Raw-Health | Salud agregada | OFF |
 
-1. Crear y validar cuatro listas SharePoint en el sitio indicado, fuera de las carpetas fuente:
-   - `MM_IntegrationEvents`
-   - `MM_IntegrationReconciliation`
-   - `MM_IntegrationDeadLetter`
-   - `MM_IntegrationHealth`
-2. Aplicar esquema de columnas descrito en `SCHEMAS.md`; activar unicidad donde se indique y comprobar permisos.
-3. Confirmar que el conector SharePoint de Power Automate usa el sitio y la biblioteca canónicos.
-4. Mantener todos los flujos apagados hasta completar pruebas.
-5. PA-02 no podrá conciliar con Wix Outbox hasta que exista un endpoint Wix autenticado GET-only, versionado y paginado. Hasta entonces el resultado debe ser `SHAREPOINT_OBSERVATION_ONLY`.
-6. PA-03 no puede afirmar verificación SHA-256 sin un checksum fiable y evidencia read-back producidos por el writer Wix. Si faltan, registrar `HASH_NOT_VERIFIABLE`.
+Construir con conectores estándar gratuitos **SharePoint** y **Child Flows**. Mantener permisos mínimos y no copiar payloads RAW, PII ni secretos a listas o run history.
 
-## Invariantes de seguridad
+## Licenciamiento PA-02 — decisión 0 €
 
-- Wix backend → Microsoft Graph sigue siendo el único writer de archivos RAW.
-- Power Automate solo observa la biblioteca y escribe en las cuatro listas técnicas aprobadas.
-- Prohibido crear, actualizar, mover, renombrar o eliminar archivos/carpetas de la biblioteca.
-- No escribir en Wix CMS, TPV, AEAT, caja, laboral ni sistemas comerciales.
-- No descargar ni copiar payloads RAW a listas o run history.
-- No registrar NIF, nombres, emails, teléfonos, tokens, secretos ni contenido documental.
-- Rechazar `_QA_SINTETICO`, bibliotecas distintas, rutas no allowlisted y particiones mensuales no verificadas.
-- No crear automáticamente carpetas año/mes.
-- Gates vigentes: `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, escritores comerciales/fiscales/laborales deshabilitados, `RELEASE: NO-GO`.
+La acción/conector **HTTP requiere Power Automate Premium**. Por tanto, en **Business Standard + Power Automate Free**:
 
-## Los cinco diseños
+- PA-02 opera exclusivamente en `SHAREPOINT_OBSERVATION_ONLY`.
+- No configurar HTTP, no llamar al endpoint Wix desde el flujo y no declarar `MATCHED` con evidencia no disponible.
+- La conciliación real Wix ↔ SharePoint a **0 €** se ejecuta con `verifyRawSourceParity` desde **Zona Marian**, mediante el WebMethod de lectura/paridad.
 
-| Flujo | Especificación | Tipo |
-|---|---|---|
-| PA-01 `MM-Raw-Ingest-Monitor` | [PA-01](PA-01-MM-Raw-Ingest-Monitor.md) | Automático, archivo creado |
-| PA-02 `MM-Raw-Reconcile` | [PA-02](PA-02-MM-Raw-Reconcile.md) | Instantáneo/manual |
-| PA-03 `MM-Raw-Document-Verify` | [PA-03](PA-03-MM-Raw-Document-Verify.md) | Instantáneo, child flow |
-| PA-04 `MM-Raw-DeadLetter` | [PA-04](PA-04-MM-Raw-DeadLetter.md) | Instantáneo, child flow |
-| PA-05 `MM-Raw-Health` | [PA-05](PA-05-MM-Raw-Health.md) | Instantáneo/manual |
+No adquirir Premium para este MVP ni sustituir HTTP por conectores no aprobados.
 
-## Orden recomendado de creación
+## PA-02 — endpoint Wix
 
-1. Crear listas desde `SCHEMAS.md`.
-2. Crear PA-04 y PA-03 como flujos secundarios, sin activar.
-3. Crear PA-01 con la acción de registro a lista y rutas allowlisted.
-4. Crear PA-02 en modo observación SharePoint-only.
-5. Crear PA-05 manual.
-6. Ejecutar las pruebas negativas y positivas de cada especificación.
-7. Guardar capturas/export de cada flow y documentar Flow ID, owner, connection references y resultado.
-8. Activar solo tras aprobación explícita y revisión de permisos mínimos.
+`src/backend/http-functions.js::get_rawSourceReconcile` está **IMPLEMENTADO EN main** (`6bf1a51c02f5b1d514218177544d2e7a7584455f`). La única preparación pendiente para probarlo es cargar `MM_RAW_RECONCILE_API_TOKEN` en Wix Secrets Manager y ejecutar las pruebas autenticadas en Test Site. El endpoint es GET-only, versionado, paginado y minimiza la respuesta; no expone payload ni PII.
 
-**Plan de Whenever:** la cuenta vinculada consultada tiene plan Free con máximo de un workflow activo; este límite pertenece a Whenever y no afecta a los cinco flujos de Power Automate descritos aquí.
+La implementación en main no acredita sincronización del editor ni aceptación Runtime. Hasta el test autenticado, PA-02 conserva `SHAREPOINT_OBSERVATION_ONLY`.
+
+## Gates antes de activar
+
+- [x] Cuatro listas creadas, alineadas 1:1 con SCHEMAS.
+- [x] Cuatro índices únicos configurados.
+- [x] Herencia de permisos rota en las cuatro listas.
+- [x] Flujos antiguos eliminados.
+- [ ] Crear/revisar PA-04 → PA-03 → PA-01 → PA-02 → PA-05 dentro de Solución; mantener OFF.
+- [ ] Validar conexiones, propietarios, triggers, rutas allowlisted, concurrencia, retries y permisos mínimos.
+- [ ] Cargar `MM_RAW_RECONCILE_API_TOKEN` y probar `get_rawSourceReconcile` en Test Site.
+- [ ] Verificar la conciliación real desde Zona Marian con `verifyRawSourceParity`.
+- [ ] Activar solo tras aprobación expresa y evidencia por flujo.
+
+## Invariantes
+
+SharePoint observa y registra metadatos técnicos. No modifica ni elimina documentos RAW. Wix/Graph es el transporte de archivos. Sin Premium, PA-02 no hace HTTP. **RELEASE: NO-GO**.
