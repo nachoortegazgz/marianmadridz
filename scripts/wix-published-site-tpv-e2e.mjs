@@ -157,6 +157,7 @@ const report = {
     recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
+    tpvPageIdentity: "NOT_VERIFIED",
     runtimeHost: null,
     tpvPageHost: null,
     authenticatedBrowser: false,
@@ -284,7 +285,9 @@ async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
             try {
                 const url = new URL(element.src);
                 src = url.origin + url.pathname;
-            } catch (_) {}
+            } catch (_) {
+                src = null;
+            }
             return {
                 title: element.title || null,
                 name: element.name || null,
@@ -600,8 +603,8 @@ async function runQa001NonStaff(browserInstance) {
         const qaFrame = await waitForTpvFrame(qaPage, 15000);
         await qaFrame.waitForFunction(() => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object", null, { timeout: 30000 });
         // MM_CONTEXT intentionally carries no authorization role. The Preview
-        // storage state is the isolated site-member credential; Permissions.SiteMember
-        // plus the backend's exact FORBIDDEN response proves the staff guard ran.
+        // storage state is the Wix member credential; the TPV transport is public,
+        // and the backend staff-collaborator guard must return exact FORBIDDEN.
         const qaRuntimeContext = await qaFrame.evaluate(() => window.__tpvE2eContext || null);
         assert.ok(qaRuntimeContext && typeof qaRuntimeContext === "object", "QA001_MEMBER_CONTEXT_NOT_RESOLVED");
         const envelope = await invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000);
@@ -728,6 +731,7 @@ async function run() {
             { timeout: 15000 }
         );
     }
+    report.tpvPageIdentity = "WIX_TPV_WIDGET";
     report.runtimeContext = await frame.evaluate(() => {
         const context = window.__tpvE2eContext || {};
         const data = context.data || {};
@@ -842,6 +846,7 @@ async function run() {
         assert.equal(report.qa001.executed, true, "QA001_NOT_EXECUTED");
         assert.equal(report.qa001.passed, true, "QA001_BACKEND_FORBIDDEN_NOT_PROVEN");
 
+        assert.equal(report.tpvPageIdentity, "WIX_TPV_WIDGET", "TPV_PAGE_NOT_RENDERED");
         report.result = "PASS";
         report.completedPhase = phase;
         const invokedMethods = report.operations.map((operation) => operation.name);
