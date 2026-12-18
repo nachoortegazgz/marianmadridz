@@ -53,7 +53,7 @@ export function hasPruebaMarker(value) {
     }
 
     return [
-        value.lineItems, value.items, value.payloadFiscal, value.references,
+        value.lineas, value.lineItems, value.items, value.payload, value.payloadFiscal, value.references,
     ].some((entry) => {
         if (Array.isArray(entry)) return entry.some(hasPruebaMarker);
         return entry && typeof entry === "object" ? hasPruebaMarker(entry) : false;
