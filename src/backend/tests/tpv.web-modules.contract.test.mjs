@@ -1,6 +1,6 @@
 import test from "node:test";
 import { buildQuarterlyRegistryPackage, classifyExportRows, C3_EXPORT_PRODUCTION_SCHEMA_VERSION } from "../exports/exportContract.js";
-import { withPruebaPrefix } from "../qaRecordMarker.js";
+import { ensureQaRecordMarker, withPruebaPrefix } from "../qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -849,6 +849,17 @@ test("C3 production schema classification is approval-gated and rejects syntheti
     assert.equal(C3_EXPORT_PRODUCTION_SCHEMA_VERSION, "2.0.0");
 });
 
+test("new TPV writes accept only QA markers and reject historical PRUEBA markers", () => {
+    const options = { idempotencyKey: "sale-qa-marker-contract", sessionId: "20261219" };
+    const generated = ensureQaRecordMarker("", options);
+    assert.match(generated, /^QA-20261219-[A-Z0-9]{7}$/);
+    assert.equal(ensureQaRecordMarker(generated, options), generated);
+    assert.throws(
+        () => ensureQaRecordMarker("PRUEBA-20261219-00A1B2C", options),
+        /QA_RECORD_MARKER_INVALID/
+    );
+});
+
 test("marker prefix helper preserves explicit input and historical PRUEBA classification", () => {
     const marker = "QA-20261204-00A1B2C";
     assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
@@ -881,6 +892,7 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
     }
     assert.ok(repository.includes("markerCandidate || createQaRecordMarker(markerOptions)"));
     assert.ok(repository.includes("record.recordMarker = recordMarker;"));
+    assert.match(repository, /const VOLATILE_FIELDS = new Set\\(\\[[\\s\\S]*?"recordMarker"/);
     assert.ok(repository.includes("const markedPayload = { ...payload, recordMarker };"));
     assert.ok(repository.includes("...markedPayload,"));
     assert.ok(!repository.slice(repository.indexOf("export async function appendTpvAudit")).includes("_id: eventId,\n        recordMarker,"));
