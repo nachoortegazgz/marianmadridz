@@ -683,6 +683,10 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
 }
 
 
+function getSaleRecordMarker(record) {
+    return getPruebaMarker(record?.lineas?.[0]?.concepto || "");
+}
+
 async function appendSaleAudit(record, traceId) {
     return appendTpvAudit({
         idempotencyKey: record._id + ":SALE_AUDIT",
@@ -693,6 +697,7 @@ async function appendSaleAudit(record, traceId) {
         traceId: record.traceId || traceId,
         payload: {
             sessionId: record.sessionId,
+            recordMarker: getSaleRecordMarker(record),
             subtotalNeto: record.subtotalNeto,
             impuestosTotal: record.impuestosTotal,
             totalVenta: record.totalVenta,
@@ -716,6 +721,7 @@ async function appendSaleOrderAudit(record, traceId) {
         traceId: record.traceId || traceId,
         payload: {
             sessionId: record.sessionId,
+            recordMarker: getSaleRecordMarker(record),
             orderId: record.orderId,
             externalOrderId: record._id,
             orderStatus: "APPROVED",
@@ -743,6 +749,7 @@ async function appendSalePaymentAudit(record, traceId) {
             traceId: record.traceId || traceId,
             payload: {
                 sessionId: record.sessionId,
+            recordMarker: getSaleRecordMarker(record),
                 orderId: record.orderId,
                 paymentIntentId,
                 paymentId: payment.paymentId,
@@ -786,6 +793,7 @@ async function appendSaleCancellationAudit(record, order, traceId, actorId) {
         traceId: record.traceId || traceId,
         payload: {
             sessionId: record.sessionId,
+            recordMarker: getSaleRecordMarker(record),
             orderId: order.orderId,
             orderStatus: order.status,
             paymentStatus: order.paymentStatus,
