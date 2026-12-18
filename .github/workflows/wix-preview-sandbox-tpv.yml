@@ -170,6 +170,7 @@ jobs:
           NODE
 
       - name: Validate and materialize optional non-staff MEMBER storage state
+        if: inputs.execution_mode == 'read-only'
         shell: bash
         env:
           WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}
