@@ -47,3 +47,8 @@ Created in solution `MM_RawSource_Integration`; flow ID `28f4d409-9c3b-4db6-1ab0
 - Returns `HASH_NOT_VERIFIABLE` after a successful metadata read; invalid route returns `REJECTED`.
 - Uses standard SharePoint solution reference `new_sharedsharepointonline_71791`. No run has been triggered.
 - **Not certified:** approved file-size and extension limits are not present in the source contract and are not enforced. The route expression and real trigger-to-child-flow contract still require runtime tests before activation.
+
+
+## Negative-path runtime test — 2026-12-18
+
+Temporarily started only for a safe invalid-route test. Input used an invalid DriveId/path and synthetic ObservationKey `QA-PA03-INVALID-ROUTE`; response was HTTP 200, `Result=REJECTED`, `ErrorCode=DOCUMENT_ROUTE_NOT_ALLOWED`, `FileExists=false`. The SharePoint metadata action was not entered. Flow was immediately stopped; live state read-back is **Stopped**. Valid-route runtime test remains pending a real QA file/metadata fixture.
