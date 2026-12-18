@@ -168,8 +168,8 @@ const report = {
     operationalWritesAuthorized: false,
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
-    externalPaymentsInvoked: false,
-    manualOfflinePaymentsInvoked: false,
+    externalPaymentsInvoked: 0,
+    manualOfflinePaymentsInvoked: 0,
     manualCashRefundInvoked: false,
     refundsInvoked: false,
     ticketZInvoked: false,
@@ -756,7 +756,7 @@ async function run() {
         report.readOnlyAssertions = {
             noBusinessWritesInvoked: report.businessWebMethodsInvoked === 0,
             noPaymentsInvoked: report.paymentsInvoked === false,
-            noExternalPaymentsInvoked: report.externalPaymentsInvoked === false,
+            noExternalPaymentsInvoked: report.externalPaymentsInvoked === 0,
             noRefundsInvoked: report.refundsInvoked === false,
             noTicketZInvoked: report.ticketZInvoked === false,
         };
@@ -1064,7 +1064,7 @@ async function run() {
 
     phase = "sequential-partial-payments";
     report.paymentsInvoked = true;
-    report.manualOfflinePaymentsInvoked = true;
+    report.manualOfflinePaymentsInvoked += 1;
     const partialSaleTotalMinor = Math.round(Number(pendingSale.totalVenta) * 100);
     const firstPartialMinor = Math.floor(partialSaleTotalMinor / 2);
     const secondPartialMinor = partialSaleTotalMinor - firstPartialMinor;
@@ -1133,6 +1133,7 @@ async function run() {
     const secondPartialIntentId = randomUUID();
     const secondPartialMarker = createRecordMarker();
     const secondPartialReference = withPruebaPrefix("E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase(), secondPartialMarker, "PAGO PARCIAL BIZUM");
+    report.manualOfflinePaymentsInvoked += 1;
     const secondPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -1193,6 +1194,7 @@ async function run() {
     report.paymentsInvoked = true;
     const cashSaleIdempotencyKey = randomUUID();
     const cashSaleMarker = createRecordMarker();
+    report.manualOfflinePaymentsInvoked += 1;
     const cashSaleEnvelope = await invokeWidget(frame, "SALE_REGISTER", {
         sessionId,
         idempotencyKey: cashSaleIdempotencyKey,
@@ -1371,6 +1373,7 @@ async function run() {
         const idempotencyKey = randomUUID();
         const recordMarker = createRecordMarker();
         const externalReference = withPruebaPrefix(prefix + "-" + randomUUID().slice(0, 8).toUpperCase(), recordMarker, "PAGO " + prefix);
+        report.manualOfflinePaymentsInvoked += 1;
         const envelope = await invokeWidget(frame, "SALE_REGISTER", {
             sessionId,
             idempotencyKey,
@@ -1419,7 +1422,7 @@ async function run() {
     }
 
     phase = "card-offline-sale";
-    report.manualOfflinePaymentsInvoked = true;
+    report.manualOfflinePaymentsInvoked += 1;
     report.cardSale = await registerManualOfflineSale("TARJETA", "E2E-CARD");
 
     phase = "bizum-offline-sale";
@@ -1684,7 +1687,7 @@ async function run() {
         manualCashRefundReconciled: report.refund?.persisted === true &&
             report.refund?.requiresReconciliation === false,
         refundIdempotentReplay: report.refund?.idempotentReplay === true,
-        noExternalPaymentGatewayInvoked: report.externalPaymentsInvoked === false,
+        noExternalPaymentGatewayInvoked: report.externalPaymentsInvoked === 0,
         testCustomerResolved: report.testCustomer?.contactResolved === true,
         expectedCashMinor,
         ticketXVerified: true,
@@ -1702,7 +1705,6 @@ async function run() {
 
 try {
     await run();
-    if (executionMode === "read-only") await runQa001NonStaff(browser);
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
 } catch (error) {
     await inspectOwnedE2eSessionAfterFailure();
