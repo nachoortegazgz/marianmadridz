@@ -46,13 +46,12 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \|\| 'https:\/\/www\.marianmadrid\.es\/tpv\?rc=test-site' \}\}/);
     assert.match(workflow, /execution_mode:/);
     assert.match(workflow, /default: read-only/);
-    assert.match(workflow, /- session-open/);
     assert.match(workflow, /- e2e/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.execution_mode \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
     assert.ok(workflow.includes("WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode != 'read-only' && 'YES' || '' }}"));
     for (const input of [
-        "confirm_qa_test_site", "confirm_shared_collections",
+        "confirm_qa_test_site", "confirm_shared_collections", "confirm_qa_window_reserved",
         "confirm_external_effects_guarded", "confirm_automations_guarded",
         "confirm_no_customer_notifications", "confirm_fictitious_transactions", "confirm_test_customer",
     ]) {
@@ -62,6 +61,7 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     const confirmationBindings = {
         WIX_TPV_QA_SITE_CONFIRMED: "confirm_qa_test_site",
         WIX_TPV_SHARED_COLLECTIONS_CONFIRMED: "confirm_shared_collections",
+        WIX_TPV_QA_WINDOW_RESERVED: "confirm_qa_window_reserved",
         WIX_TPV_EXTERNAL_EFFECTS_GUARDED: "confirm_external_effects_guarded",
         WIX_TPV_AUTOMATIONS_GUARDED: "confirm_automations_guarded",
         WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: "confirm_no_customer_notifications",
