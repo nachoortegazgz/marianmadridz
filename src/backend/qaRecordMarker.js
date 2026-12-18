@@ -19,7 +19,8 @@ export function createQaRecordMarker({ idempotencyKey, sessionId = "", occurredA
                 ? new Date().toISOString().slice(0, 10).replace(/-/g, "")
                 : parsed.toISOString().slice(0, 10).replace(/-/g, "");
         })();
-    const suffix = createHash("sha256").update(key).digest("hex").slice(0, 7).toUpperCase();
+    const digest = createHash("sha256").update(key).digest("hex").slice(0, 16);
+    const suffix = (BigInt("0x" + digest) % (36n ** 7n)).toString(36).toUpperCase().padStart(7, "0");
     return "QA-" + date + "-" + suffix;
 }
 
