@@ -58,3 +58,11 @@ test("new QA markers are deterministic per operation and never classify by date"
     assert.throws(() => ensureQaRecordMarker("PRUEBA-20261218-00A1B2C", operation), /QA_RECORD_MARKER_INVALID/);
     assert.throws(() => createQaRecordMarker({ sessionId: operation.sessionId }), /QA_RECORD_MARKER_IDEMPOTENCY_KEY_REQUIRED/);
 });
+
+test("QA marker fallback date uses the site's Europe/Madrid calendar day", () => {
+    const marker = createQaRecordMarker({
+        idempotencyKey: "TPV-TEST-TIMEZONE-0001",
+        occurredAt: "2026-12-18T23:30:00.000Z",
+    });
+    assert.match(marker, /^QA-20261219-[A-Z0-9]{7}$/);
+});
