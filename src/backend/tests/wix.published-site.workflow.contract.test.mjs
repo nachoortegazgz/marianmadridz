@@ -12,11 +12,26 @@ test("published-site smoke is manual-only, anonymous and read-only", async () =>
     const workflow = await readFile(workflowUrl, "utf8");
     assert.match(workflow, /WIX_RUNTIME_URL: https:\/\/www\.marianmadrid\.es/);
     assert.match(workflow, /WIX_TPV_TARGET: published/);
-    assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
+    assert.match(workflow, /execution_mode:/);
+    assert.match(workflow, /default: read-only/);
+    assert.match(workflow, /- session-open/);
+    assert.match(workflow, /- e2e/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: \\$\\{\\{ inputs\\.execution_mode \\}\\}/);
+    assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
+    for (const input of [
+        "confirm_qa_test_site", "confirm_shared_collections",
+        "confirm_external_effects_guarded", "confirm_automations_guarded",
+        "confirm_no_customer_notifications", "confirm_fictitious_transactions",
+    ]) {
+        assert.match(workflow, new RegExp(input + ":"));
+        assert.match(workflow, new RegExp(input + ":[\\s\\S]*?default: false"));
+    }
+    assert.match(workflow, /WIX_TPV_TEST_CUSTOMER_CONFIRMED:/);
+    assert.match(workflow, /WIX_TPV_OPENING_CASH:/);
     assert.match(workflow, /WIX_STORAGE_STATE_PATH: ""/);
     assert.match(workflow, /Enforce anonymous read-only published target/);
     assert.match(workflow, /test "\$WIX_TPV_TARGET" = "published"/);
-    assert.match(workflow, /test "\$WIX_TPV_E2E_MODE" = "read-only"/);
+    assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\\|session-open\\|e2e/);
     assert.match(workflow, /test -z "\$\{WIX_STORAGE_STATE_PATH:-\}"/);
     assert.match(workflow, /node scripts\/wix-runtime-site-smoke\.mjs/);
     assert.match(workflow, /^  workflow_dispatch:/m);
@@ -37,7 +52,7 @@ test("published-site runtime summary tolerates incomplete smoke reports", async 
     }
 });
 
-test("Wix Test Site workflow is manual-only, read-only and supports an explicit URL override", async () => {
+test("Wix Test Site workflow defaults to read-only and gates manual QA writes", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
@@ -56,7 +71,7 @@ test("Wix Test Site workflow is manual-only, read-only and supports an explicit 
     assert.doesNotMatch(workflow, /WIX_STORAGE_STATE_PATH:\s*\$\{\{\s*runner\.temp/);
     assert.match(workflow, /Remove private Test Site storage state/);
     assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
-    assert.doesNotMatch(workflow, /WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_OPENING_CASH|WIX_TPV_E2E_MODE: (?!read-only)/);
+    assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\\|session-open\\|e2e/);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
 });
 
