@@ -50,6 +50,7 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     assert.match(workflow, /- e2e/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.execution_mode \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
+    assert.ok(workflow.includes("WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode != 'read-only' && 'YES' || '' }}"));
     for (const input of [
         "confirm_qa_test_site", "confirm_shared_collections",
         "confirm_external_effects_guarded", "confirm_automations_guarded",
