@@ -862,6 +862,25 @@ test("QA writes require QA marker while legacy PRUEBA records remain classifiabl
     );
 });
 
+
+test("TPV business writers stamp QA markers at their persistence boundaries", async () => {
+    const [sales, repository, marker] = await Promise.all([
+        source("tpv/tpvVentas.web.js"),
+        source("tpv/tpvRepository.js"),
+        source("qaRecordMarker.js"),
+    ]);
+    assert.match(sales, /ensureQaRecordMarker\(input\?\.recordMarker/);
+    assert.match(sales, /recordMarker,/);
+    assert.match(repository, /ensureQaRecordMarker/);
+    assert.match(repository, /record\.recordMarker\s*=/);
+    assert.match(repository, /recordMarker:\s*recordMarker/);
+    assert.match(repository, /operationDescription: withPruebaPrefix\([\s\S]*?record\.recordMarker/);
+    assert.match(repository, /ensureQaRecordMarker\(payload\.recordMarker/);
+    assert.match(marker, /export function createQaRecordMarker/);
+    assert.match(marker, /export function ensureQaRecordMarker/);
+    assert.match(marker, /"recordMarker"/);
+});
+
 test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
     const [booking, sales, repository, marker] = await Promise.all([
         source("booking/bookingSaga.js"),
