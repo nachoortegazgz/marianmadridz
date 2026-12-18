@@ -1,4 +1,4 @@
-name: Wix Test Site — authenticated TPV QA (shared CMS)
+name: Wix DRAFT Sandbox — authenticated TPV QA
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
@@ -10,7 +10,7 @@ on:
         type: string
         default: "https://www.marianmadrid.es/tpv?rc=test-site"
       execution_mode:
-        description: "read-only is the default. Writes create QA- records only after confirming protections for mutations against the CMS shared with Published."
+        description: "read-only is the default. Writes create QA- records only in the Wix DRAFT Sandbox, with external effects and real payment gateways disabled."
         required: true
         type: choice
         options:
@@ -27,8 +27,8 @@ on:
         required: false
         type: boolean
         default: false
-      confirm_shared_cms_mutations_guarded:
-        description: "Confirm all Published scheduled jobs and backend mutations are guarded or paused for the shared Test Site CMS."
+      confirm_draft_sandbox:
+        description: "Confirm Wix DRAFT is using the Sandbox CMS and Test mode, isolated from Published CMS."
         required: false
         type: boolean
         default: false
@@ -76,7 +76,7 @@ concurrency:
 
 jobs:
   test-site-authenticated-tpv:
-    name: Wix Test Site — authenticated TPV QA (shared CMS)
+    name: Wix DRAFT Sandbox — authenticated TPV QA
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -89,7 +89,7 @@ jobs:
       WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
       WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode != 'read-only' && 'YES' || '' }}
       WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.confirm_qa_test_site && 'YES' || '' }}
-      WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED: ${{ inputs.confirm_shared_cms_mutations_guarded && 'YES' || '' }}
+      WIX_TPV_DRAFT_SANDBOX_CONFIRMED: ${{ inputs.confirm_draft_sandbox && 'YES' || '' }}
       WIX_TPV_QA_WINDOW_RESERVED: ${{ inputs.confirm_qa_window_reserved && 'YES' || '' }}
       WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.confirm_external_effects_guarded && 'YES' || '' }}
       WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.confirm_automations_guarded && 'YES' || '' }}
@@ -205,7 +205,7 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
-      - name: Run authenticated TPV checks against Wix Test Site (shared CMS)
+      - name: Run authenticated TPV checks against Wix DRAFT Sandbox (Test mode)
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
@@ -246,7 +246,7 @@ jobs:
           console.log("- Ticket Z invoked: " + report.ticketZInvoked);
           console.log("- Failure cleanup: attempted=" + (report.cleanup?.attempted === true) + "; closed=" + (report.cleanup?.closed === true) + "; reason=" + (report.cleanup?.reason || "NOT_REQUIRED_OR_NOT_REACHED"));
           console.log("- Data plane: " + report.dataEnvironment);
-          console.log("- QA site / shared CMS mutations guarded / reserved window: " + report.qaSiteConfirmed + " / " + report.sharedCmsMutationsGuarded + " / " + report.qaWindowReserved);
+          console.log("- QA site / DRAFT Sandbox confirmed / reserved window: " + report.qaSiteConfirmed + " / " + report.draftSandboxConfirmed + " / " + report.qaWindowReserved);
           console.log("- External effects / automations / customer notifications guarded: " + report.externalEffectsGuarded + " / " + report.automationsGuarded + " / " + report.noCustomerNotificationsConfirmed);
           console.log("- Fictitious transactions confirmed: " + report.fictitiousTransactionsConfirmed);
           console.log("- Safe annotation: " + report.safeQaAnnotation?.markerFormat + "; writesEnabled=" + report.safeQaAnnotation?.writesEnabled);
