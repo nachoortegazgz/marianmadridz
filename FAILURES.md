@@ -23,3 +23,12 @@ No Runtime failure is claimed: Preview E2E was not run. Verified environment fin
 - Runtime permissions, Member/no-Staff behavior, persistence, idempotency, Ticket Z and bridge handshake remain untested.
 
 Evidence: [docs/WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md](docs/WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md).
+
+
+## Wix environment distinction — verified official contract (2026-12-18)
+
+- Do not equate Editor Preview and Test Site. Editor Preview can use optional Sandbox collections; Preview runs as Admin and cannot prove Member/no-Staff permissions.
+- Test Site (`?rc=test-site`) shares the CMS database with Published; writes affect both revisions. It is not CMS isolation.
+- Wix App collections may be Live-only even when Editor Preview uses Sandbox.
+- The connected Site Context currently proves Draft/classic Editor/Velo only. It does not expose the Preview URL or per-collection Sandbox enablement.
+- This is a configuration/evidence blocker, not a reproduced Runtime failure. Do not run writes until the exact environment and payment/external-effect controls are verified.
