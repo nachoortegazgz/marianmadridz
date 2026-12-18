@@ -5,7 +5,7 @@
 **Base auditada:** `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.  
 **Estado de entrega:** **NO-GO**. PR #1482 abierta contiene correcciones de QA marker, Ticket Z y gate CMS compartido; CI pendiente. CI PASS no equivale a Wix Runtime ni a despliegue.
 
-## Diez criterios canónicos de aceptación
+## Diez criterios de aceptación [Derivado]
 
 | # | Criterio | Estado en SHA auditado |
 |---:|---|---|
