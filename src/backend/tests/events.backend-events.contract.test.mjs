@@ -89,8 +89,7 @@ test("EVENTS-RAW-02 RAW capture failures never block completion of the business 
   const claimStart = source.indexOf("async function _runClaimedWixEvent");
   const claimEnd = source.indexOf("\n// Wix Velo's documented module prefix", claimStart);
   const claimBody = source.slice(claimStart, claimEnd);
-  assert.match(claimBody, /CAPTURE_NON_RETRYABLE_CODES/);
-  assert.match(claimBody, /RAW_BOOKING_SOURCE_METADATA_INVALID/);
+  assert.match(claimBody, /CAPTURE_SUCCESS_STATUSES/);
   assert.doesNotMatch(claimBody, /RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED/);
   assert.doesNotMatch(claimBody, /rawCaptureFailures/);
   assert.match(claimBody, /CAPTURED_LOCAL/);
