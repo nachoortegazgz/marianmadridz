@@ -81,6 +81,12 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("createQaRecordMarker"));
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
     assert.ok(source.includes("SHARED_CMS_WITH_PUBLISHED"));
+    assert.match(source, /externalPaymentsInvoked: 0/);
+    assert.match(source, /manualOfflinePaymentsInvoked: 0/);
+    assert.ok(source.includes("report.externalPaymentsInvoked === 0"));
+    assert.ok(source.includes("report.manualOfflinePaymentsInvoked += 1"));
+    assert.equal((source.match(/await runQa001NonStaff\\(browser\\)/g) || []).length, 1,
+        "read-only QA-001 must run exactly once");
     assert.ok(source.includes("safeQaAnnotation"));
     assert.match(source, /const marker = `QA-\$\{datePart\}-\$\{uniquePart\}`/);
     assert.match(source, /markerFormat: "QA-AAAAMMDD-XXXXXXX"/);
