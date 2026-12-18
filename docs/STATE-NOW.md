@@ -38,6 +38,7 @@ CI SUCCESS no acredita Wix Runtime, publicación ni persistencia real.
 - Cierre Z y migraciones administrativas añaden `requireTpvMarianManager()` (`src/backend/security.js:827-832`), que exige el rol ADMIN permitido.
 - `getTpvIdentityContext()` atribuye identidad; no autoriza por sí solo.
 - No se usa `Permissions.SiteMember` ni los helpers legacy `requireStaffCollaboratorAccess` / `requireMarianManager` como guard TPV v3.
+- `src/backend/security.web.js:87-93` expone `checkStaffCollaboratorAccess` con `Permissions.SiteMember` para `ZONA MARIAN.gn7mx.js`; es otro contrato, no TPV.
 - Member/no-Member en Runtime: **NOT RUN**. La inspección estática no acredita el resultado de Wix.
 
 ## MVP D — pendientes de aceptación
