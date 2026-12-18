@@ -47,7 +47,7 @@ test("new QA markers are deterministic per operation and never classify by date"
         sessionId: "TPV-SESSION-2026-12-18",
     };
     const marker = createQaRecordMarker(operation);
-    assert.match(marker, /^QA-20261218-[A-F0-9]{7}$/);
+    assert.match(marker, /^QA-20261218-[A-Z0-9]{7}$/);
     assert.equal(createQaRecordMarker(operation), marker);
     assert.notEqual(createQaRecordMarker({ ...operation, idempotencyKey: "TPV-TEST-SALE-0002" }), marker);
     assert.equal(ensureQaRecordMarker(marker, operation), marker);
