@@ -842,7 +842,7 @@ async function run() {
         assert.equal(report.qa001.executed, true, "QA001_NOT_EXECUTED");
         assert.equal(report.qa001.passed, true, "QA001_BACKEND_FORBIDDEN_NOT_PROVEN");
 
-        report.result = "PASS_READ_ONLY";
+        report.result = "PASS";
         report.completedPhase = phase;
         const invokedMethods = report.operations.map((operation) => operation.name);
         const allowedReadOnlyMethods = new Set([
