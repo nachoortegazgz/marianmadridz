@@ -47,7 +47,7 @@ const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
-const sharedCmsMutationsGuarded = process.env.WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED === "YES";
+const draftSandboxConfirmed = process.env.WIX_TPV_DRAFT_SANDBOX_CONFIRMED === "YES";
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
@@ -72,7 +72,7 @@ if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated QA Test Site");
-    assert.ok(sharedCmsMutationsGuarded, "E2E writes require WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED=YES after guarding all Published scheduled jobs and backend mutations against the shared Test Site CMS");
+    assert.ok(draftSandboxConfirmed, "E2E writes require WIX_TPV_DRAFT_SANDBOX_CONFIRMED=YES after confirming Wix DRAFT uses the isolated Sandbox CMS and Test mode");
     assert.ok(qaWindowReserved, "E2E writes require WIX_TPV_QA_WINDOW_RESERVED=YES after reserving the cashier for QA and preventing concurrent live operations");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after auditing and disabling or scoping every relevant Wix Automation");
@@ -127,13 +127,13 @@ const report = {
     result: "FAIL",
     environment: runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE",
     qaEnvironmentClassification: runtimeTarget === "preview"
-        ? "WIX_TEST_SITE_SHARED_CMS"
+        ? "WIX_DRAFT_SANDBOX"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "preview"
-        ? "WIX_TEST_SITE_SHARED_CMS"
+        ? "WIX_DRAFT_SANDBOX"
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "preview"
-        ? "SHARED_CMS_WITH_PUBLISHED"
+        ? "WIX_SANDBOX_CMS_ISOLATED_FROM_PUBLISHED"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
@@ -142,18 +142,18 @@ const report = {
     externalEffectsGuarded,
     automationsGuarded,
     noCustomerNotificationsConfirmed,
-    sharedCmsMutationsGuarded,
+    draftSandboxConfirmed,
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", sharedCmsMutationsGuarded, writesEnabled: writeMode },
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && sharedCmsMutationsGuarded && qaWindowReserved && externalEffectsGuarded &&
+    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", draftSandboxConfirmed, writesEnabled: writeMode },
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && draftSandboxConfirmed && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
     testRunId,
     commitSha,
-    runtimeTarget: runtimeTarget === "preview" ? "WIX_TEST_SITE_SHARED_CMS" : "PUBLISHED_SITE",
+    runtimeTarget: runtimeTarget === "preview" ? "WIX_DRAFT_SANDBOX" : "PUBLISHED_SITE",
     recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
@@ -638,7 +638,7 @@ async function run() {
     assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
     report.environment = runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE";
     report.dataEnvironment = runtimeTarget === "preview"
-        ? "WIX_TEST_SITE_SHARED_CMS"
+        ? "WIX_DRAFT_SANDBOX"
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
     report.siteHost = startUrl.hostname;
 
