@@ -100,3 +100,12 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - PA-02 was hardened with explicit MISSING_EVENT and duplicate-key branches, deterministic ReconciliationKey lookup, and a response for EXISTING; its synthetic negative-path test (`QA-PA02-NONEXISTENT-OBSERVATION`) completed Succeeded with `MISSING_EVENT/OBSERVATION_KEY_NOT_FOUND`. It was immediately stopped. Technical-list counts remained Events=1, Reconciliation=2, DeadLetter=1, Health=1.
 
 - PA-02 final action order now checks the unique ReconciliationKey before reading file properties; existing keys return `EXISTING` without file access. The unique SharePoint column remains the final race guard. Flow read-back remains Stopped.
+
+
+## Addendum — PA-05 QA runtime execution (2026-12-18)
+
+- PA-05 definition was updated while Stopped so its only write uses `Title=QA-PA05 health snapshot` and `HealthKey=QA-PA05:<UTC timestamp>`. No production-style key is emitted by this test path.
+- Manual run `08584039966144063934723146740CU15` was invoked and the flow was immediately stopped again in the same execution sequence. The subsequent live SharePoint read-back of `MM_IntegrationHealth` confirmed item ID 2: `QA-PA05 health snapshot`, `HealthKey=QA-PA05:20261218T161112199Z`, `ObservedCount=1`, `ErrorCount=0`, `OpenDeadLetterCount=1`, `HealthStatus=ERROR`. Existing SIM item ID 1 was preserved unchanged.
+- The ERROR is explained by the one open simulated DeadLetter; it is not evidence of a production incident. The row is a QA test artifact in the canonical Health list, not a parallel QA list.
+- The FlowStudio MCP monthly call allowance was exhausted immediately after this invocation. Therefore the exact Power Automate run terminal status and final flow state could not be read back through FlowStudio. The SharePoint row proves the write completed; the stop operation returned currentState=Stopped before the quota was reached. Recheck run status and Stopped state when FlowStudio access is restored.
+- No other baseline row was modified. Release remains **NO-GO**.
