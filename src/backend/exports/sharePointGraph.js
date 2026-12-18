@@ -521,10 +521,6 @@ export async function uploadAndVerifyRawSourceArtifact(artifact, deps = {}) {
     const fetchFn = deps.fetchFn || wixFetch.fetch;
     const getSecret = deps.getSecret || secret;
     const hashFn = deps.hashFn || hashSHA256;
-    const isReadOnly = deps.isReadOnly || (async () => {
-        const config = await import("backend/internalConfig");
-        return config.EXTERNAL_INTEGRATION_READ_ONLY;
-    });
     if (!artifact || artifact.environment !== "synthetic-qa" ||
         typeof artifact.serialized !== "string" || !artifact.serialized ||
         typeof artifact.contentChecksum !== "string" || !/^[a-f0-9]{64}$/.test(artifact.contentChecksum) ||
@@ -536,7 +532,6 @@ export async function uploadAndVerifyRawSourceArtifact(artifact, deps = {}) {
     if (expectedChecksum !== artifact.contentChecksum) {
         throw fail("RAW_GRAPH_ARTIFACT_CHECKSUM_MISMATCH");
     }
-    if (await isReadOnly()) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
     if (await getSecret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") {
         throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
     }
@@ -745,8 +740,6 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
     }
     const bytes = artifact.bytes instanceof Uint8Array ? artifact.bytes : new Uint8Array(artifact.bytes);
     if (!bytes.byteLength) throw fail("RAW_GRAPH_BINARY_SIZE_UNSUPPORTED");
-    const { EXTERNAL_INTEGRATION_READ_ONLY } = await import("backend/internalConfig");
-    if (EXTERNAL_INTEGRATION_READ_ONLY) throw fail("RAW_GRAPH_EXTERNAL_READ_ONLY");
     if (await secret(SECRETS.GRAPH_QA_DELIVERY_ENABLED) !== "true") throw fail("RAW_GRAPH_QA_DELIVERY_DISABLED");
     const segments = artifact.relativePath.split("/");
     if (!segments.length || segments.some((part) =>
