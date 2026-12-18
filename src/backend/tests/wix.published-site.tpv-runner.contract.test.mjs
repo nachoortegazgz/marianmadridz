@@ -75,7 +75,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.doesNotMatch(source, /process\.env\.WIX_TPV_(?:DATA_)?ENVIRONMENT/);
     assert.ok(source.includes("WIX_TPV_SHARED_COLLECTIONS_CONFIRMED"));
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
-    assert.doesNotMatch(source, /session-open/);
+    assert.doesNotMatch(source, /executionMode === "session-open"/);
+    assert.ok(source.includes('["bridge-smoke", "read-only", "e2e"]'));
     assert.ok(source.includes("sharedCollectionsConfirmed && qaWindowReserved && externalEffectsGuarded"));
     assert.ok(source.includes("safeQaAnnotation"));
     assert.match(source, /const marker = `QA-\$\{datePart\}-\$\{uniquePart\}`/);
