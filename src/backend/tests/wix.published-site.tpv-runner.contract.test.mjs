@@ -83,6 +83,9 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('tpvPageIdentity: "NOT_VERIFIED"'));
     assert.ok(source.includes('report.tpvPageIdentity = "WIX_TPV_WIDGET"'));
     assert.ok(source.includes('"TPV_PAGE_NOT_RENDERED"'));
+    assert.ok(source.includes('reason: "SESSION_CLOSED_BY_TICKET_Z_READBACK"'));
+    assert.ok(source.includes('"TICKET_Z_CLEANUP_NOT_CLOSED"'));
+    assert.ok(source.includes("cleanupClosed: report.cleanup?.closed === true"));
     assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*\{\s*\}/);
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
     assert.ok(source.includes("SHARED_CMS_WITH_PUBLISHED"));
