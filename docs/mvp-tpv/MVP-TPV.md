@@ -7,18 +7,19 @@
 
 ## Diez criterios de aceptación [Derivado]
 
-| # | Criterio | Estado en SHA auditado |
-|---:|---|---|
-| 1 | Wix Test Site read-only E2E, HTTP 200 y SHA/revisión efectiva | **NOT RUN / BLOCKED_OPERATOR**. Requiere precondición de publicación, Test Site disponible, sesión y workflow dispatch. |
-| 2 | E2E write QA- con venta, caja, pago offline y cierre Z | **NOT RUN**. Solo después de #1 PASS y autorización explícita; efectos externos protegidos y CMS read-back obligatorio. |
-| 3 | Marcador QA obligatorio en todos los writers del núcleo | **FAIL en main / fix pendiente PR #1482**. La rama propone propagar marcadores explícitos en ventas, auditoría, ledger y Ticket Z, sin marcar escrituras reales. |
-| 4 | Contrato de permisos TPV y rechazo Member/no-Member según guard real | **CODE VERIFIED / RUNTIME NOT RUN**. `Permissions.Anyone` es transporte; guard `requireTpvStaffCollaboratorAccess` directo o vía `resolveTpvContext`; Cierre Z/migraciones añaden `requireTpvMarianManager`. |
-| 5 | Idempotencia, locks y read-back en ventas/caja/cierre | **CODE VERIFIED PARTIAL**. Hay claves deterministas, comparación de fingerprint, locks de sesión/venta y read-back de ledger/proyección; concurrencia real Runtime no probada. |
-| 6 | Bridge `postMessage` con `event.origin` y nonce | **PARTIAL / PLATFORM LIMITATION**. El iframe valida `event.origin` y nonce al recibir mensajes del padre; Wix `widget.onMessage` expone `event.data` como contrato documentado y no documenta `event.origin` autenticable. No declarar validación estricta en ambos extremos. [Documentación oficial Wix](https://dev.wix.com/docs/velo/velo-only-apis/$w/html-component/messaging-between-a-site-page-and-an-html-element). |
-| 7 | Importes en céntimos enteros y helpers canónicos | **CODE VERIFIED**. Writers del núcleo usan `toMinorUnits` y campos `*Minor`; cálculos Z comparan unidades menores. |
-| 8 | Una sola selección de modo `WIX_TPV_E2E_MODE` | **CODE VERIFIED** en workflow TPV y runner: `read-only/e2e`; las confirmaciones de seguridad son gates independientes, no modos alternativos. Runtime NOT RUN. |
-| 9 | Backend MVP ≤500 LOC | **NOT VERIFIED** en este SHA. La cifra histórica de 10.973 LOC corresponde a una medición anterior y no se reutiliza como medición actual. |
-| 10 | Onboarding ≤30 min y README ≤20 líneas/módulo | **NOT VERIFIED**. No hay medición ni revisión completa acreditada en este corte. |
+| # | Criterio | Evidencia mínima y fuente | Estado actual |
+|---:|---|---|---|
+| 1 | B3 read-only, HTTP 200, TPV real y SHA efectivo | Artefacto `tpv-test-site-summary-<run_id>`: `result`, `tpvPageHttpStatus`, `tpvPageIdentity`, `authenticatedBrowser`, `commitSha`, URL; runner contract test. | **BLOCKED_OPERATOR**: dominio desconectado. La rama #1482 añade `tpvPageIdentity=WIX_TPV_WIDGET`; Runtime NOT RUN. |
+| 2 | B4 write QA-: ventas, caja, pago offline y cierre Z | Artefacto B4 + read-back Wix CMS de ventas/pagos/movimientos/auditoría/Ticket Z/cierre; `cleanup.closed`, `ticketZInvoked`, `externalPaymentsInvoked`; evidencia de concurrencia. | **NOT RUN / BLOCKED_OPERATOR**: depende de B3 PASS, autorización y protección efectiva de Published. |
+| 3 | Marcador QA obligatorio en writers MVP D | Tests de contrato `tpv.web-modules.contract.test.mjs`; test unitario `ensureQaRecordMarker`; read-back B4 de cada registro con `recordMarker`. | **CODE VERIFIED en PR #1482**, no integrado en main. El test añadido comprueba generación QA y rechazo de PRUEBA en escrituras nuevas. Runtime/read-back NOT RUN. |
+| 4 | Guard real y rechazo de Member sin Bookings Staff; staff ADMIN | Código `tpvContext.js`, `security.js`; B3/B4 artefacto con identidad/rol; QA-001 `FORBIDDEN` + `requiresReconciliation=false`; B4 Cierre Z autorizado como ADMIN. | **CODE VERIFIED / RUNTIME NOT RUN**. QA-001 exige miembro Wix autenticado sin Bookings Staff conectado; staff ADMIN aún requiere evidencia Runtime. |
+| 5 | Idempotencia, locks, read-back y concurrencia | Tests de replay/fingerprint/locks; B4 artefacto + dos invocaciones concurrentes y read-back CMS que prueben un solo resultado lógico. | **CODE VERIFIED PARTIAL**: tests estáticos/offline cubren replay y locks; concurrencia real Runtime y read-back B4 NOT RUN. |
+| 6 | Bridge `postMessage` con `event.origin` y nonce en ambos extremos | Test de contrato del bridge + evidencia Runtime del mensaje y origen autenticado en ambos lados. | **NO VERIFICABLE con contrato Wix actual**: `$w.HtmlComponent.onMessage` expone `event.data`, no un `event.origin` autenticable. Evidencia mínima: contrato/plataforma que exponga el origen verificable o cambio de transporte aprobado; nonce solo no sustituye el origen. |
+| 7 | Importes en céntimos enteros y helpers canónicos | Tests de sale preparation, movimientos y cierre Z; artefacto B4 con valores `*Minor` y read-back CMS. | **CODE VERIFIED**; read-back Runtime B4 NOT RUN. |
+| 8 | Una sola selección `WIX_TPV_E2E_MODE` | Workflow + runner contract test; artefacto con `executionMode`. | **CODE VERIFIED**: read-only/e2e; Runtime NOT RUN. |
+| 9 | Backend MVP ≤500 LOC | Conteo reproducible de LOC sobre un alcance de archivos MVP D definido, emitido como artefacto CI vinculado al SHA. | **NO VERIFICABLE**: no hay alcance LOC canónico ni conteo CI actual. Evidencia mínima: definir los archivos incluidos y publicar el conteo automatizado del SHA candidato. |
+| 10 | Onboarding ≤30 min y README ≤20 líneas/módulo | Conteo por README y registro cronometrado de un onboarding ejecutado por un dev nuevo siguiendo solo SETUP/README. | **NO VERIFICABLE**: no hay conteo completo ni prueba cronometrada. Evidencia mínima: artefacto de líneas por README y registro de inicio/fin del onboarding. |
+
 
 ## Evidencia estática principal
 
@@ -27,7 +28,7 @@
 - Caja: `src/backend/tpv/tpvCaja.web.js:261-284`.
 - Movimientos: `src/backend/tpv/tpvMovimientos.web.js:67-105`.
 - Cierre Z: `src/backend/tpv/tpvCierres.web.js:612-646`.
-- Marcador: `src/backend/qaRecordMarker.js:1-5,37-53`; el helper no rechaza un marcador vacío.
+- Marcador en PR #1482: `src/backend/qaRecordMarker.js:4-5,10-35`; `ensureQaRecordMarker` genera uno cuando falta y rechaza `PRUEBA-` porque solo acepta el patrón QA. `src/backend/tpv/tpvRepository.js:298-302` incluye `recordMarker` en `VOLATILE_FIELDS`.
 - Idempotencia y locks: `src/backend/tpv/tpvRepository.js:264-295,1679-1812`.
 - Bridge: `src/public/tpvPageController.js`, `#htmlTPV.txt`, y contrato descrito en `docs/TPV-UNIFIED-FLOW.md`.
 
