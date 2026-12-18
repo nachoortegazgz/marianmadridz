@@ -47,6 +47,7 @@ const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
 const sharedCollectionsConfirmed = process.env.WIX_TPV_SHARED_COLLECTIONS_CONFIRMED === "YES";
+const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
 function createRecordMarker() {
@@ -74,6 +75,7 @@ if (writeMode) {
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated QA Test Site");
     assert.ok(sharedCollectionsConfirmed, "E2E writes require WIX_TPV_SHARED_COLLECTIONS_CONFIRMED=YES after confirming Test Site writes share collections with Published");
+    assert.ok(qaWindowReserved, "E2E writes require WIX_TPV_QA_WINDOW_RESERVED=YES after reserving the cashier for QA and preventing concurrent live operations");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after auditing and disabling or scoping every relevant Wix Automation");
     assert.ok(noCustomerNotificationsConfirmed, "E2E writes require WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES after verifying native Wix and app notifications are disabled or scoped to the QA identity; this flag does not disable notifications");
@@ -143,10 +145,11 @@ const report = {
     automationsGuarded,
     noCustomerNotificationsConfirmed,
     sharedCollectionsConfirmed,
+    qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
     safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", sharedCollectionsConfirmed, writesEnabled: writeMode },
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && sharedCollectionsConfirmed && externalEffectsGuarded &&
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && sharedCollectionsConfirmed && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
