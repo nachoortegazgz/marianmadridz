@@ -33,6 +33,7 @@ test("native RAW writer reserves events without a mode or temporary-window gate"
                 assert.equal(record.environment, "synthetic-qa");
                 return { created: false, item: { status: "PENDING" } };
             },
+            async markDelivered() {},
         },
     });
     assert.equal(reservations, 1);
