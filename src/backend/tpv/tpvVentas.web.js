@@ -11,7 +11,7 @@ import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSaleLock, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
+import { ensureQaRecordMarker, getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { isValidNifOrEuVat } from "backend/validation";
 import { appendAeatFiscalRecordForTpvSale } from "backend/aeatTpvEmission";
@@ -858,9 +858,14 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                 totalVenta: prepared.totalVenta,
             });
             const operationTimestamp = new Date();
+            const recordMarker = ensureQaRecordMarker(input?.recordMarker, {
+                idempotencyKey,
+                sessionId,
+                occurredAt: operationTimestamp,
+            });
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
-                concepto: withPruebaPrefix(line.concepto, input?.recordMarker || "", "VENTA TPV"),
+                concepto: withPruebaPrefix(line.concepto, recordMarker, "VENTA TPV"),
                 taxGroupId: prepared.lineas[index].taxGroupId,
                 desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,
             }));
@@ -920,6 +925,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                     ...recordMetadata,
                     _id: idempotencyKey,
                     sessionId,
+                    recordMarker,
                     customerContactId,
                     ...(fiscalRecipient ? { fiscalRecipient } : {}),
                     orderId: null,
