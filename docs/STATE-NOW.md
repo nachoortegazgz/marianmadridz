@@ -109,3 +109,15 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - The ERROR is explained by the one open simulated DeadLetter; it is not evidence of a production incident. The row is a QA test artifact in the canonical Health list, not a parallel QA list.
 - The FlowStudio MCP monthly call allowance was exhausted immediately after this invocation. Therefore the exact Power Automate run terminal status and final flow state could not be read back through FlowStudio. The SharePoint row proves the write completed; the stop operation returned currentState=Stopped before the quota was reached. Recheck run status and Stopped state when FlowStudio access is restored.
 - No other baseline row was modified. Release remains **NO-GO**.
+
+
+## Addendum — Wix TPV closeout verification (2026-12-18)
+
+- Authenticated Site Context confirms Marian Madrid Peluquería y Estética is Draft, classic Editor, Velo enabled; site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. It does not expose a Preview URL or prove Sandbox selection.
+- Read-only Wix REST inventory: 45 collections. `CajaActual`=1 (`PRUEBA`, `OPEN`); `TransaccionesTPV`=1 (`PRUEBA`, `SIMULATED`); `MovimientosCaja`=1 (`ENTRADA_SIMULADA`); `AeatFiscalLedger`=0; `AeatFiscalOutbox`=0.
+- `TransaccionesTPV` lacks QA fields `environment`, `fixtureId`, `testRunId`, `commitSha` present in other TPV schemas. QA propagation is not accepted.
+- No `ProcessedEvents` collection exists in the inspected inventory. No parallel collection was created; verify the existing unique-key/idempotency implementation before any change.
+- Wix Payments is installed. Payments REST returned 8 historical transactions, including one approved Wix Pay credit-card transaction. Current provider connection state is not exposed by this evidence; real gateway disconnection is NOT VERIFIED and blocks writes.
+- Official Wix docs distinguish Editor Preview (optional Sandbox collections; Preview role is Admin) from Test Site (`?rc=test-site`, shared CMS database with Published). Some Wix App collections are Live-only. Therefore Test Site is not CMS isolation and Preview Admin does not prove Member/no-Staff authorization.
+- No Wix mutation, payment, Preview E2E, CMS write/read-back, concurrency, Ticket Z, bridge handshake, deployment or publication was executed.
+- Full evidence: [WIX-TPV-RUNTIME-VERIFICATION-2026-12-18](WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md). Release remains **NO-GO**.
