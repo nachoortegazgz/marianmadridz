@@ -54,12 +54,23 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     for (const input of [
         "confirm_qa_test_site", "confirm_shared_collections",
         "confirm_external_effects_guarded", "confirm_automations_guarded",
-        "confirm_no_customer_notifications", "confirm_fictitious_transactions",
+        "confirm_no_customer_notifications", "confirm_fictitious_transactions", "confirm_test_customer",
     ]) {
         assert.match(workflow, new RegExp(input + ":"));
         assert.match(workflow, new RegExp(input + ":[\\s\\S]*?default: false"));
     }
-    assert.match(workflow, /WIX_TPV_TEST_CUSTOMER_CONFIRMED:/);
+    const confirmationBindings = {
+        WIX_TPV_QA_SITE_CONFIRMED: "confirm_qa_test_site",
+        WIX_TPV_SHARED_COLLECTIONS_CONFIRMED: "confirm_shared_collections",
+        WIX_TPV_EXTERNAL_EFFECTS_GUARDED: "confirm_external_effects_guarded",
+        WIX_TPV_AUTOMATIONS_GUARDED: "confirm_automations_guarded",
+        WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: "confirm_no_customer_notifications",
+        WIX_TPV_FICTITIOUS_TRANSACTIONS: "confirm_fictitious_transactions",
+        WIX_TPV_TEST_CUSTOMER_CONFIRMED: "confirm_test_customer",
+    };
+    for (const [envName, inputName] of Object.entries(confirmationBindings)) {
+        assert.ok(workflow.includes(envName + ": ${{ inputs." + inputName + " && 'YES' || '' }}"));
+    }
     assert.match(workflow, /WIX_TPV_OPENING_CASH:/);
     assert.match(workflow, /shared collections/);
     assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
