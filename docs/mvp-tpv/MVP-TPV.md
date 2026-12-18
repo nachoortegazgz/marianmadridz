@@ -43,6 +43,7 @@
 ## Fuera del núcleo D
 
 - RAW `RawSourceOutbox → sharePointGraph.js → Graph`, conciliación y Power Automate son trabajo paralelo no-gating.
+- PA-02 permanece en Business Standard: `verifyRawSourceParity` no requiere HTTP Premium y su coste de licencia adicional es 0 €. No añadir acciones HTTP Premium al flujo.
 - PA-02 se mantiene en Business Standard sin HTTP/Premium; `verifyRawSourceParity` no debe bloquear MVP D.
 - Particiones `2027/01` son responsabilidad del aprovisionador PowerShell del operador.
 - No modificar `src/backend/aeat*.js`, `services/aeat_validator/` ni activar gates fiscales.
