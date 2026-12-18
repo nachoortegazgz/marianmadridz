@@ -1523,7 +1523,7 @@ function _sessionCajaPatch(caja, record, eventHash) {
                 operatorDisplayName: String(record.operatorDisplayName || "").trim() || null,
                 operatorResourceId: String(record.operatorResourceId || "").trim() || null,
                 recordMarker: String(record.recordMarker || "").trim() || null,
-                 requestFingerprint: String(record.requestFingerprint || eventHash || "") || null,
+                requestFingerprint: String(record.requestFingerprint || eventHash || "") || null,
                 openedAt,
                 closePending: false,
                 closePendingAt: null,
