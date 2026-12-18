@@ -83,7 +83,7 @@ jobs:
       WIX_TPV_E2E_REPORT: tpv-test-site-summary.json
       PLAYWRIGHT_CHANNEL: msedge
       WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
-      WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode == 'read-only' && '' || 'YES' }}
+      WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode != 'read-only' && 'YES' || '' }}
       WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.confirm_qa_test_site && 'YES' || '' }}
       WIX_TPV_SHARED_COLLECTIONS_CONFIRMED: ${{ inputs.confirm_shared_collections && 'YES' || '' }}
       WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.confirm_external_effects_guarded && 'YES' || '' }}
