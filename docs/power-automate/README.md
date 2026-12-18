@@ -79,3 +79,5 @@ Solution `MM_RawSource_Integration` (unmanaged), ID `303a157e-b9f6-f111-a2d0-7ce
 All use SharePoint connection `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1` via solution reference `new_sharedsharepointonline_71791`. Admin inventory returned exactly these three flows, all Stopped. No triggers were invoked; SIM baseline records remain untouched.
 
 PA-01 is not created pending an empirical trigger-output/path sample. PA-04 is not created pending the controlled ErrorCode allowlist. PA-03 still lacks an approved size/extension policy and is not certified. PA-05 is a snapshot capped at 500 rows/query, not a time-windowed monitor. Runtime tests remain pending. **RELEASE: NO-GO**.
+
+SharePoint connection test on 2026-12-18: HTTP 200 / `ok=true`; canonical site was returned. Technical list counts remain Events=1, Reconciliation=2, DeadLetter=1, Health=1 after flow creation and the PA-03 negative-path test.
