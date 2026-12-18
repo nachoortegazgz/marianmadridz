@@ -71,7 +71,7 @@ El modo read-only no debe llamar `SESSION_OPEN`, ventas, cobros, refunds, Ticket
 El runner admite `e2e` únicamente cuando `WIX_TPV_TARGET=preview` (selector interno heredado de Test Site). El propio runner rechaza cualquier modo de escritura contra `published`. Antes de activarlo, confirmar guardas de efectos externos y protección de mutaciones sobre el CMS compartido; el read-back Runtime queda como evidencia de cierre. El gate de aislamiento físico de `main` impide una confirmación veraz. La PR #1482 contiene la corrección `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`; hasta que esté integrada y el operador confirme las guardas reales, B4 sigue bloqueado. En `workflow_dispatch`, `execution_mode` permanece en `read-only` por defecto; el modo de escritura requiere seleccionar `e2e` y marcar todas las confirmaciones. `opening_cash` es obligatorio para `e2e`. `e2e` exige además los secretos privados `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL` y `WIX_QA_CUSTOMER_PHONE`; si faltan, el runner se detiene antes de crear ventas.
 
 Requisitos acumulativos:
-- `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`
+- `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED=YES` — solo tras integrar PR #1482 y verificar que los jobs/eventos de Published están protegidos; no significa CMS aislado.
 - `WIX_TPV_QA_WINDOW_RESERVED=YES` — no debe haber operaciones de caja reales durante la prueba; si E2E falla, verificar y cerrar manualmente la sesión QA antes de reanudar.
 - `WIX_TPV_E2E_ALLOW_WRITES=YES`
 - `WIX_TPV_QA_SITE_CONFIRMED=YES`
