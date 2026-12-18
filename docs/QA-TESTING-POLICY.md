@@ -22,17 +22,17 @@ Unitarias, contratos, integración simulada, lint y análisis estático. Cubrir 
 ### Smoke público LIVE
 Solo navegación HTTPS anónima/read-only. No login, cookies, storage state, formularios, reservas, pagos, ventas, cancelaciones, escrituras CMS, notificaciones ni acciones destructivas. Verifica disponibilidad pública, no identidad, backend autenticado, persistencia ni conciliación.
 
-### Wix Test Site — TPV autenticado read-only
+### Wix Test Site — TPV autenticado QA
 - Workflow: `.github/workflows/wix-preview-sandbox-tpv.yml`, manual mediante `workflow_dispatch`.
 - Destino: `WIX_TPV_TARGET=preview`.
 - URL permitida: `https://www.marianmadrid.es/tpv?rc=test-site`; el validador rechaza rutas, hosts o parámetros distintos.
 - Datos: Wix Test Site; comparte las colecciones con Published. CMS Sandbox no aísla este destino ni las colecciones de Wix Apps. El workflow permanece read-only; cualquier escritura requiere autorización y guardas específicas para el plano compartido.
 - Autenticación: secreto privado `WIX_TPV_STORAGE_STATE_JSON`; nunca versionar ni imprimir el storage state.
-- Modo del workflow: `WIX_TPV_E2E_MODE=read-only`. No abre caja, registra ventas, cobra, reembolsa ni genera Ticket X/Z. El workflow elimina el archivo temporal de sesión y conserva un informe anonimizado de retención limitada.
+- Modo por defecto: `WIX_TPV_E2E_MODE=read-only`. `session-open` y `e2e` se seleccionan solo mediante `workflow_dispatch` y requieren confirmaciones independientes para QA Test Site, colecciones compartidas, efectos externos, automatizaciones, notificaciones y transacciones ficticias. `e2e` requiere además confirmar el cliente QA. El workflow elimina el archivo temporal de sesión y conserva un informe anonimizado de retención limitada.
 - El workflow no se ejecuta en eventos `pull_request`; requiere lanzamiento manual.
 
 ### Escrituras E2E
-El workflow anterior no habilita escrituras. Los modos de escritura del runner local deben limitarse a Preview y solo tras autorización expresa, confirmación de datos sintéticos, guardas reales de automatizaciones/notificaciones/AEAT y aislamiento del PSP. Los flags no prueban por sí mismos que esas condiciones se hayan cumplido. No ejecutar escrituras contra LIVE.
+Los modos de escritura del workflow deben limitarse a Test Site y solo tras autorización expresa, confirmación de datos sintéticos, guardas reales de automatizaciones/notificaciones/AEAT y ausencia de PSP real. Los flags no prueban por sí mismos que esas condiciones se hayan cumplido. No ejecutar escrituras contra LIVE.
 
 ## 3. Persistencia y seguridad
 
