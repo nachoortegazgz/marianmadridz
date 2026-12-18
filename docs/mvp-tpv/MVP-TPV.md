@@ -1,57 +1,50 @@
-# MVP TPV
+# MVP TPV — alcance D
 
-Decisión del propietario confirmada: **opción D — ventas + caja + cierre Z**. Funciones restantes fuera del MVP; no borrar ni desactivar handlers/contratos hasta demostrar sustitución, consumidores y regresión.
-Estado de entrega: **NO-GO**. El propietario autoriza tratar el CMS actual como aislado para QA y declara el sitio sin actividad comercial real. La ejecución Wix Runtime, publicación de la revisión candidata y storage state siguen fuera del acceso de esta sesión; no se afirma que esos pasos estén completados.
-Base original de la rama: `main@7b159227306e3be6832da2b897505e8ca6a60b19`. HEAD de esta actualización: ver PR #1475.
-TPV inspeccionado: 31 módulos runtime, 10.973 LOC físicas (10.159 code-bearing). ≤500 LOC exige −10.473 LOC (95,4%); no es limpieza de dead code.
+**Decisión del propietario:** MVP D = **ventas + caja + cierre Z**. Reservas duales, RAW y Power Automate quedan fuera del núcleo y no bloquean su aceptación. No retirar handlers ni comportamiento fuera del alcance hasta demostrar sustituto probado, consumidores y regresión.
 
-## Alcance D
+**Base auditada:** `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.  
+**Estado de entrega:** **NO-GO**. CI PASS no equivale a Wix Runtime ni a despliegue.
 
-- **Dentro:** validar y registrar ventas; operaciones esenciales de caja; cierre Z y su reconciliación.
-- **Fuera:** catálogo/stock propio cuando Wix Stores cubra el contrato; reembolsos avanzados; exportaciones no esenciales; auditoría/administración/migraciones específicas no requeridas por el flujo mínimo.
-- **No se ha retirado código:** primero se debe mapear cada endpoint/efecto CMS del alcance excluido a consumidor, sustituto Wix y datos históricos. Mantener `events.js` y eventos Wix gestionados; RAW permanece deshabilitado por su gate independiente.
-- **Presupuesto 500 LOC:** objetivo sujeto a inventario funcional y prueba de paridad; no prometerlo antes de medir el adaptador mínimo real.
+## Diez criterios canónicos de aceptación
 
-## Gates de entrega
+| # | Criterio | Estado en SHA auditado |
+|---:|---|---|
+| 1 | Wix Test Site read-only E2E, HTTP 200 y SHA/revisión efectiva | **NOT RUN / BLOCKED_OPERATOR**. Requiere precondición de publicación, Test Site disponible, sesión y workflow dispatch. |
+| 2 | E2E write QA- con venta, caja, pago offline y cierre Z | **NOT RUN**. Solo después de #1 PASS y autorización explícita; efectos externos protegidos y CMS read-back obligatorio. |
+| 3 | Marcador QA obligatorio en todos los writers del núcleo | **FAIL — defecto estático**. `withPruebaPrefix` permite marker vacío; `registrarVentaCore` lo acepta opcional y las rutas de apertura/movimiento/cierre no tienen una barrera común `isQaMarker` en writer. |
+| 4 | Contrato de permisos TPV y rechazo Member/no-Member según guard real | **CODE VERIFIED / RUNTIME NOT RUN**. `Permissions.Anyone` es transporte; guard `requireTpvStaffCollaboratorAccess` directo o vía `resolveTpvContext`; Cierre Z/migraciones añaden `requireTpvMarianManager`. |
+| 5 | Idempotencia, locks y read-back en ventas/caja/cierre | **CODE VERIFIED PARTIAL**. Hay claves deterministas, comparación de fingerprint, locks de sesión/venta y read-back de ledger/proyección; concurrencia real Runtime no probada. |
+| 6 | Bridge `postMessage` con `event.origin` y nonce | **PARTIAL / PLATFORM LIMITATION**. El iframe valida origen/source donde recibe Window Message; Wix `widget.onMessage` usado por el controlador expone `event.data`, no `event.origin` autenticable. No se puede declarar validación estricta en ambos extremos. |
+| 7 | Importes en céntimos enteros y helpers canónicos | **CODE VERIFIED**. Writers del núcleo usan `toMinorUnits` y campos `*Minor`; cálculos Z comparan unidades menores. |
+| 8 | Una sola selección de modo `WIX_TPV_E2E_MODE` | **CODE VERIFIED** en workflow TPV y runner: `read-only/e2e`; las confirmaciones de seguridad son gates independientes, no modos alternativos. Runtime NOT RUN. |
+| 9 | Backend MVP ≤500 LOC | **NOT VERIFIED** en este SHA. La cifra histórica de 10.973 LOC corresponde a una medición anterior y no se reutiliza como medición actual. |
+| 10 | Onboarding ≤30 min y README ≤20 líneas/módulo | **NOT VERIFIED**. No hay medición ni revisión completa acreditada en este corte. |
 
-| Criterio | Estado comprobado |
-|---|---|
-| Wix Test Site read-only E2E + SHA read-back | BLOCKED — requiere Wix Editor, publicación de Test Site y storage state |
-| Write E2E QA- aislado | READY TO RUN — propietario declara CMS aislado y autoriza pruebas sintéticas; falta ejecutar el workflow autenticado y verificar read-back |
-| Backend QA- obligatorio | NO VERIFICADO; write gate no acreditado |
-| Permissions nativos Member / no-Member | NO PASS; WebMethods inspeccionados declaran `Permissions.Anyone` y aplican control adicional en función |
-| Idempotencia `_id` bajo concurrencia Runtime | OFFLINE/PERSISTENCE PARTIAL; Runtime no probado |
-| Bridge `event.origin` validado en ambos extremos | PARTIAL; wrapper Wix no aporta origin autenticable acreditado |
-| Backend ≤500 LOC | FAIL — 10.973 LOC de base |
-| Un selector `WIX_TPV_E2E_MODE` | PARTIAL — selector + acknowledgements de seguridad |
-| Onboarding ≤30 min | NOT VERIFIED |
-| README ≤20 líneas/módulo | NOT VERIFIED |
+## Evidencia estática principal
 
-## Envolvente operativa de pruebas autorizada por el propietario
+- Permisos: `src/backend/tpv/tpvContext.js:9-11`; `src/backend/security.js:781-824` y `:827-832`.
+- Ventas: `src/backend/tpv/tpvVentas.web.js:125-131`, `:799-805`, `:1199-1212`.
+- Caja: `src/backend/tpv/tpvCaja.web.js:261-284`.
+- Movimientos: `src/backend/tpv/tpvMovimientos.web.js:67-105`.
+- Cierre Z: `src/backend/tpv/tpvCierres.web.js:612-646`.
+- Marcador: `src/backend/qaRecordMarker.js:1-5,37-53`; el helper no rechaza un marcador vacío.
+- Idempotencia y locks: `src/backend/tpv/tpvRepository.js:264-295,1679-1812`.
+- Bridge: `src/public/tpvPageController.js`, `#htmlTPV.txt`, y contrato descrito en `docs/TPV-UNIFIED-FLOW.md`.
 
-- CMS actual considerado aislado para QA; sitio sin actividad comercial real.
-- Identidad/cliente seguro para fixtures: **Nacho Ortega**; no usar clientes reales.
-- Wix en modo Test/Sandbox; pasarela de pago desconectada y pagos solo mediante simulador. La configuración efectiva de Wix/PSP queda pendiente de read-back desde Dashboard/Runtime.
-- Comunicaciones AEAT desconectadas en código: `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`; `LEGACY_CAJAS_FISCAL_WRITES_ENABLED=false`. El puente Wix rechaza submit/poll/ConsultaLR antes de CMS/HTTP; API gateway rechaza enqueue; worker Render no arranca; `render.yaml` fija la variable a `false`.
-- El despliegue efectivo de `render.yaml` y la detención de cualquier worker ya existente requieren aplicar el Blueprint/ajustes en Render; no se tiene acceso al Dashboard y no se afirma read-back remoto.
-- AEAT/SIF queda fuera del MVP TPV; no se modifica `aeatSif.js` ni `aeatSoap.js`, ni se permite tráfico externo.
+## Precondiciones del operador
 
-## Ejecución realizada en esta rama
+1. Confirmar que el sitio se publicó previamente y que `https://www.marianmadrid.es/tpv?rc=test-site` responde HTTP 200. Si 404/unavailable: **BLOCKED_OPERATOR**; no parchear código para ocultar el problema.
+2. El Test Site comparte CMS con Published. Antes de publicar/probar escrituras, proteger cron/eventos backend, automatizaciones y notificaciones; los jobs de Published continúan ejecutándose.
+3. Generar storage states reales mediante `scripts/playwright-auth.mjs` tras leer su interfaz: staff y non-staff para QA-001. El workflow actual no consume un storage state separado de cliente; el cliente QA se configura mediante secretos de identidad.
+4. Configurar en GitHub Actions: `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON`, `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON`; para e2e, `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`.
+5. B3 read-only requiere `authenticatedBrowser=true`, HTTP 200, QA-001 forbidden y cero escrituras/efectos. B4 requiere ocho confirmaciones true, caja ficticia, cliente QA Nacho Ortega, pasarela desconectada/simulador y autorización explícita.
+6. No crear un secreto `MM_FISCAL_ISSUER_CONFIG` para MVP D. `MM_RAW_RECONCILE_API_TOKEN` es no-gating.
 
-- Consolidación reversible de locks: imports y exports preservados; ahorro neto 1 LOC; sin cambio de contrato.
-- Documentación reducida a este archivo y backlog M365 separado.
-- Desconexión AEAT en código: `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`; Wix bridge corta submit/poll/ConsultaLR antes de CMS/HTTP, la API rechaza enqueue y el worker Python falla antes de inicializar la cola. `render.yaml` fija la variable a `false`; el despliegue de Render no se ha podido verificar ni detener desde esta sesión.
-- Workflow TPV actualizado a `WIX_TPV_ISOLATED_CMS_CONFIRMED`: registra la declaración del propietario de CMS aislado; no sustituye el read-back Runtime.
-- El propietario declara Test/Sandbox, pasarela desconectada y simulador de pagos; la configuración efectiva de Wix/PSP queda pendiente de read-back.
-- No se ejecutó ningún write, migración, cambio de permisos, publicación ni prueba fiscal.
-- CI del HEAD `a2f9876`: AEAT XML validator/gateway tests PASS; Documentation quality PASS; Gitleaks PASS; Backend offline quality gates PASS. npm audit SKIPPED.
+## Fuera del núcleo D
 
-## Bloqueos externos reales para completar el MVP
+- RAW `RawSourceOutbox → sharePointGraph.js → Graph`, conciliación y Power Automate son trabajo paralelo no-gating.
+- PA-02 se mantiene en Business Standard sin HTTP/Premium; `verifyRawSourceParity` no debe bloquear MVP D.
+- Particiones `2027/01` son responsabilidad del aprovisionador PowerShell del operador.
+- No modificar `src/backend/aeat*.js`, `services/aeat_validator/` ni activar gates fiscales.
 
-1. Wix Owner/Admin debe publicar/sincronizar la revisión candidata en Test Site y confirmar el SHA/revisión guardada.
-2. El operador debe habilitar el workflow E2E autenticado con `WIX_TPV_STORAGE_STATE_JSON` (sin compartir el secreto en chat) y ejecutar las pruebas con prefijo `QA-`.
-3. Ejecutar read-only y write, registrar REALITY/FAILURES con evidencia y verificar read-back CMS; los datos de prueba se limitan a Nacho Ortega y fixtures sintéticos.
-4. Confirmar roles Member/no-Member y el contrato de autorización nativa antes de ajustar Permissions.
-5. Conservar AEAT/SIF y M365 RAW fuera del alcance TPV; `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true` y RELEASE NO-GO permanecen.
-
-No se puede declarar sesión técnica cerrada como MVP entregado mientras falten los gates Runtime anteriores. La decisión D sí está cerrada; la entrega no.
+**Criterio de aceptación:** diez criterios simultáneamente acreditados con evidencia de CI/offline o Runtime según corresponda. Toda afirmación Runtime debe enlazar `run_id`, artefacto y campos concretos. **RELEASE: NO-GO** hasta autorización del propietario y aceptación operativa/fiscal aplicable.
