@@ -51,7 +51,7 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
     assert.ok(workflow.includes("WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode != 'read-only' && 'YES' || '' }}"));
     for (const input of [
-        "confirm_qa_test_site", "confirm_draft_sandbox", "confirm_qa_window_reserved",
+        "confirm_qa_test_site", "confirm_shared_cms_mutations_guarded", "confirm_qa_window_reserved",
         "confirm_external_effects_guarded", "confirm_automations_guarded",
         "confirm_no_customer_notifications", "confirm_fictitious_transactions", "confirm_test_customer",
     ]) {
@@ -60,7 +60,7 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     }
     const confirmationBindings = {
         WIX_TPV_QA_SITE_CONFIRMED: "confirm_qa_test_site",
-        WIX_TPV_DRAFT_SANDBOX_CONFIRMED: "confirm_draft_sandbox",
+        WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED: "confirm_shared_cms_mutations_guarded",
         WIX_TPV_QA_WINDOW_RESERVED: "confirm_qa_window_reserved",
         WIX_TPV_EXTERNAL_EFFECTS_GUARDED: "confirm_external_effects_guarded",
         WIX_TPV_AUTOMATIONS_GUARDED: "confirm_automations_guarded",
@@ -72,7 +72,7 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
         assert.ok(workflow.includes(envName + ": ${{ inputs." + inputName + " && 'YES' || '' }}"));
     }
     assert.match(workflow, /WIX_TPV_OPENING_CASH:/);
-    assert.match(workflow, /DRAFT Sandbox/);
+    assert.match(workflow, /Test Site/);
     assert.match(workflow, /report\.qaWindowReserved/);
     assert.match(workflow, /report\.cleanup\?\.attempted/);
     assert.match(workflow, /report\.cleanup\?\.closed/);
