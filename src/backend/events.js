@@ -3713,8 +3713,8 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
             }
 
             // The business transition has already run and its own writes are
-            // idempotent. Do not complete the event claim when an authorized RAW
-            // capture failed: Wix can redeliver and the outbox key prevents dupes.
+            // idempotent. Do not complete the event claim when RAW capture fails:
+            // Wix can redeliver and the outbox key prevents duplicates.
             const shouldRetryRawCapture = rawCaptureFailures.length > 0;
             if (shouldRetryRawCapture) {
                 const failure = new Error("RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED");
