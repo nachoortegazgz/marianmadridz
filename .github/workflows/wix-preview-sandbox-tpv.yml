@@ -205,7 +205,7 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
-      - name: Run authenticated TPV checks against Wix Test Site (isolated CMS)
+      - name: Run authenticated TPV checks against Wix Test Site (shared CMS)
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
