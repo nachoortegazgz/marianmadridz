@@ -870,7 +870,7 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
         source("qaRecordMarker.js"),
     ]);
     assert.match(sales, /ensureQaRecordMarker\(input\?\.recordMarker/);
-    assert.match(sales, /recordMarker,/);
+    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, recordMarker/);
     assert.match(repository, /ensureQaRecordMarker/);
     assert.match(repository, /record\.recordMarker = recordMarker/);
     assert.match(repository, /record\.payload = \{ \.\.\.\(record\.payload \|\| \{\}\), recordMarker \}/);
@@ -881,6 +881,7 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
     assert.match(marker, /export function createQaRecordMarker/);
     assert.match(marker, /export function ensureQaRecordMarker/);
     assert.match(marker, /"recordMarker"/);
+    assert.match(marker, /value\.lineas/);
 });
 
 test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
