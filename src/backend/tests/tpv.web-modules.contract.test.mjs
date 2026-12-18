@@ -849,7 +849,7 @@ test("C3 production schema classification is approval-gated and rejects syntheti
     assert.equal(C3_EXPORT_PRODUCTION_SCHEMA_VERSION, "2.0.0");
 });
 
-test("QA writes require QA marker while legacy PRUEBA records remain classifiable", () => {
+test("marker prefix helper preserves explicit input and historical PRUEBA classification", () => {
     const marker = "QA-20261204-00A1B2C";
     assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
     assert.equal(withPruebaPrefix(marker + " Corte y peinado", marker), marker + " Corte y peinado");
