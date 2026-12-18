@@ -22,7 +22,7 @@
 
 ## Evidencia estática principal
 
-- Permisos: `src/backend/tpv/tpvContext.js:9-11`; `src/backend/security.js:781-824` y `:827-832`.
+- Permisos TPV: `src/backend/tpv/tpvContext.js:9-11`; `src/backend/security.js:816-832`. `src/backend/security.web.js:87-93` usa `Permissions.SiteMember` solo para ZONA MARIAN, no para TPV.
 - Ventas: `src/backend/tpv/tpvVentas.web.js:125-131`, `:799-805`, `:1199-1212`.
 - Caja: `src/backend/tpv/tpvCaja.web.js:261-284`.
 - Movimientos: `src/backend/tpv/tpvMovimientos.web.js:67-105`.
