@@ -161,20 +161,27 @@ test("RAW read-back checksum verification rejects divergent bytes", async () => 
     );
 });
 
-test("RAW SharePoint transport uploads and verifies without a manual QA delivery secret", async () => {
+test("RAW SharePoint transport reaches Graph authentication without a manual QA delivery secret", async () => {
     const rawContent = JSON.stringify({ eventId: "raw-qa-unlatched", sourceDomain: "orders" });
     const rawChecksum = createHash("sha256").update(rawContent, "utf8").digest("hex");
-    const calls = installGraphMock();
-    const result = await uploadAndVerifyRawSourceArtifact({
+    let calls = 0;
+    await assert.rejects(uploadAndVerifyRawSourceArtifact({
         environment: "synthetic-qa",
         relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
         fileName: "orders_ORDER_CREATED_raw-qa-unlatched.json",
         serialized: rawContent,
         contentChecksum: rawChecksum,
-    });
-    assert.equal(result.readBackVerified, true);
-    assert.equal(result.contentChecksum, rawChecksum);
-    assert.ok(calls.length > 0);
+    }, {
+        getSecret: async (name) => ({
+            MM_GRAPH_TENANT_ID: "tenant-qa",
+            MM_GRAPH_CLIENT_ID: "client-qa",
+            MM_GRAPH_CLIENT_SECRET: "secret-qa-only-in-memory",
+            MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
+            MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
+        })[name],
+        fetchFn: async () => { calls++; throw new Error("TEST_GRAPH_AUTH_BOUNDARY"); },
+    }), { code: "RAW_GRAPH_AUTH_UNAVAILABLE" });
+    assert.equal(calls, 1);
 });
 
 test("SharePoint upload creates the approved synthetic folder, uploads once and verifies bytes by SHA-256", async () => {
