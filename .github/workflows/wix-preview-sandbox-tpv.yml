@@ -15,11 +15,10 @@ on:
         type: choice
         options:
           - read-only
-          - session-open
           - e2e
         default: read-only
       opening_cash:
-        description: "Required only for session-open/e2e; fictitious opening cash amount."
+        description: "Required only for e2e; fictitious opening cash amount."
         required: false
         type: string
         default: "0.00"
@@ -30,6 +29,11 @@ on:
         default: false
       confirm_shared_collections:
         description: "Confirm Test Site writes are visible in Published collections."
+        required: false
+        type: boolean
+        default: false
+      confirm_qa_window_reserved:
+        description: "Confirm the cashier is reserved for QA and no live operations can run during this test window."
         required: false
         type: boolean
         default: false
@@ -86,6 +90,7 @@ jobs:
       WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode != 'read-only' && 'YES' || '' }}
       WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.confirm_qa_test_site && 'YES' || '' }}
       WIX_TPV_SHARED_COLLECTIONS_CONFIRMED: ${{ inputs.confirm_shared_collections && 'YES' || '' }}
+      WIX_TPV_QA_WINDOW_RESERVED: ${{ inputs.confirm_qa_window_reserved && 'YES' || '' }}
       WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.confirm_external_effects_guarded && 'YES' || '' }}
       WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.confirm_automations_guarded && 'YES' || '' }}
       WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: ${{ inputs.confirm_no_customer_notifications && 'YES' || '' }}
@@ -203,7 +208,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
-          case "$WIX_TPV_E2E_MODE" in read-only|session-open|e2e) ;; *) echo "TPV_E2E_MODE_INVALID" >&2; exit 1 ;; esac
+          case "$WIX_TPV_E2E_MODE" in read-only|e2e) ;; *) echo "TPV_E2E_MODE_INVALID" >&2; exit 1 ;; esac
           test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-published-site-tpv-e2e.mjs
