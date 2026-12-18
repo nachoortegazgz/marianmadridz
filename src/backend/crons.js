@@ -73,7 +73,6 @@ CONCURRENCY,
 SDK_CONFIG,
 normalizeBookingType,
 BOOKING_TYPE,
-EXTERNAL_INTEGRATION_READ_ONLY,
 } from "backend/internalConfig";
 import { makeTraceId, _safeTrim, _looksLikeGuid, withTimeout, getUtcDateFromMadridLocal } from "public/mmUtils";
 import { readControlPayload } from "backend/data";
@@ -2858,20 +2857,11 @@ export async function reconcileAbandonedBookingCheckouts() {
 
 
 /**
- * Periodic RAW recovery worker. The global production read-only latch is
- * evaluated before constructing the outbox adapter, acquiring ControlOperativo
- * locks, reading CMS, or invoking Microsoft Graph. A closed gate is a safe no-op.
- * If explicitly enabled in a separately approved environment, the worker uses
- * the shared CAS/fencing lock and a hard maximum batch of 25.
+ * Periodic RAW recovery worker. Uses the shared CAS/fencing lock and a hard
+ * maximum batch of 25 against the canonical synthetic-QA destination.
  */
 export async function recoverRawSourceOutboxJob() {
     const traceId = makeTraceId("cron-raw-recovery");
-    if (EXTERNAL_INTEGRATION_READ_ONLY === true) {
-        const result = { status: "BLOCKED_READ_ONLY", attempted: 0, delivered: 0, pending: 0, traceId };
-        log.info("RAW source recovery skipped: external integration is read-only", { traceId });
-        return result;
-    }
-
     try {
         const result = await runRawSourceRecoveryWithLock({
             ownerToken: traceId,
