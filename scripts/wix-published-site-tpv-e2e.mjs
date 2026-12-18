@@ -130,10 +130,10 @@ const report = {
         ? "WIX_TEST_SITE_SHARED_CMS"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "preview"
-        ? "OWNER_CONFIRMED_ISOLATED_TEST_SITE_CMS"
+        ? "WIX_TEST_SITE_SHARED_CMS"
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "preview"
-        ? "OWNER_CONFIRMED_ISOLATED_TEST_SITE_CMS"
+        ? "SHARED_CMS_WITH_PUBLISHED"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
@@ -634,7 +634,7 @@ async function run() {
     assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
     report.environment = runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE";
     report.dataEnvironment = runtimeTarget === "preview"
-        ? "OWNER_CONFIRMED_ISOLATED_TEST_SITE_CMS"
+        ? "WIX_TEST_SITE_SHARED_CMS"
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
     report.siteHost = startUrl.hostname;
 
