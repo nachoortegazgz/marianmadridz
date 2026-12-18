@@ -1,6 +1,6 @@
 # TPV — contrato único, bloqueos y errores
 
-> **Pruebas QA:** para identidad del cliente, notificaciones, marcado `PRUEBA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
+> **Pruebas QA:** para identidad del cliente, notificaciones, marcado `QA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
 
 **Vigencia:** 2026-12-06. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
 
@@ -14,14 +14,14 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. La visibilidad de la página TPV se configura en Wix Editor; no sustituye la autorización backend. Los WebMethods TPV revisados declaran `Permissions.SiteMember`. Las operaciones protegidas resuelven la identidad Wix en servidor y aplican `requireStaffCollaboratorAccess()` directamente o mediante `resolveTpvContext()`. Ese guard vincula el miembro autenticado con una identidad conectada de Wix Bookings Staff por `memberId` y `contactId`, y comprueba el rol funcional proyectado desde `STAFF.WEBSITE_ROLE_BY_RESOURCE_ID` en `internalConfig.js`. Este mapa de roles sigue siendo configuración local estática: no procede de un rol nativo de Wix ni de Bookings. `MapaStaff` no participa en identidad, roles ni atribución TPV. `getTpvIdentityContext()` por sí solo solo valida el token activo `USER`/`MEMBER`; no debe confundirse con el guard de colaborador.
+Frontend presenta/orquesta. La visibilidad de la página TPV se configura en Wix Editor; no sustituye la autorización backend. Los WebMethods TPV v3 declaran `Permissions.Anyone` como permiso de transporte. La autorización server-side exige `requireTpvStaffCollaboratorAccess()` directamente o mediante `resolveTpvContext()`, que vincula la identidad Wix activa USER/MEMBER con una identidad conectada de Wix Bookings Staff y un rol website permitido. Cierre Z y migraciones administrativas añaden `requireTpvMarianManager()` (ADMIN). `getTpvIdentityContext()` resuelve identidad/atribución, no autoriza. No usar `Permissions.SiteMember` ni helpers legacy como guard TPV v3. La visibilidad nativa de página es independiente y no sustituye al guard. Member/no-Member requiere Runtime para acreditarse.
 
 ## 2. Bloqueos
 
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Frontera de autorización:** Wix controla la visibilidad y los roles de la página TPV. Cada WebMethod usa `Permissions.SiteMember` y valida `requireStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext`; cierre Z y migraciones exigen además `requireMarianManager(traceId)`. `MapaStaff` no participa en este flujo; la atribución visible opcional se consulta en Wix Bookings.
+- **Frontera de autorización [código verificado en main b1cadecb]:** Wix controla la visibilidad de la página TPV, pero no la autorización del WebMethod. Cada WebMethod usa `Permissions.Anyone` como permiso de transporte y exige `requireTpvStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext()`. Cierre Z y migraciones administrativas añaden `requireTpvMarianManager(traceId)` (ADMIN). `getTpvIdentityContext()` resuelve identidad/atribución, no autoriza. Member/no-Member requiere Runtime para acreditarse.
 - **Wix Editor Preview:** solo el workflow manual autenticado read-only de `QA-TESTING-POLICY.md`; no ejecuta escrituras ni sustituye Runtime. Las escrituras E2E se limitan al runner local en Preview y requieren autorización expresa y las guardas externas descritas en esa política. **Wix CLI Preview está prohibido** y no es fallback.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -39,7 +39,7 @@ Un fallo de precondición devuelve error estructurado y recuperable para la oper
 
 No duplicar ledgers ni saltarse DAL, hooks o writers mediante REST/CMS directo.
 
-Clasificación QA: los registros sintéticos se identifican exclusivamente mediante `PRUEBA-AAAAMMDD-0000XXX`, validado por el helper compartido definido en QA-TESTING-POLICY. La fecha, el entorno y los flags cliente no clasifican registros.
+Clasificación QA: todo nuevo registro sintético se identifica mediante `QA-AAAAMMDD-XXXXXXX`, generado/validado por `qaRecordMarker.js`. Los marcadores históricos `PRUEBA-` siguen siendo reconocibles para lectura; no se usan en nuevas escrituras. La fecha, el entorno y los flags cliente no clasifican registros.
 
 Identidad transaccional:
 - PR #650 exige `transactionId` en el writer fiscal manual.
@@ -110,14 +110,14 @@ La página TPV debe usar exclusivamente la configuración nativa de Wix Members 
 
 No mantener listas paralelas de roles, usuarios, staff o capacidades en `internalConfig.js`, CMS, HTML ni WebMethods TPV v3.
 
-- Los WebMethods TPV de `main` usan `Permissions.SiteMember` en transporte y `requireStaffCollaboratorAccess()` en backend; cierre Z y migraciones añaden `requireMarianManager()`. Un token `USER` puede ser identificado/atribuido por `getTpvIdentityContext()`, pero no supera el transporte `SiteMember`. La propuesta para admitir colaboradores USER mediante asociación Bookings Staff está aislada en PR #1397 (Draft, no mergeable; Runtime pendiente) y no describe el comportamiento integrado.
+- **Contrato vigente de permisos en `main@b1cadecb`:** `Permissions.Anyone` en transporte + `requireTpvStaffCollaboratorAccess()` (directo o mediante `resolveTpvContext`) + `requireTpvMarianManager()` para operaciones de gerente. La antigua propuesta PR #1397 y las referencias a `Permissions.SiteMember`/helpers legacy están supersedidas; no describen el código integrado.
 - `MapaStaff` no sustituye la autorización de colaborador; cualquier atribución opcional se aplica después del guard.
 - Los límites GCRA son protección de abuso/capacidad, no RBAC.
 - Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
 - `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js`; no importarlos como guards TPV v3.
 - La implementación fiscal legacy de `cajas.web.js` está retirada. `registerManualTransaction()` y `registerBookingPayment()` permanecen solo como interfaces de compatibilidad fail-closed (`LEGACY_FISCAL_WRITES_DISABLED`); no firman, generan QR ni escriben `MovimientosCaja`. `citasManager.confirmPayment()` ya no invoca `registerBookingPayment()`: verifica Wix Orders, delega la reconciliación de la proyección `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal` y persiste `PAYMENT_CONFIRMED` tras confirmar estado PAID. Esta ruta no crea movimiento fiscal; ledger ausente permanece en `PENDING_RECOVERY`/`MANUAL_REVIEW_REQUIRED`. `crons.js` no invoca el tombstone. `updateCajaActualFromMovement()`, la cola de compensaciones y el verificador histórico permanecen activos.
 
-**Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Por ello cada WebMethod aplica su propia frontera de transporte y autorización backend; la visibilidad nativa de página no sustituye `Permissions.SiteMember` ni los guards de colaborador/dirección.
+**Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Por ello cada WebMethod aplica su frontera de transporte `Permissions.Anyone` y el guard backend TPV correspondiente; la visibilidad nativa de página no sustituye `requireTpvStaffCollaboratorAccess` ni `requireTpvMarianManager`.
 
 El HTML no es frontera de autorización. El iframe conserva allowlist de origen, nonce, bridgeId, versión y correlación; estos controles protegen el canal, no sustituyen la configuración nativa de acceso.
 
@@ -248,13 +248,13 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 
 El lock de sesión protege la proyección de caja y el orden de movimientos; el lock de venta evita que cobro parcial y devolución de la misma venta entren simultáneamente en sus secciones críticas. La operación mantiene la intención de conciliación antes de invocar el pago Wix y solo la limpia tras persistir pago, movimiento y auditoría.
 
-**Límite de verificación:** los contratos offline prueban el orden de llamada, CAS/versionado, read-back y liberación en el código. No prueban el aislamiento real de dos peticiones concurrentes en CMS Wix. La carrera cobro/devolución, TTL, caída y recuperación siguen pendientes de Wix Runtime aislado.
+**Límite de verificación:** los contratos offline prueban el orden de llamada, CAS/versionado, read-back y liberación en el código. No prueban el aislamiento real de dos peticiones concurrentes en CMS Wix. La carrera cobro/devolución, TTL, caída y recuperación siguen pendientes de Wix Runtime controlado con guardas de efectos externos; Test Site y Published comparten CMS.
 
 ## 14. Estado de validación Runtime de pagos y devoluciones
 
 El runner Playwright publicado contiene contratos para parciales TARJETA + BIZUM, replay idempotente y devolución parcial en efectivo por cantidad de línea, enlazada con el `paymentId` Wix original. Los contratos estáticos no significan que el runner se haya ejecutado.
 
-Pendiente de Wix Runtime aislado:
+Pendiente de Wix Runtime controlado (Test Site comparte CMS con Published; requiere protección de efectos externos):
 - dos cobros simultáneos sobre la misma venta;
 - cobro y devolución concurrentes sobre la misma venta;
 - fallo de operación y fallo de liberación, con comprobación de `ACTIVE`, expiración, versión y recuperación;
