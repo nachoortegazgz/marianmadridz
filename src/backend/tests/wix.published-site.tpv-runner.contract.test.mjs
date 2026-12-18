@@ -74,7 +74,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.match(source, /report\.environment = runtimeTarget === "preview"/);
     assert.doesNotMatch(source, /process\.env\.WIX_TPV_(?:DATA_)?ENVIRONMENT/);
     assert.ok(source.includes("WIX_TPV_SHARED_COLLECTIONS_CONFIRMED"));
-    assert.ok(source.includes("sharedCollectionsConfirmed && externalEffectsGuarded"));
+    assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
+    assert.ok(source.includes("sharedCollectionsConfirmed && qaWindowReserved && externalEffectsGuarded"));
     assert.ok(source.includes("safeQaAnnotation"));
     assert.match(source, /const marker = `QA-\$\{datePart\}-\$\{uniquePart\}`/);
     assert.match(source, /markerFormat: "QA-AAAAMMDD-XXXXXXX"/);
@@ -152,7 +153,7 @@ test("TPV Preview workflow materializes optional MEMBER state safely and never r
     assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"),
         "a generic booking-member session must not be used as proof of a non-staff identity");
     assert.ok(workflow.includes('raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"'));
-    assert.ok(workflow.includes("tpv-preview-summary.json"));
+    assert.ok(workflow.includes("tpv-test-site-summary.json"));
     assert.ok(workflow.includes("QA-001 non-staff backend denial:"));
     assert.ok(workflow.includes("mode: 0o600"));
     assert.ok(workflow.includes("if: always()"));
@@ -160,7 +161,9 @@ test("TPV Preview workflow materializes optional MEMBER state safely and never r
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_PATH"));
     const ifLines = workflow.split(/\r?\n/).filter((line) => /^\s*if\s*:/.test(line));
     assert.ok(ifLines.every((line) => !/secrets\./.test(line)), "secrets must not be used in job/step if expressions");
-    assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
+    assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ inputs.execution_mode }}"));
+    assert.ok(workflow.includes("default: read-only"));
+    assert.ok(workflow.includes("WIX_TPV_QA_WINDOW_RESERVED:"));
     assert.ok(workflow.includes("report.dataEnvironment"));
     assert.ok(workflow.includes("report.safeQaAnnotation?.markerFormat"));
 });
