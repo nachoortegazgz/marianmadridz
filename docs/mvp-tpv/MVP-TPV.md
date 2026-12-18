@@ -3,7 +3,7 @@
 **Decisión del propietario:** MVP D = **ventas + caja + cierre Z**. Reservas duales, RAW y Power Automate quedan fuera del núcleo y no bloquean su aceptación. No retirar handlers ni comportamiento fuera del alcance hasta demostrar sustituto probado, consumidores y regresión.
 
 **Base auditada:** `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`.  
-**Estado de entrega:** **NO-GO**. PR #1482 abierta contiene correcciones de QA marker, Ticket Z y gate CMS compartido; CI pendiente. CI PASS no equivale a Wix Runtime ni a despliegue.
+**Estado de entrega:** **NO-GO**. PR #1482 abierta contiene correcciones de QA marker, Ticket Z y gate CMS compartido; CI SUCCESS, sin merge. CI PASS no equivale a Wix Runtime ni a despliegue.
 
 ## Diez criterios de aceptación [Derivado]
 
@@ -33,7 +33,7 @@
 
 ## Precondiciones del operador
 
-1. Confirmar que el sitio se publicó previamente y que `https://www.marianmadrid.es/tpv?rc=test-site` responde HTTP 200. Si 404/unavailable: **BLOCKED_OPERATOR**; no parchear código para ocultar el problema.
+1. Confirmar que el sitio se publicó previamente y que `https://www.marianmadrid.es/tpv?rc=test-site` responde HTTP 200. [V] `GetSiteContext` devolvió `Draft`; el HTTP directo sigue sin comprobarse. Si 404/unavailable: **BLOCKED_OPERATOR**; no parchear código para ocultar el problema.
 2. El Test Site comparte CMS con Published. Antes de publicar/probar escrituras, proteger cron/eventos backend, automatizaciones y notificaciones; los jobs de Published continúan ejecutándose. El workflow de `main` exige `WIX_TPV_ISOLATED_CMS_CONFIRMED=YES`, que afirma aislamiento físico; no establecerlo. La PR #1482 propone `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`; B4 sigue bloqueado hasta CI PASS, merge autorizado y verificación de guardas.
 3. Generar storage states reales mediante `scripts/playwright-auth.mjs` tras leer su interfaz: staff y non-staff para QA-001. El workflow actual no consume un storage state separado de cliente; el cliente QA se configura mediante secretos de identidad.
 4. Configurar en GitHub Actions: `CLI_API_KEY`, `WIX_TPV_STORAGE_STATE_JSON`, `WIX_TPV_NON_STAFF_STORAGE_STATE_JSON`; para e2e, `WIX_QA_CUSTOMER_NAME`, `WIX_QA_CUSTOMER_EMAIL`, `WIX_QA_CUSTOMER_PHONE`.
