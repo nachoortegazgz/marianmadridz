@@ -160,8 +160,22 @@ export function createWidgetBridge(widgetElement, options = {}) {
         error.code = "WIDGET_COMPONENT_INVALID";
         throw error;
     }
+    const cryptoApi = globalThis.crypto;
+    if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") {
+        const error = new Error("WIDGET_SECURE_RANDOM_UNAVAILABLE");
+        error.code = "WIDGET_SECURE_RANDOM_UNAVAILABLE";
+        throw error;
+    }
+    const bridgeBytes = new Uint8Array(32);
+    try {
+        cryptoApi.getRandomValues(bridgeBytes);
+    } catch (_) {
+        const error = new Error("WIDGET_SECURE_RANDOM_UNAVAILABLE");
+        error.code = "WIDGET_SECURE_RANDOM_UNAVAILABLE";
+        throw error;
+    }
     instanceCounter += 1;
-    const bridgeId = `wbridge-${instanceCounter.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const bridgeId = "wbridge-" + Array.from(bridgeBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
     const wixHtmlComponentTransport = settings.transport === "wix-html-component";
     const originPolicy = resolveOriginPolicy(settings);
     const allowedTypes = new Set(
