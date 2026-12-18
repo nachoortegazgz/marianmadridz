@@ -55,3 +55,12 @@ No cambiar a GO hasta verificar Test Site E2E, read-back de Runtime/CMS, permiso
 - Inspección CMS read-only: 45 colecciones; `CajaActual` 1, `TransaccionesTPV` 1, `MovimientosCaja` 1, `AeatFiscalLedger` 0, `AeatFiscalOutbox` 0. No existe `ProcessedEvents` en el inventario; no crear colección paralela.
 - PR #1482 (QA marker/runtime runner) y #1484 (bridge crypto) superaron CI offline, pero Runtime E2E pendiente. No fusionar hasta evidencia Runtime y aceptación.
 - Informe: [WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md](WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md). Release continúa **NO-GO**.
+
+
+## Revisión de PR y limpieza — 2026-12-19
+
+- PR #1487 fusionada en `0a469c2536d4d539370270655ed81c168d6e0b29`; los tres workflows de validación terminaron SUCCESS. El cambio inicializa el almacenamiento PostgreSQL del gateway con AEAT deshabilitado, sin reclamar jobs ni abrir transporte TLS/HTTP.
+- PR #1482 y #1484 continúan abiertas: controles offline y secret scanning SUCCESS, pero Wix Runtime E2E autenticado y aceptación siguen pendientes. No se consideran aptas para merge.
+- No se retiraron políticas append-only de ledgers ni hooks CMS: no son obsoletos por evidencia disponible y protegen registros económicos/auditoría. La eliminación de restricciones de edición/borrado de agenda requiere identificar la colección y hook exactos y probarlo en Runtime.
+- Sin publicación Wix, escrituras CMS, pagos, AEAT externo ni cambios de configuración. **NO-GO**.
+- Informe: [auditoría PR/limpieza 2026-12-19](audits/2026-12-19-pr-review-and-cleanup.md).
