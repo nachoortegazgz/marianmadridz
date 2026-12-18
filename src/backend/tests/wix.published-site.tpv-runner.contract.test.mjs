@@ -82,6 +82,9 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('report.result = "PASS";'));
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
     assert.ok(source.includes("SHARED_CMS_WITH_PUBLISHED"));
+    assert.ok(source.includes("const ticketZMarker = createRecordMarker();"));
+    assert.equal((source.match(/recordMarker: ticketZMarker/g) || []).length, 2,
+        "both Ticket Z count attempts must carry the same QA marker");
     assert.match(source, /externalPaymentsInvoked: 0/);
     assert.match(source, /manualOfflinePaymentsInvoked: 0/);
     assert.ok(source.includes("report.externalPaymentsInvoked === 0"));
