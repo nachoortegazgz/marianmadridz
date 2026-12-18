@@ -1706,12 +1706,17 @@ export async function insertTpvEvent(collection, idempotencyKey, data, { ledgerT
     const sessionId = String(record.sessionId || record.payload?.sessionId || "").trim();
     const traceId = String(record.traceId || record.payload?.traceId || "").trim();
     const markerSource = record.recordMarker || record.concept || record.description || record.reason ||
-        record.operationDescription || record.payload?.openingReason || "";
-    const recordMarker = ensureQaRecordMarker(
-        record.recordMarker || getPruebaMarker(markerSource),
-        { idempotencyKey: key, sessionId, occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt }
-    );
-    record.recordMarker = recordMarker;
+        record.operationDescription || record.externalReference || record.paymentReference || record.reference ||
+        record.payload?.openingReason || record.payload?.externalReference || record.payload?.paymentReference || "";
+    const markerCandidate = record.recordMarker || getPruebaMarker(markerSource);
+    const recordMarker = markerCandidate
+        ? ensureQaRecordMarker(markerCandidate, {
+            idempotencyKey: key,
+            sessionId,
+            occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt,
+        })
+        : "";
+    if (recordMarker) record.recordMarker = recordMarker;
     const fingerprint = _fingerprintOf(record);
 
     if (collection !== TPV_COLLECTIONS.SESIONES_CAJA) {
@@ -2105,11 +2110,18 @@ export async function appendTpvAudit({
         return { item: existing, replayed: true };
     }
 
-    const recordMarker = ensureQaRecordMarker(
-        payload.recordMarker || getPruebaMarker(payload.operationDescription || payload.reason || ""),
-        { idempotencyKey: key, sessionId: payload.sessionId, occurredAt: payload.occurredAt || payload.createdAt }
+    const markerCandidate = payload.recordMarker || getPruebaMarker(
+        payload.operationDescription || payload.reason || payload.concept ||
+        payload.externalReference || payload.reference || ""
     );
-    const markedPayload = { ...payload, recordMarker };
+    const recordMarker = markerCandidate
+        ? ensureQaRecordMarker(markerCandidate, {
+            idempotencyKey: key,
+            sessionId: payload.sessionId,
+            occurredAt: payload.occurredAt || payload.createdAt,
+        })
+        : "";
+    const markedPayload = recordMarker ? { ...payload, recordMarker } : payload;
     const recordMetadata = await createTpvRecordMetadata();
     const record = {
         ...recordMetadata,
@@ -2121,7 +2133,9 @@ export async function appendTpvAudit({
         eventType: String(eventType || "TPV_AUDIT").slice(0, 80),
         processedAt: new Date(),
         status: "COMPLETED",
-        operationDescription: withPruebaPrefix(String(action || "UNKNOWN").slice(0, 170), recordMarker, "UNKNOWN").slice(0, 180),
+        operationDescription: recordMarker
+            ? withPruebaPrefix(String(action || "UNKNOWN").slice(0, 170), recordMarker, "UNKNOWN").slice(0, 180)
+            : String(action || "UNKNOWN").slice(0, 180),
         payload: {
             ...markedPayload,
             action: String(action || "UNKNOWN").slice(0, 80),
