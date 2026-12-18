@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveRawSourceMonthPath } from "../exports/rawSharePointRouting.js";
 import { writeRawSourceEventCore } from "../exports/rawSourceWriterCore.js";
+import { writeRawSourceEvent } from "../exports/rawSourceWriter.js";
 import { EXPORT_TARGET_MODE, FISCAL_EXTERNAL_INTEGRATION_READ_ONLY,
   AEAT_TPV_FISCAL_WRITES_ENABLED, LEGACY_CAJAS_FISCAL_WRITES_ENABLED } from "../internalConfig.js";
 
@@ -13,6 +14,29 @@ test("RAW export remains on the synthetic target and fiscal writers remain gated
     assert.equal(FISCAL_EXTERNAL_INTEGRATION_READ_ONLY, true);
     assert.equal(AEAT_TPV_FISCAL_WRITES_ENABLED, false);
     assert.equal(LEGACY_CAJAS_FISCAL_WRITES_ENABLED, false);
+});
+
+test("native RAW writer reserves events without a mode or temporary-window gate", async () => {
+    let reservations = 0;
+    const result = await writeRawSourceEvent({
+        eventId: "evt-raw-writer-boundary",
+        eventType: "ORDER_CREATED",
+        sourceSystem: "WIX_ECOMMERCE",
+        sourceDomain: "orders",
+        sourceRecordId: "order-raw-writer-boundary",
+        occurredAt,
+        rawPayload: { synthetic: true },
+    }, {
+        outbox: {
+            async reserveEvent(record) {
+                reservations++;
+                assert.equal(record.environment, "synthetic-qa");
+                return { created: false, item: { status: "PENDING" } };
+            },
+        },
+    });
+    assert.equal(reservations, 1);
+    assert.equal(result.status, "DUPLICATE");
 });
 
 test("PRODUCTION mode routes only to the canonical library-relative root, without a QA subtree", () => {
