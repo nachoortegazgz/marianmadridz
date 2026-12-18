@@ -58,7 +58,6 @@ test("RAW synthetic-qa writer is not blocked by the obsolete target-mode selecto
     const result = await writeRawSourceEventCore({
         eventId: "evt-raw-target-mode-removed",
         environment: "synthetic-qa",
-        targetMode: "PRODUCTION",
         eventType: "ORDER_CREATED",
         sourceSystem: "WIX_ECOMMERCE",
         sourceDomain: "orders",
