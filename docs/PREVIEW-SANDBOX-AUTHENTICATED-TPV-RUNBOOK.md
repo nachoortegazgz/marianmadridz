@@ -1,8 +1,22 @@
 # TPV — Runbook operador Wix DRAFT / Sandbox
 
-**Estado:** guía operativa. Wix DRAFT usa CMS Sandbox, modo Test y URL Test, separado de Published; el propietario confirma que no hay pasarela real conectada. La configuración efectiva debe comprobarse en Wix antes de B4.  
+**Estado:** guía operativa. No confundir Editor Preview con Test Site: Editor Preview puede usar las colecciones Sandbox opcionales; un Test Site comparte la base CMS con la revisión publicada. La configuración efectiva de colecciones y pagos no está verificada en esta sesión.  
 **Runner:** `scripts/wix-published-site-tpv-e2e.mjs`.  
 **Estado vivo y criterios:** [STATE-NOW](STATE-NOW.md) · [RELEASE-READINESS](RELEASE-READINESS.md).
+
+## 0. Diferenciar los entornos Wix (control obligatorio)
+
+- **Editor Preview:** ejecuta la revisión de trabajo desde el Editor. Puede utilizar las colecciones Sandbox opcionales si están habilitadas. Wix asigna contexto Admin en Preview; por tanto, no acredita permisos de Member/no-Staff.
+- **Test Site (`?rc=test-site`):** es una revisión publicada de prueba. Wix documenta que comparte la misma base de colecciones CMS con la revisión publicada. Un write en cualquiera afecta a ambas. No tratar `?rc=test-site` como prueba de aislamiento CMS.
+- **Wix App collections:** pueden operar sobre la versión Live incluso cuando Preview utiliza Sandbox. No asumir que todas las colecciones tienen Sandbox.
+- **Este proyecto:** el sitio aparece Draft en Site Context. No se ha acreditado la URL de Preview/Test, que Sandbox esté habilitado para cada colección, ni el estado de los proveedores de pago. No ejecutar B4 hasta verificar el entorno exacto y los efectos externos.
+- El término `WIX_TPV_TARGET=preview` del runner es un selector interno heredado; por sí solo no demuestra que la URL sea Editor Preview ni Test Site.
+
+Fuentes oficiales:
+- [Wix — About Test Sites](https://dev.wix.com/docs/develop-websites-sdk/test-your-site/work-with-test-sites/about-test-sites)
+- [Wix — Test Site Considerations](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/test-sites/test-site-considerations)
+- [Wix — Testing Code in Preview Mode](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/testing-troubleshooting/about-testing-your-code-in-preview-mode)
+- [Wix CMS — Sandbox and Live Collections](https://support.wix.com/en/article/cms-about-sandbox-and-live-collections-and-syncing)
 
 ## 1. Preparar el equipo
 
@@ -33,9 +47,9 @@ git rev-parse HEAD
 
 El SHA mostrado debe ser el HEAD de `main` indicado en [STATE-NOW](STATE-NOW.md). No sincronices Wix Editor con una rama de PR.
 
-## 2. Confirmar URL Test y detectar aparcamiento
+## 2. Confirmar URL Preview/Test y detectar aparcamiento
 
-Introduce la URL exacta de Wix DRAFT/Test facilitada por el propietario. No reutilices el dominio personalizado si sigue sin estar conectado. No uses LIVE.
+Introduce la URL exacta facilitada por el propietario e identifica si corresponde a Editor Preview o Test Site. No reutilices el dominio personalizado si sigue sin estar conectado. No uses LIVE. El test de HTTP solo acredita reachability; no acredita sandbox ni aislamiento CMS.
 
 ```powershell
 $TestUrl = (Read-Host "URL HTTPS exacta de Wix DRAFT / Test").Trim()
