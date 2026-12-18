@@ -11,7 +11,7 @@ Este corte supersede los estados anteriores al merge de PR #1475 y #1476, inclui
 - PR #1475 — **MERGED**. Merge commit `2ccc50ac5cba2ae00f1e41c9ab96140af5c7f683`. Alcance D confirmado: ventas, caja y cierre Z.
 - PR #1476 — **MERGED**. Merge commit `6bf1a51c02f5b1d514218177544d2e7a7584455f`.
 - PR #1474 — **CLOSED, NOT MERGED**.
-- PR #1482 — **OPEN**, corrección de marcadores QA explícitos, Ticket Z, gate CMS compartido y doble QA-001; último head `e089c09590ff82d2c7b467e98f3c67e86cb70000`; CI SUCCESS (`50387693972`, `50387693849`) en head `e089c09590ff82d2c7b467e98f3c67e86cb70000`, no fusionada.
+- PR #1482 — **OPEN**, corrección de marcadores QA explícitos, Ticket Z, gate CMS compartido y doble QA-001; head actual `d43e4f341819c02806d8a03cf77e2f5fea907e3f`. Último CI completado en head anterior `e089c09590ff82d2c7b467e98f3c67e86cb70000`: SUCCESS (`50387693972`, `50387693849`). El commit actual solo corrige la etiqueta del workflow y está pendiente de CI; no fusionada.
 - PR #1480 — **OPEN**, base `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`, head `e2a7951cf665b0a6517965d9cb46c0980b97bac1`; Documentation quality, Backend quality gates y Gitleaks: **SUCCESS**. No fusionar sin autorización.
 - CI post-merge de `main@b1cadecbfc35a41b76e8c0ca172152fa6cd38b46`: Backend offline quality gates run `50330522972` SUCCESS; Secret scanning run `50330522960` SUCCESS; Documentation quality run `50330523071` SUCCESS.
 
@@ -47,7 +47,7 @@ Los diez criterios se documentan como **[Derivado]** en `docs/mvp-tpv/MVP-TPV.md
 
 - [V] 2026-12-19: `https://www.marianmadrid.es/` y `/tpv?rc=test-site` muestran “This domain isn't connected to a site”. El dominio NO está conectado al sitio Wix. B3/B4 bloqueados aguas arriba por dominio/publicación, no por código. No generar storage states ni despachar workflows contra ese dominio hasta confirmación del operador.
 - [ ] Precondiciones ordenadas: conectar dominio → publicar sitio con jobs/mutaciones backend de Published realmente protegidos o pausados → sincronizar Wix Editor al SHA elegido → generar storage states reales → ejecutar B3 read-only.
-- [ ] Antes de B4, integrar la corrección del gate incluida en PR #1482: sustituye `WIX_TPV_ISOLATED_CMS_CONFIRMED` (aislamiento físico falso) por `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`, que confirma guardas reales de mutaciones sobre el CMS compartido. Hasta entonces, no ejecutar B4.
+- [ ] B4 solo puede ejecutarse con el workflow que incorpora `WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED`: tras fusionar #1482 o desde `fix/tpv-qa-marker-writers-20261218` sincronizada exactamente al head verificado. El booleano es una atestación; antes de B4 deben existir pruebas y read-back de las protecciones reales de jobs y mutaciones Published sobre el CMS compartido.
 - [ ] Storage states reales y secretos Actions necesarios para el workflow, solo después de conectar dominio, publicar y sincronizar.
 - [ ] E2E read-only autenticado con artefacto y todos los campos contractuales PASS.
 - [ ] Integrar tras CI y autorización la PR #1482; contiene propagación QA explícita en ventas/caja/cierre Z y evita marcar escrituras reales como sintéticas.
