@@ -65,7 +65,8 @@ B4 checklist verificable (además de B3 PASS y autorización explícita del prop
 - [ ] Escrituras persistidas solo con `QA-AAAAMMDD-XXXXXXX`; `externalPaymentsInvoked=0`.
 - [ ] `ticketZInvoked=true`, `cleanup.closed=true`.
 - [ ] Cuadre de caja y cierre Z contrastados con read-back CMS.
-- [ ] Replay idempotente y concurrencia comprobados con resultados/read-back; permisos contrastados con Member no-staff y staff ADMIN.
+- [ ] `concurrentIdempotency.tested=true`; dos `SALE_COLLECT_PAYMENT` simultáneos con el mismo `paymentIntentId` devuelven el mismo `paymentId` y `ledgerMovementId`; read-back CMS confirma un único pago/ledger.
+- [ ] Permisos contrastados con Member no-staff y staff ADMIN.
 - [ ] Sin notificaciones reales, AEAT ni efectos externos.
 
 Si falta una evidencia, B4 = BLOCKED_OPERATOR; no se sustituye por marcar una casilla.
