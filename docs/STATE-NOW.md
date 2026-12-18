@@ -121,3 +121,12 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - Official Wix docs distinguish Editor Preview (optional Sandbox collections; Preview role is Admin) from Test Site (`?rc=test-site`, shared CMS database with Published). Some Wix App collections are Live-only. Therefore Test Site is not CMS isolation and Preview Admin does not prove Member/no-Staff authorization.
 - No Wix mutation, payment, Preview E2E, CMS write/read-back, concurrency, Ticket Z, bridge handshake, deployment or publication was executed.
 - Full evidence: [WIX-TPV-RUNTIME-VERIFICATION-2026-12-18](WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md). Release remains **NO-GO**.
+
+
+## Addendum — revisión de PR y limpieza (2026-12-19)
+
+- PR #1487 fusionada: `0a469c2536d4d539370270655ed81c168d6e0b29`. El worker AEAT inicializa PostgreSQL aunque el transporte esté deshabilitado; no reclama jobs, no carga TLS ni hace HTTP mientras el switch sea false. Backend quality, tests AEAT y Gitleaks: SUCCESS.
+- PR #1482 y #1484 siguen abiertas. CI offline y Gitleaks pasan, pero ambas requieren Wix Runtime autenticado y aceptación; no se fusionan.
+- Revisión estática: no se borró `tpvAdminMigrations.web.js` porque es una vía administrativa explícita, aunque no tenga call site frontend localizado. Las restricciones append-only de ledgers y los hooks CMS independientes siguen vigentes; no son evidencia de un bloqueo obsoleto de agenda.
+- Sin cambios adicionales en código Wix, CMS, agenda, permisos, secretos, automatizaciones ni M365. Sin Runtime E2E ni escrituras CMS. Release **NO-GO**.
+- Evidencia detallada: [auditoría de PR y limpieza](audits/2026-12-19-pr-review-and-cleanup.md) y [DELETED.md](../DELETED.md).
