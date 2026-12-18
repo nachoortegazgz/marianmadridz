@@ -7,7 +7,7 @@ import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjec
 import { assertNoPendingTpvSales, buildTpvSessionSummary, calculateTpvZCountReconciliation, TPV_Z_PAYMENT_METHODS } from "backend/tpv/tpvCierresCore";
 import { fromMinorUnits, makeRequestFingerprint, normalizeClientIdempotencyKey, toMinorUnits } from "backend/tpv/tpvUtils";
 import { wql } from "backend/dataAccess";
-import { ensureQaRecordMarker } from "backend/qaRecordMarker";
+import { createQaRecordMarker, ensureQaRecordMarker } from "backend/qaRecordMarker";
 
 import { normalizeTpvError } from "backend/tpv/tpvError";
 import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
@@ -634,9 +634,11 @@ export const generarCierreZ = webMethod(
             const countedByPaymentMethodMinor = normalizeCountedByPaymentMethod(input.countedByPaymentMethod);
             const cashWithdrawnMinor = toMinorUnits(input.cashWithdrawn, "CASH_WITHDRAWN");
             const reason = String(input.differenceReason || "").trim();
-            const recordMarker = input.recordMarker
-                ? ensureQaRecordMarker(input.recordMarker, { idempotencyKey: clientIdempotencyKey, sessionId: requestedSessionId })
-                : "";
+            const markerOptions = { idempotencyKey: clientIdempotencyKey, sessionId: requestedSessionId };
+            const recordMarker = ensureQaRecordMarker(
+                input.recordMarker || createQaRecordMarker(markerOptions),
+                markerOptions
+            );
             const requestFingerprint = makeRequestFingerprint({
                 sessionId: requestedSessionId,
                 countAttempt,
