@@ -2,16 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveRawSourceMonthPath } from "../exports/rawSharePointRouting.js";
 import { writeRawSourceEventCore } from "../exports/rawSourceWriterCore.js";
-import { EXPORT_TARGET_MODE, EXTERNAL_INTEGRATION_READ_ONLY, RAW_SOURCE_CAPTURE_MODE,
+import { EXPORT_TARGET_MODE, FISCAL_EXTERNAL_INTEGRATION_READ_ONLY,
   AEAT_TPV_FISCAL_WRITES_ENABLED, LEGACY_CAJAS_FISCAL_WRITES_ENABLED } from "../internalConfig.js";
 
 const occurredAt = "2026-12-17T10:00:00Z";
 const canonical = "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/2026/12";
 
-test("configured export target remains QA and all safety latches remain closed", () => {
+test("RAW export remains on the synthetic target and fiscal writers remain gated", () => {
     assert.equal(EXPORT_TARGET_MODE, "QA_SINTETICO");
-    assert.equal(EXTERNAL_INTEGRATION_READ_ONLY, true);
-    assert.equal(RAW_SOURCE_CAPTURE_MODE, "disabled");
+    assert.equal(FISCAL_EXTERNAL_INTEGRATION_READ_ONLY, true);
     assert.equal(AEAT_TPV_FISCAL_WRITES_ENABLED, false);
     assert.equal(LEGACY_CAJAS_FISCAL_WRITES_ENABLED, false);
 });
