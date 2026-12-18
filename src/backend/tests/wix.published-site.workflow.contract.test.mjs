@@ -74,6 +74,8 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     assert.match(workflow, /WIX_TPV_OPENING_CASH:/);
     assert.match(workflow, /shared collections/);
     assert.match(workflow, /report\.qaWindowReserved/);
+    assert.match(workflow, /report\.cleanup\?\.attempted/);
+    assert.match(workflow, /report\.cleanup\?\.closed/);
     assert.match(workflow, /report\.externalEffectsGuarded/);
     assert.match(workflow, /report\.noCustomerNotificationsConfirmed/);
     assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
