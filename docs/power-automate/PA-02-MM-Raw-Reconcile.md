@@ -63,3 +63,8 @@ Created in solution `MM_RawSource_Integration`; flow ID `1025e1f2-d07a-ca1e-3a70
 - Creates one Reconciliation item with `Result=SHAREPOINT_OBSERVATION_ONLY`, `WixEvidenceAvailable=false`, and a deterministic `ObservationKey:ETag` key.
 - Uses the standard SharePoint connection reference `new_sharedsharepointonline_71791`; no HTTP/Premium action.
 - No run has been triggered. Unique ReconciliationKey enforcement is relied upon to reject duplicate writes; missing-file/connector-error classification is not yet implemented. Do not claim runtime validation.
+
+
+## Negative-path runtime test — 2026-12-18
+
+The flow now returns `MISSING_EVENT` without attempting a file read or list write when ObservationKey is absent. Synthetic input `QA-PA02-NONEXISTENT-OBSERVATION` returned HTTP 200 / `MISSING_EVENT` / `OBSERVATION_KEY_NOT_FOUND`; run `08584039982100514839922149234CU25` completed **Succeeded**. Flow was immediately stopped. List counts remained Events=1, Reconciliation=2, DeadLetter=1, Health=1. Valid-path and duplicate-path tests remain pending because they require controlled reconciliation writes.
