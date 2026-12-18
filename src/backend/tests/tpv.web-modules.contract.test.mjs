@@ -872,8 +872,8 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
     assert.match(sales, /ensureQaRecordMarker\(input\?\.recordMarker/);
     assert.match(sales, /recordMarker,/);
     assert.match(repository, /ensureQaRecordMarker/);
-    assert.match(repository, /record\.recordMarker\s*=/);
-    assert.match(repository, /recordMarker:\s*recordMarker/);
+    assert.match(repository, /record\.recordMarker = recordMarker/);
+    assert.match(repository, /record\.payload = \{ \.\.\.\(record\.payload \|\| \{\}\), recordMarker \}/);
     assert.match(repository, /operationDescription: withPruebaPrefix\([\s\S]*?record\.recordMarker/);
     assert.match(repository, /ensureQaRecordMarker\(payload\.recordMarker/);
     assert.match(marker, /export function createQaRecordMarker/);
