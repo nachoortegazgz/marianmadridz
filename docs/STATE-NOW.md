@@ -92,3 +92,5 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - PA-05 is a manual snapshot over a maximum of 500 rows per query, not a time-windowed or production health monitor. No execution test has been run.
 - Flow creation API initially returned Started for new flows; each was immediately set to Stopped and read back as Stopped. All triggers are manual; none was invoked.
 - Release remains **NO-GO**. No Wix publication, production writer, fiscal configuration or existing simulation row was changed.
+
+- PA-03 safe negative-path runtime test: temporarily started, invoked with an invalid DriveId/path and synthetic ObservationKey `QA-PA03-INVALID-ROUTE`; returned HTTP 200 with `Result=REJECTED`, `ErrorCode=DOCUMENT_ROUTE_NOT_ALLOWED`, `FileExists=false`. It was immediately stopped again; no SharePoint action/write was executed. Final read-back remains Stopped.
