@@ -866,9 +866,11 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                 totalVenta: prepared.totalVenta,
             });
             const operationTimestamp = new Date();
-            const recordMarker = input?.recordMarker
-                ? ensureQaRecordMarker(input.recordMarker, { idempotencyKey, sessionId, occurredAt: operationTimestamp })
-                : "";
+            const recordMarker = ensureQaRecordMarker(input?.recordMarker, {
+                idempotencyKey,
+                sessionId,
+                occurredAt: operationTimestamp,
+            });
             const lineas = validated.lineas.map((line, index) => ({
                 ...line,
                 concepto: withPruebaPrefix(line.concepto, recordMarker, "VENTA TPV"),
