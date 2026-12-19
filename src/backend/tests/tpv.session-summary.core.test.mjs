@@ -286,6 +286,7 @@ test("CajaActual projection reconciliation compares cash, tenders, other tenders
     assert.deepEqual(reconcileTpvCajaProjection(cajaActual, summary), {
         status: "MATCH",
         matches: true,
+        consistency: "NON_ATOMIC_READ",
         discrepancies: [],
     });
     const mismatch = reconcileTpvCajaProjection({
@@ -300,12 +301,30 @@ test("CajaActual projection reconciliation compares cash, tenders, other tenders
     ]);
 });
 
+test("CajaActual projection reconciliation handles decimal euro values without floating-point cent errors", () => {
+    const summary = calculateTpvSessionSummary({
+        session: { ...session, openingCashMinor: 29 },
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: 1 }],
+    });
+    const result = reconcileTpvCajaProjection({
+        projectionStatus: "CANONICAL",
+        cashAmount: 0.30,
+        expectedCash: 0.30,
+        cardAmount: 0,
+        bizumAmount: 0,
+        otherAmount: 0,
+        salesCount: 0,
+    }, summary);
+    assert.equal(result.status, "MATCH");
+});
+
 test("CajaActual projection reconciliation does not compare an uninitialized or legacy snapshot", () => {
     assert.deepEqual(reconcileTpvCajaProjection({
         projectionStatus: "NOT_INITIALIZED",
     }, {}), {
         status: "NOT_COMPARABLE",
         matches: false,
+        consistency: "NON_ATOMIC_READ",
         discrepancies: [],
     });
 });
