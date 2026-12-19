@@ -296,8 +296,8 @@ async function resolveTpvParentOrigin(targetFrame) {
         const candidate = ancestors[0] && ancestors[0] !== "null" ? ancestors[0] : document.referrer;
         let immediateParentOrigin = null;
         let referrerOrigin = null;
-        try { immediateParentOrigin = new URL(candidate).origin; } catch (_) {}
-        try { referrerOrigin = document.referrer ? new URL(document.referrer).origin : null; } catch (_) {}
+        try { immediateParentOrigin = new URL(candidate).origin; } catch (_) { immediateParentOrigin = null; }
+        try { referrerOrigin = document.referrer ? new URL(document.referrer).origin : null; } catch (_) { referrerOrigin = null; }
         return { ancestors, referrerOrigin, immediateParentOrigin };
     });
     const origin = resolution.immediateParentOrigin;
@@ -738,7 +738,7 @@ async function run() {
                 try {
                     const parsed = new URL(candidate.url());
                     url = parsed.origin + parsed.pathname;
-                } catch (_) {}
+                } catch (_) { url = null; }
                 return {
                     name: candidate.name() || null,
                     url,
