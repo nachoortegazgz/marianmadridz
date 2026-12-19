@@ -175,12 +175,14 @@ test("QA-001 requires a dedicated non-staff session and only a read-only CASHIER
     assert.ok(layer2.includes("wix.published-site.tpv-runner.contract.test.mjs"));
 });
 
-test("TPV Preview workflow materializes optional MEMBER state safely and never references secrets in job.if", async () => {
+test("TPV Preview workflow requires MEMBER state for QA-001 and never references secrets in job.if", async () => {
     const workflow = await readFile(new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url), "utf8");
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}"));
     assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"),
         "a generic booking-member session must not be used as proof of a non-staff identity");
     assert.ok(workflow.includes('raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"'));
+    assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON is required for read-only QA-001."));
+    assert.match(workflow, /QA001_MEMBER_SESSION=BLOCKED[\\s\\S]*?exit 1/);
     assert.ok(workflow.includes("tpv-test-site-summary.json"));
     assert.ok(workflow.includes("QA-001 non-staff backend denial:"));
     assert.ok(workflow.includes("mode: 0o600"));
