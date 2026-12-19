@@ -59,7 +59,7 @@ test("SESSION_OPEN bootstraps an absent CajaActual before audited reconciliation
     const bootstrap = writer.indexOf("await initializeTpvCaja(traceId);");
     assert.ok(reconcile >= 0);
     assert.ok(bootstrap > reconcile);
-    assert.match(writer, /catch \(error\)[\s\S]*?TPV_CASH_REGISTER_NOT_PRESEEDED[\s\S]*?await initializeTpvCaja\(traceId\)[\s\S]*?await reconcileUnverifiedCajaActual\(traceId/);
+    assert.match(writer, /catch \(error\)[\s\S]*?TPV_CASH_REGISTER_NOT_PRESEEDED[\s\S]*?await initializeTpvCaja\(traceId\)[\s\S]*?cajaBootstrapped = true/);
     assert.ok(writer.indexOf("withTpvSessionLock(") > bootstrap);
 });
 
