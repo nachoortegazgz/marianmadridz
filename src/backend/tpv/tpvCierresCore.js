@@ -239,6 +239,52 @@ export function calculateTpvSessionSummary({
     return totals;
 }
 
+export function reconcileTpvCajaProjection(cajaActual, summary) {
+    if (!cajaActual || cajaActual.projectionStatus !== "CANONICAL" || !summary) {
+        return { status: "NOT_COMPARABLE", matches: false, discrepancies: [] };
+    }
+    const moneyChecks = [
+        ["cashAmount", summary.expectedCashMinor],
+        ["expectedCash", summary.expectedCashMinor],
+        ["cardAmount", summary.cardMinor],
+        ["bizumAmount", summary.bizumMinor],
+        ["otherAmount", summary.bonoMinor + summary.giftCardMinor + summary.otherMinor],
+    ];
+    const discrepancies = [];
+    for (const [field, ledgerMinor] of moneyChecks) {
+        const amount = parseFiniteNumber(cajaActual[field]);
+        const projectionMinor = amount === null ? null : amount * 100;
+        if (!Number.isSafeInteger(projectionMinor)) {
+            throw new Error("TPV_CAJA_PROJECTION_AMOUNT_INVALID_" + field.toUpperCase());
+        }
+        if (projectionMinor !== ledgerMinor) {
+            discrepancies.push({
+                field,
+                projectionMinor,
+                ledgerMinor,
+                differenceMinor: projectionMinor - ledgerMinor,
+            });
+        }
+    }
+    const projectionSalesCount = Number(cajaActual.salesCount);
+    if (!Number.isSafeInteger(projectionSalesCount) || projectionSalesCount < 0) {
+        throw new Error("TPV_CAJA_PROJECTION_SALES_COUNT_INVALID");
+    }
+    if (projectionSalesCount !== summary.ticketCount) {
+        discrepancies.push({
+            field: "salesCount",
+            projectionValue: projectionSalesCount,
+            ledgerValue: summary.ticketCount,
+            difference: projectionSalesCount - summary.ticketCount,
+        });
+    }
+    return {
+        status: discrepancies.length === 0 ? "MATCH" : "MISMATCH",
+        matches: discrepancies.length === 0,
+        discrepancies,
+    };
+}
+
 export async function buildTpvSessionSummary(session) {
     if (!session?.sessionId) throw new Error("TPV_SESSION_REQUIRED");
     const [sales, pendingSales, payments, refunds, movements] = await Promise.all([
