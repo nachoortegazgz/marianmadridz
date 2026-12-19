@@ -130,3 +130,15 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - Revisión estática: no se borró `tpvAdminMigrations.web.js` porque es una vía administrativa explícita, aunque no tenga call site frontend localizado. Las restricciones append-only de ledgers y los hooks CMS independientes siguen vigentes; no son evidencia de un bloqueo obsoleto de agenda.
 - Sin cambios adicionales en código Wix, CMS, agenda, permisos, secretos, automatizaciones ni M365. Sin Runtime E2E ni escrituras CMS. Release **NO-GO**.
 - Evidencia detallada: [auditoría de PR y limpieza](audits/2026-12-19-pr-review-and-cleanup.md) y [DELETED.md](../DELETED.md).
+
+
+## Addendum — verificación autónoma Wix y saneamiento de sesiones (2026-12-19, 00:32 UTC)
+
+- HEAD `main`: `4c8114b86027dbf0d6992749ddf36eb54d6dc790`. PR abiertas: 0.
+- Eliminados del árbol actual `tpv-staff.json` y `tpv-nonstaff.json` (commits `be739d0cc61427086b09de40eb248ce6ad5641ad` y `4467db565c869921135706696bbb3084e7265ed9`). Ambos paths devuelven 404. Esto NO purga sus blobs de commits/refs históricos.
+- Se corrigió `.github/workflows/secret-scan.yml`: el Gitleaks Action en push ejecuta `--log-opts=-1` (solo el commit del push); se añadió `gitleaks git --log-opts="--all"` para escanear todas las refs alcanzables. Run `50418725323`: delta scan SUCCESS; escaneo explícito de historial FAIL, 27 hallazgos. No reutilizar sesiones expuestas; revocar/rotar y coordinar purga de historia en todas las refs.
+- Wix Site Context read-back: sitio `188bed94-177c-4bc9-a9f0-35080d874f3e`, Draft, Velo enabled. Inventario CMS: 45 colecciones.
+- Wix CMS query read-only (conteo total): `CajaActual` 0; `MovimientosCaja` 0; `TransaccionesTPV` 0; `CitasF2` 0; `ControlOperativo` 0; `HistoricoCierresZ` 0; `RegistrosHorariosStaff` 0; `ServiciosCatalogo` 95; `ComplementosCatalogo` 36; `MapaStaff` 7; `Bookings/Services` 94; `Bookings/Staff` 3; `Bookings/Schedule` 94. `ProcessedEvents` no existe (WDE0025). No se devolvieron registros personales ni se hicieron writes.
+- Estos conteos proceden de Wix Data API a nivel de sitio; no demuestran selección de Sandbox ni aislamiento respecto a Published. No crear la caja de 300 EUR ni insertar fixtures mientras el destino de escritura no esté demostrado como aislado: Test Site comparte CMS con Published.
+- No se ha ejecutado E2E Wix/Playwright ni escritura CMS. Backend offline quality gates del HEAD actual siguen IN_PROGRESS en run `50418725518`; no reportar PASS hasta terminal.
+- Evidencia y límites: el inventario y conteos son read-only; el Gitleaks full-history scan detecta exposición histórica aunque los JSON ya no estén en el árbol actual. Release sigue NO-GO.
