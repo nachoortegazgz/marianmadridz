@@ -37,17 +37,16 @@ test("published-site runtime summary tolerates incomplete smoke reports", async 
     }
 });
 
-test("Wix Test Site workflow defaults to read-only and gates manual QA writes", async () => {
+test("Wix Test Site workflow requires an explicit execution mode and gates manual QA writes", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.match(workflow, /^  push:\n    branches:\n      - main\n    paths:\n      - '\.github\/workflows\/wix-preview-sandbox-tpv\.yml'/m);
+    assert.doesNotMatch(workflow, /^  push:\n    branches:\n      - main\n    paths:\n      - '\.github\/workflows\/wix-preview-sandbox-tpv\.yml'/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
     assert.match(workflow, /WIX_PREVIEW_URL:.*marianmadrid[.]es.*rc=test-site/);
     assert.match(workflow, /execution_mode:/);
-    assert.match(workflow, /default: read-only/);
     assert.match(workflow, /- e2e/);
-    assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.execution_mode \|\| 'read-only' \}\}/);
+    assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.execution_mode \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
     assert.ok(workflow.includes("WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode == 'e2e' && 'YES' || '' }}"));
     for (const input of [
@@ -103,7 +102,7 @@ test("TPV Preview secret validation runs in a step, never in job-level condition
     const jobHeader = jobHeaderEnd >= 0 ? jobsSection.slice(0, jobHeaderEnd) : jobsSection;
     assert.doesNotMatch(jobHeader, /\bif:.*secrets\./);
     assert.match(workflow, /- name: Validate and materialize private Test Site storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
-    assert.ok(workflow.includes("- name: Validate and materialize required non-staff MEMBER storage state\n        if: inputs.execution_mode == 'read-only' || github.event_name == 'push'"));
+    assert.ok(workflow.includes("- name: Validate and materialize required non-staff MEMBER storage state\n        if: inputs.execution_mode == 'read-only'"));
     assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\|e2e/);
     assert.match(workflow, /TEST_SITE_RUNTIME_BLOCKED: expected https:/);
     assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured/);
