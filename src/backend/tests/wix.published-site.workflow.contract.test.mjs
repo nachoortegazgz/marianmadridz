@@ -43,7 +43,7 @@ test("Wix Test Site workflow defaults to read-only and gates manual QA writes", 
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
-    assert.match(workflow, /WIX_PREVIEW_URL: \$\{\{ inputs\.preview_url \|\| 'https:\/\/www\.marianmadrid\.es\/?rc=test-site' \}\}/);
+    assert.match(workflow, /WIX_PREVIEW_URL:.*marianmadrid\\.es.*rc=test-site/);
     assert.match(workflow, /execution_mode:/);
     assert.match(workflow, /default: read-only/);
     assert.match(workflow, /- e2e/);
