@@ -34,27 +34,28 @@ test("published TPV target rejects Preview routes and unsafe URL forms", () => {
     }
 });
 
-test("Preview target accepts only the explicit test-site route on the approved host", () => {
-    const preview = validateWixPreviewUrl("https://www.marianmadrid.es/?rc=test-site");
-    assert.equal(preview.origin, "https://www.marianmadrid.es");
-    assert.equal(preview.pathname, "/");
-    assert.equal(preview.search, "?rc=test-site");
+test("Preview target accepts only the exact Wix External Preview document", () => {
+    const preview = validateWixPreviewUrl("https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview");
+    assert.equal(preview.origin, "https://nachoortegazgz-marianmadrid.editor.wix.com");
+    assert.equal(preview.pathname, "/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53");
+    assert.equal(preview.searchParams.get("metaSiteId"), "188bed94-177c-4bc9-a9f0-35080d874f3e");
+    assert.equal(preview.searchParams.get("dsOrigin"), "externalPreview");
+    assert.equal(preview.searchParams.get("configName"), "externalPreview");
 });
 
-test("Preview target rejects live, foreign, insecure and ambiguous URLs", () => {
+test("Preview target rejects changed Wix identity, query, origin and unsafe URL forms", () => {
     const rejected = [
         "",
-        "https://www.marianmadrid.es/",
-        "https://www.marianmadrid.es/tpv",
-        "https://www.marianmadrid.es/tpv?rc=live",
-        "https://www.marianmadrid.es/?rc=test-site&other=1",
-        "https://www.marianmadrid.es/?rc=test-site&rc=test-site",
-        "https://marianmadrid.es/?rc=test-site",
-        "http://www.marianmadrid.es/?rc=test-site",
-        "https://evil.example/?rc=test-site",
-        "https://www.marianmadrid.es:8443/?rc=test-site",
-        "https://user:pass@www.marianmadrid.es/?rc=test-site",
-        "https://www.marianmadrid.es/?rc=test-site#fragment",
+        "https://www.marianmadrid.es/?rc=test-site",
+        "https://nachoortegazgz-marianmadrid.editor.wix.com/",
+        "https://nachoortegazgz-marianmadrid.editor.wix.com/tpv",
+        "https://evil.example/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview",
+        "http://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview",
+        "https://nachoortegazgz-marianmadrid.editor.wix.com:8443/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview",
+        "https://user:pass@nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview",
+        "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=wrong&dsOrigin=externalPreview&configName=externalPreview",
+        "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview&extra=1",
+        "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview#fragment",
     ];
     for (const value of rejected) {
         assert.throws(() => validateWixPreviewUrl(value), undefined, "must reject " + value);
@@ -68,6 +69,10 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('process.env.WIX_PREVIEW_URL || ""'));
     assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
     assert.ok(source.includes("validateWixPreviewUrl(baseURL)"));
+    assert.ok(source.includes("await navigateExternalPreviewToTpv(page)"));
+    assert.ok(source.includes("WIX_PREVIEW_MENU_ITEM_AMBIGUOUS"));
+    assert.ok(source.includes("report.previewNavigation"));
+    assert.ok(source.includes("TPV_PARENT_ORIGIN_NOT_ALLOWED"));
     assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_TEST_SITE" : "PUBLISHED_SITE"'));
     assert.ok(source.includes('"WIX_TEST_SITE"'));
     assert.ok(source.includes('? "WIX_TEST_SITE"'));
@@ -190,6 +195,7 @@ test("TPV Preview workflow requires MEMBER state for QA-001 and never references
     const ifLines = workflow.split(/\r?\n/).filter((line) => /^\s*if\s*:/.test(line));
     assert.ok(ifLines.every((line) => !/secrets\./.test(line)), "secrets must not be used in job/step if expressions");
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ inputs.execution_mode }}"));
+    assert.ok(workflow.includes("https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"));
     assert.ok(workflow.includes("WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode == 'e2e' && 'YES' || '' }}"));
     assert.ok(workflow.includes("default: read-only"));
     assert.ok(workflow.includes("WIX_TPV_QA_WINDOW_RESERVED:"));
