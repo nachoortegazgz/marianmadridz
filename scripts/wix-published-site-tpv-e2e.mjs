@@ -259,16 +259,25 @@ function assertPersistedPaymentOutcome(envelope, name, expectedStatus, expectedP
 async function clickPreviewText(targetPage, pattern, label, timeoutMs = 30000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
+        const visibleMatches = [];
         for (const candidate of targetPage.frames()) {
             try {
-                const locator = candidate.getByText(pattern, { exact: true }).first();
-                if (await locator.count() && await locator.isVisible()) {
-                    await locator.click({ timeout: 5000 });
-                    return;
+                const locator = candidate.getByText(pattern, { exact: true });
+                const count = await locator.count();
+                for (let index = 0; index < count; index += 1) {
+                    const item = locator.nth(index);
+                    if (await item.isVisible()) visibleMatches.push(item);
                 }
             } catch (_) {
                 // Wix can replace the menu frame while Preview hydrates.
             }
+        }
+        if (visibleMatches.length > 1) {
+            throw new Error("WIX_PREVIEW_MENU_ITEM_AMBIGUOUS: " + label);
+        }
+        if (visibleMatches.length === 1) {
+            await visibleMatches[0].click({ timeout: 5000 });
+            return;
         }
         await new Promise((resolve) => setTimeout(resolve, 250));
     }
@@ -286,11 +295,16 @@ async function resolveTpvParentOrigin(targetFrame) {
         const ancestors = Array.from(window.location.ancestorOrigins || []);
         const candidate = ancestors[0] && ancestors[0] !== "null" ? ancestors[0] : document.referrer;
         let immediateParentOrigin = null;
+        let referrerOrigin = null;
         try { immediateParentOrigin = new URL(candidate).origin; } catch (_) {}
-        return { ancestors, referrer: document.referrer || null, immediateParentOrigin };
+        try { referrerOrigin = document.referrer ? new URL(document.referrer).origin : null; } catch (_) {}
+        return { ancestors, referrerOrigin, immediateParentOrigin };
     });
     const origin = resolution.immediateParentOrigin;
-    report.parentOriginResolution = { ...resolution, expectedParentOrigin: origin, resolvedOrigin: isAllowedPublishedSiteOrigin(origin) ? origin : null };
+    report.parentOriginResolution = {
+        ...resolution,
+        resolvedOrigin: isAllowedPublishedSiteOrigin(origin) ? origin : null,
+    };
     assert.ok(isAllowedPublishedSiteOrigin(origin), "TPV_PARENT_ORIGIN_NOT_ALLOWED: " + JSON.stringify(resolution));
     return origin;
 }
@@ -715,6 +729,23 @@ async function run() {
     if (runtimeTarget === "preview") {
         assert.equal(page.url(), startUrl.href, "WIX_PREVIEW_CONTAINER_URL_CHANGED");
         frame = await navigateExternalPreviewToTpv(page);
+        report.previewNavigation = {
+            topLevelUrl: new URL(page.url()).origin + new URL(page.url()).pathname,
+            topLevelUrlUnchanged: new URL(page.url()).origin === startUrl.origin &&
+                new URL(page.url()).pathname === startUrl.pathname,
+            frames: await Promise.all(page.frames().map(async (candidate) => {
+                let url = null;
+                try {
+                    const parsed = new URL(candidate.url());
+                    url = parsed.origin + parsed.pathname;
+                } catch (_) {}
+                return {
+                    name: candidate.name() || null,
+                    url,
+                    hasConnLabel: await candidate.locator("#connLabel").count().catch(() => 0) > 0,
+                };
+            })),
+        };
         runtimeOrigin = await resolveTpvParentOrigin(frame);
     } else {
         const tpvUrl = new URL(tpvPagePath, startUrl);
