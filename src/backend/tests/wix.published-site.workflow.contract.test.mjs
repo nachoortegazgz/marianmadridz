@@ -45,7 +45,6 @@ test("Wix Test Site workflow requires an explicit execution mode and gates manua
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
     assert.match(workflow, /WIX_PREVIEW_URL:.*marianmadrid[.]es.*rc=test-site/);
     assert.match(workflow, /execution_mode:/);
-    assert.match(workflow, /WIX_TPV_E2E_MODE: \\$\\{\\{ inputs\\.execution_mode \\}\\}/);
     assert.match(workflow, /- e2e/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.execution_mode \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
