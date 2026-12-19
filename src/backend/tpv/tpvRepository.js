@@ -839,6 +839,12 @@ export async function readTpvCajaSnapshot() {
             Number.isSafeInteger(Number(getTpvRuntimeState(caja).fundCashMinor))
             ? fromMinorUnits(Number(getTpvRuntimeState(caja).fundCashMinor))
             : null,
+        cashAmount: caja.cashAmount ?? null,
+        expectedCash: caja.expectedCash ?? null,
+        cardAmount: caja.cardAmount ?? null,
+        bizumAmount: caja.bizumAmount ?? null,
+        otherAmount: caja.otherAmount ?? null,
+        salesCount: caja.salesCount ?? null,
     };
 }
 

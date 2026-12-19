@@ -54,9 +54,9 @@ export function validateWixPreviewUrl(value) {
     if (url.port !== "" || url.username || url.password || url.hash) {
         throw new Error("WIX_PREVIEW_URL_AUTH_PORT_OR_FRAGMENT_NOT_ALLOWED");
     }
-    if (url.pathname !== "/tpv" || url.searchParams.size !== 1 ||
+    if (url.pathname !== "/" || url.searchParams.size !== 1 ||
         url.searchParams.get("rc") !== "test-site" || url.searchParams.getAll("rc").length !== 1) {
-        throw new Error("WIX_PREVIEW_URL_MUST_BE_EXACT_TEST_SITE_ROUTE");
+        throw new Error("WIX_PREVIEW_URL_MUST_BE_EXACT_TEST_SITE_ROOT");
     }
 
     return url;

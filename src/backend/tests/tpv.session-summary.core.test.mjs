@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
     assertNoPendingTpvSales,
     calculateTpvSessionSummary,
+    reconcileTpvCajaProjection,
 } from "../tpv/tpvCierresCore.js";
 
 const session = {
@@ -258,6 +259,74 @@ test("refunds from prior sessions may exceed current-session gross sales and sti
     assert.equal(summary.totalCollectedMinor, -500);
     assert.equal(summary.expectedCashMinor, 29500);
     assert.equal(summary.reconciliationOk, true);
+});
+
+test("CajaActual projection reconciliation compares cash, tenders, other tenders and sales count", () => {
+    const summary = calculateTpvSessionSummary({
+        session,
+        sales: [sale(15000)],
+        payments: [
+            { paymentMethod: "EFECTIVO", amountMinor: 10000 },
+            { paymentMethod: "TARJETA", amountMinor: 2000 },
+            { paymentMethod: "BONO", amountMinor: 1000 },
+            { paymentMethod: "TARJETA_REGALO", amountMinor: 500 },
+            { paymentMethod: "OTROS", amountMinor: 1500 },
+        ],
+        movements: [{ status: "CONFIRMADO", movementType: "ENTRADA", amountMinor: 500 }],
+    });
+    const cajaActual = {
+        projectionStatus: "CANONICAL",
+        cashAmount: 405,
+        expectedCash: 405,
+        cardAmount: 20,
+        bizumAmount: 0,
+        otherAmount: 30,
+        salesCount: 1,
+    };
+    assert.deepEqual(reconcileTpvCajaProjection(cajaActual, summary), {
+        status: "MATCH",
+        matches: true,
+        consistency: "NON_ATOMIC_READ",
+        discrepancies: [],
+    });
+    const mismatch = reconcileTpvCajaProjection({
+        ...cajaActual,
+        cashAmount: 404,
+        otherAmount: 25,
+        salesCount: 2,
+    }, summary);
+    assert.equal(mismatch.status, "MISMATCH");
+    assert.deepEqual(mismatch.discrepancies.map(({ field }) => field), [
+        "cashAmount", "otherAmount", "salesCount",
+    ]);
+});
+
+test("CajaActual projection reconciliation handles decimal euro values without floating-point cent errors", () => {
+    const summary = calculateTpvSessionSummary({
+        session: { ...session, openingCashMinor: 29 },
+        payments: [{ paymentMethod: "EFECTIVO", amountMinor: 1 }],
+    });
+    const result = reconcileTpvCajaProjection({
+        projectionStatus: "CANONICAL",
+        cashAmount: 0.30,
+        expectedCash: 0.30,
+        cardAmount: 0,
+        bizumAmount: 0,
+        otherAmount: 0,
+        salesCount: 0,
+    }, summary);
+    assert.equal(result.status, "MATCH");
+});
+
+test("CajaActual projection reconciliation does not compare an uninitialized or legacy snapshot", () => {
+    assert.deepEqual(reconcileTpvCajaProjection({
+        projectionStatus: "NOT_INITIALIZED",
+    }, {}), {
+        status: "NOT_COMPARABLE",
+        matches: false,
+        consistency: "NON_ATOMIC_READ",
+        discrepancies: [],
+    });
 });
 
 test("Ticket Z reconciles each declared payment method independently", async () => {

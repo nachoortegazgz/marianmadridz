@@ -1,5 +1,6 @@
 import { SDK_CONFIG, TPV_PAYMENT_METHOD } from "backend/internalConfig";
 import { parseFiniteNumber } from "public/mmUtils";
+import { toMinorUnits } from "backend/tpv/tpvUtils";
 import {
     getCommittedTpvSales,
     getPendingTpvSales,
@@ -237,6 +238,54 @@ export function calculateTpvSessionSummary({
     totals.reconciliationOk = totals.totalCollectedMinor === totals.netSalesMinor;
 
     return totals;
+}
+
+export function reconcileTpvCajaProjection(cajaActual, summary) {
+    if (!cajaActual || cajaActual.projectionStatus !== "CANONICAL" || !summary) {
+        return { status: "NOT_COMPARABLE", matches: false, consistency: "NON_ATOMIC_READ", discrepancies: [] };
+    }
+    const moneyChecks = [
+        ["cashAmount", summary.expectedCashMinor],
+        ["expectedCash", summary.expectedCashMinor],
+        ["cardAmount", summary.cardMinor],
+        ["bizumAmount", summary.bizumMinor],
+        ["otherAmount", summary.bonoMinor + summary.giftCardMinor + summary.otherMinor],
+    ];
+    const discrepancies = [];
+    for (const [field, ledgerMinor] of moneyChecks) {
+        let projectionMinor;
+        try {
+            projectionMinor = toMinorUnits(cajaActual[field], field.toUpperCase());
+        } catch {
+            throw new Error("TPV_CAJA_PROJECTION_AMOUNT_INVALID_" + field.toUpperCase());
+        }
+        if (projectionMinor !== ledgerMinor) {
+            discrepancies.push({
+                field,
+                projectionMinor,
+                ledgerMinor,
+                differenceMinor: projectionMinor - ledgerMinor,
+            });
+        }
+    }
+    const projectionSalesCount = Number(cajaActual.salesCount);
+    if (!Number.isSafeInteger(projectionSalesCount) || projectionSalesCount < 0) {
+        throw new Error("TPV_CAJA_PROJECTION_SALES_COUNT_INVALID");
+    }
+    if (projectionSalesCount !== summary.ticketCount) {
+        discrepancies.push({
+            field: "salesCount",
+            projectionValue: projectionSalesCount,
+            ledgerValue: summary.ticketCount,
+            difference: projectionSalesCount - summary.ticketCount,
+        });
+    }
+    return {
+        status: discrepancies.length === 0 ? "MATCH" : "MISMATCH",
+        matches: discrepancies.length === 0,
+        consistency: "NON_ATOMIC_READ",
+        discrepancies,
+    };
 }
 
 export async function buildTpvSessionSummary(session) {

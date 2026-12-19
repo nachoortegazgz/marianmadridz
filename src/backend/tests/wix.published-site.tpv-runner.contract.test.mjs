@@ -35,9 +35,9 @@ test("published TPV target rejects Preview routes and unsafe URL forms", () => {
 });
 
 test("Preview target accepts only the explicit test-site route on the approved host", () => {
-    const preview = validateWixPreviewUrl("https://www.marianmadrid.es/tpv?rc=test-site");
+    const preview = validateWixPreviewUrl("https://www.marianmadrid.es/?rc=test-site");
     assert.equal(preview.origin, "https://www.marianmadrid.es");
-    assert.equal(preview.pathname, "/tpv");
+    assert.equal(preview.pathname, "/");
     assert.equal(preview.search, "?rc=test-site");
 });
 
@@ -47,14 +47,14 @@ test("Preview target rejects live, foreign, insecure and ambiguous URLs", () => 
         "https://www.marianmadrid.es/",
         "https://www.marianmadrid.es/tpv",
         "https://www.marianmadrid.es/tpv?rc=live",
-        "https://www.marianmadrid.es/tpv?rc=test-site&other=1",
-        "https://www.marianmadrid.es/tpv?rc=test-site&rc=test-site",
-        "https://marianmadrid.es/tpv?rc=test-site",
-        "http://www.marianmadrid.es/tpv?rc=test-site",
-        "https://evil.example/tpv?rc=test-site",
-        "https://www.marianmadrid.es:8443/tpv?rc=test-site",
-        "https://user:pass@www.marianmadrid.es/tpv?rc=test-site",
-        "https://www.marianmadrid.es/tpv?rc=test-site#fragment",
+        "https://www.marianmadrid.es/?rc=test-site&other=1",
+        "https://www.marianmadrid.es/?rc=test-site&rc=test-site",
+        "https://marianmadrid.es/?rc=test-site",
+        "http://www.marianmadrid.es/?rc=test-site",
+        "https://evil.example/?rc=test-site",
+        "https://www.marianmadrid.es:8443/?rc=test-site",
+        "https://user:pass@www.marianmadrid.es/?rc=test-site",
+        "https://www.marianmadrid.es/?rc=test-site#fragment",
     ];
     for (const value of rejected) {
         assert.throws(() => validateWixPreviewUrl(value), undefined, "must reject " + value);
@@ -73,12 +73,9 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('? "WIX_TEST_SITE"'));
     assert.match(source, /report\.environment = runtimeTarget === "preview"/);
     assert.doesNotMatch(source, /process\.env\.WIX_TPV_(?:DATA_)?ENVIRONMENT/);
-    assert.ok(source.includes("WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED"));
-    assert.ok(source.includes("WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.doesNotMatch(source, /executionMode === "session-open"/);
     assert.ok(source.includes('["bridge-smoke", "read-only", "e2e"]'));
-    assert.ok(source.includes("sharedCmsMutationsGuarded && qaWindowReserved && externalEffectsGuarded"));
     assert.ok(source.includes("createQaRecordMarker"));
     assert.ok(source.includes('report.result = "PASS";'));
     assert.ok(source.includes('tpvPageIdentity: "NOT_VERIFIED"'));
@@ -89,8 +86,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("cleanupClosed: report.cleanup?.closed === true"));
     assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*\{\s*\}/);
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
-    assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS"));
-    assert.doesNotMatch(source, /WIX_SANDBOX_CMS_ISOLATED_FROM_PUBLISHED/);
+    assert.ok(source.includes("WIX_TEST_SITE_SANDBOX_CMS"));
+    assert.doesNotMatch(source, /WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED|WIX_TEST_SITE_SHARED_CMS/);
     assert.ok(source.includes("const ticketZMarker = createRecordMarker();"));
     assert.equal((source.match(/recordMarker: ticketZMarker/g) || []).length, 2,
         "both Ticket Z count attempts must carry the same QA marker");
@@ -121,7 +118,6 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes('process.env.WIX_TPV_E2E_MODE || "read-only"'));
     assert.ok(source.includes("WIX_TPV_E2E_ALLOW_WRITES"));
     assert.ok(source.includes("WIX_TPV_QA_SITE_CONFIRMED"));
-    assert.ok(source.includes("WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.ok(source.includes("WIX_TPV_EXTERNAL_EFFECTS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_AUTOMATIONS_GUARDED"));
@@ -175,12 +171,15 @@ test("QA-001 requires a dedicated non-staff session and only a read-only CASHIER
     assert.ok(layer2.includes("wix.published-site.tpv-runner.contract.test.mjs"));
 });
 
-test("TPV Preview workflow materializes optional MEMBER state safely and never references secrets in job.if", async () => {
+test("TPV Preview workflow requires MEMBER state for QA-001 and never references secrets in job.if", async () => {
     const workflow = await readFile(new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url), "utf8");
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}"));
     assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"),
         "a generic booking-member session must not be used as proof of a non-staff identity");
     assert.ok(workflow.includes('raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"'));
+    assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON is required for read-only QA-001."));
+    assert.ok(workflow.includes("QA001_MEMBER_SESSION=BLOCKED"));
+    assert.ok(workflow.includes("            exit 1"));
     assert.ok(workflow.includes("tpv-test-site-summary.json"));
     assert.ok(workflow.includes("QA-001 non-staff backend denial:"));
     assert.ok(workflow.includes("mode: 0o600"));
