@@ -1,0 +1,536 @@
+{
+  "cookies": [
+    {
+      "name": "_wixAB3",
+      "value": "3477653#1",
+      "domain": ".wix.com",
+      "path": "/_api/premium-purchase-platform-serverless/v1/offering/discount/8b1b47e6-9f58-4e59-b147-cac894bec8da",
+      "expires": 1813363690.587385,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3",
+      "value": "2567153#1",
+      "domain": ".wix.com",
+      "path": "/_api/wix-laboratory-server/v1/laboratory/platform/conductExperiment",
+      "expires": 1813363609.994596,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3",
+      "value": "3477653#1",
+      "domain": ".wix.com",
+      "path": "/_api/dealer-offers-serving-service/v1/dealer/serving/offers/list",
+      "expires": 1813363684.858179,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3",
+      "value": "3477653#1",
+      "domain": ".wix.com",
+      "path": "/_api/dealer-offers-serving-service/v1/dealer/serving/offers/bulk",
+      "expires": 1813363695.170285,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3|ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+      "value": "4193234#1|5036041#1|567711#1|4153935#2|82045#1|4113589#1|4768750#2|4618379#2|3915794#2|3171904#2|2903222#2|15161#1|5016543#1|4885097#2|5112226#2|4674658#2|4872225#1|5276268#2|3275040#2|4674634#3|3031450#1|5300153#1|5092828#2|5027078#2|3367453#2|2323055#1|4504376#2|4900600#2|5402522#2|4770613#1|287210#2|3073401#1|4193871#2|357145#4|5132510#2|4802888#1|4134652#2|4376374#1|3085513#1|4511060#1|3236281#1|5027081#2|4970912#1|4035213#2|5016064#1|5384188#2|1021294#2|4930213#1|4106895#1|4335736#2|4977039#2|1943797#1|2155698#1|5048326#2|3520081#2|4674648#1|4285946#1|3869367#2|4943265#2|357146#4|4881973#1|4726772#2|4823167#1|3811757#2",
+      "domain": ".wix.com",
+      "path": "/_api/wix-laboratory-server/laboratory/conductAllInScope",
+      "expires": 1797642492.287366,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3",
+      "value": "3477653#1",
+      "domain": ".wix.com",
+      "path": "/_serverless/premium-domains-serverless/domains-account",
+      "expires": 1813363695.880058,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3",
+      "value": "3477653#1",
+      "domain": ".wix.com",
+      "path": "/_api/update-center-server/v1/articles",
+      "expires": 1813363695.62453,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3|ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+      "value": "4193234#1|5036041#1|567711#1|3328396#1|4153935#2|82045#1|4113589#1|4768750#2|4618379#2|3915794#2|3171904#2|2903222#2|15161#1|5016543#1|4885097#2|5112226#2|4674658#2|4872225#1|5276268#2|3275040#2|4674634#3|3031450#1|5300153#1|5092828#2|5027078#2|3367453#2|2323055#1|4504376#2|5023902#1|4900600#2|5402522#2|4770613#1|287210#2|3073401#1|5524833#1|4193871#2|357145#4|5132510#2|4802888#1|4134652#2|4376374#1|3085513#1|4511060#1|3236281#1|5027081#2|4970912#1|4035213#2|5016064#1|5384188#2|1021294#2|4930213#1|4106895#1|5044778#1|4335736#2|4977039#2|1943797#1|2155698#1|5048326#2|3520081#2|5478201#2|4674648#1|4285946#1|3869367#2|4943265#2|357146#4|3551199#2|4881973#1|4726772#2|4823167#1|3811757#2",
+      "domain": ".wix.com",
+      "path": "/_api/account-settings-server/users",
+      "expires": 1797642484.982385,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3|ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+      "value": "4193234#1|5036041#1|567711#1|4153935#2|82045#1|4113589#1|4768750#2|4618379#2|3915794#2|3171904#2|2903222#2|15161#1|5016543#1|4885097#2|5112226#2|4674658#2|4872225#1|5276268#2|3275040#2|4674634#3|3031450#1|5300153#1|5092828#2|5027078#2|3367453#2|2323055#1|4504376#2|4900600#2|5402522#2|4770613#1|287210#2|3073401#1|4193871#2|357145#4|5132510#2|4802888#1|4134652#2|4376374#1|3085513#1|4511060#1|3236281#1|5027081#2|4970912#1|4035213#2|5016064#1|5384188#2|1021294#2|4930213#1|4106895#1|4335736#2|4977039#2|1943797#1|2155698#1|5048326#2|3520081#2|4674648#1|4285946#1|3869367#2|4943265#2|357146#4|4881973#1|4726772#2|4823167#1|3811757#2",
+      "domain": ".wix.com",
+      "path": "/_api/header-server/init",
+      "expires": 1797642489.23767,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3",
+      "value": "3477653#1",
+      "domain": ".wix.com",
+      "path": "/_api/header-server",
+      "expires": 1813363690.083956,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3|ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+      "value": "4193234#1|5036041#1|567711#1|3328396#1|4153935#2|82045#1|4113589#1|4768750#2|4618379#2|3915794#2|3171904#2|2903222#2|15161#1|5016543#1|4885097#2|5112226#2|4674658#2|4872225#1|5276268#2|3275040#2|4674634#3|3031450#1|5300153#1|5092828#2|5027078#2|3367453#2|2323055#1|4504376#2|5023902#1|4900600#2|5402522#2|4770613#1|287210#2|3073401#1|5524833#1|4193871#2|357145#4|5132510#2|4802888#1|4134652#2|4376374#1|3085513#1|4511060#1|3236281#1|5027081#2|4970912#1|4035213#2|5016064#1|5384188#2|1021294#2|4930213#1|4106895#1|5044778#1|4335736#2|4977039#2|1943797#1|2155698#1|5048326#2|3520081#2|5478201#2|4674648#1|4285946#1|3869367#2|4943265#2|357146#4|3551199#2|4881973#1|4726772#2|4823167#1|3811757#2",
+      "domain": ".wix.com",
+      "path": "/account/domains",
+      "expires": 1797642486.339745,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3|ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+      "value": "4193234#1|5036041#1|567711#1|4153935#2|82045#1|4113589#1|4768750#2|4618379#2|3915794#2|3171904#2|2903222#2|15161#1|5016543#1|4885097#2|5112226#2|4674658#2|4872225#1|5276268#2|3275040#2|4674634#3|3031450#1|5300153#1|5092828#2|5027078#2|3367453#2|2323055#1|4504376#2|4900600#2|5402522#2|4770613#1|287210#2|3073401#1|4193871#2|357145#4|5132510#2|4802888#1|4134652#2|4376374#1|3085513#1|4511060#1|3236281#1|5027081#2|4970912#1|4035213#2|5016064#1|5384188#2|1021294#2|4930213#1|4106895#1|4335736#2|4977039#2|1943797#1|2155698#1|5048326#2|3520081#2|4674648#1|4285946#1|3869367#2|4943265#2|357146#4|4881973#1|4726772#2|4823167#1|3811757#2",
+      "domain": ".wix.com",
+      "path": "/studio/domains",
+      "expires": 1797642486.713785,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixAB3|ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+      "value": "4193234#1|5036041#1|567711#1|3328396#1|4153935#2|82045#1|4113589#1|4768750#2|4618379#2|3915794#2|3171904#2|2903222#2|15161#1|5016543#1|4885097#2|5112226#2|4674658#2|4872225#1|5276268#2|3275040#2|4674634#3|3031450#1|5300153#1|5092828#2|5027078#2|3367453#2|2323055#1|4504376#2|5023902#1|4900600#2|5402522#2|4770613#1|287210#2|3073401#1|5524833#1|4193871#2|357145#4|5132510#2|4802888#1|4134652#2|4376374#1|3085513#1|4511060#1|3236281#1|5027081#2|4970912#1|4035213#2|5016064#1|5384188#2|1021294#2|4930213#1|4106895#1|5044778#1|4335736#2|4977039#2|1943797#1|2155698#1|5048326#2|3520081#2|5478201#2|4674648#1|4285946#1|3869367#2|4943265#2|357146#4|3551199#2|4881973#1|4726772#2|4823167#1|3811757#2",
+      "domain": ".wix.com",
+      "path": "/my-domains",
+      "expires": 1797642489.94827,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_GRECAPTCHA",
+      "value": "09AKhCRwh0TVX6t3mci7Bzn2L6BEtQvIISVFBFsRPNho5YzPd3Q28T3VMPakLJBPUTmV3-9QkeQYIy8-C0NhdfX6k",
+      "domain": "www.google.com",
+      "path": "/recaptcha",
+      "expires": 1813190883.664428,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "__cf_bm",
+      "value": "jyl9SKKTjiVeXkPNbWH3U4JVo6ifWHtGZKqN9kU7Zxo-1797638783.9581275-1.0.1.1-cyuTTKESHHvM.rg4wv6PaLRB.4.kQTmXcB3dCaCt4AynaJmVSiIZGbSLbds8u3KMHpXY0u.i_t_yRbmYscwe.cBvCjSHgO5wHQuiZjwU8Eh6L2nMnBhei5I5DJooEcS2",
+      "domain": ".www.marianmadrid.es",
+      "path": "/",
+      "expires": 1797640582.522637,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None",
+      "partitionKey": "https://marianmadrid.es",
+      "_crHasCrossSiteAncestor": false
+    },
+    {
+      "name": "__cf_bm",
+      "value": "r6ThyRhR53RvvCejyoMpoWjpnP04CjbENAUjGRJ8oQg-1797638785.2670856-1.0.1.1-vAHA585OX33_JvHIkoN7jhdwOnkK5a9Xx9dnFb.BL2cCz1QT_KfHLEZEJYxqBgctHQMCv2pNXrgCBmo2IRsiZikJ1XSrsHLTizIpDA_AXW.qD_u25kSbHp3hRepk.BIM",
+      "domain": ".www.wix.com",
+      "path": "/",
+      "expires": 1797640583.68958,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None",
+      "partitionKey": "https://marianmadrid.es",
+      "_crHasCrossSiteAncestor": true
+    },
+    {
+      "name": "XSRF-TOKEN",
+      "value": "1797638810|cU4iL0YdMRmZ",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wixCIDX",
+      "value": "3b259f19-17b8-437e-ba73-b88d4eada537",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": 1805414808.934741,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "wixLanguage",
+      "value": "es",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": 1832198884.537025,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_wix_browser_sess",
+      "value": "6d576668-97c5-4151-a958-44e0822ee60f",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "G_ENABLED_IDPS",
+      "value": "google",
+      "domain": ".users.wix.com",
+      "path": "/",
+      "expires": 1832198812.857623,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "__cf_bm",
+      "value": "DyXugCmi2EUZzU5lKuD_gGx2IXBYMutILnCbTaDavlY-1797638815.9003253-1.0.1.1-hSy6u27gSGuO9uVdefwyTLUK41KzZJWO.HeaauZPKYoa4m77BXl2bqt3_2DOgeeo8HRlBdKkE.GnqIaWPV3glPFFVSICKN37fEDReY42rjd3p9rZt9bKV06zxMfpbCRd",
+      "domain": ".www.wix.com",
+      "path": "/",
+      "expires": 1797640614.350281,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None",
+      "partitionKey": "https://wix.com",
+      "_crHasCrossSiteAncestor": false
+    },
+    {
+      "name": "__Host-GAPS",
+      "value": "1:E_eBxEi9B5TjYfi-pZAgKexxNBzGTg:JUudBY58vAj3fk9S",
+      "domain": "accounts.google.com",
+      "path": "/",
+      "expires": 1832198818.309738,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "OTZ",
+      "value": "8922247_52_52_123900_48_436380",
+      "domain": "accounts.google.com",
+      "path": "/",
+      "expires": 1800230821,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "__Secure-ENID",
+      "value": "CoYCCAISuAEBFX-eQNlXsRcrrecArqDQj5ocFpONg7cfrMCPpX5K0aCTeeXPJFh0yzL3dhgoYOHG6-LPHj8XvzA7pNLZGBe-hnVTGrMPvDondUl7OqqTd6G5t7_METvTFS2sh4Vcef_hlOqYJ0-5RdvLCmyTNKp3NC9JR_K5sX6WCUHWw7925yicCKBMprEdbSf2m-7rR6lDluHsrOa3t7_EF9Yw_NtuFoenI0GxhVsXLy1bTnyv7UIxoowZGVJ0KAIyRQFeZ-tX7OUGsMBwnvYw2GktUkJonh9IhONIeMqzMq7ILsmraaENhyOXMh1TCKTFajg8IKvBYC325XmKhsKyojSNFnpiBw",
+      "domain": ".google.com",
+      "path": "/",
+      "expires": 1831825529.004284,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "wixSession2",
+      "value": "JWT.eyJraWQiOiJrdU42YlJQRCIsImFsZyI6IlJTMjU2In0.eyJkYXRhIjoie1widXNlckd1aWRcIjpcImFiNzcwOGU5LTY0NzEtNDQxZS1iNWY5LTkzYTllMDJiZjRiM1wiLFwidXNlck5hbWVcIjpcIlwiLFwiY29sb3JzXCI6e30sXCJ1Y2RcIjpcIjIwMTQtMTEtMjJUMTM6NTg6NTUuMDAwKzAwOjAwXCIsXCJ3eHNcIjpmYWxzZSxcImV3eGRcIjpmYWxzZSxcImFvclwiOnRydWUsXCJhY2lcIjpcImFiNzcwOGU5LTY0NzEtNDQxZS1iNWY5LTkzYTllMDJiZjRiM1wiLFwicm1iXCI6dHJ1ZSxcImx2bGRcIjpcIjIwMjYtMTItMTlUMDA6MDg6MDYuMDI0KzAwOjAwXCIsXCJsYXRoXCI6XCIyMDI2LTEyLTE5VDAwOjA4OjA2LjAxOSswMDowMFwiLFwid3hleHBcIjpcIjIwMjctMDEtMDNUMDA6MDg6MDYuMDE5KzAwOjAwXCIsXCJwYWNcIjp0cnVlLFwic2lkXCI6XCI5ZjM3YWVmMy1lY2M3LTQyNjgtOGQzNC0xNGU2Y2RlNDJkMmFcIixcImFjY2RcIjpcIjIwMTQtMTEtMjJUMTM6NTg6NTUuMDAwKzAwOjAwXCJ9IiwiaWF0IjoxNzk3NjM4ODg2LCJleHAiOjE3OTg5MzQ4ODZ9.Gmp-1M3IMJoGhSbePqoXgIpjU9farYi-XGoKGUML0awIuFRlW_oFUFtlJtDRx9ypgrGlGZwI_hSvBPKVnGFNCv11alB1SnPr2D-eOWLlBkclWHGrKa6-EB5_pR3jzd2H6RmILMOBfDsKmNYU9KUG5Jkou5gdWGEu4dNfPwFgrl8mtiIXUH9sQxJDVzga8WxrETDmd3UiTVfrmOdGYsMizFSRbxn9UCTR7PAaR4rOT6ynd8fbFSw_EkSLyzwgWg-ws6QlgW3U3eEdKPYxegly84_UnrQH_NpYj5AQ8XS2tsJFDd8H94ZwZtgg-gLLbVpwoLi3wbIRFqMNGyoFWqTWGg",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": 1803427684.536525,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "wixSession3",
+      "value": "WS3.eyJraWQiOiJaTGVmNV84NSIsImFsZyI6IlJTMjU2In0.eyJkYXRhIjoie1widXNlckd1aWRcIjpcImFiNzcwOGU5LTY0NzEtNDQxZS1iNWY5LTkzYTllMDJiZjRiM1wiLFwic2lkXCI6XCI5ZjM3YWVmMy1lY2M3LTQyNjgtOGQzNC0xNGU2Y2RlNDJkMmFcIixcImFtclwiOltbXCJwYXNza2V5XCIsMTc5NzYzODg4Nl1dfSIsImlhdCI6MTc5NzYzODg4NiwiZXhwIjoxODI5MTc0ODg2fQ.owbGPRMbGUJV2NqTRYkvIE4gN9iUKfwctCHzUNwvB2GCBLsgxGKeUA0yrFxGmkAKqa3dVJLRev4D8zwx_ADytagJqBW8Ms22yz_PWYUVLQ9lQSYHf5P7OKjBGLG6GgLqweErBlJXAcLDR4pIR-jUHvGn5psPnl2AkyvYwFez6l5993h8TqOrx9Ukmg34Z81ML4GLADycXvJ79rv98ESESWRJA8UQEo3HX-2WA87YLC3F31GO4TAB8NDA1jOKFKZ5gB0Hjxsh8ojUVHt-03geouOgronq9oFDuDMGAX1-XnjkTOXuaeBtlVx98CTTVkP3Up6JCJD8AB4cxi9DWQ0aHg",
+      "domain": ".users.wix.com",
+      "path": "/",
+      "expires": 1813190884.536818,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "wixClient",
+      "value": "nachoortegazgz||VERIFIED_OPT_IN|0|1797638886027|1803427686027|ab7708e9-6471-441e-b5f9-93a9e02bf4b3|{}|wix|ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": 1803427684.536933,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "_wixUIDX",
+      "value": "1005598420|ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": 1805414884.537162,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "userType",
+      "value": "REGISTERED",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": 1805414884.537284,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "wixAT",
+      "value": "OauthNG.JWS.eyJraWQiOiJZSEJzdUpwSCIsImFsZyI6IkhTMjU2In0.eyJkYXRhIjoie1wiaW5zdGFuY2VcIjp7XCJpbnN0YW5jZUlkXCI6XCJiYTkyOWU5MS0yNjk0LTRhMTktOWE2OC0zMzExNTAxYTliNTJcIixcImFwcERlZklkXCI6XCJiYTkyOWU5MS0yNjk0LTRhMTktOWE2OC0zMzExNTAxYTliNTJcIixcInNpZ25EYXRlXCI6XCIyMDI2LTEyLTE5VDAwOjA4OjA3LjM1MFpcIixcInVpZFwiOlwiYWI3NzA4ZTktNjQ3MS00NDFlLWI1ZjktOTNhOWUwMmJmNGIzXCIsXCJwZXJtaXNzaW9uc1wiOlwic2Vzc2lvbl9ib3VuZF9hY2Nlc3NcIixcImRlbW9Nb2RlXCI6ZmFsc2UsXCJzaXRlT3duZXJJZFwiOlwiYWI3NzA4ZTktNjQ3MS00NDFlLWI1ZjktOTNhOWUwMmJmNGIzXCIsXCJleHBpcmF0aW9uRGF0ZVwiOlwiMjAyNi0xMi0xOVQwNDowODowNy4zNTBaXCIsXCJsb2dpbkFjY291bnRJZFwiOlwiYWI3NzA4ZTktNjQ3MS00NDFlLWI1ZjktOTNhOWUwMmJmNGIzXCIsXCJwc1wiOlwiYmE5MjllOTEtMjY5NC00YTE5LTlhNjgtMzMxMTUwMWE5YjUyOmxhdGVzdFwiLFwiYW9yXCI6dHJ1ZSxcInNpZFwiOlwiOWYzN2FlZjMtZWNjNy00MjY4LThkMzQtMTRlNmNkZTQyZDJhXCIsXCJhY2RcIjpcIjIwMTQtMTEtMjJUMTM6NTg6NTVaXCIsXCJ3c1wiOmZhbHNlfX0iLCJpYXQiOjE3OTc2Mzg4ODcsImV4cCI6MTc5NzY1MzI4N30.p9ujqwWpZuTzjrYqZz8Aos3cI5TpVDyY1g6AWoq82lI",
+      "domain": "manage.wix.com",
+      "path": "/",
+      "expires": 1797653285.846025,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "wixRT",
+      "value": "JWS.eyJraWQiOiJZSEJzdUpwSCIsImFsZyI6IkhTMjU2In0.eyJkYXRhIjoiXCJmYjQ1NjNhMy1jYWEwLTQyOTctYTFmZi0zMTJjMDEwYzgwOTVcIiIsImlhdCI6MTc5NzYzODg4NywiZXhwIjoxODI5MTc0ODg3fQ.iHdEAgqOJzSpeMksPXQujDlY1oIDFF6vCw3kM0XoKEA",
+      "domain": "manage.wix.com",
+      "path": "/",
+      "expires": 1805414885.846214,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "fedops.logger.defaultOverrides",
+      "value": "%7B%22paramsOverridesForApp%22%3A%7B%22premium-manage-payment-methods%22%3A%7B%22is_rollout%22%3Atrue%7D%2C%22member-permissions-web-new%22%3A%7B%22is_rollout%22%3Atrue%7D%7D%7D",
+      "domain": "manage.wix.com",
+      "path": "/",
+      "expires": 1797638950.083655,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "bSession",
+      "value": "c3c90447-166f-4407-b372-98e0ab37281d|1",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": 1797640700,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "_wixAB3|ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+      "value": "4193234#1|5036041#1|567711#1|3328396#1|4153935#2|82045#1|4113589#1|4768750#2|4618379#2|3915794#2|3171904#2|2903222#2|15161#1|5016543#1|4885097#2|5112226#2|4674658#2|4872225#1|5276268#2|3275040#2|4674634#3|3031450#1|5300153#1|5092828#2|5027078#2|3367453#2|2323055#1|4504376#2|5023902#1|4900600#2|5402522#2|4770613#1|287210#2|3073401#1|5524833#1|4193871#2|357145#4|5132510#2|4802888#1|4134652#2|4376374#1|3085513#1|4511060#1|3236281#1|5027081#2|4970912#1|4035213#2|5016064#1|5384188#2|1021294#2|4930213#1|4106895#1|5044778#1|4335736#2|4977039#2|1943797#1|2155698#1|5048326#2|3520081#2|5478201#2|4674648#1|4285946#1|3869367#2|4943265#2|357146#4|3551199#2|4881973#1|4726772#2|4823167#1|3811757#2",
+      "domain": ".wix.com",
+      "path": "/",
+      "expires": 1797653299.999383,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "https://manage.wix.com",
+      "localStorage": [
+        {
+          "name": "capsule|experts-resources-ng|{\"userId\":\"ab7708e9-6471-441e-b5f9-93a9e02bf4b3\"}#join_betas",
+          "value": "{\"lastUsed\":1797638895795,\"createdAt\":1797638895795,\"expiration\":3600,\"value\":\"___DELETED___\"}"
+        },
+        {
+          "name": "capsule|business-assistant-bm-app|{\"userId\":\"ab7708e9-6471-441e-b5f9-93a9e02bf4b3\"}#pinned-conversation-ids",
+          "value": "{\"lastUsed\":1797638900036,\"createdAt\":1797638900036,\"expiration\":3600,\"value\":\"___DELETED___\"}"
+        },
+        {
+          "name": "capsule|my-domains|{\"userId\":\"ab7708e9-6471-441e-b5f9-93a9e02bf4b3\"}#seen:domainsTRANSFER_SUCCESS",
+          "value": "{\"lastUsed\":1797638898995,\"createdAt\":1797638898995,\"expiration\":3600,\"value\":[\"marianmadrid.es\"]}"
+        },
+        {
+          "name": "capsule|my-domains|{\"userId\":\"ab7708e9-6471-441e-b5f9-93a9e02bf4b3\"}#seen:domainsCONTACT_VERIFICATION_STATUS_VERIFIED",
+          "value": "{\"lastUsed\":1797638898983,\"createdAt\":1797638898983,\"expiration\":3600,\"value\":[\"marianmadrid.es\"]}"
+        },
+        {
+          "name": "capsule|update-center|{\"userId\":\"ab7708e9-6471-441e-b5f9-93a9e02bf4b3\"}#lastViewedArticlesDate",
+          "value": "{\"lastUsed\":1797638895792,\"createdAt\":1797638895792,\"expiration\":3600,\"value\":\"2026-11-15T01:45:25.259Z\"}"
+        },
+        {
+          "name": "ARIA_AI_ASSISTANT_CONVERSATION_TABS_ACCOUNT_ab7708e9-6471-441e-b5f9-93a9e02bf4b3",
+          "value": "{\"tabIds\":[\"starting-conversation\"],\"updatedAt\":1797638899449}"
+        },
+        {
+          "name": "fedops.logger.sessionId",
+          "value": "7760cabd-97ad-43cb-8636-cb8df1a88bdc"
+        },
+        {
+          "name": "firebase:host:wix-engage-visitors-prod-19.firebaseio.com",
+          "value": "\"s-gke-usc1-nssi2-59.firebaseio.com\""
+        },
+        {
+          "name": "capsule|my-domains|{\"userId\":\"ab7708e9-6471-441e-b5f9-93a9e02bf4b3\"}#seen:domainsDOMAIN_SUCCESSFULLY_CONNECTED",
+          "value": "{\"lastUsed\":1797638898993,\"createdAt\":1797638898993,\"expiration\":3600,\"value\":[\"marianmadrid.es\"]}"
+        },
+        {
+          "name": "capsule|my-domains|{\"userId\":\"ab7708e9-6471-441e-b5f9-93a9e02bf4b3\"}#seen:domainsNEW_REGISTRATION_SUCCESS",
+          "value": "{\"lastUsed\":1797638898985,\"createdAt\":1797638898985,\"expiration\":3600,\"value\":[\"marianmadrid.es\"]}"
+        },
+        {
+          "name": "capsule|notifications-widget-component|{\"userId\":\"ab7708e9-6471-441e-b5f9-93a9e02bf4b3\"}#floating-alerts-postponed-items",
+          "value": "{\"lastUsed\":1797638895213,\"createdAt\":1797638895213,\"expiration\":3600,\"value\":{}}"
+        }
+      ],
+      "indexedDB": [
+        {
+          "name": "firebase-heartbeat-database",
+          "version": 1,
+          "stores": [
+            {
+              "name": "firebase-heartbeat-store",
+              "autoIncrement": false,
+              "records": [],
+              "indexes": []
+            }
+          ]
+        },
+        {
+          "name": "firebaseLocalStorageDb",
+          "version": 1,
+          "stores": [
+            {
+              "name": "firebaseLocalStorage",
+              "autoIncrement": false,
+              "records": [
+                {
+                  "valueEncoded": [
+                    "o",
+                    "fbase_key",
+                    "firebase:authUser:AIzaSyClcOX5Tut1uJylikpNbFzkW_qpiBFjNPM:ba621c70-5e60-4c23-b619-a3ce1a60ae7f",
+                    "value",
+                    [
+                      "o",
+                      "uid",
+                      "c93542eb-1e99-4053-b417-1aa0f9d4af68",
+                      "email",
+                      {
+                        "v": "undefined"
+                      },
+                      "emailVerified",
+                      false,
+                      "displayName",
+                      {
+                        "v": "undefined"
+                      },
+                      "isAnonymous",
+                      false,
+                      "photoURL",
+                      {
+                        "v": "undefined"
+                      },
+                      "phoneNumber",
+                      {
+                        "v": "undefined"
+                      },
+                      "tenantId",
+                      {
+                        "v": "undefined"
+                      },
+                      "providerData",
+                      [
+                        "a"
+                      ],
+                      "stsTokenManager",
+                      [
+                        "o",
+                        "refreshToken",
+                        "AMf-vBxQVpcxIT-veyPHL7i7BtBN5sHRT8Jpz8yAvvQiFdl_jXFGL4-QzkOwgM0iryg5sMPqU41ZcHWhrfM9eZT2O9OAqy46YgiaOL6BAi4T2heFFjI8pf5RGbxV-Z4TE2xO3FLQSgGEv7eg6ZT82QnmAEcsje20qtO74I0dYYUKYK9TbrPQCpGkjYXwkELg-wdkeHnpQE0Yz4oWvKomG1HMBVXwvJuFoPwEhu7zPQoCWrcSGICrQ2xryvjaSRis03w5it06KHVGrntlmuzLr_l8BCBgigoDPs9zLOkn70g1p1NT7O1y664",
+                        "accessToken",
+                        "eyJhbGciOiJSUzI1NiIsImtpZCI6IjgxODA1ZTc2ZmQ1ZmEyZmQ5MWMyYmIzOWU0YjdlZjA1NDY5YmRkY2UiLCJ0eXAiOiJKV1QifQ.eyJwYXJ0aWNpcGFudElkIjoiYWI3NzA4ZTktNjQ3MS00NDFlLWI1ZjktOTNhOWUwMmJmNGIzIiwiaXNzIjoiaHR0cHM6Ly9zZWN1cmV0b2tlbi5nb29nbGUuY29tL3dpeC1lbmdhZ2UtdmlzaXRvcnMtcHJvZC0xNSIsImF1ZCI6IndpeC1lbmdhZ2UtdmlzaXRvcnMtcHJvZC0xNSIsImF1dGhfdGltZSI6MTc5NzYzODg5OSwidXNlcl9pZCI6ImM5MzU0MmViLTFlOTktNDA1My1iNDE3LTFhYTBmOWQ0YWY2OCIsInN1YiI6ImM5MzU0MmViLTFlOTktNDA1My1iNDE3LTFhYTBmOWQ0YWY2OCIsImlhdCI6MTc5NzYzODg5OSwiZXhwIjoxNzk3NjQyNDk5LCJmaXJlYmFzZSI6eyJpZGVudGl0aWVzIjp7fSwic2lnbl9pbl9wcm92aWRlciI6ImN1c3RvbSJ9fQ.SYbzNYJEfNTgEqJDfBZoN45nuWSGH0hmqmCZqvryvJ1KeCXrqTGzbg2eKecMKqPY6p3RjotFyk4RpoBnnYM63xScj6HdWfASRKooQmGdA38MphB4952mD8vixGgeLMeapueECWVFJQtxbFiaxOn-kq0itpNZxON4Bq-YReX-fpCzrkpPQcCf8D4bOURUptqVlTtetlqcJnU2e1FrR2pQ8syvVB6znXs50i7wzS4cBoXD8PD5qgfonSTvBROuKXGpeM7BLHi8p5NTzJMaX3pbRaiMO9rFf_DaVxO07vMnmfVvYUdzEZeJqpyqy4wzgmR-5sVcqEcR8BKMB86opzaXrg",
+                        "expirationTime",
+                        1797642497759
+                      ],
+                      "_redirectEventId",
+                      {
+                        "v": "undefined"
+                      },
+                      "createdAt",
+                      "1797638898964",
+                      "lastLoginAt",
+                      "1797638898964",
+                      "apiKey",
+                      "AIzaSyClcOX5Tut1uJylikpNbFzkW_qpiBFjNPM",
+                      "appName",
+                      "ba621c70-5e60-4c23-b619-a3ce1a60ae7f"
+                    ]
+                  ]
+                }
+              ],
+              "indexes": [],
+              "keyPath": "fbase_key"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "origin": "https://www.marianmadrid.es",
+      "localStorage": [
+        {
+          "name": "fedops.logger.sessionId",
+          "value": "a03fd216-78f8-4875-8674-f687e84ec463"
+        }
+      ],
+      "indexedDB": []
+    },
+    {
+      "origin": "https://users.wix.com",
+      "localStorage": [
+        {
+          "name": "_grecaptcha",
+          "value": "09AKhCRwhZvICMzhG6YSEdVxoFf37MF6XEwhirqFBBHcclUEomsN1goLVOjPUKsmH1rzTJdeomzpQmuvDqjN9JJKsRclEsiGmZusUP1ixYRDlQtkPNESjtWoJ9jkfjdslt"
+        }
+      ],
+      "indexedDB": []
+    },
+    {
+      "origin": "https://www.google.com",
+      "localStorage": [
+        {
+          "name": "rc::a",
+          "value": "anV3ZTNuMWkydTkxYw=="
+        },
+        {
+          "name": "rc::f",
+          "value": "0aAMwerLd4QxvIOg-xX_VGd5UaZys31CzQIelmsG5g1CldWO_Q9yttlxNK3SPhDQnhxRG4IQ8"
+        }
+      ],
+      "indexedDB": []
+    }
+  ]
+}
