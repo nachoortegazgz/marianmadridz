@@ -40,7 +40,7 @@ test("published-site runtime summary tolerates incomplete smoke reports", async 
 test("Wix Test Site workflow defaults to read-only and gates manual QA writes", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.match(workflow, /^  push:\n    branches:\n      - main\n    paths:\n      - '\.github\/workflows\/wix-preview-sandbox-tpv\.yml'/m);
+    assert.doesNotMatch(workflow, /^  push:\n    branches:\n      - main\n    paths:\n      - '\.github\/workflows\/wix-preview-sandbox-tpv\.yml'/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
     assert.match(workflow, /WIX_PREVIEW_URL:.*marianmadrid[.]es.*rc=test-site/);
