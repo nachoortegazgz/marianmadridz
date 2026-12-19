@@ -43,7 +43,7 @@ test("Wix Test Site workflow requires an explicit execution mode and gates manua
     assert.doesNotMatch(workflow, /^  push:\n    branches:\n      - main\n    paths:\n      - '\.github\/workflows\/wix-preview-sandbox-tpv\.yml'/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.match(workflow, /WIX_TPV_TARGET: preview/);
-    assert.match(workflow, /WIX_PREVIEW_URL:.*marianmadrid[.]es.*rc=test-site/);
+    assert.match(workflow, /WIX_PREVIEW_URL:.*nachoortegazgz-marianmadrid[.]editor[.]wix[.]com.*external_preview/);
     assert.match(workflow, /execution_mode:/);
     assert.match(workflow, /- e2e/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.execution_mode \}\}/);
