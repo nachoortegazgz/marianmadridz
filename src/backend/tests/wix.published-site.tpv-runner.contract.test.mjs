@@ -190,6 +190,7 @@ test("TPV Preview workflow requires MEMBER state for QA-001 and never references
     const ifLines = workflow.split(/\r?\n/).filter((line) => /^\s*if\s*:/.test(line));
     assert.ok(ifLines.every((line) => !/secrets\./.test(line)), "secrets must not be used in job/step if expressions");
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: ${{ inputs.execution_mode }}"));
+    assert.ok(workflow.includes("WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode == 'e2e' && 'YES' || '' }}"));
     assert.ok(workflow.includes("default: read-only"));
     assert.ok(workflow.includes("WIX_TPV_QA_WINDOW_RESERVED:"));
     assert.ok(workflow.includes("report.dataEnvironment"));
