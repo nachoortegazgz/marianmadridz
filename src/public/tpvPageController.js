@@ -1257,6 +1257,7 @@ async function dispatch(message) {
                 }),
                 countAttempt: boundedInteger(payload.countAttempt ?? 1, "Z_COUNT_ATTEMPT", 1, 2),
                 differenceReason: optionalString(payload.differenceReason, 500) || "",
+                recordMarker: optionalString(payload.recordMarker, 32) || "",
             });
         case "SESSION_SUMMARY":
             return obtenerResumenCaja({ sessionId: optionalString(payload.sessionId, 160) || "" });

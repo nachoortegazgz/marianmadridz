@@ -1,6 +1,6 @@
 import test from "node:test";
 import { buildQuarterlyRegistryPackage, classifyExportRows, C3_EXPORT_PRODUCTION_SCHEMA_VERSION } from "../exports/exportContract.js";
-import { withPruebaPrefix } from "../qaRecordMarker.js";
+import { ensureQaRecordMarker, withPruebaPrefix } from "../qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -849,7 +849,18 @@ test("C3 production schema classification is approval-gated and rejects syntheti
     assert.equal(C3_EXPORT_PRODUCTION_SCHEMA_VERSION, "2.0.0");
 });
 
-test("QA writes require QA marker while legacy PRUEBA records remain classifiable", () => {
+test("new TPV writes accept only QA markers and reject historical PRUEBA markers", () => {
+    const options = { idempotencyKey: "sale-qa-marker-contract", sessionId: "20261219" };
+    const generated = ensureQaRecordMarker("", options);
+    assert.match(generated, /^QA-20261219-[A-Z0-9]{7}$/);
+    assert.equal(ensureQaRecordMarker(generated, options), generated);
+    assert.throws(
+        () => ensureQaRecordMarker("PRUEBA-20261219-00A1B2C", options),
+        /QA_RECORD_MARKER_INVALID/
+    );
+});
+
+test("marker prefix helper preserves explicit input and historical PRUEBA classification", () => {
     const marker = "QA-20261204-00A1B2C";
     assert.equal(withPruebaPrefix("Corte y peinado", marker), marker + " Corte y peinado");
     assert.equal(withPruebaPrefix(marker + " Corte y peinado", marker), marker + " Corte y peinado");
@@ -862,6 +873,36 @@ test("QA writes require QA marker while legacy PRUEBA records remain classifiabl
     );
 });
 
+
+test("TPV business writers stamp QA markers at their persistence boundaries", async () => {
+    const [sales, repository, marker, cierres] = await Promise.all([
+        source("tpv/tpvVentas.web.js"),
+        source("tpv/tpvRepository.js"),
+        source("qaRecordMarker.js"),
+        source("tpv/tpvCierres.web.js"),
+    ]);
+    assert.ok(sales.includes("const recordMarker = ensureQaRecordMarker(input?.recordMarker"));
+    assert.ok(sales.includes("concepto: withPruebaPrefix(line.concepto, recordMarker"));
+    for (const auditWriter of ["appendSaleAudit", "appendSaleOrderAudit", "appendSalePaymentAudit", "appendSaleCancellationAudit"]) {
+        const writerStart = sales.indexOf("async function " + auditWriter + "(");
+        assert.ok(writerStart >= 0, auditWriter + " exists");
+        const next = sales.indexOf(String.fromCharCode(10) + "async function ", writerStart + 10);
+        const body = sales.slice(writerStart, next < 0 ? sales.length : next);
+        assert.ok(body.includes("recordMarker: getSaleRecordMarker(record)"), auditWriter + " propagates QA marker");
+    }
+    assert.ok(repository.includes("markerCandidate || createQaRecordMarker(markerOptions)"));
+    assert.ok(repository.includes("record.recordMarker = recordMarker;"));
+    assert.match(repository, /const VOLATILE_FIELDS = new Set\(\[[\s\S]*?"recordMarker"/);
+    assert.ok(repository.includes("const markedPayload = { ...payload, recordMarker };"));
+    assert.ok(repository.includes("...markedPayload,"));
+    assert.ok(!repository.slice(repository.indexOf("export async function appendTpvAudit")).includes("_id: eventId,\n        recordMarker,"));
+    assert.ok(cierres.includes("input.recordMarker || createQaRecordMarker(markerOptions)"));
+    assert.ok(cierres.includes("recordMarker,"));
+    assert.ok(marker.includes("export function createQaRecordMarker"));
+    assert.ok(marker.includes("export function ensureQaRecordMarker"));
+    assert.ok(marker.includes('"recordMarker"'));
+    assert.ok(marker.includes("value.lineas"));
+});
 test("booking and TPV writers propagate the explicit marker and preserve operation trace correlation", async () => {
     const [booking, sales, repository, marker] = await Promise.all([
         source("booking/bookingSaga.js"),
@@ -871,7 +912,7 @@ test("booking and TPV writers propagate the explicit marker and preserve operati
     ]);
     assert.match(booking, /withPruebaPrefix\([\s\S]*?recordMarker/);
     assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, venta\?\.recordMarker/);
-    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, input\?\.recordMarker/);
+    assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, recordMarker/);
     assert.match(repository, /const traceId = String\(record\.traceId \|\| ""\)\.trim\(\) \|\|/);
     assert.match(repository, /operationDescription: withPruebaPrefix\([\s\S]*?record\.recordMarker/);
     assert.match(marker, /QA_MARKER_PATTERN/);

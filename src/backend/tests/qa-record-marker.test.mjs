@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getPruebaMarker, hasPruebaMarker, isQaMarker, withPruebaPrefix } from "../qaRecordMarker.js";
+import { createQaRecordMarker, ensureQaRecordMarker, getPruebaMarker, hasPruebaMarker, isQaMarker, withPruebaPrefix } from "../qaRecordMarker.js";
 
 const marker = "PRUEBA-20261204-00A1B2C";
 const qaMarker = "QA-20261204-00A1B2C";
@@ -39,4 +39,30 @@ test("invalid or conflicting markers fail with stable errors", () => {
     assert.throws(() => withPruebaPrefix("Reserva", "PRUEBA-20261204-BAD"), /QA_RECORD_MARKER_INVALID/);
     assert.throws(() => withPruebaPrefix("Reserva", "QA-20261204-BAD"), /QA_RECORD_MARKER_INVALID/);
     assert.throws(() => withPruebaPrefix("QA-20261203-00A1B2C Reserva", qaMarker), /QA_RECORD_MARKER_CONFLICT/);
+});
+
+test("new QA markers are deterministic per operation and never classify by date", () => {
+    const operation = {
+        idempotencyKey: "TPV-TEST-SALE-0001",
+        sessionId: "TPV-SESSION-2026-12-18",
+    };
+    const marker = createQaRecordMarker(operation);
+    assert.match(marker, /^QA-20261218-[A-Z0-9]{7}$/);
+    assert.equal(createQaRecordMarker(operation), marker);
+    assert.notEqual(createQaRecordMarker({ ...operation, idempotencyKey: "TPV-TEST-SALE-0002" }), marker);
+    assert.equal(ensureQaRecordMarker(marker, operation), marker);
+    assert.equal(isQaMarker(marker), true);
+    assert.equal(hasPruebaMarker({ recordMarker: marker }), true);
+    assert.equal(hasPruebaMarker({ lineas: [{ concepto: marker + " venta" }] }), true);
+    assert.equal(hasPruebaMarker({ payload: { recordMarker: marker } }), true);
+    assert.throws(() => ensureQaRecordMarker("PRUEBA-20261218-00A1B2C", operation), /QA_RECORD_MARKER_INVALID/);
+    assert.throws(() => createQaRecordMarker({ sessionId: operation.sessionId }), /QA_RECORD_MARKER_IDEMPOTENCY_KEY_REQUIRED/);
+});
+
+test("QA marker fallback date uses the site's Europe/Madrid calendar day", () => {
+    const marker = createQaRecordMarker({
+        idempotencyKey: "TPV-TEST-TIMEZONE-0001",
+        occurredAt: "2026-12-18T23:30:00.000Z",
+    });
+    assert.match(marker, /^QA-20261219-[A-Z0-9]{7}$/);
 });

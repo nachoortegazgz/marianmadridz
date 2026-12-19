@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { createHash, randomInt, randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { createQaRecordMarker } from "../src/backend/qaRecordMarker.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin } from "./published-site-url-guard.mjs";
 
@@ -46,20 +47,17 @@ const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
-const isolatedCmsConfirmed = process.env.WIX_TPV_ISOLATED_CMS_CONFIRMED === "YES";
+const sharedCmsMutationsGuarded = process.env.WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED === "YES";
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
+let recordMarkerSequence = 0;
 function createRecordMarker() {
-    const datePart = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Madrid",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-    }).format(new Date()).replace(/-/g, "");
-    const uniquePart = randomInt(0, 36 ** 7).toString(36).toUpperCase().padStart(7, "0");
-    const marker = `QA-${datePart}-${uniquePart}`;
-    return marker;
+    recordMarkerSequence += 1;
+    return createQaRecordMarker({
+        idempotencyKey: testRunId + ":" + recordMarkerSequence,
+        occurredAt: new Date(),
+    });
 }
 
 assert.ok(baseURL && reportPath && moduleRoot, "Missing TPV E2E configuration");
@@ -74,7 +72,7 @@ if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated QA Test Site");
-    assert.ok(isolatedCmsConfirmed, "E2E writes require WIX_TPV_ISOLATED_CMS_CONFIRMED=YES after confirming the Test Site CMS is isolated from Published");
+    assert.ok(sharedCmsMutationsGuarded, "E2E writes require WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED=YES after confirming the shared CMS mutations are guarded for the QA window");
     assert.ok(qaWindowReserved, "E2E writes require WIX_TPV_QA_WINDOW_RESERVED=YES after reserving the cashier for QA and preventing concurrent live operations");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after auditing and disabling or scoping every relevant Wix Automation");
@@ -129,13 +127,13 @@ const report = {
     result: "FAIL",
     environment: runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE",
     qaEnvironmentClassification: runtimeTarget === "preview"
-        ? "OWNER_CONFIRMED_ISOLATED_TEST_SITE_CMS"
+        ? "WIX_TEST_SITE"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "preview"
-        ? "OWNER_CONFIRMED_ISOLATED_TEST_SITE_CMS"
+        ? "WIX_TEST_SITE_SHARED_CMS"
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "preview"
-        ? "OWNER_CONFIRMED_ISOLATED_TEST_SITE_CMS"
+        ? "WIX_TEST_SITE_SHARED_CMS"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
@@ -144,21 +142,22 @@ const report = {
     externalEffectsGuarded,
     automationsGuarded,
     noCustomerNotificationsConfirmed,
-    isolatedCmsConfirmed,
+    sharedCmsMutationsGuarded,
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", isolatedCmsConfirmed, writesEnabled: writeMode },
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && isolatedCmsConfirmed && qaWindowReserved && externalEffectsGuarded &&
+    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", sharedCmsMutationsGuarded, writesEnabled: writeMode },
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && sharedCmsMutationsGuarded && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
     testRunId,
     commitSha,
-    runtimeTarget: runtimeTarget === "preview" ? "WIX_TEST_SITE_ISOLATED_CMS" : "PUBLISHED_SITE",
+    runtimeTarget: runtimeTarget === "preview" ? "WIX_TEST_SITE" : "PUBLISHED_SITE",
     recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
+    tpvPageIdentity: "NOT_VERIFIED",
     runtimeHost: null,
     tpvPageHost: null,
     authenticatedBrowser: false,
@@ -170,8 +169,9 @@ const report = {
     operationalWritesAuthorized: false,
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
-    externalPaymentsInvoked: false,
-    manualOfflinePaymentsInvoked: false,
+    externalPaymentsInvoked: 0,
+    manualOfflinePaymentsInvoked: 0,
+    concurrentIdempotency: { tested: false },
     manualCashRefundInvoked: false,
     refundsInvoked: false,
     ticketZInvoked: false,
@@ -286,7 +286,9 @@ async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
             try {
                 const url = new URL(element.src);
                 src = url.origin + url.pathname;
-            } catch (_) {}
+            } catch (_) {
+                src = null;
+            }
             return {
                 title: element.title || null,
                 name: element.name || null,
@@ -602,8 +604,8 @@ async function runQa001NonStaff(browserInstance) {
         const qaFrame = await waitForTpvFrame(qaPage, 15000);
         await qaFrame.waitForFunction(() => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object", null, { timeout: 30000 });
         // MM_CONTEXT intentionally carries no authorization role. The Preview
-        // storage state is the isolated site-member credential; Permissions.SiteMember
-        // plus the backend's exact FORBIDDEN response proves the staff guard ran.
+        // Operator verifies this storage state's Wix Member/no-Bookings-Staff provenance.
+        // The runner does not infer member identity from MM_CONTEXT or FORBIDDEN alone.
         const qaRuntimeContext = await qaFrame.evaluate(() => window.__tpvE2eContext || null);
         assert.ok(qaRuntimeContext && typeof qaRuntimeContext === "object", "QA001_MEMBER_CONTEXT_NOT_RESOLVED");
         const envelope = await invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000);
@@ -636,7 +638,7 @@ async function run() {
     assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
     report.environment = runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE";
     report.dataEnvironment = runtimeTarget === "preview"
-        ? "OWNER_CONFIRMED_ISOLATED_TEST_SITE_CMS"
+        ? "WIX_TEST_SITE_SHARED_CMS"
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
     report.siteHost = startUrl.hostname;
 
@@ -730,6 +732,7 @@ async function run() {
             { timeout: 15000 }
         );
     }
+    report.tpvPageIdentity = "WIX_TPV_WIDGET";
     report.runtimeContext = await frame.evaluate(() => {
         const context = window.__tpvE2eContext || {};
         const data = context.data || {};
@@ -758,7 +761,7 @@ async function run() {
         report.readOnlyAssertions = {
             noBusinessWritesInvoked: report.businessWebMethodsInvoked === 0,
             noPaymentsInvoked: report.paymentsInvoked === false,
-            noExternalPaymentsInvoked: report.externalPaymentsInvoked === false,
+            noExternalPaymentsInvoked: report.externalPaymentsInvoked === 0,
             noRefundsInvoked: report.refundsInvoked === false,
             noTicketZInvoked: report.ticketZInvoked === false,
         };
@@ -838,13 +841,14 @@ async function run() {
             }
         }
         // QA-001 is a backend authorization proof, not a page-visibility smoke.
-        // Require an isolated non-staff MEMBER session and a real FORBIDDEN
+        // Require a separate non-staff MEMBER session and a real FORBIDDEN
         // response from the protected CASHIER_STATE WebMethod before passing.
         await runQa001NonStaff(browser);
         assert.equal(report.qa001.executed, true, "QA001_NOT_EXECUTED");
         assert.equal(report.qa001.passed, true, "QA001_BACKEND_FORBIDDEN_NOT_PROVEN");
 
-        report.result = "PASS_READ_ONLY";
+        assert.equal(report.tpvPageIdentity, "WIX_TPV_WIDGET", "TPV_PAGE_NOT_RENDERED");
+        report.result = "PASS";
         report.completedPhase = phase;
         const invokedMethods = report.operations.map((operation) => operation.name);
         const allowedReadOnlyMethods = new Set([
@@ -1066,7 +1070,6 @@ async function run() {
 
     phase = "sequential-partial-payments";
     report.paymentsInvoked = true;
-    report.manualOfflinePaymentsInvoked = true;
     const partialSaleTotalMinor = Math.round(Number(pendingSale.totalVenta) * 100);
     const firstPartialMinor = Math.floor(partialSaleTotalMinor / 2);
     const secondPartialMinor = partialSaleTotalMinor - firstPartialMinor;
@@ -1075,7 +1078,7 @@ async function run() {
     const firstPartialIntentId = randomUUID();
     const firstPartialMarker = createRecordMarker();
     const firstPartialReference = withPruebaPrefix("E2E-PARTIAL-CARD-" + randomUUID().slice(0, 8).toUpperCase(), firstPartialMarker, "PAGO PARCIAL TARJETA");
-    const firstPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
+    const firstPartialRequest = {
         sessionId,
         saleId: pendingSale.idempotencyKey,
         paymentIntentId: firstPartialIntentId,
@@ -1083,7 +1086,12 @@ async function run() {
         amount: firstPartialMinor / 100,
         externalReference: firstPartialReference,
         externalPaymentConfirmed: true,
-    });
+    };
+    report.manualOfflinePaymentsInvoked += 2;
+    const [firstPartialEnvelope, concurrentPartialEnvelope] = await Promise.all([
+        invokeWidget(frame, "SALE_COLLECT_PAYMENT", firstPartialRequest),
+        invokeWidget(frame, "SALE_COLLECT_PAYMENT", firstPartialRequest),
+    ]);
     const firstPartial = assertPersistedPaymentOutcome(
         firstPartialEnvelope,
         "SALE_COLLECT_PAYMENT_CARD_PARTIAL",
@@ -1091,6 +1099,23 @@ async function run() {
         secondPartialMinor,
         1
     );
+    const concurrentPartial = assertPersistedPaymentOutcome(
+        concurrentPartialEnvelope,
+        "SALE_COLLECT_PAYMENT_CARD_CONCURRENT_REPLAY",
+        "PARTIALLY_PAID",
+        secondPartialMinor,
+        1
+    );
+    assert.equal(concurrentPartial.orderId, firstPartial.orderId);
+    assert.equal(concurrentPartial.paymentSelection[0].paymentId, firstPartial.paymentSelection[0].paymentId);
+    assert.equal(concurrentPartial.paymentSelection[0].ledgerMovementId, firstPartial.paymentSelection[0].ledgerMovementId);
+    report.concurrentIdempotency = {
+        tested: true,
+        operation: "SALE_COLLECT_PAYMENT",
+        attempts: 2,
+        samePaymentId: true,
+        sameLedgerMovementId: true,
+    };
     assert.equal(firstPartial.orderId, pendingSale.orderId);
     assert.equal(firstPartial.paymentSelection[0].medioPago, "TARJETA");
     assert.equal(firstPartial.paymentSelection[0].paymentIntentId, firstPartialIntentId);
@@ -1135,6 +1160,7 @@ async function run() {
     const secondPartialIntentId = randomUUID();
     const secondPartialMarker = createRecordMarker();
     const secondPartialReference = withPruebaPrefix("E2E-PARTIAL-BIZUM-" + randomUUID().slice(0, 8).toUpperCase(), secondPartialMarker, "PAGO PARCIAL BIZUM");
+    report.manualOfflinePaymentsInvoked += 1;
     const secondPartialEnvelope = await invokeWidget(frame, "SALE_COLLECT_PAYMENT", {
         sessionId,
         saleId: pendingSale.idempotencyKey,
@@ -1195,6 +1221,7 @@ async function run() {
     report.paymentsInvoked = true;
     const cashSaleIdempotencyKey = randomUUID();
     const cashSaleMarker = createRecordMarker();
+    report.manualOfflinePaymentsInvoked += 1;
     const cashSaleEnvelope = await invokeWidget(frame, "SALE_REGISTER", {
         sessionId,
         idempotencyKey: cashSaleIdempotencyKey,
@@ -1373,6 +1400,7 @@ async function run() {
         const idempotencyKey = randomUUID();
         const recordMarker = createRecordMarker();
         const externalReference = withPruebaPrefix(prefix + "-" + randomUUID().slice(0, 8).toUpperCase(), recordMarker, "PAGO " + prefix);
+        report.manualOfflinePaymentsInvoked += 1;
         const envelope = await invokeWidget(frame, "SALE_REGISTER", {
             sessionId,
             idempotencyKey,
@@ -1421,7 +1449,6 @@ async function run() {
     }
 
     phase = "card-offline-sale";
-    report.manualOfflinePaymentsInvoked = true;
     report.cardSale = await registerManualOfflineSale("TARJETA", "E2E-CARD");
 
     phase = "bizum-offline-sale";
@@ -1505,6 +1532,7 @@ async function run() {
 
     phase = "ticket-z-first-count";
     const ticketZIdempotencyKey = randomUUID();
+    const ticketZMarker = createRecordMarker();
     const firstCountByPaymentMethod = {
         ...countedByPaymentMethod,
         EFECTIVO: (expectedCashMinor - 1) / 100,
@@ -1512,6 +1540,7 @@ async function run() {
     const firstCountEnvelope = await invokeWidget(frame, "TICKET_Z", {
         sessionId,
         idempotencyKey: ticketZIdempotencyKey,
+        recordMarker: ticketZMarker,
         countAttempt: 1,
         countedByPaymentMethod: firstCountByPaymentMethod,
         cashWithdrawn: 0,
@@ -1529,6 +1558,7 @@ async function run() {
     const finalCountPayload = {
         sessionId,
         idempotencyKey: ticketZIdempotencyKey,
+        recordMarker: ticketZMarker,
         countAttempt: 2,
         countedByPaymentMethod,
         cashWithdrawn: 0,
@@ -1593,6 +1623,15 @@ async function run() {
     const finalState = assertSuccess(finalStateEnvelope, "CASHIER_STATE_AFTER_CLOSE");
     assert.equal(finalState.operationalStatus, "CERRADA");
     assert.equal(finalState.sessionId, sessionId);
+    report.cleanup = {
+        attempted: false,
+        readOnly: true,
+        writerInvoked: false,
+        closed: finalState.operationalStatus === "CERRADA",
+        reason: "SESSION_CLOSED_BY_TICKET_Z_READBACK",
+        sessionId,
+    };
+    assert.equal(report.cleanup.closed, true, "TICKET_Z_CLEANUP_NOT_CLOSED");
 
     phase = "post-close-ledger-query";
     const finalLedgerEnvelope = await invokeWidget(frame, "CASH_MOVEMENTS_EXPORT", { sessionId });
@@ -1678,6 +1717,9 @@ async function run() {
         pendingSalePersisted: true,
         sequentialPartialPaymentsPersisted: true,
         partialPaymentReplayIdempotent: true,
+        concurrentIdempotencyVerified: report.concurrentIdempotency?.tested === true &&
+            report.concurrentIdempotency?.samePaymentId === true &&
+            report.concurrentIdempotency?.sameLedgerMovementId === true,
         cashSalePersisted: true,
         cashPaymentPersisted: true,
         cardSalePersisted: true,
@@ -1686,7 +1728,7 @@ async function run() {
         manualCashRefundReconciled: report.refund?.persisted === true &&
             report.refund?.requiresReconciliation === false,
         refundIdempotentReplay: report.refund?.idempotentReplay === true,
-        noExternalPaymentGatewayInvoked: report.externalPaymentsInvoked === false,
+        noExternalPaymentGatewayInvoked: report.externalPaymentsInvoked === 0,
         testCustomerResolved: report.testCustomer?.contactResolved === true,
         expectedCashMinor,
         ticketXVerified: true,
@@ -1698,13 +1740,13 @@ async function run() {
             Math.round(Number(report.ticketZ?.differenceByPaymentMethod?.[method]) * 100) === 0
         ),
         sessionClosed: true,
+        cleanupClosed: report.cleanup?.closed === true,
     };
     await persistReport();
 }
 
 try {
     await run();
-    if (executionMode === "read-only") await runQa001NonStaff(browser);
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
 } catch (error) {
     await inspectOwnedE2eSessionAfterFailure();

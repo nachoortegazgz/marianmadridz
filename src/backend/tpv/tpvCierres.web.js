@@ -7,6 +7,7 @@ import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjec
 import { assertNoPendingTpvSales, buildTpvSessionSummary, calculateTpvZCountReconciliation, TPV_Z_PAYMENT_METHODS } from "backend/tpv/tpvCierresCore";
 import { fromMinorUnits, makeRequestFingerprint, normalizeClientIdempotencyKey, toMinorUnits } from "backend/tpv/tpvUtils";
 import { wql } from "backend/dataAccess";
+import { createQaRecordMarker, ensureQaRecordMarker } from "backend/qaRecordMarker";
 
 import { normalizeTpvError } from "backend/tpv/tpvError";
 import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
@@ -163,6 +164,7 @@ async function persistZCountAttemptAudit({
     cashWithdrawnMinor,
     operator,
     traceId,
+    recordMarker,
 }) {
     const key = zCountAttemptKey(sessionId, attempt);
     const payload = {
@@ -174,6 +176,7 @@ async function persistZCountAttemptAudit({
         matched: matched === true,
         cashWithdrawnMinor,
         operatorId: operator.operatorId,
+        ...(recordMarker ? { recordMarker } : {}),
     };
     const prior = await getZCountAttemptAudit(sessionId, attempt);
     if (prior) {
@@ -269,6 +272,7 @@ async function finalizeTpvZClose({
     reason,
     totals,
     traceId,
+    recordMarker,
     onPersisted,
 }) {
     const countedCashMinor = countedByPaymentMethodMinor.EFECTIVO;
@@ -343,6 +347,7 @@ async function finalizeTpvZClose({
         firstCountedByPaymentMethodMinor: firstCountedByPaymentMethodMinor || countedByPaymentMethodMinor,
         secondCountedByPaymentMethodMinor: countAttempt === 2 ? countedByPaymentMethodMinor : null,
         differenceReason,
+        ...(recordMarker ? { recordMarker } : {}),
         closedByMemberId: operator.operatorId,
         actorId: operator.actorId,
         operatorId: operator.operatorId,
@@ -361,6 +366,7 @@ async function finalizeTpvZClose({
         clientIdempotencyKey,
         requestFingerprint,
         totals: totalsRecord,
+        ...(recordMarker ? { recordMarker } : {}),
         payload: {
             traceId,
             sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,
@@ -433,6 +439,7 @@ async function finalizeTpvZClose({
             fundCashMinor,
             countAttempt,
             countReconciliationStatus,
+            ...(recordMarker ? { recordMarker } : {}),
         },
     });
     return zCloseResponse(item, operator, traceId, replayed);
@@ -627,6 +634,11 @@ export const generarCierreZ = webMethod(
             const countedByPaymentMethodMinor = normalizeCountedByPaymentMethod(input.countedByPaymentMethod);
             const cashWithdrawnMinor = toMinorUnits(input.cashWithdrawn, "CASH_WITHDRAWN");
             const reason = String(input.differenceReason || "").trim();
+            const markerOptions = { idempotencyKey: clientIdempotencyKey, sessionId: requestedSessionId };
+            const recordMarker = ensureQaRecordMarker(
+                input.recordMarker || createQaRecordMarker(markerOptions),
+                markerOptions
+            );
             const requestFingerprint = makeRequestFingerprint({
                 sessionId: requestedSessionId,
                 countAttempt,
@@ -683,6 +695,7 @@ export const generarCierreZ = webMethod(
                                 fundCashMinor: priorTotals.fundCashMinor,
                                 countAttempt: priorTotals.countAttempt,
                                 countReconciliationStatus: priorTotals.countReconciliationStatus,
+                                ...(priorTotals.recordMarker ? { recordMarker: priorTotals.recordMarker } : {}),
                             },
                         });
                         return zCloseResponse(prior, operator, traceId, true);
@@ -766,6 +779,7 @@ export const generarCierreZ = webMethod(
                         cashWithdrawnMinor,
                         operator,
                         traceId,
+                        recordMarker,
                     });
                     if (!reconciliation.matched || attempt.stale === true) {
                         await markTpvSessionClosePending({
@@ -826,6 +840,7 @@ export const generarCierreZ = webMethod(
                         reason,
                         totals,
                         traceId,
+                        recordMarker,
                         onPersisted: () => { persisted = true; },
                     });
                 }
@@ -842,6 +857,7 @@ export const generarCierreZ = webMethod(
                     reason,
                     totals,
                     traceId,
+                    recordMarker,
                     onPersisted: () => { persisted = true; },
                 });
             });
