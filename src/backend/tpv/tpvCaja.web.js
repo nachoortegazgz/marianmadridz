@@ -287,11 +287,10 @@ export const abrirSesionCaja = webMethod(
             } catch (error) {
                 const code = String(error?.code || error?.message || "");
                 if (code !== "TPV_CASH_REGISTER_NOT_PRESEEDED") throw error;
-                // An absent singleton has nothing to reconcile. Bootstrap it first,
-                // then run the same audited reconciliation used by existing snapshots.
+                // An absent singleton has no legacy state to reconcile or audit.
+                // The initializer verifies the canonical bootstrap by read-back.
                 await initializeTpvCaja(traceId);
                 cajaBootstrapped = true;
-                await reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId });
             }
             // Existing legacy/canonical singletons retain the reconciliation-first path.
             if (!cajaBootstrapped) await initializeTpvCaja(traceId);
