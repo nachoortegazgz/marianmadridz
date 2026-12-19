@@ -10,7 +10,7 @@ on:
         type: string
         default: "https://www.marianmadrid.es/tpv?rc=test-site"
       execution_mode:
-        description: "read-only is the default. Test Site shares CMS with Published; writes require verified protection of scheduled jobs, backend events, automations and external effects."
+        description: "read-only is the default. Preview uses the Wix Test Site and sandbox CMS; e2e writes are restricted to this Test Site."
         required: true
         type: choice
         options:
@@ -24,11 +24,6 @@ on:
         default: "0.00"
       confirm_qa_test_site:
         description: "Confirm this is the designated QA Test Site."
-        required: false
-        type: boolean
-        default: false
-      confirm_shared_cms_mutations_guarded:
-        description: "Confirm Wix Test Site shares the CMS with Published; confirm scheduled jobs, backend events and external mutations are guarded for the QA window."
         required: false
         type: boolean
         default: false
@@ -89,7 +84,6 @@ jobs:
       WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
       WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode != 'read-only' && 'YES' || '' }}
       WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.confirm_qa_test_site && 'YES' || '' }}
-      WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED: ${{ inputs.confirm_shared_cms_mutations_guarded && 'YES' || '' }}
       WIX_TPV_QA_WINDOW_RESERVED: ${{ inputs.confirm_qa_window_reserved && 'YES' || '' }}
       WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.confirm_external_effects_guarded && 'YES' || '' }}
       WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.confirm_automations_guarded && 'YES' || '' }}
@@ -149,10 +143,7 @@ jobs:
           WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/tpv?rc=test-site' }}
         run: |
           set -euo pipefail
-          case "$WIX_PREVIEW_URL" in
-            https://www.marianmadrid.es/tpv\?rc=test-site|https://www.marianmadrid.es/tpv\?*) ;;
-            *) echo "TEST_SITE_RUNTIME_BLOCKED: unexpected Wix Test Site target." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
-          esac
+          test "$WIX_PREVIEW_URL" = "https://www.marianmadrid.es/tpv?rc=test-site" || { echo "TEST_SITE_RUNTIME_BLOCKED: expected https://www.marianmadrid.es/tpv?rc=test-site" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
           if [ -z "${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then
             echo "PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
@@ -246,7 +237,7 @@ jobs:
           console.log("- Ticket Z invoked: " + report.ticketZInvoked);
           console.log("- Failure cleanup: attempted=" + (report.cleanup?.attempted === true) + "; closed=" + (report.cleanup?.closed === true) + "; reason=" + (report.cleanup?.reason || "NOT_REQUIRED_OR_NOT_REACHED"));
           console.log("- Data plane: " + report.dataEnvironment);
-          console.log("- QA site / shared CMS guard / reserved window: " + report.qaSiteConfirmed + " / " + report.sharedCmsMutationsGuarded + " / " + report.qaWindowReserved);
+          console.log("- QA site / reserved window: " + report.qaSiteConfirmed + " / " + report.qaWindowReserved);
           console.log("- External effects / automations / customer notifications guarded: " + report.externalEffectsGuarded + " / " + report.automationsGuarded + " / " + report.noCustomerNotificationsConfirmed);
           console.log("- Fictitious transactions confirmed: " + report.fictitiousTransactionsConfirmed);
           console.log("- Safe annotation: " + report.safeQaAnnotation?.markerFormat + "; writesEnabled=" + report.safeQaAnnotation?.writesEnabled);
