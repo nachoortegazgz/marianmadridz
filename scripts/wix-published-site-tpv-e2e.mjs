@@ -256,6 +256,58 @@ function assertPersistedPaymentOutcome(envelope, name, expectedStatus, expectedP
     return data;
 }
 
+async function clickPreviewText(targetPage, pattern, label, timeoutMs = 30000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+        const visibleMatches = [];
+        for (const candidate of targetPage.frames()) {
+            try {
+                const locator = candidate.getByText(pattern, { exact: true });
+                const count = await locator.count();
+                for (let index = 0; index < count; index += 1) {
+                    const item = locator.nth(index);
+                    if (await item.isVisible()) visibleMatches.push(item);
+                }
+            } catch (_) {
+                // Wix can replace the menu frame while Preview hydrates.
+            }
+        }
+        if (visibleMatches.length > 1) {
+            throw new Error("WIX_PREVIEW_MENU_ITEM_AMBIGUOUS: " + label);
+        }
+        if (visibleMatches.length === 1) {
+            await visibleMatches[0].click({ timeout: 5000 });
+            return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    throw new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label);
+}
+
+async function navigateExternalPreviewToTpv(targetPage) {
+    await clickPreviewText(targetPage, /^Más(?:\.\.\.|…)?$/i, "Más...");
+    await clickPreviewText(targetPage, /^TPV$/i, "TPV");
+    return waitForTpvFrame(targetPage, 90000);
+}
+
+async function resolveTpvParentOrigin(targetFrame) {
+    const resolution = await targetFrame.evaluate(() => {
+        const ancestors = Array.from(window.location.ancestorOrigins || []);
+        const candidate = ancestors[0] && ancestors[0] !== "null" ? ancestors[0] : document.referrer;
+        let immediateParentOrigin = null;
+        let referrerOrigin = null;
+        try { immediateParentOrigin = new URL(candidate).origin; } catch (_) { immediateParentOrigin = null; }
+        try { referrerOrigin = document.referrer ? new URL(document.referrer).origin : null; } catch (_) { referrerOrigin = null; }
+        return { ancestors, referrerOrigin, immediateParentOrigin };
+    });
+    const origin = resolution.immediateParentOrigin;
+    report.parentOriginResolution = {
+        ...resolution,
+        resolvedOrigin: isAllowedPublishedSiteOrigin(origin) ? origin : null,
+    };
+    assert.ok(isAllowedPublishedSiteOrigin(origin), "TPV_PARENT_ORIGIN_NOT_ALLOWED: " + JSON.stringify(resolution));
+    return origin;
+}
 async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
@@ -581,24 +633,19 @@ async function runQa001NonStaff(browserInstance) {
             });
         });
         const qaPage = await context.newPage();
-        const target = new URL(tpvPagePath, configuredRuntimeUrl);
-        target.search = configuredRuntimeUrl.search;
-        const response = await qaPage.goto(target.href, { waitUntil: "commit", timeout: 90000 });
+        const response = await qaPage.goto(configuredRuntimeUrl.href, { waitUntil: "commit", timeout: 90000 });
         const status = response?.status() ?? null;
-        const finalUrl = new URL(qaPage.url());
         const bodyText = await qaPage.locator("body").innerText().catch(() => "");
         const denialText = /access denied|forbidden|not authorized|no autorizado|acceso denegado|no tienes permiso|sin permisos|inicia sesión para acceder|members only|members-only|page is restricted|restricted page|solo miembros|solo para miembros|página restringida/i.test(bodyText);
-        const redirectedFromTpv = finalUrl.origin === target.origin && finalUrl.pathname !== tpvPagePath && /login|signin|members|unauthorized|forbidden|access-denied/i.test(finalUrl.pathname);
-        if (status === 401 || status === 403 || denialText || redirectedFromTpv) {
-            report.qa001 = { executed: true, passed: false, outcome: "NATIVE_VISIBILITY_BLOCKED_BACKEND_NOT_EXERCISED", httpStatus: status, redirectedToAccessGate: redirectedFromTpv, denialTextDetected: denialText };
+        if (status === 401 || status === 403 || denialText) {
+            report.qa001 = { executed: true, passed: false, outcome: "NATIVE_VISIBILITY_BLOCKED_BACKEND_NOT_EXERCISED", httpStatus: status, denialTextDetected: denialText };
             await persistReport();
             return;
         }
-        assert.ok(response && status >= 200 && status < 400, "QA001_NON_STAFF_TPV_NAVIGATION_HTTP_" + String(status));
-        assert.equal(finalUrl.origin, target.origin, "QA001_NON_STAFF_REDIRECTED_OUTSIDE_APPROVED_ORIGIN");
-        assert.equal(finalUrl.pathname, tpvPagePath, "QA001_UNEXPECTED_NON_STAFF_TPV_ROUTE " + finalUrl.pathname);
-        assert.equal(finalUrl.searchParams.get("rc"), "test-site", "QA001_PREVIEW_MARKER_LOST");
-        const qaFrame = await waitForTpvFrame(qaPage, 15000);
+        assert.ok(response && status >= 200 && status < 400, "QA001_PREVIEW_CONTAINER_HTTP_" + String(status));
+        const qaFrame = await navigateExternalPreviewToTpv(qaPage);
+        const qaParentOrigin = await resolveTpvParentOrigin(qaFrame);
+        assert.equal(qaParentOrigin, runtimeOrigin, "QA001_TPV_PARENT_ORIGIN_MISMATCH");
         await qaFrame.waitForFunction(() => window.__tpvE2eContext && typeof window.__tpvE2eContext === "object", null, { timeout: 30000 });
         // MM_CONTEXT intentionally carries no authorization role. The Preview
         // Operator verifies this storage state's Wix Member/no-Bookings-Staff provenance.
@@ -632,7 +679,6 @@ async function runQa001NonStaff(browserInstance) {
 }
 async function run() {
     const startUrl = configuredRuntimeUrl;
-    assert.ok(isAllowedPublishedSiteOrigin(startUrl.origin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
     report.environment = runtimeTarget === "preview" ? "WIX_TEST_SITE" : "WIX_PUBLISHED_SITE";
     report.dataEnvironment = runtimeTarget === "preview"
         ? "WIX_TEST_SITE_SANDBOX_CMS"
@@ -650,8 +696,6 @@ async function run() {
         )),
     } : null;
     const context = await browser.newContext({ ...(playwrightStorageState ? { storageState: playwrightStorageState } : {}) });
-    // Capture the first MM_CONTEXT from document start: Wix can complete the
-    // READY handshake before Playwright discovers the HTML Component frame.
     await context.addInitScript(() => {
         if (window.__tpvE2eCaptureInstalled) return;
         window.__tpvE2eCaptureInstalled = true;
@@ -659,20 +703,12 @@ async function run() {
         window.addEventListener("message", (event) => {
             if (event.source !== window.parent) return;
             const data = event.data || {};
-            if (data.type === "MM_CONTEXT") {
-                window.__tpvE2eContext = data.payload || {};
-                return;
-            }
+            if (data.type === "MM_CONTEXT") { window.__tpvE2eContext = data.payload || {}; return; }
             if (typeof data.type !== "string" || !data.type.endsWith("_RES")) return;
-            window.__tpvE2eResponses.push({
-                type: data.type,
-                messageId: data.messageId || null,
-                payload: data.payload || {},
-            });
+            window.__tpvE2eResponses.push({ type: data.type, messageId: data.messageId || null, payload: data.payload || {} });
         });
     });
     page = await context.newPage();
-
     page.on("pageerror", (error) => {
         report.pageErrors = report.pageErrors || [];
         report.pageErrors.push(String(error?.message || error).slice(0, 500));
@@ -683,31 +719,48 @@ async function run() {
         report.consoleErrors.push(message.text().slice(0, 500));
     });
 
-    runtimeOrigin = startUrl.origin;
-    assert.ok(isAllowedPublishedSiteOrigin(runtimeOrigin), "WIX_TPV_TARGET_ORIGIN_NOT_ALLOWED");
-
-    // Navigate directly to the TPV route. The published homepage can block
-    // domcontentloaded on unrelated Wix assets and is not required for this smoke.
     phase = "tpv-page-navigation";
-    const tpvUrl = new URL(tpvPagePath, startUrl);
-    tpvUrl.search = startUrl.search;
-    assert.equal(tpvUrl.origin, startUrl.origin, "TPV route must remain on the configured Wix origin");
-    const tpvResponse = await page.goto(tpvUrl.href, {
-        waitUntil: "commit",
-        timeout: 90000,
-    });
-    assert.ok(tpvResponse, "TPV route returned no main-document response");
-    assert.ok(tpvResponse.status() >= 200 && tpvResponse.status() < 400,
-        "TPV HTTP " + tpvResponse.status());
-    report.runtimeHttpStatus = tpvResponse.status();
-    report.tpvPageHttpStatus = tpvResponse.status();
+    const containerResponse = await page.goto(startUrl.href, { waitUntil: "commit", timeout: 90000 });
+    assert.ok(containerResponse, "Wix Preview container returned no main-document response");
+    assert.ok(containerResponse.status() >= 200 && containerResponse.status() < 400, "WIX_PREVIEW_CONTAINER_HTTP_" + containerResponse.status());
+    report.runtimeHttpStatus = containerResponse.status();
+    report.tpvPageHttpStatus = containerResponse.status();
 
-    const tpvFinalUrl = new URL(page.url());
-    assert.ok(isAllowedPublishedSiteOrigin(tpvFinalUrl.origin), "TPV route redirected outside the approved Marian Madrid origin");
-    runtimeOrigin = tpvFinalUrl.origin;
-    report.siteHost = tpvFinalUrl.hostname;
-    report.runtimeHost = tpvFinalUrl.hostname;
-    report.tpvPageHost = tpvFinalUrl.hostname;
+    if (runtimeTarget === "preview") {
+        assert.equal(page.url(), startUrl.href, "WIX_PREVIEW_CONTAINER_URL_CHANGED");
+        frame = await navigateExternalPreviewToTpv(page);
+        report.previewNavigation = {
+            topLevelUrl: new URL(page.url()).origin + new URL(page.url()).pathname,
+            topLevelUrlUnchanged: new URL(page.url()).origin === startUrl.origin &&
+                new URL(page.url()).pathname === startUrl.pathname,
+            frames: await Promise.all(page.frames().map(async (candidate) => {
+                let url = null;
+                try {
+                    const parsed = new URL(candidate.url());
+                    url = parsed.origin + parsed.pathname;
+                } catch (_) { url = null; }
+                return {
+                    name: candidate.name() || null,
+                    url,
+                    hasConnLabel: await candidate.locator("#connLabel").count().catch(() => 0) > 0,
+                };
+            })),
+        };
+        runtimeOrigin = await resolveTpvParentOrigin(frame);
+    } else {
+        const tpvUrl = new URL(tpvPagePath, startUrl);
+        assert.equal(tpvUrl.origin, startUrl.origin, "TPV route must remain on the configured Wix origin");
+        const tpvResponse = await page.goto(tpvUrl.href, { waitUntil: "commit", timeout: 90000 });
+        assert.ok(tpvResponse, "TPV route returned no main-document response");
+        assert.ok(tpvResponse.status() >= 200 && tpvResponse.status() < 400, "TPV HTTP " + tpvResponse.status());
+        report.tpvPageHttpStatus = tpvResponse.status();
+        const tpvFinalUrl = new URL(page.url());
+        assert.ok(isAllowedPublishedSiteOrigin(tpvFinalUrl.origin), "TPV route redirected outside the approved Marian Madrid origin");
+        runtimeOrigin = tpvFinalUrl.origin;
+        frame = await waitForTpvFrame(page);
+    }
+    report.runtimeHost = runtimeOrigin ? new URL(runtimeOrigin).hostname : null;
+    report.tpvPageHost = frame ? new URL(frame.url()).hostname : null;
 
     phase = "widget-handshake";
     await page.locator("body").waitFor({ state: "visible", timeout: 30000 });
