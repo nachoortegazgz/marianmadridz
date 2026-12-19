@@ -103,7 +103,7 @@ test("TPV Preview secret validation runs in a step, never in job-level condition
     const jobHeader = jobHeaderEnd >= 0 ? jobsSection.slice(0, jobHeaderEnd) : jobsSection;
     assert.doesNotMatch(jobHeader, /\bif:.*secrets\./);
     assert.match(workflow, /- name: Validate and materialize private Test Site storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
-    assert.ok(workflow.includes("- name: Validate and materialize required non-staff MEMBER storage state\n        if: inputs.execution_mode == 'read-only' || github.event_name == 'push'"));
+    assert.ok(workflow.includes("- name: Validate and materialize required non-staff MEMBER storage state\n        if: inputs.execution_mode == 'read-only'"));
     assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\|e2e/);
     assert.match(workflow, /TEST_SITE_RUNTIME_BLOCKED: expected https:/);
     assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured/);
