@@ -169,7 +169,7 @@ jobs:
           console.log("PREVIEW_STORAGE_STATE=VALIDATED");
           NODE
 
-      - name: Validate and materialize optional non-staff MEMBER storage state
+      - name: Validate and materialize required non-staff MEMBER storage state
         if: inputs.execution_mode == 'read-only'
         shell: bash
         env:
@@ -179,8 +179,8 @@ jobs:
           set -euo pipefail
           raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"
           if [ -z "$raw" ]; then
-            echo "QA001_MEMBER_SESSION=NOT_CONFIGURED — QA-001 will fail closed"
-            exit 0
+            echo "QA001_MEMBER_SESSION=BLOCKED — WIX_TPV_NON_STAFF_STORAGE_STATE_JSON is required for read-only QA-001." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
           mkdir -p "$(dirname "$WIX_TPV_NON_STAFF_STORAGE_STATE_PATH")"
           printf '%s' "$raw" | node --input-type=module -e '
