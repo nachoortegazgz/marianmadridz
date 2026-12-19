@@ -35,9 +35,9 @@ test("published TPV target rejects Preview routes and unsafe URL forms", () => {
 });
 
 test("Preview target accepts only the explicit test-site route on the approved host", () => {
-    const preview = validateWixPreviewUrl("https://www.marianmadrid.es/tpv?rc=test-site");
+    const preview = validateWixPreviewUrl("https://www.marianmadrid.es/?rc=test-site");
     assert.equal(preview.origin, "https://www.marianmadrid.es");
-    assert.equal(preview.pathname, "/tpv");
+    assert.equal(preview.pathname, "/");
     assert.equal(preview.search, "?rc=test-site");
 });
 
@@ -47,14 +47,14 @@ test("Preview target rejects live, foreign, insecure and ambiguous URLs", () => 
         "https://www.marianmadrid.es/",
         "https://www.marianmadrid.es/tpv",
         "https://www.marianmadrid.es/tpv?rc=live",
-        "https://www.marianmadrid.es/tpv?rc=test-site&other=1",
-        "https://www.marianmadrid.es/tpv?rc=test-site&rc=test-site",
-        "https://marianmadrid.es/tpv?rc=test-site",
-        "http://www.marianmadrid.es/tpv?rc=test-site",
-        "https://evil.example/tpv?rc=test-site",
-        "https://www.marianmadrid.es:8443/tpv?rc=test-site",
-        "https://user:pass@www.marianmadrid.es/tpv?rc=test-site",
-        "https://www.marianmadrid.es/tpv?rc=test-site#fragment",
+        "https://www.marianmadrid.es/?rc=test-site&other=1",
+        "https://www.marianmadrid.es/?rc=test-site&rc=test-site",
+        "https://marianmadrid.es/?rc=test-site",
+        "http://www.marianmadrid.es/?rc=test-site",
+        "https://evil.example/?rc=test-site",
+        "https://www.marianmadrid.es:8443/?rc=test-site",
+        "https://user:pass@www.marianmadrid.es/?rc=test-site",
+        "https://www.marianmadrid.es/?rc=test-site#fragment",
     ];
     for (const value of rejected) {
         assert.throws(() => validateWixPreviewUrl(value), undefined, "must reject " + value);
