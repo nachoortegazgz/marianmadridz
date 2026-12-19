@@ -83,7 +83,7 @@ jobs:
       WIX_TPV_TARGET: preview
       WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/?rc=test-site' }}
       WIX_TPV_PAGE_PATH: /tpv
-      WIX_TPV_E2E_MODE: ${{ inputs.execution_mode }}
+      WIX_TPV_E2E_MODE: ${{ inputs.execution_mode || 'read-only' }}
       WIX_TPV_E2E_REPORT: tpv-test-site-summary.json
       PLAYWRIGHT_CHANNEL: msedge
       WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
@@ -166,7 +166,7 @@ jobs:
           NODE
 
       - name: Validate and materialize required non-staff MEMBER storage state
-        if: inputs.execution_mode == 'read-only'
+        if: inputs.execution_mode == 'read-only' || github.event_name == 'push'
         shell: bash
         env:
           WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}
