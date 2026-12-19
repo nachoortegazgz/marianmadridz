@@ -8,3 +8,6 @@ jsconfig.json
 # Local Wix browser authentication state (session credentials)
 .local/
 
+# Playwright session credentials (never commit)
+/tpv-staff.json
+/tpv-nonstaff.json
