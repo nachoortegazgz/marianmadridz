@@ -643,7 +643,13 @@ async function run() {
         ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
         headless: true,
     });
-    const context = await browser.newContext({ ...(storageState ? { storageState } : {}) });
+    const playwrightStorageState = storageState ? {
+        ...storageState,
+        origins: storageState.origins.map((origin) => Object.fromEntries(
+            Object.entries(origin).filter(([key]) => key !== "indexedDB")
+        )),
+    } : null;
+    const context = await browser.newContext({ ...(playwrightStorageState ? { storageState: playwrightStorageState } : {}) });
     // Capture the first MM_CONTEXT from document start: Wix can complete the
     // READY handshake before Playwright discovers the HTML Component frame.
     await context.addInitScript(() => {

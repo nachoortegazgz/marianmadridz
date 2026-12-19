@@ -108,7 +108,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
 
 test("TPV runner preserves native service workers and does not intercept all requests", async () => {
     const source = await readFile(runnerUrl, "utf8");
-    assert.ok(source.includes("browser.newContext({ ...(storageState ? { storageState } : {}) })"));
+    assert.ok(source.includes('key !== "indexedDB"'));
+    assert.ok(source.includes("browser.newContext({ ...(playwrightStorageState ? { storageState: playwrightStorageState } : {}) })"));
     assert.doesNotMatch(source, /serviceWorkers\s*:\s*["']block["']/);
     assert.doesNotMatch(source, /context\.route\(/);
 });
