@@ -8,7 +8,7 @@ on:
         description: "Wix Test Site URL for the custom TPV route"
         required: true
         type: string
-        default: "https://www.marianmadrid.es/tpv?rc=test-site"
+        default: "https://www.marianmadrid.es/?rc=test-site"
       execution_mode:
         description: "read-only is the default. Preview uses the Wix Test Site and sandbox CMS; e2e writes are restricted to this Test Site."
         required: true
@@ -76,7 +76,7 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_TPV_TARGET: preview
-      WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/tpv?rc=test-site' }}
+      WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/?rc=test-site' }}
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: ${{ inputs.execution_mode }}
       WIX_TPV_E2E_REPORT: tpv-test-site-summary.json
@@ -140,10 +140,10 @@ jobs:
         shell: bash
         env:
           WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
-          WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/tpv?rc=test-site' }}
+          WIX_PREVIEW_URL: ${{ inputs.preview_url || 'https://www.marianmadrid.es/?rc=test-site' }}
         run: |
           set -euo pipefail
-          test "$WIX_PREVIEW_URL" = "https://www.marianmadrid.es/tpv?rc=test-site" || { echo "TEST_SITE_RUNTIME_BLOCKED: expected https://www.marianmadrid.es/tpv?rc=test-site" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          test "$WIX_PREVIEW_URL" = "https://www.marianmadrid.es/?rc=test-site" || { echo "TEST_SITE_RUNTIME_BLOCKED: expected https://www.marianmadrid.es/?rc=test-site" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
           if [ -z "${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then
             echo "PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
