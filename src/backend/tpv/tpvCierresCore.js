@@ -1,5 +1,6 @@
 import { SDK_CONFIG, TPV_PAYMENT_METHOD } from "backend/internalConfig";
 import { parseFiniteNumber } from "public/mmUtils";
+import { toMinorUnits } from "backend/tpv/tpvUtils";
 import {
     getCommittedTpvSales,
     getPendingTpvSales,
@@ -241,7 +242,7 @@ export function calculateTpvSessionSummary({
 
 export function reconcileTpvCajaProjection(cajaActual, summary) {
     if (!cajaActual || cajaActual.projectionStatus !== "CANONICAL" || !summary) {
-        return { status: "NOT_COMPARABLE", matches: false, discrepancies: [] };
+        return { status: "NOT_COMPARABLE", matches: false, consistency: "NON_ATOMIC_READ", discrepancies: [] };
     }
     const moneyChecks = [
         ["cashAmount", summary.expectedCashMinor],
@@ -252,9 +253,10 @@ export function reconcileTpvCajaProjection(cajaActual, summary) {
     ];
     const discrepancies = [];
     for (const [field, ledgerMinor] of moneyChecks) {
-        const amount = parseFiniteNumber(cajaActual[field]);
-        const projectionMinor = amount === null ? null : amount * 100;
-        if (!Number.isSafeInteger(projectionMinor)) {
+        let projectionMinor;
+        try {
+            projectionMinor = toMinorUnits(cajaActual[field], field.toUpperCase());
+        } catch {
             throw new Error("TPV_CAJA_PROJECTION_AMOUNT_INVALID_" + field.toUpperCase());
         }
         if (projectionMinor !== ledgerMinor) {
@@ -281,6 +283,7 @@ export function reconcileTpvCajaProjection(cajaActual, summary) {
     return {
         status: discrepancies.length === 0 ? "MATCH" : "MISMATCH",
         matches: discrepancies.length === 0,
+        consistency: "NON_ATOMIC_READ",
         discrepancies,
     };
 }
