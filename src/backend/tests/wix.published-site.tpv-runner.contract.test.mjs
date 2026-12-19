@@ -73,12 +73,9 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('? "WIX_TEST_SITE"'));
     assert.match(source, /report\.environment = runtimeTarget === "preview"/);
     assert.doesNotMatch(source, /process\.env\.WIX_TPV_(?:DATA_)?ENVIRONMENT/);
-    assert.ok(source.includes("WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED"));
-    assert.ok(source.includes("WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.doesNotMatch(source, /executionMode === "session-open"/);
     assert.ok(source.includes('["bridge-smoke", "read-only", "e2e"]'));
-    assert.ok(source.includes("sharedCmsMutationsGuarded && qaWindowReserved && externalEffectsGuarded"));
     assert.ok(source.includes("createQaRecordMarker"));
     assert.ok(source.includes('report.result = "PASS";'));
     assert.ok(source.includes('tpvPageIdentity: "NOT_VERIFIED"'));
@@ -89,8 +86,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("cleanupClosed: report.cleanup?.closed === true"));
     assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*\{\s*\}/);
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
-    assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS"));
-    assert.doesNotMatch(source, /WIX_SANDBOX_CMS_ISOLATED_FROM_PUBLISHED/);
+    assert.ok(source.includes("WIX_TEST_SITE_SANDBOX_CMS"));
+    assert.doesNotMatch(source, /WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED|WIX_TEST_SITE_SHARED_CMS/);
     assert.ok(source.includes("const ticketZMarker = createRecordMarker();"));
     assert.equal((source.match(/recordMarker: ticketZMarker/g) || []).length, 2,
         "both Ticket Z count attempts must carry the same QA marker");
@@ -121,7 +118,6 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes('process.env.WIX_TPV_E2E_MODE || "read-only"'));
     assert.ok(source.includes("WIX_TPV_E2E_ALLOW_WRITES"));
     assert.ok(source.includes("WIX_TPV_QA_SITE_CONFIRMED"));
-    assert.ok(source.includes("WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.ok(source.includes("WIX_TPV_EXTERNAL_EFFECTS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_AUTOMATIONS_GUARDED"));
