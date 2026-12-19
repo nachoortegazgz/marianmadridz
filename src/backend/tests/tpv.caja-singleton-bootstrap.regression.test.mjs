@@ -49,13 +49,18 @@ test("CASHIER_STATE is read-only and never bootstraps CajaActual", async () => {
     assert.ok(!reader.includes("initializeTpvCaja("));
 });
 
-test("SESSION_OPEN explicitly bootstraps CajaActual before acquiring the session lock", async () => {
+test("SESSION_OPEN bootstraps an absent CajaActual before audited reconciliation, without changing legacy-first ordering", async () => {
     const source = await readFile(pageUrl, "utf8");
     const start = source.indexOf("export const abrirSesionCaja = webMethod(");
     const end = source.length;
     assert.ok(start >= 0 && end > start);
     const writer = source.slice(start, end);
-    assert.ok(writer.indexOf("await initializeTpvCaja(traceId);") < writer.indexOf("withTpvSessionLock("));
+    const reconcile = writer.indexOf("await reconcileUnverifiedCajaActual(traceId");
+    const bootstrap = writer.indexOf("await initializeTpvCaja(traceId);");
+    assert.ok(reconcile >= 0);
+    assert.ok(bootstrap > reconcile);
+    assert.match(writer, /catch \(error\)[\s\S]*?TPV_CASH_REGISTER_NOT_PRESEEDED[\s\S]*?await initializeTpvCaja\(traceId\)[\s\S]*?await reconcileUnverifiedCajaActual\(traceId/);
+    assert.ok(writer.indexOf("withTpvSessionLock(") > bootstrap);
 });
 
 test("TPV physical projection preserves fiscal sequence counters and fiscal readers exclude TPV rows", async () => {
