@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { wixDataMock } from "./loader.mjs";
 import {
     reconcileUnverifiedCajaActual,
+    initializeTpvCaja,
     migrateSyntheticLegacyCajaActual,
     appendQaSyntheticCompensationDisposition,
 } from "../tpv/tpvRepository.js";
@@ -60,6 +61,33 @@ function seedEmptyLedgers() {
     wixDataMock._seed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, []);
     wixDataMock._seed(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, []);
 }
+
+test("missing CajaActual is bootstrapped before the canonical audited reconciliation", async () => {
+    wixDataMock._reset();
+    wixDataMock._seed(BUSINESS_COLLECTIONS.CAJA_ACTUAL, []);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO, []);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, []);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, []);
+
+    const initialized = await initializeTpvCaja("trace-empty-caja-bootstrap");
+    assert.equal(initialized.created, true);
+    assert.equal(initialized.item.cashRegisterStatus, "CERRADA");
+
+    const reconciled = await reconcileUnverifiedCajaActual("trace-empty-caja-reconcile", {
+        actorId: "MEMBER:qa-operator",
+    });
+    assert.equal(reconciled.auditPersisted, true);
+    assert.equal(reconciled.snapshot.projectionStatus, "CANONICAL_BOOTSTRAP");
+    assert.equal(reconciled.snapshot.canStartSession, true);
+    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 0);
+    assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 0);
+    assert.equal(
+        wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO)
+            .filter((row) => row.controlType === CONTROL_TYPE.TPV_AUDIT_EVENT &&
+                row.payload?.action === "CAJA_LEGACY_PROJECTION_RECONCILED").length,
+        1
+    );
+});
 
 test("TPV-416 repository writer persists closed CajaActual bootstrap and operator-attributed audit, then replays idempotently", async () => {
     seedEmptyLedgers();
