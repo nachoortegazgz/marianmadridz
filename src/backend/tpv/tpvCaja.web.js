@@ -4,7 +4,7 @@ import { enforceTpvRateLimit } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { SDK_CONFIG, TPV_COLLECTIONS } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, initializeTpvCaja, readTpvCajaSnapshot, insertTpvEvent, latestOpenTpvSession, latestTpvSession, queryTpvRecords, reconcileUnverifiedCajaActual, repairTpvSessionCloseFromTicketZ, withTpvSessionLock } from "backend/tpv/tpvRepository";
-import { buildTpvSessionSummary } from "backend/tpv/tpvCierresCore";
+import { buildTpvSessionSummary, reconcileTpvCajaProjection } from "backend/tpv/tpvCierresCore";
 import { wql } from "backend/dataAccess";
 import { fromMinorUnits, makeTpvPayload, toMinorUnits } from "backend/tpv/tpvUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
@@ -164,6 +164,9 @@ export const obtenerEstadoCaja = webMethod(
             const summary = status === OPERATIONAL_CASH_STATUS.OPEN
                 ? await buildTpvSessionSummary(session)
                 : null;
+            const projectionReconciliation = summary
+                ? reconcileTpvCajaProjection(cajaActual, summary)
+                : null;
             const hasClosedZForPreviousSession = status === OPERATIONAL_CASH_STATUS.CLOSED &&
                 Boolean(session.closureReportId);
             const canOpenSession = (
@@ -194,6 +197,7 @@ export const obtenerEstadoCaja = webMethod(
                     authenticatedDisplayName: operator.operatorDisplayName,
                     openingCash: fromMinorUnits(Number(session.openingCashMinor || 0)),
                     expectedCash: summary ? fromMinorUnits(summary.expectedCashMinor) : null,
+                    projectionReconciliation,
                     cashAmount: summary ? fromMinorUnits(summary.cashMinor) : null,
                     cardAmount: summary ? fromMinorUnits(summary.cardMinor) : null,
                     bizumAmount: summary ? fromMinorUnits(summary.bizumMinor) : null,
@@ -277,10 +281,20 @@ export const abrirSesionCaja = webMethod(
             }
             // Reconcile the structurally unverified singleton only after operator
             // authorization and request validation, under the canonical projection lock.
-            await reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId });
-            // Bootstrap is an explicit side effect of the SESSION_OPEN command,
-            // never a side effect of the read-only CASHIER_STATE query.
-            await initializeTpvCaja(traceId);
+            let cajaBootstrapped = false;
+            try {
+                await reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId });
+            } catch (error) {
+                const code = String(error?.code || error?.message || "");
+                if (code !== "TPV_CASH_REGISTER_NOT_PRESEEDED") throw error;
+                // An absent singleton has nothing to reconcile. Bootstrap it first,
+                // then run the same audited reconciliation used by existing snapshots.
+                await initializeTpvCaja(traceId);
+                cajaBootstrapped = true;
+                await reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId });
+            }
+            // Existing legacy/canonical singletons retain the reconciliation-first path.
+            if (!cajaBootstrapped) await initializeTpvCaja(traceId);
             return await withTpvSessionLock(sessionId, traceId, async () => {
                 const idempotencyKey = "SESSION_OPEN:" + dayKey;
                 const previousSession = await latestTpvSession();
