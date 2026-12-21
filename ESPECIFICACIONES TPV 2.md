@@ -1518,7 +1518,7 @@ Y para tickets Veri*Factu, el controlador debe devolver el QR oficial generado t
   return `
     <div class="receipt-qr">
       <img
-        src="URL_DEL_QR_CONFIRMADA_POR_BACKEND"
+        data-qr-url="URL_DEL_QR_CONFIRMADA_POR_BACKEND"
         alt="Código QR Veri*Factu">
       <small>Verificación Veri*Factu</small>
     </div>
