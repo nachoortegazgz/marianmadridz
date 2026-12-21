@@ -10,9 +10,10 @@
 4. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md): criterios verificables por dominio.
 5. [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): trazabilidad real requisito → contrato → código → tests → Runtime.
 6. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
-7. Contrato/README del módulo y código/tests de productores y consumidores.
-8. [AI-HISTORY](AI-HISTORY.md): solo para recuperar decisiones/evidencia histórica; nunca como estado actual.
-9. [INDEX](INDEX.md): localizar runbooks, ADR y auditorías.
+7. Para TPV, leer [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV v3](../src/backend/tpv/README.md); después inspeccionar código/tests de productores y consumidores.
+8. Contrato/README del módulo y código/tests de productores y consumidores.
+9. [AI-HISTORY](AI-HISTORY.md): solo para recuperar decisiones/evidencia histórica; nunca como estado actual.
+10. [INDEX](INDEX.md): localizar runbooks, ADR y auditorías.
 
 ## Mapa de autoridad SSOT
 
