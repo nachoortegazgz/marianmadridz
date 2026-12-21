@@ -1,6 +1,7 @@
 name: AEAT XML validator and gateway tests
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
