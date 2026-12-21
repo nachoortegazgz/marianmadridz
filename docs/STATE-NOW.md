@@ -142,3 +142,19 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - Estos conteos proceden de Wix Data API a nivel de sitio; no demuestran selección de Sandbox ni aislamiento respecto a Published. No crear la caja de 300 EUR ni insertar fixtures mientras el destino de escritura no esté demostrado como aislado: Test Site comparte CMS con Published.
 - No se ha ejecutado E2E Wix/Playwright ni escritura CMS. Backend offline quality gates del HEAD actual siguen IN_PROGRESS en run `50418725518`; no reportar PASS hasta terminal.
 - Evidencia y límites: el inventario y conteos son read-only; el Gitleaks full-history scan detecta exposición histórica aunque los JSON ya no estén en el árbol actual. Release sigue NO-GO.
+
+## Read-only revalidación externa — 2026-12-21
+
+### Wix CMS
+- [Runtime API verificado] Site `188bed94-177c-4bc9-a9f0-35080d874f3e`: `GET /wix-data/v2/collections` respondió HTTP 200 y devolvió 45 colecciones (16 NATIVE y 29 WIX_APP).
+- [Runtime API verificado] Permisos de las 16 colecciones NATIVE consultados mediante `GET /wix-data/v1/permissions?data_collection_id=...`.
+- `PRIVILEGED` en las 13 colecciones: AeatFiscalLedger, AeatFiscalOutbox, CajaActual, CitasF2, ControlOperativo, HistoricoCierresZ, LibroAsientosContablesDetalle, MapaStaff, MovimientosCaja, RawSourceOutbox, RegistroIntegracion, RegistrosHorariosStaff y TransaccionesTPV.
+- `CMS_EDITOR` en ComplementosCatalogo, ConfigRegistroJornada y ServiciosCatalogo.
+- No se cambiaron permisos. Estas respuestas describen permisos de colección, no pruebas de identidad USER/MEMBER ni autorización backend efectiva.
+
+### SharePoint
+- [Graph delegated read verificado] Sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`; lectura de raíz devolvió las ocho carpetas 01–08. Esto corrige los inventarios anteriores que afirmaban que 05 y 07 no existían.
+- [Graph delegated read verificado] Existe `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` y contiene ocho subcarpetas funcionales (Reservas, Pedidos, Pagos_Transacciones, TPV, Caja_Movimientos, Devoluciones_Reembolsos, Facturas y Documentos), además de un archivo QA alternativo.
+- [Graph ACL verificado] En la carpeta RAW: grupo Integrantes con rol `read`; Admin Marian Madrid y Marian Madrid con rol `write`; grupo Propietarios con rol `owner`.
+- [Graph delegated read verificado] La conexión `marian@` enumeró correctamente el contenido de la carpeta RAW.
+- No se realizaron escrituras, borrados ni cambios ACL. No se verificó la identidad de la aplicación Graph usada por Wix ni su permiso app-only/read-back desde el backend.
