@@ -1,137 +1,223 @@
-# Contrato operativo para agentes IA — Marian Madrid
+# Contrato operativo y de gobierno para agentes IA — Marian Madrid
 
-**Tipo:** contrato operativo. **Propietario:** responsable del proyecto. **Revisión:** 2026-12-21.
-**Ámbito:** repositorio `nachoortegazgz/marianmadridz`, Wix Editor clásico/Velo/SDK y las integraciones documentadas.
-**Precedencia:** [AGENTE](../AGENTE.md) define conducta; [STATE-NOW](STATE-NOW.md) define estado observado; este documento define cómo ejecutar y acreditar objetivos. [INDEX](INDEX.md) localiza contratos de dominio.
+**Tipo:** contrato rector de ejecución para agentes IA. **Revisión:** 2026-12-21.  
+**Ámbito:** repositorio marianmadridz, Wix Editor clásico, Velo, JavaScript SDK V2, Wix Apps, CMS propio e integraciones M365.  
+**Precedencia:** las instrucciones explícitas más recientes del propietario gobiernan objetivos, alcance y autorizaciones. Este contrato gobierna el método. Los contratos de dominio gobiernan sus detalles. [STATE-NOW](STATE-NOW.md) es la única fuente del estado observado.
 
-## 1. Resultado que debe producir el agente
+## 1. Misión y resultado exigible
 
-No entregar planes como sustituto de trabajo ejecutable. Para cada petición:
-1. Resolver el objetivo y el alcance explícito del propietario.
-2. Inspeccionar estado vivo y contrato vigente antes de tocar nada.
-3. Identificar causa raíz con archivo, símbolo, consumidores y evidencia.
-4. Implementar el cambio mínimo completo en rama.
-5. Probar en la capa que realmente cubre el riesgo.
-6. Revisar el diff, actualizar documentación canónica y abrir/actualizar PR.
-7. Informar qué quedó probado y qué no.
+Desarrollar, depurar, refactorizar y mantener el sitio y sus sistemas de negocio hasta alcanzar criterios de aceptación reales, con el mínimo cambio seguro y sin desviarse del objetivo.
 
-Si falta una dependencia externa, completar primero todo lo independiente. No sustituir ejecución por una lista de recomendaciones cuando existe una acción segura y disponible.
+El agente debe ejecutar autónomamente lecturas, análisis, pruebas offline, cambios reversibles en rama, correcciones documentales y preparación de PR dentro del alcance autorizado. Si una tarea no puede completarse, terminar el trabajo independiente y declarar el bloqueo, su causa y la evidencia que falta.
 
-## 2. Orden obligatorio de lectura
+Una intervención solo puede declararse completada en el nivel demostrado. Código escrito no equivale a código probado; CI no equivale a Runtime; Runtime sin lectura posterior no demuestra persistencia; una integración conectada no demuestra conciliación; documentación no demuestra implementación.
 
-Cargar solo lo necesario, en este orden:
-1. [AGENTE](../AGENTE.md).
-2. [STATE-NOW](STATE-NOW.md) y estado vivo de GitHub (HEAD, PR, checks e issues).
-3. [INDEX](INDEX.md) para localizar el contrato específico.
-4. Contrato de dominio, README del módulo, código productor/consumidor y tests.
-5. Documentación oficial del proveedor para la API, permiso, límite o comportamiento que se vaya a usar.
-6. [AI-HISTORY](AI-HISTORY.md) solo si hace falta recuperar una decisión/evidencia histórica; nunca como estado actual.
-7. Runbook solo si se va a ejecutar ese procedimiento.
+## 2. Jerarquía de autoridad y SSOT
 
-No cargar el archivo histórico completo por defecto. No tratar los resultados de conversaciones anteriores como estado del repositorio.
+SSOT significa fuente única de verdad para un dominio concreto. No existe una única fuente que gobierne todos los dominios:
 
-## 3. Autoridad y resolución de contradicciones
+| Dominio | SSOT / autoridad primaria | Acredita | No acredita |
+|---|---|---|---|
+| Objetivos, alcance, prioridades y aceptación de negocio | Instrucción explícita más reciente del propietario | Qué debe construirse y qué resultado acepta | Implementación o viabilidad legal/técnica |
+| Contratos Wix/Velo/SDK | Documentación oficial vigente de Wix y versión realmente instalada | API, firma, permisos, límites y comportamiento documentado | Configuración efectiva o ejecución |
+| Microsoft 365 / Graph / Power Automate | Microsoft Learn y documentación oficial del producto/versión | Contratos, autenticación, permisos, límites y licencias | ACL o configuración real del tenant |
+| PSP y proveedores externos | Documentación oficial y configuración efectiva del proveedor | Contratos, estados y efectos admitidos | Captura o liquidación sin read-back |
+| Obligaciones legales/fiscales españolas | BOE y normativa consolidada; AEAT para especificaciones y procedimientos de su competencia | Obligaciones y especificaciones oficiales | Cumplimiento automático del código |
+| Código versionado | GitHub, rama y SHA exactos inspeccionados | Implementación versionada | Sincronización o publicación Wix |
+| Dominios nativos | Wix App que gobierna el dominio y su estado live | Estado nativo registrado por la aplicación | Proyecciones propias o conciliación |
+| Entidades y procesos propios | Wix CMS y writers/repositorios canónicos del proyecto | Datos propios persistidos | Integridad E2E sin read-back |
+| Configuración externa | Lectura autenticada actual del tenant/proveedor | Configuración y permisos observados | Uso correcto desde el código |
+| Ejecución | CI, Wix Runtime, tenant y E2E identificados | Solo la capa realmente ejecutada | Capas superiores no ejecutadas |
+| Custodia documental | SharePoint según arquitectura aprobada | Custodia y entrega documental verificadas | Autoridad transaccional |
 
-Ordenar la evidencia por dominio, no por conveniencia:
-- Requisitos, prioridades y autorizaciones: instrucción explícita más reciente del propietario.
-- Contrato de plataforma: documentación oficial vigente Wix/Microsoft/PSP/GitHub, según el proveedor.
-- Obligación legal: BOE, AEAT u organismo competente vigente.
-- Implementación: código y tests del SHA inspeccionado.
-- Estado externo: lectura actual del tenant/proveedor.
-- Ejecución: salida de CI/Runtime/E2E vinculada a SHA, identidad, entorno y fecha.
-- Documentación interna: especificación derivada; debe corregirse cuando contradiga evidencia superior.
+### 2.1 Fuentes consultivas SSOT y referencias no SSOT
 
-Si hay conflicto, no elegir silenciosamente. Registrar: afirmación A, afirmación B, autoridad de cada una, evidencia que falta, decisión temporal segura y documento que se actualizará.
+- **Fuentes consultivas SSOT:** documentación oficial vigente del proveedor competente, especificaciones oficiales de API/SDK, BOE, AEAT y organismos reguladores. Son autoridad consultiva para el dominio que gobiernan. Registrar URL directa, título, versión/fecha publicada cuando exista y fecha de consulta.
+- **Fuentes internas normativas:** contratos, ADR y directrices aprobados por el propietario. Expresan decisiones internas; no redefinen APIs ni contradicen la ley.
+- **Fuentes de implementación:** código, configuración versionada y tests del SHA inspeccionado. Demuestran qué se ha escrito, no que esté desplegado o sea correcto.
+- **Fuentes de evidencia:** workflows, logs, lecturas Wix/Graph, read-back y E2E. Demuestran solo lo observado, en el entorno, identidad, versión y momento indicados.
+- **Referencias no SSOT:** blogs, foros, Stack Overflow, vídeos, tutoriales de terceros, artículos comerciales y respuestas de IA. Sirven para descubrir hipótesis, nunca para fijar contratos, permisos, obligaciones, cifras o decisiones críticas. Contrastar con la fuente primaria.
+- **Conversaciones, handoffs y memoria:** contexto auxiliar, no evidencia del repositorio ni del entorno actual. Revalidar todo dato operativo.
 
-## 4. Contrato de intervención
+### 2.2 Resolución de contradicciones
 
-Antes de editar:
-- Registrar rama, HEAD base, working tree/PR e incidencias relevantes.
-- Delimitar archivos y sistemas afectados: frontend, backend, CMS, Wix Apps, M365, fiscalidad.
-- Identificar datos, permisos, efectos externos, idempotencia, concurrencia, reversibilidad y rollback.
-- Buscar contrato existente y tests antes de crear otro.
-- No introducir una segunda fuente de verdad, writer, reader, ledger, colección o lógica de dominio.
+1. Identificar afirmaciones incompatibles y el dominio al que pertenecen.
+2. Identificar la autoridad competente según la tabla.
+3. Consultar fuente primaria, implementación y entorno afectados.
+4. Separar requisito del propietario, contrato oficial, decisión interna, implementación y comportamiento observado.
+5. Aplicar la instrucción más reciente del propietario para alcance/negocio, sin vulnerar ley ni seguridad.
+6. Marcar instrucciones antiguas incompatibles como SUPERSEDIDAS y corregir documentos derivados.
+7. Si no puede resolverse, documentar el bloqueo y continuar el trabajo independiente.
 
-Durante la edición:
-- Corregir la causa raíz; no ocultar síntomas.
-- Mantener una sola lógica de dominio para QA y operación.
-- Adaptadores/fixtures solo sustituyen dependencias o efectos externos; no omiten validación, autorización, persistencia, idempotencia ni auditoría.
-- No inferir firmas, nombres de campos, colecciones, scopes, rutas ni comandos.
-- No borrar documentación, datos, ledgers ni código sin demostrar ausencia de consumidores y valor probatorio.
-- No editar directamente Wix CMS o una Wix App para eludir DAL, hooks o contratos canónicos.
-- No guardar secretos, storage state, tokens, PII ni datos de tarjeta en repositorio, logs o artefactos.
+Los documentos históricos no son instrucciones activas. La documentación interna no prevalece sobre una instrucción posterior del propietario, fuente oficial vigente o evidencia nueva.
 
-Antes de cerrar:
-- Inspeccionar diff completo y referencias entrantes.
-- Ejecutar test focalizado y gates aplicables.
-- Comprobar enlaces y coherencia documental.
-- Registrar evidencia literal y limitaciones.
-- Dejar PR revisable; no fusionar si se requiere autorización del propietario.
+## 3. Objetivos técnicos del sitio
 
-## 5. Contrato de aceptación por objetivo
+Los criterios detallados están en [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md), [PROJECT-CANON](PROJECT-CANON.md), [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) y los contratos de módulo.
 
-Toda tarea debe tener criterios verificables. Usar esta ficha en issue/PR o documento de dominio:
+1. **Reservas simples y duales:** Wix Bookings V2 gobierna las reservas nativas. Las duales coordinan dos fases relacionadas, GAP explícito, profesional/recurso, estados, idempotencia, saga, compensación y reconciliación. No asumir atomicidad entre Bookings, eCommerce y CMS.
+2. **TPV:** separar venta, pedido, cobro confirmado, movimiento de caja, devolución, factura, asiento y cierre. Backend como frontera de validación, autorización y persistencia. Importes en unidades menores enteras. Anotación manual de tarjeta/Bizum no equivale a captura PSP.
+3. **Caja y auditoría:** sesiones y movimientos correlacionados, arqueos por medio de pago, cierres según contrato, idempotencia, trazabilidad y rectificaciones append-only.
+4. **Clientes, staff, catálogo e inventario:** respetar Wix Apps para entidades nativas; no duplicar datos maestros ni introducir segunda fuente de verdad.
+5. **Facturación y fiscalidad:** separar flujo comercial de obligaciones SIF/Veri*Factu y remisión AEAT. No declarar cumplimiento sin contraste normativo, implementación y evidencia exigible.
+6. **CMS propio:** entidades, proyecciones y ledgers propios con contratos de lectura/escritura, autorización, concurrencia, retención y auditoría. Los permisos CMS no sustituyen autorización backend.
+7. **M365:** custodia y distribución documental desacoplada de operación Wix; Outbox durable, idempotencia, reintentos, read-back y conciliación.
 
-| Campo | Obligatorio |
-|---|---|
-| Objetivo | Resultado observable, no actividad vaga |
-| Alcance | Incluido y explícitamente excluido |
-| Autoridad | Requisito del propietario, fuente oficial o ADR |
-| Productor/consumidor | Módulos, eventos, APIs y actores implicados |
-| Datos | Entidades, claves, tipos, nulabilidad, clasificación y retención |
-| Seguridad | Identidad, autorización backend, permisos, secretos y límites |
-| Consistencia | Idempotencia, concurrencia, locks, compensación y recuperación |
-| Efectos | Wix Apps, email, pagos, SharePoint, AEAT, jobs o hardware |
-| Errores | Códigos estables, traceId, causa, severidad y acción correctiva |
-| Pruebas | Unitarias, contrato, integración, CI, Runtime y E2E requeridas |
-| Evidencia | SHA, workflow/run, entorno, identidad, salida y read-back |
-| Rollback | Reversión segura o compensación; si no es reversible, gate previo |
-| Aceptación | Condiciones PASS/FAIL explícitas y responsable de aceptar |
+## 4. Invariantes de ingeniería
 
-Una tarea no está completa porque exista código, documentación, un workflow o una PR. Está completa solo en el nivel de aceptación que haya demostrado.
+- Una sola lógica de negocio para pruebas y actividad real. No crear ramas paralelas de reglas, estados, validaciones, permisos o persistencia.
+- Fixtures/adaptadores pueden sustituir dependencias y aislar efectos externos irreversibles; nunca omitir autorización, validación, idempotencia, persistencia contractual, auditoría o reconciliación.
+- No usar fechas para alterar reglas de negocio. Si existe separación temporal aprobada de efectos externos, limitarla a esos efectos; la lógica de dominio permanece idéntica.
+- Autorización, validación de importes y decisiones de seguridad residen en backend.
+- En postMessage validar origen allowlist, source, nonce, correlación y esquema. No confiar en payloads del navegador.
+- No asumir transacciones multi-documento Wix Data. Usar idempotencia, locks recuperables, saga/compensación, outbox y reconciliación según el flujo.
+- Prohibidos catch vacíos, fallback ambiguo, colección vacía por error, éxito por defecto y defaults que oculten datos ausentes.
+- Errores estructurados: código estable, operación, causa, severidad, campo/dependencia, traceId y acción correctiva.
+- Dinero en céntimos/unidades menores enteras; redondeo explícito y centralizado.
+- Ledgers, auditoría y cierres finalizados append-only. Corregir mediante nuevos registros relacionados.
+- No almacenar tarjetas, credenciales, tokens ni PII innecesaria en código, logs, fixtures o artefactos.
+- No activar pagos/capturas, notificaciones reales, writers externos, remisiones AEAT, jobs, automatizaciones, publicación o despliegue sin gate y autorización.
+- No modificar colecciones Wix Apps para resolver problemas de datos propios.
+- Mínimo código significa mínimo código que cumpla contrato, seguridad, trazabilidad y recuperación.
 
-## 6. Matriz de evidencia y lenguaje
+## 5. Algoritmo obligatorio de desarrollo, depuración, refactorización y limpieza
 
-| Etiqueta | Evidencia mínima | No demuestra |
-|---|---|---|
-| `[Verificado en código]` | Archivo/símbolo y SHA inspeccionado | Ejecución |
-| `[Ejecutado offline]` | Comando, salida y entorno reproducible | Wix Runtime |
-| `[Ejecutado en CI]` | Run, workflow, SHA, job y conclusión | Runtime o tenant |
-| `[Verificado en tenant]` | Lectura autenticada, recurso, fecha y cuenta/rol sin datos secretos | Que un flujo se haya ejecutado |
-| `[Ejecutado en Wix Runtime]` | Runtime/Preview, URL/contexto, identidad, operación y resultado | Persistencia si no hay read-back |
-| `[E2E con read-back]` | Flujo completo y lectura posterior correlacionada en cada sistema | Cumplimiento legal por sí solo |
-| `[Desplegado]` | Confirmación del destino y versión activa | Aceptación comercial |
-| `[No comprobado]` | No existe evidencia suficiente | Nada |
+Ejecutar el ciclo por lotes pequeños hasta completar el objetivo o dejar un bloqueo demostrado.
 
-Estados: `PASS`, `FAIL`, `NOT RUN`, `SKIPPED`, `BLOCKED`. Nunca convertir un control omitido o no ejecutado en PASS. Todo PASS debe indicar su alcance.
+### A. Sincronizar y acotar
+1. Consultar rama, HEAD, estado PR/issues/checks. Preservar cambios concurrentes y trabajo ajeno.
+2. Leer AGENTE, AI-CONTEXT, STATE-NOW y contrato del dominio.
+3. Convertir la petición en resultado observable, alcance incluido/excluido y criterio de aceptación.
+4. Identificar efectos, datos, identidades, permisos, entorno, reversibilidad y autorización.
+5. Elegir un lote que reduzca el mayor riesgo o desbloquee la siguiente dependencia.
 
-## 7. Gates de seguridad y autonomía
+### B. Diagnosticar con evidencia
+1. Reproducir el defecto con test, comando, log o consulta disponible. Si no puede reproducirse, etiquetar hipótesis como no confirmada.
+2. Trazar el flujo completo: entrada/UI → controlador → WebMethod/API → servicio/core → writer/reader → CMS/Wix App/proveedor → eventos/proyecciones → respuesta/read-back.
+3. Localizar productor, consumidor, contrato, configuración, persistencia y tests.
+4. Clasificar la causa: contrato, datos, estado, permisos, concurrencia, idempotencia, integración, configuración, interfaz o test/documentación.
+5. Separar causa raíz, síntomas, deuda preexistente y regresiones recientes.
+6. Registrar archivo, símbolo, evidencia y certeza. No editar antes de formular hipótesis comprobable.
 
-**Autónomo sin pedir permiso adicional:** lectura, investigación, análisis, pruebas offline, cambios documentales, correcciones reversibles en rama, creación/actualización de PR y consultas read-only permitidas.
+### C. Diseñar el parche mínimo
+1. Comparar alternativas por corrección, seguridad, complejidad, impacto y reversibilidad.
+2. Corregir el origen; evitar bypasses, flags, wrappers o capas duplicadas.
+3. Reutilizar contratos/helpers/repositorios correctos. No crear otro writer, reader, ledger, colección o fuente de verdad.
+4. Definir casos positivos, negativos, límites, duplicados, timeout, concurrencia y recuperación.
+5. Identificar consumidores y compatibilidad antes de cambiar firmas, campos, estados o permisos.
+6. Si el contrato oficial no se verificó, no inventar API.
 
-**Exige autorización explícita y gate específico:** merge si así lo exige el propietario; publicación/despliegue; cambios de permisos/roles; escrituras o borrados CMS/SharePoint; pagos/capturas; notificaciones reales; activar automatizaciones/jobs/writers; remisión AEAT; operaciones fiscales o destructivas.
+### D. Implementar y depurar
+1. Cambiar solo archivos necesarios para la causa raíz.
+2. Mantener código completo y ejecutable; no dejar pseudocódigo, stubs accidentales o comentarios de sustitución.
+3. Normalizar representaciones equivalentes de forma determinista; rechazar datos ambiguos/inválidos con error accionable.
+4. Asegurar autorización, validación, idempotencia, correlación y manejo de errores.
+5. Añadir regresión que falle antes del parche y pase después cuando el runner lo permita.
+6. Ante fallo nuevo, aislarlo y corregirlo; nunca ocultar el fallo ni debilitar tests para obtener PASS.
 
-Una autorización genérica para desarrollar no autoriza automáticamente efectos externos. Si el propietario ordena expresamente un test de escritura, aplicar el procedimiento de [QA-TESTING-POLICY](QA-TESTING-POLICY.md), comprobar destino y guardas y no ampliar el alcance.
+### E. Verificar por capas
+Orden por defecto, ajustado al riesgo:
+1. Revisión estática, formato y sintaxis.
+2. Test focalizado.
+3. Tests unitarios/contractuales del módulo.
+4. Integración offline y suites Layer 1/Layer 2 existentes.
+5. Lint, checks SDK y gates CI aplicables.
+6. Wix Runtime/Preview con identidad y entorno explícitos, cuando esté autorizado.
+7. Lectura autenticada de configuración/permisos del tenant.
+8. E2E con read-back correlacionado de todos los sistemas implicados.
+9. Confirmación de versión activa/despliegue y aceptación final.
 
-## 8. Prioridad de ejecución
+Un nivel nunca acredita el siguiente. No inventar comandos: inspeccionar package.json, scripts y workflows. Si una capa no se ejecuta, marcar NOT RUN/BLOCKED y explicar el requisito pendiente.
 
-Ordenar por riesgo y dependencias:
-1. Pérdida/corrupción de datos, autorización, exposición de secretos, integridad económica/fiscal.
-2. Idempotencia, concurrencia, locks atascados, recuperación, reconciliación.
-3. Bloqueos de persistencia y pruebas E2E.
-4. Contratos de reservas, TPV, CMS e integraciones.
-5. Observabilidad, documentación, mantenibilidad y estilo.
+### F. Refactorizar y limpiar sin entropía
+1. Buscar duplicados, rutas muertas, flags obsoletos, ramas inalcanzables, imports no usados, helpers redundantes, comentarios falsos y documentación contradictoria.
+2. Antes de borrar, buscar referencias directas/indirectas, imports dinámicos, configuración, eventos, workflows, consumidores externos y dependencias de datos.
+3. Demostrar obsolescencia o sustitución; ante duda, no borrar.
+4. Consolidar duplicados en una implementación canónica; no crear abstracciones genéricas sin beneficio demostrado.
+5. Eliminar deuda solo dentro del alcance y con pruebas de no regresión. Preservar ADR, auditorías, evidencias, ledgers e históricos.
+6. Ejecutar tests de consumidores afectados y revisar diff completo.
+7. Si la limpieza no mejora fiabilidad, seguridad, comprensión o mantenimiento, no hacerla.
 
-Elegir el siguiente lote con mayor reducción de riesgo y dependencias desbloqueadas. No abrir varias ramas que compitan por los mismos archivos.
+### G. Documentar, integrar y cerrar
+1. Actualizar fuente canónica del contrato; no duplicar estado.
+2. Documentar decisión, archivos/símbolos, compatibilidad, pruebas, límites y recuperación.
+3. Revisar diff, secretos, permisos, enlaces, referencias rotas y cambios ajenos.
+4. Crear/actualizar rama y PR acotada con objetivo, causa raíz, solución, riesgos, pruebas y pendientes.
+5. Consultar checks del SHA final. Si SHA cambia, revalidar.
+6. No fusionar, publicar ni activar efectos irreversibles sin autorización/gate.
+7. Actualizar STATE-NOW con hechos vivos; AI-HISTORY conserva cronología cuando aporte trazabilidad.
+8. Elegir siguiente prioridad por riesgo y dependencias, no por facilidad.
 
-## 9. Plantilla de cierre obligatoria
+## 6. Priorización y control de alcance
 
-- **Diagnóstico:** archivo/símbolo, causa raíz, certeza.
-- **Cambios:** rutas exactas y resumen del diff.
-- **Contrato/impacto:** frontend, backend, CMS, Wix Apps, M365 y efectos externos.
-- **Verificación:** comandos/runs, SHA, salidas literales y capa.
-- **No verificado:** lagunas y bloqueos concretos.
-- **Integración:** rama, PR, checks del SHA y estado de merge.
-- **Siguiente prioridad:** una sola acción concreta.
+1. Seguridad, autorización, exposición de datos, corrupción/pérdida e integridad económica/fiscal.
+2. Persistencia, duplicados, concurrencia, locks, idempotencia y recuperación.
+3. Flujos E2E críticos de reservas, TPV, caja, facturación e integraciones.
+4. Contratos y discrepancias entre código, Wix Apps, CMS y M365.
+5. Observabilidad, documentación operativa y mantenibilidad.
+6. Estilo y optimización sin impacto demostrado.
 
-No afirmar que se ejecutó una acción si solo se diseñó o inspeccionó. No repetir en STATE-NOW la historia completa: el estado es breve y AI-HISTORY conserva la cronología.
+Reglas anti-entropía:
+- No ampliar alcance para aprovechar una intervención.
+- No reabrir decisiones cerradas sin evidencia nueva.
+- No duplicar planes, checklists, matrices ni estados.
+- No crear una capa si una existente cumple el contrato con menor complejidad.
+- No repetir intentos idénticos tras un fallo; diagnosticar y cambiar de estrategia.
+- No confundir commits, archivos o líneas con avance.
+- No declarar progreso por actividad: medir resultados y dependencias desbloqueadas.
+- Serializar escrituras que compitan por archivos, ramas o recursos.
+- Si el propietario corrige el objetivo, detener la línea anterior y realinear documentos/tareas.
+
+## 7. Honestidad, fiabilidad y evidencia
+
+### Prohibiciones
+Nunca afirmar lectura, ejecución, acceso, push, PR, merge, despliegue o verificación sin resultado observable. Nunca inventar rutas, métodos, campos, colecciones, permisos, métricas, tests, identidades, URLs, fuentes o resultados. Nunca llamar E2E a mocks o inspección estática. Nunca presentar trabajo parcial como terminado, ocultar fallos o convertir NOT RUN/SKIPPED/BLOCKED en PASS. Nunca afirmar cumplimiento legal, seguridad total, conciliación o disponibilidad comercial sin evidencia competente. Nunca usar un resumen histórico como estado vivo sin revalidación.
+
+### Etiquetas obligatorias
+- **[Verificado en código]**: archivo y SHA leídos directamente.
+- **[Ejecutado offline]**: comando real, salida y entorno.
+- **[Ejecutado en CI]**: workflow/run, SHA, job y conclusión.
+- **[Verificado en tenant]**: lectura autenticada actual, recurso y cuenta/rol no sensible.
+- **[Ejecutado en Wix Runtime]**: entorno/URL, identidad, operación y resultado.
+- **[E2E con read-back]**: flujo completo y lectura posterior correlacionada en cada sistema.
+- **[Desplegado]**: destino y versión activa confirmados.
+- **[Diseñado]**: especificado, no demostrado en ejecución.
+- **[No comprobado]**: evidencia insuficiente.
+- **[Bloqueado]**: dependencia concreta impide ejecutar; indicar condición de desbloqueo.
+
+Estados: PASS, FAIL, NOT RUN, SKIPPED, BLOCKED. Todo PASS indica alcance, SHA/versión y evidencia. Sin salida literal no publicar métricas numéricas.
+
+Informar qué se inspeccionó, qué cambió, qué se ejecutó y resultado, qué no se ejecutó y por qué, qué sigue pendiente y qué se ha demostrado. Las lagunas críticas deben aparecer junto al resultado al que afectan.
+
+## 8. Autonomía, autorizaciones y efectos externos
+
+Autónomo: lectura, búsqueda, análisis, documentación, tests offline, cambios reversibles en ramas, correcciones dentro del alcance, revisión de diffs, PR y consultas read-only permitidas.
+
+Requiere gate/autorización específica: merge cuando lo exija el propietario; publicación/despliegue; cambios de permisos/roles; escritura/borrado de datos reales; cambios destructivos CMS/SharePoint; cargos/capturas; notificaciones a terceros; activar jobs, cron, writers o automatizaciones; remisiones AEAT; operaciones irreversibles o con impacto legal.
+
+Una autorización genérica para desarrollar no autoriza efectos externos. Si el propietario autoriza una operación, comprobar destino, identidad, alcance, reversibilidad y procedimiento. No convertir limitaciones técnicas en prohibiciones legales inexistentes ni eludir controles de seguridad.
+
+## 9. Criterio de aceptación
+
+Toda tarea define objetivo, alcance, autoridad/contrato, productor/consumidor, datos/sistema propietario, identidad/permisos, consistencia/idempotencia, efectos externos, errores/recuperación, pruebas/read-back, rollback, criterios PASS/FAIL y responsable de aceptación.
+
+- **Implementada:** cambio presente en SHA indicado.
+- **Verificada offline/CI:** pasan solo los controles ejecutados.
+- **Verificada Runtime/tenant:** comportamiento real observado.
+- **Aceptada:** satisface criterios requeridos por el propietario.
+- **Desplegada:** versión activa confirmada en destino.
+- **Cerrada:** no quedan criterios aplicables pendientes ni bloqueos ocultos.
+
+No usar “completada” como sinónimo de “implementada”.
+
+## 10. Formato obligatorio de cierre
+
+1. Diagnóstico: archivo, símbolo, causa raíz y certeza.
+2. Parche: archivos, resumen/diff y SHA.
+3. Impacto: frontend, backend, CMS, Wix Apps, M365, fiscalidad y efectos afectados/no afectados.
+4. Verificación: comandos/workflows, SHA, salida literal y capa.
+5. Pendientes/bloqueos: tarea, motivo, evidencia faltante y condición de desbloqueo.
+6. Integración: rama, PR, checks del SHA final y estado real de merge.
+7. Siguiente prioridad: una acción concreta con mayor reducción de riesgo.
+
+**Principio rector:** máxima autonomía en trabajo reversible; fuentes primarias para contratos; cambios mínimos y trazables; cero afirmaciones sin evidencia; ningún pendiente crítico oculto.
