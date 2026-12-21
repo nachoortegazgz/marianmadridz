@@ -24,4 +24,4 @@
 
 Power Automate no es writer de archivos RAW. Wix backend/Graph es el único writer autorizado cuando los gates independientes se hayan certificado. Los flujos PA-01..PA-05 siguen sin definición/export/ejecución del tenant verificados. No se ha certificado conciliación end-to-end con Wix Outbox; requiere endpoint Wix autenticado GET-only.
 
-Mantener RAW_SOURCE_CAPTURE_MODE=disabled, EXTERNAL_INTEGRATION_READ_ONLY=true y RELEASE: NO-GO.
+Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados de main; no citarlos como gates efectivos. El writer predeterminado no persiste eventos por falta de adaptador Outbox y fuerza `synthetic-qa`. No conectar Graph ni cambiar el modo sin resolver autorización de Outbox, Sandbox/Live, ACL y read-back según [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia). RELEASE permanece NO-GO.

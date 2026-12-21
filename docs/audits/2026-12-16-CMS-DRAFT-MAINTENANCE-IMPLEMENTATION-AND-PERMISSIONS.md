@@ -126,3 +126,17 @@ PR #1397 permanecía abierta en la consulta, HEAD `bc64c5903041c46563d56955568c8
 7. Guardar evidencia sanitizada con entorno, identidad/rol, operación y resultado.
 
 **Conclusión:** código CMS Draft integrado y CI offline satisfactorio. Runtime, permisos efectivos por usuario/complemento y aceptación de producción siguen pendientes. No publicar ni activar escrituras externas por este informe.
+
+
+## Addendum de trazabilidad y discrepancias — 2026-12-21
+
+La auditoría de código actualizada está en [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#2-cms-draft-contrato-real-y-discrepancias). La implementación permite mantenimiento individual sobre una allowlist de 16 colecciones propias, pero no garantiza CRUD uniforme: hooks de CitasF2 y MapaStaff bloquean REMOVE; CajaActual protege el singleton; TransaccionesTPV y tipos protegidos de ControlOperativo mantienen restricciones específicas.
+
+El modo `DRAFT_MAINTENANCE` se deriva de `CMS_DRAFT_MAINTENANCE_ENABLED` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED`; no consulta el estado de publicación del sitio. El scope de hook es un Map en memoria con TTL de 10 segundos; las suites offline no acreditan su comportamiento entre instancias Wix Runtime. Los hooks de ledger hacen bypass de validación/append-only cuando el scope Draft es aceptado. Esto es una capacidad destructiva de mantenimiento, no evidencia de que los registros afectados sean sintéticos.
+
+**Cierre:** código y CI offline verificados; aceptación Runtime, identidad USER/MEMBER, guard Published fail-closed, concurrencia de hooks y aislamiento Sandbox/Live siguen pendientes. No declarar esta issue completada por el resultado de CI.
+
+
+### Corrección de matriz de operaciones — 2026-12-21
+
+La auditoría detallada confirma que `CitasF2_beforeRemove`, `MapaStaff_beforeRemove`, `ControlOperativo_beforeRemove` y `TransaccionesTPV_beforeRemove` bloquean REMOVE incondicionalmente; `CajaActual_beforeRemove` protege el singleton. Los hooks UPDATE de CitasF2, MapaStaff, ControlOperativo, TransaccionesTPV y CajaActual siguen aplicando sus validaciones y no tienen bypass Draft. Los hooks de MovimientosCaja, LibroAsientosContablesDetalle, HistoricoCierresZ, RegistrosHorariosStaff, AeatFiscalLedger y AeatFiscalOutbox sí hacen early return con scope Draft aceptado. La matriz exacta queda en [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#2-cms-draft-contrato-real-y-discrepancias).

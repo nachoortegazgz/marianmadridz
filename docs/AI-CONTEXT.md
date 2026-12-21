@@ -1,59 +1,50 @@
-# AI-CONTEXT — Marian Madrid
+# AI-CONTEXT — entrada compacta del agente
 
-**Entrada consultiva compacta.** El comportamiento del agente se define en [AGENTE](../AGENTE.md); las reglas de documentación en [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md). El estado, SHA, ejecuciones, Wix CMS y pendientes se mantienen exclusivamente en [STATE-NOW](STATE-NOW.md). No dupliques métricas ni snapshots.
+**Objetivo:** cargar solo el contexto necesario para desarrollar y mantener el sitio sin perder autoridad, trazabilidad ni control del alcance. Las reglas completas están en [AGENTE](../AGENTE.md) y [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md). [STATE-NOW](STATE-NOW.md) es la única fuente del estado observado.
 
-## Autoridad
+## Secuencia obligatoria de lectura
 
-1. Instrucción explícita más reciente del propietario para alcance y autorización.
-2. Documentación oficial vigente Wix/proveedor para contratos técnicos.
-3. Normativa oficial española vigente (BOE/AEAT) para obligaciones legales y fiscales.
-4. Código y tests del SHA inspeccionado para implementación.
-5. Evidencia fechada de CI, Wix/CMS y proveedores para comportamiento observado.
-6. Documentación del repositorio como guía derivada, nunca superior a evidencia nueva.
+1. [AGENTE](../AGENTE.md): misión, autoridad, límites y comportamiento.
+2. [STATE-NOW](STATE-NOW.md): estado vivo; revalidar HEAD, PR, issues y checks en GitHub antes de actuar.
+3. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, fuentes consultivas, algoritmo, autonomía, evidencia y cierre.
+4. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md): criterios verificables por dominio.
+5. [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): trazabilidad real requisito → contrato → código → tests → Runtime.
+6. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
+7. Contrato/README del módulo y código/tests de productores y consumidores.
+8. [AI-HISTORY](AI-HISTORY.md): solo para recuperar decisiones/evidencia histórica; nunca como estado actual.
+9. [INDEX](INDEX.md): localizar runbooks, ADR y auditorías.
 
-GitHub `main` es SSOT del código versionado, no acredita despliegue Wix. Wix Apps gobierna Bookings, Stores/Catalog, Orders y Payments; CMS propio gobierna ledgers, correlaciones y proyecciones propias. SharePoint es custodia documental/evidencial, no autoridad transaccional.
+## Mapa de autoridad SSOT
 
-## Addendum vigente CMS Draft — 2026-12-16
+- Propietario: objetivos, prioridades, alcance y autorizaciones.
+- Documentación oficial vigente del proveedor: contrato técnico consultivo de su plataforma.
+- BOE/AEAT: obligaciones y especificaciones legales/fiscales de su competencia.
+- Wix Apps: entidades y procesos nativos que cada app gobierna.
+- Wix CMS: entidades y proyecciones propias, mediante writers canónicos.
+- GitHub rama + SHA: código versionado; no acredita publicación Wix.
+- Lecturas actuales de tenant/proveedor: configuración efectiva observada.
+- CI, Wix Runtime y E2E: ejecución limitada a la capa realmente comprobada.
+- SharePoint: custodia documental/evidencial, no autoridad transaccional.
+- Blogs, foros, tutoriales de terceros y respuestas IA: referencias no SSOT; nunca fijan contratos o normativa.
 
-PR #1404/#1405 integran mantenimiento CMS Draft. No exigir backups persistentes ni campos retroactivos `recordNature/testRunId` para editar/borrar registros existentes en Draft. Allowlist: 16 colecciones propias; Wix Apps excluidas. CMS Editor exige `siteOwner`; WebMethods requieren guards staff + `MarianManager`. En `PRODUCTION_LOCKED` se rechaza toda excepción. Runtime y permisos efectivos por usuario/complemento siguen pendientes. Ver [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT.md#2-jerarquía-de-autoridad-y-ssot). Las instrucciones explícitas más recientes del propietario prevalecen en alcance y decisiones de negocio, sujetas a ley y seguridad.
 
-## Invariantes de intervención
+## Invariantes esenciales
 
-- Cero APIs, rutas, colecciones, cifras, estados o resultados inventados. Si no se inspeccionó o ejecutó, marcar `[No comprobado]`.
-- Diferenciar `[Verificado en código]`, `[Ejecutado en CI/offline]`, `[Ejecutado en Wix Runtime]`, `[Verificado en tenant]` y `[Desplegado]`.
-- Una sola lógica de dominio para pruebas y operación. Fixtures/adaptadores sustituyen dependencias y efectos externos, nunca reglas.
-- Importes en céntimos enteros; idempotencia, locks liberables, correlación y ledgers append-only. No asumir atomicidad multi-documento de Wix Data.
-- Wix Apps gobierna sus dominios nativos; no duplicar reservas, pedidos, pagos, catálogo o inventario en CMS propio.
-- La visibilidad y los roles de la TPV se rigen por permisos nativos Wix. No reintroducir filtros de staff, rol o MapaStaff en el backend TPV.
-- La identidad Wix puede utilizarse para atribución y rate limit, separada del control de acceso de página. Los WebMethods no deben convertir MapaStaff en autorización TPV.
-- Cierre Z manual; arqueo desglosado por medio de pago y rectificaciones append-only.
-- No inferir Runtime PASS, conciliación, conformidad fiscal o GO comercial desde CI offline.
-- No habilitar cargos/capturas bancarias reales ni remisiones AEAT no autorizadas. SIF/Veri*Factu separado hasta aceptación aplicable.
+- Una sola lógica de dominio para pruebas y actividad real; los adaptadores solo aíslan dependencias/efectos externos.
+- No inventar APIs, rutas, campos, colecciones, permisos, métricas ni resultados.
+- Backend decide autorización y valida datos; HTML no es frontera de seguridad.
+- Reservas nativas en Bookings V2; duales como saga con GAP, compensación y reconciliación, sin asumir atomicidad entre sistemas.
+- Venta, pedido, cobro, movimiento, devolución, factura, asiento y cierre son hechos distintos.
+- Importes en unidades menores enteras; idempotencia, correlación y locks recuperables.
+- Ledgers, auditoría y cierres finalizados append-only.
+- No asumir atomicidad multi-documento Wix Data.
+- M365/SharePoint no sustituye la autoridad transaccional Wix; entrega asíncrona con Outbox/read-back/conciliación.
+- Errores estructurados y recuperables; nunca éxito silencioso.
+- No activar efectos externos irreversibles sin gate/autorización.
 
-## Documentos canónicos
+## Reglas de evidencia
 
-| Necesidad | Documento |
-|---|---|
-| Rol, expertises y comportamiento del agente | [AGENTE](../AGENTE.md) |
-| Política y mantenimiento documental | [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) |
-| Estado, SHA, CI, Wix y pendientes | [STATE-NOW](STATE-NOW.md) |
-| Directrices de ejecución | [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) |
-| Arquitectura e invariantes | [PROJECT-CANON](PROJECT-CANON.md) |
-| Flujo TPV/Cierre Z | [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) |
-| Backlog de auditoría TPV | [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md) |
-| QA y efectos externos | [QA-TESTING-POLICY](QA-TESTING-POLICY.md) |
-| Gates GO/NO-GO | [RELEASE-READINESS](RELEASE-READINESS.md) |
-| Pendientes operativos | [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) |
-| Smoke público | [PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md) |
-| TPV publicado autenticado | [PUBLISHED-SITE-AUTHENTICATED-TPV-RUNBOOK](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md) |
-| Esquema CMS | [ESQUEMA_CMS](ESQUEMA_CMS.md) |
+Separar [Verificado en código], [Ejecutado offline], [Ejecutado en CI], [Verificado en tenant], [Ejecutado en Wix Runtime], [E2E con read-back], [Desplegado], [No comprobado] y [Bloqueado]. Un nivel no acredita el siguiente. El estado de tareas y métricas se mantiene solo en STATE-NOW.
 
-## Protocolo de trabajo
-
-1. Leer AGENTE, AI-CONTEXT y STATE-NOW; consultar estado vivo de PR, ramas, workflows e issues.
-2. Identificar archivo, símbolo, causa raíz y certeza.
-3. Inspeccionar productor, consumidor, persistencia y tests del contrato.
-4. Aplicar cambio mínimo; revisar diff real y ejecutar tests offline disponibles.
-5. Separar CI, smoke público, Runtime, integraciones y fiscalidad.
-6. Actualizar solo documentos rectores afectados; evitar duplicar métricas o listas de tareas.
-7. No fusionar PR sin checks requeridos verdes sobre el SHA exacto, diff revisado y autorización explícita posterior del propietario.
+**No cargar por defecto:** snapshots, archivos archive, auditorías extensas o inventarios históricos. Consultarlos solo cuando la tarea requiera su evidencia.

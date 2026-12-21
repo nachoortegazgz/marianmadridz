@@ -1,4 +1,6 @@
-# Release readiness — 2026-12-18
+# Release readiness — evidencias históricas y gates
+
+> **Lectura obligatoria:** este documento conserva gates y evidencias de cortes anteriores; sus tablas de configuración/estado no son lectura live. Para estado actual, SHA, CI y bloqueadores consulta [STATE-NOW](STATE-NOW.md). La decisión vigente es NO-GO hasta evidencia Runtime/E2E y aceptación. Revalidar cada flag y recurso en código/tenant antes de actuar. Los addenda están fechados y no convierten una observación histórica en estado actual.
 
 **Base de main:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`.  
 **Veredicto:** **NO-GO**. No autoriza publicación Wix, producción, pagos reales, notificaciones, escritores fiscales ni activación automática de Power Automate.
@@ -64,3 +66,12 @@ No cambiar a GO hasta verificar Test Site E2E, read-back de Runtime/CMS, permiso
 - No se retiraron políticas append-only de ledgers ni hooks CMS: no son obsoletos por evidencia disponible y protegen registros económicos/auditoría. La eliminación de restricciones de edición/borrado de agenda requiere identificar la colección y hook exactos y probarlo en Runtime.
 - Sin publicación Wix, escrituras CMS, pagos, AEAT externo ni cambios de configuración. **NO-GO**.
 - Informe: [auditoría PR/limpieza 2026-12-19](audits/2026-12-19-pr-review-and-cleanup.md).
+
+
+## Reconciliación de CI y Runtime — 2026-12-21
+
+La base actual inspeccionada es `main` en `70eaf572a201e3e935a381328b3a8003cb0c1db1`. El workflow Backend offline quality gates del HEAD actual terminó SUCCESS ([run 50504183607](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50504183607)). No se ha acreditado un run Documentation quality para este HEAD en la consulta de ejecuciones recientes. El workflow dedicado de Gitleaks fue retirado por PR #1497; no hay secret scanning vigente que pueda etiquetarse PASS.
+
+La verificación Wix permanece incompleta: el run Test Site 50434428940 terminó FAILURE; la evidencia de PR #1495 describe sitio Draft y HTTP 404. PR #1496 integró navegación autenticada por menú en Wix External Preview, pero su descripción deja el dispatch autenticado pendiente. No existe Runtime PASS ni base para cambiar NO-GO.
+
+No se autoriza publicación, escrituras CMS, cobros, reservas, notificaciones, escritores fiscales ni activación de automatizaciones como consecuencia de CI offline.

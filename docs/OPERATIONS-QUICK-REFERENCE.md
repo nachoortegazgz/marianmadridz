@@ -10,24 +10,20 @@
 - No usar la biblioteca `Documentos`/`Documents` ni el sitio QA externo revocado.
 
 ## GitHub
-- `main`: `d34dafd874b0b9861b6fcea5d9a32612cc0de35f`; Backend quality gates y Gitleaks full-history scan: SUCCESS.
-- Fusionadas: #1460, #1462, #1464, #1465, #1466, #1468, #1472 y #1473.
-- Única PR abierta en este corte: #1463, Draft, captura RAW Bookings y ACL SharePoint. Checks del último HEAD deben ser SUCCESS; no fusionar por ser mergeable.
-- #1467 está cerrada sin merge. Capa 3/gestoría continúa fuera de alcance.
-- #1473 integra el script de reciclaje protegido de la biblioteca vacía Documentos; no se ha ejecutado y la biblioteca sigue presente.
+- HEAD operativo de `main` según [STATE-NOW](STATE-NOW.md): `70eaf572a201e3e935a381328b3a8003cb0c1db1`.
+- PR #1498 está abierta, documental, sin fusionar. Consultar su HEAD y checks vivos antes de afirmar CI PASS.
+- No usar los números/estados de PR históricos de esta guía como estado vigente. Consultar GitHub y STATE-NOW.
 
 ## Wix y captura RAW
 - Sitio Marian Madrid: Draft. El HEAD de #1463 no está acreditado como sincronizado en Wix Classic; no existe E2E Preview autenticado ejecutado para ese HEAD.
-- `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; RELEASE NO-GO.
-- RawSourceOutbox: revisión 19, 35 campos, 0 filas; permisos insert/update/remove/read=ADMIN; `serialized` encrypted+immutable; `payload` es un puntero OBJECT no cifrado.
-- El read-back de CMS no acredita persistencia Runtime, colisión de `_id`, replays ni escritura Graph.
+- Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados de `main`; no citarlos como gates efectivos. Consultar configuración actual y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
+- La lectura CMS de RawSourceOutbox (17-12-2026) devolvió revisión 19, 35 campos y 0 filas; es evidencia histórica, no inventario live de este corte.
+- El writer por defecto no inyecta adaptador Outbox; el core devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. No hay captura persistida demostrada.
 - El código RAW usa biblioteca/IDs canónicos y allowlist de raíces 08, 06 y 07. No contiene destino RAW al sitio QA externo ni a Documents. `_QA_SINTETICO` permanece como ruta heredada de C3; RAW no la usa.
 
 ## Reservas — issue #523
-- CitasF2: 20 filas/20 bookingIds; CMS=17 CONFIRMED + 3 PENDING; nativo Bookings Reader V2=20 CANCELED.
-- ControlOperativo: 14/20 IDs tienen markers (25 filas), pero 0 BOOKING_CANCELED; 0 filas tienen `meta.nativeStatusReconciliation`.
-- CitasF2: 3 filas `recordNature=PRUEBA`, 17 sin valor; 2 nativas PAID frente a 2 CMS PENDING_LEDGER. Issue #523 sigue P1 abierta.
-- El handler de cancelación y el cron reconciliador existen en código, pero no se ha acreditado entrega/ejecución Runtime. No ejecutar el cron ni modificar CMS hasta clasificar los 17 registros sin recordNature y revisar los dos PAID con issue #416.
+- Issue #523 continúa abierta. Sus conteos y discrepancias son evidencia histórica fechada; no se han revalidado en este corte.
+- El handler de cancelación y el cron reconciliador existen en código, pero no se ha acreditado entrega/ejecución Runtime. No ejecutar cron ni modificar CMS sin clasificación y autorización.
 
 ## SharePoint y permisos
 - Las ocho raíces canónicas existen en `MarianMadrid_RegistroFiscal`.
@@ -41,9 +37,9 @@
 - La conexión con gestoría y C3 sigue pausada.
 
 ## Siguiente acción crítica
-1. Confirmar en Release Manager si existe una revisión Test Site y su exposición. El dominio público acredita publicación previa; GetSiteContext muestra la revisión actual del editor en Draft.
-2. Wix Editor Velo events solo se ejecutan en sitio publicado; Test Site requiere publicación previa y comparte la base CMS con la revisión publicada. Scheduled jobs solo corren en la revisión publicada, no en Test Site.
-3. El handler de cancelación actualiza CitasF2/ControlOperativo y puede crear rectificativa/recovery fiscal si la proyección está PAID. No usar ninguno de los 20 bookings observados ni ningún PAID. No ejecutar cron ni escrituras hasta que exista un registro sintético no pagado y autorización explícita; nunca tocar reservas nativas ni inferir reembolsos a partir de cancelaciones.
+1. Cerrar CMS-01..CMS-06 de [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md), empezando por el guard fail-closed Published y la matriz CRUD por hook.
+2. Resolver el adaptador Outbox predeterminado y su autorización sin habilitar transporte Graph ni escrituras externas.
+3. Ejecutar las pruebas autenticadas de Preview/Sandbox solo cuando la revisión y el aislamiento estén demostrados; obtener read-back nativo.
 
 ## Reglas de seguridad
 - No ejecutar cron jobs manualmente como test.
