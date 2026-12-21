@@ -156,3 +156,15 @@ El alcance incremental de PR evita bloquear cambios por deuda histórica ajena a
 ## 12. Regla de brevedad
 
 La documentación de entrada debe caber en una lectura rápida. Los detalles profundos viven en el contrato o runbook del área. Si un párrafo ya existe en una fuente canónica, sustituir la copia por un enlace. La brevedad nunca justifica eliminar una condición de seguridad, una decisión o una evidencia necesaria.
+
+
+## 13. Contratos y experiencia de agentes IA
+
+- [AI-CONTEXT](AI-CONTEXT.md) es la entrada compacta; no debe contener el estado completo ni replicar especificaciones extensas.
+- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) gobierna el procedimiento de trabajo, ficha de aceptación, autonomía, etiquetas de evidencia y formato de cierre.
+- [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) resume las reglas de integración Wix y enlaza fuentes oficiales. No sustituye la documentación del método concreto ni el SDK instalado.
+- [STATE-NOW](STATE-NOW.md) es la única fuente de estado vigente. README e INDEX solo enlazan; AI-HISTORY conserva cronología; RELEASE-READINESS y auditorías conservan evidencias fechadas, no flags live.
+- Cada objetivo de dominio debe tener un contrato que identifique productores/consumidores, datos, autorización, consistencia, errores, efectos externos, pruebas, read-back y reversión. No crear contratos duplicados si ya existe uno junto al módulo.
+- Antes de documentar una API Wix, abrir la documentación oficial del método concreto y comprobar el contexto SDK/Velo, versión instalada, permisos, errores y comportamiento. Registrar URL oficial y fecha de revisión. No convertir ejemplos parciales ni inferencias IA en contrato.
+- No afirmar que una URL oficial se consultó íntegramente si solo se vio un extracto. Identificar con precisión lo que la fuente sí confirma y lo que requiere verificación adicional.
+- Las modificaciones documentales se validan en dos planos: calidad automática (enlaces, formato, contratos) y revisión semántica (precedencia, vigencia, no contradicción, evidencia y seguridad). Un check verde no demuestra que un hecho externo siga vigente.

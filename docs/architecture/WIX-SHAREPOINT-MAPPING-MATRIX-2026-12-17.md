@@ -1,5 +1,7 @@
 # Matriz Wix CMS → SharePoint: correspondencia de fuentes y destinos
 
+> **Reconciliación vigente 2026-12-21:** las referencias históricas a los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retiradas de main; no son gates efectivos actuales. Hay call sites parciales de productores (events, bookingSaga, TPV), pero el writer predeterminado no inyecta el adaptador Outbox requerido por `rawSourceWriterCore.js` y devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. El wrapper fuerza `synthetic-qa`; no habilitar Graph ni inferir captura persistida. Consultar [STATE-NOW](../STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
+
 **Corte de evidencia:** 2026-12-17.  
 **Sitio Wix:** `188bed94-177c-4bc9-a9f0-35080d874f3e` (Draft).  
 **Biblioteca única:** `MarianMadrid_RegistroFiscal`.  

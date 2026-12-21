@@ -8,7 +8,11 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 - **[AGENTE](AGENTE.md):** rol, expertises, reglas de comportamiento, flujos de trabajo y prompt negativo.
 - [Capacidades y límites verificables](docs/AGENT-CAPABILITIES.md) · [Informe ejecutado de enlaces locales](docs/LINK-CHECK-REPORT-2026-12-13.md).
-- **[AI-CONTEXT](docs/AI-CONTEXT.md):** fuente consultiva compacta; autoridad, invariantes y mapa documental.
+- **[AI-CONTEXT](docs/AI-CONTEXT.md):** entrada compacta y secuencia de lectura para agentes IA.
+- **[Contrato operativo IA](docs/AI-OPERATING-CONTRACT.md):** método, autonomía, aceptación, evidencia y cierre de tareas.
+- **[Contratos de aceptación por dominio](docs/AI-DOMAIN-ACCEPTANCE.md):** criterios mínimos y evidencias de cierre para cada área del proyecto.
+- **[Contrato técnico Wix](docs/WIX-DEVELOPMENT-CONTRACT.md):** selección SDK/Velo, identidad, permisos, CMS, Wix Apps y pruebas.
+- **[AI-HISTORY](docs/AI-HISTORY.md):** diario cronológico acumulativo; no es estado vigente.
 - **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, lenguaje didáctico, evidencia y mantenimiento.
 - [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
 - [Pausa técnica RAW Wix–M365](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md): estado consolidado, colección CMS provisionada, invariantes y checklist exacta de reanudación.
@@ -18,6 +22,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 ## Contratos canónicos
 
 - [Arquitectura e invariantes](docs/PROJECT-CANON.md).
+- [Contratos operativos y técnicos para agentes](docs/AI-OPERATING-CONTRACT.md) · [Wix](docs/WIX-DEVELOPMENT-CONTRACT.md).
 - [Política QA y efectos externos](docs/QA-TESTING-POLICY.md).
 - [Contrato TPV y Cierre Z](docs/TPV-UNIFIED-FLOW.md).
 - [Release readiness](docs/RELEASE-READINESS.md).

@@ -22,7 +22,7 @@ El registro histórico también consignó una respuesta 403 de `marian@marianmad
 - Consultar permisos efectivos de `admin@marianmadrid.es` y `marian@marianmadrid.onmicrosoft.com` en el sitio canónico.
 - Verificar por separado el grant app-only `Sites.Selected` sobre el sitio canónico.
 - Acordar y comprobar el subárbol sintético dentro de `MarianMadrid_RegistroFiscal`.
-- Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` hasta superar E2E y read-back SHA-256.
+- El latch global `EXTERNAL_INTEGRATION_READ_ONLY` fue retirado de main; no asumir que protege el writer. El camino predeterminado de captura RAW no persiste porque falta el adaptador Outbox. No realizar escrituras; consultar [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia) y [STATE-NOW](../STATE-NOW.md) antes de cualquier intervención.
 - No ejecutar el antiguo script de aprovisionamiento ni los comandos descritos en versiones históricas de este documento.
 
 Para el estado actual consultar [STATE-NOW](../STATE-NOW.md), [guía operativa](../OPERATIONS-QUICK-REFERENCE.md) y [auditoría de reconciliación](../audits/2026-12-13-DOCUMENTATION-RECONCILIATION.md).

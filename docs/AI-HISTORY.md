@@ -1,0 +1,105 @@
+# AI-HISTORY — diario técnico acumulativo
+
+Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, estados o permisos antiguos como estado actual. La fuente viva es [STATE-NOW](STATE-NOW.md); evidencia detallada enlazada.
+
+## 2026-11-27 — auditoría integral CMS
+- Se documentó una lectura paginada de 41 colecciones (12 propias/NATIVE y 29 Wix App) y hallazgos de esquema/datos.
+- Se detectaron anomalías históricas en ledgers y propiedades no declaradas; se decidió no reescribir registros terminales ni colecciones administradas por Wix.
+- Referencia: [auditoría CMS 2026-11-27](audits/2026-11-27-full-cms-collections-audit.md).
+- **Vigencia:** inventario y conteos caducados; obtener lectura Wix actual antes de migrar o modificar.
+
+## 2026-12-06 a 2026-12-13 — canon, QA y M365
+- Se consolidaron Wix Apps como autoridad de reservas/pedidos/pagos/catálogos nativos; CMS propio como autoridad de entidades/proyecciones propias; SharePoint como custodia, no ledger transaccional.
+- Se fijó separación de CI/offline, smoke público read-only y pruebas autenticadas Runtime. No inferir publicación ni GO desde GitHub.
+- Se documentaron rutas RAW, Outbox, conciliación y controles Graph. Diseño o presencia de secretos no prueban entrega E2E.
+- Se retiró Wix CLI Preview del procedimiento operativo; las comprobaciones Preview autorizadas quedaron manuales y read-only.
+- Referencias: [canon](PROJECT-CANON.md), [QA policy](QA-TESTING-POLICY.md), [pausa RAW](audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md).
+
+## 2026-12-16 — mantenimiento CMS Draft
+- Se integró mantenimiento Draft para colecciones propias allowlisted; Wix Apps excluidas. Se documentó diferencia entre mantenimiento de registros existentes y marcadores requeridos para nuevos registros QA.
+- Los permisos efectivos y comportamiento por identidad requieren verificación Runtime; no extender excepciones a PRODUCTION_LOCKED.
+- Referencia: [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
+
+## 2026-12-18 — integración M365 y TPV
+- Se hicieron lecturas de Power Automate/SharePoint y se corrigieron identificadores de listas que diferían de snapshots anteriores. Se documentó PA-02 en modo observación, sin HTTP/Premium; PA-03/PA-05 con límites explícitos y pruebas sintéticas.
+- PA-01/PA-04 quedaron sin implementar por contratos incompletos; no inventar sus disparadores ni allowlists.
+- TPV: Wix Draft confirmado en evidencia de sitio; inventario CMS y pruebas disponibles no acreditaban Sandbox aislado, pagos desconectados ni E2E autenticado. No autorizar escrituras por defecto.
+- Referencia: [STATE-NOW histórico y addendas](STATE-NOW.md en commits anteriores) y [verificación TPV](WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md). Consultar solo para contexto; revalidar todo dato externo.
+
+## 2026-12-19 — revisión de código y secretos
+- PR #1487 integró inicialización PostgreSQL del gateway AEAT con transporte externo deshabilitado; no equivale a habilitar remisión.
+- Se documentó revisión de PR y limpieza; se conservaron hooks/ledgers append-only por su función de integridad.
+- PR #1497 retiró el workflow dedicado Gitleaks/secret scan. Desde su integración no declarar ese control como PASS vigente.
+- Referencia: [auditoría PR/limpieza](audits/2026-12-19-pr-review-and-cleanup.md).
+
+## 2026-12-21 — navegación Wix y reconciliación documental
+- HEAD `main` observado: `70eaf572a201e3e935a381328b3a8003cb0c1db1`.
+- Backend offline quality run `50504183607`: SUCCESS.
+- Test Site run `50434428940`: FAILURE; PR #1495 registra Draft/HTTP 404. PR #1496 integró diagnóstico de navegación, pero falta dispatch manual autenticado para obtener el origen real del frame.
+- PR #1498 se abrió en Draft para reconciliar estado, QA y release readiness. Esta revisión amplía la misma PR con entrada IA compacta y diario histórico.
+- No hay evidencia Runtime/E2E suficiente para cambiar NO-GO.
+- Referencias: [PR #1498](https://github.com/nachoortegazgz/marianmadridz/pull/1498), [run backend](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50504183607), [run Test Site](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50434428940).
+
+## Reglas para añadir entradas
+- Añadir al final; no reescribir ni borrar hechos anteriores.
+- Cada entrada: fecha, SHA/PR/run cuando exista, acción, resultado y limitación.
+- Separar hecho observado, decisión del propietario e hipótesis.
+- No incluir secretos, tokens, PII ni payloads.
+- Si un hecho queda corregido, añadir una rectificación enlazada; no ocultar el registro original.
+
+## 2026-12-21 — corrección de contrato documental CI
+- Backend quality gates de `a0a74e244c4ead1194a2422a7e826a2eee409d72` falló en Layer 2: 554 PASS, 1 FAIL. Fallo único: `wix.published-site.workflow.contract.test.mjs`, porque STATE-NOW no identificaba la baseline funcional `b4c6b495c49b4bcf462686b06608d0c91e8d7220` ni explicitaba la topología física de `MovimientosCaja`.
+- Se restauraron ambos datos como referencia histórica/invariante contractual, sin presentar la baseline como HEAD ni como evidencia Runtime.
+- Corrección commit: `4b14af6b074612e40fe19c962808c0ba1340d635`. En el momento del registro no aparecen aún workflow runs/check-runs asociados a este SHA; la corrección está pendiente de CI.
+- Referencia del fallo: [run 50882851416](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50882851416).
+
+- CI posterior, run [50884230216](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50884230216), volvió a fallar en el mismo test porque exigía las cadenas literales `misma colección física \`MovimientosCaja\`` y `No hay dos colecciones físicas ni una caja unificada`; la formulación semánticamente equivalente anterior no satisfacía el contrato textual.
+- Corrección exacta aplicada en `STATE-NOW.md`, commit `a3de4a8a4e605bdacc6baf657fe273873961cf33`. Pendiente de nueva ejecución CI.
+
+- Revisión de seguridad documental posterior: la primera compactación había eliminado del contexto IA invariantes TPV/CMS Draft y había sustituido el estado vivo anterior sin preservar todos sus datos de M365/Power Automate. Se restauraron invariantes resumidos en `AI-CONTEXT.md` y se preservó íntegro el snapshot anterior como `docs/archive/STATE-NOW-2026-12-18.md`; el archivo está expresamente marcado histórico. Commits: `a54acc7a194cb21cca92227dd50f5cf0b31cd245` y `29c652bba0517d69738bb5f7a981b24241ae2580`.
+
+- Revisión adicional de vigencia: `RELEASE-READINESS.md` contiene tablas de configuración de cortes anteriores; se añadió aviso visible que obliga a consultar `STATE-NOW.md` y revalidar flags/tenant antes de operar. Commit `a831de1eec8c05dc73f12fd1a0c804fb0ac9bf7e`.
+
+- PR #1498 se marcó Ready for review (sin fusionar) para activar revisión y CI de PR; `STATE-NOW.md` actualizado para reflejar su estado. La fusión continúa fuera de esta intervención.
+
+- `STATE-NOW.md` deja de fijar el SHA de la cabeza de PR para evitar autodesactualización al registrar nuevos commits; enlaza la PR viva. Commit `641743fbff84b627a92df90b0886e03f1c4e8f0c`.
+
+
+## 2026-12-21 — corrección adicional de contrato Layer 2
+- En PR #1498, backend run [50884938033](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50884938033) falló en Layer 2: 554 PASS, 1 FAIL. El test `wix.published-site.workflow.contract.test.mjs` exige la frase literal `Release comercial permanece **NO-GO**`; el estado documental expresaba el mismo estado con otra redacción.
+- Se ajustó únicamente esa frase en `docs/STATE-NOW.md`, sin cambiar la decisión NO-GO ni el alcance operativo. Commit: `90967e536a05c2eac8a8c19748d44de991ebc66e`.
+- Documentation quality del nuevo SHA: SUCCESS (run [50890072798](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50890072798)). Backend quality gates seguía IN_PROGRESS al registrar esta entrada; no declarar PASS hasta su finalización.
+- No se modificó código funcional, Wix, CMS ni integraciones externas.
+
+
+## 2026-12-21 — documentación orientada a agentes IA y contratos Wix
+- Se añadieron [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) con secuencia de ejecución, ficha de aceptación, autonomía, matriz de evidencia y cierre; y [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) con selección SDK/Velo, identidad, permisos, CMS, Wix Apps, HTML Components y Preview.
+- README, INDEX, AI-CONTEXT, AGENTE y DOCUMENTATION-POLICY se alinearon para evitar duplicación: STATE-NOW es estado único, AI-HISTORY es cronología, contratos son especificación, runbooks son procedimientos y auditorías son evidencia fechada.
+- La referencia Wix consultada indica que para extender sitios Wix se priorizan SDK/Velo y que REST no es el camino previsto para desarrollo de sitio; Velo sigue siendo válido cuando el SDK no cubre una capacidad. Se leyeron los artículos completos de `webMethod()`, Bookings V2 `listAvailabilityTimeSlots` y `createBooking`; se documentaron permisos de WebMethod, disponibilidad appointment, estado inicial CREATED, permisos para CONFIRMED, sincronización del pago y notificación inmediata opcional. Ver enlaces oficiales en WIX-DEVELOPMENT-CONTRACT.
+- Se revalidó Automations V2 en modo read-only: siete PREINSTALLED activas con cambio de estado bloqueado; la automatización APPLICATION de control laboral está INACTIVE. Evidencia y límites en [STATE-NOW](STATE-NOW.md) e [issue #520](https://github.com/nachoortegazgz/marianmadridz/issues/520).
+- Ninguna mutación Wix/CMS ni cambio de código funcional. La PR #1498 permanece abierta; los checks deben revisarse sobre el SHA final de esta tanda.
+
+
+## 2026-12-21 — rectificación de estado CI y matriz de aceptación
+- Rectificación del estado de PR #1498: el HEAD `ea4c2ea040709202daf30e1a0e86af705c404a47` tiene Documentation quality run [50891818729](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50891818729) SUCCESS y Backend offline quality run [50891818507](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50891818507) SUCCESS. Los jobs de auditoría de dependencias y barrido documental integral quedaron SKIPPED; no declararlos PASS.
+- Se añadió [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md) como matriz de aceptación por dominio. Enlaza contratos existentes y define evidencia mínima, sin duplicar especificaciones ni cambiar estados.
+- Se corrigió el marcado Markdown de la frase contractual de NO-GO en STATE-NOW sin alterar su significado ni la cadena literal requerida por el test.
+- PR #1498 sigue abierta y no fusionada. La evidencia CI indicada solo aplica al SHA citado; no demuestra Wix Runtime, tenant, E2E ni GO comercial.
+
+- El push documental `f0dbc8099bf3ef1bf10ea4cfd0db51ed52a9e111` generó Documentation quality run [50893254455](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50893254455), observado `queued` al consultar. Este run recorre todos los Markdown/MDX activos por ser evento `push`; no se debe confundir con el check incremental de PR. Resultado terminal pendiente.
+
+- El run de barrido documental [50893254455](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50893254455) terminó `cancelled` durante la inicialización, al entrar nuevos commits en la misma rama y actuar la política `cancel-in-progress`; no es un fallo de enlaces ni un PASS. Los commits posteriores no mostraban aún un run asociado al consultarlos. Se requiere un último barrido sobre el HEAD final de la PR.
+
+
+## 2026-12-21 — auditoría de trazabilidad y discrepancias CMS/RAW
+- Verificados los workflows de PR #1498: Documentation quality y Backend offline quality SUCCESS sobre `242159430447cff4bb6d4c5c847b04bc7ef759d4`.
+- Inspeccionados `dataAccess.js`, `dataAccessPolicy.js`, `cmsDraftMaintenancePolicy.js`, `cmsMaintenance.web.js`, `security.js`, `internalConfig.js` y `data.js`. Se documentan el modo Draft config-driven, el Map local de scope, excepciones CRUD por colección y el bypass de hooks de ledger en mantenimiento Draft.
+- Contrastados los WebMethods con documentación Wix: WebMethods son la frontera de transporte para Wix Editor sites; la autorización de negocio sigue en servidor. Data Hooks se ejecutan server-side y pueden ser suprimidos por opciones Data API en llamadas backend.
+- Reconciliado M365: sí existen call sites parciales de productores (events.js, bookingSaga.js, tpvVentas.web.js), pero el writer por defecto no inyecta adaptador Outbox; el core devuelve NOT_QUEUED si falta. Se corrigió la afirmación histórica de ausencia total de productores y se dejó constancia del bloqueo de persistencia.
+- Creado `docs/REQUIREMENT-TRACEABILITY.md` con trazabilidad requisito/contrato/archivo/suite/evidencia y criterios de cierre.
+- Actualizados INDEX, AI-CONTEXT, AI-DOMAIN-ACCEPTANCE, WIX-DEVELOPMENT-CONTRACT, auditorías CMS/RAW y STATE-NOW.
+- No se ejecutó Wix Runtime ni tenant write/read-back; no se modificaron código funcional, CMS, Graph, SharePoint, automatizaciones, permisos o pagos. Release sigue NO-GO.
+
+- Reconciliadas guías activas M365/RAW que citaban latches globales retirados; se preservaron auditorías históricas fechadas y se añadió referencia al estado vigente. Verificada documentación oficial Wix sobre Data Hooks SDK y `@wix/data` Items; el DAL usa `auth.elevate(items.*)` sin `suppressHooks`.
+
+- CI de HEAD intermedio `20f813376847507ef67d40b797d1320e975e8951`: Documentation quality [50895241191](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50895241191) SUCCESS (checker incremental de enlaces); Backend offline [50895241212](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50895241212) CANCELLED después de Layer 1/2 SUCCESS, con suite offline completa cancelada. No trasladar esos estados al HEAD posterior.

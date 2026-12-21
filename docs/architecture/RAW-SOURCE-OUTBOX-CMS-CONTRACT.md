@@ -1,3 +1,5 @@
+> **Reconciliación vigente 2026-12-21:** las referencias históricas a `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` describen latches retirados de main, no gates efectivos actuales. Existen call sites parciales de productores (events, bookingSaga, TPV), pero el writer predeterminado no inyecta el adaptador Outbox requerido por `rawSourceWriterCore.js` y devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. El wrapper fuerza `synthetic-qa`; no habilitar Graph ni inferir captura persistida. Consultar [STATE-NOW](../STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
+
 > **NOTA DE ALCANCE — 2026-12-17:** este documento refleja el contrato/código de la fase sintética anterior, que todavía contiene filtros `synthetic-qa`. No representa el contrato objetivo de la biblioteca real. La migración del envelope/outbox/writer/recovery está pendiente y se especifica en [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12.11](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). No ejecutar escrituras ni cambiar gates basándose únicamente en este documento.
 
 ---

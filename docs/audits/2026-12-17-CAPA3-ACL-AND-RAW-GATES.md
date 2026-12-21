@@ -223,3 +223,12 @@ Se consultó en Wix CMS, en modo solo lectura, ControlOperativo con los mismos c
 El resolver requiere simultáneamente modo qa_synthetic_local, secreto RAW_SYNTHETIC_CAPTURE_WINDOW, hash SHA-256 coincidente, actor autorizado y expiración máxima de 15 minutos. No se consultó ni expuso ningún valor secreto; no hay herramienta disponible en esta conexión para verificar su existencia o contenido.
 
 **Decisión:** no crear una ventana ni activar captura en esta intervención. La preparación de la PR #1446 no cambia los gates y no produce escrituras CMS.
+
+
+## Addendum de corrección de wiring y bloqueo del writer — 2026-12-21
+
+La afirmación anterior de que no existía ningún call site desde productores de dominio queda supersedida. En el código inspeccionado existen llamadas desde `events.js` (pedidos, estados de pago, lifecycle Bookings y snapshots de refunds), `booking/bookingSaga.js` y `tpvVentas.web.js`; los contratos Layer 2 incluyen `rawBookingLifecycle.capture.test.mjs`, `rawSourceTpvBooking.producers.contract.test.mjs`, `rawSourceCashLabor.producers.contract.test.mjs` y `rawSourceEcom.producers.contract.test.mjs`.
+
+Esto **no** significa que la captura esté operativa. `dispatchRawSourceBestEffort` llama por defecto a `writeRawSourceEvent`; `rawSourceWriter.js` pasa `adapters={}` sin crear el adaptador Outbox; `rawSourceWriterCore.js` exige `adapters.outbox.reserveEvent` y `markDelivered` (salvo captureOnly). Por tanto, los productores están parcialmente cableados, pero la ruta predeterminada termina en `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED` y no reserva en CMS.
+
+El wrapper fuerza `environment: "synthetic-qa"`; no es un writer productivo. No conectar el adaptador ni el transporte Graph sin definir el gate de captura local, autorización del hook RawSourceOutbox, aislamiento Sandbox/Live, ACL Graph, modo capture-only y read-back Runtime. El detalle completo y las pruebas localizadas constan en [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
