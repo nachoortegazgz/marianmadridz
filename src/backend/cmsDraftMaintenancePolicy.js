@@ -34,9 +34,14 @@ function normalizeScope({ collectionName, operation, itemId } = {}) {
   const collection = String(collectionName || "").trim();
   const normalizedOperation = String(operation || "").trim().toUpperCase();
   const id = itemId == null || itemId === "" ? "NEW" : String(itemId).trim();
-  if (!collection || !["INSERT", "UPDATE", "REMOVE"].includes(normalizedOperation) ||
-      !id || collection.length > 128 || id.length > 256) {
-    throw new Error("CMS_DRAFT_SERVER_SCOPE_INVALID");
+  if (!collection || collection.length > 128) {
+    throw new Error("CMS_DRAFT_SERVER_SCOPE_COLLECTION_INVALID");
+  }
+  if (!["INSERT", "UPDATE", "REMOVE"].includes(normalizedOperation)) {
+    throw new Error("CMS_DRAFT_SERVER_SCOPE_OPERATION_INVALID");
+  }
+  if (!id || id.length > 256) {
+    throw new Error("CMS_DRAFT_SERVER_SCOPE_ITEM_INVALID");
   }
   return {
     collection,
