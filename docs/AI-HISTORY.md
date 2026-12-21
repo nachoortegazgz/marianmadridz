@@ -121,3 +121,12 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Se añadió una rectificación de precedencia al inicio de `PROJECT-DIRECTIVES.md`: quedan supersedidas las afirmaciones antiguas que calificaban permanentemente el sitio como QA exclusivo y negaban su objetivo de actividad profesional real. La lógica de dominio debe ser única; solo se aíslan efectos externos según autorización y política vigente.
 - Cambios realizados en PR #1498, rama `docs/reconcile-main-evidence-20261221`, último commit observado `7ed1e4359cb99dc6b302a8ac065f618c2670c4c1`. PR abierta, no fusionada.
 - **Validación pendiente:** GitHub no devolvió todavía runs ni status checks asociados a ese SHA en la consulta de cierre. No declarar CI, comprobación de enlaces ni aceptación documental como PASS hasta que exista ejecución terminal y revisión del diff.
+
+
+## 2026-12-21 — consolidación de ESPECIFICACIONES TPV 2.md
+
+- Se leyó el documento completo de raíz `ESPECIFICACIONES TPV 2.md` y se contrastó con `docs/TPV-UNIFIED-FLOW.md`, `src/backend/tpv/README.md`, `src/public/tpvPageController.js`, `src/public/widgetBridge.js`, `docs/AI-DOMAIN-ACCEPTANCE.md`, `docs/QA-TESTING-POLICY.md` y el runbook Preview TPV.
+- Se creó `docs/TPV-DEVELOPMENT-GUIDE.md` como guía consolidada: arquitectura y responsabilidades, bridge, identidad/guards, SSOT de datos, ventas/pagos, caja, X/Z, devoluciones, catálogo, auditoría/exportaciones, fiscalidad, pruebas, depuración, limpieza y despliegue.
+- Se corrigieron propuestas incompatibles o no demostradas del documento de entrada: colecciones Tpv* nuevas, pagos multi-medio en una sola petición, habilitación de BONO/TARJETA_REGALO/OTROS, confirmación manual como prueba de PSP, IVA 21% fijo, roles/mensajes nuevos, snippets HTML/JS y QR fiscal genérico.
+- Se actualizó la navegación/precedencia en `TPV-UNIFIED-FLOW.md`, README TPV v3, `docs/INDEX.md`, `docs/AI-DOMAIN-ACCEPTANCE.md` y `docs/AI-CONTEXT.md`. El archivo de raíz se conserva con banner de fuente absorbida/no SSOT; no se elimina.
+- Rama: `docs/consolidate-tpv-specifications-20261221`. PR y CI aún no creados/verificados al registrar esta entrada. No se modificó código funcional, CMS, Wix Runtime, pagos, configuración ni despliegue.

@@ -1,5 +1,7 @@
 # TPV v3 — mapa técnico vigente
 
+**Guía de implementación:** [TPV-DEVELOPMENT-GUIDE](../../../docs/TPV-DEVELOPMENT-GUIDE.md) consolida los requisitos funcionales de la especificación recibida, el contrato de pagos vigente, la seguridad del bridge, la persistencia, la conciliación y los gates de pruebas/despliegue. Leerla antes de cambiar el flujo.
+
 **Ámbito:** TPV personalizada de Marian Madrid en Wix Classic + Velo.  
 **Estado de código:** Cierre Z por medios, segundo conteo, fondo heredado, pagos parciales secuenciales y recuperación de auditoría integrados.  
 **Release:** **NO-GO** hasta completar Preview/Runtime E2E, read-back de CMS/Orders, conciliación y validación fiscal.
@@ -126,3 +128,16 @@ Los valores `TPV_LOGICAL_*` son discriminadores lógicos, no colecciones CMS ind
 - [Wix Apps — Get Installed Apps](https://dev.wix.com/docs/api-reference/business-management/app-installation/app-installation/get-installed-apps)
 - [Wix eCommerce Gift Cards](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/payments/gift-cards/gift-cards/introduction)
 - [Wix Invoices / Orders Settings](https://dev.wix.com/docs/api-reference/business-solutions/e-commerce/settings/orders-settings/introduction)
+
+
+## 10. Guía consolidada de desarrollo y despliegue
+
+La especificación extensa de entrada se conserva en la raíz únicamente como antecedente. La guía canónica para implementar, depurar, refactorizar y validar la TPV es [docs/TPV-DEVELOPMENT-GUIDE.md](../../../docs/TPV-DEVELOPMENT-GUIDE.md).
+
+Discrepancias que no deben reintroducirse:
+- Los medios V1 documentados son EFECTIVO, TARJETA y BIZUM; los medios del arqueo no habilitan automáticamente cobros con bonos/tarjetas regalo/OTROS.
+- El controlador actual rechaza más de un medio en una misma petición; los pagos parciales son secuenciales.
+- La confirmación del operador para tarjeta/Bizum no acredita una transacción PSP confirmada.
+- El cierre Z v3 se escribe en MovimientosCaja según el contrato; HistoricoCierresZ es legacy.
+- No crear colecciones Tpv* paralelas.
+- La certificación Runtime de identidad, permisos, concurrencia, read-back y conciliación sigue siendo gate de release.
