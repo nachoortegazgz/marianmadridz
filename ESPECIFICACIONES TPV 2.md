@@ -1,3 +1,5 @@
+> **Estado documental — absorbido, no SSOT (2026-12-21):** este archivo fue analizado y sus requisitos útiles se consolidaron en [docs/TPV-DEVELOPMENT-GUIDE.md](docs/TPV-DEVELOPMENT-GUIDE.md), subordinada al contrato canónico [docs/TPV-UNIFIED-FLOW.md](docs/TPV-UNIFIED-FLOW.md). Este documento queda conservado como fuente de entrada/histórico, no como especificación ejecutable ni prueba del estado actual. No copiar sus snippets ni implementar directamente sus nombres de colecciones, métodos, mensajes, roles, medios de pago o tasas fiscales sin verificar compatibilidad con el código y los contratos vigentes. En caso de contradicción prevalecen TPV-UNIFIED-FLOW, TPV-DEVELOPMENT-GUIDE, README TPV v3 y código/tests del SHA vigente; STATE-NOW gobierna el estado y evidencia. No eliminar este archivo sin autorización.
+>
 # Resumen funcional y técnico de la TPV personalizada
 
 ## 1. Capacidades principales
