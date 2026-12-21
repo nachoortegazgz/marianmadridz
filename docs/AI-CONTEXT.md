@@ -6,7 +6,8 @@
 
 1. [AGENTE](../AGENTE.md): misión, autoridad, límites y comportamiento.
 2. [STATE-NOW](STATE-NOW.md): estado vivo; revalidar HEAD, PR, issues y checks en GitHub antes de actuar.
-3. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): algoritmo obligatorio F0–F11, ficha de lote, protocolo de obstáculos y definición de cierre.\n4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, fuentes consultivas, autonomía, evidencia y cierre.
+3. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): algoritmo obligatorio F0–F11, ficha de lote, protocolo de obstáculos y definición de cierre.
+4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, fuentes consultivas, autonomía, evidencia y cierre.
 5. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md): criterios verificables por dominio.
 6. [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): trazabilidad real requisito → contrato → código → tests → Runtime.
 7. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
