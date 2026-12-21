@@ -118,7 +118,7 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 - **Destino físico, ACL y entrega:** NOT PROVEN — la existencia de carpetas no acredita grant app-only, permisos efectivos, read-back ni SHA-256 E2E.
 - **Escrituras:** NONE — esta operación solo lee Wix/GitHub y documenta. No modifica CMS, SharePoint, secretos, permisos, flujos ni publicación.
 
-**Fail-closed obligatorio:** `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; escritores fiscales/TPV/caja/laborales deshabilitados; `RELEASE: NO-GO`. No activar transporte ni publicar Wix con esta matriz.
+**Fail-closed vigente:** no habilitar writer RAW/Graph mientras falten adaptador Outbox predeterminado, autorización de hook, aislamiento y read-back; escritores fiscales/TPV/caja/laborales deshabilitados; `RELEASE: NO-GO`. Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retirados. No activar transporte ni publicar Wix con esta matriz.
 
 
 ## Revalidación de esquema Wix — 2026-12-17
