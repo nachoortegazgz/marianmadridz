@@ -158,3 +158,15 @@ Solution: `MM_RawSource_Integration` (unmanaged), solution ID `303a157e-b9f6-f11
 - [Graph ACL verificado] En la carpeta RAW: grupo Integrantes con rol `read`; Admin Marian Madrid y Marian Madrid con rol `write`; grupo Propietarios con rol `owner`.
 - [Graph delegated read verificado] La conexión `marian@` enumeró correctamente el contenido de la carpeta RAW.
 - No se realizaron escrituras, borrados ni cambios ACL. No se verificó la identidad de la aplicación Graph usada por Wix ni su permiso app-only/read-back desde el backend.
+
+
+## Revalidación de implementación — 2026-12-21 (PR #1499)
+
+- [Verificado en código] El scope CMS Draft se sustituyó por un lease durable en `ControlOperativo`, reutilizando claims con clave determinista, expiración, fencing por versión y liberación en `finally`. No depende de memoria local de una instancia Wix.
+- [Verificado en código] Los hooks de datos usan autorización asíncrona; los tests offline esperan sus promesas.
+- [Verificado contra documentación oficial Wix] `beforeRemove(itemId, context)` recibe el ID como string, no el objeto CMS. Se corrigieron los hooks propios que correlacionan scopes REMOVE y se añadió un test contractual de las firmas.
+- [CI GitHub verificado] En HEAD `eda1d09f4b060383e2cc829a8c096bff7ef33b54`: Backend quality gates SUCCESS (run 50902926793) y Markdown local links SUCCESS (run 50902926902). Las capas 1 y 2, suite offline completa, tests P0 modificados y ESLint terminaron SUCCESS.
+- [No comprobado] Wix Preview/Runtime autenticado, concurrencia real entre instancias, expiración real del lease y permisos efectivos USER/MEMBER.
+- [No resuelto] No se ha acreditado una API server-side Velo soportada para obtener Site ID y estado Published/Draft del runtime. El estado Draft mostrado por GetSiteContext no es por sí solo un gate de publicación. La release sigue NO-GO.
+
+PR #1499 permanece abierta y sin fusionar. Esta revalidación no modifica permisos CMS ni colecciones Wix Apps.

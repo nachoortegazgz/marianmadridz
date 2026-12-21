@@ -126,3 +126,22 @@ PR #1397 permanecía abierta en la consulta, HEAD `bc64c5903041c46563d56955568c8
 7. Guardar evidencia sanitizada con entorno, identidad/rol, operación y resultado.
 
 **Conclusión:** código CMS Draft integrado y CI offline satisfactorio. Runtime, permisos efectivos por usuario/complemento y aceptación de producción siguen pendientes. No publicar ni activar escrituras externas por este informe.
+
+
+
+## Revalidación de implementación — 2026-12-21 (PR #1499)
+
+- [Verificado en código] El scope CMS Draft se sustituyó por un lease durable en `ControlOperativo`, reutilizando claims con clave determinista, expiración, fencing por versión y liberación en `finally`. No depende de memoria local de una instancia Wix.
+- [Verificado en código] Los hooks de datos usan autorización asíncrona; los tests offline esperan sus promesas.
+- [Verificado contra documentación oficial Wix] `beforeRemove(itemId, context)` recibe el ID como string, no el objeto CMS. Se corrigieron los hooks propios que correlacionan scopes REMOVE y se añadió un test contractual de las firmas.
+- [CI GitHub verificado] En HEAD `eda1d09f4b060383e2cc829a8c096bff7ef33b54`: Backend quality gates SUCCESS (run 50902926793) y Markdown local links SUCCESS (run 50902926902). Las capas 1 y 2, suite offline completa, tests P0 modificados y ESLint terminaron SUCCESS.
+- [No comprobado] Wix Preview/Runtime autenticado, concurrencia real entre instancias, expiración real del lease y permisos efectivos USER/MEMBER.
+- [No resuelto] No se ha acreditado una API server-side Velo soportada para obtener Site ID y estado Published/Draft del runtime. El estado Draft mostrado por GetSiteContext no es por sí solo un gate de publicación. La release sigue NO-GO.
+
+PR #1499 permanece abierta y sin fusionar. Esta revalidación no modifica permisos CMS ni colecciones Wix Apps.
+
+### Contrato Wix corregido
+La firma oficial de `beforeRemove` recibe `itemId: string` y `context`. Los hooks de las colecciones propias ahora pasan ese ID a la autorización Draft; no deben leer `item._id` en REMOVE. La referencia oficial es https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-remove.
+
+### Estado PR #1499
+HEAD `eda1d09f4b060383e2cc829a8c096bff7ef33b54`; Backend quality gates run 50902926793 SUCCESS; Markdown local links run 50902926902 SUCCESS. El CI offline no sustituye la aceptación Runtime pendiente.
