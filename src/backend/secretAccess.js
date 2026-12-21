@@ -119,7 +119,7 @@ function normalizeFiscalIssuerConfig(raw, traceId) {
         numeroInstalacion: installationNumber,
         tipoUsoPosibleSoloVerifactu: raw.verifactuOnlyUse,
         tipoUsoPosibleMultiOT: raw.multiTaxpayerUse,
-        indicadorMultiplesOT: raw.multipleTaxpayerIndicator,
+        indicadorMultiplesOT: raw.multipleTaxpayersIndicator,
         fechaInicioVerifactu: date,
     });
     return Object.freeze({ issuer, sifConfig, series: Object.freeze({ F1: series.F1.trim(), F2: series.F2.trim() }) });
