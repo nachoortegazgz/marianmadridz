@@ -15,7 +15,7 @@
 4. El árbol `_QA_SINTETICO` fue eliminado y no forma parte del destino. No recrearlo. Los workflows y el aprovisionador heredados están retirados.
 5. No se crean carpetas año/mes automáticamente. El router produce una ruta lógica a partir de `occurredAt`; el writer solo puede resolver rutas físicas ya existentes y debe fallar cerrado si faltan.
 6. Las pruebas de esta fase son offline o lecturas de metadatos ya existentes. No subir documentos sintéticos a la biblioteca real.
-7. Mantener `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true`, escritores fiscales/comerciales/laborales deshabilitados y `RELEASE: NO-GO`.
+7. Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados; no tratarlos como gates efectivos. No habilitar writer: falta adaptador Outbox por defecto, autorización hook, aislamiento y read-back. Mantener escritores fiscales/comerciales/laborales deshabilitados y `RELEASE: NO-GO`.
 
 ## 2. Mapa canónico de diez dominios sobre ocho raíces
 
@@ -156,7 +156,7 @@ El replay de RawSourceOutbox y el backfill histórico son procesos distintos. `r
 - Ejecutar primero un planner read-only que produzca manifest con source IDs, keys, timestamps/provenance, hashes, elegibles, duplicados y motivos de exclusión. No crear registros durante el plan.
 - Outbox Wix: reservar con `_id=raw_<SHA256(eventKey)>` y `insert-or-read`; el `_id` es el punto de colisión previsto, pero el comportamiento real de insert duplicado/read-back debe probarse en Wix Runtime antes de permitir concurrencia. No crear índice unique sobre `eventKey`: el evento y su receipt comparten intencionadamente ese valor. Mantener el conflicto de checksum fail-closed. Para listas M365 sí se requieren claves/indexes únicos según su modelo.
 - Separar los lotes por dominio y watermark; limitar tamaño, concurrencia, rate-limit y reintentos. Persistir manifest append-only y checkpoint por lote para reanudación.
-- Mantener el primer ciclo en `synthetic-qa`. La captura actual está disabled y el writer externo read-only; no habilitar producción ni reutilizar `qa_synthetic_local` como autorización de backfill productivo.
+- Mantener el primer ciclo en `synthetic-qa`. El wrapper actual fuerza esa etiqueta, pero el writer predeterminado no persiste porque no inyecta adaptador Outbox. No habilitar producción ni reutilizar `qa_synthetic_local` como autorización de backfill productivo.
 - No proyectar reservas, pedidos, pagos, facturas, caja, fichajes ni libros fiscales durante el backfill. Solo Outbox y entrega/observación externa aprobada.
 
 ### Gates antes de implementar o ejecutar
@@ -209,7 +209,7 @@ El replay de RawSourceOutbox y el backfill histórico son procesos distintos. `r
 5. Aprobar y provisionar listas técnicas mínimas; desplegar flows deshabilitados; probar solo lecturas y mocks.
 6. Certificar permisos efectivos y casos negativos antes de cualquier activación.
 
-**Gates inmutables de este corte:** `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; AEAT/TPV/caja/laboral writes disabled; `RELEASE: NO-GO`. No publicar Wix, activar Power Automate ni habilitar entregas como consecuencia de esta actualización documental.
+**Gates vigentes de este corte:** no habilitar el writer RAW ni Graph mientras falten adapter Outbox, autorización de hook, aislamiento y read-back; AEAT/TPV/caja/laboral writes disabled; `RELEASE: NO-GO`. Los latches `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retirados. No publicar Wix, activar Power Automate ni habilitar entregas como consecuencia de esta actualización documental.
 
 
 ## Addendum de read-back real — 2026-12-17
@@ -220,7 +220,7 @@ La auditoría autenticada posterior está en [POWER-AUTOMATE-TENANT-AND-PHYSICAL
 - La ruta de inventario hasta Movimientos_Fuente existe y está vacía; la partición mensual no existe.
 - La ruta laboral 07/2026/Registros_Horarios_Mensuales existe y está vacía; no existe MM. La carpeta legacy 07/01_Fuentes_Atomicas_Raw está vacía y no se usa.
 - Read-back posterior de este corte: las cuatro listas MM_IntegrationEvents, MM_IntegrationReconciliation, MM_IntegrationDeadLetter y MM_IntegrationHealth sí existen; el GET de cada una devuelve 0 elementos. La inspección de columnas y ACL efectivas permanece pendiente.
-- El conteo Wix consistente de RawSourceOutbox es 0. El adaptador y los endpoints actuales siguen en modo synthetic-qa; no existe endpoint GET-only de servicio para PA-02.
+- El conteo Wix consistente de RawSourceOutbox es 0 en la lectura histórica de 2026-12-17; no revalidado en este corte. El wrapper fuerza `synthetic-qa`, pero no inyecta el adaptador Outbox por defecto. No existe endpoint GET-only de servicio para PA-02.
 - Las herramientas disponibles en esta sesión no exponen Power Automate Management ni Power Platform Admin para inventariar o desplegar flows. Las conexiones del tenant confirmadas por el propietario no equivalen a acciones invocables aquí.
 
 Por tanto, el diseño está alineado, pero PA-01..PA-05 siguen sin despliegue. PA-02 permanece en SHAREPOINT_OBSERVATION_ONLY hasta que se apruebe e implemente un canal Wix de lectura de servicio a servicio. No crear carpetas, listas ni flujos por aproximación; mantener todos los gates cerrados.
