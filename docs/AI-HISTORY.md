@@ -112,3 +112,12 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - PR abierta, no fusionada; Runtime y E2E pendientes; release NO-GO.
 
 - Validación final de PR #1498 en SHA `55cb3592f178933aebd8c8796e2ae7637c48488b`: Documentation quality run 50897590309 SUCCESS y Backend offline quality gates run 50897590330 SUCCESS. El barrido integral de Markdown se ejecutó en push run 50897583991 SUCCESS. Audit de dependencias e informe npm quedaron SKIPPED; no declarar audit PASS. No se ejecutó Wix Runtime ni E2E.
+
+
+## 2026-12-21 — consolidación del contrato rector para agentes IA
+
+- Se amplió `AI-OPERATING-CONTRACT.md` como contrato rector de gobierno y ejecución: matriz SSOT por dominio, fuentes consultivas oficiales frente a referencias no SSOT, resolución de contradicciones, objetivos técnicos, algoritmo de desarrollo/depuración/refactorización/limpieza, priorización anti-entropía, autonomía, evidencia y cierre.
+- `AI-CONTEXT.md` se redujo a entrada compacta con orden de lectura, mapa de autoridad e invariantes; `AGENTE.md`, `INDEX.md` y `README.md` enlazan el contrato rector.
+- Se añadió una rectificación de precedencia al inicio de `PROJECT-DIRECTIVES.md`: quedan supersedidas las afirmaciones antiguas que calificaban permanentemente el sitio como QA exclusivo y negaban su objetivo de actividad profesional real. La lógica de dominio debe ser única; solo se aíslan efectos externos según autorización y política vigente.
+- Cambios realizados en PR #1498, rama `docs/reconcile-main-evidence-20261221`, último commit observado `7ed1e4359cb99dc6b302a8ac065f618c2670c4c1`. PR abierta, no fusionada.
+- **Validación pendiente:** GitHub no devolvió todavía runs ni status checks asociados a ese SHA en la consulta de cierre. No declarar CI, comprobación de enlaces ni aceptación documental como PASS hasta que exista ejecución terminal y revisión del diff.
