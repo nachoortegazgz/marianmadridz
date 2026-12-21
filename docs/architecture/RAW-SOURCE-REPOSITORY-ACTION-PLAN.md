@@ -155,7 +155,7 @@ Se contrastó la arquitectura con el estado online read-only de SharePoint y Wix
 - No se implementó ni ejecutó el capturador raw. El exportador sharePointGraph.js continúa siendo trimestral/agregado y queda excluido del canal de fuentes atómicas.
 
 ### Restricciones y siguiente orden
-1. Mantener EXTERNAL_INTEGRATION_READ_ONLY=true; no añadir la bandera sintética ni habilitar writers.
+1. No habilitar writers: los latches globales `EXTERNAL_INTEGRATION_READ_ONLY` y `RAW_SOURCE_CAPTURE_MODE` fueron retirados. La ruta predeterminada no persiste porque falta adaptador Outbox; no añadir bypass ni activar Graph.
 2. Obtener verificación administrativa de la app Entra, credencial vigente, consentimiento mínimo y grant site-specific; validar ACL aislada para QA.
 3. Completar inventario de productores Wix y contratos JSON Schema raw versionados, con minimización y tests round-trip por dominio.
 4. Implementar un transporte raw separado, append-only/idempotente, con SHA-256 pre/post y read-back; excluir transformaciones fiscales/contables.
@@ -173,7 +173,7 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 
 **Permisos:** la lectura de permisos devolvió grupos owner/write/read sin membresía individual; la ACL efectiva de gestoría, cuentas nominadas y principal de aplicación sigue sin verificarse. No conceder permisos ni activar escritores con esta evidencia.
 
-**Estado:** Fase 3 P1 (mapa físico/ACL) continúa abierta. Fase 4 P1 (writer raw/outbox y transporte) no debe empezar con escritura hasta cerrar Fase 3. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true` y producción **NO-GO**.
+**Estado:** Fase 3 P1 (mapa físico/ACL) continúa abierta. Fase 4 P1 (writer raw/outbox y transporte) no debe empezar con escritura hasta cerrar Fase 3 y conectar de forma segura el adaptador Outbox. Los latches globales de solo lectura fueron retirados; producción **NO-GO**.
 
 
 ## Revalidación online SharePoint y Power Automate — 2026-12-13 07:07 CET
@@ -208,6 +208,6 @@ La auditoría GET-only del sitio canónico confirmó la biblioteca `MarianMadrid
 4. Completar inventario recursivo del histórico y de las ramas RAW/derivadas antes de aprobar nuevas rutas. No crear carpetas por llegada de eventos ni mover, renombrar o reclasificar histórico.
 5. Inspeccionar ACL efectiva para gestoría, `admin@marianmadrid.es`, `marian@marianmadrid.onmicrosoft.com`, sistema y principal de aplicación; la lectura actual con `roles: []` no acredita permisos efectivos. No cambiar permisos hasta aprobar la matriz.
 6. Para Power Automate, utilizar las conexiones administrativas ya autenticadas y habilitar una superficie invocable verificable o importar el export de Solution/flows. Inspeccionar environment, solutions, cloud flows, connection references, DLP y owners; no recrear conexiones confirmadas.
-7. No crear ni activar PA-01..PA-05 ni habilitar entrega Graph hasta validar contrato, autenticación, destino QA, idempotencia, secure inputs/outputs, ACL, retención y aprobación específica. Mantener `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+7. No crear ni activar PA-01..PA-05 ni habilitar entrega Graph hasta validar contrato, autenticación, destino QA, idempotencia, secure inputs/outputs, ACL, retención y aprobación específica. El latch global `EXTERNAL_INTEGRATION_READ_ONLY` está retirado y no protege la ruta.
 
 **Resultado histórico del corte 2026-12-13:** sitio y biblioteca accesibles por lectura; estructura física incompleta en ese momento; ACL individual/app-only sin acreditar; Power Automate connections confirmadas por la propietaria, pero flows no inspeccionables desde esa sesión. Las observaciones de ese corte no describen por sí solas el estado físico posterior. Ver addenda 2026-12-17 en [STATE-NOW](../STATE-NOW.md). Producción **NO-GO**.
