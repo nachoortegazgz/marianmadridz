@@ -16,6 +16,10 @@ test("CMS-DRAFT-SERVER-SCOPE-01 consumes one exact elevated hook scope", async (
         collectionName, operation: "UPDATE", itemId,
         traceId: "trace-cms-scope-01", authorizedBy: "MarianManager",
     }, async () => {
+        await assert.rejects(() => withDraftServerMaintenanceScope({
+            collectionName, operation: "UPDATE", itemId,
+            traceId: "trace-cms-scope-concurrent", authorizedBy: "MarianManager",
+        }, async () => true), /CMS_DRAFT_SERVER_SCOPE_BUSY/);
         assert.equal(await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId, context: {},
         }).allowed, true);
@@ -27,7 +31,7 @@ test("CMS-DRAFT-SERVER-SCOPE-01 consumes one exact elevated hook scope", async (
         }).allowed, false);
         assert.equal(await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId, context: {},
-        }).allowed, false, "scope is single-use");
+        }).allowed, true, "the same operation scope remains visible across hook execution");
     });
     assert.equal(await authorizeCmsDraftHook({
         collectionName, operation: "UPDATE", itemId, context: {},
