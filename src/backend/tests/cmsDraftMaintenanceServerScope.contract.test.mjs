@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
     authorizeCmsDraftHook,
     withDraftServerMaintenanceScope,
@@ -16,22 +17,26 @@ test("CMS-DRAFT-SERVER-SCOPE-01 consumes one exact elevated hook scope", async (
         collectionName, operation: "UPDATE", itemId,
         traceId: "trace-cms-scope-01", authorizedBy: "MarianManager",
     }, async () => {
-        assert.equal(authorizeCmsDraftHook({
+        await assert.rejects(() => withDraftServerMaintenanceScope({
+            collectionName, operation: "UPDATE", itemId,
+            traceId: "trace-cms-scope-concurrent", authorizedBy: "MarianManager",
+        }, async () => true), /CMS_DRAFT_SERVER_SCOPE_BUSY/);
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId, context: {},
-        }).allowed, true);
-        assert.equal(authorizeCmsDraftHook({
+        })).allowed, true);
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId: "other-id", context: {},
-        }).allowed, false);
-        assert.equal(authorizeCmsDraftHook({
+        })).allowed, false);
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "REMOVE", itemId, context: {},
-        }).allowed, false);
-        assert.equal(authorizeCmsDraftHook({
+        })).allowed, false);
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId, context: {},
-        }).allowed, false, "scope is single-use");
+        })).allowed, true, "the same operation scope remains visible across hook execution");
     });
-    assert.equal(authorizeCmsDraftHook({
+    assert.equal((await authorizeCmsDraftHook({
         collectionName, operation: "UPDATE", itemId, context: {},
-    }).allowed, false, "scope is removed after callback");
+    })).allowed, false, "scope is removed after callback");
 });
 
 test("CMS-DRAFT-SERVER-SCOPE-02 clears scope on failure and refuses Wix App collections", async () => {
@@ -39,14 +44,14 @@ test("CMS-DRAFT-SERVER-SCOPE-02 clears scope on failure and refuses Wix App coll
         collectionName, operation: "REMOVE", itemId,
         traceId: "trace-cms-scope-02", authorizedBy: "MarianManager",
     }, async () => {
-        assert.equal(authorizeCmsDraftHook({
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "REMOVE", itemId, context: {},
-        }).allowed, true);
+        })).allowed, true);
         throw new Error("expected test failure");
     }), /expected test failure/);
-    assert.equal(authorizeCmsDraftHook({
+    assert.equal((await authorizeCmsDraftHook({
         collectionName, operation: "REMOVE", itemId, context: {},
-    }).allowed, false);
+    })).allowed, false);
     await assert.rejects(() => withDraftServerMaintenanceScope({
         collectionName: "Bookings/Bookings", operation: "REMOVE", itemId,
         traceId: "trace-cms-scope-03", authorizedBy: "MarianManager",
@@ -62,4 +67,32 @@ test("CMS-DRAFT-SERVER-SCOPE-03 never grants a scope to a non-manager or invalid
         collectionName, operation: "BULK_REMOVE", itemId,
         traceId: "trace-cms-scope-05", authorizedBy: "MarianManager",
     }, async () => true), /CMS_DRAFT_SERVER_SCOPE_OPERATION_INVALID/);
+});
+
+test("CMS-DRAFT-WIX-HOOK-REMOVE-01 uses Wix beforeRemove itemId signatures", () => {
+    const source = readFileSync(new URL("../data.js", import.meta.url), "utf8");
+    for (const collection of [
+        "MovimientosCaja",
+        "LibroAsientosContablesDetalle",
+        "HistoricoCierresZ",
+        "RegistrosHorariosStaff",
+        "ServiciosCatalogo",
+        "ComplementosCatalogo",
+        "AeatFiscalLedger",
+        "AeatFiscalOutbox",
+        "RawSourceOutbox",
+        "RegistroIntegracion",
+        "ConfigRegistroJornada",
+    ]) {
+        assert.match(
+            source,
+            new RegExp(collection + "_beforeRemove\\(itemId, context\\)"),
+            collection + " must accept Wix's itemId argument"
+        );
+    }
+    assert.match(
+        source,
+        /operation === "REMOVE" \? value\s*:\s*value\?\._id/,
+        "the shared owner hook must correlate REMOVE scopes by the string itemId"
+    );
 });
