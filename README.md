@@ -9,7 +9,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - **[AGENTE](AGENTE.md):** rol, expertises, reglas de comportamiento, flujos de trabajo y prompt negativo.
 - [Capacidades y límites verificables](docs/AGENT-CAPABILITIES.md) · [Informe ejecutado de enlaces locales](docs/LINK-CHECK-REPORT-2026-12-13.md).
 - **[AI-CONTEXT](docs/AI-CONTEXT.md):** entrada compacta y secuencia de lectura para agentes IA.
-- **[Contrato operativo IA](docs/AI-OPERATING-CONTRACT.md):** método, autonomía, aceptación, evidencia y cierre de tareas.
+- **[Contrato operativo IA](docs/AI-OPERATING-CONTRACT.md):** SSOT, fuentes oficiales, algoritmo de desarrollo/depuración/refactorización, honestidad, anti-entropía y cierre.
 - **[Contratos de aceptación por dominio](docs/AI-DOMAIN-ACCEPTANCE.md):** criterios mínimos y evidencias de cierre para cada área del proyecto.
 - **[Contrato técnico Wix](docs/WIX-DEVELOPMENT-CONTRACT.md):** selección SDK/Velo, identidad, permisos, CMS, Wix Apps y pruebas.
 - **[AI-HISTORY](docs/AI-HISTORY.md):** diario cronológico acumulativo; no es estado vigente.
