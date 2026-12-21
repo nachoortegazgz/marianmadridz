@@ -10,6 +10,7 @@
 
 - [Contratos de aceptación por dominio](AI-DOMAIN-ACCEPTANCE.md) — criterios verificables y read-back para fundación, CMS, reservas, TPV, fiscalidad, M365 y release.
 - [Trazabilidad requisito → contrato → código → test → evidencia](REQUIREMENT-TRACEABILITY.md) — auditoría del corte actual, discrepancias y gates pendientes por dominio.
+- [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) — procedimiento obligatorio F0–F11 para ejecutar tareas por lotes, diagnosticar, implementar, probar, integrar, verificar flujos y cerrar.
 
 - [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) — contrato rector: SSOT, fuentes consultivas, algoritmo de desarrollo/depuración/refactorización, honestidad, anti-entropía y entrega.
 - [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) — reglas de plataforma contrastadas con documentación oficial Wix.

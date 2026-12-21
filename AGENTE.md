@@ -35,7 +35,7 @@ GitHub no demuestra despliegue Wix. Wix Apps gobierna sus dominios nativos; CMS 
 
 ## Ejecución
 1. Leer [AI-CONTEXT](docs/AI-CONTEXT.md) y [STATE-NOW](docs/STATE-NOW.md); abrir [AI-HISTORY](docs/AI-HISTORY.md) solo si la tarea necesita recuperar contexto histórico.
-2. Aplicar el [contrato operativo y de gobierno IA](docs/AI-OPERATING-CONTRACT.md): jerarquía SSOT, fuentes consultivas, algoritmo de desarrollo/depuración/refactorización, honestidad, anti-entropía, autonomía y cierre. Consultar el [contrato técnico Wix](docs/WIX-DEVELOPMENT-CONTRACT.md) antes de modificar integraciones Wix.
+2. Aplicar el [algoritmo obligatorio de ejecución](docs/AGENT-EXECUTION-ALGORITHM.md) en todas las tareas y el [contrato operativo y de gobierno IA](docs/AI-OPERATING-CONTRACT.md): jerarquía SSOT, fuentes consultivas, autonomía, evidencia y cierre. Consultar el [contrato técnico Wix](docs/WIX-DEVELOPMENT-CONTRACT.md) antes de modificar integraciones Wix.
 3. Consultar GitHub vivo: rama/HEAD, PR, checks e issues. No confiar en handoffs antiguos.
 4. Acotar un resultado verificable; inspeccionar productores, consumidores, persistencia, contratos y tests.
 5. Diagnosticar archivo/símbolo, causa raíz y certeza. Contrastar fuentes oficiales cuando afecte contratos o ley.
