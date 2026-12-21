@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
     authorizeCmsDraftHook,
     withDraftServerMaintenanceScope,
@@ -66,4 +67,32 @@ test("CMS-DRAFT-SERVER-SCOPE-03 never grants a scope to a non-manager or invalid
         collectionName, operation: "BULK_REMOVE", itemId,
         traceId: "trace-cms-scope-05", authorizedBy: "MarianManager",
     }, async () => true), /CMS_DRAFT_SERVER_SCOPE_OPERATION_INVALID/);
+});
+
+test("CMS-DRAFT-WIX-HOOK-REMOVE-01 uses Wix beforeRemove itemId signatures", () => {
+    const source = readFileSync(new URL("../data.js", import.meta.url), "utf8");
+    for (const collection of [
+        "MovimientosCaja",
+        "LibroAsientosContablesDetalle",
+        "HistoricoCierresZ",
+        "RegistrosHorariosStaff",
+        "ServiciosCatalogo",
+        "ComplementosCatalogo",
+        "AeatFiscalLedger",
+        "AeatFiscalOutbox",
+        "RawSourceOutbox",
+        "RegistroIntegracion",
+        "ConfigRegistroJornada",
+    ]) {
+        assert.match(
+            source,
+            new RegExp(collection + "_beforeRemove\\(itemId, context\\)"),
+            collection + " must accept Wix's itemId argument"
+        );
+    }
+    assert.match(
+        source,
+        /operation === "REMOVE" \? value\s*:\s*value\?\._id/,
+        "the shared owner hook must correlate REMOVE scopes by the string itemId"
+    );
 });
