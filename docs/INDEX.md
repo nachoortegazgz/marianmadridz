@@ -21,7 +21,8 @@
 - [PROJECT-CANON](PROJECT-CANON.md) — arquitectura e invariantes.
 - [QA-TESTING-POLICY](QA-TESTING-POLICY.md) — capas de prueba y efectos externos.
 - [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO.
-- [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — TPV, caja y Cierre Z.
+- [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — contrato canónico de flujo, datos y errores TPV.
+- [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) — guía consolidada de arquitectura, desarrollo, depuración, pruebas, conciliación y despliegue TPV.
 - [ESQUEMA_CMS](ESQUEMA_CMS.md) — snapshot histórico; no usar para migraciones sin nueva lectura Wix.
 - [Backend Velo](../src/backend/README.md) y [TPV v3](../src/backend/tpv/README.md) — mapa de WebMethods, eventos y operaciones TPV.
 
