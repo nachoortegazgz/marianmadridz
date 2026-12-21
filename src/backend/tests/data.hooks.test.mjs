@@ -19,7 +19,7 @@ const IC = await import('backend/internalConfig');
 // ServiciosCatalogo dual: exposureDuration is mandatory and may explicitly be 0.
 // -----------------------------------------------------------------------------
 
-test('HOOK-SVC-DUAL-01 requires explicit non-negative exposureDuration and normalizes numeric strings', () => {
+test('HOOK-SVC-DUAL-01 requires explicit non-negative exposureDuration and normalizes numeric strings', async () => {
   const dualBase = {
     serviceId: 'a90462eb-dae7-4180-82ae-89aaa9cbb394',
     linkedPhases: '87b13644-36b4-4679-b15b-307100ad3cae',
@@ -28,23 +28,23 @@ test('HOOK-SVC-DUAL-01 requires explicit non-negative exposureDuration and norma
     phase2Duration: 60,
     totalDuration: 150,
   };
-  assert.throws(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase }), /exposureDuration explicito/);
-  assert.throws(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: '' }), /exposureDuration explicito/);
-  assert.throws(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: -1 }), /exposureDuration explicito/);
+  await assert.rejects(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase }), /exposureDuration explicito/);
+  await assert.rejects(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: '' }), /exposureDuration explicito/);
+  await assert.rejects(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: -1 }), /exposureDuration explicito/);
 
   const numericString = { ...dualBase, exposureDuration: '40' };
-  assert.doesNotThrow(() => H.ServiciosCatalogo_beforeInsert(numericString));
+  await assert.doesNotReject(() => H.ServiciosCatalogo_beforeInsert(numericString));
   assert.equal(numericString.exposureDuration, 40);
 
-  assert.doesNotThrow(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: 40 }));
-  assert.doesNotThrow(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: 0, totalDuration: 110 }));
+  await assert.doesNotReject(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: 40 }));
+  await assert.doesNotReject(() => H.ServiciosCatalogo_beforeInsert({ ...dualBase, exposureDuration: 0, totalDuration: 110 }));
 });
 
 // -----------------------------------------------------------------------------
 // SSOT 15.2: CitasF2 schema guard is retained at the CMS boundary.
 // -----------------------------------------------------------------------------
 
-test('HOOK-CITAS-01 validates canonical enums, traceId and pairToken', () => {
+test('HOOK-CITAS-01 validates canonical enums, traceId and pairToken', async () => {
   const valid = {
     bookingId: '11111111-1111-4111-8111-111111111111',
     scheduleId: '22222222-2222-4222-8222-222222222222',
@@ -73,7 +73,7 @@ test('HOOK-CITAS-01 validates canonical enums, traceId and pairToken', () => {
   assert.throws(() => H.CitasF2_beforeRemove({}), /cancelacion formal/);
 });
 
-test('HOOK-CMS-DATETIME-01 normalizes all CitasF2 DateTime fields to Date objects', () => {
+test('HOOK-CMS-DATETIME-01 normalizes all CitasF2 DateTime fields to Date objects', async () => {
   const item = {
     bookingId: '11111111-1111-4111-8111-111111111111',
     scheduleId: '22222222-2222-4222-8222-222222222222',
@@ -99,7 +99,7 @@ test('HOOK-CMS-DATETIME-01 normalizes all CitasF2 DateTime fields to Date object
   assert.throws(() => H.CitasF2_beforeInsert({ ...item, slotStart: 'not-a-date' }), /DATETIME/);
 });
 
-test('HOOK-CMS-DATETIME-03 normalizes timeclock recordedAt', () => {
+test('HOOK-CMS-DATETIME-03 normalizes timeclock recordedAt', async () => {
   const item = {
     resourceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeee0001',
     memberId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeee0002',
@@ -118,19 +118,19 @@ test('HOOK-CMS-DATETIME-03 normalizes timeclock recordedAt', () => {
     traceId: 'trace-timeclock-datetime',
     signature: 'a'.repeat(64),
   };
-  H.RegistrosHorariosStaff_beforeInsert(item);
+  await H.RegistrosHorariosStaff_beforeInsert(item);
   assert.ok(item.recordedAt instanceof Date);
   assert.ok(item.recordedTime instanceof Date);
   assert.strictEqual(typeof item.workDate, 'string');
   assert.strictEqual(item.workDate, '2026-11-05');
   assert.strictEqual(item.recordedAt.toISOString(), '2026-11-05T10:10:00.000Z');
   assert.strictEqual(item.recordedTime.toISOString(), '2026-11-05T10:10:00.000Z');
-  assert.throws(() => H.RegistrosHorariosStaff_beforeInsert({ ...item, recordedTime: 'invalid' }), /DATETIME/);
-  assert.throws(() => H.RegistrosHorariosStaff_beforeInsert({ ...item, recordHash: 'invalid' }), /recordHash/);
+  await assert.rejects(() => H.RegistrosHorariosStaff_beforeInsert({ ...item, recordedTime: 'invalid' }), /DATETIME/);
+  await assert.rejects(() => H.RegistrosHorariosStaff_beforeInsert({ ...item, recordHash: 'invalid' }), /recordHash/);
 });
 
 // -----------------------------------------------------------------------------
-test('HOOK-APPEND-02 retired blocked-collection hooks are gone (ADR-02)', () => {
+test('HOOK-APPEND-02 retired blocked-collection hooks are gone (ADR-02)', async () => {
   assert.strictEqual(H.SecuenciaTickets_beforeUpdate, undefined);
 });
 
@@ -195,7 +195,7 @@ test('HOOK-CMS-DATETIME-04 normalizes CajaActual DateTime fields without changin
   wixDataMock._reset();
 });
 
-test('HOOK-CAJA-SEQ-01 normalizes object JSON and rejects invalid sequenceCounters types', () => {
+test('HOOK-CAJA-SEQ-01 normalizes object JSON and rejects invalid sequenceCounters types', async () => {
   const base = (sequenceCounters, includeSequenceCounters = true) => ({
     _id: 'SINGLE_ITEM_ID',
     singletonKey: 'CAJA_PRINCIPAL',
@@ -259,20 +259,20 @@ test('HOOK-CAJA-REMOVE-01 rejects CAJA_PRINCIPAL but permits an authorized Draft
   wixDataMock._reset();
 });
 
-test('HOOK-CAJA-01 rejects write without traceId', () => {
+test('HOOK-CAJA-01 rejects write without traceId', async () => {
   const item = cajaBase();
   delete item.traceId;
-  assert.throws(() => H.MovimientosCaja_beforeInsert(item), /traceId/);
+  await assert.rejects(() => H.MovimientosCaja_beforeInsert(item), /traceId/);
 });
 
-test('HOOK-CAJA-02 rejects missing schemaVersion', () => {
+test('HOOK-CAJA-02 rejects missing schemaVersion', async () => {
   const item = { ...cajaBase() };
   delete item.schemaVersion;
-  assert.throws(() => H.MovimientosCaja_beforeInsert(item), /schemaVersion/);
+  await assert.rejects(() => H.MovimientosCaja_beforeInsert(item), /schemaVersion/);
 });
 
-test('HOOK-CAJA-04 accepts valid baseline', () => {
-  assert.doesNotThrow(() => H.MovimientosCaja_beforeInsert(cajaBase()));
+test('HOOK-CAJA-04 accepts valid baseline', async () => {
+  await assert.doesNotReject(() => H.MovimientosCaja_beforeInsert(cajaBase()));
 });
 
 test('HOOK-TPV-SALE-01 validates TransaccionesTPV and permits validated commercial-intent updates', async () => {
@@ -393,7 +393,7 @@ test('HOOK-TPV-SALE-01 validates TransaccionesTPV and permits validated commerci
   );
 });
 
-test('HOOK-CAJA-TPV-01 accepts physical TPV events without fiscal invoice fields', () => {
+test('HOOK-CAJA-TPV-01 accepts physical TPV events without fiscal invoice fields', async () => {
   const item = {
     _id: 'TPV-physical-hook-001',
     transactionId: 'TPV-physical-hook-001',
@@ -424,28 +424,28 @@ test('HOOK-CAJA-TPV-01 accepts physical TPV events without fiscal invoice fields
     },
     lineItems: { ledgerRecord: [] },
   };
-  assert.doesNotThrow(() => H.MovimientosCaja_beforeInsert(item));
+  await assert.doesNotReject(() => H.MovimientosCaja_beforeInsert(item));
   assert.equal(item.recordSource, 'TPV_LEDGER');
   assert.equal(item.tipoFactura, undefined);
 });
 
-test('HOOK-CAJA-TPV-02 rejects legacy and environment-labelled TPV discriminators on new inserts', () => {
+test('HOOK-CAJA-TPV-02 rejects legacy and environment-labelled TPV discriminators on new inserts', async () => {
   for (const movementType of new Set(Object.values(IC.TPV_LEGACY_EVENT_MOVEMENT_TYPES))) {
-    assert.throws(() => H.MovimientosCaja_beforeInsert({
+    await assert.rejects(() => H.MovimientosCaja_beforeInsert({
       ...cajaBase(),
       recordSource: "TPV_LEDGER",
       movementType,
     }), /SCHEMA_VIOLATION/);
   }
   for (const recordSource of ["TPV_SYNTHETIC", "TPV_SANDBOX_SYNTHETIC", "SANDBOX_LOGICAL_PAGOS"]) {
-    assert.throws(() => H.MovimientosCaja_beforeInsert({
+    await assert.rejects(() => H.MovimientosCaja_beforeInsert({
       ...cajaBase(),
       recordSource,
       movementType: "TPV_PAYMENT",
     }), /SCHEMA_VIOLATION/);
   }
 });
-test('HOOK-CMS-DATETIME-05 normalizes MovimientosCaja DateTime fields only', () => {
+test('HOOK-CMS-DATETIME-05 normalizes MovimientosCaja DateTime fields only', async () => {
   const item = {
     ...cajaBase(),
     recordTimestamp: '2026-11-11T08:30:00.000Z',
@@ -453,13 +453,13 @@ test('HOOK-CMS-DATETIME-05 normalizes MovimientosCaja DateTime fields only', () 
     fechaEnvioAEAT: { $date: '2026-11-11T08:32:00.000Z' },
     fechaOperacion: '2026-11-11',
   };
-  H.MovimientosCaja_beforeInsert(item);
+  await H.MovimientosCaja_beforeInsert(item);
   for (const field of ['recordTimestamp', 'generationTimestamp', 'fechaEnvioAEAT']) {
     assert.ok(item[field] instanceof Date, `${field} must be a Date`);
   }
   assert.strictEqual(item.recordTimestamp.toISOString(), '2026-11-11T08:30:00.000Z');
   assert.strictEqual(item.fechaOperacion, '2026-11-11', 'CMS DATE remains a YYYY-MM-DD string');
-  assert.throws(() => H.MovimientosCaja_beforeInsert({
+  await assert.rejects(() => H.MovimientosCaja_beforeInsert({
     ...cajaBase(),
     recordTimestamp: 'not-a-date',
   }), /DATETIME/);
@@ -469,49 +469,49 @@ test('HOOK-CAJA-03 preserves append-only integrity for non-TPV synthetic cash mo
   wixDataMock._reset();
   const row = { _id: 'cash-movement-real', movementType: 'VENTA', recordSource: 'INTERNAL', traceId: 'real-ledger', sequenceNumber: 1 };
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [row]);
-  assert.throws(
+  await assert.rejects(
     () => H.MovimientosCaja_beforeUpdate({ ...row, totalAmount: 99 }),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
   );
-  assert.throws(
+  await assert.rejects(
     () => H.MovimientosCaja_beforeRemove(row._id),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
   );
-  assert.throws(
+  await assert.rejects(
     () => H.LibroAsientosContablesDetalle_beforeRemove(),
     (error) => error?.code === "ACCOUNTING_LEDGER_APPEND_ONLY" && error?.retryable === false
   );
 });
 
-test('HOOK-CAJA-05 rejects write without hash (ledger integrity)', () => {
+test('HOOK-CAJA-05 rejects write without hash (ledger integrity)', async () => {
   // MATRIZ v15 (MovimientosCaja): la huella canónica del dominio caja/fiscal
   // es "hash"; "recordHash" queda como alias histórico de lectura.
   const item = { ...cajaBase() };
   delete item.hash;
-  assert.throws(() => H.MovimientosCaja_beforeInsert(item), /hash/);
+  await assert.rejects(() => H.MovimientosCaja_beforeInsert(item), /hash/);
 });
 
-test('HOOK-CAJA-06 normalizes legacy recordHash alias to canonical hash', () => {
+test('HOOK-CAJA-06 normalizes legacy recordHash alias to canonical hash', async () => {
   // Historicos pre-migracion: "recordHash" es alias tolerado de entrada; la
   // normalizacion destructiva debe promoverlo a hash y purgar el alias.
   const item = { ...cajaBase(), recordHash: 'b'.repeat(64) };
   delete item.hash;
-  assert.doesNotThrow(() => H.MovimientosCaja_beforeInsert(item));
+  await assert.doesNotReject(() => H.MovimientosCaja_beforeInsert(item));
   assert.equal(item.hash, 'b'.repeat(64));
   assert.ok(!("recordHash" in item), "el alias 'recordHash' debe eliminarse del documento");
 });
 
-test('HOOK-CAJA-08 enforces all physical required fields and channel enum', () => {
+test('HOOK-CAJA-08 enforces all physical required fields and channel enum', async () => {
   const valid = cajaBase();
-  assert.doesNotThrow(() => H.MovimientosCaja_beforeInsert({ ...valid }));
+  await assert.doesNotReject(() => H.MovimientosCaja_beforeInsert({ ...valid }));
   for (const field of ['numSerieFactura', 'transactionId', 'previousRecordHash', 'paymentMethod', 'channelType', 'operationDescription', 'staffResourceId', 'tipoFactura', 'fechaExpedicionFactura', 'fiscalPeriod']) {
     const invalid = { ...valid, [field]: '' };
-    assert.throws(() => H.MovimientosCaja_beforeInsert(invalid), new RegExp(field));
+    await assert.rejects(() => H.MovimientosCaja_beforeInsert(invalid), new RegExp(field));
   }
-  assert.throws(() => H.MovimientosCaja_beforeInsert({ ...valid, channelType: 'POS' }), /channelType/);
+  await assert.rejects(() => H.MovimientosCaja_beforeInsert({ ...valid, channelType: 'POS' }), /channelType/);
 });
 
-test('HOOK-CAJA-07 persists exact CMS field IDs and OBJECT payloads', () => {
+test('HOOK-CAJA-07 persists exact CMS field IDs and OBJECT payloads', async () => {
   const item = {
     ...cajaBase(),
     totalAmount: 15,
@@ -527,7 +527,7 @@ test('HOOK-CAJA-07 persists exact CMS field IDs and OBJECT payloads', () => {
     aeatPayload: 'NumSerieFactura=FAC-1',
     customerEmail: 'synthetic@example.test',
   };
-  H.MovimientosCaja_beforeInsert(item);
+  await H.MovimientosCaja_beforeInsert(item);
   assert.equal(item.NIFEmisor, 'B12345674');
   assert.equal(item.NIFDestinatario, '12345678Z');
   assert.equal(item.IRPFWithholdingRate, 0.15);
@@ -545,7 +545,7 @@ test('HOOK-CAJA-07 persists exact CMS field IDs and OBJECT payloads', () => {
   assert.equal(H.readRecipientTaxId(item), '12345678Z');
 });
 
-test('HOOK-CMS-DATETIME-06 normalizes ControlOperativo DateTime fields', () => {
+test('HOOK-CMS-DATETIME-06 normalizes ControlOperativo DateTime fields', async () => {
   const item = {
     controlType: 'IDEMPOTENCY',
     dedupeKey: 'IDEMPOTENCY:synthetic-date',
@@ -565,7 +565,7 @@ test('HOOK-CMS-DATETIME-06 normalizes ControlOperativo DateTime fields', () => {
   }), /DATETIME/);
 });
 
-test('HOOK-CONTROL-02 accepts live schema metadata and normalizes recordTimestamp', () => {
+test('HOOK-CONTROL-02 accepts live schema metadata and normalizes recordTimestamp', async () => {
   const item = {
     controlType: 'IDEMPOTENCY',
     dedupeKey: 'IDEMPOTENCY:live-schema-metadata',
@@ -584,7 +584,7 @@ test('HOOK-CONTROL-02 accepts live schema metadata and normalizes recordTimestam
   assert.throws(() => H.ControlOperativo_beforeInsert(invalidDate), /DATETIME/);
 });
 
-test('HOOK-CONTROL-01 rejects retired ControlOperativo fields on new writes', () => {
+test('HOOK-CONTROL-01 rejects retired ControlOperativo fields on new writes', async () => {
   const base = {
     controlType: 'IDEMPOTENCY',
     dedupeKey: 'IDEMPOTENCY:synthetic-owner',
@@ -607,7 +607,7 @@ test('HOOK-CONTROL-01 rejects retired ControlOperativo fields on new writes', ()
 
 // -----------------------------------------------------------------------------
 // MapaStaff — physical staff mapping schema (current site)
-test("HOOK-MAPASTAFF-01 validates native Wix identity keys without fiscal discriminators", () => {
+test("HOOK-MAPASTAFF-01 validates native Wix identity keys without fiscal discriminators", async () => {
   const staff = {
     recordType: IC.RECORD_TYPE.STAFF,
     staffMemberId: "0114748d-2806-3928-9b97-ff0d09853759",
@@ -621,7 +621,7 @@ test("HOOK-MAPASTAFF-01 validates native Wix identity keys without fiscal discri
   assert.throws(() => H.MapaStaff_beforeInsert({ ...staff, scheduleId: undefined }), /scheduleId/);
 });
 
-test("HOOK-MAPASTAFF-02 CONFIG_SISTEMA uses the physical MapaStaff schema and protected singleton", () => {
+test("HOOK-MAPASTAFF-02 CONFIG_SISTEMA uses the physical MapaStaff schema and protected singleton", async () => {
   const config = {
     recordType: IC.RECORD_TYPE.CONFIG_SISTEMA,
     taxId: "B12345674",
@@ -644,7 +644,7 @@ test("HOOK-MAPASTAFF-02 CONFIG_SISTEMA uses the physical MapaStaff schema and pr
   assert.throws(() => H.MapaStaff_beforeRemove({ ...config, _id: "CONFIG_SISTEMA_FISCAL" }), /CMS_DELETE_PROHIBITED/);
 });
 
-test("HOOK-MAPASTAFF-03 TERCERO and GESTORIA use live fiscal fields; email remains optional until configured", () => {
+test("HOOK-MAPASTAFF-03 TERCERO and GESTORIA use live fiscal fields; email remains optional until configured", async () => {
   const thirdParty = {
     recordType: IC.RECORD_TYPE.TERCERO,
     taxId: "B12345674",
@@ -719,7 +719,7 @@ test("HOOK-CAJA-01 normalizes JSON sequenceCounters and clears a prior-session c
 
 test('HOOK-CIERREZ-01 validates inserts and keeps historical closures append-only', async () => {
   wixDataMock._reset();
-  assert.throws(() => H.HistoricoCierresZ_beforeInsert({}), /traceId/);
+  await assert.rejects(() => H.HistoricoCierresZ_beforeInsert({}), /traceId/);
   const closing = {
     traceId: 't1',
     closeDate: '2026-11-11',
@@ -737,9 +737,9 @@ test('HOOK-CIERREZ-01 validates inserts and keeps historical closures append-onl
     verifiedAt: '2026-11-11T20:01:00.000Z',
     sentAt: '2026-11-11T20:02:00.000Z',
   };
-  H.HistoricoCierresZ_beforeInsert(closing);
-  assert.throws(() => H.HistoricoCierresZ_beforeInsert({ ...closing, recordDomain: '' }), /recordDomain/);
-  assert.throws(() => H.HistoricoCierresZ_beforeInsert({ ...closing, totalCash: '121' }), /totalCash/);
+  await H.HistoricoCierresZ_beforeInsert(closing);
+  await assert.rejects(() => H.HistoricoCierresZ_beforeInsert({ ...closing, recordDomain: '' }), /recordDomain/);
+  await assert.rejects(() => H.HistoricoCierresZ_beforeInsert({ ...closing, totalCash: '121' }), /totalCash/);
   for (const field of ['closedAt', 'verifiedAt', 'sentAt']) assert.ok(closing[field] instanceof Date);
 
   const signatureRecoveryAttempt = {
@@ -750,17 +750,17 @@ test('HOOK-CIERREZ-01 validates inserts and keeps historical closures append-onl
     verifiedAt: new Date('2026-11-11T20:05:00.000Z'),
     approverUser: 'authorized-recovery',
   };
-  assert.throws(
+  await assert.rejects(
     () => H.HistoricoCierresZ_beforeUpdate(signatureRecoveryAttempt),
     (error) => error?.code === "HISTORICO_CIERRES_Z_APPEND_ONLY" && error?.retryable === false
   );
 
   const illegalUpdate = { ...closing, _id: 'Z_2026-11-11', totalCash: 999 };
-  assert.throws(
+  await assert.rejects(
     () => H.HistoricoCierresZ_beforeUpdate(illegalUpdate),
     (error) => error?.code === "HISTORICO_CIERRES_Z_APPEND_ONLY" && error?.retryable === false
   );
-  assert.throws(
+  await assert.rejects(
     () => H.HistoricoCierresZ_beforeRemove('x'),
     (error) => error?.code === "HISTORICO_CIERRES_Z_APPEND_ONLY" && error?.retryable === false
   );
@@ -770,7 +770,7 @@ test('HOOK-CIERREZ-01 validates inserts and keeps historical closures append-onl
 // RegistrosHorariosStaff (RD 8/2019) — CONSERVED as append-only minimal guard
 // -----------------------------------------------------------------------------
 
-test('HOOK-CLOCK-01 insert requires canonical fields and HMAC signature', () => {
+test('HOOK-CLOCK-01 insert requires canonical fields and HMAC signature', async () => {
   /* DEC-IC-02: el alias TIMECLOCK_TYPE fue eliminado; consumidores usan
      CLOCK_EVENT_TYPE directamente (SSOT). */
   const base = {
@@ -789,31 +789,31 @@ test('HOOK-CLOCK-01 insert requires canonical fields and HMAC signature', () => 
     recordType: IC.RECORD_TYPE_HORARIOS.REGULAR,
     signature: 'a'.repeat(64),
   };
-  assert.throws(() => H.RegistrosHorariosStaff_beforeInsert({
+  await assert.rejects(() => H.RegistrosHorariosStaff_beforeInsert({
     clockEventType: IC.CLOCK_EVENT_TYPE.ENTRADA,
   }), /resourceId/);
-  assert.throws(() => H.RegistrosHorariosStaff_beforeInsert(base), /traceId/);
+  await assert.rejects(() => H.RegistrosHorariosStaff_beforeInsert(base), /traceId/);
 
   const valid = { ...base, traceId: 't1' };
-  assert.strictEqual(H.RegistrosHorariosStaff_beforeInsert(valid), valid);
+  assert.strictEqual(await H.RegistrosHorariosStaff_beforeInsert(valid), valid);
   assert.ok(valid.recordedAt instanceof Date);
-  assert.throws(() => H.RegistrosHorariosStaff_beforeInsert({ ...valid, signature: '' }), /HMAC signature/);
-  assert.throws(() => H.RegistrosHorariosStaff_beforeInsert({ ...valid, dayKey: '' }), /dayKey/);
+  await assert.rejects(() => H.RegistrosHorariosStaff_beforeInsert({ ...valid, signature: '' }), /HMAC signature/);
+  await assert.rejects(() => H.RegistrosHorariosStaff_beforeInsert({ ...valid, dayKey: '' }), /dayKey/);
 });
 
-test('HOOK-CLOCK-02 preserves append-only integrity for timeclock records', () => {
-  assert.throws(
+test('HOOK-CLOCK-02 preserves append-only integrity for timeclock records', async () => {
+  await assert.rejects(
     () => H.RegistrosHorariosStaff_beforeUpdate({ _id: 'synthetic-clock-1' }),
     (error) => error?.code === "STAFF_TIME_LEDGER_APPEND_ONLY" && error?.retryable === false
   );
-  assert.throws(
+  await assert.rejects(
     () => H.RegistrosHorariosStaff_beforeRemove('synthetic-clock-1'),
     (error) => error?.code === "STAFF_TIME_LEDGER_APPEND_ONLY" && error?.retryable === false
   );
 });
 
 // keep wixDataMock referenced so loader seeds reset between suites
-test('HOOK-MOCK-00 loader mock available', () => {
+test('HOOK-MOCK-00 loader mock available', async () => {
   wixDataMock._reset();
   assert.ok(true);
 });
@@ -845,7 +845,7 @@ test('HOOK-CAJA-SINGLE-01 enforces the CajaActual single-item principal', async 
 // -----------------------------------------------------------------------------
 // Capa 2 — inventory and accounting ledgers are immutable append-only records.
 // -----------------------------------------------------------------------------
-test('HOOK-ACCOUNTING-LEDGER-01 validates complete inserts and preserves append-only integrity', () => {
+test('HOOK-ACCOUNTING-LEDGER-01 validates complete inserts and preserves append-only integrity', async () => {
   const valid = {
     _id: 'ACC_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     journalEntryId: 'ACC-SANDBOX-ENTRY-001',
@@ -865,26 +865,26 @@ test('HOOK-ACCOUNTING-LEDGER-01 validates complete inserts and preserves append-
     hash: 'a'.repeat(64),
     traceId: 'trace-accounting-hook-001',
   };
-  const normalized = H.LibroAsientosContablesDetalle_beforeInsert({ ...valid, desgloseDetallado: { ...valid.desgloseDetallado } });
+  const normalized = await H.LibroAsientosContablesDetalle_beforeInsert({ ...valid, desgloseDetallado: { ...valid.desgloseDetallado } });
   assert.ok(normalized.recordTimestamp instanceof Date);
-  assert.throws(() => H.LibroAsientosContablesDetalle_beforeInsert(null), /item invalido/);
-  assert.throws(() => H.LibroAsientosContablesDetalle_beforeInsert([]), /item invalido/);
-  assert.throws(() => H.LibroAsientosContablesDetalle_beforeInsert({ ...valid, hash: 'invalid' }), /SHA-256/);
-  assert.throws(() => H.LibroAsientosContablesDetalle_beforeInsert({ ...valid, desgloseDetallado: { ...valid.desgloseDetallado, creditAmount: 1 } }), /debit\/credit/);
-  assert.throws(() => H.LibroAsientosContablesDetalle_beforeInsert({ ...valid, desgloseDetallado: { ...valid.desgloseDetallado, accountCode: 'bad' } }), /accountCode/);
-  assert.throws(() => H.LibroAsientosContablesDetalle_beforeInsert((({ journalEntryId, ...rest }) => rest)(valid)), /requires TEXT journalEntryId/);
-  assert.throws(
+  await assert.rejects(() => H.LibroAsientosContablesDetalle_beforeInsert(null), /item invalido/);
+  await assert.rejects(() => H.LibroAsientosContablesDetalle_beforeInsert([]), /item invalido/);
+  await assert.rejects(() => H.LibroAsientosContablesDetalle_beforeInsert({ ...valid, hash: 'invalid' }), /SHA-256/);
+  await assert.rejects(() => H.LibroAsientosContablesDetalle_beforeInsert({ ...valid, desgloseDetallado: { ...valid.desgloseDetallado, creditAmount: 1 } }), /debit\/credit/);
+  await assert.rejects(() => H.LibroAsientosContablesDetalle_beforeInsert({ ...valid, desgloseDetallado: { ...valid.desgloseDetallado, accountCode: 'bad' } }), /accountCode/);
+  await assert.rejects(() => H.LibroAsientosContablesDetalle_beforeInsert((({ journalEntryId, ...rest }) => rest)(valid)), /requires TEXT journalEntryId/);
+  await assert.rejects(
     () => H.LibroAsientosContablesDetalle_beforeUpdate({ _id: 'synthetic-accounting-1' }),
     (error) => error?.code === "ACCOUNTING_LEDGER_APPEND_ONLY" && error?.retryable === false
   );
-  assert.throws(
+  await assert.rejects(
     () => H.LibroAsientosContablesDetalle_beforeRemove('synthetic-accounting-1'),
     (error) => error?.code === "ACCOUNTING_LEDGER_APPEND_ONLY" && error?.retryable === false
   );
 });
 
 
-test('HOOK-REMOVED-01 deleted CMS collection hooks are not exported', () => {
+test('HOOK-REMOVED-01 deleted CMS collection hooks are not exported', async () => {
   assert.equal(H.PaquetesGestoria_beforeInsert, undefined);
   assert.equal(H.PaquetesGestoria_beforeUpdate, undefined);
   assert.equal(H.PaquetesGestoria_beforeRemove, undefined);
@@ -893,7 +893,7 @@ test('HOOK-REMOVED-01 deleted CMS collection hooks are not exported', () => {
   assert.equal(H.TpvSandboxIdentities_beforeRemove, undefined);
 });
 
-test('HOOK-CITAS-INSERT-01 enforces all physical required booking fields', () => {
+test('HOOK-CITAS-INSERT-01 enforces all physical required booking fields', async () => {
   const valid = {
     _id: 'e556070a-6d6a-402e-8422-11133033ea76',
     bookingId: 'e556070a-6d6a-402e-8422-11133033ea76',
@@ -914,11 +914,11 @@ test('HOOK-CITAS-INSERT-01 enforces all physical required booking fields', () =>
   assert.throws(() => H.CitasF2_beforeInsert({ ...valid, totalAmount: '100' }), /totalAmount/);
 });
 
-test('HOOK-ADDON-01 requires the physical taxIncluded boolean', () => {
+test('HOOK-ADDON-01 requires the physical taxIncluded boolean', async () => {
   const valid = { _id: 'addon-sandbox-1', addonId: 'addon-sandbox-1', sku: 'ADDON-SANDBOX-1', taxIncluded: false };
-  assert.strictEqual(H.ComplementosCatalogo_beforeInsert({ ...valid }).taxIncluded, false);
-  assert.throws(() => H.ComplementosCatalogo_beforeInsert({ ...valid, taxIncluded: undefined }), /taxIncluded/);
-  assert.throws(() => H.ComplementosCatalogo_beforeInsert({ ...valid, taxIncluded: 'false' }), /taxIncluded/);
+  assert.strictEqual(await H.ComplementosCatalogo_beforeInsert({ ...valid }).taxIncluded, false);
+  await assert.rejects(() => H.ComplementosCatalogo_beforeInsert({ ...valid, taxIncluded: undefined }), /taxIncluded/);
+  await assert.rejects(() => H.ComplementosCatalogo_beforeInsert({ ...valid, taxIncluded: 'false' }), /taxIncluded/);
 });
 
 test('HOOK-CAJA-04 preserves canonical TPV rows as append-only records', async () => {
@@ -944,16 +944,16 @@ test('HOOK-CAJA-04 preserves canonical TPV rows as append-only records', async (
   };
   wixDataMock._reset();
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [row]);
-  assert.throws(
+  await assert.rejects(
     () => H.MovimientosCaja_beforeUpdate({ ...row, payloadFiscal: { ...row.payloadFiscal, sandboxRecord: { amountMinor: 7500 } } }),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
   );
-  assert.throws(
+  await assert.rejects(
     () => H.MovimientosCaja_beforeRemove(row._id),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
   );
 });
 
 
-test("HOOK-AEAT-LEDGER-01 validates AEAT ledger inserts and blocks update/remove",()=>{const v={_id:"AEAT_LEDGER_HOOK_1",sequenceNumber:1,transactionId:"TX-HOOK-1",numSerie:"F2-HOOK-1",ledgerRecordId:"LEDGER-HOOK-1",environment:"TEST_EXTERNAL",recordType:"ALTA",previousRecordHash:"",recordHash:"A".repeat(64),snapshotHash:"B".repeat(64),payloadHash:"C".repeat(64),snapshot:{},aeatHashFields:{},payloadXml:"<RegistroAlta/>",generatedAt:new Date("2026-12-11T04:00:00Z")};assert.equal(H.AeatFiscalLedger_beforeInsert({...v})._id,v._id);assert.throws(()=>H.AeatFiscalLedger_beforeInsert({...v,environment:"PRODUCTION"}),e=>e?.code==="AEAT_FISCAL_LEDGER_RECORD_INVALID");assert.throws(()=>H.AeatFiscalLedger_beforeUpdate(v),e=>e?.code==="AEAT_FISCAL_LEDGER_APPEND_ONLY");assert.throws(()=>H.AeatFiscalLedger_beforeRemove(),e=>e?.code==="AEAT_FISCAL_LEDGER_APPEND_ONLY");});
-test("HOOK-AEAT-OUTBOX-01 validates PENDING and constrains mutable transitions",async()=>{const v={_id:"AEAT_OUTBOX_HOOK_1",transactionId:"TX-HOOK-1",numSerie:"F2-HOOK-1",ledgerRecordId:"LEDGER-HOOK-1",payloadHash:"A".repeat(64),environment:"TEST_EXTERNAL",deliveryStatus:"PENDING",deliveryAttempts:0,retryCount:0,consultationStatus:"NOT_REQUESTED"};assert.equal(H.AeatFiscalOutbox_beforeInsert({...v}).deliveryStatus,"PENDING");wixDataMock._reset();wixDataMock._seed("AeatFiscalOutbox",[v]);const n=await H.AeatFiscalOutbox_beforeUpdate({...v,deliveryStatus:"SENDING",deliveryAttempts:1,aeatResponseCode:"ok",csvExport:"line"});assert.equal(n.deliveryStatus,"SENDING");await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...v,transactionId:"TX-OTHER"}),e=>String(e?.code||"").startsWith("AEAT_FISCAL_OUTBOX_IMMUTABLE_FIELD"));await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...v,deliveryStatus:"DELIVERED"}),e=>e?.code==="AEAT_FISCAL_OUTBOX_DELIVERY_TRANSITION_INVALID");const terminal={...v,deliveryStatus:"TERMINAL_ERROR",consultationStatus:"PENDING"};wixDataMock._seed("AeatFiscalOutbox",[terminal]);await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...terminal,deliveryStatus:"DELIVERED",consultationStatus:"PENDING"}),e=>e?.code==="AEAT_FISCAL_OUTBOX_DELIVERY_RECONCILIATION_REQUIRED");const reconciled=await H.AeatFiscalOutbox_beforeUpdate({...terminal,deliveryStatus:"DELIVERED",consultationStatus:"CONSULTED",aeatResponseConsultaStatus:"ACCEPTED"});assert.equal(reconciled.deliveryStatus,"DELIVERED");assert.equal(reconciled.consultationStatus,"CONSULTED");const withCsv={...reconciled,aeatResponseSummary:{status:"Correcto",csv:"CSV-IMMUTABLE"}};wixDataMock._seed("AeatFiscalOutbox",[withCsv]);await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...withCsv,aeatResponseSummary:{status:"Correcto",csv:"CSV-CHANGED"}}),e=>e?.code==="AEAT_FISCAL_OUTBOX_CSV_IMMUTABLE");await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...withCsv,aeatResponseSummary:{status:"Correcto"}}),e=>e?.code==="AEAT_FISCAL_OUTBOX_CSV_IMMUTABLE");assert.throws(()=>H.AeatFiscalOutbox_beforeRemove(),e=>e?.code==="AEAT_FISCAL_OUTBOX_APPEND_ONLY");wixDataMock._reset();});
+test("HOOK-AEAT-LEDGER-01 validates AEAT ledger inserts and blocks update/remove",async()=>{const v={_id:"AEAT_LEDGER_HOOK_1",sequenceNumber:1,transactionId:"TX-HOOK-1",numSerie:"F2-HOOK-1",ledgerRecordId:"LEDGER-HOOK-1",environment:"TEST_EXTERNAL",recordType:"ALTA",previousRecordHash:"",recordHash:"A".repeat(64),snapshotHash:"B".repeat(64),payloadHash:"C".repeat(64),snapshot:{},aeatHashFields:{},payloadXml:"<RegistroAlta/>",generatedAt:new Date("2026-12-11T04:00:00Z")};assert.equal(await H.AeatFiscalLedger_beforeInsert({...v})._id,v._id);await assert.rejects(() => H.AeatFiscalLedger_beforeInsert({...v,environment:"PRODUCTION"}),e=>e?.code==="AEAT_FISCAL_LEDGER_RECORD_INVALID");await assert.rejects(() => H.AeatFiscalLedger_beforeUpdate(v),e=>e?.code==="AEAT_FISCAL_LEDGER_APPEND_ONLY");await assert.rejects(() => H.AeatFiscalLedger_beforeRemove(),e=>e?.code==="AEAT_FISCAL_LEDGER_APPEND_ONLY");});
+test("HOOK-AEAT-OUTBOX-01 validates PENDING and constrains mutable transitions",async()=>{const v={_id:"AEAT_OUTBOX_HOOK_1",transactionId:"TX-HOOK-1",numSerie:"F2-HOOK-1",ledgerRecordId:"LEDGER-HOOK-1",payloadHash:"A".repeat(64),environment:"TEST_EXTERNAL",deliveryStatus:"PENDING",deliveryAttempts:0,retryCount:0,consultationStatus:"NOT_REQUESTED"};assert.equal(await H.AeatFiscalOutbox_beforeInsert({...v}).deliveryStatus,"PENDING");wixDataMock._reset();wixDataMock._seed("AeatFiscalOutbox",[v]);const n=await H.AeatFiscalOutbox_beforeUpdate({...v,deliveryStatus:"SENDING",deliveryAttempts:1,aeatResponseCode:"ok",csvExport:"line"});assert.equal(n.deliveryStatus,"SENDING");await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...v,transactionId:"TX-OTHER"}),e=>String(e?.code||"").startsWith("AEAT_FISCAL_OUTBOX_IMMUTABLE_FIELD"));await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...v,deliveryStatus:"DELIVERED"}),e=>e?.code==="AEAT_FISCAL_OUTBOX_DELIVERY_TRANSITION_INVALID");const terminal={...v,deliveryStatus:"TERMINAL_ERROR",consultationStatus:"PENDING"};wixDataMock._seed("AeatFiscalOutbox",[terminal]);await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...terminal,deliveryStatus:"DELIVERED",consultationStatus:"PENDING"}),e=>e?.code==="AEAT_FISCAL_OUTBOX_DELIVERY_RECONCILIATION_REQUIRED");const reconciled=await H.AeatFiscalOutbox_beforeUpdate({...terminal,deliveryStatus:"DELIVERED",consultationStatus:"CONSULTED",aeatResponseConsultaStatus:"ACCEPTED"});assert.equal(reconciled.deliveryStatus,"DELIVERED");assert.equal(reconciled.consultationStatus,"CONSULTED");const withCsv={...reconciled,aeatResponseSummary:{status:"Correcto",csv:"CSV-IMMUTABLE"}};wixDataMock._seed("AeatFiscalOutbox",[withCsv]);await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...withCsv,aeatResponseSummary:{status:"Correcto",csv:"CSV-CHANGED"}}),e=>e?.code==="AEAT_FISCAL_OUTBOX_CSV_IMMUTABLE");await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...withCsv,aeatResponseSummary:{status:"Correcto"}}),e=>e?.code==="AEAT_FISCAL_OUTBOX_CSV_IMMUTABLE");await assert.rejects(() => H.AeatFiscalOutbox_beforeRemove(),e=>e?.code==="AEAT_FISCAL_OUTBOX_APPEND_ONLY");wixDataMock._reset();});
