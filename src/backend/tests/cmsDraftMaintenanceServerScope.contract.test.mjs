@@ -20,22 +20,22 @@ test("CMS-DRAFT-SERVER-SCOPE-01 consumes one exact elevated hook scope", async (
             collectionName, operation: "UPDATE", itemId,
             traceId: "trace-cms-scope-concurrent", authorizedBy: "MarianManager",
         }, async () => true), /CMS_DRAFT_SERVER_SCOPE_BUSY/);
-        assert.equal(await authorizeCmsDraftHook({
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId, context: {},
-        }).allowed, true);
-        assert.equal(await authorizeCmsDraftHook({
+        })).allowed, true);
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId: "other-id", context: {},
-        }).allowed, false);
-        assert.equal(await authorizeCmsDraftHook({
+        })).allowed, false);
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "REMOVE", itemId, context: {},
-        }).allowed, false);
-        assert.equal(await authorizeCmsDraftHook({
+        })).allowed, false);
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId, context: {},
-        }).allowed, true, "the same operation scope remains visible across hook execution");
+        })).allowed, true, "the same operation scope remains visible across hook execution");
     });
-    assert.equal(await authorizeCmsDraftHook({
+    assert.equal((await authorizeCmsDraftHook({
         collectionName, operation: "UPDATE", itemId, context: {},
-    }).allowed, false, "scope is removed after callback");
+    })).allowed, false, "scope is removed after callback");
 });
 
 test("CMS-DRAFT-SERVER-SCOPE-02 clears scope on failure and refuses Wix App collections", async () => {
@@ -43,14 +43,14 @@ test("CMS-DRAFT-SERVER-SCOPE-02 clears scope on failure and refuses Wix App coll
         collectionName, operation: "REMOVE", itemId,
         traceId: "trace-cms-scope-02", authorizedBy: "MarianManager",
     }, async () => {
-        assert.equal(await authorizeCmsDraftHook({
+        assert.equal((await authorizeCmsDraftHook({
             collectionName, operation: "REMOVE", itemId, context: {},
-        }).allowed, true);
+        })).allowed, true);
         throw new Error("expected test failure");
     }), /expected test failure/);
-    assert.equal(await authorizeCmsDraftHook({
+    assert.equal((await authorizeCmsDraftHook({
         collectionName, operation: "REMOVE", itemId, context: {},
-    }).allowed, false);
+    })).allowed, false);
     await assert.rejects(() => withDraftServerMaintenanceScope({
         collectionName: "Bookings/Bookings", operation: "REMOVE", itemId,
         traceId: "trace-cms-scope-03", authorizedBy: "MarianManager",
