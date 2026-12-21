@@ -16,20 +16,20 @@ test("CMS-DRAFT-SERVER-SCOPE-01 consumes one exact elevated hook scope", async (
         collectionName, operation: "UPDATE", itemId,
         traceId: "trace-cms-scope-01", authorizedBy: "MarianManager",
     }, async () => {
-        assert.equal(authorizeCmsDraftHook({
+        assert.equal(await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId, context: {},
         }).allowed, true);
-        assert.equal(authorizeCmsDraftHook({
+        assert.equal(await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId: "other-id", context: {},
         }).allowed, false);
-        assert.equal(authorizeCmsDraftHook({
+        assert.equal(await authorizeCmsDraftHook({
             collectionName, operation: "REMOVE", itemId, context: {},
         }).allowed, false);
-        assert.equal(authorizeCmsDraftHook({
+        assert.equal(await authorizeCmsDraftHook({
             collectionName, operation: "UPDATE", itemId, context: {},
         }).allowed, false, "scope is single-use");
     });
-    assert.equal(authorizeCmsDraftHook({
+    assert.equal(await authorizeCmsDraftHook({
         collectionName, operation: "UPDATE", itemId, context: {},
     }).allowed, false, "scope is removed after callback");
 });
@@ -39,12 +39,12 @@ test("CMS-DRAFT-SERVER-SCOPE-02 clears scope on failure and refuses Wix App coll
         collectionName, operation: "REMOVE", itemId,
         traceId: "trace-cms-scope-02", authorizedBy: "MarianManager",
     }, async () => {
-        assert.equal(authorizeCmsDraftHook({
+        assert.equal(await authorizeCmsDraftHook({
             collectionName, operation: "REMOVE", itemId, context: {},
         }).allowed, true);
         throw new Error("expected test failure");
     }), /expected test failure/);
-    assert.equal(authorizeCmsDraftHook({
+    assert.equal(await authorizeCmsDraftHook({
         collectionName, operation: "REMOVE", itemId, context: {},
     }).allowed, false);
     await assert.rejects(() => withDraftServerMaintenanceScope({
