@@ -2,7 +2,7 @@
 
 > **Pruebas QA:** para identidad del cliente, notificaciones, marcado `QA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
 
-**Vigencia:** 2026-12-06. Estado en [STATE-NOW](STATE-NOW.md); gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía consultiva está en [AI-ENTRYPOINT](AI-ENTRYPOINT.md).
+**Vigencia:** contrato de flujo TPV; el estado está en [STATE-NOW](STATE-NOW.md) y los gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía técnica consolidada de desarrollo, depuración y despliegue es [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md). El mapa del código está en [README TPV v3](../src/backend/tpv/README.md).
 
 ## Backlog de cierre derivado de auditoría — 2026-12-07
 
@@ -287,3 +287,15 @@ El sobre de éxito valida antes `salePaymentSummary()`: el importe pagado debe c
 Si la auditoría no está persistida, no se crea registro fiscal (`AEAT_TPV_AUDIT_NOT_PERSISTED`). Los errores inesperados se registran con `traceId` y código saneado, sin exponer mensajes internos.
 
 La corrección no cambia el estado económico de la venta ni los hashes de `MovimientosCaja`. CI offline #1069: 139 suites, 1.219 PASS, 0 FAIL. Runtime Wix y remisión AEAT no comprobados.
+
+
+## 17. Especificación consolidada — 2026-12-21
+
+Se absorben los requisitos funcionales útiles de [ESPECIFICACIONES TPV 2.md](../ESPECIFICACIONES%20TPV%202.md) en la [guía TPV de desarrollo](TPV-DEVELOPMENT-GUIDE.md). La guía resuelve explícitamente los puntos de conflicto con el código TPV v3 y evita crear un segundo contrato o modelo de datos.
+
+Reglas de precedencia:
+- Este documento conserva los contratos canónicos de flujo, datos, estados, errores y decisiones de negocio TPV.
+- [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) desarrolla los procedimientos de arquitectura, implementación, depuración, pruebas, conciliación y despliegue.
+- [README TPV v3](../src/backend/tpv/README.md) identifica la implementación y sus límites.
+- [STATE-NOW](STATE-NOW.md) contiene el estado vivo; los snapshots y especificaciones de entrada no demuestran estado actual.
+- No implementar los snippets, nombres de colecciones, mensajes o medios de pago propuestos por el documento de entrada sin reconciliarlos con el contrato y código vigentes.
