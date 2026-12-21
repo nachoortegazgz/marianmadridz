@@ -105,7 +105,7 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - CI de HEAD intermedio `20f813376847507ef67d40b797d1320e975e8951`: Documentation quality [50895241191](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50895241191) SUCCESS (checker incremental de enlaces); Backend offline [50895241212](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50895241212) CANCELLED después de Layer 1/2 SUCCESS, con suite offline completa cancelada. No trasladar esos estados al HEAD posterior.
 
 ## 2026-12-21 — validación final de la base trazable
-- PR #1498 consolidada en HEAD `6dcf7fed485469e01f8b0930eb4deb415f2fd395`; 30 rutas documentales y 6 commits sobre la base main `70eaf572a201e3e935a381328b3a8003cb0c1db1`.
+- PR #1498 consolidada en HEAD `6dcf7fed485469e01f8b0930eb4deb415f2fd395`; 30 rutas documentales y 8 commits sobre la base main `70eaf572a201e3e935a381328b3a8003cb0c1db1`.
 - Documentation quality run 50896456534 SUCCESS; Backend offline quality gates run 50896456682 SUCCESS. Se registran los pasos omitidos: barrido integral Markdown en PR y audit de dependencias/npm report. No declarar esos pasos PASS.
 - Se verificaron los hallazgos CMS/RAW mediante inspección de código y se enlazaron contratos, símbolos, suites y evidencia en REQUIREMENT-TRACEABILITY.md.
 - Se reconciliaron guías operativas M365/RAW y el contrato Wix Data Hooks. No se modificó código funcional ni datos/servicios externos.

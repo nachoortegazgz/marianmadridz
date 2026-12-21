@@ -84,6 +84,6 @@ No se ejecutó Wix Runtime, Preview autenticado, E2E, escritura CMS, SharePoint 
 - HEAD de PR #1498 validado por CI: `6dcf7fed485469e01f8b0930eb4deb415f2fd395`. En commits posteriores solo se actualizaron documentación de estado/historial.
 - Documentation quality [50896456534](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50896456534): SUCCESS; `Markdown local links` SUCCESS; barrido integral SKIPPED por evento pull_request.
 - Backend offline quality gates [50896456682](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50896456682): SUCCESS; Layer 1, Layer 2, suite offline completa, P0 tests, verificaciones SDK y ESLint SUCCESS. Audit de dependencias e informe npm SKIPPED.
-- HEAD documental actual: `8ef7b737499eb64d1848ed8e47cd0677517a8c95`; Documentation quality push run [50897310799](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50897310799) quedó queued al último sondeo. No hay CI terminal observado para este HEAD.
+- HEAD documental actual: `1d1530eb2cce1fb904dc14d0e23b00f898a599be`; Documentation quality push run [50897434248](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50897434248) está `in_progress`; no hay resultado terminal observado todavía.
 - Los PASS anteriores no acreditan Wix Runtime, identidad/ACL efectiva, persistencia CMS, SharePoint/Graph, Power Automate ni E2E.
 - PR #1498 sigue abierta y no fusionada. Release comercial permanece **NO-GO**.
