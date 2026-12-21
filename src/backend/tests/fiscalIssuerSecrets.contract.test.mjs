@@ -51,6 +51,22 @@ test("FISCAL-SECRETS-04 preserves multiTaxpayerUse and maps it to the AEAT S/N c
     }
 });
 
+test("FISCAL-SECRETS-05 maps multipleTaxpayersIndicator to the AEAT S/N contract", async () => {
+    for (const [enabled, expected] of [[true, "S"], [false, "N"]]) {
+        const read = createFiscalIssuerConfigReader({
+            readSecret: async () => JSON.stringify({
+                ...validConfig,
+                multipleTaxpayersIndicator: enabled,
+            }),
+        });
+        const result = await read(`trace-multiple-ots-${expected}`);
+        assert.equal(result.sifConfig.indicadorMultiplesOT, enabled);
+
+        const systemInfo = eventLogTest.buildFiscalSystemConfig(result.sifConfig);
+        assert.equal(systemInfo.indicadorMultiplesOT, expected);
+    }
+});
+
 test("FISCAL-SECRETS-02 fails closed on missing, malformed and incomplete secrets", async () => {
     const missing = createFiscalIssuerConfigReader({ readSecret: async () => { throw new Error("not found"); } });
     await assert.rejects(missing("trace-missing"), { code: "FISCAL_ISSUER_SECRET_UNAVAILABLE" });
