@@ -1512,13 +1512,13 @@ Incluye también estos campos en el registro de auditoría del controlador:
 Y para tickets Veri*Factu, el controlador debe devolver el QR oficial generado tras registrar la factura. El widget solo debe mostrarlo, no generarlo artificialmente:
 
 ```js
-function renderReceiptQr(receipt) {
+// Fragmento histórico no ejecutable: qrUrlEscaped debe proceder de una respuesta fiscal backend confirmada.\nfunction renderReceiptQr(receipt) {
   if (!receipt?.verifactuQrUrl) return "";
 
   return `
     <div class="receipt-qr">
       <img
-        src="${esc(receipt.verifactuQrUrl)}"
+        src="${qrUrlEscaped}"
         alt="Código QR Veri*Factu">
       <small>Verificación Veri*Factu</small>
     </div>
