@@ -51,3 +51,10 @@ Los modos de escritura del workflow deben limitarse a Test Site y solo tras auto
 - `[No comprobado]`: evidencia insuficiente.
 
 Un test offline no acredita Runtime. El smoke público no acredita persistencia. El workflow configurado no se considera ejecutado por existir. Ninguna de estas capas acredita conformidad fiscal ni GO comercial.
+
+
+## Addendum de evidencia — 2026-12-21
+
+- El workflow dedicado de Gitleaks/secret scanning fue eliminado mediante PR #1497, fusionada el 2026-12-19. Por tanto, este repositorio ya no dispone de ese control CI en el circuito actual. No describir ejecuciones históricas de Gitleaks como control vigente ni marcar secret scanning PASS para HEAD posteriores a su retirada.
+- El workflow de TPV Test Site es manual y read-only por defecto. El run observado 50434428940 terminó FAILURE; la descripción de PR #1495 registra que el sitio estaba Draft y la URL Test Site devolvía HTTP 404. El diagnóstico de navegación #1496 se integró, pero su descripción deja pendiente la ejecución manual autenticada para obtener el origen real del frame.
+- Los tests de contrato/offline de esos cambios no sustituyen el resultado autenticado de Wix Runtime. No habilitar modo write, pagos, reservas ni automatizaciones por el mero hecho de que CI offline pase.

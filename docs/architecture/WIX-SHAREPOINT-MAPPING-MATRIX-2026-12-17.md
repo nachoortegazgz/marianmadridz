@@ -1,5 +1,7 @@
 # Matriz Wix CMS → SharePoint: correspondencia de fuentes y destinos
 
+> **Reconciliación vigente 2026-12-21:** las referencias históricas a los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retiradas de main; no son gates efectivos actuales. Hay call sites parciales de productores (events, bookingSaga, TPV), pero el writer predeterminado no inyecta el adaptador Outbox requerido por `rawSourceWriterCore.js` y devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. El wrapper fuerza `synthetic-qa`; no habilitar Graph ni inferir captura persistida. Consultar [STATE-NOW](../STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
+
 **Corte de evidencia:** 2026-12-17.  
 **Sitio Wix:** `188bed94-177c-4bc9-a9f0-35080d874f3e` (Draft).  
 **Biblioteca única:** `MarianMadrid_RegistroFiscal`.  
@@ -116,7 +118,7 @@ Las colecciones WIX_APP son de solo lectura para esta integración y no se cambi
 - **Destino físico, ACL y entrega:** NOT PROVEN — la existencia de carpetas no acredita grant app-only, permisos efectivos, read-back ni SHA-256 E2E.
 - **Escrituras:** NONE — esta operación solo lee Wix/GitHub y documenta. No modifica CMS, SharePoint, secretos, permisos, flujos ni publicación.
 
-**Fail-closed obligatorio:** `RAW_SOURCE_CAPTURE_MODE=disabled`; `EXTERNAL_INTEGRATION_READ_ONLY=true`; escritores fiscales/TPV/caja/laborales deshabilitados; `RELEASE: NO-GO`. No activar transporte ni publicar Wix con esta matriz.
+**Fail-closed vigente:** no habilitar writer RAW/Graph mientras falten adaptador Outbox predeterminado, autorización de hook, aislamiento y read-back; escritores fiscales/TPV/caja/laborales deshabilitados; `RELEASE: NO-GO`. Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retirados. No activar transporte ni publicar Wix con esta matriz.
 
 
 ## Revalidación de esquema Wix — 2026-12-17

@@ -1,3 +1,5 @@
+> **Rectificación de precedencia — 2026-12-21 (instrucción vigente del propietario):** este documento contiene directrices históricas subordinadas a [AGENTE](../AGENTE.md) y [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md). Quedan **SUPERSEDIDAS** las afirmaciones de §3 que declaran de forma permanente que el sitio es exclusivamente QA, que no puede contener actividad comercial real o que la fecha nunca puede intervenir en la clasificación de efectos. El objetivo del proyecto es un sitio destinado a actividad profesional real. Las pruebas deben utilizar la misma lógica de dominio que la operativa; solo se aíslan efectos externos irreversibles o no autorizados. Cualquier separación temporal de efectos externos debe seguir la instrucción vigente del propietario y nunca alterar reglas de negocio. No usar la antigua clasificación QA para relajar seguridad, fiscalidad, permisos, integridad o trazabilidad. Revalidar estado Wix/entorno antes de cualquier operación y consultar la política QA vigente.
+
 # Directrices maestras del proyecto — Marian Madrid
 
 > **Directriz operativa vigente 2026-12-12:** no utilizar Wix CLI Preview ni fallback automatizado a ese mecanismo. Se permiten el smoke público LIVE anónimo/read-only y, separadamente, Wix Editor Preview autenticado mediante el workflow manual `workflow_dispatch` de [QA-TESTING-POLICY](QA-TESTING-POLICY.md), exclusivamente en modo read-only. El Preview manual no habilita escrituras ni acredita Runtime/producción.
@@ -21,7 +23,7 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - No entregar pseudoparches, fragmentos incompletos ni comentarios del tipo «resto igual». Si se modifica código, entregar archivos/bloques completos aplicables o diff verificable.
 - No insertar directamente en CMS para saltarse DAL, hooks, WebMethods o writers canónicos.
 
-## 3. DIRECTRIZ DE ORO — naturaleza del sitio y clasificación QA
+## 3. DIRECTRIZ HISTÓRICA SUPERSEDIDA — naturaleza del sitio y clasificación QA
 
 - **`https://www.marianmadrid.es` es el único sitio del proyecto y su entorno QA designado.** Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`. En la consulta Wix del 2026-12-13 el sitio figura `Draft`; el último smoke público anónimo/read-only documentado (2026-12-11, run `48867793483`) devolvió HTTP 404 en `/` y no detectó contenedores Wix. La causa exacta del 404 y la asignación efectiva del dominio al sitio no están verificadas. No afirmar que la URL pública responde hasta obtener un smoke satisfactorio.
 - Esta condición es permanente y prevalece sobre cualquier interpretación basada en el dominio, estado Published, CMS LIVE/SANDBOX o fecha. Solo el propietario puede cambiarla expresamente.

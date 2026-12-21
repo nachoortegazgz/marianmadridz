@@ -1,5 +1,7 @@
 # Diseño de flujos Power Automate — MarianMadrid
 
+> **Reconciliación vigente 2026-12-21:** las referencias históricas a los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retiradas de main; no son gates efectivos actuales. Hay call sites parciales de productores (events, bookingSaga, TPV), pero el writer predeterminado no inyecta el adaptador Outbox requerido por `rawSourceWriterCore.js` y devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. El wrapper fuerza `synthetic-qa`; no habilitar Graph ni inferir captura persistida. Consultar [STATE-NOW](../STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
+
 **Autoridad:** [Plan de implementación de la capa externa](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).  
 **Versión:** 1.2 — 17-12-2026. **Estado:** diseño; no desplegado ni certificado en tenant.
 
@@ -63,7 +65,7 @@ La ruta laboral no contiene `01_Fuentes_Atomicas_Raw`. El año/mes procede de `o
 
 Quedan retiradas las propuestas de recepción HTTP, escritura de archivos por PA, reintento de entrega, aprovisionamiento QA, correo de proveedores, Cierre Z/PA-02B y evidencia laboral bajo PA-01..PA-05. Los objetos existentes del tenant (Wix Fiscal España, Gestor Wix Microsoft, FLUJO CIERRE Z DIARIO y FLUJO REGISTRO CONTA) no se han inspeccionado ni eliminado; no asumir que coinciden con este catálogo.
 
-Mantener `RAW_SOURCE_CAPTURE_MODE=disabled`, `EXTERNAL_INTEGRATION_READ_ONLY=true` y `RELEASE: NO-GO`. El inventario real de Power Automate y sus definiciones/run history siguen pendientes.
+Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados; no tratarlos como gates efectivos. El writer predeterminado no inyecta adaptador Outbox y no persiste eventos; no activar Graph ni PA. `RELEASE: NO-GO`. El inventario real de Power Automate y sus definiciones/run history siguen pendientes.
 
 
 ## Read-back físico y bloqueos confirmados — 2026-12-17
@@ -74,7 +76,7 @@ Ver [auditoría de tenant y biblioteca](../audits/2026-12-17-POWER-AUTOMATE-TENA
 - Inventario: Movimientos_Fuente existe sin carpetas año/mes.
 - Laboral: 07/2026/Registros_Horarios_Mensuales existe sin carpeta MM; 07/01_Fuentes_Atomicas_Raw es legacy, está vacía y no es una ruta válida.
 - No existen las cuatro listas técnicas propuestas.
-- RawSourceOutbox tiene 0 elementos en lectura Wix consistente y el código actual solo consulta synthetic-qa. No hay endpoint GET-only de servicio para PA-02.
+- RawSourceOutbox tenía 0 elementos en la lectura histórica de 2026-12-17; no se ha revalidado en este corte. El adaptador filtra `synthetic-qa`, pero no está conectado al writer por defecto. No hay endpoint GET-only de servicio para PA-02.
 - La sesión no dispone de acciones Power Automate Management / Power Platform Admin. Ningún PA-01..PA-05 ni flow histórico se ha leído, creado o editado.
 
 Estado: diseño alineado; despliegue tenant pendiente. No activar ni crear carpetas/listas como workaround. PA-02 debe permanecer SHAREPOINT_OBSERVATION_ONLY hasta disponer de canal Wix GET-only compatible con licencias y DLP.

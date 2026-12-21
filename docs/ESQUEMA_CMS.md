@@ -1,12 +1,12 @@
-# ESQUEMA CMS — Marian Madrid
+# ESQUEMA CMS — snapshot histórico
 
-**Estado:** diccionario detallado histórico del 27-11-2026; no es un inventario live completo.  
-**Inventario live verificado:** 08-12-2026, 42 colecciones (13 NATIVE y 29 WIX_APP); API de uso de datos: 290 items LIVE en colecciones NATIVE y 7 items SANDBOX.  
-**MapaStaff:** revisión 144, 52 campos, 7 items LIVE y 5 SANDBOX (lecturas separadas).  
-**Site ID:** 188bed94-177c-4bc9-a9f0-35080d874f3e.  
-**Entorno:** Wix Editor clásico, Velo habilitado, sitio Draft.  
-**Fuente live:** Wix Data Collections API y Site Data Usage API, 08-12-2026.  
-**Mutaciones de esquema previas:** se añadieron cinco definiciones de campo a MapaStaff; no se modificaron items en esa operación.
+> **NO USAR COMO INVENTARIO ACTUAL NI COMO BASE DE MIGRACIÓN.** Este archivo conserva definiciones y observaciones de lecturas Wix del 2026-11-27 y 2026-12-08. El propio historial posterior registra 45 colecciones en lecturas del 2026-12-18/19, por lo que las cifras, revisiones, permisos, campos e items de este documento están supersedidos o requieren revalidación. No inferir el esquema actual a partir de este snapshot.
+>
+> **Fuente operativa:** [STATE-NOW](STATE-NOW.md) para el último estado conocido y lectura Wix read-only nueva para cualquier cambio CMS. No se ha generado en este corte un inventario físico completo y actualizado campo por campo. No crear, migrar, editar ni borrar colecciones a partir de este documento.
+>
+> **Conservación:** el detalle se mantiene por trazabilidad. Consultar [AI-HISTORY](AI-HISTORY.md) para hitos y fechas; las auditorías enlazadas aportan evidencia del corte correspondiente.
+>
+> Site ID histórico: `188bed94-177c-4bc9-a9f0-35080d874f3e`. Revalidar el sitio antes de cualquier operación.
 
 ## 1. Reglas de interpretación
 
@@ -17,7 +17,7 @@
 - Los campos _id, _createdDate, _updatedDate y _owner son campos de sistema cuando aparecen en el esquema.
 - Los campos TEXT que contienen IDs no son referencias CMS tipadas salvo que Wix declare REFERENCE o MULTI_REFERENCE.
 - Los nombres, tipos y referencias siguientes se copian de la lectura física. No se infieren enums ni reglas de negocio a partir del tipo.
-- Los recuentos son lecturas de items en el corte, no prueba de que los registros sean operaciones económicas reales. Por política del proyecto, todo registro anterior al despliegue oficial de producción de 2027 es sintético.
+- Los recuentos describen únicamente la lectura fechada; no clasifican registros como reales o sintéticos. La fecha nunca determina la naturaleza de un registro.
 
 ## 2. Inventario histórico detallado (27-11-2026)
 

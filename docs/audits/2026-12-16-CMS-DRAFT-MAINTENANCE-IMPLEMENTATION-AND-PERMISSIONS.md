@@ -128,20 +128,15 @@ PR #1397 permanecía abierta en la consulta, HEAD `bc64c5903041c46563d56955568c8
 **Conclusión:** código CMS Draft integrado y CI offline satisfactorio. Runtime, permisos efectivos por usuario/complemento y aceptación de producción siguen pendientes. No publicar ni activar escrituras externas por este informe.
 
 
+## Addendum de trazabilidad y discrepancias — 2026-12-21
 
-## Revalidación de implementación — 2026-12-21 (PR #1499)
+La auditoría de código actualizada está en [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#2-cms-draft-contrato-real-y-discrepancias). La implementación permite mantenimiento individual sobre una allowlist de 16 colecciones propias, pero no garantiza CRUD uniforme: hooks de CitasF2 y MapaStaff bloquean REMOVE; CajaActual protege el singleton; TransaccionesTPV y tipos protegidos de ControlOperativo mantienen restricciones específicas.
 
-- [Verificado en código] El scope CMS Draft se sustituyó por un lease durable en `ControlOperativo`, reutilizando claims con clave determinista, expiración, fencing por versión y liberación en `finally`. No depende de memoria local de una instancia Wix.
-- [Verificado en código] Los hooks de datos usan autorización asíncrona; los tests offline esperan sus promesas.
-- [Verificado contra documentación oficial Wix] `beforeRemove(itemId, context)` recibe el ID como string, no el objeto CMS. Se corrigieron los hooks propios que correlacionan scopes REMOVE y se añadió un test contractual de las firmas.
-- [CI GitHub verificado] En HEAD `eda1d09f4b060383e2cc829a8c096bff7ef33b54`: Backend quality gates SUCCESS (run 50902926793) y Markdown local links SUCCESS (run 50902926902). Las capas 1 y 2, suite offline completa, tests P0 modificados y ESLint terminaron SUCCESS.
-- [No comprobado] Wix Preview/Runtime autenticado, concurrencia real entre instancias, expiración real del lease y permisos efectivos USER/MEMBER.
-- [No resuelto] No se ha acreditado una API server-side Velo soportada para obtener Site ID y estado Published/Draft del runtime. El estado Draft mostrado por GetSiteContext no es por sí solo un gate de publicación. La release sigue NO-GO.
+El modo `DRAFT_MAINTENANCE` se deriva de `CMS_DRAFT_MAINTENANCE_ENABLED` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED`; no consulta el estado de publicación del sitio. El scope de hook es un Map en memoria con TTL de 10 segundos; las suites offline no acreditan su comportamiento entre instancias Wix Runtime. Los hooks de ledger hacen bypass de validación/append-only cuando el scope Draft es aceptado. Esto es una capacidad destructiva de mantenimiento, no evidencia de que los registros afectados sean sintéticos.
 
-PR #1499 permanece abierta y sin fusionar. Esta revalidación no modifica permisos CMS ni colecciones Wix Apps.
+**Cierre:** código y CI offline verificados; aceptación Runtime, identidad USER/MEMBER, guard Published fail-closed, concurrencia de hooks y aislamiento Sandbox/Live siguen pendientes. No declarar esta issue completada por el resultado de CI.
 
-### Contrato Wix corregido
-La firma oficial de `beforeRemove` recibe `itemId: string` y `context`. Los hooks de las colecciones propias ahora pasan ese ID a la autorización Draft; no deben leer `item._id` en REMOVE. La referencia oficial es https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-remove.
 
-### Estado PR #1499
-HEAD `eda1d09f4b060383e2cc829a8c096bff7ef33b54`; Backend quality gates run 50902926793 SUCCESS; Markdown local links run 50902926902 SUCCESS. El CI offline no sustituye la aceptación Runtime pendiente.
+### Corrección de matriz de operaciones — 2026-12-21
+
+La auditoría detallada confirma que `CitasF2_beforeRemove`, `MapaStaff_beforeRemove`, `ControlOperativo_beforeRemove` y `TransaccionesTPV_beforeRemove` bloquean REMOVE incondicionalmente; `CajaActual_beforeRemove` protege el singleton. Los hooks UPDATE de CitasF2, MapaStaff, ControlOperativo, TransaccionesTPV y CajaActual siguen aplicando sus validaciones y no tienen bypass Draft. Los hooks de MovimientosCaja, LibroAsientosContablesDetalle, HistoricoCierresZ, RegistrosHorariosStaff, AeatFiscalLedger y AeatFiscalOutbox sí hacen early return con scope Draft aceptado. La matriz exacta queda en [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#2-cms-draft-contrato-real-y-discrepancias).

@@ -3,7 +3,17 @@
 **Entrada IA única:** [AGENTE](../AGENTE.md) → [AI-CONTEXT](AI-CONTEXT.md).  
 **Política documental:** [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md).  
 **Estado único:** [STATE-NOW](STATE-NOW.md).  
+**Diario IA:** [AI-HISTORY](AI-HISTORY.md), histórico acumulativo; no usar como estado vigente.  
 **Guía rápida:** [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md).
+
+## Entrada y contratos para agentes IA
+
+- [Contratos de aceptación por dominio](AI-DOMAIN-ACCEPTANCE.md) — criterios verificables y read-back para fundación, CMS, reservas, TPV, fiscalidad, M365 y release.
+- [Trazabilidad requisito → contrato → código → test → evidencia](REQUIREMENT-TRACEABILITY.md) — auditoría del corte actual, discrepancias y gates pendientes por dominio.
+
+- [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) — contrato rector: SSOT, fuentes consultivas, algoritmo de desarrollo/depuración/refactorización, honestidad, anti-entropía y entrega.
+- [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) — reglas de plataforma contrastadas con documentación oficial Wix.
+- [AI-CONTEXT](AI-CONTEXT.md) — secuencia mínima de lectura.
 
 ## Contratos activos
 
@@ -12,7 +22,7 @@
 - [QA-TESTING-POLICY](QA-TESTING-POLICY.md) — capas de prueba y efectos externos.
 - [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO.
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — TPV, caja y Cierre Z.
-- [ESQUEMA_CMS](ESQUEMA_CMS.md) — diccionario; prevalece la lectura CMS live.
+- [ESQUEMA_CMS](ESQUEMA_CMS.md) — snapshot histórico; no usar para migraciones sin nueva lectura Wix.
 - [Backend Velo](../src/backend/README.md) y [TPV v3](../src/backend/tpv/README.md) — mapa de WebMethods, eventos y operaciones TPV.
 
 ## Estado y operación

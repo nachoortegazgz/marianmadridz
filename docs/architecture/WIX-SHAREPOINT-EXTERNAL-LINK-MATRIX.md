@@ -62,7 +62,7 @@ Las raíces lógicas no prueban la existencia de todas las particiones mensuales
 
 ## 6. Gates actuales
 
-1. Mantener `RAW_SOURCE_CAPTURE_MODE=disabled` y `EXTERNAL_INTEGRATION_READ_ONLY=true`.
+1. Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados de main; no citarlos como gates efectivos. La ruta predeterminada de captura no persiste por falta del adaptador Outbox; no activar transporte ni escrituras hasta resolver el contrato actualizado en [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
 2. Acreditar identidad/token Runtime y grant efectivo mínimo antes de cualquier escritura.
 3. Verificar ACL exactas, herencia y descendientes antes de aplicar el script.
 4. Verificar aislamiento del área QA y usar solo datos sintéticos autorizados.
