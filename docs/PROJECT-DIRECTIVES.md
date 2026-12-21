@@ -23,7 +23,7 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 - No entregar pseudoparches, fragmentos incompletos ni comentarios del tipo «resto igual». Si se modifica código, entregar archivos/bloques completos aplicables o diff verificable.
 - No insertar directamente en CMS para saltarse DAL, hooks, WebMethods o writers canónicos.
 
-## 3. DIRECTRIZ DE ORO — naturaleza del sitio y clasificación QA
+## 3. DIRECTRIZ HISTÓRICA SUPERSEDIDA — naturaleza del sitio y clasificación QA
 
 - **`https://www.marianmadrid.es` es el único sitio del proyecto y su entorno QA designado.** Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`. En la consulta Wix del 2026-12-13 el sitio figura `Draft`; el último smoke público anónimo/read-only documentado (2026-12-11, run `48867793483`) devolvió HTTP 404 en `/` y no detectó contenedores Wix. La causa exacta del 404 y la asignación efectiva del dominio al sitio no están verificadas. No afirmar que la URL pública responde hasta obtener un smoke satisfactorio.
 - Esta condición es permanente y prevalece sobre cualquier interpretación basada en el dominio, estado Published, CMS LIVE/SANDBOX o fecha. Solo el propietario puede cambiarla expresamente.
