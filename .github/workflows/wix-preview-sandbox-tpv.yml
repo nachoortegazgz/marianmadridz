@@ -10,7 +10,7 @@ on:
         type: string
         default: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
       execution_mode:
-        description: "read-only is the default. Native CMS collections use the Editor Preview Sandbox; Wix App collections (Orders/Bookings/etc.) remain LIVE and are shared with the published site."
+        description: "read-only is the default. Editor Preview uses Sandbox for native CMS collections only when the CMS Sandbox toggle is enabled; confirm it in Advanced Settings. Wix App collections (Orders/Bookings/etc.) remain LIVE."
         required: true
         type: choice
         options:
@@ -24,6 +24,11 @@ on:
         default: "0.00"
       confirm_qa_test_site:
         description: "Confirm this is the designated QA Editor Preview; this does not isolate Wix App collections from LIVE."
+        required: false
+        type: boolean
+        default: false
+      confirm_cms_sandbox_enabled:
+        description: "Confirm you visually verified CMS > Manage > Advanced Settings > Sandbox is ON; this workflow cannot read or change the toggle."
         required: false
         type: boolean
         default: false
@@ -89,6 +94,7 @@ jobs:
       WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
       WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode == 'e2e' && 'YES' || '' }}
       WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.confirm_qa_test_site && 'YES' || '' }}
+      WIX_TPV_CMS_SANDBOX_CONFIRMED: ${{ inputs.confirm_cms_sandbox_enabled && 'YES' || '' }}
       WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED: ${{ inputs.confirm_wix_app_live_writes && 'YES' || '' }}
       WIX_TPV_QA_WINDOW_RESERVED: ${{ inputs.confirm_qa_window_reserved && 'YES' || '' }}
       WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.confirm_external_effects_guarded && 'YES' || '' }}
@@ -243,6 +249,8 @@ jobs:
           console.log("- Ticket Z invoked: " + report.ticketZInvoked);
           console.log("- Failure cleanup: attempted=" + (report.cleanup?.attempted === true) + "; closed=" + (report.cleanup?.closed === true) + "; reason=" + (report.cleanup?.reason || "NOT_REQUIRED_OR_NOT_REACHED"));
           console.log("- Data plane: " + report.dataEnvironment);
+          console.log("- CMS Sandbox toggle owner-confirmed: " + report.cmsSandboxEnabledConfirmed);
+          console.log("- CMS Sandbox Runtime verified: " + report.cmsSandboxEnabledRuntimeVerified);
           console.log("- Wix App data plane: " + report.wixAppDataEnvironment);
           console.log("- Wix App collections sandboxed: " + report.wixAppCollectionsSandboxed);
           console.log("- Wix App LIVE writes acknowledged: " + report.wixAppLiveWritesAcknowledged);
