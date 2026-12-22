@@ -235,10 +235,24 @@ Reglas:
 
 No fijar un único plazo para toda la biblioteca. Crear matriz por clase documental con norma, evento inicial, plazo, bloqueo por litigio/inspección, responsable y disposición final. Aplicar retención/records management solo tras comprobar licencia, configuración, etiquetas y permisos reales. Versionado y papelera no equivalen a archivo legal inalterable.
 
+| Identidad/rol | Permiso objetivo | Alcance | Evidencia actual |
+|---|---|---|---|
+| Propietaria MARIAN MADRID | Owner/control total | Sitio/biblioteca y administración de negocio según tenant | No extrapolar permisos de una carpeta a todas las raíces; releer ACL por raíz. |
+| Admin Marian Madrid | Admin operativo con escritura | Biblioteca y configuración autorizada | Usuario humano; no equivale al principal app-only Wix. |
+| Staff | Solo lectura o acceso funcional estrictamente necesario | TPV/Wix; SharePoint laboral solo si la finalidad/rol lo exige | No conceder acceso general a libros fiscales ni a perfiles de otros empleados. |
+| Gestoría | Lectura de fuentes fiscales aprobadas; escritura solo en área derivada separada | 01–06 según contrato; nunca modificar fuente | No se ha certificado aún ACL completa por raíz. |
+| Wix Graph app | Crear/leer para read-back en rutas allowlist; sin borrar ni sobrescribir originales | Solo biblioteca/rutas requeridas | Identidad, appId, tenantId, grant y permisos por endpoint pendientes de read-back. |
+| Power Automate observer | Lectura de biblioteca; escritura solo en lista técnica aprobada si existe | Sin permisos de modificar archivos/libros ni Wix | No se ha certificado la matriz del tenant. |
+
+**Permisos Graph:** usar aplicación/service principal separado de cuentas humanas. Antes de consentimiento, comprobar la tabla de permisos del endpoint exacto (`driveItem PUT`, create folder y upload session). `Sites.Selected`/permisos seleccionados son candidatos de mínimo privilegio, pero no asumir que un permiso seleccionado está admitido por cada endpoint solo porque exista en el catálogo general. Si el endpoint exige `Files.ReadWrite.All` o `Sites.ReadWrite.All`, bloquear la activación hasta que la propietaria apruebe expresamente ese alcance o se adopte una identidad delegada/alternativa con menor alcance. No conceder permisos tenant-wide por conveniencia.
+
+**Identidad y secreto:** token app-only mediante client credentials solo en backend Wix; client/tenant IDs y secreto/certificado en Wix Secrets Manager (Velo Secrets API actual), nunca en frontend, repo ni logs. Rotación, expiración y prueba negativa 403 fuera del sitio objetivo son requisitos. La app no debe ser `admin@` ni `marian@`.
+
 ## 9. Seguridad, integridad y continuidad
 
 - Separación de identidades: usuario humano de administración no es automáticamente identidad de aplicación Wix. Documentar appId, tenantId, service principal, site grant, roles, owner y rotación.
-- Mínimo privilegio y prueba negativa: lectura/escritura solo en sitio/library requerida; 403 esperado en otros sitios. Evitar permisos tenant-wide.
+- Mínimo privilegio y prueba negativa: lectura/escritura solo en biblioteca/rutas requeridas; 403 esperado en otros sitios. Verificar por endpoint si `Sites.Selected`/`Files.SelectedOperations.Selected` son admitidos; si no, no usar `Files.ReadWrite.All` o `Sites.ReadWrite.All` sin autorización explícita y análisis de riesgo.
+- La lectura de permisos de una carpeta (p. ej., `08/01_Fuentes_Atomicas_Raw`) no demuestra la ACL de las ocho raíces. Capturar ACL efectiva por biblioteca/raíz y herencia antes de habilitar.
 - TLS, secretos fuera de código, no log de tokens/payloads personales, sanitización de errores y correlación.
 - Inmutabilidad lógica: no sobrescribir originales; corrección = nuevo documento vinculado y nueva versión de manifest.
 - Concurrencia: lock por documento/workbook; un solo writer por recurso; idempotencia por clave estable; reanudación tras fallo.
@@ -335,7 +349,7 @@ Regla obligatoria: environment=QA, qa=true, exportEligible=false y concept o ref
 - Graph selected permissions / Sites.Selected: https://learn.microsoft.com/en-us/graph/permissions-selected-overview
 - Graph create folder: https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0
 - driveItem resource: https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0
-- Excel workbook sessions: https://learn.microsoft.com/en-us/graph/api/workbook-createsession?view=graph-rest-1.0 (Application: Not supported para createSession)
+- Excel workbook sessions: https://learn.microsoft.com/en-us/graph/api/workbook-createsession?view=graph-rest-1.0 (Application: Not supported para createSession; consultar permisos por operación)
 - Excel API permissions/session model: https://learn.microsoft.com/en-us/graph/api/resources/excel?view=graph-rest-1.0
 - Excel Online (Business) connector limits: https://learn.microsoft.com/en-us/connectors/excelonlinebusiness/
 - Excel API best practices: https://learn.microsoft.com/en-us/graph/workbook-best-practice
