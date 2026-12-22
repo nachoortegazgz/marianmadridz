@@ -273,3 +273,16 @@ Esta sección supersede cualquier estado/identificador anterior que discrepe. La
 
 ### Contratos PA-01 / PA-04
 Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json, PA-01-MM-Raw-Ingest-Monitor.md y PA-04-MM-Raw-DeadLetter.md. PA-01 admite diez rutas canónicas y periodos explícitos 2026/12 o 2027/01; valida ruta relativa y segmentos exactos. PA-04 valida allowlist cerrada, minimiza datos y deduplica. Son artefactos preparados para aplicación, no prueba de que los flows estén importados o guardados en el tenant.
+
+## Addendum de decisión del propietario — QA sobre destinos canónicos (2026-12-22)
+
+Esta decisión posterior del propietario supersede las restricciones históricas de las secciones 1.6 y 1.7 que limitaban QA a pruebas offline/lecturas y prohibían cargar muestras sintéticas en la biblioteca real:
+
+- Las pruebas controladas de la capa externa pueden utilizar la biblioteca canónica `MarianMadrid_RegistroFiscal` y las colecciones Wix reales, sin crear bibliotecas, sitios, carpetas ni colecciones QA paralelas.
+- Cada dato de prueba debe estar identificado inequívocamente como `PRUEBA` y usar fixtures sintéticos; no se deben copiar payloads de clientes ni generar efectos comerciales.
+- El propietario prevé resetear los datos de prueba al preparar el despliegue real. El reset debe ser selectivo, inventariado y no debe borrar documentos fuente, histórico operativo ni evidencias necesarias.
+- Esta autorización no habilita escritores de negocio por defecto, pagos, notificaciones, automatizaciones, jobs, producción fiscal ni remisiones AEAT. El writer Wix → Graph solo podrá probarse con una vía aislada de QA que impida capturar eventos reales como sintéticos.
+- SharePoint sigue siendo custodio documental; Wix sigue siendo SSOT transaccional. Wix backend/Graph conserva la responsabilidad exclusiva de escribir archivos RAW; Power Automate se limita a observación, validación, conciliación y alertas.
+- La escritura delegada de `marian@` en una carpeta existente de la biblioteca canónica fue comprobada el 2026-12-22. No acredita todavía el principal app-only de Wix ni el read-back desde Wix Runtime.
+
+Evidencia de autenticación, ACL, rutas y round-trip delegado: [auditoría 2026-12-22](../audits/2026-12-22-CAPA-EXTERNA-AUTH-ACL-ROUTING.md). La release permanece **NO-GO**.
