@@ -84,11 +84,12 @@ test("preflight identifies 401 and 403 from the direct drive root as app-only au
 });
 
 test("preflight blocks when JWT role claims cannot be decoded", async () => {
+    const unreadableToken = ["header", "invalid", "signature"].join(".");
     let graphCalls = 0;
     const result = await runSharePointPreflight({
         getSecret: configuredSecrets(),
         fetchFn: async (url) => {
-            if (url.includes("/oauth2/v2.0/token")) return response(200, { token_type: "Bearer", access_token: "header.invalid.signature" });
+            if (url.includes("/oauth2/v2.0/token")) return response(200, { token_type: "Bearer", access_token: unreadableToken });
             graphCalls += 1;
             return response(200, { id: "drive-root-item" });
         },
