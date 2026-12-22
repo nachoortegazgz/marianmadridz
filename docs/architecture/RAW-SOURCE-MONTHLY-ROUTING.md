@@ -1,4 +1,4 @@
-> **RETIRADO — 2026-12-22:** este resolvedor de rutas mensuales pertenecía al pipeline RAW/Outbox eliminado. No usarlo para nuevos exports ni provisionar árboles RAW a partir de este contrato. El mapping SharePoint vigente debe partir de las colecciones Wix originales y aprobarse por campo. Documento conservado solo como histórico.
+> **Retirada parcial — 2026-12-22:** RawSourceOutbox, producers, writers, recovery y dispatch están retirados; el módulo rawSharePointRouting.js se conserva intacto como resolver puro de rutas para el futuro exportador directo. No escribe, no crea carpetas y no autoriza escrituras. La matriz de rutas refleja el esquema físico observado; la entrega desde colecciones originales sigue pendiente.
 
 # Enrutamiento raw mensual por calendario fuente
 

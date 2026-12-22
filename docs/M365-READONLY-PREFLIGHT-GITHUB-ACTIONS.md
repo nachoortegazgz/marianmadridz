@@ -1,4 +1,4 @@
-> **Rectificación — 2026-12-22:** las comprobaciones Graph GET-only y de autenticación siguen siendo útiles como preflight, pero las referencias al router RAW, Outbox, endpoints de conciliación y captura por eventos quedan retiradas. No ejecutar ni recrear el pipeline RAW. El exportador directo desde colecciones Wix originales aún no existe; Power Automate solo alertas/conciliación.
+> **Rectificación — 2026-12-22:** las comprobaciones Graph GET-only y de autenticación siguen siendo útiles como preflight. RawSourceOutbox, endpoints de conciliación y captura por eventos quedan retirados; rawSharePointRouting.js permanece como resolver puro de rutas, sin I/O ni writer. No ejecutar ni recrear el pipeline Outbox. El exportador directo desde colecciones Wix originales aún no existe; Power Automate solo alertas/conciliación.
 
 # GitHub Actions — preflight SharePoint QA retirado
 

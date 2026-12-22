@@ -154,11 +154,11 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 ### 6.2 Retirada de código integrada en main (PR #1584)
 
 La rama remove-rawsource-outbox-pipeline-20261222:
-- Retira módulos rawSource*, rawBookingLifecycle, rawSharePointRouting, RawSourceOutbox y su política CMS.
+- Retira módulos rawSource* de captura/Outbox, rawBookingLifecycle, RawSourceOutbox y su política CMS. Conserva rawSharePointRouting.js intacto como resolver puro de rutas, sin I/O ni autorización de escritura.
 - Elimina sidecars en events.js, booking/bookingSaga.js y horario.web.js; las operaciones de negocio siguen persistiendo en sus colecciones originales.
 - Elimina recoverRawSourceOutboxJob, sus imports, endpoints HTTP, WebMethods de métricas/recovery/parity y acciones del panel.
 - Retira el transporte RAW de sharePointGraph.js, conservando el transporte C3 independiente.
-- Añade legacyRawPipelineRetired.contract.test.mjs para impedir regresiones y verificar persistencia nativa.
+- Añade legacyRawPipelineRetired.contract.test.mjs para impedir regresiones y verificar persistencia nativa; restaura rawSharePointRouting.test.mjs como contrato independiente de rutas.
 
 ### 6.3 CMS y evidencia externa
 
@@ -171,7 +171,7 @@ La rama remove-rawsource-outbox-pipeline-20261222:
 | Capa | Estado | Evidencia |
 |---|---|---|
 | Colecciones Wix fuente | Autoridad confirmada por arquitectura | Código de writers de dominio y contratos existentes |
-| Sidecars RAW/Outbox | Retirada integrada en main | PR #1584; contrato offline y CI PR/post-merge SUCCESS |
+| Sidecars RAW/Outbox | Retirada integrada en main | PR #1584; contrato offline y CI PR/post-merge SUCCESS; resolver de rutas preservado |
 | RawSourceOutbox CMS | Eliminada; ausencia verificada | DELETE 200 + GET 404 WDE0025; Count previo 0 |
 | Exportador general Wix→Graph | No implementado/certificado | Falta mapping, cursor/revisión, upload/read-back |
 | C3 Graph fiscal/documental | Separado y conservado | exportCore.js, integrationOutbox.js, sharePointGraph.js |

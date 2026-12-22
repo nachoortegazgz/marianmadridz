@@ -19,6 +19,7 @@ const files = await Promise.all([
   read("../pages/ZONA MARIAN.gn7mx.js"),
   read("exports/sharePointGraph.js"),
   read("../../%23htmlAdmin.txt"),
+  read("exports/rawSharePointRouting.js"),
 ]);
 
 test("LEGACY-RAW-01 RawSourceOutbox and its producer/recovery graph are absent", () => {
@@ -35,6 +36,8 @@ test("LEGACY-RAW-02 scheduled jobs and admin surfaces no longer expose RAW recov
   assert.doesNotMatch(files[9], /getRawSourceOutboxMetrics|runRawSourceRecoveryFromConsole|verifyRawSourceParity/);
   assert.doesNotMatch(files[10], /RAW_METRICS|RAW_PARITY|RAW_RECOVER/);
   assert.doesNotMatch(files[12], /RAW_METRICS|RAW_PARITY|RAW_RECOVER|btnRaw|Fuentes RAW/);
+  assert.match(files[13], /export function resolveRawSourceMonthPath/);
+  assert.doesNotMatch(files[13], /wix-fetch|wix-data|fetch\(|upload|insertItem|Graph|RawSourceOutbox/);
 });
 
 test("LEGACY-RAW-03 native source persistence remains in the business writers", () => {
