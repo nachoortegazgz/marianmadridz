@@ -69,3 +69,19 @@ No se conectó el writer predeterminado: hacerlo ahora podría etiquetar payload
 - No se habilitaron escritores de negocio/fiscales, automatizaciones, jobs, pagos, notificaciones ni remisiones AEAT.
 - No se desplegó ni publicó código.
 - RELEASE permanece **NO-GO**.
+
+
+## Revalidación Wix CMS conectada — 2026-12-22
+
+Lecturas contra el sitio Draft `Marian Madrid Peluquería y Estética` (site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`):
+
+- Get Data Collection: HTTP 200; `RawSourceOutbox`, `NATIVE`, revision `19`, 35 fields, updatedDate `2026-12-13T20:14:41.374Z`.
+- CMS permissions: read/insert/update/remove = ADMIN.
+- `serialized`: TEXT required, encrypted, immutable. `payload`: OBJECT required, unencrypted; current adapter stores a pointer/checksum only.
+- Search Data Items (metadata-only projection, page size 1): HTTP 200, count 0, total 0. No serialized payloads were read and no CMS mutations occurred.
+- No duplicate collection or schema migration is required. The adapter's memoryStore tests remain offline evidence only; Wix Runtime insert/read-back and duplicate-ID concurrency remain unverified.
+- Code inspection on current main: public writer forces `synthetic-qa` and does not inject the Outbox adapter; core returns `RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. Domain producers already call the dispatcher. `data.js` has no RawSourceOutbox-specific hook exports; the relevant insert validation is in `dataAccessPolicy.js` and the DAL.
+- Do not connect the default writer to business producers yet: its forced synthetic label does not prove that incoming payloads are synthetic. First provide a dedicated, authenticated QA fixture path, with no Graph transport, and verify insert/read-back in Wix Runtime.
+
+No writes, collection changes, permissions, secrets, flows, or deployments were performed.
+
