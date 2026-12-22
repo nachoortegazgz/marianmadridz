@@ -193,3 +193,14 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 7. **Runtime/tenant:** cualquier tarea que dependa de Wix Dashboard, aislamiento CMS, permisos, automatizaciones, secretos, Graph app-only o hardware queda bloqueada hasta evidencia/confirmación del operador. No inferirla desde GitHub.
 
 **Regla de cierre por tarea:** diff revisado + test relevante SUCCESS sobre HEAD exacto + dependencias/solapamientos resueltos + evidencia enlazada. Si falta uno, permanece abierta. RELEASE sigue NO-GO.
+
+
+## Ejecución registrada — lote P0 TPV (2026-12-22)
+
+| Tarea | Resultado | Evidencia |
+|---|---|---|
+| P0-01 · Revisión retirada RAW ventas (#1522) | **PASS estático** | Diff elimina solo dispatch RAW posterior a la persistencia; permanecen `TransaccionesTPV` e `insertTpvEvent`. Tests genéricos del dispatcher siguen en `rawSourceDispatch.test.mjs` y `rawSourceDispatchRouting.contract.test.mjs`. Backend quality gates SUCCESS en HEAD `db987a484853717345b42ba5d3fa92e99f55373d`. Review comment #6454748822. |
+| P0-02 · Diagnóstico retirada RAW cierre Z (#1523) | **PASS estático** | El contrato RAW esperaba el sidecar eliminado y la colección histórica incorrecta; permanecen Ticket Z, persistencia de cierre y auditoría. Backend quality gates SUCCESS en HEAD `32fd2661051ab03bad1d732b16d2a2fcdbf123d0`. Review comment #6454751021. |
+| P0-03 · Trazado flujo completo Z | **PASS estático/offline** | Guard staff + identidad, lock de sesión, guards de reembolsos/ventas pendientes, seis medios, segundo conteo, Ticket Z idempotente, movimiento CIERRE, proyección CajaActual, auditoría y respuesta. Contratos en `tpv.z-close-session.regression.test.mjs`; review comment #6454757605. |
+
+**No integrado:** #1522 y #1523 permanecen Open/Draft. No se ha ejecutado Wix Runtime ni E2E; estos PASS no autorizan merge ni release. Siguiente tarea: P0-04, inspección de venta TPV/pagos/ledger y resolución del solapamiento #1522 ↔ #1525 antes de integrar.
