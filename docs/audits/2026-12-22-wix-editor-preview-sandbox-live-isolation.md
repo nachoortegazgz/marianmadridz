@@ -66,7 +66,8 @@ El modo E2E exige confirmación explícita del interruptor Sandbox en CMS Advanc
 
 | Criterio | Resultado |
 |---|---|
-| Site Data Usage distingue contadores LIVE y SANDBOX | **PASS — tenant, lectura consistente** |\n| Interruptor Sandbox actualmente habilitado | **NOT VERIFIED — requiere lectura visual de Advanced Settings** |
+| Site Data Usage distingue contadores LIVE y SANDBOX | **PASS — tenant, lectura consistente** |
+| Interruptor Sandbox actualmente habilitado | **NOT VERIFIED — requiere lectura visual de Advanced Settings** |
 | Las 16 colecciones nativas aparecen en el desglose por entorno | **PASS — tenant** |
 | Preview usa Sandbox para colecciones nativas | **Condicional al interruptor; Runtime de este sitio NOT RUN** |
 | Wix App collections aisladas por Sandbox | **FAIL — Wix confirma que usan LIVE** |
