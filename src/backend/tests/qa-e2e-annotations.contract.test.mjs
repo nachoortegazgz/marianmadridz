@@ -29,8 +29,8 @@ test("QA E2E annotations are an admin-only, PII-free CMS maintenance writer", as
     const writePolicyEnd = config.indexOf("// Estados de proyeccion", writePolicyStart);
     assert.ok(writePolicyStart >= 0 && writePolicyEnd > writePolicyStart);
     assert.doesNotMatch(config.slice(writePolicyStart, writePolicyEnd), /QAE2ESimulaciones/);
-    assert.match(writer, /annotationId\\(testRunId, scenarioId, status\\)/);
-    assert.match(writer, /stableEvidence\\(existing\\?\\.evidenceJson\\)/);
+    assert.match(writer, /annotationId\(testRunId, scenarioId, status\)/);
+    assert.match(writer, /stableEvidence\(existing\?\.evidenceJson\)/);
 });
 
 test("QA E2E annotations accept only fixed metadata and allowlisted scalar evidence", async () => {
