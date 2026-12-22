@@ -35,19 +35,24 @@ test("published TPV target rejects Preview routes and unsafe URL forms", () => {
     }
 });
 
-test("Preview target accepts only the exact Wix External Preview document", () => {
+test("Preview target accepts the exact Wix External Preview document and explicitly marked Test Site routes", () => {
     const preview = validateWixPreviewUrl("https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview");
     assert.equal(preview.origin, "https://nachoortegazgz-marianmadrid.editor.wix.com");
     assert.equal(preview.pathname, "/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53");
     assert.equal(preview.searchParams.get("metaSiteId"), "188bed94-177c-4bc9-a9f0-35080d874f3e");
     assert.equal(preview.searchParams.get("dsOrigin"), "externalPreview");
     assert.equal(preview.searchParams.get("configName"), "externalPreview");
+
+    const testSite = validateWixPreviewUrl("https://www.marianmadrid.es/catalogo?rc=test-site");
+    assert.equal(testSite.origin, "https://www.marianmadrid.es");
+    assert.equal(testSite.pathname, "/catalogo");
+    assert.equal(testSite.searchParams.get("rc"), "test-site");
 });
 
 test("Preview target rejects changed Wix identity, query, origin and unsafe URL forms", () => {
     const rejected = [
         "",
-        "https://www.marianmadrid.es/?rc=test-site",
+
         "https://nachoortegazgz-marianmadrid.editor.wix.com/",
         "https://nachoortegazgz-marianmadrid.editor.wix.com/tpv",
         "https://evil.example/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview",
@@ -66,6 +71,9 @@ test("Preview target rejects changed Wix identity, query, origin and unsafe URL 
 test("TPV runner keeps published and Preview targets explicit and separate", async () => {
     const source = await readFile(runnerUrl, "utf8");
     assert.ok(source.includes('process.env.WIX_TPV_TARGET || "published"'));
+    assert.ok(source.includes("TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"));
+    assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
+    assert.ok(source.includes('tpvUrl.searchParams.set("rc", "test-site")'));
     assert.ok(source.includes('process.env.WIX_RUNTIME_URL || ""'));
     assert.ok(source.includes('process.env.WIX_PREVIEW_URL || ""'));
     assert.ok(source.includes("validatePublishedSiteUrl(baseURL)"));
