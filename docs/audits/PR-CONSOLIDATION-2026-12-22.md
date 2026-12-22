@@ -34,13 +34,21 @@
 
 | PR | Resultado | Commit de merge | Alcance |
 |---|---|---|---|
+| #1532 | MERGED | `4be6defa11a2238537182fba373e4f3c9ca0295b` | Guardas de consentimiento Wix y consistencia fuerte. |
+| #1534 | MERGED | `75304f02ec4059f8e8ea0f1fcc4f9d4969cfb2a4` | Gate pre-cutover, diseño CMS Test/Live, diseño Graph y triage. |
+| #1527 | MERGED | `d64267280ebdd68768075b336411c93cad1db34c` | Borradores legales internos; no publicados/aprobados. |
+| #1520 | MERGED | `bfcfa3771c281ca7595aacfbbca0f0e583277276` | Restricciones Wix Backend Events y Velo packages. |
+| #1521 | MERGED | `d64876efd7fd76530d12b994a7c394ff0c017151` | Registro estático de 1.230 campos CMS. |
+| #1542 | MERGED | `6eee91127b335e50dba03b7541d906e5a15b7abf` | Corrección final de regex CSV y validación laboral pura. |
+| #1548 | MERGED | `d1753ca17565be1333ac575d1aec056728616aeb` | STATE-NOW y AI-CONTEXT, no gate pre-cutover. |
+| #1556 | MERGED | `2252799a715efb2d401a95cf817e9e3a98a7bbda` | Índice Wix-first, checklist PA histórica y backlog documental. |
 | #1552 | MERGED | `beefbfc0d472ce84b1195ec7ae11d32d56939351` | Inventario Pages/Stores y distinción Git frente a Test Site externo. |
 | #1551 | MERGED | `053b6e1c61a1bd8ee320ec67b3c43d39b2b7ad57` | Hoja de ruta de cierre seguro del ecosistema MVP. |
 | #1548 | MERGED | `d1753ca17565be1333ac575d1aec056728616aeb` | STATE-NOW, autoridad Wix-first y gates de release. |
 | #1546 | MERGED | `b6eb116b58ec0da95a4918628ad6be3abcb5b7aa` | Retirada del sidecar RAW no durable de ventas TPV; conserva ledger nativo. |
 | #1553 | MERGED | `e1c9da5e428c2a59f3976a22156d5a73e93d3c02` | Correcciones widgets: dirección, panel dev oculto, listener y etiqueta fija eliminados. |
 | #1547 | MERGED | `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac` | Retirada del sidecar RAW de cierre Z; conserva Ticket Z y auditoría nativa. |
-| #1549 | MERGED | `efce65bf1e1a2c74423d143929d4a9de839c933c` | Consistencia fuerte, paymentIntentId por índice y eliminación de bucket anónimo global. |
+| #1549 | MERGED | `efce65bf1e1a2c74423d143929d4a9de839c933c` | Consistencia fuerte, paymentIntentId por índice; conserva el bucket anónimo compartido fail-closed. |
 | #1540 | MERGED | `edbd18bdf9502f76634d264e39640fe1260b55bb` | UBL 2.1: notas de crédito R1–R5 y validación XSD offline. |
 | #1550 | MERGED | `cbf18f1829906f2e72d61e270d5b1c2643e2f616` | Linaje estático de siete dominios CMS. |
 | #1554 | MERGED | `577f8a3a4b8364145808c95d8c1aea8814159ebe` | GitHub registra PR integrada; diff final de 0 archivos y 0 adiciones/eliminaciones, por lo que no se contabiliza como cambio funcional adicional. |
@@ -133,7 +141,7 @@ No quedan abiertas las PRs de esta secuencia: #1540, #1546, #1547, #1549 y #1553
 | 3 | #1547 (sustituye #1523) | `f8557405c6088807301d075bdc885af10479e776` | `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac` | Backend 198 suites / 1.644 PASS; platform-guards PASS. |
 | 4 | #1549 (sustituye #1525) | `955e48d22e36985ec0117cc4d0bcb0fb8ced8b29` | `efce65bf1e1a2c74423d143929d4a9de839c933c` | Backend 200 suites / 1.651 PASS; platform-guards PASS. |
 
-La secuencia efectiva fue #1522 → #1526 → #1523 → #1525. #1526 era independiente y se integró antes de #1523/#1525; no compartía archivos con esos cambios. No se afirma que se siguiera literalmente el orden solicitado #1522 → #1523 → #1525 → #1526.
+La secuencia efectiva fue #1522 → #1526 → #1523 → #1525. #1525 conserva el bucket anónimo compartido hasta disponer de identidad por cliente fiable. #1526 era independiente y se integró antes de #1523/#1525; no compartía archivos con esos cambios. No se afirma que se siguiera literalmente el orden solicitado #1522 → #1523 → #1525 → #1526.
 
 ## Resultado final
 
