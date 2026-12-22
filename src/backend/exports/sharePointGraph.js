@@ -218,6 +218,20 @@ async function resolveExistingFolder(driveId, folderPath, token, requestFn = gra
     return parentId;
 }
 
+/** Read-only Graph preflight for an existing canonical monthly RAW folder. */
+export async function verifyCanonicalRawSourceFolder({ sourceDomain, occurredAt, timeZone } = {}) {
+    if (timeZone !== "Europe/Madrid") throw fail("C3_GRAPH_TIME_ZONE_INVALID");
+    const folderPath = resolveRawSourceMonthPath({ sourceDomain, occurredAt, timeZone });
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
+        secret(SECRETS.GRAPH_TENANT_ID), secret(SECRETS.GRAPH_CLIENT_ID),
+        secret(SECRETS.GRAPH_CLIENT_SECRET), secret(SECRETS.GRAPH_SITE_ID), secret(SECRETS.GRAPH_DRIVE_ID),
+    ]);
+    assertCanonicalSharePointTarget(siteId, driveId, "C3_GRAPH_NONCANONICAL_TARGET");
+    const token = await acquireSharePointAppToken({ tenantId, clientId, clientSecret });
+    const folderId = await resolveExistingFolder(driveId, folderPath, token);
+    return { folderPath, folderId, readOnly: true };
+}
+
 export async function uploadAndVerifySharePointPackage(artifact) {
     if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
     if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST") {

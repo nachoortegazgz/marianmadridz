@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runSharePointSync } from "backend/exports/sharePointSync";
 import { SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
+import fs from "node:fs";
+import path from "node:path";
 
 function makeDeps(overrides = {}) {
     const rows = new Map();
@@ -33,6 +35,11 @@ function makeDeps(overrides = {}) {
             const all = overrides.pages?.[args.offset] || [];
             return { items: all, hasNext: args.offset === 0 && Boolean(overrides.multiPage) };
         },
+        verifyCanonicalRawSourceFolder: async ({ sourceDomain, occurredAt, timeZone }) => ({
+            folderPath: (await import("backend/exports/rawSharePointRouting")).resolveRawSourceMonthPath({ sourceDomain, occurredAt, timeZone }),
+            folderId: "folder-" + sourceDomain,
+            readOnly: true,
+        }),
         uploadAndVerifyCanonicalArtifact: async (artifact) => {
             uploads.push(artifact);
             if (overrides.uploadError) throw overrides.uploadError;
@@ -113,9 +120,49 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
     assert.deepEqual(Object.keys(called).sort(), ["cursorPaging", "filter", "sort"]);
-    assert.deepEqual(called.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
+    assert.deepEqual(called.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
     assert.equal(called.cursorPaging.limit, 25);
-    assert.equal(typeof called.filter.updatedDate.$gte, "string");
-    assert.equal(typeof called.filter.updatedDate.$lte, "string");
+    assert.equal(typeof called.filter._updatedDate.$gte, "string");
+    assert.equal(typeof called.filter._updatedDate.$lte, "string");
     assert.equal(called.search, undefined);
+});
+
+
+test("F1-T5 dryRun reads source, verifies route and checksum without upload or cursor advance", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{ _id: "readonly-1", _updatedDate: "2026-12-22T11:00:00.000Z" }] },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], dryRun: true, deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(result.synced, 0);
+    assert.equal(result.domains.tpv.status, "READ_ONLY");
+    assert.equal(result.domains.tpv.read, 1);
+    assert.equal(result.domains.tpv.payloadsPreflighted, 1);
+    assert.equal(result.domains.tpv.routesVerified.length, 1);
+    assert.equal(deps._uploads.length, 0, "dryRun must not upload to SharePoint");
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false, "dryRun must not create or advance cursors");
+});
+
+test("F1-T5 dryRun fails closed when the canonical monthly folder is absent", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{ _id: "readonly-missing-folder", _updatedDate: "2026-12-22T11:00:00.000Z" }] },
+        deps: { verifyCanonicalRawSourceFolder: async () => { throw Object.assign(new Error("missing"), { code: "C3_GRAPH_TARGET_FOLDER_NOT_PROVISIONED" }); } },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], dryRun: true, deps });
+    assert.equal(result.status, "FAILED");
+    assert.equal(result.domains.tpv.status, "FAILED_CLOSED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
+});
+
+test("F1-T5 installed @wix/ecom package exposes the documented order SDK methods", async () => {
+    const packageRoot = path.resolve(process.cwd(), "node_modules/@wix/ecom");
+    const packageJsonPath = path.join(packageRoot, "package.json");
+    assert.equal(fs.existsSync(packageJsonPath), true, "@wix/ecom must be installed");
+    const pkg = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
+    assert.equal(pkg.version, "1.0.2539");
+
+    const sdk = await import("@wix/ecom");
+    assert.equal(typeof sdk.orders?.searchOrders, "function");
+    assert.equal(typeof sdk.orderTransactions?.listTransactionsForSingleOrder, "function");
 });
