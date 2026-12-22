@@ -14,7 +14,7 @@
 
 ## Wix y deuda RAW heredada
 - El sitio Wix figura Draft; no hay evidencia E2E Runtime de la capa externa.
-- El código aún conserva call sites RAW en eventos, Booking Saga, TPV y horario; rawSourceWriter.js fuerza synthetic-qa y no inyecta adaptador Outbox. El core devuelve NOT_QUEUED cuando falta reserva Outbox.
+- El código conserva callsites RAW en eventos, Booking Saga, TPV y horario. El wrapper por defecto no inyecta el adaptador atómico requerido; el core devuelve RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED y el dispatcher best-effort absorbe el error. No es captura durable.
 - crons.js conserva recoverRawSourceOutboxJob y jobs.config declara cada dos horas. Eso prueba configuración en código, no ejecución en sitio publicado.
 - No inyectar adaptador ni reactivar cron. Retirar dispatcher/outbox/cron heredado en PR de código separada, con grafo de consumidores, tests y conservación. No borrar sharePointGraph.js completo ni funciones C3.
 - STATE-NOW informa siete automatizaciones Wix preinstaladas ACTIVE; inspeccionar trigger/acciones/destinatarios/conexiones y contener efectos antes de cualquier QA write en Wix Apps.
