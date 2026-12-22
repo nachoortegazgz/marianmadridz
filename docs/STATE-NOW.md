@@ -1,16 +1,47 @@
 # STATE-NOW — estado consolidado
 
-**Última reconciliación:** 2026-12-22 17:43 UTC+1. **Fuente:** GitHub main, PR y workflows del SHA exacto. Este bloque es la única fotografía vigente; el contenido posterior bajo «Evidencia histórica» conserva trazabilidad, no estado live.
+**Última reconciliación:** 2026-12-22 21:40 UTC+1. **Fuentes:** GitHub main, checks del SHA, Wix Bookings/CMS REST y Microsoft 365. Esta sección es la fotografía vigente; el contenido histórico que sigue no acredita estado actual.
 
 ## GitHub y CI
 
-- **main HEAD:** `dd8991cc3b773d261da623c5aec02bf79e27cf2d` (PR #1603, sobre main `fade7072c94b56a203f89fb35af965f1c08df93a`).
-- **PR #1600 — consolidación documental:** MERGED (squash) en d8282f6ffc4a4a540ad2c07a3a0c05666d5474ab; head validado bdc208eafc909db9b4073069d5d688f60110c87d. Documentation quality run 51105627701 y Backend offline run 51105627593: SUCCESS.
-- **PR #1601 — Test Site read-only URL:** MERGED (squash) en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3; head validado 3e5b04bb902dfad07bfcfc2237d6827cab3ad1d3. Backend offline run 51106238976 y Wix platform guards run 51106238930: SUCCESS.
-- **PR #1603 — Bookings read-only discovery:** MERGED (squash) en `dd8991cc3b773d261da623c5aec02bf79e27cf2d`; head validado `5fa1d05e55c6e3c02ac561c68c687326c433faa5`. Backend offline PR run `51107696781`: SUCCESS.
-- **CI post-merge de main HEAD `dd8991cc…`:** Backend offline run `51108115373`: SUCCESS. Documentation quality no forma parte del gate de código; no hay afirmación de Runtime Wix.
-- **PR abiertas en el corte:** #1604 (reconciliación Runtime) y #1605 (fricción E2E/LIVE CMS), ambas sin merge. PR #1598 quedó cerrada sin merge y fue supersedida por la consolidación documental #1600.
-- El HEAD anterior `fade7072…` ya no es main; no reutilizarlo como estado vigente.
+- **main HEAD:** `4bfc8de067abba4871cf8e2715b6af78f9b1aeb1`.
+- **PR #1606:** MERGED (squash) en `5c60b9fedf0140b82795a0d9dc4df3da3288c20d`; `platform-guards` SUCCESS. Backend offline post-merge run `51163093815` terminó SUCCESS antes de esta reconciliación.
+- **PR #1609:** abierta; timeout del frontend de calendario, no dependencia del writer QA.
+- **PR abiertas en el último sondeo:** #1609. La rama `feat/qa-e2e-live-annotations-20261222` contiene cambios QA aún no integrados.
+- **CI del main HEAD `4bfc8de...`:** Backend offline run `51163350552` SUCCESS y Wix platform guards run `51163350748` SUCCESS.
+- **PR #1607:** cerrada sin merge; no considerar su cambio integrado.
+
+## Runtime Bookings — reserva sintética autorizada
+
+- Contacto designado verificado por coincidencia exacta en Wix CRM; los datos personales no se replican en documentación.
+- Reserva Wix Bookings creada como `demo=true`, `CONFIRMED`, `NOT_PAID`, pago `OFFLINE`; 23/12/2026 09:00–09:20 Europe/Madrid, servicio Barba Perfecta: Arreglo y Perfilado.
+- Wix aceptó la confirmación y devolvió revisión 3. Se solicitó notificación nativa por EMAIL; la API no acredita entrega efectiva. SMS/reminder desactivados y no hubo cobro.
+- La cancelación de limpieza fue rechazada por `BOOKING_POLICY_VIOLATION`; no se forzó `ignoreCancellationPolicy`. El hueco puede seguir ocupado y la reserva debe revisarse en Wix.
+- Read-back de `CitasF2` por bookingId y lectura de los últimos registros devolvieron cero elementos. `ControlOperativo` no mostró marcador `WEBHOOK_EVENT` asociado en el corte. Webhook/proyección nativa: NOT VERIFIED / FAIL.
+- No declarar Runtime E2E de reservas PASS.
+
+## CMS QA LIVE
+
+- Colección `QAE2ESimulaciones` provisionada como `NATIVE` en Wix CMS LIVE el 22/12/2026.
+- Read-back confirmó 11 campos: `testRunId`, `qaMarker`, `scenarioId`, `status`, `recordNature`, `environment`, `commitSha`, `traceId`, `schemaVersion`, `createdAt`, `evidenceJson`.
+- Permisos de colección: read/insert/update/remove = `ADMIN`; permisos por elemento: itemRead/itemInsert/itemUpdate/itemRemove = `PRIVILEGED`.
+- El inventario Wix devolvió un plugin `EDITABLE_PAGE_LINK` generado por la plataforma. No se ha configurado consumidor ni automatización QA.
+- No se ha insertado aún ninguna anotación: el writer backend está en la rama QA, pendiente de CI/PR, despliegue Wix y read-back Runtime. No afirmar que la anotación está completada.
+- La colección no se añadió al allowlist de escrituras operativas; solo se habilitó para mantenimiento administrativo Draft mediante DAL.
+
+## SharePoint / biblioteca canónica
+
+- No se escribió ni se creó carpeta/archivo.
+- La resolución de sitio del conector M365 devolvió un Site ID distinto al Site ID/drive canónicos declarados en el repositorio. La identidad de biblioteca no quedó reconciliada; upload/read-back bloqueados.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no ejecutar writers, cron, Power Automate ni sincronización.
+
+## Gates preservados
+
+- `QA_RECORD_MARKERS_ENABLED=false`.
+- `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false` global; la notificación de esta reserva se solicitó explícitamente en la llamada individual.
+- Sin cobros/capturas, sin TPV, sin ventas, movimientos, devoluciones ni cierres Z.
+- Sin AEAT/SIF/Veri*Factu, sin remisiones fiscales, sin automatizaciones externas.
+- `RELEASE: NO-GO`.
 
 ## F1-T5 — estado real
 
