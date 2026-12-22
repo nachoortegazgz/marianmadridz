@@ -8,12 +8,12 @@ SECURITY: Backend only. Never return secret values through public web methods.
 */
 
 import { secrets } from "wix-secrets-backend.v2";
-import { auth } from "@wix/essentials";
+import { elevate } from "wix-auth";
 import { isValidNifOrEuVat } from "backend/validation";
 import { SECRETS } from "backend/mmSecrets";
 import { SDK_CONFIG } from "backend/internalConfig";
 
-const elevatedGetSecretValue = auth.elevate(secrets.getSecretValue);
+const elevatedGetSecretValue = elevate(secrets.getSecretValue);
 
 function _secretError(code, cause = null) {
     const error = new Error(code);
