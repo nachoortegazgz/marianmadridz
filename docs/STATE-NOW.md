@@ -7,7 +7,7 @@
 - **main HEAD:** `4bfc8de067abba4871cf8e2715b6af78f9b1aeb1`.
 - **PR #1606:** MERGED (squash) en `5c60b9fedf0140b82795a0d9dc4df3da3288c20d`; `platform-guards` SUCCESS. Backend offline post-merge run `51163093815` terminó SUCCESS antes de esta reconciliación.
 - **PR #1609:** abierta; timeout del frontend de calendario, no dependencia del writer QA.
-- **PR abiertas en el último sondeo:** #1609 y #1610. PR #1610 (`feat/qa-e2e-live-annotations-20261222`) propone el writer de anotaciones QA; head actual `b8216aaa530a1f59558c02f3ccb96a0310dda3b0`.
+- **PR abiertas en el último sondeo:** #1609 y #1610. PR #1610 (`feat/qa-e2e-live-annotations-20261222`) propone el writer de anotaciones QA; `platform-guards` SUCCESS en el head consultado y Backend offline/Documentation quality en cola para la última actualización.
 - **CI del main HEAD `4bfc8de...`:** Backend offline run `51163350552` SUCCESS y Wix platform guards run `51163350748` SUCCESS.
 - **PR #1607:** cerrada sin merge; no considerar su cambio integrado.
 
