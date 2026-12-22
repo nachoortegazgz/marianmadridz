@@ -151,17 +151,17 @@ test("CLOCK-09 daily state machine rejects invalid transitions and unsorted even
   assert.throws(() => summarizeClockingDay([event("CLOCK_OUT", "2026-12-22T09:00:00Z"), event("CLOCK_IN", "2026-12-22T08:00:00Z")], { workerId: "staff-001", businessDateMadrid: "2026-12-22" }), { code: "CLOCKING_EVENT_ORDER_INVALID" });
 });
 
-test("CLOCK-10 daily net minutes account for Madrid DST offsets", () => {
-  const events = (start, pauseStart, pauseEnd, end) => [
+test("CLOCK-10 daily summary handles 23-hour and 25-hour Madrid DST days", () => {
+  const day = (date, start, pauseStart, pauseEnd, end) => summarizeClockingDay([
     { workerId: "staff-001", type: "CLOCK_IN", timestamp: start },
     { workerId: "staff-001", type: "PAUSE_START", timestamp: pauseStart },
     { workerId: "staff-001", type: "PAUSE_END", timestamp: pauseEnd },
     { workerId: "staff-001", type: "CLOCK_OUT", timestamp: end },
-  ];
-  const spring = summarizeClockingDay(events("2026-03-29T00:00:00Z", "2026-03-29T01:00:00Z", "2026-03-29T01:30:00Z", "2026-03-29T21:00:00Z"), { workerId: "staff-001", businessDateMadrid: "2026-03-29" });
-  const autumn = summarizeClockingDay(events("2026-10-24T22:00:00Z", "2026-10-25T01:00:00Z", "2026-10-25T01:30:00Z", "2026-10-25T22:00:00Z"), { workerId: "staff-001", businessDateMadrid: "2026-10-25" });
-  assert.equal(spring.netWorkedMinutes, 1230);
-  assert.equal(autumn.netWorkedMinutes, 1410);
+  ], { workerId: "staff-001", businessDateMadrid: date });
+  const spring = day("2026-03-29", "2026-03-28T23:00:00Z", "2026-03-29T10:00:00Z", "2026-03-29T10:30:00Z", "2026-03-29T22:00:00Z");
+  const autumn = day("2026-10-25", "2026-10-24T22:00:00Z", "2026-10-25T10:00:00Z", "2026-10-25T10:30:00Z", "2026-10-25T23:00:00Z");
+  assert.equal(spring.netWorkedMinutes, 1350);
+  assert.equal(autumn.netWorkedMinutes, 1470);
 });
 
 test("CLOCK-11 CSV neutralizes formula-leading free text", () => {
