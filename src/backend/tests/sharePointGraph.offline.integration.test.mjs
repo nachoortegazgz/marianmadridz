@@ -1,6 +1,8 @@
 import test, { after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 await import("./loader.mjs");
 const {
@@ -335,3 +337,16 @@ test("canonical RAW upload fails closed on checksum mismatch, invalid filename, 
     });
 });
 
+
+
+test("both SharePoint upload entrypoints use one shared PUT and read-back verifier", () => {
+    const source = readFileSync(resolve(process.cwd(), "src/backend/exports/sharePointGraph.js"), "utf8");
+    const helperStart = source.indexOf("async function _putAndVerifyGraphFile(");
+    const packageStart = source.indexOf("export async function uploadAndVerifySharePointPackage(");
+    const canonicalStart = source.indexOf("export async function uploadAndVerifyCanonicalArtifact(");
+    assert.notEqual(helperStart, -1, "shared verifier must exist");
+    assert.ok(packageStart > helperStart && canonicalStart > packageStart, "public upload entrypoints retain their order");
+    assert.match(source.slice(packageStart, canonicalStart), /await _putAndVerifyGraphFile\(/);
+    assert.match(source.slice(canonicalStart), /await _putAndVerifyGraphFile\(/);
+    assert.equal((source.match(/async function _putAndVerifyGraphFile\(/g) || []).length, 1);
+});
