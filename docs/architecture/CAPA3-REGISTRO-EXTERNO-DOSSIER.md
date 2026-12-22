@@ -1,4 +1,4 @@
-> **AVISO DE LEGADO — 2026-12-17:** este dossier conserva el análisis histórico de la Capa 3 y de paquetes/derivados. Sus referencias PA-01..PA-07 no constituyen el catálogo de flujos RAW y no deben implementarse con esos IDs. El catálogo único vigente para la capa externa es PA-01..PA-05 según [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md, sección 12](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). Wix backend/Graph es el único writer de archivos RAW; Power Automate solo observa, concilia y registra control técnico. No ejecutar instrucciones históricas de transporte o QA contenidas en este dossier.
+> **ARCHIVO HISTÓRICO SUPERSEDIDO — 2026-12-22. NO IMPLEMENTAR.** Este dossier conserva el análisis antiguo de Capa 3, PA-01..PA-07 y paquetes/derivados. Sus referencias PA-01..PA-07 y la guía de transporte RAW quedan retiradas. Prevalecen el contrato Wix–SharePoint 2026-12-22 y el playbook vigente: backend Wix/Graph writer único; Power Automate solo observación, alertas y conciliación; sin segundo ledger RAW/outbox. No ejecutar instrucciones históricas de transporte o QA.
 
 ---
 
