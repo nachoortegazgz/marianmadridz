@@ -111,7 +111,7 @@ node .\scripts\playwright-auth.mjs login --profile tpv-staff --url $TestUrl --mo
 node .\scripts\playwright-auth.mjs login --profile tpv-nonstaff --url $TestUrl --module-root $env:PLAYWRIGHT_MODULE_ROOT --auth-dir $authDir
 ```
 
-Verifica en Wix, fuera del runner, las identidades: perfil Staff conectado a Bookings Staff con rol ADMIN; perfil QA-001 es Member activo y no tiene Bookings Staff conectado. El runner no puede distinguir por sí solo un Member no-staff de una sesión anónima.
+Verifica en Wix, fuera del runner, las identidades: perfil Staff con rol Wix `ROL MIEMBROS STAFF`; perfil propietario con `ROL MIEMBROS PROPIETARIO` o Wix Admin; perfil QA-001 es Member activo sin roles TPV. El runner no puede distinguir por sí solo un Member sin rol TPV de una sesión anónima.
 
 ## 4. Validar y subir storage states a GitHub Actions
 
