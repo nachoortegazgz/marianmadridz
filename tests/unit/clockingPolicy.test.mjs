@@ -3,7 +3,8 @@ import { test } from "node:test";
 import {
   appendClockingCorrection,
   exportClockingReport,
-  validateClockingRecord,\n  summarizeClockingDay,
+  validateClockingRecord,
+  summarizeClockingDay,
 } from "backend/labor/clockingPolicy";
 
 const base = {
