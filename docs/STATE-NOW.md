@@ -9,7 +9,7 @@
 - [Arquitectura técnica Wix → Microsoft 365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y [registro de 1.230 campos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json) están presentes en main en el corte indicado.
 - Decisión de diseño: Wix conserva los hechos; SharePoint custodia artefactos/documentos derivados; backend Wix + Microsoft Graph v1.0 es el único writer operativo; Power Automate se limita a observación, alertas y conciliación auxiliar.
 - El inventario CMS utilizado es el snapshot 2026-12-17: 45 colecciones, 16 NATIVE, 29 WIX_APP, 1.230 campos. No se volvió a leer hoy el esquema completo live.
-- El registro asigna raíces/libros/hojas candidatos, pero 0 columnas legales están aprobadas. Productores/consumidores y subesquemas requieren trazabilidad adicional.
+- El registro asigna raíces/libros/hojas candidatos, pero 0 columnas legales están aprobadas. La actualización de linaje v1.1 añade productor/consumidor y referencias estáticas a los 481 campos de siete colecciones críticas: 357 con referencias literales, 124 sin coincidencia y 749 campos aún no inspeccionados. Total 9.758 referencias heurísticas; no son prueba AST/Runtime. 18 módulos críticos de la baseline 767b736 fueron comparados con main y son byte-idénticos.
 - La Excel Workbook API de Graph no es el writer app-only objetivo: los métodos revisados `createSession` y `workbookApplication` no admiten Application permissions. Se requiere generar XLSX en backend con librería compatible con Velo y subir binario mediante Drive API; spike pendiente.
 
 ## Brecha entre diseño y código
@@ -21,11 +21,20 @@ SharePoint: la última evidencia documental disponible describe la biblioteca ca
 ## Ejecución y checks
 
 - Excepción de proceso: al crear los dos documentos de arquitectura/registro se omitió el parámetro de rama en la llamada de creación, por lo que ambos archivos se confirmaron directamente en main. No se modificó código funcional ni ningún tenant. Se registra explícitamente la excepción; la navegación/precedencia se está formalizando mediante PR #1515 y en adelante todas las escrituras serán en ramas PR.
-- PR #1515: documentación de índice/README, Draft; SHA de rama `7fc3dc37c3c57bd1294b5dbbe86da9a0393d7f28`. Documentation quality y Backend offline quality estaban en cola en la última lectura; no declarar PASS.
-- PR #1512, #1513 y #1514 continúan abiertas/Draft en la última lectura. Sus estados deben comprobarse de nuevo antes de cualquier integración.
+- PR #1515 (índice/README/AI-CONTEXT/STATE-NOW): HEAD `ad4a322ee01da7165632b7bdb7659be798d6b08d`; Documentation quality y Backend offline quality SUCCESS.
+- PR #1516 (PROJECT-CANON, plan MVP y runbooks activos): HEAD `8bd9b74c5a26fa37dae0d7654992f803da875e3b`; ambos workflows SUCCESS.
+- PR #1517 (retirada de arquitectura RAW/PA heredada y contrato test): HEAD `61c6affd9129f03f73854bb3a9976ad0092035db`; Documentation quality SUCCESS; Backend offline en curso en última lectura.
+- PR #1518 (guías operativas y trazabilidad): HEAD `050481c12ddc4da6f1edd458a1174e45a601b187`; ambos workflows SUCCESS.
+- PR #1519 (flows PA RAW heredados y tests): HEAD `1fdd7a1b14c8105ec4c1a286d1adf7b80ce989e8`; Documentation quality SUCCESS; Backend offline en curso en última lectura.
+- PR #1520 (restricciones Wix backend events/npm): HEAD `588d1214e9a9cf5a64b462e548dc19d4bc24b6ba`; ambos workflows SUCCESS.
+- PR #1521 (registro canónico 1.230 campos + linaje): HEAD `7ebd15460f87948a4388d4f5bdedf247339b4cc3`; Backend offline SUCCESS; no se ha observado aún un Documentation quality run para ese SHA.
+- PR #1513 (informe estático de siete dominios; registro duplicado retirado): HEAD `7b05bd0077a2aa4361fc708c6b71c65c74fc2f32`; Documentation quality y Backend offline SUCCESS.
+- PR #1522 (TPV: retirada del dispatch RAW no durable): HEAD `90811dd77d5dfa4e2f2aa5129044f9166e31eea9`; Backend offline estaba en cola.
+- PR #1512 y #1514 siguen abiertas/Draft en la última lectura; revisar su solapamiento antes de cualquier merge.
+- Todas las PR anteriores están sin merge; checks PASS solo acreditan el SHA exacto y los workflows indicados.
 - No se ejecutó Wix Runtime, SharePoint app-only, Power Automate tenant, E2E, publicación, pagos, notificaciones ni remisión AEAT en esta tarea.
 
-**Siguiente prioridad:** micro-PRs para retirar del índice operativo las especificaciones RAW/PA writer anteriores y marcarlas como supersedidas; después completar linaje campo-a-campo de los siete dominios críticos y subesquemas, diseñar el contrato de `RegistroIntegracion`, y retirar los callsites RAW en PRs independientes. No habilitar escrituras externas ni jobs.
+**Siguiente prioridad:** completar los checks pendientes de PR #1517/#1519/#1522; revisar el mapping y el linaje de los subesquemas `lineas`, `paymentSelection`, `desgloseDetallado`, `contactDetails` y jornada; cerrar el contrato de `RegistroIntegracion` y comenzar la retirada de callsites RAW por dominio. No habilitar escrituras externas ni jobs.
 ---
 
 # STATE-NOW — estado operativo
