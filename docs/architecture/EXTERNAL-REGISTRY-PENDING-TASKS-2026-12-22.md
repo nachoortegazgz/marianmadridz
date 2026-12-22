@@ -296,3 +296,10 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 
 - PR #1523 marcada Ready for review; mergeable=true, Backend quality gates SUCCESS sobre HEAD `32fd2661051ab03bad1d732b16d2a2fcdbf123d0`.
 - Descripción actualizada para reflejar exactamente el estado: revisión estática/offline PASS; Wix Test Site E2E read-only/write NOT RUN. **No fusionar** hasta ejecutar E2E requerido o documentar un bloqueo real del entorno. No se ha disparado ni ejecutado un workflow Runtime desde las herramientas disponibles.
+
+
+### Gate Runtime — capacidad de ejecución comprobada (2026-12-22)
+
+- Los workflows de Preview existentes son manuales (`workflow_dispatch`): `wix-booking-preview-readonly-runtime.yml`, `wix-booking-preview-authenticated-readonly-runtime.yml`, `wix-preview-readonly-battery.yml` y `wix-preview-sandbox-tpv.yml`.
+- La integración GitHub disponible en esta sesión permite consultar runs/checks y modificar PR/archivos, pero no expone una acción de `workflow_dispatch`. Por tanto, no se puede afirmar ni ejecutar aquí un Wix Preview E2E; queda pendiente de lanzamiento desde GitHub Actions por el operador.
+- Primero lanzar los dos workflows de Bookings read-only; para TPV lanzar `wix-preview-sandbox-tpv.yml` con `execution_mode=read-only`. No lanzar `e2e`/`sandbox-write` hasta que el operador confirme el estado del toggle CMS Sandbox, colecciones Wix App LIVE, caja reservada, automatizaciones y notificaciones restringidas a QA, y ausencia de efectos externos.
