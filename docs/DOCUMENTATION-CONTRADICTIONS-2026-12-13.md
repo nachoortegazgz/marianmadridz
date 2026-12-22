@@ -1,3 +1,5 @@
+> **SNAPSHOT HISTÓRICO — 2026-12-13.** Este registro no incluye las decisiones y evidencias del 2026-12-22. Para la arquitectura externa vigente consultar el contrato Wix→SharePoint y el addendum de auditoría en STATE-NOW; no ejecutar las recomendaciones RAW/PA antiguas sin reconciliación.
+
 # Registro de contradicciones documentales — 2026-12-13
 
 > **Corte histórico:** registro de contradicciones elaborado contra el SHA base indicado. Revalidar cada punto contra main antes de usarlo como instrucción; las decisiones y el estado actual prevalecen sobre este registro.
