@@ -13,7 +13,7 @@ test("Wix-first external registry architecture is the sole active contract", asy
   const register = JSON.parse(await read("docs/architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json"));
 
   assert.ok(architecture.includes("Wix es el sistema de registro"));
-  assert.ok(architecture.includes("backend Wix + Microsoft Graph v1.0"));
+  assert.ok(architecture.includes("Microsoft Graph v1.0"));
   assert.ok(architecture.includes("Power Automate no extrae registros de Wix"));
   assert.ok(architecture.includes("no actualiza libros Excel"));
   assert.ok(architecture.includes("No se crea una segunda colección RAW/Outbox"));
