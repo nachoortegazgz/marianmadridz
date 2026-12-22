@@ -371,7 +371,7 @@ Regla obligatoria: environment=QA, qa=true, exportEligible=false y concept o ref
 - LO 3/2018: https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673
 - RD 1007/2023: https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840
 - Orden HAC/1177/2024: https://www.boe.es/eli/es/o/2024/10/17/hac1177
-- RDL 43/2026: https://www.boe.es/eli/es/rdl/2026/11/24/43
+- RDL 43/2026: https://www.boe.es/eli/es/rdl/2026/11/24/43 (LIVA nuevo capítulo XII arts. 163 novovicies–163 duotricies; LIRPF pagos fraccionados y estimación directa).
 - LIVA consolidada, capítulo XII arts. 163 novovicies y siguientes: https://www.boe.es/eli/es/l/1992/12/28/37/con
 - AEAT, medidas del RDL 43/2026 (incluye nuevo régimen especial de declaración anual IVA para elegibles hasta 85.000 EUR): https://sede.agenciatributaria.gob.es/Sede/todas-noticias/2026/noviembre/25/medidas-tributarias-introducidas-real-decreto-432026.html
 - AEAT obligaciones registrales IRPF: https://sede.agenciatributaria.gob.es/Sede/empresarios-individuales-profesionales/contribuyentes-modulos/obligaciones-contables-registrales-facturacion.html
