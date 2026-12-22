@@ -51,7 +51,7 @@ test("frontend pages and public assets do not access Wix Data directly", () => {
     for (const file of walk(directory)) {
       if (!/\.(?:js|mjs|cjs|ts|tsx|jsx)$/.test(file)) continue;
       const text = readFileSync(file, "utf8");
-      const importsWixData = /\b(?:from\s*|import\s*\(|require\s*\()\s*["'](?:wix-data|@wix\/data)["']/.test(text);
+      const importsWixData = /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["'](?:wix-data|@wix\/data)["']/.test(text);
       const callsWixDataDirectly = /\b(?:wixData|wixdata)\s*\.\s*(?:query|insert|update|remove|save|count|bulkInsert|bulkUpdate|bulkRemove|truncate)\s*\(/.test(text);
       if (importsWixData || callsWixDataDirectly) {
         violations.push(path.relative(root, file).replaceAll(path.sep, "/"));
