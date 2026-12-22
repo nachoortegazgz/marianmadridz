@@ -80,7 +80,7 @@ Se cerraron conservando la trazabilidad y añadiendo el motivo en el cuerpo de c
 
 ## PRs que permanecen abiertas
 
-No quedan abiertas las PRs de esta secuencia: #1540, #1546, #1547, #1549 y #1553 están MERGED. Las PRs antiguas #1522, #1523, #1525, #1526 y #1531 se cerraron por sustitución; #1529 se sustituyó por #1552.
+PR #1561 es la única PR abierta en este corte y contiene esta reconciliación documental. Las PRs funcionales #1540, #1546, #1547, #1549 y #1553 están MERGED. Las PRs antiguas #1522, #1523, #1525, #1526 y #1531 se cerraron por sustitución; #1529 se sustituyó por #1552.
 
 ## Resultado técnico consolidado
 
