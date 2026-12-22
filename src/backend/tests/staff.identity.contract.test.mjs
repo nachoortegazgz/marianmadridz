@@ -202,63 +202,23 @@ test('SECURITY-STAFF-GUARD-01 returns traceable UNAUTHORIZED and FORBIDDEN outco
   }
 });
 
-test('SECURITY-TPV-STAFF-01 MEMBER TPV guard binds token subject to current Bookings Staff member', async () => {
+test('SECURITY-TPV-STAFF-01 MEMBER TPV guard uses native Wix member roles without Bookings lookup', async () => {
   const security = await import('../security.js');
-  const { STAFF } = await import('../internalConfig.js');
   const memberId = '21212121-2121-4121-8121-212121212121';
-  const contactId = '22222222-2222-4222-8222-222222222222';
-  const resourceId = STAFF.IDS[0];
-  const calls = [];
-  mocks.members._current = { _id: memberId, contactId };
   mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
+  mocks.members._roles = [{ title: 'ROL MIEMBROS STAFF' }];
   staff.invalidateStaffCache();
-  mocks.sdk['bookings::staffMembers'] = {
-    queryStaffMembers: async (query = {}) => {
-      calls.push({ query });
-      const requested = query?.filter?.resourceId?.$eq || '';
-      const row = {
-        _id: '23232323-2323-4323-8323-232323232323',
-        resourceId,
-        name: 'Marian',
-        serviceProvider: false,
-        associatedWixIdentity: {
-          identificationData: { memberId, contactId },
-          connection: { status: 'CONNECTED' },
-        },
-      };
-      return {
-        staffMembers: !requested || requested === resourceId ? [row] : [],
-        pagingMetadata: { hasNext: false, cursors: {} },
-      };
-    },
-  };
   try {
     const access = await security.getTpvStaffCollaboratorAccessContext('tpv-member-access');
     assert.equal(access.identityType, 'MEMBER');
-    assert.equal(access.memberId, memberId);
+    assert.equal(access.subjectId, memberId);
     assert.equal(access.authorized, true);
-    assert.deepEqual(calls[0].query.filter, {
-      'associatedWixIdentity.identificationData.contactId': { $eq: contactId },
-      serviceProvider: { $exists: true },
-    });
+    assert.deepEqual(access.roles, ['ROL MIEMBROS STAFF']);
     await security.requireTpvStaffCollaboratorAccess('tpv-member-staff');
-    await security.requireTpvMarianManager('tpv-member-manager');
-
-    mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: '24242424-2424-4424-8424-242424242424', siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
-    await assert.rejects(
-      security.requireTpvStaffCollaboratorAccess('tpv-member-token-mismatch'),
-      (error) => error.code === 'FORBIDDEN' && error.traceId === 'tpv-member-token-mismatch'
-    );
-
-    mocks.auth._tokenInfo = { active: true, subjectType: 'VISITOR', subjectId: '25252525-2525-4525-8525-252525252525', siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
-    await assert.rejects(
-      security.requireTpvStaffCollaboratorAccess('tpv-visitor-denied'),
-      (error) => error.code === 'UNAUTHORIZED' && error.traceId === 'tpv-visitor-denied'
-    );
+    await assert.rejects(security.requireTpvMarianManager('tpv-member-manager'), { code: 'ACCESS_DENIED' });
   } finally {
-    mocks.members._current = null;
+    mocks.members._roles = [];
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
-    delete mocks.sdk['bookings::staffMembers'];
     staff.invalidateStaffCache();
   }
 });
@@ -303,51 +263,26 @@ test('SECURITY-TPV-STAFF-02 duplicate Bookings MEMBER mappings fail closed', asy
   }
 });
 
-test('SECURITY-STAFF-GUARD-02 USER collaborator is authorized by connected Bookings wixUserId and manager role', async () => {
+test('SECURITY-STAFF-GUARD-02 Wix Admin collaborator is authorized through native Admin role', async () => {
   const security = await import('../security.js');
-  const { STAFF } = await import('../internalConfig.js');
   const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-  const contactId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  const resourceId = STAFF.IDS[0];
-
-  staff.invalidateStaffCache();
   mocks.members._current = null;
+  mocks.members._roles = [{ title: 'Admin' }];
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
-  mocks.sdk['bookings::staffMembers'] = {
-    queryStaffMembers: async (query = {}) => {
-      const requested = query?.filter?.resourceId?.$eq || '';
-      const row = {
-        _id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-        resourceId,
-        name: 'Marian',
-        serviceProvider: false,
-        resource: {},
-        associatedWixIdentity: {
-          identificationData: { contactId, wixUserId: userId },
-          connection: { status: 'CONNECTED' },
-        },
-      };
-      return {
-        staffMembers: !requested || requested === resourceId ? [row] : [],
-        pagingMetadata: { hasNext: false, cursors: {} },
-      };
-    },
-  };
 
   try {
-    const access = await security.getTpvStaffCollaboratorAccessContext('guard-user-manager');
+    const access = await security.getTpvStaffCollaboratorAccessContext('guard-user-admin');
     assert.equal(access.authenticated, true);
     assert.equal(access.authorized, true);
     assert.equal(access.identityType, 'USER');
-    assert.equal(access.wixUserId, userId);
-    assert.equal(access.roleWebsite, 'ADMIN');
+    assert.equal(access.subjectId, userId);
+    assert.equal(access.isOwner, true);
     await security.requireTpvStaffCollaboratorAccess('guard-user-staff');
     await security.requireTpvMarianManager('guard-user-manager');
   } finally {
     mocks.members._current = null;
+    mocks.members._roles = [];
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
-    delete mocks.sdk['bookings::staffMembers'];
-    staff.invalidateStaffCache();
   }
 });
 
@@ -390,81 +325,47 @@ test('SECURITY-STAFF-GUARD-03 duplicate Bookings mappings for one Wix USER fail 
   }
 });
 
-test('SECURITY-STAFF-GUARD-04 USER stylist is staff-authorized but cannot execute manager-only operations', async () => {
+test('SECURITY-STAFF-GUARD-04 Wix STAFF member is authorized but cannot execute owner-only operations', async () => {
   const security = await import('../security.js');
-  const { STAFF } = await import('../internalConfig.js');
-  const userId = '17171717-1717-4171-8171-171717171717';
-  const resourceId = STAFF.IDS[1];
+  const memberId = '17171717-1717-4171-8171-171717171717';
   mocks.members._current = null;
-  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
-  staff.invalidateStaffCache();
-  mocks.sdk['bookings::staffMembers'] = {
-    queryStaffMembers: async (query = {}) => {
-      const requested = query?.filter?.resourceId?.$eq || '';
-      const row = {
-        _id: '18181818-1818-4181-8181-181818181818',
-        resourceId,
-        name: 'Stylist',
-        serviceProvider: true,
-        associatedWixIdentity: {
-          identificationData: { wixUserId: userId },
-          connection: { status: 'CONNECTED' },
-        },
-      };
-      return {
-        staffMembers: !requested || requested === resourceId ? [row] : [],
-        pagingMetadata: { hasNext: false, cursors: {} },
-      };
-    },
-  };
+  mocks.members._roles = [{ title: 'ROL MIEMBROS STAFF' }];
+  mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
   try {
-    const access = await security.requireTpvStaffCollaboratorAccess('user-stylist-access');
-    assert.equal(access.identityType, 'USER');
-    assert.equal(access.roleWebsite, 'ESTILISTA');
+    const access = await security.requireTpvStaffCollaboratorAccess('member-staff-access');
+    assert.equal(access.identityType, 'MEMBER');
+    assert.equal(access.authorized, true);
+    assert.equal(access.isOwner, false);
     await assert.rejects(
-      security.requireTpvMarianManager('user-stylist-manager'),
+      security.requireTpvMarianManager('member-staff-manager'),
       { code: 'ACCESS_DENIED' }
     );
   } finally {
     mocks.members._current = null;
+    mocks.members._roles = [];
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
-    delete mocks.sdk['bookings::staffMembers'];
-    staff.invalidateStaffCache();
   }
 });
 
-test('SECURITY-STAFF-GUARD-05 USER without a connected Staff mapping is forbidden', async () => {
+test('SECURITY-STAFF-GUARD-05 member without a TPV Wix role is forbidden', async () => {
   const security = await import('../security.js');
-  const userId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const memberId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   mocks.members._current = null;
-  mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
-  staff.invalidateStaffCache();
-  mocks.sdk['bookings::staffMembers'] = {
-    queryStaffMembers: async () => ({
-      staffMembers: [{
-        _id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
-        resourceId: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
-        name: 'Unlinked',
-         serviceProvider: true,
-        associatedWixIdentity: {
-          identificationData: { wixUserId: '11111111-1111-4111-8111-111111111111' },
-          connection: { status: 'CONNECTED' },
-        },
-      }],
-      pagingMetadata: { hasNext: false, cursors: {} },
-    }),
-  };
+  mocks.members._roles = [{ title: 'CLIENTE' }];
+  mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: memberId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
   try {
     await assert.rejects(
-      security.requireTpvStaffCollaboratorAccess('guard-user-forbidden'),
-      (error) => error.code === 'FORBIDDEN' && error.traceId === 'guard-user-forbidden'
+      security.requireTpvStaffCollaboratorAccess('guard-member-forbidden'),
+      (error) => error.code === 'FORBIDDEN' && error.traceId === 'guard-member-forbidden'
     );
-    await assert.rejects(security.requireTpvMarianManager('guard-user-manager-forbidden'), { code: 'ACCESS_DENIED' });
+    await assert.rejects(
+      security.requireTpvMarianManager('guard-member-manager-forbidden'),
+      { code: 'ACCESS_DENIED' }
+    );
   } finally {
     mocks.members._current = null;
+    mocks.members._roles = [];
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
-    delete mocks.sdk['bookings::staffMembers'];
-    staff.invalidateStaffCache();
   }
 });
 
