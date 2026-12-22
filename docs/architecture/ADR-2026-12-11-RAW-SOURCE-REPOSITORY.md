@@ -2,7 +2,7 @@
 
 # ADR-2026-12-11 — Repositorio de datos fuente atómicos
 
-- **Estado:** decisión aprobada por el propietario; implementación pendiente.
+- **Estado:** ADR histórica supersedida por decisión arquitectónica 2026-12-22; conservar para explicar código heredado. No usar como contrato de transporte vigente.
 - **Ámbito:** Wix Apps/CMS, Capa 3, Microsoft Graph y SharePoint.
 - **Destino:** biblioteca existente `MarianMadrid_RegistroFiscal`.
 
