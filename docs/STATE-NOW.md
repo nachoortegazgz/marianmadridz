@@ -289,6 +289,6 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - #1547 HEAD `f8557405`: Backend 198 suites / 1.644 PASS; platform-guards PASS. Merge `36e784ec`.
 - #1549 HEAD `955e48d2`: Backend 200 suites / 1.651 PASS; platform-guards PASS. Merge `efce65bf`.
 - #1540 HEAD `2d3c7f37`: Backend 198 suites / 1.644 PASS; validator/gateway PASS; 15 XSD files, 2 root schemas, network disabled; Python suites 18 + 21 tests PASS. Merge `edbd18bd`.
-- #1548: gate pre-cutover (3 tests PASS), diseño CMS aislamiento y Graph; #1552: auditoría Pages/Stores. Ambos MERGED.
+- #1534: gate pre-cutover (3 tests PASS), diseño CMS Test/Live y Graph; #1532: guardas de consentimiento/consistencia. #1548: consolidación documental STATE-NOW/AI-CONTEXT; #1552: auditoría Pages/Stores. Todos MERGED.
 
 La certificación Runtime Wix/M365/AEAT continúa pendiente. No lanzar writes ni publicar por inferencia de CI.
