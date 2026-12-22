@@ -7,6 +7,7 @@ param(
     [string]$SiteId = 'marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba',
     [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
     [string[]]$Periods = @('2026/12', '2027/01'),
+    [int[]]$Years = @(),
     [string[]]$GraphScopes = @('Sites.Selected'),
     [switch]$AllowBroadSiteWriteScope
 )
@@ -26,6 +27,16 @@ $AllowedRoots = @(
     '06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente'
 )
 
+if ($Years.Count -gt 0) {
+    if (@($Years | Where-Object { $_ -lt 2026 -or $_ -gt 2099 }).Count -gt 0) {
+        throw 'Todos los años deben estar entre 2026 y 2099.'
+    }
+    $Periods = @($Years | Sort-Object -Unique | ForEach-Object {
+        $year = $_
+        1..12 | ForEach-Object { '{0}/{1:D2}' -f $year, $_ }
+    })
+}
+
 foreach ($period in $Periods) {
     if ($period -notmatch '^(20[2-9][0-9])/(0[1-9]|1[0-2])$' -or [int]($period.Split('/')[0]) -lt 2026) {
         throw "Periodo fuera del alcance permitido (año >= 2026): $period"
@@ -38,7 +49,7 @@ foreach ($year in $laborYears) {
     $AllowedRoots += "07_Laboral_RD8_2019/$year/Registros_Horarios_Mensuales"
 }
 
-# Sites.Selected requiere consentimiento administrativo y una concesion de acceso explicita a este sitio para la identidad de la aplicacion. No concede acceso global.
+# Sites.Selected requiere consentimiento administrativo, concesion explicita de acceso de la aplicacion al sitio y permisos del usuario delegado conectado. No concede acceso global.
 if ($AllowBroadSiteWriteScope) {
     $GraphScopes = @('Sites.ReadWrite.All')
 }
