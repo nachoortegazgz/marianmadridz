@@ -181,6 +181,12 @@ El nombre, email y teléfono deben pertenecer a un contacto ficticio autorizado 
 5. B4 permanece BLOCKED mientras no exista evidencia de contención de automatizaciones y notificaciones y no se confirme el interruptor Sandbox. El inventario Wix del 2026-12-22 mostró siete automatizaciones preinstaladas ACTIVE; no se modificaron. Si se autoriza después, B4 solo pasa con registros QA-, idempotencia, read-back CMS, conciliación de Wix App LIVE, Ticket Z y `cleanup.closed=true`; no se invoca PSP externo ni se notifican clientes.
 6. Si un artefacto falla, no repitas a ciegas: revisa `failedPhase`, operaciones, read-back y cleanup. Resuelve la sesión QA antes de otra ejecución.
 
+### Diagnóstico de navegación Preview
+
+El runner busca primero controles semánticos accesibles (button/link) y solo después texto exacto. Si no encuentra el menú, el artefacto conserva título, URL saneada, frames y etiquetas de navegación/login permitidas; no vuelca el texto completo de la página ni cookies. El fallo sigue siendo FAIL: este diagnóstico no sustituye la identidad del widget ni el handshake autenticado.
+
+Si aparece `WIX_PREVIEW_MENU_ITEM_NOT_FOUND`, revisa `previewNavigationFailure.diagnostics` antes de cambiar selectores o repetir la ejecución. Si la interfaz muestra login, renueva la sesión mediante login interactivo y vuelve a cargar los dos storage states; no reutilices cookies caducadas ni fabriques sesiones.
+
 ## 7. Evidencia y estados
 
 Registra SHA de main, URL sin credenciales, run_id, artifact name y valores literales del informe. Usa únicamente `PASS`, `FAIL`, `SKIPPED`, `NOT RUN` o `BLOCKED_OPERATOR`. CI no es Runtime; HTTP 200 no es widget; workflow completado no equivale a despliegue. No publiques Wix ni ejecutes producción desde este procedimiento.
