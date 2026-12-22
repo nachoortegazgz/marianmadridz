@@ -93,6 +93,24 @@ Reglas:
 
 Fuentes: [Graph upload content](https://learn.microsoft.com/en-us/graph/api/driveitem-put-content?view=graph-rest-1.0), [Graph createUploadSession](https://learn.microsoft.com/en-us/graph/api/driveitem-createuploadsession?view=graph-rest-1.0), [selected permissions](https://learn.microsoft.com/en-us/graph/permissions-selected-overview).
 
+### 2.3 Estructura objetivo del código Velo (propuesta; NO EXISTE hasta implementarse)
+
+La lista siguiente define responsabilidades y límites para la PR técnica futura. Los nombres son rutas propuestas, no afirmación de archivos ya creados. Antes de crearlos, inspeccionar los módulos existentes y reutilizar el mínimo posible.
+
+| Ruta propuesta | Responsabilidad única | Contrato/guardas |
+|---|---|---|
+| `src/backend/exports/externalExportOrchestrator.js` | Orquestar lectura fuente, selección de mapping aprobado, serialización, escritura Graph y manifest. | Solo después de persistencia Wix; no ejecuta dentro del flujo crítico TPV/Bookings; no modifica registros fuente. |
+| `src/backend/exports/externalExportFieldMap.js` | Cargar mapping versionado por dominio/campo desde configuración aprobada. | Rechaza NOT_APPROVED, QA_PENDING y campos WIX_APP no autorizados; no infiere columnas. |
+| `src/backend/exports/externalExportSerializer.js` | Serializar snapshot JSON completo y generar CSV/XLSX conforme a diseño AEAT aprobado. | Sin cálculos fiscales/contables; conservar tipos/valores y original; paquete npm auditado y compatible con Wix Editor clásico. |
+| `src/backend/exports/externalExportManifest.js` | Construir manifest, hash, IDs fuente/destino, versión mapping, timestamp UTC y resultado read-back. | No incluir NIF/email/teléfono innecesarios, token ni URL de upload session; estados técnicos solamente. |
+| `src/backend/exports/externalExportCursor.js` | Cursor/checkpoint por dominio y ventana solapada para barrido incremental. | Usar metadatos mínimos en colección técnica existente solo tras revisar schema; nunca guardar payload de negocio ni crear Outbox paralelo. Si no hay almacenamiento seguro, usar scan solapado + dedupe por source ID/manifest. |
+| `src/backend/exports/sharePointGraph.js` | Autenticación app-only, resolución allowlist, carpetas, create-only upload, retry, read-back y hash. | Ya existe y contiene funciones C3; auditar y preservar C3, añadir solo funciones requeridas, no sobrescribir ni borrar el módulo completo. |
+| `src/backend/events.js` o hooks/event handlers específicos | Señal ligera tras persistencia para activar exportación asíncrona. | Payload no autoritativo; re-leer Wix por ID/cursor; handler solo en Runtime publicado; validar cobertura por cada API Wix. |
+| `src/backend/crons.js` + `src/backend/jobs.config` | Barrido incremental de recuperación y conciliación. | Sustituir/eliminar recoverRawSourceOutboxJob heredado en la PR de retirada; job nuevo no se activa hasta gate; mínimo de scheduler y UTC documentados. |
+| `tests/wixSharePointExport.*` (ubicación final según convención existente) | Tests de contrato, idempotencia, conflicto, retries, hash/read-back, mapping y QA cleanup. | Datos QA tipados y marcados; sin CMS LIVE, sin automatizaciones externas, sin Graph real hasta autorización. |
+
+**Secuencia de implementación obligatoria:** (1) inventariar call sites/consumidores RAW; (2) retirar dispatcher/outbox/cron heredado; (3) aprobar mapping y contratos; (4) verificar app identity/permisos Graph endpoint-specific; (5) implementar serializers/manifests/writer; (6) probar offline; (7) abrir PR y CI; (8) tenant QA reversible solo con autorización; (9) Runtime publicado/E2E tras gates. No introducir módulos paralelos si una función existente ya cubre la responsabilidad sin mezclar C3.
+
 ## 3. Registro campo a campo y cómo completarlo
 
 El registro JSON contiene **1.230 entradas de campo** de las 45 colecciones inventariadas (16 NATIVE y 29 WIX_APP). Para cada una incluye colección/revisión, campo, tipo, requerido, ruta candidata, política de exportación, estado del mapa previo y columna destino todavía vacía cuando no existe evidencia.
