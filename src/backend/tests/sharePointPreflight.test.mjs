@@ -125,11 +125,17 @@ test("preflight blocks delegated tokens and app tokens without least-privilege S
 
 test("preflight succeeds with app-only token and direct canonical drive root even if site drive enumeration is forbidden", async () => {
     const calls = [];
+    const tokenClaims = {
+        roles: ["Sites.Selected"],
+        aud: "https://graph.microsoft.com",
+        appid: "client-id",
+        azp: "client-id",
+    };
     const result = await runSharePointPreflight({
         getSecret: configuredSecrets(),
         fetchFn: async (url, init) => {
             calls.push({ url, method: init.method });
-            if (url.includes("/oauth2/v2.0/token")) return oauthToken();
+            if (url.includes("/oauth2/v2.0/token")) return oauthToken(tokenClaims);
             if (url.includes("/drives/")) return response(200, { id: "drive-root-item" });
             return response(403, {});
         },
@@ -139,6 +145,10 @@ test("preflight succeeds with app-only token and direct canonical drive root eve
     assert.equal(result.data.secrets.allPresent, true);
     assert.equal(result.data.oauth.tokenType, "Bearer");
     assert.equal(result.data.oauth.claims.sitesSelectedPresent, true);
+    assert.deepEqual(result.data.oauth.claims.roles, ["Sites.Selected"]);
+    assert.equal(result.data.oauth.claims.aud, tokenClaims.aud);
+    assert.equal(result.data.oauth.claims.appid, tokenClaims.appid);
+    assert.equal(result.data.oauth.claims.azp, tokenClaims.azp);
     assert.equal(result.data.graph.root.accessible, true);
     assert.equal(result.data.graph.siteDriveEnumeration.diagnosticCode, "SITE_DRIVE_ENUMERATION_FORBIDDEN");
     assert.equal(result.data.graph.writesPerformed, 0);
