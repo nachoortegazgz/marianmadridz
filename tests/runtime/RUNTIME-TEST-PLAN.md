@@ -1,6 +1,6 @@
 # Plan de pruebas Runtime — Marian Madrid
 
-**Estado:** CI offline del refactor dual en SUCCESS; smoke público LIVE read-only ejecutado y fallido por HTTP 404; Preview Sandbox autenticado pendiente.  
+**Estado:** documento operativo reconciliado el 2026-12-22 contra los workflows del SHA dd8991cc3b773d261da623c5aec02bf79e27cf2d. La batería Wix Preview Read-Only y los runners autenticados siguen NOT RUN en Runtime; consultar STATE-NOW y PR #1604 para el estado GitHub más reciente.  
 **Política:** [QA-TESTING-POLICY](../../docs/QA-TESTING-POLICY.md).  
 **Estado vivo:** [STATE-NOW](../../docs/STATE-NOW.md).
 
@@ -12,7 +12,7 @@
 | Smoke público LIVE | Navegación HTTPS anónima read-only | No usa login ni storage state |
 | Wix Editor Preview TPV | Runner autenticado read-only; CMS Sandbox solo si el interruptor está activado y verificado | Requiere storage state privado y comprobación visual del data plane |
 | Local Editor | Pruebas interactivas de código con Wix Git Integration | Requiere Wix CLI y sesión IDE/browser |
-| Escrituras QA E2E | Fuera del workflow actual | Solo Preview, autorización expresa y guardas externas verificadas |
+| Escrituras QA E2E | Workflows manuales separados; no forman parte de la batería read-only | Solo Editor Preview, autorización expresa y guardas externas verificadas; Wix Apps puede escribir en LIVE |
 | LIVE comercial | Operación publicada | No usar para escrituras E2E |
 
 Editor Preview usa CMS Sandbox solo cuando el interruptor está habilitado; la API no acredita su estado actual, por lo que debe comprobarse visualmente antes de cualquier escritura. Las colecciones Wix Apps permanecen LIVE en Preview. Test Site `?rc=test-site` comparte CMS con Published. URL histórica de prueba: `https://www.marianmadrid.es/tpv?rc=test-site`.
@@ -28,43 +28,68 @@ Editor Preview usa CMS Sandbox solo cuando el interruptor está habilitado; la A
 
 [No comprobado] No hay read-back del SHA Velo cargado en Wix ni ejecución de `wix dev` en esta intervención. No se ha leído ni modificado `WIX_CLI_API_KEY` ni `WIX_TPV_STORAGE_STATE_JSON`.
 
-## 3. Workflows read-only
+## 3. Workflows Runtime vigentes
 
-### Preview Sandbox TPV
+Los workflows de Preview son manuales (workflow_dispatch). Ninguno equivale a despliegue Wix ni se ejecuta por el mero hecho de fusionar código.
 
-Archivo: `.github/workflows/wix-preview-sandbox-tpv.yml`.
+### Batería combinada read-only — entrada recomendada
 
-- `push` a `main` por cambios TPV/páginas y `workflow_dispatch`; el job fija destino Wix Test Site y modo read-only.
-- Fija `WIX_TPV_TARGET=preview` (selector heredado de Test Site) y `WIX_TPV_E2E_MODE=read-only`.
-- Usa `?rc=test-site`, que comparte colecciones con Published; el dispatch permite override explícito dentro del host/ruta permitidos.
-- Requiere `WIX_TPV_STORAGE_STATE_JSON`; valida cookies/origins, materializa el JSON temporal con permisos restrictivos y lo elimina en `always()`.
-- Si falta el secreto, falla antes de abrir el navegador.
-- No abre caja, registra ventas, cobra, reembolsa ni genera Ticket X/Z.
-- El evento push [run 48855570465](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48855570465) tuvo cero jobs: no validó secretos, no abrió navegador y no llamó a Wix.
-- Post-merge #1115 [run 48854905623](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854905623) y push del HEAD posterior [run 48857796384](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857796384) terminaron en failure con cero jobs. No se validó el secreto, no se abrió navegador y no hubo llamada a Wix. Causa del job vacío no determinada.
+Archivo: .github/workflows/wix-preview-readonly-battery.yml.
+
+- Ejecuta dos jobs independientes en paralelo: TPV autenticado read-only y Bookings disponibilidad read-only anónimo.
+- El job TPV requiere el secreto WIX_TPV_STORAGE_STATE_JSON; el job Bookings no requiere sesión. El fallo del job TPV no debe impedir que el job Bookings produzca su propio artefacto.
+- TPV usa la URL exacta external_preview del Site ID configurado; Bookings usa https://www.marianmadrid.es/?rc=test-site exclusivamente para lecturas.
+- Ambos jobs bloquean escrituras de negocio. El job Bookings no envía formularios, no crea/cancela reservas ni inicia pagos.
+- La validación de sintaxis/contratos dentro del workflow es intencionada: workflow_dispatch puede ejecutarse sobre una rama elegida y debe validar el SHA que realmente se está probando, aunque CI haya validado otro SHA.
+- El guard del secreto TPV debe usar expansión Bash real. No escapar el signo $ porque convertiría la comprobación en una cadena literal.
+
+### Bookings read-only anónimo — diagnóstico aislado
+
+Archivo: .github/workflows/wix-booking-preview-readonly-runtime.yml.
+
+- Ejecuta el mismo runner de disponibilidad Bookings que el job anónimo de la batería combinada.
+- Se conserva como vía diagnóstica independiente: permite descubrir rutas Bookings sin depender del secreto de sesión TPV ni del resultado del job TPV.
+- No es una segunda cobertura funcional. Elegirlo solo cuando se necesite aislar el diagnóstico Bookings; para la batería conjunta, usar el workflow combinado.
+- Su informe indica explícitamente que la cobertura dual es parcial de disponibilidad y no acredita ciclo de vida F1/F2.
+
+### Bookings read-only autenticado — identidad QA
+
+Archivo: .github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml.
+
+- Ejecuta el mismo runner Bookings con WIX_BOOKING_STORAGE_STATE_JSON o WIX_BOOKING_MEMBER_STORAGE_STATE_JSON y materializa el storage state temporal con permisos restrictivos.
+- No es redundante con la prueba anónima: valida acceso de una identidad Member QA y produce evidencia de autenticación.
+- El informe incluye cobertura QA-011 de disponibilidad parcial y QA-012 como no ejecutado; no declarar ciclo de vida dual, concurrencia ni recuperación PASS.
+
+### TPV autenticado — preflight y escritura explícita separada
+
+Archivo: .github/workflows/wix-preview-sandbox-tpv.yml.
+
+- Solo workflow_dispatch; el modo predeterminado es read-only.
+- Utiliza la URL de Wix Editor external_preview, no ?rc=test-site. No confundir Editor Preview con Test Site.
+- El preflight autenticado requiere WIX_TPV_STORAGE_STATE_JSON; QA-001 añade sesión Member no-Staff separada para probar rechazo de autorización.
+- El modo e2e conserva confirmaciones explícitas, test customer, caja reservada y guardas externas. No se debe simplificar ni activar mientras las colecciones Wix App estén en LIVE y no se demuestre contención de efectos externos.
+
+### Reservas con escrituras sintéticas — workflow bloqueado por autorización
+
+Archivo: .github/workflows/wix-booking-preview-runtime.yml.
+
+- Solo workflow_dispatch; requiere ambas aprobaciones explícitas confirm_sandbox_writes y confirm_notifications_guarded.
+- No forma parte de la batería read-only. El workflow no inspecciona ni cambia el enrutamiento de notificaciones.
+- No lanzar mientras Bookings/Wix App collections puedan afectar LIVE o no esté probada la contención de notificaciones nativas.
 
 ### Smoke público LIVE
 
-Archivo: `.github/workflows/wix-published-site-runtime.yml`.
+Archivo: .github/workflows/wix-published-site-runtime.yml.
 
-- Push a `main` ante cambios de reservas/TPV; también admite dispatch manual.
-- Navegación HTTPS anónima, sin cookies ni storage state y sin acciones de escritura.
-- Informa por separado el estado del widget de reservas: `READY`, `NOT_DETECTED` o `FAIL`. `NOT_DETECTED` no demuestra que el widget esté roto ni que funcione; un widget detectado con errores sí hace fallar el smoke.
-- No acredita que el SHA de GitHub esté sincronizado con Velo ni sustituye al runner autenticado Preview.
+- Navegación HTTPS anónima y read-only; no usa storage state ni ejecuta escrituras.
+- No acredita que el SHA de GitHub esté sincronizado con Velo ni sustituye a los runners autenticados Preview.
+- Los resultados históricos HTTP 404 de esta sección pertenecen a los SHA/run citados en cada evidencia y no se deben tratar como estado actual.
 
-**Última ejecución:** [run 48855574291](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48855574291), SHA `607d8b7321997dbe92fb848b69147355735bc9dd`.
-- `FAIL_SITE_SMOKE`; `/` respondió HTTP 404.
-- Una página recorrida; cero contenedores Wix detectados; widget `NOT_DETECTED`; un fallo de navegación y un error de consola.
-- Cero errores de página, fallos de recursos y fallos del widget.
-- Modo read-only; cero escrituras de negocio.
-- No prueba el nuevo código Velo: el commit de GitHub no se ha desplegado.
-
-**Ejecuciones posteriores a PR #1115:**
-- [run 48854908641](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48854908641), SHA merge `f3296d4`: smoke fallido en la navegación LIVE.
-- [run 48857798842](https://github.com/nachoortegazgz/marianmadridz/actions/runs/48857798842), HEAD `e4245d2`: mismo resultado: `FAIL_SITE_SMOKE`, una página, widget `NOT_DETECTED`, un fallo de navegación y un error de consola; cero errores de página/recursos.
-- Ambos runs fueron read-only; no se ejecutaron escrituras de negocio. El resultado no demuestra por sí solo un fallo de Bookings ni del código Velo recién integrado.
-
-No interpretar un fallo por secreto ausente como fallo funcional de Wix. Tampoco interpretar un workflow en verde como prueba de escrituras o conciliación: revisar siempre el informe y sus operaciones.
+Secuencia eficiente sin perder cobertura:
+1. Ejecutar wix-preview-readonly-battery.yml para TPV autenticado y Bookings anónimo en paralelo.
+2. Si el diagnóstico Bookings anónimo falla o requiere aislar rutas, ejecutar wix-booking-preview-readonly-runtime.yml de forma independiente; no repetirlo si el artefacto de la batería ya contiene evidencia válida.
+3. Ejecutar wix-booking-preview-authenticated-readonly-runtime.yml solo para cubrir identidad Member QA.
+4. Mantener todos los workflows de escritura fuera de esta secuencia hasta que sus precondiciones de aislamiento y efectos externos estén demostradas y exista autorización específica.
 
 ## 4. Runbooks y auditorías
 
