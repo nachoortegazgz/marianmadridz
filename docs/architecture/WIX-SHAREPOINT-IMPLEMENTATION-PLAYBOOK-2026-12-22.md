@@ -18,7 +18,7 @@
 1. El hecho de negocio se valida y persiste en el dominio Wix que lo gobierna.
 2. El documento original emitido por Wix/TPV/proveedor se conserva como artefacto fuente, sin reconstruirlo ni sustituirlo.
 3. La extracción externa lee datos ya persistidos mediante API/contrato autorizado; no crea una segunda colección de eventos de negocio.
-4. Power Automate coordina extracción, paginación, proyección explícita, entrega, reintentos, alertas y conciliación. No calcula ni corrige hechos económicos.
+4. El backend Wix coordina extracción y proyección; el writer Wix/Graph entrega los documentos y libros. Power Automate solo observa, alerta y concilia evidencias ya exportadas.
 5. SharePoint conserva documentos, JSON fuente, manifiestos y libros Excel de trabajo. Excel es una vista de cumplimiento/gestoría, no una base transaccional.
 6. La entrega solo pasa a COMPLETE tras verificar en destino la existencia, clave de origen, contenido/hash y lectura posterior.
 7. Si SharePoint o Power Automate fallan, la transacción Wix ya confirmada permanece válida y pendiente de exportación; no se pierde ni se revierte por caída documental.
@@ -29,9 +29,9 @@
 |---|---|---|---|---|
 | A. Power Automate como escritor directo de Wix y SharePoint | Wix/PA se reparten la escritura de negocio; PA crea/actualiza transacciones o colecciones. | Menos código Wix inicial. | Dos autoridades, reglas duplicadas, escrituras parciales, permisos amplios, riesgo de reescribir importes/estados, mala recuperación. | **Descartada.** |
 | B. Wix backend empuja directamente cada transacción a SharePoint/Excel | Cada venta/operación llama Graph y escribe archivos/filas en línea. | Latencia baja y control desde Wix. | Acopla el éxito comercial a Microsoft; gestión de tokens/Graph en el camino crítico; bloqueo/contención de Excel; reintentos y throttling complican la operación. | **Descartada como camino principal.** Solo considerar para artefactos puntuales y no críticos tras diseño. |
-| C. Wix persiste primero; notificación ligera + extracción incremental por Power Automate; SharePoint/Excel con escritor único y reconciliación | El evento avisa que hay datos nuevos; PA consulta fuente Wix, guarda artefactos y actualiza libros en serie; un barrido incremental recupera eventos perdidos. | Mantiene SSOT; desacopla fallos; casi tiempo real cuando el canal de notificación/licencia lo permita; recuperación por consulta y conciliación. | Requiere API/trigger y licencias verificadas; Excel tiene límites y exige serialización. | **Elegida.** Es la menor complejidad que mantiene integridad y recuperabilidad. |
+| C. Wix persiste primero; extracción asíncrona Wix/Graph; SharePoint/Excel con writer único y Power Automate auxiliar | Evento backend y barrido incremental recuperan registros; Wix/Graph prepara y entrega artefactos; PA observa resultados, concilia metadatos y alerta. | Mantiene SSOT; desacopla fallos; controla identidad, idempotencia, hash y read-back en un solo writer. | Requiere Graph app identity, permisos mínimos, código Wix y validación de tenant; Excel exige serialización. | **Elegida.** Respeta autoridad Wix y mantiene integridad/recuperabilidad. |
 
-La alternativa C es híbrida solo en transporte, no en autoridad: no introduce una segunda colección Wix ni un segundo ledger de negocio. El checkpoint técnico del flujo puede residir en estado de ejecución o metadatos de integración; nunca contiene una copia paralela de la transacción como autoridad.
+La alternativa C es híbrida solo en transporte, no en autoridad: no introduce una segunda colección Wix ni un segundo ledger de negocio. El estado técnico de entrega puede registrarse como metadato mínimo en RegistroIntegracion, sujeto a validar su schema, o derivarse de los manifests Graph; nunca contiene una copia paralela de la transacción como autoridad.
 
 ### 1.3 Restricción de latencia y licencia
 
@@ -166,76 +166,44 @@ El nombre de carpeta no debe ser la clave única; usar ID Wix + tipo de document
 - El conector Excel Online (Business) documenta límite de archivo 25 MB, bloqueo de actualización/borrado hasta seis minutos y falta de soporte para modificaciones simultáneas desde múltiples clientes. Por eso cada workbook tendrá **un solo escritor**; concurrencia del flujo = 1 para la fase de escritura, reintentos y bloqueo detectado, partición por ejercicio/libro y rotación antes del límite.
 - Si el volumen o la latencia exceden esa capacidad, conservar documentos JSON en SharePoint y generar Excel por lotes; no paralelizar escrituras sobre la misma tabla.
 
-## 5. Diseño Power Automate PA-01…PA-06
+## 5. Diseño Power Automate — flujos auxiliares PA-01…PA-04
 
-Los siguientes son diseños, no flujos ya configurados.
+Estos flujos no transportan ni escriben registros originales. Los cuatro parten OFF y solo se configuran tras comprobar licencia, entorno, DLP, owner, connection references, permisos y trigger reales.
 
-### PA-01 — Ventas TPV y tickets
+### PA-01 — MM-SP-Export-Observer
+**Trigger:** SharePoint file created/modified properties en MarianMadrid_RegistroFiscal.  
+**Lectura:** ruta, nombre, tamaño, MIME, eTag, itemId y manifest asociado.  
+**Acciones:** validar allowlist y presencia de manifest; detectar rutas no autorizadas, documentos incompletos o duplicados; generar alerta interna minimizada.  
+**Escritura:** solo observación técnica en lista existente y aprobada, si es necesaria. No crear/actualizar/mover/eliminar documentos ni libros.  
+**PASS:** observa archivo real del writer, clasifica la ruta y alerta ante manifiesto ausente; no tiene permiso de mutación sobre documentos.
 
-**Disparador:** notificación de venta finalizada o barrido incremental.  
-**Lectura:** reconsultar `TransaccionesTPV` y sus referencias autorizadas; obtener documento original del emisor.  
-**Filtro:** venta final/emitida, no borrador, no pendiente de conciliación, moneda y totales válidos.  
-**Acciones:** validar contrato → obtener líneas/pagos → crear expediente/archivos → actualizar fila del libro aplicable → read-back → hash → marcar entrega técnica.  
-**Idempotencia:** `siteId|TransaccionesTPV|sourceRecordId|ticket|mappingVersion`.  
-**Errores:** documento ausente, estado pendiente, IVA incompleto, timeout incierto, colisión de carpeta, libro bloqueado; cuarentena y alerta.  
-**PASS:** Wix read-back coincide; artefactos byte/hash correctos; una sola carpeta/registro destino tras reintentos; fila Excel conciliada.
+### PA-02 — MM-Export-Reconciliation
+**Trigger:** manual durante certificación; después recurrence aprobada.  
+**Lectura:** manifests, metadatos Graph y lista técnica de recibos/RegistroIntegracion si existe un endpoint/lectura permitida.  
+**Acciones:** comparar source ID, documentKind, mappingVersion, hash, target itemId y resultado read-back; emitir MATCHED, MISSING, HASH_MISMATCH o INCOMPLETE_EVIDENCE.  
+**Escritura:** solo resultado técnico de conciliación en lista aprobada; no reparar, reenviar ni reescribir.  
+**PASS:** diferencias detectadas y trazables; no declara Wix↔SharePoint conciliado si falta evidencia autenticada del writer.
 
-### PA-02 — Facturas recibidas
+### PA-03 — MM-Export-Exception-Alert
+**Trigger:** incidencia de PA-01/PA-02 o elemento de dead-letter técnico.  
+**Acciones:** enviar alerta interna con correlationId, código, etapa y enlace interno; no incluir payload, NIF, email, teléfono ni tokens.  
+**Escritura:** ninguna en registros fuente.  
+**PASS:** alerta deduplicada y minimizada; fallo de notificación no altera el estado de Wix.
 
-**Disparador:** carga/recepción en canal documental controlado, no OCR automático sin revisión.  
-**Entrada:** documento original proveedor y metadatos; asociar proveedor/fecha/número/base/IVA/total con revisión humana.  
-**Acciones:** preservar original, hash, extraer campos a borrador, aprobación, libro de recibidas según régimen, read-back.  
-**Prohibido:** inventar factura o dar por deducible una compra por OCR.  
-**PASS:** original preservado, campos revisados, duplicado detectado por proveedor+número+fecha+importe y huella, registro de aprobación.
+### PA-04 — MM-External-Layer-Health
+**Trigger:** recurrence diaria o ejecución manual en certificación.  
+**Lectura:** contadores agregados de manifests/conciliación/incidencias y última ejecución.  
+**Acciones:** calcular antigüedad de pendientes, errores abiertos y última conciliación; alertar al responsable.  
+**Escritura:** solo lista técnica de salud existente y aprobada.  
+**PASS:** informe reproducible, datos agregados y fuente/ventana temporal identificadas.
 
-### PA-03 — Libros IRPF/IVA y paquetes de gestoría
+### 5.1 Límites de licencia y seguridad
 
-**Disparador:** PA-01/PA-02 y cierre de periodo.  
-**Lectura:** ventas, facturas, gastos y activos con referencias origen.  
-**Acciones:** mapping aprobado por régimen → plantilla oficial → validación de obligatorios/tipos → conciliación → versión de workbook → paquete trimestral.  
-**Prohibido:** PA calcula impuestos, decide deducibilidad, crea asientos, cambia fecha fiscal o presenta modelos.  
-**PASS:** libro y registros comparados con fuente y formato oficial del ejercicio; gestoría aprueba interpretación.
-
-### PA-04 — Cierres Z
-
-**Disparador:** programación diaria 23:30 Europe/Madrid para preparar el corte y alertar; la hora no ejecuta por sí sola el cierre final.  
-**Ventana:** `[D-1 23:30:00, D 23:30:00)`, inicio inclusivo, fin exclusivo; calcular cada frontera en calendario local y convertir a UTC. Nunca sumar 24 horas fijas.  
-**Secuencia:** congelar conjunto elegible → detectar ventas/devoluciones/pagos pendientes → mostrar recuento esperado → solicitar recuento físico por medio de pago → invocar una sola lógica Wix autorizada → read-back `HistoricoCierresZ` → exportar cierre original y manifest.  
-**Bloqueo:** sin recuento real, con diferencias no resueltas o con conciliación inconsistente, estado `CIERRE_PENDIENTE`; alerta, no Z falso.  
-**Idempotencia:** fecha local de cierre + caja/sesión + versión de cierre.  
-**PASS:** periodo continuo sin huecos/solapes, todos los eventos clasificados, segundo recuento/motivo según contrato, Z Wix y copia SharePoint coinciden.
-
-### PA-05 — Jornada laboral
-
-**Disparador:** fichaje persistido/corrección autorizada y conciliación diaria.  
-**Lectura:** `RegistrosHorariosStaff` + política vigente; exportar identidad laboral mínima, inicio/fin concretos, pausas/ajustes y actor.  
-**Acciones:** detectar pares incompletos, duración anómala, duplicados, corrección sin motivo, ausencia de cierre; emitir informe restringido.  
-**Retención:** mínimo legal de cuatro años para registro de jornada (ET 34.9), sin confundirlo con retención de nómina, PRL o expediente personal.  
-**PASS:** registro íntegro por persona y día, ajustes auditables, exportación y acceso legal disponibles.
-
-### PA-06 — Inventario, incidencias y reconciliación
-
-**Disparador:** evento de movimiento confirmado o revisión programada.  
-**Lectura:** fuente de movimientos por identificar; catálogo/stock Wix Apps solo como referencia/snapshot.  
-**Acciones:** exportar movimientos confirmados con origen, cantidad, coste/valor solo si la fuente lo acredita, y reconciliar snapshots.  
-**Bloqueo actual:** no se ha identificado una fuente NATIVE de movimientos de inventario; no implementar libro de movimientos hasta encontrar API/evento o writer de dominio.  
-**PASS:** movimientos de alta/baja/ajuste/merma/devolución con origen, unidad, coste y aprobación cuando aplique.
-
-### 5.1 Controles comunes a todos los flujos
-
-- Identidad escritora única identificada por Object ID/connection owner, no por display name.
-- Mínimo privilegio en biblioteca y carpeta; separación laboral/fiscal.
-- Conexiones de servicio con owner, ciclo de vida, MFA/Conditional Access conforme a tenant, rotación y runbook; nunca secretos en código o Excel.
-- Trigger con concurrencia controlada; un escritor por workbook.
-- Paginación completa mediante cursor cuando la API lo soporte; checkpoint durable, solapamiento temporal de lectura para cubrir retrasos y dedupe por clave estable. En Wix Data, la consulta inicial fija filter/sort y las siguientes páginas reutilizan el cursor; no reconstruir el cursor ni cambiar el filtro entre páginas.
-- Wix Data es eventualmente consistente: una lectura inmediata puede llegar a un mirror atrasado. Usar lectura consistente desde primary (`consistentRead: true`) cuando se necesita read-after-write; para barridos, mantener una ventana de solapamiento y reconciliación porque la lectura consistente es más costosa.
-- Retry exponencial solo para errores transitorios; no reintentar ciegamente errores 400/403/validación ni efectos fiscales/pagos.
-- Timeout después de escritura: buscar destino por clave y comparar hash antes de reintentar.
-- DLQ/cuarentena técnica con causa, IDs y traceId, no payload personal completo.
-- Reconciliación diaria origen/destino: conteos, sumas por moneda/IVA cuando proceda, documentos y hashes.
-- Alertas a responsable técnico; no enviar notificaciones a clientes en QA.
-- Versionado de flujo, mapping, plantilla y schema.
-- Exportar únicamente datos necesarios; separar PII y datos laborales.
+- El conector SharePoint aparece clasificado Standard en el catálogo de Microsoft; esto no acredita que el tenant tenga cada trigger, plan, DLP, capacidad Copilot o conexión configurados.
+- No asumir HTTP, custom connector, conector Wix de terceros ni Power Platform Management como Standard. No introducirlos sin verificar licencia y autorización.
+- No usar PA para ejecutar Graph upload ni como writer Excel; no reintentar uploads. El writer Wix/Graph controla auth, retry, idempotencia y dead-letter.
+- No activar PA-01…PA-04 durante documentación/QA. Primero exportar las definiciones reales del tenant y comparar Flow ID, owner, connections, permisos, trigger, concurrency, retries y run history.
+- Si no existe licencia/capacidad para la conciliación automatizada, usar lectura manual/alerta manual; no modificar la autoridad de datos para sortear el bloqueo.
 
 ## 6. Diseño de libros y obligaciones: matriz de aplicabilidad
 
