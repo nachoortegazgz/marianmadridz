@@ -42,6 +42,7 @@
 - [WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22](architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md) — playbook de ejecución y runbooks; cualquier mención antigua de Power Automate como writer está supersedida.
 - [WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json) — inventario de 1.230 campos; no equivale a mapping legal aprobado.
 - [WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md) — catálogo de las 45 colecciones con rol, revisión, número de campos, política y destino candidato; no sustituye contratos de productores.
+- [WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22](architecture/WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md) — referencias estáticas por campo de siete dominios críticos y limitaciones de evidencia.
 
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - [WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22](architecture/WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22.md) — inventario live de 45 colecciones, recuentos y diseño AEAT/PGC/Excel; no acredita E2E.
