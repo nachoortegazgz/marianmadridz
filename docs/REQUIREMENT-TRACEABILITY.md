@@ -1,3 +1,14 @@
+## Rectificación de arquitectura y estado de retirada — 2026-12-22
+
+El objetivo ya no es completar ni conectar un flujo RAW/Outbox. El propietario confirma que se elimina RawSourceOutbox y todo su grafo de captura/recovery. La fuente son las colecciones Wix personalizadas originales; SharePoint conserva copias derivadas mediante mapping aprobado y sin mutar el origen.
+
+- Última lectura Wix: colección RawSourceOutbox todavía presente (NATIVE, rev. 19, 35 campos), recuento totalCount=0; borrado físico aún no confirmado.
+- Rama remove-rawsource-outbox-pipeline-20261222: elimina productores laterales, writer/dispatcher/outbox/recovery, endpoints, panel, cron, allowlist y validación de la colección; preserva persistencia de dominio y el C3 separado.
+- El nuevo contrato offline protege la ausencia de sidecars y la continuidad de los escritores nativos. CI pendiente.
+- Exportación general de colecciones fuente a SharePoint, mapping campo a campo, control de revisiones y read-back: todavía no implementados ni certificados.
+- Power Automate: únicamente alertas y conciliación; no writer ni extractor de Wix.
+- Release NO-GO; no se han realizado escrituras Wix/SharePoint ni publicación.
+
 # Trazabilidad de requisitos, contratos, código y evidencia
 
 **Corte de auditoría:** 2026-12-21.  
@@ -15,7 +26,7 @@
 | Seguridad transversal | [AI operating contract](AI-OPERATING-CONTRACT.md), [Wix contract](WIX-DEVELOPMENT-CONTRACT.md) | `security.js::getTpvIdentityContext`, `requireTpvStaffCollaboratorAccess`, `requireTpvMarianManager`; WebMethods `Permissions.Anyone` con guards | `tpv.web-modules.contract.test.mjs`, `staff.identity.contract.test.mjs`, `members.sdk.contract.test.mjs`, `tpv.write-rate-limit.contract.test.mjs` | Código y CI offline PASS; pruebas autenticadas de USER/MEMBER y denegación Runtime NOT RUN | **NOT ACCEPTED Runtime** |
 | Reservas | [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md), [Wix contract](WIX-DEVELOPMENT-CONTRACT.md) | `reservas.web.js`, `booking/bookingSaga.js`, `events.js`, proyección `CitasF2` | `reservas.web.test.mjs`, `booking.availability.saga.test.mjs`, `qa.simple-booking.writer.offline.test.mjs`, `qa.dual-booking.writer.offline.test.mjs`, `booking.core.concurrency.test.mjs`, `events.native-booking-sync.test.mjs` | CI offline PASS; Booking V2 Runtime, saga completa y read-back de ambas fases NOT RUN | **NOT ACCEPTED Runtime** |
 | TPV / caja | [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [README TPV](../src/backend/tpv/README.md) | `tpvVentas.web.js`, `tpvCaja.web.js`, `tpvRepository.js`, `tpvCierres.web.js` | `tpv.session-open.readback.contract.test.mjs`, `tpv.physical-ledger.contract.test.mjs`, `tpv.caja-reconciliation.repository.test.mjs`, `tpv.caja-reconciliation.core.test.mjs`, suites Layer 1/2 | CI offline PASS; Preview Sandbox, concurrencia real y read-back Wix Runtime NOT RUN | **NOT ACCEPTED Runtime** |
-| M365 / RAW | [RAW event contracts](architecture/RAW-SOURCE-EVENT-CONTRACTS.md), [SharePoint architecture](architecture/SHAREPOINT-REAL-ARCHITECTURE.md) | `events.js`, `rawBookingLifecycle.js`, `rawSourceEcomProducers.js`, `booking/bookingSaga.js`, `tpvVentas.web.js`, `rawSourceWriter.js`, `rawSourceWriterCore.js`, `rawSourceOutbox.js`, `sharePointGraph.js` | `rawBookingLifecycle.capture.test.mjs`, `rawSourceTpvBooking.producers.contract.test.mjs`, `rawSourceCashLabor.producers.contract.test.mjs`, `rawSourceOutbox.test.mjs`, `rawSourceRecovery.e2e.offline.test.mjs`, `sharePointGraph.offline.integration.test.mjs` | CI offline PASS; default writer has no Outbox adapter; no Wix/Graph/SharePoint Runtime read-back | **BLOCKED: no end-to-end writer path** |
+| M365 / SharePoint | [Arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) | Colecciones Wix fuente; exportador Wix/Graph objetivo; RegistroIntegracion solo manifiestos C3/técnicos | legacyRawPipelineRetired.contract.test.mjs, sharePointGraph.contract.test.mjs, suites Layer 2 | Rama de retirada en CI; CMS RawSourceOutbox todavía existe con 0 filas; exportador general/read-back no ejecutados | **RETIRADA RAW EN CURSO; EXPORTACIÓN GENERAL PENDIENTE** |
 
 **CI:** PR #1498 Documentation quality and Backend offline quality gates both SUCCESS on `242159430447cff4bb6d4c5c847b04bc7ef759d4`. This proves only the checks executed by those workflows. It does not prove Runtime, Wix Sandbox/Live isolation, tenant ACL, external delivery or legal acceptance.
 
@@ -128,38 +139,44 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 - **Límite contractual:** los medios TARJETA/BIZUM anotados por el operador no equivalen a captura PSP. No presentar el TPV como pasarela de pago conectada.
 - **Pendiente:** Preview Sandbox autenticado; confirmar que las escrituras quedan en Sandbox y Live no cambia; concurrencia real de apertura/venta/cierre; read-back correlacionado de pedido eCommerce, pagos, ledger, auditoría y Cierre Z.
 
-## 6. M365 / RAW — hallazgo de wiring y bloqueo de persistencia
+## 6. M365 / SharePoint — origen nativo y retirada del circuito paralelo
 
-### 6.1 Productores que sí tienen call sites
+### 6.1 Autoridad y flujo objetivo
 
-- `events.js` captura pedidos, cambios de estado de pago, lifecycle Bookings y snapshots de refunds mediante productores RAW; los eventos nativos y sus proyecciones siguen siendo distintos.
-- `booking/bookingSaga.js` llama `dispatchRawSourceBestEffort` tras una saga completada; el evento propio de saga no sustituye al evento nativo de Bookings.
-- `tpvVentas.web.js` llama al dispatcher tras venta confirmada y completamente pagada.
-- Los contratos offline `rawSourceTpvBooking.producers.contract.test.mjs`, `rawSourceCashLabor.producers.contract.test.mjs`, `rawSourceEcom.producers.contract.test.mjs` y `rawBookingLifecycle.capture.test.mjs` cubren wiring/DTOs de productores.
-- La afirmación histórica de “ausencia total de productores conectados” en auditorías previas queda supersedida por estos call sites y tests.
+- La fuente autoritativa son las colecciones Wix personalizadas que ya persisten cada hecho: TransaccionesTPV, MovimientosCaja, CajaActual, HistoricoCierresZ, LibroAsientosContablesDetalle, RegistrosHorariosStaff, además de las colecciones nativas de Bookings/eCommerce bajo autoridad de sus Apps.
+- No se crea ni utiliza RawSourceOutbox, un dispatcher RAW, una copia intermedia de payloads ni un segundo ledger.
+- El flujo objetivo es lectura de la colección original por Wix backend, mapping de campos explícito/versionado, copia a SharePoint por Microsoft Graph y read-back/hash. La exportación no escribe ni normaliza el registro de origen.
+- RegistroIntegracion conserva únicamente manifiestos/estados técnicos del flujo C3 aprobado; no es una colección espejo de hechos de negocio ni debe contener una segunda copia indiscriminada de payloads.
+- Power Automate se limita a alertas y conciliación de manifiestos; no extrae registros Wix, no escribe archivos/libros ni sustituye al writer Wix/Graph.
 
-### 6.2 Bloqueo concreto del writer por defecto
+### 6.2 Retirada de código verificada estáticamente en la rama
 
-- `dispatchRawSourceBestEffort` usa `writeRawSourceEvent` como writer por defecto y llama `writeEvent(input)`.
-- `rawSourceWriter.js::writeRawSourceEvent(input, adapters = {})` pasa `adapters` al core sin crear un adaptador Outbox predeterminado.
-- `rawSourceWriterCore.js::writeRawSourceEventCore` exige `adapters.outbox.reserveEvent` y, salvo `captureOnly`, `adapters.outbox.markDelivered`. Si falta, devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`.
-- Los productores ordinarios no pasan `deps.dispatchOptions` con adaptador en su ruta por defecto. Por tanto, los call sites existen, pero **el camino predeterminado no reserva el evento en CMS**.
-- El wrapper fija `environment: "synthetic-qa"`; no es un writer de producción. No cambiar esa etiqueta ni conectar un transporte productivo por defecto.
-- No basta con conectar `createRawSourceOutboxAdapter()`: hay que validar la política `dataAccessPolicy.js`/DAL, el modo Sandbox/Live, la identidad que inicia la captura, la separación de fixtures `PRUEBA`, ACL Graph, modo capture-only y recuperación. `data.js` no declara hooks específicos `RawSourceOutbox_beforeInsert/Update/Remove`; no se debe inventar ese gate. No se debe activar SharePoint hasta probar el destino y el read-back.
-- `rawSourceOutbox.js` documenta que la semántica real de insert duplicado/read-back debe verificarse en Wix Runtime; los mocks offline no prueban atomicidad de inserción Wix.
+La rama remove-rawsource-outbox-pipeline-20261222:
+- Retira módulos rawSource*, rawBookingLifecycle, rawSharePointRouting, RawSourceOutbox y su política CMS.
+- Elimina sidecars en events.js, booking/bookingSaga.js y horario.web.js; las operaciones de negocio siguen persistiendo en sus colecciones originales.
+- Elimina recoverRawSourceOutboxJob, sus imports, endpoints HTTP, WebMethods de métricas/recovery/parity y acciones del panel.
+- Retira el transporte RAW de sharePointGraph.js, conservando el transporte C3 independiente.
+- Añade legacyRawPipelineRetired.contract.test.mjs para impedir regresiones y verificar persistencia nativa.
 
-### 6.3 Estado de integración
+### 6.3 CMS y evidencia externa
 
-| Capa | Código | Evidencia |
+- Wix Draft Get Data Collection: HTTP 200, RawSourceOutbox todavía existente, tipo NATIVE, revisión 19, 35 campos.
+- Wix Count Data Items: HTTP 200, totalCount=0.
+- La colección no se debe marcar como eliminada hasta ejecutar DELETE y verificar que el GET devuelve ausencia. Esa operación está pendiente en este corte.
+- No se insertaron ni modificaron registros Wix/SharePoint; no se alteraron ACL, secretos ni jobs del tenant.
+
+### 6.4 Estado de integración
+
+| Capa | Estado | Evidencia |
 |---|---|---|
-| Productor / DTO | Parcialmente cableado | Código + contratos offline |
-| Dispatcher best-effort | Implementado | Código + tests offline |
-| Writer default → Outbox | No conectado: falta adaptador por defecto | Inspección de wrapper/core |
-| CMS Outbox Runtime | No comprobado | Falta insert/read-back y duplicado concurrente |
-| SharePoint Graph | Implementado como transporte | No hay read-back actual de entrega desde este corte |
-| Power Automate / conciliación Wix↔M365 | Incompleto | Falta endpoint GET-only y ejecución/lectura de tenant |
+| Colecciones Wix fuente | Autoridad confirmada por arquitectura | Código de writers de dominio y contratos existentes |
+| Sidecars RAW/Outbox | Retirada en rama | Diff + contrato offline; CI pendiente |
+| RawSourceOutbox CMS | Existe, 0 registros; borrado pendiente | GET colección + Count API |
+| Exportador general Wix→Graph | No implementado/certificado | Falta mapping, cursor/revisión, upload/read-back |
+| C3 Graph fiscal/documental | Separado y conservado | exportCore.js, integrationOutbox.js, sharePointGraph.js |
+| Power Automate | Alertas/conciliación únicamente | Diseño; tenant live no revalidado |
 
-No activar writer, Graph, Power Automate ni ACL de escritura como parte de esta auditoría. La solución debe separar reserva local sintética, transporte externo y eventual política de producción con gates independientes.
+
 
 ## 7. Pruebas y evidencia
 
