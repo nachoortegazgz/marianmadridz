@@ -4,14 +4,12 @@ const ACCESS_DENIED_TEXT = /(?:access denied|access is denied|permission denied|
 const LOGIN_PAGE_TITLE = /^(?:(?:wix|account)\s*[-|:]\s*)?(?:sign in|log in|login|iniciar sesión|acceder)(?:\s*[-|:].*)?$/i;
 const LOGIN_CONTINUE_TEXT = /(?:sign in|log in|iniciar sesión|acceder)\s+(?:to continue|to proceed|para continuar|para seguir)/i;
 
-export function isPreviewAuthenticationRequired({ url = "", title = "", text = "", status = 0 } = {}) {
-    let hostname = "";
-    try {
-        hostname = new URL(url).hostname.toLowerCase();
-    } catch {
-        // A missing or malformed URL is not itself proof of an authentication redirect.
-    }
-    if (AUTH_REQUIRED_HOSTS.has(hostname) || Number(status) === 401 || Number(status) === 403) {
+export function isPreviewAuthenticationRequired({ url = "", frameUrls = [], title = "", text = "", status = 0 } = {}) {
+    const hostnames = [url, ...frameUrls].flatMap((value) => {
+        try { return [new URL(value).hostname.toLowerCase()]; } catch { return []; }
+    });
+    if (hostnames.some((hostname) => AUTH_REQUIRED_HOSTS.has(hostname)) ||
+        Number(status) === 401 || Number(status) === 403) {
         return true;
     }
     return ACCESS_DENIED_TEXT.test(String(title) + " " + String(text).slice(0, 12000)) ||
