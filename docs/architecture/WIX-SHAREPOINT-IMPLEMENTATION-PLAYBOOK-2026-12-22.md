@@ -111,6 +111,20 @@ La lista siguiente define responsabilidades y límites para la PR técnica futur
 
 **Secuencia de implementación obligatoria:** (1) inventariar call sites/consumidores RAW; (2) retirar dispatcher/outbox/cron heredado; (3) aprobar mapping y contratos; (4) verificar app identity/permisos Graph endpoint-specific; (5) implementar serializers/manifests/writer; (6) probar offline; (7) abrir PR y CI; (8) tenant QA reversible solo con autorización; (9) Runtime publicado/E2E tras gates. No introducir módulos paralelos si una función existente ya cubre la responsabilidad sin mezclar C3.
 
+### 2.4 Inventario de scripts M365 existentes (inspeccionados en ref main)
+
+| Script/workflow | Comportamiento leído | Estado para la arquitectura vigente |
+|---|---|---|
+| scripts/m365/Provision-MarianaMadridFiscalFolders.ps1 | Conecta Graph delegado con scope Sites.ReadWrite.All, valida tenant/cuenta marian@, siteId/driveId y biblioteca; crea cualquiera de las ocho raíces que falte y hace read-back. No expone WhatIf/VerifyOnly. | **No ejecutar como preflight**. Las ocho raíces deben inventariarse primero; solo usar una nueva versión con dry-run/verify-only y autorización si falta alguna. |
+| scripts/m365/Define-SharePointRoles.ps1 | Conecta PnP Interactive; inspecciona ACL del grupo Integrantes; por defecto solo lee; el switch -Apply quita/agrega permisos Read y puede modificar ACL. No concede escritura a app. | **Read-only sin -Apply**; nunca pasar -Apply sin autorización ACL específica, plan por raíz y read-back. No usarlo para permisos del writer Wix. |
+| scripts/m365/Export-PowerAutomateInventory.ps1 | Inventario read-only de flows/owners/connections; instala/importa módulo PowerApps Administration y solicita login interactivo; no exporta definiciones ni secretos ni cambia estado. | Puede usarse para inventario tras autorización de lectura; revisar entorno/identidad y ruta de salida antes. No configura flows. |
+| scripts/m365/Provision-SharePointMonthlyPartitions.ps1 | Crea particiones mensuales RAW bajo 08/01_Fuentes_Atomicas_Raw, 06/03_Fuentes_Atomicas_Raw y 07/Registros_Horarios_Mensuales; solicita Sites.ReadWrite.All. | **Legacy RAW — NO EJECUTAR**. No crear particiones antiguas ni nuevas rutas fuera del contrato. |
+| scripts/m365/Provision-MarianaMadridRawQaTree.ps1 | Retirado explícitamente: termina con SCRIPT_RETIRED antes de conexiones/escrituras. | No reutilizar ni reactivar. |
+| scripts/m365/Remove-ObsoleteDocumentsLibrary.ps1 | Ejecuta Remove-PnPList -Recycle sobre la biblioteca indicada. | **Destructivo — NO EJECUTAR** en esta fase. Requiere autorización explícita y revisión de contenido/retención. |
+| .github/workflows/m365-sharepoint-readonly-preflight.yml | Workflow manual no-op; no conecta Graph; explica que el árbol QA antiguo fue retirado. | Retirado; no usar como evidencia de preflight ni como automatización. |
+
+**Regla de scripts:** ningún script PowerShell provisiona permisos, carpetas, elimina bibliotecas o ejecuta Graph write durante QA sin autorización concreta. -Apply, scope Sites.ReadWrite.All, Remove-PnPList o POST/DELETE son efectos mutables y requieren aprobación y plan de reversión. Un inventario read-only no acredita permisos efectivos ni estado de flujos Runtime.
+
 ## 3. Registro campo a campo y cómo completarlo
 
 El registro JSON contiene **1.230 entradas de campo** de las 45 colecciones inventariadas (16 NATIVE y 29 WIX_APP). Para cada una incluye colección/revisión, campo, tipo, requerido, ruta candidata, política de exportación, estado del mapa previo y columna destino todavía vacía cuando no existe evidencia.
