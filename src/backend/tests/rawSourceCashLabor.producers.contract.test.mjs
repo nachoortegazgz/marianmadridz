@@ -5,18 +5,12 @@ import { dispatchRawSourceBestEffort } from "../exports/rawSourceDispatch.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("cash producer is attached only to a newly persisted Z close and excludes replay", async () => {
+test("Z close persists native Ticket Z and cash ledger without legacy RAW sidecar", async () => {
   const source = await read("../tpv/tpvCierres.web.js");
-  const replayBranch = source.slice(source.indexOf("if (existing.length === 1)"), source.indexOf("const expectedByPaymentMethodMinor", source.indexOf("if (existing.length === 1)")));
-  assert.doesNotMatch(replayBranch, /dispatchRawSourceBestEffort/);
-  assert.match(source, /const persistedClose = await persistTpvSessionClose\(/);
-  assert.match(source, /if \(!replayed && !persistedClose\?\.movement\?\.replayed\)/);
-  assert.match(source, /sourceSystem: "MARIAN_CASH"/);
-  assert.match(source, /sourceDomain: "cash"/);
-  assert.match(source, /sourceCollection: "HistoricoCierresZ"/);
-  assert.match(source, /eventType: "CIERRE_Z_COMPLETED"/);
-  assert.match(source, /schemaVersion: "1\.0\.0"/);
-  assert.match(source, /buildRawSourceEventKey\(/);
+  assert.match(source, /insertTpvEvent\(TPV_COLLECTIONS\.TICKET_Z/);
+  assert.match(source, /await persistTpvSessionClose\(/);
+  assert.match(source, /await appendTpvAudit\(/);
+  assert.doesNotMatch(source, /dispatchRawSourceBestEffort|buildRawSourceEventKey|HistoricoCierresZ|CIERRE_Z_COMPLETED/);
 });
 
 test("labor producer keeps the write latch before record creation and dispatch", async () => {
@@ -59,16 +53,13 @@ test("RAW dispatch contains synchronous and asynchronous writer failures", async
   }
 });
 
-test("cash and labor producers declare only minimized domain payload fields", async () => {
-  const cash = await read("../tpv/tpvCierres.web.js");
+test("labor payload remains minimized and contains only the approved event fields", async () => {
   const labor = await read("../horario.web.js");
-  const cashPayload = cash.slice(cash.indexOf("const rawPayload = {", cash.indexOf("const persistedClose")), cash.indexOf("};", cash.indexOf("const rawPayload = {", cash.indexOf("const persistedClose"))));
-  const laborPayload = labor.slice(labor.indexOf("const rawPayload = {", labor.indexOf("export async function registrarFichajeCore")), labor.indexOf("};", labor.indexOf("const rawPayload = {", labor.indexOf("export async function registrarFichajeCore"))));
-  assert.doesNotMatch(cashPayload + laborPayload, /operatorId|memberId|displayName|email|phone|deviceIp|userAgent|STAFF_NAME|MEMBER_ID/i);
-  for (const field of ["cierreId", "fechaCierre", "zNumber", "expectedCashMinor", "countedCashMinor", "varianceMinor", "salesCount", "totalSalesMinor", "status", "traceId"]) {
-    assert.match(cashPayload, new RegExp("\\b" + field + "\\s*:"));
-  }
+  const payloadAt = labor.indexOf("const rawPayload = {", labor.indexOf("export async function registrarFichajeCore"));
+  const payloadEnd = labor.indexOf("};", payloadAt);
+  const payload = labor.slice(payloadAt, payloadEnd);
+  assert.doesNotMatch(payload, /operatorId|memberId|displayName|email|phone|deviceIp|userAgent|STAFF_NAME|MEMBER_ID/i);
   for (const field of ["registroId", "staffId", "tipoEvento", "jornadaYmd", "timestampIso", "traceId"]) {
-    assert.match(laborPayload, new RegExp("\\b" + field + "\\s*:"));
+    assert.match(payload, new RegExp("\\b" + field + "\\s*:"));
   }
 });
