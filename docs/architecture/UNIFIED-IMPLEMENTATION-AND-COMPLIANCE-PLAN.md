@@ -26,7 +26,7 @@ Para desbloquear el diseño se adopta provisionalmente:
 - Actividad: peluquería (verificar epígrafe IAE y clasificación censal exacta).
 - Persona física, no sociedad mercantil.
 
-La elección no se presentará como cierta ante AEAT ni se utilizará para autoliquidaciones. La peluquería puede estar incluida en módulos y el régimen IVA depende del alta/opciones/exclusiones y magnitudes. Además, el RDL 43/2026 crea un régimen especial de declaración anual de IVA para personas físicas empresarias/profesionales y determinadas entidades de atribución de rentas cuyo volumen de operaciones del año anterior no supere 85.000 EUR; debe analizarse elegibilidad, requisitos y opción con gestoría, no asumir que aplica automáticamente. Antes de activar plantillas fiscales definitivas, la gestoría debe confirmar modelo 036/037, epígrafe IAE, IRPF, IVA, SII si aplica, régimen anual especial, criterio de imputación y posibles exclusiones. Si difiere, se cambia la vista/libro legal, no se destruye la captura común.
+La elección no se presentará como cierta ante AEAT ni se utilizará para autoliquidaciones. La peluquería puede estar incluida en módulos y el régimen IVA depende del alta/opciones/exclusiones y magnitudes. El régimen anual del RDL 43/2026 es voluntario desde 01-01-2027: exige opción reglamentaria y volumen de operaciones anterior ≤85.000 EUR (elevado a año si la actividad se inició en el año anterior); excluye, entre otros, régimen simplificado, criterio de caja, grupo de entidades, ciertos periodos mensuales y cuenta corriente tributaria. Si se opta, periodo anual con tres pagos a cuenta en abril, julio y octubre. El mismo RDL modifica pagos fraccionados IRPF: 19% en determinadas actividades en estimación directa con cifra de negocios anterior inferior a 250.000 EUR, y exención en supuestos condicionados de cifra inferior a 85.000 EUR y devolución total previa; requiere análisis separado, no se presume aplicable. Antes de activar plantillas fiscales definitivas, la gestoría debe confirmar modelo 036/037, epígrafe IAE, IRPF, IVA, SII si aplica, opción anual IVA, exclusiones, pagos a cuenta, criterio de imputación y régimen efectivo. Si difiere, se cambia la vista/libro legal, no se destruye la captura común.
 
 ### 1.3 Territorialidad y SIF
 Zaragoza capital está en territorio común. La exclusión territorial del RRSIF para actividades sujetas a normativa foral vasca/navarra no se aplica por la ubicación comunicada. Debe confirmarse el domicilio fiscal y la competencia de exacción efectiva de MARIAN MADRID, pero no se debe aplicar TicketBAI ni normativa foral por error geográfico.
@@ -288,7 +288,7 @@ Las referencias se deben volver a comprobar en cada release. Lista base:
 - Ley 58/2003, General Tributaria, art. 29.2.j (integridad de sistemas informáticos).
 - RD 1007/2023 (RRSIF), texto consolidado y modificaciones posteriores.
 - Orden HAC/1177/2024 (especificaciones SIF, hash, firma, registros, QR).
-- RDL 43/2026, de 24-11-2026 (modifica plazo de adaptación de SIF; AEAT informa fecha límite 6-10-2028).
+- RDL 43/2026, de 24-11-2026 (modifica plazo de adaptación de SIF; AEAT informa fecha límite 6-10-2028; introduce régimen voluntario anual de IVA desde 2027 para sujetos elegibles y cambios en pagos fraccionados IRPF).
 - RD 1619/2012 (Reglamento de facturación: factura completa/simplificada/rectificativa).
 - Ley 37/1992 IVA y RD 1624/1992 (régimen y libros IVA).
 - Ley 35/2006 IRPF y RD 439/2007 (estimación directa/objetiva y libros).
