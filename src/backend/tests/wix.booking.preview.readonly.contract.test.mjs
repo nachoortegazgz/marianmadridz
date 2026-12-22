@@ -25,7 +25,7 @@ test("Booking Preview read-only Runtime workflow is manual-only and least-privil
     assert.match(workflow, /persist-credentials: false/);
     assert.doesNotMatch(workflow, /pull_request_target/);
     assert.doesNotMatch(workflow, /WIX_BOOKING_MEMBER_STORAGE_STATE_JSON|WIX_BOOKING_STORAGE_STATE/);
-    assert.doesNotMatch(workflow, /confirm_sandbox_writes|WIX_BOOKING_E2E_MODE: sandbox-write/);
+    assert.doesNotMatch(workflow, /confirm_live_synthetic_writes|WIX_BOOKING_E2E_MODE: live-synthetic-write/);
 
     const actions = [...workflow.matchAll(/^\s+uses:\s+([^\s]+)$/gm)].map((match) => match[1]);
     assert.ok(actions.length >= 3, "workflow must use the pinned checkout, setup-node and upload-artifact actions");
@@ -64,7 +64,7 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
-test("Booking Preview sandbox-write workflow passes the notification attestation under the runner contract", () => {
+test("Booking LIVE synthetic-write workflow passes the notification attestation under the runner contract", () => {
     const sandboxWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
     const sandboxRunner = readFileSync(join(root, "scripts/wix-booking-preview-runtime-e2e.mjs"), "utf8");
 
@@ -92,7 +92,7 @@ test("Booking Preview authenticated read-only workflow requires private state an
     assert.match(authWorkflow, /WIX_BOOKING_STORAGE_STATE_PATH/);
     assert.match(authWorkflow, /node scripts\/wix-booking-preview-readonly-e2e.mjs/);
     assert.match(authWorkflow, /Remove private QA member state/);
-    assert.doesNotMatch(authWorkflow, /confirm_sandbox_writes|sandbox-write|WIX_BOOKING_E2E_MODE/);
+    assert.doesNotMatch(authWorkflow, /confirm_live_synthetic_writes|live-synthetic-write|WIX_BOOKING_E2E_MODE/);
     assert.match(authWorkflow, /permissions:\n  contents: read/);
     const actions = [...authWorkflow.matchAll(/^\s+uses:\s+([^\s]+)$/gm)].map((match) => match[1]);
     assert.ok(actions.length >= 3);
