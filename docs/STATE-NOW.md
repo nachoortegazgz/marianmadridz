@@ -46,13 +46,13 @@ Informe completo: [PR-CONSOLIDATION-2026-12-22](audits/PR-CONSOLIDATION-2026-12-
 ## Arquitectura externa y límites
 
 - Wix continúa como SSOT de operaciones y datos transaccionales.
-- Microsoft 365/SharePoint es la capa externa de custodia y consulta prevista; esta tanda no modificó tenant, permisos, ACL ni contenido.
-- No hay evidencia nueva de OAuth app-only desde Wix Runtime, carga/read-back SHA-256 ni evento `C3_PACKAGE_VERIFIED`.
+- Microsoft 365/SharePoint es la capa externa de custodia y consulta prevista; #1559 incorpora un preflight admin-only de solo lectura, sin cambios de tenant, permisos, ACL ni contenido.
+- El código de preflight está integrado; su ejecución en Wix Runtime, la comprobación de permisos efectivos, carga/read-back SHA-256 y evento `C3_PACKAGE_VERIFIED` siguen NOT RUN.
 - No se publicaron cambios Wix ni se activaron cron/jobs.
 - UBL/XSD offline no significa Schematron EN 16931 completo, firma XAdES, aceptación AEAT ni remisión fiscal.
 - Los inventarios y mapas de linaje son evidencia estática; no prueban Runtime ni sincronización del Test Site con Git.
 
-**Prioridades:** rebasar #1547/#1549; corregir el fallo platform-guards de #1553; completar verificación OAuth Wix→Graph y E2E SharePoint read-back; mantener RELEASE NO-GO hasta satisfacer los gates.
+**Prioridades:** ejecutar el preflight en Wix Preview cuando se autorice la prueba controlada; verificar permisos efectivos y completar E2E SharePoint read-back en fase autorizada. Mantener RELEASE NO-GO.
 
 ---
 

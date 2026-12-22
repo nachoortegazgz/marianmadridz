@@ -78,9 +78,11 @@ Se cerraron conservando la trazabilidad y añadiendo el motivo en el cuerpo de c
 - #1515, #1516, #1517, #1518 y #1519 → consolidación documental en #1548.
 - #1541 → sustituida por #1552.
 
-## PRs que permanecen abiertas
+## Estado de PRs recientes
 
-PR #1561 es la única PR abierta en este corte y contiene esta reconciliación documental. Las PRs funcionales #1540, #1546, #1547, #1549 y #1553 están MERGED. Las PRs antiguas #1522, #1523, #1525, #1526 y #1531 se cerraron por sustitución; #1529 se sustituyó por #1552.
+- #1559 MERGED; commit `0781c4fac0bf1866df61c8569234209d75475f39`.
+- #1564 CLOSED WITHOUT MERGE; red-phase completada, suite detectó el fallback de identidad esperado.
+- #1565 MERGED; commit `b58ae0997e31f8760db69d04fd3265ad9732ea5a` (reconciliación documental, ahora supersedida por este addendum).
 
 ## Preflight SharePoint app-only — estado tras merge #1559
 
