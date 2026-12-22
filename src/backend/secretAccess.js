@@ -98,11 +98,20 @@ function normalizeFiscalIssuerConfig(raw, traceId) {
         throw fiscalConfigError("FISCAL_ISSUER_CONFIG_DATE_INVALID", traceId);
     }
     const series = raw.series;
+    const allowedSeries = ["F1", "F2", "R1", "R2", "R3", "R4", "R5"];
+    const declaredSeries = series && typeof series === "object" && !Array.isArray(series)
+        ? Object.keys(series)
+        : [];
     if (!series || typeof series !== "object" || Array.isArray(series) ||
-        Object.keys(series).some((key) => !["F1", "F2"].includes(key)) ||
-        !["F1", "F2"].every((key) => typeof series[key] === "string" && series[key].trim() && series[key].trim().length <= 20)) {
+        declaredSeries.some((key) => !allowedSeries.includes(key)) ||
+        !["F1", "F2"].every((key) => typeof series[key] === "string" && series[key].trim() && series[key].trim().length <= 20) ||
+        declaredSeries.some((key) => typeof series[key] !== "string" || !series[key].trim() || series[key].trim().length > 20)) {
         throw fiscalConfigError("FISCAL_ISSUER_CONFIG_SERIES_INVALID", traceId);
     }
+    const normalizedSeries = Object.fromEntries(
+        allowedSeries.filter((key) => Object.prototype.hasOwnProperty.call(series, key))
+            .map((key) => [key, series[key].trim()])
+    );
     const issuer = Object.freeze({
         source: "WIX_SECRETS_MANAGER",
         taxId: nifEmisor,
@@ -122,7 +131,7 @@ function normalizeFiscalIssuerConfig(raw, traceId) {
         indicadorMultiplesOT: raw.multipleTaxpayersIndicator,
         fechaInicioVerifactu: date,
     });
-    return Object.freeze({ issuer, sifConfig, series: Object.freeze({ F1: series.F1.trim(), F2: series.F2.trim() }) });
+    return Object.freeze({ issuer, sifConfig, series: Object.freeze(normalizedSeries) });
 }
 
 export function createFiscalIssuerConfigReader({ readSecret = getSecretValue, now = Date.now, ttlMs = FISCAL_SYSTEM_CACHE_TTL_MS } = {}) {

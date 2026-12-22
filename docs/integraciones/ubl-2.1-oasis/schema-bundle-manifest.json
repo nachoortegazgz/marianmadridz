@@ -1,0 +1,85 @@
+{
+  "standard": "OASIS Universal Business Language 2.1 OS",
+  "releaseDate": "2013-11-04",
+  "sourceRepository": "akretion/factur-x",
+  "sourceCommit": "d0c39409ec2d058ef461d1107791c5dce0f2e513",
+  "sourceDirectory": "src/facturx/xsd_and_schematron/ubl-2.1",
+  "provenance": "Files retain the OASIS UBL 2.1 OS copyright/module headers. Vendored from the pinned mirror commit; Git blob IDs pin the exact bytes. No schemas are downloaded during validation.",
+  "files": [
+    {
+      "path": "maindoc/UBL-Invoice-2.1.xsd",
+      "gitBlobSha1": "931c0fad8d5d28a39fda28ad248c0a28ca1dc4e9",
+      "bytes": 60136
+    },
+    {
+      "path": "maindoc/UBL-CreditNote-2.1.xsd",
+      "gitBlobSha1": "7fda93cac095872ced808df4c2c3bb530ee0a48a",
+      "bytes": 57655
+    },
+    {
+      "path": "common/UBL-CommonAggregateComponents-2.1.xsd",
+      "gitBlobSha1": "ec896c7ff9d6429a6f26a71c383f878314cf12c2",
+      "bytes": 2420402
+    },
+    {
+      "path": "common/UBL-CommonBasicComponents-2.1.xsd",
+      "gitBlobSha1": "00fe6f202932a3d9820e95d08da875e795699bec",
+      "bytes": 219853
+    },
+    {
+      "path": "common/UBL-CommonExtensionComponents-2.1.xsd",
+      "gitBlobSha1": "e9a236d5a48d98e891f82e5f4a530c1844f47c65",
+      "bytes": 9449
+    },
+    {
+      "path": "common/UBL-QualifiedDataTypes-2.1.xsd",
+      "gitBlobSha1": "e9454677882f87744ec9f6f3288d1c788246aa0c",
+      "bytes": 3551
+    },
+    {
+      "path": "common/UBL-UnqualifiedDataTypes-2.1.xsd",
+      "gitBlobSha1": "56cb405a7704d08f0eb7bc0b202fd34b62543a2d",
+      "bytes": 27249
+    },
+    {
+      "path": "common/UBL-ExtensionContentDataType-2.1.xsd",
+      "gitBlobSha1": "7c10dd0c549bc762591b97da13c5d51e30667282",
+      "bytes": 4274
+    },
+    {
+      "path": "common/CCTS_CCT_SchemaModule-2.1.xsd",
+      "gitBlobSha1": "b7e8983f792fba8b3acc576fb6ab3fd7afde5420",
+      "bytes": 45244
+    },
+    {
+      "path": "common/UBL-CommonSignatureComponents-2.1.xsd",
+      "gitBlobSha1": "c3234b88f22c2fd93945a3e680d5a2d56521d5ff",
+      "bytes": 5506
+    },
+    {
+      "path": "common/UBL-SignatureAggregateComponents-2.1.xsd",
+      "gitBlobSha1": "b89d450b4e23d58d3bffb5fb43691c4d09a6f0b0",
+      "bytes": 7732
+    },
+    {
+      "path": "common/UBL-SignatureBasicComponents-2.1.xsd",
+      "gitBlobSha1": "cc95181ab45cd55265c915ee4a042a3fb7786311",
+      "bytes": 4165
+    },
+    {
+      "path": "common/UBL-xmldsig-core-schema-2.1.xsd",
+      "gitBlobSha1": "a0fb04af8e7060dbdcb6f14897018010bb6b632b",
+      "bytes": 10667
+    },
+    {
+      "path": "common/UBL-XAdESv132-2.1.xsd",
+      "gitBlobSha1": "1c079b54f741b8d926bc615886d57c6af70a885b",
+      "bytes": 21662
+    },
+    {
+      "path": "common/UBL-XAdESv141-2.1.xsd",
+      "gitBlobSha1": "4be919110f62acf15c8ae78a9f6b4c08079d8fbb",
+      "bytes": 1316
+    }
+  ]
+}
