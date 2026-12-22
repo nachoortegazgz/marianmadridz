@@ -1,27 +1,11 @@
-# M365 Phase 3 — procedimiento QA retirado
+> **RUNBOOK RETIRADO — 2026-12-22. NO EJECUTAR.** Este procedimiento aprovisionaba árboles RAW/QA y dependía de rutas mensuales del diseño anterior. No recrear carpetas ni reactivar workflows.
 
-> **RETIRADO — 2026-12-17. NO EJECUTAR.** Este runbook aprovisionaba carpetas bajo _QA_SINTETICO. El usuario confirmó la eliminación de ese árbol y la lectura GET-only posterior no lo encontró en la raíz de la biblioteca canónica. El script de provisión y los workflows heredados están retirados como no-op. No recrear carpetas ni ejecutar comandos conservados en historial.
+# M365 Phase 3 — referencia histórica retirada
 
-## Estado vigente
+El documento original se conserva en el historial Git. La arquitectura vigente se encuentra en:
+- [Contrato Wix–SharePoint](../architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md).
+- [Arquitectura física SharePoint](../architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- [Playbook vigente](../architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md).
+- [Linaje CMS](../architecture/WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md).
 
-- Sitio: MarianMadridCumplimiento.
-- Biblioteca: MarianMadrid_RegistroFiscal.
-- Ocho raíces físicas funcionales ya observadas.
-- Router RAW: diez dominios sobre ocho raíces; rutas directas, sin prefijo QA.
-- Laboral: 07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM.
-- Inventario: 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM.
-- Ocho dominios operativos: 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/{dominio}/AAAA/MM.
-- El router no crea carpetas. Las particiones mensuales deben existir antes de cualquier entrega autorizada.
-
-## Fuente normativa
-
-- [Plan PA v1.2](../architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).
-- [Mapa de ocho raíces](../architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md).
-- [Enrutamiento mensual](../architecture/RAW-SOURCE-MONTHLY-ROUTING.md).
-- [Estado actual](../STATE-NOW.md).
-
-## Restricciones
-
-Power Automate no es writer de archivos RAW. Wix backend/Graph es el único writer autorizado cuando los gates independientes se hayan certificado. Los flujos PA-01..PA-05 siguen sin definición/export/ejecución del tenant verificados. No se ha certificado conciliación end-to-end con Wix Outbox; requiere endpoint Wix autenticado GET-only.
-
-Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados de main; no citarlos como gates efectivos. El writer predeterminado no persiste eventos por falta de adaptador Outbox y fuerza `synthetic-qa`. No conectar Graph ni cambiar el modo sin resolver autorización de Outbox, Sandbox/Live, ACL y read-back según [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia). RELEASE permanece NO-GO.
+No implementar rutas RAW, Outbox ni Power Automate como writer. El estado físico y de permisos debe releerse por Graph antes de cualquier operación autorizada. RELEASE NO-GO.
