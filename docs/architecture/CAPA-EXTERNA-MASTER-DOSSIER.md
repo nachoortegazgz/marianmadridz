@@ -1,4 +1,6 @@
-# Dossier operativo maestro — Capa Externa
+> **ARCHIVO HISTÓRICO SUPERSEDIDO — 2026-12-22. NO IMPLEMENTAR.** Este dossier describe el diseño RAW/outbox del 11-12-2026 y no es una guía operativa vigente. Prevalecen el [contrato Wix–SharePoint 2026-12-22](WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md), el [plan unificado](UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md), el [playbook vigente](WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md) y el [linaje CMS](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md). Conservar este archivo solo como evidencia histórica; no activar Outbox/RAW ni PA writer.
+
+# Dossier operativo maestro — Capa Externa (histórico supersedido)
 
 **Proyecto:** Marian Madrid · Wix Classic + Velo  
 **Fecha de revisión:** 2026-12-11  
