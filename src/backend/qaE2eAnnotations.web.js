@@ -85,6 +85,7 @@ function sameIdentity(existing, expected) {
     return existing?.testRunId === expected.testRunId &&
         existing?.qaMarker === expected.qaMarker &&
         existing?.scenarioId === expected.scenarioId &&
+        existing?.status === expected.status &&
         existing?.recordNature === RECORD_NATURE &&
         existing?.environment === ENVIRONMENT &&
         existing?.commitSha === expected.commitSha &&
