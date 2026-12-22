@@ -272,3 +272,14 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 - Añadidas regresiones: conteo de conexión/desconexión Graph y fixture temporal `.mdx` con anchors, HTML href/src, fragmento roto y encoding inválido.
 - **Checks sobre HEAD `df53a019f8ac78bf57544fd30e66e5668e2383e6`**: Wix platform guards SUCCESS (incluye los tests nuevos, syntax check y checker completo); SharePoint PowerShell syntax SUCCESS; Documentation quality SUCCESS. Backend offline quality gates seguía `in_progress` al registrar esta línea.
 - El hallazgo P1 de #1528 queda **corregido en código**, pendiente de Backend offline quality gates SUCCESS sobre el mismo HEAD para cerrar el lote completo. No se ha ejecutado aprovisionamiento Graph ni se han modificado bibliotecas/ACL/tenant.
+
+
+### Cierre P1-01 — PR #1528 corregida y CI completo (2026-12-22)
+
+- **PASS sobre HEAD `df53a019f8ac78bf57544fd30e66e5668e2383e6`**: Wix platform guards SUCCESS; SharePoint PowerShell syntax SUCCESS; Documentation quality SUCCESS; Backend offline quality gates SUCCESS. Los tests nuevos de paridad Markdown y de ciclo único Graph se ejecutaron dentro de Wix platform guards.
+- Hallazgos P1 de duplicación Graph y pérdida de cobertura del checker quedan corregidos en la rama de #1528. No se ejecutó el script de aprovisionamiento Graph ni se modificó SharePoint/tenant. La corrección del código no es autorización para `Mode=Apply`.
+
+### P0-10 — catálogo público de reservas / rate-limit (PR #1525) (2026-12-22)
+
+- **PASS estático del defecto de bucket compartido**: el código anterior derivaba una clave anónima idéntica (`anon:noip:reservas`) para visitantes sin memberId; el cambio evita que todos compartan ese bucket aplicando el límite solo cuando hay `memberId`.
+- **Límite explícito**: los métodos anónimos `getServiceBySlugOrId` y `resolveServiceId` quedan sin rate-limit; el flujo revisado es read-only. No afirmar que existe limitación por visitante anónimo. Review #6454948106. No introducir una clave global compartida; una futura limitación anónima requiere identidad/IP fiable disponible en contexto Wix.
