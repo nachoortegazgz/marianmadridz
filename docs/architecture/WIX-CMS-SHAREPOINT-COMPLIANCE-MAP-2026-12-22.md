@@ -20,7 +20,7 @@ Esta decisión supersede en lo que se refiere al transporte de negocio los dise�
 
 ## 2. Inventario CMS comprobado
 
-El linaje estático por campo de los dominios críticos se documenta en [WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md) y en el registro JSON v1.3.0. No confundir evidencia a nivel de colección con trazabilidad de cada campo.
+El linaje estático por campo de los dominios críticos se documenta en [WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md) y en el registro JSON v1.4.0. El registro incluye referencias de código heurísticas, no una demostración AST de productor/consumidor. No confundir evidencia a nivel de colección con trazabilidad de cada campo.
 
 Se consultó Wix Data con paginación explícita: 45 colecciones, 16 `NATIVE` y 29 `WIX_APP`. La segunda página devolvió las cinco últimas colecciones. Se contrastaron los identificadores/revisiones con el inventario versionado del 2026-12-17: no se observó deriva de revisión. La definición completa de campos y tipos se conserva en [WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json](../audits/WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json): 1.230 campos, 756 en NATIVE y 474 en WIX_APP.
 
