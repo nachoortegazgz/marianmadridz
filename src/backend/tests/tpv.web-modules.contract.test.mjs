@@ -493,7 +493,9 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.match(cancelBlock, /current\.paymentSelection\)\s*&& current\.paymentSelection\.length > 0/);
     assert.match(cancelBlock, /nativeOrder\.paymentStatus !== "NOT_PAID"/);
     assert.match(cancelBlock, /cancelTpvNativeOrder\(current\.orderId\)/);
-    assert.match(cancelBlock, /cancellationOperatorId: current\.cancellationOperatorId \|\| operator\.operatorId/);
+    assert.match(cancelBlock, /cancellationOperatorId: current\.cancellationOperatorId \|\| operatorId/);
+    assert.match(cancelBlock, /staffAccess\.identityType/);
+    assert.match(cancelBlock, /staffAccess\.subjectId/);
     assert.match(sales, /actorId: record\.cancellationOperatorId \|\| actorId/);
     assert.ok(cancelBlock.indexOf("persistSaleAuditEntries") < cancelBlock.indexOf('status: "CANCELADA"'));
     assert.ok(cancelBlock.indexOf("appendSaleCancellationAudit") < cancelBlock.indexOf('status: "CANCELADA"'));
@@ -1164,8 +1166,10 @@ test("TPV catalog, sale preparation and configuration attribution and rate limit
     const saleStart = sales.indexOf("export const validarVentaBorrador = webMethod(");
     const saleEnd = sales.indexOf("async function salePendingEnvelope", saleStart);
     const saleBlock = sales.slice(saleStart, saleEnd);
-    assert.ok(saleBlock.indexOf("try {") < saleBlock.indexOf("await getTpvIdentityContext(traceId)"));
-    assert.ok(saleBlock.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")') > saleBlock.indexOf("await getTpvIdentityContext(traceId)"));
+    assert.ok(saleBlock.indexOf("try {") < saleBlock.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)"));
+    assert.ok(saleBlock.indexOf('await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")') > saleBlock.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)"));
+    assert.match(saleBlock, /staffAccess\.identityType/);
+    assert.match(saleBlock, /staffAccess\.subjectId/);
     assert.match(saleBlock, /preparationFailure\(error, traceId\)/);
 
     const configStart = config.indexOf("export const obtenerConfiguracionTPV = webMethod(");
