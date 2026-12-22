@@ -10,7 +10,7 @@
 - **Test Site (`?rc=test-site`):** es una revisión publicada de prueba distinta de Editor Preview. No confundir ese destino con la URL `external_preview` usada por el workflow actual.
 - **Wix App collections:** usan LIVE incluso cuando Preview utiliza Sandbox; los cambios en ellas desde Preview se reflejan en el sitio publicado. Las escrituras E2E de Orders/Bookings/Payments no están aisladas por CMS Sandbox.
 - **Este proyecto:** GetSiteContext confirma Wix Editor clásico, Velo enabled y estado Draft. El workflow actual usa la URL `external_preview` del mismo Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; por tanto, el target correcto es Editor Preview, no un Test Site independiente.
-- `WIX_TPV_TARGET=preview` selecciona la ruta de Preview; la URL exacta y el `metaSiteId` deben seguir validados por el runner. El reporte diferencia ahora `WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_ONLY` de `LIVE_SHARED_WITH_PUBLISHED_SITE` para Wix Apps.
+- `WIX_TPV_TARGET=preview` selecciona la ruta de Preview; la URL exacta y el `metaSiteId` deben seguir validados por el runner. El reporte clasifica el CMS como `WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED` hasta atestación del operador, y Wix Apps como `LIVE_SHARED_WITH_PUBLISHED_SITE`.
 
 Fuentes oficiales:
 - [Wix — About Test Sites](https://dev.wix.com/docs/develop-websites-sdk/test-your-site/work-with-test-sites/about-test-sites)
