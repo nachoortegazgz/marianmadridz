@@ -154,3 +154,16 @@ test("FISCAL-CHAIN-11 TPV ledger movements bypass the legacy CajaActual projecti
   assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);
   assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
 });
+
+
+test("FISCAL-CHAIN-12 hash audit and booking movement reads are strongly consistent", async () => {
+  const code = await source("cajas.web.js");
+  const auditStart = code.indexOf("export async function verifyFiscalHashChainIntegrity");
+  const bookingStart = code.indexOf("export const getMovimientoByBooking");
+  const audit = code.slice(auditStart, code.indexOf("// ============================================================================", auditStart + 40));
+  const booking = code.slice(bookingStart, code.indexOf("const readMovementTimestamp", bookingStart));
+  assert.match(audit, /\.find\(\{ consistencyMode: "strong" \}\)/);
+  assert.equal((booking.match(/\.find\(\{ consistencyMode: "strong" \}\)/g) || []).length, 2);
+  const crons = await source("crons.js");
+  assert.match(crons, /dalQuery\(col\)\.limit\(1\)\.count\(\{ consistencyMode: "strong" \}\)/);
+});
