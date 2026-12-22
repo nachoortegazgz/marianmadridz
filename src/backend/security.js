@@ -3,8 +3,8 @@ MODULE: backend/security.js
 RESPONSIBILITY: legacy site-role helpers, TPV identity attribution and
 distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
 TPV WebMethods use Permissions.Anyone only as transport; server authorization
-uses requireTpvStaffCollaboratorAccess() against connected Bookings Staff;
-manager-only TPV operations add requireTpvMarianManager(). Legacy non-TPV staff
+uses native Wix member roles through the documented currentMember.getRoles()
+API; manager-only TPV operations add requireTpvMarianManager(). Legacy non-TPV staff
 methods retain requireStaffCollaboratorAccess() and requireMarianManager().
 getTpvIdentityContext() resolves active USER/MEMBER tokens for attribution and
 is not an authorization substitute.
@@ -29,9 +29,7 @@ import {
 
 import {
     findStaffByContactId,
-    findStaffByMemberIdentity,
     findStaffByResourceId,
-    findStaffByWixUserId,
     listStaff,
 } from "backend/staff";
 
@@ -560,28 +558,6 @@ export async function isEstilista(traceId = null) {
     return _readStaffRole(staff) === ROL_WEBSITE.ESTILISTA;
 }
 
-async function _resolveStaffByWixUserId(wixUserId, traceId = null) {
-    const id = _safeString(wixUserId);
-    if (!id) return null;
-
-    const candidate = await findStaffByWixUserId(id, traceId);
-    if (!candidate) {
-        await _throwIfAllStaffIdentitiesDisconnected(traceId);
-        return null;
-    }
-    if (!candidate.resourceId ||
-        candidate.wixUserId !== id ||
-        candidate.identityStatus !== "CONNECTED") {
-        log.warn("Bookings Wix user identity mismatch", {
-            traceId,
-            resourceId: candidate.resourceId || null,
-        });
-        return null;
-    }
-    // findStaffByWixUserId performs a fresh exact Wix API filter on every call,
-    // including the CONNECTED status and duplicate detection; do not use cache.
-    return candidate;
-}
 
 async function _resolveStaffCollaboratorContext(traceId = null) {
     const memberInfo = await _getCurrentMemberInfo(traceId);
