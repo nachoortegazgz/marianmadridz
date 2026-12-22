@@ -1,3 +1,18 @@
+## Reconciliación vigente F1-T5 — 2026-12-22 (PR #1597 integrada)
+
+La fotografía histórica de la baseline `08f10400...` y las listas antiguas de PR no representan el estado actual. Prevalece [STATE-NOW](../STATE-NOW.md).
+
+- PR #1597 está MERGED en main, merge SHA `f1168c5d30e2d399ebec744bfd20137b3abc81ed`. CI Backend offline y Wix platform guards: SUCCESS en el SHA de PR y post-merge.
+- El motor `sharePointSync.js` y el WebMethod Admin-only `runSharePointSyncDryRun` están integrados. El motor procesa ocho dominios y usa `_updatedDate`, solapamiento/retraso de seguridad, paginación, lock `ControlOperativo` y cursor CAS.
+- **P1-06: PARCIALMENTE IMPLEMENTADA EN CÓDIGO.** Se implementaron ventana incremental, paginación y checkpoint CAS. No se han probado en Runtime late-arrival, replay, duplicados, ordenación, límites por origen ni recuperación tras timeout; no declarar cierre.
+- **P3-07: PARCIALMENTE IMPLEMENTADA EN CÓDIGO.** Hay lock y cursor persistente/CAS, pero no se acredita un worker/job activo, retry/backoff operacional ni reanudación Runtime.
+- El dry-run lee las fuentes Wix, calcula SHA-256 y verifica carpetas canónicas con Graph GET. No hace upload, no avanza cursores ni alerta; sí crea/libera un lock en `ControlOperativo`, por lo que requiere autorización específica y no es estrictamente read-only.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no se ha añadido ni activado job. No ejecutar sync normal ni forzar flags.
+- Los artefactos actuales son JSON con `rawPayload`, no XLSX legal. El registro tiene 1.230 campos inventariados y 0 columnas legales aprobadas. Mapping, finalidad/base jurídica/retención, generador XLSX, aceptación profesional, upload/read-back Runtime y conciliación E2E siguen pendientes.
+- Runtime Wix/Graph: NOT RUN. No se ha tocado tenant, secretos, ACL, jobs ni datos transaccionales. RELEASE permanece NO-GO.
+
+---
+
 ## Addendum prioritario — retirada del Outbox heredado — 2026-12-22
 
 El propietario confirmó que RawSourceOutbox y sus flujos de código se eliminan; no se construye un sustituto Outbox. La fuente son las colecciones Wix personalizadas originales. PR #1584 está integrada en main (merge SHA 27d3caf68f48d573fcf0e44f3162aeb931566ea4): retira sidecars de eventos/reservas/fichajes, módulos, endpoint, WebMethods, panel, política CMS y cron, preservando los escritores nativos y el C3 separado.
@@ -11,7 +26,7 @@ P0-01, P0-02 y P0-05..P0-10 quedan resueltas/supersedidas por PR #1584 integrada
 **Corte de verificación:** 2026-12-22  
 **Repo:** nachoortegazgz/marianmadridz  
 **Main leído:** 08f10400eb97ab723bb98e960511ce885b8792bd  
-**Estado:** DISEÑO DOCUMENTADO PARCIAL · IMPLEMENTACIÓN NO CERTIFICADA · RELEASE NO-GO.
+**Estado de la baseline histórica:** DISEÑO DOCUMENTADO PARCIAL · IMPLEMENTACIÓN NO CERTIFICADA · RELEASE NO-GO. Para el estado vigente, consultar el addendum F1-T5 al inicio y STATE-NOW.
 
 > **Límite temporal:** este backlog conserva un corte de código anterior (`08f10400...`) y sus addenda históricas. No es fuente del estado actual de PRs, checks, SHA ni configuración tenant. Para el estado vigente, usar `docs/STATE-NOW.md` y revalidar GitHub/Wix/M365. Ninguna tarea marcada completada en el cuerpo histórico autoriza efectos externos.
 
@@ -40,9 +55,7 @@ Este backlog convierte los hallazgos y decisiones verificadas en tareas atómica
 
 ### 1.3 Código y pruebas
 
-- En main siguen presentes módulos, callsites y cron del legado RAW/Outbox. No se ha retirado el circuito completo.
-- PR #1522 propone retirar el dispatch RAW best-effort de ventas TPV. El primer run falló por un test RAW obsoleto; un run posterior del SHA actual db987a484853717345b42ba5d3fa92e99f55373d terminó Backend offline SUCCESS (run [50988087172](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50988087172)). Sigue Draft y sin merge.
-- PR #1523 propone retirar el sidecar RAW de cierre Z. El run del SHA d08f9a0e774404908a920ec88440e1ba4378e702 terminó FAILURE: tests heredados esperan sourceSystem MARIAN_CASH en tpvCierres.web.js y una forma concreta persistTpvSessionClose. No desactivar ni debilitar tests; revisar si el contrato de test es obsoleto o si la eliminación alteró persistencia válida. Run [50988801404](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50988801404).
+- **Snapshot histórico superado:** las observaciones siguientes describían la baseline anterior a PR #1584. PR #1584 retiró e integró el circuito RAW/Outbox completo; no atribuir aquellos callsites, cron o estados de PR #1522/#1523 a main actual.
 - No hay evidencia Runtime Wix, app-only Graph, SharePoint write/read-back, Power Automate tenant actual, E2E, publicación o remisión AEAT en este corte.
 
 ## 2. Estado de PRs y CI
@@ -76,7 +89,7 @@ El estado de PRs, SHA y checks es dinámico y se mantiene exclusivamente en [STA
 | P1-03 | Completar subesquemas críticos | Campos anidados y arrays de líneas, pagos, desglose fiscal, contacto, devoluciones, movimientos, fichajes y referencias; fixtures QA con placeholders explícitos |
 | P1-04 | Verificar persistencia íntegra en CMS | Para cada operación, comparar payload de entrada con registro persistido y lectura posterior; identificar campos perdidos, normalizados o derivados |
 | P1-05 | Definir contrato de registro técnico de integración | Verificar primero si RegistroIntegracion existe y su uso real; definir ID origen, dominio, evento, versión, estado, checkpoint, intento, hash, timestamps, correlación, error y retención; no crear colección duplicada ni Outbox |
-| P1-06 | Diseñar cursor y recuperación incremental | Definir watermark estable, paginación, límites de ventana, late arrivals, replay, deduplicación, concurrencia y reconciliación; demostrar que no hay huecos |
+| P1-06 | Diseñar cursor y recuperación incremental | **PARCIAL EN CÓDIGO (PR #1597):** `_updatedDate`, overlap/safety lag, paginación CMS/eCommerce y cursor CAS. Runtime: late-arrival, replay, duplicados, concurrencia, timeout y ausencia de huecos por origen NOT RUN; completar pruebas antes de cerrar |
 | P1-07 | Formalizar idempotencia por dominio | Claves deterministas para venta, pago, devolución, reserva, cierre Z, fichaje y documento; pruebas de duplicado, orden invertido y retry |
 | P1-08 | Revisar identidad/permisos Wix backend | Confirmar SDK V2, webMethods, roles y elevación mínima; autorización servidor y manejo de eventos sin identidad de caller |
 | P1-09 | Definir manejo de errores | Clasificación retryable/permanent, backoff, dead-letter técnico sin segundo writer, alertas, replay autorizado y read-back |
@@ -105,10 +118,10 @@ El estado de PRs, SHA y checks es dinámico y se mantiene exclusivamente en [STA
 | P3-02 | Diseñar permisos mínimos Graph | Preferir Sites.Selected y grants específicos cuando sean compatibles; justificar scopes y validar token/roles efectivos |
 | P3-03 | Spike de compatibilidad XLSX en Velo | Elegir librería npm compatible con Wix Editor clásico/Node runtime; generar, abrir, modificar y leer XLSX en Runtime; revisar licencia, SCA, memoria y límites |
 | P3-04 | Implementar generador XLSX determinista | Plantillas versionadas, tipos, fórmulas, fechas, decimales, encoding, hojas y pruebas reproducibles |
-| P3-05 | Implementar carga binaria Graph | Upload simple/large file, path seguro, creación idempotente, conflictos y metadatos; sin usar Excel Workbook API app-only no soportada |
-| P3-06 | Implementar manifiesto y hash | Origen Wix, IDs, ventana, versión mapping, hash, tamaño, instante, resultado, correlación y estado de read-back |
-| P3-07 | Implementar recuperación incremental | Checkpoint persistente, lease/lock, retries limitados, dedupe, backoff y reanudación; sin pérdida ni doble exportación |
-| P3-08 | Verificar SharePoint read-back | Leer contenido/metadata tras upload, recalcular hash, confirmar tamaño, ruta, permisos y versión |
+| P3-05 | Implementar carga binaria Graph | **JSON create-only implementado en código** mediante Graph Drive API; XLSX/large-file y Runtime siguen pendientes. No habilitar sin mapping aprobado y autorización |
+| P3-06 | Implementar manifiesto y hash | **Parcial en código:** artefacto JSON versionado, ID determinista por dominio/registro/revisión y SHA-256; faltan manifest legal/mapping aprobado y evidencia Runtime/read-back para el flujo F1-T5 |
+| P3-07 | Implementar recuperación incremental | **PARCIAL EN CÓDIGO (PR #1597):** lock `ControlOperativo`, cursor persistente/CAS, overlap y paginación. Retry/backoff/reanudación y recuperación Runtime con late-arrival/replay/concurrencia pendientes |
+| P3-08 | Verificar SharePoint read-back | **Implementado en código para writer JSON C3** con GET posterior y SHA-256; prueba Runtime Wix→Graph y read-back del motor incremental aún NOT RUN |
 | P3-09 | Revalidar biblioteca y ocho raíces | Lectura live de estructura, ACL heredadas/rotas, miembros, principals, versionado, retención, NoCrawl y auditoría; no cambiar ACL sin autorización |
 | P3-10 | Probar writer en entorno controlado | Datos PRUEBA, rutas aprobadas en biblioteca real, rollback y read-back; no crear biblioteca QA paralela ni usar registros reales sin aprobación |
 
