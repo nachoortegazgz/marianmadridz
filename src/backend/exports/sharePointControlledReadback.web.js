@@ -3,7 +3,6 @@ import wixFetch from "wix-fetch";
 import { elevate } from "wix-auth";
 import { secrets } from "wix-secrets-backend.v2";
 import {
-    FISCAL_EXTERNAL_INTEGRATION_READ_ONLY,
     SHAREPOINT_CONTROLLED_READBACK_PROBE_ENABLED,
 } from "backend/internalConfig";
 import { runSharePointPreflight } from "backend/exports/sharePointPreflightCore";
@@ -30,8 +29,9 @@ function publicCode(error) {
 
 /**
  * Manual Admin-only synthetic probe. It is disabled by default, requires the
- * external integration write gate to be explicitly opened, runs the read-only
- * App-Only preflight first, and appends C3_PACKAGE_VERIFIED only after SHA-256
+ * dedicated probe flag to be explicitly opened. It does not open the global
+ * fiscal integration writer gate; it runs the read-only App-Only preflight first
+ * and appends C3_PACKAGE_VERIFIED only after SHA-256
  * read-back succeeds. No scheduler, event hook, or automatic trigger calls it.
  */
 export const runControlledSharePointReadbackProbe = webMethod(
@@ -46,15 +46,6 @@ export const runControlledSharePointReadbackProbe = webMethod(
                 traceId,
             };
         }
-        if (FISCAL_EXTERNAL_INTEGRATION_READ_ONLY !== false) {
-            return {
-                status: "BLOCKED",
-                data: null,
-                error: { code: "EXTERNAL_INTEGRATION_READ_ONLY" },
-                traceId,
-            };
-        }
-
         try {
             const preflight = await runSharePointPreflight({
                 getSecret: readSecret,
