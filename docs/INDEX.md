@@ -37,9 +37,10 @@
 
 ## Integraciones y arquitectura
 
-- [UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN](architecture/UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md) — plan rector consolidado AEAT/PGC/laboral/SIF/VERI*FACTU/QR y Wix→SharePoint para MARIAN MADRID en Zaragoza (corte 2026-12-22).
-- [WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22](architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md) — comparación de alternativas, arquitectura elegida, contratos, PA-01…PA-06, lotes, criterios PASS, runbooks y normativa oficial.
-- [WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json) — registro campo a campo de 1.230 campos; distingue ruta heredada de mapping legal Excel pendiente.
+- [WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md) — **contrato arquitectónico vigente**: Wix SSOT, Wix/Graph writer único, Power Automate solo observación/alertas/conciliación, biblioteca, formatos, mapping, QA, seguridad, normativa y fases PASS/FAIL.
+- [UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN](architecture/UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md) — plan rector de cumplimiento; subordinado al contrato arquitectónico anterior.
+- [WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22](architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md) — playbook de ejecución y runbooks; cualquier mención antigua de Power Automate como writer está supersedida.
+- [WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json) — inventario de 1.230 campos; no equivale a mapping legal aprobado.
 
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - [WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22](architecture/WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22.md) — inventario live de 45 colecciones, recuentos y diseño AEAT/PGC/Excel; no acredita E2E.
