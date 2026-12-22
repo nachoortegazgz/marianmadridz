@@ -38,7 +38,7 @@ if ($Years.Count -gt 0) {
 }
 
 foreach ($period in $Periods) {
-    if ($period -notmatch '^(\d{4})/(0[1-9]|1[0-2])
+    if ($period -notmatch '^(\d{4})/(0[1-9]|1[0-2])$' -or [int]($period.Split('/')[0]) -lt 2026) {
         throw "Periodo fuera del alcance permitido (año >= 2026): $period"
     }
 }
