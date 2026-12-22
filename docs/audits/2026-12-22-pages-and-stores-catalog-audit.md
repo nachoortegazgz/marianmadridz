@@ -56,7 +56,7 @@ Se inspeccionaron los 34 archivos de `src/pages/`. Resultado:
 | `src/pages/ConfirmacionReserva.q5vps.js` | 25, 153, 283 | `#html2` | `#html2.txt` |
 | `src/pages/Pagina de servicio 2.xnfr4.js` | 661 | `#htmlWidgetCustomService` | `#htmlWidgetCustomService.txt` |
 | `src/pages/TPV.yl5th.js` | 2, 11, 13 | `#htmlTPV` | `#htmlTPV.txt` |
-| `src/pages/ZONA MARIAN.gn7mx.js` | 111, 125 | `#htmlAdministracion`, fallback `#htmlAdmin` | `#htmlAdmin.txt` (fallback); el ID principal no coincide con el nombre `#htmlAdmin.txt` |
+| `src/pages/ZONA MARIAN.gn7mx.js` | 111, 125 | `#htmlAdministracion`, fallback `#htmlAdmin` | `#htmlAdmin.txt` (fallback); no existe `#htmlAdministracion.txt` en el árbol del repositorio |
 
 ### Notas de acoplamiento para Hilo 1
 
