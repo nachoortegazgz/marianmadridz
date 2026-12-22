@@ -13,7 +13,7 @@
 - [`scripts/verify-wix-tpv-native-sdk.mjs`](../../scripts/verify-wix-tpv-native-sdk.mjs): comprueba que existan `catalogVersioning.getCatalogVersion`, `productsV3.queryProducts` y `productsV3.getProduct`.
 - [`src/backend/tests/tpv.web-modules.contract.test.mjs`](../../src/backend/tests/tpv.web-modules.contract.test.mjs#L282-L407): fija la versión esperada del paquete y comprueba los contratos V3.
 
-No se encontró uso de las APIs de catálogo V1 (`products`, `inventory` o `inventory.getInventoryVariants`) en los módulos de aplicación examinados. El loader de pruebas conserva stubs para V1 y V3, pero esos stubs son infraestructura de test, no evidencia de que producción utilice ambas versiones.
+No se encontró uso de las APIs de catálogo V1 (`products`, `inventory` o `inventory.getInventoryVariants`) en los módulos de aplicación examinados. El loader de pruebas conserva stubs para V1 y V3, pero esos stubs son infraestructura de test, no evidencia de que producción utilice ambas versiones. Catalog V1 y V3 no son intercambiables: si el runtime del sitio informa V1, las llamadas V3 identificadas no pueden darse por compatibles y la migración debe tratarse como cambio de contrato.
 
 ### Versiones de dependencias: discrepancia
 
