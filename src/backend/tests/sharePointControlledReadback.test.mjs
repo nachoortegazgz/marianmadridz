@@ -5,8 +5,7 @@ import { test } from "node:test";
 import { uploadAndVerifyControlledProbeCore } from "../exports/sharePointControlledReadbackCore.js";
 
 const SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
-const DRIVE_ID = "b!dIya11sJsEe4_897b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
-const DRIVE = "b!dIya11sJsEe4_897b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
+const DRIVE = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B";
 
 function sha256(value) {
     return createHash("sha256").update(value, "utf8").digest("hex");
@@ -40,7 +39,7 @@ test("controlled probe uploads only to the existing canonical audit folder and v
     const calls = [];
     const result = await uploadAndVerifyControlledProbeCore({
         siteId: SITE_ID,
-        driveId: "b!dIya11sJsEe4_897b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba",
+        driveId: "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B",
         token: "test-token",
         fileName,
         payload,
