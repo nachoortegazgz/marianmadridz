@@ -27,9 +27,9 @@ test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Man
 
 test("C3 SharePoint delivery prevents overwrite and verifies downloaded bytes by SHA-256", () => {
     assert.match(graphSource, /conflictBehavior=fail/);
-    assert.match(graphSource, /C3_GRAPH_DRIVE_SITE_MISMATCH/);
-    assert.match(graphSource, /\/sites\/.*\/drives\?\$select=id,name,webUrl/);
-    assert.match(graphSource, /selectedDrive\.name !== TARGET_LIBRARY_NAME/);
+    assert.doesNotMatch(graphSource, /C3_GRAPH_DRIVE_SITE_MISMATCH/);
+    assert.doesNotMatch(graphSource, /\/sites\/.*\/drives\?\$select=id,name,webUrl/);
+    assert.match(graphSource, /\/drives\/.*\/root\?\$select=id/);
     assert.match(graphSource, /\/items\/.*\/content/);
     assert.match(graphSource, /hashSHA256\(readback\)/);
     assert.match(graphSource, /C3_GRAPH_READBACK_CHECKSUM_MISMATCH/);
@@ -37,7 +37,7 @@ test("C3 SharePoint delivery prevents overwrite and verifies downloaded bytes by
 });
 
 test("C3 SharePoint routing follows observed folders and isolates synthetic exports", () => {
-    assert.match(graphSource, /TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal"/);
+    assert.match(graphSource, /CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B"/);
     assert.match(graphSource, /SYNTHETIC_QA_ROOT = "_QA_SINTETICO"/);
     assert.match(graphSource, /dataClassification !== "SYNTHETIC_TEST"/);
     assert.match(graphSource, /C3_GRAPH_PRODUCTION_DELIVERY_DISABLED/);
@@ -48,6 +48,8 @@ test("C3 SharePoint routing follows observed folders and isolates synthetic expo
         graphSource.indexOf("/** Raw-source transport")
     );
     assert.match(c3Transport, /resolveExistingFolder\(driveId, normalizedFolderPath, token\)/);
+    assert.doesNotMatch(c3Transport, /\/sites\/.*\/drives/);
+    assert.doesNotMatch(c3Transport, /\/sites\/.*\/drives/);
     assert.doesNotMatch(c3Transport, /ensureChildFolder/);
     assert.doesNotMatch(graphSource, /SECRETS\.GRAPH_FOLDER_PATH/);
 });
@@ -92,12 +94,12 @@ test("RAW Graph transport uses canonical library paths without recreating the de
         graphSource.indexOf("export async function uploadGraphBinaryInChunks")
     );
     const rawBinaryTransport = graphSource.slice(graphSource.indexOf("export async function uploadAndVerifyRawSourceBinaryArtifact"));
-    assert.match(graphSource, /RAW_LIBRARY_NAME = TARGET_LIBRARY_NAME/);
+    assert.doesNotMatch(graphSource, /RAW_LIBRARY_NAME/);
     assert.match(graphSource, /function canonicalRawPath/);
     assert.match(graphSource, /function isAllowedRawFolderPath/);
     for (const transport of [rawTransport, rawBinaryTransport]) {
         assert.ok(transport.includes("SECRETS.GRAPH_SITE_ID") || transport.includes("SECRETS.GRAPH_DRIVE_ID"));
-        assert.ok(transport.includes("RAW_LIBRARY_NAME"));
+        assert.ok(transport.includes("resolveExistingFolder(driveId, canonicalRelativePath, token"));
         assert.ok(!transport.includes("RAW_GRAPH_EXTERNAL_READ_ONLY"));
         assert.ok(!transport.includes("SECRETS.GRAPH_QA_DELIVERY_ENABLED"));
         assert.ok(transport.includes("isAllowedRawFolderPath"));
