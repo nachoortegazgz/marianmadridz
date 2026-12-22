@@ -1,3 +1,5 @@
+> **EVIDENCIA HISTÓRICA — 2026-12-17.** Este informe acredita solo su fecha, SHA, rutas y pruebas observadas entonces. La arquitectura RAW/PA-01..PA-05 descrita en su cuerpo está supersedida por el contrato Wix–SharePoint 2026-12-22. No usarlo para activar flujos ni afirmar estado actual de tenant.
+
 # Wix → Power Automate → SharePoint: auditoría de preparación
 
 > **Addendum vinculante 2026-12-17:** la carpeta _QA_SINTETICO fue eliminada según confirmación del usuario y lectura GET-only posterior. La sección 5 antigua que decía que no se había borrado queda supersedida. El diseño de flujo de la sección 4 que asignaba a Power Automate la creación de archivos está retirado; la especificación vigente es PA v1.2: Wix backend/Graph es el único writer RAW y PA solo observa/valida/conciliación técnica. El router usa la ruta laboral 07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM. El inventario/definición real de flujos PA no está disponible en esta sesión; no declarar conciliación de tenant certificada.
