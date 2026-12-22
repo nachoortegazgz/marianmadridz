@@ -18,7 +18,7 @@
 # STATE-NOW — estado operativo (actualizado 2026-12-22 08:04 UTC)
 
 **HEAD main:** `b58ae0997e31f8760db69d04fd3265ad9732ea5a`  
-**Baseline funcional previo:** `efce65bf1e1a2c74423d143929d4a9de839c933c`. CI del preflight #1559 sobre HEAD `860e3741014c48d8754244561d441ca7c546e3ce`: backend offline, Wix platform guards y documentación SUCCESS.  
+**Baseline funcional verificado:** `0781c4fac0bf1866df61c8569234209d75475f39` (incluye preflight app-only read-only). PR CI en HEAD `860e3741`: 200 suites / 1.651 tests PASS; Wix platform guards y Documentation quality PASS. Push CI sobre `b58ae099` se reejecuta tras cancelación por commits posteriores.  
 **Release:** **NO-GO**. La integración Git/CI no acredita Wix Runtime, M365/Graph, publicación ni cumplimiento fiscal operativo.
 
 ## Estado actual de PRs — fuente vigente

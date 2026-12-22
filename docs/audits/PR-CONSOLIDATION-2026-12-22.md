@@ -84,11 +84,9 @@ Se cerraron conservando la trazabilidad y añadiendo el motivo en el cuerpo de c
 - #1564 CLOSED WITHOUT MERGE; red-phase completada, suite detectó el fallback de identidad esperado.
 - #1565 MERGED; commit `b58ae0997e31f8760db69d04fd3265ad9732ea5a` (reconciliación documental, ahora supersedida por este addendum).
 
-## PR abierta bloqueada
+## Preflight SharePoint app-only — estado tras merge #1559
 
-### #1559 — preflight app-only admin-only
-
-La implementación V2 de `wix-secrets-backend.v2`/`wix-auth` es técnicamente coherente y los checks offline/platform/docs pasan en HEAD `4890be60`. No integrar mientras cambie los nombres canónicos `MM_GRAPH_*` a `MM_M365_*`: los consumidores existentes leen las claves del contrato actual y no hay lectura actual de Wix Secrets Manager que demuestre que las nuevas claves existen. Mantener los nombres actuales o implementar fallback compatible y validarlo con lectura tenant autorizada. No rotar ni crear secretos.
+El módulo admin-only `runSharePointAppOnlyPreflight` usa `wix-secrets-backend.v2` y `wix-auth` elevate; conserva las cinco claves canónicas `MM_GRAPH_*`. Hace token exchange OAuth y solo GET de recursos Graph; no realiza mutaciones SharePoint ni devuelve valores secretos. CI PASS en el HEAD de PR. **No se ha invocado en Wix Preview/Runtime**, no se ha leído Secrets Manager ni se ha validado el grant `Sites.Selected`/Read en el tenant. La ejecución manual requiere autorización del propietario y confirmación de Draft/Preview.
 
 ## Resultado técnico consolidado
 
