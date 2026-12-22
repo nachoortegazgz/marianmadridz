@@ -316,7 +316,7 @@ Fuentes consultadas en este corte:
 **Siguiente lote autorizado:** reconciliar schemas y productores de los dominios TPV/facturación/caja/Z/laboral/inventario; construir mapping legal completo y lista de campos faltantes; abrir PR de código por dominio tras definir contratos. No activar SIF, AEAT, pagos ni automatizaciones productivas.
 
 
-## 12. Dossier de implementación detallada (2026-12-22)
+## Anexo A. Dossier de implementación detallada (2026-12-22)
 
 La ejecución técnica queda desarrollada en [WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md](WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md). El registro completo de campos está en [WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json](WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json).
 
