@@ -254,6 +254,10 @@ export const SDK_CONFIG = Object.freeze({
 
 /** Fiscal registry exports remain read-only pending their separate AEAT/SIF approval. */
 export const FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true;
+// One-shot synthetic SharePoint read-back probe. Explicitly disabled by default.
+export const SHAREPOINT_CONTROLLED_READBACK_PROBE_ENABLED = false;
+// The legacy C3 delivery path targets the retired _QA_SINTETICO tree and stays disabled.
+export const C3_LEGACY_QA_DELIVERY_ENABLED = false;
 
 /**
  * TPV fiscal ledger/outbox writes stay disabled until AEAT contracts, CMS
