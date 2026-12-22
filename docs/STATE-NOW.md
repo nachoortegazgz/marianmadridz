@@ -264,3 +264,14 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - El writer Wix → Graph sigue bloqueado por ausencia del adaptador Outbox predeterminado; el wrapper fuerza `synthetic-qa` y los productores de negocio no inyectan el adaptador. No conectarlo a eventos reales hasta disponer de una vía de QA aislada que solo acepte fixtures `PRUEBA`.
 - Las diez particiones 2026/12 existen. 2027/01 no existe en las rutas inspeccionadas. El intento de crear carpetas no tuvo éxito (NOT_FOUND al no poder seleccionar el Drive canónico con esa acción; última llamada 429). No se creó ninguna carpeta.
 - No se modificaron colecciones Wix, datos transaccionales, secretos, permisos, automatizaciones ni flujos. No se desplegó código. RELEASE permanece **NO-GO**.
+
+
+## Addendum — integración TPV #1547 y #1549 (2026-12-22)
+
+- PR #1547 **MERGED** a las 08:07:24Z. Merge commit `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac`; retirado el sidecar RAW no durable de cierre Z. El commit pasó a ser la nueva base de `main`.
+- PR #1549 **MERGED** a las 08:08:02Z. Merge commit `efce65bf1e1a2c74423d143929d4a9de839c933c`; padres verificados: `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac` (main con #1547) y `955e48d22e36985ec0117cc4d0bcb0fb8ced8b29` (HEAD validado de #1549).
+- Checks sobre el HEAD exacto de #1549: Backend quality gates **SUCCESS** y platform-guards **SUCCESS**. GitHub confirmó `mergeable=true`, `mergeable_state=clean` antes de la integración concurrente.
+- El diff del merge final de #1549 contiene únicamente consistencia fuerte, payment intents y contratos/rate-limit asociados; no reintroduce `tpvCierres.web.js` ni el sidecar RAW retirado por #1547.
+- `main` verificado tras ambas integraciones: `efce65bf1e1a2c74423d143929d4a9de839c933c`.
+- Estas integraciones son cambios de código/contratos con CI offline. No acreditan pruebas Runtime Wix, publicación, pagos reales, ni certificación OAuth app-only Wix → Graph → SharePoint.
+- La certificación Wix–Graph–SharePoint permanece **PENDIENTE**. No se modificaron secretos, ACL, datos CMS, automatizaciones ni publicación Wix. RELEASE permanece **NO-GO**.
