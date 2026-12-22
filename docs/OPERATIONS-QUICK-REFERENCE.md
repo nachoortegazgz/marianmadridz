@@ -29,8 +29,8 @@
 ## Wix Preview y QA
 
 - El sitio en alcance es Marian Madrid, Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, Editor clásico + Velo.
-- Test Site con `?rc=test-site` comparte CMS con Published. Editor Preview usa Sandbox CMS solo si el interruptor está activado; debe comprobarse visualmente antes de cualquier escritura. Las colecciones Wix Apps permanecen LIVE incluso desde Preview.
-- Las escrituras E2E requieren autorización expresa, destino/identidad/alcance comprobados, contención de efectos externos y datos identificados `PRUEBA`. `QA_RECORD_MARKERS_ENABLED=false` no debe alterarse.
+- El propietario confirma CMS Sandbox eliminado; las colecciones propias se usan en LIVE. Test Site `?rc=test-site` comparte CMS con Published. Wix Apps permanecen LIVE incluso desde Editor Preview. No existe aislamiento de datos por URL Preview.
+- El propietario autoriza anotaciones sintéticas identificadas en CMS LIVE. El inventario conectado devuelve 44 colecciones y no existe colección QA genérica. No reutilizar CitasF2, ControlOperativo, RegistroIntegracion ni ledgers operativos. QAE2ESimulaciones (NATIVE, ADMIN, sin PII, limpieza por testRunId) requiere aprobación separada de esquema. `QA_RECORD_MARKERS_ENABLED=false` no debe alterarse.
 - Los runners read-only no prueban autorización de escritura, persistencia, pagos ni notificaciones. No enviar reservas, pagos, devoluciones ni notificaciones reales.
 
 ## Bookings Preview — batería Read-Only
@@ -38,7 +38,7 @@
 - `wix-preview-readonly-battery.yml` requiere `workflow_dispatch` y ejecuta TPV y Bookings en jobs independientes/paralelos; no depende del resultado del otro job.
 - El crawler inspecciona todos los frames y prioriza `/catalogo`, `/service-page/` y `/booking-calendar/`.
 - Una sesión expirada o un bloqueo Wix (hosts `users.wix.com` / `manage.wix.com`, HTTP 401/403 o texto de acceso denegado/login) debe reportar `PREVIEW_AUTH_REQUIRED`, no `SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED`.
-- `wix-booking-preview-runtime.yml` es manual (`workflow_dispatch`) y separado de la batería; no tiene trigger `push` y conserva las aprobaciones explícitas para sandbox-write.
+- `wix-booking-preview-runtime.yml` es manual (`workflow_dispatch`) y separado de la batería; no tiene trigger `push` y ahora identifica `live-synthetic-write`, conservando las aprobaciones explícitas por ejecución.
 - Test Site comparte CMS con Published: no usarlo para escrituras. La batería solo inspecciona disponibilidad y no crea reservas.
 - Runs históricos `51098283412`, `51098282080`, `51098283976`: HTTP 404; estado final/logs no recuperables. Batería post-merge NOT RUN; no declarar Runtime PASS.
 
@@ -47,7 +47,7 @@
 
 - Inventario Wix Automation: 162; lectura GET del estado de 67 automatizaciones relacionadas con Bookings/pagos/pedidos/CMS/miembros. Siete activas en total; ninguna automatización con trigger de reserva/pago/pedido está activa en la lectura actual. Dos activas dentro del grupo relevante: confirmación email de miembros y aviso de límite CMS.
 - Esto no cubre notificaciones nativas de Bookings ni acredita destinatarios/efectos de acciones APP_DEFINED.
-- CMS Site Data Usage: LIVE 140 items, SANDBOX 0 items; el API no expone el toggle Sandbox. No escribir en agenda ni CMS hasta verificarlo visualmente y demostrar contención de efectos nativos.
+- Los contadores Site Data Usage LIVE/SANDBOX anteriores son históricos; el propietario confirma CMS propio LIVE. Anotación sintética genérica aún no escrita porque no hay colección dedicada. Agenda F1/F2 permanece separada: no crear reservas por vía de anotación.
 - wix-preview-readonly-battery.yml es manual; no se ejecutó porque el conector GitHub no ofrece dispatch. No cambiar el trigger a push.
 - Evidencia conectada: MM-RUNTIME-SAFE-ANNOTATIONS-20261222-03.json, SharePoint canonical library, read-back PASS.
 
