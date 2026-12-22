@@ -4,7 +4,7 @@
 
 **Versión:** 1.0 · **Corte:** 22-12-2026 · **Estado:** diseño ejecutable; implementación por lotes pendiente.  
 **Plan rector:** [UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md](UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md)  
-**Registro campo a campo:** [WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json](WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json)  
+**Registro campo a campo:** [WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json](WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json) (schema 1.4.0) · **Linaje por campo:** [WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md)  
 **Biblioteca:** `MarianMadrid_RegistroFiscal` · **Titular:** MARIAN MADRID · **Centro:** Zaragoza capital, Aragón, territorio común.
 
 > Este playbook no certifica cumplimiento ni declara configurados los flujos. Convierte el plan rector en una secuencia de ingeniería con dependencias, decisiones, contratos, controles, pruebas, entregables y gates. Todo dato no confirmado se mantiene como pendiente, no como default productivo.
