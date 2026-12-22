@@ -22,12 +22,12 @@ No envuelvas `#htmlTPV.txt` en otro `<iframe>` ni lo pegues en el modo “Websit
 
 ## Qué significa FORBIDDEN
 
-El código backend actual aplica dos controles distintos:
+El backend aplica dos controles distintos:
 
-- Wix debe reconocer una sesión válida de miembro/usuario para los WebMethods protegidos.
-- `requireStaffCollaboratorAccess` exige que la cuenta actual coincida por `memberId` y `contactId` con un perfil conectado de Wix Bookings Staff, y que ese perfil tenga rol canónico `ADMIN`, `GESTION` o `ESTILISTA`.
+- Wix debe reconocer una identidad activa `USER` o `MEMBER` para los WebMethods protegidos.
+- `requireTpvStaffCollaboratorAccess` consulta los roles nativos devueltos por `wix-members-backend.currentMember.getRoles()`. Se admiten `ROL MIEMBROS STAFF`, `ROL MIEMBROS PROPIETARIO` y `Admin`; las operaciones de propietario requieren `ROL MIEMBROS PROPIETARIO` o `Admin`.
 
-Por tanto, `FORBIDDEN` puede indicar que la sesión está autenticada, pero la cuenta no está vinculada al perfil Bookings Staff autorizado. `UNAUTHORIZED` indica que no se ha resuelto una identidad de miembro válida. La corrección es revisar el acceso nativo de la página y la vinculación de la cuenta en Wix Bookings > Personal; **no** eliminar el guard ni conceder permisos `Anyone`.
+Por tanto, `FORBIDDEN` indica que la sesión está autenticada pero Wix no devuelve un rol TPV autorizado. `UNAUTHORIZED` indica que no se ha resuelto una identidad Wix activa. La corrección es revisar los roles asignados en Wix > Roles y permisos de miembros y los permisos administrativos del colaborador. Bookings Staff no concede acceso TPV; puede aportar atribución visible opcional. No eliminar la comprobación backend ni confiar en la visibilidad de la página.
 
 El widget muestra el código y el `traceId` disponibles, y no reintenta en bucle las lecturas rechazadas por autorización.
 
