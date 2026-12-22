@@ -22,11 +22,6 @@ on:
         description: "Optional exact dual-booking service URL"
         required: false
         type: string
-      run_bookings_after_tpv_failure:
-        description: "Run anonymous read-only Bookings checks even if TPV fails"
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
