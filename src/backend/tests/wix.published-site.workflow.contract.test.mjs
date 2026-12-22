@@ -289,7 +289,7 @@ test("booking Runtime runner is Preview-only, discovers both service types and e
     assert.match(runner, /PAYMENT_FLOW_NOT_TESTED/);
     assert.match(runner, /MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED/);
     assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
-    assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
+    assert.match(runner, /cleanup: "RETAINED_IN_LIVE_WIX_BOOKINGS_FOR_MANUAL_INSPECTION"/);
     assert.doesNotMatch(runner, /value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
 });
 
