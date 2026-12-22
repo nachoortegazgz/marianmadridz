@@ -80307,7 +80307,18 @@
         "postDeleteErrorCode": "WDE0025",
         "preDeleteItemCount": 0,
         "verifiedDate": "2026-12-22"
-      }
+      },
+      "codeRemovalPR": 1584,
+      "codeRemovalPRHeadSha": "5b9cddfa1e440b57097a9ab06d21372d6fe25f93",
+      "codeRemovalMergeSha": "27d3caf68f48d573fcf0e44f3162aeb931566ea4",
+      "codeRemovalStatus": "MERGED_MAIN",
+      "prHeadCi": {
+        "backendQualityGates": "SUCCESS",
+        "platformGuards": "SUCCESS",
+        "markdownLocalLinks": "SUCCESS"
+      },
+      "postMergeCi": "QUEUED_AT_LAST_CHECK",
+      "wixRuntimeSync": "NOT_VERIFIED"
     }
   ],
   "lastReconciledAt": "2026-12-22",
