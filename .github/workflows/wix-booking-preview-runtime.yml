@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       preview_root_url:
-        description: "Exact Wix Editor Preview URL; the runner discovers simple and dual service pages from this site"
+        description: "Exact Wix Test Site root URL; CMS is shared with Published (LIVE). This workflow creates synthetic bookings in LIVE Wix Bookings only with both approvals."
         required: true
         type: string
         default: "https://www.marianmadrid.es/?rc=test-site"
