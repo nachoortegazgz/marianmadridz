@@ -1,3 +1,5 @@
+> **RECTIFICACIÓN VINCULANTE 2026-12-22 — precedencia arquitectónica:** el contrato [WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22](WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md) es la fuente de diseño vigente. Wix persiste los hechos y el backend Wix/Graph es el único writer operativo de documentos/libros. Power Automate se limita a observación, alertas y conciliación; no extrae ni escribe registros originales, no actualiza libros y no escribe en Wix. No crear un segundo ledger RAW/outbox de negocio. Las descripciones PA como writer del cuerpo de este documento quedan supersedidas y no son instrucciones ejecutables. Mantener RELEASE NO-GO y gates de activación.
+
 # Playbook detallado de implementación — Marian Madrid
 
 **Versión:** 1.0 · **Corte:** 22-12-2026 · **Estado:** diseño ejecutable; implementación por lotes pendiente.  
