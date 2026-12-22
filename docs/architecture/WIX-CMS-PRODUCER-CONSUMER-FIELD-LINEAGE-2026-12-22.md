@@ -663,3 +663,6 @@ El registro maestro campo-a-campo es [WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-2
 - `src/backend/horario.web.js`: fichajes.
 - `src/backend/accountingLedger.js`, `src/backend/eventLog.js`, `src/backend/cajas.web.js`, `src/backend/fiscalAggregator.web.js`: contabilidad, movimientos y caja.
 - `src/backend/exports/rawSourceWriterCore.js`, `rawSourceDispatch.js`, `rawSourceEcomProducers.js`, `rawBookingLifecycle.js`, `src/backend/jobs.config`: wiring RAW residual.
+
+
+> Addendum 2026-12-22: el registro canónico de 1.230 campos y sus guardas estáticas se incorporaron en #1521. Este documento sigue siendo evidencia de linaje estático, no aprobación legal ni prueba de ejecución/runtime. El SHA vigente y los checks deben leerse en `docs/STATE-NOW.md` y GitHub.
