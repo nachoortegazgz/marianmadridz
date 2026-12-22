@@ -9,8 +9,7 @@
 - **PR #1601 — Test Site read-only URL:** MERGED (squash) en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3; head validado 3e5b04bb902dfad07bfcfc2237d6827cab3ad1d3. Backend offline run 51106238976 y Wix platform guards run 51106238930: SUCCESS.
 - **PR #1603 — Bookings read-only discovery:** MERGED (squash) en `dd8991cc3b773d261da623c5aec02bf79e27cf2d`; head validado `5fa1d05e55c6e3c02ac561c68c687326c433faa5`. Backend offline PR run `51107696781`: SUCCESS.
 - **CI post-merge de main HEAD `dd8991cc…`:** Backend offline run `51108115373`: SUCCESS. Documentation quality no forma parte del gate de código; no hay afirmación de Runtime Wix.
-- **PR abiertas:** 0 en el corte consultado. PR #1598 permanece cerrada sin merge, supersedida.
-- PR abiertas: 0 en el corte consultado. PR #1598 quedó cerrada sin merge y fue supersedida por la consolidación documental #1600.
+- **PR abiertas:** 0 en el corte consultado. PR #1598 quedó cerrada sin merge y fue supersedida por la consolidación documental #1600.
 - El HEAD anterior `fade7072…` ya no es main; no reutilizarlo como estado vigente.
 
 ## F1-T5 — estado real
@@ -50,7 +49,7 @@
 
 ## Siguiente trabajo autorizado y bloqueos
 
-1. Revalidar los workflows post-merge sobre este HEAD exacto y registrar sus conclusiones.
+1. Ejecutar manualmente la batería Read-Only tras el merge cuando esté disponible el dispatch; revisar artefactos TPV/Bookings y confirmar que auth expirado devuelve PREVIEW_AUTH_REQUIRED. Hasta entonces Runtime E2E permanece NOT RUN.
 2. Ejecutar preflight F1-T5 Runtime read-only con identidad Admin/Manager; verificar resumen por dominio, rutas y SHA-256, cero escrituras CMS/ControlOperativo, cero locks, uploads ni cursores avanzados.
 3. Completar pruebas por origen de late-arrival, replay, duplicados, paginación y concurrencia; revisar límites y recuperación.
 4. Aprobar mapping campo→destino, finalidad/base jurídica/retención antes de generar libros o hacer upload/read-back con datos identificados PRUEBA.
