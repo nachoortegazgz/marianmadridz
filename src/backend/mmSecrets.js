@@ -32,11 +32,11 @@ export const SECRETS = Object.freeze({
     FISCAL_SIGNER_BEARER: "FISCAL_SIGNER_BEARER",
 
     // Microsoft Graph app-only SharePoint delivery. Values live only in Wix Secrets Manager.
-    GRAPH_TENANT_ID: "MM_M365_TENANT_ID",
-    GRAPH_CLIENT_ID: "MM_M365_CLIENT_ID",
-    GRAPH_CLIENT_SECRET: "MM_M365_CLIENT_SECRET",
-    GRAPH_SITE_ID: "MM_M365_SITE_ID",
-    GRAPH_DRIVE_ID: "MM_M365_DRIVE_ID",
+    GRAPH_TENANT_ID: "MM_GRAPH_TENANT_ID",
+    GRAPH_CLIENT_ID: "MM_GRAPH_CLIENT_ID",
+    GRAPH_CLIENT_SECRET: "MM_GRAPH_CLIENT_SECRET",
+    GRAPH_SITE_ID: "MM_GRAPH_SITE_ID",
+    GRAPH_DRIVE_ID: "MM_GRAPH_DRIVE_ID",
     // Independent server-only key for short-lived local RAW synthetic capture windows.
     RAW_SYNTHETIC_CAPTURE_WINDOW: "MM_RAW_SYNTHETIC_CAPTURE_WINDOW",
     // PA-02 server-to-server read-only RAW reconciliation token.
