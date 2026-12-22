@@ -191,7 +191,7 @@ Estados permitidos: INVENTORIED, CANDIDATE, NEEDS_TAX_REVIEW, NEEDS_PRIVACY_REVI
 - Autenticación app-only con permiso mínimo limitado al sitio/biblioteca cuando el modelo lo permita (por ejemplo Sites.Selected con grant explícito y rol adecuado). No solicitar Sites.ReadWrite.All global si existe alternativa least-privilege. Verificar consentimiento admin, grant real y prueba 403 fuera del sitio.
 - Secret/certificado solo en Wix Secrets Manager/almacén aprobado; no en código, repositorio, logs, PA inputs ni SharePoint.
 - Resolver site/drive IDs una vez mediante lectura verificada; usar IDs Graph para operaciones posteriores, no depender de nombres ambiguos.
-- Crear carpetas con Graph solo cuando el aprovisionamiento esté aprobado; para uploads pequeños usar driveItem PUT .../content (límite documentado 250 MB); para ficheros grandes usar upload session.
+- Crear carpetas con Graph solo cuando el aprovisionamiento esté aprobado; para uploads pequeños usar driveItem PUT .../content (límite documentado 250 MB); para ficheros grandes usar upload session. **No usar el comportamiento por defecto de PUT**, que puede reemplazar un archivo existente: especificar `@microsoft.graph.conflictBehavior=fail` en la URL/solicitud de creación; en upload session fijar `item.@microsoft.graph.conflictBehavior=fail`. Si aparece 409/nameAlreadyExists, leer el archivo existente y comparar SHA-256: mismo contenido = idempotencia; distinto contenido = conflicto/dead-letter. Nunca renombrar automáticamente ni reemplazar original.
 - Respetar Retry-After en 429/503, backoff exponencial con jitter y límite de intentos; no repetir operación no idempotente a ciegas.
 - Clave idempotente determinista = hash de sourceSystem|sourceCollection|sourceRecordId|documentKind|mappingVersion. Antes de crear, resolver destino y comprobar existencia/hash. Conflicto de mismo key y contenido distinto = incidencia, nunca overwrite silencioso.
 - Subir contenido y leer de vuelta metadata/bytes cuando proceda; recalcular SHA-256 en el writer sobre el contenido preparado y comparar con read-back. El manifest se publica al final y solo declara COMPLETE cuando todos los artefactos requeridos existen y coinciden.
@@ -356,6 +356,9 @@ Regla obligatoria: environment=QA, qa=true, exportEligible=false y concept o ref
 
 ### Microsoft
 - Graph upload content v1.0: https://learn.microsoft.com/en-us/graph/api/driveitem-put-content?view=graph-rest-1.0
+- Graph createUploadSession v1.0 y conflictBehavior fail: https://learn.microsoft.com/en-us/graph/api/driveitem-createuploadsession?view=graph-rest-1.0
+- Graph driveItem conflictBehavior (PUT default replace): https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0
+- Graph selected permissions OneDrive/SharePoint: https://learn.microsoft.com/en-us/graph/permissions-selected-overview
 - Graph selected permissions / Sites.Selected: https://learn.microsoft.com/en-us/graph/permissions-selected-overview
 - Graph create folder: https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0
 - driveItem resource: https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0
