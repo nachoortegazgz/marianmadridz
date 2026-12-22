@@ -1,3 +1,18 @@
+## Estado operativo reconciliado — 2026-12-22 (lectura Wix/M365/GitHub)
+
+**HEAD main verificado:** 3f5e935e3b79ad1addceb6035c96eb561fc092ce. El contenido histórico de abajo se conserva para trazabilidad; sus SHA, listas de PR y prioridades anteriores no describen el HEAD actual.
+
+- **Wix principal:** 188bed94-177c-4bc9-a9f0-35080d874f3e, Draft, Premium (el conector no informa el tier), Velo activo, dominio personalizado. El inventario CMS live devuelve 45 colecciones: 16 NATIVE y 29 WIX_APP. Las 16 NATIVE tienen los cuatro permisos ADMIN. El detalle completo de permisos y los hallazgos Members está en ESQUEMA_CMS.md, sección 8.
+- **Rutas Wix:** Privacidad y Cookies = /politica-privacidad-texto, coincidente con widgetBridge.js; TPV = /tpv; ZONA MARIAN = /zona-marian. ListStaticPages devuelve published=false y no acredita visibilidad en el menú.
+- **Segundo sitio:** ortega nacho cv web, e54e4214-efc1-4bc9-bfbf-cede68ccaa1d, Published/Free/Velo, CMS separado con nueve colecciones WIX_APP y sin NATIVE, Bookings ni Stores. No es staging E2E equivalente; se recomienda un tercer sitio dedicado.
+- **M365:** lectura delegada de la biblioteca MarianMadrid_RegistroFiscal correcta y de 08_Auditoria_y_Trazabilidad correcta. Se confirmaron ocho carpetas raíz. No se modificaron ACLs ni contenido; no se creó _QA_SINTETICO. El conector SharePoint no certifica el token App-Only de Wix.
+- **Código:** UBL 2.1 tiene XSD OASIS offline para Invoice/CreditNote; #1574 conecta esos paths al workflow de PR. clockingPolicy contiene máquina de estados y CSV formula-injection guard. Privacidad y Cookies no usa wix-window-frontend.consentPolicy; no hay implementación de consentimiento en el archivo de página. pre-cutover-gate bloquea con CMS_DRAFT_MAINTENANCE_ENABLED=true y fecha 2027-01-01.
+- **Jobs:** Wix informa solo Premium, no tier Elite. Cinco cron subhorarios de jobs.config no están certificados compatibles; la documentación oficial fija 1h en la mayoría de planes y 5m solo Elite/Business Elite. No se modificaron ni activaron jobs.
+- **PRs abiertas al corte:** #1572 Draft (probe App-Only upload/read-back SHA-256, flag false), #1573 (este inventario y permisos), #1574 (paths XSD en CI), #1575 (validación estricta de fechas del pre-cutover gate). Verificar checks del SHA actual de cada PR; no fusionar sin autorización.
+- **Release:** NO-GO. No publicación Live, no escritura CMS, no escritura SharePoint, no cambios de ACL, no creación de _QA_SINTETICO.
+
+---
+
 ## Addendum final — 2026-12-22, integración offline completada
 
 **HEAD main verificado:** `b58ae0997e31f8760db69d04fd3265ad9732ea5a`.
