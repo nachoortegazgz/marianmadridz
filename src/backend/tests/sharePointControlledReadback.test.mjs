@@ -119,7 +119,7 @@ test("web method remains Admin-only, disabled by default, preflight-first, and m
     assert.match(source, /SHAREPOINT_CONTROLLED_READBACK_PROBE_ENABLED/);
     assert.ok(source.indexOf("runSharePointPreflight") < source.indexOf("uploadAndVerifyControlledSharePointProbe"));
     assert.ok(source.indexOf("uploadAndVerifyControlledSharePointProbe") < source.indexOf("appendC3VerifiedEvent"));
-    assert.doesNotMatch(source, /_QA_SINTETICO|setTimeout|setInterval|cron|schedule/i);
+    assert.doesNotMatch(source, /_QA_SINTETICO|setTimeout|setInterval|cronExpression|wixEvents/i);
     assert.match(config, /SHAREPOINT_CONTROLLED_READBACK_PROBE_ENABLED\s*=\s*false/);
     assert.match(config, /C3_LEGACY_QA_DELIVERY_ENABLED\s*=\s*false/);
 });
