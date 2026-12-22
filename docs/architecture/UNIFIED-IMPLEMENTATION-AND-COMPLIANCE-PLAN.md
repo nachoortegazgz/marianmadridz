@@ -7,6 +7,7 @@
 **Establecimiento:** **Zaragoza capital, provincia de Zaragoza, Aragón, España**.
 **Actividad:** peluquería de barrio · **Equipo declarado:** propietaria y dos personas trabajadoras.
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Wix Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`.
+**Inventario CMS:** 45 colecciones/1.230 campos; registro schema 1.4.0 y [linaje de productores/consumidores por campo](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md).
 **Wix:** Editor clásico + Velo + JavaScript SDK V2 · **Archivo externo:** biblioteca SharePoint `MarianMadrid_RegistroFiscal`.
 
 > Este documento consolida y sustituye como plan rector de implementación las propuestas anteriores de matriz Wix→SharePoint, RAW/outbox, libros Excel, TPV, laboral, PGC y SIF. No certifica que el sistema actual cumpla la normativa. Define qué debe implementarse, cómo probarlo y qué evidencia permite declarar PASS. La modalidad fiscal seleccionada es una hipótesis de diseño, no un hecho censal confirmado.
