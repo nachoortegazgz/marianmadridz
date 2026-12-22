@@ -20,7 +20,7 @@
 | Trazabilidad | Crear `testRunId`, SHA completo, `traceId` inicial, identidad/rol, fixture y timestamp Europe/Madrid. | No iniciar escrituras si no puede atribuirse la ejecución. |
 | Concurrencia | Una sola batería escritora a la vez; locks e idempotencia activos. | No paralelizar sesiones de caja. |
 
-Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES`. La Norma de oro impide repetir un bloqueo: tras confirmación humana, continuar por alternativa compatible. No existe un gate `data_isolation_confirmed`; CMS Sandbox no es requisito para usar el sitio QA designado. El data plane LIVE/SANDBOX se registra como dato técnico, no como clasificación comercial.
+Los gates `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES` son controles técnicos del workflow, no sustituyen autorización expresa ni demuestran aislamiento de datos. Antes de cualquier escritura se debe verificar el destino, el estado real del interruptor CMS Sandbox y el alcance de las colecciones afectadas. Wix Apps (Bookings, Orders, Payments y otras colecciones administradas por Apps) permanecen en LIVE incluso desde Editor Preview; Test Site comparte CMS con Published. Una escritura que pueda alcanzar Wix Apps LIVE o cuyo aislamiento/efectos no estén demostrados queda bloqueada. Esta matriz no autoriza escrituras por sí sola; `QA_RECORD_MARKERS_ENABLED=false` permanece sin cambios. El data plane LIVE/SANDBOX se registra como dato técnico, no como clasificación comercial.
 
 ## 2. Matriz funcional
 
