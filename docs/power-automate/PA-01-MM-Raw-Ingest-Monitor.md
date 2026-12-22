@@ -55,3 +55,18 @@ No usar Get file content, Create file, Update file, Move file, Delete file, HTTP
 - Carpeta: ignorada.
 - Fallo de escritura a lista: genera dead-letter minimizada.
 - Verificar que el archivo origen permanece intacto y que el run history no contiene payload.
+
+
+## Contrato de aplicación cerrado — corte 2026-12-22
+
+Recursos fijados: sitio MarianMadridCumplimiento; biblioteca MarianMadrid_RegistroFiscal; list GUID e5041520-5d71-46fa-9553-cb2c74faaf01; Drive ID b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B; única lista de escritura MM_IntegrationEvents GUID 60c686d6-bd3e-4701-b5f7-ffd4c543e060. Solo conector estándar SharePoint. Cero HTTP, custom connector o Premium. Estado inicial y durante certificación: OFF/Stopped.
+
+RelativePath: obtener desde la propiedad de carpeta del trigger; quitar solo el prefijo fijo de sitio/biblioteca previamente observado. El resultado debe ser relativo a la raíz de la biblioteca. Rechazar ruta vacía/absoluta, slash inicial, backslash, doble slash, segmento vacío, . o .., control chars, _QA_SINTETICO, Drive/biblioteca distintos y cualquier sufijo adicional. Comparar segmentos completos, nunca substring.
+
+Allowlist de diez patrones: ocho rutas 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/{01_Reservas,02_Pedidos,03_Pagos_Transacciones,04_TPV,05_Caja_Movimientos,06_Devoluciones_Reembolsos,07_Facturas,08_Documentos}/{2026/12|2027/01}; inventario 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/{2026/12|2027/01}; laboral 07_Laboral_RD8_2019/{2026/12/Registros_Horarios_Mensuales/12|2027/01/Registros_Horarios_Mensuales/01}. RelativePath representa carpeta padre del archivo.
+
+2026/12 existe 10/10; 2027/01 existe 0/10. Una ruta sintácticamente válida no demuestra carpeta física. No crear carpetas. Sin occurredAt fiable del writer, asignar PATH_PERIOD_UNVERIFIED; SharePointCreatedAt no sustituye el timestamp fuente.
+
+Idempotencia: ObservationKey = DriveId + ':' + ItemId. Get items por igualdad exacta, Top 1; si existe, DUPLICATE y no crear. Verificar DriveId y elemento archivo. Crear exclusivamente en MM_IntegrationEvents. Ruta rechazada: metadatos mínimos, Domain=rejected, RouteStatus=REJECTED, ErrorCode=ROUTE_NOT_ALLOWED; rechazo esperado no genera dead-letter salvo que falle su registro.
+
+Pruebas contractuales: diez rutas positivas sintácticas; ambas rutas laborales; 2027/01 físico ausente; periodo 2025/13; segmentos sobrantes; _QA_SINTETICO; otro Drive; biblioteca incorrecta; carpeta; path traversal; duplicado. Ninguna acción modifica archivo.
