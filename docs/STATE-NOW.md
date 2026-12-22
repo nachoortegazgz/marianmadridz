@@ -1,4 +1,4 @@
-## Reconciliación F1-T4 / F1-T5 — 2026-12-22 14:xx UTC+1
+## Reconciliación F1-T4 / F1-T5 — 2026-12-22 (UTC+1)
 
 **HEAD `main` verificado:** `d117e75ce36db38bc9bb80ae7289704ce2e5236c`.  
 **PR #1591 — F1-T4:** MERGED (squash) en `d117e75ce36db38bc9bb80ae7289704ce2e5236c`; HEAD de PR `445ff504b539b2c592219adffebe1a392b1b0810`; cambios: writer canónico Graph en `sharePointGraph.js` y pruebas offline de integración. Gates PR SUCCESS: Backend offline `51072469120`, Wix platform guards `51072468966`. Push de main SUCCESS: Backend `51072831641`, Wix platform guards `51072831728`.
