@@ -80,10 +80,10 @@ Distinguir siempre:
 Contrato documentado del TPV v3:
 - Los WebMethods usan `Permissions.Anyone` como permiso de transporte para admitir los subject types requeridos, pero **eso no autoriza la operación**.
 - Cada operación protegida debe ejecutar `requireTpvStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext(traceId)`/core que lo aplique. El guard consulta roles nativos Wix con `currentMember.getRoles()`; no usa Bookings Staff, `MapaStaff` ni allowlists propias para conceder acceso.
-- El resolver documentado vincula identidad Wix USER/MEMBER con una asociación conectada de Wix Bookings Staff; el mapeo ausente o ambiguo falla cerrado.
+- El guard no depende de asociaciones Bookings ni mappings CMS para autorizar. Bookings puede enriquecer la atribución visible del operador, de forma opcional y no bloqueante.
 - Cierre Z y operaciones administrativas identificadas requieren además `requireTpvMarianManager(traceId)`.
 - `getTpvIdentityContext()` resuelve identidad/atribución; no debe confundirse con RBAC.
-- No sustituir este contrato por `Permissions.SiteMember`, un rol enviado desde HTML, `MapaStaff` o un filtro visual.
+- No sustituir este contrato por `Permissions.SiteMember`, un rol enviado desde HTML, `MapaStaff` o un filtro visual. La API `wix-members-backend` es una excepción localizada y documentada exclusivamente para `currentMember.getRoles()`.
 - La visibilidad de la página en Wix Editor es una capa separada y no protege los WebMethods.
 
 La autorización efectiva de USER/MEMBER, colaboradores y gerencia sigue requiriendo pruebas autenticadas en Wix Runtime. No declarar permisos Runtime PASS por inspección de código o tests contractuales.
