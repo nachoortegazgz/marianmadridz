@@ -154,6 +154,8 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 
 **Reconciliación adicional contra archivos obtenidos desde ref `main` (blobs iguales al commit `767b736e43161a931ddb619535dbdb2c8bcd4080`):** `src/backend/crons.js` importa `createRawSourceOutboxAdapter` y `recoverPendingRawSourceEvents`; `recoverRawSourceOutboxJob` llama al lock/recovery con adaptador. `src/backend/jobs.config` conserva el job `recoverRawSourceOutboxJob` con cron `0 */2 * * *` (cada dos horas). Los productores ordinarios siguen llamando al dispatcher sin pasar adaptador; el writer wrapper fuerza `synthetic-qa` y el core devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED` cuando falta `outbox.reserveEvent`. Esto acredita configuración de código del job y call sites, no que el sitio publicado lo haya ejecutado ni que haya eventos pendientes. Es deuda heredada a retirar antes del writer nuevo.
 
+> **El contenido de la tabla y los siguientes pasos RAW de esta sección son evidencia histórica del diseño anterior, no un plan de activación.** El estado actual y el gate de retirada se detallan en el contrato Wix→SharePoint y en el addendum de código legacy de este documento.
+
 | Capa | Código | Evidencia |
 |---|---|---|
 | Productor / DTO | Parcialmente cableado | Código + contratos offline |
@@ -161,9 +163,9 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 | Writer default → Outbox | No conectado: falta adaptador por defecto | Inspección de wrapper/core |
 | CMS Outbox Runtime | No comprobado | Falta insert/read-back y duplicado concurrente |
 | SharePoint Graph | Implementado como transporte | No hay read-back actual de entrega desde este corte |
-| Power Automate / conciliación Wix↔M365 | Incompleto | Falta endpoint GET-only y ejecución/lectura de tenant |
+| Power Automate / conciliación Wix↔M365 | No forma parte del writer; PA solo observación/alertas/conciliación | No se ha configurado PA ni demostrado conciliación completa Wix↔SharePoint |
 
-No activar writer, Graph, Power Automate ni ACL de escritura como parte de esta auditoría. La solución debe separar reserva local sintética, transporte externo y eventual política de producción con gates independientes.
+Conclusión histórica de la auditoría RAW: no activar writer, Graph, Power Automate ni ACL de escritura como parte de aquel lote. El contrato 2026-12-22 sustituye el diseño de reserva local Outbox por Wix/Graph writer objetivo único y exige retirar el legacy antes de implementarlo.
 
 ## 7. Pruebas y evidencia
 
@@ -184,8 +186,8 @@ Los nombres se obtuvieron de `src/backend/tests/run-layer1.mjs` y `run-layer2.mj
 1. Mantener el sitio y las integraciones en estado NO-GO hasta acreditar las pruebas Runtime/tenant.
 2. CMS: crear matriz explícita de CRUD por colección y cerrar guard de ciclo de vida publicado antes de habilitar mantenimiento destructivo.
 3. CMS: probar el puente de hook en Runtime; si falla o no garantiza aislamiento, sustituirlo por una autorización server-side soportada y verificable, no por una bandera global o un Map asumido.
-4. RAW: inyectar un adaptador Outbox únicamente después de definir un flujo capture-only aislado, el gate de entorno y autorización del hook. Mantener transporte Graph apagado durante esa fase.
-5. M365: completar ACL/identidad Graph, endpoint GET-only, ejecución Power Automate y conciliación con evidencia.
+4. **Histórico supersedido:** no inyectar adaptador Outbox ni habilitar endpoint GET-only. Retirar dispatcher/outbox/cron heredados en PR de código separada antes de nuevo writer.
+5. M365: verificar permisos Graph endpoint-specific, identidad app-only y conciliación de manifests; PA solo observación/alertas.
 6. Reservas/TPV: ejecutar únicamente los runbooks autenticados de Preview/Sandbox y obtener read-back correlacionado; no usar Live para simular QA.
 
 **Conclusión:** la documentación y los tests offline proporcionan una base útil, pero CMS Draft, identidades, reservas, TPV y M365 no están aceptados en Runtime. Release comercial permanece **NO-GO**.
