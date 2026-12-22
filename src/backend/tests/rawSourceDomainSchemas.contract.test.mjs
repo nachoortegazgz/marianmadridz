@@ -90,6 +90,13 @@ for (const domain of APPROVED_DOMAINS) {
   });
 }
 
+test("TPV sale no longer emits a legacy RAW event; native transaction and cash ledger remain", () => {
+  const source = readFileSync(join(here, "..", "tpv", "tpvVentas.web.js"), "utf8");
+  assert.doesNotMatch(source, /dispatchRawSourceBestEffort|buildRawSourceEventKey|sourceSystem:\s*["']MARIAN_TPV["']/);
+  assert.match(source, /insertItem\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
+  assert.match(source, /insertTpvEvent\(/);
+});
+
 test("payments and refunds schemas accept the confirmed Wix Cashier source system", () => {
   for (const domain of ["payments", "refunds"]) {
     const schema = loadDomainSchema(domain);
@@ -212,7 +219,6 @@ test("live RAW producers use sourceSystem identifiers declared by their domain s
     { domain: "orders", path: "../exports/rawSourceEcomProducers.js", sourceSystem: "WIX_ECOMMERCE" },
     { domain: "payments", path: "../exports/rawSourceEcomProducers.js", sourceSystem: "WIX_ECOMMERCE" },
     { domain: "refunds", path: "../exports/rawSourceEcomProducers.js", sourceSystem: "WIX_ECOMMERCE" },
-    { domain: "tpv", path: "../tpv/tpvVentas.web.js", sourceSystem: "MARIAN_TPV" },
     { domain: "cash", path: "../tpv/tpvCierres.web.js", sourceSystem: "MARIAN_CASH" },
     { domain: "labor", path: "../horario.web.js", sourceSystem: "MARIAN_LABOR" },
   ];
