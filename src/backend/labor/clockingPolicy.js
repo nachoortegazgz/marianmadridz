@@ -231,10 +231,13 @@ export function summarizeClockingDay(events, { workerId, businessDateMadrid } = 
   if (!Array.isArray(events)) fail("CLOCKING_EVENTS_INVALID");
   requiredText(workerId, "CLOCKING_WORKER_ID_REQUIRED", 128);
   parseDate(businessDateMadrid);
+  const nextDate = new Date(parseDate(businessDateMadrid) + DAY_MS).toISOString().slice(0, 10);
+  const dayEnd = toInstant({ date: nextDate, time: "00:00" });
   const ordered = events.map((event) => {
     if (!event || event.workerId !== workerId || !isIsoDateTime(event.timestamp)) fail("CLOCKING_EVENT_INVALID");
-    if (madridDate(Date.parse(event.timestamp)) !== businessDateMadrid) fail("CLOCKING_EVENT_DATE_MISMATCH");
-    return { type: event.type, at: Date.parse(event.timestamp) };
+    const at = Date.parse(event.timestamp);
+    if (madridDate(at) !== businessDateMadrid && !(event.type === "CLOCK_OUT" && at === dayEnd)) fail("CLOCKING_EVENT_DATE_MISMATCH");
+    return { type: event.type, at };
   });
   for (let i = 1; i < ordered.length; i += 1) if (ordered[i].at <= ordered[i - 1].at) fail("CLOCKING_EVENT_ORDER_INVALID");
   let clockIn = null;
@@ -245,7 +248,7 @@ export function summarizeClockingDay(events, { workerId, businessDateMadrid } = 
     if (event.at <= previous) fail("CLOCKING_EVENT_ORDER_INVALID");
     previous = event.at;
     if (event.type === "CLOCK_IN") {
-      if (clockIn !== null) fail("CLOCKING_DOUBLE_IN");
+      if (clockIn !== null || pauseStart !== null) fail("CLOCKING_DOUBLE_IN");
       clockIn = event.at;
     } else if (event.type === "PAUSE_START") {
       if (clockIn === null || pauseStart !== null) fail("CLOCKING_PAUSE_START_INVALID");
