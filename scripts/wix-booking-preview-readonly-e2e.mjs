@@ -68,7 +68,7 @@ const report = {
     storageStateDiagnostics: storageState ? {
         cookieCount: storageState.cookies.length,
         cookieDomainCounts: Object.fromEntries(
-            [...new Set(storageState.cookies.map((cookie) => String(cookie.domain || "").replace(/^\\./, "")))]
+            [...new Set(storageState.cookies.map((cookie) => String(cookie.domain || "").replace(/^\./, "")))]
                 .filter(Boolean)
                 .sort()
                 .map((domain) => [domain, storageState.cookies.filter((cookie) =>
@@ -237,10 +237,6 @@ async function discoverRoutes(browser) {
                     timeout: 20000,
                 });
                 if (!response || response.status() >= 400) continue;
-                const finalUrl = new URL(page.url());
-                if (finalUrl.protocol !== "https:" ||
-                    finalUrl.hostname !== "www.marianmadrid.es" ||
-                    finalUrl.searchParams.get("rc") !== "test-site") continue;
             } catch {
                 continue;
             }
@@ -252,13 +248,17 @@ async function discoverRoutes(browser) {
                 requestedRoute: safeRoute(currentUrl),
                 finalHost: finalPageUrl.hostname,
                 finalRoute: safeRoute(finalPageUrl.toString()),
-                pageTitle: String(pageTitle).replace(/[^\\x20-\\x7E]/g, " ").slice(0, 120),
+                pageTitle: String(pageTitle).replace(/[^\x20-\x7E]/g, " ").slice(0, 120),
                 loginPromptDetected: /(?:sign in|log in|iniciar sesión|acceder|inicia sesión)/i.test(
                     String(pageTitle) + " " + String(bodyText).slice(0, 12000)
                 ),
                 frameCount: page.frames().length,
             });
             await persistReport();
+
+            if (finalPageUrl.protocol !== "https:" ||
+                finalPageUrl.hostname !== "www.marianmadrid.es" ||
+                finalPageUrl.searchParams.get("rc") !== "test-site") continue;
 
             const frame = await findBookingFrame(page);
             if (frame) {
