@@ -35,3 +35,12 @@
 ## Restricciones preservadas
 
 Sin cobros, sin SMS, sin TPV, sin ventas, sin cierres, sin escrituras fiscales, sin sincronización SharePoint ni Power Automate. La cancelación no se forzó ante la política de Wix.
+
+
+## Addendum — read-back CMS QA posterior
+
+En la lectura consistente de Wix realizada durante la intervención del 2026-12-22 se localizó la colección NATIVE `QAE2ESimulaciones` (displayName `QA E2E — Anotaciones sintéticas`) con 8 elementos. Los ocho pertenecen al mismo `testRunId=TPV-1797976047595` y declaran escenarios de venta efectivo/tarjeta/Bizum, pago dividido, devolución, Ticket X, cierre Z e idempotencia/error controlado. Sus metadatos declaran `paymentsSimulated=true`, `notificationsSimulated=true` y `aeatIsolated=true`.
+
+**No son evidencia E2E aceptable ni se atribuyen al writer canónico.** El `testRunId` no es UUID; el marcador no sigue el formato QA; `status=passed`, `recordNature=qa-evidence`, `environment=synthetic` y `commitSha=main` incumplen el contrato de `qaE2eAnnotations.web.js`. Además, el objeto `evidenceJson` usa claves ajenas a su allowlist. El writer canónico habría rechazado esos valores.
+
+No se leyó PII, no se escribieron ni modificaron registros y no se ejecutó cleanup. La limpieza canónica no puede seleccionar esta tanda porque exige `testRunId` UUID y valida `recordNature`/`qaMarker`. Mantener los ocho registros intactos hasta definir una migración o limpieza explícita y segura. La existencia de estas anotaciones no prueba que se hayan ejecutado ventas, cobros, devoluciones, arqueos o cierres en los módulos TPV.
