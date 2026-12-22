@@ -140,3 +140,15 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - Siete automatizaciones preinstaladas permanecen ACTIVE según la lectura Wix del 2026-12-22; no se modificaron. La contención total de notificaciones/efectos sigue sin demostrarse.
 - Runtime Preview con lectura/escritura controlada y read-back comparativo Sandbox/LIVE: NOT RUN. E2E con escrituras de Wix Apps: BLOCKED hasta demostrar contención de efectos externos y obtener las confirmaciones de riesgo requeridas.
 - RELEASE permanece **NO-GO**. No ejecutar sync Sandbox → Live, publicar, activar automatizaciones, cobros reales, notificaciones ni escritores fiscales.
+
+## Addendum — autorización y comprobación de capa externa (2026-12-22)
+
+- HEAD real de `main` consultado mediante Branch API: `767b736e43161a931ddb619535dbdb2c8bcd4080` (merge PR #1509). La referencia anterior a `e61125eb` en el encabezado/addenda está supersedida por este HEAD.
+- PR #1510 corrige el ámbito de `safeUrl`; CI Backend run `50957685479` terminó SUCCESS sobre commit `bf73d4de535a076dec3722372f7d55bde218d43e`. La PR sigue abierta y no está integrada. Preview Runtime autenticado y E2E TPV continúan sin verificar.
+- Se verificaron las conexiones SharePoint `marian@` y `admin@`. `marian@` se utilizó para escritura documental; `admin@` para leer la matriz ACL. Ambas identidades tienen `write` en las ocho raíces y el subárbol RAW. No se cambiaron ACL porque no faltaba el permiso solicitado.
+- Matriz y alcance por raíz, diez rutas RAW, particiones 2026/12, ausencia de 2027/01, resultado del intento de aprovisionamiento y límites de la prueba delegada quedan registrados en [auditoría de autenticación, ACL y rutas](audits/2026-12-22-CAPA-EXTERNA-AUTH-ACL-ROUTING.md).
+- Se subió con `marian@` una copia de la evidencia a `MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/ADRs_Decisiones_Arquitectura/MM-CAPA-EXTERNA-AUTH-ACL-ROUTING-20261222.md`. El item fue creado por Marian Madrid y quedó en versión 1.0.
+- La prueba delegada de archivo `PRUEBA-ROUNDTRIP-CAPA3-20261222-v2.json` mantiene SHA-256 coincidente tras read-back. No acredita el principal app-only de Wix.
+- El writer Wix → Graph sigue bloqueado por ausencia del adaptador Outbox predeterminado; el wrapper fuerza `synthetic-qa` y los productores de negocio no inyectan el adaptador. No conectarlo a eventos reales hasta disponer de una vía de QA aislada que solo acepte fixtures `PRUEBA`.
+- Las diez particiones 2026/12 existen. 2027/01 no existe en las rutas inspeccionadas. El intento de crear carpetas no tuvo éxito (NOT_FOUND al no poder seleccionar el Drive canónico con esa acción; última llamada 429). No se creó ninguna carpeta.
+- No se modificaron colecciones Wix, datos transaccionales, secretos, permisos, automatizaciones ni flujos. No se desplegó código. RELEASE permanece **NO-GO**.
