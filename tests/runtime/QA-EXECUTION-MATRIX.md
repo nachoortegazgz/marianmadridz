@@ -132,4 +132,4 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 
 **Gate de escritura:** CMS propio y Wix Apps permanecen en LIVE según instrucción del propietario. El sitio no tiene actividad comercial real según declaración del propietario, pero siguen sin demostrarse la contención de notificaciones nativas ni los efectos de automatizaciones APP_DEFINED. Las anotaciones sintéticas solo se escribirán en una colección QA dedicada y reseteable; F1/F2, TPV, pedidos, devoluciones, pagos y cierres requieren autorización operativa independiente. Mantener comunicaciones exteriores, pagos, Power Automate y AEAT bloqueados.
 
-**Resultado de esta revalidación:** PASS_READ_ONLY; RUNTIME_UI_NOT_RUN; AGENDA_CMS_WRITES_BLOCKED; RELEASE: NO-GO.
+**Resultado de esta revalidación:** PASS_READ_ONLY; RUNTIME_UI_NOT_RUN; AGENDA_WRITES_BLOCKED; CMS_QA_ANNOTATION_PENDING_DEDICATED_COLLECTION; RELEASE: NO-GO.
