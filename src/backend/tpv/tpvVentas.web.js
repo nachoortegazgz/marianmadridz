@@ -26,9 +26,6 @@ import {
     findTpvNativeOrderByExternalId,
     readTpvNativeOrder,
 } from "backend/tpv/tpvNativeCommerce";
-import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
-import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
-import { resolveTpvSaleOccurredAt } from "backend/tpv/rawTpvTimestamp";
 
 function _safeTpvErrorCode(error, fallbackCode) {
     return normalizeTpvError(error, fallbackCode).code;
@@ -1090,54 +1087,6 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                         auditPersisted,
                         traceId,
                     });
-                    const paymentSummary = salePaymentSummary(saved);
-                    if (saved.status === "CONFIRMADA" && saved.requiresReconciliation !== true &&
-                        saved.orderId && success?.status === "SUCCESS" &&
-                        paymentSummary.paymentPersisted === true && paymentSummary.ledgerPersisted === true) {
-                        const txId = String(saved._id);
-                        const eventId = "evt_tpv_" + txId;
-                        const rawPayload = {
-                            transaccionId: txId,
-                            nativeOrderId: String(saved.orderId),
-                            cajaSessionId: String(saved.sessionId),
-                            lineCount: Array.isArray(saved.lineas) ? saved.lineas.length : 0,
-                            subtotalMinor: Number(saved.subtotalNetoMinor),
-                            taxMinor: Number(saved.impuestosTotalMinor),
-                            totalMinor: Number(saved.totalVentaMinor),
-                            paymentMethod: paymentSummary.medioPago || null,
-                            status: "PAGADA",
-                            traceId: String(traceId || ""),
-                        };
-                        const occurredAt = resolveTpvSaleOccurredAt(saved.createdAt);
-                        if (occurredAt) {
-                            const dispatch = deps.dispatchRawSourceBestEffort || dispatchRawSourceBestEffort;
-                            await dispatch({
-                                eventId,
-                                eventKey: buildRawSourceEventKey({
-                                    sourceSystem: "MARIAN_TPV",
-                                    sourceDomain: "tpv",
-                                    eventId,
-                                    sourceRevision: "",
-                                }),
-                                eventType: "TPV_SALE_COMPLETED",
-                                schemaVersion: "1.0.0",
-                                sourceSystem: "MARIAN_TPV",
-                                sourceDomain: "tpv",
-                                sourceCollection: "TransaccionesTPV",
-                                sourceRecordId: txId,
-                                occurredAt,
-                                correlationId: String(traceId || txId),
-                                traceId: String(traceId || ""),
-                                rawPayload,
-                            }, deps.dispatchOptions || {});
-                        } else {
-                            logger.warn("TPV RAW event skipped: source occurrence timestamp missing or invalid", {
-                                traceId,
-                                eventId,
-                                errorCode: "TPV_SOURCE_TIMESTAMP_INVALID",
-                            });
-                        }
-                    }
                     return success;
                 }
 
