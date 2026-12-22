@@ -1,3 +1,5 @@
+> **BACKLOG HISTÓRICO SUPERSEDIDO — 2026-12-22.** Este workstream RAW ya no define la arquitectura objetivo ni sus siguientes acciones. Conservar como lista de dependencias para retirar código heredado. No provisionar/activar Outbox, no inyectar adaptador, no ejecutar PA-01…PA-05 antiguos. Seguir contrato Wix→SharePoint 2026-12-22.
+
 # M365 RAW workstream backlog
 
 Estado independiente: **NO-GO** para integración RAW productiva. No forma parte de los 10 criterios del MVP TPV.
