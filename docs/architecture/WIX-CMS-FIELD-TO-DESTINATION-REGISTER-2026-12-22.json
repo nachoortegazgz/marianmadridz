@@ -22722,7 +22722,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALTIPS",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -22733,7 +22733,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -22776,7 +22778,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-RECORDNATURE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -22787,7 +22789,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -22830,7 +22834,7 @@
       "qaFixtureTemplateKey": "DATE",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-WORKDATE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -22841,7 +22845,40 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 763,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!_isValidDateOnly(item.workDate)) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 764,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: RegistrosHorariosStaff requires DATE workDate\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 766,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const workDateKey = item.workDate instanceof Date ? item.workDate.toISOString().slice(0, 10) : String(item.workDate);"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 768,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: RegistrosHorariosStaff dayKey must match workDate\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 771,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: RegistrosHorariosStaff monthKey must match workDate\");"
+        }
+      ],
+      "codeReferenceCount": 5
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -22884,7 +22921,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-MEMBERID",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -22895,7 +22932,40 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 364,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.memberId != null && item.memberId !== \"\" && !isValidGuid(item.memberId)) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 365,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: MapaStaff.memberId must be a valid Wix GUID when supplied\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 754,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!isValidGuid(item.memberId)) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 755,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: RegistrosHorariosStaff requires valid GUID memberId\");"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1063,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"resourceIdBookings\", \"memberId\", \"registrationTraceId\","
+        }
+      ],
+      "codeReferenceCount": 5
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -22938,7 +23008,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-STAFFRESOURCEID",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -22949,7 +23019,52 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 494,
+          "role": "READ_OR_QUERY",
+          "excerpt": "cashRegister.staffResourceId = _safeTrim(movement.staffResourceId) || null;"
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 765,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "staffResourceId: _safeTrim("
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 766,
+          "role": "READ_OR_QUERY",
+          "excerpt": "input.staffResourceId || input.resourceId || \"CAJA_LOCAL\""
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 268,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.staffResourceId != null &&"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 269,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "(typeof item.staffResourceId !== \"string\" || !item.staffResourceId.trim())) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 270,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: TPV physical staffResourceId must be null or non-empty TEXT\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 309,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"operationDescription\", \"staffResourceId\", \"tipoFactura\", \"fiscalPeriod\","
+        }
+      ],
+      "codeReferenceCount": 7
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -22992,7 +23107,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-LABORRECORDID",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23003,7 +23118,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23046,7 +23163,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-SNAPSHOTJSON",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23057,7 +23174,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23100,7 +23219,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSEDAT",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23111,7 +23230,82 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 77,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (!cashRegister?.closedAt) return null;"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 78,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const closedAt = cashRegister.closedAt instanceof Date"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 79,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? cashRegister.closedAt"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 80,
+          "role": "READ_OR_QUERY",
+          "excerpt": ": new Date(cashRegister.closedAt);"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 81,
+          "role": "REFERENCE",
+          "excerpt": "if (Number.isNaN(closedAt.getTime())) {"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 87,
+          "role": "REFERENCE",
+          "excerpt": "if (!Number.isNaN(openedAt.getTime()) && closedAt.getTime() < openedAt.getTime()) {"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 90,
+          "role": "REFERENCE",
+          "excerpt": "return closedAt;"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 153,
+          "role": "REFERENCE",
+          "excerpt": "CLOSED_AT: \"closedAt\","
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 447,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (cashRegister.closedAt && !effectiveClosedAt) cashRegister.closedAt = null;"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 644,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_normalizeCmsDateTimes(item, [\"closedAt\", \"verifiedAt\", \"sentAt\"]);"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 783,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "!item?.openedAt || !item?.closedAt) return item;"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 785,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const closedAt = item.closedAt instanceof Date ? item.closedAt : new Date(item.closedAt);"
+        }
+      ],
+      "codeReferenceCount": 19
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23154,7 +23348,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TIMEZONE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23165,7 +23359,70 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/crons.js",
+          "line": 1666,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const ymd = new Intl.DateTimeFormat(\"en-CA\", { timeZone: SDK_CONFIG.TZ })"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 260,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG.TZ,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 267,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const madridStr = dt.toLocaleString(\"en-US\", { timeZone: \"Europe/Madrid\", timeZoneName: \"longOffset\" });"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 270,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const localMadrid = new Date(dt.toLocaleString(\"en-US\", { timeZone: \"Europe/Madrid\" }));"
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 217,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG?.TZ || \"Europe/Madrid\","
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 225,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: \"Europe/Madrid\","
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 230,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const localMadrid = new Date(dt.toLocaleString(\"en-US\", { timeZone: \"Europe/Madrid\" }));"
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 243,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG?.TZ || \"Europe/Madrid\","
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 670,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "new Date().toLocaleDateString(\"sv-SE\", { timeZone: SDK_CONFIG?.TZ || \"Europe/Madrid\" });"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 758,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"recordId\", \"source\", \"timeZone\", \"schemaVersion\", \"traceId\"]) {"
+        }
+      ],
+      "codeReferenceCount": 10
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23208,7 +23465,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSINGSCHEMAVERSION",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23219,7 +23476,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23262,7 +23521,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSINGSOURCE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23273,7 +23532,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23316,7 +23577,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-AUDITEDRECORDSCOUNT",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23327,7 +23588,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23370,7 +23633,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TAXTYPEBREAKDOWN",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23381,7 +23644,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23424,7 +23689,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-MOVEMENTTYPEBREAKDOWN",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23435,7 +23700,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23478,7 +23745,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-ENDTICKETNUMBER",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23489,7 +23756,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23532,7 +23801,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-STARTTICKETNUMBER",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23543,7 +23812,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23586,7 +23857,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALOPERATIONS",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23597,7 +23868,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23640,7 +23913,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALADJUSTMENTS",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23651,7 +23924,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23694,7 +23969,7 @@
       "qaFixtureTemplateKey": "DATE",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSEDATE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23705,7 +23980,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 170,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"closeDate\", \"operationDate\"]) {"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23748,7 +24032,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALREFUNDS",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23759,7 +24043,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23802,7 +24088,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-FISCALPERIOD",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23813,7 +24099,64 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 682,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "fiscalPeriod: canonIssueDate.slice(0, 7),"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 165,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"traceId\", \"fiscalPeriod\", \"closedBy\", \"recordDomain\"]) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 192,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"recordSource\", \"documentId\", \"fiscalPeriod\", \"traceId\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 209,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "!/^\\d{4}-\\d{2}$/.test(String(item.fiscalPeriod)) ||"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 210,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "String(item.fechaOperacion instanceof Date ? item.fechaOperacion.toISOString().slice(0, 10) : item.fechaOperacion).slice(0, 7) !== String(item.fiscalP"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 211,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: LibroAsientosContablesDetalle requires matching fechaOperacion/fiscalPeriod\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 283,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(item.fiscalPeriod || \"\"))) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 284,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: TPV physical fiscalPeriod must be YYYY-MM\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 309,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"operationDescription\", \"staffResourceId\", \"tipoFactura\", \"fiscalPeriod\","
+        }
+      ],
+      "codeReferenceCount": 9
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23856,7 +24199,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALTAXAMOUNT",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23867,7 +24210,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 176,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"totalTaxAmount\", \"totalTaxBase\", \"totalOnline\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23910,7 +24262,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALTAXBASE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23921,7 +24273,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 176,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"totalTaxAmount\", \"totalTaxBase\", \"totalOnline\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -23964,7 +24325,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALONLINE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -23975,7 +24336,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 176,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"totalTaxAmount\", \"totalTaxBase\", \"totalOnline\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24018,7 +24388,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALBIZUM",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24029,7 +24399,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 177,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"totalBizum\", \"totalCard\", \"totalCash\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24072,7 +24451,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALCARD",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24083,7 +24462,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 177,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"totalBizum\", \"totalCard\", \"totalCash\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24126,7 +24514,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALCASH",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24137,7 +24525,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 177,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"totalBizum\", \"totalCard\", \"totalCash\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24180,7 +24577,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSEDBY",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24191,7 +24588,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 165,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"traceId\", \"fiscalPeriod\", \"closedBy\", \"recordDomain\"]) {"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24234,7 +24640,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-RECORDDOMAIN",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24245,7 +24651,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 165,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"traceId\", \"fiscalPeriod\", \"closedBy\", \"recordDomain\"]) {"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24288,7 +24703,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSINGSTATUS",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24299,7 +24714,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/crons.js",
+          "line": 1683,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "closingStatus: existingZ.closingStatus,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24342,7 +24766,7 @@
       "qaFixtureTemplateKey": "DATE",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-OPERATIONDATE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24353,7 +24777,28 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/crons.js",
+          "line": 1699,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "data: { operationDate: ymd, actionRequired: \"CREATE_OR_REVIEW_Z_CLOSING\" },"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1704,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "operationDate: ymd,"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 170,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"closeDate\", \"operationDate\"]) {"
+        }
+      ],
+      "codeReferenceCount": 3
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24396,7 +24841,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CONSOLIDATEDTOTALAMOUNT",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24407,7 +24852,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24450,7 +24897,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-GROSSSALESTOTAL",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24461,7 +24908,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24504,7 +24953,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-NETTAXABLEAMOUNT",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24515,7 +24964,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24558,7 +25009,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-NETTAXAMOUNT",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24569,7 +25020,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24612,7 +25065,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TOTALESMEDIOPAGO",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24623,7 +25076,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24666,7 +25121,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-STARTSEQUENCE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24677,7 +25132,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24720,7 +25177,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-ENDSEQUENCE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24731,7 +25188,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24774,7 +25233,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-STARTRECORDHASH",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24785,7 +25244,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24828,7 +25289,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-ENDRECORDHASH",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24839,7 +25300,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24882,7 +25345,7 @@
       "qaFixtureTemplateKey": "BOOLEAN",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-ISINTEGRITYVERIFIED",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24893,7 +25356,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24936,7 +25401,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSINGHASH",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -24947,7 +25412,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -24990,7 +25457,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSINGSIGNATURE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25001,7 +25468,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25044,7 +25513,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSINGSIGNATURESTATUS",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25055,7 +25524,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/crons.js",
+          "line": 1684,
+          "role": "READ_OR_QUERY",
+          "excerpt": "signature: existingZ.closingSignatureStatus,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25098,7 +25576,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-VERIFIEDAT",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25109,7 +25587,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/data.js",
+          "line": 644,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_normalizeCmsDateTimes(item, [\"closedAt\", \"verifiedAt\", \"sentAt\"]);"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25152,7 +25639,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-APPROVERUSER",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25163,7 +25650,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25206,7 +25695,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-ESTADOENVIOAEAT",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25217,7 +25706,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25260,7 +25751,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-TRACEID",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25271,7 +25762,82 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/crons.js",
+          "line": 178,
+          "role": "REFERENCE",
+          "excerpt": "const traceId = makeTraceId(\"cron-locks\");"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 191,
+          "role": "REFERENCE",
+          "excerpt": "log.info(\"cleanExpiredLocks completed\", { retired: result.retired, failed: result.failed, traceId });"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 195,
+          "role": "REFERENCE",
+          "excerpt": "log.error(\"cleanExpiredLocks failed\", { error: err?.message, traceId });"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 208,
+          "role": "REFERENCE",
+          "excerpt": "const traceId = makeTraceId(\"cron-rate-limits\");"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 221,
+          "role": "REFERENCE",
+          "excerpt": "log.info(\"cleanExpiredRateLimits completed\", { retired: result.retired, failed: result.failed, traceId });"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 225,
+          "role": "REFERENCE",
+          "excerpt": "log.error(\"cleanExpiredRateLimits failed\", { error: err?.message, traceId });"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 239,
+          "role": "REFERENCE",
+          "excerpt": "const traceId = makeTraceId(\"cron-display-tokens\");"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 253,
+          "role": "REFERENCE",
+          "excerpt": "log.info(\"cleanExpiredDisplayTokens completed\", { retired: result.retired, failed: result.failed, traceId });"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 257,
+          "role": "REFERENCE",
+          "excerpt": "log.error(\"cleanExpiredDisplayTokens failed\", { error: err?.message, traceId });"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 269,
+          "role": "REFERENCE",
+          "excerpt": "const traceId = makeTraceId(\"cron-dual-cache\");"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 291,
+          "role": "REFERENCE",
+          "excerpt": "log.info(\"cleanupExpiredDualCache completed\", { retired: result.retired, failed: result.failed, traceId });"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 295,
+          "role": "REFERENCE",
+          "excerpt": "log.error(\"cleanupExpiredDualCache failed\", { error: err?.message, traceId });"
+        }
+      ],
+      "codeReferenceCount": 224
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25314,7 +25880,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-INVENTORYCLOSINGID",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25325,7 +25891,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25368,7 +25936,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-FISCALYEAR",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25379,7 +25947,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25422,7 +25992,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CLOSINGTYPE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25433,7 +26003,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25476,7 +26048,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-SKU",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25487,7 +26059,28 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/data.js",
+          "line": 1525,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.sku != null && typeof item.sku !== \"string\") {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1526,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_schemaError(\"sku debe ser TEXT en ComplementosCatalogo\");"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1546,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!_safeTrim(item.sku)) _schemaError(\"sku obligatorio en ComplementosCatalogo\");"
+        }
+      ],
+      "codeReferenceCount": 3
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25530,7 +26123,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-WIXPRODUCTID",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25541,7 +26134,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25584,7 +26179,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-STOCKQUANTITY",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25595,7 +26190,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25638,7 +26235,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-UNITCOST",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25649,7 +26246,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25692,7 +26291,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-STOCKVALUE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25703,7 +26302,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25746,7 +26347,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-CUENTACONTABLE",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25757,7 +26358,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25800,7 +26403,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-SUMMARYDATA",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25811,7 +26414,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25854,7 +26459,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-INVOICEDATA",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25865,7 +26470,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25908,7 +26515,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-PACKAGESTATUS",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25919,7 +26526,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -25962,7 +26571,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-PACKAGEVERSION",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -25973,7 +26582,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -26016,7 +26627,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-SENTTO",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -26027,7 +26638,9 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -26070,7 +26683,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-SENTAT",
       "lineageAudit": {
-        "status": "NO_ACTIVE_WRITER_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -26081,7 +26694,16 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/data.js",
+          "line": 644,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_normalizeCmsDateTimes(item, [\"closedAt\", \"verifiedAt\", \"sentAt\"]);"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -26124,7 +26746,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-_ID",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -26135,7 +26757,82 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/crons.js",
+          "line": 127,
+          "role": "READ_OR_QUERY",
+          "excerpt": "dalRemoveById(collection, item._id, { expectedControlType })"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 137,
+          "role": "READ_OR_QUERY",
+          "excerpt": "id: batch[index]?._id || null,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 334,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const nativeBookingId = _safeTrim(nativeBooking?.id || nativeBooking?._id);"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 472,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (_safeTrim(currentOrder?.id || currentOrder?._id) !== _safeTrim(fiscalPayload.orderId)) {"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 681,
+          "role": "READ_OR_QUERY",
+          "excerpt": "alertId: alert?._id,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 689,
+          "role": "READ_OR_QUERY",
+          "excerpt": "summary.errors.push({ alertId: alert?._id, error: error?.message || \"UNKNOWN\" });"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 748,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (!item?._id || seenIds.has(item._id)) return false;"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 749,
+          "role": "READ_OR_QUERY",
+          "excerpt": "seenIds.add(item._id);"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 793,
+          "role": "READ_OR_QUERY",
+          "excerpt": "compensationId: String(comp?._id || \"\"),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 800,
+          "role": "READ_OR_QUERY",
+          "excerpt": "entityId: String(comp?._id || \"fiscal-compensation\"),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 802,
+          "role": "READ_OR_QUERY",
+          "excerpt": "dedupeKey: \"FISCAL_COMPENSATION_MANUAL_REVIEW_\" + String(comp?._id || traceId),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 806,
+          "role": "READ_OR_QUERY",
+          "excerpt": "compId: comp._id,"
+        }
+      ],
+      "codeReferenceCount": 127
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -26178,7 +26875,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-_CREATEDDATE",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -26189,7 +26886,82 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/crons.js",
+          "line": 583,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 634,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 753,
+          "role": "READ_OR_QUERY",
+          "excerpt": "new Date(a?._createdDate || 0).getTime() -"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 754,
+          "role": "READ_OR_QUERY",
+          "excerpt": "new Date(b?._createdDate || 0).getTime()"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1146,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1309,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1829,
+          "role": "REFERENCE",
+          "excerpt": ".lt(\"_createdDate\", cutoff)"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1830,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2027,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2100,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: now,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2280,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2607,
+          "role": "READ_OR_QUERY",
+          "excerpt": "abandonedCreatedDate: checkout?.createdDate || checkout?._createdDate || null,"
+        }
+      ],
+      "codeReferenceCount": 18
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -26232,7 +27004,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-_UPDATEDDATE",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -26243,7 +27015,82 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/crons.js",
+          "line": 779,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 830,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 845,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1751,
+          "role": "REFERENCE",
+          "excerpt": ".lt(\"_updatedDate\", cutoff)"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1752,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_updatedDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1776,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload.resolvedAt || item?._updatedDate || \"\""
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2101,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: now,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 229,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: new Date(),"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 495,
+          "role": "READ_OR_QUERY",
+          "excerpt": "cashRegister._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 453,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const actual = existing?._updatedDate instanceof Date"
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 454,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "? existing._updatedDate.getTime()"
+        }
+      ],
+      "codeReferenceCount": 15
     },
     {
       "sourceCollection": "HistoricoCierresZ",
@@ -26286,7 +27133,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-HISTORICOCIERRESZ-_OWNER",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY",
         "producerModules": [],
         "consumerModules": [
           "src/backend/crons.js::verifyNightlyZClosing (read by Z_<YYYY-MM-DD>)",
@@ -26297,7 +27144,22 @@
           "src/backend/validation.js::assertHistoricoCierresZ"
         ],
         "notes": "TPV v3 Z writes TPV_LOGICAL_TICKET_Z and CIERRE movement into MovimientosCaja, then updates CajaActual. No active insert callsite for HistoricoCierresZ was found in the inspected source tree. Do not treat this collection as proof of current Z closure."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 520,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"_owner\", \"_createdDate\", \"_updatedDate\"]) {"
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "LibroAsientosContablesDetalle",
