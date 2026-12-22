@@ -36,9 +36,9 @@ test("Wix Git Integration: no legacy .jsw or permissions.json files", () => {
 test("no deprecated Wix user/CRM imports or legacy consentPolicy import", () => {
   const violations = [];
   for (const { file, text } of sourceText) {
-    if (/\b(?:from\s*|import\s*\(|require\s*\()\s*["']wix-users["']/.test(text)) violations.push(file + ": wix-users");
-    if (/\b(?:from\s*|import\s*\(|require\s*\()\s*["']wix-crm["']/.test(text)) violations.push(file + ": wix-crm");
-    if (/\b(?:from\s*|import\s*\(|require\s*\()\s*["']wix-window-frontend["']/.test(text) && /\bconsentPolicy\b/.test(text)) violations.push(file + ": consentPolicy must come from @wix/site");
+    if (/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']wix-users["']/.test(text)) violations.push(file + ": wix-users");
+    if (/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']wix-crm["']/.test(text)) violations.push(file + ": wix-crm");
+    if (/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']wix-window-frontend["']/.test(text) && /\bconsentPolicy\b/.test(text)) violations.push(file + ": consentPolicy must come from @wix/site");
   }
   assert.deepEqual(violations, []);
 });
