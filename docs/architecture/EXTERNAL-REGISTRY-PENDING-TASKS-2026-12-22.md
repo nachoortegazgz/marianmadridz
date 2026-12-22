@@ -2,7 +2,7 @@
 
 La fotografía histórica de la baseline `08f10400...` y las listas antiguas de PR no representan el estado actual. Prevalece [STATE-NOW](../STATE-NOW.md).
 
-- PR #1597 está MERGED en main, merge SHA `f1168c5d30e2d399ebec744bfd20137b3abc81ed`. CI Backend offline y Wix platform guards: SUCCESS en el SHA de PR y post-merge.
+- PR #1597 está MERGED en main, merge SHA `f1168c5d30e2d399ebec744bfd20137b3abc81ed`. Follow-up `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` elimina escrituras CMS durante dry-run; Backend offline y Wix platform guards SUCCESS en ese SHA (`51104371970`, `51104372116`).
 - El motor `sharePointSync.js` y el WebMethod Admin-only `runSharePointSyncDryRun` están integrados. El motor procesa ocho dominios y usa `_updatedDate`, solapamiento/retraso de seguridad, paginación, lock `ControlOperativo` y cursor CAS.
 - **P1-06: PARCIALMENTE IMPLEMENTADA EN CÓDIGO.** Se implementaron ventana incremental, paginación y checkpoint CAS. No se han probado en Runtime late-arrival, replay, duplicados, ordenación, límites por origen ni recuperación tras timeout; no declarar cierre.
 - **P3-07: PARCIALMENTE IMPLEMENTADA EN CÓDIGO.** El worker normal usa lock y cursor persistente/CAS; el cron está declarado fail-closed (`ENABLED=false`). No se acredita ejecución Runtime, retry/backoff operacional ni reanudación.
