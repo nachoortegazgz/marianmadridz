@@ -48,9 +48,6 @@ foreach ($period in $Periods) {
     if ($parts[1] -notmatch '^(0[1-9]|1[0-2])$') { throw "Mes inválido en periodo: $period" }
     if ([int]$parts[0] -lt 2026) { throw "Periodo fuera del alcance permitido (año >= 2026): $period" }
 }
-        throw "Periodo fuera del alcance permitido (año >= 2026): $period"
-    }
-}
 
 # El registro horario se particiona por año, generado desde los periodos solicitados.
 $laborYears = @($Periods | ForEach-Object { $_.Split('/')[0] } | Sort-Object -Unique)
