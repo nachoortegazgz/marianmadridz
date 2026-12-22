@@ -1224,6 +1224,26 @@ export default fetch;
     }
     return { format: 'module', source: WIX_DATA_SOURCE, shortCircuit: true };
   }
+  if (url === "mock:wix-secrets-backend.v2") {
+    const source = `
+const state = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: "mock-secret" });
+export const secrets = {
+  getSecretValue: async (name) => {
+    if (state._error) throw state._error;
+    return { value: state._map[name] !== undefined ? state._map[name] : state._default };
+  },
+};
+export default { secrets };
+`;
+    return { format: "module", source, shortCircuit: true };
+  }
+  if (url === "mock:wix-auth") {
+    const source = `
+export const elevate = (fn) => fn;
+export default { elevate };
+`;
+    return { format: "module", source, shortCircuit: true };
+  }
   if (url.startsWith('mock:')) {
     // LH-08: el moduleKey es el specifier original sin el prefijo 'mock:',
     // igual que usan los tests al registrar overrides.
