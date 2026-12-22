@@ -11,7 +11,7 @@
 - Los módulos RAW compartidos siguen teniendo consumidores Bookings, E-commerce y Laboral. No se ha hecho una retirada global ni se borran dispatcher, outbox, recovery, cron o endpoint mientras esos call sites sigan vivos.
 - Runtime Wix Preview, OAuth app-only Wix→Graph, SharePoint upload/read-back, publicación, automatizaciones y aceptación fiscal no se han certificado.
 
-**RELEASE: NO-GO.** CI offline PASS no equivale a Runtime PASS.
+**RELEASE: NO-GO.** CI offline PASS no equivale a Runtime PASS. Esta reconciliación documental se integra mediante PR #1561; verificar su estado directamente en GitHub.
 
 ---
 
