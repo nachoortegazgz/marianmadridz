@@ -2,18 +2,9 @@ import { Permissions, webMethod } from "wix-web-module";
 import wixFetch from "wix-fetch";
 import { elevate } from "wix-auth";
 import { secrets } from "wix-secrets-backend.v2";
-import { SECRETS } from "backend/mmSecrets";
 import { runSharePointPreflight } from "backend/exports/sharePointPreflightCore";
 
 const elevatedGetSecretValue = elevate(secrets.getSecretValue);
-const SECRET_NAMES = Object.freeze([
-    SECRETS.GRAPH_TENANT_ID,
-    SECRETS.GRAPH_CLIENT_ID,
-    SECRETS.GRAPH_CLIENT_SECRET,
-    SECRETS.GRAPH_SITE_ID,
-    SECRETS.GRAPH_DRIVE_ID,
-]);
-
 async function readSecret(name) {
     try {
         const response = await elevatedGetSecretValue(name);
