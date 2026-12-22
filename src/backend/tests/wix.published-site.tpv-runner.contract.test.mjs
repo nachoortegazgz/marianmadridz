@@ -106,6 +106,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
     assert.ok(source.includes("WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED"));
     assert.ok(source.includes("liveCmsSyntheticWritesConfirmed"));
+    assert.ok(source.includes("const writeAuthorizationGate = writeMode"));
+    assert.ok(source.includes("writesEnabled: writeAuthorizationGate"));
     assert.ok(source.includes("nativeCmsDataPlaneRuntimeVerified: false"));
     assert.ok(source.includes('wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE"'));
     assert.ok(source.includes("wixAppCollectionsSandboxed: false"));
