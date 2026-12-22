@@ -360,7 +360,7 @@ export const mocks = {
   // (evaluated separately by the loader) resolve the SAME reference without
   // TDZ concerns.
   get members() {
-    if (!globalThis.__mmMembersState) globalThis.__mmMembersState = { _current: null };
+    if (!globalThis.__mmMembersState) globalThis.__mmMembersState = { _current: null, _roles: [] };
     return globalThis.__mmMembersState;
   },
   get auth() {
@@ -429,11 +429,19 @@ export const crypto = fnProxy;
 // flows (security.js roles, horario.web staff context). Tests set
 // mocks.members._current to a member object or null. State lives in
 // globalThis so the stub factory and the test file share one reference.
-const membersMockState = globalThis.__mmMembersState || (globalThis.__mmMembersState = { _current: null });
+const membersMockState = globalThis.__mmMembersState || (globalThis.__mmMembersState = { _current: null, _roles: [] });
 export const members = {
   getCurrentMember: async () => {
     if (membersMockState._error) throw membersMockState._error;
     return membersMockState._current;
+  },
+};
+// Official Wix backend Current Member role API mock. Tests configure native
+// role assignments through mocks.members._roles; no app-owned role mapping.
+export const currentMember = {
+  getRoles: async () => {
+    if (membersMockState._rolesError) throw membersMockState._rolesError;
+    return membersMockState._roles;
   },
 };
 // LH-18b (E2E flows suite): secrets por nombre con override mutable. El stub
