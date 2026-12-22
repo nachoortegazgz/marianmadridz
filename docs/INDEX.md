@@ -31,7 +31,7 @@
 
 - [Arquitectura técnica rectora Wix → M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) — contrato Wix-first, Graph writer, SharePoint, Power Automate auxiliar y fases de implementación.
 - [Registro canónico CMS → Excel](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json) — inventario de 1.230 campos y estado de mapping/linaje.
-- [Linaje productor/consumidor](architecture/WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md) — siete dominios críticos; evidencia estática y límites.
+- [Linaje productor/consumidor — PR #1513](https://github.com/nachoortegazgz/marianmadridz/pull/1513) — siete dominios críticos; pendiente de integración y sujeto a revisión.
 - [Backlog atómico de la capa externa](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) — tareas, dependencias y criterios PASS/FAIL.
 
 ## Estado y operación
