@@ -65,7 +65,7 @@ test("F1-T5 CMS pagination is bounded to 25 and uses strong reads", async () => 
         },
     });
     const result = await runSharePointSync({ domains: ["tpv"], deps });
-    assert.equal(result.status, "SUCCESS");
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(deps._queries.length, 2);
     assert.ok(deps._queries.every((query) => query.limit === 25 && query.consistency.consistentRead === true));
     assert.equal(deps._uploads.length, 2);
@@ -87,7 +87,7 @@ test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
         payload: { timestamp: "2026-12-22T10:00:00.000Z", id: "prior" },
     });
     const result = await runSharePointSync({ domains: ["tpv"], deps });
-    assert.equal(result.status, "PARTIAL");
+    assert.equal(result.status, "PARTIAL", JSON.stringify(result));
     assert.equal(result.domains.tpv.status, "CURSOR_CAS_CONFLICT");
 });
 test("F1-T5 missing folder and checksum failures alert and stop domain", async () => {
