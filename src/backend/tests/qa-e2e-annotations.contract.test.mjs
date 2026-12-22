@@ -26,7 +26,11 @@ test("QA E2E annotations are an admin-only, PII-free CMS maintenance writer", as
     const draftList = config.match(/export const CMS_DRAFT_OWN_COLLECTIONS = Object\.freeze\(\[([\s\S]*?)\]\);/);
     assert.ok(draftList, "canonical draft-owned collection allowlist must exist");
     assert.match(draftList[1], /"QAE2ESimulaciones"/);
-    assert.doesNotMatch(policy.slice(policy.indexOf("export const DATA_ACCESS_WRITE_POLICY"), policy.indexOf("// Estados de proyeccion")), /QAE2ESimulaciones/);
+    const writePolicyStart = config.indexOf("export const DATA_ACCESS_WRITE_POLICY");
+    const writePolicyEnd = config.indexOf("// Estados de proyeccion", writePolicyStart);
+    assert.ok(writePolicyStart >= 0 && writePolicyEnd > writePolicyStart);
+    assert.doesNotMatch(config.slice(writePolicyStart, writePolicyEnd), /QAE2ESimulaciones/);
+    assert.match(writer, /JSON\.stringify\(existing\?\.evidenceJson \|\| \{\}\)/);
 });
 
 test("QA E2E annotations accept only fixed metadata and allowlisted scalar evidence", async () => {
