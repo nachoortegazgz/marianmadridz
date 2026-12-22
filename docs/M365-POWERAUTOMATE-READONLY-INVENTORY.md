@@ -1,3 +1,5 @@
+> **Rectificación de arquitectura — 2026-12-22:** este documento sirve exclusivamente como runbook de inventario Power Platform de solo lectura. El contrato de funciones PA y de integración está en [WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md). PA no es writer ni lector directo de Wix. No interpretar este inventario como configuración real de flows o autorización para modificarlos.
+
 # Power Automate — inventario administrativo de solo lectura
 
 ## Objetivo
@@ -29,9 +31,9 @@ El informe JSON contiene únicamente metadatos permitidos y un bloque `Safety` q
 
 ## Contrato de conciliación con la biblioteca actual (17-12-2026)
 
-Comparar cada definición exportada con `docs/architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md` v1.2. La biblioteca canónica no contiene `_QA_SINTETICO`; no permitir creación de carpetas ni acciones Create/Update/Move/Delete file. La ruta laboral es `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`. Las ocho rutas operativas restantes se agrupan bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw`; inventario está bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.
+Comparar las definiciones de flows solo con la sección 4.7 de [WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md). El contrato actual prohíbe que Power Automate lea Wix, cree/actualice libros, escriba documentos fuente, reintente el writer Graph o haga write-back a Wix. Los flows permitidos son observación de metadatos, alertas y conciliación de manifests ya exportados. No consultar ni conciliar una RawSourceOutbox como contrato vigente.
 
-PA-01 puede validar la ruta y observar propiedades, pero no deducir `occurredAt`, `eventKey` ni `contentChecksum` desde el trigger properties-only salvo que el writer los exponga mediante metadatos certificados. PA-02 necesita un endpoint Wix autenticado GET-only para conciliar RawSourceOutbox. Si ese endpoint no existe, el resultado debe etiquetarse `SHAREPOINT_OBSERVATION_ONLY`, nunca como conciliación Wix↔SharePoint completa.
+El inventario administrativo no demuestra definición, trigger, conexión, ejecución ni permiso real. PA-01..PA-05 son nombres lógicos del diseño, no flujos tenant verificados. Si una acción requiere conector Premium, no asumir que M365 Business Standard lo incluye; dejarla fuera o resolverla en backend Wix/Graph. La conciliación solo se declara completa cuando coteja manifests/IDs/hashes con SharePoint y la evidencia del writer, no por propiedades del trigger aisladas.
 
 ## Procedimiento de auditoría PA-01…PA-05
 
