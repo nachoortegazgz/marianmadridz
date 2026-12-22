@@ -1,7 +1,7 @@
 # Auditoría read-only: páginas Velo y catálogo Wix Stores V1/V3
 
 **Fecha:** 22-12-2026  
-**Base examinada:** `main` en `08f10400eb97ab723bb98e960511ce885b8792bd`.  
+**Base examinada:** `main` en `1a1d5529a7892f74db63815b33ff9a5ed266eb0a`.  
 **Alcance:** inspección estática de los 34 archivos de `src/pages/`, `package.json`, `package-lock.json`, `wix.lock` y búsqueda de usos de las APIs Stores. No se modificó código ni se ejecutaron operaciones contra Wix.
 
 ## 1. Resultado: Stores V1 frente a V3
@@ -13,7 +13,7 @@
 - [`scripts/verify-wix-tpv-native-sdk.mjs`](../../scripts/verify-wix-tpv-native-sdk.mjs): comprueba que existan `catalogVersioning.getCatalogVersion`, `productsV3.queryProducts` y `productsV3.getProduct`.
 - [`src/backend/tests/tpv.web-modules.contract.test.mjs`](../../src/backend/tests/tpv.web-modules.contract.test.mjs#L282-L407): fija la versión esperada del paquete y comprueba los contratos V3.
 
-La referencia de página ZONA MARIAN se corrigió a `src/pages/ZONA MARIAN.t7n5u.js`; el nombre `.gn7mx.js` citado en la versión anterior era incorrecto. No se encontró uso de las APIs de catálogo V1 (`products`, `inventory` o `inventory.getInventoryVariants`) en los módulos de aplicación examinados. El loader de pruebas conserva stubs para V1 y V3, pero esos stubs son infraestructura de test, no evidencia de que producción utilice ambas versiones. Catalog V1 y V3 no son intercambiables: si el runtime del sitio informa V1, las llamadas V3 identificadas no pueden darse por compatibles y la migración debe tratarse como cambio de contrato.
+La referencia de página en el árbol Git de `main` es `src/pages/ZONA MARIAN.gn7mx.js`: lectura directa en SHA `1a1d5529` devuelve el archivo. `src/pages/ZONA MARIAN.t7n5u.js` devuelve 404 en el mismo SHA. Esto contradice la identificación `.t7n5u.js` indicada para el Test Site; no renombro el archivo ni afirmo que el Editor tenga el mismo estado que Git. Resolver la discrepancia con read-back del Editor antes de integrar cambios de página. No se encontró uso de las APIs de catálogo V1 (`products`, `inventory` o `inventory.getInventoryVariants`) en los módulos de aplicación examinados. El loader de pruebas conserva stubs para V1 y V3, pero esos stubs son infraestructura de test, no evidencia de que producción utilice ambas versiones. Catalog V1 y V3 no son intercambiables: si el runtime del sitio informa V1, las llamadas V3 identificadas no pueden darse por compatibles y la migración debe tratarse como cambio de contrato.
 
 ### Versiones de dependencias: discrepancia
 
@@ -56,7 +56,7 @@ Se inspeccionaron los 34 archivos de `src/pages/`. Resultado:
 | `src/pages/ConfirmacionReserva.q5vps.js` | 25, 153, 283 | `#html2` | `#html2.txt` |
 | `src/pages/Pagina de servicio 2.xnfr4.js` | 661 | `#htmlWidgetCustomService` | `#htmlWidgetCustomService.txt` |
 | `src/pages/TPV.yl5th.js` | 2, 11, 13 | `#htmlTPV` | `#htmlTPV.txt` |
-| `src/pages/ZONA MARIAN.t7n5u.js` | 111 (`#htmlAdministracion`), 125 (fallback `#htmlAdmin`) | `#htmlAdministracion`, `#htmlAdmin` | `#htmlAdmin.txt` (fallback); no existe `#htmlAdministracion.txt` en el árbol del repositorio |
+| `src/pages/ZONA MARIAN.gn7mx.js` | 111 (`#htmlAdministracion`), 125 (fallback `#htmlAdmin`) | `#htmlAdministracion`, `#htmlAdmin` | `#htmlAdmin.txt` (fallback); no existe `#htmlAdministracion.txt` en el árbol del repositorio |
 
 ### Notas de acoplamiento para Hilo 1
 
@@ -69,7 +69,7 @@ Se inspeccionaron los 34 archivos de `src/pages/`. Resultado:
 
 ### Verificación de página de cookies (solo lectura)
 
-La lectura de `src/pages/Politica de cookies.a4j7m.js` no quedó acreditada en esta ejecución: la API de contenido devolvió 404 para esa ruta. Por tanto, no atribuyo el mecanismo de consentimiento a `wix-window-frontend` ni a `@wix/site` sin leer el archivo real. La auditoría anterior solo acredita cero imports de `wix-window-frontend` entre las páginas inspeccionadas; no acredita el API concreto de cookies.
+En `main` SHA `1a1d5529`, `src/pages/Politica de cookies.a4j7m.js` devuelve 404. El archivo presente `src/pages/Privacidad y Cookies.vd6cx.js` es un stub de página y no importa `wixWindowFrontend`. Por tanto, la afirmación de que `Politica de cookies.a4j7m.js` usa `wixWindowFrontend` no puede atribuirse al árbol Git actual: requiere sincronizar/leer el archivo exacto desde Wix Editor/Test Site. No se inventa el hallazgo ni se da por verificado hasta disponer de ese contenido.
 
 ## 3. Conclusión operativa
 
