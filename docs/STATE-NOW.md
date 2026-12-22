@@ -1,3 +1,28 @@
+## Reconciliación F1-T4 / F1-T5 — 2026-12-22 (UTC+1)
+
+**HEAD `main` verificado:** `d117e75ce36db38bc9bb80ae7289704ce2e5236c`.  
+**PR #1591 — F1-T4:** MERGED (squash) en `d117e75ce36db38bc9bb80ae7289704ce2e5236c`; HEAD de PR `445ff504b539b2c592219adffebe1a392b1b0810`; cambios: writer canónico Graph en `sharePointGraph.js` y pruebas offline de integración. Gates PR SUCCESS: Backend offline `51072469120`, Wix platform guards `51072468966`. Push de main SUCCESS: Backend `51072831641`, Wix platform guards `51072831728`.
+**PR #1590:** sigue OPEN; su base registrada es `5ea656738ba1fab62ca126407124b93d17edc3fb`, no es parte de este merge y no se atribuyen sus cambios a `main`.
+
+### Decisión de arquitectura vigente
+
+- No existe `RawSourceOutbox` ni se debe recrear. Los hechos permanecen en las colecciones nativas Wix Apps y CMS propias, sin espejo ni mutación por el exportador.
+- Destino único de escritura: biblioteca SharePoint `MarianMadrid_RegistroFiscal`; transporte previsto: Graph app-only mediante `uploadAndVerifyCanonicalArtifact`.
+- `rawSharePointRouting.js` es un resolver puro (sin I/O ni creación de carpetas) y permite exactamente estos dominios: `bookings`, `orders`, `payments`, `tpv`, `cash`, `invoices`, `refunds`, `inventory`, `labor`, `documents`.
+- El writer de F1-T4 valida `Europe/Madrid`, nombre de archivo, ruta preexistente, carga create-only y read-back SHA-256; si el archivo ya existe, recupera el elemento y vuelve a comprobar el contenido. No implementa extracción incremental ni checkpoint.
+
+### F1-T5 — estado real
+
+**NO IMPLEMENTADA.** No se añade todavía cron, lock, watermark ni lector de dominios: en el código inspeccionado no está acreditado un contrato común de identidad + revisión/fecha de cambio + paginación incremental para cada origen. Sin ese contrato, un cursor temporal puede saltarse modificaciones tardías o duplicar registros. La función Graph disponible tampoco acredita por sí sola el contrato de lectura de los orígenes.
+- `internalConfig.js` dispone de `CONTROL_TYPE.SLOT_LOCK`, `CONTROL_TYPE.SYSTEM_FLAG` y política DAL de `bulkPatchItems`; cualquier CAS debe respetar literalmente la allowlist y sus condiciones. No se amplía la política por anticipado.
+- `dataAccess.js` ofrece el query builder y `bulkPatchItems`; no se usa `wix-data` directo ni `suppressAuth`.
+- `jobs.config` y `crons.jobsConfigParity.test.mjs` declaran/verifican **16 jobs**, no 17. El job de sincronización no se ha añadido.
+- Los dominios CMS y sus colecciones candidatas no se convierten en mapping de exportación hasta verificar los campos reales, su semántica y un criterio de incrementalidad por colección. Tampoco se presupone que cada uno de los diez dominios tenga ya un productor cubierto.
+
+**Gates intactos:** `RELEASE: NO-GO`; AEAT sin cambios; `SHAREPOINT_SYNC_CONFIG` aún no existe; no se ejecuta sincronización, no se crean carpetas, no se hacen escrituras SharePoint ni se activan jobs. El siguiente paso técnico es cerrar el contrato de lectura incremental por origen con esquema/SDK verificable y pruebas de late-arrival/replay; solo entonces implementar el worker opt-in con `ENABLED=false`.
+
+---
+
 ## Rectificación operativa — retirada del circuito RAW/Outbox y origen Wix — 2026-12-22
 
 **Decisión del propietario:** no existe ni debe reintroducirse una capa RawSourceOutbox, dispatcher RAW, snapshots laterales ni recovery/parity endpoints asociados. Los hechos se conservan en sus colecciones Wix personalizadas originales; SharePoint recibe una copia externa mediante un mapeo explícito, sin modificar ni sustituir los registros fuente.
