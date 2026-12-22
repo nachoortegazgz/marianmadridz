@@ -158,7 +158,7 @@ async function inspectPreviewAuthentication(page, requestedUrl, responseStatus, 
             requestedRoute: safeRoute(requestedUrl),
             finalHost: parsedFinalUrl.hostname,
             finalRoute: safeRoute(parsedFinalUrl.toString()),
-            pageTitle: String(pageTitle).replace(/[^\\x20-\\x7E]/g, " ").slice(0, 120),
+            pageTitle: String(pageTitle).replace(/[^\x20-\x7E]/g, " ").slice(0, 120),
             loginPromptDetected: authRequired,
             authRequiredDetected: authRequired,
             frameCount: page.frames().length,
@@ -391,6 +391,7 @@ async function runCase(browser, testCase) {
             waitUntil: "domcontentloaded",
             timeout: 60000,
         });
+        await inspectPreviewAuthentication(page, testCase.url, response?.status());
         await inspectPreviewAuthentication(page, testCase.url, response?.status());
         assert.ok(response && response.status() < 400,
             testCase.name.toUpperCase() + "_PREVIEW_PAGE_HTTP_ERROR");
