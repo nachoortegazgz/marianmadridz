@@ -20,6 +20,10 @@ export function redactText(value) {
         .slice(0, 500);
 }
 
+export function hasUnreplacedLegalPlaceholder(visibleText) {
+    return /\[(?:Número de Identificación Fiscal|Incluir [^\]]+|RAZ[ÓO]N SOCIAL|NIF\/CIF[^\]]*|NOMBRE[^\]]*|DIRECCI[ÓO]N[^\]]*)\]/i.test(String(visibleText ?? ""));
+}
+
 export function sameOriginOrMarianAlias(left, right) {
     const a = new URL(left);
     const b = new URL(right);
@@ -74,7 +78,8 @@ export function deriveSmokeOutcome(report) {
     const siteSmokePassed = report.pageCount > 0 &&
         report.pageErrors.length === 0 &&
         report.navigationFailures.length === 0 &&
-        report.resourceFailures.length === 0;
+        report.resourceFailures.length === 0 &&
+        (!Array.isArray(report.legalPlaceholderFailures) || report.legalPlaceholderFailures.length === 0);
     return {
         result: siteSmokePassed && bookingWidgetStatus !== "FAIL"
             ? "PASS_SITE_SMOKE"
@@ -118,6 +123,7 @@ async function main() {
         bookingFailures: [],
         navigationFailures: [],
         resourceFailures: [],
+        legalPlaceholderFailures: [],
         consoleErrors: [],
         skippedCrossOriginLinks: 0,
         truncated: false,
@@ -233,7 +239,8 @@ async function main() {
             }
             const status = response?.status() ?? null;
             const title = await page.title().catch(() => "");
-            const bodyTextLength = await page.locator("body").innerText().then((value) => value.trim().length).catch(() => 0);
+            const visibleBodyText = await page.locator("body").innerText().catch(() => "");
+            const bodyTextLength = visibleBodyText.trim().length;
             const visibleElementCount = await page.locator("body *:visible").count().catch(() => 0);
             const routeRecord = {
                 route: safeRoute(page.url()),
@@ -248,6 +255,12 @@ async function main() {
                 depth: item.depth,
             };
             report.routes.push(routeRecord);
+            if (hasUnreplacedLegalPlaceholder(visibleBodyText)) {
+                report.legalPlaceholderFailures.push({
+                    route: routeRecord.route,
+                    code: "UNREPLACED_LEGAL_PLACEHOLDER",
+                });
+            }
             report.pageCount += 1;
 
             if (status !== null && status >= 400) {
@@ -363,6 +376,7 @@ async function main() {
             bookingFailures: report.bookingFailures.length,
             navigationFailures: report.navigationFailures.length,
             resourceFailures: report.resourceFailures.length,
+            legalPlaceholderFailures: report.legalPlaceholderFailures.length,
             consoleErrors: report.consoleErrors.length,
             skippedCrossOriginLinks: report.skippedCrossOriginLinks,
             truncated: report.truncated,
