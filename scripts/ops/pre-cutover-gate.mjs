@@ -11,10 +11,21 @@ function readConstant(source, name, pattern) {
   return match[1];
 }
 
+function isCalendarDate(value) {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const epoch = Date.UTC(year, month - 1, day);
+  return new Date(epoch).toISOString().slice(0, 10) === value;
+}
+
 export function evaluatePreCutoverGate({ maintenanceEnabled, cutoverDate, today }) {
   const failures = [];
   if (maintenanceEnabled !== false) failures.push("CMS_DRAFT_MAINTENANCE_MUST_BE_FALSE");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(cutoverDate) || cutoverDate > today) {
+  if (!isCalendarDate(cutoverDate)) {
+    failures.push("PRODUCTION_CUTOVER_DATE_INVALID");
+  } else if (!isCalendarDate(today)) {
+    failures.push("CURRENT_DATE_INVALID");
+  } else if (cutoverDate > today) {
     failures.push("PRODUCTION_CUTOVER_DATE_NOT_REACHED");
   }
   return { pass: failures.length === 0, failures };
