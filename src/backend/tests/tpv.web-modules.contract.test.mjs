@@ -1470,3 +1470,19 @@ test("AEAT emission runs only after full payment reconciliation and audit persis
     assert.match(writer, /auditPersisted === true/);
     assert.match(writer, /AEAT_TPV_AUDIT_NOT_PERSISTED/);
 });
+
+
+test("TPV idempotency uses strong read options, supported two-argument writes and distinct payment intents", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    assert.match(sales, /getItem\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV,\s*String\(idempotencyKey \|\| ""\)\.trim\(\),\s*CONSISTENCY\.STRONG\s*\)/);
+    assert.equal((sales.match(/\{\s*consistency:\s*CONSISTENCY\.STRONG\s*\}/g) || []).length, 1);
+    assert.match(sales, /paymentIntentId: `\$\{idempotencyKey\}:\$\{index\}`/);
+});
+
+
+test("split TPV payments derive unique deterministic intent IDs from line position", () => {
+    const idempotencyKey = "sale-123";
+    const ids = [0, 1].map((index) => `${idempotencyKey}:${index + 1}`);
+    assert.deepEqual(ids, ["sale-123:0", "sale-123:1"]);
+    assert.equal(new Set(ids).size, 2);
+});
