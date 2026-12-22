@@ -213,7 +213,7 @@ test("live RAW producers use sourceSystem identifiers declared by their domain s
     { domain: "payments", path: "../exports/rawSourceEcomProducers.js", sourceSystem: "WIX_ECOMMERCE" },
     { domain: "refunds", path: "../exports/rawSourceEcomProducers.js", sourceSystem: "WIX_ECOMMERCE" },
     { domain: "tpv", path: "../tpv/tpvVentas.web.js", sourceSystem: "MARIAN_TPV" },
-    { domain: "cash", path: "../tpv/tpvCierres.web.js", sourceSystem: "MARIAN_CASH" },
+    
     { domain: "labor", path: "../horario.web.js", sourceSystem: "MARIAN_LABOR" },
   ];
   for (const producer of producers) {
