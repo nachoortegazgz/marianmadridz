@@ -257,3 +257,10 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 - **CI offline PASS**: Backend quality gates y `validator-and-gateway-tests` SUCCESS en HEAD `75250f884accf6eec30400864ae7a9f92ae15be1`.
 - **Revisión con límites**: el config acepta series opcionales R1–R5 preservando F1/F2; el builder UBL es puro y solo tiene consumidor de test. Review #6454901072 registra gaps: builder solo admite F1/R1 aunque config admite R1–R5; `taxIdentifier()` fuerza prefijo ES pese a aceptar `countryCode` internacional; no hay validación de XML generado contra UBL 2.1 XSD/EN16931. Mantener el builder aislado como spike, sin call site productivo ni conexión con `aeatSif.js`, `aeatSoap.js`, secuenciadores, emisión o red AEAT.
 - **No aceptación fiscal**: CI no certifica conformidad UBL/EN16931, AEAT ni régimen fiscal. RELEASE y gates AEAT siguen NO-GO.
+
+
+### P0-09 — borradores legales y API de consentimiento (PR #1527) (2026-12-22)
+
+- **PASS documental/técnico, solo borradores**: cinco documentos incorporan placeholders y bloqueos explícitos de publicación; no se ha rellenado identidad jurídica, política de cancelación, reglas de tarjetas regalo ni inventario de cookies. Review #6454908846.
+- Contrastadas referencias principales en BOE: RD 238/2026 (BOE-A-2026-7295), Orden HAC/1028/2026 (BOE-A-2026-20587) y RDL 43/2026 (BOE-A-2026-24701). La API de consentimiento `consentPolicyManager` en `@wix/site` y el comportamiento de refresco concuerdan con la documentación Wix consultada. Esto no es dictamen legal ni valida la aplicabilidad al negocio.
+- Backend quality gates y Markdown local links SUCCESS en HEAD `65ee2f1b52c28da4cae0f050130907306dd33a81`. No publicar ni convertir los borradores en política activa sin confirmación del titular y asesoría.
