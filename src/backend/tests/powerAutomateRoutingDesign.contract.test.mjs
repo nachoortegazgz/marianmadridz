@@ -3,48 +3,44 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { getRawSourceRouteDomains, resolveRawSourceMonthPath } from "../exports/rawSharePointRouting.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
 const read = (path) => readFile(join(root, path), "utf8");
 
-test("Power Automate design documents match all ten canonical Wix RAW routes", async () => {
-  const plan = await read("docs/architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md");
-  const design = await read("docs/architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md");
-  const routeDocs = plan + "\n" + design;
-  assert.equal(getRawSourceRouteDomains().length, 10);
+test("Wix-first external registry architecture is the sole active contract", async () => {
+  const architecture = await read("docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md");
+  const register = JSON.parse(await read("docs/architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json"));
 
-  for (const sourceDomain of getRawSourceRouteDomains()) {
-    const route = resolveRawSourceMonthPath({
-      sourceDomain,
-      occurredAt: "2026-12-15T10:00:00Z",
-    });
-    const pattern = sourceDomain === "labor"
-      ? "07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM"
-      : route.replace("/2026/12", "/AAAA/MM");
-    assert.ok(routeDocs.includes(pattern), sourceDomain + " route missing from PA design: " + pattern);
-  }
-
-  assert.ok(routeDocs.includes("07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM"));
-  assert.ok(!routeDocs.includes("07_Laboral_RD8_2019/01_Fuentes_Atomicas_Raw/AAAA/Registros_Horarios_Mensuales/MM"));
-  assert.ok(routeDocs.includes("SHAREPOINT_OBSERVATION_ONLY"));
-  assert.ok(routeDocs.includes("no crea") || routeDocs.includes("no crean"));
-  for (const flowName of [
-    "MM-Raw-Ingest-Monitor", "MM-Raw-Reconcile", "MM-Raw-Document-Verify",
-    "MM-Raw-DeadLetter", "MM-Raw-Health",
-  ]) assert.ok(routeDocs.includes(flowName), "missing flow " + flowName);
+  assert.ok(architecture.includes("Wix es el sistema de registro"));
+  assert.ok(architecture.includes("backend Wix + Microsoft Graph v1.0"));
+  assert.ok(architecture.includes("Power Automate no extrae registros de Wix"));
+  assert.ok(architecture.includes("no actualiza libros Excel"));
+  assert.ok(architecture.includes("No se crea una segunda colección RAW/Outbox"));
+  assert.ok(architecture.includes("MarianMadrid_RegistroFiscal"));
+  assert.ok(architecture.includes("no admite Application permissions") || architecture.includes("Application permissions"));
+  assert.equal(register.collectionCount, 45);
+  assert.equal(register.fieldCount, 1230);
+  assert.equal(register.fieldRegister.length, 1230);
+  assert.equal(register.fieldRegister.filter((field) => field.mappingStatus === "APPROVED").length, 0);
 });
 
-test("Power Automate design does not define a QA folder destination or a parallel file writer", async () => {
-  const plan = await read("docs/architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md");
-  const design = await read("docs/architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md");
-  for (const doc of [plan, design]) {
-    assert.ok(doc.includes("El árbol `_QA_SINTETICO` fue eliminado") ||
-      doc.includes("El árbol `_QA_SINTETICO`") ||
-      doc.includes("árbol `_QA_SINTETICO`"));
-    assert.ok(!doc.includes("`_QA_SINTETICO`/"));
-    assert.ok(!doc.includes("Create file"));
-    assert.ok(!doc.includes("Update file"));
+test("legacy RAW and Power Automate writer specifications are archived, not executable", async () => {
+  const legacyPaths = [
+    "docs/architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md",
+    "docs/architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md",
+    "docs/architecture/RAW-SOURCE-EVENT-CONTRACTS.md",
+    "docs/architecture/RAW-SOURCE-OUTBOX-CMS-CONTRACT.md",
+    "docs/architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md",
+    "docs/power-automate/PA-01-MM-Raw-Ingest-Monitor.md",
+    "docs/power-automate/PA-02-MM-Raw-Reconcile.md",
+    "docs/power-automate/PA-03-MM-Raw-Document-Verify.md",
+    "docs/power-automate/PA-04-MM-Raw-DeadLetter.md",
+    "docs/power-automate/PA-05-MM-Raw-Health.md",
+  ];
+  for (const path of legacyPaths) {
+    const document = await read(path);
+    assert.ok(document.includes("supersedido") || document.includes("supersedida"), path + " is not marked superseded");
+    assert.ok(document.includes("WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22"), path + " does not point to the current architecture");
   }
 });
