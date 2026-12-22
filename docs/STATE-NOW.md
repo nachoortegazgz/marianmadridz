@@ -1,6 +1,6 @@
 ## Addendum final — 2026-12-22, integración offline completada
 
-**HEAD main verificado:** `0a0f671b799633a3af15f3bfe67b2be0b5287d3b`.
+**HEAD main verificado:** `b58ae0997e31f8760db69d04fd3265ad9732ea5a`.
 
 - #1540 UBL 2.1 R1–R5 + XSD offline, #1546 retirada RAW ventas, #1547 retirada RAW cierre Z, #1549 consistencia/pagos y #1553 widgets están **MERGED**.
 - #1534 integró el gate pre-cutover, diseño CMS Test/Live, diseño de consolidación Graph y el informe de triage; #1532 integró guardas de consentimiento/consistencia. #1548 consolidó STATE-NOW/AI-CONTEXT; #1552 integró Pages/Stores; #1556 consolidó README/INDEX y retiró la checklist PA obsoleta.
@@ -17,8 +17,8 @@
 
 # STATE-NOW — estado operativo (actualizado 2026-12-22 08:04 UTC)
 
-**HEAD main:** `0a0f671b799633a3af15f3bfe67b2be0b5287d3b`  
-**Baseline funcional verificado:** `efce65bf1e1a2c74423d143929d4a9de839c933c` (el commit `0a0f...` añade solo documentación). Push CI sobre `0a0f...`: 200 suites / 1.651 tests PASS; CLOCK-10 y CLOCK-12 PASS.  
+**HEAD main:** `b58ae0997e31f8760db69d04fd3265ad9732ea5a`  
+**Baseline funcional previo:** `efce65bf1e1a2c74423d143929d4a9de839c933c`. CI del preflight #1559 sobre HEAD `860e3741014c48d8754244561d441ca7c546e3ce`: backend offline, Wix platform guards y documentación SUCCESS.  
 **Release:** **NO-GO**. La integración Git/CI no acredita Wix Runtime, M365/Graph, publicación ni cumplimiento fiscal operativo.
 
 ## Estado actual de PRs — fuente vigente
@@ -35,7 +35,7 @@ Informe completo: [PR-CONSOLIDATION-2026-12-22](audits/PR-CONSOLIDATION-2026-12-
 - #1540 UBL 2.1 / CreditNote R1–R5 con XSD offline — `edbd18bdf9502f76634d264e39640fe1260b55bb`.
 - #1550 linaje estático de siete dominios — `cbf18f1829906f2e72d61e270d5b1c2643e2f616`.
 - #1554 figura MERGED en GitHub con diff final 0 archivos; no añade cambio funcional neto.
-- #1556 índice Wix-first, checklist supersedida y backlog documental — `0a0f671b799633a3af15f3bfe67b2be0b5287d3b`.
+- #1556 índice Wix-first, checklist supersedida y backlog documental — `b58ae0997e31f8760db69d04fd3265ad9732ea5a`.
 
 ### PRs integradas en el corte final
 - #1540 UBL 2.1 R1–R5 + XSD offline.
@@ -46,13 +46,13 @@ Informe completo: [PR-CONSOLIDATION-2026-12-22](audits/PR-CONSOLIDATION-2026-12-
 ## Arquitectura externa y límites
 
 - Wix continúa como SSOT de operaciones y datos transaccionales.
-- Microsoft 365/SharePoint es la capa externa de custodia y consulta prevista; esta tanda no modificó tenant, permisos, ACL ni contenido.
-- No hay evidencia nueva de OAuth app-only desde Wix Runtime, carga/read-back SHA-256 ni evento `C3_PACKAGE_VERIFIED`.
+- Microsoft 365/SharePoint es la capa externa de custodia y consulta prevista; #1559 incorpora un preflight admin-only de solo lectura, sin cambios de tenant, permisos, ACL ni contenido.
+- El código de preflight está integrado; su ejecución en Wix Runtime, la comprobación de permisos efectivos, carga/read-back SHA-256 y evento `C3_PACKAGE_VERIFIED` siguen NOT RUN.
 - No se publicaron cambios Wix ni se activaron cron/jobs.
 - UBL/XSD offline no significa Schematron EN 16931 completo, firma XAdES, aceptación AEAT ni remisión fiscal.
 - Los inventarios y mapas de linaje son evidencia estática; no prueban Runtime ni sincronización del Test Site con Git.
 
-**Prioridades:** rebasar #1547/#1549; corregir el fallo platform-guards de #1553; completar verificación OAuth Wix→Graph y E2E SharePoint read-back; mantener RELEASE NO-GO hasta satisfacer los gates.
+**Prioridades:** ejecutar el preflight en Wix Preview cuando se autorice la prueba controlada; verificar permisos efectivos y completar E2E SharePoint read-back en fase autorizada. Mantener RELEASE NO-GO.
 
 ---
 
