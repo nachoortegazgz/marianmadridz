@@ -1,17 +1,10 @@
 import { webMethod, Permissions } from "wix-web-module";
 
 import { requireMarianManager, requireStaffCollaboratorAccess, rateLimiter } from "backend/security";
-import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
-import { countItems, queryItems, wql } from "backend/dataAccess";
-import { createRawSourceOutboxAdapter } from "backend/exports/rawSourceOutbox";
-import { recoverPendingRawSourceEvents } from "backend/exports/rawSourceRecovery";
-import { runRawSourceRecoveryWithLock } from "backend/exports/rawSourceRecoveryLock";
 import { makeTraceId } from "public/mmUtils";
 import { _toPublicError } from "backend/responseUtils";
 import { listC3IntegrationEvents } from "backend/exports/integrationOutbox";
 import { getSharePointConfigurationStatus } from "backend/exports/sharePointGraph";
-import { verifySharePointDriveItemParity } from "backend/exports/sharePointGraph";
-import { notifyOperationalAlert } from "backend/audit";
 import {
     prepareExternalRegistryPackageInternal,
     deliverExternalRegistryPackageInternal,
@@ -24,97 +17,6 @@ function errorResult(code, traceId, message) {
         error: { code, message, traceId },
     };
 }
-
-/** DI core for a bounded, read-only SharePoint parity inspection. */
-export async function verifyRawSourceParityCore(payload = {}, deps = {}) {
-    const traceId = deps.traceId || makeTraceId("raw-source-parity-core");
-    const limitValue = Number(payload?.limit ?? 25);
-    const limit = Number.isFinite(limitValue)
-        ? Math.max(1, Math.min(25, Math.trunc(limitValue)))
-        : 25;
-    const listReceipts = deps.listRecentDeliveredReceipts ||
-        ((options) => createRawSourceOutboxAdapter().listRecentDeliveredReceipts(options));
-    const verifyItem = deps.verifyItem || verifySharePointDriveItemParity;
-    const notify = deps.notifyOperationalAlert || notifyOperationalAlert;
-    const receipts = await listReceipts({ limit });
-    const results = [];
-    for (const receipt of Array.isArray(receipts) ? receipts : []) {
-        const relativePath = [receipt.relativePath, receipt.fileName].filter(Boolean).join("/");
-        const parity = await verifyItem({
-            itemId: receipt.itemId,
-            relativePath,
-            expectedSha256: receipt.contentChecksum,
-        }, deps.graphDeps || {});
-        const result = {
-            eventId: receipt.eventId || null,
-            eventKey: receipt.eventKey || null,
-            sourceDomain: receipt.sourceDomain || null,
-            matched: parity.matched === true,
-            reason: parity.reason,
-            actualSha256: parity.actualSha256 || null,
-            expectedSha256: parity.expectedSha256 || receipt.contentChecksum || null,
-        };
-        results.push(result);
-        if (!parity.matched) {
-            const alert = await notify({
-                alertType: "RAW_SOURCE_SHAREPOINT_PARITY_MISMATCH",
-                severity: "ERROR",
-                message: "La verificación de un artefacto RAW entregado no coincide con SharePoint.",
-                data: {
-                    eventId: result.eventId,
-                    eventKey: result.eventKey,
-                    sourceDomain: result.sourceDomain,
-                    reason: result.reason,
-                },
-                traceId,
-                entityId: result.eventId || result.eventKey || "RAW_SOURCE_PARITY",
-                source: "backend/exports/exportService.web.js",
-                dedupeKey: "RAW_SOURCE_PARITY_" + String(result.eventKey || result.eventId || "UNKNOWN"),
-            });
-            if (alert?.failed) {
-                const error = new Error("RAW_SOURCE_PARITY_ALERT_PERSISTENCE_FAILED");
-                error.code = "RAW_SOURCE_PARITY_ALERT_PERSISTENCE_FAILED";
-                throw error;
-            }
-        }
-    }
-    const mismatches = results.filter((item) => !item.matched).length;
-    return {
-        checked: results.length,
-        matched: results.length - mismatches,
-        mismatches,
-        results,
-        traceId,
-    };
-}
-
-/** Staff-manager-only SharePoint parity check. Graph access inside the verifier is GET-only. */
-export const verifyRawSourceParity = webMethod(
-    Permissions.SiteMember,
-    async (payload = {}) => {
-        const traceId = makeTraceId("raw-source-parity");
-        try {
-            await requireMarianStaffManager(traceId);
-            const rate = await rateLimiter({
-                surface: "capa3.verifyRawSourceParity",
-                key: "admin",
-            });
-            if (!rate?.allowed) {
-                return errorResult("RAW_SOURCE_PARITY_RATE_LIMITED", traceId, "Consulta temporalmente limitada.");
-            }
-            const data = await verifyRawSourceParityCore(payload, { traceId });
-            return { status: "SUCCESS", data, error: null, traceId };
-        } catch (error) {
-            return {
-                status: "ERROR",
-                data: null,
-                error: _toPublicError(error, "RAW_SOURCE_PARITY_FAILED"),
-                traceId,
-            };
-        }
-    }
-);
-
 
 /** Admin-only Capa 3 preparation. The artifact manifest is appended to the
  * integration outbox; this does not upload to SharePoint or send email.
@@ -228,76 +130,11 @@ export const deliverExternalRegistryPackage = webMethod(
 async function requireMarianStaffManager(traceId) {
     const staff = await requireStaffCollaboratorAccess(traceId);
     if (!staff?.resourceId || !["ADMIN", "GESTION"].includes(staff.rolWebsite || staff.roleWebsite)) {
-        const error = new Error("RAW_OUTBOX_STAFF_ACCESS_DENIED");
-        error.code = "RAW_OUTBOX_STAFF_ACCESS_DENIED";
+        const error = new Error("C3_STAFF_ACCESS_DENIED");
+        error.code = "C3_STAFF_ACCESS_DENIED";
         throw error;
     }
     await requireMarianManager(traceId);
     return staff;
 }
 
-/** Read-only operational metrics for the synthetic RAW outbox. */
-export const getRawSourceOutboxMetrics = webMethod(
-    Permissions.SiteMember,
-    async (options = {}) => {
-        const traceId = makeTraceId("raw-outbox-metrics");
-        try {
-            await requireMarianStaffManager(traceId);
-            const rate = await rateLimiter({ surface: "capa3.getRawSourceOutboxMetrics", key: "admin" });
-            if (!rate?.allowed) return errorResult("RAW_OUTBOX_RATE_LIMITED", traceId, "Consulta temporalmente limitada.");
-            const collection = BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX;
-            const base = wql.eq("environment", "synthetic-qa");
-            const [pending, delivered, quarantined, quarantineRows] = await Promise.all([
-                countItems(collection, wql.and(base, wql.eq("recordType", "RAW_SOURCE_EVENT"), wql.eq("status", "PENDING"))),
-                countItems(collection, wql.and(base, wql.eq("recordType", "RAW_SOURCE_DELIVERY_RECEIPT"), wql.eq("status", "DELIVERED"))),
-                countItems(collection, wql.and(base, wql.eq("recordType", "RAW_SOURCE_EVENT"), wql.eq("status", "RECOVERY_EVENT"), wql.eq("eventType", "RAW_SOURCE_RECOVERY_QUARANTINED"))),
-                queryItems({
-                    dataCollectionId: collection,
-                    filter: wql.and(base, wql.eq("recordType", "RAW_SOURCE_EVENT"), wql.eq("status", "RECOVERY_EVENT"), wql.eq("eventType", "RAW_SOURCE_RECOVERY_QUARANTINED")),
-                    sort: [{ fieldName: "createdAt", order: "DESC" }],
-                    limit: Math.min(25, Math.max(1, Number(options?.limit) || 25)),
-                    offset: 0,
-                }),
-            ]);
-            return {
-                status: "SUCCESS",
-                data: {
-                    pending, delivered, quarantined,
-                    quarantine: (quarantineRows.items || []).map((row) => ({
-                        eventId: row.eventId || null,
-                        eventKey: row.correlationId || null,
-                        createdAt: row.createdAt || null,
-                        errorCode: (() => { try { return JSON.parse(row.serialized || "{}")?.rawPayload?.errorCode || null; } catch (_) { return null; } })(),
-                    })),
-                },
-                error: null,
-                traceId,
-            };
-        } catch (error) {
-            return { status: "ERROR", data: null, error: _toPublicError(error, "RAW_OUTBOX_METRICS_FAILED"), traceId };
-        }
-    }
-);
-
-/** Manual synthetic-QA recovery for pending canonical RAW outbox events. */
-export const runRawSourceRecoveryFromConsole = webMethod(
-    Permissions.SiteMember,
-    async (request = {}) => {
-        const traceId = makeTraceId("raw-outbox-manual-recovery");
-        try {
-            await requireMarianStaffManager(traceId);
-            const rate = await rateLimiter({ surface: "capa3.runRawSourceRecoveryFromConsole", key: "admin" });
-            if (!rate?.allowed) return errorResult("RAW_RECOVERY_RATE_LIMITED", traceId, "Recuperación temporalmente limitada.");
-            const result = await runRawSourceRecoveryWithLock({
-                ownerToken: traceId,
-                outbox: createRawSourceOutboxAdapter(),
-                limit: Math.min(25, Math.max(1, Number(request?.limit) || 10)),
-                maxPages: 5,
-                recover: recoverPendingRawSourceEvents,
-            });
-            return { status: result.status === "COMPLETED" ? "SUCCESS" : "PARTIAL", data: result, error: null, traceId };
-        } catch (error) {
-            return { status: "ERROR", data: null, error: _toPublicError(error, "RAW_RECOVERY_FAILED"), traceId };
-        }
-    }
-);
