@@ -26,7 +26,7 @@ test("EVENTS-VELO-02 uses the exact Velo Bookings V2 event handler names", () =>
   assert.doesNotMatch(source, /export async function wixBookingsV2_onBookingRescheduled/);
 });
 
-test("EVENTS-VELO-03 refunds use stable order payment-status and order-updated events", () => {
+test("EVENTS-VELO-03 refunds use stable Wix order events and authoritative Order Transactions", () => {
   assert.match(source, /export async function wixEcom_onOrderPaymentStatusUpdated/);
   assert.match(source, /export async function wixEcom_onOrderUpdated/);
   assert.match(source, /PARTIALLY_REFUNDED/);
@@ -38,7 +38,7 @@ test("EVENTS-VELO-03 refunds use stable order payment-status and order-updated e
   assert.doesNotMatch(source, /export async function wixEcom_onOrderTransactionsUpdated/);
 });
 
-test("EVENTS-REFUND-01 preserves refund replay recovery and marks only after RAW capture", () => {
+test("EVENTS-REFUND-01 preserves refund replay recovery and does not mark pending transactions complete", () => {
   const paymentStart = source.indexOf("async function _handleWixEcom_onOrderPaymentStatusUpdated");
   const orderUpdatedStart = source.indexOf("async function _handleWixEcom_onOrderUpdated");
   const wrapperStart = source.indexOf("async function _runClaimedWixEvent");
@@ -50,8 +50,9 @@ test("EVENTS-REFUND-01 preserves refund replay recovery and marks only after RAW
   assert.match(paymentHandler, /processOrderRefundTransactions\(/);
   assert.match(orderUpdatedHandler, /isEventProcessed\(eventId, "ORDER_UPDATED"\)/);
   assert.match(orderUpdatedHandler, /processOrderRefundTransactions\(/);
-  assert.match(wrapper, /captureEcomRefundsCore\(eventPayload, \{ completedRefunds: result\.completedRefunds \}\)/);
-  assert.ok(wrapper.indexOf("captureEcomRefundsCore") < wrapper.indexOf("markEventAsProcessed"));
+  assert.match(wrapper, /const result = await handler\(eventPayload\)/);
+  assert.match(wrapper, /if \(result\?\.pendingRefundTransactions === true\)/);
+  assert.ok(wrapper.indexOf("pendingRefundTransactions === true") < wrapper.indexOf("markEventAsProcessed"));
   assert.match(wrapper, /markEventAsProcessed\(eventId, eventType, traceId/);
   assert.doesNotMatch(source, /markEventAsProcessed\(eventId, "ORDER_REFUND_STATUS_UPDATED"/);
   assert.doesNotMatch(source, /markEventAsProcessed\(eventId, "ORDER_REFUND_ORDER_UPDATED"/);
@@ -65,56 +66,14 @@ test("EVENTS-VELO-04 avoids direct re-exports unsupported in the reserved events
   );
 });
 
-
 test("EVENTS-MONEY-01 booking and refund projections use strict decimal and minor-unit readers", () => {
   assert.match(source, /parseFiniteNumber\(intent\?\.totalAmount\)/);
   assert.match(source, /toMinorUnitsExact\(Math\.abs\(originalAmountValue\), 2, true\)/);
   assert.doesNotMatch(source, /validTotalAmountType|Number\(rawTotalAmount\)/);
 });
 
-
-test("EVENTS-RAW-01 captures every native Bookings lifecycle transition without using the CMS marker as a capture skip", () => {
-  const claimStart = source.indexOf("async function _runClaimedWixEvent");
-  const claimEnd = source.indexOf("\n// Wix Velo's documented module prefix", claimStart);
-  const claimBody = source.slice(claimStart, claimEnd);
-  assert.match(claimBody, /"BOOKING_CREATED"/);
-  assert.match(claimBody, /"BOOKING_CONFIRMED"/);
-  assert.match(claimBody, /"BOOKING_RESCHEDULED"/);
-  assert.match(claimBody, /"BOOKING_CANCELED"/);
-  assert.match(claimBody, /captureRawBookingLifecycle\(eventPayload, \{ eventType, traceId \}\)/);
-  assert.doesNotMatch(claimBody, /bookingEventWasProcessed/);
-});
-
-test("EVENTS-RAW-02 RAW capture failures never block completion of the business event", () => {
-  const claimStart = source.indexOf("async function _runClaimedWixEvent");
-  const claimEnd = source.indexOf("\n// Wix Velo's documented module prefix", claimStart);
-  const claimBody = source.slice(claimStart, claimEnd);
-  assert.match(claimBody, /CAPTURE_SUCCESS_STATUSES/);
-  assert.doesNotMatch(claimBody, /RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED/);
-  assert.doesNotMatch(claimBody, /rawCaptureFailures/);
-  assert.match(claimBody, /CAPTURED_LOCAL/);
-  assert.match(claimBody, /DELIVERED_RECEIPT_UNCONFIRMED/);
-});
-
-
-test("EVENTS-REFUND-02 captures completed sibling refunds before retrying pending PSP events", () => {
-  const start = source.indexOf("async function processOrderRefundTransactions(");
-  const end = source.indexOf("\nasync function processCompletedEcommerceRefund(", start);
-  const processor = source.slice(start, end);
-  assert.match(processor, /completedRefunds: sourceRefunds/);
-  assert.match(processor, /pendingRefundTransactions: hasPendingRefundTransactions/);
-  const wrapperStart = source.indexOf("async function _runClaimedWixEvent");
-  const wrapperEnd = source.indexOf("\n// Wix Velo's documented module prefix", wrapperStart);
-  const wrapper = source.slice(wrapperStart, wrapperEnd);
-  const paymentCaptureIndex = wrapper.indexOf("captureEcomPaymentCore(eventPayload)");
-  const handlerIndex = wrapper.indexOf("const result = await handler(eventPayload)");
-  const refundCaptureIndex = wrapper.indexOf("captureEcomRefundsCore(eventPayload");
-  const pendingRetryIndex = wrapper.indexOf("if (result?.pendingRefundTransactions === true)");
-  const markerIndex = wrapper.indexOf("markEventAsProcessed(eventId, eventType");
-  assert.ok(paymentCaptureIndex >= 0 && paymentCaptureIndex < handlerIndex,
-    "the native order payment event must be captured before refund processing");
-  assert.ok(refundCaptureIndex > handlerIndex && refundCaptureIndex < pendingRetryIndex,
-    "completed refund facts must be captured before the event claim is released for retry");
-  assert.ok(pendingRetryIndex < markerIndex,
-    "a pending provider transaction must not receive a completed event marker");
+test("EVENTS-LEGACY-RAW-01 webhook handlers have no parallel RAW capture or outbox side effects", () => {
+  assert.doesNotMatch(source, /RawSourceOutbox|RAW_SOURCE_OUTBOX|dispatchRawSource|captureEcom|captureRawBookingLifecycle|RAW_SOURCE_EVENT_CAPTURE/);
+  assert.match(source, /const result = await handler\(eventPayload\)/);
+  assert.match(source, /markEventAsProcessed\(eventId, eventType, traceId/);
 });
