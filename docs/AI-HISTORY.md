@@ -130,3 +130,11 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Se corrigieron propuestas incompatibles o no demostradas del documento de entrada: colecciones Tpv* nuevas, pagos multi-medio en una sola petición, habilitación de BONO/TARJETA_REGALO/OTROS, confirmación manual como prueba de PSP, IVA 21% fijo, roles/mensajes nuevos, snippets HTML/JS y QR fiscal genérico.
 - Se actualizó la navegación/precedencia en `TPV-UNIFIED-FLOW.md`, README TPV v3, `docs/INDEX.md`, `docs/AI-DOMAIN-ACCEPTANCE.md` y `docs/AI-CONTEXT.md`. El archivo de raíz se conserva con banner de fuente absorbida/no SSOT; no se elimina.
 - Rama: `docs/consolidate-tpv-specifications-20261221`. PR y CI aún no creados/verificados al registrar esta entrada. No se modificó código funcional, CMS, Wix Runtime, pagos, configuración ni despliegue.
+
+
+## 2026-12-23 — limpieza CI y reconciliación QA
+- main observado: `377b98068e953a5c819a209fc16d02a8817bb1e9`; trabajo documental y de workflow en rama aislada/PR #1622.
+- STATE-NOW se compacta como estado operativo vigente y el snapshot previo se conserva en `docs/archive/STATE-NOW-2026-12-23-pre-reconciliation.md`.
+- Se elimina la segunda invocación idéntica de ESLint del workflow backend offline; permanece `npm run lint`, que ejecuta `eslint .` y alimenta el resumen CI.
+- No se elimina código de negocio ni datos Wix por falta de prueba de obsolescencia; se conservan guards, hooks, ledgers y automatizaciones.
+- Auditoría: [limpieza y reconciliación QA](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md). CI del nuevo diff pendiente; Runtime no ejecutado.
