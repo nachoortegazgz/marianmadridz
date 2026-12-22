@@ -1,3 +1,33 @@
+# Addendum de reconciliación — 2026-12-22, arquitectura Wix-first M365
+
+**HEAD main leído:** `08f10400eb97ab723bb98e960511ce885b8792bd`.  
+**Estado release:** **NO-GO**.  
+**Sitio Wix (GetSiteContext actual):** Draft · Wix Editor clásico · Velo habilitado · zona `Europe/Madrid` · moneda EUR. Apps observadas: Bookings, Forms & Payments, Gift Cards, Invoices V1, Members Area, Payments, Stores Catalog V3, Blog y Promote SEO. Esta lectura acredita configuración visible, no Runtime ni publicación.
+
+## Arquitectura externa rectora
+
+- [Arquitectura técnica Wix → Microsoft 365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y [registro de 1.230 campos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json) están presentes en main en el corte indicado.
+- Decisión de diseño: Wix conserva los hechos; SharePoint custodia artefactos/documentos derivados; backend Wix + Microsoft Graph v1.0 es el único writer operativo; Power Automate se limita a observación, alertas y conciliación auxiliar.
+- El inventario CMS utilizado es el snapshot 2026-12-17: 45 colecciones, 16 NATIVE, 29 WIX_APP, 1.230 campos. No se volvió a leer hoy el esquema completo live.
+- El registro asigna raíces/libros/hojas candidatos, pero 0 columnas legales están aprobadas. Productores/consumidores y subesquemas requieren trazabilidad adicional.
+- La Excel Workbook API de Graph no es el writer app-only objetivo: los métodos revisados `createSession` y `workbookApplication` no admiten Application permissions. Se requiere generar XLSX en backend con librería compatible con Velo y subir binario mediante Drive API; spike pendiente.
+
+## Brecha entre diseño y código
+
+El diseño nuevo no está implementado de extremo a extremo. En el SHA main leído siguen presentes el legado RAW/Outbox, los callsites best-effort en reservas/TPV/Z/laboral/eCommerce y el job de recuperación. `RawSourceOutbox` existe y el corte CMS documentado la encontró con 0 elementos. No se ha eliminado colección/código ni se ha conectado un writer nuevo. El diseño exige primero un contrato seguro para `RegistroIntegracion`, minimización del campo OBJECT no cifrado, cursor/recuperación, Graph app-only, read-back y generación XLSX.
+
+SharePoint: la última evidencia documental disponible describe la biblioteca canónica `MarianMadrid_RegistroFiscal` y ocho raíces; esta addenda no representa una nueva lectura ACL, app-only ni write/read-back.
+
+## Ejecución y checks
+
+- Excepción de proceso: al crear los dos documentos de arquitectura/registro se omitió el parámetro de rama en la llamada de creación, por lo que ambos archivos se confirmaron directamente en main. No se modificó código funcional ni ningún tenant. Se registra explícitamente la excepción; la navegación/precedencia se está formalizando mediante PR #1515 y en adelante todas las escrituras serán en ramas PR.
+- PR #1515: documentación de índice/README, Draft; SHA de rama `7fc3dc37c3c57bd1294b5dbbe86da9a0393d7f28`. Documentation quality y Backend offline quality estaban en cola en la última lectura; no declarar PASS.
+- PR #1512, #1513 y #1514 continúan abiertas/Draft en la última lectura. Sus estados deben comprobarse de nuevo antes de cualquier integración.
+- No se ejecutó Wix Runtime, SharePoint app-only, Power Automate tenant, E2E, publicación, pagos, notificaciones ni remisión AEAT en esta tarea.
+
+**Siguiente prioridad:** micro-PRs para retirar del índice operativo las especificaciones RAW/PA writer anteriores y marcarlas como supersedidas; después completar linaje campo-a-campo de los siete dominios críticos y subesquemas, diseñar el contrato de `RegistroIntegracion`, y retirar los callsites RAW en PRs independientes. No habilitar escrituras externas ni jobs.
+---
+
 # STATE-NOW — estado operativo
 
 **Corte de reconciliación documental:** 2026-12-22  
