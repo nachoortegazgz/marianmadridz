@@ -8,7 +8,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("Z close persists native ticket and cash ledger without legacy RAW sidecar", async () => {
   const source = await read("../tpv/tpvCierres.web.js");
   assert.match(source, /const \{ item, replayed \} = await insertTpvEvent\(TPV_COLLECTIONS\.TICKET_Z/);
-  assert.match(source, /const persistedClose = await persistTpvSessionClose\(/);
+  assert.match(source, /await persistTpvSessionClose\(/);
   assert.match(source, /await appendTpvAudit\(/);
   assert.doesNotMatch(source, /dispatchRawSourceBestEffort|buildRawSourceEventKey|HistoricoCierresZ|CIERRE_Z_COMPLETED/);
 });
