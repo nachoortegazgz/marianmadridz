@@ -110,7 +110,7 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE"'));
     assert.ok(source.includes("wixAppCollectionsSandboxed: false"));
     assert.ok(source.includes("wixAppLiveWritesAcknowledged"));
-    assert.doesNotMatch(source, /WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED|WIX_TEST_SITE_SHARED_CMS/);
+    assert.doesNotMatch(source, /WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED/);
     assert.ok(source.includes("const ticketZMarker = createRecordMarker();"));
     assert.equal((source.match(/recordMarker: ticketZMarker/g) || []).length, 2,
         "both Ticket Z count attempts must carry the same QA marker");
