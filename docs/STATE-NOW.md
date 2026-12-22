@@ -1,36 +1,62 @@
 # STATE-NOW — estado consolidado
 
-**Última reconciliación:** 2026-12-22 23:39 UTC+1. **Fuente:** GitHub main, PR, workflows y contexto Wix consultados directamente.
+**Última reconciliación:** 2026-12-23. **Fuentes:** GitHub main/PR/checks; Wix Site Context; Wix CMS Data Items API v2; Wix Automations V2. Consultas de tenant realizadas en solo lectura.
 
 ## GitHub y CI
 
-- **main HEAD:** `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`.
-- **PR #1614:** MERGED (squash) en `78c5515dba21beba96f9957b7a7edb1012da2601`. Rama final `c39d2d312db02e668d3c44cfacdb60be02523945`; Backend offline quality gates, Wix platform guards y Documentation quality: SUCCESS en ese SHA.
-- **PR #1615:** MERGED (squash) en `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. Rama final `45ba9103fc450482cd82e187484b914402c19f8f`; Backend offline quality gates y Wix platform guards: SUCCESS en ese SHA.
-- **PR #1610:** CLOSED sin merge; supersedida por #1614, que traslada los mismos siete archivos de anotación QA sobre la base vigente.
-- **PR abiertas en la verificación actual:** #1617 (reconciliación canónica y auditoría TPV) y #1619 (dossier técnico de estado/despliegue). PR #1618 se cerró sin merge como duplicada de #1617. Issue #1616 permanece OPEN.
-- **CI post-merge:** Backend quality gates y Wix platform guards SUCCESS sobre `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. La suite offline completa, pruebas P0 modificadas, verificaciones SDK y ESLint pasaron. El step auxiliar «Publish required commit status» fue SKIPPED; el check principal terminó SUCCESS.
-- **Cambios de #1614:** writer admin-only de anotaciones en `QAE2ESimulaciones`, contrato, pruebas y allowlist exclusiva de mantenimiento CMS Draft. No se añadió a la política operativa de escrituras.
-- **Cambios de #1615:** permite el segundo recuento cuando `closePending` se activó por una auditoría de primer recuento obsoleta, manteniendo la exigencia de auditoría previa y recuento completo.
-- No se ejecutó Runtime de anotaciones CMS ni E2E TPV como parte de #1614/#1615; tampoco publicación ni despliegue. La auditoría histórica sí documenta una operación previa de Wix Bookings. Los PASS de CI son offline/estáticos y no acreditan el Runtime de estos cambios.
+- **main HEAD:** `127e4c72476565ad96a977eda7107f0034856020`.
+- **PR #1617:** MERGED (squash) en `93577e83501f0cb7d5d2179ae0d78349daad9a86`. Consolida el estado canónico y la auditoría TPV; no acredita Runtime.
+- **PR #1619:** MERGED (squash) en `127e4c72476565ad96a977eda7107f0034856020`. Añade el dossier técnico fechado y actualiza el índice.
+- **CI post-merge sobre el SHA exacto de main:** Backend quality gates SUCCESS (2026-12-22 23:30:52Z); Markdown local links SUCCESS (2026-12-22 23:29:44Z); Documentation quality workflow SUCCESS. No hay evidencia Runtime por estos checks.
+- **PR #1620:** OPEN, head `68f177e45002fccd45e6c4d716f5ca90f30fae14`, basada en el antiguo main `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. No integrar todavía: introduce `wix-members-backend`, mientras el contrato del proyecto exige JavaScript SDK V2 y prohíbe módulos legacy. La documentación oficial consultada ofrece `currentMember.getRoles()` en Velo `wix-members-backend`, pero no se ha localizado equivalente backend en `@wix/members`. Issue #1616 y PR #1620 documentan el bloqueo. Mantener el guard server-side actualmente integrado; no confiar en roles enviados por el cliente.
+- No se ha modificado `main` directamente. Las dos integraciones fueron PR con checks de rama satisfactorios; el SHA final de main tiene checks post-merge SUCCESS.
 
-## Estado de ejecución y límites
+## Wix tenant y seguridad
 
-### Read-back adicional de anotaciones QA LIVE — 2026-12-22
+- Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; Site Context: Draft, Wix Editor clásico, Velo habilitado, zona horaria Europe/Madrid. No se publicó ni desplegó.
+- **TPV:** el guard backend de main permanece vigente. El requisito de roles nativos Wix no está resuelto bajo el contrato SDK V2; Runtime publicado de MEMBER STAFF, MEMBER PROPIETARIO, USER Admin, miembro sin rol y anónimo: NOT RUN.
+- **Automations V2:** consulta por estado ACTIVE seguida de Get Automation por cada ID confirmó siete automatizaciones PREINSTALLED ACTIVE, todas con `settings.disableStatusChange=true`. Incluyen acciones de email y notificación para guardado de tarjeta, tareas/agente, Aria, confirmación de miembro, suscripción, aviso de límite CMS y reset de contraseña. La automatización APPLICATION `Configuración de control laboral` (ID `6e80b403-4903-4c5a-bfb7-d3b40ed014be`) está INACTIVE, revisión 5. No se intentó cambiar las siete preinstaladas. No se inspeccionó el historial de ejecuciones; no disparar E2E que pueda activar estos efectos. Issue #520 OPEN.
+- No se ejecutaron cobros, devoluciones, reservas, cierres, notificaciones, escritores fiscales, remisiones AEAT ni sincronizaciones SharePoint.
 
-- Lectura Wix consistente: colección `QAE2ESimulaciones`, displayName `QA E2E — Anotaciones sintéticas`, tipo `NATIVE`, 8 elementos persistidos con `createdAt=2026-12-22T21:47:27.595Z`.
-- Los ocho comparten `testRunId=TPV-1797976047595`; escenarios: `venta-efectivo`, `venta-tarjeta`, `venta-bizum`, `pago-dividido`, `devolucion`, `ticket-x`, `cierre-z`, `idempotencia-error`. Los metadatos declaran `paymentsSimulated=true`, `notificationsSimulated=true` y `aeatIsolated=true`. No se leyeron datos personales ni se modificaron elementos.
-- Metadatos no conformes con `qaE2eAnnotations.web.js`: marcador descriptivo, `status=passed`, `recordNature=qa-evidence`, `environment=synthetic`, `commitSha=main` y claves `evidenceJson` fuera de allowlist. No son resultados canónicos ni prueban operaciones TPV Runtime.
-- `createQaE2eAnnotation` rechazaría esa forma; `readQaE2eAnnotations`/`cleanupQaE2eAnnotations` requieren UUID y cleanup valida además naturaleza y marcador. No ejecutar borrado ni migración improvisada. Writer canónico integrado en #1614, pero su invocación Runtime sigue NOT VERIFIED.
-- No se ejecutó venta, cobro, devolución, Ticket X, cierre Z ni anotación nueva en esta intervención.
+## Wix CMS — lectura actual 2026-12-23
 
-- La colección `QAE2ESimulaciones` está provisionada según el contrato y el read-back histórico documentado. El writer backend ya está integrado en `main` por PR #1614; aún requiere validación Runtime create → read-back → cleanup → read-back. No declarar anotación Runtime verificada.
-- La reserva demo previa de Wix Bookings permanece como efecto externo independiente; la proyección `CitasF2` no quedó acreditada en la evidencia histórica disponible. No repetir reservas ni forzar cancelación como parte de limpieza de código.
-- **AEAT:** mantener `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`; solo `TEST_EXTERNAL`. No remisiones ni comunicaciones externas.
-- **TPV:** el cambio de cierre Z es código integrado con regresión contractual y CI PR PASS; no acredita arqueo/cierre Z en tenant ni E2E Runtime. La auditoría focalizada está en [TPV E2E safe audit](audits/2026-12-22-tpv-e2e-safe-audit.md); no identifica otro defecto funcional confirmado, pero mantiene bloqueos P0 de autorización (#1616), concurrencia (#525) y Runtime.
-- **SharePoint:** no se habilitó sync, writer, cron ni Power Automate. La integración externa continúa sujeta a gates vigentes.
-- **RELEASE: NO-GO.** No se modificaron secretos, ACL, permisos, automatizaciones productivas, datos transaccionales ni configuración fiscal.
-- **Siguiente paso:** completar los checks del SHA final de #1617/#1619 y obtener la decisión de arquitectura para #1616; después ejecutar, con autorización específica y control de efectos, anotaciones QA Runtime y pruebas TPV de concurrencia/flujo. La validación de Bookings backend events sigue requiriendo publicación Wix autorizada.
+Consulta de colecciones exactas descubiertas mediante List Data Collections y Query Data Items v2, con recuento total y campos mínimos:
+
+| Colección | Elementos actuales | Resultado |
+|---|---:|---|
+| CajaActual | 0 | No existe singleton operativo que pueda abrirse/cerrarse ni sobre el que probar concurrencia |
+| ControlOperativo | 1 | Un `RATE_LIMIT/ACTIVE`; cero `COMPENSATION` |
+| MovimientosCaja | 1 | Registro sintético QA no conforme |
+| HistoricoCierresZ | 0 | Sin cierres persistidos |
+| LibroAsientosContablesDetalle | 0 | Sin asientos persistidos |
+| AeatFiscalLedger | 0 | Sin registros fiscales |
+| AeatFiscalOutbox | 0 | Sin entregas fiscales |
+| QAE2ESimulaciones | 8 | Anotaciones QA históricas no conformes |
+
+- El único elemento de `MovimientosCaja` tiene `recordNature=qa-evidence`, `environment=synthetic`, `recordSource=qa`, `cashOperationType=operacion-tpv`, `cashMovementType=efectivo`, `testRunId=TPV-1797976047595`, `fixtureId=TPV-1797976047595` y `commitSha=main`.
+- Las ocho anotaciones de `QAE2ESimulaciones` comparten ese testRunId y declaran `recordNature=qa-evidence`, `environment=synthetic`, `status=passed`, `commitSha=main` y un qaMarker descriptivo. No cumplen el contrato canónico del writer: testRunId no UUID, marcador/naturaleza/estado/entorno no canónicos y commitSha no inmutable. No constituyen evidencia de TPV Runtime ni de E2E real.
+- No se modificaron ni borraron esos nueve registros. El cleanup canónico debe rechazarlos; cualquier retirada requiere procedimiento específico, trazable y aprobado. Issue #1403 OPEN.
+- La evidencia histórica de issue #416 (tres compensaciones PENDING_RECOVERY y CajaActual abierta con 300 EUR, 2026-11-17) ya no coincide con la consulta actual: hoy hay cero compensaciones y cero CajaActual. El único movimiento sintético permanece sin modificar. Issue #416 sigue OPEN hasta clasificar completamente ese registro y documentar formalmente el estado de caja no operativo.
+- Las consultas se hicieron por Wix Data Items API v2; no se leyeron PII, tokens ni datos de clientes.
+
+## Estado de aceptación y bloqueos
+
+- **TPV:** CI offline PASS en SHA main; autorización por roles nativos bloqueada por contrato de API (#1616); concurrencia real CajaActual pendiente (#525), además CajaActual está vacía; anotaciones canónicas create/read-back/cleanup/read-back NOT RUN. No declarar TPV E2E PASS.
+- **CMS Draft:** 8 anotaciones no conformes y 1 movimiento sintético no conforme; mantenimiento controlado y cleanup Runtime pendientes (#1403).
+- **Automations:** siete preinstaladas ACTIVE no modificables por API; evitar eventos que disparen efectos externos (#520).
+- **Reservas duales:** F1/F2 conservan la arquitectura definida; lifecycle F2 tras pago F1, pago tardío y entorno no productivo de checkout Bookings no están demostrados (#1210, #1204, #1212). No crear reservas ni pagos de prueba en este sitio.
+- **Fiscalidad:** AEAT/Veri*Factu fuera del MVP operativo; producción fiscal y remisiones bloqueadas. Sin ledger/outbox actual; no crear configuración, movimientos ni compensaciones artificiales. #415 y #209 siguen pendientes de definición y aceptación profesional.
+- **SharePoint/M365:** writer Graph, upload/read-back y conciliación E2E no certificados; sync permanece deshabilitada (#173).
+- **Release:** NO-GO global. No se ha probado Wix Runtime publicado, permisos efectivos de identidades reales, flujos nativos Bookings/checkout, hardware, pagos sandbox, read-back E2E ni rollback de publicación.
+
+## Próxima secuencia obligatoria
+
+1. Resolver el contrato de autorización #1616 sin introducir módulo legacy ni eliminar guard server-side.
+2. Resolver el tratamiento auditable de los registros sintéticos no conformes #1403 y #416; no borrarlos ni alterarlos de forma improvisada.
+3. Preparar entorno no productivo válido para Bookings y neutralización soportada de efectos externos antes de cualquier E2E.
+4. Ejecutar concurrencia de caja, TPV y anotaciones canónicas solo cuando exista data plane controlado y fixtures válidos.
+5. Cerrar gates de AEAT y SharePoint por separado; no habilitar producción fiscal ni sync externa.
+6. Actualizar este documento únicamente con SHA, pruebas y read-back observados. CI PASS no equivale a Runtime ni a aceptación de release.
 
 ## Evidencia histórica (no usar como estado actual)
 
