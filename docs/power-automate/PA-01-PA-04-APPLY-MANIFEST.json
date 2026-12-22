@@ -1,71 +1,8 @@
 {
-  "schemaVersion": 1,
-  "status": "READY_FOR_MANUAL_SOLUTION_APPLICATION_NOT_DEPLOYED",
-  "environment": "Default-f1524d4e-8509-4e25-b280-dc69d338c1f5",
-  "solutionDisplayName": "MM_RawSource_Integration",
-  "solutionUniqueName": null,
-  "initialState": "Stopped",
-  "premiumConnectorsAllowed": false,
-  "httpActionsAllowed": false,
-  "siteUrl": "https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento",
-  "library": {
-    "name": "MarianMadrid_RegistroFiscal",
-    "listId": "e5041520-5d71-46fa-9553-cb2c74faaf01",
-    "driveId": "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B"
-  },
-  "lists": {
-    "MM_IntegrationEvents": "60c686d6-bd3e-4701-b5f7-ffd4c543e060",
-    "MM_IntegrationReconciliation": "819ecc1a-621a-4af7-bb58-f5f028970eb2",
-    "MM_IntegrationDeadLetter": "818151b5-b90f-4835-9121-fe8e262baddf",
-    "MM_IntegrationHealth": "b05eea01-5c64-4a66-9d2a-c31b2ce56b2b"
-  },
-  "flows": [
-    {
-      "logicalName": "PA-04",
-      "displayName": "MM-Raw-DeadLetter",
-      "type": "childFlow",
-      "state": "Stopped",
-      "trigger": "Manually trigger a flow",
-      "writesOnlyTo": "MM_IntegrationDeadLetter",
-      "errorCodeAllowlist": [
-        "ROUTE_NOT_ALLOWED",
-        "DOCUMENT_ROUTE_NOT_ALLOWED",
-        "OBSERVATION_KEY_NOT_FOUND",
-        "PA01_EVENTS_READ_FAILED",
-        "PA01_EVENTS_WRITE_FAILED",
-        "PA02_EVENTS_READ_FAILED",
-        "PA02_FILE_PROPERTIES_READ_FAILED",
-        "PA02_RECONCILIATION_WRITE_FAILED",
-        "PA03_FILE_PROPERTIES_READ_FAILED",
-        "PA03_DOCUMENT_POLICY_REJECTED",
-        "PA04_DEADLETTER_WRITE_FAILED"
-      ],
-      "idempotency": "FlowName:FlowRunId:FailureStage:ErrorCode"
-    },
-    {
-      "logicalName": "PA-01",
-      "displayName": "MM-Raw-Ingest-Monitor",
-      "type": "automatedCloudFlow",
-      "state": "Stopped",
-      "trigger": "SharePoint When a file is created (properties only)",
-      "driveId": "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B",
-      "writesOnlyTo": "MM_IntegrationEvents",
-      "idempotency": "DriveId:ItemId",
-      "periods": [
-        "2026/12",
-        "2027/01"
-      ],
-      "routeCount": 10
-    }
-  ],
-  "periodReadback": {
-    "2026/12": "10/10_PRESENT",
-    "2027/01": "0/10_MISSING"
-  },
-  "limitations": [
-    "Manifest is not a Power Platform solution ZIP and cannot be imported directly.",
-    "solutionUniqueName and connection-reference internal name must come from a live solution export before a valid importable ZIP can be generated.",
-    "PA-01 and PA-04 are not verified as deployed; FlowStudio MCP quota was 100/100 at latest inventory attempt.",
-    "All flow definitions must be saved Stopped and reviewed before activation."
-  ]
+  "schemaVersion": "1.0.0",
+  "status": "SUPERSEDED_NOT_EXECUTABLE",
+  "supersededAt": "2026-12-22",
+  "replacedBy": "docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md#47-power-automate--limites-estrictos",
+  "reason": "Legacy PA flows depended on the retired RAW/Outbox writer design. Do not import or apply.",
+  "tenantState": "NOT_VERIFIED_BY_THIS_FILE"
 }
