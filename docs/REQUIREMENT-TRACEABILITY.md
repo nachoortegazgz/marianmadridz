@@ -1,5 +1,7 @@
 # Trazabilidad de requisitos, contratos, código y evidencia
 
+> **Corte histórico 2026-12-21; complemento de linaje 2026-12-22:** esta matriz conserva el alcance y las pruebas de la auditoría original (código main SHA `767b736e43161a931ddb619535dbdb2c8bcd4080`). Para el call graph actual de los dominios CMS críticos, consultar [WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE](architecture/WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md) y el contrato Wix–SharePoint. La sección M365/RAW documenta el wiring heredado y su bloqueo, no un transporte vigente. Los estados de CI de esta matriz no se atribuyen al SHA actual de PR #1512.
+
 **Corte de auditoría:** 2026-12-21.  
 **Rama auditada:** `docs/reconcile-main-evidence-20261221`.  
 **Código funcional inspeccionado en esta reconciliación:** archivos leídos mediante ref `main`, blobs comparados con commit `767b736e43161a931ddb619535dbdb2c8bcd4080`. El snapshot previo `70eaf572...` es histórico. La divergencia entre refs/heads/main y STATE-NOW se documenta y debe resolverse.  
