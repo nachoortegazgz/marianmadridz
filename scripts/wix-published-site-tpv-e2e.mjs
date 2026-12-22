@@ -367,6 +367,7 @@ async function navigateExternalPreviewToTpv(targetPage) {
                     diagnostics: await previewNavigationSnapshot(targetPage),
                 },
             };
+            delete report.previewNavigationFailure;
             await persistReport();
         },
     });
