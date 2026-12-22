@@ -726,7 +726,7 @@ const TPV_WIX_MEMBER_ROLE = Object.freeze({
 function _normalizeTpvWixRole(role) {
     return _safeString(role?.title || role?.name)
         .toUpperCase()
-        .replace(/\\s+/g, " ");
+        .replace(/\s+/g, " ");
 }
 
 async function _getTpvWixRoles(traceId = null) {
