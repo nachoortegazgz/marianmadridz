@@ -101,6 +101,21 @@ test('CRON-PARITY-01 all 17 scheduled jobs are exported and the internal inspect
     'the dual-reschedule inspector is internal and must not be scheduled');
 });
 
+test('CRON-PARITY-03 standard Premium jobs use hourly-compatible recovery schedules', () => {
+  const cfg = JSON.parse(fs.readFileSync(JOBS_CONFIG_PATH, 'utf8'));
+  const schedules = new Map(cfg.jobs.map((job) => [job.functionName, job.executionConfig?.cronExpression]));
+  const expected = new Map([
+    ['cleanExpiredRateLimits', '0 * * * *'],
+    ['cleanExpiredDisplayTokens', '10 * * * *'],
+    ['cleanExpiredBookingControl', '20 * * * *'],
+    ['reconcileUnmarkedOrderCreatedEvents', '30 * * * *'],
+    ['reconcileMissingConfirmedBookingProjections', '45 * * * *'],
+  ]);
+  for (const [name, expression] of expected) {
+    assert.equal(schedules.get(name), expression, `${name} must remain on the hourly-compatible schedule`);
+  }
+});
+
 test('CRON-PARITY-02 crons.js exports cover the two previously-missing jobs', () => {
   assert.strictEqual(typeof CR.verifyNightlyZClosing, 'function');
   assert.strictEqual(typeof CR.cleanAuditLogs, 'function');
