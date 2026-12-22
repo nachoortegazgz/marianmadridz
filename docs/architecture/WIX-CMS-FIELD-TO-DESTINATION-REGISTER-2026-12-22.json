@@ -5570,7 +5570,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-RECORDNATURE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -5587,7 +5587,9 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "CajaActual",
@@ -5630,7 +5632,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-FIXTUREID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -5647,7 +5649,9 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "CajaActual",
@@ -5690,7 +5694,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-ENVIRONMENT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -5707,7 +5711,9 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "CajaActual",
@@ -5750,7 +5756,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-COMMITSHA",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -5767,7 +5773,9 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "CajaActual",
@@ -5810,7 +5818,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TESTRUNID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -5827,7 +5835,9 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "CajaActual",
@@ -5870,7 +5880,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-RECORDTIMESTAMP",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -5887,7 +5897,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 300,
+          "role": "REFERENCE",
+          "excerpt": "\"generatedAt\", \"confirmedAt\", \"recordTimestamp\", \"recordMarker\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 357,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const recordTimestamp = item.recordTimestamp instanceof Date"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 358,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? item.recordTimestamp"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 359,
+          "role": "READ_OR_QUERY",
+          "excerpt": ": new Date(item.recordTimestamp);"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 374,
+          "role": "REFERENCE",
+          "excerpt": "Number.isFinite(recordTimestamp.getTime()) &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1442,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordTimestamp: record.recordTimestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1589,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const now = record.recordTimestamp || record.createdAt || record.generatedAt || record.occurredAt || new Date();"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1646,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordTimestamp: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1721,
+          "role": "READ_OR_QUERY",
+          "excerpt": "occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1934,
+          "role": "REFERENCE",
+          "excerpt": "sort: [\"recordTimestamp ASC\"],"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1957,
+          "role": "REFERENCE",
+          "excerpt": ": [\"recordTimestamp ASC\"];"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1982,
+          "role": "REFERENCE",
+          "excerpt": "const timestampField = isSaleCollection ? \"createdAt\" : \"recordTimestamp\";"
+        }
+      ],
+      "codeReferenceCount": 41
     },
     {
       "sourceCollection": "CajaActual",
@@ -5930,7 +6015,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-SINGLETONKEY",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -5947,7 +6032,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 426,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja.singletonKey !== SINGLETONS.CAJA_PRINCIPAL"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 449,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "singletonKey: SINGLETONS.CAJA_PRINCIPAL,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 647,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja.singletonKey !== SINGLETONS.CAJA_PRINCIPAL"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 691,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "singletonKey: SINGLETONS.CAJA_PRINCIPAL,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 781,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "singletonKey: SINGLETONS.CAJA_PRINCIPAL,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 824,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "singletonKey: SINGLETONS.CAJA_PRINCIPAL,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 854,
+          "role": "READ_OR_QUERY",
+          "excerpt": "filter: wql.eq(\"singletonKey\", SINGLETONS.CAJA_PRINCIPAL),"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 145,
+          "role": "REFERENCE",
+          "excerpt": "SINGLETON_KEY: \"singletonKey\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 556,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "(existing.singletonKey === SINGLETONS.CAJA_PRINCIPAL ||"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 800,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const key = _safeTrim(item.singletonKey || item._id);"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 848,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "_safeTrim(item?.singletonKey) !== \"CAJA_PRINCIPAL\""
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 862,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "persisted?.singletonKey === SINGLETONS.CAJA_PRINCIPAL ||"
+        }
+      ],
+      "codeReferenceCount": 12
     },
     {
       "sourceCollection": "CajaActual",
@@ -5990,7 +6150,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CLOSEDAT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6007,7 +6167,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 299,
+          "role": "REFERENCE",
+          "excerpt": "\"traceId\", \"createdAt\", \"openedAt\", \"closedAt\", \"occurredAt\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1054,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "closedAt: closure.generatedAt || closure._createdDate || new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1085,
+          "role": "REFERENCE",
+          "excerpt": "closedAt = new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1098,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const timestamp = closedAt instanceof Date ? closedAt : new Date(closedAt);"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1131,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "closedAt: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1142,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "closedAt: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1158,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const alreadyClosed = caja.cashRegisterStatus === \"CERRADA\" && caja.closedAt;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1211,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const closedAt = caja.closedAt ? (caja.closedAt instanceof Date ? caja.closedAt : new Date(caja.closedAt)) : null;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1215,
+          "role": "REFERENCE",
+          "excerpt": "status: closedAt ? \"CERRADA\" : \"ABIERTA\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1217,
+          "role": "REFERENCE",
+          "excerpt": "closedAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1325,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.closedAt = record.generatedAt || now;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1342,
+          "role": "READ_OR_QUERY",
+          "excerpt": "sourceState.closedAt = next.closedAt;"
+        }
+      ],
+      "codeReferenceCount": 46
     },
     {
       "sourceCollection": "CajaActual",
@@ -6050,7 +6285,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CLOSEDBY",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6067,7 +6302,52 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1100,
+          "role": "REFERENCE",
+          "excerpt": "const closedBy = String(operatorId || \"\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1132,
+          "role": "REFERENCE",
+          "excerpt": "closedBy,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1143,
+          "role": "REFERENCE",
+          "excerpt": "closedBy,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1326,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.closedBy = record.operatorId || record.actorId || null;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1343,
+          "role": "READ_OR_QUERY",
+          "excerpt": "sourceState.closedBy = String(next.closedBy || \"\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1447,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "closedBy: \"\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 165,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"traceId\", \"fiscalPeriod\", \"closedBy\", \"recordDomain\"]) {"
+        }
+      ],
+      "codeReferenceCount": 7
     },
     {
       "sourceCollection": "CajaActual",
@@ -6110,7 +6390,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CIERREZREFERENCE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6127,7 +6407,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1512,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cierreZReference: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -6170,7 +6459,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-OPENEDAT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6187,7 +6476,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 299,
+          "role": "REFERENCE",
+          "excerpt": "\"traceId\", \"createdAt\", \"openedAt\", \"closedAt\", \"occurredAt\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 835,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openedAt: session?.openedAt || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1210,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const openedAt = caja.openedAt instanceof Date ? caja.openedAt : new Date(caja.openedAt || 0);"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1216,
+          "role": "REFERENCE",
+          "excerpt": "openedAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1395,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const openedAt = record.openedAt instanceof Date ? record.openedAt : new Date(record.openedAt || Date.now());"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1408,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openedAt: caja.openedAt || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1428,
+          "role": "REFERENCE",
+          "excerpt": "supersededAt: openedAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1443,
+          "role": "REFERENCE",
+          "excerpt": "operationDateHour: openedAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1444,
+          "role": "REFERENCE",
+          "excerpt": "openedAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1472,
+          "role": "REFERENCE",
+          "excerpt": "lastOperationAt: openedAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1533,
+          "role": "REFERENCE",
+          "excerpt": "openedAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1721,
+          "role": "READ_OR_QUERY",
+          "excerpt": "occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt,"
+        }
+      ],
+      "codeReferenceCount": 46
     },
     {
       "sourceCollection": "CajaActual",
@@ -6230,7 +6594,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-OPENEDBY",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6247,7 +6611,58 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 836,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openedBy: session?.operatorDisplayName || session?.operatorId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1220,
+          "role": "READ_OR_QUERY",
+          "excerpt": "cashierMemberId: caja.openedBy || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1221,
+          "role": "READ_OR_QUERY",
+          "excerpt": "operatorId: state.operatorId || caja.openedBy || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1222,
+          "role": "READ_OR_QUERY",
+          "excerpt": "actorId: state.actorId || caja.openedBy || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1409,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openedBy: caja.openedBy || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1446,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openedBy: record.operatorId || record.cashierMemberId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 117,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openedBy: null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 551,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openedBy: activeSession.operatorDisplayName || activeSession.operatorId || null,"
+        }
+      ],
+      "codeReferenceCount": 8
     },
     {
       "sourceCollection": "CajaActual",
@@ -6290,7 +6705,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-OPERATIONDATEHOUR",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6307,7 +6722,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1443,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "operationDateHour: openedAt,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -6350,7 +6774,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CASHREGISTERSTATUS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6367,7 +6791,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 435,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja.cashRegisterStatus === \"CERRADA\" &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 475,
+          "role": "READ_OR_QUERY",
+          "excerpt": "saved.cashRegisterStatus !== \"CERRADA\" ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 503,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashRegisterStatus: \"CERRADA\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 528,
+          "role": "READ_OR_QUERY",
+          "excerpt": "snapshot.cashRegisterStatus !== \"CERRADA\" ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 662,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja.cashRegisterStatus === \"CERRADA\" &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 721,
+          "role": "READ_OR_QUERY",
+          "excerpt": "snapshot.cashRegisterStatus !== \"CERRADA\" ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 815,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja.cashRegisterStatus === \"CERRADA\" &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 832,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashRegisterStatus: caja.cashRegisterStatus || \"DESCONOCIDO\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 878,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (caja.cashRegisterStatus !== \"ABIERTA\") {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1095,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (caja.cashRegisterStatus !== \"ABIERTA\" && caja.cashRegisterStatus !== \"CERRADA\") {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1141,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashRegisterStatus: \"CERRADA\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1158,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const alreadyClosed = caja.cashRegisterStatus === \"CERRADA\" && caja.closedAt;"
+        }
+      ],
+      "codeReferenceCount": 30
     },
     {
       "sourceCollection": "CajaActual",
@@ -6410,7 +6909,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-OPENINGCASHAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6427,7 +6926,40 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1218,
+          "role": "READ_OR_QUERY",
+          "excerpt": "openingCashMinor: Math.round(Number(caja.openingCashAmount || 0) * 100),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1410,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openingCashAmount: caja.openingCashAmount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1448,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openingCashAmount: openingCash,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2185,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openingCashAmount: legacy.openingCashAmount ?? null,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 155,
+          "role": "REFERENCE",
+          "excerpt": "OPENING_CASH: \"openingCashAmount\","
+        }
+      ],
+      "codeReferenceCount": 5
     },
     {
       "sourceCollection": "CajaActual",
@@ -6470,7 +7002,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-OPENINGCARDAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6487,7 +7019,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1449,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openingCardAmount: 0,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -6530,7 +7071,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-OPENINGBIZUMAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6547,7 +7088,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1450,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openingBizumAmount: 0,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -6590,7 +7140,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-OPENINGOTHERAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6607,7 +7157,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1451,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "openingOtherAmount: 0,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -6650,7 +7209,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CASHAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6667,7 +7226,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 478,
+          "role": "READ_OR_QUERY",
+          "excerpt": "runtimeAfterWrite?.legacyProjection?.legacySource?.cashAmount !== caja.cashAmount"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 842,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashAmount: caja.cashAmount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1147,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashAmount: fundCashMinor / 100,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1165,
+          "role": "READ_OR_QUERY",
+          "excerpt": "parseFiniteNumber(caja.cashAmount) === fundCashMinor / 100 &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1299,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (method === \"EFECTIVO\") next.cashAmount = addMinorUnitDelta(caja.cashAmount || 0, amountMinor, \"CASH_AMOUNT\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1303,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.expectedCash = next.cashAmount;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1312,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.cashAmount = addMinorUnitDelta(caja.cashAmount || 0, amountMinor, \"CASH_AMOUNT\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1315,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.cashAmount = addMinorUnitDelta(caja.cashAmount || 0, -amountMinor, \"CASH_AMOUNT\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1322,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.expectedCash = next.cashAmount;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1331,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.cashAmount = fromMinorUnits(Number(record.totals?.fundCashMinor || 0));"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1411,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashAmount: caja.cashAmount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1453,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashAmount: 0,"
+        }
+      ],
+      "codeReferenceCount": 15
     },
     {
       "sourceCollection": "CajaActual",
@@ -6710,7 +7344,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CARDAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6727,7 +7361,46 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 844,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cardAmount: caja.cardAmount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1300,
+          "role": "READ_OR_QUERY",
+          "excerpt": "else if (method === \"TARJETA\") next.cardAmount = addMinorUnitDelta(caja.cardAmount || 0, amountMinor, \"CARD_AMOUNT\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1412,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cardAmount: caja.cardAmount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1454,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cardAmount: 0,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 202,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cardAmount: summary ? fromMinorUnits(summary.cardMinor) : null,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 149,
+          "role": "REFERENCE",
+          "excerpt": "CARD: \"cardAmount\","
+        }
+      ],
+      "codeReferenceCount": 6
     },
     {
       "sourceCollection": "CajaActual",
@@ -6770,7 +7443,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-BIZUMAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6787,7 +7460,34 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 845,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bizumAmount: caja.bizumAmount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1301,
+          "role": "READ_OR_QUERY",
+          "excerpt": "else if (method === \"BIZUM\") next.bizumAmount = addMinorUnitDelta(caja.bizumAmount || 0, amountMinor, \"BIZUM_AMOUNT\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1455,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bizumAmount: 0,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 203,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bizumAmount: summary ? fromMinorUnits(summary.bizumMinor) : null,"
+        }
+      ],
+      "codeReferenceCount": 4
     },
     {
       "sourceCollection": "CajaActual",
@@ -6830,7 +7530,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-OTHERAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6847,7 +7547,40 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 846,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "otherAmount: caja.otherAmount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1302,
+          "role": "READ_OR_QUERY",
+          "excerpt": "else next.otherAmount = addMinorUnitDelta(caja.otherAmount || 0, amountMinor, \"OTHER_AMOUNT\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1456,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "otherAmount: 0,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 204,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "otherAmount: summary ? fromMinorUnits(summary.otherMinor) : null,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 150,
+          "role": "REFERENCE",
+          "excerpt": "OTHER: \"otherAmount\","
+        }
+      ],
+      "codeReferenceCount": 5
     },
     {
       "sourceCollection": "CajaActual",
@@ -6890,7 +7623,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CASHMOVEMENTID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6907,7 +7640,58 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1462,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashMovementId: null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2184,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashMovementId: legacy.cashMovementId ?? null,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 513,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashMovementId: null,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 654,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashMovementId: recovered.cashMovementId,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1545,
+          "role": "READ_OR_QUERY",
+          "excerpt": "f1Cita.cashMovementId || f1Meta.cashMovementId,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1546,
+          "role": "READ_OR_QUERY",
+          "excerpt": "f2Cita.cashMovementId || f2Meta.cashMovementId,"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 243,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (detail.cashMovementId != null && typeof detail.cashMovementId !== \"string\") {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 244,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: LibroAsientosContablesDetalle.cashMovementId must be TEXT\");"
+        }
+      ],
+      "codeReferenceCount": 8
     },
     {
       "sourceCollection": "CajaActual",
@@ -6950,7 +7734,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-LASTMOVEMENTAT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -6967,7 +7751,34 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1463,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastMovementAt: null,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 154,
+          "role": "REFERENCE",
+          "excerpt": "LAST_MOVEMENT_AT: \"lastMovementAt\","
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 796,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_normalizeCmsDateTimes(item, [\"openedAt\", \"closedAt\", \"lastMovementAt\"]);"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 825,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_normalizeCmsDateTimes(item, [\"openedAt\", \"closedAt\", \"lastMovementAt\"]);"
+        }
+      ],
+      "codeReferenceCount": 4
     },
     {
       "sourceCollection": "CajaActual",
@@ -7010,7 +7821,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-SNAPSHOTSOURCE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7027,7 +7838,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 436,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja.snapshotSource === TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 476,
+          "role": "READ_OR_QUERY",
+          "excerpt": "saved.snapshotSource !== TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 505,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 663,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja.snapshotSource === TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 814,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja.snapshotSource === TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 833,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "snapshotSource: caja.snapshotSource || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1193,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja?.snapshotSource === \"MOVIMIENTOS_CAJA_RECONCILIADOS\" &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1202,
+          "role": "READ_OR_QUERY",
+          "excerpt": "caja?.snapshotSource === TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1249,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const canonicalRuntime = caja.snapshotSource === TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1278,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.snapshotSource = TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1406,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "snapshotSource: caja.snapshotSource || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1466,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "snapshotSource: TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE,"
+        }
+      ],
+      "codeReferenceCount": 15
     },
     {
       "sourceCollection": "CajaActual",
@@ -7070,7 +7956,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-SALESCOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7087,7 +7973,58 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 847,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "salesCount: caja.salesCount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1284,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.salesCount = Number(caja.salesCount || 0) + 1;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1296,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.salesCount = Number(caja.salesCount || 0) + 1;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1414,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "salesCount: caja.salesCount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1461,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "salesCount: 0,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2190,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "salesCount: legacy.salesCount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 401,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "salesCount: Number(totals?.salesCount || 0),"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 151,
+          "role": "REFERENCE",
+          "excerpt": "OPERATIONS: \"salesCount\","
+        }
+      ],
+      "codeReferenceCount": 8
     },
     {
       "sourceCollection": "CajaActual",
@@ -7130,7 +8067,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-EXPECTEDCASH",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7147,7 +8084,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 843,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "expectedCash: caja.expectedCash ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1046,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "expectedCash: fromMinorUnits(expectedCashMinor),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1077,
+          "role": "REFERENCE",
+          "excerpt": "expectedCash,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1122,
+          "role": "REFERENCE",
+          "excerpt": "const expectedCashMinor = _readMoneyMinor(expectedCash, \"TPV_EXPECTED_CASH_INVALID\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1145,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "expectedCash: expectedCashMinor / 100,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1167,
+          "role": "READ_OR_QUERY",
+          "excerpt": "parseFiniteNumber(caja.expectedCash) === expectedCashMinor / 100 &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1303,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.expectedCash = next.cashAmount;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1322,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.expectedCash = next.cashAmount;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1328,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.expectedCash = fromMinorUnits(Number(record.totals?.expectedCashMinor || 0));"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1413,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "expectedCash: caja.expectedCash ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1457,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "expectedCash: openingCash,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2187,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "expectedCash: legacy.expectedCash ?? null,"
+        }
+      ],
+      "codeReferenceCount": 18
     },
     {
       "sourceCollection": "CajaActual",
@@ -7190,7 +8202,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-COUNTEDCASH",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7207,7 +8219,70 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1045,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "countedCash: fromMinorUnits(countedCashMinor),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1076,
+          "role": "REFERENCE",
+          "excerpt": "countedCash,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1121,
+          "role": "REFERENCE",
+          "excerpt": "const countedCashMinor = _readMoneyMinor(countedCash, \"TPV_COUNTED_CASH_INVALID\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1144,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "countedCash: countedCashMinor / 100,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1166,
+          "role": "READ_OR_QUERY",
+          "excerpt": "parseFiniteNumber(caja.countedCash) === countedCashMinor / 100 &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1327,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.countedCash = fromMinorUnits(Number(record.totals?.countedCashMinor || 0));"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1458,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "countedCash: openingCash,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2188,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "countedCash: legacy.countedCash ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 96,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "countedCash: fromMinorUnits(countedCashMinor),"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 228,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "countedCash: fromMinorUnits(Number(totals.countedCashMinor)),"
+        }
+      ],
+      "codeReferenceCount": 10
     },
     {
       "sourceCollection": "CajaActual",
@@ -7250,7 +8325,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-DIFFERENCE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7267,7 +8342,70 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1047,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "difference: fromMinorUnits(differenceMinor),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1078,
+          "role": "REFERENCE",
+          "excerpt": "difference,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1123,
+          "role": "REFERENCE",
+          "excerpt": "const differenceMinor = _readMoneyMinor(difference, \"TPV_CASH_DIFFERENCE_INVALID\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1146,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "difference: differenceMinor / 100,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1168,
+          "role": "READ_OR_QUERY",
+          "excerpt": "parseFiniteNumber(caja.difference) === differenceMinor / 100;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1329,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.difference = fromMinorUnits(Number(record.totals?.differenceMinor || 0));"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1459,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "difference: 0,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2189,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "difference: legacy.difference ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 98,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "difference: fromMinorUnits(differenceMinor),"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 229,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "difference: fromMinorUnits(Number(totals.differenceMinor)),"
+        }
+      ],
+      "codeReferenceCount": 10
     },
     {
       "sourceCollection": "CajaActual",
@@ -7310,7 +8448,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-DIFFERENCEREASON",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7327,7 +8465,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1036,
+          "role": "READ_OR_QUERY",
+          "excerpt": "observations: String(totals.differenceReason || \"\"),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1330,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.differenceReason = String(record.totals?.differenceReason || \"\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1460,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "differenceReason: \"\","
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 239,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "differenceReason: String(totals.differenceReason || \"\"),"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 284,
+          "role": "REFERENCE",
+          "excerpt": "const differenceReason = String(reason || \"\").trim();"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 290,
+          "role": "REFERENCE",
+          "excerpt": "differenceReason,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 311,
+          "role": "READ_OR_QUERY",
+          "excerpt": "reason: priorTotals.differenceReason || \"\","
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 349,
+          "role": "REFERENCE",
+          "excerpt": "differenceReason,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 386,
+          "role": "REFERENCE",
+          "excerpt": "reason: differenceReason,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 636,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const reason = String(input.differenceReason || \"\").trim();"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 647,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "differenceReason: reason,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 677,
+          "role": "READ_OR_QUERY",
+          "excerpt": "reason: priorTotals.differenceReason || \"\","
+        }
+      ],
+      "codeReferenceCount": 14
     },
     {
       "sourceCollection": "CajaActual",
@@ -7370,7 +8583,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-SEQUENCECOUNTERS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7387,7 +8600,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1398,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const existingSequenceCounters = caja.sequenceCounters == null ? {} : caja.sequenceCounters;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1465,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sequenceCounters: { ...existingSequenceCounters },"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 444,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const sequenceCounters = _normalizeSequenceCounters(cashRegister.sequenceCounters);"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 445,
+          "role": "READ_OR_QUERY",
+          "excerpt": "cashRegister.sequenceCounters = sequenceCounters;"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 448,
+          "role": "REFERENCE",
+          "excerpt": "const appliedMovementIds = Array.isArray(sequenceCounters.appliedMovementIds)"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 449,
+          "role": "REFERENCE",
+          "excerpt": "? sequenceCounters.appliedMovementIds.map(String)"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 483,
+          "role": "REFERENCE",
+          "excerpt": "sequenceCounters.appliedMovementIds = [...appliedMovementIds, movementKey];"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 484,
+          "role": "READ_OR_QUERY",
+          "excerpt": "cashRegister.sequenceCounters = sequenceCounters;"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 396,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.sequenceCounters !== undefined && item.sequenceCounters !== null &&"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 397,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "(typeof item.sequenceCounters !== \"object\" || Array.isArray(item.sequenceCounters))) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 398,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: CajaActual.sequenceCounters must be an OBJECT\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 400,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.sequenceCounters && Object.prototype.hasOwnProperty.call(item.sequenceCounters, \"appliedMovementIds\") &&"
+        }
+      ],
+      "codeReferenceCount": 23
     },
     {
       "sourceCollection": "CajaActual",
@@ -7430,7 +8718,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TICKETSEQUENCE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7447,7 +8735,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1464,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketSequence: 0,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -7490,7 +8787,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-LASTOPERATIONID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7507,7 +8804,40 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 902,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationId: \"TPV_CLOSE_PENDING:\" + normalizedSessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1148,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationId: \"TPV_SESSION_CLOSE:\" + sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1274,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationId = eventId || caja.lastOperationId;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1468,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationId: \"TPV_SESSION_OPEN:\" + record.sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2183,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationId: legacy.lastOperationId ?? null,"
+        }
+      ],
+      "codeReferenceCount": 5
     },
     {
       "sourceCollection": "CajaActual",
@@ -7550,7 +8880,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-LASTOPERATIONTYPE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7567,7 +8897,70 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 903,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationType: \"TPV_CLOSE_PENDING\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1149,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationType: \"TPV_SESSION_CLOSE\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1318,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationType = \"TPV_SESSION_OPEN\";"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1345,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationType = \"TPV_SESSION_CLOSE\";"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1350,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationType = \"TPV_SESSION_OPEN\";"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1352,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationType = \"TPV_REFUND_PAYMENT\";"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1354,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationType = \"TPV_\" + String(collection).replace(/^TPV_LOGICAL_/, \"\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1415,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationType: caja.lastOperationType || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1469,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationType: \"TPV_SESSION_OPEN\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2182,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationType: legacy.lastOperationType ?? null,"
+        }
+      ],
+      "codeReferenceCount": 10
     },
     {
       "sourceCollection": "CajaActual",
@@ -7610,7 +9003,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-LASTOPERATIONAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7627,7 +9020,22 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1319,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationAmount = fromMinorUnits(amountMinor);"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1470,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationAmount: openingCash,"
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "CajaActual",
@@ -7670,7 +9078,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-LASTOPERATIONPAYMENTMETHOD",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7687,7 +9095,22 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1320,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationPaymentMethod = \"EFECTIVO\";"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1471,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationPaymentMethod: null,"
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "CajaActual",
@@ -7730,7 +9153,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-LASTOPERATIONAT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7747,7 +9170,40 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 904,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationAt: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1150,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationAt: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1275,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationAt = now;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1417,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationAt: caja.lastOperationAt || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1472,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationAt: openedAt,"
+        }
+      ],
+      "codeReferenceCount": 5
     },
     {
       "sourceCollection": "CajaActual",
@@ -7790,7 +9246,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-LASTOPERATIONSTATUS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7807,7 +9263,40 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 905,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationStatus: \"RECUENTO_REQUERIDO\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1151,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationStatus: \"REGISTRADO\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1276,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.lastOperationStatus = \"REGISTRADO\";"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1416,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationStatus: caja.lastOperationStatus || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1473,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lastOperationStatus: \"REGISTRADO\","
+        }
+      ],
+      "codeReferenceCount": 5
     },
     {
       "sourceCollection": "CajaActual",
@@ -7850,7 +9339,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TRACEID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7867,7 +9356,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 71,
+          "role": "REFERENCE",
+          "excerpt": "async function withCajaActualProjectionLock(traceId, operation) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 72,
+          "role": "REFERENCE",
+          "excerpt": "const lock = await acquireFiscalLedgerLock(traceId || \"TPV_CAJA_PROJECTION\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 92,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 96,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 124,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 145,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "traceId: String(traceId || \"\"),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 188,
+          "role": "REFERENCE",
+          "excerpt": "{ fieldPath: \"traceId\", action: \"SET_FIELD\", value: String(traceId || \"\") },"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 264,
+          "role": "REFERENCE",
+          "excerpt": "export async function withTpvSaleLock(saleId, traceId, operation, sessionId = null) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 272,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 277,
+          "role": "REFERENCE",
+          "excerpt": "? withTpvSessionLock(sessionId, traceId, executeSaleLock)"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 281,
+          "role": "REFERENCE",
+          "excerpt": "export async function withTpvSessionLock(sessionId, traceId, operation, { allowLegacyProjection = false } = {}) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 291,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        }
+      ],
+      "codeReferenceCount": 351
     },
     {
       "sourceCollection": "CajaActual",
@@ -7910,7 +9474,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-POSINTEGRATIONSTATUS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7927,7 +9491,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1474,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "posIntegrationStatus: \"NO_ENVIADO\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -7970,7 +9543,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TICKETSYNCSTATUS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -7987,7 +9560,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1475,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketSyncStatus: \"NO_ENVIADO\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -8030,7 +9612,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-ORDERID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8047,7 +9629,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 574,
+          "role": "REFERENCE",
+          "excerpt": "const orderId = String(expectedOrderId || \"\").trim();"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 577,
+          "role": "REFERENCE",
+          "excerpt": "if (!normalizedTraceId || !normalizedActorId || !id || !orderId ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 595,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const actualOrderId = String(compensation.orderId || sourcePayload.orderId || sourcePayload.data?.orderId || \"\").trim();"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 596,
+          "role": "REFERENCE",
+          "excerpt": "if (!actualOrderId || actualOrderId !== orderId) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 615,
+          "role": "REFERENCE",
+          "excerpt": "orderId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1424,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "orderId: caja.posOrderId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1476,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "orderId: null,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 174,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const hasStableEntity = Boolean(p.transactionId || p.orderId || p.refundId || bookingIds.length > 0);"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 189,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "orderId: p.orderId || null,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 208,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "orderId: p.orderId || null,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 576,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "orderId: recoveryData.orderId,"
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 568,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const refundOrderId = _safeTrim(input.orderId);"
+        }
+      ],
+      "codeReferenceCount": 70
     },
     {
       "sourceCollection": "CajaActual",
@@ -8090,7 +9747,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CHECKOUTID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8107,7 +9764,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1477,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "checkoutId: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -8150,7 +9816,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-PAYMENTID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8167,7 +9833,34 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1426,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentId: caja.posPaymentId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1478,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentId: null,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1169,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"paymentId\", \"paymentStatus\", \"orderPaymentStatus\", \"ledgerMovementId\","
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1197,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "if ([\"paymentIntentId\", \"paymentId\", \"ledgerMovementId\", \"createdDate\", \"amountMinor\"].includes(key) &&"
+        }
+      ],
+      "codeReferenceCount": 4
     },
     {
       "sourceCollection": "CajaActual",
@@ -8210,7 +9903,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TRANSACTIONID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8227,7 +9920,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 368,
+          "role": "READ_OR_QUERY",
+          "excerpt": "String(item._id || \"\") === String(item.transactionId || \"\") &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1419,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "transactionId: caja.transactionId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1425,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "transactionId: caja.posTransactionId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1479,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "transactionId: null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1561,
+          "role": "REFERENCE",
+          "excerpt": "const transactionId = _testTransactionId(collection, key);"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1562,
+          "role": "REFERENCE",
+          "excerpt": "for (const currentTransactionId of [transactionId]) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1567,
+          "role": "READ_OR_QUERY",
+          "excerpt": "wql.eq(\"transactionId\", currentTransactionId)"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1601,
+          "role": "REFERENCE",
+          "excerpt": "const transactionId = _testTransactionId(collection, key);"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1630,
+          "role": "REFERENCE",
+          "excerpt": "transactionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1641,
+          "role": "REFERENCE",
+          "excerpt": "_id: transactionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1644,
+          "role": "REFERENCE",
+          "excerpt": "transactionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 402,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "transactionId: openingMovement.item._id,"
+        }
+      ],
+      "codeReferenceCount": 53
     },
     {
       "sourceCollection": "CajaActual",
@@ -8270,7 +10038,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-PAYMENTREFERENCE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8287,7 +10055,28 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1480,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentReference: null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1715,
+          "role": "READ_OR_QUERY",
+          "excerpt": "record.operationDescription || record.externalReference || record.paymentReference || record.reference ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1716,
+          "role": "READ_OR_QUERY",
+          "excerpt": "record.payload?.recordMarker || record.payload?.openingReason || record.payload?.externalReference || record.payload?.paymentReference || \"\";"
+        }
+      ],
+      "codeReferenceCount": 3
     },
     {
       "sourceCollection": "CajaActual",
@@ -8330,7 +10119,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-PAYMENTSTATUS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8347,7 +10136,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1420,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: caja.paymentStatus || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1481,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 154,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: \"NOT_APPLICABLE\","
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 210,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: \"NOT_APPLICABLE\","
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 486,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: \"NOT_APPLICABLE\","
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 252,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: \"NOT_APPLICABLE\","
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 473,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: \"NOT_APPLICABLE\","
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 489,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (!isOrderEligibleForOriginalSaleRecovery(currentOrder.paymentStatus)) {"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1488,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const f1PaymentStatus = _safeTrim(f1Cita?.paymentStatus || f1Meta.paymentStatus || \"\").toUpperCase();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1489,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const f2PaymentStatus = _safeTrim(f2Cita?.paymentStatus || f2Meta.paymentStatus || \"\").toUpperCase();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1606,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: f1PaymentStatus, amount: f1Amount,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2090,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: _safeTrim(order?.paymentStatus) || \"UNKNOWN\","
+        }
+      ],
+      "codeReferenceCount": 30
     },
     {
       "sourceCollection": "CajaActual",
@@ -8390,7 +10254,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-PAYMENTMETHOD",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8407,7 +10271,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1016,
+          "role": "READ_OR_QUERY",
+          "excerpt": "movement.paymentMethod !== \"EFECTIVO\" ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1029,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentMethod: \"EFECTIVO\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1287,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const method = String(record.paymentMethod || \"\").toUpperCase();"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1482,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentMethod: null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1655,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentMethod: String(record.paymentMethod || \"OTROS\").toUpperCase(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1868,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentMethod: item.medioPago,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2020,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentMethod: item.medioPago,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2288,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentMethod: item.medioPago || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 371,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentMethod: \"EFECTIVO\","
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 428,
+          "role": "READ_OR_QUERY",
+          "excerpt": "record?.paymentMethod === \"EFECTIVO\""
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 57,
+          "role": "READ_OR_QUERY",
+          "excerpt": "movement.paymentMethod !== \"EFECTIVO\" ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 79,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentMethod: \"EFECTIVO\","
+        }
+      ],
+      "codeReferenceCount": 25
     },
     {
       "sourceCollection": "CajaActual",
@@ -8450,7 +10389,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-PAYMENTBREAKDOWN",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8467,7 +10406,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1483,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentBreakdown: {},"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -8510,7 +10458,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-AMOUNTRECEIVED",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8527,7 +10475,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1484,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "amountReceived: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -8570,7 +10527,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CHANGERETURNED",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8587,7 +10544,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1485,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "changeReturned: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -8630,7 +10596,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-POSPAYMENTSTATUS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8647,7 +10613,22 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1421,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "posPaymentStatus: caja.posPaymentStatus || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1486,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "posPaymentStatus: null,"
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "CajaActual",
@@ -8690,7 +10671,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-POSPAYMENTMETHOD",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8707,7 +10688,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1487,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "posPaymentMethod: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -8750,7 +10740,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-POSPAYMENTPROVIDER",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8767,7 +10757,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1488,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "posPaymentProvider: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -8810,7 +10809,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-POSAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8827,7 +10826,22 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1422,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "posAmount: caja.posAmount ?? null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1489,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "posAmount: null,"
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "CajaActual",
@@ -8870,7 +10884,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-POSCURRENCY",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8887,7 +10901,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1490,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "posCurrency: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -8930,7 +10953,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-POSPAIDAT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -8947,7 +10970,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1491,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "posPaidAt: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -8990,7 +11022,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TICKETNUMBER",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9007,7 +11039,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1492,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketNumber: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9050,7 +11091,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TICKETISSUEDAT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9067,7 +11108,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1493,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketIssuedAt: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9110,7 +11160,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TICKETTYPE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9127,7 +11177,28 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1494,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketType: null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvCaja.web.js",
+          "line": 465,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketType: \"APERTURA_CAJA\","
+        },
+        {
+          "path": "src/backend/tpv/tpvCierres.web.js",
+          "line": 544,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketType: \"TICKET_X\","
+        }
+      ],
+      "codeReferenceCount": 3
     },
     {
       "sourceCollection": "CajaActual",
@@ -9170,7 +11241,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TICKETSERIES",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9187,7 +11258,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1495,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketSeries: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9230,7 +11310,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-LINEITEMS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9247,7 +11327,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1496,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lineItems: {},"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1661,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lineItems: { ledgerRecord: record.lineItems || [] },"
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 780,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lineItems: Array.isArray(input.lineItems)"
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 781,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? { items: input.lineItems }"
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 782,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": ": (input.lineItems && typeof input.lineItems === \"object\" ? input.lineItems : { items: [] }),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2061,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const lineItems = Array.isArray(order?.lineItems) ? order.lineItems : [];"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2062,
+          "role": "REFERENCE",
+          "excerpt": "const catalogReferencesComplete = lineItems.length > 0 && lineItems.every((line) =>"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2091,
+          "role": "REFERENCE",
+          "excerpt": "lineItemCount: lineItems.length,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2094,
+          "role": "REFERENCE",
+          "excerpt": "catalogAppIds: Array.from(new Set(lineItems.map(line => _safeTrim(line?.catalogReference?.appId)))),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2125,
+          "role": "REFERENCE",
+          "excerpt": "const appIds = Array.from(new Set(lineItems.map((line) =>"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2137,
+          "role": "REFERENCE",
+          "excerpt": "lineItemCount: lineItems.length,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 100,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (Array.isArray(item.lineItems)) {"
+        }
+      ],
+      "codeReferenceCount": 13
     },
     {
       "sourceCollection": "CajaActual",
@@ -9290,7 +11445,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CONCEPTOPERATIONS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9307,7 +11462,76 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 898,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "conceptOperations: {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 899,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "...(caja.conceptOperations && typeof caja.conceptOperations === \"object\" ? caja.conceptOperations : {}),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1152,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "conceptOperations: {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1153,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "...(caja.conceptOperations && typeof caja.conceptOperations === \"object\" ? caja.conceptOperations : {}),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1257,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const conceptOperations = caja.conceptOperations && typeof caja.conceptOperations === \"object\""
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1258,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? { ...caja.conceptOperations }"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1260,
+          "role": "REFERENCE",
+          "excerpt": "const sourceState = { ...getTpvRuntimeState({ conceptOperations }) };"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1364,
+          "role": "REFERENCE",
+          "excerpt": "conceptOperations.tpvRuntime = sourceState;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1365,
+          "role": "READ_OR_QUERY",
+          "excerpt": "next.conceptOperations = conceptOperations;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1518,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "conceptOperations: {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1519,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "...(caja.conceptOperations && typeof caja.conceptOperations === \"object\" ? caja.conceptOperations : {}),"
+        }
+      ],
+      "codeReferenceCount": 11
     },
     {
       "sourceCollection": "CajaActual",
@@ -9350,7 +11574,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CONCEPTQUANTITIES",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9367,7 +11591,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1497,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "conceptQuantities: {},"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9410,7 +11643,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CUSTOMERNAME",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9427,7 +11660,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1498,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "customerName: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9470,7 +11712,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CUSTOMERTAXID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9487,7 +11729,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1499,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "customerTaxId: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9530,7 +11781,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CUSTOMERADDRESS",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9547,7 +11798,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1500,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "customerAddress: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9590,7 +11850,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-NETPRICE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9607,7 +11867,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1501,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "netPrice: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9650,7 +11919,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-DISCOUNTAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9667,7 +11936,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1502,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "discountAmount: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9710,7 +11988,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-ROUNDINGAMOUNT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9727,7 +12005,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1503,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "roundingAmount: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9770,7 +12057,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TAXABLEBASETOTAL",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9787,7 +12074,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1504,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "taxableBaseTotal: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9830,7 +12126,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-APPLIEDTAX",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9847,7 +12143,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1505,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "appliedTax: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9890,7 +12195,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TAXTOTAL",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9907,7 +12212,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1506,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "taxTotal: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -9950,7 +12264,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TICKETTOTAL",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -9967,7 +12281,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1511,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketTotal: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -10010,7 +12333,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-FISCALTEXT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -10027,7 +12350,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1507,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "fiscalText: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -10070,7 +12402,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-VERIFACTUREFERENCE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -10087,7 +12419,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1508,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "verifactuReference: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -10130,7 +12471,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-VERIFICATIONQR",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -10147,7 +12488,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1509,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "verificationQr: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -10190,7 +12540,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-TICKETXCONTROLREFERENCE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -10207,7 +12557,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1510,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "ticketXControlReference: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -10250,7 +12609,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CONTACTID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -10267,7 +12626,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1514,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "contactId: null,"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -10310,7 +12678,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-CATALOGITEMID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -10327,7 +12695,22 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1515,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "catalogItemId: null,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2064,
+          "role": "READ_OR_QUERY",
+          "excerpt": "_safeTrim(line?.catalogReference?.catalogItemId)"
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "CajaActual",
@@ -10370,7 +12753,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-SERVICEID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -10387,7 +12770,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1516,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "serviceId: null,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1276,
+          "role": "REFERENCE",
+          "excerpt": "const serviceIdField = BOOKING_FIELDS?.SERVICE_ID || \"serviceId\";"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1360,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "serviceId: _safeTrim(payload?.targetF1?.serviceId),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1365,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "serviceId: _safeTrim(payload?.targetF2?.serviceId),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1372,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "serviceId: row[serviceIdField],"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2318,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "serviceId: _safeTrim(booking?.bookedEntity?.slot?.serviceId) || null,"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 98,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.serviceId && !isValidGuid(item.serviceId)) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 99,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: CitasF2.serviceId must be a valid GUID when present\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 125,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"serviceId\", \"resourceId\"]) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 503,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"eventId\", \"expiresAt\", \"bookingId\", \"resourceId\", \"serviceId\","
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 931,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const serviceReference = _safeTrim(item.serviceId);"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 951,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_schemaError(\"SERVICE requiere serviceId GUID y no admite pricingPlanId\");"
+        }
+      ],
+      "codeReferenceCount": 16
     },
     {
       "sourceCollection": "CajaActual",
@@ -10430,7 +12888,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-BOOKINGID",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -10447,7 +12905,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1517,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingId: null,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 759,
+          "role": "REFERENCE",
+          "excerpt": "async ({ bookingId } = {}) => {"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 761,
+          "role": "REFERENCE",
+          "excerpt": "const cleanId = _safeTrim(bookingId);"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 768,
+          "role": "REFERENCE",
+          "excerpt": "error: { code: \"INVALID_PAYLOAD\", message: \"bookingId is required\" },"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 845,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingId: cleanId,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 306,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const bookingId = _safeTrim(payload.bookingId || comp?.bookingId);"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 322,
+          "role": "REFERENCE",
+          "excerpt": "if (!bookingId || !_looksLikeGuid(bookingId)) {"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 323,
+          "role": "REFERENCE",
+          "excerpt": "throw new Error(\"CANCEL_BOOKING requires a valid bookingId GUID\");"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 329,
+          "role": "REFERENCE",
+          "excerpt": "() => getBookingElevated(bookingId),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 335,
+          "role": "REFERENCE",
+          "excerpt": "if (nativeBookingId !== bookingId) {"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 347,
+          "role": "REFERENCE",
+          "excerpt": "cancelBookingElevated(bookingId, {"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 355,
+          "role": "REFERENCE",
+          "excerpt": "() => getBookingElevated(bookingId),"
+        }
+      ],
+      "codeReferenceCount": 64
     },
     {
       "sourceCollection": "CajaActual",
@@ -10490,7 +13023,7 @@
       "qaFixtureTemplateKey": "ARRAY",
       "qaFixtureReference": "QA-FIELD-CAJAACTUAL-SNAPSHOTUPDATEDAT",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/tpv/tpvRepository.js::initializeTpvCaja",
           "src/backend/tpv/tpvRepository.js session/projection functions",
@@ -10507,7 +13040,16 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1513,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "snapshotUpdatedAt: [],"
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CajaActual",
@@ -10567,7 +13109,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 142,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_id: lockId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 368,
+          "role": "READ_OR_QUERY",
+          "excerpt": "String(item._id || \"\") === String(item.transactionId || \"\") &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 396,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_id: item._id,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 425,
+          "role": "READ_OR_QUERY",
+          "excerpt": "String(caja._id || \"\") !== SINGLETONS.CAJA_ACTUAL_ITEM_ID ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 518,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (!audit?.item?._id) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 535,
+          "role": "READ_OR_QUERY",
+          "excerpt": "auditId: audit.item._id,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 628,
+          "role": "READ_OR_QUERY",
+          "excerpt": "persisted: Boolean(audit?.item?._id),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 630,
+          "role": "READ_OR_QUERY",
+          "excerpt": "auditId: audit?.item?._id || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 646,
+          "role": "READ_OR_QUERY",
+          "excerpt": "String(caja._id || \"\") !== SINGLETONS.CAJA_ACTUAL_ITEM_ID ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 780,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_id: SINGLETONS.CAJA_ACTUAL_ITEM_ID,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 800,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (String(saved._id || \"\") !== SINGLETONS.CAJA_ACTUAL_ITEM_ID) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1067,
+          "role": "READ_OR_QUERY",
+          "excerpt": "closeMovementId: movement?._id || null,"
+        }
+      ],
+      "codeReferenceCount": 162
     },
     {
       "sourceCollection": "CajaActual",
@@ -10627,7 +13244,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 397,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: item._createdDate,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1031,
+          "role": "READ_OR_QUERY",
+          "excerpt": "createdAt: closure.generatedAt || closure._createdDate || new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1054,
+          "role": "READ_OR_QUERY",
+          "excerpt": "closedAt: closure.generatedAt || closure._createdDate || new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1235,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: caja._createdDate,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1835,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: saved?._createdDate || new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2227,
+          "role": "REFERENCE",
+          "excerpt": "{ sort: [\"_createdDate DESC\"], limit: 1000 }"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2246,
+          "role": "READ_OR_QUERY",
+          "excerpt": "closedAt: session.closedAt || closure.generatedAt || closure._createdDate || null,"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 228,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: new Date(),"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 806,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const rawTimestamp = movement?.recordTimestamp ?? movement?._createdDate;"
+        },
+        {
+          "path": "src/backend/eventLog.js",
+          "line": 813,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: new Date(),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 583,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 634,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        }
+      ],
+      "codeReferenceCount": 25
     },
     {
       "sourceCollection": "CajaActual",
@@ -10687,7 +13379,82 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 398,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: item._updatedDate,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 906,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1156,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1236,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: caja._updatedDate,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1273,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const next = { ...caja, _updatedDate: now };"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1548,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1836,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: saved?._updatedDate || new Date(),"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 229,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: new Date(),"
+        },
+        {
+          "path": "src/backend/cajas.web.js",
+          "line": 495,
+          "role": "READ_OR_QUERY",
+          "excerpt": "cashRegister._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 779,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 830,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 845,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload._updatedDate = new Date();"
+        }
+      ],
+      "codeReferenceCount": 22
     },
     {
       "sourceCollection": "CajaActual",
@@ -10747,7 +13514,22 @@
           "src/backend/validation.js::assertCajaActualRecord"
         ],
         "notes": "87 fields include active TPV projection, compatibility and legacy fiscal/ticket fields. This audit does not claim all 83 business fields are populated by the current TPV writer."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 520,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"_owner\", \"_createdDate\", \"_updatedDate\"]) {"
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "CampaignManager/campaigns",
@@ -63574,7 +66356,11 @@
         "src/backend/validation.js",
         "src/backend/dataAccess.js",
         "src/backend/data.js",
-        "src/backend/events.js"
+        "src/backend/events.js",
+        "src/backend/tpv/tpvCaja.web.js",
+        "src/backend/cajas.web.js",
+        "src/backend/eventLog.js",
+        "src/backend/crons.js"
       ],
       "method": "Literal field-name scan; comments excluded; references are navigation evidence, not AST proof."
     }
