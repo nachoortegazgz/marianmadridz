@@ -3,48 +3,56 @@
 **Estado rector:** [STATE-NOW](STATE-NOW.md). Esta guía no sustituye evidencias fechadas ni autoriza mutaciones.
 
 ## Autoridad y arquitectura
-- Wix es el sistema de origen de operaciones y datos nativos.
-- GitHub `main` gobierna el código versionado, no el despliegue Velo ni el estado de Wix.
-- SharePoint es custodia documental RAW; no calcula, clasifica, normaliza ni redondea datos fuente.
-- Único destino: sitio `MarianMadridCumplimiento`, biblioteca `MarianMadrid_RegistroFiscal`.
-- No usar la biblioteca `Documentos`/`Documents` ni el sitio QA externo revocado.
+- Wix es SSOT transaccional. GitHub gobierna el código versionado, no el despliegue Velo ni el estado de Wix.
+- La capa externa vigente está definida en [contrato Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md): Wix persiste primero; backend Wix/Graph es el writer único objetivo; SharePoint custodia; Excel es derivado; Power Automate solo observación, alertas y conciliación.
+- Destino canónico: sitio MarianMadridCumplimiento, biblioteca MarianMadrid_RegistroFiscal. No usar Documents/Documentos ni crear sitio/biblioteca QA paralelos.
 
-## GitHub
-- HEAD operativo de `main` según [STATE-NOW](STATE-NOW.md): `70eaf572a201e3e935a381328b3a8003cb0c1db1`.
-- PR #1498 está abierta, documental, sin fusionar. Consultar su HEAD y checks vivos antes de afirmar CI PASS.
-- No usar los números/estados de PR históricos de esta guía como estado vigente. Consultar GitHub y STATE-NOW.
+## Estado de Git y documentación
+- PR #1512 es la PR documental de arquitectura, en Draft y sin merge. Consultar SHA/checks vivos antes de afirmar CI PASS.
+- La API GitHub refs/heads/main y la base de PR #1512 devuelven 767b736e43161a931ddb619535dbdb2c8bcd4080; STATE-NOW contiene una afirmación previa e61125eb... La discrepancia está documentada y debe resolverse.
+- El inventario CMS actual de esta intervención tiene 45 colecciones y 1.230 campos; ESQUEMA_CMS.md es snapshot histórico de 42 colecciones.
 
-## Wix y captura RAW
-- Sitio Marian Madrid: Draft. El HEAD de #1463 no está acreditado como sincronizado en Wix Classic; no existe E2E Preview autenticado ejecutado para ese HEAD.
-- Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados de `main`; no citarlos como gates efectivos. Consultar configuración actual y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
-- La lectura CMS de RawSourceOutbox (17-12-2026) devolvió revisión 19, 35 campos y 0 filas; es evidencia histórica, no inventario live de este corte.
-- El writer por defecto no inyecta adaptador Outbox; el core devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. No hay captura persistida demostrada.
-- El código RAW usa biblioteca/IDs canónicos y allowlist de raíces 08, 06 y 07. No contiene destino RAW al sitio QA externo ni a Documents. `_QA_SINTETICO` permanece como ruta heredada de C3; RAW no la usa.
+## Wix y deuda RAW heredada
+- El sitio Wix figura Draft; no hay evidencia E2E Runtime de la capa externa.
+- El código aún conserva call sites RAW en eventos, Booking Saga, TPV y horario; rawSourceWriter.js fuerza synthetic-qa y no inyecta adaptador Outbox. El core devuelve NOT_QUEUED cuando falta reserva Outbox.
+- crons.js conserva recoverRawSourceOutboxJob y jobs.config declara cada dos horas. Eso prueba configuración en código, no ejecución en sitio publicado.
+- No inyectar adaptador ni reactivar cron. Retirar dispatcher/outbox/cron heredado en PR de código separada, con grafo de consumidores, tests y conservación. No borrar sharePointGraph.js completo ni funciones C3.
+- STATE-NOW informa siete automatizaciones Wix preinstaladas ACTIVE; inspeccionar trigger/acciones/destinatarios/conexiones y contener efectos antes de cualquier QA write en Wix Apps.
 
-## Reservas — issue #523
-- Issue #523 continúa abierta. Sus conteos y discrepancias son evidencia histórica fechada; no se han revalidado en este corte.
-- El handler de cancelación y el cron reconciliador existen en código, pero no se ha acreditado entrega/ejecución Runtime. No ejecutar cron ni modificar CMS sin clasificación y autorización.
+## CMS y mapping
+- Catálogo: [WIX-CMS-COLLECTION-DOMAIN-CATALOG](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md).
+- Registro campo a campo: [WIX-CMS-FIELD-TO-DESTINATION-REGISTER](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json), schema 1.1.0.
+- Hay 1.230 campos inventariados, 0 columnas legales Excel aprobadas y 0 campos WIX_APP aprobados. No inferir destino por nombre; completar source API/evento/productor/consumidor, privacidad, finalidad, base legal, retención y transformación con evidencia.
+- eCommerce Orders API es autoridad de pedidos; CMS eCommerce/Orders es vista. Stores/Orders es colección de sistema read-only, no segunda venta.
+- No asumir que TransaccionesTPV.lineas, pagos mixtos, jornada laboral o movimientos de stock están íntegros sin validar payloads compuestos y productores.
 
 ## SharePoint y permisos
-- Las ocho raíces canónicas existen en `MarianMadrid_RegistroFiscal`.
-- ACL recursiva, herencia, grupos anidados y privilegios mínimos app-only no están certificados. El script de ACL de #1463 no se ha ejecutado.
-- `Documentos` sigue en el sitio y su raíz está vacía. #1473 aporta un script PnP que exige preflight vacío y confirmaciones de dependencias/retención; requiere ejecución administrativa controlada.
-- No modificar secretos, grants, ACL, archivos, carpetas ni listas durante las pruebas de código.
+- Ocho raíces objetivo en MarianMadrid_RegistroFiscal; los subárboles físicos y ACL por raíz deben releerse antes de write.
+- No inferir permiso app-only a partir de admin@/marian@. Graph upload content lista Files.ReadWrite.All y createUploadSession Sites.ReadWrite.All como permisos de aplicación en sus tablas; Sites.Selected debe probarse endpoint por endpoint. Si se exige alcance global, detenerse y pedir decisión de riesgo.
+- QA transporte, cuando se autorice, solo en 08_Auditoria_y_Trazabilidad/05_Evidencias_de_Pruebas_QA/AAAA/MM/QA-<runId>, con qa=true, exportEligible=false, manifest y cleanup/reset idempotente. Nunca mezclar QA en libros fiscales/laborales ni crear biblioteca QA separada.
+- La carpeta física heredada 08/01_Fuentes_Atomicas_Raw se conserva sin nuevas escrituras hasta inventariar y aprobar migración.
 
 ## Power Automate
-- Los blueprints PA-01..PA-05 y las filas de listas técnicas no demuestran despliegue de flujos automáticos ni deduplicación concurrente.
-- Power Automate no será escritor de hechos RAW ni transformará valores fuente.
-- La conexión con gestoría y C3 sigue pausada.
+- PA-01…PA-04 del contrato nuevo están OFF: observación de archivos/manifests, conciliación read-only, alertas y health.
+- No usar PA para extracción Wix, escritura de documentos/libros, writeback o reintentos del writer.
+- No se ha acreditado configuración de los cuatro flujos. Verificar environment, licencias Standard, DLP, owners, connection references, permisos y run history.
+
+## Normativa crítica
+- Factura electrónica B2B: RD 238/2026 + Orden HAC/1028/2026; plazos desde 06-10-2026: 06-10-2027 para volumen anterior >8 M EUR y 06-10-2028 para el resto, sujeto a ámbito/exclusiones. No convertir tickets B2C en factura B2B; conservar UBL/EN16931 y estados/pagos cuando aplique.
+- Libros IVA/IRPF AEAT V.18.02.2026: XLSX Pre303/Renta WEB ≤4 MB, hojas oficiales exactas y libros acumulados YTD; no dividir el libro legal por trimestre.
+- SIF: RD 1007/2023, Orden HAC/1177/2024 y RDL 43/2026; AEAT informa adaptación de usuarios antes del 06-10-2028. Es una obligación separada de factura B2B.
+- Régimen fiscal real, opción anual IVA y pagos fraccionados IRPF deben confirmarse con modelo censal/gestoría.
 
 ## Siguiente acción crítica
-1. Cerrar CMS-01..CMS-06 de [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md), empezando por el guard fail-closed Published y la matriz CRUD por hook.
-2. Resolver el adaptador Outbox predeterminado y su autorización sin habilitar transporte Graph ni escrituras externas.
-3. Ejecutar las pruebas autenticadas de Preview/Sandbox solo cuando la revisión y el aislamiento estén demostrados; obtener read-back nativo.
+1. Resolver discrepancia de refs main/STATE-NOW.
+2. Cerrar mapping legal por campo y contratos de dominio, empezando por TPV, caja, Z, pagos, devoluciones, facturas, laboral e inventario.
+3. Preparar PR de retirada RAW/outbox heredado antes de implementar el writer Wix/Graph.
+4. Verificar permisos Graph endpoint-specific y estrategia XLSX app-only; después QA reversible y pruebas Runtime/E2E autorizadas.
+5. No activar Graph, jobs, pagos, remisiones AEAT, automatizaciones ni producción sin gates y autorización.
 
 ## Reglas de seguridad
 - No ejecutar cron jobs manualmente como test.
 - No tratar Preview como sandbox sin verificar aislamiento CMS y efectos nativos.
-- No habilitar Graph, pagos, remisiones AEAT ni producción.
-- No mover, editar ni borrar históricos reales.
-- No exponer secretos, storage state ni datos personales en logs/evidencias.
-- Mantener `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false` y escritores fiscales/comerciales/laborales cerrados.
+- No modificar secretos, grants, ACL, archivos productivos, pagos ni históricos sin autorización.
+- No exponer secretos ni datos personales en logs/evidencias.
+- Mantener RELEASE NO-GO hasta Runtime, tenant, read-back, conciliación y aceptación fiscal/operativa.
