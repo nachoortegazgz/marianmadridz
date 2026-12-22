@@ -1,3 +1,5 @@
+> **Rectificación de arquitectura externa — 2026-12-22:** la especificación vigente Wix → Microsoft 365 es [architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y su [registro de 1.230 campos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json). Sustituye el diseño RAW/Outbox y PA writer anterior. Wix conserva los hechos; SharePoint custodia artefactos derivados; backend Wix + Graph es el writer externo único; Power Automate solo observa metadatos, alerta y concilia. No se crea una segunda colección RAW/Outbox. Los documentos/ADR RAW fechados se conservan como histórico y no son instrucciones vigentes. La arquitectura objetivo aún no está implementada ni validada en Runtime; RELEASE NO-GO.
+
 # Canon de arquitectura
 
 > **Addendum operativo vigente 2026-12-12:** no utilizar Wix CLI Preview ni un fallback automatizado a ese mecanismo. Se permiten dos comprobaciones distintas: (1) smoke del dominio publicado, anónimo y HTTPS read-only; (2) Wix Editor Preview autenticado, únicamente mediante el workflow manual `workflow_dispatch` definido en [QA-TESTING-POLICY](QA-TESTING-POLICY.md), también read-only. El Preview manual no habilita escrituras ni sustituye la evidencia Runtime. La política completa y sus límites están en [QA-TESTING-POLICY](QA-TESTING-POLICY.md) y [AI-CONTEXT](AI-CONTEXT.md).
@@ -92,8 +94,8 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 ## Custodia documental SharePoint
 
 - La biblioteca documental de cumplimiento es `MarianMadrid_RegistroFiscal` en el sitio `Marian Madrid - Archivo de Cumplimiento`; conservar el histórico y no crear bibliotecas paralelas.
-- El significado del repositorio, integridad, responsabilidades y separación fuente/derivados lo gobierna [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md); el plan operativo está en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
-- La referencia física de estructura, metadatos condicionales y capacidades es [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- El significado vigente de la integración Wix → M365, responsabilidades, integridad y separación fuente/derivados lo gobierna [WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md). El ADR RAW de 2026-12-11 queda como antecedente histórico, no como contrato activo.
+- La referencia física de las ocho raíces y la matriz de destinos se recoge en la arquitectura técnica Wix → M365 vigente; los snapshots físicos anteriores solo acreditan su fecha de lectura.
 - El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` es antecedente limitado a columnas opcionales/metadatos por tipo; no define la naturaleza del dato ni autoriza transformaciones.
 - La futura integración es unidireccional Wix SSOT → `RegistroIntegracion` → validador → SharePoint. Prohibido escribir de vuelta en Wix.
 - Ingesta, validadores, creación de carpetas, Purview y DLP no se consideran implementados hasta evidencia de ejecución.
