@@ -172,3 +172,18 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - Normativa oficial consultada: AEAT libros IRPF estimación directa/módulos y libros IVA; RD 1619/2012; Ley 37/1992 art.164; RDL 43/2026 y nota AEAT sobre SIF; ET art.34.9; RGPD; documentación Wix SDK/Data API/Web Modules; Microsoft Excel Online/Power Automate limits.
 - Validación del diseño: revisión estática documental y conteo programático de 1.230 campos; CI de esta ampliación pendiente hasta ejecutar sobre el SHA final. No se ha ejecutado Runtime Wix, tenant PA, SharePoint write/read-back ni E2E.
 - No se modificaron `main`, código funcional, CMS, registros, ACL, flujos, jobs, pagos, SIF/AEAT ni publicación. RELEASE continúa NO-GO.
+
+
+## Rectificación de arquitectura externa y documentación — 2026-12-22
+
+**Rama de trabajo:** `docs/wix-cms-sharepoint-compliance-map-2026-12-22`  
+**SHA del último cambio documentado en esta rama al abrir esta addenda:** `72dd04e7beb7e4cb6cd1af3816a5849d1ea0671e` (los cambios de esta addenda generan SHA posteriores; consultar PR #1512 para el HEAD actual).  
+**PR:** [#1512](https://github.com/nachoortegazgz/marianmadridz/pull/1512), pendiente de revisión/merge; no modificar main.
+
+- Se añadió `WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md` como contrato rector: Wix SSOT; backend Wix/Graph writer único de documentos/libros; Power Automate solo observación, alertas y conciliación; SharePoint custodia; Excel derivado.
+- Se corrigió el plan rector y el playbook para que PA no extraiga, no cree documentos ni actualice libros. El playbook reemplaza el catálogo PA-01…PA-06 de writers por PA-01…PA-04 auxiliares OFF.
+- Se actualizó el mapa CMS y el índice para distinguir contrato vigente de especificaciones RAW/outbox históricas. README apunta al contrato actual y etiqueta la pausa RAW como evidencia histórica.
+- El inventario JSON fue parseado correctamente: 1.230 filas, 45 colecciones, 756 campos NATIVE con mapeo legacy envelope/ruta pero sin columna legal aprobada, 358 campos pendientes de API/finalidad y 116 metadatos de sistema pendientes. Resumen declara 0 columnas legales Excel aprobadas y 0 campos WIX_APP aprobados.
+- Los workflows del SHA anterior `c1287e2b46a14196c734f97d549a654d5b8af2b1` terminaron SUCCESS (Documentation quality y Backend offline quality). No se extrapola ese resultado a los commits posteriores. En la primera consulta al SHA `72dd04e7beb7e4cb6cd1af3816a5849d1ea0671e` aún no aparecían runs asociados; consultar checks del SHA final.
+- No se configuró Power Automate, no se modificó Wix CMS, datos, Graph, SharePoint, ACL, jobs, secretos ni publicación. Runtime, tenant write/read-back y E2E no ejecutados. RELEASE NO-GO.
+- Los documentos antiguos de RAW/outbox y Power Automate quedan preservados como evidencia histórica; no se borran contratos ni evidencias sin un análisis separado de consumidores y dependencias.
