@@ -72,6 +72,10 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("validateWixPreviewUrl(baseURL)"));
     assert.ok(source.includes("await navigateExternalPreviewToTpv(page)"));
     assert.ok(source.includes("WIX_PREVIEW_MENU_ITEM_AMBIGUOUS"));
+    assert.ok(source.includes("previewNavigationSnapshot"));
+    assert.ok(source.includes('candidate.getByRole(role, { name: pattern })'));
+    assert.ok(source.includes("report.previewNavigationFailure"));
+    assert.ok(source.includes("candidateLabels"));
     assert.ok(source.includes("report.previewNavigation"));
     assert.ok(source.includes("TPV_PARENT_ORIGIN_NOT_ALLOWED"));
     assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE"'));
