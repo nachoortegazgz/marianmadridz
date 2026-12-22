@@ -18,11 +18,19 @@
 
 ## Proyección y anotación
 
-- Lectura de `CitasF2` por bookingId: cero registros; lectura de los últimos registros también devolvió cero.
-- Lectura de `ControlOperativo`: no se observó marcador `WEBHOOK_EVENT` para la reserva; no se puede afirmar entrega o procesamiento del webhook.
-- `QAE2ESimulaciones` se provisionó como colección NATIVE. Read-back confirmó los 11 campos, permisos de colección ADMIN y permisos por elemento PRIVILEGED.
-- No se insertó anotación todavía: el writer backend está pendiente de PR, despliegue Wix y Runtime read-back.
-- No se creó ni alteró contenido SharePoint. La resolución de sitio del conector M365 devolvió un Site ID distinto al configurado como canónico en el repositorio; no se escribió en esa ubicación.
+- Read-back de Wix Bookings confirmó el marcador QA en `additionalFields` (campo nativo de notas del formulario, tipo `SHORT_TEXT`); la anotación de agenda está persistida.
+- Lectura de `CitasF2` por bookingId y una segunda lectura posterior: cero registros. Lectura de `ControlOperativo` filtrada por `WEBHOOK_EVENT`: cero registros. No se puede afirmar entrega/procesamiento del webhook ni creación de F2.
+- Causa técnica compatible con la evidencia: el sitio Wix está en estado Draft. La documentación oficial de Wix indica que los backend events de sitios Velo solo se disparan en sitios publicados; Preview no los ejecuta. No publicar sin autorización.
+- `QAE2ESimulaciones` se provisionó como colección NATIVE. Read-back confirmó los 11 campos, permisos de colección ADMIN y permisos por elemento PRIVILEGED; recuento actual de elementos: 0.
+- No se insertó anotación CMS: el writer backend está pendiente de PR #1610, integración y despliegue Wix Runtime.
+
+## SharePoint canónico — lectura y gate de escritura
+
+- `get_site` con la ruta derivada de la metadata exacta del drive (`/sites/MarianMadridCumplimiento`) devolvió el Site ID canónico fijado en `sharePointGraph.js`.
+- `list_site_drives` devolvió la biblioteca canónica `MarianMadrid_RegistroFiscal` con el Drive ID canónico del repositorio. La metadata del elemento `root` confirmó `site_url=/sites/MarianMadridCumplimiento`.
+- La raíz de la biblioteca devolvió las ocho carpetas funcionales 01–08. `08_Auditoria_y_Trazabilidad` (item ID `01KPIOMP2C3BIREQ5OURGJBFM6KIHG4OTO`) contiene 15 elementos inmediatos, incluidos los artefactos previos `MM-RUNTIME-SAFE-ANNOTATIONS-20261222-03.json` y `MM-RUNTIME-RECONCILIATION-20261222-02.json`.
+- Se leyeron ambos artefactos existentes. Son snapshots anteriores al booking de esta intervención y no se sobrescribieron.
+- No se escribió un archivo nuevo: la política del proyecto reserva la escritura operativa a Wix backend → Graph. El preflight app-only histórico acredita lectura de raíz con `Sites.Selected`, pero no acredita el grant de escritura en el sitio canónico. El conector delegado no se usó como segundo writer.
 
 ## Restricciones preservadas
 
