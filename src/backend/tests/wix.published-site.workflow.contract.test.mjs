@@ -79,9 +79,7 @@ test("Wix Editor Preview workflow requires an explicit execution mode and gates 
     assert.match(workflow, /report\.cleanup\?\.closed/);
     assert.match(workflow, /report\.externalEffectsGuarded/);
     assert.match(workflow, /report\.noCustomerNotificationsConfirmed/);
-    assert.match(workflow, /CLI_API_KEY: \$\{\{ secrets\.CLI_API_KEY \}\}/);
-    assert.match(workflow, /wix login --api-key "\$CLI_API_KEY"/);
-    assert.match(workflow, /wix whoami >\/dev\/null/);
+    assert.doesNotMatch(workflow, /CLI_API_KEY|wix login|wix whoami/);
     assert.match(workflow, /secrets\.WIX_TPV_STORAGE_STATE_JSON/);
     assert.match(workflow, /WIX_QA_CUSTOMER_NAME: \$\{\{ secrets\.WIX_QA_CUSTOMER_NAME \}\}/);
     assert.match(workflow, /WIX_QA_CUSTOMER_EMAIL: \$\{\{ secrets\.WIX_QA_CUSTOMER_EMAIL \}\}/);
