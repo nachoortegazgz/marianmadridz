@@ -37,7 +37,7 @@ Se inspeccionó el código `src/backend/exports/rawSharePointRouting.js` y se ut
 - Inventario bajo `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente`.
 - Laboral bajo `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM`.
 
-Con marian@ se comprobó que las diez particiones de diciembre de 2026 existen. En siete dominios se encontraron archivos de evidencia QA anteriores; inventario y laboral estaban vacíos. La partición 2027/01 no existe en las diez rutas inspeccionadas.
+Con marian@ se comprobó que las diez particiones de diciembre de 2026 existen. En ocho dominios se encontraron archivos de evidencia QA anteriores; inventario y laboral estaban vacíos. La partición 2027/01 no existe en las diez rutas inspeccionadas.
 
 Se intentó crear 2027/01 con la acción de carpeta disponible, pero no permite seleccionar el Drive canónico explícitamente y devolvió NOT_FOUND; la última petición recibió 429 RATE_LIMITED (Retry-After 62 s). No se repitió la operación y no se creó ninguna carpeta. El aprovisionamiento queda pendiente de una operación Graph que seleccione el Drive ID exacto, con marian@.
 
