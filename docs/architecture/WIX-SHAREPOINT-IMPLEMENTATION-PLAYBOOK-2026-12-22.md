@@ -37,6 +37,8 @@ No se declara “casi tiempo real” hasta probar un mecanismo soportado en el t
 - Opción preferida: evento/webhook Wix hacia un trigger de Power Automate cuya licencia y autenticación estén verificadas.
 - Alternativa: extracción programada/polling con intervalo compatible con conectores y licencia efectivamente disponibles.
 - No asumir que HTTP, custom connector, conector Wix de terceros o Graph están incluidos en Power Automate Free/Standard. Verificar clasificación Premium, plan, DLP, environment, connection reference, owner y límites antes de elegir.
+- Wix documenta que los backend event handlers Velo se ejecutan en el sitio publicado y no funcionan en Preview. Por ello, el trigger de evento no se considera probado en el estado Draft actual; no se puede validar con Preview ni activar en producción sin gate de release.
+- Los webhooks REST de Wix llevan un JWT firmado. Si el receptor es externo, debe verificar firma, emisor, audiencia/instancia, antigüedad y protección contra replay antes de aceptar el evento. No pasar el payload a un trigger HTTP de Power Automate sin validar autenticidad. La viabilidad de validar JWT dentro de PA y el coste/licencia del trigger siguen BLOCKED hasta prueba/documentación del tenant.
 - Si solo está disponible polling, documentar la latencia objetivo real y el intervalo máximo que soporta el plan. No presentar polling periódico como near-real-time sin medición.
 - La notificación es una señal, no un payload autoritativo: PA vuelve a leer Wix por ID/cursor para evitar eventos incompletos o alterados.
 
@@ -223,7 +225,8 @@ Los siguientes son diseños, no flujos ya configurados.
 - Mínimo privilegio en biblioteca y carpeta; separación laboral/fiscal.
 - Conexiones de servicio con owner, ciclo de vida, MFA/Conditional Access conforme a tenant, rotación y runbook; nunca secretos en código o Excel.
 - Trigger con concurrencia controlada; un escritor por workbook.
-- Paginación completa, cursor/checkpoint durable, solapamiento temporal de lectura para cubrir retrasos, dedupe por clave estable.
+- Paginación completa mediante cursor cuando la API lo soporte; checkpoint durable, solapamiento temporal de lectura para cubrir retrasos y dedupe por clave estable. En Wix Data, la consulta inicial fija filter/sort y las siguientes páginas reutilizan el cursor; no reconstruir el cursor ni cambiar el filtro entre páginas.
+- Wix Data es eventualmente consistente: una lectura inmediata puede llegar a un mirror atrasado. Usar lectura consistente desde primary (`consistentRead: true`) cuando se necesita read-after-write; para barridos, mantener una ventana de solapamiento y reconciliación porque la lectura consistente es más costosa.
 - Retry exponencial solo para errores transitorios; no reintentar ciegamente errores 400/403/validación ni efectos fiscales/pagos.
 - Timeout después de escritura: buscar destino por clave y comparar hash antes de reintentar.
 - DLQ/cuarentena técnica con causa, IDs y traceId, no payload personal completo.
@@ -400,7 +403,11 @@ Corte normativo 22-12-2026. Revalidar antes de cada release; la guía no reempla
 - [BOE — Ley 31/1995 PRL](https://www.boe.es/buscar/act.php?id=BOE-A-1995-24292): documentación preventiva separada.
 
 ### Wix y Microsoft
-- [Wix — Data API](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/work-with-data/data-api/about-the-data-api): lectura/escritura, permisos, consistencia eventual; diseñar read-back con lectura consistente cuando el contrato lo requiera.
+- [Wix — Data API](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/work-with-data/data-api/about-the-data-api): lectura/escritura, permisos y consistencia eventual.
+- [Wix — cursor paging](https://dev.wix.com/docs/api-reference/business-solutions/cms/data-items/query-data-items): usar cursor para continuar una consulta estable.
+- [Wix — consistentRead](https://dev.wix.com/docs/api-reference/business-solutions/cms/eventual-consistency): leer desde la base primaria para read-after-write cuando el contrato lo exige.
+- [Wix — backend events](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/build-a-custom-backend/backend-events/about-backend-events): eventos del sitio se ejecutan en backend; los Velo handlers solo se activan en sitio publicado, no en Preview.
+- [Wix — eventos y webhooks](https://dev.wix.com/docs/overview/backend-services/events): eventos nativos y webhooks externos firmados.
 - [Wix — Web Modules](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/build-a-custom-backend/web-modules/about-web-modules): funciones backend expuestas mediante web methods y permisos restrictivos.
 - [Wix — backend](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/build-a-custom-backend/about-the-site-backend): backend para operaciones seguras, eventos y tareas.
 - [Microsoft — Excel Online (Business)](https://learn.microsoft.com/en-us/connectors/excelonlinebusiness/): límite 25 MB, locks y no soporte de escritura concurrente multi-cliente.
