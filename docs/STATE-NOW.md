@@ -1,3 +1,20 @@
+## Revalidación conectada de RawSourceOutbox — 2026-12-22
+
+Lecturas realizadas contra el sitio Wix Draft `Marian Madrid Peluquería y Estética` (site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`), sin mutaciones:
+
+- `GET /data/v2/collections/RawSourceOutbox`: HTTP 200; colección existente `RawSourceOutbox`, tipo `NATIVE`, revisión `19`, **35 campos**, última actualización declarada `2026-12-13T20:14:41.374Z`.
+- Permisos de colección declarados: `read/insert/update/remove=ADMIN`. El campo `serialized` es TEXT, requerido, cifrado e inmutable; `payload` es OBJECT requerido y no cifrado. El adaptador conserva el payload completo en `serialized` y coloca en `payload` solo un puntero/checksum.
+- `POST /wix-data/v2/items/search` con límite 1 y selección exclusiva de metadatos: HTTP 200, `total=0`, `count=0`. No se leyeron sobres serializados ni datos personales. No se insertó ni modificó ningún registro.
+- El inventario confirma que **no hay que crear una segunda colección ni modificar su esquema**. El contrato de 35 campos ya coincide con el adaptador y su política física; los tests offline `rawSourceOutbox.test.mjs` ejercitan la reserva y recibos con memoryStore, no el comportamiento Runtime de Wix.
+- El writer público `rawSourceWriter.js` sigue fijando `environment: "synthetic-qa"` y no inyecta el adaptador; `rawSourceWriterCore.js` exige `reserveEvent` y `markDelivered`. Los productores de dominio ya invocan el dispatcher, pero el camino ordinario termina en `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`.
+- La búsqueda completa de `src/backend/data.js` no encontró hooks `RawSourceOutbox_beforeInsert/Update/Remove`. El control visible está en `dataAccessPolicy.js` y en el DAL `dataAccess.js`; por tanto, la referencia previa a «autorizar el hook RawSourceOutbox» en la trazabilidad era imprecisa y se corrige para apuntar al control real.
+- No se conecta automáticamente el adaptador a los productores: el wrapper convierte cualquier evento recibido en `synthetic-qa`; conectarlo sin un canal aislado que solo acepte fixtures explícitas `PRUEBA` podría archivar payloads de negocio reales bajo una etiqueta sintética. La separación de QA es un control necesario, no una pausa burocrática.
+- La colección está vacía y disponible para la prueba sintética controlada; falta ejecutar en Wix Runtime el insert/read-back por ID determinista y la colisión concurrente. Graph/App-Only y SharePoint delivery permanecen separados y sin activar.
+
+**Resultado:** colección y esquema **VERIFICADOS**; cero filas **VERIFICADO**; writer predeterminado **NO CONECTADO**; inserción/read-back Wix Runtime **PENDIENTE**; Graph write/E2E **NO EJECUTADO**. RELEASE permanece **NO-GO**.
+
+---
+
 ## Corrección de evidencia conectada — 2026-12-22 12:11 UTC
 
 Esta nota complementa el addendum de las 12:10 sin borrar su evidencia ni mezclar dos sitios SharePoint distintos.
