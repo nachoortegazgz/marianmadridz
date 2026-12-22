@@ -6,6 +6,11 @@ import {
 const SAFE_ERROR_CODE = /^[A-Z][A-Z0-9_]{2,119}$/;
 
 const PUBLIC_ERROR_GUIDANCE = Object.freeze({
+    TPV_WIX_ROLE_LOOKUP_FAILED: Object.freeze({
+        userMessage: "Wix no ha podido verificar los roles de tu cuenta.",
+        remediation: ["Comprueba la sesión y vuelve a intentarlo. Si persiste, revisa la disponibilidad de Wix Members; el acceso permanece bloqueado por seguridad."],
+        retryable: true,
+    }),
     TPV_AUTHENTICATION_REQUIRED: Object.freeze({
         userMessage: "Inicia sesión con una cuenta Wix autorizada para acceder a la TPV.",
         remediation: ["Inicia sesión como miembro del sitio o colaborador Wix y vuelve a abrir la TPV."],
