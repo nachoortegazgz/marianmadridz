@@ -1,3 +1,47 @@
+# Estado consolidado — 2026-12-22 (corte verificado)
+
+**Main:** 08f10400eb97ab723bb98e960511ce885b8792bd (Branch API, lectura 2026-12-22).  
+**Release:** **NO-GO**.  
+**Sitio:** Wix Editor clásico / Velo, estado Draft en la última lectura documentada; no hay prueba Runtime/E2E para la capa externa.  
+**Arquitectura externa:** Wix SSOT → backend Wix + Microsoft Graph v1.0 → biblioteca SharePoint MarianMadrid_RegistroFiscal; Power Automate observador/alertas/conciliación auxiliar únicamente. No segunda RAW/Outbox. Excel es derivado reconstruible.  
+**Fuentes rectoras:** [Arquitectura técnica](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md), [registro campo→Excel](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json), [backlog atómico pendiente](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md).
+
+## Evidencia consolidada
+
+- Inventario CMS: snapshot 2026-12-17, 45 colecciones (16 NATIVE, 29 WIX_APP), 1.230 campos; no es un nuevo snapshot live del tenant.
+- 0 columnas legales Excel aprobadas.
+- Linaje estático siete colecciones críticas: 481 campos; 357 con referencias literales, 124 sin coincidencia en los módulos inspeccionados; 749 campos restantes no inspeccionados. Las 9.758 referencias son coincidencias textuales, no prueba semántica/Runtime.
+- 18 módulos críticos fueron comparados entre baseline 767b736e43161a931ddb619535dbdb2c8bcd4080 y main 08f10400eb97ab723bb98e960511ce885b8792bd; byte-idénticos. El alcance se limita a esos archivos.
+- El legado RAW/outbox, callsites y cron continúan en main. RawSourceOutbox no se ha borrado.
+- No se ha implementado/probado Graph app-only, generación XLSX en Runtime, upload/read-back SharePoint, PA tenant actual ni E2E.
+
+## PRs abiertas / checks
+
+Todas abiertas y Draft al corte; ninguna integrada. Consultar el backlog para HEADs y checks exactos.
+
+- #1513 linaje de siete dominios: Documentation + Backend offline SUCCESS.
+- #1514 roadmap atómico: checks del SHA actual no consolidados en esta lectura.
+- #1515 índice/contexto: Documentation + Backend offline SUCCESS.
+- #1516 reconciliación de planes: Documentation + Backend offline SUCCESS.
+- #1517 archivo de arquitectura RAW/PA: Documentation + Backend offline SUCCESS.
+- #1518 runbooks: Documentation + Backend offline SUCCESS.
+- #1519 archivo de especificaciones PA RAW: Documentation + Backend offline SUCCESS.
+- #1520 restricciones Wix events/npm: Documentation + Backend offline SUCCESS.
+- #1521 registro canónico 1.230 campos: Backend offline SUCCESS; Documentation no observado para SHA actual.
+- #1522 retirada sidecar ventas TPV: Backend offline SUCCESS en SHA actual.
+- #1523 retirada sidecar Z: Backend offline FAILURE por dos contratos heredados que exigen MARIAN_CASH y la forma antigua persistTpvSessionClose. No debilitar tests; investigar la semántica de negocio y actualizar las pruebas con equivalentes válidos.
+
+Los resultados SUCCESS son exclusivamente de los workflows y SHA citados. No equivalen a Runtime, tenant, E2E ni release.
+
+## Restricciones legales/operativas
+
+- No se ha confirmado el régimen censal real (IAE, IRPF, IVA, SII, opciones especiales); requiere documentación censal/gestoría.
+- SIF/Veri*Factu permanece bloqueado; no se activa remisión AEAT.
+- Convenio laboral y obligaciones concretas deben ser confirmados con asesoría.
+- No pagos reales, notificaciones, automatizaciones productivas, jobs, ACL, secretos, publicación ni eliminación de datos sin autorización explícita.
+
+---
+
 # STATE-NOW — estado operativo
 
 **Corte de reconciliación documental:** 2026-12-22  
