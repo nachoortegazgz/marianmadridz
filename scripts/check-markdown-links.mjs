@@ -121,7 +121,7 @@ for (const file of files) {
   const lines = content.split(/\r?\n/);
   lines.forEach((lineText, index) => {
     const line = index + 1;
-    const markdown = /!?\\[[^\]]*\\]\((<[^>]+>|(?:\\.|[^()\s]|\([^)]*\))*)(?:\s+["'][^"']*["'])?\)/g;
+    const markdown = /!?\[[^\]]*\]\((<[^>]+>|(?:\\.|[^()\s]|\([^)]*\))*)(?:\s+["'][^"']*["'])?\)/g;
     for (const match of lineText.matchAll(markdown)) inspectTarget(source, match[1], line);
     const html = /(?:href|src)=["']([^"']+)["']/gi;
     for (const match of lineText.matchAll(html)) inspectTarget(source, match[1], line);
