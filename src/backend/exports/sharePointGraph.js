@@ -1,6 +1,7 @@
 import wixFetch from "wix-fetch";
 // secretAccess centralizes wix-secrets-backend.v2 + wix-auth/elevate access.
 import { getSecretValue } from "backend/secretAccess";
+import { hashSHA256 } from "backend/securityEngine";
 import { serializeQuarterlyRegistryContent } from "backend/exports/exportContract";
 import { SECRETS } from "backend/mmSecrets";
 import { fetchGraphWithRetry } from "backend/exports/sharePointGraphRetry";
