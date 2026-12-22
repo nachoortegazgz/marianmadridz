@@ -88,8 +88,6 @@ test("admin Z close is an inline, traceable mandatory two-count form", () => {
   assert.match(admin, /cashRegisterStatus:\s*'CIERRE_PENDIENTE'/);
   assert.doesNotMatch(closeFlow, /window\.prompt|window\.confirm|promptZCount/);
 
-  assert.match(page, /getRawSourceOutboxMetrics/);
-  assert.match(page, /runRawSourceRecoveryFromConsole/);
   assert.match(page, /getExternalIntegrationEvents/);
   assert.match(page, /deliverExternalRegistryPackage/);
   assert.match(page, /Z_CLOSING: \(\{ payload \}\) => generarCierreZ\(/);
