@@ -1,3 +1,7 @@
+> **Addendum de arquitectura — 2026-12-22:** esta matriz conserva evidencia estática del código y pruebas del corte 2026-12-21, pero su sección histórica M365/RAW no es el diseño objetivo vigente. La arquitectura actual es [Wix → Microsoft 365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y el [registro de 1.230 campos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json). No crear ni conectar RawSourceOutbox como segundo circuito; usar las colecciones fuente y diseñar el uso de RegistroIntegracion como manifest técnico bajo contrato revisado. Wix backend + Graph es el writer externo único; Power Automate solo observación, alertas y conciliación. El código todavía conserva el legado RAW y no existe E2E writer. Las evidencias de las secciones posteriores se interpretan como snapshot del SHA/fecha indicados, no como aprobación del diseño nuevo. RELEASE NO-GO.
+
+---
+
 # Trazabilidad de requisitos, contratos, código y evidencia
 
 **Corte de auditoría:** 2026-12-21.  
