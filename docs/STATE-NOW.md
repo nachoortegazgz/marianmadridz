@@ -1,5 +1,17 @@
 # STATE-NOW — estado operativo
 
+## Addenda documental vigente — PR #1512 (2026-12-22)
+
+- Esta addenda se aplica solo a la rama `docs/wix-cms-sharepoint-compliance-map-2026-12-22`; no modifica `main`. PR [#1512](https://github.com/nachoortegazgz/marianmadridz/pull/1512) continúa abierta, Draft y sin merge. Base funcional declarada: `767b736e43161a931ddb619535dbdb2c8bcd4080`.
+- El registro `WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json` está en schemaVersion **1.4.0**. Inventario: 45 colecciones/1.230 campos. Se añadieron referencias estáticas por campo para siete colecciones críticas: 481 campos examinados, 357 con referencias literales y 124 sin referencia en los módulos inspeccionados; son ayudas de navegación, no pruebas AST ni de Runtime.
+- Dominios examinados: `TransaccionesTPV` (27), `CajaActual` (87), `MovimientosCaja` (118), `HistoricoCierresZ` (67), `LibroAsientosContablesDetalle` (104), `RegistrosHorariosStaff` (48), `CitasF2` (30). El documento `WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md` describe productores, consumidores, referencias por línea, limitaciones y pendientes.
+- Correcciones de verdad del modelo: Z v3 se escribe en `MovimientosCaja` y proyecta `CajaActual`; `HistoricoCierresZ` es legado consultado, sin writer activo encontrado. `accountingLedger.appendAccountingEntry` tiene primitive writer pero no caller de negocio localizado. `RegistrosHorariosStaff` mantiene writer deshabilitado y no genera jornada diaria completa. `CitasF2` es proyección, Bookings V2 es autoridad. RAW/outbox conserva callsites heredados con dispatch best-effort no durable; retirada sigue pendiente de PR técnica.
+- SharePoint: se sustituyó `SHAREPOINT-REAL-ARCHITECTURE.md` por referencia de ocho raíces físicas verificadas y árbol objetivo, y se archivó el snapshot previo. Los runbooks RAW/QA/PA antiguos están marcados como retirados/no ejecutar, sin borrar evidencia histórica.
+- CI de SHA `1b3d8e1c9e88c1faa502780517244b08c41450f8`: Documentation quality y Backend offline quality gates se encuentran **in_progress** en la última lectura; no declarar PASS hasta completar. Los runs previos sobre `1e3136d5e8f8971ae2718bbcf6243a48030e3b7f` no validan este SHA.
+- No se ejecutó código funcional, tests locales, Runtime Wix, Graph write/read-back, PA tenant ni E2E. No se modificaron CMS, datos, ACL, secretos, flujos, jobs ni publicación. RELEASE NO-GO.
+
+## Fin de addenda documental vigente
+
 **Corte de reconciliación documental:** 2026-12-22  
 **Repo:** `nachoortegazgz/marianmadridz` · **rama:** `main`  
 **HEAD devuelto por GitHub API refs/heads/main (relectura 2026-12-22):** `767b736e43161a931ddb619535dbdb2c8bcd4080`. El contenido de este documento conserva una afirmación previa de `e61125eb...` tras PR #1506; la ref efectiva y esa afirmación documental discrepan. Hasta resolver la discrepancia, no presentar e611 como HEAD actual.  
