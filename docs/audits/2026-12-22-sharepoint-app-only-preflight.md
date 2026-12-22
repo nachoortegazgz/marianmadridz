@@ -25,20 +25,20 @@ The repository project configuration identifies Wix Site ID `188bed94-177c-4bc9-
 
 In the Dashboard for the site whose ID is `188bed94-177c-4bc9-a9f0-35080d874f3e`, verify these existing secret names. Do not create, rename, delete, or rotate secrets as part of this PR:
 
-- `MM_GRAPH_TENANT_ID`
-- `MM_GRAPH_CLIENT_ID`
-- `MM_GRAPH_CLIENT_SECRET`
-- `MM_GRAPH_SITE_ID`
-- `MM_GRAPH_DRIVE_ID`
+- `MM_M365_TENANT_ID`
+- `MM_M365_CLIENT_ID`
+- `MM_M365_CLIENT_SECRET`
+- `MM_M365_SITE_ID`
+- `MM_M365_DRIVE_ID`
 
 Set the tenant and client IDs to the Entra tenant/application IDs; set the site and drive values to the canonical target. Never paste secret values into chat, source code, logs, or a WebMethod response. The existing `MM_GRAPH_*` names remain the canonical source of truth; this PR does not rename or migrate secrets.
 
 ### 2. Entra ID and SharePoint site grant
 
-1. Use the app registration identified by `MM_GRAPH_CLIENT_ID` in the tenant identified by `MM_GRAPH_TENANT_ID`.
+1. Use the app registration identified by `MM_M365_CLIENT_ID` in the tenant identified by `MM_M365_TENANT_ID`.
 2. Add Microsoft Graph **Application** permission `Sites.Selected`; grant tenant admin consent.
 3. Separately grant that application the **Read** role on the single SharePoint site `/sites/MarianMadridCumplimiento`. Tenant consent to `Sites.Selected` alone is not the site-specific grant.
-4. Verify that the existing client secret is present in Wix Secrets Manager as `MM_GRAPH_CLIENT_SECRET`. Do not rotate or replace it without explicit owner authorization.
+4. Verify that the existing client secret is present in Wix Secrets Manager as `MM_M365_CLIENT_SECRET`. Do not rotate or replace it without explicit owner authorization.
 5. Do not grant `Sites.Read.All` or `Sites.FullControl.All` as a workaround. This preflight only needs site-specific read access. Any later delivery feature that writes files must be separately reviewed and granted the minimum write role only after its own approval.
 
 ### 3. Wix Preview
