@@ -148,7 +148,7 @@ Suite: `src/backend/tests/frontend.editor-preflight.contract.test.mjs`, registra
 
 ### 7.3 Puertas de entrada a Preview
 
-1. Confirmar Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado Draft y destino Preview. El CMS propio opera en LIVE: solo se permiten anotaciones sintéticas en una colección QA dedicada, con esquema aprobado, marcador `PRUEBA`, sin PII y limpieza por `testRunId`. No escribir en Wix App collections, agenda F1/F2 ni ledgers TPV/fiscales como parte de una anotación.
+1. Confirmar Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado Draft y destino Preview. El CMS propio opera en LIVE: solo se permiten anotaciones sintéticas en una colección QA dedicada, con esquema aprobado, marcador `QA-AAAAMMDD-XXXXXXX` y `recordNature=SYNTHETIC_TEST`, sin PII y limpieza por `testRunId`. No escribir en Wix App collections, agenda F1/F2 ni ledgers TPV/fiscales como parte de una anotación.
 2. Confirmar el SHA exacto sincronizado en Wix Editor mediante read-back humano; GitHub `main` no acredita sincronización Velo.
 3. Ejecutar el runner existente solo en `read-only`, con `WIX_TPV_TARGET=preview`, URL Preview exacta y storage state QA privado disponible. No mostrar ni copiar secretos.
 4. Mantener `wix-published-site-runtime.yml` exclusivamente read-only; E3.0 no cambia sus permisos, comandos ni modo.
