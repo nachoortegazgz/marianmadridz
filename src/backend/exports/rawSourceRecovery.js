@@ -74,6 +74,8 @@ export async function recoverPendingRawSourceEvents({
     const failures = [];
     let attempted = 0;
     let delivered = 0;
+    // One cache is shared only within this bounded recovery batch.
+    const transportContext = { folderCache: new Map() };
     for (const record of records) {
         if (!record || record.recordType !== "RAW_SOURCE_EVENT" ||
             record.status !== "PENDING" || record.environment !== "synthetic-qa" ||
@@ -147,7 +149,7 @@ export async function recoverPendingRawSourceEvents({
                 contentChecksum: record.contentChecksum,
                 eventId: record.eventId,
                 environment: record.environment,
-            });
+            }, transportContext);
             if (!receipt?.itemId || receipt.readBackVerified !== true) {
                 throw Object.assign(new Error("RAW_RECOVERY_DELIVERY_UNVERIFIED"), {
                     code: "RAW_RECOVERY_DELIVERY_UNVERIFIED",
