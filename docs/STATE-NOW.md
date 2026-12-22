@@ -3,8 +3,8 @@
 **HEAD main verificado:** `966f2e3264bf17bc304be336e47ef350da63dac5`.
 
 - #1540 UBL 2.1 R1–R5 + XSD offline, #1546 retirada RAW ventas, #1547 retirada RAW cierre Z, #1549 consistencia/pagos y #1553 widgets están **MERGED**.
-- #1548 integró el gate pre-cutover, diseño CMS Test/Live, diseño de consolidación Graph y el informe de triage; #1552 integró el inventario Pages/Stores.
-- #1530: máquina diaria de fichaje, cálculo neto con CET/CEST y neutralización CSV están en main; push CI sobre `081c9785` PASS (195 suites, 1.627 tests; CLOCK-10 y CLOCK-12 PASS).
+- #1534 integró el gate pre-cutover, diseño CMS Test/Live, diseño de consolidación Graph y el informe de triage; #1532 integró guardas de consentimiento/consistencia. #1548 consolidó STATE-NOW/AI-CONTEXT; #1552 integró Pages/Stores; #1556 consolidó README/INDEX y retiró la checklist PA obsoleta.
+- #1530 está cerrada sin merge; no atribuirle cambios a main. `clockingPolicy.js` ya existía en main y #1542 corrigió su guard CSV; las pruebas CLOCK-10/CLOCK-12 pasan en CI de la corrección. La validación no certifica el runtime laboral completo.
 - Orden real de integración TPV: #1522/#1546 → #1526/#1553 → #1523/#1547 → #1525/#1549. #1553 era independiente y se integró antes de cierre Z y consistencia; no hay conflicto de archivos.
 - #1529 se sustituyó por #1552. La ruta `.t7n5u.js` y la página de cookies `.a4j7m.js` son observaciones confirmadas por el operador en Wix Test Site; el export Git conserva `.gn7mx.js` y no contiene `.a4j7m.js`. No se renombra ni inventa código hasta sincronizar el export.
 - `widgetBridge.js` conserva la ruta de privacidad verificada `/politica-privacidad-texto`; no se cambió a una ruta no verificada.
@@ -27,17 +27,20 @@ Informe completo: [PR-CONSOLIDATION-2026-12-22](audits/PR-CONSOLIDATION-2026-12-
 ### PRs fusionadas en el corte
 - #1552 inventario Pages/Stores — `beefbfc0d472ce84b1195ec7ae11d32d56939351`.
 - #1551 roadmap cierre MVP — `053b6e1c61a1bd8ee320ec67b3c43d39b2b7ad57`.
-- #1548 consolidación STATE-NOW/arquitectura Wix-first — `d1753ca17565be1333ac575d1aec056728616aeb`.
+- #1532 guardas de consentimiento/consistencia — `4be6defa11a2238537182fba373e4f3c9ca0295b`.
+- #1534 gate pre-cutover, aislamiento CMS Test/Live, diseño Graph y triage — `75304f02ec4059f8e8ea0f1fcc4f9d4969cfb2a4`.
+- #1548 consolidación STATE-NOW/AI-CONTEXT — `d1753ca17565be1333ac575d1aec056728616aeb`.
 - #1546 retirada sidecar RAW de ventas TPV — `b6eb116b58ec0da95a4918628ad6be3abcb5b7aa`.
 - #1540 UBL 2.1 / CreditNote R1–R5 con XSD offline — `edbd18bdf9502f76634d264e39640fe1260b55bb`.
 - #1550 linaje estático de siete dominios — `cbf18f1829906f2e72d61e270d5b1c2643e2f616`.
 - #1554 figura MERGED en GitHub con diff final 0 archivos; no añade cambio funcional neto.
+- #1556 índice Wix-first, checklist supersedida y backlog documental — `2252799a715efb2d401a95cf817e9e3a98a7bbda`.
 
 ### PRs integradas en el corte final
 - #1540 UBL 2.1 R1–R5 + XSD offline.
 - #1546 RAW ventas; #1547 RAW cierre Z; #1549 consistencia/pagos; #1553 widgets.
-- #1548 gate pre-cutover, CMS Test/Live, diseño Graph y triage; #1552 Pages/Stores.
-- PRs antiguas sustituidas: #1522, #1523, #1525, #1526, #1529, #1530, #1531 y #1533 cerradas o reemplazadas; consultar PR-CONSOLIDATION para la trazabilidad.
+- #1534 gate pre-cutover/CMS Test-Live/Graph; #1532 guardas de consentimiento/consistencia; #1548 estado documental; #1552 Pages/Stores; #1556 índice Wix-first.
+- PRs antiguas sustituidas: #1522, #1523, #1525, #1526, #1529, #1530, #1531 y #1533 cerradas sin merge o sustituidas; consultar PR-CONSOLIDATION para la trazabilidad.
 
 ## Arquitectura externa y límites
 
