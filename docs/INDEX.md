@@ -37,6 +37,8 @@
 
 ## Integraciones y arquitectura
 
+- [UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN](architecture/UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md) — plan rector consolidado AEAT/PGC/laboral/SIF/VERI*FACTU/QR y Wix→SharePoint para MARIAN MADRID en Zaragoza (corte 2026-12-22).
+
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - [WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22](architecture/WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22.md) — inventario live de 45 colecciones, recuentos y diseño AEAT/PGC/Excel; no acredita E2E.
 - [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — orígenes, contratos RAW, outbox, rutas y brechas.
