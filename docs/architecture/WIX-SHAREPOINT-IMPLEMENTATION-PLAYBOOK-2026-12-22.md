@@ -159,6 +159,9 @@ El nombre de carpeta no debe ser la clave única; usar ID Wix + tipo de document
 ### 4.2 Libros Excel
 
 - Un workbook por obligación/libro y ejercicio fiscal, según plantilla oficial AEAT vigente; las hojas y columnas se copian desde los diseños de registro oficiales vigentes, no se inventan.
+- AEAT especificación 2025–2026 V.18.02.2026: IVA en un único XLSX con hojas EXPEDIDAS, RECIBIDAS y BIENES-INVERSIÓN si aplica; IRPF en un único XLSX con INGRESOS, GASTOS y BIENES-INVERSIÓN si aplica; opción unificada con EXPEDIDAS_INGRESOS y RECIBIDAS_GASTOS. Los nombres deben coincidir exactamente.
+- Pre303/Renta WEB: XLSX de importación ≤4 MB y libros acumulados desde 1 de enero hasta fin del periodo, sin fraccionar el libro por trimestre. Los paquetes trimestrales para gestoría pueden llevar resúmenes, pero el libro oficial sigue acumulado. El nombre de exportación concatena ejercicio, NIF, tipo C/D/T y nombre/razón social en el orden de AEAT; el NIF solo en exportación restringida y sin logs.
+- Contrastar cada ejercicio el diseño XLSX vigente y usar el validador de libros de AEAT cuando proceda.
 - Separar libros de ventas/ingresos, compras/gastos y bienes de inversión cuando el régimen IRPF confirmado los exija; separar IVA expedidas/recibidas/bienes inversión según régimen y obligación.
 - Paquete trimestral para gestoría es una exportación/versionado del libro anual, no una segunda fuente.
 - Libro laboral separado y ACL restringida; no compartir con gestoría fiscal salvo necesidad contractual.
@@ -380,6 +383,8 @@ Corte normativo 22-12-2026. Revalidar antes de cada release; la guía no reempla
 - [AEAT — libro IVA bienes de inversión](https://sede.agenciatributaria.gob.es/Sede/iva/facturacion-registro/libros-registro-iva/libro-registro-bienes-inversion.html).
 - [BOE — RD 1619/2012 obligaciones de facturación](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696): arts. 6–7 contenido, 14 duplicados y 15 rectificativas.
 - [BOE — Ley 37/1992 IVA, art. 164](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740): obligaciones de facturación, registros y declaraciones.
+- [AEAT — formato electrónico de libros IVA/IRPF V.18.02.2026](https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/IVA/Fact_registro/Libros_registro/Formato_Electronico_Comun_Libros_Registro_IVA_IRPF.pdf)
+- [AEAT — obligaciones formales IRPF y diseños XLSX actualizados 01-01-2026](https://sede.agenciatributaria.gob.es/Sede/irpf/Obligaciones.html)
 - [AEAT — ampliación de plazo de adaptación SIF](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html) y [BOE — RDL 43/2026](https://www.boe.es/eli/es/rdl/2026/11/24/43): plazo usuario informado por AEAT antes del 06-10-2028; revalidar el calendario y ámbito aplicable.
 - [BOE — RD 1007/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840) y [Orden HAC/1177/2024](https://www.boe.es/buscar/doc.php?id=BOE-A-2024-22138): requisitos SIF y especificaciones técnicas.
 
