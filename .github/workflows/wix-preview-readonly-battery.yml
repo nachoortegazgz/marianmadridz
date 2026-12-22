@@ -91,7 +91,7 @@ jobs:
             https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/*) ;;
             *) echo "PREVIEW_RUNTIME_BLOCKED: TPV must use the canonical Wix Editor external_preview host and document route." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
           esac
-          if [ -z "\${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then
+          if [ -z "${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then
             echo "PREVIEW_RUNTIME_BLOCKED: configure repository Environment secret WIX_TPV_STORAGE_STATE_JSON." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
