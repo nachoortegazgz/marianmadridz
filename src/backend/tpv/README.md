@@ -4,6 +4,8 @@
 **Estado de código:** Cierre Z por medios, segundo conteo, fondo heredado, pagos parciales secuenciales y recuperación de auditoría integrados.  
 **Release:** **NO-GO** hasta completar Preview/Runtime E2E, read-back de CMS/Orders, conciliación y validación fiscal.
 
+**Auditoría focalizada 2026-12-22:** [TPV y criterios de E2E seguro](../../../docs/audits/2026-12-22-tpv-e2e-safe-audit.md). Distingue CI, código, tenant y Runtime; documenta el bloqueo P0 de roles, concurrencia y las condiciones para simulacros seguros.
+
 ## 1. Integraciones fusionadas
 
 - PR [#969](https://github.com/nachoortegazgz/marianmadridz/pull/969): recuperación de auditoría y justificantes de pagos parciales. Merge `891d006340ce90e6a62ac6606a48c9d23022cac0`.
