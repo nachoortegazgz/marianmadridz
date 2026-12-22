@@ -16,7 +16,9 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - **[AI-HISTORY](docs/AI-HISTORY.md):** diario cronológico acumulativo; no es estado vigente.
 - **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, lenguaje didáctico, evidencia y mantenimiento.
 - [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
-- [Pausa técnica RAW Wix–M365](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md): estado consolidado, colección CMS provisionada, invariantes y checklist exacta de reanudación.
+- [Arquitectura técnica vigente Wix → Microsoft 365](docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md): contrato rector del stack, CMS, flujos, Graph, Excel, SharePoint, Power Automate, seguridad y fases.
+- [Registro campo→Excel de las 45 colecciones](docs/architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json): 1.230 campos inventariados; destinos candidatos, no aprobaciones legales.
+- [Pausa técnica RAW Wix–M365](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md): evidencia histórica del circuito anterior; no es guía de reanudación.
 - [Directrices maestras](docs/PROJECT-DIRECTIVES.md): reglas de intervención y entrega.
 - [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
 
@@ -29,7 +31,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - [Release readiness](docs/RELEASE-READINESS.md).
 - [Plan de cierre por hitos](docs/SEVEN-MILESTONE-CLOSEOUT-PLAN.md).
 - [Checklist operativa](docs/DEPLOYMENT-PENDING-CHECKLIST.md).
-- [Arquitectura SharePoint](docs/architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- [Arquitectura técnica Wix → Microsoft 365](docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
 
 ## Código y pruebas
 
@@ -44,7 +46,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Estado
 
-**NO-GO comercial.** Consultar [STATE-NOW](docs/STATE-NOW.md) y, para el frente de integración RAW, la [pausa técnica consolidada](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md). CI offline SUCCESS no acredita Runtime autenticado, persistencia E2E, conciliación CMS, SharePoint write/read-back, aceptación fiscal ni hardware.
+**NO-GO comercial.** Consultar [STATE-NOW](docs/STATE-NOW.md). La arquitectura externa vigente es Wix-first: backend Wix + Microsoft Graph es el writer único; Power Automate queda limitado a observación, alertas y conciliación auxiliar. Los documentos RAW/Outbox y PA writer anteriores son históricos/supersedidos. CI offline SUCCESS no acredita Runtime autenticado, persistencia E2E, conciliación CMS, SharePoint write/read-back, aceptación fiscal ni hardware.
 
 ## Invariantes
 
