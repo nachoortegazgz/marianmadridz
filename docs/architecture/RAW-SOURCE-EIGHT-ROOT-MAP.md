@@ -2,7 +2,7 @@
 
 # Mapa físico de ocho raíces para custodia raw
 
-> **Estado vigente — 2026-12-18, base 6bf1a51c02f5b1d514218177544d2e7a7584455f.** `sharePointGraph.js::isAllowedRawFolderPath` valida directamente las diez rutas canónicas descritas en esta página. El router RAW no antepone una carpeta QA ni utiliza un árbol sintético. Las particiones `2026/12` existen y están vacías; las diez particiones `2027/01` quedan pendientes de aprovisionamiento y read-back. No inferir que el árbol mensual está completo por la existencia de las raíces.
+> **Snapshot histórico 2026-12-18 (no vigente).** Las diez rutas y particiones de esta página pertenecen al transporte RAW supersedido. No son las rutas de la biblioteca de cumplimiento objetivo ni autorizan aprovisionamiento/escritura. Consultar el contrato Wix–SharePoint y SHAREPOINT-REAL-ARCHITECTURE para las ocho raíces documentales actuales.
 
 | Grupo | Dominios | Ruta canónica |
 |---|---|---|
