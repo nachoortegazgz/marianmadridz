@@ -72,8 +72,13 @@ function validateEvidence(value) {
     return Object.fromEntries(entries.sort(([left], [right]) => left.localeCompare(right)));
 }
 
-function annotationId(testRunId, scenarioId) {
-    return "QA_" + testRunId.replace(/-/g, "") + "_" + scenarioId;
+function annotationId(testRunId, scenarioId, status) {
+    return "QA_" + testRunId.replace(/-/g, "") + "_" + scenarioId + "_" + status;
+}
+
+function stableEvidence(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left.localeCompare(right)));
 }
 
 function sameIdentity(existing, expected) {
@@ -83,7 +88,9 @@ function sameIdentity(existing, expected) {
         existing?.recordNature === RECORD_NATURE &&
         existing?.environment === ENVIRONMENT &&
         existing?.commitSha === expected.commitSha &&
-        JSON.stringify(existing?.evidenceJson || {}) === JSON.stringify(expected.evidenceJson || {});
+        existing?.schemaVersion === expected.schemaVersion &&
+        existing?.traceId === expected.traceId &&
+        JSON.stringify(stableEvidence(existing?.evidenceJson)) === JSON.stringify(expected.evidenceJson);
 }
 
 export const createQaE2eAnnotation = webMethod(
@@ -106,7 +113,7 @@ export const createQaE2eAnnotation = webMethod(
         await requireMarianManager(traceId);
 
         const expected = {
-            _id: annotationId(testRunId, scenarioId),
+            _id: annotationId(testRunId, scenarioId, status),
             testRunId,
             qaMarker,
             scenarioId,
@@ -122,7 +129,7 @@ export const createQaE2eAnnotation = webMethod(
 
         const existing = await getItem(COLLECTION, expected._id, CONSISTENCY.STRONG);
         if (existing) {
-            if (!sameIdentity(existing, expected) || existing.status !== status) {
+            if (!sameIdentity(existing, expected)) {
                 throw fail("QA_E2E_IDEMPOTENCY_CONFLICT");
             }
             return { status: "OK", idempotent: true, annotation: existing };
@@ -136,7 +143,7 @@ export const createQaE2eAnnotation = webMethod(
             return { status: "OK", idempotent: false, annotation };
         } catch (error) {
             const readback = await getItem(COLLECTION, expected._id, CONSISTENCY.STRONG);
-            if (readback && sameIdentity(readback, expected) && readback.status === status) {
+            if (readback && sameIdentity(readback, expected)) {
                 return { status: "OK", idempotent: true, annotation: readback };
             }
             throw error;
