@@ -1,6 +1,6 @@
 # Matriz de ejecución QA realista — Marian Madrid
 
-**Versión:** 2026-12-04  
+**Versión:** 2026-12-22  
 **Autoridad:** `docs/QA-TESTING-POLICY.md` y autorización expresa del propietario.  
 **Destino funcional único:** `https://www.marianmadrid.es` (sitio QA designado en el dominio público).  
 **Objetivo:** validar integralmente los flujos funcionales del único sitio QA accesible por dominio público, sin clientes reales ni actividad comercial, y sin construir una segunda lógica de negocio.
@@ -20,7 +20,7 @@
 | Trazabilidad | Crear `testRunId`, SHA completo, `traceId` inicial, identidad/rol, fixture y timestamp Europe/Madrid. | No iniciar escrituras si no puede atribuirse la ejecución. |
 | Concurrencia | Una sola batería escritora a la vez; locks e idempotencia activos. | No paralelizar sesiones de caja. |
 
-Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES`. La Norma de oro impide repetir un bloqueo: tras confirmación humana, continuar por alternativa compatible. No existe un gate `data_isolation_confirmed`; CMS Sandbox no es requisito para usar el sitio QA designado. El data plane LIVE/SANDBOX se registra como dato técnico, no como clasificación comercial.
+Los gates `confirm_writes=YES`, `qa_site_confirmed=YES` y `external_effects_guarded=YES` son controles técnicos del workflow, no sustituyen autorización expresa ni demuestran aislamiento de datos. Antes de cualquier escritura se debe verificar el destino, el estado real del interruptor CMS Sandbox y el alcance de las colecciones afectadas. Wix Apps (Bookings, Orders, Payments y otras colecciones administradas por Apps) permanecen en LIVE incluso desde Editor Preview; Test Site comparte CMS con Published. Una escritura que pueda alcanzar Wix Apps LIVE o cuyo aislamiento/efectos no estén demostrados queda bloqueada. Esta matriz no autoriza escrituras por sí sola; `QA_RECORD_MARKERS_ENABLED=false` permanece sin cambios. El data plane LIVE/SANDBOX se registra como dato técnico, no como clasificación comercial.
 
 ## 2. Matriz funcional
 
@@ -45,6 +45,7 @@ Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `exte
 | QA-070 | Fiscalidad | Validar cálculo y estructura local con emisor QA formalmente válido. | Identidad fiscal, IVA, series, importes y contrato de exportación. | No remitir a AEAT ni activar firma/QR fiscal productivo. Sin NIF QA válido, caso bloqueado explícitamente. |
 | QA-080 | Notificaciones | Confirmación/recordatorio/cancelación al cliente QA autorizado. | Destinatario efectivo y contenido tras auditar automatización concreta. | Si destinatario no verificable, no disparar el caso. No marketing ni terceros. |
 | QA-090 | Recuperación | Simular fallo parcial entre pedido, pago, CMS, ledger y proyección. | Estados PARTIAL/PENDING_RECOVERY, reintento idempotente, lock/fencing y conciliación. | No convertir error o timeout en éxito. |
+| QA-100 | M365 / SharePoint — preflight incremental F1-T5 | Ejecutar `runSharePointSyncDryRun` con dominios explícitos; validar lectura de fuentes Wix, paginación por `_updatedDate`, cálculo SHA-256 del payload y existencia de la carpeta mensual canónica mediante Graph GET. | Resumen por dominio coherente (`read`, `payloadsPreflighted`, `routesVerified`); cero escrituras Wix CMS/`ControlOperativo`, cero locks, uploads Graph, avance de cursores o alertas/notificaciones; ningún payload/PII en logs. | Runtime **NOT RUN**. El dry-run es read-only respecto a Wix y SharePoint tras PR #1599. No activar jobs/writers ni ejecutar el modo normal. No acredita SharePoint write/read-back, mapping aprobado ni aceptación fiscal. |
 
 ## 3. Orden recomendado de ejecución
 
@@ -58,6 +59,7 @@ Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `exte
 8. **Notificaciones:** solo después de comprobar destinatarios efectivos; nunca como paso implícito.
 9. **Fiscalidad:** validación local con identidad fiscal QA válida; sin envío productivo.
 10. **Cierre de sesión:** evidencia final, cero discrepancias y ninguna operación externa no autorizada.
+11. **Preflight M365 F1-T5:** ejecutar en Wix Runtime con identidad Admin/Marian Manager y dominios acotados; verificar rutas, resumen y cero escrituras Wix/SharePoint, uploads o cursores avanzados.
 
 ## 4. Reglas de marcado y evidencia
 
