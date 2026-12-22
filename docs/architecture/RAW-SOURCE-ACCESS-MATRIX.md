@@ -1,3 +1,5 @@
+> **ARCHIVO HISTÓRICO — NO IMPLEMENTAR.** La arquitectura RAW/outbox de este documento quedó supersedida el 2026-12-22 por el contrato Wix→SharePoint: Wix SSOT, backend Wix/Graph writer objetivo único y Power Automate solo observación/alertas/conciliación. Se conserva como evidencia de wiring/permisos anteriores hasta completar la retirada segura del código legacy.
+
 # Matriz de acceso y separación física — fuentes y derivados
 
 **Estado:** política objetivo; permisos efectivos deben probarse en el destino canónico.  
