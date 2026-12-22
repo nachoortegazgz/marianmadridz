@@ -16,7 +16,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - **[AI-HISTORY](docs/AI-HISTORY.md):** diario cronológico acumulativo; no es estado vigente.
 - **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, lenguaje didáctico, evidencia y mantenimiento.
 - [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
-- [Pausa técnica RAW Wix–M365](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md): estado consolidado, colección CMS provisionada, invariantes y checklist exacta de reanudación.
+- [Arquitectura externa Wix → M365](docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) · [Backlog atómico pendiente](docs/architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) · [Registro campo→Excel](docs/architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json). La pausa RAW de 2026-12-13 se conserva solo como evidencia histórica y no autoriza su reactivación.
 - [Directrices maestras](docs/PROJECT-DIRECTIVES.md): reglas de intervención y entrega.
 - [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
 
