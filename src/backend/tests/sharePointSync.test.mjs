@@ -113,5 +113,9 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
     assert.deepEqual(Object.keys(called).sort(), ["cursorPaging", "filter", "sort"]);
-    assert.equal(called.filter.updatedDate.$gte instanceof String, false);
+    assert.deepEqual(called.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
+    assert.equal(called.cursorPaging.limit, 25);
+    assert.equal(typeof called.filter.updatedDate.$gte, "string");
+    assert.equal(typeof called.filter.updatedDate.$lte, "string");
+    assert.equal(called.search, undefined);
 });
