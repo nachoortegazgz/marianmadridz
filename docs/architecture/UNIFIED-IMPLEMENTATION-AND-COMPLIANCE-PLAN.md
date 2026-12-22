@@ -290,6 +290,8 @@ Las referencias se deben volver a comprobar en cada release. Lista base:
 - Orden HAC/1177/2024 (especificaciones SIF, hash, firma, registros, QR).
 - RDL 43/2026, de 24-11-2026 (modifica plazo de adaptación de SIF; AEAT informa fecha límite 6-10-2028; introduce régimen voluntario anual de IVA desde 2027 para sujetos elegibles y cambios en pagos fraccionados IRPF).
 - RD 1619/2012 (Reglamento de facturación: factura completa/simplificada/rectificativa).
+- RD 238/2026 y Orden HAC/1028/2026 (factura electrónica B2B): la Orden se publicó 05-10-2026 y entró en vigor 06-10-2026; plazos de 12 meses (>8 M EUR de volumen de operaciones anterior: 06-10-2027) y 24 meses (resto: 06-10-2028), según ámbito/exclusiones y volumen confirmado.
+- La obligación B2B no convierte tickets B2C en factura electrónica estructurada; las facturas simplificadas del art. 4 RD 1619/2012 están excluidas salvo supuestos especiales. Usar EN16931/UBL; si plataforma privada, copia fiel UBL a solución pública cuando corresponda; conservar original, código único y estados/pagos.
 - Ley 37/1992 IVA y RD 1624/1992 (régimen y libros IVA).
 - Ley 35/2006 IRPF y RD 439/2007 (estimación directa/objetiva y libros).
 - Orden HAC vigente del método de estimación objetiva del ejercicio, si aplica.
@@ -303,6 +305,8 @@ Fuentes consultadas en este corte:
 - BOE, RD 1007/2023: https://www.boe.es/eli/es/rd/2023/12/05/1007
 - BOE, Orden HAC/1177/2024: https://www.boe.es/eli/es/o/2024/10/17/hac1177
 - BOE, RD 1619/2012: https://www.boe.es/eli/es/rd/2012/11/30/1619
+- BOE, RD 238/2026: https://www.boe.es/eli/es/rd/2026/03/25/238/con
+- BOE, Orden HAC/1028/2026: https://www.boe.es/eli/es/o/2026/10/02/hac1028/con
 - BOE, Código de Comercio: https://www.boe.es/buscar/act.php?id=BOE-A-1885-6627
 - BOE, Estatuto de los Trabajadores: https://www.boe.es/buscar/act.php?id=BOE-A-2015-11430
 - AEAT, ámbitos SIF y exclusiones: https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/cuestiones-generales-ambitos-aplicacion.html
