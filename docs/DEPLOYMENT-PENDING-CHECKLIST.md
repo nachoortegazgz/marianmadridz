@@ -1,3 +1,7 @@
+> **Supersedida como checklist operativa:** el cuerpo histórico de este documento refleja una arquitectura RAW/Outbox + Power Automate writer y configuraciones de diciembre anteriores. No ejecutar sus pasos marcados [x]/[ ] ni crear PA-01..PA-05. La autoridad actual es [STATE-NOW](STATE-NOW.md), [arquitectura Wix → M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y [backlog atómico](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md). Se conserva el cuerpo antiguo como evidencia histórica pendiente de archivado; no prueba el tenant actual ni autoriza cambios.
+
+---
+
 # Checklist de despliegue — Capa Externa Wix + M365
 
 **Corte:** 2026-12-18 · **Base:** `6bf1a51c02f5b1d514218177544d2e7a7584455f` · **Release:** **NO-GO**.  
