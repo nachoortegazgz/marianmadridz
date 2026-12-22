@@ -55,7 +55,7 @@ foreach ($year in $laborYears) {
     $AllowedRoots += "07_Laboral_RD8_2019/$year/Registros_Horarios_Mensuales"
 }
 
-# Sites.Selected requiere consentimiento administrativo, concesion explicita de acceso de la aplicacion al sitio y permisos del usuario delegado conectado. No concede acceso global.
+# Sites.Selected requiere consentimiento de la aplicacion en Entra (admin si la politica del tenant lo exige), concesion explicita de acceso al sitio y permisos del usuario delegado conectado. No concede acceso global.
 if ($AllowBroadSiteWriteScope) {
     $GraphScopes = @('Sites.ReadWrite.All')
 }
