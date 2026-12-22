@@ -27,7 +27,9 @@ test("C3 SharePoint delivery prevents overwrite and verifies downloaded bytes by
     assert.match(graphSource, /conflictBehavior=fail/);
     assert.match(graphSource, /\/drives\/.*\/root\?\$select=id/);
     assert.match(graphSource, /\/items\/.*\/content/);
-    assert.match(graphSource, /hashSHA256\(readback\)/);
+    assert.match(graphSource, /if \(await hash\(readback\) !== expectedChecksum\)/);
+    assert.match(graphSource, /hash: hashSHA256/);
+    assert.match(graphSource, /const hash = deps\.hashSHA256 \|\| hashSHA256/);
     assert.match(graphSource, /C3_GRAPH_READBACK_CHECKSUM_MISMATCH/);
     assert.match(graphSource, /map\(encodeURIComponent\)/);
 });
