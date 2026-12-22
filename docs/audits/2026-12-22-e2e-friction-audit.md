@@ -46,7 +46,7 @@ No se han retirado controles de seguridad. El propietario confirma que CMS Sandb
 - `RegistroIntegracion`: eventos técnicos append-only; sus hooks actuales aplican mantenimiento Draft y no es una colección genérica de snapshots.
 - Caja, TPV, fiscalidad, jornada y colecciones Wix Apps: ledgers o dominios operativos, no almacenes de anotaciones genéricas.
 
-**Acción:** no insertar un marcador genérico en esas colecciones ni eludir sus hooks. La opción de menor riesgo es una colección NATIVE dedicada `QAE2ESimulaciones` con permisos ADMIN, campos mínimos `scenarioId, traceId, status, testRunId, commitSha, createdAt, environment, recordNature, evidenceJson`, sin PII, sin consumidores operativos y con limpieza selectiva por `testRunId`. La colección no se ha creado; requiere aprobación separada de esquema.
+**Acción implementada en repositorio:** se definió el contrato de colección NATIVE dedicada en `docs/architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md`, con permisos objetivo ADMIN/PRIVILEGED, campos allowlisted, sin PII ni consumidores operativos y limpieza selectiva por `testRunId`. La revisión del contrato, provisión Wix y read-back efectivo siguen pendientes; la colección no se ha creado ni se ha escrito.
 
 **Criterio de aceptación:** inserción identificada `PRUEBA`/synthetic, read-back consistente, sin disparar workflows de negocio, y reset selectivo por testRunId. No tocar Wix Bookings, TPV ni ledgers fiscales.
 
@@ -104,7 +104,7 @@ Los siguientes controles no son redundantes ni se pueden resolver solo editando 
 - tests de contrato Runtime/TPV/Bookings y tests/unit/wix-preview-readonly-battery-url.test.mjs — regresiones de clasificación y guards; se comprueba que el workflow TPV no depende de `CLI_API_KEY` ni de `@wix/cli`.
 - docs/QA-TESTING-POLICY.md, docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md, docs/E2E-RESERVAS-MATRIZ.md y docs/INDEX.md — documentación operativa alineada.
 - tests/unit/wix-preview-readonly-battery-url.test.mjs y tests/unit/wix-booking-preview-route-discovery.test.mjs — regresiones del guard y detección de autenticación Wix.
-- tests/runtime/RUNTIME-TEST-PLAN.md — reconciliación de triggers, entornos LIVE, secuencia eficiente y límites de anotación.
+- tests/runtime/RUNTIME-TEST-PLAN.md — reconciliación de triggers, entornos LIVE, secuencia eficiente y límites de anotación.\n- docs/architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md — contrato de esquema y seguridad para anotaciones sintéticas en CMS LIVE; enlazado desde docs/INDEX.md.
 
 No se modificó lógica de negocio ni permisos, secretos, datos Wix/SharePoint, automatizaciones, jobs productivos, pagos, notificaciones ni AEAT. Se ajustaron únicamente guards, etiquetas y documentación de workflows de QA; ninguno se despachó ni se relajaron las confirmaciones de escritura.
 
