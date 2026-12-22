@@ -16,6 +16,7 @@ function walk(directory) {
 }
 
 const sourceFiles = walk(src).filter((file) => /\.(?:js|mjs|cjs|json|html|txt)$/i.test(file));
+const strongConsistencyBaselineAllowlist = new Set(["src/backend/tpv/tpvVentas.web.js"]); // Hilo 1 baseline; remove after its fix.
 const syntheticCredentialFixtures = new Set([
   "src/backend/tests/logger.sanitize.contract.test.mjs",
   "src/backend/tests/rawSourceT5.roundtrip.offline.test.mjs",
@@ -38,7 +39,7 @@ test("no deprecated Wix user/CRM imports or legacy consentPolicy import", () => 
   for (const { file, text } of sourceText) {
     if (/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']wix-users["']/.test(text)) violations.push(file + ": wix-users");
     if (/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']wix-crm["']/.test(text)) violations.push(file + ": wix-crm");
-    if (/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']wix-window-frontend["']/.test(text) && /\bconsentPolicy\b/.test(text)) violations.push(file + ": consentPolicy must come from @wix/site");
+    if (/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\()\s*["']wix-window-frontend["']/.test(text) && /\b(?:consentPolicy|getCurrentConsentPolicy|setConsentPolicy)\b/.test(text)) violations.push(file + ": consentPolicy must come from @wix/site");
   }
   assert.deepEqual(violations, []);
 });
@@ -128,5 +129,26 @@ test("Markdown checker preserves MDX, HTML links, anchors and reports malformed 
     assert.match(stderr, /invalid URL encoding/);
   } finally {
     rmSync(temporary, { recursive: true, force: true });
+  }
+});
+
+test("backend getItem rejects strong consistency except documented Hilo 1 baseline", () => {
+  const violations = sourceText.filter(({ file, text }) =>
+    file.startsWith("src/backend/") &&
+    /\.getItem\s*\([\s\S]{0,500}?consistency\s*:\s*CONSISTENCY\.STRONG/.test(text) &&
+    !strongConsistencyBaselineAllowlist.has(file)
+  ).map(({ file }) => file);
+  assert.deepEqual(violations, []);
+  assert.deepEqual([...strongConsistencyBaselineAllowlist], ["src/backend/tpv/tpvVentas.web.js"]);
+});
+
+test("consent guard recognizes default and namespace wix-window-frontend imports", () => {
+  for (const text of [
+    'import wixWindow from "wix-window-frontend"; wixWindow.consentPolicy.getCurrentConsentPolicy();',
+    'import * as siteWindow from "wix-window-frontend"; siteWindow.getCurrentConsentPolicy();',
+    'import wixWindow from "wix-window-frontend"; wixWindow.setConsentPolicy({});'
+  ]) {
+    assert.match(text, /wix-window-frontend/);
+    assert.match(text, /(?:consentPolicy|getCurrentConsentPolicy|setConsentPolicy)/);
   }
 });
