@@ -190,7 +190,7 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 
 ## Addendum de auditoría documental y correcciones — 2026-12-22
 
-- Auditoría comparativa de PR #1512 contra main: la cabecera STATE-NOW de main consultada identifica HEAD e61125eb6f082b9b10b098c30db9e475e16f084f. El snapshot inicial de PR no debe tomarse como estado vigente; revalidar base y diff antes de merge.
+- Auditoría de refs: la API GitHub para refs/heads/main y la base de PR #1512 devuelven 767b736e43161a931ddb619535dbdb2c8bcd4080. El contenido de STATE-NOW en main afirma e61125eb6f082b9b10b098c30db9e475e16f084f tras PR #1506. La contradicción entre ref efectiva y documento queda abierta; prevalece la ref API para el HEAD y no se debe afirmar e611 como HEAD actual hasta resolverla.
 - Corregido README: literal \\n entre enlaces sustituido por salto Markdown real.
 - Corregido WIX-CMS-SHAREPOINT-COMPLIANCE-MAP: dos párrafos que asignaban a Power Automate extracción/escritura se cambiaron a backend Wix/Graph; PA queda solo como observador/alertas/conciliación.
 - Añadido WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md: catálogo derivado de las 45 colecciones con tipo, revisión, número de campos, rol, política y destino candidato. El JSON field register sigue siendo fuente exacta de campos/tipos.
