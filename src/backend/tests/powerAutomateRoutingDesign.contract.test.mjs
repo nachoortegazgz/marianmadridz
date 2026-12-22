@@ -20,7 +20,7 @@ test("Power Automate RAW ingest/reconcile specifications are retired", async () 
 
 test("Power Automate is restricted to alerts and reconciliation, never source extraction or file writing", async () => {
   const architecture = await read("docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md");
-  const currentSection = architecture.slice(architecture.indexOf("### 4.7 Power Automate — límites estrictos"), architecture.indexOf("## 5. Seguridad, privacidad"));
+  const currentSection = architecture.slice(architecture.indexOf("### 4.7 Power Automate — límites estrictos"), architecture.indexOf("## 5. Biblioteca SharePoint y estructura de destino"));
   assert.match(currentSection, /no forma parte del camino de extracción ni de escritura/);
   assert.match(currentSection, /alertas internas/);
   assert.match(currentSection, /conciliación auxiliar/);
