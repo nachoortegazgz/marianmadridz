@@ -5,6 +5,7 @@ import { hashSHA256 } from "backend/securityEngine";
 import { serializeQuarterlyRegistryContent } from "backend/exports/exportContract";
 import { SECRETS } from "backend/mmSecrets";
 import { fetchGraphWithRetry } from "backend/exports/sharePointGraphRetry";
+import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
@@ -302,6 +303,151 @@ export async function uploadAndVerifySharePointPackage(artifact) {
     const readbackChecksum = await hashSHA256(readback);
     if (readbackChecksum !== expectedChecksum) throw fail("C3_GRAPH_READBACK_CHECKSUM_MISMATCH");
 
+    return {
+        itemId: String(item.id),
+        webUrl: typeof item.webUrl === "string" ? item.webUrl : null,
+        fileName,
+        contentChecksum: expectedChecksum,
+        responseStatus: alreadyExisted ? 200 : uploadResponse.status,
+        alreadyExisted,
+    };
+}
+
+/** Upload an immutable RAW artifact to its canonical, pre-provisioned monthly folder. */
+export async function uploadAndVerifyCanonicalArtifact(artifact, deps = {}) {
+    const sourceDomain = artifact?.sourceDomain;
+    const occurredAt = artifact?.occurredAt;
+    const timeZone = artifact?.timeZone;
+    const fileName = artifact?.fileName;
+    if (timeZone !== "Europe/Madrid") throw fail("C3_GRAPH_TIME_ZONE_INVALID");
+    if (typeof fileName !== "string" ||
+        !/^[A-Za-z0-9._-]{1,120}\.json$/.test(fileName) ||
+        fileName.includes("..") || /[/:]/.test(fileName)) {
+        throw fail("C3_GRAPH_FILE_NAME_INVALID");
+    }
+    if (artifact?.content === undefined || artifact?.content === null) {
+        throw fail("C3_GRAPH_CONTENT_INVALID");
+    }
+    const serialized = typeof artifact.content === "string"
+        ? artifact.content
+        : JSON.stringify(artifact.content);
+    if (typeof serialized !== "string" || !serialized.trim() ||
+        new TextEncoder().encode(serialized).length > 4 * 1024 * 1024) {
+        throw fail("C3_GRAPH_CONTENT_INVALID");
+    }
+
+    const folderPath = resolveRawSourceMonthPath({ sourceDomain, occurredAt, timeZone });
+    const readSecret = typeof deps.getSecretValue === "function" ? deps.getSecretValue : getSecretValue;
+    const readRequiredSecret = async (name) => {
+        try {
+            const value = await readSecret(name);
+            if (typeof value !== "string" || !value.trim()) throw new Error("missing");
+            return name === SECRETS.GRAPH_SITE_ID || name === SECRETS.GRAPH_DRIVE_ID
+                ? value.trim()
+                : value;
+        } catch (_) {
+            throw fail("C3_GRAPH_CONFIGURATION_UNAVAILABLE");
+        }
+    };
+    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
+        readRequiredSecret(SECRETS.GRAPH_TENANT_ID),
+        readRequiredSecret(SECRETS.GRAPH_CLIENT_ID),
+        readRequiredSecret(SECRETS.GRAPH_CLIENT_SECRET),
+        readRequiredSecret(SECRETS.GRAPH_SITE_ID),
+        readRequiredSecret(SECRETS.GRAPH_DRIVE_ID),
+    ]);
+    assertCanonicalSharePointTarget(siteId, driveId, "C3_GRAPH_NONCANONICAL_TARGET");
+
+    const hash = deps.hashSHA256 || hashSHA256;
+    const expectedChecksum = await hash(serialized);
+    if (artifact.expectedChecksum !== undefined && artifact.expectedChecksum !== expectedChecksum) {
+        throw fail("C3_GRAPH_ARTIFACT_CHECKSUM_MISMATCH");
+    }
+    const fetchFn = deps.fetchFn || wixFetch.fetch;
+    const token = await acquireSharePointAppToken(
+        { tenantId, clientId, clientSecret },
+        {
+            fetchFn,
+            unavailableCode: "C3_GRAPH_AUTH_UNAVAILABLE",
+            failedCode: "C3_GRAPH_AUTH_FAILED",
+        }
+    );
+    const request = async (url, options = {}, errorCode = "C3_GRAPH_REQUEST_FAILED") => {
+        let response;
+        try {
+            response = await fetchFn(url, {
+                ...options,
+                headers: {
+                    Authorization: "Bearer " + token,
+                    Accept: "application/json",
+                    ...(options.headers || {}),
+                },
+            });
+        } catch (_) {
+            throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+        }
+        let body = {};
+        try {
+            const text = await response.text();
+            body = text ? JSON.parse(text) : {};
+        } catch (_) {
+            body = {};
+        }
+        if (!response.ok) throw fail(errorCode);
+        return { response, body };
+    };
+
+    const folderRequest = (url, _accessToken, options, errorCode) => request(url, options, errorCode);
+    await resolveExistingFolder(driveId, folderPath, token, folderRequest);
+    const relativePath = folderPath + "/" + fileName;
+    const encodedPath = encodePath(relativePath);
+    const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodedPath;
+    const uploadUrl = itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail";
+    let item;
+    let alreadyExisted = false;
+    let uploadResponse;
+    try {
+        uploadResponse = await fetchFn(uploadUrl, {
+            method: "PUT",
+            headers: {
+                Authorization: "Bearer " + token,
+                "Content-Type": "application/json; charset=utf-8",
+                Accept: "application/json",
+            },
+            body: serialized,
+        });
+        if (uploadResponse.status === 409 || uploadResponse.status === 412) {
+            alreadyExisted = true;
+        } else {
+            const text = await uploadResponse.text();
+            item = text ? JSON.parse(text) : {};
+            if (!uploadResponse.ok) throw fail("C3_GRAPH_UPLOAD_FAILED");
+        }
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+    }
+    if (alreadyExisted) {
+        const existing = await request(itemUrl, { method: "GET" }, "C3_GRAPH_EXISTING_ITEM_READ_FAILED");
+        item = existing.body;
+    }
+    if (!item?.id) throw fail("C3_GRAPH_ITEM_ID_MISSING");
+
+    let readback;
+    try {
+        const response = await fetchFn(
+            GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/items/" + encodeURIComponent(item.id) + "/content",
+            { method: "GET", headers: { Authorization: "Bearer " + token, Accept: "application/json" } }
+        );
+        if (!response.ok) throw fail("C3_GRAPH_READBACK_FAILED");
+        readback = await response.text();
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("C3_GRAPH_READBACK_FAILED");
+    }
+    if (await hash(readback) !== expectedChecksum) {
+        throw fail("C3_GRAPH_READBACK_CHECKSUM_MISMATCH");
+    }
     return {
         itemId: String(item.id),
         webUrl: typeof item.webUrl === "string" ? item.webUrl : null,

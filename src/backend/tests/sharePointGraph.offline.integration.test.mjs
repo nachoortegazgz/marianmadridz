@@ -7,6 +7,7 @@ const {
     uploadAndVerifySharePointPackage,
     getSharePointConfigurationStatus,
     isCanonicalSharePointTarget,
+    uploadAndVerifyCanonicalArtifact,
 } = await import("../exports/sharePointGraph.js");
 
 const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
@@ -211,3 +212,126 @@ test("C3 synthetic transport does not require the removed QA delivery secret", a
     assert.equal(result.itemId, "file-qa");
     assert.ok(calls.length > 0);
 });
+
+function canonicalArtifact(sourceDomain, content = { atomic: true }) {
+    return {
+        sourceDomain,
+        occurredAt: "2026-12-22T10:15:00+01:00",
+        timeZone: "Europe/Madrid",
+        fileName: sourceDomain + "__source-1__v1.json",
+        content,
+    };
+}
+
+function canonicalDeps({ domain = "bookings", conflict = false, readbackOverride = null, siteId = CANONICAL_SITE_ID } = {}) {
+    const roots = {
+        bookings: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/2026/12",
+        cash: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/2026/12",
+        labor: "07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales/12",
+    };
+    const segments = roots[domain].split("/");
+    const folders = new Map([["root-raw", ""]]);
+    let folderSequence = 0;
+    const calls = [];
+    const files = new Map();
+    const secrets = {
+        MM_GRAPH_TENANT_ID: "tenant-offline",
+        MM_GRAPH_CLIENT_ID: "client-offline",
+        MM_GRAPH_CLIENT_SECRET: "offline-secret",
+        MM_GRAPH_SITE_ID: siteId,
+        MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
+    };
+    const fetchFn = async (input, init = {}) => {
+        const url = new URL(typeof input === "string" ? input : input.url);
+        const method = String(init.method || "GET").toUpperCase();
+        calls.push({ method, path: url.pathname, search: url.search });
+        if (url.hostname === "login.microsoftonline.com") {
+            return response(200, { access_token: "offline-token", expires_in: 3600 });
+        }
+        const prefix = "/v1.0/drives/" + encodeURIComponent(CANONICAL_DRIVE_ID);
+        if (url.pathname === prefix + "/root" && method === "GET") return response(200, { id: "root-raw" });
+        if (url.pathname.startsWith(prefix + "/items/") && url.pathname.endsWith("/children") && method === "GET") {
+            const parentId = decodeURIComponent(url.pathname.slice((prefix + "/items/").length, -"/children".length));
+            const parentPath = folders.get(parentId);
+            if (parentPath === undefined) return response(404, {});
+            const nextIndex = parentPath ? parentPath.split("/").length : 0;
+            const nextSegment = segments[nextIndex];
+            if (!nextSegment) return response(200, { value: [] });
+            const childPath = parentPath ? parentPath + "/" + nextSegment : nextSegment;
+            let childId = [...folders.entries()].find((entry) => entry[1] === childPath)?.[0];
+            if (!childId) {
+                childId = "raw-folder-" + (++folderSequence);
+                folders.set(childId, childPath);
+            }
+            return response(200, { value: [{ id: childId, name: nextSegment, folder: {} }] });
+        }
+        if (url.pathname.includes("/root:/") && url.pathname.endsWith(":/content") && method === "PUT") {
+            assert.match(url.search, /%40microsoft\.graph\.conflictBehavior=fail/);
+            const path = decodeURIComponent(url.pathname.split("/root:/")[1].slice(0, -":/content".length));
+            if (files.has(path) || conflict) return response(409, {});
+            files.set(path, String(init.body));
+            return response(201, { id: "raw-file-1", webUrl: "https://example.test/raw-file-1" });
+        }
+        if (url.pathname.includes("/root:/") && method === "GET") return response(200, { id: "raw-file-1" });
+        if (url.pathname.endsWith("/items/raw-file-1/content") && method === "GET") {
+            const value = readbackOverride === null ? [...files.values()][0] : readbackOverride;
+            return response(200, null, value);
+        }
+        throw new Error("UNEXPECTED_CANONICAL_GRAPH_CALL:" + method + " " + url.pathname);
+    };
+    return {
+        calls,
+        deps: {
+            getSecretValue: async (name) => secrets[name],
+            fetchFn,
+        },
+    };
+}
+
+test("canonical RAW artifacts upload and verify monthly paths for bookings, cash and labor", async () => {
+    for (const domain of ["bookings", "cash", "labor"]) {
+        const mock = canonicalDeps({ domain });
+        const result = await uploadAndVerifyCanonicalArtifact(canonicalArtifact(domain), mock.deps);
+        assert.equal(result.alreadyExisted, false);
+        assert.equal(result.contentChecksum, createHash("sha256").update(JSON.stringify({ atomic: true }), "utf8").digest("hex"));
+        assert.ok(mock.calls.some((call) => call.method === "PUT" && call.search.includes("conflictBehavior=fail")));
+    }
+});
+
+test("canonical RAW upload treats 409 as idempotent only after matching SHA-256 read-back", async () => {
+    const artifact = canonicalArtifact("bookings");
+    const serialized = JSON.stringify(artifact.content);
+    const mock = canonicalDeps({ conflict: true });
+    const result = await uploadAndVerifyCanonicalArtifact(artifact, {
+        ...mock.deps,
+        fetchFn: async (input, init = {}) => {
+            const url = new URL(typeof input === "string" ? input : input.url);
+            if (url.hostname === "graph.microsoft.com" && init.method === "PUT") return response(409, {});
+            if (url.pathname.endsWith("/items/raw-file-1/content")) return response(200, null, serialized);
+            if (url.pathname.includes("/root:/") && init.method === "GET") return response(200, { id: "raw-file-1" });
+            return mock.deps.fetchFn(input, init);
+        },
+    });
+    assert.equal(result.alreadyExisted, true);
+    assert.equal(result.contentChecksum, createHash("sha256").update(serialized, "utf8").digest("hex"));
+});
+
+test("canonical RAW upload fails closed on checksum mismatch, invalid filename, oversized content and noncanonical target", async () => {
+    const artifact = canonicalArtifact("bookings");
+    const mismatch = canonicalDeps({ conflict: true, readbackOverride: "tampered" });
+    await assert.rejects(uploadAndVerifyCanonicalArtifact(artifact, mismatch.deps), {
+        code: "C3_GRAPH_READBACK_CHECKSUM_MISMATCH",
+    });
+    const invalid = canonicalDeps();
+    await assert.rejects(uploadAndVerifyCanonicalArtifact({ ...artifact, fileName: "../bad.json" }, invalid.deps), {
+        code: "C3_GRAPH_FILE_NAME_INVALID",
+    });
+    await assert.rejects(uploadAndVerifyCanonicalArtifact(canonicalArtifact("cash", "x".repeat(4 * 1024 * 1024 + 1)), invalid.deps), {
+        code: "C3_GRAPH_CONTENT_INVALID",
+    });
+    const noncanonical = canonicalDeps({ siteId: "other-site" });
+    await assert.rejects(uploadAndVerifyCanonicalArtifact(canonicalArtifact("labor"), noncanonical.deps), {
+        code: "C3_GRAPH_NONCANONICAL_TARGET",
+    });
+});
+
