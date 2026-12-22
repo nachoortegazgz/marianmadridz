@@ -74,7 +74,7 @@ test("TPV reads, catalog, audit and exports apply the distributed per-operator r
         ["../tpv/tpvMovimientos.web.js", "obtenerMovimientosCaja", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvExport.web.js", "exportarMovimientosCaja", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvExport.web.js", "exportarAuditoriaTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCierres.web.js", "obtenerResumenCaja", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCierres.web.js", "obtenerResumenCaja", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvCierres.web.js", "generarTicketX", "resolveTpvContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvCatalogo.web.js", "buscarClientesTPV", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvCatalogo.web.js", "obtenerServicios", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")'],
