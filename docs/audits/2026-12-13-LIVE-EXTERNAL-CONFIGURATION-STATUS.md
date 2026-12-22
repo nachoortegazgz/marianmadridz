@@ -1,3 +1,5 @@
+> **SNAPSHOT HISTÓRICO — 2026-12-13.** No acredita configuración/ACL/flows actuales. La arquitectura objetivo 2026-12-22 se describe en el contrato Wix→SharePoint; verificar nuevamente tenant, permisos, conexiones y flujos antes de implementar.
+
 # Estado live de configuración externa — 2026-12-13
 
 > **Rectificación de esquema posterior:** la revalidación Wix más reciente registrada en `docs/STATE-NOW.md` fija `RawSourceOutbox` en revisión 16, **31 campos**, no 35. Las cifras de 25 campos previos y 35 campos finales de esta captura pertenecen a una lectura anterior del mismo día y quedan supersedidas para describir el estado vigente. No se debe inferir que los diez campos añadidos entonces sigan todos presentes sin comparar el esquema físico actual campo a campo.
