@@ -31,17 +31,17 @@ Se consultó el total de registros por colección y hasta tres registros de mues
 | `AeatFiscalLedger` | 20 | 0 | Secuencia fiscal, identificadores, hashes, snapshot y XML; ledger fiscal derivado/técnico, no factura fuente. |
 | `AeatFiscalOutbox` | 29 | 0 | Estado/reintentos/respuestas de transporte AEAT; auditoría técnica. |
 | `CajaActual` | 87 | 0 | Estado/snapshot de caja, apertura, saldo, pagos, último movimiento, ticket y desglose; nunca sustituye al ledger de movimientos. |
-| `CitasF2` | 30 | 0 | Proyección de segunda fase de reserva, servicio/recurso/slot, estado y referencias; no es fuente Bookings V2. |
+| `CitasF2` | 30 | 0 | Proyección CMS reconciliable de reservas (filas de fase F1/F2), servicio/recurso/slot, estado y referencias; Bookings V2 nativo es la autoridad. |
 | `ComplementosCatalogo` | 17 | 36 | Catálogo auxiliar: SKU, precio, naturaleza, duración, IVA, régimen y cuenta contable sugerida. No acredita venta. |
 | `ConfigRegistroJornada` | 24 | 1 | Política/configuración de fichaje, zona horaria, eventos, descansos, retención y controles. No es registro horario. |
 | `ControlOperativo` | 34 | 1 | Idempotencia, locks, rate limits, trazas, estado de operación y payload técnico. No es un hecho económico. |
-| `HistoricoCierresZ` | 67 | 0 | Cierre Z, fechas, totales por medio de pago/IVA, secuencias, hashes y firmas; destino 03. |
-| `LibroAsientosContablesDetalle` | 104 | 0 | Proyección/ledger contable con transacción, factura, tercero, bases, impuestos, signo e importes; destino PGC/AEAT según estado validado. |
+| `HistoricoCierresZ` | 67 | 0 | Colección Z histórica heredada. No se encontró callsite activo de insert; `verifyNightlyZClosing` la lee. Z v3 se escribe en `MovimientosCaja` y proyecta `CajaActual`. |
+| `LibroAsientosContablesDetalle` | 104 | 0 | Writer `appendAccountingEntry` disponible sin caller de negocio localizado; líneas balanceadas y `desgloseDetallado` con accountCode/debitAmount/creditAmount/cashMovementId; sin mapping PGC aprobado. |
 | `MapaStaff` | 52 | 7 | Maestro de staff/terceros, roles, recursos e identidad fiscal. Las muestras contienen marcadores placeholder/no verificados; no tratarlas como identidades fiscales confirmadas. |
-| `MovimientosCaja` | 118 | 0 | Hechos de caja/fiscales: importe, medio, fecha, base/cuota, serie de factura, hashes, referencias a pedido/reserva/devolución y datos fiscales. Fuente primaria para conciliación de caja cuando esté poblada. |
-| `RawSourceOutbox` | 35 | 0 | Cola técnica heredada. No debe convertirse en segundo registro de negocio; retirada de código/colección requiere confirmar antes todos sus consumidores. |
+| `MovimientosCaja` | 118 | 0 | Ledger append-only con dos contratos: `tpvRepository.insertTpvEvent` para TPV v3 y `eventLog.registrarEventoEconomico` para hechos fiscales/económicos. Separar por recordSource/movementType; no asumir todos los campos en todos los eventos. |
+| `RawSourceOutbox` | 35 | 0 | Wiring RAW residual; el dispatch por defecto no inyecta adaptador atómico y falla de forma no bloqueante. Job de recuperación cada 2h aún declarado. No es captura fiable ni writer vigente. |
 | `RegistroIntegracion` | 21 | 0 | Metadatos de entrega, correlación, hash y reintentos; auditoría técnica, no ledger económico. |
-| `RegistrosHorariosStaff` | 48 | 0 | Fichajes, inicio/fin, pausas, jornada, ajustes, actor, hashes y trazas; destino laboral 07. |
+| `RegistrosHorariosStaff` | 48 | 0 | Writer de eventos firmado definido pero deshabilitado (`WRITES_ENABLED=false`, `ADJUSTMENTS_ENABLED=false`); no demuestra registro diario agregado ni exportación laboral. |
 | `ServiciosCatalogo` | 43 | 95 | Catálogo de servicios, SKU/precio/IVA, duración F1/F2/exposición, recursos y reglas de reserva. No es una reserva ni una venta. |
 | `TransaccionesTPV` | 27 | 0 | Sesión/operador, líneas, subtotal, impuestos, total, selecciones de pago, estado y conciliación; destino de trazabilidad TPV. |
 
@@ -95,9 +95,9 @@ Son colecciones administradas por Wix. No se debe cambiar su esquema ni tratarla
 - La matriz actual asigna principalmente `payload.<sourceField>` dentro de un envelope y una ruta de carpeta. **No es una matriz de Excel**: no identifica para cada dato el nombre exacto de libro, hoja, columna AEAT/PGC, transformación permitida, obligatoriedad legal, origen Wix y regla de privacidad.
 - Por tanto, el estado correcto es: **inventario físico completo; mapeo NATIVE a envelope completo; mapeo legal Wix→Excel/hoja/columna incompleto; WIX_APP→destino incompleto; transporte/Power Automate no acreditado**.
 
-### 3.2 Campos PGC que faltan en la fuente
+### 3.2 Writer contable, estructura anidada y mapping PGC pendiente
 
-`LibroAsientosContablesDetalle` dispone de `journalEntryId`, `accountingAmount`, `accountingSign`, fechas, importes, impuestos y referencias a documentos, pero el esquema inventariado no incluye una cuenta contable identificada por código/número, ni campos explícitos `debit` y `credit`. No es suficiente por sí solo para construir un Libro Diario PGC completo y trazable. `MovimientosCaja` tampoco contiene un código de cuenta contable por línea. No se debe inventar el código PGC a partir de `itemNature`, `cuentaContableIngreso` o `accountingSign` sin una regla contable aprobada y origen de datos explícito.
+`accountingLedger.js::appendAccountingEntry` genera líneas balanceadas y escribe `desgloseDetallado.accountCode`, `debitAmount`, `creditAmount` y `cashMovementId`. `validation.js::assertAccountingLedgerRecord` exige esos subcampos y valida la igualdad entre importe, debe/haber y signo. El inventario CMS plano solo registra `desgloseDetallado` como OBJECT, por lo que su subesquema debe documentarse aparte. La inspección estática no encontró caller de negocio del writer fuera de pruebas offline. No existe mapping automático aprobado de ventas/movimientos a cuentas PGC ni plan de cuentas confirmado. Por tanto, el writer disponible no demuestra un Libro Diario completo ni habilita asientos automáticos.
 
 ### 3.3 Fuentes documentales que no existen como colección Wix acreditada
 
@@ -181,7 +181,7 @@ Wix tiene colecciones de catálogo/stock y snapshots, pero no se ha acreditado u
 
 ### 5.5 Laboral
 
-`07_Laboral_RD8_2019` debe conservar un registro por trabajador y día con identidad laboral mínima, fecha, hora concreta de inicio y finalización, pausas/incidencias cuando proceda, ajustes, motivo, actor, timestamps y evidencia de integridad. Acceso restringido y sin exportar miembros/perfiles completos. `RegistrosHorariosStaff` tiene 48 campos pero 0 registros; `ConfigRegistroJornada` tiene 1 configuración y `MapaStaff` 7 entradas con placeholders en las muestras. No hay read-back de fichajes exportados.
+`07_Laboral_RD8_2019` debe conservar el registro diario exigible con identidad laboral mínima, fecha, hora concreta de inicio y finalización, pausas/incidencias cuando proceda, ajustes, motivo, actor, timestamps y evidencia de integridad. Acceso restringido y sin exportar perfiles completos. `RegistrosHorariosStaff` tiene 48 campos pero 0 registros en el corte inspeccionado; además, el writer `registrarFichajeCore` está deshabilitado (`WRITES_ENABLED=false`, `ADJUSTMENTS_ENABLED=false`). El writer define eventos con `recordedAt`/`clockEventType`, pero no asigna `clockInAt`, `clockOutAt`, pausas ni minutos trabajados. No hay prueba de jornada diaria completa ni read-back laboral.
 
 La obligación de registro diario y conservación de cuatro años está actualmente en el artículo 34.9 del Estatuto de los Trabajadores; el Real Decreto-ley 8/2019 fue la norma que introdujo la modificación, pero no debe citarse como si el propio RDL fuera hoy el precepto operativo autónomo.
 
@@ -286,12 +286,12 @@ Ruta canónica propuesta:
 
 Contenido mínimo del expediente (un mismo ID Wix de origen en todos los artefactos):
 1. `ticket-original.pdf` o el formato original que efectivamente emita el TPV. No reconstruirlo si no existe el original.
-2. `ticket-source.json`: registro fuente completo e íntegro de `TransaccionesTPV`, con ID, fecha/hora, estado, sesión, operador, líneas, cantidades, precios unitarios, descuentos si están habilitados, subtotal, bases, tipos/cuotas IVA, total, moneda, clave idempotente, pedido Wix relacionado y referencias de conciliación.
-3. `payments.json`: todos los pagos secuenciales/mixtos, medio (efectivo, tarjeta externa, Bizum, etc.), importes entregados/aplicados/cambio, referencias de pago externo, estado y movimientos de caja vinculados.
+2. `ticket-source.json`: copia fiel de todos los campos realmente persistidos en `TransaccionesTPV`, sin inventar campos ni reconstruir líneas. El esquema actual incluye `lineas` como ARRAY y totales/base/impuestos a nivel de transacción, pero el inventario no contiene el subesquema anidado de cada línea ni prueba que incluya SKU, descuentos, desglose de bases/cuotas o documento original. Enriquecimientos deben obtenerse de Orders/Order Transactions y catálogos Wix autoritativos, con referencias separadas y sin duplicar la venta.
+3. `payments.json`: solo transacciones y métodos de pago realmente confirmados por Orders/Order Transactions y el ledger TPV. `paymentSelection` en TransaccionesTPV no prueba por sí sola el cobro ni la disponibilidad de split tender. Cada pago debe enlazarse a su fuente nativa, importe, medio, estado y movimiento de caja si existe.
 4. `adjustments-refunds.json` cuando existan: anulaciones, rectificativas, devoluciones, reembolsos, vínculos al ticket original, motivos, importes, fechas y actor autorizado. Nunca sobrescribir el ticket original: registrar el evento posterior enlazado.
-5. `manifest.json`: `sourceCollection`, `sourceRecordId`, IDs de pedido/pago/movimientos, fecha de ocurrencia, versión del mapa, hashes de artefactos, hora de exportación, Flow Run ID y resultado del read-back.
+5. `manifest.json`: `sourceCollection`, `sourceRecordId`, IDs nativos enlazados, fecha de ocurrencia, versión del mapping, hashes, writerRunId/traceId, identificador de petición Graph y resultado/read-back. Power Automate no es writer ni debe ser requisito de Flow Run ID para una exportación Wix/Graph.
 
-La copia debe conservar la representación original de campos/arrays/objetos y los importes originales en céntimos/unidades menores; los campos adicionales AEAT se proyectan por separado y con regla documentada. Datos personales del cliente solo se incluyen cuando son exigibles o necesarios para el tipo de factura; no copiar perfiles completos de Members. Restringir acceso a gestoría y personal autorizado según el principio de mínimo privilegio.
+La copia debe conservar exactamente la representación fuente disponible en Wix; la pérdida o ausencia de campos en el registro origen no se puede reparar mediante una proyección. Los campos adicionales AEAT se proyectan por separado y con regla documentada. El ticket original solo se adjunta si el TPV realmente lo produce y se recupera sin reconstrucción; ese artefacto no está acreditado por la inspección estática. Datos personales del cliente solo se incluyen cuando son exigibles o necesarios para el tipo de factura; no copiar perfiles completos de Members. Restringir acceso a gestoría y personal autorizado según el principio de mínimo privilegio.
 
 El identificador de carpeta debe derivarse de serie+número cuando el ticket sea factura/factura simplificada y añadir el ID de venta Wix para evitar colisiones. Si el TPV no produce número/serie/documento original, el expediente queda marcado como incompleto y se abre incidencia; no fabricar numeración fiscal desde Power Automate.
 
