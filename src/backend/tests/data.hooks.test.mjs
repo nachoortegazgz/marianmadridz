@@ -242,7 +242,7 @@ test('HOOK-CAJA-00 blocks update when persisted CajaActual state cannot be read'
   wixDataMock._reset();
 });
 
-test('HOOK-CAJA-REMOVE-01 rejects CAJA_PRINCIPAL but permits an authorized Draft non-singleton row', async () => {
+test('HOOK-CAJA-REMOVE-01 rejects the principal singleton and unscoped siteOwner removal', async () => {
   wixDataMock._reset();
   wixDataMock._seed('CajaActual', [
     { _id: 'SINGLE_ITEM_ID', singletonKey: 'CAJA_PRINCIPAL' },
@@ -252,9 +252,9 @@ test('HOOK-CAJA-REMOVE-01 rejects CAJA_PRINCIPAL but permits an authorized Draft
     () => H.CajaActual_beforeRemove('SINGLE_ITEM_ID', { userRole: 'siteOwner' }),
     (error) => error?.code === 'CAJA_SINGLETON_DELETE_FORBIDDEN'
   );
-  assert.equal(
-    await H.CajaActual_beforeRemove('CAJA_SYNTHETIC_ROW', { userRole: 'siteOwner' }),
-    undefined
+  await assert.rejects(
+    () => H.CajaActual_beforeRemove('CAJA_SYNTHETIC_ROW', { userRole: 'siteOwner' }),
+    (error) => error?.code === 'CMS_DELETE_PROHIBITED'
   );
   wixDataMock._reset();
 });
