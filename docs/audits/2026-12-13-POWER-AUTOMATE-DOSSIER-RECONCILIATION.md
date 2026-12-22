@@ -1,3 +1,5 @@
+> **SUPERSEDIDO 2026-12-22 — SOLO EVIDENCIA HISTÓRICA.** Las propuestas PA-01…PA-05 descritas aquí no son el catálogo vigente. No importar ni ejecutar. El contrato Wix→SharePoint actual define PA-01…PA-04 solo para observación, alertas, conciliación y salud; Wix/Graph es writer objetivo único y el RAW/outbox heredado debe retirarse.
+
 > **AVISO DE SUPERSESIÓN — 2026-12-17:** este documento conserva hallazgos históricos de conciliación de contratos, pero las propuestas PA-01 de correo de proveedores, PA-04 de precreación de carpetas QA, PA-02B/Cierre Z, PA-03/C3 y PA-05/evidencia laboral NO son flujos vigentes de la capa externa RAW. No ejecutarlas ni asignarles los IDs PA-01..PA-05. El único catálogo implementable está en [el plan rector, sección 12](../architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). Esta nota no invalida los hallazgos técnicos históricos sobre contratos Wix/C3.
 
 ---
