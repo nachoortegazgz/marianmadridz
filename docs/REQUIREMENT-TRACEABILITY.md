@@ -2,7 +2,7 @@
 
 **Corte de auditoría:** 2026-12-21.  
 **Rama auditada:** `docs/reconcile-main-evidence-20261221`.  
-**Código funcional de referencia:** `main` en `70eaf572a201e3e935a381328b3a8003cb0c1db1` (la PR #1498 contiene cambios documentales; los archivos funcionales inspeccionados conservan su contenido de esa base).  
+**Código funcional inspeccionado en esta reconciliación:** archivos leídos mediante ref `main`, blobs comparados con commit `767b736e43161a931ddb619535dbdb2c8bcd4080`. El snapshot previo `70eaf572...` es histórico. La divergencia entre refs/heads/main y STATE-NOW se documenta y debe resolverse.  
 **Propósito:** evitar que un objetivo se considere implementado por existir una guía, un test estático o un componente aislado.
 
 **Leyenda:** `CODE` = verificado por inspección del SHA; `OFFLINE/CI` = test ejecutado en CI; `RUNTIME` = ejecución Wix autenticada; `TENANT` = configuración externa leída; `READ-BACK` = persistencia verificada desde el sistema propietario. La ausencia de evidencia se marca `NOT RUN` o `BLOCKED`, nunca PASS.
@@ -17,7 +17,7 @@
 | TPV / caja | [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [README TPV](../src/backend/tpv/README.md) | `tpvVentas.web.js`, `tpvCaja.web.js`, `tpvRepository.js`, `tpvCierres.web.js` | `tpv.session-open.readback.contract.test.mjs`, `tpv.physical-ledger.contract.test.mjs`, `tpv.caja-reconciliation.repository.test.mjs`, `tpv.caja-reconciliation.core.test.mjs`, suites Layer 1/2 | CI offline PASS; Preview Sandbox, concurrencia real y read-back Wix Runtime NOT RUN | **NOT ACCEPTED Runtime** |
 | M365 / RAW | [RAW event contracts](architecture/RAW-SOURCE-EVENT-CONTRACTS.md), [SharePoint architecture](architecture/SHAREPOINT-REAL-ARCHITECTURE.md) | `events.js`, `rawBookingLifecycle.js`, `rawSourceEcomProducers.js`, `booking/bookingSaga.js`, `tpvVentas.web.js`, `rawSourceWriter.js`, `rawSourceWriterCore.js`, `rawSourceOutbox.js`, `sharePointGraph.js` | `rawBookingLifecycle.capture.test.mjs`, `rawSourceTpvBooking.producers.contract.test.mjs`, `rawSourceCashLabor.producers.contract.test.mjs`, `rawSourceOutbox.test.mjs`, `rawSourceRecovery.e2e.offline.test.mjs`, `sharePointGraph.offline.integration.test.mjs` | CI offline PASS; default writer has no Outbox adapter; no Wix/Graph/SharePoint Runtime read-back | **BLOCKED: no end-to-end writer path** |
 
-**CI:** PR #1498 Documentation quality and Backend offline quality gates both SUCCESS on `242159430447cff4bb6d4c5c847b04bc7ef759d4`. This proves only the checks executed by those workflows. It does not prove Runtime, Wix Sandbox/Live isolation, tenant ACL, external delivery or legal acceptance.
+**CI histórico:** PR #1498 Documentation quality y Backend offline quality SUCCESS en `242159430447cff4bb6d4c5c847b04bc7ef759d4`. No acredita el HEAD actual ni la PR #1512. Consultar checks de #1512 y su SHA final; CI no demuestra Runtime, aislamiento Wix, ACL tenant, entrega externa ni aceptación legal.
 
 ## 2. CMS Draft — contrato real y discrepancias
 
