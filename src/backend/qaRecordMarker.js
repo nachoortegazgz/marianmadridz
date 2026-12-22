@@ -82,3 +82,15 @@ export function withPruebaPrefix(value, marker = "", fallback = "OPERACION") {
     if (result.length > MAX_CONCEPT_LENGTH) throw new Error("QA_RECORD_CONCEPT_TOO_LONG");
     return result;
 }
+
+
+/** Resolve explicit QA markers first; synthesize only when the feature gate is enabled. */
+export function resolveQaRecordMarker(recordMarker, { enabled = false, ...options } = {}) {
+    if (recordMarker !== undefined && recordMarker !== null) {
+        const candidate = String(recordMarker).trim().toUpperCase();
+        if (!isQaMarker(candidate)) throw new Error("QA_RECORD_MARKER_INVALID");
+        return ensureQaRecordMarker(candidate, options);
+    }
+    if (enabled !== true) return null;
+    return ensureQaRecordMarker("", options);
+}
