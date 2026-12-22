@@ -285,12 +285,17 @@ Estos flujos no transportan ni escriben registros originales. Los cuatro parten 
 - Reconciliación de origen/destino y detección de borrado/modificación manual.
 
 ### 9.3 TPV/caja
+
+**Cierre diario 23:30 Europe/Madrid:** el periodo de negocio es [D-1 23:30:00, D 23:30:00), inicio inclusivo y fin exclusivo. Persistir timestamps UTC y zone IANA; calcular el día local con Europe/Madrid para DST, nunca sumar 24h fijas. El job de Wix Scheduler usa UTC, requiere publicar y no admite frecuencia inferior a una hora. Si se implementa en Wix, definir dos ejecuciones diarias a 21:30 UTC y 22:30 UTC; ambas invocan el mismo guard que comprueba la hora local y solo la que coincide con 23:30 local prepara el cierre. La segunda ejecución que no coincide no hace nada. Esta propuesta requiere validar jobs.config en runtime y test de DST; no se ha implementado ni programado.
+
+A las 23:30 se congela la ventana y se calculan pendientes/conciliación; se alerta al operador para recuento físico. **No se ejecuta Z sin recuento real autorizado.** El usuario autorizado aporta `sessionId`, `idempotencyKey`, `countAttempt`, importes contados por medio y `cashWithdrawn` al único método Wix `tpvCierres.web.js`. Si el primer recuento difiere, exigir segundo recuento; si también difiere, motivo obligatorio. Si faltan ventas/pagos/devoluciones conciliados o recuento, estado `CIERRE_PENDIENTE`, sin fingir cierre. `HistoricoCierresZ` queda de solo lectura y solo se exporta tras read-back del Z persistido.
+
 - Venta en efectivo, tarjeta externa, Bizum y pagos mixtos secuenciales.
 - Rechazo/pendiente/captura externa sin repetir cargos.
 - Devolución parcial/total y documento rectificativo cuando corresponda.
 - Caja inicial de referencia 300 EUR, movimientos y segundo recuento.
 - X no cierra; Z solo mediante `tpvCierres.web.js`.
-- Venta en los límites exactos 23:30; DST primavera/otoño; operación tardía y reapertura controlada.
+- Venta en los límites exactos 23:30; DST primavera/otoño; operación tardía y reapertura controlada. Validar las dos ejecuciones UTC propuestas (21:30/22:30), el guard local y la idempotencia; el job nunca sustituye el recuento físico.
 - Conciliación de ventas/pagos/movimientos/caja/documentos.
 
 ### 9.4 Laboral y privacidad
