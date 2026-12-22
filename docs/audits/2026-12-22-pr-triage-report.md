@@ -59,6 +59,8 @@ Por tanto, el cierre de #1522/#1523 no equivale a retirar RAW. El siguiente PR d
 
 ## 5. Conclusión
 
-- El orden #1522 → #1523 → #1525 → #1526 es válido solo tras rebase y resolución de los dos conflictos indicados.
-- RAW de Bookings, E-commerce y Laboral permanece conectado; no existe todavía un PR de retirada Bookings entre #1522–#1526.
-- #1525 es consistencia/pagos/catálogo; #1526 es widgets. No atribuirles un alcance RAW que sus diffs no contienen.
+- Los PRs de TPV quedaron integrados: #1522/#1546, #1526/#1553, #1523/#1547 y #1525/#1549.
+- El orden real fue #1522 → #1526 → #1523 → #1525; #1526 no compartía archivos con las otras tres PRs.
+- RAW de Bookings, E-commerce y Laboral permanece conectado. No borrar los módulos compartidos mientras existan esos consumidores.
+- La retirada global requiere un PR separado, precedido por pruebas de ausencia de consumidores y CI offline.
+
