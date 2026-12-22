@@ -232,6 +232,77 @@ export async function verifyCanonicalRawSourceFolder({ sourceDomain, occurredAt,
     return { folderPath, folderId, readOnly: true };
 }
 
+
+/**
+ * Shared immutable Graph upload + read-back verifier. The callers retain control
+ * over authentication, conflict lookup, and SDK-specific upload response parsing.
+ */
+async function _putAndVerifyGraphFile({
+    fetchFn,
+    token,
+    itemUrl,
+    uploadUrl,
+    serialized,
+    expectedChecksum,
+    fileName,
+    hash,
+    readUploadItem,
+    readExistingItem,
+    buildReadbackUrl,
+}) {
+    let item;
+    let alreadyExisted = false;
+    let uploadResponse;
+    try {
+        uploadResponse = await fetchFn(uploadUrl, {
+            method: "PUT",
+            headers: {
+                Authorization: "Bearer " + token,
+                "Content-Type": "application/json; charset=utf-8",
+                Accept: "application/json",
+            },
+            body: serialized,
+        });
+        if (uploadResponse.status === 409 || uploadResponse.status === 412) {
+            alreadyExisted = true;
+        } else {
+            item = await readUploadItem(uploadResponse);
+        }
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
+    }
+
+    if (alreadyExisted) item = await readExistingItem();
+    if (!item?.id) throw fail("C3_GRAPH_ITEM_ID_MISSING");
+
+    let readback;
+    try {
+        const response = await fetchFn(buildReadbackUrl(item), {
+            method: "GET",
+            headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+        });
+        if (!response.ok) throw fail("C3_GRAPH_READBACK_FAILED");
+        readback = await response.text();
+    } catch (error) {
+        if (error?.code) throw error;
+        throw fail("C3_GRAPH_READBACK_FAILED");
+    }
+
+    if (await hash(readback) !== expectedChecksum) {
+        throw fail("C3_GRAPH_READBACK_CHECKSUM_MISMATCH");
+    }
+
+    return {
+        itemId: String(item.id),
+        webUrl: typeof item.webUrl === "string" ? item.webUrl : null,
+        fileName,
+        contentChecksum: expectedChecksum,
+        responseStatus: alreadyExisted ? 200 : uploadResponse.status,
+        alreadyExisted,
+    };
+}
+
 export async function uploadAndVerifySharePointPackage(artifact) {
     if (!artifact?.manifest || !artifact?.content) throw fail("C3_GRAPH_ARTIFACT_INVALID");
     if (artifact.manifest.dataClassification !== "SYNTHETIC_TEST") {
@@ -272,59 +343,28 @@ export async function uploadAndVerifySharePointPackage(artifact) {
     const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodedPath;
     const uploadUrl = itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail";
 
-    let item;
-    let alreadyExisted = false;
-    let uploadResponse;
-    try {
-        uploadResponse = await wixFetch.fetch(uploadUrl, {
-            method: "PUT",
-            headers: {
-                Authorization: "Bearer " + token,
-                "Content-Type": "application/json; charset=utf-8",
-                Accept: "application/json",
-            },
-            body: serialized,
-        });
-        if (uploadResponse.status === 409 || uploadResponse.status === 412) {
-            alreadyExisted = true;
-        } else {
-            item = await readJson(uploadResponse, "C3_GRAPH_UPLOAD_FAILED");
-        }
-    } catch (error) {
-        if (error?.code) throw error;
-        throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
-    }
-
-    if (alreadyExisted) {
-        const existing = await graphRequest(itemUrl, token, { method: "GET" }, "C3_GRAPH_EXISTING_ITEM_READ_FAILED");
-        item = existing.body;
-    }
-    if (!item?.id) throw fail("C3_GRAPH_ITEM_ID_MISSING");
-
-    let readback;
-    try {
-        const response = await wixFetch.fetch(
-            GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/items/" + encodeURIComponent(item.id) + "/content",
-            { method: "GET", headers: { Authorization: "Bearer " + token, Accept: "application/json" } }
-        );
-        if (!response.ok) throw fail("C3_GRAPH_READBACK_FAILED");
-        readback = await response.text();
-    } catch (error) {
-        if (error?.code) throw error;
-        throw fail("C3_GRAPH_READBACK_FAILED");
-    }
-
-    const readbackChecksum = await hashSHA256(readback);
-    if (readbackChecksum !== expectedChecksum) throw fail("C3_GRAPH_READBACK_CHECKSUM_MISMATCH");
-
-    return {
-        itemId: String(item.id),
-        webUrl: typeof item.webUrl === "string" ? item.webUrl : null,
+    return _putAndVerifyGraphFile({
+        fetchFn: (...args) => wixFetch.fetch(...args),
+        token,
+        itemUrl,
+        uploadUrl,
+        serialized,
+        expectedChecksum,
         fileName,
-        contentChecksum: expectedChecksum,
-        responseStatus: alreadyExisted ? 200 : uploadResponse.status,
-        alreadyExisted,
-    };
+        hash: hashSHA256,
+        readUploadItem: (response) => readJson(response, "C3_GRAPH_UPLOAD_FAILED"),
+        readExistingItem: async () => {
+            const existing = await graphRequest(
+                itemUrl,
+                token,
+                { method: "GET" },
+                "C3_GRAPH_EXISTING_ITEM_READ_FAILED"
+            );
+            return existing.body;
+        },
+        buildReadbackUrl: (item) => GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) +
+            "/items/" + encodeURIComponent(item.id) + "/content",
+    });
 }
 
 /** Upload an immutable RAW artifact to its canonical, pre-provisioned monthly folder. */
@@ -417,58 +457,27 @@ export async function uploadAndVerifyCanonicalArtifact(artifact, deps = {}) {
     const encodedPath = encodePath(relativePath);
     const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodedPath;
     const uploadUrl = itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail";
-    let item;
-    let alreadyExisted = false;
-    let uploadResponse;
-    try {
-        uploadResponse = await fetchFn(uploadUrl, {
-            method: "PUT",
-            headers: {
-                Authorization: "Bearer " + token,
-                "Content-Type": "application/json; charset=utf-8",
-                Accept: "application/json",
-            },
-            body: serialized,
-        });
-        if (uploadResponse.status === 409 || uploadResponse.status === 412) {
-            alreadyExisted = true;
-        } else {
-            const text = await uploadResponse.text();
-            item = text ? JSON.parse(text) : {};
-            if (!uploadResponse.ok) throw fail("C3_GRAPH_UPLOAD_FAILED");
-        }
-    } catch (error) {
-        if (error?.code) throw error;
-        throw fail("C3_GRAPH_DELIVERY_OUTCOME_UNCERTAIN");
-    }
-    if (alreadyExisted) {
-        const existing = await request(itemUrl, { method: "GET" }, "C3_GRAPH_EXISTING_ITEM_READ_FAILED");
-        item = existing.body;
-    }
-    if (!item?.id) throw fail("C3_GRAPH_ITEM_ID_MISSING");
-
-    let readback;
-    try {
-        const response = await fetchFn(
-            GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/items/" + encodeURIComponent(item.id) + "/content",
-            { method: "GET", headers: { Authorization: "Bearer " + token, Accept: "application/json" } }
-        );
-        if (!response.ok) throw fail("C3_GRAPH_READBACK_FAILED");
-        readback = await response.text();
-    } catch (error) {
-        if (error?.code) throw error;
-        throw fail("C3_GRAPH_READBACK_FAILED");
-    }
-    if (await hash(readback) !== expectedChecksum) {
-        throw fail("C3_GRAPH_READBACK_CHECKSUM_MISMATCH");
-    }
-    return {
-        itemId: String(item.id),
-        webUrl: typeof item.webUrl === "string" ? item.webUrl : null,
+    return _putAndVerifyGraphFile({
+        fetchFn,
+        token,
+        itemUrl,
+        uploadUrl,
+        serialized,
+        expectedChecksum,
         fileName,
-        contentChecksum: expectedChecksum,
-        responseStatus: alreadyExisted ? 200 : uploadResponse.status,
-        alreadyExisted,
-    };
+        hash,
+        readUploadItem: async (response) => {
+            const text = await response.text();
+            const item = text ? JSON.parse(text) : {};
+            if (!response.ok) throw fail("C3_GRAPH_UPLOAD_FAILED");
+            return item;
+        },
+        readExistingItem: async () => {
+            const existing = await request(itemUrl, { method: "GET" }, "C3_GRAPH_EXISTING_ITEM_READ_FAILED");
+            return existing.body;
+        },
+        buildReadbackUrl: (item) => GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) +
+            "/items/" + encodeURIComponent(item.id) + "/content",
+    });
 }
 
