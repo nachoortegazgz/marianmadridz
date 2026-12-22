@@ -11,6 +11,13 @@
 - PR #1622 documenta la evidencia de CI/offline y los bloqueos Runtime. Su revisión y checks deben verificarse en el SHA de su rama antes de integrar.
 - No se ha modificado `main` directamente.
 
+
+## Invariantes de arquitectura preservadas
+
+- **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220`. Es una referencia funcional histórica, no el HEAD actual ni evidencia de Runtime.
+- La topología canónica de caja utiliza la misma colección física `MovimientosCaja`. No hay dos colecciones físicas ni una caja unificada.
+- Release comercial permanece **NO-GO**.
+
 ## Evidencia de pruebas
 
 - **CI offline/mocks — PASS:** Backend offline quality gates, run [#51198505271](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51198505271), sobre el SHA de PR #1621 `f8de4b2b11de2d299a53e6dfa9707559e9721caa`. Layer 1: 57 suites / 738 tests; Layer 2: 43 suites / 379 tests; suite completa: 184 suites / 1.490 tests; 0 fallos. También terminaron SUCCESS los tests P0 modificados, verificadores SDK Wix Cart/Transactions/TPV y ESLint. Los recuentos de capas se solapan con la suite completa y no deben sumarse.
