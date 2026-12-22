@@ -493,7 +493,9 @@ test("TPV repository paginates reads and blocks cash closure while sales are pen
     assert.match(cancelBlock, /current\.paymentSelection\)\s*&& current\.paymentSelection\.length > 0/);
     assert.match(cancelBlock, /nativeOrder\.paymentStatus !== "NOT_PAID"/);
     assert.match(cancelBlock, /cancelTpvNativeOrder\(current\.orderId\)/);
-    assert.match(cancelBlock, /cancellationOperatorId: current\.cancellationOperatorId \|\| operator\.operatorId/);
+    assert.match(cancelBlock, /cancellationOperatorId: current\.cancellationOperatorId \|\| operatorId/);
+    assert.match(cancelBlock, /staffAccess\.identityType/);
+    assert.match(cancelBlock, /staffAccess\.subjectId/);
     assert.match(sales, /actorId: record\.cancellationOperatorId \|\| actorId/);
     assert.ok(cancelBlock.indexOf("persistSaleAuditEntries") < cancelBlock.indexOf('status: "CANCELADA"'));
     assert.ok(cancelBlock.indexOf("appendSaleCancellationAudit") < cancelBlock.indexOf('status: "CANCELADA"'));

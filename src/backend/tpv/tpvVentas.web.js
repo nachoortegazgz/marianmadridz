@@ -807,9 +807,9 @@ export async function registrarVentaCore(input = {}, deps = {}) {
         let customerContactId = null;
         let operatorResourceId = null;
         try {
-            const staffAccess = await requireTpvStaffCollaboratorAccess(traceId);
-            const operatorId = "WIX_" + staffAccess.identityType + ":" + staffAccess.subjectId;
-            await enforceTpvRateLimit(operatorId, traceId);
+            await requireTpvStaffCollaboratorAccess(traceId);
+            const operator = await getTpvIdentityContext(traceId);
+            await enforceTpvRateLimit(operator.operatorId, traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
@@ -1394,9 +1394,9 @@ export const cancelarVentaPendienteTPV = webMethod(
         let cancellationIntentPersisted = false;
         let requiresReconciliation = false;
         try {
-            await requireTpvStaffCollaboratorAccess(traceId);
-            const operator = await getTpvIdentityContext(traceId);
-            await enforceTpvRateLimit(operator.operatorId, traceId);
+            const staffAccess = await requireTpvStaffCollaboratorAccess(traceId);
+            const operatorId = "WIX_" + staffAccess.identityType + ":" + staffAccess.subjectId;
+            await enforceTpvRateLimit(operatorId, traceId);
             const saleId = String(input.saleId || "").trim();
             const sessionId = String(input.sessionId || "").trim();
             if (!UUID_V4.test(saleId)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
