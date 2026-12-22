@@ -2,7 +2,8 @@
 
 **Versión:** 1.0.0 · **Fecha:** 2026-12-22  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Baseline Git inspeccionada:** `main` · `ac389cb15e7cc0a46cbe0c64b2b02e9000f364eb`  
+**Baseline inicial:** `main` · `ac389cb15e7cc0a46cbe0c64b2b02e9000f364eb`  
+**Retirada RAW integrada:** PR #1584 · `main` · `27d3caf68f48d573fcf0e44f3162aeb931566ea4`  
 **Sitio Wix:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
 **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2  
 **Destino externo:** SharePoint `MarianMadrid_RegistroFiscal`  
@@ -38,7 +39,7 @@ No confundir inventario de esquema con persistencia de datos; referencia literal
 
 El propietario ha confirmado que RawSourceOutbox y sus flujos de captura/recovery/parity se eliminan; no se deben conectar ni reconstruir. En la baseline main 69706c32bcef8b8767fcd817d296b1b82101835a todavía estaban presentes el writer, los productores, el cron y los controles administrativos. La rama remove-rawsource-outbox-pipeline-20261222 retira esos módulos y callsites, manteniendo intactas las escrituras de negocio.
 
-La lectura live previa al borrado confirmó NATIVE, revisión 19, 35 campos y 0 registros. Después, DELETE devolvió HTTP 200 y el GET posterior HTTP 404 WDE0025; la ausencia CMS queda verificada. La retirada de código continúa en PR y debe integrarse/sincronizarse antes de permitir cualquier ejecución Runtime heredada.
+La lectura live previa al borrado confirmó NATIVE, revisión 19, 35 campos y 0 registros. Después, DELETE devolvió HTTP 200 y el GET posterior HTTP 404 WDE0025; la ausencia CMS queda verificada. La retirada de código se integró en main mediante PR #1584 (SHA 27d3caf68f48d573fcf0e44f3162aeb931566ea4); falta sincronizar y validar Wix Classic Runtime antes de permitir cualquier ejecución.
 
 El transporte Graph C3 (exportCore.js, integrationOutbox.js, sharePointGraph.js) es un flujo separado y no equivale al RAW Outbox; se conserva mientras permanezca bajo su contrato independiente.
 
@@ -145,7 +146,7 @@ La carga simple de Graph admite archivos hasta 250 MB; para mayores se requiere 
 | Entrega externa | backend exporter | `RegistroIntegracion` | Manifest/estado técnico; no duplica el hecho de negocio |
 | Ledger fiscal | writer AEAT bloqueado | `AeatFiscalLedger` | No habilitar ni exportar como fiscal productivo |
 | Entrega AEAT | writer fiscal bloqueado | `AeatFiscalOutbox` | No activar remisión |
-| RAW Outbox heredado | retirado del diseño; código en PR | `RawSourceOutbox` | No reintroducir; CMS eliminado, GET 404 WDE0025 |
+| RAW Outbox heredado | retirado del diseño y del código | `RawSourceOutbox` | No reintroducir; CMS eliminado, GET 404 WDE0025; PR #1584 integrada en main |
 
 ### 3.2 Inventario y límites
 
