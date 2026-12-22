@@ -1,0 +1,430 @@
+# Playbook detallado de implementación — Marian Madrid
+
+**Versión:** 1.0 · **Corte:** 22-12-2026 · **Estado:** diseño ejecutable; implementación por lotes pendiente.  
+**Plan rector:** [UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md](UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md)  
+**Registro campo a campo:** [WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json](WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json)  
+**Biblioteca:** `MarianMadrid_RegistroFiscal` · **Titular:** MARIAN MADRID · **Centro:** Zaragoza capital, Aragón, territorio común.
+
+> Este playbook no certifica cumplimiento ni declara configurados los flujos. Convierte el plan rector en una secuencia de ingeniería con dependencias, decisiones, contratos, controles, pruebas, entregables y gates. Todo dato no confirmado se mantiene como pendiente, no como default productivo.
+
+## 1. Decisión ejecutiva
+
+### 1.1 Arquitectura elegida
+
+**Wix-first, exportación asíncrona y materialización controlada en SharePoint/Excel.**
+
+1. El hecho de negocio se valida y persiste en el dominio Wix que lo gobierna.
+2. El documento original emitido por Wix/TPV/proveedor se conserva como artefacto fuente, sin reconstruirlo ni sustituirlo.
+3. La extracción externa lee datos ya persistidos mediante API/contrato autorizado; no crea una segunda colección de eventos de negocio.
+4. Power Automate coordina extracción, paginación, proyección explícita, entrega, reintentos, alertas y conciliación. No calcula ni corrige hechos económicos.
+5. SharePoint conserva documentos, JSON fuente, manifiestos y libros Excel de trabajo. Excel es una vista de cumplimiento/gestoría, no una base transaccional.
+6. La entrega solo pasa a COMPLETE tras verificar en destino la existencia, clave de origen, contenido/hash y lectura posterior.
+7. Si SharePoint o Power Automate fallan, la transacción Wix ya confirmada permanece válida y pendiente de exportación; no se pierde ni se revierte por caída documental.
+
+### 1.2 Alternativas comparadas
+
+| Alternativa | Descripción | Ventajas | Riesgos/defectos | Dictamen |
+|---|---|---|---|---|
+| A. Power Automate como escritor directo de Wix y SharePoint | Wix/PA se reparten la escritura de negocio; PA crea/actualiza transacciones o colecciones. | Menos código Wix inicial. | Dos autoridades, reglas duplicadas, escrituras parciales, permisos amplios, riesgo de reescribir importes/estados, mala recuperación. | **Descartada.** |
+| B. Wix backend empuja directamente cada transacción a SharePoint/Excel | Cada venta/operación llama Graph y escribe archivos/filas en línea. | Latencia baja y control desde Wix. | Acopla el éxito comercial a Microsoft; gestión de tokens/Graph en el camino crítico; bloqueo/contención de Excel; reintentos y throttling complican la operación. | **Descartada como camino principal.** Solo considerar para artefactos puntuales y no críticos tras diseño. |
+| C. Wix persiste primero; notificación ligera + extracción incremental por Power Automate; SharePoint/Excel con escritor único y reconciliación | El evento avisa que hay datos nuevos; PA consulta fuente Wix, guarda artefactos y actualiza libros en serie; un barrido incremental recupera eventos perdidos. | Mantiene SSOT; desacopla fallos; casi tiempo real cuando el canal de notificación/licencia lo permita; recuperación por consulta y conciliación. | Requiere API/trigger y licencias verificadas; Excel tiene límites y exige serialización. | **Elegida.** Es la menor complejidad que mantiene integridad y recuperabilidad. |
+
+La alternativa C es híbrida solo en transporte, no en autoridad: no introduce una segunda colección Wix ni un segundo ledger de negocio. El checkpoint técnico del flujo puede residir en estado de ejecución o metadatos de integración; nunca contiene una copia paralela de la transacción como autoridad.
+
+### 1.3 Restricción de latencia y licencia
+
+No se declara “casi tiempo real” hasta probar un mecanismo soportado en el tenant:
+- Opción preferida: evento/webhook Wix hacia un trigger de Power Automate cuya licencia y autenticación estén verificadas.
+- Alternativa: extracción programada/polling con intervalo compatible con conectores y licencia efectivamente disponibles.
+- No asumir que HTTP, custom connector, conector Wix de terceros o Graph están incluidos en Power Automate Free/Standard. Verificar clasificación Premium, plan, DLP, environment, connection reference, owner y límites antes de elegir.
+- Si solo está disponible polling, documentar la latencia objetivo real y el intervalo máximo que soporta el plan. No presentar polling periódico como near-real-time sin medición.
+- La notificación es una señal, no un payload autoritativo: PA vuelve a leer Wix por ID/cursor para evitar eventos incompletos o alterados.
+
+## 2. Contratos y sistemas de autoridad
+
+| Dato/hecho | Fuente que manda | Lectura externa permitida | Prohibición |
+|---|---|---|---|
+| Reserva, disponibilidad, servicio, fase F1/F2 | Wix Bookings V2 + saga/código propio para la fase auxiliar | Estado, IDs, recurso, intervalos y pagos mínimos para conciliación | SharePoint/PA no crea, mueve ni cancela reservas. F2 no se expone a reserva del cliente. |
+| Pedido ecommerce | Wix Stores/eCommerce API, una sola fuente canónica por pedido | Pedido, líneas, moneda, estado y referencias necesarias | No sumar duplicados de Stores y eCommerce. |
+| Venta TPV | `TransaccionesTPV` y writer TPV canónico | Venta confirmada, líneas, totales, impuestos y referencias | No inferir factura emitida desde pedido o movimiento de caja. |
+| Pago | Wix Payments/PSP y movimientos TPV/caja autorizados | Estado, medio, importe, referencia tokenizada y conciliación | No guardar PAN/CVV, credenciales ni datos de tarjeta. No reintentar capturas. |
+| Movimiento de caja | `MovimientosCaja` | Evento inmutable y referencias | No derivar movimiento de saldo snapshot. |
+| Cierre Z | `tpvCierres.web.js` y `HistoricoCierresZ` | Cierre final, snapshot, recuentos, conciliación y hash | PA no calcula, firma, genera ni corrige Z. |
+| Libro fiscal/contable | Registros fuente validados y libros configurados por régimen | Proyección de campos aprobados | No inferir cuenta, cuota, fecha fiscal ni deducibilidad. |
+| Jornada | `RegistrosHorariosStaff` y política aprobada | Fichajes y ajustes autorizados | No exportar datos de clientes ni perfiles completos del empleado. |
+| Inventario | Fuente de movimientos que se identifique; Wix Stores actual solo ofrece snapshots/catálogo | Snapshot identificado como snapshot | No tratar stock actual como historial de entradas/salidas o coste. |
+| Documento recibido | Factura original del proveedor / canal de recepción aprobado | Documento y metadatos verificados | No fabricar factura recibida desde OCR o un apunte manual sin revisión. |
+| Entrega técnica | `RegistroIntegracion` / estado técnico autorizado o checkpoint SharePoint | Correlación, intento, estado y hash | Nunca convertir metadatos de entrega en hecho de venta. |
+
+### 2.1 Envelope de exportación común
+
+Campos obligatorios del manifiesto de entrega (no sustituyen al payload original):
+- `sourceSystem`, `sourceCollection`, `sourceRecordId`, `sourceRevision` si la fuente la proporciona.
+- `businessKey`, `eventType`, `occurredAtUtc`, `createdAtUtc`, `timezone`.
+- `mappingId`, `mappingVersion`, `schemaVersion`.
+- `destinationSite`, `destinationLibrary`, `destinationPath`, `destinationWorkbook`, `destinationSheet`, `destinationRowKey`.
+- `sourcePayloadHash`, `artifactHash`, `exportedAtUtc`, `flowRunId`.
+- `deliveryStatus`, `readBackStatus`, `reconciledAtUtc`, `errorCode` cuando proceda.
+
+Reglas:
+- Hash sobre bytes/canonicalización versionada; no cambiar orden/serialización sin subir versión de algoritmo.
+- Separar hash del payload fuente, hash del documento original y hash del artefacto exportado.
+- Guardar instantes UTC y zona IANA `Europe/Madrid`; no reemplazar fecha/hora local de negocio por UTC sin columna explícita.
+- Mantener valores originales tipados. Las conversiones para XLSX se documentan como proyección, nunca como sustitución de la fuente.
+- Dinero: unidad menor entera en Wix; al Excel decimal solo con regla de escala/moneda y control de redondeo explícitos. No usar float como autoridad de cálculo.
+
+## 3. Registro campo a campo y cómo completarlo
+
+El registro JSON contiene **1.230 entradas de campo** de las 45 colecciones inventariadas (16 NATIVE y 29 WIX_APP). Para cada una incluye colección/revisión, campo, tipo, requerido, ruta candidata, política de exportación, estado del mapa previo y columna destino todavía vacía cuando no existe evidencia.
+
+Estados interpretados:
+- `SOURCE_FIELD_IN_LEGACY_ENVELOPE_MAP__LEGAL_COLUMN_NOT_MAPPED`: el campo aparece en el mapa antiguo hacia envelope/ruta; **no** significa que esté mapeado a una columna fiscal/Excel.
+- `NOT_MAPPED__API_AND_PURPOSE_REVIEW_REQUIRED`: campo WIX_APP sin destino aprobado; resolver con API propietaria y finalidad.
+- `SYSTEM_METADATA_REVIEW`: campo de sistema; normalmente no exportar salvo metadato mínimo de trazabilidad.
+- `NOT_APPROVED`: ninguna salida puede activarse por el mero hecho de existir una ruta candidata.
+
+### 3.1 Regla para cerrar cada fila
+
+No cambiar una fila a APPROVED hasta completar todas estas columnas:
+1. `destinationWorkbook` (nombre lógico y versión de plantilla).
+2. `destinationSheet` (nombre exacto de hoja).
+3. `destinationColumn` (nombre técnico exacto del encabezado).
+4. `legalBasisRef` (norma/artículo/modelo/guía AEAT y vigencia).
+5. `businessMeaning` (definición y unidad).
+6. `transformRule` (identidad, conversión, derivación aprobada o exclusión).
+7. `privacyClass`, `retentionClass`, `accessGroup`.
+8. `nullPolicy`, `requiredWhen`, `validationRule`.
+9. `sourceOwner`, `consumer`, `testId`, `approvalStatus`, `approvedBy`, `approvedAt`.
+
+Si no hay origen Wix real, marcar `SOURCE_GAP`; si no aplica legalmente, `NOT_APPLICABLE` con norma/razón; si falta confirmación de régimen, `BLOCKED_TAX_PROFILE`. Nunca asignar por similitud de nombre.
+
+### 3.2 Resolución específica de colecciones NATIVE
+
+| Colección | Destino lógico | Papel correcto | Campos/decisión pendiente |
+|---|---|---|---|
+| `TransaccionesTPV` | 01 Facturación emitida / tickets | Fuente de la venta TPV | Verificar líneas, estado final, pago mixto, desglose IVA, serie/número y referencia al documento original. |
+| `MovimientosCaja` | 03 Cierres Z / movimientos caja | Ledger de movimiento | Clasificar venta, cobro, retirada, ingreso, devolución, ajuste; no deducirlo de `amount` sin tipo y signo contractual. |
+| `CajaActual` | 03 / snapshots | Estado derivado | Exportar como snapshot con instante y fuente; nunca sumar como movimiento. |
+| `HistoricoCierresZ` | 03 Cierres Z | Evidencia del cierre Wix | Solo finalizado y con segundo recuento/motivo si corresponde; no mutar histórico. |
+| `LibroAsientosContablesDetalle` | 04 libros / contabilidad pendiente | Proyección contable/fiscal | Faltan cuenta PGC y debe/haber explícitos; validar que no sea duplicado de MovimientosCaja. |
+| `AeatFiscalLedger` | 04 / SIF futuro | Ledger fiscal técnico | Fuera del MVP; no escribir ni reenviar en esta fase. |
+| `AeatFiscalOutbox` | 08 auditoría técnica | Estado de transporte fiscal | No ejecutar remisión AEAT desde Power Automate. |
+| `RegistrosHorariosStaff` | 07 laboral | Fuente de jornada | Revisar pares entrada/salida, pausas, correcciones, identidad, zona y auditoría. |
+| `ConfigRegistroJornada` | 07 laboral restringido | Política/configuración | No publicar configuración de seguridad; revisar vigencia y responsable. |
+| `MapaStaff` | 07 laboral restringido | Referencias de identidad | Los datos placeholder no son identidades reales. Minimizar NIF/contactos. |
+| `CitasF2` | 08 auditoría/reservas auxiliares | Proyección auxiliar | No usar para ventas ni como fuente de Bookings V2. |
+| `ServiciosCatalogo`, `ComplementosCatalogo` | 08 referencias / 06 inventario | Maestro catálogo | No contabilizar como venta, gasto o stock movido. |
+| `ControlOperativo`, `RegistroIntegracion` | 08 auditoría | Estado técnico | Exportar solo metadatos mínimos, sin payload libre/PII. |
+| `RawSourceOutbox` | Sin destino operativo | Legacy a retirar tras análisis | No transportar; no borrar colección hasta demostrar consumidores cero y conservar evidencias necesarias. |
+
+### 3.3 Resolución de colecciones WIX_APP
+
+- `Bookings/*`: usar API/eventos de Bookings; extraer reserva final, ID, servicio/recurso/intervalo y pago/reembolso si la finalidad lo requiere. No extraer agenda completa ni datos de contacto superfluos.
+- `eCommerce/Orders` y `Stores/Orders`: resolver cuál es el registro canónico para cada canal. Si representan el mismo pedido, una única clave de negocio y una sola exportación. No agregar ambos conjuntos.
+- `Stores/Products`, `StoreCatalog/Products`, variantes e inventario: catálogo/snapshot. Para un libro de movimientos de inventario se necesita fuente de eventos de entrada/salida, compra, venta, ajuste y devolución; no se ha demostrado una colección así.
+- `Members/*`, `Forms/*`: excluir por defecto. No exportar correo, teléfono, dirección, fotos, alergias, cumpleaños, género, preferencias o suscripciones a libros fiscales/laborales.
+- `Locations/Locations`, `Bookings/Staff`: referencia mínima de local/recurso cuando se necesite para identificar una operación; no exportar perfiles personales indiscriminados.
+- `Blog/*`, `CampaignManager/*`, `Marketing/Coupons`: no son ledgers. El descuento/cupón aplicado se toma de la transacción/pedido fuente, no se exporta la campaña completa.
+
+## 4. Estructura canónica SharePoint
+
+Mantener solo la biblioteca existente `MarianMadrid_RegistroFiscal` y sus ocho raíces:
+- `01_Facturacion_Emitida`
+- `02_Facturacion_Recibida_Proveedores`
+- `03_Cierres_Z_Diarios`
+- `04_Libros_Registro_AEAT`
+- `05_Paquetes_Gestoria_Trimestral`
+- `06_Inventario_y_Stock`
+- `07_Laboral_RD8_2019`
+- `08_Auditoria_y_Trazabilidad`
+
+No recrear bibliotecas QA, raíces RAW ni árboles alternativos. No renombrar rutas existentes sin inventario y aprobación.
+
+### 4.1 Estructura de expediente por ticket
+
+`01_Facturacion_Emitida/AAAA/MM/Tickets_TPV_Individuales/AAAA-MM-DD_SERIE_NUMERO_IDVENTA/`
+
+- `ticket-original.ext`: bytes del documento que emitió realmente el TPV/SIF; extensión real, no PDF fabricado.
+- `ticket-source.json`: snapshot fiel y completo del registro fuente Wix de venta, con schema/version.
+- `payments.json`: pagos secuenciales/mixtos y referencias no sensibles.
+- `adjustments-refunds.json`: anulaciones, rectificativas, devoluciones, motivo, actor, vínculo al original.
+- `manifest.json`: IDs, hashes, mapping, exportación, flow run y read-back.
+
+El nombre de carpeta no debe ser la clave única; usar ID Wix + tipo de documento + versión de mapping como clave idempotente. Si no hay ticket original, no crear un archivo que aparente ser original: marcar `SOURCE_DOCUMENT_MISSING` y alertar.
+
+### 4.2 Libros Excel
+
+- Un workbook por obligación/libro y ejercicio fiscal, según plantilla oficial AEAT vigente; las hojas y columnas se copian desde los diseños de registro oficiales vigentes, no se inventan.
+- Separar libros de ventas/ingresos, compras/gastos y bienes de inversión cuando el régimen IRPF confirmado los exija; separar IVA expedidas/recibidas/bienes inversión según régimen y obligación.
+- Paquete trimestral para gestoría es una exportación/versionado del libro anual, no una segunda fuente.
+- Libro laboral separado y ACL restringida; no compartir con gestoría fiscal salvo necesidad contractual.
+- No usar un workbook como cola transaccional. Mantener JSON/documento fuente inmutable y workbook como vista reconstruible.
+- El conector Excel Online (Business) documenta límite de archivo 25 MB, bloqueo de actualización/borrado hasta seis minutos y falta de soporte para modificaciones simultáneas desde múltiples clientes. Por eso cada workbook tendrá **un solo escritor**; concurrencia del flujo = 1 para la fase de escritura, reintentos y bloqueo detectado, partición por ejercicio/libro y rotación antes del límite.
+- Si el volumen o la latencia exceden esa capacidad, conservar documentos JSON en SharePoint y generar Excel por lotes; no paralelizar escrituras sobre la misma tabla.
+
+## 5. Diseño Power Automate PA-01…PA-06
+
+Los siguientes son diseños, no flujos ya configurados.
+
+### PA-01 — Ventas TPV y tickets
+
+**Disparador:** notificación de venta finalizada o barrido incremental.  
+**Lectura:** reconsultar `TransaccionesTPV` y sus referencias autorizadas; obtener documento original del emisor.  
+**Filtro:** venta final/emitida, no borrador, no pendiente de conciliación, moneda y totales válidos.  
+**Acciones:** validar contrato → obtener líneas/pagos → crear expediente/archivos → actualizar fila del libro aplicable → read-back → hash → marcar entrega técnica.  
+**Idempotencia:** `siteId|TransaccionesTPV|sourceRecordId|ticket|mappingVersion`.  
+**Errores:** documento ausente, estado pendiente, IVA incompleto, timeout incierto, colisión de carpeta, libro bloqueado; cuarentena y alerta.  
+**PASS:** Wix read-back coincide; artefactos byte/hash correctos; una sola carpeta/registro destino tras reintentos; fila Excel conciliada.
+
+### PA-02 — Facturas recibidas
+
+**Disparador:** carga/recepción en canal documental controlado, no OCR automático sin revisión.  
+**Entrada:** documento original proveedor y metadatos; asociar proveedor/fecha/número/base/IVA/total con revisión humana.  
+**Acciones:** preservar original, hash, extraer campos a borrador, aprobación, libro de recibidas según régimen, read-back.  
+**Prohibido:** inventar factura o dar por deducible una compra por OCR.  
+**PASS:** original preservado, campos revisados, duplicado detectado por proveedor+número+fecha+importe y huella, registro de aprobación.
+
+### PA-03 — Libros IRPF/IVA y paquetes de gestoría
+
+**Disparador:** PA-01/PA-02 y cierre de periodo.  
+**Lectura:** ventas, facturas, gastos y activos con referencias origen.  
+**Acciones:** mapping aprobado por régimen → plantilla oficial → validación de obligatorios/tipos → conciliación → versión de workbook → paquete trimestral.  
+**Prohibido:** PA calcula impuestos, decide deducibilidad, crea asientos, cambia fecha fiscal o presenta modelos.  
+**PASS:** libro y registros comparados con fuente y formato oficial del ejercicio; gestoría aprueba interpretación.
+
+### PA-04 — Cierres Z
+
+**Disparador:** programación diaria 23:30 Europe/Madrid para preparar el corte y alertar; la hora no ejecuta por sí sola el cierre final.  
+**Ventana:** `[D-1 23:30:00, D 23:30:00)`, inicio inclusivo, fin exclusivo; calcular cada frontera en calendario local y convertir a UTC. Nunca sumar 24 horas fijas.  
+**Secuencia:** congelar conjunto elegible → detectar ventas/devoluciones/pagos pendientes → mostrar recuento esperado → solicitar recuento físico por medio de pago → invocar una sola lógica Wix autorizada → read-back `HistoricoCierresZ` → exportar cierre original y manifest.  
+**Bloqueo:** sin recuento real, con diferencias no resueltas o con conciliación inconsistente, estado `CIERRE_PENDIENTE`; alerta, no Z falso.  
+**Idempotencia:** fecha local de cierre + caja/sesión + versión de cierre.  
+**PASS:** periodo continuo sin huecos/solapes, todos los eventos clasificados, segundo recuento/motivo según contrato, Z Wix y copia SharePoint coinciden.
+
+### PA-05 — Jornada laboral
+
+**Disparador:** fichaje persistido/corrección autorizada y conciliación diaria.  
+**Lectura:** `RegistrosHorariosStaff` + política vigente; exportar identidad laboral mínima, inicio/fin concretos, pausas/ajustes y actor.  
+**Acciones:** detectar pares incompletos, duración anómala, duplicados, corrección sin motivo, ausencia de cierre; emitir informe restringido.  
+**Retención:** mínimo legal de cuatro años para registro de jornada (ET 34.9), sin confundirlo con retención de nómina, PRL o expediente personal.  
+**PASS:** registro íntegro por persona y día, ajustes auditables, exportación y acceso legal disponibles.
+
+### PA-06 — Inventario, incidencias y reconciliación
+
+**Disparador:** evento de movimiento confirmado o revisión programada.  
+**Lectura:** fuente de movimientos por identificar; catálogo/stock Wix Apps solo como referencia/snapshot.  
+**Acciones:** exportar movimientos confirmados con origen, cantidad, coste/valor solo si la fuente lo acredita, y reconciliar snapshots.  
+**Bloqueo actual:** no se ha identificado una fuente NATIVE de movimientos de inventario; no implementar libro de movimientos hasta encontrar API/evento o writer de dominio.  
+**PASS:** movimientos de alta/baja/ajuste/merma/devolución con origen, unidad, coste y aprobación cuando aplique.
+
+### 5.1 Controles comunes a todos los flujos
+
+- Identidad escritora única identificada por Object ID/connection owner, no por display name.
+- Mínimo privilegio en biblioteca y carpeta; separación laboral/fiscal.
+- Conexiones de servicio con owner, ciclo de vida, MFA/Conditional Access conforme a tenant, rotación y runbook; nunca secretos en código o Excel.
+- Trigger con concurrencia controlada; un escritor por workbook.
+- Paginación completa, cursor/checkpoint durable, solapamiento temporal de lectura para cubrir retrasos, dedupe por clave estable.
+- Retry exponencial solo para errores transitorios; no reintentar ciegamente errores 400/403/validación ni efectos fiscales/pagos.
+- Timeout después de escritura: buscar destino por clave y comparar hash antes de reintentar.
+- DLQ/cuarentena técnica con causa, IDs y traceId, no payload personal completo.
+- Reconciliación diaria origen/destino: conteos, sumas por moneda/IVA cuando proceda, documentos y hashes.
+- Alertas a responsable técnico; no enviar notificaciones a clientes en QA.
+- Versionado de flujo, mapping, plantilla y schema.
+- Exportar únicamente datos necesarios; separar PII y datos laborales.
+
+## 6. Diseño de libros y obligaciones: matriz de aplicabilidad
+
+| Área | Base normativa/administrativa | Aplicabilidad | Destino | Gate |
+|---|---|---|---|---|
+| Facturación | RD 1619/2012 arts. 6–7, 14–15; Ley 37/1992 art. 164 | Obligación de facturar y conservar según tipo de operación | 01 y libros IVA | Identificar quién emite factura y el SIF real. |
+| IRPF estimación directa simplificada | Ley 35/2006 art. 104; RD 439/2007 art. 68; Orden HAC/773/2019 | Si el alta censal confirma esa modalidad; libros ventas/ingresos, compras/gastos, bienes inversión para actividad empresarial | 04 | Confirmación censal/gestoría y formato AEAT vigente. |
+| IRPF módulos | LIRPF/RIRPF y obligaciones AEAT de estimación objetiva | Solo si alta/actividad/magnitudes lo permiten; no asumir que es directa simplificada | 04 | Confirmar epígrafe, módulos y exclusiones. |
+| IVA general | Ley 37/1992 arts. 164 y siguientes; RD 1624/1992 y RD 1619/2012 | Según régimen real; libros expedidas, recibidas, bienes inversión y otros cuando proceda | 04 | Confirmar régimen, SII y periodicidad. |
+| IVA simplificado/recargo/criterio de caja | LIVA y RIVA, normas específicas | Solo si censalmente aplica | 04 | Diseñar columnas/obligaciones específicas. |
+| PGC/contabilidad mercantil | Código de Comercio art. 25; RD 1514/2007 y RD 1515/2007 | No convertirlo automáticamente en un PGC completo. Verificar calificación de la actividad, modalidad IRPF y obligación aplicable con asesoría | 04/05 | Aprobación del plan contable y cuentas. |
+| Jornada | ET art. 34.9 | Registro diario inicio/fin, conservación 4 años y disponibilidad | 07 | Política, convenio aplicable y controles de acceso. |
+| Protección datos | RGPD arts. 5, 6, 28, 30, 32; LOPDGDD | Tratamiento de clientes/staff y encargados | 07/08 y controles | Registro de actividades, base jurídica, contratos, retención y seguridad. |
+| SIF/VERI*FACTU | RD 1007/2023, Orden HAC/1177/2024 y modificaciones vigentes | Aplicabilidad/exclusiones dependen de actividad, SII, productor y régimen | Futuro | No activar; validar software emisor, modalidad, declaración responsable y calendario. |
+
+**Precisión fiscal:** AEAT distingue empresario mercantil en estimación directa normal, actividad no mercantil y estimación directa simplificada, profesionales y módulos. No inferir la modalidad por ser peluquería. Los libros de IVA son distintos de los de IRPF. Los formatos XLSX publicados por AEAT se actualizan por ejercicio; usar la versión vigente al momento de implementación, registrar fecha y hash.
+
+**Precisión PGC:** `LibroAsientosContablesDetalle` no acredita por sí solo un Libro Diario PGC completo: el esquema auditado carece de código de cuenta y campos explícitos debe/haber. No deducir cuentas de signo, naturaleza o texto. Si gestoría requiere PGC, diseñar una capa contable formal con catálogo de cuentas aprobado, asientos balanceados, diario/mayor, periodificación y cierres, y pruebas de cuadre.
+
+**Precisión laboral:** el mínimo de cuatro años citado es para registro de jornada ET 34.9. No usarlo como plazo único para nóminas, cotizaciones, PRL, contratos o expedientes. Revisar convenio colectivo estatal/autonómico/provincial aplicable a peluquerías y estética en Zaragoza, y el calendario/descansos.
+
+## 7. SIF, QR y factura electrónica: línea separada y futuro gate
+
+- Mantener fuera del MVP la remisión AEAT y la activación de VERI*FACTU.
+- La reforma RDL 43/2026 modifica el calendario del RD 1007/2023; la AEAT publica que los usuarios deben adaptar sus SIF antes del 06-10-2028. Registrar la norma, fecha de consulta y revisar cambios posteriores. No reutilizar el calendario anterior 2027 como vigente.
+- No confundir QR con remisión a AEAT; QR, modalidad VERI*FACTU y NO VERI*FACTU tienen obligaciones distintas.
+- Antes de elegir software emisor: solicitar declaración responsable del productor, versión, modalidad, ámbito, exclusiones y pruebas; identificar quién genera factura/registro/QR. Wix/TPV no se presume SIF conforme solo por emitir tickets.
+- No codificar algoritmo hash, firma, XML, QR ni encadenamiento a partir de ejemplos antiguos. Usar especificación técnica AEAT vigente y suites oficiales.
+- No cambiar `src/backend/aeat*.js`, servicios de validación o colecciones fiscales sin gate y revisión separada.
+
+## 8. Plan de ejecución por lotes y criterios PASS
+
+| Lote | Prioridad | Trabajo | PASS verificable | Dependencia/bloqueo |
+|---|---|---|---|---|
+| L0 Gobierno | P0 | Obtener 036/037, domicilio fiscal, IAE, IRPF/IVA/SII, facturación y convenio | Perfil legal firmado por gestoría | Documentos del titular/gestoría. |
+| L1 Baseline | P0 | Releer schemas, versiones, datos y productores Wix; validar 45/1.230 contra tenant actual | Inventario con timestamp, revisión y hashes | Acceso Wix read-only. |
+| L2 Contratos CMS | P0 | Asegurar cada transacción completa en colección fuente y documento original | Tests contrato y read-back Wix con datos PRUEBA | No usar Wix App LIVE hasta gates de Preview. |
+| L3 Mapping fiscal | P0/P1 | Completar registro 1.230 campos; aprobar solo columnas aplicables | Cero campos legales sin estado; 100% de columnas obligatorias mapeadas y testadas | Régimen confirmado, plantillas AEAT oficiales. |
+| L4 SharePoint | P1 | Verificar biblioteca/rutas/ACL/retención y metadatos | read-back de archivos y permisos | No crear bibliotecas QA. |
+| L5 Transporte | P1 | Verificar API/trigger/licencia; diseñar PA-01/06; identity y checkpoints | Test de latencia, paginación, idempotencia, read-back y reconciliación | Conector/licencia y owner confirmados. |
+| L6 TPV | P0 | Venta PRUEBA, pagos mixtos, ticket original, devolución | Expediente y libros cuadran con Wix/PSP/caja | Entorno aislado; automatizaciones externas contenidas. |
+| L7 Caja/Z | P0 | Ventana 23:30, recuento, cierre Wix único, read-back | Periodos sin huecos; discrepancias bloquean; Z coincide | Recuento físico real autorizado. |
+| L8 Fiscal/contable | P0 | Libros IRPF/IVA y PGC solo aplicable | Gestoría revisa y aprueba conciliación | Régimen y origen factura recibida. |
+| L9 Laboral | P1 | Inicio/fin, pausas, correcciones, exportación y ACL | Registros completos y acceso legal | Convenio, política y base jurídica. |
+| L10 Inventario | P2 | Encontrar fuente de movimientos; mapear catálogo y costes | Kardex conciliado con entradas/salidas y valoración | Fuente de movimientos no identificada. |
+| L11 SIF futuro | P0 antes de deadline | Verificar productor/SIF, modo, QR y conformidad | Declaración responsable y suite oficial | No activar antes de aprobación. |
+| L12 Release | P0 | Offline→CI→Preview→Runtime→tenant→E2E→publicación | Evidencia por capa, SHA exacto y aceptación | RELEASE NO-GO hasta completar gates. |
+
+### 8.1 Criterios transversales de aceptación
+
+1. **Completitud:** cada evento Wix aplicable se clasifica como exportado, no aplicable con motivo, rechazado con causa o pendiente con owner/ETA.
+2. **Integridad:** source ID y payload hash coinciden; documento original se lee byte a byte.
+3. **Idempotencia:** 2+ ejecuciones del mismo evento producen un solo expediente/fila.
+4. **Recuperación:** timeout tras escritura no duplica; caída SharePoint no pierde evento Wix; checkpoint reanuda sin huecos.
+5. **Concurrencia:** un solo writer por workbook; colisiones y locks visibles.
+6. **Exactitud económica:** importes, moneda, base, cuota, total y pagos concilian sin tolerancias implícitas.
+7. **Privacidad:** no hay campos PII no justificados ni mezcla de laboral/fiscal.
+8. **Auditoría:** versión de mapping/plantilla, Flow Run ID, actor, fecha y hashes disponibles.
+9. **No regresión:** Wix sigue siendo la autoridad; PA/SharePoint no modifican transacciones.
+10. **Aceptación legal:** gestoría confirma régimen y uso de libros; propietaria aprueba release.
+
+## 9. Pruebas que deben construirse antes de activar
+
+### 9.1 Contrato de datos
+- Cada colección/fila del registro campo a campo debe tener test de campo presente/ausente/null/cero/cadena vacía.
+- Tipos Wix TEXT/NUMBER/BOOLEAN/DATETIME/DATE/OBJECT/ARRAY y referencias; preservar estructura y tipos.
+- Cambios de schema/revision bloquean mapping desconocido y generan alerta.
+- Campos desconocidos nunca se descartan silenciosamente; detener exportación de esa versión o preservar JSON íntegro conforme al contrato.
+
+### 9.2 Transporte
+- Paginación completa y cursores.
+- Evento duplicado, evento retrasado y evento fuera de orden.
+- Timeout antes y después de escribir SharePoint.
+- 429/5xx, retry-after, backoff y throttling.
+- Permiso 403, token expirado y conexión deshabilitada.
+- Archivo bloqueado, Excel >25 MB, límite de conector y colisión de nombre.
+- Reinicio de flujo y recuperación de checkpoint.
+- Reconciliación de origen/destino y detección de borrado/modificación manual.
+
+### 9.3 TPV/caja
+- Venta en efectivo, tarjeta externa, Bizum y pagos mixtos secuenciales.
+- Rechazo/pendiente/captura externa sin repetir cargos.
+- Devolución parcial/total y documento rectificativo cuando corresponda.
+- Caja inicial de referencia 300 EUR, movimientos y segundo recuento.
+- X no cierra; Z solo mediante `tpvCierres.web.js`.
+- Venta en los límites exactos 23:30; DST primavera/otoño; operación tardía y reapertura controlada.
+- Conciliación de ventas/pagos/movimientos/caja/documentos.
+
+### 9.4 Laboral y privacidad
+- Fichaje inicio/fin, pausa, jornada cruzando medianoche, corrección con motivo y actor.
+- Acceso de staff a su información, propietario y gestoría según necesidad.
+- Prueba de que perfiles Members/Forms y datos sensibles no llegan a Excel fiscal.
+- Retención por categoría y borrado/bloqueo cuando corresponda, preservando obligaciones legales.
+
+## 10. Runbook de operación y recuperación
+
+### 10.1 Estados normalizados
+`DISCOVERED → VALIDATED → EXPORTED → READ_BACK_VERIFIED → RECONCILED`
+
+Estados alternativos: `REJECTED_SOURCE`, `BLOCKED_MAPPING`, `RETRY_WAIT`, `QUARANTINED`, `READ_BACK_MISMATCH`, `RECONCILIATION_MISMATCH`. No usar COMPLETE si falta read-back.
+
+### 10.2 Procedimiento ante fallo
+1. No modificar la transacción Wix.
+2. Guardar traceId, source ID, Flow Run ID, código de error y timestamp, minimizando PII.
+3. Buscar por clave idempotente en destino.
+4. Si existe y hash coincide, marcar entregado tras read-back; si existe y difiere, cuarentena.
+5. Si no existe y el error es transitorio, reintentar con backoff.
+6. Si es 400/403/esquema/mapping, no reintentar automáticamente; corregir permisos/contrato mediante cambio aprobado.
+7. Ejecutar reconciliación antes de cerrar periodo.
+8. Mantener alerta hasta que la diferencia quede resuelta y documentada.
+
+### 10.3 Recuperación histórica
+- Definir fecha de corte y dominios; paginar desde Wix por fecha/ID.
+- Exportar documentos originales disponibles; registrar explícitamente los que no existen.
+- No inventar facturas, pagos, cierres o fichajes retrospectivos.
+- Conciliar por fuente, no solo por recuento de filas.
+- No reabrir ni sobrescribir periodos cerrados; correcciones mediante artefactos nuevos enlazados.
+
+## 11. Riesgos y controles
+
+| Riesgo | Nivel | Control preventivo/detectivo |
+|---|---|---|
+| Doble autoridad Wix/SharePoint | Crítico | Wix-first, SharePoint read-only respecto al negocio, no PA→Wix. |
+| Campo fiscal inventado | Crítico | Registro campo a campo, legalBasisRef y aprobación. |
+| Factura/ticket no original | Crítico | Documento fuente del emisor, hash y bloqueo si falta. |
+| Duplicado Stores/eCommerce | Alto | Canonical order source y clave de negocio común. |
+| Excel corrupto/lock | Alto | Single writer, partición, JSON original, backup/versionado y read-back. |
+| Caída/timeout PA | Alto | Idempotencia, checkpoint, reintento seguro y conciliación. |
+| Exposición de datos laborales/PII | Crítico | Biblioteca/ACL segregada, minimización y pruebas negativas. |
+| Z incorrecto por corte horario | Crítico | TZ Europe/Madrid, límites [start,end), DST, recuento y única lógica Wix. |
+| PGC inferido | Alto | No crear debe/haber ni cuentas hasta aprobación de gestoría. |
+| SIF/VERI*FACTU obsoleto | Crítico | Registro de norma vigente, productor/declaración responsable y revisión pre-release. |
+| CMS schema drift | Alto | Revisión/versionado de schema, tests de contrato y fail-closed. |
+
+## 12. Decisiones y bloqueos que requieren evidencia, no intuición
+
+1. Certificado/datos censales 036/037, epígrafe IAE, modalidad IRPF, IVA, SII y domicilio fiscal.
+2. Productor real del ticket/factura y software que debe asumir SIF.
+3. Fuente de facturas recibidas y almacenamiento del documento original.
+4. Fuente autoritativa de inventario por movimientos.
+5. Si procede contabilidad mercantil/PGC y catálogo de cuentas aprobado.
+6. Convenio colectivo aplicable y política laboral.
+7. Conector/trigger Wix→Power Automate, licencia Premium/Standard, DLP y owner efectivos.
+8. Identidad escritora de SharePoint y permisos efectivos en cada raíz.
+9. Aprobación de gestoría de plantillas AEAT del ejercicio y mapping.
+10. Gate de Preview: Wix Apps pueden persistir en LIVE aun cuando CMS propio use Sandbox; las pruebas que escriban Wix Apps no se ejecutan hasta contención y aceptación de riesgo.
+
+## 13. Normativa y documentación oficial consultada
+
+Corte normativo 22-12-2026. Revalidar antes de cada release; la guía no reemplaza asesoramiento fiscal/laboral.
+
+### Fiscal y facturación
+- [AEAT — obligaciones contables/registrales IRPF estimación directa](https://sede.agenciatributaria.gob.es/Sede/irpf/empresarios-individuales-profesionales/obligaciones-contables-registrales/actividades-empresariales-no-mercantiles-estimacion-normal.html): libros ventas/ingresos, compras/gastos y bienes inversión para actividades empresariales en estimación directa simplificada y no mercantiles en normal.
+- [AEAT — actividades en estimación objetiva (módulos)](https://sede.agenciatributaria.gob.es/Sede/irpf/empresarios-individuales-profesionales/obligaciones-contables-registrales/actividades-empresariales-estimacion-objetiva.html): obligaciones específicas y conservación de facturas/justificantes.
+- [AEAT — actividades profesionales en estimación directa](https://sede.agenciatributaria.gob.es/Sede/irpf/empresarios-individuales-profesionales/obligaciones-contables-registrales/actividades-profesionales-estimacion-directa.html): libros y provisiones/suplidos cuando aplique.
+- [AEAT — libro IVA facturas expedidas](https://sede.agenciatributaria.gob.es/Sede/iva/facturacion-registro/libros-registro-iva/libro-registro-facturas-expedidas.html).
+- [AEAT — libro IVA facturas recibidas](https://sede.agenciatributaria.gob.es/Sede/iva/facturacion-registro/libros-registro-iva/libro-registro-facturas-recibidas.html).
+- [AEAT — libro IVA bienes de inversión](https://sede.agenciatributaria.gob.es/Sede/iva/facturacion-registro/libros-registro-iva/libro-registro-bienes-inversion.html).
+- [BOE — RD 1619/2012 obligaciones de facturación](https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696): arts. 6–7 contenido, 14 duplicados y 15 rectificativas.
+- [BOE — Ley 37/1992 IVA, art. 164](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740): obligaciones de facturación, registros y declaraciones.
+- [AEAT — ampliación de plazo de adaptación SIF](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html) y [BOE — RDL 43/2026](https://www.boe.es/eli/es/rdl/2026/11/24/43): plazo usuario informado por AEAT antes del 06-10-2028; revalidar el calendario y ámbito aplicable.
+- [BOE — RD 1007/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840) y [Orden HAC/1177/2024](https://www.boe.es/buscar/doc.php?id=BOE-A-2024-22138): requisitos SIF y especificaciones técnicas.
+
+### Laboral y protección de datos
+- [BOE — Estatuto de los Trabajadores, art. 34.9](https://www.boe.es/buscar/act.php?id=BOE-A-2015-11430): inicio/fin diario, conservación cuatro años y disponibilidad.
+- [EUR-Lex — Reglamento (UE) 2016/679](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32016R0679): principios, bases, encargados y seguridad.
+- [BOE — Ley 31/1995 PRL](https://www.boe.es/buscar/act.php?id=BOE-A-1995-24292): documentación preventiva separada.
+
+### Wix y Microsoft
+- [Wix — Data API](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/work-with-data/data-api/about-the-data-api): lectura/escritura, permisos, consistencia eventual; diseñar read-back con lectura consistente cuando el contrato lo requiera.
+- [Wix — Web Modules](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/build-a-custom-backend/web-modules/about-web-modules): funciones backend expuestas mediante web methods y permisos restrictivos.
+- [Wix — backend](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/build-a-custom-backend/about-the-site-backend): backend para operaciones seguras, eventos y tareas.
+- [Microsoft — Excel Online (Business)](https://learn.microsoft.com/en-us/connectors/excelonlinebusiness/): límite 25 MB, locks y no soporte de escritura concurrente multi-cliente.
+- [Microsoft — límites de Power Automate](https://learn.microsoft.com/en-us/power-automate/limits-and-config): concurrencia, bucles y límites de ejecución.
+- [Microsoft — SharePoint connector](https://learn.microsoft.com/en-us/connectors/sharepointonline/): triggers/acciones y limitaciones de conector.
+
+### Nota de precisión
+La documentación Wix del SDK señala consistencia eventual y que las operaciones de datos y permisos deben diseñarse con esa semántica; no asumir read-after-write desde una réplica eventual. Wix Editor clásico + Velo sigue siendo la plataforma objetivo: usar SDK V2 donde esté soportado y conservar Velo solo para las capacidades no migradas (p. ej., hooks/eventos indicados por Wix). No introducir Studio ni APIs legacy por comodidad.
+
+## 14. Definition of Done
+
+El proyecto solo podrá declarar el frente Wix→SharePoint listo cuando:
+- perfil fiscal y laboral aplicable esté confirmado por fuente documental/asesoría;
+- cada campo exigible tenga mapping exacto o exclusión justificada;
+- cada fuente tenga productor y owner definidos;
+- persistencia Wix y documento original estén demostrados;
+- PA tenga identidad/licencia/conectores verificados;
+- entrega idempotente, paginación, retry, read-back y conciliación pasen;
+- Excel respete single writer y plantillas oficiales vigentes;
+- TPV, caja, Z y jornada superen pruebas de dominio;
+- permisos y privacidad se verifiquen en tenant;
+- Runtime/E2E se ejecuten en entorno autorizado;
+- CI pase en SHA exacto;
+- propietaria y gestoría acepten el resultado;
+- autorización de release se otorgue expresamente.
+
+Hasta entonces: **DISEÑO APROBABLE / IMPLEMENTACIÓN NO ACREDITADA / RELEASE NO-GO**.
