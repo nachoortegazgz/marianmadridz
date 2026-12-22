@@ -10,7 +10,7 @@
 - Ventana: 2026-12-23 09:00–09:20, Europe/Madrid.
 - Cliente de prueba: identidad confirmada en CRM por coincidencia exacta de email y teléfono; no replicar PII en este informe.
 - Marcador QA: `QA-20261222-1H23GNN`.
-- Wix Bookings: `demo=true`, `status=CONFIRMED`, `paymentStatus=NOT_PAID`, `selectedPaymentOption=OFFLINE`.
+- Wix Bookings: `demo=true`, `status=CONFIRMED`, `paymentStatus=NOT_PAID`, `selectedPaymentOption=OFFLINE`. Wix define `demo` como test booking y especifica que Bookings lo maneja como cualquier otra reserva: [Create Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/create-booking). No es un sandbox de datos.
 - La confirmación solicitó `notifyParticipants=true`, canal EMAIL; `sendSmsReminder=false`.
 - El intento inicial de confirmación devolvió `INVALID_REVISION`; se leyó la revisión vigente y se confirmó con revisión 2. Wix devolvió revisión 3 y estado CONFIRMED.
 - El intento de cancelación para liberar el hueco devolvió `BOOKING_POLICY_VIOLATION`; no se forzó `ignoreCancellationPolicy`. El hueco puede seguir ocupado y requiere gestión de la política desde Wix.
