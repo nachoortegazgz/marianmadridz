@@ -57300,7 +57300,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-RESOURCEID",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57312,7 +57312,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 109,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "resourceId: record[F.RESOURCE_ID],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 240,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "resourceId: ctx.resourceId,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 289,
+          "role": "READ_OR_QUERY",
+          "excerpt": "[F.RESOURCE_ID]: ctx.resourceId,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 312,
+          "role": "READ_OR_QUERY",
+          "excerpt": "staffId: String(ctx.resourceId || \"\"),"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 383,
+          "role": "READ_OR_QUERY",
+          "excerpt": ".eq(F.RESOURCE_ID, ctx.resourceId)"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 480,
+          "role": "READ_OR_QUERY",
+          "excerpt": ".eq(F.RESOURCE_ID, ctx.resourceId)"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 627,
+          "role": "READ_OR_QUERY",
+          "excerpt": ".eq(F.RESOURCE_ID, ctx.resourceId)"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 656,
+          "role": "READ_OR_QUERY",
+          "excerpt": ".eq(F.RESOURCE_ID, ctx.resourceId);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 727,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const targetResourceId = _safeTrim(options?.resourceId);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 738,
+          "role": "REFERENCE",
+          "excerpt": "error: { code: \"INVALID_RESOURCE\", message: \"resourceId del trabajador requerido\" },"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 804,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "[F.META]: { originalRequest: { resourceId: targetResourceId, clockEventType, recordedAt: recordedAtStr } },"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 857,
+          "role": "READ_OR_QUERY",
+          "excerpt": ".eq(F.RESOURCE_ID, ctx.resourceId)"
+        }
+      ],
+      "codeReferenceCount": 40
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57355,7 +57430,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-RECORDNATURE",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57367,7 +57442,16 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 162,
+          "role": "REFERENCE",
+          "excerpt": "\"recordNature\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57410,7 +57494,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-MEMBERID",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57422,7 +57506,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 6,
+          "role": "REFERENCE",
+          "excerpt": "CORRECTIONS: C-01 (sin active), C-03/C-04 (memberId), BUG-04 FIX (campos"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 110,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "memberId: record[F.MEMBER_ID],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 241,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "memberId: ctx.memberId,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 290,
+          "role": "READ_OR_QUERY",
+          "excerpt": "[F.MEMBER_ID]: ctx.memberId,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 299,
+          "role": "READ_OR_QUERY",
+          "excerpt": "[F.REGISTERED_BY_MEMBER_ID]: ctx.memberId,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 801,
+          "role": "READ_OR_QUERY",
+          "excerpt": "[F.REGISTERED_BY_MEMBER_ID]: adminCtx?.memberId || null,"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 838,
+          "role": "REFERENCE",
+          "excerpt": "MEMBER_ID: \"memberId\","
+        },
+        {
+          "path": "src/backend/staff.js",
+          "line": 20,
+          "role": "REFERENCE",
+          "excerpt": "Identity authorization compares memberId for MEMBER sessions and wixUserId for"
+        },
+        {
+          "path": "src/backend/staff.js",
+          "line": 99,
+          "role": "REFERENCE",
+          "excerpt": "const memberId = identityStatus === \"CONNECTED\""
+        },
+        {
+          "path": "src/backend/staff.js",
+          "line": 100,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? _safeTrim(identificationData.memberId || \"\")"
+        },
+        {
+          "path": "src/backend/staff.js",
+          "line": 121,
+          "role": "REFERENCE",
+          "excerpt": "memberId,"
+        },
+        {
+          "path": "src/backend/staff.js",
+          "line": 297,
+          "role": "REFERENCE",
+          "excerpt": "export async function findStaffByMemberIdentity(memberId, contactId, traceId = null) {"
+        }
+      ],
+      "codeReferenceCount": 23
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57465,7 +57624,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-EMPLOYEENUMBER",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57477,7 +57636,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57520,7 +57681,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-STAFFNAME",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57532,7 +57693,22 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 111,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "staffName: record[F.STAFF_NAME] || null,"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 839,
+          "role": "REFERENCE",
+          "excerpt": "STAFF_NAME: \"staffName\","
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57575,7 +57751,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-WORKPLACEID",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57587,7 +57763,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57630,7 +57808,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-WORKPLACENAME",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57642,7 +57820,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57685,7 +57865,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-RECORDID",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57697,7 +57877,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 108,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordId: record[F.RECORD_ID],"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 840,
+          "role": "REFERENCE",
+          "excerpt": "RECORD_ID: \"recordId\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 758,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"recordId\", \"source\", \"timeZone\", \"schemaVersion\", \"traceId\"]) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 555,
+          "role": "VALIDATION_AND_WRITE",
+          "excerpt": "recordId: _safeTrim(item?._id) || null,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 609,
+          "role": "VALIDATION_AND_WRITE",
+          "excerpt": "recordId: _safeTrim(item?._id) || null,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 666,
+          "role": "VALIDATION_AND_WRITE",
+          "excerpt": "recordId: _safeTrim(item?._id) || null,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 723,
+          "role": "VALIDATION_AND_WRITE",
+          "excerpt": "recordId: _safeTrim(item?._id) || null,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1361,
+          "role": "VALIDATION_AND_WRITE",
+          "excerpt": "recordId: id,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1402,
+          "role": "VALIDATION_AND_WRITE",
+          "excerpt": "recordId: id,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1422,
+          "role": "VALIDATION_AND_WRITE",
+          "excerpt": "recordId: id,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1462,
+          "role": "VALIDATION_AND_WRITE",
+          "excerpt": "recordId: id,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1594,
+          "role": "VALIDATION_AND_WRITE",
+          "excerpt": "throw createActionableError({code:\"AEAT_FISCAL_LEDGER_APPEND_ONLY\",userMessage:\"La cadena fiscal AEAT es append-only.\",technicalDetail:\"AeatFiscalLedg"
+        }
+      ],
+      "codeReferenceCount": 12
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57740,7 +57995,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-LABORRECORDID",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57752,7 +58007,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57795,7 +58052,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-CLOCKEVENTTYPE",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57807,7 +58064,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 112,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "clockEventType: record[F.CLOCK_EVENT_TYPE],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 281,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const clockEventType = _safeTrim(options?.clockEventType).toUpperCase();"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 282,
+          "role": "REFERENCE",
+          "excerpt": "assertValidEnum(clockEventType, CLOCK_EVENT_TYPE, \"clockEventType\");"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 296,
+          "role": "REFERENCE",
+          "excerpt": "[F.CLOCK_EVENT_TYPE]: clockEventType,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 313,
+          "role": "REFERENCE",
+          "excerpt": "tipoEvento: String(clockEventType),"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 343,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "clockEventType: saved[F.CLOCK_EVENT_TYPE],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 728,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const clockEventType = _safeTrim(options?.clockEventType).toUpperCase();"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 742,
+          "role": "REFERENCE",
+          "excerpt": "assertValidEnum(clockEventType, CLOCK_EVENT_TYPE, \"clockEventType\");"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 798,
+          "role": "REFERENCE",
+          "excerpt": "[F.CLOCK_EVENT_TYPE]: clockEventType,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 804,
+          "role": "REFERENCE",
+          "excerpt": "[F.META]: { originalRequest: { resourceId: targetResourceId, clockEventType, recordedAt: recordedAtStr } },"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 841,
+          "role": "REFERENCE",
+          "excerpt": "CLOCK_EVENT_TYPE: \"clockEventType\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 777,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "assertValidEnum(item.clockEventType, CLOCK_EVENT_TYPE, \"clockEventType\");"
+        }
+      ],
+      "codeReferenceCount": 12
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57850,7 +58182,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-RECORDTYPE",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57862,7 +58194,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 8,
+          "role": "REFERENCE",
+          "excerpt": "recordingName/deviceIp/type → recordType)."
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 113,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordType: record[F.RECORD_TYPE],"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 842,
+          "role": "REFERENCE",
+          "excerpt": "RECORD_TYPE: \"recordType\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 355,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const recordType = String(item.recordType || \"\").trim();"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 356,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "assertValidEnum(recordType, RECORD_TYPE, \"recordType\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 358,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "if (recordType === RECORD_TYPE.STAFF) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 414,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "assertValidEnum(item.recordType, {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 418,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "}, \"recordType\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 420,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.recordType === RECORD_TYPE.CONFIG_SISTEMA) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 446,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.recordType === RECORD_TYPE.TERCERO) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 463,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "} else if (item.recordType === RECORD_TYPE.GESTORIA) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 778,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "assertValidEnum(item.recordType, RECORD_TYPE_HORARIOS, \"recordType\");"
+        }
+      ],
+      "codeReferenceCount": 17
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57905,7 +58312,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-SOURCE",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57917,7 +58324,28 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 114,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "source: record[F.SOURCE],"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 843,
+          "role": "REFERENCE",
+          "excerpt": "SOURCE: \"source\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 758,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"recordId\", \"source\", \"timeZone\", \"schemaVersion\", \"traceId\"]) {"
+        }
+      ],
+      "codeReferenceCount": 3
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -57960,7 +58388,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-RECORDEDAT",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -57972,7 +58400,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 115,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordedAt: record[F.RECORDED_AT],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 342,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordedAt: saved[F.RECORDED_AT],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 732,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const recordedAtStr = options?.recordedAt || options?.fechaHora;"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 764,
+          "role": "REFERENCE",
+          "excerpt": "const recordedAt = recordedAtStr ? new Date(recordedAtStr) : _getMadridNow();"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 765,
+          "role": "REFERENCE",
+          "excerpt": "if (isNaN(recordedAt.getTime())) {"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 769,
+          "role": "REFERENCE",
+          "excerpt": "error: { code: \"INVALID_DATE\", message: \"recordedAt inválido\" },"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 773,
+          "role": "REFERENCE",
+          "excerpt": "const dayKey = _getMadridDayKey(recordedAt);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 774,
+          "role": "REFERENCE",
+          "excerpt": "const monthKey = _getMadridMonthKey(recordedAt);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 775,
+          "role": "REFERENCE",
+          "excerpt": "const recordedTime = _getMadridTime(recordedAt);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 794,
+          "role": "REFERENCE",
+          "excerpt": "[F.RECORDED_AT]: recordedAt,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 804,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "[F.META]: { originalRequest: { resourceId: targetResourceId, clockEventType, recordedAt: recordedAtStr } },"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 844,
+          "role": "REFERENCE",
+          "excerpt": "RECORDED_AT: \"recordedAt\","
+        }
+      ],
+      "codeReferenceCount": 16
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58015,7 +58518,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-RECORDEDTIME",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58027,7 +58530,52 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 116,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordedTime: record[F.RECORDED_TIME],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 287,
+          "role": "REFERENCE",
+          "excerpt": "const recordedTime = _getMadridTime(now);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 293,
+          "role": "REFERENCE",
+          "excerpt": "[F.RECORDED_TIME]: recordedTime,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 775,
+          "role": "REFERENCE",
+          "excerpt": "const recordedTime = _getMadridTime(recordedAt);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 795,
+          "role": "REFERENCE",
+          "excerpt": "[F.RECORDED_TIME]: recordedTime,"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 845,
+          "role": "REFERENCE",
+          "excerpt": "RECORDED_TIME: \"recordedTime\","
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 702,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_normalizeCmsDateTimes(item, [\"recordedAt\", \"recordedTime\"]);"
+        }
+      ],
+      "codeReferenceCount": 7
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58070,7 +58618,7 @@
       "qaFixtureTemplateKey": "DATE",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-WORKDATE",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58082,7 +58630,52 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 117,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "workDate: record[F.WORK_DATE],"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 846,
+          "role": "REFERENCE",
+          "excerpt": "WORK_DATE: \"workDate\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 763,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!_isValidDateOnly(item.workDate)) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 764,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: RegistrosHorariosStaff requires DATE workDate\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 766,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const workDateKey = item.workDate instanceof Date ? item.workDate.toISOString().slice(0, 10) : String(item.workDate);"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 768,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: RegistrosHorariosStaff dayKey must match workDate\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 771,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: RegistrosHorariosStaff monthKey must match workDate\");"
+        }
+      ],
+      "codeReferenceCount": 7
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58125,7 +58718,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-DAYKEY",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58137,7 +58730,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 118,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "dayKey: record[F.DAY_KEY],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 285,
+          "role": "REFERENCE",
+          "excerpt": "const dayKey = _getMadridDayKey(now);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 294,
+          "role": "REFERENCE",
+          "excerpt": "[F.DAY_KEY]: dayKey,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 314,
+          "role": "REFERENCE",
+          "excerpt": "jornadaYmd: String(dayKey),"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 380,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const dayKey = _safeTrim(options?.dayKey) || _getMadridDayKey();"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 384,
+          "role": "REFERENCE",
+          "excerpt": ".eq(F.DAY_KEY, dayKey)"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 436,
+          "role": "REFERENCE",
+          "excerpt": "dayKey,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 465,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const startDayKey = _safeTrim(options?.startDateYMD || options?.dayKey) || _getMadridDayKey();"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 477,
+          "role": "REFERENCE",
+          "excerpt": "const monthKeys = [...new Set(dayKeys.map((dayKey) => dayKey.slice(0, 7)))];"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 575,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "dayKey: startDayKey === endDayKey ? startDayKey : null,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 624,
+          "role": "REFERENCE",
+          "excerpt": "const monthKeys = [...new Set(dayKeys.map((dayKey) => dayKey.slice(0, 7)))];"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 687,
+          "role": "REFERENCE",
+          "excerpt": "for (const [dayKey, dayRecords] of recordsByDay.entries()) {"
+        }
+      ],
+      "codeReferenceCount": 18
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58180,7 +58848,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-MONTHKEY",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58192,7 +58860,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 119,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "monthKey: record[F.MONTH_KEY],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 286,
+          "role": "REFERENCE",
+          "excerpt": "const monthKey = _getMadridMonthKey(now);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 295,
+          "role": "REFERENCE",
+          "excerpt": "[F.MONTH_KEY]: monthKey,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 478,
+          "role": "REFERENCE",
+          "excerpt": "const monthResults = await Promise.all(monthKeys.map((monthKey) =>"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 481,
+          "role": "REFERENCE",
+          "excerpt": ".eq(F.MONTH_KEY, monthKey)"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 625,
+          "role": "REFERENCE",
+          "excerpt": "const monthResults = await Promise.all(monthKeys.map((monthKey) =>"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 628,
+          "role": "REFERENCE",
+          "excerpt": ".eq(F.MONTH_KEY, monthKey)"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 657,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const requestedMonthKey = _normalizeTimeclockMonthKey(options?.monthKey);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 774,
+          "role": "REFERENCE",
+          "excerpt": "const monthKey = _getMadridMonthKey(recordedAt);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 797,
+          "role": "REFERENCE",
+          "excerpt": "[F.MONTH_KEY]: monthKey,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 842,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const requestedMonthKey = _normalizeTimeclockMonthKey(options?.monthKey);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 854,
+          "role": "REFERENCE",
+          "excerpt": "const monthKey = requestedMonthKey || _getMadridMonthKey();"
+        }
+      ],
+      "codeReferenceCount": 17
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58235,7 +58978,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-TIMEZONE",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58247,7 +58990,46 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 77,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG.TZ,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 120,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: record[F.TIME_ZONE],"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 284,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG.TZ,"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 849,
+          "role": "REFERENCE",
+          "excerpt": "TIME_ZONE: \"timeZone\","
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 893,
+          "role": "REFERENCE",
+          "excerpt": "TIME_ZONE: \"timeZone\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 758,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"recordId\", \"source\", \"timeZone\", \"schemaVersion\", \"traceId\"]) {"
+        }
+      ],
+      "codeReferenceCount": 6
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58290,7 +59072,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-CLOCKINAT",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58302,7 +59084,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58345,7 +59129,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-CLOCKOUTAT",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58357,7 +59141,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58400,7 +59186,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-WORKEDMINUTES",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58412,7 +59198,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58455,7 +59243,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-SCHEDULEDSTARTAT",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58467,7 +59255,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58510,7 +59300,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-SCHEDULEDENDAT",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58522,7 +59312,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58565,7 +59357,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-BREAKSTARTAT",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58577,7 +59369,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58620,7 +59414,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-BREAKENDAT",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58632,7 +59426,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58675,7 +59471,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-BREAKMINUTES",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58687,7 +59483,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58730,7 +59528,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-OVERTIMEMINUTES",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58742,7 +59540,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58785,7 +59585,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-ABSENCETYPE",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58797,7 +59597,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58840,7 +59642,7 @@
       "qaFixtureTemplateKey": "BOOLEAN",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-ISMANUALADJUSTMENT",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58852,7 +59654,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58895,7 +59699,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-ADJUSTMENTREASON",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58907,7 +59711,64 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 123,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "adjustmentReason: record[F.ADJUSTMENT_REASON] || null,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 729,
+          "role": "REFERENCE",
+          "excerpt": "const adjustmentReason = _safeTrim("
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 730,
+          "role": "READ_OR_QUERY",
+          "excerpt": "options?.adjustmentReason || options?.motivo"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 744,
+          "role": "REFERENCE",
+          "excerpt": "if (!adjustmentReason) {"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 750,
+          "role": "REFERENCE",
+          "excerpt": "message: \"adjustmentReason obligatorio en ajustes (RD 8/2019)\","
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 802,
+          "role": "REFERENCE",
+          "excerpt": "[F.ADJUSTMENT_REASON]: adjustmentReason,"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 852,
+          "role": "REFERENCE",
+          "excerpt": "ADJUSTMENT_REASON: \"adjustmentReason\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 793,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!item.adjustmentReason || !String(item.adjustmentReason).trim()) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 794,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: AJUSTE requires adjustmentReason (RD 8/2019)\");"
+        }
+      ],
+      "codeReferenceCount": 9
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -58950,7 +59811,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-ADJUSTEDAT",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -58962,7 +59823,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59005,7 +59868,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-ADJUSTEDBYUSERID",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59017,7 +59880,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59060,7 +59925,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-REGISTEREDBY",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59072,7 +59937,22 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 121,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "registeredBy: record[F.REGISTERED_BY],"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 850,
+          "role": "REFERENCE",
+          "excerpt": "REGISTERED_BY: \"registeredBy\","
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59115,7 +59995,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-REGISTEREDBYMEMBERID",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59127,7 +60007,22 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 122,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "registeredByMemberId: record[F.REGISTERED_BY_MEMBER_ID],"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 851,
+          "role": "REFERENCE",
+          "excerpt": "REGISTERED_BY_MEMBER_ID: \"registeredByMemberId\","
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59170,7 +60065,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-APPROVEDBYUSERID",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59182,7 +60077,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59225,7 +60122,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-REVIEWEDBYUSERID",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59237,7 +60134,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59280,7 +60179,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-DEVICEID",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59292,7 +60191,9 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59335,7 +60236,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-DEVICEIPADDRESS",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59347,7 +60248,28 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 124,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "deviceIpAddress: record[F.DEVICE_IP_ADDRESS] || null,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 301,
+          "role": "READ_OR_QUERY",
+          "excerpt": "[F.DEVICE_IP_ADDRESS]: _safeTrim(options?.deviceIpAddress) || null,"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 853,
+          "role": "REFERENCE",
+          "excerpt": "DEVICE_IP_ADDRESS: \"deviceIpAddress\","
+        }
+      ],
+      "codeReferenceCount": 3
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59390,7 +60312,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-SIGNATURE",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59402,7 +60324,28 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 858,
+          "role": "REFERENCE",
+          "excerpt": "SIGNATURE: \"signature\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 787,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!/^[a-f0-9]{64}$/i.test(String(item.signature ?? \"\").trim())) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 788,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: RegistrosHorariosStaff requires a 64-character HMAC signature\");"
+        }
+      ],
+      "codeReferenceCount": 3
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59445,7 +60388,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-RECORDHASH",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59457,7 +60400,46 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 855,
+          "role": "REFERENCE",
+          "excerpt": "RECORD_HASH: \"recordHash\","
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 998,
+          "role": "REFERENCE",
+          "excerpt": "if (\"recordHash\" in item) {"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 999,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const historicalVal = item.recordHash;"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 1000,
+          "role": "READ_OR_QUERY",
+          "excerpt": "delete item.recordHash;"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 773,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!/^[a-f0-9]{64}$/i.test(String(item.recordHash ?? \"\").trim())) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 774,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: RegistrosHorariosStaff requires a 64-character recordHash\");"
+        }
+      ],
+      "codeReferenceCount": 6
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59500,7 +60482,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-PREVIOUSRECORDHASH",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59512,7 +60494,52 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 126,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "previousRecordHash: record[F.PREVIOUS_RECORD_HASH] || null,"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 859,
+          "role": "REFERENCE",
+          "excerpt": "PREVIOUS_RECORD_HASH: \"previousRecordHash\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 240,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "!/^[a-f0-9]{64}$/i.test(String(item.previousRecordHash || \"\"))) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 265,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"transactionId\", \"previousRecordHash\", \"schemaVersion\", \"traceId\", \"paymentMethod\", \"channelType\", \"operationDescription\"]) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 287,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "!/^[a-f0-9]{64}$/i.test(String(item.previousRecordHash || \"\"))) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 307,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"numSerieFactura\", \"transactionId\", \"previousRecordHash\", \"schemaVersion\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 328,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "!/^[a-f0-9]{64}$/i.test(String(item.previousRecordHash || \"\"))) {"
+        }
+      ],
+      "codeReferenceCount": 7
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59555,7 +60582,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-SCHEMAVERSION",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59567,7 +60594,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 127,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "schemaVersion: record[F.SCHEMA_VERSION],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 327,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "schemaVersion: \"1.0.0\","
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 856,
+          "role": "REFERENCE",
+          "excerpt": "SCHEMA_VERSION: \"schemaVersion\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 265,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"transactionId\", \"previousRecordHash\", \"schemaVersion\", \"traceId\", \"paymentMethod\", \"channelType\", \"operationDescription\"]) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 307,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"numSerieFactura\", \"transactionId\", \"previousRecordHash\", \"schemaVersion\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 370,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.schemaVersion !== undefined &&"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 371,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "(!Number.isSafeInteger(Number(item.schemaVersion)) || Number(item.schemaVersion) < 1)) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 372,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: MapaStaff.schemaVersion must be a positive integer\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 378,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (Number(item.schemaVersion) !== 1) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 379,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: MapaStaff fiscal records require schemaVersion=1\");"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 758,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"recordId\", \"source\", \"timeZone\", \"schemaVersion\", \"traceId\"]) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 291,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "return _safeTrim(item?.schemaVersion) === LEDGER_SCHEMA_VERSION_AEAT;"
+        }
+      ],
+      "codeReferenceCount": 14
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59610,7 +60712,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-TRACEID",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59622,7 +60724,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 56,
+          "role": "REFERENCE",
+          "excerpt": "function _writerDisabled(code, message, traceId) {"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 61,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 128,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "traceId: record[F.TRACE_ID],"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 226,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const traceId = _safeTrim(options?.traceId) || makeTraceId(\"staff-ctx\");"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 228,
+          "role": "REFERENCE",
+          "excerpt": "const ctx = await getAuthenticatedStaffContext(traceId);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 245,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 248,
+          "role": "REFERENCE",
+          "excerpt": "log.error(\"getMyStaffContext failed\", { traceId, message: String(error) });"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 253,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 262,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const traceId = _safeTrim(options?.traceId) || makeTraceId(\"fichaje\");"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 264,
+          "role": "REFERENCE",
+          "excerpt": "const ctx = await (deps.getAuthenticatedStaffContext || getAuthenticatedStaffContext)(traceId);"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 277,
+          "role": "REFERENCE",
+          "excerpt": "traceId"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 303,
+          "role": "REFERENCE",
+          "excerpt": "[F.TRACE_ID]: traceId,"
+        }
+      ],
+      "codeReferenceCount": 142
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59665,7 +60842,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-META",
       "lineageAudit": {
-        "status": "WRITER_FIELD_BUT_FEATURE_DISABLED",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59677,7 +60854,34 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 125,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "meta: record[F.META] || null,"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 854,
+          "role": "REFERENCE",
+          "excerpt": "META: \"meta\","
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 883,
+          "role": "REFERENCE",
+          "excerpt": "META: \"meta\","
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 137,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "error.meta = { field, movementId: item?._id || null };"
+        }
+      ],
+      "codeReferenceCount": 4
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59720,7 +60924,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-_ID",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59732,7 +60936,82 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 308,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const eventId = \"STAFF_CLOCK:\" + String(saved?._id || \"\");"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 311,
+          "role": "READ_OR_QUERY",
+          "excerpt": "registroId: String(saved?._id || \"\"),"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 331,
+          "role": "READ_OR_QUERY",
+          "excerpt": "sourceRecordId: String(saved?._id || \"\"),"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 333,
+          "role": "READ_OR_QUERY",
+          "excerpt": "correlationId: String(traceId || saved?._id || \"\"),"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 341,
+          "role": "READ_OR_QUERY",
+          "excerpt": "id: saved._id,"
+        },
+        {
+          "path": "src/backend/horario.web.js",
+          "line": 814,
+          "role": "READ_OR_QUERY",
+          "excerpt": "data: { id: saved._id, registradoEn: saved[F.RECORDED_AT] },"
+        },
+        {
+          "path": "src/backend/staff.js",
+          "line": 109,
+          "role": "READ_OR_QUERY",
+          "excerpt": ".map((schedule) => _safeTrim(schedule?._id || schedule?.id || \"\"))"
+        },
+        {
+          "path": "src/backend/staff.js",
+          "line": 112,
+          "role": "READ_OR_QUERY",
+          "excerpt": "resource.eventsSchedule?._id || resource.eventsSchedule?.id || \"\""
+        },
+        {
+          "path": "src/backend/staff.js",
+          "line": 117,
+          "role": "READ_OR_QUERY",
+          "excerpt": "staffMemberId: _safeTrim(staff._id || \"\"),"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 191,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"journalEntryId\", \"operationDescription\", \"movementType\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 539,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(item._id || \"\"))) {"
+        }
+      ],
+      "codeReferenceCount": 62
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59775,7 +61054,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-_CREATEDDATE",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59787,7 +61066,22 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 520,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"_owner\", \"_createdDate\", \"_updatedDate\"]) {"
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59830,7 +61124,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-_UPDATEDDATE",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59842,7 +61136,46 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 453,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const actual = existing?._updatedDate instanceof Date"
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 454,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "? existing._updatedDate.getTime()"
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 455,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": ": new Date(existing?._updatedDate).getTime();"
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 520,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"_owner\", \"_createdDate\", \"_updatedDate\"]) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1146,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_updatedDate\", \"updatedAt\","
+        }
+      ],
+      "codeReferenceCount": 6
     },
     {
       "sourceCollection": "RegistrosHorariosStaff",
@@ -59885,7 +61218,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-REGISTROSHORARIOSSTAFF-_OWNER",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "WRITER_DEFINED_BUT_FEATURE_DISABLED",
         "producerModules": [
           "src/backend/horario.web.js::registrarFichajeCore (guarded by STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false)"
         ],
@@ -59897,7 +61230,22 @@
           "src/backend/validation.js::assertRegistrosHorariosStaff"
         ],
         "notes": "When enabled, writer constructs a signed event subset. Current config disables writes and adjustments. Fields clockInAt/clockOutAt/scheduled*/break*/workedMinutes etc are not populated by this core writer; legal daily start/end aggregation and export are not demonstrated."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 520,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"_owner\", \"_createdDate\", \"_updatedDate\"]) {"
+        }
+      ],
+      "codeReferenceCount": 2
     },
     {
       "sourceCollection": "ServiciosCatalogo",
@@ -74788,7 +76136,10 @@
         "src/backend/eventLog.js",
         "src/backend/crons.js",
         "src/backend/fiscalAggregator.web.js",
-        "src/backend/accountingLedger.js"
+        "src/backend/accountingLedger.js",
+        "src/backend/horario.web.js",
+        "src/backend/internalConfig.js",
+        "src/backend/staff.js"
       ],
       "method": "Literal field-name scan; comments excluded; references are navigation evidence, not AST proof."
     }
