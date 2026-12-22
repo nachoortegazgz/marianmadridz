@@ -9,9 +9,16 @@ Este documento separa obligaciones confirmadas, calendarios sujetos a ámbito y 
 - [ ] Revisar el texto consolidado y calendario de aplicación vigente, incluidas las modificaciones posteriores y las fechas específicas por tipo de contribuyente.
 - [ ] Verificar requisitos técnicos de integridad, trazabilidad, conservación, registro de eventos y remisión de registros.
 - [ ] No asumir que una integración RAW, SharePoint o el TPV actual acredita cumplimiento del Reglamento de sistemas informáticos de facturación.
-- [ ] **Referencia «RDL 43/2026» y plazo 06/10/2028:** no acreditados en esta revisión del BOE. No planificar ni comunicar esa fecha como obligación confirmada hasta obtener referencia ELI/BOE verificable.
+- [ ] El RDL 43/2026, de 24 de noviembre (BOE-A-2026-24701), modifica la disposición final cuarta del RD 1007/2023 para hacer coincidir la adaptación de los sistemas informáticos de facturación con la aplicación efectiva de la factura electrónica B2B.
+- [ ] Para el resto de empresarios y profesionales del ámbito, la fecha de aplicación efectiva del RD 238/2026 es el 06/10/2028 (24 meses desde la entrada en vigor de la Orden HAC/1028/2026 el 06/10/2026); el RD 1007/2023 queda alineado con ese último plazo por el RDL 43/2026.
+- [ ] Para empresarios/profesionales con volumen de operaciones superior a 8 millones de euros, el RD 238/2026 prevé la primera fase a los 12 meses (06/10/2027). Clasificar el sujeto y aplicar la fecha que corresponda; no generalizar 06/10/2028 a todos.
+- [ ] Confirmar ámbito subjetivo, exclusiones y volumen de operaciones del negocio antes de fijar su fecha interna de adaptación.
 
-Fuente principal: https://www.boe.es/eli/es/rd/2023/12/05/1007
+Fuentes:
+- RD 1007/2023, texto consolidado: https://www.boe.es/eli/es/rd/2023/12/05/1007/con
+- RDL 43/2026, de 24 de noviembre: https://www.boe.es/eli/es/rdl/2026/11/24/43
+- RD 238/2026, disposición final cuarta: https://www.boe.es/eli/es/rd/2026/03/25/238
+- Orden HAC/1028/2026, entrada en vigor 06/10/2026: https://www.boe.es/eli/es/o/2026/10/02/hac1028
 
 ## 2. Factura electrónica B2B (Ley 18/2022, RD 238/2026 y Orden HAC/1028/2026)
 
@@ -62,4 +69,4 @@ Fuente: https://www.boe.es/eli/es/l/2023/05/08/11
 - [ ] Archivar versiones de requisitos, pruebas de aceptación y evidencia de cumplimiento.
 - [ ] Revisar el checklist al publicarse modificaciones normativas o criterios oficiales.
 
-**Advertencia de exactitud:** las referencias a «RDL 43/2026» y a un futuro RD de registro horario con entrada en vigor automática a los 20 días no han quedado verificadas en el BOE en esta revisión. Se mantienen como comprobaciones pendientes, no como normas o fechas confirmadas.
+**Advertencia de exactitud:** RDL 43/2026, RD 238/2026 y Orden HAC/1028/2026 han sido verificados en BOE. La referencia a un futuro RD de registro horario con entrada en vigor automática a los 20 días no se ha verificado como norma publicada y permanece como comprobación pendiente.
