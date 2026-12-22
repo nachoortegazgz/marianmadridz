@@ -991,7 +991,9 @@ test("Capa 3 preparation and SharePoint delivery are separate, manager-authorize
     assert.match(outbox, /insertItem\(COLLECTION, item\)/);
     assert.match(outbox, /getItem\(COLLECTION, item\._id, CONSISTENCY\.STRONG\)/);
     assert.match(graph, /conflictBehavior=fail/);
-    assert.match(graph, /hashSHA256\(readback\)/);
+    assert.match(graph, /if \(await hash\(readback\) !== expectedChecksum\)/);
+    assert.match(graph, /hash: hashSHA256/);
+    assert.match(graph, /const hash = deps\.hashSHA256 \|\| hashSHA256/);
     assert.doesNotMatch(service + outbox + graph, /sendEmail|Sites\.ReadWrite\.All/);
 });
 
