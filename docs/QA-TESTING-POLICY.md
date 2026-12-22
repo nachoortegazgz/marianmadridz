@@ -22,17 +22,19 @@ Unitarias, contratos, integración simulada, lint y análisis estático. Cubrir 
 ### Smoke público LIVE
 Solo navegación HTTPS anónima/read-only. No login, cookies, storage state, formularios, reservas, pagos, ventas, cancelaciones, escrituras CMS, notificaciones ni acciones destructivas. Verifica disponibilidad pública, no identidad, backend autenticado, persistencia ni conciliación.
 
-### Wix Test Site — TPV autenticado QA
+### Wix Editor Preview — TPV autenticado QA
 - Workflow: `.github/workflows/wix-preview-sandbox-tpv.yml`, manual mediante `workflow_dispatch`.
-- Destino: `WIX_TPV_TARGET=preview`.
-- URL permitida: `https://www.marianmadrid.es/tpv?rc=test-site`; el validador rechaza rutas, hosts o parámetros distintos.
-- Datos: Wix Test Site; comparte las colecciones con Published. CMS Sandbox no aísla este destino ni las colecciones de Wix Apps. El workflow es manual y read-only por defecto; cualquier escritura requiere confirmaciones independientes y guardas para el plano compartido.
+- Destino: Wix Editor Preview autenticado, mediante la URL `external_preview` del mismo Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. No es un Wix Test Site independiente ni una revisión Release Manager.
+- **CMS propio:** Site Data Usage (`consistentRead=true`, 2026-12-22) distingue 16 colecciones NATIVE: LIVE 140 items / 215.687 bytes; SANDBOX 148 items / 222.294 bytes. La API no expone el estado actual del interruptor Sandbox; Wix conserva los datos sandbox hasta 7 días tras desactivarlo. Por tanto, la habilitación actual debe confirmarse visualmente en CMS > Your Collections > Manage > More Actions > Advanced Settings > Sandbox antes de cualquier escritura. Ver [auditoría Sandbox/Live](audits/2026-12-22-wix-editor-preview-sandbox-live-isolation.md).
+- **Wix App collections:** permanecen en LIVE; Wix documenta que Preview no crea una versión Sandbox de esas colecciones y que los cambios en ellas se reflejan en el sitio publicado. No confundir aislamiento de CMS propio con aislamiento de Orders, Bookings, Payments u otras Apps.
+- URL exacta del workflow: `https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview`.
 - Autenticación: secreto privado `WIX_TPV_STORAGE_STATE_JSON`; nunca versionar ni imprimir el storage state.
-- Modo por defecto: `WIX_TPV_E2E_MODE=read-only`. `e2e` se selecciona solo mediante `workflow_dispatch` y requieren confirmaciones independientes para QA Test Site, colecciones compartidas, ventana de caja reservada, efectos externos, automatizaciones, notificaciones y transacciones ficticias. `e2e` requiere además confirmar el cliente QA. El workflow elimina el archivo temporal de sesión y conserva un informe anonimizado de retención limitada.
+- Modo por defecto: `WIX_TPV_E2E_MODE=read-only`. `e2e` requiere confirmaciones independientes para ventana QA, estado activo del Sandbox en CMS Advanced Settings (`confirm_cms_sandbox_enabled=true`), efectos externos, automatizaciones, notificaciones, registros ficticios y cliente QA; además exige `confirm_wix_app_live_writes=true`, que reconoce expresamente que las escrituras sobre Wix App collections siguen siendo LIVE y pueden afectar al sitio publicado. Esas confirmaciones no configuran ni verifican Runtime, no aíslan datos ni desactivan notificaciones.
+- El workflow elimina el archivo temporal de sesión y conserva un informe anonimizado de retención limitada.
 - El workflow no se ejecuta en eventos `pull_request`; requiere lanzamiento manual.
 
 ### Escrituras E2E
-Los modos de escritura del workflow deben limitarse a Test Site y solo tras autorización expresa, confirmación de datos sintéticos, guardas reales de automatizaciones/notificaciones/AEAT y ausencia de PSP real. Los flags no prueban por sí mismos que esas condiciones se hayan cumplido. No ejecutar escrituras contra LIVE.
+Los modos de escritura E2E del workflow operan sobre Editor Preview: las colecciones CMS nativas usan Sandbox, pero las Wix App collections permanecen LIVE y pueden afectar al sitio publicado. Solo pueden ejecutarse tras autorización expresa, confirmación de datos sintéticos, reconocimiento explícito de ese plano LIVE, guardas reales de automatizaciones/notificaciones/AEAT y ausencia de PSP real. Los flags son atestaciones; no prueban por sí mismos que esas condiciones se hayan cumplido. A fecha 2026-12-22 hay siete automatizaciones preinstaladas ACTIVE y no se ha demostrado contención completa de sus efectos; tampoco está confirmada visualmente la activación del interruptor Sandbox: E2E con escrituras de Apps permanece BLOCKED.
 
 ## 3. Persistencia y seguridad
 

@@ -75,3 +75,7 @@
 ## Históricos
 
 Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. No se cargan por defecto ni sus cifras/estados se presentan como actuales. [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define su precedencia.
+
+## Auditorías de aislamiento y QA
+
+- [Wix Editor Preview — aislamiento de colecciones CMS Sandbox frente a Live (2026-12-22)](audits/2026-12-22-wix-editor-preview-sandbox-live-isolation.md): evidencia tenant de los dos entornos y límites de aislamiento de Wix App collections.

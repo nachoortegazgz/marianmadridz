@@ -1,4 +1,4 @@
-name: Wix Test Site — authenticated TPV QA
+name: Wix Editor Preview — authenticated TPV QA
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
@@ -10,7 +10,7 @@ on:
         type: string
         default: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
       execution_mode:
-        description: "read-only is the default. Preview uses the Wix Test Site and sandbox CMS; e2e writes are restricted to this Test Site."
+        description: "read-only is the default. Editor Preview uses Sandbox for native CMS collections only when the CMS Sandbox toggle is enabled; confirm it in Advanced Settings. Wix App collections (Orders/Bookings/etc.) remain LIVE."
         required: true
         type: choice
         options:
@@ -23,7 +23,17 @@ on:
         type: string
         default: "0.00"
       confirm_qa_test_site:
-        description: "Confirm this is the designated QA Test Site."
+        description: "Confirm this is the designated QA Editor Preview; this does not isolate Wix App collections from LIVE."
+        required: false
+        type: boolean
+        default: false
+      confirm_cms_sandbox_enabled:
+        description: "Confirm you visually verified CMS > Manage > Advanced Settings > Sandbox is ON; this workflow cannot read or change the toggle."
+        required: false
+        type: boolean
+        default: false
+      confirm_wix_app_live_writes:
+        description: "Explicitly acknowledge that E2E writes to Wix App collections remain LIVE and may affect the published site."
         required: false
         type: boolean
         default: false
@@ -71,7 +81,7 @@ concurrency:
 
 jobs:
   test-site-authenticated-tpv:
-    name: Wix Test Site — authenticated TPV QA
+    name: Wix Editor Preview — authenticated TPV QA
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -84,6 +94,8 @@ jobs:
       WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
       WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode == 'e2e' && 'YES' || '' }}
       WIX_TPV_QA_SITE_CONFIRMED: ${{ inputs.confirm_qa_test_site && 'YES' || '' }}
+      WIX_TPV_CMS_SANDBOX_CONFIRMED: ${{ inputs.confirm_cms_sandbox_enabled && 'YES' || '' }}
+      WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED: ${{ inputs.confirm_wix_app_live_writes && 'YES' || '' }}
       WIX_TPV_QA_WINDOW_RESERVED: ${{ inputs.confirm_qa_window_reserved && 'YES' || '' }}
       WIX_TPV_EXTERNAL_EFFECTS_GUARDED: ${{ inputs.confirm_external_effects_guarded && 'YES' || '' }}
       WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.confirm_automations_guarded && 'YES' || '' }}
@@ -124,19 +136,19 @@ jobs:
           wix whoami >/dev/null
           echo "WIX_CLI_AUTHENTICATION=PASS"
 
-      - name: Initialize private Test Site storage path
+      - name: Initialize private Editor Preview storage path
         shell: bash
         run: |
           set -euo pipefail
           echo "WIX_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-preview/storage-state.json" >> "$GITHUB_ENV"
 
-      - name: Validate Test Site target and runner
+      - name: Validate Editor Preview target and runner
         run: |
           node --check scripts/published-site-url-guard.mjs
           node --check scripts/wix-published-site-tpv-e2e.mjs
           node --test src/backend/tests/wix.published-site.tpv-runner.contract.test.mjs
 
-      - name: Validate and materialize private Test Site storage state
+      - name: Validate and materialize private Editor Preview storage state
         shell: bash
         env:
           WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
@@ -196,7 +208,7 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
-      - name: Run authenticated TPV checks against Wix Test Site (Test mode)
+      - name: Run authenticated TPV checks against Wix Editor Preview (Test mode)
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "preview"
@@ -205,11 +217,11 @@ jobs:
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-published-site-tpv-e2e.mjs
 
-      - name: Remove private Test Site storage state
+      - name: Remove private Editor Preview storage state
         if: always()
         run: rm -f "$WIX_STORAGE_STATE_PATH" "${WIX_TPV_NON_STAFF_STORAGE_STATE_PATH:-$RUNNER_TEMP/mm-preview/non-staff-storage-state.json}"
 
-      - name: Upload anonymized Test Site evidence
+      - name: Upload anonymized Editor Preview evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -218,14 +230,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Publish Test Site summary
+      - name: Publish Editor Preview summary
         if: always()
         run: |
           if [ -s tpv-test-site-summary.json ]; then
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
           const report = JSON.parse(await readFile("tpv-test-site-summary.json", "utf8"));
-          console.log("## Wix Test Site — authenticated TPV QA");
+          console.log("## Wix Editor Preview — authenticated TPV QA");
           console.log("- Target: " + report.runtimeTarget);
           console.log("- Mode: " + report.executionMode);
           console.log("- Result: " + report.result);
@@ -237,6 +249,12 @@ jobs:
           console.log("- Ticket Z invoked: " + report.ticketZInvoked);
           console.log("- Failure cleanup: attempted=" + (report.cleanup?.attempted === true) + "; closed=" + (report.cleanup?.closed === true) + "; reason=" + (report.cleanup?.reason || "NOT_REQUIRED_OR_NOT_REACHED"));
           console.log("- Data plane: " + report.dataEnvironment);
+          console.log("- CMS Sandbox toggle owner-confirmed: " + report.cmsSandboxEnabledConfirmed);
+          console.log("- CMS Sandbox Runtime verified: " + report.cmsSandboxEnabledRuntimeVerified);
+          console.log("- Wix App data plane: " + report.wixAppDataEnvironment);
+          console.log("- Wix App collections sandboxed: " + report.wixAppCollectionsSandboxed);
+          console.log("- Wix App LIVE writes acknowledged: " + report.wixAppLiveWritesAcknowledged);
+          console.log("- Wix App writes may affect published site: " + report.wixAppWritesMayAffectPublishedSite);
           console.log("- QA site / reserved window: " + report.qaSiteConfirmed + " / " + report.qaWindowReserved);
           console.log("- External effects / automations / customer notifications guarded: " + report.externalEffectsGuarded + " / " + report.automationsGuarded + " / " + report.noCustomerNotificationsConfirmed);
           console.log("- Fictitious transactions confirmed: " + report.fictitiousTransactionsConfirmed);
@@ -245,6 +263,6 @@ jobs:
 
           NODE
           else
-            echo "## Wix Test Site — authenticated TPV QA" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Wix Editor Preview — authenticated TPV QA" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
           fi
