@@ -12,7 +12,7 @@
 - **CI post-merge:** Backend quality gates y Wix platform guards SUCCESS sobre `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. La suite offline completa, pruebas P0 modificadas, verificaciones SDK y ESLint pasaron. El step auxiliar «Publish required commit status» fue SKIPPED; el check principal terminó SUCCESS.
 - **Cambios de #1614:** writer admin-only de anotaciones en `QAE2ESimulaciones`, contrato, pruebas y allowlist exclusiva de mantenimiento CMS Draft. No se añadió a la política operativa de escrituras.
 - **Cambios de #1615:** permite el segundo recuento cuando `closePending` se activó por una auditoría de primer recuento obsoleta, manteniendo la exigencia de auditoría previa y recuento completo.
-- No se ejecutó Wix Runtime, publicación ni despliegue. Los PASS anteriores son CI offline/estático de los SHA de PR, no E2E.
+- No se ejecutó Runtime de anotaciones CMS ni E2E TPV como parte de #1614/#1615; tampoco publicación ni despliegue. La auditoría histórica sí documenta una operación previa de Wix Bookings. Los PASS de CI son offline/estáticos y no acreditan el Runtime de estos cambios.
 
 ## Estado de ejecución y límites
 
