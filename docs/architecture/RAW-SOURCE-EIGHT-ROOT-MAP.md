@@ -1,51 +1,15 @@
-# Mapa físico de ocho raíces para custodia raw
+# Documento histórico supersedido — RAW-SOURCE-EIGHT-ROOT-MAP.md
 
-> **Estado vigente — 2026-12-18, base 6bf1a51c02f5b1d514218177544d2e7a7584455f.** `sharePointGraph.js::isAllowedRawFolderPath` valida directamente las diez rutas canónicas descritas en esta página. El router RAW no antepone una carpeta QA ni utiliza un árbol sintético. Las particiones `2026/12` existen y están vacías; las diez particiones `2027/01` quedan pendientes de aprovisionamiento y read-back. No inferir que el árbol mensual está completo por la existencia de las raíces.
+**Estado:** contenido operativo retirado el 2026-12-22. Se conserva esta ruta para no romper enlaces ni borrar la trazabilidad Git. No es un contrato vigente, no acredita configuración tenant y no debe utilizarse para implementar o activar procesos.
 
-| Grupo | Dominios | Ruta canónica |
-|---|---|---|
-| RAW operativo (8) | bookings, orders, payments, tpv, cash, refunds, invoices, documents | `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/{01_Reservas,02_Pedidos,03_Pagos_Transacciones,04_TPV,05_Caja_Movimientos,06_Devoluciones_Reembolsos,07_Facturas,08_Documentos}/AAAA/MM` |
-| Inventario | inventory | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM` |
-| Laboral | labor | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM` |
+La única arquitectura técnica vigente es [Wix → Microsoft 365](WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md), junto con el [registro de 1.230 campos CMS → destinos Excel candidatos](WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json).
 
-Los diez dominios son los que devuelve `getRawSourceRouteDomains()` en `src/backend/exports/rawSharePointRouting.js`. Los productores de `inventory` y `documents` están diferidos; su presencia en el router/allowlist no acredita productor operativo. El endpoint de reconciliación `get_rawSourceReconcile` está implementado en main, pendiente de secreto y prueba Runtime.
+Decisiones actuales:
+- Wix y sus Wix Apps son autoridad de los hechos de negocio en sus dominios.
+- Backend Wix + Microsoft Graph v1.0 es el único writer operativo externo.
+- SharePoint custodia documentos/artefactos derivados; Excel es reconstruible y no sustituye al CMS/ledger Wix.
+- Power Automate se limita a observación de metadatos, alertas y conciliación auxiliar. No extrae datos de Wix, no escribe libros ni documentos fuente, no reintenta Graph y no hace write-back.
+- No se crea ni alimenta una segunda colección RAW/Outbox. La retirada de `RawSourceOutbox` y callsites RAW requiere micro-PRs posteriores y comprobación de consumidores/datos.
+- No crear bibliotecas, sitios ni árboles QA paralelos.
 
----
-
-## Ocho raíces físicas
-
-Biblioteca: `MarianMadrid_RegistroFiscal`, sitio `MarianMadridCumplimiento`. Deben existir exactamente estas ocho raíces de primer nivel:
-
-1. `01_Facturacion_Emitida`
-2. `02_Facturacion_Recibida_Proveedores`
-3. `03_Cierres_Z_Diarios`
-4. `04_Libros_Registro_AEAT`
-5. `05_Paquetes_Gestoria_Trimestral`
-6. `06_Inventario_y_Stock`
-7. `07_Laboral_RD8_2019`
-8. `08_Auditoria_y_Trazabilidad`
-
-No añadir una novena raíz. Las diez rutas mensuales oficiales se componen de ocho rutas RAW operativas bajo 08, una de Inventario bajo 06 y una de Laboral bajo 07. El router calcula rutas; el transporte valida la allowlist y no debe crear carpetas por el mero hecho de recibir un evento.
-
-## Preservación RAW
-
-Cada evento se conserva individualmente y sin transformación semántica. El contenido original no se normaliza, clasifica, redondea ni sustituye. Los IDs y timestamps originales se conservan; los metadatos de transporte y los checksums se mantienen separados del payload. SHA-256 se verifica mediante read-back de bytes cuando el flujo físico se pruebe y autorice.
-
-## Estado físico
-
-- Las diez particiones `2026/12` están creadas y vacías.
-- Las diez particiones `2027/01` están pendientes.
-- Las cuatro listas técnicas de integración existen, están alineadas 1:1 con SCHEMAS, tienen índices únicos y herencia rota.
-- Las ACL de escritura, el rol append-only, NoCrawl, MFA y Break Glass requieren read-back de hardening antes de habilitar una entrega.
-
-
-
-## Addendum — SharePoint live inventory 2026-12-18
-
-La enumeración actual del sitio `MarianMadridCumplimiento` confirma las ocho raíces lógicas de la biblioteca `MarianMadrid_RegistroFiscal`. IDs Graph: library list ID `e5041520-5d71-46fa-9553-cb2c74faaf01`; drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`. Los IDs de listas técnicas que devuelve el inventario actual son Events `60c686d6-bd3e-4701-b5f7-ffd4c543e060`, Reconciliation `819ecc1a-621a-4af7-bb58-f5f028970eb2`, DeadLetter `818151b5-b90f-4835-9121-fe8e262baddf`, Health `b05eea01-5c64-4a66-9d2a-c31b2ce56b2b`; discrepan de los IDs históricos indicados arriba.
-
-No se han creado particiones por el conector. El operador comunica que `2027/01` se aprovisiona localmente; su read-back queda pendiente. Los registros de simulacro permanecen en las listas técnicas.
-
-NoCrawl es un ajuste de rastreo/indexación, no una barrera de seguridad frente a Copilot. La protección de acceso recae en las ACL/permisos efectivos. El valor actual de NoCrawl y la herencia ACL no fueron leídos de nuevo en esta sesión.
-
-Power Automate admin inventory: cero flujos. No documentar PA-01..PA-05 como desplegados u OFF hasta creación en la solución real y read-back. **RELEASE: NO-GO**.
+**Estado de implementación:** el diseño documental no equivale a implementación. Call sites RAW siguen presentes en el código; el writer general Graph, el mapping legal, el XLSX Velo y el read-back E2E no están acreditados. RELEASE NO-GO.
