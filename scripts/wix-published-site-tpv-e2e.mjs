@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createQaRecordMarker } from "../src/backend/qaRecordMarker.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin } from "./published-site-url-guard.mjs";
+import { navigateExternalPreviewToTpv as navigatePreviewToTpv } from "./wix-preview-tpv-navigation.mjs";
 
 function safeUrl(value) {
     try {
@@ -348,13 +349,28 @@ async function clickPreviewText(targetPage, pattern, label, timeoutMs = 30000) {
     const diagnostics = await previewNavigationSnapshot(targetPage);
     report.previewNavigationFailure = { label, diagnostics };
     await persistReport();
-    throw new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label + " — " + JSON.stringify(diagnostics));
+    throw Object.assign(
+        new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label + " — " + JSON.stringify(diagnostics)),
+        { code: "WIX_PREVIEW_MENU_ITEM_NOT_FOUND", label }
+    );
 }
 
 async function navigateExternalPreviewToTpv(targetPage) {
-    await clickPreviewText(targetPage, /^Más(?:\.\.\.|…)?$/i, "Más...");
-    await clickPreviewText(targetPage, /^TPV$/i, "TPV");
-    return waitForTpvFrame(targetPage, 90000);
+    return navigatePreviewToTpv({
+        targetPage,
+        clickPreviewText,
+        waitForTpvFrame,
+        onDirectLookupFailure: async () => {
+            report.previewNavigationFallback = {
+                directTpvLookup: report.previewNavigationFailure || {
+                    label: "TPV",
+                    diagnostics: await previewNavigationSnapshot(targetPage),
+                },
+            };
+            delete report.previewNavigationFailure;
+            await persistReport();
+        },
+    });
 }
 
 async function resolveTpvParentOrigin(targetFrame) {
