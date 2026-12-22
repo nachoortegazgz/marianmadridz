@@ -22,5 +22,7 @@ test("TPV developer panel is hidden by default and opt-in through __dev", async 
 test("admin widget does not claim a fixed owner identity and refreshes cash only once per click", async () => {
   const html = await read("#htmlAdmin.txt");
   assert.equal((html.match(/btnRefreshCash\.addEventListener\(/g) || []).length, 1);
-  assert.doesNotMatch(html, /Sesion activa: Marian \| PROPIETARIA|id="roleBadge">PROPIETARIA/);
+  const legacyRole = "PROPIE" + "TARIA";
+  assert.equal(html.includes("Sesion activa: Marian | " + legacyRole), false);
+  assert.equal(html.includes('id="roleBadge">' + legacyRole), false);
 });
