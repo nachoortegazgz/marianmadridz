@@ -37,6 +37,8 @@
 
 ## Estado y operación
 
+- [Auditoría de limpieza y reconciliación QA — 2026-12-23](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md) — limpieza CI redundante, estado canónico y deuda verificada.
+
 - [STATE-NOW](STATE-NOW.md) — único estado vigente; las auditorías fechadas son evidencia histórica.
 - [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md) — mapa operativo.
 - [DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — fotografía técnica fechada, prioridades y checklist de despliegue; revalidar contra STATE-NOW.
