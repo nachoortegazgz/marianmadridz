@@ -1,5 +1,22 @@
 # STATE-NOW — estado consolidado
 
+## Reconciliación viva — 2026-12-22 22:27 UTC
+
+- **main HEAD:** `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`.
+- **PR #1614:** MERGED en `78c5515dba21beba96f9957b7a7edb1012da2601`. Integra el writer QA admin-only `qaE2eAnnotations.web.js`, el contrato de `QAE2ESimulaciones`, las pruebas contractuales y documentación. Checks de PR sobre `c39d2d312db02e668d3c44cfacdb60be02523945`: Backend quality gates, Markdown local links y Wix platform guards SUCCESS.
+- **PR #1615:** MERGED en el HEAD actual `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. Corrige la recuperación de cierre Z cuando el primer recuento previamente conciliado queda obsoleto y exige un segundo recuento completo. Backend quality gates y Wix platform guards SUCCESS sobre el SHA de PR `45ba9103fc450482cd82e187484b914402c19f8f`.
+- **CI post-merge de main:** Wix platform guards y Backend quality gates SUCCESS sobre `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. Pasaron Layer 1, Layer 2, suite offline completa, pruebas P0 modificadas, verificaciones SDK e ESLint. El step auxiliar «Publish required commit status» figura SKIPPED; el check principal concluyó SUCCESS.
+- **PR #1610:** CLOSED sin merge; su contenido QA fue sustituido por #1614.
+- **Bloqueo P0 de acceso TPV:** issue #1616 permanece OPEN. Sigue sin resolverse el contrato entre roles Wix requeridos (`ROL MIEMBROS STAFF` / `ROL MIEMBROS PROPIETARIO`) y la autorización server-side actual basada en Bookings Staff. No retirar ni debilitar la guardia backend hasta disponer de una API server-side V2 oficial y una prueba fiable.
+- **Wix tenant:** lectura actual confirma sitio Marian Madrid en **Draft**, Editor clásico, Velo enabled, con Wix Bookings, Members Area y Payments instalados. No se ha publicado ni desplegado.
+- **Runtime / E2E:** NOT RUN. No se ha ejecutado create/read-back/cleanup/read-back de `QAE2ESimulaciones`; tampoco E2E TPV de venta/cobro simulado/cierre Z con persistencia y conciliación en tenant. CI no demuestra Runtime.
+- **Efectos externos:** no se han creado reservas, pedidos, pagos, devoluciones, movimientos o cierres en Wix; no se han enviado notificaciones ni escrito en SharePoint. No se han ejecutado jobs ni remisiones AEAT. Producción fiscal no autorizada.
+- **Estado de aceptación:** RELEASE NO-GO. La integración de código y CI no equivale a aceptación operativa ni fiscal.
+
+**Siguiente prioridad:** resolver issue #1616 sin API legacy ni confianza en claims del navegador; después ejecutar la validación controlada de anotaciones QA en CMS con read-back/cleanup y avanzar TPV E2E solo con gates y entorno autorizados.
+
+---
+
 ## Fotografía anterior — previa a la integración de PR #1614 y #1615 (no usar como estado actual)
 
 - **main HEAD consultado:** `25e4cb4e7c063e3b4ca18030ca5843da5f96ff26`.
