@@ -23,11 +23,13 @@ const methodBlock = async (path, method) => {
 
 const assertRateLimited = async ({ path, method, identity, limiter }) => {
     const block = await methodBlock(path, method);
-    const identityIndex = identity === "staffAccess"
-        ? block.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)")
-        : block.indexOf(`await ${identity}(traceId)`);
+    const identityIndex = block.indexOf(`await ${identity}(traceId)`);
     const limiterIndex = block.indexOf(limiter);
     assert.notEqual(identityIndex, -1, `${method} must resolve best-effort operator attribution`);
+    if (identity === "staffAccess") {
+        assert.match(block, /staffAccess\.identityType/);
+        assert.match(block, /staffAccess\.subjectId/);
+    }
     assert.notEqual(limiterIndex, -1, `${method} must enforce its rate budget`);
     assert.ok(limiterIndex > identityIndex, `${method} must rate-limit after resolving operator identity`);
 };
@@ -74,10 +76,10 @@ test("TPV reads, catalog, audit and exports apply the distributed per-operator r
         ["../tpv/tpvExport.web.js", "exportarAuditoriaTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvCierres.web.js", "obtenerResumenCaja", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvCierres.web.js", "generarTicketX", "resolveTpvContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCatalogo.web.js", "buscarClientesTPV", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCatalogo.web.js", "obtenerServicios", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCatalogo.web.js", "obtenerProductos", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvCatalogo.web.js", "obtenerVariantesProducto", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCatalogo.web.js", "buscarClientesTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCatalogo.web.js", "obtenerServicios", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCatalogo.web.js", "obtenerProductos", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvCatalogo.web.js", "obtenerVariantesProducto", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvRefunds.web.js", "obtenerOpcionesDevolucionTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvRefunds.web.js", "calcularDevolucionTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvAuditoria.web.js", "obtenerAuditoriaTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],

@@ -211,19 +211,3 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
     assert.match(securityWeb, /isCajero/);
     assert.match(caja, /requireStaffCollaboratorAccess/);
 });
-
-
-test("TPV catalog rate limiting reuses the authenticated staff context without resolving identity twice", async () => {
-    const catalog = await source("tpv/tpvCatalogo.web.js");
-    const methods = ["buscarClientesTPV", "obtenerServicios", "obtenerProductos", "obtenerVariantesProducto"];
-    for (const method of methods) {
-        const start = catalog.indexOf("export const " + method + " = webMethod(");
-        assert.ok(start >= 0, method + " must remain an exported WebMethod");
-        const next = catalog.indexOf("\nexport const ", start + 1);
-        const block = catalog.slice(start, next >= 0 ? next : catalog.length);
-        assert.match(block, /const staffAccess = await requireTpvStaffCollaboratorAccess\(traceId\)/);
-        assert.match(block, /"WIX_" \+ staffAccess\.identityType \+ ":" \+ staffAccess\.subjectId/);
-        assert.match(block, /enforceTpvRateLimit\(operatorId, traceId, "TPV_READ"\)/);
-        assert.doesNotMatch(block, /getTpvIdentityContext\(traceId\)/);
-    }
-});

@@ -1149,11 +1149,13 @@ test("TPV catalog, sale preparation and configuration attribution and rate limit
         assert.ok(start >= 0, method + " exists");
         const next = catalog.indexOf("export const ", start + 1);
         const block = catalog.slice(start, next < 0 ? catalog.length : next);
-        const guard = block.indexOf("await getTpvIdentityContext(traceId)");
-        const rateLimit = block.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")');
+        const guard = block.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)");
+        const rateLimit = block.indexOf('await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")');
         const handlerTry = block.indexOf("try {");
         assert.ok(handlerTry >= 0 && guard > handlerTry && rateLimit > guard,
             method + " authorization is inside its normalized error boundary");
+        assert.match(block, /staffAccess\.identityType/);
+        assert.match(block, /staffAccess\.subjectId/);
         assert.match(block, /normalizeTpvError\(/);
     }
 
