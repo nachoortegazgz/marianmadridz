@@ -49,7 +49,7 @@ jobs:
       - name: Record safe skip
         run: |
           echo "## Wix Booking Preview Runtime" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Result: SKIPPED — both explicit approvals are required: confirm_sandbox_writes and confirm_notifications_guarded." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: SKIPPED — both explicit approvals are required: confirm_live_synthetic_writes and confirm_notifications_guarded." >> "$GITHUB_STEP_SUMMARY"
           echo "- No Wix site or booking data was accessed." >> "$GITHUB_STEP_SUMMARY"
           echo "- No booking, notification, or payment action was performed." >> "$GITHUB_STEP_SUMMARY"
 
