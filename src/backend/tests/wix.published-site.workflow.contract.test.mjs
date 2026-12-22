@@ -50,7 +50,7 @@ test("Wix Editor Preview workflow requires an explicit execution mode and gates 
     assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
     assert.ok(workflow.includes("WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode == 'e2e' && 'YES' || '' }}"));
     for (const input of [
-        "confirm_qa_test_site", "confirm_cms_sandbox_enabled", "confirm_wix_app_live_writes", "confirm_qa_window_reserved",
+        "confirm_qa_test_site", "confirm_live_cms_synthetic_writes", "confirm_wix_app_live_writes", "confirm_qa_window_reserved",
         "confirm_external_effects_guarded", "confirm_automations_guarded",
         "confirm_no_customer_notifications", "confirm_fictitious_transactions", "confirm_test_customer",
     ]) {
@@ -59,7 +59,7 @@ test("Wix Editor Preview workflow requires an explicit execution mode and gates 
     }
     const confirmationBindings = {
         WIX_TPV_QA_SITE_CONFIRMED: "confirm_qa_test_site",
-        WIX_TPV_CMS_SANDBOX_CONFIRMED: "confirm_cms_sandbox_enabled",
+        WIX_TPV_LIVE_CMS_SYNTHETIC_WRITES_CONFIRMED: "confirm_live_cms_synthetic_writes",
         WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED: "confirm_wix_app_live_writes",
         WIX_TPV_QA_WINDOW_RESERVED: "confirm_qa_window_reserved",
         WIX_TPV_EXTERNAL_EFFECTS_GUARDED: "confirm_external_effects_guarded",
@@ -73,7 +73,7 @@ test("Wix Editor Preview workflow requires an explicit execution mode and gates 
     }
     assert.match(workflow, /WIX_TPV_OPENING_CASH:/);
     assert.match(workflow, /Wix Editor Preview/);
-    assert.match(workflow, /Editor Preview uses Sandbox for native CMS collections only when the CMS Sandbox toggle is enabled/);
+    assert.match(workflow, /The owner confirms native CMS collections are LIVE/);
     assert.match(workflow, /report\.qaWindowReserved/);
     assert.match(workflow, /report\.cleanup\?\.attempted/);
     assert.match(workflow, /report\.cleanup\?\.closed/);
