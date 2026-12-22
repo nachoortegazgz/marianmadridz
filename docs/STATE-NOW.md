@@ -8,7 +8,7 @@
 - **main HEAD verificado:** `377b98068e953a5c819a209fc16d02a8817bb1e9`.
 - PR #1617 y #1619 integradas mediante squash. PR #1621 integró la reconciliación anterior.
 - PR #1620 permanece abierta y no debe integrarse: introduce `wix-members-backend`, módulo legacy incompatible con el contrato SDK V2 del proyecto. La alternativa backend V2 para validar los roles personalizados no está acreditada. Issue #1616 sigue abierta.
-- PR #1622 documenta la evidencia de CI/offline y los bloqueos Runtime. Su revisión y checks deben verificarse en el SHA de su rama antes de integrar.
+- PR #1622 incorpora reconciliación documental y retirada del lint duplicado; head `b05a13ed87cc562bbaacb05aee58708e5dae9df8`, base main `377b98068e953a5c819a209fc16d02a8817bb1e9`, checks Backend offline y Documentation quality SUCCESS. Sigue OPEN, no integrada.
 - No se ha modificado `main` directamente.
 
 
@@ -20,7 +20,7 @@
 
 ## Evidencia de pruebas
 
-- **CI offline/mocks — PASS:** Backend offline quality gates, run [#51198505271](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51198505271), sobre el SHA de PR #1621 `f8de4b2b11de2d299a53e6dfa9707559e9721caa`. Layer 1: 57 suites / 738 tests; Layer 2: 43 suites / 379 tests; suite completa: 184 suites / 1.490 tests; 0 fallos. También terminaron SUCCESS los tests P0 modificados, verificadores SDK Wix Cart/Transactions/TPV y ESLint. Los recuentos de capas se solapan con la suite completa y no deben sumarse.
+- **CI offline/mocks — PASS sobre el diff de PR #1622:** Backend offline quality gates, run [#51199677057](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51199677057), SHA `b05a13ed87cc562bbaacb05aee58708e5dae9df8`. Layer 1: 57 suites / 738 tests; Layer 2: 43 suites / 379 tests; suite completa: 184 suites / 1.490 tests; 0 fallos. Tests P0 modificados, verificadores SDK Wix Cart/Transactions/TPV y ESLint SUCCESS. Documentation quality run [#51199676752](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51199676752) SUCCESS. Los recuentos de capas se solapan con la suite completa y no deben sumarse.
 - El harness `src/backend/tests/loader.mjs` sustituye módulos Wix por dobles para ejecutar el backend real offline. `run-all.mjs`, `run-layer1.mjs` y `run-layer2.mjs` son runners offline; sus PASS no acreditan Wix Runtime.
 - **Wix Preview read-only — NOT RUN:** el workflow `.github/workflows/wix-preview-readonly-battery.yml` está preparado para TPV autenticado y Bookings availability en lectura. No se ha podido lanzar desde esta conexión y no se ha verificado aquí la disponibilidad del secreto `WIX_TPV_STORAGE_STATE_JSON`.
 - **Runtime E2E con escrituras — BLOCKED:** no se han ejecutado reservas, pedidos, pagos, movimientos de caja, cierres ni escrituras CMS.
