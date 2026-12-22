@@ -1,3 +1,5 @@
+> **RETIRADO / SUPERSEDIDO — 2026-12-22:** no ejecutar instrucciones de este documento que reactiven RawSourceOutbox, dispatch/captura RAW, recovery, parity o flujos PA-RAW. El propietario ordenó eliminar ese circuito. La fuente son las colecciones Wix originales y el exportador directo Wix/Graph está pendiente; SharePoint debe recibir copias fieles sin write-back. Power Automate solo alertas/conciliación. La última lectura live encontró RawSourceOutbox aún presente con 0 filas; su borrado físico/read-back está pendiente. Ver STATE-NOW y WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE.
+
 # Registro histórico revocado — provisión SharePoint QA externa
 
 **HISTÓRICO — NO EJECUTAR**
