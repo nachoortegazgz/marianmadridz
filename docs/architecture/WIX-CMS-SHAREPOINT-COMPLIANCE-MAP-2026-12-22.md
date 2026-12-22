@@ -323,3 +323,17 @@ La carpeta está vacía; no hay tickets exportados ni automatización de carga d
 - Ventana Z `[D-1 23:30, D 23:30)`: REQUISITO CONFIRMADO; no implementado.
 - Cierre final automático sin recuento físico: NO AUTORIZADO/NO DISEÑADO; la función existente exige recuento real y mantiene gates de conciliación.
 - No se han modificado código funcional, CMS, jobs, automatizaciones, datos Wix, permisos ni archivos Excel. La única escritura externa de esta addenda fue crear las carpetas indicadas en SharePoint.
+
+
+---
+
+## 12. Corrección rectora de titular y ubicación (2026-12-22)
+
+- **Titular/propietaria: MARIAN MADRID**, persona física. El identificador de cuenta administrativa no debe sustituir al nombre de la titular.
+- **Ubicación del negocio: Zaragoza capital, provincia de Zaragoza, Aragón, España.** No Bilbao, País Vasco ni territorio foral.
+- La hipótesis de diseño IRPF estimación directa simplificada + IVA general sigue siendo provisional y no se eleva a hecho censal.
+- La territorialidad SIF se debe evaluar en territorio común, sujeto a verificación del domicilio fiscal y competencia tributaria efectiva. No aplicar TicketBAI por la ubicación del establecimiento.
+- El calendario SIF de este documento queda subordinado a la actualización normativa del 22-12-2026: RDL 43/2026, de 24-11-2026, y nota AEAT que sitúa la adaptación de SIF de usuarios antes del 06-10-2028. El calendario anterior 01-01-2027/01-07-2027 queda superado para el plazo de adaptación de usuarios.
+- El plan rector detallado y consolidado es [UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md](UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md). En caso de contradicción, aplicar el plan rector y volver a verificar BOE/AEAT antes de implementar.
+
+Esta corrección no cambia el CMS, las transacciones, el TPV, las conexiones, los permisos, los flujos ni la configuración fiscal real.
