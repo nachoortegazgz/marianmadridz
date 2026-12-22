@@ -124,9 +124,9 @@ export const validarVentaBorrador = webMethod(
     async (venta = {}) => {
         const traceId = makeTraceId("tpv-sale-prepare");
         try {
-            await requireTpvStaffCollaboratorAccess(traceId);
-            const operator = await getTpvIdentityContext(traceId);
-            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
+            const staffAccess = await requireTpvStaffCollaboratorAccess(traceId);
+            const operatorId = "WIX_" + staffAccess.identityType + ":" + staffAccess.subjectId;
+            await enforceTpvRateLimit(operatorId, traceId, "TPV_READ");
             assertTpvPaymentMethodsSupported(venta?.pagos);
             const prepared = await prepareTpvSaleCatalog(venta?.lineas);
             const validated = validateSaleDraft({
@@ -807,9 +807,9 @@ export async function registrarVentaCore(input = {}, deps = {}) {
         let customerContactId = null;
         let operatorResourceId = null;
         try {
-            await requireTpvStaffCollaboratorAccess(traceId);
-            const operator = await getTpvIdentityContext(traceId);
-            await enforceTpvRateLimit(operator.operatorId, traceId);
+            const staffAccess = await requireTpvStaffCollaboratorAccess(traceId);
+            const operatorId = "WIX_" + staffAccess.identityType + ":" + staffAccess.subjectId;
+            await enforceTpvRateLimit(operatorId, traceId);
             if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
@@ -1167,10 +1167,12 @@ export const registrarCobroVentaPendiente = webMethod(
         let paymentIntentPersisted = false;
         let requiresReconciliation = false;
         try {
-            await requireTpvStaffCollaboratorAccess(traceId);
-            const operator = await getTpvIdentityContext(traceId);
-            if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
-            await enforceTpvRateLimit(operator.operatorId, traceId);
+            const staffAccess = await requireTpvStaffCollaboratorAccess(traceId);
+            if (!staffAccess?.identityType || !staffAccess?.subjectId) {
+                throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
+            }
+            const operatorId = "WIX_" + staffAccess.identityType + ":" + staffAccess.subjectId;
+            await enforceTpvRateLimit(operatorId, traceId);
             const saleId = String(input.saleId || "").trim();
             const sessionId = String(input.sessionId || "").trim();
             if (!UUID_V4.test(saleId)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
@@ -1446,7 +1448,7 @@ export const cancelarVentaPendienteTPV = webMethod(
                     ...current,
                     requiresReconciliation: true,
                     draftOrderReason: "ORDER_CANCELLATION_STARTED",
-                    cancellationOperatorId: current.cancellationOperatorId || operator.operatorId,
+                    cancellationOperatorId: current.cancellationOperatorId || operatorId,
                 });
                 cancellationIntentPersisted = true;
                 requiresReconciliation = true;
@@ -1559,9 +1561,9 @@ export const obtenerEstadoVentaTPV = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("tpv-sale-readback");
         try {
-            await requireTpvStaffCollaboratorAccess(traceId);
-            const operator = await getTpvIdentityContext(traceId);
-            await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
+            const staffAccess = await requireTpvStaffCollaboratorAccess(traceId);
+            const operatorId = "WIX_" + staffAccess.identityType + ":" + staffAccess.subjectId;
+            await enforceTpvRateLimit(operatorId, traceId, "TPV_READ");
             const idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
