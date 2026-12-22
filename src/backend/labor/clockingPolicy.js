@@ -184,7 +184,7 @@ export function appendClockingCorrection(records, correction) {
 
 function csvCell(value) {
   const raw = value === null || value === undefined ? "" : String(value);
-  const safe = /^[\\s]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+  const safe = /^[\s]*[=+\-@]/.test(raw) ? "'" + raw : raw;
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
@@ -226,7 +226,7 @@ export const CLOCKING_POLICY = Object.freeze({ timeZone: TIME_ZONE, retentionYea
 
 /** Build one append-only local workday from an ordered event stream. */
 export function buildClockingDay(events, { id, workerId } = {}) {
-  if (!Array.isArray(events) || events.length < 2) fail("CLOCKING_EVENTS_REQUIRED");
+  if (!Array.isArray(events) || events.length === 0) fail("CLOCKING_EVENTS_REQUIRED");
   const recordId = requiredText(id, "CLOCKING_RECORD_ID_REQUIRED", 128);
   const staffId = requiredText(workerId, "CLOCKING_WORKER_ID_REQUIRED", 128);
   assertNoBiometricFields(events);
