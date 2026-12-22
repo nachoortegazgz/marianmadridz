@@ -1,13 +1,15 @@
-## Reconciliación vigente F1-T5 — 2026-12-22
+## Reconciliación vigente F1-T5 y merges — 2026-12-22
 
-- PR #1597 está integrada en `main`; PR #1599 eliminó el lock innecesario del dry-run y está integrada en `main` (HEAD `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca`). Backend offline y Wix platform guards: SUCCESS en PR y push para #1599.
-- `sharePointSync.js` implementa un motor incremental para ocho dominios, con filtros `_updatedDate`, solapamiento/retraso de seguridad, paginación, lock CAS `ControlOperativo` solo para el worker normal y cursor CAS. Esto acredita implementación de código, no ejecución Runtime ni ausencia de huecos por origen.
-- `runSharePointSyncDryRun` permite preflight Admin/Marian Manager: lectura de fuentes, hash SHA-256 y Graph GET de carpetas mensuales. No escribe en Wix CMS/`ControlOperativo`, no adquiere locks, no sube archivos, no avanza cursores ni emite alertas; es read-only respecto a Wix y SharePoint (PR #1599).
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `syncSharePointRegistryJob` está registrado en `crons.js`/`jobs.config` cada hora y el worker devuelve `SKIPPED` por configuración. Su despliegue/ejecución Runtime no está verificado. Runtime Wix/Graph, upload/read-back desde Wix y conciliación E2E: NOT RUN.
-- El payload implementado es JSON con `rawPayload`; el mapping de 1.230 campos a columnas Excel legales sigue sin aprobación (0 columnas legales aprobadas). La exportación documental/fiscal aceptada no está cerrada.
-- La sección histórica que sigue conserva el corte auditado en 2026-12-21; no usar su SHA, estados de PR ni afirmaciones de implementación como estado actual.
+- GitHub main HEAD: 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3.
+- PR #1600 documental: MERGED en d8282f6ffc4a4a540ad2c07a3a0c05666d5474ab. Documentation quality 51105627701 y Backend offline 51105627593: SUCCESS.
+- PR #1601 Test Site read-only: MERGED en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3. Backend offline 51106238976 y Wix platform guards 51106238930: SUCCESS.
+- CI post-merge del HEAD actual: Backend offline 51106692232 y Wix platform guards 51106691340 estaban QUEUED en el último sondeo. No confundir CI de PR con CI post-merge.
+- PR abiertas: 0 en el corte consultado.
+- F1-T5 está implementada en código para ocho dominios, pero Runtime Wix/Graph, upload/read-back y conciliación E2E siguen NOT RUN. SHAREPOINT_SYNC_CONFIG.ENABLED=false; mantenerlo cerrado.
+- PR #1601 separa el Test Site marcado ?rc=test-site del Wix Editor External Preview y fuerza read-only en Test Site; los gates de PR pasaron. No implica validación Runtime ni escritura E2E.
 
 ---
+
 
 ## Rectificación de arquitectura y estado de retirada — 2026-12-22
 
