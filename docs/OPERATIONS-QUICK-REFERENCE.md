@@ -21,7 +21,7 @@
 
 ## CMS y mapping
 - Catálogo: [WIX-CMS-COLLECTION-DOMAIN-CATALOG](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md).
-- Registro campo a campo: [WIX-CMS-FIELD-TO-DESTINATION-REGISTER](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json), schema 1.4.0; 1.230 filas, referencias estáticas por campo para siete dominios críticos y placeholders QA con exportEligible=false. Las referencias no prueban flujo semántico ni ejecución.
+- Registro campo a campo: [WIX-CMS-FIELD-TO-DESTINATION-REGISTER](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json), schema 1.4.0; 1.230 filas, referencias estáticas por campo para siete dominios críticos y placeholders QA con exportEligible=false. Las referencias no prueban flujo semántico ni ejecución. El [documento de linaje](architecture/WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md) detalla productores, consumidores y gates.
 - Hay 1.230 campos inventariados, 0 columnas legales Excel aprobadas y 0 campos WIX_APP aprobados. No inferir destino por nombre; completar source API/evento/productor/consumidor, privacidad, finalidad, base legal, retención y transformación con evidencia.
 - eCommerce Orders API es autoridad de pedidos; CMS eCommerce/Orders es vista. Stores/Orders es colección de sistema read-only, no segunda venta.
 - No asumir que TransaccionesTPV.lineas, pagos mixtos, jornada laboral o movimientos de stock están íntegros sin validar payloads compuestos y productores.
