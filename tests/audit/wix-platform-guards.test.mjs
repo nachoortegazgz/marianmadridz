@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -85,4 +85,48 @@ test("source contains no credential material or known fictitious identity string
     if (!syntheticCredentialFixtures.has(file) && secretPatterns.some((pattern) => pattern.test(text))) violations.push(file + ": possible credential");
   }
   assert.deepEqual(violations, []);
+});
+
+
+test("SharePoint monthly provisioning has one Graph connection and one pass", async () => {
+  const script = readFileSync(path.join(root, "scripts/m365/Provision-SharePointMonthlyPartitions.ps1"), "utf8");
+  assert.equal((script.match(/Connect-MgGraph/g) || []).length, 1);
+  assert.equal((script.match(/Disconnect-MgGraph/g) || []).length, 1);
+});
+
+test("Markdown checker preserves MDX, HTML links, anchors and reports malformed encodings", () => {
+  const temporary = mkdtempSync(path.join(root, ".tmp-markdown-check-"));
+  const checker = path.join(root, "scripts/check-markdown-links.mjs");
+  try {
+    writeFileSync(path.join(temporary, "target.md"), "# Target Heading\n");
+    writeFileSync(path.join(temporary, "asset.png"), "fixture");
+    writeFileSync(path.join(temporary, "valid.mdx"), [
+      "# Local Heading",
+      '<a id="local-id"></a>',
+      "[same](#local-heading)",
+      "[cross](target.md#target-heading)",
+      '<a href="target.md#target-heading">link</a>',
+      '<img src="asset.png" />',
+    ].join("\n"));
+    const relative = path.relative(root, path.join(temporary, "valid.mdx"));
+    const output = execFileSync(process.execPath, [checker, relative], { cwd: root, encoding: "utf8" });
+    assert.match(output, /found 0 local-link issues/);
+
+    writeFileSync(path.join(temporary, "invalid.mdx"), [
+      "[missing anchor](target.md#not-here)",
+      "[bad encoding](%E0%A4%A)",
+    ].join("\n"));
+    const invalidRelative = path.relative(root, path.join(temporary, "invalid.mdx"));
+    let stderr = "";
+    try {
+      execFileSync(process.execPath, [checker, invalidRelative], { cwd: root, encoding: "utf8" });
+      assert.fail("Expected malformed and missing links to fail");
+    } catch (error) {
+      stderr = String(error.stderr || "");
+    }
+    assert.match(stderr, /missing heading/);
+    assert.match(stderr, /invalid URL encoding/);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
 });
