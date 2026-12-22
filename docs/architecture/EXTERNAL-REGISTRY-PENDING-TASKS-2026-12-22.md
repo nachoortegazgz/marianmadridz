@@ -224,3 +224,16 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 - **Hallazgo abierto**: `Provision-SharePointMonthlyPartitions.ps1` repite todo el bloque de conexión y recorrido Graph después del primer `Disconnect-MgGraph`; eliminar duplicación ejecutable.
 - **Regresión de checker**: `check-markdown-links.mjs` deja de revisar HTML `href`/`src`, `.mdx` y anchors; el filtro de archivo solo cubre `docs/archive/` y `decodeURIComponent` no captura URIError. El test añadido valida sintaxis, no paridad funcional.
 - Review comment #6454865530. El conector no permite solicitar cambios en PR propia; comentario publicado. No integrar #1528 hasta corregir y ejecutar CI sobre nuevo HEAD. Checks del HEAD inspeccionado: platform-guards SUCCESS, parse SUCCESS, Markdown local links SUCCESS, Backend quality gates SUCCESS; estos checks no resuelven los hallazgos.
+
+
+### P0-05 — widgets TPV/admin y dirección de confirmación (2026-12-22)
+
+- **PASS estático/offline**: revisado #1526. Ticket/ICS pasan a la dirección presente en auditoría histórica de configuración Wix; se retira la identidad fija de propietaria; queda un único listener de refresco; el panel de diagnóstico TPV queda oculto por defecto y requiere `?__dev=1`. El panel solo ofrece diagnóstico/handshake/copia, no operaciones de cobro. `widgets.priority-fixes.contract.test.mjs` cubre los tres contratos. Review #6454880255; Backend quality gates SUCCESS en HEAD `c4472008dfbbd8bb2d6fd617cccaa8d94783877a`.
+- **Límite**: no se ha ejecutado Preview/Runtime ni prueba de impresión/calendario en dispositivo real.
+
+### Estado de la secuencia
+
+- P0-01 a P0-05: revisiones estáticas/offline registradas; P0-04 y P0-05 no equivalen a aceptación Runtime.
+- #1522, #1523, #1525 y #1526 siguen abiertas; las PRs que comparten `tpvVentas.web.js` requieren orden/rebase y CI sobre HEAD final antes de merge.
+- #1528 mantiene hallazgos P1 documentados y no debe integrarse hasta eliminar el bloque duplicado de Graph y recuperar la cobertura del checker Markdown.
+- Siguiente trabajo sin duplicar la retirada RAW que ya está en #1522/#1523: revisar solapamientos de documentación #1513–#1521 contra #1524, y validar #1529 mapping Pages/Stores con sus consumidores concretos. No abrir una segunda limpieza ni tocar `main` directamente.
