@@ -1,3 +1,5 @@
+> **SUPERSEDIDO 2026-12-22 — SOLO EVIDENCIA HISTÓRICA.** Esta reconciliación PA-02 GET-only/RawSourceOutbox no se implementa. No crear endpoint ni secreto de conciliación RAW. El nuevo contrato define conciliación de manifests SharePoint sin PA como writer; no declarar Wix↔SharePoint reconciliado sin evidencia autenticada.
+
 # Auditoría de conciliación de diseño Power Automate ↔ Wix ↔ SharePoint — 2026-12-17
 
 ## Resultado
