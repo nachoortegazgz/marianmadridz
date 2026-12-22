@@ -1,3 +1,26 @@
+## Addendum de continuación — 2026-12-22
+
+### Nueva integración verificada
+
+- PR #1553 `fix(widgets): correct TPV address and hide developer/admin UI` fusionada por squash.
+- Commit de merge: `e1c9da5e428c2a59f3976a22156d5a73e93d3c02`.
+- Checks sobre HEAD `2aaebfee4421390e08da8a973e38fbfbe9d48bd9`: Backend quality gates SUCCESS y platform-guards SUCCESS.
+- Cambios integrados: dirección del negocio corregida en ticket/calendario; panel de desarrollo oculto por defecto; se elimina la afirmación de identidad/rol fijo; listener duplicado eliminado; prueba contractual añadida.
+
+### Diagnóstico de #1547 y #1549
+
+- Se inspeccionaron los logs de los runs previos `51006343164` (#1547) y `51006451853` (#1549).
+- Ambos fallaron en Layer 2 por una expectativa obsoleta en `rawSourceDomainSchemas.contract.test.mjs`: la prueba exigía que `tpvCierres.web.js` siguiera declarando `sourceSystem: MARIAN_CASH`.
+- El contrato de #1549 ya retira esa exigencia del conjunto de productores vivos, manteniendo el schema de `cash` y los fixtures sintéticos. La rama #1547 también refleja ya esa lista de productores sin el cierre Z.
+- Tras las actualizaciones se lanzaron nuevos workflows. En el último corte, #1547 HEAD `f8557405c6088807301d075bdc885af10479e776` tenía Backend quality gates IN_PROGRESS y platform-guards SUCCESS; #1549 HEAD `955e48d22e36985ec0117cc4d0bcb0fb8ced8b29` estaba mergeable pero todavía sin checks asociados visibles.
+- No integrar #1547 ni #1549 hasta que los checks completos del HEAD vigente terminen SUCCESS y GitHub confirme mergeability.
+
+### Estado de main
+
+- HEAD tras fusionar #1553: `e1c9da5e428c2a59f3976a22156d5a73e93d3c02`.
+- Abiertas en este corte: #1547 y #1549. #1553 deja de figurar como abierta.
+- El release permanece NO-GO; los merges no acreditan Runtime Wix, SharePoint/Graph, pagos reales ni aceptación fiscal.
+
 # Consolidación de PR y estado de integración — 2026-12-22
 
 ## Corte verificado
