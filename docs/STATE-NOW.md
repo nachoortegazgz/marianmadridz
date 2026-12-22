@@ -4,10 +4,11 @@
 
 **Reconciliación live Wix (solo lectura):**
 - Sitio Draft 188bed94-177c-4bc9-a9f0-35080d874f3e.
-- GET /data/v2/collections/RawSourceOutbox: HTTP 200; todavía existía en CMS como colección NATIVE, revisión 19 y 35 campos.
-- POST /wix-data/v2/items/count para RawSourceOutbox: HTTP 200, totalCount=0.
-- Por tanto, la colección no estaba físicamente eliminada en esta lectura; cero registros sí está verificado. La retirada CMS queda pendiente de ejecutar y confirmar después de retirar consumidores.
-- No se leyeron payloads de negocio ni se mutó ninguna colección.
+- GET pre-borrado /data/v2/collections/RawSourceOutbox: HTTP 200; colección NATIVE, revisión 19 y 35 campos.
+- POST pre-borrado /wix-data/v2/items/count: HTTP 200, totalCount=0.
+- DELETE /data/v2/collections/RawSourceOutbox: HTTP 200.
+- GET post-borrado: HTTP 404, WDE0025 (The RawSourceOutbox collection does not exist). La ausencia queda verificada.
+- No se leyeron payloads de negocio ni se modificó ninguna colección fuente; la única mutación CMS fue borrar esta colección vacía.
 
 **Retirada de código en curso (rama remove-rawsource-outbox-pipeline-20261222):**
 - Se eliminan dispatchers, writers, Outbox, recovery/lock, handlers de reconciliación, endpoint HTTP, parity/metrics/recovery WebMethods, controles del panel y cron.
@@ -187,7 +188,7 @@ PR fusionadas en esta secuencia (solo GitHub; no implica Runtime ni despliegue W
 - **Autoridad:** Wix Apps/CMS son SSOT de los hechos operativos por dominio. SharePoint es custodia documental/evidencial; Excel es derivado reconstruible, no ledger.
 - **Diseño objetivo:** backend Wix como writer externo único mediante Microsoft Graph v1.0; Power Automate auxiliar para alertas y conciliación. No se autoriza un writer Power Automate alternativo.
 - **No implementado/verificado:** Graph app-only desde Wix Runtime, generación XLSX compatible con Velo, carga/read-back/hash en SharePoint y E2E completo.
-- **Retirada en curso:** la rama remove-rawsource-outbox-pipeline-20261222 elimina los callsites, módulos, endpoints, panel y cron RAW sin cambiar las escrituras nativas. La colección CMS seguía existiendo en la última lectura live (revisión 19, 35 campos, 0 registros); su borrado físico y read-back de ausencia siguen pendientes. No existe aún un exportador general Wix→SharePoint certificado.
+- **Retirada de código en PR:** la rama remove-rawsource-outbox-pipeline-20261222 elimina los callsites, módulos, endpoints, panel y cron RAW sin cambiar las escrituras nativas. La colección CMS está eliminada y su ausencia verificada (DELETE 200; GET 404 WDE0025; 0 registros antes del borrado). La integración de código y su sync a Wix Runtime siguen pendientes. No existe aún un exportador general Wix→SharePoint certificado.
 - **Biblioteca documental:** `MarianMadrid_RegistroFiscal` es la referencia de diseño documentada; su configuración, ACL y estado tenant deben revalidarse mediante lectura actual antes de cualquier operación.
 
 ## Inventario y linaje
