@@ -227,3 +227,13 @@ HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 4891118494
 - Tests de regresión añadidos en `mmUtils.money.contract`, `refundTransactions`, `orderLedgerAmount`, `fiscalAggregator.read`, `site.flows.offline`, `payment.status.guard.contract`, `events.backend-events.contract`, `tpv.qa.persistence.policy`, `tpv.caja-reconciliation.core`, `tpv.z-close-session.regression` y `fiscalLedgerLock`.
 - PR #1310 fusionada mediante squash en `main`, commit `1f3eb630d59547305b0033bc2da4f992c10bedf6`. CI post-merge SUCCESS: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite completa 153 suites/1.433 PASS; tres validadores SDK Wix, ESLint, npm audit, Gitleaks y Documentation quality SUCCESS.
 - No se eliminan dependencias npm ni módulos Velo sin grafo de referencias que incluya eventos, WebMethods, jobs, imports dinámicos, HTML y mapeo de páginas Editor.
+
+
+## Reconciliación de limpieza — 2026-12-23
+
+- La auditoría anterior es histórica y no certifica el estado actual de todos los símbolos. La limpieza vigente se registra en [auditoría 2026-12-23](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md).
+- Se identificó y eliminó una invocación duplicada de ESLint en `.github/workflows/backend-offline-quality.yml`: `npm run lint` y `npx eslint .` ejecutaban el mismo `eslint .`; el resumen solo consumía el resultado del primer paso.
+- Se conserva el runner común `suiteRunner.mjs` y los runners Layer 1/2/all. No se ha identificado duplicación de lógica que justifique reescribirlos.
+- No se retiran módulos de negocio ni guards/hooks/ledgers por falta de trazabilidad completa de consumidores y por sus responsabilidades de seguridad/integridad.
+- No se borran registros Wix ni se alteran Wix Apps.
+- CI del diff de esta reconciliación pendiente; no declarar validación estática/CI hasta que el SHA exacto termine sus checks.
