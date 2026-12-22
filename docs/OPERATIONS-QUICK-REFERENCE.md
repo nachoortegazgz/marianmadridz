@@ -6,7 +6,8 @@
 
 - `main`: `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` (PR #1599 fusionada).
 - PR #1597 — F1-T5: integrada; Backend offline y Wix platform guards SUCCESS en PR y post-merge.
-- PR #1598 — consolidación documental: abierta, SHA `daa0df750f12afb7ccec10827091651ca4694c83`; Documentation quality y Backend offline SUCCESS. Sus cambios aún no pertenecen a `main`.
+- PR #1598: cerrada sin merge; supersedida por PR #1600.
+- PR #1600 — consolidación documental: abierta desde el HEAD actual; checks pendientes.
 - GitHub `main` no acredita sincronización ni publicación del código en Wix.
 
 ## Autoridad y arquitectura
@@ -34,6 +35,7 @@
 ## Gates invariables
 
 - `RELEASE: NO-GO`; no publicar Wix, desplegar, activar jobs/writers, enviar remisiones AEAT ni habilitar Veri*Factu productivo.
+- AEAT bloqueado: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`; solo `TEST_EXTERNAL` permitido y transporte SOAP mTLS no disponible.
 - No modificar secretos, grants, ACL, permisos, automatizaciones, datos transaccionales ni configuración sensible sin autorización específica.
 - No editar ledgers, movimientos, históricos ni cierres finalizados; correcciones append-only y trazables.
 - No ejecutar cron jobs manualmente como test ni interpretar un cron declarado como prueba de ejecución Runtime.
