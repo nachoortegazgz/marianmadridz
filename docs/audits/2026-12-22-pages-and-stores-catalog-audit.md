@@ -13,7 +13,7 @@
 - [`scripts/verify-wix-tpv-native-sdk.mjs`](../../scripts/verify-wix-tpv-native-sdk.mjs): comprueba que existan `catalogVersioning.getCatalogVersion`, `productsV3.queryProducts` y `productsV3.getProduct`.
 - [`src/backend/tests/tpv.web-modules.contract.test.mjs`](../../src/backend/tests/tpv.web-modules.contract.test.mjs#L282-L407): fija la versión esperada del paquete y comprueba los contratos V3.
 
-No se encontró uso de las APIs de catálogo V1 (`products`, `inventory` o `inventory.getInventoryVariants`) en los módulos de aplicación examinados. El loader de pruebas conserva stubs para V1 y V3, pero esos stubs son infraestructura de test, no evidencia de que producción utilice ambas versiones. Catalog V1 y V3 no son intercambiables: si el runtime del sitio informa V1, las llamadas V3 identificadas no pueden darse por compatibles y la migración debe tratarse como cambio de contrato.
+La referencia de página ZONA MARIAN se corrigió a `src/pages/ZONA MARIAN.t7n5u.js`; el nombre `.gn7mx.js` citado en la versión anterior era incorrecto. No se encontró uso de las APIs de catálogo V1 (`products`, `inventory` o `inventory.getInventoryVariants`) en los módulos de aplicación examinados. El loader de pruebas conserva stubs para V1 y V3, pero esos stubs son infraestructura de test, no evidencia de que producción utilice ambas versiones. Catalog V1 y V3 no son intercambiables: si el runtime del sitio informa V1, las llamadas V3 identificadas no pueden darse por compatibles y la migración debe tratarse como cambio de contrato.
 
 ### Versiones de dependencias: discrepancia
 
@@ -56,7 +56,7 @@ Se inspeccionaron los 34 archivos de `src/pages/`. Resultado:
 | `src/pages/ConfirmacionReserva.q5vps.js` | 25, 153, 283 | `#html2` | `#html2.txt` |
 | `src/pages/Pagina de servicio 2.xnfr4.js` | 661 | `#htmlWidgetCustomService` | `#htmlWidgetCustomService.txt` |
 | `src/pages/TPV.yl5th.js` | 2, 11, 13 | `#htmlTPV` | `#htmlTPV.txt` |
-| `src/pages/ZONA MARIAN.gn7mx.js` | 111, 125 | `#htmlAdministracion`, fallback `#htmlAdmin` | `#htmlAdmin.txt` (fallback); no existe `#htmlAdministracion.txt` en el árbol del repositorio |
+| `src/pages/ZONA MARIAN.t7n5u.js` | 111 (`#htmlAdministracion`), 125 (fallback `#htmlAdmin`) | `#htmlAdministracion`, `#htmlAdmin` | `#htmlAdmin.txt` (fallback); no existe `#htmlAdministracion.txt` en el árbol del repositorio |
 
 ### Notas de acoplamiento para Hilo 1
 
@@ -66,6 +66,10 @@ Se inspeccionaron los 34 archivos de `src/pages/`. Resultado:
 - TPV enlaza `#htmlTPV`.
 - ZONA MARIAN intenta primero `#htmlAdministracion` y después `#htmlAdmin`; ambos IDs deben comprobarse en el Editor. El fallback es un acoplamiento explícito, no una confirmación de que ambos componentes existan en el sitio.
 - No se ha inferido que los IDs existan o que el contenido de los archivos TXT esté instalado en Wix Editor; eso exige read-back del Editor/Preview.
+
+### Verificación de página de cookies (solo lectura)
+
+La lectura de `src/pages/Politica de cookies.a4j7m.js` no quedó acreditada en esta ejecución: la API de contenido devolvió 404 para esa ruta. Por tanto, no atribuyo el mecanismo de consentimiento a `wix-window-frontend` ni a `@wix/site` sin leer el archivo real. La auditoría anterior solo acredita cero imports de `wix-window-frontend` entre las páginas inspeccionadas; no acredita el API concreto de cookies.
 
 ## 3. Conclusión operativa
 
