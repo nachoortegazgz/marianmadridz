@@ -72,7 +72,7 @@ const report = {
                 .filter(Boolean)
                 .sort()
                 .map((domain) => [domain, storageState.cookies.filter((cookie) =>
-                    String(cookie.domain || "").replace(/^\\./, "") === domain).length])
+                    String(cookie.domain || "").replace(/^\./, "") === domain).length])
         ),
         expiredCookieCount: storageState.cookies.filter((cookie) =>
             Number(cookie.expires) > 0 && Number(cookie.expires) <= Date.now() / 1000).length,
