@@ -1,45 +1,50 @@
 # STATE-NOW — estado consolidado
 
-**Última reconciliación:** 2026-12-22 · **Fuente de código:** GitHub main y checks del SHA exacto. Este bloque es la única fotografía vigente; todo el contenido posterior bajo «Evidencia histórica» conserva trazabilidad, no estado live.
+**Última reconciliación:** 2026-12-22 16:15 UTC+1. **Fuente:** GitHub main, PR y workflows del SHA exacto. Este bloque es la única fotografía vigente; el contenido posterior bajo «Evidencia histórica» conserva trazabilidad, no estado live.
 
 ## GitHub y CI
 
-- **main HEAD:** `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` (PR #1599: dry-run sin lock ni escrituras CMS).
-- **PR #1597 — F1-T5:** MERGED en `f1168c5d30e2d399ebec744bfd20137b3abc81ed`.
-- **PR #1599 — dry-run sin lock:** MERGED en `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca`; test `sharePointSync.test.mjs` exige `deps._rows.size === 0`. PR checks Backend offline `51104032752` y Wix platform guards `51104032635`: SUCCESS. Push checks Backend offline `51104371970` y Wix platform guards `51104372116`: SUCCESS.
-- **PR #1598:** CLOSED sin merge; supersedida por PR #1600.
-- **PR #1600 — consolidación documental:** OPEN, creada desde `main` HEAD `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca`; CI Documentation quality y Backend offline pendientes.
-- PR #1599 solo modifica el camino `dryRun`; no modifica AEAT, secretos, ACL, datos de negocio ni publica Wix. No se ha verificado despliegue Runtime.
+- **main HEAD:** 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3 (PR #1601, hijo del merge documental #1600).
+- **PR #1600 — consolidación documental:** MERGED (squash) en d8282f6ffc4a4a540ad2c07a3a0c05666d5474ab; head validado bdc208eafc909db9b4073069d5d688f60110c87d. Documentation quality run 51105627701 y Backend offline run 51105627593: SUCCESS.
+- **PR #1601 — Test Site read-only URL:** MERGED (squash) en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3; head validado 3e5b04bb902dfad07bfcfc2237d6827cab3ad1d3. Backend offline run 51106238976 y Wix platform guards run 51106238930: SUCCESS.
+- **CI post-merge del HEAD actual:** Backend offline run 51106692232 y Wix platform guards run 51106691340: QUEUED al redactar esta reconciliación; no atribuirles PASS hasta completar.
+- **PR abiertas:** 0 en el corte consultado. PR #1598 permanece cerrada sin merge, supersedida.
+- El HEAD previo 3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca ya no es main; no reutilizar como estado vigente.
 
-## F1-T5 — estado real tras PR #1597
+## F1-T5 — estado real
 
-**Código de motor y preflight integrado; aceptación Runtime/E2E pendiente.**
+**Código de motor y preflight integrados; aceptación Runtime/E2E pendiente.**
 
-- `src/backend/exports/sharePointSync.js` implementa lectura incremental para ocho dominios (`bookings`, `orders`, `payments`, `refunds`, `tpv`, `cash`, `invoices`, `labor`), ventana `_updatedDate` con solapamiento y retraso de seguridad, paginación CMS por offset y eCommerce por cursor, lock CAS en `ControlOperativo` para el worker normal y checkpoint por dominio con CAS.
-- `runSharePointSyncDryRun` es Admin-only y exige `requireMarianManager()`. Lee fuentes Wix, calcula SHA-256 y verifica mediante Graph GET las carpetas mensuales existentes. No sube archivos, no avanza cursores, no crea locks ni escribe en `ControlOperativo`, ni emite alertas en modo dry-run.
-- **Dry-run read-only respecto a Wix CMS y SharePoint:** no escribe en `ControlOperativo`, no crea/adquiere locks, no avanza cursores, no sube archivos ni emite alertas. Requiere identidad Admin/Manager; Graph solo verifica carpetas mediante GET.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `syncSharePointRegistryJob` está declarado en `crons.js` y `jobs.config` (`0 * * * *`, timeout 180), pero cada invocación normal devuelve `SKIPPED` mientras el flag siga deshabilitado. No se ha verificado su despliegue/ejecución en Wix Runtime. No forzar la activación.
-- Los artefactos actuales son JSON con `rawPayload`; no constituyen todavía libros Excel legales ni mapping campo→columna aprobado. El registro contiene 1.230 campos inventariados y 0 columnas legales aprobadas.
-- **Runtime Wix/Graph: NOT RUN en esta ejecución.** No se ha verificado el WebMethod en Preview/Runtime, la lectura real de los ocho dominios, upload, read-back/hash desde Wix ni conciliación E2E. CI offline no acredita estos niveles.
+- El motor incremental y runSharePointSyncDryRun cubren ocho dominios. El worker normal usa _updatedDate, solapamiento/retraso de seguridad, paginación, lock CAS en ControlOperativo y cursor CAS.
+- El dry-run lee fuentes Wix, calcula SHA-256 y verifica rutas mediante Graph GET. No escribe en Wix CMS/ControlOperativo, no adquiere locks, no sube archivos, no avanza cursores ni emite alertas.
+- SHAREPOINT_SYNC_CONFIG.ENABLED=false; el cron syncSharePointRegistryJob está declarado y fail-closed. No forzar su activación.
+- Los artefactos actuales son JSON con rawPayload; el mapping campo→destino, finalidad/base jurídica/retención y aprobación profesional siguen pendientes. No son libros Excel legales aprobados.
+- **Runtime Wix/Graph, upload/read-back desde Wix y conciliación E2E: NOT RUN** en esta intervención. CI offline no acredita estos niveles.
+
+## Preview TPV — PR #1601
+
+- validateWixPreviewUrl admite https://www.marianmadrid.es solo con un único parámetro rc=test-site; mantiene la allowlist del Wix Editor External Preview.
+- El runner identifica Test Site como CMS compartido con Published y lo limita a read-only; el modo E2E con escrituras sigue reservado al Wix Editor Preview.
+- La ruta TPV se navega preservando rc=test-site. Los tests unitarios/contractuales y los gates PR pasaron; no se ejecutó Wix Runtime ni se autorizaron escrituras.
+- Test Site no es un CMS Sandbox. Wix Editor Preview solo usa Sandbox si el interruptor correspondiente está habilitado y verificado visualmente; colecciones Wix Apps pueden permanecer LIVE.
 
 ## Arquitectura y gates
 
-- **AEAT sigue bloqueado:** `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; solo `TEST_EXTERNAL` figura permitido. `aeatSoap.js` no dispone de transporte mTLS y falla cerrado con `AEAT_SOAP_MTLS_TRANSPORT_UNAVAILABLE`. No hay remisión ni comunicación externa.
 - Wix Apps/CMS conserva la autoridad de cada hecho de negocio. SharePoint es custodia documental; Graph writer desde Wix. Power Automate solo alertas/conciliación auxiliar.
-- `RawSourceOutbox` y su circuito de captura/recovery/parity están retirados; no recrearlos. `rawSharePointRouting.js` permanece como resolver puro de rutas, sin I/O ni escritura.
-- No se modifican reservas, TPV, cierres Z, fiscalidad, secretos, permisos, ACL, automatizaciones ni jobs productivos.
-- **RELEASE: NO-GO.** No se acredita Runtime/E2E, aceptación fiscal/operativa ni publicación.
+- RawSourceOutbox y su circuito de captura/recovery/parity están retirados; no recrearlos. rawSharePointRouting.js permanece como resolver puro, sin I/O.
+- **AEAT sigue bloqueado:** AEAT_TPV_FISCAL_WRITES_ENABLED=false, AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false, AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false; solo TEST_EXTERNAL figura permitido. No hay remisión ni comunicación externa autorizada.
+- No se modifican reservas, TPV transaccional, cierres Z, fiscalidad, secretos, permisos, ACL, automatizaciones ni jobs productivos.
+- **RELEASE: NO-GO.** No se acredita Runtime/E2E, aceptación fiscal/operativa ni publicación Wix.
 
 ## Siguiente trabajo autorizado y bloqueos
 
-1. Ejecutar el preflight Runtime con identidad Admin/Manager; comprobar resumen por dominio, rutas y SHA-256, cero escrituras CMS/`ControlOperativo`, cero locks, uploads ni cursores avanzados.
-2. Resolver mapping campo→destino, finalidad/base jurídica/retención y aprobación profesional antes de generar libros.
-3. Completar pruebas por origen de late-arrival, replay, duplicados, paginación y concurrencia; revisar límites de tiempo y recuperación.
-4. Solo después, probar upload/read-back/hash en biblioteca real con datos identificados `PRUEBA`, conciliación y aceptación.
-5. Mantener `ENABLED=false`; conservar el cron declarado fail-closed (SKIPPED), sin activar la sincronización, publicar ni remitir a AEAT hasta gates y autorizaciones independientes.
+1. Revalidar los workflows post-merge sobre este HEAD exacto y registrar sus conclusiones.
+2. Ejecutar preflight F1-T5 Runtime read-only con identidad Admin/Manager; verificar resumen por dominio, rutas y SHA-256, cero escrituras CMS/ControlOperativo, cero locks, uploads ni cursores avanzados.
+3. Completar pruebas por origen de late-arrival, replay, duplicados, paginación y concurrencia; revisar límites y recuperación.
+4. Aprobar mapping campo→destino, finalidad/base jurídica/retención antes de generar libros o hacer upload/read-back con datos identificados PRUEBA.
+5. Mantener ENABLED=false, sin activar sincronización, publicar ni remitir a AEAT hasta gates y autorizaciones independientes.
 
 ---
-
 ## Evidencia histórica (no usar como estado vigente)
 ## Rectificación operativa — retirada del circuito RAW/Outbox y origen Wix — 2026-12-22
 
