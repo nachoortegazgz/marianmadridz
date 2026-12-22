@@ -768,7 +768,7 @@ export const abandonedCheckouts = new Proxy({}, {
     return _abandonedCheckoutsMethods.get(name);
   },
 });
-export const elevate = fnProxy;
+export const elevate = (fn) => fn;
 export const createClient = () => fnProxy;
 export const getSecret = async () => "mock-secret";
 export function _namedExportFallback(name) { return fnProxy; }
@@ -1223,6 +1223,26 @@ export default fetch;
       return { format: 'module', source: 'const state = globalThis.__mmAuthState || (globalThis.__mmAuthState = { _tokenInfo: { active: false, subjectType: \'UNKNOWN\', subjectId: \'\' } });\nexport const auth = { elevate: (fn) => fn, getTokenInfo: async () => state._tokenInfo };\nexport default { auth };\n', shortCircuit: true };
     }
     return { format: 'module', source: WIX_DATA_SOURCE, shortCircuit: true };
+  }
+  if (url === "mock:wix-secrets-backend.v2") {
+    const source = `
+const state = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: "mock-secret" });
+export const secrets = {
+  getSecretValue: async (name) => {
+    if (state._error) throw state._error;
+    return { value: state._map[name] !== undefined ? state._map[name] : state._default };
+  },
+};
+export default { secrets };
+`;
+    return { format: "module", source, shortCircuit: true };
+  }
+  if (url === "mock:wix-auth") {
+    const source = `
+export const elevate = (fn) => fn;
+export default { elevate };
+`;
+    return { format: "module", source, shortCircuit: true };
   }
   if (url.startsWith('mock:')) {
     // LH-08: el moduleKey es el specifier original sin el prefijo 'mock:',
