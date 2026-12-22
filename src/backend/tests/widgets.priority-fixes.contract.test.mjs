@@ -24,4 +24,8 @@ test("admin widget does not claim a fixed owner identity and refreshes cash only
   const legacyRole = "PROPIE" + "TARIA";
   assert.equal(html.includes("Sesion activa: Marian | " + legacyRole), false);
   assert.equal(html.includes('id="roleBadge">' + legacyRole), false);
+  const legacyNameFallback = ["contextData.memberName || '", "Marian", "'"].join("");
+  const legacyRoleFallback = ["contextData.roleLabel || '", legacyRole, "'"].join("");
+  assert.equal(html.includes(legacyNameFallback), false);
+  assert.equal(html.includes(legacyRoleFallback), false);
 });
