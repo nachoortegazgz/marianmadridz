@@ -62,3 +62,15 @@ Por tanto, el cierre de #1522/#1523 no equivale a retirar RAW. El siguiente PR d
 - El orden #1522 → #1523 → #1525 → #1526 es válido solo tras rebase y resolución de los dos conflictos indicados.
 - RAW de Bookings, E-commerce y Laboral permanece conectado; no existe todavía un PR de retirada Bookings entre #1522–#1526.
 - #1525 es consistencia/pagos/catálogo; #1526 es widgets. No atribuirles un alcance RAW que sus diffs no contienen.
+
+
+## Addendum final — resultado de los PRs 1522–1526 (2026-12-22)
+
+- #1522 → #1546 MERGED: sidecar RAW de ventas retirado; se conserva TransaccionesTPV y ledger nativo.
+- #1526 → #1553 MERGED: dirección Zaragoza, panel developer oculto, listener duplicado y etiqueta fija eliminados. Se integró antes de #1523 por ser independiente.
+- #1523 → #1547 MERGED: sidecar RAW del cierre Z retirado; Ticket Z v3, persistencia de cierre, conciliación y auditoría nativa permanecen.
+- #1525 → #1549 MERGED: strong consistency, `paymentIntentId: ${idempotencyKey}:${index}`, writes sin tercer argumento ignorado y sin bucket anónimo global compartido.
+
+Orden real de merge: #1522 → #1526 → #1523 → #1525. No fue el orden solicitado, pero #1526 no compartía archivos con los otros cambios y CI PASS en su HEAD final.
+
+Los módulos RAW compartidos no se borraron: permanecen consumidores Bookings, E-commerce y Laboral. La retirada global requiere primero retirar esos productores y demostrar cero call sites para dispatcher, writer/outbox, recovery, cron, endpoint y políticas.
