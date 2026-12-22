@@ -10,8 +10,6 @@ import { wql } from "backend/dataAccess";
 import { createQaRecordMarker, ensureQaRecordMarker } from "backend/qaRecordMarker";
 
 import { normalizeTpvError } from "backend/tpv/tpvError";
-import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
-import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
 
 function _madridDateKey(value) {
     const date = value instanceof Date ? value : new Date(value || "");
@@ -388,41 +386,6 @@ async function finalizeTpvZClose({
         closedAt,
         traceId,
     });
-    if (!replayed && !persistedClose?.movement?.replayed) {
-        const eventId = "CIERRE_Z:" + String(session.sessionId);
-        const rawPayload = {
-            cierreId: String(item.reportId || reportId),
-            fechaCierre: closedAt.toISOString(),
-            zNumber: String(item.reportId || reportId),
-            expectedCashMinor: Number(expectedByPaymentMethodMinor.EFECTIVO),
-            countedCashMinor: Number(countedByPaymentMethodMinor.EFECTIVO),
-            countedCashConfirmMinor: Number(countedByPaymentMethodMinor.EFECTIVO),
-            varianceMinor: Number(differenceByPaymentMethodMinor.EFECTIVO),
-            salesCount: Number(totals?.salesCount || 0),
-            totalSalesMinor: Number(totals?.totalSalesMinor || 0),
-            status: "CERRADO",
-            traceId: String(traceId || ""),
-        };
-        await dispatchRawSourceBestEffort({
-            eventId,
-            eventKey: buildRawSourceEventKey({
-                sourceSystem: "MARIAN_CASH",
-                sourceDomain: "cash",
-                eventId,
-                sourceRevision: "",
-            }),
-            eventType: "CIERRE_Z_COMPLETED",
-            schemaVersion: "1.0.0",
-            sourceSystem: "MARIAN_CASH",
-            sourceDomain: "cash",
-            sourceCollection: "HistoricoCierresZ",
-            sourceRecordId: String(item.reportId || reportId),
-            occurredAt: closedAt.toISOString(),
-            correlationId: String(traceId || session.sessionId),
-            traceId: String(traceId || ""),
-            rawPayload,
-        });
-    }
     await appendTpvAudit({
         idempotencyKey: idempotencyKey + ":AUDIT",
         action: "TICKET_Z_CLOSED",
