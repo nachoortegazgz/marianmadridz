@@ -16,6 +16,7 @@ const suites = [
   "sharePointGraph.contract.test.mjs",
   "legacyRawPipelineRetired.contract.test.mjs",
   "sharePointGraph.offline.integration.test.mjs",
+  "rawSharePointRouting.test.mjs",
   "m365QaProvisionWorkflow.contract.test.mjs",
   "m365ObsoleteDocumentsLibraryRemoval.contract.test.mjs",
   "powerAutomateInventory.contract.test.mjs",
