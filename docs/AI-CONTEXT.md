@@ -10,7 +10,7 @@
 4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, fuentes consultivas, algoritmo, autonomía, evidencia y cierre.
 5. [Contrato Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md): contrato arquitectónico vigente, writer único, permisos, QA y normativa.
 6. [Plan único de implementación](architecture/UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md) y [playbook técnico](architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md): fases, runbooks, PA auxiliar, Graph, formatos, gates y secuencia técnica.
-7. [Catálogo CMS](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md) y [registro de campos](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json): inventario de esquema (45 colecciones/1.230 campos), placeholders QA; no mapping legal aprobado.
+7. [Catálogo CMS](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md), [registro de campos](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json) y [linaje productores/consumidores](architecture/WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md): inventario de esquema (45 colecciones/1.230 campos), estado de linaje y placeholders QA; no mapping legal aprobado.
 8. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md): criterios verificables por dominio.
 9. [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): trazabilidad real requisito → contrato → código → tests → Runtime.
 10. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
