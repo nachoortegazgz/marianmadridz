@@ -5,6 +5,7 @@ import { hashSHA256, hashSHA256Bytes } from "backend/securityEngine";
 import { serializeQuarterlyRegistryContent } from "backend/exports/exportContract";
 import { SECRETS } from "backend/mmSecrets";
 import { fetchGraphWithRetry } from "backend/exports/rawGraphRetry";
+import { uploadAndVerifyControlledProbeCore } from "backend/exports/sharePointControlledReadbackCore";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
@@ -430,6 +431,31 @@ async function resolveExistingFolder(driveId, folderPath, token, requestFn = gra
         });
     }
     return parentId;
+}
+
+
+/**
+ * Manual synthetic probe transport. It resolves only the pre-existing
+ * 08_Auditoria_y_Trazabilidad folder; it never creates folders or uses _QA_SINTETICO.
+ */
+export async function uploadAndVerifyControlledSharePointProbe({ fileName, payload } = {}) {
+    const credentials = await getRawSharePointCredentials();
+    assertCanonicalSharePointTarget(credentials.siteId, credentials.driveId, "CONTROLLED_PROBE_NONCANONICAL_TARGET");
+    const token = await acquireRawSharePointToken(credentials, {
+        unavailableCode: "CONTROLLED_PROBE_AUTH_UNAVAILABLE",
+        failedCode: "CONTROLLED_PROBE_AUTH_FAILED",
+    });
+    return uploadAndVerifyControlledProbeCore({
+        siteId: credentials.siteId,
+        driveId: credentials.driveId,
+        token,
+        fileName,
+        payload,
+        fetchFn: wixFetch.fetch,
+        resolveFolder: ({ driveId, folderPath, token: accessToken }) =>
+            resolveExistingFolder(driveId, folderPath, accessToken),
+        hashFn: hashSHA256,
+    });
 }
 
 export async function uploadAndVerifySharePointPackage(artifact) {
