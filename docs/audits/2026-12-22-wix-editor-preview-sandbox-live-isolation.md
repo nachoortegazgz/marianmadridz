@@ -7,9 +7,9 @@
 
 ## Dictamen
 
-**Sandbox CMS está habilitado y contiene datos separados de Live.** La API oficial de uso de datos devolvió HTTP 200 con `consistentRead=true`: 16 colecciones nativas (`NATIVE`), 148 elementos / 222.294 bytes en SANDBOX y 140 elementos / 215.687 bytes en LIVE. La presencia de uso independiente en ambos entornos y diferencias por colección confirma que el plano Sandbox existe y está en uso.
+**El tenant mantiene un plano de uso SANDBOX separado de LIVE, pero el estado actual del interruptor Sandbox no está expuesto por esta API.** Site Data Usage devolvió HTTP 200 con `consistentRead=true`: 16 colecciones nativas (`NATIVE`), 148 elementos / 222.294 bytes contabilizados en SANDBOX y 140 elementos / 215.687 bytes en LIVE. Esto acredita contadores/datos separados; no prueba por sí solo que el interruptor siga activado ahora.
 
-Esto no significa que todas las colecciones tengan registros de prueba ni que cada escritura del flujo TPV se haya validado en Preview. Los datos se leen por colección y entorno; no se modificó ningún registro.
+Esto no significa que todas las colecciones tengan registros de prueba ni que cada escritura del flujo TPV se haya validado en Preview. Wix documenta que, al desactivar Sandbox, los elementos se conservan durante 7 días antes de eliminarse; por tanto, la presencia de datos no demuestra el estado actual del interruptor. El endpoint de uso no devuelve un campo `sandboxEnabled`. Hay que comprobar visualmente CMS > Your Collections > Manage > More Actions > Advanced Settings > Sandbox antes de cualquier escritura. No se modificó ningún registro.
 
 ## Evidencia tenant
 
@@ -41,7 +41,7 @@ La separación es especialmente visible en `ControlOperativo` (1 LIVE / 9 SANDBO
 
 ## Qué aísla Sandbox y qué no
 
-1. **Colecciones CMS nativas propias:** Wix documenta que Editor Preview utiliza la versión Sandbox de las colecciones cuando Sandbox está habilitado. Las escrituras de Preview persisten en Sandbox y no alteran Live mientras no se sincronice el contenido. [About Testing Your Code in Preview Mode](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/testing-troubleshooting/about-testing-your-code-in-preview-mode) y [CMS: About Sandbox and Live Collections](https://support.wix.com/en/article/cms-about-sandbox-and-live-collections-and-syncing).
+1. **Colecciones CMS nativas propias:** Wix documenta que Editor Preview utiliza la versión Sandbox de las colecciones cuando el interruptor Sandbox está habilitado. Las escrituras de Preview persisten en Sandbox y no alteran Live mientras no se sincronice el contenido. El estado actual del interruptor de este sitio sigue NOT VERIFIED; debe comprobarse en CMS Advanced Settings. [About Testing Your Code in Preview Mode](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/testing-troubleshooting/about-testing-your-code-in-preview-mode) y [CMS: About Sandbox and Live Collections](https://support.wix.com/en/article/cms-about-sandbox-and-live-collections-and-syncing).
 2. **Colecciones administradas por Wix Apps:** no quedan aisladas por este mecanismo. La documentación oficial de Preview indica que Wix App collections solo tienen versión Live y que los cambios efectuados sobre ellas en Preview se reflejan en el sitio publicado. Por tanto, Orders, Bookings, Payments y otras entidades nativas de Apps no deben etiquetarse como Sandbox CMS ni tratarse como aisladas.
 3. **Código del sitio:** `src/backend/dataAccess.js` usa `@wix/data` (`items`) con elevación explícita de permisos. La política de entorno depende del contexto Wix Preview; la lectura de uso confirma los dos planos, pero no sustituye una prueba Runtime de escritura/lectura en Preview y comprobación de que Live permanece inalterado.
 4. **No sincronizar Sandbox → Live durante QA.** La sincronización es una operación separada y Wix advierte que no se puede deshacer.
@@ -53,7 +53,7 @@ El workflow usa una URL `external_preview` con el mismo `metaSiteId` del sitio; 
 - `wixAppDataEnvironment = LIVE_SHARED_WITH_PUBLISHED_SITE`;
 - `wixAppCollectionsSandboxed = false`.
 
-El modo E2E exige ahora una confirmación explícita adicional de que las escrituras sobre Wix App collections permanecen en LIVE y pueden afectar al sitio publicado. El modo predeterminado sigue siendo `read-only`. La confirmación es una autorización consciente del riesgo, no un mecanismo que aisle datos ni desactive notificaciones.
+El modo E2E exige confirmación explícita del interruptor Sandbox en CMS Advanced Settings y reconocimiento de que las escrituras sobre Wix App collections permanecen en LIVE y pueden afectar al sitio publicado. El modo predeterminado sigue siendo `read-only`. Las confirmaciones son atestaciones humanas, no verificación Runtime ni mecanismos que aíslen datos o desactiven notificaciones.
 
 ## Riesgos y límites pendientes
 
@@ -66,11 +66,11 @@ El modo E2E exige ahora una confirmación explícita adicional de que las escrit
 
 | Criterio | Resultado |
 |---|---|
-| Sandbox y Live existen como entornos CMS distintos | **PASS — tenant, lectura consistente** |
+| Site Data Usage distingue contadores LIVE y SANDBOX | **PASS — tenant, lectura consistente** |\n| Interruptor Sandbox actualmente habilitado | **NOT VERIFIED — requiere lectura visual de Advanced Settings** |
 | Las 16 colecciones nativas aparecen en el desglose por entorno | **PASS — tenant** |
-| Preview usa Sandbox para colecciones nativas | **Documentado por Wix; Runtime de este sitio NOT RUN** |
+| Preview usa Sandbox para colecciones nativas | **Condicional al interruptor; Runtime de este sitio NOT RUN** |
 | Wix App collections aisladas por Sandbox | **FAIL — Wix confirma que usan LIVE** |
 | E2E TPV autenticado y read-back comparativo Sandbox/LIVE | **NOT RUN — requiere sesión autenticada y control de efectos** |
 | Sincronización Sandbox → Live | **NOT RUN — no autorizada** |
 
-**Conclusión:** no hay que crear colecciones duplicadas ni otra biblioteca QA. El Sandbox CMS ya está habilitado y tiene su propio contenido. El límite real no es la separación de las colecciones CMS propias, sino las Wix App collections que permanecen en LIVE y la ausencia de una prueba Runtime comparativa. Mantener `RELEASE: NO-GO`.
+**Conclusión:** no hay que crear colecciones duplicadas ni otra biblioteca QA. Existe uso/datos registrados en el plano Sandbox, pero falta comprobar el interruptor actual en CMS Advanced Settings. El límite adicional es que Wix App collections permanecen en LIVE y no hay prueba Runtime comparativa. Mantener `RELEASE: NO-GO`.
