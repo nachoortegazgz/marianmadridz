@@ -271,10 +271,10 @@ async function previewNavigationSnapshot(targetPage) {
         let candidateLabels = [];
         try {
             const bodyText = await candidate.locator("body").innerText({ timeout: 2000 });
-            candidateLabels = [...new Set(bodyText.split(/\\r?\\n/)
-                .map((value) => value.trim().replace(/\\s+/g, " "))
+            candidateLabels = [...new Set(bodyText.split(/\r?\n/)
+                .map((value) => value.trim().replace(/\s+/g, " "))
                 .filter((value) => value.length > 0 && value.length <= 40 &&
-                    /^(?:más(?:\\.{3}|…)?|more(?:\\.{3}|…)?|tpv|log in|sign in|iniciar sesión|acceder)$/i.test(value)))]
+                    /^(?:más(?:\.{3}|…)?|more(?:\.{3}|…)?|tpv|log in|sign in|iniciar sesión|acceder)$/i.test(value)))]
                 .slice(0, 20);
         } catch (_) {
             // Cross-origin or not-yet-hydrated frames may not expose readable text.
