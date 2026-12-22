@@ -35,18 +35,22 @@
 - [MVP-DEPLOYMENT-MASTER-PLAN](MVP-DEPLOYMENT-MASTER-PLAN.md) — backlog detallado MVP-01…MVP-34 y post-MVP; contrastar estados con STATE-NOW.
 - [CODEBASE-CLEANUP-BASELINE](CODEBASE-CLEANUP-BASELINE.md) — auditoría de limpieza y deuda técnica.
 
-## Integraciones y arquitectura
+## Capa externa — arquitectura vigente
 
-- [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
-- [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — orígenes, contratos RAW, outbox, rutas y brechas.
-- [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
-- [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01…PA-05; consultar STATE-NOW para configuración efectiva.
-- [Detalle PA-01..PA-05](architecture/POWER-AUTOMATE-PA01-PA05-DETAILS.md) — propuesta de automatización subordinada al writer RAW único.
-- [Estado live de configuración externa](audits/2026-12-13-LIVE-EXTERNAL-CONFIGURATION-STATUS.md) — evidencia histórica con rectificación de esquema posterior.
-- [Dossier de ejecución M365 Default](integraciones/DOSSIER-EJECUCION-M365-DEFAULT-2026-12-13.md) — inventario, permisos, secretos y gates; estado NO-GO hasta completar evidencias de tenant.
-- [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
-- [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — resolvedor puro; no habilita writer ni aprovisionamiento.
-- [RAW-SOURCE-EIGHT-ROOT-MAP](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) — mapa aprobado de ocho raíces.
+- [Arquitectura técnica Wix → Microsoft 365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) — contrato rector del stack, autoridad de datos, colecciones CMS, flujos, Graph, Excel, SharePoint, Power Automate, seguridad y fases de implementación.
+- [Registro de 1.230 campos CMS → destinos Excel candidatos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json) — inventario de 45 colecciones; ningún campo tiene todavía columna legal aprobada.
+
+## Integraciones — documentación histórica/supersedida
+
+Los documentos RAW/Outbox y Power Automate writer que siguen se conservan como evidencia histórica del diseño anterior. **No son contratos activos ni deben implementarse** sin reconciliación con la arquitectura técnica vigente.
+- [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md) — histórico; la arquitectura Wix-first nueva prevalece.
+- [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — matriz RAW heredada, supersedida.
+- [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md) — retirada del circuito legado pendiente de micro-PRs.
+- [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md) — PA writer/ingesta heredada, supersedida.
+- [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA heredado, supersedido.
+- [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md), [RAW-SOURCE-OUTBOX-CMS-CONTRACT](architecture/RAW-SOURCE-OUTBOX-CMS-CONTRACT.md), [RAW-SOURCE-ACCESS-MATRIX](architecture/RAW-SOURCE-ACCESS-MATRIX.md) y [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — contratos del circuito retirado.
+- [Auditoría de autenticación/ACL/rutas 2026-12-22](audits/2026-12-22-CAPA-EXTERNA-AUTH-ACL-ROUTING.md) — evidencia de conexión delegada; no acredita writer app-only.
+- [Estado live de configuración externa](audits/2026-12-13-LIVE-EXTERNAL-CONFIGURATION-STATUS.md) y [Dossier M365 2026-12-13](integraciones/DOSSIER-EJECUCION-M365-DEFAULT-2026-12-13.md) — históricos, revalidar contra tenant.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — precedencia y conservación histórica.
 
 ## Integración AEAT
