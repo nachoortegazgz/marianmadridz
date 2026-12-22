@@ -9,7 +9,7 @@
 - **PR #1601 — Test Site read-only URL:** MERGED (squash) en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3; head validado 3e5b04bb902dfad07bfcfc2237d6827cab3ad1d3. Backend offline run 51106238976 y Wix platform guards run 51106238930: SUCCESS.
 - **PR #1603 — Bookings read-only discovery:** MERGED (squash) en `dd8991cc3b773d261da623c5aec02bf79e27cf2d`; head validado `5fa1d05e55c6e3c02ac561c68c687326c433faa5`. Backend offline PR run `51107696781`: SUCCESS.
 - **CI post-merge de main HEAD `dd8991cc…`:** Backend offline run `51108115373`: SUCCESS. Documentation quality no forma parte del gate de código; no hay afirmación de Runtime Wix.
-- **PR abierta en el corte:** #1604 (documentación de Booking Preview), sin merge; su rama se actualiza con esta reconciliación. PR #1598 quedó cerrada sin merge y fue supersedida por la consolidación documental #1600.
+- **PR abiertas en el corte:** #1604 (reconciliación Runtime) y #1605 (fricción E2E/LIVE CMS), ambas sin merge. PR #1598 quedó cerrada sin merge y fue supersedida por la consolidación documental #1600.
 - El HEAD anterior `fade7072…` ya no es main; no reutilizarlo como estado vigente.
 
 ## F1-T5 — estado real
@@ -27,14 +27,14 @@
 - validateWixPreviewUrl admite https://www.marianmadrid.es solo con un único parámetro rc=test-site; mantiene la allowlist del Wix Editor External Preview.
 - El runner identifica Test Site como CMS compartido con Published y lo limita a read-only; el modo E2E con escrituras sigue reservado al Wix Editor Preview.
 - La ruta TPV se navega preservando rc=test-site. Los tests unitarios/contractuales y los gates PR pasaron; no se ejecutó Wix Runtime ni se autorizaron escrituras.
-- Test Site no es un CMS Sandbox. Wix Editor Preview solo usa Sandbox si el interruptor correspondiente está habilitado y verificado visualmente; colecciones Wix Apps pueden permanecer LIVE.
+- Test Site no es un entorno de datos aislado y comparte CMS con Published. El propietario confirma que CMS Sandbox se ha eliminado; las colecciones propias se usan en LIVE. Wix Apps (Bookings, Orders, Payments) también permanecen LIVE. No clasificar Editor Preview como Sandbox.
 
 ## Preview Bookings Read-Only — PR #1603
 
 - La batería `wix-preview-readonly-battery.yml` ejecuta TPV y Bookings en jobs independientes; no hay dependencia `needs` ni override de ejecución secuencial.
 - El crawler inspecciona todos los `page.frames()` y prioriza `/catalogo`, `/service-page/` y `/booking-calendar/`.
 - Redirecciones a `users.wix.com` / `manage.wix.com`, respuestas HTTP 401/403 y páginas de login/acceso denegado generan `PREVIEW_AUTH_REQUIRED` antes de declarar rutas no descubiertas. También se inspeccionan URLs de servicio explícitas y frames embebidos.
-- `wix-booking-preview-runtime.yml` ya era exclusivamente `workflow_dispatch`; no se modificó ni se añadió trigger `push`. El workflow sandbox-write mantiene sus dos aprobaciones explícitas.
+- `wix-booking-preview-runtime.yml` es exclusivamente `workflow_dispatch`; no se modificó ni se añadió trigger `push`. El workflow de escritura ahora se identifica como `live-synthetic-write`, conserva dos aprobaciones explícitas y no se ha despachado.
 - Los runs históricos `51098283412`, `51098282080` y `51098283976` devuelven HTTP 404; no hay estado final ni logs recuperables. No interpretar 404 como fallo.
 - **Batería Read-Only post-merge: NOT RUN.** El workflow requiere `workflow_dispatch`; no hay acción de dispatch disponible en esta conexión. CI offline no sustituye Runtime, y no se atribuye PASS E2E.
 - No se ejecutaron reservas, pagos, notificaciones ni escrituras CMS. `RELEASE: NO-GO` permanece.
@@ -45,12 +45,12 @@
 
 - El sitio Wix continúa en estado **Draft**, Editor clásico, Velo y Bookings instalados. La cuenta muestra dos sitios (Marian Madrid Peluquería y Estética y ortega nacho cv web); no se ha identificado un segundo sitio QA aislado.
 - La batería .github/workflows/wix-preview-readonly-battery.yml existe en main, usa workflow_dispatch y separa los jobs TPV autenticado read-only y Bookings availability read-only. No se lanzó: la conexión GitHub disponible en esta sesión no expone una acción de dispatch. No se alteró el workflow para ejecutarlo en push. La existencia de WIX_TPV_STORAGE_STATE_JSON no quedó verificada.
-- Site Data Usage con consistentRead=true: 15 colecciones nativas; LIVE 140 items / 215.687 bytes; SANDBOX 0 items / 222.294 bytes. La API no expone el estado del interruptor Sandbox, por lo que estos contadores no prueban que el interruptor esté activado.
+- Inventario CMS conectado actual: 44 colecciones. El propietario confirma CMS Sandbox eliminado y colecciones propias en LIVE. Los contadores Site Data Usage LIVE/SANDBOX de la auditoría anterior son históricos y no se usan como estado actual.
 - Colecciones: CitasF2 LIVE 0 / SANDBOX 0; ControlOperativo LIVE 1 / SANDBOX 0; RegistroIntegracion LIVE 0 / SANDBOX 0. Conteo recordNature=SYNTHETIC_TEST: 0 en las tres.
 - Bookings: 0 reservas con inicio entre 2026-12-22T00:00:00.000Z y 2027-03-22T23:59:59.999Z. No se crearon reservas.
 - Automatizaciones Wix: inventario paginado de 162; 67 con disparadores relacionados con Bookings, pagos, pedidos, CMS o confirmación de miembros; GET de estado efectivo completado para las 67 (0 fallos). Siete automatizaciones aparecen activas en el inventario total. Entre las 67 relevantes, solo están activas la confirmación de email de miembros y la alerta de límite CMS; ninguna automatización con trigger de reserva/pago/pedido aparece activa. Esto no demuestra contención de efectos nativos de Wix Bookings ni permite inferir destinatarios de acciones APP_DEFINED.
-- Test Site comparte CMS con Published y las colecciones Wix Apps, incluidas Bookings, permanecen en LIVE desde Editor Preview. No se ha verificado visualmente el interruptor CMS Sandbox ni se ha probado la contención de notificaciones nativas.
-- **Decisión:** agenda F1/F2 y anotaciones CMS permanecen BLOCKED_NOT_WRITTEN. Un write de Bookings podría alcanzar el plano LIVE; una escritura CMS no se autoriza sin verificar Sandbox en el editor. No se han realizado escrituras Wix (0).
+- Test Site comparte CMS con Published; Wix Apps, incluidas Bookings, permanecen en LIVE desde Editor Preview. El propietario declara que el sitio no tiene actividad comercial real y autoriza anotaciones sintéticas identificadas en CMS LIVE. Esta declaración no demuestra contención de notificaciones nativas.
+- **Decisión:** agenda F1/F2 sigue BLOCKED_NOT_WRITTEN: crear reservas es una operación de negocio, no una anotación. Las anotaciones CMS LIVE están autorizadas por el propietario, pero no existe colección QA genérica; no reutilizar CitasF2, ControlOperativo, RegistroIntegracion ni ledgers operativos. La opción segura es crear QAE2ESimulaciones (NATIVE, ADMIN, sin PII, limpieza por testRunId), pendiente de aprobación de esquema. No se han realizado escrituras Wix (0).
 - Evidencia documental de esta reconciliación: https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/MM-RUNTIME-SAFE-ANNOTATIONS-20261222-03.json, SharePoint item 01KPIOMP5NXDI7EXUOXRAZZH2U7S6NU4GF; lectura posterior de contenido y metadatos: PASS.
 
 **Estado:** GitHub/CI según ejecuciones identificadas PASS; inventario y lectura Wix PASS; batería Runtime UI NOT RUN; anotaciones Wix bloqueadas; RELEASE: NO-GO.
@@ -65,11 +65,11 @@
 
 ## Siguiente trabajo autorizado y bloqueos
 
-1. Ejecutar manualmente la batería Read-Only tras el merge cuando esté disponible el dispatch; revisar artefactos TPV/Bookings y confirmar que auth expirado devuelve PREVIEW_AUTH_REQUIRED. Hasta entonces Runtime E2E permanece NOT RUN.
+1. Ejecutar manualmente la batería Read-Only cuando esté disponible el dispatch; revisar artefactos TPV/Bookings y confirmar que auth expirado devuelve PREVIEW_AUTH_REQUIRED. Hasta entonces Runtime UI permanece NOT RUN.
 2. Ejecutar preflight F1-T5 Runtime read-only con identidad Admin/Manager; verificar resumen por dominio, rutas y SHA-256, cero escrituras CMS/ControlOperativo, cero locks, uploads ni cursores avanzados.
 3. Completar pruebas por origen de late-arrival, replay, duplicados, paginación y concurrencia; revisar límites y recuperación.
 4. Aprobar mapping campo→destino, finalidad/base jurídica/retención antes de generar libros o hacer upload/read-back con datos identificados PRUEBA.
-5. Mantener ENABLED=false, sin activar sincronización, publicar ni remitir a AEAT hasta gates y autorizaciones independientes.
+5. Mantener ENABLED=false, comunicaciones exteriores bloqueadas y sin publicar ni remitir a AEAT. Las anotaciones CMS LIVE se harán solo en una colección QA dedicada y reseteable tras aprobar su esquema.
 
 ---
 ## Evidencia histórica (no usar como estado vigente)
