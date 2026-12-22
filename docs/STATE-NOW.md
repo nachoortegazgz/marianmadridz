@@ -1,5 +1,15 @@
 # STATE-NOW — estado consolidado
 
+## Reconciliación viva — 2026-12-22
+
+- **main HEAD consultado:** `25e4cb4e7c063e3b4ca18030ca5843da5f96ff26`.
+- **PR #1610:** sigue abierta, basada en `4bfc8de067abba4871cf8e2715b6af78f9b1aeb1`, no en el HEAD actual. Sus tres checks observados en el SHA `4097ce15556e482b2beb15fce530facee28b2f15` concluyeron SUCCESS; esto no acredita checks sobre main actualizado ni Wix Runtime.
+- **Actualización aislada:** trasladar el writer QA admin-only, sus pruebas contractuales y contrato documental a una rama nueva basada en el main consultado. No se eliminan las barreras CMS Draft, autorización de manager, CAS/read-back ni aislamiento fiscal: son controles de integridad necesarios, no fricción superflua.
+- **Separación:** anotaciones en `QAE2ESimulaciones` separadas de TPV, reservas, pagos y ledgers. Sin publicación Wix, despliegue, cobros, notificaciones ni escritura SharePoint.
+- **Runtime:** el sitio permanece Draft según el contexto Wix disponible; los backend events de Bookings siguen bloqueados hasta publicación autorizada. El writer de anotaciones CMS se puede validar por separado en Draft si el tenant y los permisos lo permiten.
+- **Pendiente:** ejecutar checks sobre el SHA nuevo, verificar Runtime create/read-back/cleanup/read-back y documentar resultados por capa. No declarar E2E PASS.
+
+
 **Última reconciliación:** 2026-12-22 17:43 UTC+1. **Fuente:** GitHub main, PR y workflows del SHA exacto. Este bloque es la única fotografía vigente; el contenido posterior bajo «Evidencia histórica» conserva trazabilidad, no estado live.
 
 ## GitHub y CI
