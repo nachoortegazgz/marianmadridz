@@ -15237,7 +15237,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CITASF2-SLOTSTART",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15253,7 +15253,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 807,
+          "role": "REFERENCE",
+          "excerpt": "const slotStart = new Date(startEpochMin * 60000);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 809,
+          "role": "REFERENCE",
+          "excerpt": "if (Number.isNaN(slotStart.getTime()) || Number.isNaN(slotEnd.getTime())) return null;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 810,
+          "role": "REFERENCE",
+          "excerpt": "return { slotStart, slotEnd };"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1852,
+          "role": "REFERENCE",
+          "excerpt": "\"Cannot derive dateYmd (Europe/Madrid) from slotStart\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1869,
+          "role": "REFERENCE",
+          "excerpt": "\"Provided dateYmd must match slotStart date in Europe/Madrid\","
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2522,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "slotStart: String(f1LocalStart),"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 1537,
+          "role": "READ_OR_QUERY",
+          "excerpt": "new Date(cita.slotStart).getTime() === startDate.getTime() &&"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 1551,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "slotStart: startDate,"
+        },
+        {
+          "path": "src/backend/reservas.web.js",
+          "line": 1431,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const start = _toDateSafe(item?.slotStart);"
+        },
+        {
+          "path": "src/backend/reservas.web.js",
+          "line": 2812,
+          "role": "REFERENCE",
+          "excerpt": "for (const key of [\"bookingId\", \"bookingStatus\", \"slotStart\", \"totalAmount\"]) {"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 96,
+          "role": "REFERENCE",
+          "excerpt": "const FIELD_SLOT_START = BOOKING_FIELDS?.SLOT_START || \"slotStart\";"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 949,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "slotStart: _toDateSafe(cita?.[FIELD_SLOT_START]) || null,"
+        }
+      ],
+      "codeReferenceCount": 33
     },
     {
       "sourceCollection": "CitasF2",
@@ -15296,7 +15371,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-RECORDNATURE",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_OR_HOOK_DERIVED_REQUIRES_TRACE",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15312,7 +15387,16 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 162,
+          "role": "REFERENCE",
+          "excerpt": "\"recordNature\","
+        }
+      ],
+      "codeReferenceCount": 1
     },
     {
       "sourceCollection": "CitasF2",
@@ -15355,7 +15439,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-TIMEZONE",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15371,7 +15455,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/events.js",
+          "line": 1749,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone:"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 2359,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG.TZ,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 2743,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG.TZ,"
+        },
+        {
+          "path": "src/backend/reservas.web.js",
+          "line": 307,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "return dt.toLocaleDateString(\"sv-SE\", { timeZone: SDK_CONFIG.TZ });"
+        },
+        {
+          "path": "src/backend/reservas.web.js",
+          "line": 312,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const todayStr = new Date().toLocaleDateString(\"sv-SE\", { timeZone: SDK_CONFIG.TZ });"
+        },
+        {
+          "path": "src/backend/reservas.web.js",
+          "line": 1039,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG.TZ,"
+        },
+        {
+          "path": "src/backend/reservas.web.js",
+          "line": 1195,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG.TZ,"
+        },
+        {
+          "path": "src/backend/reservas.web.js",
+          "line": 2553,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const todayStr = new Date().toLocaleDateString(\"sv-SE\", { timeZone: SDK_CONFIG.TZ });"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1666,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const ymd = new Intl.DateTimeFormat(\"en-CA\", { timeZone: SDK_CONFIG.TZ })"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 758,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"recordId\", \"source\", \"timeZone\", \"schemaVersion\", \"traceId\"]) {"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 284,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "timeZone: SDK_CONFIG.TZ,"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 849,
+          "role": "REFERENCE",
+          "excerpt": "TIME_ZONE: \"timeZone\","
+        }
+      ],
+      "codeReferenceCount": 13
     },
     {
       "sourceCollection": "CitasF2",
@@ -15414,7 +15573,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-CANCELLATIONREASON",
       "lineageAudit": {
-        "status": "SCHEMA_FIELD_OR_HOOK_DERIVED_REQUIRES_TRACE",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15430,7 +15589,9 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "CitasF2",
@@ -15473,7 +15634,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-PRIVACYNOTICEPURPOSE",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15489,7 +15650,46 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1971,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticePurpose: _safeTrim(p.privacyNoticePurpose || \"\") || null,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1621,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticePurpose: unsafePayload?.privacyNoticePurpose || null,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2265,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticePurpose: unsafePayload?.privacyNoticePurpose || null,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2338,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticePurpose: unsafePayload?.privacyNoticePurpose || null,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 3237,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticePurpose: intent.privacyNoticePurpose || null,"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 411,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticePurpose: \"GESTION_RESERVA\","
+        }
+      ],
+      "codeReferenceCount": 6
     },
     {
       "sourceCollection": "CitasF2",
@@ -15532,7 +15732,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CITASF2-PRIVACYNOTICEACCEPTEDAT",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15548,7 +15748,58 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1968,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeAcceptedAt: p.privacyNoticeAcceptedAt"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1969,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? _toDateSafe(p.privacyNoticeAcceptedAt)"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1620,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeAcceptedAt: unsafePayload?.privacyNoticeAcceptedAt || null,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2264,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeAcceptedAt: unsafePayload?.privacyNoticeAcceptedAt || null,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2337,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeAcceptedAt: unsafePayload?.privacyNoticeAcceptedAt || null,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 3236,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeAcceptedAt: intent.privacyNoticeAcceptedAt || null,"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 410,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeAcceptedAt: new Date(),"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1479,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"privacyNoticeAcceptedAt\", \"invoicingDate\","
+        }
+      ],
+      "codeReferenceCount": 8
     },
     {
       "sourceCollection": "CitasF2",
@@ -15591,7 +15842,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-PRIVACYNOTICEVERSION",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15607,7 +15858,46 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1967,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeVersion: _safeTrim(p.privacyNoticeVersion || \"\") || null,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1619,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeVersion: unsafePayload?.privacyNoticeVersion || null,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2263,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeVersion: unsafePayload?.privacyNoticeVersion || null,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2336,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeVersion: unsafePayload?.privacyNoticeVersion || null,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 3235,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeVersion: intent.privacyNoticeVersion || null,"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 409,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "privacyNoticeVersion: _safeTrim(payload.privacyNoticeVersion || \"\") || null,"
+        }
+      ],
+      "codeReferenceCount": 6
     },
     {
       "sourceCollection": "CitasF2",
@@ -15650,7 +15940,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CITASF2-TOTALAMOUNT",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15666,7 +15956,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 353,
+          "role": "REFERENCE",
+          "excerpt": "const totalAmount = _safeTrim("
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 374,
+          "role": "REFERENCE",
+          "excerpt": "!totalAmount ||"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 375,
+          "role": "REFERENCE",
+          "excerpt": "!Number.isFinite(Number(totalAmount)) ||"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 376,
+          "role": "REFERENCE",
+          "excerpt": "Number(totalAmount) < 0 ||"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 416,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalAmount: totalAmount,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1919,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const rawTotalAmount = p.totalAmount !== undefined"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1920,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? p.totalAmount"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1921,
+          "role": "READ_OR_QUERY",
+          "excerpt": ": metaObj.totalAmount;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1926,
+          "role": "REFERENCE",
+          "excerpt": "\"totalAmount is required and must be a finite non-negative amount\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1927,
+          "role": "REFERENCE",
+          "excerpt": "{ traceId: traceIdClean, bookingId, field: \"totalAmount\" }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1930,
+          "role": "REFERENCE",
+          "excerpt": "const totalAmount = _roundMoney(parsedTotalAmount);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1960,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.TOTAL_AMOUNT]: totalAmount,"
+        }
+      ],
+      "codeReferenceCount": 61
     },
     {
       "sourceCollection": "CitasF2",
@@ -15709,7 +16074,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CITASF2-SLOTEND",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15725,7 +16090,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 808,
+          "role": "REFERENCE",
+          "excerpt": "const slotEnd = new Date(endEpochMin * 60000);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 809,
+          "role": "REFERENCE",
+          "excerpt": "if (Number.isNaN(slotStart.getTime()) || Number.isNaN(slotEnd.getTime())) return null;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 810,
+          "role": "REFERENCE",
+          "excerpt": "return { slotStart, slotEnd };"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2523,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "slotEnd: String(f1LocalEnd),"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 1538,
+          "role": "READ_OR_QUERY",
+          "excerpt": "new Date(cita.slotEnd).getTime() === endDate.getTime() &&"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 1552,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "slotEnd: endDate,"
+        },
+        {
+          "path": "src/backend/reservas.web.js",
+          "line": 1432,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const end = _toDateSafe(item?.slotEnd);"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 97,
+          "role": "REFERENCE",
+          "excerpt": "const FIELD_SLOT_END = BOOKING_FIELDS?.SLOT_END || \"slotEnd\";"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 950,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "slotEnd: _toDateSafe(cita?.[FIELD_SLOT_END]) || null,"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 1322,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (currentSlot.slotEnd && currentSlot.slotEnd.getTime() <= Date.now()) {"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 1564,
+          "role": "READ_OR_QUERY",
+          "excerpt": "previousSlot.slotEnd"
+        },
+        {
+          "path": "src/backend/citasManager.web.js",
+          "line": 1579,
+          "role": "READ_OR_QUERY",
+          "excerpt": "previousSlotEnd: previousSlot.slotEnd || null,"
+        }
+      ],
+      "codeReferenceCount": 31
     },
     {
       "sourceCollection": "CitasF2",
@@ -15768,7 +16208,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-BOOKINGID",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15784,7 +16224,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 251,
+          "role": "REFERENCE",
+          "excerpt": "export async function createBookingCartCheckout(bookingId, traceId, memberIdentity) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 252,
+          "role": "REFERENCE",
+          "excerpt": "const normalizedBookingId = _safeTrim(bookingId);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 439,
+          "role": "REFERENCE",
+          "excerpt": "export async function confirmOrDeclineBookingElevated(bookingId, options) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 449,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingId: _safeTrim(bookingId),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 458,
+          "role": "REFERENCE",
+          "excerpt": "return _confirmOrDeclineElevatedRaw(bookingId, normalizedOptions);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1250,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingId: _safeTrim(payload.bookingId || doc.bookingId),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1264,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const direct = _safeTrim(result.bookingId);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1268,
+          "role": "READ_OR_QUERY",
+          "excerpt": "return _safeTrim(nested.bookingId);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1305,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const bookingId = _safeTrim(payload.bookingId);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1306,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (bookingId) doc.bookingId = bookingId;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1377,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (doc.bookingId) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1378,
+          "role": "READ_OR_QUERY",
+          "excerpt": "modifications.push({ fieldPath: \"bookingId\", action: \"SET_FIELD\", value: doc.bookingId });"
+        }
+      ],
+      "codeReferenceCount": 362
     },
     {
       "sourceCollection": "CitasF2",
@@ -15827,7 +16342,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-TRACEID",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15843,7 +16358,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 251,
+          "role": "REFERENCE",
+          "excerpt": "export async function createBookingCartCheckout(bookingId, traceId, memberIdentity) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 257,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ traceId: _safeTrim(traceId) }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 267,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ traceId: _safeTrim(traceId) }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 298,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ traceId: _safeTrim(traceId) }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 316,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "traceId: _safeTrim(traceId),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 383,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "traceId: _safeTrim(traceId),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 409,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ traceId: _safeTrim(traceId), cartId: cartId }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 430,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "traceId: _safeTrim(traceId),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 517,
+          "role": "REFERENCE",
+          "excerpt": "export function _handleError(error, context, traceId, logFn) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 521,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "traceId: traceId,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 882,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "traceId: makeTraceId(\"lock\"),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1300,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "traceId:"
+        }
+      ],
+      "codeReferenceCount": 798
     },
     {
       "sourceCollection": "CitasF2",
@@ -15886,7 +16476,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-BOOKINGTYPE",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15902,7 +16492,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1880,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const bookingType = normalizeBookingType(p.bookingType ?? p.tipo);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1881,
+          "role": "REFERENCE",
+          "excerpt": "if (!bookingType) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1884,
+          "role": "REFERENCE",
+          "excerpt": "\"bookingType is required and must be a canonical booking type\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1885,
+          "role": "REFERENCE",
+          "excerpt": "{ traceId: traceIdClean, bookingId, field: \"bookingType\" }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1889,
+          "role": "REFERENCE",
+          "excerpt": "if (isDualBookingType(bookingType) && !pairToken) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1896,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingType: bookingType,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1956,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.BOOKING_TYPE]: bookingType,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2097,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingType: _safeTrim(item[BOOKING_FIELDS.BOOKING_TYPE]),"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1612,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingType: isDual ? \"DUAL\" : \"SIMPLE\","
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1635,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingType: isDual ? BOOKING_TYPE.DUAL_F1 : BOOKING_TYPE.SIMPLE,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1668,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingType: BOOKING_TYPE.DUAL_F2,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2257,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingType: isDual ? BOOKING_TYPE.DUAL_F1 : BOOKING_TYPE.SIMPLE,"
+        }
+      ],
+      "codeReferenceCount": 42
     },
     {
       "sourceCollection": "CitasF2",
@@ -15945,7 +16610,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-BOOKINGSTATUS",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -15961,7 +16626,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1731,
+          "role": "REFERENCE",
+          "excerpt": "\"bookingStatus\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1909,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "p.bookingStatus !== undefined ? p.bookingStatus : p.status;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1910,
+          "role": "REFERENCE",
+          "excerpt": "const bookingStatus ="
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1913,
+          "role": "REFERENCE",
+          "excerpt": "assertValidEnum(bookingStatus, CITAS_BOOKING_STATUS, \"bookingStatus\");"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1958,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.STATUS]: bookingStatus,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2079,
+          "role": "READ_OR_QUERY",
+          "excerpt": "item[BOOKING_FIELDS.STATUS] || item.bookingStatus || \"\""
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2098,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingStatus: _safeTrim(item[BOOKING_FIELDS.STATUS] || item.bookingStatus),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2127,
+          "role": "READ_OR_QUERY",
+          "excerpt": "updated.bookingStatus !== undefined"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2128,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? updated.bookingStatus"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2131,
+          "role": "READ_OR_QUERY",
+          "excerpt": "_toCmsBookingStatus(rawStatus) || cita.bookingStatus;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2134,
+          "role": "REFERENCE",
+          "excerpt": "assertValidEnum(nextBookingStatus, CITAS_BOOKING_STATUS, \"bookingStatus\");"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 445,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "bookingStatus: \"CANCELED\","
+        }
+      ],
+      "codeReferenceCount": 59
     },
     {
       "sourceCollection": "CitasF2",
@@ -16004,7 +16744,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-PAYMENTSTATUS",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16020,7 +16760,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 444,
+          "role": "READ_OR_QUERY",
+          "excerpt": "options.paymentStatus !== undefined"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 446,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const translated = _toWixNativePaymentStatus(options.paymentStatus);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 447,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (translated !== options.paymentStatus) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 448,
+          "role": "REFERENCE",
+          "excerpt": "log.info(\"CORE-06: paymentStatus translated SSOT -> Wix native\", {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 450,
+          "role": "READ_OR_QUERY",
+          "excerpt": "from: options.paymentStatus,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 455,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentStatus: translated,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1732,
+          "role": "REFERENCE",
+          "excerpt": "\"paymentStatus\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1902,
+          "role": "READ_OR_QUERY",
+          "excerpt": "p.paymentStatus !== undefined"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1903,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? p.paymentStatus"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1904,
+          "role": "READ_OR_QUERY",
+          "excerpt": ": metaObj.paymentStatus !== undefined"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1905,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? metaObj.paymentStatus"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1907,
+          "role": "REFERENCE",
+          "excerpt": "const paymentStatus = _toCmsPaymentStatus(rawPayment);"
+        }
+      ],
+      "codeReferenceCount": 93
     },
     {
       "sourceCollection": "CitasF2",
@@ -16063,7 +16878,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-SERVICEID",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16079,7 +16894,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 668,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const serviceId = _safeTrim(serviceIdOverride || slot.serviceId);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 669,
+          "role": "REFERENCE",
+          "excerpt": "if (!serviceId || !_looksLikeGuid(serviceId)) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 670,
+          "role": "REFERENCE",
+          "excerpt": "log.error(\"_forceStaffInPristineSlot: invalid serviceId\", {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 671,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "serviceId: serviceId,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 718,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "serviceId: serviceId,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 727,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "serviceId: serviceId,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 733,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "serviceId: serviceId,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 746,
+          "role": "REFERENCE",
+          "excerpt": "export function generateSlotKey(serviceId, resourceId, startDate, endDate) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 768,
+          "role": "REFERENCE",
+          "excerpt": "const svc = _safeTrim(serviceId);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 820,
+          "role": "READ_OR_QUERY",
+          "excerpt": "slot.serviceId,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 851,
+          "role": "REFERENCE",
+          "excerpt": "export function _buildSlotLockControl(slotClave, lockOwnerId, ttlMs, serviceId) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 860,
+          "role": "REFERENCE",
+          "excerpt": "const resolvedServiceId = _safeTrim(serviceId);"
+        }
+      ],
+      "codeReferenceCount": 258
     },
     {
       "sourceCollection": "CitasF2",
@@ -16122,7 +17012,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-RESOURCEID",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16138,7 +17028,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 563,
+          "role": "REFERENCE",
+          "excerpt": "async function _resolveScheduleIdByResourceId(resourceId) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 564,
+          "role": "REFERENCE",
+          "excerpt": "const id = _safeTrim(resourceId);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 570,
+          "role": "REFERENCE",
+          "excerpt": "export async function _resolveScheduleIdForResource(resourceId, sourceSlot) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 571,
+          "role": "REFERENCE",
+          "excerpt": "const resourceIdClean = _safeTrim(resourceId);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 662,
+          "role": "REFERENCE",
+          "excerpt": "resourceId,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 679,
+          "role": "REFERENCE",
+          "excerpt": "resourceId ||"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 680,
+          "role": "READ_OR_QUERY",
+          "excerpt": "slot.resourceId ||"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 684,
+          "role": "REFERENCE",
+          "excerpt": "log.error(\"_forceStaffInPristineSlot: invalid resourceId\", {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 685,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "resourceId: resourceIdClean,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 692,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "resourceId: resourceIdClean,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 717,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "resourceId: resourceIdClean,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 746,
+          "role": "REFERENCE",
+          "excerpt": "export function generateSlotKey(serviceId, resourceId, startDate, endDate) {"
+        }
+      ],
+      "codeReferenceCount": 181
     },
     {
       "sourceCollection": "CitasF2",
@@ -16181,7 +17146,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-PAIRTOKEN",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16197,7 +17162,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1231,
+          "role": "REFERENCE",
+          "excerpt": "async function _getTransactionById(pairToken) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1232,
+          "role": "REFERENCE",
+          "excerpt": "const id = _safeTrim(pairToken);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1271,
+          "role": "REFERENCE",
+          "excerpt": "function _buildTransactionControl(pairToken, state, existingDoc) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1288,
+          "role": "REFERENCE",
+          "excerpt": "_id: String(pairToken),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1291,
+          "role": "REFERENCE",
+          "excerpt": "dedupeKey: TX_DEDUPE_PREFIX + String(pairToken),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1327,
+          "role": "REFERENCE",
+          "excerpt": "async function _writeTransaction(pairToken, state, existingDoc) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1328,
+          "role": "REFERENCE",
+          "excerpt": "const doc = _buildTransactionControl(pairToken, state, existingDoc);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1335,
+          "role": "REFERENCE",
+          "excerpt": "const persistedDoc = await _getTransactionById(pairToken);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1391,
+          "role": "REFERENCE",
+          "excerpt": "[String(pairToken)],"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1395,
+          "role": "REFERENCE",
+          "excerpt": "if (Array.isArray(patch?.updatedItemIds) && patch.updatedItemIds.includes(String(pairToken))) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1404,
+          "role": "REFERENCE",
+          "excerpt": "const persistedDoc = await _getTransactionById(pairToken);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1441,
+          "role": "REFERENCE",
+          "excerpt": "export async function _inspectTransactionReplay(pairToken, payloadHash) {"
+        }
+      ],
+      "codeReferenceCount": 218
     },
     {
       "sourceCollection": "CitasF2",
@@ -16240,7 +17280,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-DATEYMD",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16256,7 +17296,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1848,
+          "role": "REFERENCE",
+          "excerpt": "const dateYmd = startLocal ? startLocal.slice(0, 10) : \"\";"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1849,
+          "role": "REFERENCE",
+          "excerpt": "if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateYmd)) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1852,
+          "role": "REFERENCE",
+          "excerpt": "\"Cannot derive dateYmd (Europe/Madrid) from slotStart\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1860,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (p.dateYmd !== undefined && p.dateYmd !== null) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1862,
+          "role": "READ_OR_QUERY",
+          "excerpt": "typeof p.dateYmd === \"string\" ? p.dateYmd.trim() : \"\";"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1865,
+          "role": "REFERENCE",
+          "excerpt": "suppliedDateYmd !== dateYmd"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1869,
+          "role": "REFERENCE",
+          "excerpt": "\"Provided dateYmd must match slotStart date in Europe/Madrid\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1874,
+          "role": "REFERENCE",
+          "excerpt": "expectedDateYmd: dateYmd,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1875,
+          "role": "READ_OR_QUERY",
+          "excerpt": "suppliedType: typeof p.dateYmd,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1953,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.DATE_YMD]: dateYmd,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2048,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const dateYmd = _safeTrim(p.dateYmd);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2055,
+          "role": "REFERENCE",
+          "excerpt": "if (!serviceId || !dateYmd || !startDate || !endDate || (!email && !memberId && !contactId)) {"
+        }
+      ],
+      "codeReferenceCount": 35
     },
     {
       "sourceCollection": "CitasF2",
@@ -16299,7 +17414,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-SCHEDULEID",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16315,7 +17430,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 566,
+          "role": "REFERENCE",
+          "excerpt": "const scheduleId = await getStaffEventsScheduleId(id);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 567,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "return scheduleId && _looksLikeGuid(scheduleId) ? scheduleId : null;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 577,
+          "role": "REFERENCE",
+          "excerpt": "let scheduleId = _safeTrim("
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 578,
+          "role": "READ_OR_QUERY",
+          "excerpt": "s.scheduleId || nestedSlot.scheduleId || schedule.id || resource.scheduleId"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 580,
+          "role": "REFERENCE",
+          "excerpt": "if (scheduleId && _looksLikeGuid(scheduleId)) return scheduleId;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 581,
+          "role": "REFERENCE",
+          "excerpt": "scheduleId = await _resolveScheduleIdByResourceId(resourceIdClean);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 582,
+          "role": "REFERENCE",
+          "excerpt": "return scheduleId || null;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 689,
+          "role": "REFERENCE",
+          "excerpt": "const scheduleId = await _resolveScheduleIdForResource(resourceIdClean, slot);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 690,
+          "role": "REFERENCE",
+          "excerpt": "if (!scheduleId) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 691,
+          "role": "REFERENCE",
+          "excerpt": "log.error(\"_forceStaffInPristineSlot: missing scheduleId\", {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 734,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "scheduleId: scheduleId,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1758,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.SCHEDULE_ID, \"scheduleId\"],"
+        }
+      ],
+      "codeReferenceCount": 54
     },
     {
       "sourceCollection": "CitasF2",
@@ -16358,7 +17548,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-CITASF2-CONTACTDETAILS",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16374,7 +17564,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1700,
+          "role": "REFERENCE",
+          "excerpt": "function _minimizeContactDetails(contactDetails) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1702,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "contactDetails && typeof contactDetails === \"object\" ? contactDetails : {};"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1965,
+          "role": "READ_OR_QUERY",
+          "excerpt": "p.contactDetails"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1163,
+          "role": "READ_OR_QUERY",
+          "excerpt": "(unsafePayload && unsafePayload.contactDetails && unsafePayload.contactDetails.email)"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1861,
+          "role": "REFERENCE",
+          "excerpt": "const contactDetails = {"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1880,
+          "role": "REFERENCE",
+          "excerpt": "contactDetails.contactId = sessionContactId;"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1906,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "contactDetails: contactDetails,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 1993,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "contactDetails: contactDetails,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2262,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "contactDetails: persistedContactDetails,"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 2335,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "contactDetails: persistedContactDetails,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 655,
+          "role": "READ_OR_QUERY",
+          "excerpt": "contactId: _safeTrim(booking?.contactDetails?.contactId || \"\") || null,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 688,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "contactDetails: booking?.contactDetails || {},"
+        }
+      ],
+      "codeReferenceCount": 34
     },
     {
       "sourceCollection": "CitasF2",
@@ -16417,7 +17682,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-CASHMOVEMENTID",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16433,7 +17698,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1734,
+          "role": "REFERENCE",
+          "excerpt": "\"cashMovementId\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1962,
+          "role": "READ_OR_QUERY",
+          "excerpt": "[BOOKING_FIELDS.CASH_MOVEMENT_ID]: _safeTrim(p.cashMovementId || metaObj.cashMovementId || \"\") || null,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 792,
+          "role": "REFERENCE",
+          "excerpt": "for (const key of [\"bookingStatus\", \"paymentStatus\", \"orderId\", \"cashMovementId\"]) {"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 953,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const expectedMovementId = _safeTrim(recoveryData?.cashMovementId);"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 1025,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashMovementId: movementId,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 1155,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashMovementId: movements[0]?._id,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 513,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashMovementId: null,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 654,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "cashMovementId: recovered.cashMovementId,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1545,
+          "role": "READ_OR_QUERY",
+          "excerpt": "f1Cita.cashMovementId || f1Meta.cashMovementId,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1546,
+          "role": "READ_OR_QUERY",
+          "excerpt": "f2Cita.cashMovementId || f2Meta.cashMovementId,"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 243,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (detail.cashMovementId != null && typeof detail.cashMovementId !== \"string\") {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 244,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: LibroAsientosContablesDetalle.cashMovementId must be TEXT\");"
+        }
+      ],
+      "codeReferenceCount": 13
     },
     {
       "sourceCollection": "CitasF2",
@@ -16476,7 +17816,7 @@
       "qaFixtureTemplateKey": "NUMBER",
       "qaFixtureReference": "QA-FIELD-CITASF2-REVISION",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16492,7 +17832,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 554,
+          "role": "REFERENCE",
+          "excerpt": "message.indexOf(\"revision\") >= 0 ||"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1931,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const rawRevision = p.revision;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1935,
+          "role": "REFERENCE",
+          "excerpt": "const revision = rawRevision === undefined || rawRevision === null"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1938,
+          "role": "REFERENCE",
+          "excerpt": "if (!Number.isSafeInteger(revision) || revision <= 0) {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1941,
+          "role": "REFERENCE",
+          "excerpt": "\"revision must be a positive safe integer\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1942,
+          "role": "REFERENCE",
+          "excerpt": "{ traceId: traceIdClean, bookingId, field: \"revision\" }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1957,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.REVISION]: revision,"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1986,
+          "role": "REFERENCE",
+          "excerpt": "\"Booking revision conflict\","
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 19,
+          "role": "REFERENCE",
+          "excerpt": "(bookingId, slot, { revision }), según la firma de @wix/bookings."
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 400,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const currentRevision = Number(nativeBooking?.revision);"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 402,
+          "role": "REFERENCE",
+          "excerpt": "throw new Error(\"REVISION_MISSING: current native booking revision unavailable\");"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 410,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "revision: String(currentRevision),"
+        }
+      ],
+      "codeReferenceCount": 64
     },
     {
       "sourceCollection": "CitasF2",
@@ -16535,7 +17950,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-_ID",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16551,7 +17966,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 10,
+          "role": "READ_OR_QUERY",
+          "excerpt": "BOOKINGS-SDK-ID-01 (P0): BookedSlot del SDK usa resource._id y"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 11,
+          "role": "READ_OR_QUERY",
+          "excerpt": "location._id. _resolveWriteLocation y _forceStaffInPristineSlot"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 293,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const cartId = _safeTrim(createdCart && createdCart._id);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 335,
+          "role": "READ_OR_QUERY",
+          "excerpt": "calculation && calculation.cart && calculation.cart._id"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 643,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const incoming = _safeTrim(slotLocation && slotLocation._id);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 647,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "? { _id: incoming, locationType: \"OWNER_BUSINESS\" }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 652,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "? { _id: fromCms, locationType: \"OWNER_BUSINESS\" }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 656,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "? { _id: CONFIGURED_LOCATION_ID, locationType: \"OWNER_BUSINESS\" }"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 681,
+          "role": "READ_OR_QUERY",
+          "excerpt": "resourceCandidate._id"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 738,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "resource: { _id: resourceIdClean },"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 864,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_id: safeLockId(slotClave),"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 916,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (!existing?._id) {"
+        }
+      ],
+      "codeReferenceCount": 209
     },
     {
       "sourceCollection": "CitasF2",
@@ -16594,7 +18084,7 @@
       "qaFixtureTemplateKey": "OBJECT",
       "qaFixtureReference": "QA-FIELD-CITASF2-META",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16610,7 +18100,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1720,
+          "role": "REFERENCE",
+          "excerpt": "let meta = rawMeta;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1721,
+          "role": "REFERENCE",
+          "excerpt": "if (typeof meta === \"string\") {"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1723,
+          "role": "REFERENCE",
+          "excerpt": "meta = JSON.parse(meta);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1725,
+          "role": "REFERENCE",
+          "excerpt": "meta = {};"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1728,
+          "role": "REFERENCE",
+          "excerpt": "if (!meta || typeof meta !== \"object\" || Array.isArray(meta)) meta = {};"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1729,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const normalized = { ...meta };"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1888,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const pairToken = _safeTrim(p.pairToken || (p.meta && p.meta.pairToken));"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1900,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const metaObj = p.meta && typeof p.meta === \"object\" ? p.meta : {};"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1972,
+          "role": "READ_OR_QUERY",
+          "excerpt": "[BOOKING_FIELDS.META]: _normalizeMeta(p.meta),"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 305,
+          "role": "REFERENCE",
+          "excerpt": "export function _normalizePersistedMeta(meta) {"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 306,
+          "role": "REFERENCE",
+          "excerpt": "if (!meta) return {};"
+        },
+        {
+          "path": "src/backend/booking/bookingSaga.js",
+          "line": 308,
+          "role": "REFERENCE",
+          "excerpt": "if (typeof meta === \"string\") {"
+        }
+      ],
+      "codeReferenceCount": 123
     },
     {
       "sourceCollection": "CitasF2",
@@ -16653,7 +18218,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CITASF2-_CREATEDDATE",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16669,7 +18234,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2012,
+          "role": "READ_OR_QUERY",
+          "excerpt": "delete updated._createdDate;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2141,
+          "role": "READ_OR_QUERY",
+          "excerpt": "delete updated._createdDate;"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 350,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: new Date(),"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 1419,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: existing._createdDate,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 1424,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: new Date(),"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 3096,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const createdDate = booking?.createdDate || booking?._createdDate;"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 3243,
+          "role": "READ_OR_QUERY",
+          "excerpt": "readerCreatedDate: booking?.createdDate || booking?._createdDate || null,"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 583,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 634,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 753,
+          "role": "READ_OR_QUERY",
+          "excerpt": "new Date(a?._createdDate || 0).getTime() -"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 754,
+          "role": "READ_OR_QUERY",
+          "excerpt": "new Date(b?._createdDate || 0).getTime()"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1146,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_createdDate\")"
+        }
+      ],
+      "codeReferenceCount": 22
     },
     {
       "sourceCollection": "CitasF2",
@@ -16712,7 +18352,7 @@
       "qaFixtureTemplateKey": "DATETIME",
       "qaFixtureReference": "QA-FIELD-CITASF2-_UPDATEDDATE",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16728,7 +18368,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2013,
+          "role": "READ_OR_QUERY",
+          "excerpt": "delete updated._updatedDate;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2142,
+          "role": "READ_OR_QUERY",
+          "excerpt": "delete updated._updatedDate;"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 1411,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: new Date(),"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 779,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 830,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 845,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload._updatedDate = new Date();"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1751,
+          "role": "REFERENCE",
+          "excerpt": ".lt(\"_updatedDate\", cutoff)"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1752,
+          "role": "REFERENCE",
+          "excerpt": ".ascending(\"_updatedDate\")"
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 1776,
+          "role": "READ_OR_QUERY",
+          "excerpt": "payload.resolvedAt || item?._updatedDate || \"\""
+        },
+        {
+          "path": "src/backend/crons.js",
+          "line": 2101,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: now,"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 453,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const actual = existing?._updatedDate instanceof Date"
+        }
+      ],
+      "codeReferenceCount": 16
     },
     {
       "sourceCollection": "CitasF2",
@@ -16771,7 +18486,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-_OWNER",
       "lineageAudit": {
-        "status": "WIX_MANAGED_SYSTEM_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16787,7 +18502,34 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2014,
+          "role": "READ_OR_QUERY",
+          "excerpt": "delete updated._owner;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 2143,
+          "role": "READ_OR_QUERY",
+          "excerpt": "delete updated._owner;"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 520,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"_owner\", \"_createdDate\", \"_updatedDate\"]) {"
+        }
+      ],
+      "codeReferenceCount": 4
     },
     {
       "sourceCollection": "CitasF2",
@@ -16830,7 +18572,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-ORDERID",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16846,7 +18588,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1733,
+          "role": "REFERENCE",
+          "excerpt": "\"orderId\","
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1961,
+          "role": "READ_OR_QUERY",
+          "excerpt": "[BOOKING_FIELDS.ORDER_ID]: _safeTrim(p.orderId || metaObj.orderId || \"\") || null,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 46,
+          "role": "REFERENCE",
+          "excerpt": "REFUND-01 (P1): deduplicacion fiscal por REFUND-{orderId}-{refundId}; valida"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 311,
+          "role": "REFERENCE",
+          "excerpt": "async function isOrderCreatedReconciled(orderId) {"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 312,
+          "role": "REFERENCE",
+          "excerpt": "if (!_looksLikeGuid(orderId)) return false;"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 315,
+          "role": "READ_OR_QUERY",
+          "excerpt": ".eq(\"orderId\", orderId)"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 792,
+          "role": "REFERENCE",
+          "excerpt": "for (const key of [\"bookingStatus\", \"paymentStatus\", \"orderId\", \"cashMovementId\"]) {"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 800,
+          "role": "REFERENCE",
+          "excerpt": "orderId,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 842,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.ORDER_ID]: orderId || null,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 862,
+          "role": "REFERENCE",
+          "excerpt": "orderId,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 876,
+          "role": "REFERENCE",
+          "excerpt": "orderId,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 914,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.ORDER_ID]: orderId || null,"
+        }
+      ],
+      "codeReferenceCount": 223
     },
     {
       "sourceCollection": "CitasF2",
@@ -16889,7 +18706,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-THIRDPARTYID",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16905,7 +18722,82 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 13,
+          "role": "REFERENCE",
+          "excerpt": "LOG-NOISE-01 (P2): eliminado el log.warn de thirdPartyId en"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1917,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const thirdPartyId = _safeTrim(p.thirdPartyId || metaObj.thirdPartyId);"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1952,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.THIRD_PARTY_ID]: thirdPartyId,"
+        },
+        {
+          "path": "src/backend/events.js",
+          "line": 3234,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "thirdPartyId: booking?.thirdPartyId || null,"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 367,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.thirdPartyId != null && typeof item.thirdPartyId !== \"string\") {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 368,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "throw new Error(\"SCHEMA_VIOLATION: MapaStaff.thirdPartyId must be TEXT when supplied\");"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 382,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.thirdPartyId != null && item.thirdPartyId !== \"\" && !isValidGuid(item.thirdPartyId)) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 383,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_schemaError(\"thirdPartyId debe ser TEXT opaco; no se interpreta como FK\");"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 394,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!sealedLedgerEntry && !isValidGuid(item.catalogId) && !isValidGuid(item.thirdPartyId)) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 398,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!_safeTrim(item.previousInvoiceId) && !isValidGuid(item.catalogId) && !isValidGuid(item.thirdPartyId)) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 408,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const hasFiscalCounterparty = isValidGuid(item.thirdPartyId) || isValidGuid(item.catalogId);"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 895,
+          "role": "REFERENCE",
+          "excerpt": "THIRD_PARTY_ID: \"thirdPartyId\","
+        }
+      ],
+      "codeReferenceCount": 12
     },
     {
       "sourceCollection": "CitasF2",
@@ -16948,7 +18840,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-CITASF2-CATALOGID",
       "lineageAudit": {
-        "status": "STATIC_BOOKING_PROJECTION_FIELD",
+        "status": "STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED",
         "producerModules": [
           "src/backend/booking/bookingCore.js::_persistBooking (insert/update projection)",
           "src/backend/booking/bookingSaga.js::executeBookingSaga (F1/F2 orchestration)",
@@ -16964,7 +18856,58 @@
           "src/backend/dataAccess.js CitasF2 insert guard; src/backend/internalConfig.js::BOOKING_FIELDS"
         ],
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1918,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const catalogId = _safeTrim(p.catalogId) || serviceId;"
+        },
+        {
+          "path": "src/backend/booking/bookingCore.js",
+          "line": 1948,
+          "role": "REFERENCE",
+          "excerpt": "[BOOKING_FIELDS.CATALOG_ID]: catalogId,"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 394,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!sealedLedgerEntry && !isValidGuid(item.catalogId) && !isValidGuid(item.thirdPartyId)) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 395,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "_schemaError(\"catalogId obligatorio (FK ServiciosCatalogo)\");"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 398,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (!_safeTrim(item.previousInvoiceId) && !isValidGuid(item.catalogId) && !isValidGuid(item.thirdPartyId)) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 408,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const hasFiscalCounterparty = isValidGuid(item.thirdPartyId) || isValidGuid(item.catalogId);"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 525,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "if (item.catalogId) {"
+        },
+        {
+          "path": "src/backend/internalConfig.js",
+          "line": 879,
+          "role": "REFERENCE",
+          "excerpt": "CATALOG_ID: \"catalogId\","
+        }
+      ],
+      "codeReferenceCount": 8
     },
     {
       "sourceCollection": "ComplementosCatalogo",
@@ -76139,7 +78082,11 @@
         "src/backend/accountingLedger.js",
         "src/backend/horario.web.js",
         "src/backend/internalConfig.js",
-        "src/backend/staff.js"
+        "src/backend/staff.js",
+        "src/backend/booking/bookingCore.js",
+        "src/backend/booking/bookingSaga.js",
+        "src/backend/reservas.web.js",
+        "src/backend/citasManager.web.js"
       ],
       "method": "Literal field-name scan; comments excluded; references are navigation evidence, not AST proof."
     }
