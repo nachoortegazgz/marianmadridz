@@ -84,3 +84,6 @@ En `main` SHA `1a1d5529`, `src/pages/Politica de cookies.a4j7m.js` devuelve 404.
 ## Discrepancia reportada entre Test Site y árbol Git
 
 El operador indica que en Wix Test Site la página real es `src/pages/ZONA MARIAN.t7n5u.js` y que `src/pages/Politica de cookies.a4j7m.js` utiliza `wixWindowFrontend`. Esas dos rutas no existen en `main` SHA `1a1d5529`; la página rastreada es `ZONA MARIAN.gn7mx.js` y el archivo de privacidad rastreado es `Privacidad y Cookies.vd6cx.js` (stub). Se registra el dato del operador como observación externa, no como contenido inspeccionado del repositorio. La discrepancia requiere export/sync del código Wix antes de declarar el inventario reconciliado. No se renombra ni se crea un archivo ficticio.
+
+
+> Addendum 2026-12-22: este inventario distingue evidencia Git de observaciones del Test Site. No acredita configuración Runtime ni Published. La discrepancia de archivos Wix requiere exportación/lectura autenticada del Editor para cerrar; consultar `docs/STATE-NOW.md` para el SHA actual.
