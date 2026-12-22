@@ -13,14 +13,14 @@
 | Wix Editor Preview TPV | Runner autenticado read-only; CMS propio LIVE según instrucción del propietario | Requiere storage state privado; no realiza escrituras |
 | Local Editor | Pruebas interactivas de código con Wix Git Integration | Requiere Wix CLI y sesión IDE/browser |
 | Escrituras QA E2E | Workflows manuales separados; no forman parte de la batería read-only | Solo Editor Preview, autorización expresa y guardas externas verificadas; Wix Apps puede escribir en LIVE |
-| LIVE comercial | Operación publicada | No usar para escrituras E2E |
+| LIVE comercial | Operación publicada | No usar para E2E de negocio. Las anotaciones técnicas se limitan a `QAE2ESimulaciones`, con contrato aprobado, sin PII y limpieza selectiva. |
 
 **Actualización del propietario (2026-12-22):** CMS Sandbox se ha eliminado; las colecciones propias se usan en LIVE. El propietario confirma que el sitio no tiene actividad comercial real y autoriza anotaciones sintéticas identificadas. Esta declaración no demuestra por sí sola el bloqueo de notificaciones ni convierte Wix Apps en un entorno aislado. Test Site `?rc=test-site` comparte CMS con Published; Bookings, Orders y Payments de Wix Apps permanecen LIVE. No clasificar ninguna de estas rutas como Sandbox.
 
 
 ### Anotaciones QA en CMS LIVE
 
-La lectura conectada actual devolvió 44 colecciones; no existe `QAE2ESimulaciones` ni otra colección dedicada a evidencias QA genéricas. No reutilizar `CitasF2` (proyección creada por la saga), `ControlOperativo` (locks, webhooks y auditoría TPV), `RegistroIntegracion` (eventos técnicos append-only con hook Draft-only), ni ledgers de caja/fiscalidad/jornada como almacén genérico de evidencias. La creación de una colección dedicada `QAE2ESimulaciones` requiere aprobación de esquema separada; no se ha creado ni escrito en ella.
+La lectura conectada devolvió 44 colecciones y no encontró una colección QA genérica. No reutilizar `CitasF2` (proyección creada por la saga), `ControlOperativo` (locks, webhooks y auditoría TPV), `RegistroIntegracion` (eventos técnicos append-only con hook Draft-only), ni ledgers de caja/fiscalidad/jornada. Se ha definido el contrato de `QAE2ESimulaciones` en [QA-E2E-CMS-COLLECTION-CONTRACT](../../docs/architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md): colección NATIVE, permisos ADMIN/PRIVILEGED, sin PII, sin consumidores y limpieza por `testRunId`. Revisión del contrato, provisión en Wix y read-back de permisos siguen pendientes; no se ha creado ni escrito en ella.
 
 ## 2. Wix Git Integration y Local Editor
 
