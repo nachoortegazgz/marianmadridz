@@ -80,6 +80,7 @@ test("Wix login redirects and access-denied pages fail fast with PREVIEW_AUTH_RE
     for (const context of [
         { url: "https://users.wix.com/signin" },
         { url: "https://manage.wix.com/dashboard" },
+        { url: "https://www.marianmadrid.es/", frameUrls: ["https://users.wix.com/signin"] },
         { url: "https://www.marianmadrid.es/", status: 403 },
         { url: "https://www.marianmadrid.es/", title: "Access Denied" },
         { url: "https://www.marianmadrid.es/", text: "You do not have permission to access this page." },
