@@ -384,6 +384,8 @@ Regla obligatoria: environment=QA, qa=true, exportEligible=false y concept o ref
 - RD 238/2026, factura electrónica B2B: https://www.boe.es/eli/es/rd/2026/03/25/238/con
 - Orden HAC/1028/2026, solución pública de factura electrónica (publicada 05-10-2026, entrada en vigor 06-10-2026): https://www.boe.es/eli/es/o/2026/10/02/hac1028/con
 - LIVA consolidada, capítulo XII arts. 163 novovicies y siguientes: https://www.boe.es/eli/es/l/1992/12/28/37/con
+- AEAT, formatos electrónicos libros IVA/IRPF V.18.02.2026: https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/IVA/Fact_registro/Libros_registro/Formato_Electronico_Comun_Libros_Registro_IVA_IRPF.pdf
+- AEAT, obligaciones formales IRPF y diseños XLSX actualizados 01-01-2026: https://sede.agenciatributaria.gob.es/Sede/irpf/Obligaciones.html
 - AEAT, medidas del RDL 43/2026 (incluye nuevo régimen especial de declaración anual IVA para elegibles hasta 85.000 EUR): https://sede.agenciatributaria.gob.es/Sede/todas-noticias/2026/noviembre/25/medidas-tributarias-introducidas-real-decreto-432026.html
 - AEAT obligaciones registrales IRPF: https://sede.agenciatributaria.gob.es/Sede/empresarios-individuales-profesionales/contribuyentes-modulos/obligaciones-contables-registrales-facturacion.html
 - AEAT libros IVA: https://www3.agenciatributaria.gob.es/Sede/iva/libros-registro.html
