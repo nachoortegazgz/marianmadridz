@@ -1,3 +1,5 @@
+> **RETIRADO — 2026-12-22:** los contratos de eventos RAW y sus productores/dispatcher/Outbox quedan retirados. No reconstruir sobres ni duplicar payloads. Los hechos se conservan en las colecciones Wix originales y el exportador futuro las leerá directamente. Este documento queda como evidencia histórica, no como contrato de implementación vigente.
+
 # Contratos de eventos fuente atómicos por dominio
 
 > **Reconciliación de implementación — 2026-12-21:** el texto histórico de este documento describe auditorías anteriores y no acredita el wiring actual. Existen call sites parciales de productores desde `events.js`, `booking/bookingSaga.js` y `tpvVentas.web.js`, cubiertos por tests offline. Sin embargo, `dispatchRawSourceBestEffort` usa `writeRawSourceEvent` por defecto; `rawSourceWriter.js` no inyecta adaptador Outbox, y `rawSourceWriterCore.js` exige `adapters.outbox.reserveEvent`. La ruta por defecto termina en `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`; no hay captura persistida demostrada ni Runtime. Ver [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia) y [STATE-NOW](../STATE-NOW.md).
