@@ -8,6 +8,7 @@ import {
 } from "../../../scripts/published-site-url-guard.mjs";
 
 const runnerUrl = new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url);
+const workflowUrl = new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url);
 
 test("published TPV target accepts only the Marian Madrid HTTPS apex and www origins", () => {
     assert.equal(validatePublishedSiteUrl("https://www.marianmadrid.es").origin, "https://www.marianmadrid.es");
@@ -124,6 +125,7 @@ test("TPV runner preserves native service workers and does not intercept all req
 
 test("read-only is the default and every write mode requires explicit QA and side-effect gates", async () => {
     const source = await readFile(runnerUrl, "utf8");
+    const workflow = await readFile(workflowUrl, "utf8");
     assert.ok(source.includes('process.env.WIX_TPV_E2E_MODE || "read-only"'));
     assert.ok(source.includes("WIX_TPV_E2E_ALLOW_WRITES"));
     assert.ok(source.includes("WIX_TPV_QA_SITE_CONFIRMED"));
