@@ -14,7 +14,7 @@
 # STATE-NOW — estado operativo
 
 **Corte verificado:** 2026-12-22 08:09 UTC  
-**Repo:** `nachoortegazgz/marianmadridz` · **rama:** `main` · **SHA:** `efce65bf1e1a2c74423d143929d4a9de839c933c`  
+**Repo:** `nachoortegazgz/marianmadridz` · **rama:** `main` · **Base funcional verificada antes de este lote documental:** `efce65bf1e1a2c74423d143929d4a9de839c933c`  
 **Release:** **NO-GO**. No autoriza publicación Wix, producción fiscal, cobros reales, notificaciones, escritores externos, jobs ni cambios de tenant.
 
 ## Integraciones verificadas en GitHub
@@ -57,7 +57,7 @@ Los commits de integración no prueban Wix Runtime, Preview/Published ni estado 
 
 ## Documentación y PRs
 
-- PRs abiertas: **#1556** (consolidación Wix-first del README, índice, AI-CONTEXT y checklist obsoleta). Su integración depende de Documentation quality y Backend offline quality PASS en su HEAD.
+- Lote documental #1556: consolida README, índice, AI-CONTEXT, checklist supersedida y este estado. Verificar su estado de integración directamente en GitHub; su contenido no cambia el baseline funcional descrito arriba.
 - Las PR antiguas #1514/#1539/#1524/#1515 y duplicados TPV/fiscales se cerraron o sustituyeron por PRs integradas. Consultar GitHub para historial.
 - #1556 incorpora un backlog documental con corte histórico; su sección de PRs no debe tratarse como estado vivo.
 
