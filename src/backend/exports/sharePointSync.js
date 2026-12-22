@@ -1,0 +1,355 @@
+import { auth } from "@wix/essentials";
+import { bookings } from "@wix/bookings";
+import { orders, orderTransactions } from "@wix/ecom";
+import {
+    bulkPatchItems, getItem, insertItem, queryItems, CONSISTENCY, wql,
+} from "backend/dataAccess";
+import {
+    BUSINESS_COLLECTIONS, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, SHAREPOINT_SYNC_CONFIG,
+} from "backend/internalConfig";
+import { uploadAndVerifyCanonicalArtifact } from "backend/exports/sharePointGraph";
+import { notifyOperationalAlert } from "backend/audit";
+import { makeTraceId } from "public/mmUtils";
+
+const CONTROL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
+const LOCK_ID = "SHAREPOINT_SYNC_LOCK";
+const LOCK_DEDUPE_KEY = "SHAREPOINT_SYNC_LOCK";
+const SERVICE_ID = "00000000-0000-4000-8000-000000000001";
+const RESOURCE_ID = "00000000-0000-4000-8000-000000000002";
+const getBookingElevated = auth.elevate(bookings.getBooking);
+const searchOrdersElevated = auth.elevate(orders.searchOrders);
+const listTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
+const DOMAIN_SOURCES = Object.freeze({
+    tpv: [BUSINESS_COLLECTIONS.TRANSACCIONES_TPV],
+    cash: [BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z],
+    invoices: [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE],
+    labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
+});
+const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "invoices", "labor"]);
+
+function fail(code) {
+    const error = new Error(code);
+    error.code = code;
+    return error;
+}
+function duplicate(error) {
+    return ["WDE0074", "WD_ITEM_ALREADY_EXISTS", "WDE0023"].includes(String(error?.code || "")) ||
+        /already exists|already been used/i.test(String(error?.message || ""));
+}
+function patchSucceeded(result, id) {
+    if (Array.isArray(result?.errors) && result.errors.length) return false;
+    return Array.isArray(result?.updatedItemIds) && result.updatedItemIds.includes(id);
+}
+function payloadOf(row) {
+    return row?.payload && typeof row.payload === "object" && !Array.isArray(row.payload) ? row.payload : {};
+}
+function iso(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(date.getTime())) throw fail("SHAREPOINT_SYNC_TIMESTAMP_INVALID");
+    return date.toISOString();
+}
+function recordTime(record) {
+    return record?._updatedDate || record?.updatedDate || record?._createdDate ||
+        record?.createdDate || record?.occurredAt || record?.recordTimestamp || record?.slotStart;
+}
+function recordId(record) {
+    const value = record?._id || record?.id || record?.bookingId;
+    if (value === undefined || value === null || String(value).trim() === "") {
+        throw fail("SHAREPOINT_SYNC_RECORD_ID_MISSING");
+    }
+    return String(value);
+}
+function recordRevision(record) {
+    return String(record?._revision ?? record?.revision ?? record?.version ?? 1);
+}
+function compareRecords(a, b) {
+    const byTime = new Date(recordTime(a.record)).getTime() - new Date(recordTime(b.record)).getTime();
+    return byTime || a.id.localeCompare(b.id);
+}
+function fileNameFor(domain, id, revision) {
+    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 72) || "record";
+    const safeRevision = revision.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 20) || "1";
+    return (domain + "__" + safeId + "__v" + safeRevision + ".json").slice(0, 120);
+}
+function readPageResponse(response) {
+    return Array.isArray(response?.items) ? response.items : [];
+}
+async function alertFailure(deps, domain, error, traceId) {
+    const notify = deps.notifyOperationalAlert || notifyOperationalAlert;
+    await notify({
+        alertType: "SHAREPOINT_SYNC_FAILED",
+        severity: "ERROR",
+        message: "La sincronizacion RAW de SharePoint se ha detenido sin avanzar el cursor.",
+        data: { domain, errorCode: error?.code || "UNKNOWN" },
+        traceId,
+        entityId: domain,
+        source: "backend/exports/sharePointSync.js",
+        dedupeKey: "SHAREPOINT_SYNC_" + domain + "_" + String(error?.code || "UNKNOWN"),
+    });
+}
+async function acquireLock(deps, traceId, now) {
+    const read = deps.getItem || getItem;
+    const insert = deps.insertItem || insertItem;
+    const patch = deps.bulkPatchItems || bulkPatchItems;
+    const old = await read(CONTROL, LOCK_ID, CONSISTENCY.STRONG);
+    const expiry = old ? new Date(old.expiresAt) : null;
+    if (!old) {
+        const expiresAt = new Date(now.getTime() + SHAREPOINT_SYNC_CONFIG.LOCK_TTL_MS);
+        const row = {
+            _id: LOCK_ID, controlType: CONTROL_TYPE.SLOT_LOCK, dedupeKey: LOCK_DEDUPE_KEY,
+            serviceId: SERVICE_ID, resourceId: RESOURCE_ID, version: 0, status: "ACTIVE",
+            expiresAt, heartbeatAt: now, payload: { lockOwnerId: traceId, lockStatus: "ACTIVE" },
+            traceId, _createdDate: now, _updatedDate: now,
+        };
+        try {
+            await insert(CONTROL, row);
+            return { ownerId: traceId, version: 0 };
+        } catch (error) {
+            if (!duplicate(error)) throw error;
+            return null;
+        }
+    }
+    if (!Number.isFinite(expiry?.getTime()) || expiry > now) return null;
+    const version = Number(old.version);
+    if (!Number.isSafeInteger(version) || version < 0) throw fail("SHAREPOINT_SYNC_LOCK_VERSION_INVALID");
+    const expiresAt = new Date(now.getTime() + SHAREPOINT_SYNC_CONFIG.LOCK_TTL_MS);
+    const result = await patch(CONTROL, [LOCK_ID], [[
+        { fieldPath: "expiresAt", action: "SET_FIELD", value: expiresAt },
+        { fieldPath: "heartbeatAt", action: "SET_FIELD", value: now },
+        { fieldPath: "payload", action: "SET_FIELD", value: { ...payloadOf(old), lockOwnerId: traceId, lockStatus: "ACTIVE" } },
+        { fieldPath: "status", action: "SET_FIELD", value: "ACTIVE" },
+        { fieldPath: "version", action: "INCREMENT_FIELD", value: 1 },
+    ]], { condition: { filter: { controlType: { $eq: CONTROL_TYPE.SLOT_LOCK }, version: { $eq: version }, expiresAt: { $eq: expiry } } } });
+    return patchSucceeded(result, LOCK_ID) ? { ownerId: traceId, version: version + 1 } : null;
+}
+async function releaseLock(deps, lock) {
+    const read = deps.getItem || getItem;
+    const patch = deps.bulkPatchItems || bulkPatchItems;
+    const row = await read(CONTROL, LOCK_ID, CONSISTENCY.STRONG);
+    if (!row || payloadOf(row).lockOwnerId !== lock.ownerId || Number(row.version) !== lock.version) return;
+    const at = new Date();
+    await patch(CONTROL, [LOCK_ID], [[
+        { fieldPath: "expiresAt", action: "SET_FIELD", value: at },
+        { fieldPath: "heartbeatAt", action: "SET_FIELD", value: at },
+        { fieldPath: "payload", action: "SET_FIELD", value: { ...payloadOf(row), lockStatus: "RELEASED" } },
+        { fieldPath: "status", action: "SET_FIELD", value: "RELEASED" },
+        { fieldPath: "version", action: "INCREMENT_FIELD", value: 1 },
+    ]], { condition: { filter: { controlType: { $eq: CONTROL_TYPE.SLOT_LOCK }, version: { $eq: lock.version }, expiresAt: { $eq: row.expiresAt } } } });
+}
+async function readCursor(deps, domain) {
+    const read = deps.getItem || getItem;
+    const row = await read(CONTROL, "SHAREPOINT_SYNC_CURSOR_" + domain, CONSISTENCY.STRONG);
+    const value = payloadOf(row);
+    return { row, timestamp: value.timestamp || "1970-01-01T00:00:00.000Z", id: value.id || "" };
+}
+async function writeCursor(deps, domain, current, next, traceId) {
+    if (!next || (next.timestamp < current.timestamp) ||
+        (next.timestamp === current.timestamp && next.id <= current.id)) return true;
+    const patch = deps.bulkPatchItems || bulkPatchItems;
+    const id = "SHAREPOINT_SYNC_CURSOR_" + domain;
+    if (!current.row) {
+        const insert = deps.insertItem || insertItem;
+        try {
+            await insert(CONTROL, {
+                _id: id, controlType: CONTROL_TYPE.SYSTEM_FLAG, dedupeKey: id,
+                serviceId: SERVICE_ID, resourceId: RESOURCE_ID, version: 0,
+                status: "ACTIVE", payload: { timestamp: next.timestamp, id: next.id },
+                traceId, _createdDate: new Date(), _updatedDate: new Date(),
+            });
+            return true;
+        } catch (error) {
+            if (duplicate(error)) return false;
+            throw error;
+        }
+    }
+    const version = Number(current.row.version);
+    if (!Number.isSafeInteger(version) || version < 0) throw fail("SHAREPOINT_SYNC_CURSOR_VERSION_INVALID");
+    const result = await patch(CONTROL, [id], [[
+        { fieldPath: "payload", action: "SET_FIELD", value: { timestamp: next.timestamp, id: next.id } },
+        { fieldPath: "version", action: "INCREMENT_FIELD", value: 1 },
+        { fieldPath: "traceId", action: "SET_FIELD", value: traceId },
+    ]], { condition: { filter: { controlType: { $eq: CONTROL_TYPE.SYSTEM_FLAG }, version: { $eq: version } } } });
+    return patchSucceeded(result, id);
+}
+function sourceFilter(start, end) {
+    return wql.and(wql.gte("_updatedDate", start), wql.lte("_updatedDate", end));
+}
+async function uploadRecord(deps, domain, record, occurredAt, traceId) {
+    const id = recordId(record);
+    const revision = recordRevision(record);
+    const upload = deps.uploadAndVerifyCanonicalArtifact || uploadAndVerifyCanonicalArtifact;
+    const result = await upload({
+        sourceDomain: domain,
+        occurredAt: iso(occurredAt),
+        timeZone: "Europe/Madrid",
+        fileName: fileNameFor(domain, id, revision),
+        content: {
+            schemaVersion: "mm-sp-sync/v1",
+            eventId: domain + ":" + id + ":v" + revision,
+            sourceDomain: domain,
+            occurredAt: iso(occurredAt),
+            rawPayload: record,
+        },
+    });
+    if (!result?.contentChecksum || typeof result.contentChecksum !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(result.contentChecksum)) {
+        throw fail("C3_GRAPH_READBACK_CHECKSUM_MISMATCH");
+    }
+    return { id, timestamp: iso(occurredAt), alreadyExisted: result.alreadyExisted === true };
+}
+async function processCmsSource(deps, domain, collection, window, cursor, state) {
+    const read = deps.queryItems || queryItems;
+    let offset = 0;
+    while (true) {
+        if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        const page = await read({
+            dataCollectionId: collection,
+            filter: sourceFilter(window.start, window.end),
+            sort: [{ fieldName: "_updatedDate", order: "ASC" }, { fieldName: "_id", order: "ASC" }],
+            limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT,
+            offset,
+            consistency: CONSISTENCY.STRONG,
+        });
+        const rows = readPageResponse(page).map((record) => ({ record, id: recordId(record) })).sort(compareRecords);
+        for (const entry of rows) {
+            const timestamp = iso(recordTime(entry.record));
+            if (timestamp < window.start || timestamp > window.end) continue;
+            const result = await uploadRecord(deps, domain, entry.record, timestamp, state.traceId);
+            state.synced += result.alreadyExisted ? 0 : 1;
+            if (!state.last || timestamp > state.last.timestamp ||
+                (timestamp === state.last.timestamp && result.id > state.last.id)) {
+                state.last = { timestamp, id: result.id };
+            }
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        }
+        if (!page?.hasNext || rows.length === 0) return true;
+        offset += rows.length;
+    }
+}
+async function processBookings(deps, window, state) {
+    const read = deps.queryItems || queryItems;
+    const getBooking = deps.getBooking || getBookingElevated;
+    let offset = 0;
+    while (true) {
+        if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        const page = await read({
+            dataCollectionId: BUSINESS_COLLECTIONS.CITAS_F2,
+            filter: sourceFilter(window.start, window.end),
+            sort: [{ fieldName: "_updatedDate", order: "ASC" }, { fieldName: "_id", order: "ASC" }],
+            limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT,
+            offset,
+            consistency: CONSISTENCY.STRONG,
+        });
+        const rows = readPageResponse(page).map((record) => ({ record, id: recordId(record) })).sort(compareRecords);
+        for (const entry of rows) {
+            const bookingId = String(entry.record.bookingId || entry.record._id);
+            const nativeBooking = await getBooking(bookingId);
+            const combined = { projection: entry.record, nativeBooking };
+            const result = await uploadRecord(deps, "bookings", { ...combined, _id: entry.id, _updatedDate: recordTime(entry.record), _revision: recordRevision(entry.record) }, recordTime(entry.record), state.traceId);
+            state.synced += result.alreadyExisted ? 0 : 1;
+            if (!state.last || result.timestamp > state.last.timestamp ||
+                (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        }
+        if (!page?.hasNext || rows.length === 0) return true;
+        offset += rows.length;
+    }
+}
+async function processEcom(deps, domain, window, state) {
+    const search = deps.searchOrders || searchOrdersElevated;
+    const transactions = deps.listTransactionsForSingleOrder || listTransactionsElevated;
+    let cursor = null;
+    do {
+        if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        const response = await search({
+            filter: { updatedDate: { $gte: window.start, $lte: window.end } },
+            sort: [{ fieldName: "updatedDate", order: "ASC" }],
+            cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(cursor ? { cursor } : {}) },
+        });
+        const rows = Array.isArray(response?.orders) ? response.orders : [];
+        const normalized = [];
+        for (const order of rows) {
+            if (domain === "orders") normalized.push(order);
+            else {
+                const orderId = String(order?._id || order?.id || "");
+                if (!orderId) throw fail("SHAREPOINT_SYNC_ORDER_ID_MISSING");
+                const transactionResult = await transactions(orderId);
+                const orderTransactions = transactionResult?.orderTransactions || transactionResult?.data?.orderTransactions || transactionResult?.data || transactionResult;
+                const records = domain === "payments" ? orderTransactions?.payments : orderTransactions?.refunds;
+                for (const record of Array.isArray(records) ? records : []) {
+                    normalized.push({ ...record, _id: record.id || record._id, _updatedDate: record.updatedDate || record.createdDate || order.updatedDate || order._updatedDate, orderId });
+                }
+            }
+        }
+        normalized.sort((a, b) => {
+            const time = new Date(recordTime(a)).getTime() - new Date(recordTime(b)).getTime();
+            return time || recordId(a).localeCompare(recordId(b));
+        });
+        for (const record of normalized) {
+            const occurredAt = recordTime(record);
+            if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
+            const result = await uploadRecord(deps, domain, record, occurredAt, state.traceId);
+            state.synced += result.alreadyExisted ? 0 : 1;
+            if (!state.last || result.timestamp > state.last.timestamp ||
+                (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        }
+        cursor = response?.metadata?.cursors?.next || response?.pagingMetadata?.cursors?.next || null;
+    } while (cursor);
+    return true;
+}
+export async function runSharePointSync({ domains = DEFAULT_DOMAINS, deps = {} } = {}) {
+    if (!(deps.forceEnabled === true || SHAREPOINT_SYNC_CONFIG.ENABLED === true)) {
+        return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
+    }
+    const traceId = (deps.makeTraceId || makeTraceId)("sharepoint-sync");
+    const wallClock = deps.monotonicNow || (() => Date.now());
+    const started = wallClock();
+    const elapsed = () => wallClock() - started;
+    const now = deps.now ? new Date(deps.now()) : new Date();
+    const lock = await acquireLock(deps, traceId, now);
+    if (!lock) return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_LOCKED", synced: 0 };
+    const result = { status: "SUCCESS", synced: 0, domains: {} };
+    try {
+        for (const domain of domains) {
+            if (!DEFAULT_DOMAINS.includes(domain)) throw fail("SHAREPOINT_SYNC_DOMAIN_UNSUPPORTED");
+            const cursor = await readCursor(deps, domain);
+            const window = {
+                start: new Date(new Date(cursor.timestamp).getTime() - SHAREPOINT_SYNC_CONFIG.OVERLAP_WINDOW_MS).toISOString(),
+                end: new Date(now.getTime() - SHAREPOINT_SYNC_CONFIG.SAFETY_LAG_MS).toISOString(),
+            };
+            const state = { traceId, synced: 0, last: null, elapsed };
+            try {
+                let complete = true;
+                if (domain === "bookings") complete = await processBookings(deps, window, state);
+                else if (["orders", "payments", "refunds"].includes(domain)) complete = await processEcom(deps, domain, window, state);
+                else {
+                    for (const collection of DOMAIN_SOURCES[domain]) {
+                        complete = await processCmsSource(deps, domain, collection, window, state);
+                        if (!complete) break;
+                    }
+                }
+                if (!complete) {
+                    result.status = "PARTIAL";
+                    result.domains[domain] = { status: "TIME_BUDGET_EXHAUSTED", synced: state.synced };
+                    break;
+                }
+                if (state.last && !(await writeCursor(deps, domain, cursor, state.last, traceId))) {
+                    result.status = "PARTIAL";
+                    result.domains[domain] = { status: "CURSOR_CAS_CONFLICT", synced: 0 };
+                    break;
+                }
+                result.synced += state.synced;
+                result.domains[domain] = { status: "SUCCESS", synced: state.synced, cursor: state.last };
+            } catch (error) {
+                await alertFailure(deps, domain, error, traceId);
+                result.status = "FAILED";
+                result.domains[domain] = { status: "FAILED_CLOSED", code: error?.code || "UNKNOWN", synced: 0 };
+                break;
+            }
+        }
+        return result;
+    } finally {
+        await releaseLock(deps, lock);
+    }
+}

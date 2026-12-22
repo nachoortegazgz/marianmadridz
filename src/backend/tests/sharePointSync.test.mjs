@@ -1,0 +1,117 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runSharePointSync } from "backend/exports/sharePointSync";
+import { SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
+
+function makeDeps(overrides = {}) {
+    const rows = new Map();
+    const uploads = [];
+    const queries = [];
+    let clock = 0;
+    const deps = {
+        forceEnabled: true,
+        now: () => new Date("2026-12-22T12:00:00.000Z"),
+        monotonicNow: () => clock,
+        getItem: async (_collection, id) => rows.get(id) || null,
+        insertItem: async (_collection, row) => {
+            if (rows.has(row._id)) throw Object.assign(new Error("already exists"), { code: "WDE0074" });
+            rows.set(row._id, structuredClone(row));
+            return row;
+        },
+        bulkPatchItems: async (_collection, ids, groups, options) => {
+            const id = ids[0], row = rows.get(id);
+            if (!row || row.controlType !== options.condition.filter.controlType ||
+                row.version !== options.condition.filter.version) return { updatedItemIds: [] };
+            for (const mod of groups[0]) {
+                if (mod.action === "SET_FIELD") row[mod.fieldPath] = mod.value;
+                if (mod.action === "INCREMENT_FIELD") row[mod.fieldPath] = Number(row[mod.fieldPath] || 0) + mod.value;
+            }
+            return { updatedItemIds: [id] };
+        },
+        queryItems: async (args) => {
+            queries.push(args);
+            const all = overrides.pages?.[args.offset] || [];
+            return { items: all, hasNext: args.offset === 0 && Boolean(overrides.multiPage) };
+        },
+        uploadAndVerifyCanonicalArtifact: async (artifact) => {
+            uploads.push(artifact);
+            if (overrides.uploadError) throw overrides.uploadError;
+            return { contentChecksum: "a".repeat(64), alreadyExisted: Boolean(overrides.alreadyExisted) };
+        },
+        notifyOperationalAlert: async () => ({ created: true }),
+        getBooking: async (id) => ({ bookingId: id }),
+        searchOrders: async (args) => {
+            assert.deepEqual(Object.keys(args).sort(), ["cursorPaging", "filter", "sort"]);
+            assert.equal(args.cursorPaging.limit, SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT);
+            return { orders: [], metadata: { cursors: {} } };
+        },
+        listTransactionsForSingleOrder: async () => ({ orderTransactions: { payments: [], refunds: [] } }),
+        _rows: rows, _uploads: uploads, _queries: queries,
+        _advance: (ms) => { clock += ms; },
+        ...overrides.deps,
+    };
+    return deps;
+}
+test("F1-T5 disabled sync fails closed without I/O", async () => {
+    const result = await runSharePointSync({ deps: { forceEnabled: false } });
+    assert.deepEqual(result, { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 });
+});
+test("F1-T5 CMS pagination is bounded to 25 and uses strong reads", async () => {
+    const deps = makeDeps({
+        multiPage: true,
+        pages: {
+            0: [{ _id: "a", _updatedDate: "2026-12-22T11:00:00.000Z" }],
+            1: [{ _id: "b", _updatedDate: "2026-12-22T11:01:00.000Z" }],
+        },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "SUCCESS");
+    assert.equal(deps._queries.length, 2);
+    assert.ok(deps._queries.every((query) => query.limit === 25 && query.consistency.consistentRead === true));
+    assert.equal(deps._uploads.length, 2);
+});
+test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async () => {
+    const deps = makeDeps({ alreadyExisted: true, pages: { 0: [{ _id: "late", _updatedDate: "2026-12-22T11:00:00.000Z" }] } });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "SUCCESS");
+    assert.equal(result.synced, 0);
+    assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v1");
+});
+test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{ _id: "a", _updatedDate: "2026-12-22T11:00:00.000Z" }] },
+        deps: { bulkPatchItems: async () => ({ updatedItemIds: [] }) },
+    });
+    deps._rows.set("SHAREPOINT_SYNC_CURSOR_tpv", {
+        _id: "SHAREPOINT_SYNC_CURSOR_tpv", controlType: "SYSTEM_FLAG", version: 2,
+        payload: { timestamp: "2026-12-22T10:00:00.000Z", id: "prior" },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "PARTIAL");
+    assert.equal(result.domains.tpv.status, "CURSOR_CAS_CONFLICT");
+});
+test("F1-T5 missing folder and checksum failures alert and stop domain", async () => {
+    for (const code of ["C3_GRAPH_TARGET_FOLDER_NOT_PROVISIONED", "C3_GRAPH_READBACK_CHECKSUM_MISMATCH"]) {
+        const deps = makeDeps({ pages: { 0: [{ _id: "a", _updatedDate: "2026-12-22T11:00:00.000Z" }] }, uploadError: Object.assign(new Error(code), { code }) });
+        const result = await runSharePointSync({ domains: ["tpv"], deps });
+        assert.equal(result.status, "FAILED");
+        assert.equal(result.domains.tpv.status, "FAILED_CLOSED");
+    }
+});
+test("F1-T5 time budget stops without committing cursor", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{ _id: "a", _updatedDate: "2026-12-22T11:00:00.000Z" }] },
+        deps: { monotonicNow: (() => { let n = 0; return () => (n += 130000); })() },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "PARTIAL");
+    assert.equal(result.domains.tpv.status, "TIME_BUDGET_EXHAUSTED");
+});
+test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapper", async () => {
+    const deps = makeDeps();
+    let called;
+    deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
+    await runSharePointSync({ domains: ["orders"], deps });
+    assert.deepEqual(Object.keys(called).sort(), ["cursorPaging", "filter", "sort"]);
+    assert.equal(called.filter.updatedDate.$gte instanceof String, false);
+});

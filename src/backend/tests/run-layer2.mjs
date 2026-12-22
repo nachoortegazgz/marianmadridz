@@ -14,6 +14,7 @@ const suites = [
   "crons.jobsConfigParity.test.mjs",
   "crons.export-service.lot-a.contract.test.mjs",
   "sharePointGraph.contract.test.mjs",
+  "sharePointSync.test.mjs",
   "legacyRawPipelineRetired.contract.test.mjs",
   "sharePointGraph.offline.integration.test.mjs",
   "rawSharePointRouting.test.mjs",

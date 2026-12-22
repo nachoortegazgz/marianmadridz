@@ -90,6 +90,7 @@ import {
 
 import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
 import { isOrderEligibleForOriginalSaleRecovery, filterQaSyntheticDispositions } from "backend/compensation/compensationRecoveryCore";
+import { runSharePointSync } from "backend/exports/sharePointSync";
 
 const log = logger;
 const API_TIMEOUT_MS =
@@ -2852,3 +2853,8 @@ export async function reconcileAbandonedBookingCheckouts() {
     return result;
 }
 
+
+
+export async function syncSharePointRegistryJob() {
+    return runSharePointSync();
+}
