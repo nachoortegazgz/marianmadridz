@@ -233,19 +233,19 @@ test("booking widget probe errors fail even when readiness check could not be re
 const bookingRuntimeWorkflowUrl = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
 const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url);
 
-test("booking Runtime E2E is manual-only and requires explicit sandbox-write approval", async () => {
+test("booking Runtime E2E is manual-only and requires explicit LIVE synthetic-write approval", async () => {
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    assert.match(workflow, /confirm_sandbox_writes:/);
+    assert.match(workflow, /confirm_live_synthetic_writes:/);
     assert.match(workflow, /confirm_notifications_guarded:/);
     assert.match(workflow, /this workflow cannot inspect or change routing/);
     assert.match(workflow, /default: false/);
-    assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true && inputs\.confirm_notifications_guarded == true/);
+    assert.match(workflow, /if: inputs\.confirm_live_synthetic_writes == true && inputs\.confirm_notifications_guarded == true/);
     assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
     assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
-    assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
+    assert.match(workflow, /WIX_BOOKING_E2E_MODE: live-synthetic-write/);
     assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
     assert.match(workflow, /secrets\.WIX_BOOKING_STORAGE_STATE_JSON \|\| secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
@@ -266,7 +266,7 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
 test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
     assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
-    assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
+    assert.match(runner, /assert\.equal\(executionMode, "live-synthetic-write"/);
     assert.match(runner, /BOOKING_RUNTIME_NOTIFICATION_ROUTING_NOT_ATTESTED/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
     assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
