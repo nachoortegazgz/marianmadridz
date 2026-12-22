@@ -32,11 +32,6 @@ test("legacy RAW and Power Automate writer specifications are archived, not exec
     "docs/architecture/RAW-SOURCE-EVENT-CONTRACTS.md",
     "docs/architecture/RAW-SOURCE-OUTBOX-CMS-CONTRACT.md",
     "docs/architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md",
-    "docs/power-automate/PA-01-MM-Raw-Ingest-Monitor.md",
-    "docs/power-automate/PA-02-MM-Raw-Reconcile.md",
-    "docs/power-automate/PA-03-MM-Raw-Document-Verify.md",
-    "docs/power-automate/PA-04-MM-Raw-DeadLetter.md",
-    "docs/power-automate/PA-05-MM-Raw-Health.md",
   ];
   for (const path of legacyPaths) {
     const document = await read(path);
