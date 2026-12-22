@@ -15,7 +15,13 @@ function walk(directory) {
   });
 }
 
-const sourceFiles = walk(src).filter((file) => !file.includes(`${path.sep}backend${path.sep}tests${path.sep}`) && /\.(?:js|mjs|cjs|json|html|txt)$/i.test(file));
+const sourceFiles = walk(src).filter((file) => /\.(?:js|mjs|cjs|json|html|txt)$/i.test(file));
+const syntheticCredentialFixtures = new Set([
+  "src/backend/tests/logger.sanitize.contract.test.mjs",
+  "src/backend/tests/rawSourceT5.roundtrip.offline.test.mjs",
+  "src/backend/tests/sharePointGraph.offline.integration.test.mjs",
+]);
+
 const sourceText = sourceFiles.map((file) => ({
   file: path.relative(root, file).replaceAll(path.sep, "/"),
   text: readFileSync(file, "utf8")
@@ -74,7 +80,7 @@ test("source contains no credential material or known fictitious identity string
   ];
   for (const { file, text } of sourceText) {
     if (/Calle Jorge Juan|NIF\/CIF:\s*\[/.test(text)) violations.push(file + ": fictitious identity placeholder");
-    if (secretPatterns.some((pattern) => pattern.test(text))) violations.push(file + ": possible credential");
+    if (!syntheticCredentialFixtures.has(file) && secretPatterns.some((pattern) => pattern.test(text))) violations.push(file + ": possible credential");
   }
   assert.deepEqual(violations, []);
 });
