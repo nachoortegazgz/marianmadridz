@@ -59937,7 +59937,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-TRANSACCIONESTPV-RECORDNATURE",
       "lineageAudit": {
-        "status": "COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING",
+        "status": "STATIC_WRITER_AND_VALIDATOR_FIELD",
         "producerModules": [
           "src/backend/tpv/tpvVentas.web.js::registrarVentaCore",
           "src/backend/tpv/tpvRepository.js::insertTpvEvent (logical TPV events only; not sale rows)"
@@ -61500,7 +61500,8 @@
     "Cada fila incluye qaPlaceholders tipados con prefijos QA para completar pruebas de mapping sin fingir metadatos reales; los campos canónicos destinationWorkbook/Sheet/Column, legalBasisRef y transformRule permanecen null hasta aprobación.",
     "schemaVersion 1.2.0 añade qaFixtureTemplates por wixType y qaFixtureTemplateKey/qaFixtureReference por fila. Son valores tipados de test offline; no se insertan en CMS LIVE ni se exportan. Tipos complejos (IMAGE, RICH_CONTENT, PAGE_LINK, ADDRESS) requieren fixture válido aislado; REFERENCE/MULTI_REFERENCE requieren grafo de referencias QA.",
     "All generated QA test payloads MUST wrap field values in qaFixtureEnvelope semantics: qa=true, environment=QA, concept/reference/correlationId prefixed QA-, exportEligible=false. Numeric/date/media values remain type-valid; QA identity is carried in the envelope/reference, not coerced into the field's native type.",
-    "schemaVersion 1.3.0 adds lineageAudit to every field row. Focused domains carry explicit static producer/consumer status; all other fields are marked NOT_INSPECTED_STATIC_LINEAGE. Collection-level evidence is not a field-level export approval."
+    "schemaVersion 1.3.0 adds lineageAudit to every field row. Focused domains carry explicit static producer/consumer status; all other fields are marked NOT_INSPECTED_STATIC_LINEAGE. Collection-level evidence is not a field-level export approval.",
+    "TransaccionesTPV.recordNature is produced by TPV record metadata (createTpvRecordMetadata) and is part of the current writer envelope; it is not a Wix system field."
   ],
   "qaFixtureTemplates": {
     "TEXT": {
@@ -61635,7 +61636,7 @@
   },
   "lineageAudit": {
     "auditDate": "2026-12-22",
-    "sourceRef": "09183d8055efb7f47e8023975355f7f47e802397",
+    "sourceRef": "09183d8055efb7f47e802397bb92a73e0f6b9355",
     "inspectedHead": "09183d8055efb7f47e802397bb92a73e0f6b9355",
     "scope": [
       "TransaccionesTPV",
