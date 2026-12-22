@@ -1,3 +1,11 @@
+## Addendum prioritario — retirada del Outbox heredado — 2026-12-22
+
+El propietario confirmó que RawSourceOutbox y sus flujos de código se eliminan; no se construye un sustituto Outbox. La fuente son las colecciones Wix personalizadas originales. La rama remove-rawsource-outbox-pipeline-20261222 retira sidecars de eventos/reservas/fichajes, módulos, endpoint, WebMethods, panel, política CMS y cron, preservando los escritores nativos y el C3 separado.
+
+Evidencia Wix actual: Get Collection HTTP 200 (NATIVE, revisión 19, 35 campos); Count Data Items HTTP 200 (totalCount=0). La colección aún existía en esa lectura; su eliminación física/read-back queda pendiente. El exportador general Wix→Graph, mapping campo a campo, revisión/idempotencia y read-back no están implementados. Power Automate no será extractor ni writer; solo alertas y conciliación.
+
+Los P0-01..P0-10 del backlog histórico quedan supersedidos por esta rama; P0-11 se cierra únicamente tras DELETE CMS y verificación de ausencia. Release sigue NO-GO.
+
 # Backlog atómico — cierre técnico de la capa externa Wix → Microsoft 365
 
 **Corte de verificación:** 2026-12-22  
