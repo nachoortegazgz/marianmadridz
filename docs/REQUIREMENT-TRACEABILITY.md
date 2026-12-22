@@ -171,7 +171,7 @@ La rama remove-rawsource-outbox-pipeline-20261222:
 | Capa | Estado | Evidencia |
 |---|---|---|
 | Colecciones Wix fuente | Autoridad confirmada por arquitectura | Código de writers de dominio y contratos existentes |
-| Sidecars RAW/Outbox | Retirada integrada en main | PR #1584; contrato offline y CI PR SUCCESS; post-merge checks queued |
+| Sidecars RAW/Outbox | Retirada integrada en main | PR #1584; contrato offline y CI PR/post-merge SUCCESS |
 | RawSourceOutbox CMS | Eliminada; ausencia verificada | DELETE 200 + GET 404 WDE0025; Count previo 0 |
 | Exportador general Wix→Graph | No implementado/certificado | Falta mapping, cursor/revisión, upload/read-back |
 | C3 Graph fiscal/documental | Separado y conservado | exportCore.js, integrationOutbox.js, sharePointGraph.js |
