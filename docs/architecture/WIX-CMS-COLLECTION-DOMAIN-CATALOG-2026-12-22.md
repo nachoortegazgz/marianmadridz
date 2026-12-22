@@ -51,7 +51,7 @@ Derivado del registro campo a campo. El JSON contiene los 1.230 campos y sus tip
 | Members/PrivateMembersData | WIX_APP | 4 | 15 | Members — Datos privados de miembros; excluir por defecto. | EXCLUDE_PERSONAL_DATA | — |
 | Members/PublicData | WIX_APP | 0 | 12 | Members — Perfil público; no usar como fuente fiscal/laboral. | EXCLUDE_PERSONAL_DATA | — |
 | MovimientosCaja | NATIVE | 119 | 118 | TPV/caja — Ledger de movimientos; preservar cada movimiento tipado y relación con venta/pago/devolución. | NATIVE_LEGACY_ENVELOPE_ONLY | 03_Cierres_Z_Diarios y 08 trazabilidad |
-| RawSourceOutbox | NATIVE | 19 | 35 | Integración RAW heredada — Sin destino operativo; retirada requiere grafo de consumidores y PR separada. | LEGACY_NO_EXPORT | — |
+| RawSourceOutbox | NATIVE | 19 | 35 | Integración RAW heredada — Legacy presente en código: dispatcher y job de recuperación cada 2h declarados; writer por defecto no reserva por falta de adaptador. No es arquitectura objetivo; retirada exige grafo de consumidores, tests y PR separada. | LEGACY_NO_EXPORT | — |
 | RegistroIntegracion | NATIVE | 5 | 21 | Integración técnica — Estado de entrega; schema incluye payload que no debe copiarse ni ampliarse sin migración. | NATIVE_TECH_METADATA_ONLY | 08_Auditoria_y_Trazabilidad |
 | RegistrosHorariosStaff | NATIVE | 3 | 48 | Laboral/jornada — Fuente de eventos de jornada; verificar pares, pausas, correcciones, identidad y zona. | NATIVE_LEGACY_ENVELOPE_ONLY | 07_Laboral_RD8_2019 |
 | ServiciosCatalogo | NATIVE | 206 | 43 | Catálogo servicios — Maestro de servicios/precios; no operación de venta. | NATIVE_LEGACY_ENVELOPE_ONLY | 08_Auditoria_y_Trazabilidad (referencia mínima) |
