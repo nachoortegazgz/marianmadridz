@@ -223,7 +223,7 @@ Reglas:
 |---|---|---|
 | Facturación | RD 1619/2012 y modificaciones vigentes | Numeración/series, fechas, datos obligatorios, rectificación vinculada, conservación del original. |
 | IRPF | Ley 35/2006 art. 104; RD 439/2007 art. 68; Orden HAC/773/2019 | Libro correcto según estimación directa normal/simplificada, actividad empresarial/profesional o módulos; confirmar con modelo 036/037 y gestoría. |
-| IVA | Ley 37/1992; RD 1624/1992; reglas AEAT de libros | Facturas expedidas/recibidas, bases, tipos, cuotas, rectificativas, bienes inversión y plazos de anotación aplicables. |
+| IVA | Ley 37/1992; RD 1624/1992; RDL 43/2026; reglas AEAT de libros | Facturas expedidas/recibidas, bases, tipos, cuotas, rectificativas, bienes inversión y plazos de anotación. Analizar el régimen especial de declaración anual creado para personas físicas y entidades elegibles con volumen de operaciones anterior ≤85.000 EUR; confirmar requisitos y opción con gestoría. |
 | Contabilidad mercantil | Código de Comercio art. 25 y PGC/Pymes cuando aplique | No asumir PGC completo para toda persona física; asesoría confirma alcance y libros obligatorios. |
 | SIF/VERI*FACTU | RD 1007/2023, Orden HAC/1177/2024, RDL 43/2026 y especificaciones AEAT vigentes | Fuera del MVP; conservar código oficial, declaración responsable del productor, QR/hash/firma/eventos conforme a modalidad; producción fiscal bloqueada. Revisar calendario tras RDL 43/2026; AEAT informa 06-10-2028 para usuarios en el corte 22-12-2026. |
 | Laboral | ET art. 34.9; convenio aplicable Aragón/Zaragoza; normativa laboral/SS | Hora concreta de inicio y fin, pausas/ajustes auditados, disponibilidad legal y conservación mínima de cuatro años; acceso restringido. |
