@@ -1,17 +1,13 @@
-# Documento supersedido — Plan SharePoint Marian Madrid
+# Índice histórico — capa externa Marian Madrid
 
-**Estado:** sustituido; no usar como instrucción operativa ni como definición de bibliotecas/rutas.
+**Estado:** contenido operativo anterior retirado. No usar como plan, contrato de rutas, permisos ni diseño de flujos.
 
-Este documento contenía una propuesta anterior que trataba `Documentos` como biblioteca de trabajo y proponía una estructura documental paralela. Esa propuesta queda retirada.
+La única especificación técnica vigente es:
+- [Arquitectura técnica Wix → Microsoft 365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
+- [Registro de 1.230 campos CMS → destinos Excel candidatos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json).
 
-La arquitectura documental vigente está consolidada en:
-- [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
-- [Dossier operativo maestro Capa Externa](architecture/CAPA-EXTERNA-MASTER-DOSSIER.md).
-- [Dossier técnico Capa 3](architecture/CAPA3-REGISTRO-EXTERNO-DOSSIER.md).
-- [ADR raw-source vinculante (2026-12-11)](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md).
-- [Plan de acción raw-source](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
-- [ADR de metadatos condicionales](architecture/ADR-2026-10-04-001-Metadatos-Condicionales.md), solo como antecedente de columnas opcionales.
+Decisiones actuales: Wix es SSOT; SharePoint es custodia documental y almacén de artefactos derivados; backend Wix + Graph v1.0 es el único writer operativo; Power Automate no extrae datos de Wix ni escribe documentos/libros y se limita a observación, alertas y conciliación. No existe segundo RAW Outbox objetivo.
 
-La biblioteca de cumplimiento existente es `MarianMadrid_RegistroFiscal`, dentro del sitio `Marian Madrid - Archivo de Cumplimiento`. Debe preservarse; no crear bibliotecas paralelas ni migrar el histórico. La biblioteca `Documentos` existe en el sitio, pero no sustituye a la biblioteca de cumplimiento.
+Los documentos RAW/Outbox, PA writer y ADR 2026-12-11 se conservan en Git como antecedentes. No se ejecutan sus instrucciones. La biblioteca canónica sigue siendo `MarianMadrid_RegistroFiscal`; no crear bibliotecas/sitios QA ni árboles paralelos.
 
-El contenido histórico de este documento no se conserva aquí para evitar que sus instrucciones obsoletas o datos personales se reutilicen accidentalmente. La evidencia histórica versionada permanece en Git y debe consultarse únicamente con contexto histórico.
+**Estado de implementación:** diseño documental; callsites RAW/cron siguen presentes en código; writer Graph general, mapping legal, read-back y E2E no acreditados. RELEASE NO-GO.
