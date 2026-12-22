@@ -290,3 +290,9 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 - **MERGED** por squash tras CI completo: PR #1528 → `main`, commit `1a1d5529a7892f74db63815b33ff9a5ed266eb0a`.
 - Relectura posterior confirma `main` en ese SHA y PR #1528 `closed/merged=true`. La fusión solo incorpora guardrails estáticos, checker de Markdown y corrección del script; no ejecuta Graph ni cambia tenant/SharePoint.
 - Las PRs restantes creadas desde `08f10400eb97ab723bb98e960511ce885b8792bd` deben revalidar base/mergeability tras este avance de `main`; no asumir que sus checks previos cubren el nuevo commit.
+
+
+### Estado de integración TPV Z — PR #1523 (2026-12-22)
+
+- PR #1523 marcada Ready for review; mergeable=true, Backend quality gates SUCCESS sobre HEAD `32fd2661051ab03bad1d732b16d2a2fcdbf123d0`.
+- Descripción actualizada para reflejar exactamente el estado: revisión estática/offline PASS; Wix Test Site E2E read-only/write NOT RUN. **No fusionar** hasta ejecutar E2E requerido o documentar un bloqueo real del entorno. No se ha disparado ni ejecutado un workflow Runtime desde las herramientas disponibles.
