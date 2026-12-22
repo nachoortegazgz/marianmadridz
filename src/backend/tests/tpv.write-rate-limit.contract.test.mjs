@@ -67,8 +67,10 @@ test("TPV financial write methods apply the distributed per-operator write limit
 test("TPV reads, catalog, audit and exports apply the distributed per-operator read limiter", async () => {
     const contracts = [
         ["../tpv/tpvCaja.web.js", "obtenerEstadoCaja", "resolveTpvContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvVentas.web.js", "validarVentaBorrador", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
-        ["../tpv/tpvVentas.web.js", "obtenerEstadoVentaTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvVentas.web.js", "validarVentaBorrador", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")'],
+        ["../tpv/tpvVentas.web.js", "registrarCobroVentaPendiente", "staffAccess", "await enforceTpvRateLimit(operatorId, traceId)"],
+        ["../tpv/tpvVentas.web.js", "cancelarVentaPendienteTPV", "staffAccess", "await enforceTpvRateLimit(operatorId, traceId)"],
+        ["../tpv/tpvVentas.web.js", "obtenerEstadoVentaTPV", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvMovimientos.web.js", "obtenerMovimientosCaja", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvExport.web.js", "exportarMovimientosCaja", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],
         ["../tpv/tpvExport.web.js", "exportarAuditoriaTPV", "getTpvIdentityContext", 'await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")'],

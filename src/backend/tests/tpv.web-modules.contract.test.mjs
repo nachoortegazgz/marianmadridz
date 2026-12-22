@@ -1164,8 +1164,10 @@ test("TPV catalog, sale preparation and configuration attribution and rate limit
     const saleStart = sales.indexOf("export const validarVentaBorrador = webMethod(");
     const saleEnd = sales.indexOf("async function salePendingEnvelope", saleStart);
     const saleBlock = sales.slice(saleStart, saleEnd);
-    assert.ok(saleBlock.indexOf("try {") < saleBlock.indexOf("await getTpvIdentityContext(traceId)"));
-    assert.ok(saleBlock.indexOf('await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ")') > saleBlock.indexOf("await getTpvIdentityContext(traceId)"));
+    assert.ok(saleBlock.indexOf("try {") < saleBlock.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)"));
+    assert.ok(saleBlock.indexOf('await enforceTpvRateLimit(operatorId, traceId, "TPV_READ")') > saleBlock.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)"));
+    assert.match(saleBlock, /staffAccess\.identityType/);
+    assert.match(saleBlock, /staffAccess\.subjectId/);
     assert.match(saleBlock, /preparationFailure\(error, traceId\)/);
 
     const configStart = config.indexOf("export const obtenerConfiguracionTPV = webMethod(");
