@@ -1,4 +1,6 @@
-# Capa externa M365 — diseño y plan Power Automate alineados con rutas canónicas
+> **ARCHIVO HISTÓRICO SUPERSEDIDO — 2026-12-22. NO IMPLEMENTAR.** Este plan fue redactado para la arquitectura RAW/outbox anterior. Sus flujos PA-01..PA-05, extracción de eventos RAW y rutas mensuales no son el diseño vigente. Prevalecen el [contrato Wix–SharePoint 2026-12-22](WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md) y el [playbook actual](WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md): Wix/Graph es writer único; PA solo observa manifiestos, alerta y concilia metadatos. No crear flows ni activar triggers desde este archivo.
+
+# Capa externa M365 — diseño Power Automate (histórico supersedido)
 
 > **Reconciliación vigente 2026-12-21:** las referencias históricas a los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retiradas de main; no son gates efectivos actuales. Hay call sites parciales de productores (events, bookingSaga, TPV), pero el writer predeterminado no inyecta el adaptador Outbox requerido por `rawSourceWriterCore.js` y devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. El wrapper fuerza `synthetic-qa`; no habilitar Graph ni inferir captura persistida. Consultar [STATE-NOW](../STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
 
