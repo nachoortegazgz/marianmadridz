@@ -3,11 +3,11 @@ const TOKEN_ROOT = "https://login.microsoftonline.com";
 export const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
 export const CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B";
 export const REQUIRED_GRAPH_SECRETS = Object.freeze([
-    "MM_GRAPH_TENANT_ID",
-    "MM_GRAPH_CLIENT_ID",
-    "MM_GRAPH_CLIENT_SECRET",
-    "MM_GRAPH_SITE_ID",
-    "MM_GRAPH_DRIVE_ID",
+    "MM_M365_TENANT_ID",
+    "MM_M365_CLIENT_ID",
+    "MM_M365_CLIENT_SECRET",
+    "MM_M365_SITE_ID",
+    "MM_M365_DRIVE_ID",
 ]);
 
 function errorCode(error) {
@@ -84,7 +84,7 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
         }, { code: "GRAPH_SECRET_CONFIGURATION_INCOMPLETE" });
     }
 
-    if (secrets.MM_GRAPH_SITE_ID !== CANONICAL_SITE_ID || secrets.MM_GRAPH_DRIVE_ID !== CANONICAL_DRIVE_ID) {
+    if (secrets.MM_M365_SITE_ID !== CANONICAL_SITE_ID || secrets.MM_M365_DRIVE_ID !== CANONICAL_DRIVE_ID) {
         return result("BLOCKED", {
             checkedAt: now(),
             secrets: secretStatus,
@@ -96,13 +96,13 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
     let tokenResponse;
     try {
         tokenResponse = await fetchFn(
-            TOKEN_ROOT + "/" + encodeURIComponent(secrets.MM_GRAPH_TENANT_ID) + "/oauth2/v2.0/token",
+            TOKEN_ROOT + "/" + encodeURIComponent(secrets.MM_M365_TENANT_ID) + "/oauth2/v2.0/token",
             {
                 method: "POST",
                 headers: { "Content-Type": "application/x-www-form-urlencoded" },
                 body: new URLSearchParams({
-                    client_id: secrets.MM_GRAPH_CLIENT_ID,
-                    client_secret: secrets.MM_GRAPH_CLIENT_SECRET,
+                    client_id: secrets.MM_M365_CLIENT_ID,
+                    client_secret: secrets.MM_M365_CLIENT_SECRET,
                     scope: "https://graph.microsoft.com/.default",
                     grant_type: "client_credentials",
                 }).toString(),
@@ -169,7 +169,7 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
     }
 
     const graphHeaders = { Authorization: "Bearer " + token, Accept: "application/json" };
-    const rootUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(secrets.MM_GRAPH_DRIVE_ID) + "/root?$select=id,name,folder,parentReference";
+    const rootUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(secrets.MM_M365_DRIVE_ID) + "/root?$select=id,name,folder,parentReference";
     let rootResponse;
     let rootBody = {};
     try {
@@ -187,14 +187,14 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
     let enumeration = { attempted: true, httpStatus: null, driveFound: false, diagnosticCode: null };
     try {
         const siteDrivesResponse = await fetchFn(
-            GRAPH_ROOT + "/sites/" + encodeURIComponent(secrets.MM_GRAPH_SITE_ID) + "/drives?$select=id,name,webUrl",
+            GRAPH_ROOT + "/sites/" + encodeURIComponent(secrets.MM_M365_SITE_ID) + "/drives?$select=id,name,webUrl",
             { method: "GET", headers: graphHeaders }
         );
         enumeration.httpStatus = Number(siteDrivesResponse?.status) || null;
         if (siteDrivesResponse?.ok) {
             const drivesBody = await responseJson(siteDrivesResponse);
             const drives = Array.isArray(drivesBody?.value) ? drivesBody.value : [];
-            enumeration.driveFound = drives.some((drive) => drive?.id === secrets.MM_GRAPH_DRIVE_ID &&
+            enumeration.driveFound = drives.some((drive) => drive?.id === secrets.MM_M365_DRIVE_ID &&
                 drive?.name === "MarianMadrid_RegistroFiscal");
             enumeration.diagnosticCode = enumeration.driveFound ? null :
                 (drives.length === 0 ? "SITE_DRIVE_ENUMERATION_EMPTY" : "CANONICAL_DRIVE_NOT_IN_SITE_ENUMERATION");
