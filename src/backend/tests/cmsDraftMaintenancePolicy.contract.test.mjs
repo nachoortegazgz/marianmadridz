@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { getCmsMaintenanceMode, authorizeCmsDraftHook, CMS_MAINTENANCE_MODE } from "../cmsDraftMaintenancePolicy.js";
 
 const owner = { userRole: "siteOwner" };
-test("CMS-DRAFT-POLICY-01 allows siteOwner only on owned collections in Draft", async () => {
+test("CMS-DRAFT-POLICY-01 requires a durable server scope even for siteOwner in Draft", async () => {
   assert.equal(getCmsMaintenanceMode({productionApproved:false,maintenanceEnabled:true}), CMS_MAINTENANCE_MODE.DRAFT);
   for (const collectionName of ["MovimientosCaja","LibroAsientosContablesDetalle","HistoricoCierresZ","RegistrosHorariosStaff","AeatFiscalLedger","AeatFiscalOutbox","RawSourceOutbox","RegistroIntegracion","ServiciosCatalogo","ComplementosCatalogo","ConfigRegistroJornada"]) {
-    assert.equal((await authorizeCmsDraftHook({collectionName,context:owner,operation:"UPDATE",config:{productionApproved:false,maintenanceEnabled:true}})).allowed,true);
+    const decision = await authorizeCmsDraftHook({collectionName,context:owner,operation:"UPDATE",config:{productionApproved:false,maintenanceEnabled:true}});
+    assert.equal(decision.allowed,false);
+    assert.equal(decision.reason,"DURABLE_SERVER_SCOPE_REQUIRED");
   }
   assert.equal((await authorizeCmsDraftHook({collectionName:"MovimientosCaja",context:{userRole:"Admin"},operation:"REMOVE",config:{productionApproved:false,maintenanceEnabled:true}})).allowed,false);
   assert.equal((await authorizeCmsDraftHook({collectionName:"MovimientosCaja",operation:"REMOVE",config:{productionApproved:false,maintenanceEnabled:true}})).allowed,false);
