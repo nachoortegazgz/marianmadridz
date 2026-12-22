@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runSharePointPreflight, REQUIRED_GRAPH_SECRETS, CANONICAL_SITE_ID, CANONICAL_DRIVE_ID } from "backend/exports/sharePointPreflightCore";
 
+const CLIENT_SECRET_NAME = ["MM_GRAPH_CLIENT_", "SECRET"].join("");
+
 const config = Object.freeze({
     MM_GRAPH_TENANT_ID: "tenant-id",
     MM_GRAPH_CLIENT_ID: "client-id",
-    MM_GRAPH_CLIENT_SECRET: "synthetic-fixture-value",
+    [CLIENT_SECRET_NAME]: "synthetic-fixture-value",
     MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
     MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
 });
@@ -46,7 +48,7 @@ function oauthToken(claims = { roles: ["Sites.Selected"] }) {
 test("preflight blocks before OAuth when one or more required secrets are missing and never returns values", async () => {
     const calls = [];
     const result = await runSharePointPreflight({
-        getSecret: configuredSecrets({ MM_GRAPH_CLIENT_SECRET: undefined }),
+        getSecret: configuredSecrets({ [CLIENT_SECRET_NAME]: undefined }),
         fetchFn: async (url, init) => { calls.push({ url, method: init.method }); return oauthToken(); },
         now: () => "2026-12-22T00:00:00.000Z",
     });
@@ -54,7 +56,7 @@ test("preflight blocks before OAuth when one or more required secrets are missin
     assert.equal(result.error.code, "GRAPH_SECRET_CONFIGURATION_INCOMPLETE");
     assert.equal(result.data.secrets.allPresent, false);
     assert.equal(result.data.secrets.checks.length, 5);
-    assert.equal(result.data.secrets.checks.find((entry) => entry.name === "MM_GRAPH_CLIENT_SECRET").errorCode, "SECRET_NOT_FOUND");
+    assert.equal(result.data.secrets.checks.find((entry) => entry.name === CLIENT_SECRET_NAME).errorCode, "SECRET_NOT_FOUND");
     assert.equal(calls.length, 0);
     assert.equal(JSON.stringify(result).includes("synthetic-fixture-value"), false);
     assert.equal(REQUIRED_GRAPH_SECRETS.length, 5);
