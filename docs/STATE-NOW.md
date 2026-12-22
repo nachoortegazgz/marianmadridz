@@ -15,16 +15,9 @@
 
 ---
 
-## Addendum de estado — 2026-12-22, continuación
+## Histórico de snapshots
 
-**HEAD documental:** `1978bba0d73f78a1d9036e3ae6700a66b8da4c9b`.
-
-- PR #1553 fusionada: `e1c9da5e428c2a59f3976a22156d5a73e93d3c02`. Backend quality gates y platform-guards SUCCESS sobre su HEAD.
-- #1547 y #1549 siguen abiertas. Sus fallos previos de Layer 2 se originan en una expectativa obsoleta que exigía el productor RAW de cierre Z eliminado. La prueba de productor vivo ya no debe exigir `MARIAN_CASH` en `tpvCierres.web.js`; el schema/fixture sintético de cash se conserva.
-- Último corte de #1547: backend quality gates IN_PROGRESS, platform-guards SUCCESS. Último corte de #1549: nuevo HEAD, mergeable=true, todavía sin checks nuevos visibles. No integrar hasta CI verde en los HEAD vigentes.
-- Informe ampliado: [PR-CONSOLIDATION-2026-12-22](audits/PR-CONSOLIDATION-2026-12-22.md).
-
-**Release NO-GO.** No se ha certificado Wix Runtime, M365/Graph app-only, SharePoint read-back ni ejecución fiscal AEAT.
+Los addenda anteriores al corte final quedan supersedidos por el estado final al inicio de este documento. Mantienen valor de auditoría temporal, no describen el estado actual de PRs.
 
 ---
 
