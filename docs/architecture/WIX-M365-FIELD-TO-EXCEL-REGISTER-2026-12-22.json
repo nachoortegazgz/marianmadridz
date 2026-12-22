@@ -80300,9 +80300,16 @@
       "liveVerification": "2026-12-22: collection NATIVE revision 19, 35 fields, Count Data Items totalCount=0",
       "reason": "Owner directive: remove the parallel Outbox and all related producers/consumers; preserve original Wix source collections.",
       "codeRemovalBranch": "remove-rawsource-outbox-pipeline-20261222",
-      "cmsDeletionStatus": "PENDING_DELETE_AND_ABSENCE_READBACK"
+      "cmsDeletionStatus": "DELETED_AND_ABSENCE_READBACK_VERIFIED",
+      "deleteVerification": {
+        "deleteHttpStatus": 200,
+        "postDeleteGetHttpStatus": 404,
+        "postDeleteErrorCode": "WDE0025",
+        "preDeleteItemCount": 0,
+        "verifiedDate": "2026-12-22"
+      }
     }
   ],
   "lastReconciledAt": "2026-12-22",
-  "exportPolicyNote": "RawSourceOutbox is retained only as historical schema inventory and is excluded from all current export candidates."
+  "exportPolicyNote": "RawSourceOutbox is deleted from Wix CMS and excluded from all export candidates; historical schema rows are retained only for traceability."
 }
