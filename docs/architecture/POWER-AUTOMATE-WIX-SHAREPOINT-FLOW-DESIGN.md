@@ -1,3 +1,5 @@
+> **RETIRADO / SUPERSEDIDO — 2026-12-22:** este diseño de flujos RAW/Outbox y rutas de eventos queda fuera de operación. No recrear flows PA que lean Outbox ni que escriban archivos. El origen son las colecciones Wix personalizadas; el exportador Wix/Graph futuro hará lectura directa con mapping aprobado. Power Automate queda limitado a alertas y conciliación. Ver STATE-NOW y arquitectura técnica vigente.
+
 # Diseño de flujos Power Automate — MarianMadrid
 
 > **Reconciliación vigente 2026-12-21:** las referencias históricas a los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retiradas de main; no son gates efectivos actuales. Hay call sites parciales de productores (events, bookingSaga, TPV), pero el writer predeterminado no inyecta el adaptador Outbox requerido por `rawSourceWriterCore.js` y devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. El wrapper fuerza `synthetic-qa`; no habilitar Graph ni inferir captura persistida. Consultar [STATE-NOW](../STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
