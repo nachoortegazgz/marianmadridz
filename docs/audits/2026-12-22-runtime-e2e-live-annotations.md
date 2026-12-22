@@ -22,7 +22,7 @@
 - Lectura de `CitasF2` por bookingId y una segunda lectura posterior: cero registros. Lectura de `ControlOperativo` filtrada por `WEBHOOK_EVENT`: cero registros. No se puede afirmar entrega/procesamiento del webhook ni creación de F2.
 - Causa técnica compatible con la evidencia: el sitio Wix está en estado Draft. La documentación oficial de Wix indica que los backend events de sitios Velo solo se disparan en sitios publicados; Preview no los ejecuta. No publicar sin autorización.
 - `QAE2ESimulaciones` se provisionó como colección NATIVE. Read-back confirmó los 11 campos, permisos de colección ADMIN y permisos por elemento PRIVILEGED; recuento actual de elementos: 0.
-- No se insertó anotación CMS: el writer backend está pendiente de PR #1610, integración y despliegue Wix Runtime.
+- No se insertó anotación CMS durante aquella intervención: el writer estaba pendiente de PR #1610 en ese momento. Posteriormente el writer admin-only y sus pruebas contractuales se integraron en `main` mediante PR #1614. No se ha acreditado despliegue ni ejecución Runtime posterior; esta auditoría conserva el resultado histórico, no el estado actual del código.
 
 ## SharePoint canónico — lectura y gate de escritura
 
