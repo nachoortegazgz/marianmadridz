@@ -3,7 +3,7 @@
 **Estado:** RETIRADO del diseño y del código el 2026-12-22. No crear, activar, importar ni volver a configurar este flujo.
 
 - Se elimina el endpoint HTTP rawSourceReconcile y el WebMethod verifyRawSourceParity junto con RawSourceOutbox, sus recibos y recovery.
-- La última lectura Wix encontró la colección aún existente (NATIVE, revisión 19, 35 campos), pero Count Data Items devolvió 0. Su borrado físico requiere verificación posterior.
+- La lectura previa confirmó NATIVE, revisión 19, 35 campos y 0 filas; DELETE devolvió HTTP 200 y el GET posterior HTTP 404 WDE0025. La colección está eliminada y su ausencia verificada.
 - Este documento ya no describe un flujo activo ni autoriza acciones sobre el tenant. La existencia/eliminación de un flujo cloud en Power Automate debe comprobarse en el tenant; no se afirma una lectura live de flows en este cambio.
 - Power Automate queda limitado a alertas y conciliación auxiliar de manifiestos ya exportados; no consulta Wix Outbox, no extrae colecciones ni escribe archivos fuente.
 - El exportador general Wix→SharePoint desde colecciones originales sigue pendiente de implementación y read-back.
