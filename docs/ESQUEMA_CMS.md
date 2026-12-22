@@ -1,3 +1,5 @@
+> **SNAPSHOT HISTÓRICO — 2026-12-11.** El recuento de 42 colecciones y sus schemas es anterior al inventario live del 2026-12-22 (45 colecciones, 1.230 campos). Para el inventario actual usar [WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json) y [catálogo de dominios](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md). Este documento conserva detalle histórico; no usar su recuento como estado actual ni crear colecciones por su contenido.
+
 # ESQUEMA CMS — snapshot histórico
 
 > **NO USAR COMO INVENTARIO ACTUAL NI COMO BASE DE MIGRACIÓN.** Este archivo conserva definiciones y observaciones de lecturas Wix del 2026-11-27 y 2026-12-08. El propio historial posterior registra 45 colecciones en lecturas del 2026-12-18/19, por lo que las cifras, revisiones, permisos, campos e items de este documento están supersedidos o requieren revalidación. No inferir el esquema actual a partir de este snapshot.
