@@ -72,7 +72,7 @@ En la baseline siguen presentes:
 
 La guía oficial de Wix indica que para extender sitios Wix se debe priorizar JavaScript SDK y Velo; las REST APIs no son el camino general de extensión de un sitio y la migración de Velo al SDK es gradual. Usar Velo donde la capacidad aún no esté cubierta por SDK. [Wix — About Extending Wix Sites](https://dev.wix.com/docs/api-reference/articles/platform-overview/about-wix-site-development) · [Develop with the SDK](https://dev.wix.com/docs/api-reference/articles/sdk-setup-and-usage/develop-with-the-sdk).
 
-### 2.2.1 Backend Events: entrega y restricciones de identidad
+#### 2.1.1 Backend Events: entrega y restricciones de identidad
 
 La documentación oficial Wix vigente establece:
 - La entrega de backend events es asíncrona y **at least once**.
@@ -84,6 +84,16 @@ La documentación oficial Wix vigente establece:
 Fuentes: [Wix Backend Events — Event delivery](https://dev.wix.com/docs/overview/backend-services/events) · [Velo — About Backend Events](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/events/about-backend-events).
 
 **Impacto en este proyecto:** el sitio está Draft. No es posible certificar en Preview el disparo real de `events.js`. Las pruebas offline verifican lógica/idempotencia; Preview puede verificar WebMethods y lectura controlada, pero no la entrega real de backend events. El E2E de eventos exige una revisión publicada y test controlado con autorización explícita, aislamiento de efectos y rollback; no publicar para probar sin autorización. El evento no sustituye al registro de negocio ya persistido.
+
+
+#### 2.1.2 Restricciones de paquetes npm en Velo que condicionan el writer
+
+- Velo admite paquetes npm públicos instalados en Wix Editor, pero la compatibilidad debe verificarse por paquete y dependencias. Wix documenta como no compatibles paquetes privados, paquetes que requieren hardware específico o presentan riesgo de seguridad; también limita módulos nativos y paquetes con ES modules y exige compatibilidad con la versión Node.js de Runtime.
+- Por tanto, `ExcelJS`, `xlsx` u otra librería OOXML no se considera aprobada por el mero hecho de instalarse en `package.json`. El spike debe verificar import, generación XLSX, tamaño/memoria, lectura de vuelta, licencia, SCA, dependencias transitivas y ejecución en Wix Runtime del Editor clásico.
+- Wix Velo soporta JavaScript hasta ECMAScript 2020 según su guía vigente. No asumir Node APIs, streams, filesystem, native addons o APIs del runtime Node completo.
+
+Fuentes: [Velo — About npm Packages](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/packages/about-npm-packages) · [Velo — JavaScript Support](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/java-script-velo/java-script-support) · [Wix SDK webMethod](https://dev.wix.com/docs/sdk/core-modules/web-methods/web-method).
+
 
 ### 2.2 Frontend
 
@@ -98,13 +108,6 @@ Fuentes: [Wix Backend Events — Event delivery](https://dev.wix.com/docs/overvi
 
 El frontend no es autoridad de identidad, permisos, precios, impuestos, disponibilidad, cobros ni estado persistido. Cada HTML Component se valida por separado: `origin`, `source`, nonce, versión, correlación, replay, tamaño de payload, timeout y DOM/XSS.
 
-#### 2.3.1 Restricciones de runtime Velo que condicionan el writer
-
-- Velo admite paquetes npm públicos instalados en Wix Editor, pero la compatibilidad debe verificarse por paquete y dependencias. Wix documenta como no compatibles paquetes privados, paquetes que requieren hardware específico o presentan riesgo de seguridad; también limita módulos nativos y paquetes con ES modules y exige compatibilidad con la versión Node.js de Runtime.
-- Por tanto, `ExcelJS`, `xlsx` u otra librería OOXML no se considera aprobada por el mero hecho de instalarse en `package.json`. El spike debe verificar import, generación XLSX, tamaño/memoria, lectura de vuelta, licencia, SCA, dependencias transitivas y ejecución en Wix Runtime del Editor clásico.
-- Wix Velo soporta JavaScript hasta ECMAScript 2020 según su guía vigente. No asumir Node APIs, streams, filesystem, native addons o APIs del runtime Node completo.
-
-Fuentes: [Velo — About npm Packages](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/packages/about-npm-packages) · [Velo — JavaScript Support](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/java-script-velo/java-script-support) · [Wix SDK webMethod](https://dev.wix.com/docs/sdk/core-modules/web-methods/web-method).
 
 ## 2.3 Microsoft 365
 
