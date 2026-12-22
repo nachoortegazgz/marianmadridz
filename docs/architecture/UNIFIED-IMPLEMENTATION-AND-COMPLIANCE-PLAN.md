@@ -291,6 +291,7 @@ Las referencias se deben volver a comprobar en cada release. Lista base:
 - RDL 43/2026, de 24-11-2026 (modifica plazo de adaptación de SIF; AEAT informa fecha límite 6-10-2028; introduce régimen voluntario anual de IVA desde 2027 para sujetos elegibles y cambios en pagos fraccionados IRPF).
 - RD 1619/2012 (Reglamento de facturación: factura completa/simplificada/rectificativa).
 - RD 238/2026 y Orden HAC/1028/2026 (factura electrónica B2B): la Orden se publicó 05-10-2026 y entró en vigor 06-10-2026; plazos de 12 meses (>8 M EUR de volumen de operaciones anterior: 06-10-2027) y 24 meses (resto: 06-10-2028), según ámbito/exclusiones y volumen confirmado.
+- Libros de IVA/IRPF: AEAT especificación 2025–2026 V.18.02.2026; XLSX de importación Pre303/Renta WEB ≤4 MB, libros YTD desde 1 de enero, no dividir por trimestre, hojas oficiales exactas (EXPEDIDAS/RECIBIDAS/INGRESOS/GASTOS/BIENES-INVERSIÓN o unificadas). Contrastar diseño y plantilla del ejercicio; el paquete gestoría trimestral no fragmenta el libro legal.
 - La obligación B2B no convierte tickets B2C en factura electrónica estructurada; las facturas simplificadas del art. 4 RD 1619/2012 están excluidas salvo supuestos especiales. Usar EN16931/UBL; si plataforma privada, copia fiel UBL a solución pública cuando corresponda; conservar original, código único y estados/pagos.
 - Ley 37/1992 IVA y RD 1624/1992 (régimen y libros IVA).
 - Ley 35/2006 IRPF y RD 439/2007 (estimación directa/objetiva y libros).
