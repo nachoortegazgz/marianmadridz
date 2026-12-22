@@ -1,5 +1,18 @@
 # STATE-NOW — estado consolidado
 
+## Addendum de ejecución segura — 2026-12-23
+
+- **main HEAD actual:** `377b98068e953a5c819a209fc16d02a8817bb1e9`; PR #1621 integrada mediante squash. No se modificó main directamente.
+- **CI/mock Wix específico — PASS:** workflow Backend offline quality gates #51198505271, ejecutado sobre el SHA de PR #1621 `f8de4b2b11de2d299a53e6dfa9707559e9721caa` (cambio documental; el código de aplicación no cambió). Los pasos Layer 1, Layer 2 y suite offline completa terminaron SUCCESS: Layer 1 57 suites / 738 tests; Layer 2 43 suites / 379 tests; suite completa 184 suites / 1.490 tests; 0 fallos. También SUCCESS: tests P0 modificados, verificadores SDK Wix eCommerce cart/transactions y TPV, ESLint. No sumar los totales de capas y suite completa porque hay solapamiento. Run y logs: https://github.com/nachoortegazgz/marianmadridz/actions/runs/51198505271.
+- **Mocks Wix:** el runner canónico `src/backend/tests/run-all.mjs` usa `src/backend/tests/loader.mjs`, que sustituye módulos `wix-*` por dobles y ejercita el backend real offline. El CI ejecutó Layer 1, Layer 2 y run-all; esto prueba lógica/contratos con mocks, no Wix Runtime.
+- **Batería Preview Runtime read-only:** preparada en `.github/workflows/wix-preview-readonly-battery.yml`, con jobs independientes TPV autenticado read-only y Bookings availability read-only. **NOT RUN**: la conexión GitHub disponible no expone una operación de `workflow_dispatch`; tampoco se dispone de evidencia verificable del secreto `WIX_TPV_STORAGE_STATE_JSON` y la autenticación real del Preview. No se ha simulado un resultado ni se ha sustituido por CI.
+- **E2E con escrituras:** BLOCKED. Site Context sigue Draft; siete automatizaciones preinstaladas ACTIVE tienen `disableStatusChange=true`; Wix App collections (Bookings/Orders/Payments) permanecen LIVE y CMS Sandbox no está verificado visualmente. No disparar eventos, crear reservas/pagos, escribir CMS, enviar notificaciones ni tocar caja para intentar forzar un PASS.
+- **AEAT:** permanece aislado; sin escrituras ni comunicaciones externas. No se ejecutó ningún proceso fiscal.
+- **Criterio final:** SUCCESS para CI/offline mocks en el SHA de PR documentado; Runtime Wix read-only y E2E transaccional siguen NOT RUN/BLOCKED. RELEASE permanece NO-GO. La siguiente acción segura es ejecutar manualmente la batería read-only desde GitHub Actions con el secreto de sesión válido, y solo después de comprobar autenticación y alcance; cualquier batería con escritura requiere gates y autorización separados.
+
+---
+
+
 **Última reconciliación:** 2026-12-23. **Fuentes:** GitHub main/PR/checks; Wix Site Context; Wix CMS Data Items API v2; Wix Automations V2. Consultas de tenant realizadas en solo lectura.
 
 ## GitHub y CI
