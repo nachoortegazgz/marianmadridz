@@ -141,6 +141,7 @@ test("F1-T5 dryRun reads source, verifies route and checksum without upload or c
     assert.equal(result.domains.tpv.routesVerified.length, 1);
     assert.equal(deps._uploads.length, 0, "dryRun must not upload to SharePoint");
     assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false, "dryRun must not create or advance cursors");
+    assert.equal(deps._rows.size, 0, "dryRun must not create, acquire, or release a ControlOperativo lock");
 });
 
 test("F1-T5 dryRun fails closed when the canonical monthly folder is absent", async () => {

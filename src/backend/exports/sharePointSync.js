@@ -341,8 +341,9 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
     const started = wallClock();
     const elapsed = () => wallClock() - started;
     const now = deps.now ? new Date(deps.now()) : new Date();
-    const lock = await acquireLock(deps, traceId, now);
-    if (!lock) return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_LOCKED", synced: 0 };
+    // dryRun only reads source/Graph metadata; it must not reserve a CMS lock.
+    const lock = dryRun ? null : await acquireLock(deps, traceId, now);
+    if (!dryRun && !lock) return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_LOCKED", synced: 0 };
     const result = { status: "SUCCESS", synced: 0, domains: {} };
     try {
         for (const domain of domains) {
@@ -386,6 +387,6 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
         }
         return result;
     } finally {
-        await releaseLock(deps, lock);
+        if (lock) await releaseLock(deps, lock);
     }
 }
