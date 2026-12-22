@@ -5,9 +5,9 @@ La fotografía histórica de la baseline `08f10400...` y las listas antiguas de 
 - PR #1597 está MERGED en main, merge SHA `f1168c5d30e2d399ebec744bfd20137b3abc81ed`. CI Backend offline y Wix platform guards: SUCCESS en el SHA de PR y post-merge.
 - El motor `sharePointSync.js` y el WebMethod Admin-only `runSharePointSyncDryRun` están integrados. El motor procesa ocho dominios y usa `_updatedDate`, solapamiento/retraso de seguridad, paginación, lock `ControlOperativo` y cursor CAS.
 - **P1-06: PARCIALMENTE IMPLEMENTADA EN CÓDIGO.** Se implementaron ventana incremental, paginación y checkpoint CAS. No se han probado en Runtime late-arrival, replay, duplicados, ordenación, límites por origen ni recuperación tras timeout; no declarar cierre.
-- **P3-07: PARCIALMENTE IMPLEMENTADA EN CÓDIGO.** Hay lock y cursor persistente/CAS, pero no se acredita un worker/job activo, retry/backoff operacional ni reanudación Runtime.
+- **P3-07: PARCIALMENTE IMPLEMENTADA EN CÓDIGO.** Hay lock y cursor persistente/CAS; existe una declaración cron fail-closed, pero no se acredita ejecución Runtime, retry/backoff operacional ni reanudación.
 - El dry-run lee las fuentes Wix, calcula SHA-256 y verifica carpetas canónicas con Graph GET. No hace upload, no avanza cursores ni alerta; sí crea/libera un lock en `ControlOperativo`, por lo que requiere autorización específica y no es estrictamente read-only.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no se ha añadido ni activado job. No ejecutar sync normal ni forzar flags.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron `syncSharePointRegistryJob` está declarado (`0 * * * *`, timeout 180), pero el worker devuelve `SKIPPED` mientras el flag siga cerrado. No se ha verificado despliegue/ejecución en Wix Runtime. No ejecutar sync normal ni forzar flags.
 - Los artefactos actuales son JSON con `rawPayload`, no XLSX legal. El registro tiene 1.230 campos inventariados y 0 columnas legales aprobadas. Mapping, finalidad/base jurídica/retención, generador XLSX, aceptación profesional, upload/read-back Runtime y conciliación E2E siguen pendientes.
 - Runtime Wix/Graph: NOT RUN. No se ha tocado tenant, secretos, ACL, jobs ni datos transaccionales. RELEASE permanece NO-GO.
 
