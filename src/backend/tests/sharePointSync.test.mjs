@@ -170,7 +170,7 @@ test("F1-T5 installed @wix/ecom declarations expose the SDK methods and CursorSe
             if (entry.name === "node_modules") continue;
             const fullPath = path.join(directory, entry.name);
             if (entry.isDirectory()) walk(fullPath);
-            else if (/\\.d\\.(?:ts|mts|cts)$/.test(entry.name)) declarationFiles.push(fullPath);
+            else if (/\.d\.(?:ts|mts|cts)$/.test(entry.name)) declarationFiles.push(fullPath);
         }
     };
     walk(packageRoot);
@@ -182,6 +182,6 @@ test("F1-T5 installed @wix/ecom declarations expose the SDK methods and CursorSe
     assert.match(declarations, /searchOrders/);
     assert.match(declarations, /CursorSearch/);
     assert.match(declarations, /listTransactionsForSingleOrder/);
-    assert.match(declarations, /orderId:\\s*string/);
+    assert.match(declarations, /orderId:\s*string/);
     console.log("@wix/ecom@1.0.2539 declarations confirm searchOrders(CursorSearch) and listTransactionsForSingleOrder(orderId: string).");
 });

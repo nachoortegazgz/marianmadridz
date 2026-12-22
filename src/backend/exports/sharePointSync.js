@@ -249,7 +249,7 @@ async function processCmsSource(deps, domain, collection, window, state) {
             const timestamp = iso(recordTime(entry.record));
             if (timestamp < window.start || timestamp > window.end) continue;
             const result = await processRecord(deps, domain, entry.record, timestamp, state);
-            state.synced += result.alreadyExisted ? 0 : 1;
+            if (!state.dryRun) state.synced += result.alreadyExisted ? 0 : 1;
             if (!state.last || timestamp > state.last.timestamp ||
                 (timestamp === state.last.timestamp && result.id > state.last.id)) {
                 state.last = { timestamp, id: result.id };
@@ -280,7 +280,7 @@ async function processBookings(deps, window, state) {
             const nativeBooking = await getBooking(bookingId);
             const combined = { projection: entry.record, nativeBooking };
             const result = await processRecord(deps, "bookings", { ...combined, _id: entry.id, _updatedDate: recordTime(entry.record), _revision: recordRevision(entry.record) }, recordTime(entry.record), state);
-            state.synced += result.alreadyExisted ? 0 : 1;
+            if (!state.dryRun) state.synced += result.alreadyExisted ? 0 : 1;
             if (!state.last || result.timestamp > state.last.timestamp ||
                 (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
             if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
@@ -323,7 +323,7 @@ async function processEcom(deps, domain, window, state) {
             const occurredAt = recordTime(record);
             if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
             const result = await processRecord(deps, domain, record, occurredAt, state);
-            state.synced += result.alreadyExisted ? 0 : 1;
+            if (!state.dryRun) state.synced += result.alreadyExisted ? 0 : 1;
             if (!state.last || result.timestamp > state.last.timestamp ||
                 (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
             if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
