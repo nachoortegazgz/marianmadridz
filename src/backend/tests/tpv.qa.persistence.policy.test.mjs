@@ -322,7 +322,8 @@ test("every TPV WebMethod uses USER MEMBER transport and connected staff authori
                 const core = source.slice(source.indexOf("async function registrarVentaCore"));
                 assert.match(core, /await requireTpvStaffCollaboratorAccess/, methodName + " core must require connected staff before domain access");
                 assert.match(core, /getTpvIdentityContext/, methodName + " core must resolve identity after authorization");
-            } else if (fileName === "tpvVentas.web.js" && ["validarVentaBorrador", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "obtenerEstadoVentaTPV"].includes(methodName)) {
+            } else if ((fileName === "tpvVentas.web.js" && ["validarVentaBorrador", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "obtenerEstadoVentaTPV"].includes(methodName)) ||
+                (fileName === "tpvCierres.web.js" && methodName === "obtenerResumenCaja")) {
                 assert.match(block, /const staffAccess = await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " must reuse the authenticated staff context");
                 assert.match(block, /staffAccess\.identityType/, methodName + " must use the authenticated identity type");
                 assert.match(block, /staffAccess\.subjectId/, methodName + " must use the authenticated subject ID");
@@ -393,8 +394,9 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
 
         for (const methodName of policy.guarded || []) {
             const block = getWebMethodSource(source, methodName);
-            const usesStaffAccess = fileName === "tpvVentas.web.js" &&
-                ["registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "validarVentaBorrador", "obtenerEstadoVentaTPV"].includes(methodName);
+            const usesStaffAccess = (fileName === "tpvVentas.web.js" &&
+                ["registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "validarVentaBorrador", "obtenerEstadoVentaTPV"].includes(methodName)) ||
+                (fileName === "tpvCierres.web.js" && methodName === "obtenerResumenCaja");
             const attribution = usesStaffAccess
                 ? block.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)")
                 : block.search(/await getTpvIdentityContext\(|await getTpvOperatorContext\(|await resolveTpvContext\(/);
