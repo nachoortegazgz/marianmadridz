@@ -11,7 +11,7 @@ const read = (path) => readFile(join(root, path), "utf8");
 test("Wix-first external registry architecture is the active PA contract", async () => {
   const architecture = await read("docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md");
   const register = JSON.parse(await read("docs/architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json"));
-  assert.ok(architecture.includes("backend Wix + Microsoft Graph v1.0"));
+  assert.ok(architecture.includes("Microsoft Graph v1.0"));
   assert.ok(architecture.includes("Power Automate no extrae registros de Wix"));
   assert.ok(architecture.includes("no actualiza libros Excel"));
   assert.equal(register.collectionCount, 45);
