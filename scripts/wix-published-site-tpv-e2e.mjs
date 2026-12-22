@@ -266,20 +266,65 @@ function assertPersistedPaymentOutcome(envelope, name, expectedStatus, expectedP
     return data;
 }
 
+async function previewNavigationSnapshot(targetPage) {
+    const frames = await Promise.all(targetPage.frames().map(async (candidate) => {
+        let candidateLabels = [];
+        try {
+            const bodyText = await candidate.locator("body").innerText({ timeout: 2000 });
+            candidateLabels = [...new Set(bodyText.split(/\\r?\\n/)
+                .map((value) => value.trim().replace(/\\s+/g, " "))
+                .filter((value) => value.length > 0 && value.length <= 40 &&
+                    /^(?:más(?:\\.{3}|…)?|more(?:\\.{3}|…)?|tpv|log in|sign in|iniciar sesión|acceder)$/i.test(value)))]
+                .slice(0, 20);
+        } catch (_) {
+            // Cross-origin or not-yet-hydrated frames may not expose readable text.
+        }
+        return {
+            name: candidate.name() || null,
+            url: safeUrl(candidate.url()),
+            candidateLabels,
+        };
+    }));
+    return {
+        pageTitle: await targetPage.title().catch(() => null),
+        pageUrl: safeUrl(targetPage.url()),
+        frames,
+    };
+}
+
 async function clickPreviewText(targetPage, pattern, label, timeoutMs = 30000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         const visibleMatches = [];
         for (const candidate of targetPage.frames()) {
             try {
-                const locator = candidate.getByText(pattern, { exact: true });
-                const count = await locator.count();
-                for (let index = 0; index < count; index += 1) {
-                    const item = locator.nth(index);
-                    if (await item.isVisible()) visibleMatches.push(item);
+                // Prefer semantic controls; Wix Editor can expose menu items as
+                // buttons/links whose accessible name is not a text-node locator.
+                for (const role of ["button", "link"]) {
+                    const semantic = candidate.getByRole(role, { name: pattern });
+                    const count = await semantic.count();
+                    for (let index = 0; index < count; index += 1) {
+                        const item = semantic.nth(index);
+                        if (await item.isVisible()) visibleMatches.push(item);
+                    }
                 }
             } catch (_) {
                 // Wix can replace the menu frame while Preview hydrates.
+            }
+        }
+        // Fall back to exact rendered text only when no semantic control matched.
+        if (visibleMatches.length === 0) {
+            for (const candidate of targetPage.frames()) {
+                try {
+                    const locator = candidate.getByText(pattern, { exact: true });
+                    const count = await locator.count();
+                    for (let index = 0; index < count; index += 1) {
+                        const item = locator.nth(index);
+                        if (await item.isVisible()) visibleMatches.push(item);
+                    }
+                } catch (_) {
+                    // Wix can replace the menu frame while Preview hydrates.
+                }
             }
         }
         if (visibleMatches.length > 1) {
@@ -291,7 +336,10 @@ async function clickPreviewText(targetPage, pattern, label, timeoutMs = 30000) {
         }
         await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    throw new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label);
+    const diagnostics = await previewNavigationSnapshot(targetPage);
+    report.previewNavigationFailure = { label, diagnostics };
+    await persistReport();
+    throw new Error("WIX_PREVIEW_MENU_ITEM_NOT_FOUND: " + label + " — " + JSON.stringify(diagnostics));
 }
 
 async function navigateExternalPreviewToTpv(targetPage) {
