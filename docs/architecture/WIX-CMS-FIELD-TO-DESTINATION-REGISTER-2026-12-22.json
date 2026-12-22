@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "generatedAt": "2026-12-22",
   "status": "BASELINE_INVENTORY_AND_ROUTING_CLASSIFICATION_NOT_A_COMPLETED_LEGAL_EXCEL_MAPPING",
   "siteId": "188bed94-177c-4bc9-a9f0-35080d874f3e",
@@ -59937,7 +59937,7 @@
       "qaFixtureTemplateKey": "TEXT",
       "qaFixtureReference": "QA-FIELD-TRANSACCIONESTPV-RECORDNATURE",
       "lineageAudit": {
-        "status": "STATIC_WRITER_AND_VALIDATOR_FIELD",
+        "status": "NO_REFERENCE_FOUND_IN_INSPECTED_MODULES",
         "producerModules": [
           "src/backend/tpv/tpvVentas.web.js::registrarVentaCore",
           "src/backend/tpv/tpvRepository.js::insertTpvEvent (logical TPV events only; not sale rows)"
@@ -59953,7 +59953,9 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [],
+      "codeReferenceCount": 0
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60012,7 +60014,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 512,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "operatorResourceId: current.operatorResourceId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 811,
+          "role": "REFERENCE",
+          "excerpt": "let operatorResourceId = null;"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 834,
+          "role": "READ_OR_QUERY",
+          "excerpt": "operatorResourceId = operator?.operatorResourceId || null;"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 847,
+          "role": "REFERENCE",
+          "excerpt": "operatorResourceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 889,
+          "role": "REFERENCE",
+          "excerpt": "operatorResourceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 902,
+          "role": "REFERENCE",
+          "excerpt": "operatorResourceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 950,
+          "role": "REFERENCE",
+          "excerpt": "operatorResourceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1166,
+          "role": "REFERENCE",
+          "excerpt": "operatorResourceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1224,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "operatorResourceId: String(state.operatorResourceId || \"\").trim() || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1530,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "operatorResourceId: String(record.operatorResourceId || \"\").trim() || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1658,
+          "role": "READ_OR_QUERY",
+          "excerpt": "staffResourceId: record.operatorResourceId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRefunds.web.js",
+          "line": 583,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "operatorResourceId: operator.operatorResourceId,"
+        }
+      ],
+      "codeReferenceCount": 17
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60071,7 +60148,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 394,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const createdDate = current.createdAt || current.recordTimestamp || new Date().toISOString();"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 707,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordTimestamp: record.recordTimestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 951,
+          "role": "READ_OR_QUERY",
+          "excerpt": "createdAt: recordMetadata.recordTimestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 300,
+          "role": "REFERENCE",
+          "excerpt": "\"generatedAt\", \"confirmedAt\", \"recordTimestamp\", \"recordMarker\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 357,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const recordTimestamp = item.recordTimestamp instanceof Date"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 358,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? item.recordTimestamp"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 359,
+          "role": "READ_OR_QUERY",
+          "excerpt": ": new Date(item.recordTimestamp);"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 374,
+          "role": "REFERENCE",
+          "excerpt": "Number.isFinite(recordTimestamp.getTime()) &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1442,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordTimestamp: record.recordTimestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1589,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const now = record.recordTimestamp || record.createdAt || record.generatedAt || record.occurredAt || new Date();"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1646,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "recordTimestamp: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1721,
+          "role": "READ_OR_QUERY",
+          "excerpt": "occurredAt: record.recordTimestamp || record.createdAt || record.openedAt || record.generatedAt,"
+        }
+      ],
+      "codeReferenceCount": 36
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60130,7 +60282,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 260,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sessionId: record.sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 335,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sessionId: record.sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 497,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sessionId: current.sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 699,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sessionId: record.sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 723,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sessionId: record.sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 751,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sessionId: record.sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 795,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sessionId: record.sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 818,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const sessionId = String(input.sessionId || \"\").trim();"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 820,
+          "role": "REFERENCE",
+          "excerpt": "if (!isValidTpvSessionId(sessionId)) throw new Error(\"TPV_SESSION_ID_INVALID\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 840,
+          "role": "REFERENCE",
+          "excerpt": "return await withTpvSessionLock(sessionId, traceId, async () => {"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 844,
+          "role": "REFERENCE",
+          "excerpt": "sessionId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 871,
+          "role": "REFERENCE",
+          "excerpt": "sessionId,"
+        }
+      ],
+      "codeReferenceCount": 241
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60189,7 +60416,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 249,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const reason = !record.orderId"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 261,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "orderId: record.orderId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 291,
+          "role": "READ_OR_QUERY",
+          "excerpt": "orderPersisted: Boolean(record.orderId),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 298,
+          "role": "READ_OR_QUERY",
+          "excerpt": "solution: !record.orderId ? \"RECONCILE_WIX_ORDER\" :"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 309,
+          "role": "READ_OR_QUERY",
+          "excerpt": "{ step: \"native-wix-order\", status: record.orderId ? \"PERSISTED\" : \"PENDING\", reason: record.draftOrderReason || null },"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 336,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "orderId: record.orderId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 456,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const payment = await addTpvNativeOfflinePayment(current.orderId, amountMinor, {"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 499,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "orderId: current.orderId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 563,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (!current.orderId) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 583,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "orderId: recovered.orderId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 607,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (current.orderId && Array.isArray(current.paymentSelection) && current.paymentSelection.some((payment) => payment.confirmed !== true || !payment.le"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 621,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (current.orderId) {"
+        }
+      ],
+      "codeReferenceCount": 202
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60248,7 +60550,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 100,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const containsProducts = prepared.lineas.some((line) => line.tipoLinea === \"PRODUCTO\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 102,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lineas: prepared.lineas,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 134,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const prepared = await prepareTpvSaleCatalog(venta?.lineas);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 136,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lineas: prepared.lineas,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 143,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const lineas = validated.lineas.map((line, index) => ({"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 146,
+          "role": "READ_OR_QUERY",
+          "excerpt": "taxGroupId: prepared.lineas[index].taxGroupId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 147,
+          "role": "READ_OR_QUERY",
+          "excerpt": "desgloseImpuestos: prepared.lineas[index].desgloseImpuestos,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 155,
+          "role": "REFERENCE",
+          "excerpt": "lineas,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 158,
+          "role": "REFERENCE",
+          "excerpt": "commercialRecordReady: lineas.length > 0,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 267,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lineas: Array.isArray(record.lineas) ? record.lineas : [],"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 342,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "lineas: Array.isArray(record.lineas) ? record.lineas : [],"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 492,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const paymentRecordMarker = getPruebaMarker(current.lineas?.[0]?.concepto);"
+        }
+      ],
+      "codeReferenceCount": 32
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60307,7 +60684,76 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 138,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "subtotalNeto: prepared.subtotalNeto,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 265,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "subtotalNeto: record.subtotalNeto,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 340,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "subtotalNeto: record.subtotalNeto,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 701,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "subtotalNeto: record.subtotalNeto,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 864,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "subtotalNeto: prepared.subtotalNeto,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 940,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "subtotalNeto: validated.subtotalNeto,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 941,
+          "role": "READ_OR_QUERY",
+          "excerpt": "subtotalNetoMinor: toMinorUnits(validated.subtotalNeto, \"SALE_SUBTOTAL\"),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1674,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "subtotalNeto: record.subtotalNeto,"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 564,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"precioUnitario\", \"subtotalNeto\", \"impuestosImporte\", \"totalLinea\"]) {"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 570,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"subtotalNeto\", \"impuestosTotal\", \"totalVenta\"]) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1137,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"subtotalNeto\", \"subtotalNetoMinor\", \"impuestosTotal\", \"impuestosTotalMinor\","
+        }
+      ],
+      "codeReferenceCount": 11
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60366,7 +60812,34 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 941,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "subtotalNetoMinor: toMinorUnits(validated.subtotalNeto, \"SALE_SUBTOTAL\"),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1104,
+          "role": "READ_OR_QUERY",
+          "excerpt": "subtotalMinor: Number(saved.subtotalNetoMinor),"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 575,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"subtotalNetoMinor\", \"impuestosTotalMinor\", \"totalVentaMinor\"]) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1137,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"subtotalNeto\", \"subtotalNetoMinor\", \"impuestosTotal\", \"impuestosTotalMinor\","
+        }
+      ],
+      "codeReferenceCount": 4
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60425,7 +60898,70 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 139,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "impuestosTotal: prepared.impuestosTotal,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 266,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "impuestosTotal: record.impuestosTotal,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 341,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "impuestosTotal: record.impuestosTotal,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 702,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "impuestosTotal: record.impuestosTotal,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 865,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "impuestosTotal: prepared.impuestosTotal,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 942,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "impuestosTotal: validated.impuestosTotal,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 943,
+          "role": "READ_OR_QUERY",
+          "excerpt": "impuestosTotalMinor: toMinorUnits(validated.impuestosTotal, \"SALE_TAX\"),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1675,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "impuestosTotal: record.impuestosTotal,"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 570,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"subtotalNeto\", \"impuestosTotal\", \"totalVenta\"]) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1137,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"subtotalNeto\", \"subtotalNetoMinor\", \"impuestosTotal\", \"impuestosTotalMinor\","
+        }
+      ],
+      "codeReferenceCount": 10
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60484,7 +61020,58 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 943,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "impuestosTotalMinor: toMinorUnits(validated.impuestosTotal, \"SALE_TAX\"),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1105,
+          "role": "READ_OR_QUERY",
+          "excerpt": "taxMinor: Number(saved.impuestosTotalMinor),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1866,
+          "role": "READ_OR_QUERY",
+          "excerpt": "taxMinor: item.impuestosTotalMinor,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2018,
+          "role": "READ_OR_QUERY",
+          "excerpt": "taxMinor: item.impuestosTotalMinor,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2281,
+          "role": "READ_OR_QUERY",
+          "excerpt": "taxMinor: Number.isSafeInteger(Number(item.impuestosTotalMinor))"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2282,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? Number(item.impuestosTotalMinor)"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 575,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"subtotalNetoMinor\", \"impuestosTotalMinor\", \"totalVentaMinor\"]) {"
+        },
+        {
+          "path": "src/backend/data.js",
+          "line": 1137,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"subtotalNeto\", \"subtotalNetoMinor\", \"impuestosTotal\", \"impuestosTotalMinor\","
+        }
+      ],
+      "codeReferenceCount": 8
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60543,7 +61130,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 104,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: validated.totalVenta,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 140,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: prepared.totalVenta,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 263,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: record.totalVenta,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 338,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: record.totalVenta,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 703,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: record.totalVenta,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 866,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: prepared.totalVenta,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 944,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: validated.totalVenta,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 945,
+          "role": "READ_OR_QUERY",
+          "excerpt": "totalVentaMinor: toMinorUnits(validated.totalVenta, \"SALE_TOTAL\"),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1546,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: current.totalVenta,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1577,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: current.totalVenta,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1672,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVenta: record.totalVenta,"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 570,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"subtotalNeto\", \"impuestosTotal\", \"totalVenta\"]) {"
+        }
+      ],
+      "codeReferenceCount": 13
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60602,7 +61264,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 209,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const totalMinor = Number(record.totalVentaMinor);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 264,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVentaMinor: record.totalVentaMinor,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 320,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (summary.amountPaidMinor !== Number(record.totalVentaMinor) ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 339,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVentaMinor: record.totalVentaMinor,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 491,
+          "role": "READ_OR_QUERY",
+          "excerpt": "sumConfirmedTpvPayments(current.paymentSelection) + amountMinor === Number(current.totalVentaMinor);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 527,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const saleIsPaid = amountPaidMinor === Number(current.totalVentaMinor) &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 945,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVentaMinor: toMinorUnits(validated.totalVenta, \"SALE_TOTAL\"),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1106,
+          "role": "READ_OR_QUERY",
+          "excerpt": "totalMinor: Number(saved.totalVentaMinor),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1275,
+          "role": "READ_OR_QUERY",
+          "excerpt": "nativeOrder.totalMinor !== Number(current.totalVentaMinor)) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1307,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const saleIsPaid = summary.amountPaidMinor === Number(current.totalVentaMinor);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1486,
+          "role": "READ_OR_QUERY",
+          "excerpt": "nativeOrder.totalMinor !== Number(current.totalVentaMinor)) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1547,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "totalVentaMinor: current.totalVentaMinor,"
+        }
+      ],
+      "codeReferenceCount": 22
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60661,7 +61398,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 190,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "medioPago: payment.medioPago || \"EFECTIVO\","
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 217,
+          "role": "READ_OR_QUERY",
+          "excerpt": "String(payment.medioPago || \"\").trim().toUpperCase()"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 232,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "medioPago: methods.length > 1 ? \"MIXTO\" : (methods[0] || record.medioPago || null),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 270,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "medioPago: summary.medioPago,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 277,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "medioPago: payment.medioPago || \"EFECTIVO\","
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 345,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "medioPago: summary.medioPago,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 352,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "medioPago: payment.medioPago,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 410,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const paymentMethod = String(originalPayment.medioPago || \"\").trim().toUpperCase();"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 531,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "medioPago: [...new Set(confirmedPayments.map((entry) => entry.medioPago))].length > 1"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 739,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const paymentMethod = String(payment.medioPago || \"\").trim().toUpperCase();"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 946,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "medioPago: paymentSelection.length === 1 ? paymentSelection[0].medioPago : null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1107,
+          "role": "READ_OR_QUERY",
+          "excerpt": "paymentMethod: paymentSummary.medioPago || null,"
+        }
+      ],
+      "codeReferenceCount": 27
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60720,7 +61532,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 187,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "return (Array.isArray(record.paymentSelection) ? record.paymentSelection : []).map((payment) => ({"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 207,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const payments = Array.isArray(record.paymentSelection) ? record.paymentSelection : [];"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 289,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentSelection: selection,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 364,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentSelection: publicPaymentSelection(record),"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 382,
+          "role": "READ_OR_QUERY",
+          "excerpt": "let originalPayment = (current.paymentSelection || []).find((payment) =>"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 397,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentSelection: (current.paymentSelection || []).map((payment) =>"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 408,
+          "role": "READ_OR_QUERY",
+          "excerpt": "originalPayment = current.paymentSelection.find((payment) => payment.paymentIntentId === paymentIntentId);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 430,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const priorPayments = (current.paymentSelection || []).filter((payment) =>"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 445,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentSelection: (current.paymentSelection || []).map((payment) =>"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 453,
+          "role": "READ_OR_QUERY",
+          "excerpt": "originalPayment = current.paymentSelection.find((payment) => payment.paymentIntentId === paymentIntentId);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 472,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "paymentSelection: (current.paymentSelection || []).map((entry) =>"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 491,
+          "role": "READ_OR_QUERY",
+          "excerpt": "sumConfirmedTpvPayments(current.paymentSelection) + amountMinor === Number(current.totalVentaMinor);"
+        }
+      ],
+      "codeReferenceCount": 45
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60779,7 +61666,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 132,
+          "role": "READ_OR_QUERY",
+          "excerpt": "await enforceTpvRateLimit(operator.operatorId, traceId, \"TPV_READ\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 513,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "operatorId: current.operatorId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 694,
+          "role": "READ_OR_QUERY",
+          "excerpt": "actorId: record.actorId || record.operatorId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 718,
+          "role": "READ_OR_QUERY",
+          "excerpt": "actorId: record.actorId || record.operatorId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 746,
+          "role": "READ_OR_QUERY",
+          "excerpt": "actorId: record.actorId || record.operatorId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 815,
+          "role": "READ_OR_QUERY",
+          "excerpt": "await enforceTpvRateLimit(operator.operatorId, traceId);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 816,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (!operator?.operatorId) throw new Error(\"TPV_OPERATOR_CONTEXT_UNAVAILABLE\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 949,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "operatorId: operator?.operatorId || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1226,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (!operator?.operatorId) throw new Error(\"TPV_OPERATOR_CONTEXT_UNAVAILABLE\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1227,
+          "role": "READ_OR_QUERY",
+          "excerpt": "await enforceTpvRateLimit(operator.operatorId, traceId);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1451,
+          "role": "READ_OR_QUERY",
+          "excerpt": "await enforceTpvRateLimit(operator.operatorId, traceId);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1503,
+          "role": "READ_OR_QUERY",
+          "excerpt": "cancellationOperatorId: current.cancellationOperatorId || operator.operatorId,"
+        }
+      ],
+      "codeReferenceCount": 67
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60838,7 +61800,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 268,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "createdAt: record.createdAt || record._createdDate || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 343,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "createdAt: record.createdAt || record._createdDate || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 394,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const createdDate = current.createdAt || current.recordTimestamp || new Date().toISOString();"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 567,
+          "role": "READ_OR_QUERY",
+          "excerpt": "startedAt: current.createdAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 573,
+          "role": "READ_OR_QUERY",
+          "excerpt": "startedAt: current.createdAt,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 921,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "createdAt: operationTimestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 951,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "createdAt: recordMetadata.recordTimestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1001,
+          "role": "READ_OR_QUERY",
+          "excerpt": "saved.createdAt"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1111,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const occurredAt = resolveTpvSaleOccurredAt(saved.createdAt);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1677,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "createdAt: record.createdAt || record._createdDate || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 299,
+          "role": "REFERENCE",
+          "excerpt": "\"traceId\", \"createdAt\", \"openedAt\", \"closedAt\", \"occurredAt\","
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1031,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "createdAt: closure.generatedAt || closure._createdDate || new Date(),"
+        }
+      ],
+      "codeReferenceCount": 28
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60897,7 +61934,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 259,
+          "role": "READ_OR_QUERY",
+          "excerpt": "saleStatus: record.status,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 307,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ step: \"operator-authorization\", status: \"VERIFIED\" },"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 308,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ step: \"catalog-and-tax-recalculation\", status: \"VERIFIED\" },"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 309,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ step: \"native-wix-order\", status: record.orderId ? \"PERSISTED\" : \"PENDING\", reason: record.draftOrderReason || null },"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 310,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ step: \"offline-payment\", status: selection.length === 0 ? \"NOT_APPLICABLE\" : summary.paymentPersisted ? \"PERSISTED\" : \"PENDING\" },"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 311,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ step: \"cash-ledger\", status: selection.length === 0 ? \"NOT_APPLICABLE\" : summary.ledgerPersisted ? \"PERSISTED\" : \"PENDING\" },"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 312,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "{ step: \"operational-audit\", status: auditPersisted ? \"PERSISTED\" : \"PENDING\", ...(auditErrorCode ? { errorCode: auditErrorCode } : {}) },"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 327,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "status: \"DEFERRED\","
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 334,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "status: record.status,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 375,
+          "role": "READ_OR_QUERY",
+          "excerpt": "aeatStatus: aeatResult.status,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 536,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "status: saleIsPaid ? \"CONFIRMADA\" : \"PENDING_PAYMENT\","
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 578,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (recovered.status !== \"APPROVED\" || recovered.paymentStatus !== \"NOT_PAID\") {"
+        }
+      ],
+      "codeReferenceCount": 216
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -60956,7 +62068,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 300,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: record.sourceType,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 373,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: record.sourceType,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 706,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: record.sourceType,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 850,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 892,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 905,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 920,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 953,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1169,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 151,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 194,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 230,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "sourceType: TPV_RUNTIME_POLICY.SOURCE_TYPE,"
+        }
+      ],
+      "codeReferenceCount": 34
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -61015,7 +62202,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 251,
+          "role": "READ_OR_QUERY",
+          "excerpt": ": record.requiresReconciliation === true"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 294,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requiresReconciliation: record.requiresReconciliation === true || !auditPersisted,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 299,
+          "role": "READ_OR_QUERY",
+          "excerpt": "record.requiresReconciliation ? \"RECONCILE_TPV_SIDE_EFFECTS\" : \"COLLECT_PAYMENT\","
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 371,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requiresReconciliation: false,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 450,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requiresReconciliation: true,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 486,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requiresReconciliation: true,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 537,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requiresReconciliation: deferReconciliationClear,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 547,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requiresReconciliation: true,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 584,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requiresReconciliation: (current.paymentSelection || []).length > 0,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 593,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requiresReconciliation: true,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 641,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requiresReconciliation: true,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 656,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (auditPersisted && current.orderId && paymentReconciled && current.requiresReconciliation === true) {"
+        }
+      ],
+      "codeReferenceCount": 69
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -61074,7 +62336,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 250,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? record.draftOrderReason || \"TPV_ORDER_RECONCILIATION_REQUIRED\""
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 252,
+          "role": "READ_OR_QUERY",
+          "excerpt": "? record.draftOrderReason || \"TPV_SALE_RECONCILIATION_REQUIRED\""
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 309,
+          "role": "READ_OR_QUERY",
+          "excerpt": "{ step: \"native-wix-order\", status: record.orderId ? \"PERSISTED\" : \"PENDING\", reason: record.draftOrderReason || null },"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 451,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "draftOrderReason: \"OFFLINE_PAYMENT_WRITE_STARTED\","
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 487,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "draftOrderReason: \"TPV_PAYMENT_LEDGER_PENDING\","
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 538,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "draftOrderReason: deferReconciliationClear ? \"TPV_PAYMENT_AUDIT_PENDING\" : null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 548,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "draftOrderReason: code,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 585,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "draftOrderReason: (current.paymentSelection || []).length > 0 ? \"OFFLINE_PAYMENT_PENDING\" : null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 594,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "draftOrderReason: code,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 642,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "draftOrderReason: auditErrorCode,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 661,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "draftOrderReason: null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 955,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "draftOrderReason: \"TPV_ORDER_CREATE_PENDING\","
+        }
+      ],
+      "codeReferenceCount": 22
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -61133,7 +62470,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 708,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requestFingerprint: record.requestFingerprint,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 809,
+          "role": "REFERENCE",
+          "excerpt": "let requestFingerprint = null;"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 885,
+          "role": "REFERENCE",
+          "excerpt": "requestFingerprint = createHash(\"sha256\").update(JSON.stringify({"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 956,
+          "role": "REFERENCE",
+          "excerpt": "requestFingerprint,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 972,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (concurrentWinner.requestFingerprint !== requestFingerprint) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 308,
+          "role": "REFERENCE",
+          "excerpt": "if (VOLATILE_FIELDS.has(key) || key === \"requestFingerprint\") continue;"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 380,
+          "role": "READ_OR_QUERY",
+          "excerpt": "(sequenceNumber === 0 || /^[a-f0-9]{64}$/i.test(String(envelope.requestFingerprint || \"\"))) &&"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 400,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "payload: { ...(record.payload && typeof record.payload === \"object\" ? record.payload : {}), requestFingerprint: envelope.requestFingerprint },"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1233,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "payloadFiscal: { requestFingerprint: state.requestFingerprint || null },"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1532,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "requestFingerprint: String(record.requestFingerprint || eventHash || \"\") || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1579,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const existingFingerprint = existing?.payloadFiscal?.requestFingerprint ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1580,
+          "role": "READ_OR_QUERY",
+          "excerpt": "existing?.payload?.requestFingerprint ||"
+        }
+      ],
+      "codeReferenceCount": 29
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -61192,7 +62604,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 170,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: prepared.taxCurrency,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 269,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: record.currency || \"EUR\","
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 344,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: record.currency || \"EUR\","
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 705,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: record.currency,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 729,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: record.currency,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 763,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: record.currency,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 801,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: order.currency,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 957,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: SDK_CONFIG.CURRENCY_CODE,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1274,
+          "role": "READ_OR_QUERY",
+          "excerpt": "nativeOrder.currency !== SDK_CONFIG.CURRENCY_CODE ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1485,
+          "role": "READ_OR_QUERY",
+          "excerpt": "if (nativeOrder.currency !== SDK_CONFIG.CURRENCY_CODE ||"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1548,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: current.currency,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1579,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "currency: current.currency,"
+        }
+      ],
+      "codeReferenceCount": 27
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -61251,7 +62738,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 75,
+          "role": "REFERENCE",
+          "excerpt": "function preparationFailure(error, traceId) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 92,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 128,
+          "role": "REFERENCE",
+          "excerpt": "const traceId = makeTraceId(\"tpv-sale-prepare\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 130,
+          "role": "REFERENCE",
+          "excerpt": "await requireTpvStaffCollaboratorAccess(traceId);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 131,
+          "role": "REFERENCE",
+          "excerpt": "const operator = await getTpvIdentityContext(traceId);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 132,
+          "role": "REFERENCE",
+          "excerpt": "await enforceTpvRateLimit(operator.operatorId, traceId, \"TPV_READ\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 179,
+          "role": "REFERENCE",
+          "excerpt": "}, { traceId });"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 181,
+          "role": "REFERENCE",
+          "excerpt": "return preparationFailure(error, traceId);"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 246,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 314,
+          "role": "REFERENCE",
+          "excerpt": "traceId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 318,
+          "role": "REFERENCE",
+          "excerpt": "async function saleSuccessEnvelope(record, { replayed, auditPersisted, traceId }) {"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 325,
+          "role": "REFERENCE",
+          "excerpt": "? await appendAeatFiscalRecordForTpvSale(record, traceId)"
+        }
+      ],
+      "codeReferenceCount": 453
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -61310,7 +62872,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 258,
+          "role": "READ_OR_QUERY",
+          "excerpt": "saleId: record._id,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 262,
+          "role": "READ_OR_QUERY",
+          "excerpt": "idempotencyKey: record._id,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 333,
+          "role": "READ_OR_QUERY",
+          "excerpt": "saleId: record._id,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 337,
+          "role": "READ_OR_QUERY",
+          "excerpt": "idempotencyKey: record._id,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 393,
+          "role": "READ_OR_QUERY",
+          "excerpt": "paymentIntentId = current._id;"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 495,
+          "role": "READ_OR_QUERY",
+          "excerpt": "current._id + \":PAYMENT:\" + paymentIntentId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 498,
+          "role": "READ_OR_QUERY",
+          "excerpt": "saleId: current._id,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 511,
+          "role": "READ_OR_QUERY",
+          "excerpt": "\"Cobro TPV \" + paymentMethod + \" \" + current._id + \" \" + paymentIntentId,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 518,
+          "role": "READ_OR_QUERY",
+          "excerpt": "const ledgerMovementId = String(ledgerItem?._id || ledgerItem?.transactionId || \"\");"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 553,
+          "role": "READ_OR_QUERY",
+          "excerpt": "idempotencyKey: current._id,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 566,
+          "role": "READ_OR_QUERY",
+          "excerpt": "externalOrderId: current._id,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 572,
+          "role": "READ_OR_QUERY",
+          "excerpt": "externalOrderId: current._id,"
+        }
+      ],
+      "codeReferenceCount": 153
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -61369,7 +63006,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 268,
+          "role": "READ_OR_QUERY",
+          "excerpt": "createdAt: record.createdAt || record._createdDate || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 343,
+          "role": "READ_OR_QUERY",
+          "excerpt": "createdAt: record.createdAt || record._createdDate || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvVentas.web.js",
+          "line": 1677,
+          "role": "READ_OR_QUERY",
+          "excerpt": "createdAt: record.createdAt || record._createdDate || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 397,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: item._createdDate,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1031,
+          "role": "READ_OR_QUERY",
+          "excerpt": "createdAt: closure.generatedAt || closure._createdDate || new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1054,
+          "role": "READ_OR_QUERY",
+          "excerpt": "closedAt: closure.generatedAt || closure._createdDate || new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1235,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: caja._createdDate,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1835,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_createdDate: saved?._createdDate || new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2227,
+          "role": "REFERENCE",
+          "excerpt": "{ sort: [\"_createdDate DESC\"], limit: 1000 }"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 2246,
+          "role": "READ_OR_QUERY",
+          "excerpt": "closedAt: session.closedAt || closure.generatedAt || closure._createdDate || null,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRefunds.web.js",
+          "line": 662,
+          "role": "READ_OR_QUERY",
+          "excerpt": "createdAt: finalRefundEvent.item?.createdAt || finalRefundEvent.item?._createdDate || new Date().toISOString(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvExport.web.js",
+          "line": 134,
+          "role": "READ_OR_QUERY",
+          "excerpt": "createdAt: record.createdAt || record.generatedAt || record._createdDate || record.recordTimestamp || null,"
+        }
+      ],
+      "codeReferenceCount": 20
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -61428,7 +63140,82 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 398,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: item._updatedDate,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 906,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1156,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: timestamp,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1236,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: caja._updatedDate,"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1273,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "const next = { ...caja, _updatedDate: now };"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1548,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: new Date(),"
+        },
+        {
+          "path": "src/backend/tpv/tpvRepository.js",
+          "line": 1836,
+          "role": "WRITE_OR_PROJECTION",
+          "excerpt": "_updatedDate: saved?._updatedDate || new Date(),"
+        },
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 453,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "const actual = existing?._updatedDate instanceof Date"
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 454,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": "? existing._updatedDate.getTime()"
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 455,
+          "role": "VALIDATION_AND_READ",
+          "excerpt": ": new Date(existing?._updatedDate).getTime();"
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 520,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"_owner\", \"_createdDate\", \"_updatedDate\"]) {"
+        }
+      ],
+      "codeReferenceCount": 14
     },
     {
       "sourceCollection": "TransaccionesTPV",
@@ -61487,7 +63274,22 @@
           "src/backend/validation.js::assertTransaccionesTPVRecord"
         ],
         "notes": "23 business fields are checked by the validator; system fields are Wix-managed. Nested lineas/paymentSelection sub-schemas are not enumerated by the flat CMS field inventory."
-      }
+      },
+      "codeReferences": [
+        {
+          "path": "src/backend/validation.js",
+          "line": 501,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "\"_id\", \"_createdDate\", \"_updatedDate\", \"_owner\", \"_revision\","
+        },
+        {
+          "path": "src/backend/dataAccess.js",
+          "line": 520,
+          "role": "VALIDATION_OR_HOOK",
+          "excerpt": "for (const field of [\"_owner\", \"_createdDate\", \"_updatedDate\"]) {"
+        }
+      ],
+      "codeReferenceCount": 2
     }
   ],
   "rules": [
@@ -61501,7 +63303,8 @@
     "schemaVersion 1.2.0 añade qaFixtureTemplates por wixType y qaFixtureTemplateKey/qaFixtureReference por fila. Son valores tipados de test offline; no se insertan en CMS LIVE ni se exportan. Tipos complejos (IMAGE, RICH_CONTENT, PAGE_LINK, ADDRESS) requieren fixture válido aislado; REFERENCE/MULTI_REFERENCE requieren grafo de referencias QA.",
     "All generated QA test payloads MUST wrap field values in qaFixtureEnvelope semantics: qa=true, environment=QA, concept/reference/correlationId prefixed QA-, exportEligible=false. Numeric/date/media values remain type-valid; QA identity is carried in the envelope/reference, not coerced into the field's native type.",
     "schemaVersion 1.3.0 adds lineageAudit to every field row. Focused domains carry explicit static producer/consumer status; all other fields are marked NOT_INSPECTED_STATIC_LINEAGE. Collection-level evidence is not a field-level export approval.",
-    "TransaccionesTPV.recordNature is produced by TPV record metadata (createTpvRecordMetadata) and is part of the current writer envelope; it is not a Wix system field."
+    "TransaccionesTPV.recordNature is produced by TPV record metadata (createTpvRecordMetadata) and is part of the current writer envelope; it is not a Wix system field.",
+    "v1.4.0 adds codeReferences and codeReferenceCount for focused fields. A reference does not prove a field is populated or semantically consumed; inspect exact source line and test/runtime evidence."
   ],
   "qaFixtureTemplates": {
     "TEXT": {
@@ -61760,6 +63563,20 @@
         "notes": "Projection includes minimized contactDetails; it is not the native booking record or payment authority. Verify F1/F2 rows against native Bookings IDs and pairToken."
       }
     },
-    "residualRawDispatch": "RAW dispatch remains called by TPV sales, TPV Z, booking saga, timeclock and Wix eCommerce event handlers. The default dispatch path supplies no atomic outbox adapter; writer core rejects with RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED and best-effort wrapper logs without failing the business flow. The 2-hour recovery cron remains declared. This legacy wiring is not a reliable no-loss export path."
+    "residualRawDispatch": "RAW dispatch remains called by TPV sales, TPV Z, booking saga, timeclock and Wix eCommerce event handlers. The default dispatch path supplies no atomic outbox adapter; writer core rejects with RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED and best-effort wrapper logs without failing the business flow. The 2-hour recovery cron remains declared. This legacy wiring is not a reliable no-loss export path.",
+    "codeReferenceAudit": {
+      "modulesInspected": [
+        "src/backend/tpv/tpvVentas.web.js",
+        "src/backend/tpv/tpvRepository.js",
+        "src/backend/tpv/tpvRefunds.web.js",
+        "src/backend/tpv/tpvCierres.web.js",
+        "src/backend/tpv/tpvExport.web.js",
+        "src/backend/validation.js",
+        "src/backend/dataAccess.js",
+        "src/backend/data.js",
+        "src/backend/events.js"
+      ],
+      "method": "Literal field-name scan; comments excluded; references are navigation evidence, not AST proof."
+    }
   }
 }
