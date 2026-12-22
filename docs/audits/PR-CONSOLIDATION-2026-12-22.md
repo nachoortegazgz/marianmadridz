@@ -44,7 +44,7 @@
 | #1556 | MERGED | `2252799a715efb2d401a95cf817e9e3a98a7bbda` | Índice Wix-first, checklist PA histórica y backlog documental. |
 | #1552 | MERGED | `beefbfc0d472ce84b1195ec7ae11d32d56939351` | Inventario Pages/Stores y distinción Git frente a Test Site externo. |
 | #1551 | MERGED | `053b6e1c61a1bd8ee320ec67b3c43d39b2b7ad57` | Hoja de ruta de cierre seguro del ecosistema MVP. |
-| #1548 | MERGED | `d1753ca17565be1333ac575d1aec056728616aeb` | STATE-NOW, autoridad Wix-first y gates de release. |
+| #1548 | MERGED | `d1753ca17565be1333ac575d1aec056728616aeb` | STATE-NOW/AI-CONTEXT y gates de release documentales. |
 | #1546 | MERGED | `b6eb116b58ec0da95a4918628ad6be3abcb5b7aa` | Retirada del sidecar RAW no durable de ventas TPV; conserva ledger nativo. |
 | #1553 | MERGED | `e1c9da5e428c2a59f3976a22156d5a73e93d3c02` | Correcciones widgets: dirección, panel dev oculto, listener y etiqueta fija eliminados. |
 | #1547 | MERGED | `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac` | Retirada del sidecar RAW de cierre Z; conserva Ticket Z y auditoría nativa. |
@@ -146,8 +146,8 @@ La secuencia efectiva fue #1522 → #1526 → #1523 → #1525. #1525 conserva el
 ## Resultado final
 
 - #1540 UBL: HEAD `2d3c7f37ec6bd0088343c6f63a7a647f7a056ec3`, Backend 198 suites / 1.644 PASS; validator/gateway PASS; `UBL_XSD_BUNDLE_PASS files=15 schemas=2 network=disabled`; Python 18 + 21 tests PASS; merge `edbd18bdf9502f76634d264e39640fe1260b55bb`.
-- #1530 fichaje: main commit `081c97851e3656942965a8c7d647043ef212e940`; push CI PASS, 195 suites / 1.627 tests; 12 tests de clocking policy, CLOCK-10 y CLOCK-12 PASS.
-- #1548: pre-cutover gate (3 tests PASS), diseño CMS Test/Live y diseño Graph integrados. #1552: inventario Pages/Stores integrado.
+- #1530 quedó cerrada sin merge. La corrección laboral efectivamente integrada fue #1542 (`6eee9112`); el push CI posterior de main en `efce65bf` pasó 200 suites / 1.651 tests, con CLOCK-10 y CLOCK-12 PASS.
+- #1534: pre-cutover gate (3 tests PASS), diseño CMS Test/Live y diseño Graph integrados. #1532: guardas de consentimiento/consistencia. #1548: estado documental Wix-first. #1552: inventario Pages/Stores.
 - widgetBridge.js conserva /politica-privacidad-texto; no se cambió una ruta que ya estaba cubierta por contrato.
 - RAW compartido restante: productores bookingSaga.js, rawBookingLifecycle.js, rawSourceEcomProducers.js, horario.web.js; dispatcher/envelope, writer/outbox, recovery, crons.js job 17, jobs.config, http-functions.js, internalConfig.js y dataAccessPolicy.js siguen vivos por esos consumidores. No existe aún retirada global segura.
 - main verificado al crear este addendum: `966f2e3264bf17bc304be336e47ef350da63dac5`. RELEASE NO-GO; Runtime Wix/M365/AEAT no ejecutado.
