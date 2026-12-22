@@ -1,16 +1,16 @@
 # TPV — Runbook operador Wix DRAFT / Sandbox
 
-**Estado:** guía operativa. Auditoría tenant 2026-12-22: Site Data Usage muestra 16 colecciones NATIVE y contadores LIVE/SANDBOX separados. El endpoint no informa si el interruptor Sandbox está activo ahora; debe confirmarse visualmente en CMS Advanced Settings antes de escribir. Wix App collections siguen usando LIVE; no están aisladas por Sandbox. Runtime E2E no validado.  
+**Estado:** guía operativa. Auditoría tenant 2026-12-22: Site Data Usage muestra 16 colecciones NAEl propietario confirma que CMS Sandbox se ha eliminado y que las colecciones propias operan en LIVE. Wix App collections también usan LIVE. Runtime E2E no validado; el modo read-only no escribe.  
 **Runner:** `scripts/wix-published-site-tpv-e2e.mjs`.  
 **Estado vivo y criterios:** [STATE-NOW](STATE-NOW.md) · [RELEASE-READINESS](RELEASE-READINESS.md).
 
 ## 0. Diferenciar los entornos Wix (control obligatorio)
 
-- **Editor Preview:** ejecuta la revisión de trabajo desde el Editor. Site Data Usage con `consistentRead=true` devolvió 16 colecciones NATIVE, 140 items LIVE y 148 SANDBOX. La API no expone el interruptor actual; Wix mantiene datos hasta 7 días después de desactivar Sandbox. Antes de cualquier escritura, comprueba visualmente CMS > Your Collections > Manage > More Actions > Advanced Settings > Sandbox y confirma que está activado. Solo entonces Preview usa Sandbox para las colecciones CMS nativas. Wix asigna contexto Admin en Preview; por tanto, no acredita permisos de Member/no-Staff.
-- **Test Site (`?rc=test-site`):** es una revisión publicada de prueba distinta de Editor Preview. No confundir ese destino con la URL `external_preview` usada por el workflow actual.
-- **Wix App collections:** usan LIVE incluso cuando Preview utiliza Sandbox; los cambios en ellas desde Preview se reflejan en el sitio publicado. Las escrituras E2E de Orders/Bookings/Payments no están aisladas por CMS Sandbox.
+- **Editor Preview:** ejecuta la revisión de trabajo desde el Editor, pero el propietario confirma que CMS Sandbox se ha eliminado; las colecciones NATIVE persisten en LIVE. Las escrituras desde Preview pueden afectar al sitio publicado. Wix asigna contexto Admin en Preview; por tanto, no acredita permisos de Member/no-Staff.
+- **Test Site (`?rc=test-site`):** es una revisión publicada de prueba distinta de Editor Preview, pero comparte CMS con Published. No es un entorno de datos aislado ni sustituye a la URL `external_preview` usada por el workflow TPV.
+- **Wix App collections:** usan LIVE; los cambios en ellas desde Preview se reflejan en el sitio publicado. Las escrituras E2E de Orders/Bookings/Payments no están aisladas.
 - **Este proyecto:** GetSiteContext confirma Wix Editor clásico, Velo enabled y estado Draft. El workflow actual usa la URL `external_preview` del mismo Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; por tanto, el target correcto es Editor Preview, no un Test Site independiente.
-- `WIX_TPV_TARGET=preview` selecciona la ruta de Preview; la URL exacta y el `metaSiteId` deben seguir validados por el runner. El reporte clasifica el CMS como `WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED` hasta atestación del operador, y Wix Apps como `LIVE_SHARED_WITH_PUBLISHED_SITE`.
+- `WIX_TPV_TARGET=preview` selecciona la ruta de Preview; la URL exacta y el `metaSiteId` deben seguir validados por el runner. El reporte clasifica el CMS como `WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED`; `nativeCmsDataPlaneRuntimeVerified=false` hasta read-back Runtime. Wix Apps se clasifican `LIVE_SHARED_WITH_PUBLISHED_SITE`.
 
 Fuentes oficiales:
 - [Wix — About Test Sites](https://dev.wix.com/docs/develop-websites-sdk/test-your-site/work-with-test-sites/about-test-sites)
@@ -177,8 +177,8 @@ El nombre, email y teléfono deben pertenecer a un contacto ficticio autorizado 
 1. Confirma Site Context Draft y Editor Preview. Verifica visualmente que Sandbox esté activado en CMS Advanced Settings; la API de uso no demuestra el estado del interruptor. No sincronices Sandbox → Live. El modo `read-only` es el predeterminado.
 2. Sincroniza Wix Editor al SHA exacto de `main`; registra la revisión que muestra Wix.
 3. Ejecuta primero B3 `read-only`. Acepta solo artefacto con `result=PASS`, `tpvPageIdentity=WIX_TPV_WIDGET`, sesión autenticada, QA-001 `FORBIDDEN`, `requiresReconciliation=false`, allowlist read-only y `externalPaymentsInvoked=0`.
-4. B4 requiere B3 PASS y autorización explícita en `workflow_dispatch`. El runner exige `confirm_cms_sandbox_enabled=true` (atestación de que verificaste el interruptor en Advanced Settings) y `confirm_wix_app_live_writes=true`: las escrituras sobre Wix App collections siguen en LIVE y pueden afectar al sitio publicado. No lo marques sin aceptar expresamente ese efecto.
-5. B4 permanece BLOCKED mientras no exista evidencia de contención de automatizaciones y notificaciones y no se confirme el interruptor Sandbox. El inventario Wix del 2026-12-22 mostró siete automatizaciones preinstaladas ACTIVE; no se modificaron. Si se autoriza después, B4 solo pasa con registros QA-, idempotencia, read-back CMS, conciliación de Wix App LIVE, Ticket Z y `cleanup.closed=true`; no se invoca PSP externo ni se notifican clientes.
+4. B4 requiere B3 PASS y autorización explícita en `workflow_dispatch`. El runner exige `confirm_live_cms_synthetic_writes=true` (autorización por ejecución para escribir datos sintéticos en CMS LIVE) y `confirm_wix_app_live_writes=true`: las escrituras sobre Wix App collections siguen en LIVE y pueden afectar al sitio publicado. No lo marques sin aceptar expresamente ese efecto.
+5. B4 permanece BLOCKED mientras no exista evidencia de contención de automatizaciones y notificaciones y autorización específica para la operación TPV sintética. El inventario Wix del 2026-12-22 mostró siete automatizaciones preinstaladas ACTIVE; no se modificaron. Si se autoriza después, B4 solo pasa con registros QA-, idempotencia, read-back CMS, conciliación de Wix App LIVE, Ticket Z y `cleanup.closed=true`; no se invoca PSP externo ni se notifican clientes.
 6. Si un artefacto falla, no repitas a ciegas: revisa `failedPhase`, operaciones, read-back y cleanup. Resuelve la sesión QA antes de otra ejecución.
 
 ### Diagnóstico de navegación Preview
