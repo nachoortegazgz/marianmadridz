@@ -4,7 +4,7 @@
 
 
 **Base:** `main` · commit `aa2842e49f9f82e080cf96ade9882ec7fd483463`  
-**Verificación del árbol:** 2026-12-13.  
+**Verificación del árbol:** 2026-12-13. **Snapshot histórico:** no representa el árbol completo al 2026-12-22. La documentación nueva Wix→SharePoint, el catálogo CMS y el registro de campos se añadieron en PR #1512; generar un inventario completo nuevo tras su merge.  
 **Método:** árbol Git recursivo de GitHub, respuesta `truncated=false`. SHA por fila = SHA del blob, no SHA del último commit que modificó el archivo.
 
 ## Resultado cuantitativo
