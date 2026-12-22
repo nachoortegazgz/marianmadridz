@@ -37,7 +37,7 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 
 - Solo webMethods `Permissions.Admin` con `requireMarianManager`.
 - Escritura a través de `adminDraftInsertItem`, que aplica el scope centralizado de mantenimiento CMS, read-back fuerte y auditoría.
-- Idempotencia por `_id` determinista derivado de `testRunId + scenarioId`.
+- Idempotencia por `_id` determinista derivado de `testRunId + scenarioId + status`; permite estados append-only (STARTED y resultado final) sin actualizar filas.
 - Sin update. La limpieza usa `adminDraftRemoveItem`, exige `testRunId` exacto, naturaleza sintética, marcador QA y versión `_updatedDate`; read-back final obligatorio.
 - No hay ejecución automática de limpieza.
 
