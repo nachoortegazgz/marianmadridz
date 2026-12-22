@@ -60,7 +60,12 @@ for (const file of markdownFiles) {
     if (isExternal(rawTarget)) continue;
     const decoded = decodeURIComponent(rawTarget.split("#")[0].split("?")[0]);
     if (!decoded) continue;
-    const target = path.resolve(path.dirname(file), decoded);
+    let target = path.resolve(path.dirname(file), decoded);
+    if (!existsSync(target)) {
+      const rootTarget = path.resolve(root, decoded);
+      const rootRelative = path.relative(root, rootTarget);
+      if (rootRelative !== ".." && !rootRelative.startsWith("../") && existsSync(rootTarget)) target = rootTarget;
+    }
     const relativeTarget = path.relative(root, target).replaceAll(path.sep, "/");
     if (relativeTarget === ".." || relativeTarget.startsWith("../")) {
       errors.push(relative + ": link escapes repository: " + rawTarget);
