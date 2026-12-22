@@ -1,0 +1,43 @@
+name: Wix platform guards
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/audit/**"
+      - "scripts/check-markdown-links.mjs"
+      - ".github/workflows/wix-platform-guards.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/audit/**"
+      - "scripts/check-markdown-links.mjs"
+      - ".github/workflows/wix-platform-guards.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wix-platform-guards-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  platform-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.22.1"
+      - name: Run Wix static platform guards
+        run: node --test tests/audit/wix-platform-guards.test.mjs
+      - name: Validate Markdown link checker syntax
+        run: node --check scripts/check-markdown-links.mjs
+      - name: Check all active Markdown links
+        run: node scripts/check-markdown-links.mjs
