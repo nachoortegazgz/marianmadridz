@@ -7,7 +7,8 @@
 - **main HEAD:** `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` (PR #1599: dry-run sin lock ni escrituras CMS).
 - **PR #1597 — F1-T5:** MERGED en `f1168c5d30e2d399ebec744bfd20137b3abc81ed`.
 - **PR #1599 — dry-run sin lock:** MERGED en `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca`; test `sharePointSync.test.mjs` exige `deps._rows.size === 0`. PR checks Backend offline `51104032752` y Wix platform guards `51104032635`: SUCCESS. Push checks Backend offline `51104371970` y Wix platform guards `51104372116`: SUCCESS.
-- **PR #1598 — consolidación documental:** OPEN, basada en el HEAD anterior; se reemplazará por una rama documental alineada al HEAD actual para evitar integrar una rama divergente.
+- **PR #1598:** CLOSED sin merge; supersedida por PR #1600.
+- **PR #1600 — consolidación documental:** OPEN, creada desde `main` HEAD `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca`; CI Documentation quality y Backend offline pendientes.
 - PR #1599 solo modifica el camino `dryRun`; no modifica AEAT, secretos, ACL, datos de negocio ni publica Wix. No se ha verificado despliegue Runtime.
 
 ## F1-T5 — estado real tras PR #1597
@@ -23,6 +24,7 @@
 
 ## Arquitectura y gates
 
+- **AEAT sigue bloqueado:** `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`; solo `TEST_EXTERNAL` figura permitido. `aeatSoap.js` no dispone de transporte mTLS y falla cerrado con `AEAT_SOAP_MTLS_TRANSPORT_UNAVAILABLE`. No hay remisión ni comunicación externa.
 - Wix Apps/CMS conserva la autoridad de cada hecho de negocio. SharePoint es custodia documental; Graph writer desde Wix. Power Automate solo alertas/conciliación auxiliar.
 - `RawSourceOutbox` y su circuito de captura/recovery/parity están retirados; no recrearlos. `rawSharePointRouting.js` permanece como resolver puro de rutas, sin I/O ni escritura.
 - No se modifican reservas, TPV, cierres Z, fiscalidad, secretos, permisos, ACL, automatizaciones ni jobs productivos.
