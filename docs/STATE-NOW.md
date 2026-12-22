@@ -1,20 +1,20 @@
 # STATE-NOW — estado consolidado
 
-**Última reconciliación:** 2026-12-22 21:40 UTC+1. **Fuentes:** GitHub main, checks del SHA, Wix Bookings/CMS REST y Microsoft 365. Esta sección es la fotografía vigente; el contenido histórico que sigue no acredita estado actual.
+**Última reconciliación:** 2026-12-22 21:45 UTC+1. **Fuentes:** GitHub main, checks del SHA, Wix Bookings/CMS REST y Microsoft 365. Esta sección es la fotografía vigente; el contenido histórico que sigue no acredita estado actual.
 
 ## GitHub y CI
 
 - **main HEAD:** `4bfc8de067abba4871cf8e2715b6af78f9b1aeb1`.
 - **PR #1606:** MERGED (squash) en `5c60b9fedf0140b82795a0d9dc4df3da3288c20d`; `platform-guards` SUCCESS. Backend offline post-merge run `51163093815` terminó SUCCESS antes de esta reconciliación.
 - **PR #1609:** abierta; timeout del frontend de calendario, no dependencia del writer QA.
-- **PR abiertas en el último sondeo:** #1609. La rama `feat/qa-e2e-live-annotations-20261222` contiene cambios QA aún no integrados.
+- **PR abiertas en el último sondeo:** #1609 y #1610. PR #1610 (`feat/qa-e2e-live-annotations-20261222`) propone el writer de anotaciones QA; head actual `b8216aaa530a1f59558c02f3ccb96a0310dda3b0`.
 - **CI del main HEAD `4bfc8de...`:** Backend offline run `51163350552` SUCCESS y Wix platform guards run `51163350748` SUCCESS.
 - **PR #1607:** cerrada sin merge; no considerar su cambio integrado.
 
 ## Runtime Bookings — reserva sintética autorizada
 
 - Contacto designado verificado por coincidencia exacta en Wix CRM; los datos personales no se replican en documentación.
-- Reserva Wix Bookings creada como `demo=true`, `CONFIRMED`, `NOT_PAID`, pago `OFFLINE`; 23/12/2026 09:00–09:20 Europe/Madrid, servicio Barba Perfecta: Arreglo y Perfilado.
+- Reserva Wix Bookings LIVE creada como `demo=true` (test booking; Wix indica que se maneja como cualquier otra reserva), `CONFIRMED`, `NOT_PAID`, pago `OFFLINE`; 23/12/2026 09:00–09:20 Europe/Madrid, servicio Barba Perfecta: Arreglo y Perfilado.
 - Wix aceptó la confirmación y devolvió revisión 3. Se solicitó notificación nativa por EMAIL; la API no acredita entrega efectiva. SMS/reminder desactivados y no hubo cobro.
 - La cancelación de limpieza fue rechazada por `BOOKING_POLICY_VIOLATION`; no se forzó `ignoreCancellationPolicy`. El hueco puede seguir ocupado y la reserva debe revisarse en Wix.
 - Read-back de `CitasF2` por bookingId y lectura de los últimos registros devolvieron cero elementos. `ControlOperativo` no mostró marcador `WEBHOOK_EVENT` asociado en el corte. Webhook/proyección nativa: NOT VERIFIED / FAIL.
@@ -26,7 +26,7 @@
 - Read-back confirmó 11 campos: `testRunId`, `qaMarker`, `scenarioId`, `status`, `recordNature`, `environment`, `commitSha`, `traceId`, `schemaVersion`, `createdAt`, `evidenceJson`.
 - Permisos de colección: read/insert/update/remove = `ADMIN`; permisos por elemento: itemRead/itemInsert/itemUpdate/itemRemove = `PRIVILEGED`.
 - El inventario Wix devolvió un plugin `EDITABLE_PAGE_LINK` generado por la plataforma. No se ha configurado consumidor ni automatización QA.
-- No se ha insertado aún ninguna anotación: el writer backend está en la rama QA, pendiente de CI/PR, despliegue Wix y read-back Runtime. No afirmar que la anotación está completada.
+- No se ha insertado aún ninguna anotación: el writer backend está en PR #1610, CI de su head actual en curso, despliegue Wix y read-back Runtime pendientes. No afirmar que la anotación está completada.
 - La colección no se añadió al allowlist de escrituras operativas; solo se habilitó para mantenimiento administrativo Draft mediante DAL.
 
 ## SharePoint / biblioteca canónica
