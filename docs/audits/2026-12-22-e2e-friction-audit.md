@@ -98,12 +98,12 @@ Los siguientes controles no son redundantes ni se pueden resolver solo editando 
 
 - .github/workflows/wix-preview-readonly-battery.yml — corrección de expansión Bash, retirada de variables de entorno muertas y descripción de CMS LIVE.
 - .github/workflows/wix-booking-preview-runtime.yml — renombrado del modo a `live-synthetic-write`, conserva confirmaciones por ejecución y no se despachó.
-- .github/workflows/wix-preview-sandbox-tpv.yml — sustituye la confirmación obsoleta de Sandbox por autorización explícita de escritura sintética CMS LIVE; demás gates intactos.
+- .github/workflows/wix-preview-sandbox-tpv.yml — sustituye la confirmación obsoleta de Sandbox por autorización explícita de escritura sintética CMS LIVE y elimina el login Wix CLI no utilizado; la sesión Playwright se autentica con storage state privado. Los demás gates permanecen intactos.
 - scripts/wix-booking-preview-readonly-e2e.mjs y scripts/wix-booking-preview-runtime-e2e.mjs — informes distinguen Test Site y CMS LIVE.
-- scripts/wix-published-site-tpv-e2e.mjs — clasificación CMS LIVE y confirmación de escritura sintética LIVE.
-- tests de contrato Runtime/TPV/Bookings y tests/unit/wix-preview-readonly-battery-url.test.mjs — regresiones de clasificación y guards.
+- scripts/wix-published-site-tpv-e2e.mjs — clasificación CMS LIVE, gate de escritura compartido con el estado `safeQaAnnotation` y eliminación de ramas ternarias idénticas.
+- tests de contrato Runtime/TPV/Bookings y tests/unit/wix-preview-readonly-battery-url.test.mjs — regresiones de clasificación y guards; se comprueba que el workflow TPV no depende de `CLI_API_KEY` ni de `@wix/cli`.
 - docs/QA-TESTING-POLICY.md, docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md, docs/E2E-RESERVAS-MATRIZ.md y docs/INDEX.md — documentación operativa alineada.
-- tests/unit/wix-preview-readonly-battery-url.test.mjs — regresión del guard.
+- tests/unit/wix-preview-readonly-battery-url.test.mjs y tests/unit/wix-booking-preview-route-discovery.test.mjs — regresiones del guard y detección de autenticación Wix.
 - tests/runtime/RUNTIME-TEST-PLAN.md — reconciliación de triggers, entornos LIVE, secuencia eficiente y límites de anotación.
 
 No se modificó lógica de negocio ni permisos, secretos, datos Wix/SharePoint, automatizaciones, jobs productivos, pagos, notificaciones ni AEAT. Se ajustaron únicamente guards, etiquetas y documentación de workflows de QA; ninguno se despachó ni se relajaron las confirmaciones de escritura.
@@ -111,7 +111,9 @@ No se modificó lógica de negocio ni permisos, secretos, datos Wix/SharePoint, 
 ## Estado de verificación
 
 - Baseline y contratos inspeccionados: PASS estático.
-- Corrección de YAML y test: implementados en rama; CI pendiente sobre SHA final.
+- Backend offline CI: PASS, 183 suites / 1.484 tests, 0 fallos (run 51119666092; SHA previo a la última simplificación del reporte y retirada de CLI).
+- Documentation quality y Wix platform guards: PASS en SHA 35bec79dc96f00a62d523ca4a50514c2a5b46802.
+- CI del SHA final de esta consolidación: pendiente de reejecución.
 - Runtime UI / Wix Preview: NOT RUN.
 - Escrituras CMS/Bookings/TPV: NOT RUN.
 - Release: NO-GO sin cambios.
