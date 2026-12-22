@@ -96,9 +96,9 @@ Retirados de main: `RAW_SOURCE_CAPTURE_MODE`, `EXTERNAL_INTEGRATION_READ_ONLY`, 
 Esta base de conocimiento es una referencia técnica consolidada; no sustituye contratos de código, normativa oficial ni aceptación empírica.
 
 
-## 8. Corte conectado — 2026-12-18 (main 0f7472d845a9b7b7519a522d86971a82631c0c9f)
+## 8. Snapshot histórico — corte conectado 2026-12-18 (main 0f7472d845a9b7b7519a522d86971a82631c0c9f; superseded)
 
-Esta sección supersede cualquier identificador/estado anterior de las listas y PA-01..PA-05 que discrepe con el read-back actual. La rama documental se basa en este SHA y modifica solo Markdown.
+**Solo evidencia histórica del 18-12-2026.** La afirmación de 0 flows y el resto de datos de este apartado no describen el estado actual. La reconciliación del 22-12-2026, al final de este documento, prevalece para la lectura disponible y deja expresamente sin verificar el estado live actual.
 
 - Power Automate admin inventory en `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`: **0 flows**. PA-01..PA-05 no están creados; no hay estado OFF ni connection references que verificar. El supuesto Unique Name `{PEGAR_UNIQUE_NAME_DE_LA_SOLUCION}` es un placeholder; falta el identificador real de la solución no administrada.
 - Conexión SharePoint `shared-sharepointonl-98611efe-c305-41ab-87dd-8cc2d9f2dae1`: Connected, cuenta `admin@marianmadrid.es`.
@@ -111,9 +111,9 @@ Esta sección supersede cualquier identificador/estado anterior de las listas y 
 **Release: NO-GO.** No source code, PR #1475, Wix publication, fiscal writers, or production settings are changed by this documentation update.
 
 
-## 9. Power Automate live creation — 2026-12-18
+## 9. Snapshot histórico de creación Power Automate — 2026-12-18 (superseded for current status)
 
-Solution `MM_RawSource_Integration` (unmanaged), ID `303a157e-b9f6-f111-a2d0-7ced8d413d0f`, environment `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`.
+**Evidencia histórica únicamente; no usar para inferir estado actual del tenant.** Solution `MM_RawSource_Integration` (unmanaged), ID `303a157e-b9f6-f111-a2d0-7ced8d413d0f`, environment `Default-f1524d4e-8509-4e25-b280-dc69d338c1f5`.
 
 Three solution flows exist and were read back as Stopped:
 - PA-03 `28f4d409-9c3b-4db6-1ab0-b3db774c2c03`: manual document metadata check; returns HASH_NOT_VERIFIABLE; size/extension policy and runtime tests pending.
@@ -126,6 +126,8 @@ PA-01 remains uncreated pending observation of the actual SharePoint trigger pay
 
 
 ## Reconciliación conectada — 2026-12-22
+
+**Precedencia:** este apartado prevalece sobre las secciones 8 y 9, que son snapshots fechados del 18-12-2026. FlowStudio no permitió una lectura actual por agotamiento de cuota; los datos de IDs/estado del 18-12 son el último read-back histórico disponible, no una confirmación del tenant al 22-12.
 
 Esta sección supersede cualquier estado/identificador anterior que discrepe. La evidencia distingue inventario documental, lectura efectiva y elementos no verificables:
 
