@@ -147,8 +147,19 @@ function safeRoute(value) {
 async function inspectPreviewAuthentication(page, requestedUrl, responseStatus, { recordDiagnostics = false } = {}) {
     const finalUrl = page.url() || requestedUrl;
     const pageTitle = await page.title().catch(() => "");
-    const bodyText = await page.locator("body").innerText({ timeout: 2000 }).catch(() => "");
-    const authContext = { url: finalUrl, title: pageTitle, text: bodyText, status: responseStatus };
+    const frames = page.frames();
+    const frameUrls = frames.map((frame) => frame.url());
+    const frameTexts = await Promise.all(frames.map((frame) =>
+        frame.locator("body").innerText({ timeout: 1500 }).catch(() => "")
+    ));
+    const bodyText = frameTexts.join(" ").slice(0, 12000);
+    const authContext = {
+        url: finalUrl,
+        frameUrls,
+        title: pageTitle,
+        text: bodyText,
+        status: responseStatus,
+    };
     const authRequired = isPreviewAuthenticationRequired(authContext);
 
     if (recordDiagnostics) {
