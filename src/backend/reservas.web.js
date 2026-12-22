@@ -811,8 +811,10 @@ export const getServiceBySlugOrId = webMethod(
         const traceId = makeTraceId("wm-svc");
         try {
             const visitor = await _getVisitorIdentity();
-            const rateKey = _buildRateLimitKey("reservas", visitor.memberId, "");
-            await _rateLimitOrThrow("reservas", rateKey);
+            if (visitor.memberId) {
+                const rateKey = _buildRateLimitKey("reservas", visitor.memberId, "");
+                await _rateLimitOrThrow("reservas", rateKey);
+            }
             const result = await _getServiceBySlugOrIdInternal(slugOrId, traceId);
             if (result?.status === "SUCCESS" && result?.data?.clientHidden === true) {
                 return {
@@ -835,8 +837,10 @@ export const resolveServiceId = webMethod(
         const traceId = makeTraceId("wm-svc-resolve");
         try {
             const visitor = await _getVisitorIdentity();
-            const rateKey = _buildRateLimitKey("reservas", visitor.memberId, "");
-            await _rateLimitOrThrow("reservas", rateKey);
+            if (visitor.memberId) {
+                const rateKey = _buildRateLimitKey("reservas", visitor.memberId, "");
+                await _rateLimitOrThrow("reservas", rateKey);
+            }
             const resolved = await _resolveServiceIdInternal(serviceIdReq);
             if (!resolved) {
                 return {
