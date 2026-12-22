@@ -18,8 +18,8 @@
 
 ### Read-back adicional de anotaciones QA LIVE — 2026-12-22
 
-- Lectura Wix consistente: colección `QAE2ESimulaciones`, displayName `QA E2E — Anotaciones sintéticas`, tipo `NATIVE`, 8 elementos persistidos.
-- Los ocho elementos comparten `testRunId=TPV-1797976047595` y declaran pagos/notificaciones simulados y AEAT aislado. No se leyeron datos personales ni se modificaron elementos.
+- Lectura Wix consistente: colección `QAE2ESimulaciones`, displayName `QA E2E — Anotaciones sintéticas`, tipo `NATIVE`, 8 elementos persistidos con `createdAt=2026-12-22T21:47:27.595Z`.
+- Los ocho comparten `testRunId=TPV-1797976047595`; escenarios: `venta-efectivo`, `venta-tarjeta`, `venta-bizum`, `pago-dividido`, `devolucion`, `ticket-x`, `cierre-z`, `idempotencia-error`. Los metadatos declaran `paymentsSimulated=true`, `notificationsSimulated=true` y `aeatIsolated=true`. No se leyeron datos personales ni se modificaron elementos.
 - Metadatos no conformes con `qaE2eAnnotations.web.js`: marcador descriptivo, `status=passed`, `recordNature=qa-evidence`, `environment=synthetic`, `commitSha=main` y claves `evidenceJson` fuera de allowlist. No son resultados canónicos ni prueban operaciones TPV Runtime.
 - `createQaE2eAnnotation` rechazaría esa forma; `readQaE2eAnnotations`/`cleanupQaE2eAnnotations` requieren UUID y cleanup valida además naturaleza y marcador. No ejecutar borrado ni migración improvisada. Writer canónico integrado en #1614, pero su invocación Runtime sigue NOT VERIFIED.
 - No se ejecutó venta, cobro, devolución, Ticket X, cierre Z ni anotación nueva en esta intervención.
