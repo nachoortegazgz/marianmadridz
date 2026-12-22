@@ -41,10 +41,14 @@ Conector Microsoft SharePoint, identidad delegada `marian@marianmadrid.onmicroso
 - Lectura de `.../01_Fuentes_Atomicas_Raw`: dos hijos:
   - `01_Reservas` (item ID `015MPBPONBNVI3VRH36RGKQEXMRYFUQ7IN`, childCount=1).
   - `02_Pedidos` (item ID `015MPBPOMYESJYULEPYZAZ5DTXJPLG36GQ`, childCount=1).
+- Lectura de `.../01_Reservas`: un hijo `2026` (item ID `015MPBPOOVM55SUFPM2RD25KFOAWJNC35R`, childCount=1); dentro, un hijo `12` (item ID `015MPBPOLEUA66VYNGONFJOL3QF6GFFKAW`, childCount=0).
+- Lectura de `.../02_Pedidos`: un hijo `2026` (item ID `015MPBPOL5EQV5XYJGGJAYOLIPE53GVSNQ`, childCount=1); dentro, un hijo `12` (item ID `015MPBPOIYXAA2LTFR5VEZKFFFF4Z3KI6D`, childCount=0).
+
+Las dos rutas terminales inspeccionadas (`01_Reservas/2026/12` y `02_Pedidos/2026/12`) están vacías según Graph (`childCount=0`). No se ha recorrido el resto del árbol ni se ha probado que no haya otros elementos fuera de las ramas listadas.
 
 Una llamada inicial a `list_drive_item_children` falló con HTTP 400 `ObjectHandle is Invalid`; la ruta de lectura soportada `list_folder_items` funcionó. No se usó el resultado fallido como evidencia de ausencia de contenido.
 
-**Cobertura:** inventario parcial, no recursivo. No se han leído los contenidos de archivos ni se ha recorrido el resto de los subárboles. Los `childCount` confirman descendientes adicionales aún no inspeccionados.
+**Cobertura:** inventario parcial por rutas, no inventario recursivo completo. No se han leído contenidos de archivos. Los `childCount` observados en algunos niveles justifican continuar la exploración.
 
 ## 3. Cambios y efectos
 
@@ -57,7 +61,7 @@ Una llamada inicial a `list_drive_item_children` falló con HTTP 400 `ObjectHand
 
 ## 4. Próximas acciones autorizadas sin efectos destructivos
 
-1. Continuar el inventario recursivo de `_QA_SINTETICO` mediante `list_folder_items`, registrando ruta, ID, tipo, childCount y metadatos de revisión; no descargar contenidos personales ni secretos.
+1. Continuar el inventario de las rutas aún no inspeccionadas bajo `_QA_SINTETICO` mediante `list_folder_items`, registrando ruta, ID, tipo, childCount y metadatos de revisión; no descargar contenidos personales ni secretos.
 2. Clasificar los elementos en: evidencia que debe preservarse, artefactos sintéticos verificables y contenido desconocido. No inferir que algo es sintético solo por su ubicación o fecha.
 3. Cruzar referencias del árbol con scripts/contratos del repositorio antes de proponer retirada.
 4. Mantener cualquier borrado, cambio ACL, carga de prueba o activación de writer fuera de esta fase hasta que exista inventario completo, plan reversible y autorización explícita.
