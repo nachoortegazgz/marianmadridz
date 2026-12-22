@@ -26,7 +26,7 @@
 ## Corte verificado
 
 - Repositorio: `nachoortegazgz/marianmadridz`
-- `main` observado: `966f2e3264bf17bc304be336e47ef350da63dac5`
+- `main` observado: `2252799a715efb2d401a95cf817e9e3a98a7bbda`
 - No quedan abiertas las PRs de esta secuencia; otras PRs fuera de alcance se consultan directamente en GitHub.
 - Esta consolidación registra estados GitHub/Actions observados; no equivale a certificación de Runtime Wix, SharePoint, Microsoft Graph ni AEAT.
 
@@ -149,4 +149,4 @@ La secuencia efectiva fue #1522 → #1526 → #1523 → #1525. #1525 conserva el
 - #1534: pre-cutover gate (3 tests PASS), diseño CMS Test/Live y diseño Graph integrados. #1532: guardas de consentimiento/consistencia. #1548: estado documental Wix-first. #1552: inventario Pages/Stores.
 - widgetBridge.js conserva /politica-privacidad-texto; no se cambió una ruta que ya estaba cubierta por contrato.
 - RAW compartido restante: productores bookingSaga.js, rawBookingLifecycle.js, rawSourceEcomProducers.js, horario.web.js; dispatcher/envelope, writer/outbox, recovery, crons.js job 17, jobs.config, http-functions.js, internalConfig.js y dataAccessPolicy.js siguen vivos por esos consumidores. No existe aún retirada global segura.
-- main verificado al crear este addendum: `966f2e3264bf17bc304be336e47ef350da63dac5`. RELEASE NO-GO; Runtime Wix/M365/AEAT no ejecutado.
+- main verificado al crear este addendum: `2252799a715efb2d401a95cf817e9e3a98a7bbda`. RELEASE NO-GO; Runtime Wix/M365/AEAT no ejecutado.
