@@ -101,7 +101,7 @@ test("Wix login redirects and access-denied pages fail fast with PREVIEW_AUTH_RE
     }), false);
 });
 
-test("read-only battery jobs are independent and sandbox-write booking workflow is dispatch-only", async () => {
+test("read-only battery jobs are independent and LIVE synthetic-write booking workflow is dispatch-only", async () => {
     const { readFile } = await import("node:fs/promises");
     const battery = await readFile(new URL("../../.github/workflows/wix-preview-readonly-battery.yml", import.meta.url), "utf8");
     const writeWorkflow = await readFile(new URL("../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url), "utf8");
