@@ -106,9 +106,9 @@ export function validateClockingRecord(input) {
   if (!input.start || input.start.date !== workDate) fail("CLOCKING_WORK_DATE_MISMATCH");
   const startMs = toInstant(input.start);
   const endMs = toInstant(input.end);
-  if (endMs <= startMs || endMs - startMs > DAY_MS) fail("CLOCKING_INTERVAL_INVALID");
   const endDay = parseDate(input.end.date);
   if (endDay < parseDate(workDate) || endDay - parseDate(workDate) > DAY_MS) fail("CLOCKING_END_DATE_INVALID");
+  if (endMs <= startMs || endMs - startMs > DAY_MS) fail("CLOCKING_INTERVAL_INVALID");
 
   const breaksInput = input.breaks === undefined ? [] : input.breaks;
   if (!Array.isArray(breaksInput)) fail("CLOCKING_BREAKS_INVALID");
@@ -148,7 +148,7 @@ export function validateClockingRecord(input) {
 }
 
 function isIsoDateTime(value) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false;
   try { parseDate(value.slice(0, 10)); } catch { return false; }
   return !Number.isNaN(Date.parse(value));
 }
