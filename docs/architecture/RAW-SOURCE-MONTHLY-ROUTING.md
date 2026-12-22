@@ -1,3 +1,5 @@
+> **ARCHIVO HISTÓRICO — NO IMPLEMENTAR.** La arquitectura RAW mensual/ocho raíces corresponde al transporte anterior. El contrato Wix→SharePoint 2026-12-22 define el árbol de biblioteca y el writer objetivo; este archivo solo se conserva para comprender rutas y código heredados hasta su retirada.
+
 # Enrutamiento raw mensual por calendario fuente
 
 Estado: resolvedor lógico puro actualizado al mapa de ocho raíces; no es writer, no crea carpetas y no acredita despliegue Runtime.
