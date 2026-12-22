@@ -7,8 +7,8 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("TPV sale persists its native transaction and ledger without legacy RAW dispatch", async () => {
   const source = await read("../tpv/tpvVentas.web.js");
-  assert.match(source, /insertItem\\(\\s*BUSINESS_COLLECTIONS\\.TRANSACCIONES_TPV/);
-  assert.match(source, /insertTpvEvent\\(/);
+  assert.match(source, /insertItem\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV/);
+  assert.match(source, /insertTpvEvent\(/);
   assert.doesNotMatch(source, /dispatchRawSourceBestEffort|buildRawSourceEventKey|rawTpvTimestamp/);
   assert.match(source, /return success;/);
 });
