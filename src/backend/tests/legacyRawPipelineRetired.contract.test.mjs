@@ -18,7 +18,7 @@ const files = await Promise.all([
   read("exports/exportService.web.js"),
   read("../pages/ZONA MARIAN.gn7mx.js"),
   read("exports/sharePointGraph.js"),
-  read("../../#htmlAdmin.txt"),
+  read("../../%23htmlAdmin.txt"),
 ]);
 
 test("LEGACY-RAW-01 RawSourceOutbox and its producer/recovery graph are absent", () => {
