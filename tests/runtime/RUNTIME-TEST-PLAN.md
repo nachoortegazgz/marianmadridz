@@ -72,7 +72,7 @@ Archivo: .github/workflows/wix-preview-sandbox-tpv.yml.
 - Solo workflow_dispatch; el modo predeterminado es read-only.
 - Utiliza la URL de Wix Editor external_preview, no ?rc=test-site. No confundir Editor Preview con Test Site.
 - El preflight autenticado requiere WIX_TPV_STORAGE_STATE_JSON; QA-001 añade sesión Member no-Staff separada para probar rechazo de autorización.
-- El modo e2e crea reservas sintéticas en Wix Bookings LIVE, no en un Sandbox. Conserva confirmaciones por ejecución, identidad QA, notificaciones contenidas y guardas externas. No se ejecuta por la autorización de anotaciones CMS: crear reservas es una operación de negocio separada.
+- El modo e2e del workflow TPV escribe operaciones TPV sintéticas en CMS LIVE (sesión/caja, movimientos y cierre); no crea reservas Bookings. Conserva confirmaciones por ejecución, identidad QA, guardas de notificaciones/automatizaciones y efectos externos. No se ejecuta por la autorización de anotaciones CMS: son operaciones de negocio separadas.
 
 ### Reservas con escrituras sintéticas — workflow bloqueado por autorización
 
