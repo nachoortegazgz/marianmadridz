@@ -1073,7 +1073,8 @@ export const CMS_DRAFT_OWN_COLLECTIONS = Object.freeze([
   "RegistroIntegracion",
   "RegistrosHorariosStaff",
   "ServiciosCatalogo",
-  "TransaccionesTPV"
+  "TransaccionesTPV",
+  "QAE2ESimulaciones"
 ]);
 
 

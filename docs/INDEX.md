@@ -14,6 +14,7 @@
 
 - [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) — contrato rector: SSOT, fuentes consultivas, algoritmo de desarrollo/depuración/refactorización, honestidad, anti-entropía y entrega.
 - [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) — reglas de plataforma contrastadas con documentación oficial Wix.
+- [QA-E2E-CMS-COLLECTION-CONTRACT](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md) — colección LIVE para anotaciones E2E sintéticas, permisos y limpieza selectiva.
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia mínima de lectura.
 
 ## Contratos activos
@@ -72,6 +73,7 @@
 - Preview Sandbox reservas simples/duales: consultar [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md) y los workflows manuales read-only; no ejecutar reservas ni pagos en esta capa.
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Auditorías y evidencias fechadas](audits/) — cada archivo acredita solo su fecha, SHA y alcance.
+- [Auditoría Runtime E2E LIVE (2026-12-22)](audits/2026-12-22-runtime-e2e-live-annotations.md) — reserva demo, proyección CitasF2, colección QA y límites observados.
 
 ## Gobierno y evidencias documentales
 
