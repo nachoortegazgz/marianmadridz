@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
-import { collectBookingPreviewLinks, openCatalogNavigation } from "./wix-booking-preview-route-discovery.mjs";
+import { assertPreviewAuthenticationAvailable, isPreviewAuthenticationRequired, collectBookingPreviewLinks, openCatalogNavigation } from "./wix-booking-preview-route-discovery.mjs";
 
 const reportPath = process.env.WIX_BOOKING_READONLY_REPORT || "marian-runtime-booking-readonly-report.json";
 const previewRootUrl = String(process.env.WIX_BOOKING_PREVIEW_ROOT_URL || "").trim();
@@ -144,6 +144,32 @@ function safeRoute(value) {
     }
 }
 
+async function inspectPreviewAuthentication(page, requestedUrl, responseStatus, { recordDiagnostics = false } = {}) {
+    const finalUrl = page.url() || requestedUrl;
+    const pageTitle = await page.title().catch(() => "");
+    const bodyText = await page.locator("body").innerText({ timeout: 2000 }).catch(() => "");
+    const authContext = { url: finalUrl, title: pageTitle, text: bodyText, status: responseStatus };
+    const authRequired = isPreviewAuthenticationRequired(authContext);
+
+    if (recordDiagnostics) {
+        let parsedFinalUrl;
+        try { parsedFinalUrl = new URL(finalUrl); } catch { parsedFinalUrl = new URL(requestedUrl); }
+        report.discoveryDiagnostics.push({
+            requestedRoute: safeRoute(requestedUrl),
+            finalHost: parsedFinalUrl.hostname,
+            finalRoute: safeRoute(parsedFinalUrl.toString()),
+            pageTitle: String(pageTitle).replace(/[^\x20-\x7E]/g, " ").slice(0, 120),
+            loginPromptDetected: authRequired,
+            authRequiredDetected: authRequired,
+            frameCount: page.frames().length,
+        });
+        await persistReport();
+    }
+
+    assertPreviewAuthenticationAvailable(authContext);
+    return { finalPageUrl: new URL(finalUrl), pageTitle, bodyText };
+}
+
 function internalPreviewUrl(href, currentUrl) {
     try {
         const url = new URL(href, currentUrl);
@@ -231,30 +257,25 @@ async function discoverRoutes(browser) {
             if (!currentUrl || visited.has(currentUrl)) continue;
             visited.add(currentUrl);
 
+            let response;
             try {
-                const response = await page.goto(currentUrl, {
+                response = await page.goto(currentUrl, {
                     waitUntil: "domcontentloaded",
                     timeout: 20000,
                 });
-                if (!response || response.status() >= 400) continue;
             } catch {
+                await inspectPreviewAuthentication(page, currentUrl, null, { recordDiagnostics: true });
                 continue;
             }
 
-            const finalPageUrl = new URL(page.url());
-            const pageTitle = await page.title().catch(() => "");
-            const bodyText = await page.locator("body").innerText({ timeout: 2000 }).catch(() => "");
-            report.discoveryDiagnostics.push({
-                requestedRoute: safeRoute(currentUrl),
-                finalHost: finalPageUrl.hostname,
-                finalRoute: safeRoute(finalPageUrl.toString()),
-                pageTitle: String(pageTitle).replace(/[^\x20-\x7E]/g, " ").slice(0, 120),
-                loginPromptDetected: /(?:sign in|log in|iniciar sesión|acceder|inicia sesión)/i.test(
-                    String(pageTitle) + " " + String(bodyText).slice(0, 12000)
-                ),
-                frameCount: page.frames().length,
-            });
-            await persistReport();
+            const pageInspection = await inspectPreviewAuthentication(
+                page,
+                currentUrl,
+                response?.status(),
+                { recordDiagnostics: true }
+            );
+            if (!response || response.status() >= 400) continue;
+            const finalPageUrl = pageInspection.finalPageUrl;
 
             if (finalPageUrl.protocol !== "https:" ||
                 finalPageUrl.hostname !== "www.marianmadrid.es" ||
@@ -370,6 +391,7 @@ async function runCase(browser, testCase) {
             waitUntil: "domcontentloaded",
             timeout: 60000,
         });
+        await inspectPreviewAuthentication(page, testCase.url, response?.status());
         assert.ok(response && response.status() < 400,
             testCase.name.toUpperCase() + "_PREVIEW_PAGE_HTTP_ERROR");
 
