@@ -23,7 +23,12 @@ on:
         type: string
         default: "0.00"
       confirm_qa_test_site:
-        description: "Confirm this is the designated QA Editor Preview; this does not isolate Wix App collections from LIVE."\n        required: false\n        type: boolean\n        default: false\n      confirm_wix_app_live_writes:\n        description: "Explicitly acknowledge that E2E writes to Wix App collections remain LIVE and may affect the published site."\n        required: false\n        type: boolean\n        default: false
+        description: "Confirm this is the designated QA Editor Preview; this does not isolate Wix App collections from LIVE."
+        required: false
+        type: boolean
+        default: false
+      confirm_wix_app_live_writes:
+        description: "Explicitly acknowledge that E2E writes to Wix App collections remain LIVE and may affect the published site."
         required: false
         type: boolean
         default: false
@@ -236,7 +241,9 @@ jobs:
           console.log("- External payments invoked: " + report.externalPaymentsInvoked);
           console.log("- Ticket Z invoked: " + report.ticketZInvoked);
           console.log("- Failure cleanup: attempted=" + (report.cleanup?.attempted === true) + "; closed=" + (report.cleanup?.closed === true) + "; reason=" + (report.cleanup?.reason || "NOT_REQUIRED_OR_NOT_REACHED"));
-          console.log("- Data plane: " + report.dataEnvironment);\n          console.log("- Wix App data plane: " + report.wixAppDataEnvironment);\n          console.log("- Wix App writes may affect published site: " + report.wixAppWritesMayAffectPublishedSite);
+          console.log("- Data plane: " + report.dataEnvironment);
+          console.log("- Wix App data plane: " + report.wixAppDataEnvironment);
+          console.log("- Wix App writes may affect published site: " + report.wixAppWritesMayAffectPublishedSite);
           console.log("- QA site / reserved window: " + report.qaSiteConfirmed + " / " + report.qaWindowReserved);
           console.log("- External effects / automations / customer notifications guarded: " + report.externalEffectsGuarded + " / " + report.automationsGuarded + " / " + report.noCustomerNotificationsConfirmed);
           console.log("- Fictitious transactions confirmed: " + report.fictitiousTransactionsConfirmed);
