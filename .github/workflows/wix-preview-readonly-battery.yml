@@ -1,4 +1,4 @@
-name: Wix Preview — sequential read-only release battery
+name: Wix Preview — parallel read-only release battery
 run-name: "Wix Preview read-only battery — ${{ github.event_name }} — ${{ github.ref_name }}"
 
 on:
@@ -22,11 +22,6 @@ on:
         description: "Optional exact dual-booking service URL"
         required: false
         type: string
-      run_bookings_after_tpv_failure:
-        description: "Run anonymous read-only Bookings checks even if TPV fails"
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -144,8 +139,6 @@ jobs:
 
   bookings-availability-readonly:
     name: "2/2 — Bookings availability read-only"
-    needs: tpv-authenticated-readonly
-    if: ${{ always() && (needs.tpv-authenticated-readonly.result == 'success' || inputs.run_bookings_after_tpv_failure) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
