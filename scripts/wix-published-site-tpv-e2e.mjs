@@ -154,6 +154,7 @@ const report = {
     readOnly: !writeMode,
     qaSiteConfirmed,
     liveCmsSyntheticWritesConfirmed,
+    nativeCmsDataPlaneRuntimeVerified: false,
     wixAppLiveWritesAcknowledged,
     wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE",
     wixAppCollectionsSandboxed: false,
