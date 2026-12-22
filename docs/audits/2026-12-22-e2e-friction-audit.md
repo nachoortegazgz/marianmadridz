@@ -97,10 +97,16 @@ Los siguientes controles no son redundantes ni se pueden resolver solo editando 
 ## Archivos cambiados en esta intervención
 
 - .github/workflows/wix-preview-readonly-battery.yml — corrección de expansión Bash, retirada de variables de entorno muertas y descripción de CMS LIVE.
+- .github/workflows/wix-booking-preview-runtime.yml — renombrado del modo a `live-synthetic-write`, conserva confirmaciones por ejecución y no se despachó.
+- .github/workflows/wix-preview-sandbox-tpv.yml — sustituye la confirmación obsoleta de Sandbox por autorización explícita de escritura sintética CMS LIVE; demás gates intactos.
+- scripts/wix-booking-preview-readonly-e2e.mjs y scripts/wix-booking-preview-runtime-e2e.mjs — informes distinguen Test Site y CMS LIVE.
+- scripts/wix-published-site-tpv-e2e.mjs — clasificación CMS LIVE y confirmación de escritura sintética LIVE.
+- tests de contrato Runtime/TPV/Bookings y tests/unit/wix-preview-readonly-battery-url.test.mjs — regresiones de clasificación y guards.
+- docs/QA-TESTING-POLICY.md, docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md, docs/E2E-RESERVAS-MATRIZ.md y docs/INDEX.md — documentación operativa alineada.
 - tests/unit/wix-preview-readonly-battery-url.test.mjs — regresión del guard.
 - tests/runtime/RUNTIME-TEST-PLAN.md — reconciliación de triggers, entornos LIVE, secuencia eficiente y límites de anotación.
 
-No se modificaron código de negocio, permisos, secretos, datos Wix/SharePoint, automatizaciones, jobs productivos, pagos, notificaciones, AEAT ni workflows de escritura.
+No se modificó lógica de negocio ni permisos, secretos, datos Wix/SharePoint, automatizaciones, jobs productivos, pagos, notificaciones ni AEAT. Se ajustaron únicamente guards, etiquetas y documentación de workflows de QA; ninguno se despachó ni se relajaron las confirmaciones de escritura.
 
 ## Estado de verificación
 
