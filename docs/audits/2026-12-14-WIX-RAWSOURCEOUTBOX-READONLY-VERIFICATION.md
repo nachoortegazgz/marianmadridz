@@ -1,3 +1,5 @@
+> **SNAPSHOT HISTÓRICO — 2026-12-14.** Esta lectura de RawSourceOutbox no representa el esquema actual ni autoriza su uso. La decisión arquitectónica 2026-12-22 elimina el segundo ledger RAW/outbox del diseño objetivo; conservar esta evidencia para la retirada segura del legacy.
+
 # Verificación Wix RawSourceOutbox de solo lectura
 
 Fecha: 2026-12-14  
