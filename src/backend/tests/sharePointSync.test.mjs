@@ -155,36 +155,14 @@ test("F1-T5 dryRun fails closed when the canonical monthly folder is absent", as
     assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
 });
 
-test("F1-T5 installed @wix/ecom declarations expose the SDK methods and CursorSearch contract when present", () => {
+test("F1-T5 installed @wix/ecom package exposes the documented order SDK methods", async () => {
     const packageRoot = path.resolve(process.cwd(), "node_modules/@wix/ecom");
-    const pkg = JSON.parse(fs.readFileSync(path.join(packageRoot, "package.json"), "utf8"));
+    const packageJsonPath = path.join(packageRoot, "package.json");
+    assert.equal(fs.existsSync(packageJsonPath), true, "@wix/ecom must be installed");
+    const pkg = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
     assert.equal(pkg.version, "1.0.2539");
-    const declarationRoots = [
-        path.resolve(process.cwd(), "node_modules/@wix/auto_sdk_ecom_orders"),
-        path.resolve(process.cwd(), "node_modules/@wix/auto_sdk_ecom_order-transactions"),
-    ];
-    const readDeclarations = (root) => {
-        if (!fs.existsSync(root)) return "";
-        const files = [];
-        const walk = (directory) => {
-            for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-                if (entry.name === "node_modules") continue;
-                const fullPath = path.join(directory, entry.name);
-                if (entry.isDirectory()) walk(fullPath);
-                else if (/\.d\.(?:ts|mts|cts)$/.test(entry.name)) files.push(fullPath);
-            }
-        };
-        walk(root);
-        return files.map((file) => fs.readFileSync(file, "utf8")).join("\n");
-    };
-    const [ordersTypes, transactionTypes] = declarationRoots.map(readDeclarations);
-    if (!ordersTypes || !transactionTypes) {
-        console.log("@wix/ecom SDK declaration subpackages unavailable; official Wix SDK contract remains the source of truth.");
-        return;
-    }
-    assert.match(ordersTypes, /searchOrders/);
-    assert.match(ordersTypes, /CursorSearch/);
-    assert.match(transactionTypes, /listTransactionsForSingleOrder/);
-    assert.match(transactionTypes, /orderId:\s*string/);
-    console.log("@wix/ecom@1.0.2539 installed declarations confirm searchOrders(CursorSearch) and listTransactionsForSingleOrder(orderId: string).");
+
+    const sdk = await import("@wix/ecom");
+    assert.equal(typeof sdk.orders?.searchOrders, "function");
+    assert.equal(typeof sdk.orderTransactions?.listTransactionsForSingleOrder, "function");
 });
