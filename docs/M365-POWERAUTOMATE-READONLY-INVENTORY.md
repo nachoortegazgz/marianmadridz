@@ -1,3 +1,5 @@
+> **INVENTARIO HISTÓRICO / NO IMPLEMENTAR.** Este documento describe un inventario PA-01…PA-05 asociado al diseño RAW/outbox anterior. La arquitectura vigente define PA-01…PA-04 solo para observación, alertas y conciliación; no existe PA-02 de consulta de RawSourceOutbox. No crear `MM_RAW_RECONCILE_API_TOKEN` ni endpoint GET-only para ese fin. Consultar el contrato Wix→SharePoint 2026-12-22.
+
 # Power Automate — inventario administrativo de solo lectura
 
 ## Objetivo
