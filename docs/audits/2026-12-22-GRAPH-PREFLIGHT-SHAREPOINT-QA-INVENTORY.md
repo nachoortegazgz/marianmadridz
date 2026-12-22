@@ -27,54 +27,68 @@ El operador ejecutó `backend/exports/sharePointPreflight.web.js / runSharePoint
 
 **Dictamen:** PASS para autenticación App-Only, claims mínimos `Sites.Selected` y lectura Graph de raíz + descubrimiento de drive en esa ejecución. No demuestra carga de ficheros, escritura, read-back, hash, permisos delegados de usuarios ni E2E de negocio.
 
-## 2. SharePoint — inventario conectado de biblioteca canónica
+## 2. SharePoint — inventario recursivo conectado
 
-Conector Microsoft SharePoint, identidad delegada `marian@marianmadrid.onmicrosoft.com` (link Primary). Operaciones realizadas exclusivamente de lectura:
+Conector Microsoft SharePoint, identidad delegada `marian@marianmadrid.onmicrosoft.com` (link Primary). Operaciones de inventario exclusivamente de lectura:
 
 - `get_site`: `marianmadrid.sharepoint.com/sites/MarianMadrid` resolvió el sitio `marianmadrid`, site ID `a69260a4-d593-433a-9be6-ffe2c94f9647`, web ID `60aeb92e-2a1f-4f47-8e4c-b23f75881aae`.
 - `list_site_drives`: devolvió dos bibliotecas:
   - `MarianMadrid_RegistroFiscal`, drive ID `b!pGCSppPVOkOb5v_iyU-WRy65rmAfKkdPjkyyP3WIGq60D2KSizr9RK7JZhR_d__A`.
   - `Documents`, biblioteca distinta; no se modificó.
-- `list_folder_items` sobre la raíz de `MarianMadrid_RegistroFiscal`: devolvió un único elemento, carpeta `_QA_SINTETICO` (item ID `015MPBPOP7VASPPOGVGVCZOE7AE2BXWFXD`, childCount=1).
-- Lectura de `_QA_SINTETICO`: un hijo `08_Auditoria_y_Trazabilidad` (item ID `015MPBPOK6SLJOO4ZSA5CKY2XUAAVJOHF3`, childCount=1).
-- Lectura de `_QA_SINTETICO/08_Auditoria_y_Trazabilidad`: un hijo `01_Fuentes_Atomicas_Raw` (item ID `015MPBPOODN45DPKCI7VBZ4776EXWAQKDY`, childCount=2).
-- Lectura de `.../01_Fuentes_Atomicas_Raw`: dos hijos:
-  - `01_Reservas` (item ID `015MPBPONBNVI3VRH36RGKQEXMRYFUQ7IN`, childCount=1).
-  - `02_Pedidos` (item ID `015MPBPOMYESJYULEPYZAZ5DTXJPLG36GQ`, childCount=1).
-- Lectura de `.../01_Reservas`: un hijo `2026` (item ID `015MPBPOOVM55SUFPM2RD25KFOAWJNC35R`, childCount=1); dentro, un hijo `12` (item ID `015MPBPOLEUA66VYNGONFJOL3QF6GFFKAW`, childCount=0).
-- Lectura de `.../02_Pedidos`: un hijo `2026` (item ID `015MPBPOL5EQV5XYJGGJAYOLIPE53GVSNQ`, childCount=1); dentro, un hijo `12` (item ID `015MPBPOIYXAA2LTFR5VEZKFFFF4Z3KI6D`, childCount=0).
+- Inventario de `MarianMadrid_RegistroFiscal`: la raíz devolvió únicamente `_QA_SINTETICO` (item ID `015MPBPOP7VASPPOGVGVCZOE7AE2BXWFXD`).
+- Árbol enumerado completo mediante `list_folder_items` (todos los nodos devueltos; las hojas terminan con `childCount=0`):
 
-Las dos rutas terminales inspeccionadas (`01_Reservas/2026/12` y `02_Pedidos/2026/12`) están vacías según Graph (`childCount=0`). No se ha recorrido el resto del árbol ni se ha probado que no haya otros elementos fuera de las ramas listadas.
+```text
+MarianMadrid_RegistroFiscal/
+└── _QA_SINTETICO/ [015MPBPOP7VASPPOGVGVCZOE7AE2BXWFXD]
+    └── 08_Auditoria_y_Trazabilidad/ [015MPBPOK6SLJOO4ZSA5CKY2XUAAVJOHF3]
+        └── 01_Fuentes_Atomicas_Raw/ [015MPBPOODN45DPKCI7VBZ4776EXWAQKDY]
+            ├── 01_Reservas/ [015MPBPONBNVI3VRH36RGKQEXMRYFUQ7IN]
+            │   └── 2026/ [015MPBPOOVM55SUFPM2RD25KFOAWJNC35R]
+            │       └── 12/ [015MPBPOLEUA66VYNGONFJOL3QF6GFFKAW] [empty]
+            └── 02_Pedidos/ [015MPBPOMYESJYULEPYZAZ5DTXJPLG36GQ]
+                └── 2026/ [015MPBPOL5EQV5XYJGGJAYOLIPE53GVSNQ]
+                    └── 12/ [015MPBPOIYXAA2LTFR5VEZKFFFF4Z3KI6D] [empty]
+```
 
-Una llamada inicial a `list_drive_item_children` falló con HTTP 400 `ObjectHandle is Invalid`; la ruta de lectura soportada `list_folder_items` funcionó. No se usó el resultado fallido como evidencia de ausencia de contenido.
+**Resultado del inventario:** 9 carpetas, 0 archivos devueltos, 2 hojas vacías. Todos los listados devolvieron `next_link=null`. No se descargó ni abrió contenido de archivos. Los nombres `01_Reservas` y `02_Pedidos` son categorías estructurales; no prueban por sí solos que el contenido sea sintético.
 
-**Cobertura:** inventario parcial por rutas, no inventario recursivo completo. No se han leído contenidos de archivos. Los `childCount` observados en algunos niveles justifican continuar la exploración.
+Una llamada inicial a `list_drive_item_children` falló con HTTP 400 `ObjectHandle is Invalid`; la ruta `list_folder_items` resolvió la enumeración.
 
-## 3. Cambios y efectos
+## 3. Intento de retirada y resultado
+
+El propietario había solicitado previamente retirar `_QA_SINTETICO` de la biblioteca original. Tras comprobar que el árbol enumerado solo contiene carpetas vacías, se intentó la eliminación mediante la acción SharePoint `delete_item` con:
+- Site: `/sites/MarianMadrid`
+- Item path: `MarianMadrid_RegistroFiscal/_QA_SINTETICO`
+- Identidad: `marian@`
+
+**Resultado:** HTTP 404 `itemNotFound`. No se eliminó ningún elemento. La acción disponible resuelve rutas contra el drive predeterminado del sitio y no acepta un drive ID explícito; no se intentó otra ruta por conjetura. Se requiere una acción de eliminación exacta que soporte el drive ID de la biblioteca canónica, o un procedimiento controlado desde SharePoint/Graph con el mismo ID verificado. No usar la acción personal OneDrive para este drive de biblioteca.
+
+## 4. Cambios y efectos
 
 - No se crearon, actualizaron ni eliminaron elementos SharePoint.
 - No se modificaron ACL, grupos, permisos, secretos, conexiones ni configuración de tenant.
 - No se activaron Power Automate, jobs, notificaciones, writers ni remisiones fiscales.
 - No se publicó Wix ni se cambió el estado Draft/Live.
 - No se ejecutaron cobros, capturas, operaciones CMS ni escrituras transaccionales.
-- La integración GitHub se usó para abrir esta rama y registrar esta evidencia; no se tocó `main`.
+- La integración GitHub se usó para registrar esta evidencia en rama/PR; no se tocó `main`.
 
-## 4. Próximas acciones autorizadas sin efectos destructivos
+## 5. Próximas acciones
 
-1. Continuar el inventario de las rutas aún no inspeccionadas bajo `_QA_SINTETICO` mediante `list_folder_items`, registrando ruta, ID, tipo, childCount y metadatos de revisión; no descargar contenidos personales ni secretos.
-2. Clasificar los elementos en: evidencia que debe preservarse, artefactos sintéticos verificables y contenido desconocido. No inferir que algo es sintético solo por su ubicación o fecha.
-3. Cruzar referencias del árbol con scripts/contratos del repositorio antes de proponer retirada.
-4. Mantener cualquier borrado, cambio ACL, carga de prueba o activación de writer fuera de esta fase hasta que exista inventario completo, plan reversible y autorización explícita.
-5. Tras inventario, añadir un nuevo addendum con resultados exactos y abrir PR; no editar `main` directamente.
+1. Resolver una vía de eliminación SharePoint que acepte el drive ID y el item ID exactos, y comprobar que el elemento sigue igual antes de usarla.
+2. Retirar únicamente `_QA_SINTETICO` si la solicitud previa del propietario sigue vigente; conservar `MarianMadrid_RegistroFiscal`, sus raíces canónicas y la biblioteca separada `Documents`.
+3. Releer la raíz y confirmar ausencia de `_QA_SINTETICO` después de la retirada.
+4. Cruzar referencias del árbol con scripts/contratos del repositorio y actualizar el estado operativo canónico en una PR documental independiente.
 
-## 5. Límites y estado de release
+## 6. Límites y estado
 
 - Graph App-Only read-only: **PASS** para la operación exacta documentada.
-- Inventario de `_QA_SINTETICO`: **IN PROGRESS**.
+- Inventario recursivo de `_QA_SINTETICO`: **COMPLETE** (9 carpetas, 0 archivos devueltos).
+- Eliminación de `_QA_SINTETICO`: **BLOCKED** por limitación de la acción disponible (404; sin cambios).
 - SharePoint write/read-back desde Wix Runtime: **NOT RUN**.
 - Wix Preview/Runtime sincronizado con `main`: **NOT VERIFIED**.
 - ACL efectiva y matriz de permisos: **NOT VERIFIED en esta ejecución**.
 - Power Automate live flows: **NOT READ**.
 - Release: **NO-GO**.
 
-**Nota de precedencia:** este documento registra observaciones conectadas fechadas y reemplaza cualquier afirmación histórica incompatible sobre la presencia/ausencia de `_QA_SINTETICO` en esta biblioteca y sobre el resultado del preflight del 12:11Z. No convierte los snapshots anteriores de `docs/STATE-NOW.md` en estado actual; el encabezado operativo canónico deberá reconciliarse en una PR documental posterior con el diff completo revisado.
+**Nota de precedencia:** este documento registra observaciones conectadas fechadas y reemplaza afirmaciones históricas incompatibles sobre la presencia/ausencia de `_QA_SINTETICO` en esta biblioteca y sobre el preflight del 12:11Z. Los snapshots previos de `docs/STATE-NOW.md` no deben tratarse como estado actual si discrepan de esta evidencia; su cabecera operativa requiere reconciliación con un diff completo revisado.
