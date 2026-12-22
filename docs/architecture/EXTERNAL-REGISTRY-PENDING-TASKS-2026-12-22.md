@@ -204,3 +204,11 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 | P0-03 · Trazado flujo completo Z | **PASS estático/offline** | Guard staff + identidad, lock de sesión, guards de reembolsos/ventas pendientes, seis medios, segundo conteo, Ticket Z idempotente, movimiento CIERRE, proyección CajaActual, auditoría y respuesta. Contratos en `tpv.z-close-session.regression.test.mjs`; review comment #6454757605. |
 
 **No integrado:** #1522 y #1523 permanecen Open/Draft. No se ha ejecutado Wix Runtime ni E2E; estos PASS no autorizan merge ni release. Siguiente tarea: P0-04, inspección de venta TPV/pagos/ledger y resolución del solapamiento #1522 ↔ #1525 antes de integrar.
+
+
+### P0-04 — avance de inspección de venta/pagos (2026-12-22)
+
+- **PARCIAL**: verificada la firma real de `dataAccess`: `getItem(collection,id,consistency)` y `insertItem/updateItem(collection,item)`. El cambio propuesto en #1525 usa `CONSISTENCY.STRONG` en la lectura idempotente y elimina argumentos de escritura ignorados.
+- Verificado estáticamente el flujo de parciales secuenciales: intent persistido → Wix Add Payments/read-back → ledger `PAGOS` → `ledgerMovementId` → conciliación y auditoría. El cambio en efectivo se separa del importe aplicado; el exceso no se añade al pago.
+- **Contrato corregido**: V1 rechaza varios medios en un único array (`TPV_PAYMENT_BATCH_UNSUPPORTED`). No se añadirá un test de batch efectivo+tarjeta. El escenario válido mixto es una secuencia de parciales de un medio cada uno.
+- Pendiente para cerrar P0-04: revisar en su flujo propio devolución/ledger de caja y resolver el solapamiento de `tpvVentas.web.js` entre #1522 y #1525 antes de integrar. Review comment #6454769844; Backend quality gates SUCCESS en HEAD `404f97b0f7cae82ed20be39956c0c21659d77ddb`.
