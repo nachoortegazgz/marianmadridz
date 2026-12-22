@@ -12,7 +12,7 @@ export async function navigateExternalPreviewToTpv({
         if (error?.code !== "WIX_PREVIEW_MENU_ITEM_NOT_FOUND" || error?.label !== "TPV") {
             throw error;
         }
-        onDirectLookupFailure(error);
+        await onDirectLookupFailure(error);
         await clickPreviewText(targetPage, /^Más(?:\\.\\.\\.|…)?$/i, "Más...");
         await clickPreviewText(targetPage, /^TPV$/i, "TPV");
     }
