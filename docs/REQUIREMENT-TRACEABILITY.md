@@ -2,7 +2,7 @@
 
 El objetivo ya no es completar ni conectar un flujo RAW/Outbox. El propietario confirma que se elimina RawSourceOutbox y todo su grafo de captura/recovery. La fuente son las colecciones Wix personalizadas originales; SharePoint conserva copias derivadas mediante mapping aprobado y sin mutar el origen.
 
-- Última lectura Wix: colección RawSourceOutbox todavía presente (NATIVE, rev. 19, 35 campos), recuento totalCount=0; borrado físico aún no confirmado.
+- Wix CMS: DELETE RawSourceOutbox HTTP 200; GET posterior HTTP 404 WDE0025. Recuento previo al borrado: totalCount=0; ausencia verificada.
 - Rama remove-rawsource-outbox-pipeline-20261222: elimina productores laterales, writer/dispatcher/outbox/recovery, endpoints, panel, cron, allowlist y validación de la colección; preserva persistencia de dominio y el C3 separado.
 - El nuevo contrato offline protege la ausencia de sidecars y la continuidad de los escritores nativos. CI pendiente.
 - Exportación general de colecciones fuente a SharePoint, mapping campo a campo, control de revisiones y read-back: todavía no implementados ni certificados.
@@ -26,7 +26,7 @@ El objetivo ya no es completar ni conectar un flujo RAW/Outbox. El propietario c
 | Seguridad transversal | [AI operating contract](AI-OPERATING-CONTRACT.md), [Wix contract](WIX-DEVELOPMENT-CONTRACT.md) | `security.js::getTpvIdentityContext`, `requireTpvStaffCollaboratorAccess`, `requireTpvMarianManager`; WebMethods `Permissions.Anyone` con guards | `tpv.web-modules.contract.test.mjs`, `staff.identity.contract.test.mjs`, `members.sdk.contract.test.mjs`, `tpv.write-rate-limit.contract.test.mjs` | Código y CI offline PASS; pruebas autenticadas de USER/MEMBER y denegación Runtime NOT RUN | **NOT ACCEPTED Runtime** |
 | Reservas | [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md), [Wix contract](WIX-DEVELOPMENT-CONTRACT.md) | `reservas.web.js`, `booking/bookingSaga.js`, `events.js`, proyección `CitasF2` | `reservas.web.test.mjs`, `booking.availability.saga.test.mjs`, `qa.simple-booking.writer.offline.test.mjs`, `qa.dual-booking.writer.offline.test.mjs`, `booking.core.concurrency.test.mjs`, `events.native-booking-sync.test.mjs` | CI offline PASS; Booking V2 Runtime, saga completa y read-back de ambas fases NOT RUN | **NOT ACCEPTED Runtime** |
 | TPV / caja | [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [README TPV](../src/backend/tpv/README.md) | `tpvVentas.web.js`, `tpvCaja.web.js`, `tpvRepository.js`, `tpvCierres.web.js` | `tpv.session-open.readback.contract.test.mjs`, `tpv.physical-ledger.contract.test.mjs`, `tpv.caja-reconciliation.repository.test.mjs`, `tpv.caja-reconciliation.core.test.mjs`, suites Layer 1/2 | CI offline PASS; Preview Sandbox, concurrencia real y read-back Wix Runtime NOT RUN | **NOT ACCEPTED Runtime** |
-| M365 / SharePoint | [Arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) | Colecciones Wix fuente; exportador Wix/Graph objetivo; RegistroIntegracion solo manifiestos C3/técnicos | legacyRawPipelineRetired.contract.test.mjs, sharePointGraph.contract.test.mjs, suites Layer 2 | Rama de retirada en CI; CMS RawSourceOutbox todavía existe con 0 filas; exportador general/read-back no ejecutados | **RETIRADA RAW EN CURSO; EXPORTACIÓN GENERAL PENDIENTE** |
+| M365 / SharePoint | [Arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) | Colecciones Wix fuente; exportador Wix/Graph objetivo; RegistroIntegracion solo manifiestos C3/técnicos | legacyRawPipelineRetired.contract.test.mjs, sharePointGraph.contract.test.mjs, suites Layer 2 | CMS RawSourceOutbox eliminada y ausencia verificada; código en PR; exportador general/read-back no ejecutados | **CMS RETIRADO; CÓDIGO EN CI; EXPORTACIÓN GENERAL PENDIENTE** |
 
 **CI:** PR #1498 Documentation quality and Backend offline quality gates both SUCCESS on `242159430447cff4bb6d4c5c847b04bc7ef759d4`. This proves only the checks executed by those workflows. It does not prove Runtime, Wix Sandbox/Live isolation, tenant ACL, external delivery or legal acceptance.
 
@@ -162,9 +162,8 @@ La rama remove-rawsource-outbox-pipeline-20261222:
 
 ### 6.3 CMS y evidencia externa
 
-- Wix Draft Get Data Collection: HTTP 200, RawSourceOutbox todavía existente, tipo NATIVE, revisión 19, 35 campos.
-- Wix Count Data Items: HTTP 200, totalCount=0.
-- La colección no se debe marcar como eliminada hasta ejecutar DELETE y verificar que el GET devuelve ausencia. Esa operación está pendiente en este corte.
+- Wix Draft pre-borrado: Get Data Collection HTTP 200 (NATIVE, revisión 19, 35 campos); Count HTTP 200 (totalCount=0).
+- DELETE collection HTTP 200; GET posterior HTTP 404 WDE0025. CMS Outbox eliminada y ausencia verificada.
 - No se insertaron ni modificaron registros Wix/SharePoint; no se alteraron ACL, secretos ni jobs del tenant.
 
 ### 6.4 Estado de integración
@@ -173,7 +172,7 @@ La rama remove-rawsource-outbox-pipeline-20261222:
 |---|---|---|
 | Colecciones Wix fuente | Autoridad confirmada por arquitectura | Código de writers de dominio y contratos existentes |
 | Sidecars RAW/Outbox | Retirada en rama | Diff + contrato offline; CI pendiente |
-| RawSourceOutbox CMS | Existe, 0 registros; borrado pendiente | GET colección + Count API |
+| RawSourceOutbox CMS | Eliminada; ausencia verificada | DELETE 200 + GET 404 WDE0025; Count previo 0 |
 | Exportador general Wix→Graph | No implementado/certificado | Falta mapping, cursor/revisión, upload/read-back |
 | C3 Graph fiscal/documental | Separado y conservado | exportCore.js, integrationOutbox.js, sharePointGraph.js |
 | Power Automate | Alertas/conciliación únicamente | Diseño; tenant live no revalidado |
