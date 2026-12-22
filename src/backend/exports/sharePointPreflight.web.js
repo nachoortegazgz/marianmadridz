@@ -43,14 +43,35 @@ export const runSharePointAppOnlyPreflight = webMethod(
             // The preflight result already contains the sanitized secret-read failure.
         }
 
-        const diagnostic = { ...result, tenantId };
+        const oauthClaims = result?.data?.oauth?.claims || {};
+        const oauthRoles = Array.isArray(oauthClaims.roles) ? oauthClaims.roles : [];
+        const oauthAud = typeof oauthClaims.aud === "string" ? oauthClaims.aud : null;
+        const oauthAppId = typeof oauthClaims.appid === "string" ? oauthClaims.appid : null;
+        const oauthAzp = typeof oauthClaims.azp === "string" ? oauthClaims.azp : null;
+        const graphHttpStatus = Number.isFinite(result?.data?.graph?.root?.httpStatus)
+            ? result.data.graph.root.httpStatus
+            : null;
+        const diagnostic = {
+            ...result,
+            tenantId,
+            oauthRoles,
+            oauthAud,
+            oauthAppId,
+            oauthAzp,
+            graphHttpStatus,
+        };
         const logContext = {
             tenantId,
             status: result?.status || "UNKNOWN",
             errorCode: result?.error?.code || null,
             secrets: result?.data?.secrets || null,
             oauth: result?.data?.oauth || null,
+            oauthRoles,
+            oauthAud,
+            oauthAppId,
+            oauthAzp,
             graph: result?.data?.graph || null,
+            graphHttpStatus,
             checkedAt: result?.data?.checkedAt || null,
             writesPerformed: result?.data?.graph?.writesPerformed ?? 0,
         };

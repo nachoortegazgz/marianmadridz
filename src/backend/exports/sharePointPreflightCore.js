@@ -38,6 +38,9 @@ function decodeJwtClaims(token) {
         return {
             roles: Array.isArray(claims.roles) ? claims.roles.filter((value) => typeof value === "string") : [],
             scopes: typeof claims.scp === "string" ? claims.scp.split(/\s+/).filter(Boolean) : [],
+            aud: typeof claims.aud === "string" ? claims.aud : null,
+            appid: typeof claims.appid === "string" ? claims.appid : null,
+            azp: typeof claims.azp === "string" ? claims.azp : null,
         };
     } catch (_) {
         return null;
@@ -151,6 +154,9 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
         scopes,
         sitesSelectedPresent,
         delegatedScopePresent: scopes.length > 0,
+        aud: claims?.aud ?? null,
+        appid: claims?.appid ?? null,
+        azp: claims?.azp ?? null,
     };
     if (!claims) {
         return result("BLOCKED", {
