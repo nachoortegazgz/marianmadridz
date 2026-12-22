@@ -251,3 +251,45 @@ El diccionario extenso anterior y sus snapshots quedan en docs/archive como evid
 El código backend contiene hooks, contratos y writers para esas colecciones, pero su ausencia en el catálogo actual impide considerar operativa la persistencia fiscal. No crear colecciones ni modificar el CMS Live sin autorización expresa.
 
 El contrato completo de campos, tipos, índices, permisos y activación está en [AEAT-CMS-COLLECTIONS-PROVISIONING.md](integraciones/AEAT-CMS-COLLECTIONS-PROVISIONING.md). Es una especificación pendiente, no una migración aplicada.
+
+---
+
+## 8. Auditoría live read-only — 2026-12-22
+
+Fuente: Wix CMS API del sitio 188bed94-177c-4bc9-a9f0-35080d874f3e. Se consultó el catálogo y metadatos de colecciones; **no se leyeron registros ni valores personales y no se modificaron permisos**.
+
+### 8.1 Recuento y divergencia con el snapshot anterior
+
+La lectura live devolvió **45 colecciones: 16 NATIVE y 29 WIX_APP**. El inventario anterior de este documento indicaba 42 colecciones (13 NATIVE y 29 WIX_APP). Por tanto, el snapshot de 08-12-2026 está superado por tres colecciones NATIVE adicionales:
+
+- AeatFiscalLedger — revisión 2.
+- AeatFiscalOutbox — revisión 2.
+- RawSourceOutbox — revisión 19.
+
+El inventario NATIVE live es:
+
+AeatFiscalLedger, AeatFiscalOutbox, CajaActual, CitasF2, ComplementosCatalogo, ConfigRegistroJornada, ControlOperativo, HistoricoCierresZ, LibroAsientosContablesDetalle, MapaStaff, MovimientosCaja, RawSourceOutbox, RegistroIntegracion, RegistrosHorariosStaff, ServiciosCatalogo, TransaccionesTPV.
+
+Las 16 colecciones NATIVE devolvieron permisos insert=ADMIN, update=ADMIN, remove=ADMIN, read=ADMIN.
+
+### 8.2 Esquema de las tres colecciones NATIVE añadidas
+
+- AeatFiscalLedger — ledger fiscal append-only. Campos principales: environment, recordType, sequenceNumber, transactionId, numSerie, ledgerRecordId, previousRecordHash, recordHash, snapshotHash, payloadHash, snapshot, aeatHashFields, payloadXml, generatedAt, createdAt, traceId.
+- AeatFiscalOutbox — entrega y conciliación. Campos principales: environment, transactionId, numSerie, ledgerRecordId, payloadHash, deliveryStatus, deliveryAttempts, retryCount, consultationStatus, createdAt, nextAttemptAt, lastAttemptAt, lastErrorCode, traceId y metadatos/resúmenes de respuesta AEAT y ConsultaLR.
+- RawSourceOutbox — eventos originales y transporte. Campos principales: recordType, transportItemId, attempt, contentChecksum, occurredAt, eventId, createdAt, environment, status, serialized, fileName, relativePath, sourceDomain, eventKey, eventType, sourceModule, sourceCollection, sourceItemId, traceId, correlationId, idempotencyKey, schemaVersion, payload, payloadHash, deliveryStatus, deliveryAttempts, nextAttemptAt, deliveredAt, lastDeliveryError, testRunId.
+
+Las tres colecciones devolvieron los cuatro permisos en ADMIN.
+
+### 8.3 Hallazgo de privacidad en colecciones Wix Members
+
+Las colecciones Wix App son colecciones de sistema y sus permisos no se pueden cambiar desde CMS. La lectura de metadatos encontró:
+
+- Members/FullData: read=ANYONE y dataPermissions.itemRead=ANYONE. Incluye campos personalizados customfields_system_address, custom_correo-electronico, custom_cumpleanos, custom_alergias-med, custom_checkinid, además de loginEmail, phone, nombre y apellidos.
+- Members/PublicData: read=ANYONE y dataPermissions.itemRead=ANYONE. Incluye custom_correo-electronico y customfields_system_firstname, además de perfil público.
+- Members/PrivateMembersData: read=SITE_MEMBER_AUTHOR; contiene login email, nombre, teléfonos y otros datos del miembro. Wix la marca como colección heredada/deprecada.
+
+**Acción de privacidad requerida:** no guardar correo, domicilio, fecha de nacimiento, alergias/medicación ni identificadores de check-in en los campos de perfil público de Members. Retirar esos campos personalizados de los perfiles públicos mediante revisión humana y conservar los datos estrictamente necesarios en colecciones NATIVE propias con permisos ADMIN. No intentar cambiar los permisos fijos de las colecciones Wix App. Antes de retirar campos, comprobar dependencias de formularios, perfil y código; esta auditoría no ha leído registros ni ha realizado cambios.
+
+### 8.4 Límites de esta evidencia
+
+Esta lectura acredita metadatos y permisos configurados de colecciones en el momento de la consulta. No acredita valores de privacyStatus por miembro, ausencia de datos ya almacenados, acceso efectivo de visitantes, permisos de aplicación Graph ni comportamiento Runtime. El root ESQUEMA_CMS.md sigue siendo histórico/supersedido; este documento conserva el snapshot anterior y añade la lectura live posterior.
