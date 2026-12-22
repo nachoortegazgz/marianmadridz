@@ -30,7 +30,7 @@ La lectura conectada actual devolvió 44 colecciones; no existe `QAE2ESimulacion
 - Wix documenta el flujo Local Editor para sitios Wix Editor/Classic: clonar el repo, Node.js `24.22.1+`, instalar `@wix/cli`, autenticar con una API key con permiso **Wix CLI - Git Integration** y ejecutar `wix dev`. En cloud IDE se usa `wix dev --tunnel`.
 - El botón Preview del Local Editor ejecuta el código local. Los archivos de código se editan desde el IDE; no desde el Local Editor.
 - No modificar campos de colecciones durante QA: Wix documenta que esos cambios pueden reflejarse en LIVE inmediatamente, antes de publicar.
-- `wix preview` crea una vista compartible, no un Test Site, y usa HTTP Functions LIVE. No sustituye a Editor Preview/Sandbox.
+- `wix preview` crea una vista compartible, no un Test Site, y usa HTTP Functions LIVE. No sustituye a Wix Editor Preview ni acredita el CMS LIVE.
 - `wix publish` publica en producción. No usarlo para pruebas.
 
 [No comprobado] No hay read-back del SHA Velo cargado en Wix ni ejecución de `wix dev` en esta intervención. No se ha leído ni modificado `WIX_CLI_API_KEY` ni `WIX_TPV_STORAGE_STATE_JSON`.
@@ -154,4 +154,4 @@ Suite: `src/backend/tests/frontend.editor-preflight.contract.test.mjs`, registra
 2. Confirmar el SHA exacto sincronizado en Wix Editor mediante read-back humano; GitHub `main` no acredita sincronización Velo.
 3. Ejecutar el runner existente solo en `read-only`, con `WIX_TPV_TARGET=preview`, URL Preview exacta y storage state QA privado disponible. No mostrar ni copiar secretos.
 4. Mantener `wix-published-site-runtime.yml` exclusivamente read-only; E3.0 no cambia sus permisos, comandos ni modo.
-5. Cualquier prueba que cree pedidos, reservas, movimientos, devoluciones o ficheros SharePoint queda fuera de esta PR y requiere autorización, sandbox y guardas externas verificadas por separado.
+5. Cualquier prueba que cree pedidos, reservas, movimientos, devoluciones o ficheros SharePoint queda fuera de esta PR y requiere autorización específica para esa operación LIVE y guardas externas verificadas por separado.
