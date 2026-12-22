@@ -8,7 +8,7 @@ on:
         description: "TPV URL copied from Wix Editor Preview; must target the Preview Sandbox"
         required: true
         type: string
-        default: "https://www.marianmadrid.es/tpv?rc=test-site"
+        default: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
       booking_preview_root_url:
         description: "Root URL copied from Wix Editor Preview; must include rc=test-site"
         required: true
@@ -78,7 +78,11 @@ jobs:
           set -euo pipefail
           node --check scripts/published-site-url-guard.mjs
           node --check scripts/wix-published-site-tpv-e2e.mjs
+          node --check scripts/wix-preview-tpv-navigation.mjs
+          node --check scripts/wix-booking-preview-route-discovery.mjs
+          node --check scripts/wix-booking-preview-readonly-e2e.mjs
           node --test src/backend/tests/wix.published-site.tpv-runner.contract.test.mjs
+          node --test tests/unit/wix-preview-tpv-navigation.test.mjs tests/unit/wix-preview-readonly-battery-url.test.mjs tests/unit/wix-booking-preview-route-discovery.test.mjs
 
       - name: Validate and materialize private Preview storage state
         env:
@@ -89,8 +93,8 @@ jobs:
           set -euo pipefail
           test "$WIX_TPV_E2E_MODE" = "read-only"
           case "$WIX_PREVIEW_URL" in
-            https://www.marianmadrid.es/tpv\?rc=test-site|https://www.marianmadrid.es/tpv\?*) ;;
-            *) echo "PREVIEW_RUNTIME_BLOCKED: unexpected TPV Preview target." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
+            https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/*) ;;
+            *) echo "PREVIEW_RUNTIME_BLOCKED: TPV must use the canonical Wix Editor external_preview host and document route." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
           esac
           if [ -z "\${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then
             echo "PREVIEW_RUNTIME_BLOCKED: configure repository Environment secret WIX_TPV_STORAGE_STATE_JSON." | tee -a "$GITHUB_STEP_SUMMARY"

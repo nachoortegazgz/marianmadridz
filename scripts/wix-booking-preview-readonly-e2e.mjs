@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
+import { collectBookingPreviewLinks, openCatalogNavigation } from "./wix-booking-preview-route-discovery.mjs";
 
 const reportPath = process.env.WIX_BOOKING_READONLY_REPORT || "marian-runtime-booking-readonly-report.json";
 const previewRootUrl = String(process.env.WIX_BOOKING_PREVIEW_ROOT_URL || "").trim();
@@ -63,6 +64,22 @@ const report = {
     executionMode: "read-only",
     authenticationMode: storageState ? "authenticated-qa-member" : "anonymous",
     runId,
+    discoveryDiagnostics: [],
+    storageStateDiagnostics: storageState ? {
+        cookieCount: storageState.cookies.length,
+        cookieDomainCounts: Object.fromEntries(
+            [...new Set(storageState.cookies.map((cookie) => String(cookie.domain || "").replace(/^\./, "")))]
+                .filter(Boolean)
+                .sort()
+                .map((domain) => [domain, storageState.cookies.filter((cookie) =>
+                    String(cookie.domain || "").replace(/^\./, "") === domain).length])
+        ),
+        expiredCookieCount: storageState.cookies.filter((cookie) =>
+            Number(cookie.expires) > 0 && Number(cookie.expires) <= Date.now() / 1000).length,
+        originHosts: storageState.origins.map((entry) => {
+            try { return new URL(entry.origin).hostname; } catch { return "INVALID_ORIGIN"; }
+        }).sort(),
+    } : null,
     discovery: {
         result: "NOT_STARTED",
         visitedPages: 0,
@@ -220,13 +237,28 @@ async function discoverRoutes(browser) {
                     timeout: 20000,
                 });
                 if (!response || response.status() >= 400) continue;
-                const finalUrl = new URL(page.url());
-                if (finalUrl.protocol !== "https:" ||
-                    finalUrl.hostname !== "www.marianmadrid.es" ||
-                    finalUrl.searchParams.get("rc") !== "test-site") continue;
             } catch {
                 continue;
             }
+
+            const finalPageUrl = new URL(page.url());
+            const pageTitle = await page.title().catch(() => "");
+            const bodyText = await page.locator("body").innerText({ timeout: 2000 }).catch(() => "");
+            report.discoveryDiagnostics.push({
+                requestedRoute: safeRoute(currentUrl),
+                finalHost: finalPageUrl.hostname,
+                finalRoute: safeRoute(finalPageUrl.toString()),
+                pageTitle: String(pageTitle).replace(/[^\x20-\x7E]/g, " ").slice(0, 120),
+                loginPromptDetected: /(?:sign in|log in|iniciar sesión|acceder|inicia sesión)/i.test(
+                    String(pageTitle) + " " + String(bodyText).slice(0, 12000)
+                ),
+                frameCount: page.frames().length,
+            });
+            await persistReport();
+
+            if (finalPageUrl.protocol !== "https:" ||
+                finalPageUrl.hostname !== "www.marianmadrid.es" ||
+                finalPageUrl.searchParams.get("rc") !== "test-site") continue;
 
             const frame = await findBookingFrame(page);
             if (frame) {
@@ -238,14 +270,26 @@ async function discoverRoutes(browser) {
                 await persistReport();
             }
 
-            const links = await page.locator("a[href]").evaluateAll((anchors) =>
-                anchors.map((anchor) => anchor.href).filter(Boolean)
-            ).catch(() => []);
-            for (const href of links) {
-                const candidate = internalPreviewUrl(href, page.url());
-                if (candidate && !visited.has(candidate) && !queue.includes(candidate)) {
-                    queue.push(candidate);
+            const enqueueLinks = async () => {
+                const links = await collectBookingPreviewLinks(page);
+                for (const href of links) {
+                    const candidate = internalPreviewUrl(href, page.url());
+                    if (candidate && !visited.has(candidate) && !queue.includes(candidate)) {
+                        queue.push(candidate);
+                    }
                 }
+            };
+
+            await enqueueLinks();
+
+            const catalogOpened = await openCatalogNavigation(page).catch(() => false);
+            if (catalogOpened) {
+                await page.waitForTimeout(500);
+                const catalogRoute = internalPreviewUrl(page.url(), currentUrl);
+                if (catalogRoute && !visited.has(catalogRoute) && !queue.includes(catalogRoute)) {
+                    queue.push(catalogRoute);
+                }
+                await enqueueLinks();
             }
         }
 
