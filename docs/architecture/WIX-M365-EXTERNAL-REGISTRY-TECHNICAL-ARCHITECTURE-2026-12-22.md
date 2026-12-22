@@ -72,6 +72,29 @@ En la baseline siguen presentes:
 
 La guía oficial de Wix indica que para extender sitios Wix se debe priorizar JavaScript SDK y Velo; las REST APIs no son el camino general de extensión de un sitio y la migración de Velo al SDK es gradual. Usar Velo donde la capacidad aún no esté cubierta por SDK. [Wix — About Extending Wix Sites](https://dev.wix.com/docs/api-reference/articles/platform-overview/about-wix-site-development) · [Develop with the SDK](https://dev.wix.com/docs/api-reference/articles/sdk-setup-and-usage/develop-with-the-sdk).
 
+#### 2.1.1 Backend Events: entrega y restricciones de identidad
+
+La documentación oficial Wix vigente establece:
+- La entrega de backend events es asíncrona y **at least once**.
+- Puede haber duplicados y eventos fuera de orden; el handler debe ser idempotente y deduplicar por event ID.
+- El payload entregado refleja el estado de la entidad en el momento del evento, incluso si se redelivera.
+- El handler se ejecuta sin identidad del caller; no existe un usuario/member autenticado implícito. Las llamadas Wix API que requieren permisos deben usar elevación concreta.
+- Los backend events de sitios que se extienden con Velo se disparan solo en sitios publicados; **no funcionan en Preview**.
+
+Fuentes: [Wix Backend Events — Event delivery](https://dev.wix.com/docs/overview/backend-services/events) · [Velo — About Backend Events](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/events/about-backend-events).
+
+**Impacto en este proyecto:** el sitio está Draft. No es posible certificar en Preview el disparo real de `events.js`. Las pruebas offline verifican lógica/idempotencia; Preview puede verificar WebMethods y lectura controlada, pero no la entrega real de backend events. El E2E de eventos exige una revisión publicada y test controlado con autorización explícita, aislamiento de efectos y rollback; no publicar para probar sin autorización. El evento no sustituye al registro de negocio ya persistido.
+
+
+#### 2.1.2 Restricciones de paquetes npm en Velo que condicionan el writer
+
+- Velo admite paquetes npm públicos instalados en Wix Editor, pero la compatibilidad debe verificarse por paquete y dependencias. Wix documenta como no compatibles paquetes privados, paquetes que requieren hardware específico o presentan riesgo de seguridad; también limita módulos nativos y paquetes con ES modules y exige compatibilidad con la versión Node.js de Runtime.
+- Por tanto, `ExcelJS`, `xlsx` u otra librería OOXML no se considera aprobada por el mero hecho de instalarse en `package.json`. El spike debe verificar import, generación XLSX, tamaño/memoria, lectura de vuelta, licencia, SCA, dependencias transitivas y ejecución en Wix Runtime del Editor clásico.
+- Wix Velo soporta JavaScript hasta ECMAScript 2020 según su guía vigente. No asumir Node APIs, streams, filesystem, native addons o APIs del runtime Node completo.
+
+Fuentes: [Velo — About npm Packages](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/packages/about-npm-packages) · [Velo — JavaScript Support](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/java-script-velo/java-script-support) · [Wix SDK webMethod](https://dev.wix.com/docs/sdk/core-modules/web-methods/web-method).
+
+
 ### 2.2 Frontend
 
 | Elemento | Responsabilidad |
@@ -85,7 +108,8 @@ La guía oficial de Wix indica que para extender sitios Wix se debe priorizar Ja
 
 El frontend no es autoridad de identidad, permisos, precios, impuestos, disponibilidad, cobros ni estado persistido. Cada HTML Component se valida por separado: `origin`, `source`, nonce, versión, correlación, replay, tamaño de payload, timeout y DOM/XSS.
 
-### 2.3 Microsoft 365
+
+## 2.3 Microsoft 365
 
 | Capa | Tecnología | Responsabilidad |
 |---|---|---|
@@ -141,7 +165,7 @@ Para que un evento no se pierda entre una transacción Wix y la exportación ext
 1. La operación de negocio escribe primero en su sistema/colección autoritativa y obtiene ID/revisión/resultado.
 2. Tras confirmar persistencia, el productor registra en `RegistroIntegracion` un manifiesto de evento con `eventId`, `eventType`, `sourceModule`, `sourceCollection`, `sourceItemId`, `occurredAt`, `traceId`, `correlationId`, `idempotencyKey`, `schemaVersion`, `payloadHash`, `deliveryStatus` y `payload` minimizado.
 3. El manifiesto no duplica el ledger ni se usa como dato económico; permite localizar la fuente, versionar el contrato y conciliar la entrega.
-4. Para eventos nativos Wix Apps, los handlers `events.js` deben capturar cada transición con su event ID/sequence y referencia nativa. Si el evento puede contener un estado efímero no recuperable, se conserva un snapshot mínimo, allowlisted y versionado en `payload`, sin PII innecesaria.
+4. Para eventos nativos Wix Apps, los handlers `events.js` deben capturar cada transición con su event ID/sequence y referencia nativa. Wix documenta entrega asíncrona at-least-once, duplicados y desorden; los handlers deben deduplicar y no asumir orden. El payload refleja el estado en el instante del evento. El handler no tiene identidad del caller y usa elevación concreta solo para APIs que la requieren. Si el evento puede contener un estado efímero no recuperable, se conserva un snapshot mínimo, allowlisted y versionado en `payload`, sin PII innecesaria.
 5. El exportador carga el registro fuente autoritativo por ID/revisión; si la revisión ya cambió y el evento representa un estado anterior, usa el snapshot versionado capturado por el handler, no el estado actual como sustituto silencioso.
 6. La exportación puede fallar sin afectar a la venta/reserva; el manifiesto queda recuperable. La recuperación incremental y el barrido de reconciliación comparan fuentes Wix con manifiestos exportados para detectar faltantes.
 7. La transición de estado de entrega se actualiza con control de concurrencia/idempotencia; el payload fuente y el documento ya entregado no se sobrescriben. Cada intento/error se registra como metadato técnico correlacionado.
@@ -448,7 +472,10 @@ El diseño técnico puede considerarse implementado cuando:
 - Wix: [Bookings V2 Create Booking](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/create-booking)
 - Wix: [Wix Data Collections](https://dev.wix.com/docs/api-reference/business-solutions/cms/collection-management/data-collections/introduction)
 - Wix: [Data Permissions](https://dev.wix.com/docs/api-reference/business-solutions/cms/collection-management/data-permissions/introduction)
-- Wix: [Backend Events](https://dev.wix.com/docs/overview/backend-services/events)
+- Wix: [Backend Events — at-least-once delivery, no caller identity, published-site only](https://dev.wix.com/docs/overview/backend-services/events)
+- Wix: [Velo About Backend Events — published site requirement](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/events/about-backend-events)
+- Wix: [Velo npm package compatibility](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/packages/about-npm-packages)
+- Wix: [Velo JavaScript support](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/java-script-velo/java-script-support)
 - Microsoft: [Graph upload small files](https://learn.microsoft.com/graph/api/driveitem-put-content?view=graph-rest-1.0)
 - Microsoft: [Excel createSession permissions](https://learn.microsoft.com/graph/api/workbook-createsession?view=graph-rest-1.0)
 - Microsoft: [Excel workbookApplication permissions](https://learn.microsoft.com/graph/api/workbookapplication-get?view=graph-rest-1.0)

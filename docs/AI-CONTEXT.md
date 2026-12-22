@@ -41,9 +41,16 @@ Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT
 - Importes en unidades menores enteras; idempotencia, correlación y locks recuperables.
 - Ledgers, auditoría y cierres finalizados append-only.
 - No asumir atomicidad multi-documento Wix Data.
-- M365/SharePoint no sustituye la autoridad transaccional Wix; entrega asíncrona con Outbox/read-back/conciliación.
+- M365/SharePoint no sustituye la autoridad transaccional Wix. El writer externo objetivo es backend Wix + Microsoft Graph; Power Automate queda como auxiliar de alertas/conciliación. El diseño no está implementado en Runtime. El legado RAW/Outbox sigue en el repo y no se retira hasta disponer de sustituto durable verificado.
 - Errores estructurados y recuperables; nunca éxito silencioso.
 - No activar efectos externos irreversibles sin gate/autorización.
+
+## Arquitectura externa vigente
+
+- Wix Apps/CMS son SSOT por dominio; backend Wix + Microsoft Graph v1.0 es el único writer externo previsto.
+- SharePoint MarianMadrid_RegistroFiscal custodia documentos/derivados; Excel no es ledger ni fuente de verdad.
+- Power Automate se limita a observar metadatos/manifests exportados, alertar internamente y conciliar; no lee Wix ni escribe archivos/libros.
+- No ejecutar diseños PA-01..PA-05 RAW archivados. Ver [arquitectura técnica](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y [backlog atómico](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md).
 
 ## Reglas de evidencia
 

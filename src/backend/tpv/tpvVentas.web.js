@@ -26,9 +26,6 @@ import {
     findTpvNativeOrderByExternalId,
     readTpvNativeOrder,
 } from "backend/tpv/tpvNativeCommerce";
-import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
-import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
-import { resolveTpvSaleOccurredAt } from "backend/tpv/rawTpvTimestamp";
 
 function _safeTpvErrorCode(error, fallbackCode) {
     return normalizeTpvError(error, fallbackCode).code;
@@ -38,7 +35,7 @@ async function readExisting(idempotencyKey) {
     return getItem(
         BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
         String(idempotencyKey || "").trim(),
-        { consistency: CONSISTENCY.STRONG }
+        CONSISTENCY.STRONG
     );
 }
 
@@ -404,7 +401,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
                     }
                     : payment
             ),
-        }, { consistency: CONSISTENCY.STRONG });
+        });
         originalPayment = current.paymentSelection.find((payment) => payment.paymentIntentId === paymentIntentId);
     }
     const paymentMethod = String(originalPayment.medioPago || "").trim().toUpperCase();
@@ -449,7 +446,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
                 ),
                 requiresReconciliation: true,
                 draftOrderReason: "OFFLINE_PAYMENT_WRITE_STARTED",
-            }, { consistency: CONSISTENCY.STRONG });
+            });
             originalPayment = current.paymentSelection.find((payment) => payment.paymentIntentId === paymentIntentId);
         }
 
@@ -485,7 +482,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
             orderPaymentStatus: payment.paymentStatus,
             requiresReconciliation: true,
             draftOrderReason: "TPV_PAYMENT_LEDGER_PENDING",
-        }, { consistency: CONSISTENCY.STRONG });
+        });
 
         const saleCompleted = payment.paymentStatus === "PAID" &&
             sumConfirmedTpvPayments(current.paymentSelection) + amountMinor === Number(current.totalVentaMinor);
@@ -537,7 +534,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
             requiresReconciliation: deferReconciliationClear,
             draftOrderReason: deferReconciliationClear ? "TPV_PAYMENT_AUDIT_PENDING" : null,
             ...(saleIsPaid && !current.confirmedAt ? { confirmedAt: new Date() } : {}),
-        }, { consistency: CONSISTENCY.STRONG });
+        });
         return { record: current, errorCode: null };
     } catch (error) {
         const code = _safeTpvErrorCode(error, "TPV_OFFLINE_PAYMENT_RECONCILIATION_REQUIRED");
@@ -546,7 +543,7 @@ async function persistSaleOfflinePayment(record, traceId, { deferReconciliationC
                 ...current,
                 requiresReconciliation: true,
                 draftOrderReason: code,
-            }, { consistency: CONSISTENCY.STRONG });
+            });
         } catch (updateError) {
             logger.error("TPV sale reconciliation marker update failed", {
                 traceId,
@@ -583,7 +580,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
                     orderId: recovered.orderId,
                     requiresReconciliation: (current.paymentSelection || []).length > 0,
                     draftOrderReason: (current.paymentSelection || []).length > 0 ? "OFFLINE_PAYMENT_PENDING" : null,
-                }, { consistency: CONSISTENCY.STRONG });
+                });
             }
         } catch (error) {
             const code = _safeTpvErrorCode(error, "TPV_ORDER_RECONCILIATION_REQUIRED");
@@ -592,7 +589,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
                     ...current,
                     requiresReconciliation: true,
                     draftOrderReason: code,
-                }, { consistency: CONSISTENCY.STRONG });
+                });
             } catch (updateError) {
                 logger.error("TPV order recovery marker update failed", {
                     traceId,
@@ -640,7 +637,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
                 ...current,
                 requiresReconciliation: true,
                 draftOrderReason: auditErrorCode,
-            }, { consistency: CONSISTENCY.STRONG });
+            });
         } catch (updateError) {
             logger.error("TPV sale audit marker update failed", {
                 traceId,
@@ -659,7 +656,7 @@ async function resumeExistingSale(record, { buyer, replayed, traceId }) {
                 ...current,
                 requiresReconciliation: false,
                 draftOrderReason: null,
-            }, { consistency: CONSISTENCY.STRONG });
+            });
         } catch (updateError) {
             logger.error("TPV sale reconciliation completion update failed", {
                 traceId,
@@ -923,7 +920,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                 });
                 const paymentSelection = validated.pagos.map((payment, index) => ({
                     ...payment,
-                    paymentIntentId: idempotencyKey,
+                    paymentIntentId: `${idempotencyKey}:${index}`,
                     createdDate: operationTimestamp.toISOString(),
                     amountMinor: toMinorUnits(payment.importeAplicado, "PAYMENT_APPLIED"),
                     confirmed: false,
@@ -962,8 +959,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                 try {
                     saved = await insertItem(
                         BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
-                        record,
-                        { consistency: CONSISTENCY.STRONG }
+                        record
                     );
                     if (saved?.item) saved = saved.item;
                 } catch (insertError) {
@@ -1008,8 +1004,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                             orderPaymentStatus: nativeOrder.paymentStatus,
                             requiresReconciliation: paymentSelection.length > 0,
                             draftOrderReason: paymentSelection.length > 0 ? "OFFLINE_PAYMENT_PENDING" : null,
-                        },
-                        { consistency: CONSISTENCY.STRONG }
+                        }
                     );
                 } catch (error) {
                     orderErrorCode = _safeTpvErrorCode(error, "TPV_ORDER_CREATE_UNKNOWN");
@@ -1020,8 +1015,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                                 ...saved,
                                 requiresReconciliation: true,
                                 draftOrderReason: orderErrorCode,
-                            },
-                            { consistency: CONSISTENCY.STRONG }
+                            }
                         );
                     } catch (updateError) {
                         logger.error("TPV order recovery marker update failed", {
@@ -1071,8 +1065,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                                 ...saved,
                                 requiresReconciliation: true,
                                 draftOrderReason: auditErrorCode,
-                            },
-                            { consistency: CONSISTENCY.STRONG }
+                            }
                         );
                     } catch (updateError) {
                         logger.error("TPV sale audit recovery marker update failed", {
@@ -1090,54 +1083,6 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                         auditPersisted,
                         traceId,
                     });
-                    const paymentSummary = salePaymentSummary(saved);
-                    if (saved.status === "CONFIRMADA" && saved.requiresReconciliation !== true &&
-                        saved.orderId && success?.status === "SUCCESS" &&
-                        paymentSummary.paymentPersisted === true && paymentSummary.ledgerPersisted === true) {
-                        const txId = String(saved._id);
-                        const eventId = "evt_tpv_" + txId;
-                        const rawPayload = {
-                            transaccionId: txId,
-                            nativeOrderId: String(saved.orderId),
-                            cajaSessionId: String(saved.sessionId),
-                            lineCount: Array.isArray(saved.lineas) ? saved.lineas.length : 0,
-                            subtotalMinor: Number(saved.subtotalNetoMinor),
-                            taxMinor: Number(saved.impuestosTotalMinor),
-                            totalMinor: Number(saved.totalVentaMinor),
-                            paymentMethod: paymentSummary.medioPago || null,
-                            status: "PAGADA",
-                            traceId: String(traceId || ""),
-                        };
-                        const occurredAt = resolveTpvSaleOccurredAt(saved.createdAt);
-                        if (occurredAt) {
-                            const dispatch = deps.dispatchRawSourceBestEffort || dispatchRawSourceBestEffort;
-                            await dispatch({
-                                eventId,
-                                eventKey: buildRawSourceEventKey({
-                                    sourceSystem: "MARIAN_TPV",
-                                    sourceDomain: "tpv",
-                                    eventId,
-                                    sourceRevision: "",
-                                }),
-                                eventType: "TPV_SALE_COMPLETED",
-                                schemaVersion: "1.0.0",
-                                sourceSystem: "MARIAN_TPV",
-                                sourceDomain: "tpv",
-                                sourceCollection: "TransaccionesTPV",
-                                sourceRecordId: txId,
-                                occurredAt,
-                                correlationId: String(traceId || txId),
-                                traceId: String(traceId || ""),
-                                rawPayload,
-                            }, deps.dispatchOptions || {});
-                        } else {
-                            logger.warn("TPV RAW event skipped: source occurrence timestamp missing or invalid", {
-                                traceId,
-                                eventId,
-                                errorCode: "TPV_SOURCE_TIMESTAMP_INVALID",
-                            });
-                        }
-                    }
                     return success;
                 }
 
@@ -1312,7 +1257,7 @@ export const registrarCobroVentaPendiente = webMethod(
                             orderPaymentStatus: summary.paymentStatus,
                             requiresReconciliation: false,
                             draftOrderReason: null,
-                        }, { consistency: CONSISTENCY.STRONG });
+                        });
                         requiresReconciliation = false;
                     } catch (updateError) {
                         const resolutionErrorCode = _safeTpvErrorCode(
@@ -1358,7 +1303,7 @@ export const registrarCobroVentaPendiente = webMethod(
                         draftOrderReason: prepared.isNew
                             ? "OFFLINE_PAYMENT_WRITE_STARTED"
                             : "OFFLINE_PAYMENT_RECONCILIATION_STARTED",
-                    }, { consistency: CONSISTENCY.STRONG });
+                    });
                     paymentIntentPersisted = true;
                     requiresReconciliation = true;
                 }
@@ -1379,7 +1324,7 @@ export const registrarCobroVentaPendiente = webMethod(
                             ...current,
                             requiresReconciliation: false,
                             draftOrderReason: null,
-                        }, { consistency: CONSISTENCY.STRONG });
+                        });
                         requiresReconciliation = false;
                     } catch (updateError) {
                         resolutionErrorCode = _safeTpvErrorCode(
@@ -1501,7 +1446,7 @@ export const cancelarVentaPendienteTPV = webMethod(
                     requiresReconciliation: true,
                     draftOrderReason: "ORDER_CANCELLATION_STARTED",
                     cancellationOperatorId: current.cancellationOperatorId || operator.operatorId,
-                }, { consistency: CONSISTENCY.STRONG });
+                });
                 cancellationIntentPersisted = true;
                 requiresReconciliation = true;
 
@@ -1528,7 +1473,7 @@ export const cancelarVentaPendienteTPV = webMethod(
                             ...current,
                             requiresReconciliation: true,
                             draftOrderReason: auditErrorCode || "TPV_CANCELLATION_AUDIT_WRITE_FAILED",
-                        }, { consistency: CONSISTENCY.STRONG });
+                        });
                     } catch (updateError) {
                         logger.error("TPV sale cancellation audit marker update failed", {
                             traceId,
@@ -1565,7 +1510,7 @@ export const cancelarVentaPendienteTPV = webMethod(
                     cancelledAt,
                     requiresReconciliation: false,
                     draftOrderReason: null,
-                }, { consistency: CONSISTENCY.STRONG });
+                });
                 requiresReconciliation = false;
                 return tpvOk({
                     saleId: current._id,
@@ -1624,7 +1569,7 @@ export const obtenerEstadoVentaTPV = webMethod(
             const record = await getItem(
                 BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
                 idempotencyKey,
-                { consistency: CONSISTENCY.STRONG }
+                CONSISTENCY.STRONG
             );
             if (!record || record.sessionId !== sessionId) throw new Error("TPV_SALE_NOT_FOUND");
 

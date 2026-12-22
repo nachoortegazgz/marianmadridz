@@ -1,4 +1,118 @@
+## Addendum final — 2026-12-22, integración offline completada
+
+**HEAD main verificado:** `b58ae0997e31f8760db69d04fd3265ad9732ea5a`.
+
+- #1540 UBL 2.1 R1–R5 + XSD offline, #1546 retirada RAW ventas, #1547 retirada RAW cierre Z, #1549 consistencia/pagos y #1553 widgets están **MERGED**.
+- #1534 integró el gate pre-cutover, diseño CMS Test/Live, diseño de consolidación Graph y el informe de triage; #1532 integró guardas de consentimiento/consistencia. #1548 consolidó STATE-NOW/AI-CONTEXT; #1552 integró Pages/Stores; #1556 consolidó README/INDEX y retiró la checklist PA obsoleta.
+- #1530 está cerrada sin merge; no atribuirle cambios a main. `clockingPolicy.js` ya existía en main y #1542 corrigió su guard CSV; las pruebas CLOCK-10/CLOCK-12 pasan en CI de la corrección. La validación no certifica el runtime laboral completo.
+- Orden real de integración TPV: #1522/#1546 → #1526/#1553 → #1523/#1547 → #1525/#1549. #1553 era independiente y se integró antes de cierre Z y consistencia; no hay conflicto de archivos.
+- #1529 se sustituyó por #1552. La ruta `.t7n5u.js` y la página de cookies `.a4j7m.js` son observaciones confirmadas por el operador en Wix Test Site; el export Git conserva `.gn7mx.js` y no contiene `.a4j7m.js`. No se renombra ni inventa código hasta sincronizar el export.
+- `widgetBridge.js` conserva la ruta de privacidad verificada `/politica-privacidad-texto`; no se cambió a una ruta no verificada.
+- Los módulos RAW compartidos siguen teniendo consumidores Bookings, E-commerce y Laboral. No se ha hecho una retirada global ni se borran dispatcher, outbox, recovery, cron o endpoint mientras esos call sites sigan vivos.
+- Runtime Wix Preview, OAuth app-only Wix→Graph, SharePoint upload/read-back, publicación, automatizaciones y aceptación fiscal no se han certificado.
+
+**RELEASE: NO-GO.** CI offline PASS no equivale a Runtime PASS. Esta reconciliación documental se integra mediante PR #1561; verificar su estado directamente en GitHub.
+
+---
+
+# STATE-NOW — estado operativo (actualizado 2026-12-22 08:04 UTC)
+
+**HEAD main:** `b58ae0997e31f8760db69d04fd3265ad9732ea5a`  
+**Baseline funcional verificado:** `0781c4fac0bf1866df61c8569234209d75475f39` (incluye preflight app-only read-only). PR CI en HEAD `860e3741`: 200 suites / 1.651 tests PASS; Wix platform guards y Documentation quality PASS. Push CI sobre `b58ae099` se reejecuta tras cancelación por commits posteriores.  
+**Release:** **NO-GO**. La integración Git/CI no acredita Wix Runtime, M365/Graph, publicación ni cumplimiento fiscal operativo.
+
+## Estado actual de PRs — fuente vigente
+
+Informe completo: [PR-CONSOLIDATION-2026-12-22](audits/PR-CONSOLIDATION-2026-12-22.md).
+
+### PRs fusionadas en el corte
+- #1552 inventario Pages/Stores — `beefbfc0d472ce84b1195ec7ae11d32d56939351`.
+- #1551 roadmap cierre MVP — `053b6e1c61a1bd8ee320ec67b3c43d39b2b7ad57`.
+- #1532 guardas de consentimiento/consistencia — `4be6defa11a2238537182fba373e4f3c9ca0295b`.
+- #1534 gate pre-cutover, aislamiento CMS Test/Live, diseño Graph y triage — `75304f02ec4059f8e8ea0f1fcc4f9d4969cfb2a4`.
+- #1548 consolidación STATE-NOW/AI-CONTEXT — `d1753ca17565be1333ac575d1aec056728616aeb`.
+- #1546 retirada sidecar RAW de ventas TPV — `b6eb116b58ec0da95a4918628ad6be3abcb5b7aa`.
+- #1540 UBL 2.1 / CreditNote R1–R5 con XSD offline — `edbd18bdf9502f76634d264e39640fe1260b55bb`.
+- #1550 linaje estático de siete dominios — `cbf18f1829906f2e72d61e270d5b1c2643e2f616`.
+- #1554 figura MERGED en GitHub con diff final 0 archivos; no añade cambio funcional neto.
+- #1556 índice Wix-first, checklist supersedida y backlog documental — `b58ae0997e31f8760db69d04fd3265ad9732ea5a`.
+
+### PRs integradas en el corte final
+- #1540 UBL 2.1 R1–R5 + XSD offline.
+- #1546 RAW ventas; #1547 RAW cierre Z; #1549 consistencia/pagos; #1553 widgets.
+- #1534 gate pre-cutover/CMS Test-Live/Graph; #1532 guardas de consentimiento/consistencia; #1548 estado documental; #1552 Pages/Stores; #1556 índice Wix-first.
+- PRs antiguas sustituidas: #1522, #1523, #1525, #1526, #1529, #1530, #1531 y #1533 cerradas sin merge o sustituidas; consultar PR-CONSOLIDATION para la trazabilidad.
+
+## Arquitectura externa y límites
+
+- Wix continúa como SSOT de operaciones y datos transaccionales.
+- Microsoft 365/SharePoint es la capa externa de custodia y consulta prevista; esta tanda no modificó tenant, permisos, ACL ni contenido.
+- No hay evidencia nueva de OAuth app-only desde Wix Runtime, carga/read-back SHA-256 ni evento `C3_PACKAGE_VERIFIED`.
+- No se publicaron cambios Wix ni se activaron cron/jobs.
+- UBL/XSD offline no significa Schematron EN 16931 completo, firma XAdES, aceptación AEAT ni remisión fiscal.
+- Los inventarios y mapas de linaje son evidencia estática; no prueban Runtime ni sincronización del Test Site con Git.
+
+**Prioridades:** rebasar #1547/#1549; corregir el fallo platform-guards de #1553; completar verificación OAuth Wix→Graph y E2E SharePoint read-back; mantener RELEASE NO-GO hasta satisfacer los gates.
+
+---
+
+> El contenido histórico que sigue se conserva para trazabilidad, pero sus SHA, listas de PR abiertas, prioridades y estados anteriores están supersedidos por este encabezado y por el informe de consolidación enlazado.
+
 # STATE-NOW — estado operativo
+
+**Corte verificado:** 2026-12-22 07:51 UTC  
+**Repo:** `nachoortegazgz/marianmadridz` · **rama:** `main` · **SHA:** `6eee91127b335e50dba03b7541d906e5a15b7abf`  
+**Release:** **NO-GO**. No autoriza publicación Wix, producción fiscal, cobros reales, notificaciones, escritores externos, jobs ni cambios de tenant.
+
+## Estado de integración verificado
+
+PR fusionadas en esta secuencia (solo GitHub; no implica Runtime ni despliegue Wix):
+- #1527 — borradores legales internos y checklist; commit `d64267280ebdd68768075b336411c93cad1db34c`. No publicados; requieren revisión jurídica y datos societarios.
+- #1536 — corrección inicial de política laboral; commit `081c97851e3656942965a8c7d647043ef212e940`. La CI posterior mostró que la regex CSV aún era inválida; no considerar este commit como corrección definitiva.
+- #1520 — documentación de entrega de Wix Backend Events y restricciones npm/Velo; commit `bfcfa3771c281ca7595aacfbbca0f0e583277276`.
+- #1521 — inventario estático de 1.230 campos CMS y contrato de placeholders; commit `d64876efd7fd76530d12b994a7c394ff0c017151`. No aprueba mappings legales ni columnas destino.
+- #1542 — corrección definitiva de la regex CSV, commit `6eee91127b335e50dba03b7541d906e5a15b7abf`. PR CI: Layer 1, Layer 2, suite offline completa, pruebas P0, SDK checks, ESLint y Wix platform guards SUCCESS en HEAD `ae4cca2f4391b9038a1bfabd2c4a7da78734915c`. La fuente en main contiene `/^[\\s]*[=+@-]/`. El workflow push posterior a merge aún no tiene evidencia de ejecución final en esta lectura.
+
+## Arquitectura externa — diseño vs implementación
+
+- **Autoridad:** Wix Apps/CMS son SSOT de los hechos operativos por dominio. SharePoint es custodia documental/evidencial; Excel es derivado reconstruible, no ledger.
+- **Diseño objetivo:** backend Wix como writer externo único mediante Microsoft Graph v1.0; Power Automate auxiliar para alertas y conciliación. No se autoriza un writer Power Automate alternativo.
+- **No implementado/verificado:** Graph app-only desde Wix Runtime, generación XLSX compatible con Velo, carga/read-back/hash en SharePoint y E2E completo.
+- **Legado aún presente:** RawSourceOutbox, dispatch/callsites y jobs RAW siguen en el repositorio. No eliminar ni desconectar hasta implementar y verificar el sustituto durable; no afirmar que el nuevo writer ya existe.
+- **Biblioteca documental:** `MarianMadrid_RegistroFiscal` es la referencia de diseño documentada; su configuración, ACL y estado tenant deben revalidarse mediante lectura actual antes de cualquier operación.
+
+## Inventario y linaje
+
+- Snapshot CMS versionado: 45 colecciones (16 NATIVE, 29 WIX_APP), 1.230 campos; corte 2026-12-17. No es lectura live actual.
+- Registro canónico incorporado en #1521: todos los campos permanecen `INVENTORIADO_NOT_MAPPED`, sin columna destino ni mapping legal aprobado.
+- Linaje estático documentado en PR #1513: 7 colecciones/481 campos; 357 con referencias literales y 124 sin coincidencia en módulos inspeccionados; 749 restantes no inspeccionados. Las 9.758 coincidencias textuales no prueban semántica, ejecución ni Runtime. #1513 sigue pendiente de CI final e integración.
+
+## PRs abiertas y bloqueos observados
+
+- #1513 linaje estático: CI en reejecución tras actualizar base; no fusionar hasta PASS.
+- #1514 roadmap MVP: CI en reejecución; documento de planificación, no autorización de efectos.
+- #1539 inventario Pages/Stores: CI en reejecución; distingue rutas Git de observaciones Test Site.
+- #1540 UBL 2.1 / CreditNote R1–R5: CI en reejecución; mantener aislado y sin integración con remisión AEAT. XSD no equivale a Schematron EN 16931 ni a conformidad fiscal completa.
+- #1525 correcciones TPV: tests offline SUCCESS en HEAD previo; requiere revisar rate limiting anónimo y confirmar firmas SDK antes de integración.
+- #1526 widgets: tests offline SUCCESS en HEAD previo; dirección y cambios de HTML requieren verificación contra datos oficiales/Editor Wix.
+- #1522 y #1523 retirada de sidecars RAW: no integrar hasta que la captura externa durable alternativa esté implementada y probada; la persistencia nativa Wix debe seguir íntegra.
+- #1515–#1519, #1524: documentación con solapamientos/arquitectura histórica; consolidar antes de integrar. No fusionar borradores obsoletos de PA-01..PA-05 como diseños activos.
+
+## Gates permanentes
+
+- Reservas duales F1/F2 conservan Bookings V2 y la saga; no sustituir por multi-service.
+- TPV: efectivo, tarjeta externa, Bizum, mixtos secuenciales, devoluciones, movimientos, arqueo X, cierre Z e histórico; segundo recuento prevalece. `tpvCierres.web.js` es único responsable del cierre Z; histórico solo lectura.
+- Acceso TPV: roles Wix `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; no duplicar autorización.
+- Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`. Producción fiscal bloqueada.
+- No ejecutar cobros/capturas reales, notificaciones, automatizaciones/jobs, writers externos, remisiones AEAT, cambios ACL/secretos ni publicación sin autorización y gates.
+- CI/offline no demuestra Wix Runtime, tenant, Preview/Published, permisos efectivos, E2E, SharePoint read-back ni release.
+
+**Siguiente prioridad:** mantener main con CI íntegra; completar #1513/#1539/#1514 tras CI; revisar #1540 como componente aislado; corregir PRs TPV sin pérdida de captura; consolidar documentación canónica y actualizar este archivo con SHA/checks exactos.
+
+---
+
+## Historial documental anterior (conservar como evidencia, no como estado vigente)
+
 
 **Corte de reconciliación documental:** 2026-12-22  
 **Repo:** `nachoortegazgz/marianmadridz` · **rama:** `main`  
@@ -157,3 +271,25 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - El writer Wix → Graph sigue bloqueado por ausencia del adaptador Outbox predeterminado; el wrapper fuerza `synthetic-qa` y los productores de negocio no inyectan el adaptador. No conectarlo a eventos reales hasta disponer de una vía de QA aislada que solo acepte fixtures `PRUEBA`.
 - Las diez particiones 2026/12 existen. 2027/01 no existe en las rutas inspeccionadas. El intento de crear carpetas no tuvo éxito (NOT_FOUND al no poder seleccionar el Drive canónico con esa acción; última llamada 429). No se creó ninguna carpeta.
 - No se modificaron colecciones Wix, datos transaccionales, secretos, permisos, automatizaciones ni flujos. No se desplegó código. RELEASE permanece **NO-GO**.
+
+
+## Addendum — integración TPV #1547 y #1549 (2026-12-22)
+
+- PR #1547 **MERGED** a las 08:07:24Z. Merge commit `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac`; retirado el sidecar RAW no durable de cierre Z. El commit pasó a ser la nueva base de `main`.
+- PR #1549 **MERGED** a las 08:08:02Z. Merge commit `efce65bf1e1a2c74423d143929d4a9de839c933c`; padres verificados: `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac` (main con #1547) y `955e48d22e36985ec0117cc4d0bcb0fb8ced8b29` (HEAD validado de #1549).
+- Checks sobre el HEAD exacto de #1549: Backend quality gates **SUCCESS** y platform-guards **SUCCESS**. GitHub confirmó `mergeable=true`, `mergeable_state=clean` antes de la integración concurrente.
+- El diff del merge final de #1549 contiene únicamente consistencia fuerte, payment intents y contratos/rate-limit asociados; no reintroduce `tpvCierres.web.js` ni el sidecar RAW retirado por #1547.
+- `main` verificado tras ambas integraciones: `efce65bf1e1a2c74423d143929d4a9de839c933c`.
+- Estas integraciones son cambios de código/contratos con CI offline. No acreditan pruebas Runtime Wix, publicación, pagos reales, ni certificación OAuth app-only Wix → Graph → SharePoint.
+- La certificación Wix–Graph–SharePoint permanece **PENDIENTE**. No se modificaron secretos, ACL, datos CMS, automatizaciones ni publicación Wix. RELEASE permanece **NO-GO**.
+
+## Addendum final de merges y gates — 2026-12-22
+
+- #1546 HEAD `59b0b241`: Backend 196 suites / 1.631 PASS; platform-guards PASS. Merge `b6eb116b`.
+- #1553 HEAD `2aaebfee`: Backend 199 suites / 1.647 PASS; platform-guards PASS. Merge `e1c9da5e`.
+- #1547 HEAD `f8557405`: Backend 198 suites / 1.644 PASS; platform-guards PASS. Merge `36e784ec`.
+- #1549 HEAD `955e48d2`: Backend 200 suites / 1.651 PASS; platform-guards PASS. Merge `efce65bf`.
+- #1540 HEAD `2d3c7f37`: Backend 198 suites / 1.644 PASS; validator/gateway PASS; 15 XSD files, 2 root schemas, network disabled; Python suites 18 + 21 tests PASS. Merge `edbd18bd`.
+- #1534: gate pre-cutover (3 tests PASS), diseño CMS Test/Live y Graph; #1532: guardas de consentimiento/consistencia. #1548: consolidación documental STATE-NOW/AI-CONTEXT; #1552: auditoría Pages/Stores. Todos MERGED.
+
+La certificación Runtime Wix/M365/AEAT continúa pendiente. No lanzar writes ni publicar por inferencia de CI.
