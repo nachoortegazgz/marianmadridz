@@ -1,11 +1,11 @@
 import { Permissions, webMethod } from "wix-web-module";
 import wixFetch from "wix-fetch";
-import { auth } from "@wix/essentials";
+import { elevate } from "wix-auth";
 import { secrets } from "wix-secrets-backend.v2";
 import { SECRETS } from "backend/mmSecrets";
 import { runSharePointPreflight } from "backend/exports/sharePointPreflightCore";
 
-const elevatedGetSecretValue = auth.elevate(secrets.getSecretValue);
+const elevatedGetSecretValue = elevate(secrets.getSecretValue);
 const SECRET_NAMES = Object.freeze([
     SECRETS.GRAPH_TENANT_ID,
     SECRETS.GRAPH_CLIENT_ID,
