@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   appendClockingCorrection,
   exportClockingReport,
-  validateClockingRecord,
+  validateClockingRecord,\n  summarizeClockingDay,
 } from "backend/labor/clockingPolicy";
 
 const base = {
@@ -139,4 +139,33 @@ test("CLOCK-08 JSON and CSV exports are deterministic and disclose four-year ret
   assert.match(csv, /"retentionYears"/);
   assert.match(csv, /"4"$/);
   assert.match(csv, /"staff-001"/);
+});
+
+
+test("CLOCK-09 daily state machine rejects invalid transitions and unsorted events", () => {
+  const event = (type, timestamp) => ({ workerId: "staff-001", type, timestamp });
+  assert.throws(() => summarizeClockingDay([event("CLOCK_OUT", "2026-12-22T08:00:00Z")], { workerId: "staff-001", businessDateMadrid: "2026-12-22" }), { code: "CLOCKING_OUT_WITHOUT_OPEN_IN" });
+  assert.throws(() => summarizeClockingDay([event("PAUSE_END", "2026-12-22T08:00:00Z")], { workerId: "staff-001", businessDateMadrid: "2026-12-22" }), { code: "CLOCKING_PAUSE_END_WITHOUT_START" });
+  assert.throws(() => summarizeClockingDay([event("CLOCK_IN", "2026-12-22T08:00:00Z"), event("CLOCK_IN", "2026-12-22T08:01:00Z")], { workerId: "staff-001", businessDateMadrid: "2026-12-22" }), { code: "CLOCKING_DOUBLE_IN" });
+  assert.throws(() => summarizeClockingDay([event("CLOCK_OUT", "2026-12-22T09:00:00Z"), event("CLOCK_IN", "2026-12-22T08:00:00Z")], { workerId: "staff-001", businessDateMadrid: "2026-12-22" }), { code: "CLOCKING_EVENT_ORDER_INVALID" });
+});
+
+test("CLOCK-10 daily net minutes use elapsed instants across Madrid 23h and 25h DST dates", () => {
+  const run = (date, start, end) => summarizeClockingDay([
+    { workerId: "staff-001", type: "CLOCK_IN", timestamp: start },
+    { workerId: "staff-001", type: "PAUSE_START", timestamp: start.replace("T00:00:00Z", "T01:00:00Z") },
+    { workerId: "staff-001", type: "PAUSE_END", timestamp: start.replace("T00:00:00Z", "T01:30:00Z") },
+    { workerId: "staff-001", type: "CLOCK_OUT", timestamp: end },
+  ], { workerId: "staff-001", businessDateMadrid: date });
+  const spring = run("2026-03-29", "2026-03-28T23:00:00Z", "2026-03-29T21:00:00Z");
+  const autumn = run("2026-10-25", "2026-10-24T22:00:00Z", "2026-10-25T22:00:00Z");
+  assert.equal(spring.netWorkedMinutes, 1290);
+  assert.equal(autumn.netWorkedMinutes, 1410);
+});
+
+test("CLOCK-11 CSV neutralizes formula-leading free text", () => {
+  const record = { id: "x", recordType: "CORRECTION", replacement: { workerId: "staff-001", workDate: "2026-12-22" }, reason: "=1+1", correctedBy: "+cmd", correctedAt: "2026-12-22T10:00:00Z" };
+  const csv = exportClockingReport([record], { format: "csv" });
+  assert.match(csv, /"'=1\+1"/);
+  assert.match(csv, /"'+cmd"/);
 });
