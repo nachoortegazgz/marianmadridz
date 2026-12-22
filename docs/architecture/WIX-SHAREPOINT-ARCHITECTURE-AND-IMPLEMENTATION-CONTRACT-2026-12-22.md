@@ -285,7 +285,7 @@ Cada resultado incluye correlationId, sourceCollection, sourceRecordId, targetPa
 
 ## 12. Placeholders QA para pruebas sin bloquear contratos
 
-- string: QA-<CONCEPTO>-<ID> (sin los signos angulares en el valor real), p. ej. QA-TPV-000001;
+- string: QA-CONCEPTO-ID (usar un identificador de concepto y una referencia separados), p. ej. QA-TPV-000001;
 - UUID: UUID válido reservado para test, p. ej. 00000000-0000-4000-8000-000000000001;
 - fecha: ISO 8601 válida con zona, p. ej. 2026-01-15T10:00:00+01:00;
 - número: valor de tipo correcto (0 o decimal de prueba), nunca usarlo como venta real;
