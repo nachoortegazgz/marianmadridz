@@ -1,3 +1,30 @@
+## Addendum de reconciliación — 2026-12-22 12:10 (UTC+1)
+
+**HEAD main verificado:** `4ad32446a75d799c99680885c74da1d3ff5e366d` (squash merge PR #1579).
+**PR #1579:** MERGED. Los workflows `Wix platform guards` (run 51053030845) y `Backend offline quality gates` (run 51053030863) terminaron SUCCESS sobre el HEAD de PR `1219edacffb6023038b9342fd48d7dcad9431c5c`. Esta evidencia CI corresponde al SHA de PR, no a una ejecución push sobre el merge commit.
+
+### Wix y Graph — lectura Runtime comunicada por el operador
+- Sitio `Marian Madrid Peluquería y Estética`, ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: Wix MCP devuelve Draft, Premium, Editor Classic y Velo habilitado. No se publicó ni desplegó el sitio.
+- Preflight `runSharePointAppOnlyPreflight` comunicado con `checkedAt=2026-12-22T12:06:26.786Z`: `status=OK`; cinco secretos presentes; destino `canonicalMatch=true`, biblioteca `MarianMadrid_RegistroFiscal`; token App-Only con `roles=["Sites.Selected"]`, `scopes=[]`; Graph root GET HTTP 200, `accessible=true`, `itemIdPresent=true`; enumeración de drives HTTP 200 y `driveFound=true`; `writesPerformed=0`.
+- El preflight de las 12:06 precede al merge de #1579 (12:08). Por tanto, no acredita todavía la ejecución Runtime de los campos aplanados `oauthAud`, `oauthAppId`, `oauthAzp` y `graphHttpStatus` del código recién integrado. Repetir preflight después de sincronizar el código Wix Draft; no afirmar sincronización Git→Wix hasta comprobarla.
+- El resultado confirma acceso de lectura App-Only al drive configurado. No acredita carga, read-back/hash, permisos de escritura efectiva ni flujo E2E.
+
+### SharePoint — inspección delegada GET-only
+- Sitio real confirmado: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`; mismo Site ID observado desde cuentas conectadas `marian@` y `admin@`.
+- `list_site_drives` devolvió dos bibliotecas: `MarianMadrid_RegistroFiscal` (destino canónico) y `Documentos` (no sustituir el destino canónico).
+- La raíz de `MarianMadrid_RegistroFiscal` contiene las ocho raíces históricas aprobadas: `01_Facturacion_Emitida`, `02_Facturacion_Recibida_Proveedores`, `03_Cierres_Z_Diarios`, `04_Libros_Registro_AEAT`, `05_Paquetes_Gestoria_Trimestral`, `06_Inventario_y_Stock`, `07_Laboral_RD8_2019` y `08_Auditoria_y_Trazabilidad`. La respuesta no mostró `_QA_SINTETICO`.
+- En la biblioteca separada `Documentos` se observó una carpeta anidada también llamada `MarianMadrid_RegistroFiscal`, con cuatro carpetas (`01`, `06`, `07`, `08`), creada el 2026-12-22 02:57 UTC y atribuida a Microsoft Graph/Marian Madrid. Es una duplicidad estructural aparente; no se ha comparado contenido recursivamente ni probado su finalidad. No mover, borrar ni renombrar hasta comparar e identificar dependencias.
+- La consulta de permisos de la biblioteca devolvió entradas con `roles=[]` en la normalización del conector; esa salida no permite certificar niveles efectivos. No se modificaron ACL ni permisos.
+- Todas las operaciones SharePoint de esta inspección fueron de lectura. No se crearon, actualizaron ni eliminaron elementos.
+
+### Límites y siguientes gates
+- Wix MCP no proporciona invocación directa del Runtime Velo de Wix Classic ni sincronización automática del código del repositorio al sitio. La verificación post-merge debe hacerse en Wix Editor/Preview mediante el procedimiento disponible al operador.
+- No hay conector Power Automate Management disponible en esta sesión; no se inspeccionaron ni modificaron flujos.
+- No se ejecutó escritura sintética: requiere un caso de prueba aprobado, destino/ubicación inequívocos, idempotencia, marcador `PRUEBA` y read-back/hash; la autorización genérica de autonomía no habilita escrituras externas reales.
+- Release permanece **NO-GO**. No hubo publicación Live, escrituras SharePoint, cambios de permisos/ACL, activación de jobs/flows, cobros, notificaciones ni remisiones AEAT.
+
+---
+
 ## Estado operativo reconciliado — 2026-12-22 (corte de cierre)
 
 **HEAD main verificado:** `bf2388b639418b64e2e58873c3731aeaa640618a`. El contenido posterior conserva historia; sus SHA, listas de PR y prioridades antiguas no describen el HEAD actual.
