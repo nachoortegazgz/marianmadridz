@@ -91,11 +91,13 @@ Ante contradicciones, separar autoridad de negocio, contrato técnico, implement
 
 ## Custodia documental SharePoint
 
+> **Actualización vinculante 2026-12-22:** el contrato [Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md) supersede el transporte RAW/outbox del ADR 2026-12-11. Wix persiste los hechos; backend Wix/Graph es writer único de documentos/libros; Power Automate solo observación, alertas y conciliación. No usar RawSourceOutbox como segundo ledger. El código RAW heredado debe retirarse antes del nuevo writer. Las líneas históricas siguientes se conservan como antecedentes, no como instrucciones ejecutables.
+
 - La biblioteca documental de cumplimiento es `MarianMadrid_RegistroFiscal` en el sitio `Marian Madrid - Archivo de Cumplimiento`; conservar el histórico y no crear bibliotecas paralelas.
-- El significado del repositorio, integridad, responsabilidades y separación fuente/derivados lo gobierna [ADR-2026-12-11-RAW-SOURCE-REPOSITORY](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md); el plan operativo está en [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
+- **Histórico supersedido:** el ADR RAW 2026-12-11 y su plan de acción documentan decisiones previas; no gobiernan el transporte nuevo. Consultar el contrato Wix→SharePoint vigente.
 - La referencia física de estructura, metadatos condicionales y capacidades es [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
 - El ADR `ADR-2026-10-04-001-Metadatos-Condicionales.md` es antecedente limitado a columnas opcionales/metadatos por tipo; no define la naturaleza del dato ni autoriza transformaciones.
-- La futura integración es unidireccional Wix SSOT → `RegistroIntegracion` → validador → SharePoint. Prohibido escribir de vuelta en Wix.
+- La integración objetivo es unidireccional Wix SSOT → backend Wix/Graph → biblioteca SharePoint. `RegistroIntegracion` solo puede contener metadatos técnicos mínimos si su schema/consumidores se validan; no duplicar payload de negocio. Prohibido escribir de vuelta en Wix.
 - Ingesta, validadores, creación de carpetas, Purview y DLP no se consideran implementados hasta evidencia de ejecución.
 - SharePoint es custodia documental; no certifica Veri*Factu, no acredita remisión AEAT ni sustituye los sistemas fuente.
 
@@ -111,4 +113,4 @@ Separar validación estática, unitaria, integración simulada, Wix Preview, Wix
 - Wix Apps/CMS sigue siendo SSOT de sus dominios. SharePoint es custodia externa, no sistema transaccional ni canal de retorno a Wix.
 - Las correcciones son nuevos eventos/documentos relacionados; nunca se modifica o sustituye el original. Power Automate solo puede validar recepción, avisar y mantener estados auxiliares.
 - Aplicar minimización, lectura de gestor sobre fuentes, escritura solo en derivados y permisos mínimos de la aplicación. SharePoint no se presume inmutable: versionado, retención, auditoría y protección contra borrado requieren verificación tenant.
-- Contrato y gates: [ADR raw-source](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md) y [Plan de acción](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
+- Contrato y gates vigentes: [Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md). ADR/plan RAW son evidencia histórica supersedida.
