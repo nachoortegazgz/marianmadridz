@@ -6,8 +6,6 @@
 
 ## 1. Entornos
 
-**Estado de datos actualizado por el propietario el 2026-12-22:** CMS Sandbox eliminado; el CMS propio está en LIVE. El propietario declara que el sitio no tiene actividad comercial real y autoriza anotaciones sintéticas. Wix Apps (Bookings, Orders, Payments) también escriben/leen en LIVE. No inferir aislamiento a partir de Editor Preview o de `?rc=test-site`.
-
 | Capa | Uso | Límite |
 |---|---|---|
 | CI offline | Unitarias, contratos, SDK, lint y análisis estático | No acredita Wix Runtime |
