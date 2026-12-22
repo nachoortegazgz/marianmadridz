@@ -41,7 +41,7 @@ Fuentes:
 - [ ] **Futuro Real Decreto de Registro Horario Digital:** verificar publicación, texto definitivo, ámbito, calendario y entrada en vigor en BOE. No afirmar una fecha de entrada en vigor «20 días después del BOE» sin disposición final publicada que así lo establezca.
 - [ ] Diferenciar la obligación vigente del ET de cualquier desarrollo reglamentario futuro.
 
-Fuente: https://www.boe.es/eli/es/rdlg/2015/10/23/2/con (art. 34.9 ET).
+Fuentes:\n- Real Decreto-ley 8/2019, de 8 de marzo (introduce el registro diario de jornada): https://www.boe.es/eli/es/rdl/2019/03/08/8.\n- Estatuto de los Trabajadores, art. 34.9: https://www.boe.es/eli/es/rdlg/2015/10/23/2/con.
 
 ## 4. Reglamento europeo de Inteligencia Artificial
 
