@@ -4140,12 +4140,5 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   init();
 })();
 </script>
-<script>
-  (function installTpvDeveloperPanel() {
-    if (new URLSearchParams(window.location.search).get("__dev") !== "1") return;
-    const panel = document.getElementById("developerPanel");
-    if (panel) panel.hidden = false;
-  })();
-</script>
 </body>
 </html>
