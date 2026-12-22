@@ -2,6 +2,7 @@ import { Permissions, webMethod } from "wix-web-module";
 import wixFetch from "wix-fetch";
 import { elevate } from "wix-auth";
 import { secrets } from "wix-secrets-backend.v2";
+import { logger } from "backend/logger";
 import { runSharePointPreflight } from "backend/exports/sharePointPreflightCore";
 
 const elevatedGetSecretValue = elevate(secrets.getSecretValue);
@@ -26,14 +27,42 @@ async function readSecret(name) {
  * Administrative, read-only diagnostic. OAuth token exchange is POST as
  * required by Entra; all Microsoft Graph resource requests are GET only.
  * Never returns credentials, token material, response bodies from Entra errors,
- * or raw provider messages.
+ * or raw provider messages. Structured logs contain status and safe diagnostics.
  */
 export const runSharePointAppOnlyPreflight = webMethod(
     Permissions.Admin,
     async () => {
-        return runSharePointPreflight({
+        const result = await runSharePointPreflight({
             getSecret: readSecret,
             fetchFn: wixFetch.fetch,
         });
+        let tenantId = null;
+        try {
+            tenantId = (await readSecret("MM_GRAPH_TENANT_ID")).trim();
+        } catch (_) {
+            // The preflight result already contains the sanitized secret-read failure.
+        }
+
+        const diagnostic = { ...result, tenantId };
+        const logContext = {
+            tenantId,
+            status: result?.status || "UNKNOWN",
+            errorCode: result?.error?.code || null,
+            secrets: result?.data?.secrets || null,
+            oauth: result?.data?.oauth || null,
+            graph: result?.data?.graph || null,
+            checkedAt: result?.data?.checkedAt || null,
+            writesPerformed: result?.data?.graph?.writesPerformed ?? 0,
+        };
+
+        if (result?.status === "OK") {
+            logger.info("MM GRAPH PREFLIGHT", logContext);
+        } else if (result?.status === "BLOCKED") {
+            logger.warn("MM GRAPH PREFLIGHT", logContext);
+        } else {
+            logger.error("MM GRAPH PREFLIGHT", logContext);
+        }
+
+        return diagnostic;
     }
 );
