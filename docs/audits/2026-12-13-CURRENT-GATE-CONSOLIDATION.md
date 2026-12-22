@@ -1,3 +1,5 @@
+> **AUDITORÍA HISTÓRICA — 2026-12-13.** Los gates, permisos y árbol RAW de esta captura no acreditan el tenant actual ni gobiernan la arquitectura externa 2026-12-22. Consultar el contrato Wix→SharePoint y verificar lecturas live antes de cualquier cambio.
+
 # Consolidación de gates vigentes — RAW, Wix, SharePoint, Power Platform y normativa
 
 Fecha: 2026-12-13  
