@@ -28,7 +28,8 @@ $AllowedRoots = @(
 )
 
 if ($Years.Count -gt 0) {
-    if (@($Years | Where-Object { $_ -lt 2026 -or $_ -gt 9999 }).Count -gt 0) {
+    $invalidYears = @($Years | Where-Object { $_ -lt 2026 -or $_ -gt 9999 })
+    if ($invalidYears.Count -gt 0) {
         throw 'Todos los años deben ser iguales o superiores a 2026 y tener cuatro dígitos.'
     }
     $Periods = @($Years | Sort-Object -Unique | ForEach-Object {
