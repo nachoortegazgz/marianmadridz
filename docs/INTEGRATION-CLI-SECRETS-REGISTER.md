@@ -95,7 +95,7 @@ Solo se registran nombres. No se incluyen valores, fragmentos, ejemplos con valo
 
 ## Addendum histórico anterior — 17/12/2026
 
-- `MM_RAW_RECONCILE_API_TOKEN`: nombre heredado de PA-02/RawSourceOutbox; **SUPERSSEDIDO** para la arquitectura vigente. No provisionar ni activar. La presencia del getter/código antiguo no acredita necesidad del nuevo writer.
+- `MM_RAW_RECONCILE_API_TOKEN`: nombre heredado de PA-02/RawSourceOutbox; **SUPERSEDIDO** para la arquitectura vigente. No provisionar ni activar. La presencia del getter/código antiguo no acredita necesidad del nuevo writer.
 - `FISCAL_NIF_EMISOR`: eliminado de `SECRETS` porque no hay consumidores activos en código. No se ha eliminado el secreto externo ni se afirma que esté ausente en Wix.
 - `SECRET_FISCALKEY`: se conserva porque `securityEngine.js` y `horario.web.js` siguen leyéndolo para firma/verificación de fichajes.
 - `MM_GRAPH_TENANT_ID`, `MM_GRAPH_CLIENT_ID`, `MM_GRAPH_CLIENT_SECRET`, `MM_GRAPH_SITE_ID` y `MM_GRAPH_DRIVE_ID` siguen siendo necesarios para el provisionamiento local SharePoint. No se han leído valores ni ejecutado los scripts de operador.
