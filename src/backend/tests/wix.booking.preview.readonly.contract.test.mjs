@@ -39,6 +39,8 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
     assert.match(runner, /bookingSubmissionAttempted:\s*false/);
     assert.match(runner, /businessWritesInvoked:\s*false/);
     assert.match(runner, /bookingCreateRequestsObserved/);
+    assert.match(runner, /runtimeTarget: "WIX_TEST_SITE"/);
+    assert.match(runner, /dataEnvironment: "WIX_LIVE_CMS_SHARED_WITH_PUBLISHED"/);
     assert.match(runner, /bookingWebModuleSubmitMessagesBlocked/);
     assert.match(runner, /page\.addInitScript\(/);
     assert.match(runner, /window\.addEventListener\("message"/);
