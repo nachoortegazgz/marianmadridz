@@ -352,7 +352,7 @@ En src/backend/jobs.config se detectaron cinco cron subhorarios:
 - reconcileUnmarkedOrderCreatedEvents: cada 30 minutos.
 - reconcileMissingConfirmedBookingProjections: minutos 15 y 45.
 
-Hasta conocer el tier exacto, estos cinco jobs no se pueden certificar compatibles. Perfil de compatibilidad recomendado si el tier es distinto de Elite/Business Elite: ejecutar cada uno una vez por hora, escalonados, y conservar los eventos/consumidores como vía primaria para la latencia operativa. No se modificó jobs.config ni se activó ningún job. Fuente oficial: https://dev.wix.com/docs/develop-websites-sdk/maintain-your-site/scale-your-site/about-developer-tool-feature-limitations.
+Hasta conocer el tier exacto, estos cinco jobs no se pueden certificar compatibles. El archivo define 17 jobs en total, por debajo del máximo de 20 de la mayoría de planes Premium, pero eso no elimina el límite de frecuencia. Perfil horario compatible recomendado si el tier es distinto de Elite/Business Elite (propuesto, no aplicado): cleanExpiredRateLimits = 0 * * * *; cleanExpiredDisplayTokens = 10 * * * *; cleanExpiredBookingControl = 20 * * * *; reconcileUnmarkedOrderCreatedEvents = 30 * * * *; reconcileMissingConfirmedBookingProjections = 45 * * * *. Mantener eventos/consumidores como vía primaria para latencia operativa; los cron quedan como recuperación/limpieza. No se modificó jobs.config ni se activó ningún job. Fuente oficial: https://dev.wix.com/docs/develop-websites-sdk/maintain-your-site/scale-your-site/about-developer-tool-feature-limitations.
 
 ### 8.9 Invocación de WebMethods y Preview
 
