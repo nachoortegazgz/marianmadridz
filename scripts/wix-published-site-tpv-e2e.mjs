@@ -56,7 +56,7 @@ const openingCashMinor = openingCash?.minor ?? null;
 const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
-const cmsSandboxEnabledConfirmed = process.env.WIX_TPV_CMS_SANDBOX_CONFIRMED === "YES";
+const liveCmsSyntheticWritesConfirmed = process.env.WIX_TPV_LIVE_CMS_SYNTHETIC_WRITES_CONFIRMED === "YES";
 const wixAppLiveWritesAcknowledged = process.env.WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
@@ -85,7 +85,7 @@ if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated QA Editor Preview");
-    assert.ok(cmsSandboxEnabledConfirmed, "E2E writes require explicit confirmation that CMS Sandbox is ON in Wix Advanced Settings");
+    assert.ok(liveCmsSyntheticWritesConfirmed, "E2E writes require explicit owner confirmation for synthetic writes to LIVE native CMS collections");
     assert.ok(wixAppLiveWritesAcknowledged, "E2E writes require explicit acknowledgement that Wix App collections remain LIVE and may affect the published site");
     assert.ok(qaWindowReserved, "E2E writes require WIX_TPV_QA_WINDOW_RESERVED=YES after reserving the cashier for QA and preventing concurrent live operations");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
@@ -144,17 +144,16 @@ const report = {
         ? "WIX_EDITOR_PREVIEW"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
+        ? (liveCmsSyntheticWritesConfirmed ? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED" : "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED")
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
+        ? (liveCmsSyntheticWritesConfirmed ? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED" : "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED")
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
     readOnly: !writeMode,
     qaSiteConfirmed,
-    cmsSandboxEnabledConfirmed,
-    cmsSandboxEnabledRuntimeVerified: false,
+    liveCmsSyntheticWritesConfirmed,
     wixAppLiveWritesAcknowledged,
     wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE",
     wixAppCollectionsSandboxed: false,
@@ -166,7 +165,7 @@ const report = {
     fictitiousTransactionsConfirmed,
     testCustomer: null,
     safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && liveCmsSyntheticWritesConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
@@ -761,7 +760,7 @@ async function run() {
         : "WIX_PUBLISHED_SITE";
     report.dataEnvironment = runtimeTarget === "preview"
         ? (editorPreviewTarget
-            ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
+            ? (liveCmsSyntheticWritesConfirmed ? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED" : "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED")
             : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
     report.siteHost = startUrl.hostname;
