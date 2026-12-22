@@ -163,7 +163,8 @@ El nombre de carpeta no debe ser la clave única; usar ID Wix + tipo de document
 - Paquete trimestral para gestoría es una exportación/versionado del libro anual, no una segunda fuente.
 - Libro laboral separado y ACL restringida; no compartir con gestoría fiscal salvo necesidad contractual.
 - No usar un workbook como cola transaccional. Mantener JSON/documento fuente inmutable y workbook como vista reconstruible.
-- El conector Excel Online (Business) documenta límite de archivo 25 MB, bloqueo de actualización/borrado hasta seis minutos y falta de soporte para modificaciones simultáneas desde múltiples clientes. Por eso cada workbook tendrá **un solo escritor**; concurrencia del flujo = 1 para la fase de escritura, reintentos y bloqueo detectado, partición por ejercicio/libro y rotación antes del límite.
+- **No usar Excel Workbook REST API de Graph con autenticación app-only**: Microsoft documenta Application: Not supported para workbook/createSession y otras operaciones workbook/worksheet. El writer Wix app-only no debe depender de sesiones ni CRUD del libro. Generar el XLSX completo en backend con librería npm compatible y auditada (instalada/validada en Wix Editor clásico) o producir CSV UTF-8 como artefacto intermedio; subir el binario terminado mediante driveItem PUT .../content o upload session. Verificar runtime, licencia del paquete, memoria/tamaño, formato AEAT y round-trip antes de aprobar la librería. Una identidad delegada para Graph Excel API cambiaría el modelo de seguridad y requeriría ADR y autorización.
+- El conector Excel Online (Business) documenta límite de archivo 25 MB, bloqueo de actualización/borrado hasta seis minutos y falta de soporte para modificaciones simultáneas desde múltiples clientes. Por eso cada workbook tendrá **un solo escritor**; concurrencia del flujo = 1 para la fase de escritura, reintentos y bloqueo detectado, partición por ejercicio/libro y rotación antes del límite. Estos límites del conector Excel Online no deben confundirse con Graph driveItem upload ni con límites de las APIs workbook.
 - Si el volumen o la latencia exceden esa capacidad, conservar documentos JSON en SharePoint y generar Excel por lotes; no paralelizar escrituras sobre la misma tabla.
 
 ## 5. Diseño Power Automate — flujos auxiliares PA-01…PA-04
@@ -381,6 +382,7 @@ Corte normativo 22-12-2026. Revalidar antes de cada release; la guía no reempla
 - [Wix — Web Modules](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/build-a-custom-backend/web-modules/about-web-modules): funciones backend expuestas mediante web methods y permisos restrictivos.
 - [Wix — backend](https://dev.wix.com/docs/develop-websites-sdk/code-your-site/build-a-custom-backend/about-the-site-backend): backend para operaciones seguras, eventos y tareas.
 - [Microsoft — Excel Online (Business)](https://learn.microsoft.com/en-us/connectors/excelonlinebusiness/): límite 25 MB, locks y no soporte de escritura concurrente multi-cliente.
+- [Microsoft — Graph workbook createSession](https://learn.microsoft.com/en-us/graph/api/workbook-createsession?view=graph-rest-1.0): aplicación no soportada; solo delegated work/school Files.ReadWrite en la tabla de permisos.
 - [Microsoft — límites de Power Automate](https://learn.microsoft.com/en-us/power-automate/limits-and-config): concurrencia, bucles y límites de ejecución.
 - [Microsoft — SharePoint connector](https://learn.microsoft.com/en-us/connectors/sharepointonline/): triggers/acciones y limitaciones de conector.
 
