@@ -89,9 +89,6 @@ import {
 } from "backend/events";
 
 import { assessDualRescheduleReadState } from "backend/booking/dualRescheduleReconciliation";
-import { createRawSourceOutboxAdapter } from "backend/exports/rawSourceOutbox";
-import { recoverPendingRawSourceEvents } from "backend/exports/rawSourceRecovery";
-import { runRawSourceRecoveryWithLock } from "backend/exports/rawSourceRecoveryLock";
 import { isOrderEligibleForOriginalSaleRecovery, filterQaSyntheticDispositions } from "backend/compensation/compensationRecoveryCore";
 
 const log = logger;
@@ -2855,41 +2852,3 @@ export async function reconcileAbandonedBookingCheckouts() {
     return result;
 }
 
-
-/**
- * Periodic RAW recovery worker. Uses the shared CAS/fencing lock and a hard
- * maximum batch of 25 against the canonical synthetic-QA destination.
- */
-export async function recoverRawSourceOutboxJob() {
-    const traceId = makeTraceId("cron-raw-recovery");
-    try {
-        const result = await runRawSourceRecoveryWithLock({
-            ownerToken: traceId,
-            outbox: createRawSourceOutboxAdapter(),
-            limit: 25,
-            maxPages: 5,
-            recover: recoverPendingRawSourceEvents,
-        });
-        log.info("RAW source recovery cron completed", {
-            status: result?.status || "UNKNOWN",
-            attempted: result?.attempted || 0,
-            delivered: result?.delivered || 0,
-            pending: result?.pending || 0,
-            traceId,
-        });
-        return { ...result, traceId };
-    } catch (error) {
-        log.error("RAW source recovery cron failed", {
-            code: error?.code || "RAW_RECOVERY_CRON_FAILED",
-            traceId,
-        });
-        return {
-            status: "ERROR",
-            attempted: 0,
-            delivered: 0,
-            pending: 0,
-            errorCode: String(error?.code || "RAW_RECOVERY_CRON_FAILED"),
-            traceId,
-        };
-    }
-}
