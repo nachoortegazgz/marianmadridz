@@ -104,7 +104,8 @@ Los siguientes controles no son redundantes ni se pueden resolver solo editando 
 - tests de contrato Runtime/TPV/Bookings y tests/unit/wix-preview-readonly-battery-url.test.mjs — regresiones de clasificación y guards; se comprueba que el workflow TPV no depende de `CLI_API_KEY` ni de `@wix/cli`.
 - docs/QA-TESTING-POLICY.md, docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md, docs/E2E-RESERVAS-MATRIZ.md y docs/INDEX.md — documentación operativa alineada.
 - tests/unit/wix-preview-readonly-battery-url.test.mjs y tests/unit/wix-booking-preview-route-discovery.test.mjs — regresiones del guard y detección de autenticación Wix.
-- tests/runtime/RUNTIME-TEST-PLAN.md — reconciliación de triggers, entornos LIVE, secuencia eficiente y límites de anotación.\n- docs/architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md — contrato de esquema y seguridad para anotaciones sintéticas en CMS LIVE; enlazado desde docs/INDEX.md.
+- tests/runtime/RUNTIME-TEST-PLAN.md — reconciliación de triggers, entornos LIVE, secuencia eficiente y límites de anotación.
+- docs/architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md — contrato de esquema y seguridad para anotaciones sintéticas en CMS LIVE; enlazado desde docs/INDEX.md.
 
 No se modificó lógica de negocio ni permisos, secretos, datos Wix/SharePoint, automatizaciones, jobs productivos, pagos, notificaciones ni AEAT. Se ajustaron únicamente guards, etiquetas y documentación de workflows de QA; ninguno se despachó ni se relajaron las confirmaciones de escritura.
 
