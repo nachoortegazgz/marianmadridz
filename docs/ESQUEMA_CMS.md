@@ -1,12 +1,14 @@
-# ESQUEMA CMS — snapshot histórico
+# ESQUEMA CMS — histórico de campos y auditoría live
 
-> **NO USAR COMO INVENTARIO ACTUAL NI COMO BASE DE MIGRACIÓN.** Este archivo conserva definiciones y observaciones de lecturas Wix del 2026-11-27 y 2026-12-08. El propio historial posterior registra 45 colecciones en lecturas del 2026-12-18/19, por lo que las cifras, revisiones, permisos, campos e items de este documento están supersedidos o requieren revalidación. No inferir el esquema actual a partir de este snapshot.
+> **Ámbito único:** sitio Marian Madrid, Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. No se inspeccionan otros sitios.
 >
-> **Fuente operativa:** [STATE-NOW](STATE-NOW.md) para el último estado conocido y lectura Wix read-only nueva para cualquier cambio CMS. No se ha generado en este corte un inventario físico completo y actualizado campo por campo. No crear, migrar, editar ni borrar colecciones a partir de este documento.
+> **Secciones 1–7:** snapshots históricos de campos, revisiones e items (2026-11-27 y 2026-12-08). No son el esquema físico actual ni una base de migración.
 >
-> **Conservación:** el detalle se mantiene por trazabilidad. Consultar [AI-HISTORY](AI-HISTORY.md) para hitos y fechas; las auditorías enlazadas aportan evidencia del corte correspondiente.
+> **Sección 8:** lectura Wix read-only del 2026-12-22: 45 colecciones, matriz de permisos, Members, slugs SEO y límites de plan/Preview. Acredita metadatos devueltos en esa consulta; no acredita registros, visibilidad de menú, publicación ni ejecución Runtime.
 >
-> Site ID histórico: `188bed94-177c-4bc9-a9f0-35080d874f3e`. Revalidar el sitio antes de cualquier operación.
+> No crear, migrar, editar ni borrar colecciones a partir de snapshots históricos. Consultar [STATE-NOW](STATE-NOW.md) para el estado operativo y repetir lectura Wix antes de cualquier cambio CMS.
+>
+> **Conservación:** el detalle histórico se mantiene por trazabilidad. Consultar [AI-HISTORY](AI-HISTORY.md) para hitos y fechas.
 
 ## 1. Reglas de interpretación
 
@@ -251,3 +253,96 @@ El diccionario extenso anterior y sus snapshots quedan en docs/archive como evid
 El código backend contiene hooks, contratos y writers para esas colecciones, pero su ausencia en el catálogo actual impide considerar operativa la persistencia fiscal. No crear colecciones ni modificar el CMS Live sin autorización expresa.
 
 El contrato completo de campos, tipos, índices, permisos y activación está en [AEAT-CMS-COLLECTIONS-PROVISIONING.md](integraciones/AEAT-CMS-COLLECTIONS-PROVISIONING.md). Es una especificación pendiente, no una migración aplicada.
+
+---
+
+## 8. Auditoría live read-only — 2026-12-22
+
+Ámbito: únicamente el sitio Marian Madrid, Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e. No se inspeccionan ni consideran otros sitios de la cuenta. Se consultó el catálogo y metadatos de colecciones; **no se leyeron registros ni valores personales y no se modificaron permisos**.
+
+### 8.1 Recuento y divergencia con el snapshot anterior
+
+La lectura live devolvió **45 colecciones: 16 NATIVE y 29 WIX_APP**. El inventario anterior de este documento indicaba 42 colecciones (13 NATIVE y 29 WIX_APP). Por tanto, el snapshot de 08-12-2026 está superado por tres colecciones NATIVE adicionales:
+
+- AeatFiscalLedger — revisión 2.
+- AeatFiscalOutbox — revisión 2.
+- RawSourceOutbox — revisión 19.
+
+El inventario NATIVE live es:
+
+AeatFiscalLedger, AeatFiscalOutbox, CajaActual, CitasF2, ComplementosCatalogo, ConfigRegistroJornada, ControlOperativo, HistoricoCierresZ, LibroAsientosContablesDetalle, MapaStaff, MovimientosCaja, RawSourceOutbox, RegistroIntegracion, RegistrosHorariosStaff, ServiciosCatalogo, TransaccionesTPV.
+
+Las 16 colecciones NATIVE devolvieron permisos insert=ADMIN, update=ADMIN, remove=ADMIN, read=ADMIN.
+
+### 8.2 Esquema de las tres colecciones NATIVE añadidas
+
+- AeatFiscalLedger — ledger fiscal append-only. Campos principales: environment, recordType, sequenceNumber, transactionId, numSerie, ledgerRecordId, previousRecordHash, recordHash, snapshotHash, payloadHash, snapshot, aeatHashFields, payloadXml, generatedAt, createdAt, traceId.
+- AeatFiscalOutbox — entrega y conciliación. Campos principales: environment, transactionId, numSerie, ledgerRecordId, payloadHash, deliveryStatus, deliveryAttempts, retryCount, consultationStatus, createdAt, nextAttemptAt, lastAttemptAt, lastErrorCode, traceId y metadatos/resúmenes de respuesta AEAT y ConsultaLR.
+- RawSourceOutbox — eventos originales y transporte. Campos principales: recordType, transportItemId, attempt, contentChecksum, occurredAt, eventId, createdAt, environment, status, serialized, fileName, relativePath, sourceDomain, eventKey, eventType, sourceModule, sourceCollection, sourceItemId, traceId, correlationId, idempotencyKey, schemaVersion, payload, payloadHash, deliveryStatus, deliveryAttempts, nextAttemptAt, deliveredAt, lastDeliveryError, testRunId.
+
+Las tres colecciones devolvieron los cuatro permisos en ADMIN.
+
+### 8.3 Hallazgo de privacidad en colecciones Wix Members
+
+Las colecciones Wix App son colecciones de sistema y sus permisos no se pueden cambiar desde CMS. La lectura de metadatos encontró:
+
+- Members/FullData: read=ANYONE y dataPermissions.itemRead=ANYONE. Incluye campos personalizados customfields_system_address, custom_correo-electronico, custom_cumpleanos, customfields_contact_birthdate, custom_alergias-med y custom_checkinid, además de loginEmail, phone, nombre y apellidos. También contiene campos de preferencias/servicios y comentarios del perfil.
+- Members/PublicData: read=ANYONE y dataPermissions.itemRead=ANYONE. Incluye custom_correo-electronico y customfields_system_firstname, además de perfil público.
+- Members/PrivateMembersData: read=SITE_MEMBER_AUTHOR; contiene login email, nombre, teléfonos y otros datos del miembro. Wix la marca como colección heredada/deprecada.
+
+**Acción de privacidad requerida:** no guardar correo, domicilio, fecha de nacimiento, alergias/medicación ni identificadores de check-in en los campos de perfil público de Members. Retirar esos campos personalizados de los perfiles públicos mediante revisión humana y conservar los datos estrictamente necesarios en colecciones NATIVE propias con permisos ADMIN. No intentar cambiar los permisos fijos de las colecciones Wix App. Antes de retirar campos, comprobar dependencias de formularios, perfil y código; esta auditoría no ha leído registros ni ha realizado cambios.
+
+### 8.4 Límites de esta evidencia
+
+Esta lectura acredita metadatos y permisos configurados de colecciones en el momento de la consulta. No acredita valores de privacyStatus por miembro, ausencia de datos ya almacenados, acceso efectivo de visitantes, permisos de aplicación Graph ni comportamiento Runtime. El root ESQUEMA_CMS.md sigue siendo histórico/supersedido; este documento conserva el snapshot anterior y añade la lectura live posterior.
+
+### 8.5 Matriz completa de permisos live (45 colecciones)
+
+La lectura del catálogo completo (45/45, sin paginación pendiente) devuelve esta matriz de permisos. Los permisos mostrados son los de Wix Data, no los roles de usuario en el front-end ni los permisos de acceso a registros individuales.
+
+| Grupo / colecciones | read | insert | update | remove |
+|---|---|---|---|---|
+| 16 NATIVE: AeatFiscalLedger, AeatFiscalOutbox, CajaActual, CitasF2, ComplementosCatalogo, ConfigRegistroJornada, ControlOperativo, HistoricoCierresZ, LibroAsientosContablesDetalle, MapaStaff, MovimientosCaja, RawSourceOutbox, RegistroIntegracion, RegistrosHorariosStaff, ServiciosCatalogo, TransaccionesTPV | ADMIN | ADMIN | ADMIN | ADMIN |
+| Blog/Categories, Blog/Posts, Blog/Tags | ANYONE | ADMIN | ADMIN | ADMIN |
+| Bookings/Schedule, Bookings/Services, Bookings/Staff | ANYONE | ADMIN | ADMIN | ADMIN |
+| CampaignManager/campaigns, CampaignManager/userConfig | ANYONE | ADMIN | ADMIN | ADMIN |
+| Locations/Locations | ANYONE | ADMIN | ADMIN | ADMIN |
+| Members/Badges | ANYONE | ADMIN | ADMIN | ADMIN |
+| Members/FullData, Members/PublicData | ANYONE | ADMIN | ADMIN | ADMIN |
+| Members/PrivateMembersData | SITE_MEMBER_AUTHOR | ADMIN | ADMIN | ADMIN |
+| StoreCatalog/Brands, Categories, Info sections, Inventory, Product options & modifiers, Products, Ribbons, Variants | ANYONE | ADMIN | ADMIN | ADMIN |
+| Stores/Collections, Stores/Products, Stores/Variants | ANYONE | ADMIN | ADMIN | ADMIN |
+| eCommerce/Orders, Marketing/Coupons, Stores/InventoryItems, Stores/Orders | ADMIN | ADMIN | ADMIN | ADMIN |
+| Forms/subscribers03 | ADMIN | ANYONE | ADMIN | ADMIN |
+
+Los nombres completos de las colecciones se conservan en el catálogo API; en las filas agrupadas de StoreCatalog, los sufijos corresponden a StoreCatalog/<sufijo>. No se deben endurecer indiscriminadamente colecciones de catálogo que alimentan páginas públicas. El hallazgo prioritario de PII sigue siendo Members/FullData y Members/PublicData.
+
+### 8.6 Páginas estáticas, slugs y límite de visibilidad de menú
+
+La consulta live a ListStaticPages del sitio principal devolvió nueve páginas y published=false:
+
+- Privacidad y Cookies (vd6cx): /politica-privacidad-texto.
+- TPV (yl5th): /tpv.
+- ZONA MARIAN (gn7mx): /zona-marian.
+- También: /blog, /reserva-online, /inicio, /muy-pronto, /promociones, /cart-page.
+
+El slug de privacidad coincide con PRIVACY_POLICY en src/public/widgetBridge.js. La lista estática no filtra páginas ocultas, protegidas o restringidas a miembros; por ello no acredita pertenencia ni visibilidad en el menú de navegación. La API devuelve published=false, por lo que tampoco acredita que esta revisión esté publicada en el dominio. No se debe concluir que TPV o ZONA MARIAN están visibles públicamente solo por aparecer en la lista.
+
+No hay páginas estáticas separadas llamadas Aviso Legal, Términos o Política de Cookies; la página existente agrupa privacidad y cookies. Los documentos jurídicos de docs/legal/ son borradores y no equivalen a páginas publicadas.
+
+### 8.7 Plan Wix y compatibilidad de jobs
+
+GetSiteContext informa el plan como Premium, sin devolver el tier comercial exacto. No acredita Business Elite/Elite. La documentación oficial Velo establece que los planes Free y la mayoría de Premium permiten hasta 20 jobs con intervalo mínimo de una hora; Elite y Business Elite permiten hasta 30 y frecuencia mínima de cinco minutos.
+
+En src/backend/jobs.config se detectaron cinco cron subhorarios:
+- cleanExpiredRateLimits: cada 5 minutos.
+- cleanExpiredDisplayTokens: cada 15 minutos.
+- cleanExpiredBookingControl: cada 15 minutos.
+- reconcileUnmarkedOrderCreatedEvents: cada 30 minutos.
+- reconcileMissingConfirmedBookingProjections: minutos 15 y 45.
+
+Hasta conocer el tier exacto, estos cinco jobs no se pueden certificar compatibles. El archivo define 17 jobs en total, por debajo del máximo de 20 de la mayoría de planes Premium, pero eso no elimina el límite de frecuencia. Perfil horario compatible recomendado si el tier es distinto de Elite/Business Elite (propuesto, no aplicado): cleanExpiredRateLimits = 0 * * * *; cleanExpiredDisplayTokens = 10 * * * *; cleanExpiredBookingControl = 20 * * * *; reconcileUnmarkedOrderCreatedEvents = 30 * * * *; reconcileMissingConfirmedBookingProjections = 45 * * * *. Mantener eventos/consumidores como vía primaria para latencia operativa; los cron quedan como recuperación/limpieza. No se modificó jobs.config ni se activó ningún job. Fuente oficial: https://dev.wix.com/docs/develop-websites-sdk/maintain-your-site/scale-your-site/about-developer-tool-feature-limitations.
+
+### 8.8 Invocación de WebMethods y Preview
+
+El conector Wix permite leer contexto y ejecutar APIs REST documentadas, pero no ofrece un disparador del runtime Velo para invocar un webMethod de este sitio Classic ni ejecutar su Preview local. ListStaticPages tampoco es un entorno de ejecución. La prueba Runtime del método debe ejecutarse en el runtime Wix/Preview; no se sustituye por una llamada REST administrativa ni por una prueba offline.
