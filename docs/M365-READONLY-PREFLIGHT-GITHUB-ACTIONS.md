@@ -1,4 +1,4 @@
-> **Rectificación — 2026-12-22:** las comprobaciones Graph GET-only y de autenticación siguen siendo útiles como preflight. RawSourceOutbox, endpoints de conciliación y captura por eventos quedan retirados; rawSharePointRouting.js permanece como resolver puro de rutas, sin I/O ni writer. No ejecutar ni recrear el pipeline Outbox. El exportador directo desde colecciones Wix originales aún no existe; Power Automate solo alertas/conciliación.
+> **Rectificación — 2026-12-22:** este workflow heredado y sus instrucciones de aprovisionamiento QA están retirados; no despacharlo ni recrear `_QA_SINTETICO`. RawSourceOutbox y su circuito fueron retirados (PR #1584). PR #1597 integró un motor incremental y `runSharePointSyncDryRun` para ocho dominios, pero el flag normal sigue `ENABLED=false`; el dry-run requiere lectura Wix y crea/libera un lock en `ControlOperativo`, por lo que no es estrictamente read-only y requiere autorización antes de Runtime. No hay upload/read-back E2E ni mapping legal aprobado. Ver [STATE-NOW](STATE-NOW.md). Power Automate solo alertas/conciliación.
 
 # GitHub Actions — preflight SharePoint QA retirado
 
@@ -10,4 +10,4 @@ Para el diseño PA-01..PA-05, consultar [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENT
 
 No confundir el estado de conexión de Power Automate en el tenant con la disponibilidad de herramientas de administración de flows en esta sesión. El inventario/definición real de flujos y el endpoint Wix GET-only de Outbox siguen pendientes.
 
-Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados de main; no citarlos como gates efectivos. La ruta predeterminada de captura RAW no persiste porque `rawSourceWriter.js` no inyecta el adaptador Outbox requerido por el core. Mantener el writer sin conexión operativa hasta resolver los gates de [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia). RELEASE permanece NO-GO.
+El workflow descrito en este archivo sigue retirado. No usarlo para activar la sincronización nueva: consultar [STATE-NOW](STATE-NOW.md), [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) y el backlog vigente. El motor F1-T5 permanece deshabilitado y el dry-run requiere autorización por el lock transitorio. RELEASE permanece NO-GO.
