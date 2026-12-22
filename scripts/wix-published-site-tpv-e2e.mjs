@@ -388,14 +388,6 @@ async function waitForTpvFrame(targetPage, timeoutMs = 30000) {
         await new Promise((resolve) => setTimeout(resolve, 250));
     }
 
-    const safeUrl = (value) => {
-        try {
-            const url = new URL(value);
-            return url.origin + url.pathname;
-        } catch (_) {
-            return null;
-        }
-    };
     const iframeSummaries = await targetPage.locator("iframe").evaluateAll((elements) =>
         elements.map((element) => {
             let src = null;
