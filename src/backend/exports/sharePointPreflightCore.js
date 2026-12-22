@@ -154,9 +154,9 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
         scopes,
         sitesSelectedPresent,
         delegatedScopePresent: scopes.length > 0,
-        aud: claims.aud,
-        appid: claims.appid,
-        azp: claims.azp,
+        aud: claims?.aud ?? null,
+        appid: claims?.appid ?? null,
+        azp: claims?.azp ?? null,
     };
     if (!claims) {
         return result("BLOCKED", {
