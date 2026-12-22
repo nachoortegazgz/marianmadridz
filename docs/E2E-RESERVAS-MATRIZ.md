@@ -1,4 +1,4 @@
-# Matriz E2E de reservas — Preview Sandbox
+# Matriz E2E de reservas — Wix Test Site y CMS LIVE
 
 Estado: controles de código reforzados en rama; ejecución autenticada NO autorizada hasta verificar routing real de notificaciones, secretos y pago sin cargo.
 
@@ -28,7 +28,7 @@ Estado: controles de código reforzados en rama; ejecución autenticada NO autor
 
 No registrar URLs completas con parámetros sensibles ni datos personales en documentación versionada. Las rutas publicables son solo pathname; las URLs completas se transfieren directamente a los inputs protegidos del workflow, conservando el marcador Preview.
 
-## Matriz sandbox-write autenticada (requiere aprobación independiente)
+## Matriz de escritura sintética en LIVE (requiere aprobación independiente)
 
 | Caso | Reserva simple | Reserva dual |
 |---|---|---|
@@ -57,13 +57,13 @@ El runner autenticado actual no demuestra por sí solo todos estos controles. De
 
 ## Ejecución autenticada read-only sin escrituras
 
-El workflow `.github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml` reutiliza el runner de disponibilidad en modo `read-only` y carga `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON` desde un secreto privado de Actions. Solo se usa para autenticar la navegación/lectura del calendario y slots; no rellena formularios, no pulsa confirmar y aborta cualquier POST a creación de reservas antes de enviarlo y falla la prueba si lo detecta. No crea ni cancela reservas. El estado privado se materializa con permisos `0600`, se elimina al terminar y nunca aparece en el artefacto. Los contextos de navegador se cierran siempre; las reservas sintéticas del workflow sandbox-write se conservan deliberadamente para inspección manual y no se cancelan automáticamente hasta validar que la cancelación no activa notificaciones externas.
+El workflow `.github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml` reutiliza el runner de disponibilidad en modo `read-only` y carga `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON` desde un secreto privado de Actions. Solo se usa para autenticar la navegación/lectura del calendario y slots; no rellena formularios, no pulsa confirmar y aborta cualquier POST a creación de reservas antes de enviarlo y falla la prueba si lo detecta. No crea ni cancela reservas. El estado privado se materializa con permisos `0600`, se elimina al terminar y nunca aparece en el artefacto. Los contextos de navegador se cierran siempre; las reservas sintéticas del workflow live-synthetic-write se conservan deliberadamente para inspección manual y no se cancelan automáticamente hasta validar que la cancelación no activa notificaciones externas.
 
 ## Condiciones de ejecución
 
-El workflow de escritura `.github/workflows/wix-booking-preview-runtime.yml` exige `confirm_sandbox_writes=true` y `confirm_notifications_guarded=true`. El runner read-only instala además un guard de captura sobre `window.message`: bloquea `MM_BOOK` antes de que el handler Velo pueda invocar el WebMethod de creación, y falla si detecta un intento. El guard complementa el aborto de POST nativo a Bookings V2; ambos contadores deben permanecer en cero. El workflow autenticado read-only descrito arriba no usa esas confirmaciones porque no crea reservas. La segunda confirmación requiere evidencia operativa de que todas las automatizaciones email/SMS de Wix están limitadas al destinatario QA y no incluyen personal ni terceros; marcarla no las desactiva ni demuestra su configuración. Este conector no puede inspeccionar ese routing. Los secretos `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON`, `WIX_BOOKING_TEST_NAME`, `WIX_BOOKING_TEST_EMAIL` y `WIX_BOOKING_TEST_PHONE` deben configurarse en GitHub Actions y nunca pegarse en chat, documentación o commits. El runner sobrescribe los campos de formulario con la identidad protegida y compara los valores antes de confirmar; no confía en el perfil precargado de Wix.
+El workflow de escritura `.github/workflows/wix-booking-preview-runtime.yml` exige `confirm_live_synthetic_writes=true` y `confirm_notifications_guarded=true`. El runner read-only instala además un guard de captura sobre `window.message`: bloquea `MM_BOOK` antes de que el handler Velo pueda invocar el WebMethod de creación, y falla si detecta un intento. El guard complementa el aborto de POST nativo a Bookings V2; ambos contadores deben permanecer en cero. El workflow autenticado read-only descrito arriba no usa esas confirmaciones porque no crea reservas. La segunda confirmación requiere evidencia operativa de que todas las automatizaciones email/SMS de Wix están limitadas al destinatario QA y no incluyen personal ni terceros; marcarla no las desactiva ni demuestra su configuración. Este conector no puede inspeccionar ese routing. Los secretos `WIX_BOOKING_MEMBER_STORAGE_STATE_JSON`, `WIX_BOOKING_TEST_NAME`, `WIX_BOOKING_TEST_EMAIL` y `WIX_BOOKING_TEST_PHONE` deben configurarse en GitHub Actions y nunca pegarse en chat, documentación o commits. El runner sobrescribe los campos de formulario con la identidad protegida y compara los valores antes de confirmar; no confía en el perfil precargado de Wix.
 
-Las reservas sintéticas quedan retenidas en Preview Sandbox para inspección manual. No ejecutar contra el sitio publicado ni usar credenciales de cliente real.
+Las reservas sintéticas se escriben en Wix Bookings LIVE y quedan retenidas para inspección manual. No ejecutar contra el sitio publicado ni usar credenciales de cliente real.
 
 ## Estado de esta matriz
 
@@ -74,14 +74,14 @@ Las reservas sintéticas quedan retenidas en Preview Sandbox para inspección ma
 - Runtime Wix: no verificado.
 
 
-## Correcciones de seguridad del workflow sandbox-write (13-12-2026)
+## Correcciones de seguridad del workflow live-synthetic-write (13-12-2026)
 
 - El workflow sigue siendo exclusivamente manual (`workflow_dispatch`) y ambas confirmaciones permanecen `false` por defecto. Sin las dos confirmaciones, el job autorizado no se ejecuta y no accede al sitio.
 - La identidad del cliente QA procede de secretos separados (`WIX_BOOKING_TEST_NAME`, `WIX_BOOKING_TEST_EMAIL`, `WIX_BOOKING_TEST_PHONE`). El runner sustituye los valores precargados y verifica igualdad exacta antes de enviar la reserva. El informe solo conserva el booleano de verificación, nunca nombre, email ni teléfono.
 - El workflow comprueba presencia/formato de los secretos y el runner vuelve a validarlos.
 - Pago: el runner solo acepta servicios que devuelvan `requiresPayment=false` y falla si observa solicitudes de checkout/pago durante el envío. **No existe un simulador de pago conectado al flujo nativo de Wix Bookings**. El simulador TPV existente no autoriza ni liquida reservas; por tanto, el informe declara `NO_CHARGE_ONLY; BOOKING_PAYMENT_SIMULATOR_NOT_IMPLEMENTED`. No afirmar que se probó un pago simulado.
 - Notificaciones: el workflow exige confirmación manual de aislamiento, pero no puede inspeccionar ni modificar las automatizaciones de Wix. Antes de despachar hay que aportar evidencia de que email/SMS solo se dirigen al cliente QA. Si no puede demostrarse, no ejecutar.
-- El workflow no cancela reservas. Las reservas que se creen quedan retenidas en Preview Sandbox para inspección manual.
+- El workflow no cancela reservas. Las reservas que se creen quedan retenidas en Wix Bookings LIVE para inspección manual.
 - La corrección de código no constituye autorización de ejecución. No se ha despachado el workflow ni creado reservas.
 
 
