@@ -49,7 +49,7 @@ No cambiar a GO hasta verificar Test Site E2E, read-back de Runtime/CMS, permiso
 
 ## TPV — closeout técnico verificado (2026-12-18)
 
-- Código actual verificado: WebMethods TPV usan `Permissions.Anyone` como permiso de transporte y guard server-side `requireTpvStaffCollaboratorAccess()` (directo o mediante `resolveTpvContext()`); Cierre Z/migraciones requieren además `requireTpvMarianManager()`. La prueba Member/no-Staff sigue **NOT RUN**.
+- Propuesta en PR #1620: WebMethods TPV usan `Permissions.Anyone` como transporte y autorización backend por roles Wix con `currentMember.getRoles()`; staff/propietario/Admin autorizan operaciones ordinarias y propietario/Admin las administrativas. CI offline y Runtime publicado para MEMBER staff, MEMBER propietario, USER Admin collaborator y miembro sin rol: **PENDING**.
 - Cada nuevo write sintético debe usar `QA-AAAAMMDD-XXXXXXX`; `PRUEBA-` solo se conserva para lectura histórica. `TransaccionesTPV` carece de campos QA observados en otras colecciones; propagación no acreditada.
 - Wix Site Context confirma Draft, Editor clásico y Velo. No acredita URL Preview ni Sandbox por colección.
 - **Editor Preview** puede usar Sandbox opcional; ejecuta como Admin. **Test Site** (`?rc=test-site`) comparte CMS con Published. No confundirlos ni declarar aislamiento por la URL.
