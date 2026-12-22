@@ -256,7 +256,7 @@ El contrato completo de campos, tipos, índices, permisos y activación está en
 
 ## 8. Auditoría live read-only — 2026-12-22
 
-Fuente: Wix CMS API del sitio 188bed94-177c-4bc9-a9f0-35080d874f3e. Se consultó el catálogo y metadatos de colecciones; **no se leyeron registros ni valores personales y no se modificaron permisos**.
+Ámbito: únicamente el sitio Marian Madrid, Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e. No se inspeccionan ni consideran otros sitios de la cuenta. Se consultó el catálogo y metadatos de colecciones; **no se leyeron registros ni valores personales y no se modificaron permisos**.
 
 ### 8.1 Recuento y divergencia con el snapshot anterior
 
@@ -315,20 +315,7 @@ La lectura del catálogo completo (45/45, sin paginación pendiente) devuelve es
 
 Los nombres completos de las colecciones se conservan en el catálogo API; en las filas agrupadas de StoreCatalog, los sufijos corresponden a StoreCatalog/<sufijo>. No se deben endurecer indiscriminadamente colecciones de catálogo que alimentan páginas públicas. El hallazgo prioritario de PII sigue siendo Members/FullData y Members/PublicData.
 
-### 8.6 Segundo sitio de la cuenta — aislamiento
-
-Lectura Wix del sitio e54e4214-efc1-4bc9-bfbf-cede68ccaa1d:
-
-- Nombre: ortega nacho cv web.
-- URL Wix: https://nachoortegazgz.wixsite.com/cv-nacho-ortega-web.
-- Estado: Published; plan: Free; Velo enabled; Editor clásico.
-- Apps: SEO, Forms & Payments, Invoices V1, Payments, Portfolio y Video. No tiene Bookings ni Stores.
-- CMS: 9 colecciones WIX_APP (Locations, Members y Portfolio); 0 colecciones NATIVE; no comparte el catálogo CMS con Marian Madrid.
-- Páginas estáticas: /inicio y /política-de-privacidad.
-
-Conclusión: el CMS está separado del sitio principal, por lo que es técnicamente aislado a nivel de sitio; no es un staging funcional equivalente del stack Marian Madrid (no tiene Bookings, Stores ni colecciones NATIVE del proyecto). Puede servir para pruebas genéricas de Velo/identidad y CMS de portfolio, no para E2E de reservas, TPV, e-commerce o capa fiscal. No reutilizar sus datos personales ni convertir el CV público en entorno QA. El staging apropiado es un tercer sitio dedicado, con las aplicaciones y el esquema mínimo del proyecto y datos exclusivamente PRUEBA.
-
-### 8.7 Páginas estáticas, slugs y límite de visibilidad de menú
+### 8.6 Páginas estáticas, slugs y límite de visibilidad de menú
 
 La consulta live a ListStaticPages del sitio principal devolvió nueve páginas y published=false:
 
@@ -341,7 +328,7 @@ El slug de privacidad coincide con PRIVACY_POLICY en src/public/widgetBridge.js.
 
 No hay páginas estáticas separadas llamadas Aviso Legal, Términos o Política de Cookies; la página existente agrupa privacidad y cookies. Los documentos jurídicos de docs/legal/ son borradores y no equivalen a páginas publicadas.
 
-### 8.8 Plan Wix y compatibilidad de jobs
+### 8.7 Plan Wix y compatibilidad de jobs
 
 GetSiteContext informa el plan como Premium, sin devolver el tier comercial exacto. No acredita Business Elite/Elite. La documentación oficial Velo establece que los planes Free y la mayoría de Premium permiten hasta 20 jobs con intervalo mínimo de una hora; Elite y Business Elite permiten hasta 30 y frecuencia mínima de cinco minutos.
 
@@ -354,6 +341,6 @@ En src/backend/jobs.config se detectaron cinco cron subhorarios:
 
 Hasta conocer el tier exacto, estos cinco jobs no se pueden certificar compatibles. El archivo define 17 jobs en total, por debajo del máximo de 20 de la mayoría de planes Premium, pero eso no elimina el límite de frecuencia. Perfil horario compatible recomendado si el tier es distinto de Elite/Business Elite (propuesto, no aplicado): cleanExpiredRateLimits = 0 * * * *; cleanExpiredDisplayTokens = 10 * * * *; cleanExpiredBookingControl = 20 * * * *; reconcileUnmarkedOrderCreatedEvents = 30 * * * *; reconcileMissingConfirmedBookingProjections = 45 * * * *. Mantener eventos/consumidores como vía primaria para latencia operativa; los cron quedan como recuperación/limpieza. No se modificó jobs.config ni se activó ningún job. Fuente oficial: https://dev.wix.com/docs/develop-websites-sdk/maintain-your-site/scale-your-site/about-developer-tool-feature-limitations.
 
-### 8.9 Invocación de WebMethods y Preview
+### 8.8 Invocación de WebMethods y Preview
 
 El conector Wix permite leer contexto y ejecutar APIs REST documentadas, pero no ofrece un disparador del runtime Velo para invocar un webMethod de este sitio Classic ni ejecutar su Preview local. ListStaticPages tampoco es un entorno de ejecución. La prueba Runtime del método debe ejecutarse en el runtime Wix/Preview; no se sustituye por una llamada REST administrativa ni por una prueba offline.
