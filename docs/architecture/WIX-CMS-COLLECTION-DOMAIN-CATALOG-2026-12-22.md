@@ -39,7 +39,7 @@ Derivado del registro campo a campo. El JSON contiene los 1.230 campos y sus tip
 | ComplementosCatalogo | NATIVE | 144 | 17 | Catálogo TPV — Maestro de complementos/servicios; no es venta ni movimiento de stock. | NATIVE_LEGACY_ENVELOPE_ONLY | 08_Auditoria_y_Trazabilidad (referencia versionada si procede) |
 | ConfigRegistroJornada | NATIVE | 1 | 24 | Laboral — Configuración de reglas de jornada; acceso restringido. | NATIVE_RESTRICTED_CONFIG | 07_Laboral_RD8_2019 (solo política aprobada) |
 | ControlOperativo | NATIVE | 97 | 34 | Operación técnica — Eventos/control/dedupe; payload libre requiere revisión de minimización y schema. | NATIVE_TECH_METADATA_ONLY | 08_Auditoria_y_Trazabilidad |
-| eCommerce/Orders | WIX_APP | 0 | 46 | Pedidos/eCommerce — Pedidos de eCommerce; resolver identidad canónica frente a Stores/Orders por canal. | WIX_APP_API_REVIEW | 08_Auditoria_y_Trazabilidad y referencia en 01 cuando factura vinculada |
+| eCommerce/Orders | WIX_APP | 0 | 46 | Pedidos/eCommerce — La Orders API de Wix eCommerce es la fuente autoritativa del pedido; CMS eCommerce/Orders es vista/colección sincronizada. Confirmar API/eventos por operación y no duplicar con Stores/Orders. | WIX_APP_API_REVIEW | 08_Auditoria_y_Trazabilidad y referencia en 01 cuando factura vinculada |
 | Forms/subscribers03 | WIX_APP | 0 | 6 | Marketing/Forms — Suscriptores y datos de contacto; excluir de libros fiscales/laborales. | EXCLUDE_PERSONAL_DATA | — |
 | HistoricoCierresZ | NATIVE | 49 | 67 | TPV/caja Z — Histórico final de cierres Z; lectura inmutable, solo cierre emitido por tpvCierres.web.js. | NATIVE_LEGACY_ENVELOPE_ONLY | 03_Cierres_Z_Diarios |
 | LibroAsientosContablesDetalle | NATIVE | 10 | 104 | Contabilidad — Detalle contable; productor y duplicidades pendientes. No es por sí solo Diario PGC completo. | NATIVE_LEGACY_ENVELOPE_ONLY | 04_Libros_Registro_AEAT y 05 gestoría según obligación |
@@ -65,7 +65,7 @@ Derivado del registro campo a campo. El JSON contiene los 1.230 campos y sus tip
 | StoreCatalog/Variants | WIX_APP | 0 | 16 | Stores/catálogo — Variantes/SKU; maestro, no movimiento de inventario. | WIX_APP_API_REVIEW | 06_Inventario_y_Stock (referencia mínima) |
 | Stores/Collections | WIX_APP | 0 | 5 | Stores/catálogo — Colecciones comerciales; excluir de libros. | EXCLUDE_NON_BUSINESS_LEDGER | — |
 | Stores/InventoryItems | WIX_APP | 0 | 6 | Stores/inventario — Estado de inventario; no acredita entradas/salidas históricas. | WIX_APP_API_REVIEW | 06_Inventario_y_Stock (snapshot si procede) |
-| Stores/Orders | WIX_APP | 0 | 23 | Pedidos/Stores — Pedidos de Stores; reconciliar con eCommerce/Orders y elegir una sola fuente. | WIX_APP_API_REVIEW | 08_Auditoria_y_Trazabilidad y referencia en 01 si procede |
+| Stores/Orders | WIX_APP | 0 | 23 | Pedidos/Stores — Colección de sistema read-only observada; no SSOT. No exportar como segunda venta; reconciliar ID solo para auditoría si procede. | WIX_APP_API_REVIEW | 08_Auditoria_y_Trazabilidad y referencia en 01 si procede |
 | Stores/Products | WIX_APP | 7 | 35 | Stores/catálogo — Catálogo de productos; no operación económica. | WIX_APP_API_REVIEW | 06_Inventario_y_Stock (snapshot mínimo) |
 | Stores/Variants | WIX_APP | 0 | 12 | Stores/catálogo — Variantes de productos; no movimiento de stock. | EXCLUDE_NON_BUSINESS_LEDGER | — |
 | TransaccionesTPV | NATIVE | 8 | 27 | TPV ventas — Registro de venta TPV; validar líneas, IVA, número/serie, estado y documento original. | NATIVE_LEGACY_ENVELOPE_ONLY | 01_Facturacion_Emitida/Tickets_TPV_Individuales; 04 libros derivados |
