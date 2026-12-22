@@ -157,31 +157,34 @@ test("F1-T5 dryRun fails closed when the canonical monthly folder is absent", as
 
 test("F1-T5 installed @wix/ecom declarations expose the SDK methods and CursorSearch contract when present", () => {
     const packageRoot = path.resolve(process.cwd(), "node_modules/@wix/ecom");
-    const packageJsonPath = path.join(packageRoot, "package.json");
-    if (!fs.existsSync(packageJsonPath)) {
-        console.log("@wix/ecom declarations unavailable in this test runtime; SDK contract covered by official Wix docs.");
-        return;
-    }
-    const pkg = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
+    const pkg = JSON.parse(fs.readFileSync(path.join(packageRoot, "package.json"), "utf8"));
     assert.equal(pkg.version, "1.0.2539");
-    const declarationFiles = [];
-    const walk = (directory) => {
-        for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-            if (entry.name === "node_modules") continue;
-            const fullPath = path.join(directory, entry.name);
-            if (entry.isDirectory()) walk(fullPath);
-            else if (/\.d\.(?:ts|mts|cts)$/.test(entry.name)) declarationFiles.push(fullPath);
-        }
+    const declarationRoots = [
+        path.resolve(process.cwd(), "node_modules/@wix/auto_sdk_ecom_orders"),
+        path.resolve(process.cwd(), "node_modules/@wix/auto_sdk_ecom_order-transactions"),
+    ];
+    const readDeclarations = (root) => {
+        if (!fs.existsSync(root)) return "";
+        const files = [];
+        const walk = (directory) => {
+            for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+                if (entry.name === "node_modules") continue;
+                const fullPath = path.join(directory, entry.name);
+                if (entry.isDirectory()) walk(fullPath);
+                else if (/\\.d\\.(?:ts|mts|cts)$/.test(entry.name)) files.push(fullPath);
+            }
+        };
+        walk(root);
+        return files.map((file) => fs.readFileSync(file, "utf8")).join("\\n");
     };
-    walk(packageRoot);
-    const declarations = declarationFiles.map((file) => fs.readFileSync(file, "utf8")).join("\n");
-    if (!declarations) {
-        console.log("@wix/ecom declaration files absent; SDK contract covered by official Wix docs.");
+    const [ordersTypes, transactionTypes] = declarationRoots.map(readDeclarations);
+    if (!ordersTypes || !transactionTypes) {
+        console.log("@wix/ecom SDK declaration subpackages unavailable; official Wix SDK contract remains the source of truth.");
         return;
     }
-    assert.match(declarations, /searchOrders/);
-    assert.match(declarations, /CursorSearch/);
-    assert.match(declarations, /listTransactionsForSingleOrder/);
-    assert.match(declarations, /orderId:\s*string/);
-    console.log("@wix/ecom@1.0.2539 declarations confirm searchOrders(CursorSearch) and listTransactionsForSingleOrder(orderId: string).");
+    assert.match(ordersTypes, /searchOrders/);
+    assert.match(ordersTypes, /CursorSearch/);
+    assert.match(transactionTypes, /listTransactionsForSingleOrder/);
+    assert.match(transactionTypes, /orderId:\\s*string/);
+    console.log("@wix/ecom@1.0.2539 installed declarations confirm searchOrders(CursorSearch) and listTransactionsForSingleOrder(orderId: string).");
 });
