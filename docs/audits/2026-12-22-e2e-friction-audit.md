@@ -10,7 +10,7 @@
 
 Se encontró y corrigió un defecto real en la validación del secreto TPV de la batería read-only. También se corrigió una descripción operativa obsoleta que confundía Editor Preview con Test Site y atribuía un trigger push inexistente al workflow TPV.
 
-No se han retirado controles de seguridad. Los bloqueos de escrituras Bookings/Wix Apps, notificaciones, CMS Sandbox, automatizaciones protegidas y efectos fiscales son dependencias reales del tenant, no fricción artificial.
+No se han retirado controles de seguridad. El propietario confirma que CMS Sandbox se ha eliminado y que el CMS propio opera en LIVE. Bookings/Orders/Payments de Wix Apps también permanecen en LIVE; la contención de notificaciones y los efectos fiscales siguen siendo controles separados.
 
 ## Hallazgos y acciones
 
@@ -36,6 +36,20 @@ No se han retirado controles de seguridad. Los bloqueos de escrituras Bookings/W
 
 **Criterio:** cada workflow documentado coincide con su trigger, runner, storage state, artefacto y alcance real.
 
+### P1 — No existe una colección QA genérica segura en el CMS LIVE
+
+**Evidencia Wix conectada:** inventario consistente de 44 colecciones. No existe `QAE2ESimulaciones` ni otra colección dedicada a evidencias QA genéricas.
+
+**Contratos existentes:**
+- `CitasF2`: proyección de reservas escrita por la saga; no insertar manualmente ni inventar F1/F2.
+- `ControlOperativo`: estado operativo (locks, idempotencia, claims, webhooks y auditoría TPV). `TPV_AUDIT_EVENT` se consume por lectores/exportadores TPV y `QA_SYNTHETIC_DISPOSITION` afecta a recuperación de compensaciones.
+- `RegistroIntegracion`: eventos técnicos append-only; sus hooks actuales aplican mantenimiento Draft y no es una colección genérica de snapshots.
+- Caja, TPV, fiscalidad, jornada y colecciones Wix Apps: ledgers o dominios operativos, no almacenes de anotaciones genéricas.
+
+**Acción:** no insertar un marcador genérico en esas colecciones ni eludir sus hooks. La opción de menor riesgo es una colección NATIVE dedicada `QAE2ESimulaciones` con permisos ADMIN, campos mínimos `scenarioId, traceId, status, testRunId, commitSha, createdAt, environment, recordNature, evidenceJson`, sin PII, sin consumidores operativos y con limpieza selectiva por `testRunId`. La colección no se ha creado; requiere aprobación separada de esquema.
+
+**Criterio de aceptación:** inserción identificada `PRUEBA`/synthetic, read-back consistente, sin disparar workflows de negocio, y reset selectivo por testRunId. No tocar Wix Bookings, TPV ni ledgers fiscales.
+
 ### P2 — Solapamiento de Bookings read-only; no todos los flujos son redundantes
 
 **Evidencia estática:**
@@ -57,14 +71,14 @@ No se han retirado controles de seguridad. Los bloqueos de escrituras Bookings/W
 Los siguientes controles no son redundantes ni se pueden resolver solo editando GitHub:
 
 1. Test Site comparte CMS con Published; no es destino de escritura QA aislado.
-2. Editor Preview usa CMS Sandbox solo si el interruptor está activado; la lectura de Site Data Usage no demuestra el estado del toggle.
+2. El propietario confirma CMS Sandbox eliminado y CMS propio en LIVE. La URL Editor Preview no aísla los datos; `?rc=test-site` comparte CMS con Published. Esta es una instrucción del propietario, no una prueba técnica del enrutamiento de cada API.
 3. Wix App collections, incluidas Bookings, Orders y Payments, permanecen en LIVE desde Preview.
 4. La auditoría conectada detectó automatizaciones Wix protegidas por Wix con disableStatusChange=true y no acreditó el enrutamiento de todas las notificaciones nativas de Bookings.
 5. La conexión GitHub disponible no expone workflow_dispatch; la batería no puede lanzarse desde esta sesión.
 6. CMS Draft maintenance (issue #1403) conserva pendiente la vinculación server-side inequívoca al Site ID y al estado de publicación.
 7. No hay evidencia Runtime de roles Member/no-Staff, escrituras de reserva F1/F2, pagos, persistencia CMS ni conciliación E2E.
 
-**Decisión:** no eliminar estas barreras. Para avanzar a escritura E2E se necesita un destino/identidad QA cuyo aislamiento de Wix Apps y notificaciones esté demostrado y autorización específica para la sesión. No convertir una atestación manual en una falsa prueba técnica.
+**Decisión:** no eliminar estas barreras. La autorización del propietario permite anotaciones sintéticas identificadas en CMS LIVE, pero no autoriza crear reservas, ventas, movimientos de caja, pagos ni cierres. No convertir una anotación en una operación comercial ni una atestación manual en una prueba técnica.
 
 ### P3 — Validaciones que parecen repetidas pero tienen función distinta
 
@@ -82,9 +96,9 @@ Los siguientes controles no son redundantes ni se pueden resolver solo editando 
 
 ## Archivos cambiados en esta intervención
 
-- .github/workflows/wix-preview-readonly-battery.yml — corrección de expansión Bash del secreto.
+- .github/workflows/wix-preview-readonly-battery.yml — corrección de expansión Bash, retirada de variables de entorno muertas y descripción de CMS LIVE.
 - tests/unit/wix-preview-readonly-battery-url.test.mjs — regresión del guard.
-- tests/runtime/RUNTIME-TEST-PLAN.md — reconciliación de triggers, entornos y secuencia.
+- tests/runtime/RUNTIME-TEST-PLAN.md — reconciliación de triggers, entornos LIVE, secuencia eficiente y límites de anotación.
 
 No se modificaron código de negocio, permisos, secretos, datos Wix/SharePoint, automatizaciones, jobs productivos, pagos, notificaciones, AEAT ni workflows de escritura.
 
