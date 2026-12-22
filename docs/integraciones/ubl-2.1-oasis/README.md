@@ -8,3 +8,8 @@
 - CI validates F1 Invoice and R1–R5 CreditNotes with lxml.
 - XSD validation checks UBL structure only.
 - EN 16931 Schematron/business-rule validation is a later phase and is not claimed here.
+
+
+## Límites de conformidad y operación
+
+La validación XSD acredita estructura UBL 2.1 de los fixtures, no conformidad completa EN 16931: faltan Schematron/reglas de negocio aplicables y validación normativa/contable del caso real. El builder permanece aislado, sin writer, firma, certificado, envío ni integración de remisión AEAT. No usar para producción ni inferir cumplimiento Veri*Factu.
