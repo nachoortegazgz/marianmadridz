@@ -4,7 +4,7 @@ El propietario confirmó que RawSourceOutbox y sus flujos de código se eliminan
 
 Evidencia Wix: Get Collection pre-borrado HTTP 200 (NATIVE, revisión 19, 35 campos); Count HTTP 200 (totalCount=0); DELETE HTTP 200; GET posterior HTTP 404 WDE0025. P0-11 (retirada CMS) queda COMPLETADA. El exportador general Wix→Graph, mapping campo a campo, revisión/idempotencia y read-back no están implementados. Power Automate no será extractor ni writer; solo alertas y conciliación.
 
-Los P0-01..P0-10 del backlog histórico quedan supersedidos por PR #1584 integrada en main. Release sigue NO-GO.
+P0-01, P0-02 y P0-05..P0-10 quedan resueltas/supersedidas por PR #1584 integrada en main. P0-03 (auditoría completa de Z) y P0-04 (trazabilidad TPV/ledger) siguen como tareas independientes. P0-11 está COMPLETADA. Release sigue NO-GO.
 
 # Backlog atómico — cierre técnico de la capa externa Wix → Microsoft 365
 
@@ -55,16 +55,16 @@ El estado de PRs, SHA y checks es dinámico y se mantiene exclusivamente en [STA
 
 | ID | Tarea atómica | Criterio PASS / evidencia requerida | Dependencia |
 |---|---|---|---|
-| P0-01 | Revisar diff y contrato de PR #1522 | Confirmar que solo elimina el dispatch best-effort no durable; mantener persistencia nativa de venta, movimientos de caja, pagos y respuesta; test de regresión de dominio real | PR #1522 |
-| P0-02 | Diagnosticar PR #1523 | Determinar por lectura de código si los dos tests fallidos protegen persistencia válida o asumen exclusivamente el sidecar RAW; actualizar contrato con aserciones de negocio equivalentes, nunca borrar aserciones sin reemplazo | PR #1523 |
+| P0-01 | Revisar diff y contrato de PR #1522 | RESUELTA/SUPERSEDIDA por PR #1584: sidecars retirados; persistencia nativa conservada; Layer 1/2 y suite offline PASS | PR #1584 |
+| P0-02 | Diagnosticar PR #1523 | RESUELTA por PR #1584: contratos de eventos/Graph actualizados con regresión de persistencia nativa; suites offline PASS | PR #1584 |
 | P0-03 | Verificar flujo de cierre Z completo | Trazar llamada → validación → autorización → segundo recuento → persistencia → histórico → respuesta; preservar tpvCierres.web.js como único responsable de Z y el segundo recuento como prevalente | P0-02 |
 | P0-04 | Inspeccionar venta TPV y ledger de caja | Seguir cada medio de pago, pago mixto secuencial, cambio, movimiento, devolución y referencias de idempotencia hasta persistencia; comprobar que no se pierde información al retirar sidecar | P0-01 |
-| P0-05 | Retirar sidecar RAW de reservas | Enumerar productores Booking V2, saga F1/F2, cancelación, compensación y consumidores; retirar solo el dispatch legado, conservar el ciclo de negocio y sus reconciliaciones | Auditoría de reservas |
-| P0-06 | Retirar sidecar RAW de fichaje/laboral | Trazar inicio/fin, actor, zona horaria, correcciones y pares; preservar registro laboral nativo y auditoría; tests de jornada y permisos | Auditoría laboral |
-| P0-07 | Retirar sidecars RAW de eCommerce y Wix Apps | Enumerar eventos, payloads, duplicados, orden y consumidores; migrar solo cuando haya persistencia de dominio verificable | Auditoría por App |
-| P0-08 | Retirar handlers RAW de events.js | Identificar eventos Wix App activos, event IDs, handlers y consumidores; conservar únicamente eventos que formen parte del contrato nuevo | P0-05..07 |
-| P0-09 | Retirar cron recoverRawSourceOutboxJob | Confirmar cero productores/consumidores activos, tests y dependencias; eliminar referencia de jobs.config en PR aislada y verificar que no afecta otros jobs | P0-05..08 |
-| P0-10 | Eliminar módulos RAW huérfanos | Buscar imports, dynamic references, tests, configuración y rutas; retirar módulos por lotes; conservar/migrar C3 Graph legítimo | P0-09 |
+| P0-05 | Retirar sidecar RAW de reservas | COMPLETADA: retirado de events.js y bookingSaga.js; ciclo de reservas y reconciliaciones nativas conservados; PR #1584 | PR #1584 |
+| P0-06 | Retirar sidecar RAW de fichaje/laboral | COMPLETADA: dispatch retirado; persistencia RegistrosHorariosStaff intacta; contratos offline PASS; PR #1584 | PR #1584 |
+| P0-07 | Retirar sidecars RAW de eCommerce y Wix Apps | COMPLETADA: captura lateral eliminada; eventos Wix y procesamiento de Order Transactions nativos preservados; tests PASS; PR #1584 | PR #1584 |
+| P0-08 | Retirar handlers RAW de events.js | COMPLETADA: imports y sidecars RAW retirados; handlers Wix y replay/refund guards preservados; tests PASS; PR #1584 | PR #1584 |
+| P0-09 | Retirar cron recoverRawSourceOutboxJob | COMPLETADA: cron y worker retirados; jobs.config parity 16/16 y suites PASS; PR #1584 | PR #1584 |
+| P0-10 | Eliminar módulos RAW huérfanos | COMPLETADA: módulos, endpoint, routing, recovery, writer y suites exclusivas eliminadas; C3 Graph conservado; PR #1584 | PR #1584 |
 | P0-11 | Retirada física de RawSourceOutbox | COMPLETADA: count 0, DELETE 200, GET 404 WDE0025; código de consumidores en PR de retirada | P0-10 |
 
 ### P1 — Contrato de persistencia e integración Wix
