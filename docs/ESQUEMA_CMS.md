@@ -293,3 +293,67 @@ Las colecciones Wix App son colecciones de sistema y sus permisos no se pueden c
 ### 8.4 Límites de esta evidencia
 
 Esta lectura acredita metadatos y permisos configurados de colecciones en el momento de la consulta. No acredita valores de privacyStatus por miembro, ausencia de datos ya almacenados, acceso efectivo de visitantes, permisos de aplicación Graph ni comportamiento Runtime. El root ESQUEMA_CMS.md sigue siendo histórico/supersedido; este documento conserva el snapshot anterior y añade la lectura live posterior.
+
+### 8.5 Matriz completa de permisos live (45 colecciones)
+
+La lectura del catálogo completo (45/45, sin paginación pendiente) devuelve esta matriz de permisos. Los permisos mostrados son los de Wix Data, no los roles de usuario en el front-end ni los permisos de acceso a registros individuales.
+
+| Grupo / colecciones | read | insert | update | remove |
+|---|---|---|---|---|
+| 16 NATIVE: AeatFiscalLedger, AeatFiscalOutbox, CajaActual, CitasF2, ComplementosCatalogo, ConfigRegistroJornada, ControlOperativo, HistoricoCierresZ, LibroAsientosContablesDetalle, MapaStaff, MovimientosCaja, RawSourceOutbox, RegistroIntegracion, RegistrosHorariosStaff, ServiciosCatalogo, TransaccionesTPV | ADMIN | ADMIN | ADMIN | ADMIN |
+| Blog/Categories, Blog/Posts, Blog/Tags | ANYONE | ADMIN | ADMIN | ADMIN |
+| Bookings/Schedule, Bookings/Services, Bookings/Staff | ANYONE | ADMIN | ADMIN | ADMIN |
+| CampaignManager/campaigns, CampaignManager/userConfig | ANYONE | ADMIN | ADMIN | ADMIN |
+| Locations/Locations | ANYONE | ADMIN | ADMIN | ADMIN |
+| Members/Badges | ANYONE | ADMIN | ADMIN | ADMIN |
+| Members/FullData, Members/PublicData | ANYONE | ADMIN | ADMIN | ADMIN |
+| Members/PrivateMembersData | SITE_MEMBER_AUTHOR | ADMIN | ADMIN | ADMIN |
+| StoreCatalog/Brands, Categories, Info sections, Inventory, Product options & modifiers, Products, Ribbons, Variants | ANYONE | ADMIN | ADMIN | ADMIN |
+| Stores/Collections, Stores/Products, Stores/Variants | ANYONE | ADMIN | ADMIN | ADMIN |
+| eCommerce/Orders, Marketing/Coupons, Stores/InventoryItems, Stores/Orders | ADMIN | ADMIN | ADMIN | ADMIN |
+| Forms/subscribers03 | ADMIN | ANYONE | ADMIN | ADMIN |
+
+Los nombres completos de las colecciones se conservan en el catálogo API; en las filas agrupadas de StoreCatalog, los sufijos corresponden a StoreCatalog/<sufijo>. No se deben endurecer indiscriminadamente colecciones de catálogo que alimentan páginas públicas. El hallazgo prioritario de PII sigue siendo Members/FullData y Members/PublicData.
+
+### 8.6 Segundo sitio de la cuenta — aislamiento
+
+Lectura Wix del sitio e54e4214-efc1-4bc9-bfbf-cede68ccaa1d:
+
+- Nombre: ortega nacho cv web.
+- URL Wix: https://nachoortegazgz.wixsite.com/cv-nacho-ortega-web.
+- Estado: Published; plan: Free; Velo enabled; Editor clásico.
+- Apps: SEO, Forms & Payments, Invoices V1, Payments, Portfolio y Video. No tiene Bookings ni Stores.
+- CMS: 9 colecciones WIX_APP (Locations, Members y Portfolio); 0 colecciones NATIVE; no comparte el catálogo CMS con Marian Madrid.
+- Páginas estáticas: /inicio y /política-de-privacidad.
+
+Conclusión: el CMS está separado del sitio principal, por lo que es técnicamente aislado a nivel de sitio; no es un staging funcional equivalente del stack Marian Madrid (no tiene Bookings, Stores ni colecciones NATIVE del proyecto). Puede servir para pruebas genéricas de Velo/identidad y CMS de portfolio, no para E2E de reservas, TPV, e-commerce o capa fiscal. No reutilizar sus datos personales ni convertir el CV público en entorno QA. El staging apropiado es un tercer sitio dedicado, con las aplicaciones y el esquema mínimo del proyecto y datos exclusivamente PRUEBA.
+
+### 8.7 Páginas estáticas, slugs y límite de visibilidad de menú
+
+La consulta live a ListStaticPages del sitio principal devolvió nueve páginas y published=false:
+
+- Privacidad y Cookies (vd6cx): /politica-privacidad-texto.
+- TPV (yl5th): /tpv.
+- ZONA MARIAN (gn7mx): /zona-marian.
+- También: /blog, /reserva-online, /inicio, /muy-pronto, /promociones, /cart-page.
+
+El slug de privacidad coincide con PRIVACY_POLICY en src/public/widgetBridge.js. La lista estática no filtra páginas ocultas, protegidas o restringidas a miembros; por ello no acredita pertenencia ni visibilidad en el menú de navegación. La API devuelve published=false, por lo que tampoco acredita que esta revisión esté publicada en el dominio. No se debe concluir que TPV o ZONA MARIAN están visibles públicamente solo por aparecer en la lista.
+
+No hay páginas estáticas separadas llamadas Aviso Legal, Términos o Política de Cookies; la página existente agrupa privacidad y cookies. Los documentos jurídicos de docs/legal/ son borradores y no equivalen a páginas publicadas.
+
+### 8.8 Plan Wix y compatibilidad de jobs
+
+GetSiteContext informa el plan como Premium, sin devolver el tier comercial exacto. No acredita Business Elite/Elite. La documentación oficial Velo establece que los planes Free y la mayoría de Premium permiten hasta 20 jobs con intervalo mínimo de una hora; Elite y Business Elite permiten hasta 30 y frecuencia mínima de cinco minutos.
+
+En src/backend/jobs.config se detectaron cinco cron subhorarios:
+- cleanExpiredRateLimits: cada 5 minutos.
+- cleanExpiredDisplayTokens: cada 15 minutos.
+- cleanExpiredBookingControl: cada 15 minutos.
+- reconcileUnmarkedOrderCreatedEvents: cada 30 minutos.
+- reconcileMissingConfirmedBookingProjections: minutos 15 y 45.
+
+Hasta conocer el tier exacto, estos cinco jobs no se pueden certificar compatibles. Perfil de compatibilidad recomendado si el tier es distinto de Elite/Business Elite: ejecutar cada uno una vez por hora, escalonados, y conservar los eventos/consumidores como vía primaria para la latencia operativa. No se modificó jobs.config ni se activó ningún job. Fuente oficial: https://dev.wix.com/docs/develop-websites-sdk/maintain-your-site/scale-your-site/about-developer-tool-feature-limitations.
+
+### 8.9 Invocación de WebMethods y Preview
+
+El conector Wix permite leer contexto y ejecutar APIs REST documentadas, pero no ofrece un disparador del runtime Velo para invocar un webMethod de este sitio Classic ni ejecutar su Preview local. ListStaticPages tampoco es un entorno de ejecución. La prueba Runtime del método debe ejecutarse en el runtime Wix/Preview; no se sustituye por una llamada REST administrativa ni por una prueba offline.
