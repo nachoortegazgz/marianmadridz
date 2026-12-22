@@ -923,7 +923,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                 });
                 const paymentSelection = validated.pagos.map((payment, index) => ({
                     ...payment,
-                    paymentIntentId: payment.paymentIntentId || `${idempotencyKey}:PAYMENT:${index + 1}`,
+                    paymentIntentId: `${idempotencyKey}:PAYMENT:${index + 1}`,
                     createdDate: operationTimestamp.toISOString(),
                     amountMinor: toMinorUnits(payment.importeAplicado, "PAYMENT_APPLIED"),
                     confirmed: false,
