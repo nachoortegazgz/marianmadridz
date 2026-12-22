@@ -71,6 +71,7 @@ test("CLOCK-04 rejects overlapping or out-of-shift breaks", () => {
 test("CLOCK-05 rejects biometric attributes at any depth", () => {
   assert.throws(() => validateClockingRecord({ ...base, biometricTemplate: "not-stored" }), { code: "CLOCKING_BIOMETRIC_DATA_FORBIDDEN" });
   assert.throws(() => validateClockingRecord({ ...base, metadata: { fingerprintHash: "x" } }), { code: "CLOCKING_BIOMETRIC_DATA_FORBIDDEN" });
+  assert.throws(() => validateClockingRecord({ ...base, metadata: { faceEmbedding: "x" } }), { code: "CLOCKING_BIOMETRIC_DATA_FORBIDDEN" });
 });
 
 test("CLOCK-06 corrections append a new record and preserve the original", () => {

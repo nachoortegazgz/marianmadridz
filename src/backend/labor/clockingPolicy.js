@@ -1,6 +1,6 @@
 const TIME_ZONE = "Europe/Madrid";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const BIOMETRIC_KEY = /(?:biometr|fingerprint|facial|face.?template|iris|retina|voiceprint|palm.?print)/i;
+const BIOMETRIC_KEY = /(?:biometr|fingerprint|facial|face(?:id|template|vector|embedding)|iris|retina|voice(?:print|id|vector|embedding)|palm(?:print|geometry)|gait|vein|keystroke)/i;
 
 function fail(code) {
   const error = new Error(code);
