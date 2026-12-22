@@ -2,7 +2,7 @@
 
 **Corte del inventario fuente:** 2026-12-22 · **Site ID:** 188bed94-177c-4bc9-a9f0-35080d874f3e · **Estado:** inventario de esquema, no aprobación de exportación.
 
-Derivado del registro campo a campo. El JSON contiene los 1.230 campos y sus tipos exactos; este catálogo añade interpretación de dominio, autoridad y destino candidato. No sustituye inspección de productores/consumidores en código ni lectura live posterior.
+Derivado del registro campo a campo v1.1.0. El JSON contiene los 1.230 campos y sus tipos exactos, más placeholders QA tipados para API/evento/productor/consumidor/finalidad/privacidad/retención/destino que no están verificados. Los placeholders están separados de los valores canónicos y no aprueban exportación. Este catálogo añade interpretación de dominio, autoridad y destino candidato. No sustituye inspección de productores/consumidores en código ni lectura live posterior.
 
 ## Reglas de lectura
 
@@ -100,7 +100,7 @@ Derivado del registro campo a campo. El JSON contiene los 1.230 campos y sus tip
 
 ## Campos y esquema exacto
 
-El JSON enlazado es el registro técnico autoritativo de cada campo e incluye colección, revisión, nombre, tipo Wix, required, readOnly, systemField, ruta candidata, política de exportación, estado y destino legal pendiente. Debe actualizarse cuando cambie la revisión de cualquier colección. No rellenar valores desconocidos con inferencias.
+El JSON enlazado es el registro técnico autoritativo de cada campo e incluye colección, revisión, nombre, tipo Wix, required, readOnly, systemField, ruta candidata, política, estado y QA placeholders únicos. Los valores canónicos de sourceApi/sourceEvent/productor/consumidor/privacidad/finalidad/base legal/retención/transformación/workbook/hoja/columna siguen pendientes; los placeholders no son datos reales ni autorizan exportación. Actualizar al cambiar la revisión de cualquier colección.
 
 ## Definition of Done
 
