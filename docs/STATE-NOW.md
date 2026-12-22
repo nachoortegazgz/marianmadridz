@@ -1,6 +1,6 @@
 # STATE-NOW — estado consolidado
 
-**Última reconciliación:** 2026-12-22 16:23 UTC+1. **Fuente:** GitHub main, PR y workflows del SHA exacto. Este bloque es la única fotografía vigente; el contenido posterior bajo «Evidencia histórica» conserva trazabilidad, no estado live.
+**Última reconciliación:** 2026-12-22 17:43 UTC+1. **Fuente:** GitHub main, PR y workflows del SHA exacto. Este bloque es la única fotografía vigente; el contenido posterior bajo «Evidencia histórica» conserva trazabilidad, no estado live.
 
 ## GitHub y CI
 
@@ -9,7 +9,7 @@
 - **PR #1601 — Test Site read-only URL:** MERGED (squash) en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3; head validado 3e5b04bb902dfad07bfcfc2237d6827cab3ad1d3. Backend offline run 51106238976 y Wix platform guards run 51106238930: SUCCESS.
 - **PR #1603 — Bookings read-only discovery:** MERGED (squash) en `dd8991cc3b773d261da623c5aec02bf79e27cf2d`; head validado `5fa1d05e55c6e3c02ac561c68c687326c433faa5`. Backend offline PR run `51107696781`: SUCCESS.
 - **CI post-merge de main HEAD `dd8991cc…`:** Backend offline run `51108115373`: SUCCESS. Documentation quality no forma parte del gate de código; no hay afirmación de Runtime Wix.
-- **PR abiertas:** 0 en el corte consultado. PR #1598 quedó cerrada sin merge y fue supersedida por la consolidación documental #1600.
+- **PR abierta en el corte:** #1604 (documentación de Booking Preview), sin merge; su rama se actualiza con esta reconciliación. PR #1598 quedó cerrada sin merge y fue supersedida por la consolidación documental #1600.
 - El HEAD anterior `fade7072…` ya no es main; no reutilizarlo como estado vigente.
 
 ## F1-T5 — estado real
@@ -38,6 +38,22 @@
 - Los runs históricos `51098283412`, `51098282080` y `51098283976` devuelven HTTP 404; no hay estado final ni logs recuperables. No interpretar 404 como fallo.
 - **Batería Read-Only post-merge: NOT RUN.** El workflow requiere `workflow_dispatch`; no hay acción de dispatch disponible en esta conexión. CI offline no sustituye Runtime, y no se atribuye PASS E2E.
 - No se ejecutaron reservas, pagos, notificaciones ni escrituras CMS. `RELEASE: NO-GO` permanece.
+
+## Runtime QA readiness — 2026-12-22 17:43 UTC+1
+
+**Reconciliación conectada de solo lectura; no es una ejecución E2E.**
+
+- El sitio Wix continúa en estado **Draft**, Editor clásico, Velo y Bookings instalados. La cuenta muestra dos sitios (Marian Madrid Peluquería y Estética y ortega nacho cv web); no se ha identificado un segundo sitio QA aislado.
+- La batería .github/workflows/wix-preview-readonly-battery.yml existe en main, usa workflow_dispatch y separa los jobs TPV autenticado read-only y Bookings availability read-only. No se lanzó: la conexión GitHub disponible en esta sesión no expone una acción de dispatch. No se alteró el workflow para ejecutarlo en push. La existencia de WIX_TPV_STORAGE_STATE_JSON no quedó verificada.
+- Site Data Usage con consistentRead=true: 15 colecciones nativas; LIVE 140 items / 215.687 bytes; SANDBOX 0 items / 222.294 bytes. La API no expone el estado del interruptor Sandbox, por lo que estos contadores no prueban que el interruptor esté activado.
+- Colecciones: CitasF2 LIVE 0 / SANDBOX 0; ControlOperativo LIVE 1 / SANDBOX 0; RegistroIntegracion LIVE 0 / SANDBOX 0. Conteo recordNature=SYNTHETIC_TEST: 0 en las tres.
+- Bookings: 0 reservas con inicio entre 2026-12-22T00:00:00.000Z y 2027-03-22T23:59:59.999Z. No se crearon reservas.
+- Automatizaciones Wix: inventario paginado de 162; 67 con disparadores relacionados con Bookings, pagos, pedidos, CMS o confirmación de miembros; GET de estado efectivo completado para las 67 (0 fallos). Siete automatizaciones aparecen activas en el inventario total. Entre las 67 relevantes, solo están activas la confirmación de email de miembros y la alerta de límite CMS; ninguna automatización con trigger de reserva/pago/pedido aparece activa. Esto no demuestra contención de efectos nativos de Wix Bookings ni permite inferir destinatarios de acciones APP_DEFINED.
+- Test Site comparte CMS con Published y las colecciones Wix Apps, incluidas Bookings, permanecen en LIVE desde Editor Preview. No se ha verificado visualmente el interruptor CMS Sandbox ni se ha probado la contención de notificaciones nativas.
+- **Decisión:** agenda F1/F2 y anotaciones CMS permanecen BLOCKED_NOT_WRITTEN. Un write de Bookings podría alcanzar el plano LIVE; una escritura CMS no se autoriza sin verificar Sandbox en el editor. No se han realizado escrituras Wix (0).
+- Evidencia documental de esta reconciliación: https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/MM-RUNTIME-SAFE-ANNOTATIONS-20261222-03.json, SharePoint item 01KPIOMP5NXDI7EXUOXRAZZH2U7S6NU4GF; lectura posterior de contenido y metadatos: PASS.
+
+**Estado:** GitHub/CI según ejecuciones identificadas PASS; inventario y lectura Wix PASS; batería Runtime UI NOT RUN; anotaciones Wix bloqueadas; RELEASE: NO-GO.
 
 ## Arquitectura y gates
 

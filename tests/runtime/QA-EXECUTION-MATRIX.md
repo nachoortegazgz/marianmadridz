@@ -115,3 +115,21 @@ Preservar evidencia; no borrar ni corregir directamente ledgers. Reanudar solo d
 - Falta identidad fiscal QA canónica y válida; no inventar NIF/CIF.
 - No hay evidencia Runtime de esta batería completa todavía.
 
+## Addendum de revalidación — 2026-12-22 17:43 UTC+1
+
+Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni autoriza escrituras.
+
+| Comprobación | Resultado observado | Consecuencia |
+|---|---|---|
+| Sitio y aislamiento | Sitio Marian Madrid en Draft; no se encontró un segundo sitio QA aislado. Test Site comparte CMS con Published. | El sitio designado para QA no equivale a un tenant aislado. |
+| Workflow Preview | wix-preview-readonly-battery.yml, manual workflow_dispatch, jobs TPV y Bookings read-only. No lanzado desde esta conexión: no expone dispatch. | Runtime UI sigue NOT RUN; no cambiar el workflow a trigger push. |
+| CMS Data Usage (consistentRead=true) | 15 colecciones nativas; LIVE 140 items / 215.687 bytes; SANDBOX 0 items / 222.294 bytes. | La API no expone el toggle Sandbox; 0 items Sandbox no demuestra que esté activado. Verificación visual pendiente. |
+| Colecciones de control | CitasF2: 0 LIVE / 0 SANDBOX; ControlOperativo: 1 LIVE / 0 SANDBOX; RegistroIntegracion: 0 LIVE / 0 SANDBOX. SYNTHETIC_TEST count: 0 en las tres. | No crear anotaciones CMS/ControlOperativo por API directa. |
+| Bookings | 0 bookings con inicio en 2026-12-22 a 2027-03-22 UTC. | No hay fixture de agenda que permita un read-back preexistente. |
+| Automatizaciones | 162 inventariadas; 67 relevantes consultadas individualmente con GET; 7 activas en total. Entre las relevantes, solo están activas la confirmación email de miembros y la alerta de límite CMS; 0 triggers de reserva/pago/pedido activos. | No acredita ausencia de efectos nativos Wix ni destinatarios de APP_DEFINED; requiere inspección del Dashboard y de efectos nativos. |
+| Escrituras | 0 escrituras Wix. Agenda y CMS annotation: BLOCKED_NOT_WRITTEN. | Mantener F1/F2, pagos y anotaciones CMS bloqueados hasta demostrar aislamiento. |
+| Evidencia | MM-RUNTIME-SAFE-ANNOTATIONS-20261222-03.json, SharePoint canonical library, item 01KPIOMP5NXDI7EXUOXRAZZH2U7S6NU4GF; read-back PASS. | Evidencia documental verificable, no equivale a Runtime E2E. |
+
+**Gate de escritura:** Test Site comparte CMS con Published y las colecciones Wix Apps (Bookings incluidas) permanecen en LIVE incluso desde Editor Preview. El toggle CMS Sandbox no puede confirmarse por API y requiere inspección visual. Aunque no haya triggers de automatización de reservas activos en la lectura actual, no se ha demostrado contención de notificaciones nativas ni de todos los efectos de Wix Apps. Por tanto, no crear F1/F2 ni escribir anotaciones en CMS hasta cerrar ambos controles. Mantener comunicaciones exteriores, pagos, Power Automate y AEAT bloqueados.
+
+**Resultado de esta revalidación:** PASS_READ_ONLY; RUNTIME_UI_NOT_RUN; AGENDA_CMS_WRITES_BLOCKED; RELEASE: NO-GO.

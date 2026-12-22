@@ -1,6 +1,6 @@
 # Guía operativa rápida — Marian Madrid
 
-**Última reconciliación:** 2026-12-22 16:23 UTC+1. **Estado rector:** [STATE-NOW](STATE-NOW.md). Esta guía resume los controles operativos; no autoriza mutaciones ni sustituye los contratos.
+**Última reconciliación:** 2026-12-22 17:43 UTC+1. **Estado rector:** [STATE-NOW](STATE-NOW.md). Esta guía resume los controles operativos; no autoriza mutaciones ni sustituye los contratos.
 
 ## Estado de GitHub
 
@@ -9,7 +9,7 @@
 - PR #1601 — guard Test Site read-only: MERGED en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3; CI PR Backend offline y Wix platform guards SUCCESS.
 - PR #1603 — Bookings read-only discovery: MERGED en `dd8991cc3b773d261da623c5aec02bf79e27cf2d`; Backend offline PR run `51107696781` SUCCESS.
 - CI post-merge de main: Backend offline run `51108115373` SUCCESS. No implica Runtime Wix.
-- PR abiertas: 0 en el corte consultado. GitHub main no acredita despliegue Wix.
+- PR abierta: #1604, reconciliación documental en curso; no está fusionada. GitHub main no acredita despliegue Wix.
 
 ## Autoridad y arquitectura
 
@@ -41,6 +41,15 @@
 - `wix-booking-preview-runtime.yml` es manual (`workflow_dispatch`) y separado de la batería; no tiene trigger `push` y conserva las aprobaciones explícitas para sandbox-write.
 - Test Site comparte CMS con Published: no usarlo para escrituras. La batería solo inspecciona disponibilidad y no crea reservas.
 - Runs históricos `51098283412`, `51098282080`, `51098283976`: HTTP 404; estado final/logs no recuperables. Batería post-merge NOT RUN; no declarar Runtime PASS.
+
+
+### Revalidación de seguridad — 2026-12-22 17:43 UTC+1
+
+- Inventario Wix Automation: 162; lectura GET del estado de 67 automatizaciones relacionadas con Bookings/pagos/pedidos/CMS/miembros. Siete activas en total; ninguna automatización con trigger de reserva/pago/pedido está activa en la lectura actual. Dos activas dentro del grupo relevante: confirmación email de miembros y aviso de límite CMS.
+- Esto no cubre notificaciones nativas de Bookings ni acredita destinatarios/efectos de acciones APP_DEFINED.
+- CMS Site Data Usage: LIVE 140 items, SANDBOX 0 items; el API no expone el toggle Sandbox. No escribir en agenda ni CMS hasta verificarlo visualmente y demostrar contención de efectos nativos.
+- wix-preview-readonly-battery.yml es manual; no se ejecutó porque el conector GitHub no ofrece dispatch. No cambiar el trigger a push.
+- Evidencia conectada: MM-RUNTIME-SAFE-ANNOTATIONS-20261222-03.json, SharePoint canonical library, read-back PASS.
 
 ## Gates invariables
 
