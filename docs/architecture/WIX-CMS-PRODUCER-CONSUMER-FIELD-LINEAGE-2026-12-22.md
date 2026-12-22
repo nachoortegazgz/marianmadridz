@@ -635,7 +635,7 @@ El dispatch predeterminado no proporciona el adaptador atómico requerido. El cr
 
 ## 7. Validaciones pendientes para cerrar linaje
 
-- Completar field-level tracing de las 749 filas inicialmente no inspeccionadas y 282 con evidencia solo de colección. En v1.4.0 se añadió un barrido literal de referencias para los siete dominios (no AST/dataflow): 481 campos examinados; 357 tienen al menos una referencia literal y 124 no la tienen en los módulos inspeccionados. Los campos con referencias siguen necesitando interpretación semántica y prueba; las 38 colecciones restantes no han sido auditadas campo a campo.
+- Completar field-level tracing de las 749 filas `NOT_INSPECTED_STATIC_LINEAGE`. En el corte v1.4.0 quedan además 159 campos con referencia literal pero semántica pendiente, 124 sin referencia en los módulos inspeccionados, 26 de esquema histórico/read-only, 81 asociados al primitive writer contable sin caller probado y 28 asociados al writer laboral deshabilitado. Los 22 campos del writer TPV/validador y 29 de proyección Bookings también requieren verificación de valor y ejecución. Las 38 colecciones restantes no han sido auditadas campo a campo.
 - Inspeccionar schema anidado de `lineas`, `paymentSelection`, `payloadFiscal`, `desgloseDetallado`, `contactDetails`, `sequenceCounters` y objetos de jornada.
 - Obtener lectura live Wix de esquema/revisión y datos actuales; el SHA no demuestra tenant.
 - Ejecutar solo en entorno de prueba aislado y autorizado: persistencia, lectura posterior, concurrencia, idempotencia, conciliación y export/read-back Graph.
