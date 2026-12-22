@@ -148,7 +148,8 @@ export function validateClockingRecord(input) {
 }
 
 function isIsoDateTime(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) return false;
+  try { parseDate(value.slice(0, 10)); } catch { return false; }
   return !Number.isNaN(Date.parse(value));
 }
 
