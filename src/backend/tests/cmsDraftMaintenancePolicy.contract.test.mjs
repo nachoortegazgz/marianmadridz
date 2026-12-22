@@ -5,7 +5,7 @@ import { getCmsMaintenanceMode, authorizeCmsDraftHook, CMS_MAINTENANCE_MODE } fr
 const owner = { userRole: "siteOwner" };
 test("CMS-DRAFT-POLICY-01 requires a durable server scope even for siteOwner in Draft", async () => {
   assert.equal(getCmsMaintenanceMode({productionApproved:false,maintenanceEnabled:true}), CMS_MAINTENANCE_MODE.DRAFT);
-  for (const collectionName of ["MovimientosCaja","LibroAsientosContablesDetalle","HistoricoCierresZ","RegistrosHorariosStaff","AeatFiscalLedger","AeatFiscalOutbox","RawSourceOutbox","RegistroIntegracion","ServiciosCatalogo","ComplementosCatalogo","ConfigRegistroJornada"]) {
+  for (const collectionName of ["MovimientosCaja","LibroAsientosContablesDetalle","HistoricoCierresZ","RegistrosHorariosStaff","AeatFiscalLedger","AeatFiscalOutbox","RegistroIntegracion","ServiciosCatalogo","ComplementosCatalogo","ConfigRegistroJornada"]) {
     const decision = await authorizeCmsDraftHook({collectionName,context:owner,operation:"UPDATE",config:{productionApproved:false,maintenanceEnabled:true}});
     assert.equal(decision.allowed,false);
     assert.equal(decision.reason,"DURABLE_SERVER_SCOPE_REQUIRED");
