@@ -155,33 +155,14 @@ test("F1-T5 dryRun fails closed when the canonical monthly folder is absent", as
     assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
 });
 
-test("F1-T5 installed @wix/ecom declarations expose the SDK methods and CursorSearch contract when present", () => {
+test("F1-T5 installed @wix/ecom package exposes the documented order SDK methods", async () => {
     const packageRoot = path.resolve(process.cwd(), "node_modules/@wix/ecom");
     const packageJsonPath = path.join(packageRoot, "package.json");
-    if (!fs.existsSync(packageJsonPath)) {
-        console.log("@wix/ecom declarations unavailable in this test runtime; SDK contract covered by official Wix docs.");
-        return;
-    }
+    assert.equal(fs.existsSync(packageJsonPath), true, "@wix/ecom must be installed");
     const pkg = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
     assert.equal(pkg.version, "1.0.2539");
-    const declarationFiles = [];
-    const walk = (directory) => {
-        for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-            if (entry.name === "node_modules") continue;
-            const fullPath = path.join(directory, entry.name);
-            if (entry.isDirectory()) walk(fullPath);
-            else if (/\.d\.(?:ts|mts|cts)$/.test(entry.name)) declarationFiles.push(fullPath);
-        }
-    };
-    walk(packageRoot);
-    const declarations = declarationFiles.map((file) => fs.readFileSync(file, "utf8")).join("\n");
-    if (!declarations) {
-        console.log("@wix/ecom declaration files absent; SDK contract covered by official Wix docs.");
-        return;
-    }
-    assert.match(declarations, /searchOrders/);
-    assert.match(declarations, /CursorSearch/);
-    assert.match(declarations, /listTransactionsForSingleOrder/);
-    assert.match(declarations, /orderId:\s*string/);
-    console.log("@wix/ecom@1.0.2539 declarations confirm searchOrders(CursorSearch) and listTransactionsForSingleOrder(orderId: string).");
+
+    const sdk = await import("@wix/ecom");
+    assert.equal(typeof sdk.orders?.searchOrders, "function");
+    assert.equal(typeof sdk.orderTransactions?.listTransactionsForSingleOrder, "function");
 });
