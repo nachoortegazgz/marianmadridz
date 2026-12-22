@@ -235,7 +235,7 @@ export function summarizeClockingDay(events, { workerId, businessDateMadrid } = 
     if (!event || event.workerId !== workerId || !isIsoDateTime(event.timestamp)) fail("CLOCKING_EVENT_INVALID");
     if (madridDate(Date.parse(event.timestamp)) !== businessDateMadrid) fail("CLOCKING_EVENT_DATE_MISMATCH");
     return { type: event.type, at: Date.parse(event.timestamp) };
-  }).sort((a, b) => a.at - b.at);
+  });
   for (let i = 1; i < ordered.length; i += 1) if (ordered[i].at <= ordered[i - 1].at) fail("CLOCKING_EVENT_ORDER_INVALID");
   let clockIn = null;
   let pauseStart = null;
