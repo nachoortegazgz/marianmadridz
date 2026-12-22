@@ -30,7 +30,7 @@
 
 - El sitio en alcance es Marian Madrid, Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, Editor clásico + Velo.
 - El propietario confirma CMS Sandbox eliminado; las colecciones propias se usan en LIVE. Test Site `?rc=test-site` comparte CMS con Published. Wix Apps permanecen LIVE incluso desde Editor Preview. No existe aislamiento de datos por URL Preview.
-- El propietario autoriza anotaciones sintéticas identificadas en CMS LIVE. El inventario conectado devuelve 44 colecciones y no existe colección QA genérica. No reutilizar CitasF2, ControlOperativo, RegistroIntegracion ni ledgers operativos. QAE2ESimulaciones (NATIVE, ADMIN, sin PII, limpieza por testRunId) requiere aprobación separada de esquema. `QA_RECORD_MARKERS_ENABLED=false` no debe alterarse.
+- El propietario autoriza anotaciones sintéticas identificadas en CMS LIVE. El inventario conectado devuelve 44 colecciones y no existe colección QA genérica. No reutilizar CitasF2, ControlOperativo, RegistroIntegracion ni ledgers operativos. El contrato de QAE2ESimulaciones (NATIVE, ADMIN/PRIVILEGED, qaMarker canónico, sin PII, limpieza por testRunId) está definido en PR #1605; revisión/provisión/read-back pendientes. `QA_RECORD_MARKERS_ENABLED=false` no debe alterarse.
 - Los runners read-only no prueban autorización de escritura, persistencia, pagos ni notificaciones. No enviar reservas, pagos, devoluciones ni notificaciones reales.
 
 ## Bookings Preview — batería Read-Only
