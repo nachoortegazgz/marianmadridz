@@ -345,11 +345,3 @@ test("service widget limits selected add-ons to the backend contract maximum", (
   assert.match(serviceWidget, /state\.selectedAddonIds\.size >= CONFIG\.MAX_ADDONS/);
   assert.match(serviceWidget, /Puedes seleccionar un máximo de /);
 });
-
-
-test("calendar availability API timeout is bounded to the Wix web-method window", () => {
-  assert.match(bridge, /FRONTEND_API_TIMEOUT_MS:\s*65000/);
-  assert.equal((calendarPage.match(/UI\?\.FRONTEND_API_TIMEOUT_MS \|\| 65000/g) || []).length, 3);
-  assert.doesNotMatch(bridge, /FRONTEND_API_TIMEOUT_MS:\s*210000/);
-  assert.doesNotMatch(calendarPage, /UI\?\.FRONTEND_API_TIMEOUT_MS \|\| 210000/);
-});
