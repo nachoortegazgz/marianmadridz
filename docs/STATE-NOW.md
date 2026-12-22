@@ -15,11 +15,12 @@
 - Se retiran llamadas laterales de events.js, booking/bookingSaga.js y horario.web.js.
 - Se elimina la constante/allowlist y política de escritura de RawSourceOutbox.
 - Se conservan las escrituras nativas de Bookings, RegistrosHorariosStaff, TransaccionesTPV, MovimientosCaja, CajaActual y cierre Z; se conserva el flujo C3 separado de RegistroIntegracion y Graph, que no es el Outbox RAW.
+- Se conserva src/backend/exports/rawSharePointRouting.js sin cambios como resolver determinista de rutas (10 dominios, esquema físico de ocho raíces); no realiza I/O, no autoriza escrituras ni crea carpetas.
 - Se añade contrato offline que impide reintroducir el circuito y comprueba que las escrituras nativas permanecen.
 
 **Arquitectura de destino:** colecciones Wix originales → lector/exportador Wix → mapping de campos/versionado aprobado → Microsoft Graph → biblioteca SharePoint canónica. No se crea una colección espejo ni se recalculan valores comerciales, pagos, cierres o impuestos. La exportación general de colecciones a SharePoint y su read-back aún no están implementados/certificados. Power Automate queda limitado a alertas y conciliación auxiliar.
 
-**Release:** NO-GO. Esta rama no implica merge, sync del código al Runtime Wix, escrituras SharePoint ni publicación Live.
+**Release:** NO-GO. PR #1584 está integrada en main y PR #1585 actualizó el estado; no implica sync del código al Runtime Wix, escrituras SharePoint ni publicación Live.
 
 ## Revalidación conectada de RawSourceOutbox — 2026-12-22
 
