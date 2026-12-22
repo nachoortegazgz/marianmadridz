@@ -1,84 +1,133 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import fs from "node:fs";
 import path from "node:path";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const archivePrefix = "docs/archive/";
-const args = process.argv.slice(2);
-const markdownFiles = args.length
-  ? args.map((item) => path.resolve(root, item))
-  : walk(root).filter((file) => /\.md$/i.test(file));
+const inputs = process.argv.slice(2);
+const files = (inputs.length
+  ? inputs.map((value) => path.resolve(root, value))
+  : walk(root)).filter((file) => {
+    const lower = file.toLowerCase();
+    return (lower.endsWith(".md") || lower.endsWith(".mdx")) && !isArchived(file);
+  });
+
+function isArchived(file) {
+  return path.relative(root, file).split(path.sep).some((segment) => segment.toLowerCase() === "archive");
+}
 
 function walk(directory) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    if (entry.name === ".git" || entry.name === "node_modules") return [];
-    const absolute = path.join(directory, entry.name);
-    return entry.isDirectory() ? walk(absolute) : [absolute];
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === ".git" || entry.name === "node_modules" || entry.name === ".wix") return [];
+    const full = path.join(directory, entry.name);
+    return entry.isDirectory() ? walk(full) : [full];
   });
 }
 
-function removeCode(line, state) {
-  const fence = line.match(/^\s*(`{3,}|~{3,})/);
-  if (fence) {
-    if (!state.fence) state.fence = fence[1][0];
-    else if (fence[1][0] === state.fence) state.fence = null;
-    return "";
-  }
-  if (state.fence) return "";
-  return line.replace(/`[^`]*`/g, "");
+function slugHeading(value) {
+  return value
+    .replace(/<[^>]*>/g, "")
+    .replace(/\\!\\[([^\\]]*)\\]\\([^)]*\\)/g, "$1")
+    .replace(/\\[([^\\]]*)\\]\\([^)]*\\)/g, "$1")
+    .replace(/\\*\\*|__|\\*|_|~~|\x60/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\\p{L}\\p{N}\\s-]/gu, "")
+    .replace(/\\s/g, "-")
+    .replace(/-+/g, "-");
 }
 
-function extractTargets(markdown) {
-  const targets = [];
-  const state = { fence: null };
-  for (const rawLine of markdown.split(/\r?\n/)) {
-    const line = removeCode(rawLine, state);
-    const pattern = /!?\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+["'][^"']*["'])?\s*\)/g;
-    for (const match of line.matchAll(pattern)) targets.push(match[1] ?? match[2]);
-    const reference = /^\s*\[[^\]]+\]:\s*<?([^\s>]+)>?/;
-    const match = line.match(reference);
-    if (match) targets.push(match[1]);
+function headingsFor(content) {
+  const headings = new Set();
+  const counts = new Map();
+  for (const match of content.matchAll(/^ {0,3}#{1,6}\\s+(.+?)\\s*#*\\s*$/gm)) {
+    const base = slugHeading(match[1]);
+    const count = counts.get(base) ?? 0;
+    counts.set(base, count + 1);
+    headings.add(count ? base + "-" + count : base);
   }
-  return targets;
-}
-
-function isExternal(target) {
-  return /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target) || target.startsWith("#");
+  for (const match of content.matchAll(/<a\\s+(?:[^>]*?\\s)?id=["']([^"']+)["']/gi)) headings.add(match[1]);
+  return headings;
 }
 
 const errors = [];
-for (const file of markdownFiles) {
-  const relative = path.relative(root, file).replaceAll(path.sep, "/");
-  if (!relative.endsWith(".md") || relative.startsWith(archivePrefix)) continue;
-  if (!existsSync(file) || !statSync(file).isFile()) {
-    errors.push(relative + ": Markdown file not found");
-    continue;
+let checked = 0;
+const seen = new Set();
+
+function decode(value, source, rawTarget, line, label) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    errors.push(path.relative(root, source) + ":" + line + ": invalid URL encoding in " + label + " " + rawTarget);
+    return null;
   }
-  const markdown = readFileSync(file, "utf8");
-  for (const rawTarget of extractTargets(markdown)) {
-    if (isExternal(rawTarget)) continue;
-    const decoded = decodeURIComponent(rawTarget.split("#")[0].split("?")[0]);
-    if (!decoded) continue;
-    let target = path.resolve(path.dirname(file), decoded);
-    if (!existsSync(target)) {
-      const rootTarget = path.resolve(root, decoded);
-      const rootRelative = path.relative(root, rootTarget);
-      if (rootRelative !== ".." && !rootRelative.startsWith("../") && existsSync(rootTarget)) target = rootTarget;
+}
+
+function inspectTarget(source, rawTarget, line) {
+  let target = rawTarget.trim().replace(/^<|>$/g, "");
+  if (!target || /^(?:[a-z][a-z0-9+.-]*:|\\/\\/)/i.test(target)) return;
+
+  const hashIndex = target.indexOf("#");
+  const fragmentRaw = hashIndex >= 0 ? target.slice(hashIndex + 1) : null;
+  const beforeFragment = hashIndex >= 0 ? target.slice(0, hashIndex) : target;
+  const pathRaw = beforeFragment.split("?", 1)[0];
+
+  if (!pathRaw) {
+    if (fragmentRaw !== null) {
+      const fragment = decode(fragmentRaw, source, rawTarget, line, "fragment");
+      if (fragment !== null && !headingsFor(fs.readFileSync(source, "utf8")).has(fragment)) {
+        errors.push(path.relative(root, source) + ":" + line + ": missing heading #" + fragment);
+      }
     }
-    const relativeTarget = path.relative(root, target).replaceAll(path.sep, "/");
-    if (relativeTarget === ".." || relativeTarget.startsWith("../")) {
-      errors.push(relative + ": link escapes repository: " + rawTarget);
-    } else if (!existsSync(target)) {
-      errors.push(relative + ": broken link " + rawTarget);
+    return;
+  }
+
+  const decoded = decode(pathRaw, source, rawTarget, line, "path");
+  if (decoded === null) return;
+  const rootCandidate = path.resolve(root, decoded.startsWith("/") ? decoded.slice(1) : decoded);
+  const relativeCandidate = path.resolve(path.dirname(source), decoded);
+  const resolved = decoded.startsWith("/") || fs.existsSync(rootCandidate)
+    ? rootCandidate
+    : relativeCandidate;
+  const relativeResolved = path.relative(root, resolved);
+  if (relativeResolved === ".." || relativeResolved.startsWith(".." + path.sep) || path.isAbsolute(relativeResolved)) {
+    errors.push(path.relative(root, source) + ":" + line + ": link escapes repository: " + rawTarget);
+    return;
+  }
+
+  const candidates = [resolved, path.join(resolved, "README.md"), path.join(resolved, "index.md")];
+  const destination = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!destination) {
+    errors.push(path.relative(root, source) + ":" + line + ": missing local target " + rawTarget);
+    return;
+  }
+
+  if (fragmentRaw !== null && /\\.mdx?$/i.test(destination)) {
+    const fragment = decode(fragmentRaw, source, rawTarget, line, "fragment");
+    if (fragment !== null && !headingsFor(fs.readFileSync(destination, "utf8")).has(fragment)) {
+      errors.push(path.relative(root, source) + ":" + line + ": missing heading " + rawTarget);
     }
   }
 }
 
-if (errors.length) {
-  console.error("Broken internal Markdown links:");
-  for (const error of errors) console.error("- " + error);
-  process.exitCode = 1;
-} else {
-  console.log("Markdown links OK (" + markdownFiles.length + " files checked).");
+for (const file of files) {
+  if (!fs.existsSync(file) || !/\\.mdx?$/i.test(file)) continue;
+  const source = fs.realpathSync(file);
+  if (seen.has(source)) continue;
+  seen.add(source);
+  const content = fs.readFileSync(source, "utf8");
+  checked += 1;
+  const lines = content.split(/\\r?\\n/);
+  lines.forEach((lineText, index) => {
+    const line = index + 1;
+    const markdown = /!?\\[[^\\]]*\\]\\((<[^>]+>|(?:\\\\.|[^()\\s]|\\([^)]*\\))*)(?:\\s+["'][^"']*["'])?\\)/g;
+    for (const match of lineText.matchAll(markdown)) inspectTarget(source, match[1], line);
+    const html = /(?:href|src)=["']([^"']+)["']/gi;
+    for (const match of lineText.matchAll(html)) inspectTarget(source, match[1], line);
+  });
 }
+
+console.log("Checked " + checked + " Markdown files; found " + errors.length + " local-link issues.");
+for (const error of errors) console.error("- " + error);
+if (errors.length) process.exitCode = 1;
