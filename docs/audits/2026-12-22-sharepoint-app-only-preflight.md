@@ -17,17 +17,7 @@ The canonical target is pinned in code:
 
 ## Wix site identity
 
-The Wix MCP inventory resolves `Marian Madrid Peluquería y Estética` to `188bed94-177c-4bc9-a9f0-35080d874f3e`, status Draft, Velo enabled, Stores Catalog V3 and Invoices V1 installed. This matches `wix.config.json`. The alternative ID `2a7bd7c2-437e-4c4e-9586-9f6973eb27cb` did not resolve and is not the configured site.
-
-## Invoices V1 automation audit
-
-Read-only Wix Automations API query on the configured Draft site returned four automations triggered by the Invoices V1 app:
-- Send invoice to customer — INACTIVE
-- Generate receipt for invoice payment — INACTIVE
-- ALERTA FACTURAS VENCIDAS - Cobro Interno — INACTIVE
-- 💰 DINERO EN CAJA - Factura Pagada — INACTIVE
-
-A separate query of active automations returned seven active items; their returned actions are email/notification actions, not invoice-creation actions. No active invoice-triggered automation was observed in this query. This is a point-in-time audit of public Automations API records, not proof about hidden unpublished builder drafts or external integrations.
+The repository project configuration identifies Wix Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. This PR does not query or change Wix Apps, Automations, invoice settings, site status, or publication state. Confirm the current Draft/Preview tenant before any manual invocation.
 
 ## Operator runbook
 
