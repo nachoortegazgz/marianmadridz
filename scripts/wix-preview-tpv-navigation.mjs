@@ -13,7 +13,7 @@ export async function navigateExternalPreviewToTpv({
             throw error;
         }
         await onDirectLookupFailure(error);
-        await clickPreviewText(targetPage, /^Más(?:\\.\\.\\.|…)?$/i, "Más...");
+        await clickPreviewText(targetPage, /^Más(?:\.\.\.|…)?$/i, "Más...");
         await clickPreviewText(targetPage, /^TPV$/i, "TPV");
     }
     return waitForTpvFrame(targetPage, frameTimeoutMs);
