@@ -11,6 +11,10 @@
 
 ## 1. Decisión ejecutiva
 
+### Gate de linaje que bloquea el mapping
+
+El inventario tiene 1.230 campos; el registro v1.4.0 incorpora referencias literales para 481 campos de TPV, caja, Z, contabilidad, reservas y laboral. 357 tienen coincidencias en los módulos inspeccionados y 124 no. La búsqueda literal no es análisis AST ni demuestra persistencia, lectura funcional o valor no nulo. La aprobación requiere seguir cada campo desde su origen hasta el insert/update y desde el read/query hasta el consumidor, inspeccionar subesquemas anidados, validar reglas fiscales/laborales y ejecutar read-back autorizado. Mientras tanto, todas las columnas destino permanecen `NOT_APPROVED`.
+
 ### 1.1 Arquitectura elegida
 
 **Wix-first, exportación asíncrona y materialización controlada en SharePoint/Excel.**
