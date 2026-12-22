@@ -11,7 +11,7 @@
 | 1 | E2E read-only Wix Test/Preview PASS | NOT RUN | Sin URL Preview verificada ni sesión de navegador. |
 | 2 | E2E write con `QA-` y read-back CMS PASS | NOT RUN | Bloqueado hasta verificar almacenamiento y efectos externos. |
 | 3 | Prefijo `QA-` obligatorio en backend | CODE VERIFIED IN PR #1482; NOT IN MAIN | La PR incorpora generación/rechazo; falta integración y Runtime. |
-| 4 | Member autorizado / no autorizado rechazado | CODE VERIFIED; RUNTIME NOT RUN | TPV usa `Permissions.Anyone` como transporte y `requireTpvStaffCollaboratorAccess()` en backend; Cierre Z añade `requireTpvMarianManager()`. No equivale a permiso Wix nativo Member. |
+| 4 | Member autorizado / no autorizado rechazado | PR #1620; CI/RUNTIME PENDING | TPV usa `Permissions.Anyone` como transporte y `currentMember.getRoles()` en backend; STAFF/PROPIETARIO/Admin autorizan operaciones ordinarias y PROPIETARIO/Admin las administrativas. Wix Runtime publicado debe certificar miembros y colaboradores. |
 | 5 | Idempotencia y concurrencia verificadas | OFFLINE PARTIAL; RUNTIME NOT RUN | No existe `ProcessedEvents` en inventario; no crear colección paralela. Falta prueba concurrente y read-back. |
 | 6 | Puente con origen autenticado | LIMITACIÓN ABIERTA | Wix `HtmlComponent.onMessage` documenta `event.data`, no un origen autenticado. Nonce/bridgeId correlaciona sesión, no autentica origen web. |
 | 7 | Backend ≤500 líneas | NOT VERIFIED | No hay conteo reproducible del alcance MVP en CI. |
