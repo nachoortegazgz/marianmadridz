@@ -28,7 +28,7 @@ export const PROTOCOL_URLS = Object.freeze({
     PRIVACY_POLICY: "/politica-privacidad-texto"
 });
 export const PROTOCOL_UI = Object.freeze({
-    FRONTEND_API_TIMEOUT_MS: 210000,
+    FRONTEND_API_TIMEOUT_MS: 65000,
     HANDSHAKE_TIMEOUT_MS: 30000,
     CONTEXT_TIMEOUT_MS: 120000,
     CONTEXT_ATTEMPT_TIMEOUT_MS: 30000,
