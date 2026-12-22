@@ -147,10 +147,10 @@ const report = {
         ? "WIX_EDITOR_PREVIEW"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "preview"
-        ? (liveCmsSyntheticWritesConfirmed ? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED" : "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED")
+        ? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED"
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "preview"
-        ? (liveCmsSyntheticWritesConfirmed ? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED" : "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED")
+        ? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
