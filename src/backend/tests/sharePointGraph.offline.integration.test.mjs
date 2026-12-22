@@ -18,11 +18,11 @@ const originalFetch = globalThis.fetch;
 const originalGraphFlag = globalThis.__mmGraphFetchInstalled;
 const secretState = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: "mock-secret" });
 Object.assign(secretState._map, {
-    MM_M365_TENANT_ID: "tenant-qa",
-    MM_M365_CLIENT_ID: "client-qa",
-    MM_M365_CLIENT_SECRET: "secret-qa-only-in-memory",
-    MM_M365_SITE_ID: CANONICAL_SITE_ID,
-    MM_M365_DRIVE_ID: CANONICAL_DRIVE_ID,
+    MM_GRAPH_TENANT_ID: "tenant-qa",
+    MM_GRAPH_CLIENT_ID: "client-qa",
+    MM_GRAPH_CLIENT_SECRET: "secret-qa-only-in-memory",
+    MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
+    MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
 });
 
 const content = { issuer: { issuerTaxId: "B00000000" }, records: [] };
@@ -116,23 +116,23 @@ test("SharePoint target diagnostic confirms canonical IDs without returning secr
 });
 
 test("configuration status fails closed for a noncanonical drive without exposing the value", async () => {
-    const originalDriveId = secretState._map.MM_M365_DRIVE_ID;
-    secretState._map.MM_M365_DRIVE_ID = "revoked-drive-id";
+    const originalDriveId = secretState._map.MM_GRAPH_DRIVE_ID;
+    secretState._map.MM_GRAPH_DRIVE_ID = "revoked-drive-id";
     try {
         const status = await getSharePointConfigurationStatus();
         assert.equal(status.targetMatchesCanonical, false);
         assert.equal(status.configured, false);
         assert.equal(JSON.stringify(status).includes("revoked-drive-id"), false);
     } finally {
-        secretState._map.MM_M365_DRIVE_ID = originalDriveId;
+        secretState._map.MM_GRAPH_DRIVE_ID = originalDriveId;
     }
 });
 
 test("C3 transport rejects a noncanonical secret destination before Graph authentication", async () => {
-    const originalSiteId = secretState._map.MM_M365_SITE_ID;
+    const originalSiteId = secretState._map.MM_GRAPH_SITE_ID;
     const originalFetch = globalThis.fetch;
     let networkCalls = 0;
-    secretState._map.MM_M365_SITE_ID = "revoked-site-id";
+    secretState._map.MM_GRAPH_SITE_ID = "revoked-site-id";
     globalThis.fetch = async () => {
         networkCalls += 1;
         throw new Error("NONCANONICAL_TARGET_MUST_NOT_REACH_GRAPH");
@@ -144,7 +144,7 @@ test("C3 transport rejects a noncanonical secret destination before Graph authen
         );
         assert.equal(networkCalls, 0);
     } finally {
-        secretState._map.MM_M365_SITE_ID = originalSiteId;
+        secretState._map.MM_GRAPH_SITE_ID = originalSiteId;
         globalThis.fetch = originalFetch;
     }
 });
@@ -173,11 +173,11 @@ test("RAW SharePoint transport reaches Graph authentication without a manual QA 
         contentChecksum: rawChecksum,
     }, {
         getSecret: async (name) => ({
-            MM_M365_TENANT_ID: "tenant-qa",
-            MM_M365_CLIENT_ID: "client-qa",
-            MM_M365_CLIENT_SECRET: "secret-qa-only-in-memory",
-            MM_M365_SITE_ID: CANONICAL_SITE_ID,
-            MM_M365_DRIVE_ID: CANONICAL_DRIVE_ID,
+            MM_GRAPH_TENANT_ID: "tenant-qa",
+            MM_GRAPH_CLIENT_ID: "client-qa",
+            MM_GRAPH_CLIENT_SECRET: "secret-qa-only-in-memory",
+            MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
+            MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
         })[name],
         fetchFn: async () => { calls++; throw new Error("TEST_GRAPH_AUTH_BOUNDARY"); },
     }), { code: "RAW_GRAPH_AUTH_UNAVAILABLE" });
@@ -197,17 +197,17 @@ test("SharePoint upload creates the approved synthetic folder, uploads once and 
 });
 
 test("C3 transport trims whitespace from canonical site and drive secrets", async () => {
-    const originalSiteId = secretState._map.MM_M365_SITE_ID;
-    const originalDriveId = secretState._map.MM_M365_DRIVE_ID;
-    secretState._map.MM_M365_SITE_ID = ` ${CANONICAL_SITE_ID} `;
-    secretState._map.MM_M365_DRIVE_ID = ` ${CANONICAL_DRIVE_ID} `;
+    const originalSiteId = secretState._map.MM_GRAPH_SITE_ID;
+    const originalDriveId = secretState._map.MM_GRAPH_DRIVE_ID;
+    secretState._map.MM_GRAPH_SITE_ID = ` ${CANONICAL_SITE_ID} `;
+    secretState._map.MM_GRAPH_DRIVE_ID = ` ${CANONICAL_DRIVE_ID} `;
     try {
         installGraphMock();
         const result = await uploadAndVerifySharePointPackage(artifact);
         assert.equal(result.itemId, "file-qa");
     } finally {
-        secretState._map.MM_M365_SITE_ID = originalSiteId;
-        secretState._map.MM_M365_DRIVE_ID = originalDriveId;
+        secretState._map.MM_GRAPH_SITE_ID = originalSiteId;
+        secretState._map.MM_GRAPH_DRIVE_ID = originalDriveId;
     }
 });
 
