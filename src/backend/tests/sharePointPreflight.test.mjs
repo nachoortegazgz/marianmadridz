@@ -81,6 +81,45 @@ test("preflight identifies 401 and 403 from the direct drive root as app-only au
     }
 });
 
+test("preflight blocks when JWT role claims cannot be decoded", async () => {
+    let graphCalls = 0;
+    const result = await runSharePointPreflight({
+        getSecret: configuredSecrets(),
+        fetchFn: async (url) => {
+            if (url.includes("/oauth2/v2.0/token")) return response(200, { token_type: "Bearer", access_token: "header.invalid.signature" });
+            graphCalls += 1;
+            return response(200, { id: "drive-root-item" });
+        },
+    });
+    assert.equal(result.status, "BLOCKED");
+    assert.equal(result.error.code, "GRAPH_APP_ROLE_CLAIMS_UNAVAILABLE");
+    assert.equal(graphCalls, 0);
+});
+
+test("preflight blocks delegated tokens and app tokens without least-privilege Sites.Selected", async (t) => {
+    const cases = [
+        { name: "delegated scopes", claims: { scp: "Sites.Read.All" }, code: "OAUTH_TOKEN_IS_DELEGATED_NOT_APP_ONLY" },
+        { name: "broad application role", claims: { roles: ["Sites.Read.All"] }, code: "GRAPH_APP_ROLE_MISSING_SITES_SELECTED" },
+        { name: "Sites.Selected plus broad role", claims: { roles: ["Sites.Selected", "Sites.Read.All"] }, code: "GRAPH_APP_ROLES_OVERPRIVILEGED" },
+    ];
+    for (const item of cases) {
+        await t.test(item.name, async () => {
+            let graphCalls = 0;
+            const result = await runSharePointPreflight({
+                getSecret: configuredSecrets(),
+                fetchFn: async (url) => {
+                    if (url.includes("/oauth2/v2.0/token")) return oauthToken(item.claims);
+                    graphCalls += 1;
+                    return response(200, { id: "drive-root-item" });
+                },
+            });
+            assert.equal(result.status, "BLOCKED");
+            assert.equal(result.error.code, item.code);
+            assert.equal(graphCalls, 0);
+        });
+    }
+});
+
 test("preflight succeeds with app-only token and direct canonical drive root even if site drive enumeration is forbidden", async () => {
     const calls = [];
     const result = await runSharePointPreflight({
