@@ -142,7 +142,6 @@ export const BUSINESS_COLLECTIONS = Object.freeze({
   TRANSACCIONES_TPV: "TransaccionesTPV",
   REGISTROS_HORARIOS_STAFF: "RegistrosHorariosStaff",
   REGISTRO_INTEGRACION: "RegistroIntegracion",
-  RAW_SOURCE_OUTBOX: "RawSourceOutbox",
   SERVICIOS_CATALOGO: "ServiciosCatalogo",
 });
 
@@ -715,7 +714,6 @@ export const DATA_ACCESS_WRITE_POLICY = Object.freeze({
     BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
     BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE,
     BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION,
-    BUSINESS_COLLECTIONS.RAW_SOURCE_OUTBOX,
     BUSINESS_COLLECTIONS.CAJA_ACTUAL,
     "AeatFiscalLedger",
     "AeatFiscalOutbox",
@@ -1070,7 +1068,6 @@ export const CMS_DRAFT_OWN_COLLECTIONS = Object.freeze([
   "LibroAsientosContablesDetalle",
   "MapaStaff",
   "MovimientosCaja",
-  "RawSourceOutbox",
   "RegistroIntegracion",
   "RegistrosHorariosStaff",
   "ServiciosCatalogo",
