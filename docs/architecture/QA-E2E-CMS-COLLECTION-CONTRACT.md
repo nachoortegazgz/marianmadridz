@@ -1,6 +1,6 @@
 # Contrato de colección CMS para anotaciones E2E sintéticas
 
-**Estado:** colección provisionada en Wix CMS LIVE el 2026-12-22; writer backend integrado en `main` por PR #1614; validación Runtime create/read-back/cleanup pendiente.  
+**Estado:** colección NATIVE en Wix CMS LIVE; writer backend admin-only integrado en `main` por PR #1614. En lectura consistente del 2026-12-22 aparecen 8 anotaciones heredadas que incumplen el contrato del writer; no son evidencia E2E aceptable. Runtime del writer canónico aún no acreditado.  
 **Destino:** colección NATIVE `QAE2ESimulaciones` del Site ID Marian Madrid.  
 **Propósito:** evidencia técnica sintética; no es una colección de negocio ni una proyección de reservas.
 
@@ -43,7 +43,11 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 
 ## 5. Estado de ejecución
 
-La colección se creó y sus permisos efectivos se releyeron desde Wix; el recuento de 0 corresponde a la lectura documentada en la auditoría histórica y debe confirmarse de nuevo antes de ejecutar pruebas. El writer backend está integrado en `main`, pero no se ha acreditado su despliegue ni ejecución en Wix Runtime. No se debe declarar PASS de anotaciones hasta ejecutar create → read-back → cleanup → read-back en Runtime.
+Read-back Wix consistente de esta intervención: colección ID `QAE2ESimulaciones`, displayName `QA E2E — Anotaciones sintéticas`, tipo `NATIVE`, 8 elementos. Los ocho comparten `testRunId=TPV-1797976047595`; sus metadatos presentan `qaMarker` descriptivo no normalizado, `status=passed`, `recordNature=qa-evidence`, `environment=synthetic` y `commitSha=main`. El `evidenceJson` contiene claves no admitidas por el writer (`repository`, `notificationsSimulated`, `paymentsSimulated`, `description`, `aeatIsolated`, `branch`, `total`, `payment`).
+
+Estos registros no pudieron ser creados por el writer canónico tal como está implementado: `createQaE2eAnnotation` exige `testRunId` UUID, `scenarioId` mayúsculo con patrón cerrado, marcador QA válido, estado `STARTED|PASS|FAIL|BLOCKED`, `commitSha` hexadecimal de 40 caracteres y claves de evidencia allowlisted. El origen de los ocho registros no queda acreditado; se clasifican como anotaciones heredadas/no conformes, no como resultados verificados del TPV.
+
+La lectura no modificó los elementos. Tampoco se ejecutó cleanup: `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` exigen un `testRunId` UUID; el cleanup valida además `recordNature` y `qaMarker`, por lo que estos ocho registros quedan fuera del contrato de limpieza canónica. No borrarlos ni alterarlos manualmente. El writer canónico está integrado en `main`, pero su invocación Runtime y read-back siguen sin demostrarse. No declarar PASS de anotaciones ni E2E hasta obtener una nueva ejecución con UUID, marcador, SHA exacto y evidencia allowlisted.
 
 La reserva demo creada en Wix Bookings es un registro de Wix Bookings, no una anotación CMS. Su proyección en `CitasF2` no apareció en el read-back de esta intervención. La reserva sigue siendo un efecto externo separado y debe revisarse antes de repetir escrituras.
 
