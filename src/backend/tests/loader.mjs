@@ -454,6 +454,7 @@ export const auth = {
   elevate: (fn) => fn,
   getTokenInfo: async () => authMockState._tokenInfo,
 };
+export const elevate = (fn) => fn;
 // Named SDK exports imported by backend code (offline stubs):
 // LH-10 (fix derivado de tests 2026-10-14, RES-DUAL/RSF/BAL/DAYS): los
 // namespaces SDK importados como 'import { availabilityTimeSlots } from
