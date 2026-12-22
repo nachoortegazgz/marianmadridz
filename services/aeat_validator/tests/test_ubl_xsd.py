@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest
 from lxml import etree
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[3]
 BUNDLE = ROOT / "docs" / "integraciones" / "ubl-2.1-oasis" / "xsd"
 FIXTURES = Path(__file__).with_name("fixtures") / "ubl"
 
