@@ -165,7 +165,7 @@ Estados permitidos: INVENTORIED, CANDIDATE, NEEDS_TAX_REVIEW, NEEDS_PRIVACY_REVI
 ### 6.1 Disparadores y lectura
 
 - Prioridad: evento backend Wix soportado por el dominio, que solo marca la operación como pendiente y ejecuta la entrega asíncrona después de la persistencia.
-- Complemento obligatorio: barrido incremental programado con cursor/ventana solapada para recuperar eventos perdidos.
+- Complemento obligatorio: barrido incremental programado con cursor/ventana solapada para recuperar eventos perdidos. Velo Job Scheduler usa UTC, requiere publicar para que cambios surtan efecto y no admite intervalos menores de una hora; diseñar recuperación sin asumir cron con zona Europe/Madrid.
 - Si un evento Wix solo funciona en sitio publicado, no declararlo probado en Preview. La publicación y activación requieren autorización expresa y gate de release.
 - Si no hay trigger oficial para una colección, usar consulta incremental desde backend Wix con cursor y checkpoint técnico. No añadir un webhook externo inseguro.
 - La transacción comercial nunca espera al upload Graph. Error de SharePoint deja estado de exportación pendiente, no revierte la venta.
@@ -326,6 +326,8 @@ Regla obligatoria: environment=QA, qa=true, exportEligible=false y concept o ref
 - Paquetes npm en Wix Editor clásico: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/packages/work-with-npm-packages-in-the-editor
 - Secrets Manager Velo: https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/secrets-manager/about-the-secrets-manager
 - Backend events solo se ejecutan en sitio publicado; Preview no acredita el trigger.
+- Velo Job Scheduler / jobs.config: https://dev.wix.com/docs/develop-websites/articles/workspace-tools/developer-tools/recurring-jobs/schedule-recurring-jobs (UTC, mínimo una hora, cambios requieren publicar).
+- Velo Secrets API v2 Get Secret Value: https://dev.wix.com/docs/velo/apis/wix-secrets-backend-v2/secrets/list-secret-info.
 
 ### Microsoft
 - Graph upload content v1.0: https://learn.microsoft.com/en-us/graph/api/driveitem-put-content?view=graph-rest-1.0
