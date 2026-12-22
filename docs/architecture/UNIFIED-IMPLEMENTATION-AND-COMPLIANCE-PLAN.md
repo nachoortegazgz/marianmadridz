@@ -313,3 +313,14 @@ Fuentes consultadas en este corte:
 **Cumplimiento legal certificado:** NO.
 **Release:** NO-GO.
 **Siguiente lote autorizado:** reconciliar schemas y productores de los dominios TPV/facturación/caja/Z/laboral/inventario; construir mapping legal completo y lista de campos faltantes; abrir PR de código por dominio tras definir contratos. No activar SIF, AEAT, pagos ni automatizaciones productivas.
+
+
+## 12. Dossier de implementación detallada (2026-12-22)
+
+La ejecución técnica queda desarrollada en [WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md](WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md). El registro completo de campos está en [WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json](WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json).
+
+El registro contiene 1.230 campos de 45 colecciones (756 NATIVE y 474 WIX_APP). La matriz heredada acredita 756 asignaciones genéricas a envelope/ruta; **no acredita ninguna columna legal/Excel exacta**. Por tanto, el número de campos con columna legal aprobada permanece en cero hasta completar la revisión de régimen, plantilla AEAT, semántica y privacidad. No convertir la existencia de una ruta candidata en permiso de exportación.
+
+La alternativa elegida es Wix-first con notificación ligera y extracción incremental por Power Automate, reconciliación por barrido y escritor único por workbook. El uso de trigger/webhook near-real-time queda condicionado a licencia, conector, identidad y DLP comprobados; si solo se dispone de polling, se documentará la latencia real. Excel es una vista reconstruible, no una cola ni un ledger.
+
+Los lotes PA-01…PA-06, criterios PASS/FAIL, recuperación, pruebas de concurrencia, límites Excel Online, mapping por campo y normativa oficial se detallan en el playbook. El estado actual sigue siendo diseño documentado; no se ha configurado ni activado Power Automate ni se ha probado extracción E2E.
