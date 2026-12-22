@@ -1,8 +1,8 @@
 ## Reconciliación vigente F1-T5 — 2026-12-22
 
-- PR #1597 está integrada en `main` (merge SHA `f1168c5d30e2d399ebec744bfd20137b3abc81ed`). Los workflows Backend offline y Wix platform guards finalizaron SUCCESS en el SHA de PR y en el merge SHA.
-- `sharePointSync.js` implementa un motor incremental para ocho dominios, con filtros `_updatedDate`, solapamiento/retraso de seguridad, paginación, lock `ControlOperativo` y cursor con CAS. Esto acredita implementación de código, no ejecución Runtime ni ausencia de huecos por origen.
-- `runSharePointSyncDryRun` permite preflight Admin/Marian Manager: lectura de fuentes, hash SHA-256 y Graph GET de carpetas mensuales. No sube archivos ni avanza cursores; sí crea/libera un lock en `ControlOperativo`, por lo que requiere autorización específica y no es estrictamente read-only.
+- PR #1597 está integrada en `main`; PR #1599 eliminó el lock innecesario del dry-run y está integrada en `main` (HEAD `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca`). Backend offline y Wix platform guards: SUCCESS en PR y push para #1599.
+- `sharePointSync.js` implementa un motor incremental para ocho dominios, con filtros `_updatedDate`, solapamiento/retraso de seguridad, paginación, lock CAS `ControlOperativo` solo para el worker normal y cursor CAS. Esto acredita implementación de código, no ejecución Runtime ni ausencia de huecos por origen.
+- `runSharePointSyncDryRun` permite preflight Admin/Marian Manager: lectura de fuentes, hash SHA-256 y Graph GET de carpetas mensuales. No escribe en Wix CMS/`ControlOperativo`, no adquiere locks, no sube archivos, no avanza cursores ni emite alertas; es read-only respecto a Wix y SharePoint (PR #1599).
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `syncSharePointRegistryJob` está registrado en `crons.js`/`jobs.config` cada hora y el worker devuelve `SKIPPED` por configuración. Su despliegue/ejecución Runtime no está verificado. Runtime Wix/Graph, upload/read-back desde Wix y conciliación E2E: NOT RUN.
 - El payload implementado es JSON con `rawPayload`; el mapping de 1.230 campos a columnas Excel legales sigue sin aprobación (0 columnas legales aprobadas). La exportación documental/fiscal aceptada no está cerrada.
 - La sección histórica que sigue conserva el corte auditado en 2026-12-21; no usar su SHA, estados de PR ni afirmaciones de implementación como estado actual.
