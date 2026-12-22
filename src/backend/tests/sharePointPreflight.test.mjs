@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runSharePointPreflight, REQUIRED_GRAPH_SECRETS, CANONICAL_SITE_ID, CANONICAL_DRIVE_ID } from "backend/exports/sharePointPreflightCore";
+
+const config = Object.freeze({
+    MM_M365_TENANT_ID: "tenant-id",
+    MM_M365_CLIENT_ID: "client-id",
+    MM_M365_CLIENT_SECRET: "never-return-this-secret",
+    MM_M365_SITE_ID: CANONICAL_SITE_ID,
+    MM_M365_DRIVE_ID: CANONICAL_DRIVE_ID,
+});
+
+function response(status, body) {
+    return {
+        ok: status >= 200 && status < 300,
+        status,
+        json: async () => body,
+    };
+}
+
+function jwt(claims) {
+    const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    return "header." + encode(claims) + ".signature";
+}
+
+function configuredSecrets(overrides = {}) {
+    const values = { ...config, ...overrides };
+    return async (name) => {
+        if (!Object.prototype.hasOwnProperty.call(values, name)) {
+            const error = new Error("missing");
+            error.code = "SECRET_NOT_FOUND";
+            throw error;
+        }
+        return values[name];
+    };
+}
+
+function oauthToken(claims = { roles: ["Sites.Selected"] }) {
+    return response(200, {
+        token_type: "Bearer",
+        access_token: jwt(claims),
+        expires_in: 3600,
+    });
+}
+
+test("preflight blocks before OAuth when one or more required secrets are missing and never returns values", async () => {
+    const calls = [];
+    const result = await runSharePointPreflight({
+        getSecret: configuredSecrets({ MM_M365_CLIENT_SECRET: undefined }),
+        fetchFn: async (url, init) => { calls.push({ url, method: init.method }); return oauthToken(); },
+        now: () => "2026-12-22T00:00:00.000Z",
+    });
+    assert.equal(result.status, "BLOCKED");
+    assert.equal(result.error.code, "GRAPH_SECRET_CONFIGURATION_INCOMPLETE");
+    assert.equal(result.data.secrets.allPresent, false);
+    assert.equal(result.data.secrets.checks.length, 5);
+    assert.equal(result.data.secrets.checks.find((entry) => entry.name === "MM_M365_CLIENT_SECRET").errorCode, "SECRET_NOT_FOUND");
+    assert.equal(calls.length, 0);
+    assert.equal(JSON.stringify(result).includes("never-return-this-secret"), false);
+    assert.equal(REQUIRED_GRAPH_SECRETS.length, 5);
+});
+
+test("preflight identifies 401 and 403 from the direct drive root as app-only authorization failures", async (t) => {
+    for (const status of [401, 403]) {
+        await t.test("Graph root HTTP " + status, async () => {
+            const calls = [];
+            const result = await runSharePointPreflight({
+                getSecret: configuredSecrets(),
+                fetchFn: async (url, init) => {
+                    calls.push({ url, method: init.method });
+                    if (url.includes("/oauth2/v2.0/token")) return oauthToken();
+                    if (url.includes("/drives/")) return response(status, {});
+                    return response(403, {});
+                },
+            });
+            assert.equal(result.status, "BLOCKED");
+            assert.equal(result.error.code, status === 401 ? "GRAPH_UNAUTHORIZED" : "GRAPH_DRIVE_ROOT_FORBIDDEN_SITES_SELECTED_REQUIRED");
+            assert.equal(calls.filter((call) => call.url.includes("graph.microsoft.com")).every((call) => call.method === "GET"), true);
+            assert.equal(result.data.graph.writesPerformed, 0);
+        });
+    }
+});
+
+test("preflight succeeds with app-only token and direct canonical drive root even if site drive enumeration is forbidden", async () => {
+    const calls = [];
+    const result = await runSharePointPreflight({
+        getSecret: configuredSecrets(),
+        fetchFn: async (url, init) => {
+            calls.push({ url, method: init.method });
+            if (url.includes("/oauth2/v2.0/token")) return oauthToken();
+            if (url.includes("/drives/")) return response(200, { id: "drive-root-item" });
+            return response(403, {});
+        },
+        now: () => "2026-12-22T00:00:00.000Z",
+    });
+    assert.equal(result.status, "OK");
+    assert.equal(result.data.secrets.allPresent, true);
+    assert.equal(result.data.oauth.tokenType, "Bearer");
+    assert.equal(result.data.oauth.claims.sitesSelectedPresent, true);
+    assert.equal(result.data.graph.root.accessible, true);
+    assert.equal(result.data.graph.siteDriveEnumeration.diagnosticCode, "SITE_DRIVE_ENUMERATION_FORBIDDEN");
+    assert.equal(result.data.graph.writesPerformed, 0);
+    assert.equal(calls.filter((call) => call.url.includes("graph.microsoft.com")).every((call) => call.method === "GET"), true);
+    assert.equal(JSON.stringify(result).includes("never-return-this-secret"), false);
+});
+
+test("preflight rejects non-canonical SharePoint target without making network calls", async () => {
+    let calls = 0;
+    const result = await runSharePointPreflight({
+        getSecret: configuredSecrets({ MM_M365_DRIVE_ID: "wrong-drive" }),
+        fetchFn: async () => { calls += 1; return oauthToken(); },
+    });
+    assert.equal(result.status, "BLOCKED");
+    assert.equal(result.error.code, "GRAPH_TARGET_NOT_CANONICAL");
+    assert.equal(calls, 0);
+});
