@@ -248,15 +248,80 @@ test("Graph token and RAW folder IDs are cached within one recovery batch; drive
 
 test("SharePoint upload creates the approved synthetic folder, uploads once and verifies bytes by SHA-256", async () => {
     const calls = installGraphMock();
-    const result = await uploadAndVerifySharePointPackage(artifact);
+    const first = await uploadAndVerifySharePointPackage(artifact);
+    const second = await uploadAndVerifySharePointPackage(artifact);
 
-    assert.equal(result.itemId, "file-qa");
-    assert.equal(result.contentChecksum, checksum);
-    assert.equal(result.alreadyExisted, false);
-    assert.equal(calls.filter((call) => call.method === "PUT").length, 1);
+    assert.equal(first.itemId, "file-qa");
+    assert.equal(first.contentChecksum, checksum);
+    assert.equal(first.alreadyExisted, false);
+    assert.equal(second.itemId, "file-qa");
+    assert.equal(calls.filter((call) => call.method === "PUT").length, 2);
+    assert.equal(calls.filter((call) => call.host === "login.microsoftonline.com" && call.method === "POST").length, 1);
     assert.equal(calls.some((call) => call.host === "graph.microsoft.com" && call.method === "POST"), false);
     assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/file-qa/content")));
     assert.ok(calls.some((call) => call.method === "GET" && call.path === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/root`));
+    assert.equal(calls.some((call) => call.path.startsWith("/v1.0/sites/")), false);
+});
+
+test("RAW transport reuses one app-only token and one folder ID cache for a recovery batch", async () => {
+    const rawContent = JSON.stringify({ eventId: "raw-cache-batch", sourceDomain: "orders" });
+    const rawChecksum = createHash("sha256").update(rawContent, "utf8").digest("hex");
+    const folderCache = new Map();
+    const calls = [];
+    let uploadCount = 0;
+    const folders = {
+        "root-qa": { id: "folder-08", name: "08_Auditoria_y_Trazabilidad" },
+        "folder-08": { id: "folder-raw", name: "01_Fuentes_Atomicas_Raw" },
+        "folder-raw": { id: "folder-orders", name: "02_Pedidos" },
+        "folder-orders": { id: "folder-year", name: "2026" },
+        "folder-year": { id: "folder-month", name: "12" },
+    };
+    const fetchFn = async (input, init = {}) => {
+        const url = new URL(typeof input === "string" ? input : input.url);
+        const method = String(init.method || "GET").toUpperCase();
+        calls.push({ host: url.hostname, path: url.pathname, method });
+        if (url.hostname === "login.microsoftonline.com") {
+            return response(200, { access_token: "batch-cache-token", expires_in: 3600 });
+        }
+        assert.equal(url.hostname, "graph.microsoft.com");
+        if (url.pathname === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/root` && method === "GET") {
+            return response(200, { id: "root-qa" });
+        }
+        const childMatch = url.pathname.match(/\/items\/([^/]+)\/children$/);
+        if (childMatch && method === "GET") {
+            const item = folders[decodeURIComponent(childMatch[1])];
+            return response(200, { value: item ? [{ ...item, folder: {} }] : [] });
+        }
+        if (url.pathname.includes("/root:/") && url.pathname.endsWith(":/content") && method === "PUT") {
+            uploadCount += 1;
+            return response(201, { id: `raw-file-${uploadCount}`, webUrl: "https://sharepoint.example.test/raw" });
+        }
+        if (/\/items\/raw-file-\d+\/content$/.test(url.pathname) && method === "GET") {
+            return response(200, null, rawContent);
+        }
+        throw new Error("TEST_UNHANDLED_BATCH_GRAPH_REQUEST:" + method + " " + url.pathname);
+    };
+    const getSecret = async (name) => ({
+        MM_GRAPH_TENANT_ID: "tenant-cache-batch",
+        MM_GRAPH_CLIENT_ID: "client-cache-batch",
+        MM_GRAPH_CLIENT_SECRET: "secret-cache-batch",
+        MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
+        MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
+    })[name];
+    const artifactFor = (fileName) => ({
+        environment: "synthetic-qa",
+        relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
+        fileName,
+        serialized: rawContent,
+        contentChecksum: rawChecksum,
+    });
+
+    const first = await uploadAndVerifyRawSourceArtifact(artifactFor("orders_first.json"), { getSecret, fetchFn, folderCache });
+    const second = await uploadAndVerifyRawSourceArtifact(artifactFor("orders_second.json"), { getSecret, fetchFn, folderCache });
+    assert.equal(first.readBackVerified, true);
+    assert.equal(second.readBackVerified, true);
+    assert.equal(calls.filter((call) => call.host === "login.microsoftonline.com" && call.method === "POST").length, 1);
+    assert.equal(calls.filter((call) => call.path.endsWith("/children") && call.method === "GET").length, 5);
     assert.equal(calls.some((call) => call.path.startsWith("/v1.0/sites/")), false);
 });
 
