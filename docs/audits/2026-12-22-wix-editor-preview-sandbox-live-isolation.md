@@ -1,5 +1,8 @@
 # Auditoría de aislamiento CMS Sandbox / Live en Wix Editor Preview
 
+> **Actualización que supersede el estado operativo (2026-12-22):** el propietario confirma que CMS Sandbox se ha eliminado y que las colecciones CMS propias se usan en LIVE. Las cifras LIVE/SANDBOX y la incertidumbre sobre el toggle que siguen en este documento son evidencia histórica de la consulta anterior, no el estado operativo vigente. Wix App collections permanecen LIVE. No clasificar Editor Preview ni `?rc=test-site` como aislamiento de datos. Para el estado actual y el límite de anotaciones QA, consultar [auditoría de fricción E2E](2026-12-22-e2e-friction-audit.md) y [Plan Runtime](../../tests/runtime/RUNTIME-TEST-PLAN.md).
+
+
 **Corte:** 2026-12-22  
 **Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
 **Editor:** Wix Editor clásico · Velo habilitado · estado del sitio: Draft  
