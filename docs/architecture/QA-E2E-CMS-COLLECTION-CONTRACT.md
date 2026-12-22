@@ -1,6 +1,6 @@
 # Contrato de colección CMS para anotaciones E2E sintéticas
 
-**Estado:** colección provisionada en Wix CMS LIVE el 2026-12-22; writer backend pendiente de integración Runtime.  
+**Estado:** colección provisionada en Wix CMS LIVE el 2026-12-22; writer backend integrado en `main` por PR #1614; validación Runtime create/read-back/cleanup pendiente.  
 **Destino:** colección NATIVE `QAE2ESimulaciones` del Site ID Marian Madrid.  
 **Propósito:** evidencia técnica sintética; no es una colección de negocio ni una proyección de reservas.
 
@@ -43,7 +43,7 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 
 ## 5. Estado de ejecución
 
-La colección se creó y sus permisos efectivos se releyeron desde Wix; su recuento actual es 0. No se ha insertado aún ninguna anotación: el writer de esta PR no está desplegado en Wix Runtime. No se debe declarar PASS de anotaciones hasta ejecutar create → read-back → cleanup → read-back en Runtime.
+La colección se creó y sus permisos efectivos se releyeron desde Wix; el recuento de 0 corresponde a la lectura documentada en la auditoría histórica y debe confirmarse de nuevo antes de ejecutar pruebas. El writer backend está integrado en `main`, pero no se ha acreditado su despliegue ni ejecución en Wix Runtime. No se debe declarar PASS de anotaciones hasta ejecutar create → read-back → cleanup → read-back en Runtime.
 
 La reserva demo creada en Wix Bookings es un registro de Wix Bookings, no una anotación CMS. Su proyección en `CitasF2` no apareció en el read-back de esta intervención. La reserva sigue siendo un efecto externo separado y debe revisarse antes de repetir escrituras.
 
