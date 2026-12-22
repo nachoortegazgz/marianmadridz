@@ -1,6 +1,6 @@
 # Matriz de ejecución QA realista — Marian Madrid
 
-**Versión:** 2026-12-04  
+**Versión:** 2026-12-22  
 **Autoridad:** `docs/QA-TESTING-POLICY.md` y autorización expresa del propietario.  
 **Destino funcional único:** `https://www.marianmadrid.es` (sitio QA designado en el dominio público).  
 **Objetivo:** validar integralmente los flujos funcionales del único sitio QA accesible por dominio público, sin clientes reales ni actividad comercial, y sin construir una segunda lógica de negocio.
@@ -45,6 +45,7 @@ Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `exte
 | QA-070 | Fiscalidad | Validar cálculo y estructura local con emisor QA formalmente válido. | Identidad fiscal, IVA, series, importes y contrato de exportación. | No remitir a AEAT ni activar firma/QR fiscal productivo. Sin NIF QA válido, caso bloqueado explícitamente. |
 | QA-080 | Notificaciones | Confirmación/recordatorio/cancelación al cliente QA autorizado. | Destinatario efectivo y contenido tras auditar automatización concreta. | Si destinatario no verificable, no disparar el caso. No marketing ni terceros. |
 | QA-090 | Recuperación | Simular fallo parcial entre pedido, pago, CMS, ledger y proyección. | Estados PARTIAL/PENDING_RECOVERY, reintento idempotente, lock/fencing y conciliación. | No convertir error o timeout en éxito. |
+| QA-100 | M365 / SharePoint — preflight incremental F1-T5 | Ejecutar `runSharePointSyncDryRun` con dominios explícitos; validar lectura de fuentes Wix, paginación por `_updatedDate`, cálculo SHA-256 del payload y existencia de la carpeta mensual canónica mediante Graph GET. | Resumen por dominio coherente (`read`, `payloadsPreflighted`, `routesVerified`); cero uploads Graph, cero avance de cursores, cero alertas/notificaciones y ningún payload/PII en logs. Confirmar liberación del lock técnico. | Runtime **NOT RUN**. El dry-run adquiere/libera un lock en `ControlOperativo` (escritura Wix transitoria): no es estrictamente read-only y requiere autorización específica antes de invocarlo. No activar jobs/writers ni ejecutar el modo normal. No acredita SharePoint write/read-back, mapping aprobado ni aceptación fiscal. |
 
 ## 3. Orden recomendado de ejecución
 
@@ -58,6 +59,7 @@ Los gates del workflow son `confirm_writes=YES`, `qa_site_confirmed=YES` y `exte
 8. **Notificaciones:** solo después de comprobar destinatarios efectivos; nunca como paso implícito.
 9. **Fiscalidad:** validación local con identidad fiscal QA válida; sin envío productivo.
 10. **Cierre de sesión:** evidencia final, cero discrepancias y ninguna operación externa no autorizada.
+11. **Preflight M365 F1-T5:** solo tras autorización de lectura de fuentes y lock `ControlOperativo`; ejecutar en Wix Runtime con dominios acotados, comprobar rutas y resumen, y verificar que no hay uploads ni cursores avanzados.
 
 ## 4. Reglas de marcado y evidencia
 
