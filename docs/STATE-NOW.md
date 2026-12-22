@@ -1,3 +1,15 @@
+## Reconciliación F1-T5 / PR #1597 — 2026-12-22
+
+**Main HEAD verificado:** `f1168c5d30e2d399ebec744bfd20137b3abc81ed`, merge de PR #1597. La PR se fusionó el 2026-12-22 15:51:45 UTC; HEAD de PR `e4b3e50293b2c69210e1605fee4404bdad68c29a`. La integración de código está realizada, pero no equivale a aceptación Runtime ni a habilitar sincronización.
+
+- F1-T5 incorpora preflight incremental de registros fuente Wix, paginación por `_updatedDate`, cálculo SHA-256 del payload y verificación Graph GET de carpetas mensuales canónicas. En `dryRun` no sube archivos ni avanza cursores.
+- **Límite de seguridad:** el dry-run adquiere/libera un lock en `ControlOperativo`; por tanto, realiza una escritura Wix transitoria y no es estrictamente read-only. No invocar en Runtime hasta autorizar expresamente la lectura de las fuentes y ese efecto técnico.
+- CI de PR sobre `e4b3e502...`: Backend offline quality gates run `51100910111` SUCCESS; Wix platform guards run `51100910231` SUCCESS. Post-merge: Wix platform guards run `51101347229` SUCCESS; Backend offline quality gates run `51101347368` IN_PROGRESS en la última lectura. Revalidar el run post-merge antes de cerrar.
+- La matriz QA añade `QA-100` para el preflight M365 y explicita el lock transitorio. **Runtime Wix/Graph: NOT RUN**; no se ejecutaron lecturas de datos del tenant, uploads SharePoint, escrituras de negocio, notificaciones, jobs ni cambios de secretos/ACL.
+- F1-T5: **CÓDIGO INTEGRADO / NO ACEPTADO E2E**. Faltan validación Runtime autorizada, mapping campo→destino aprobado, read-back/hash de archivos y conciliación E2E. `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece en su estado deshabilitado declarado por la PR; no activar writer/job. `RELEASE: NO-GO` permanece.
+
+---
+
 ## Reconciliación posterior al merge documental — 2026-12-22 15:52 (UTC+1)
 
 **HEAD `main` verificado:** `889932275cd500699c626d197fc7fdde354375cd` (merge de PR #1592). La referencia `d117e75ce36db38bc9bb80ae7289704ce2e5236c` que aparece en la nota inmediatamente inferior es el commit base del merge, no el HEAD actual.
