@@ -30,16 +30,32 @@ export function isAllowedPublishedSiteOrigin(value) {
     } catch { return false; }
 }
 
+export function isWixEditorPreviewUrl(value) {
+    try {
+        return new URL(value).hostname === WIX_PREVIEW_HOST;
+    } catch {
+        return false;
+    }
+}
+
 export function validateWixPreviewUrl(value) {
     const raw = String(value ?? "").trim();
     if (!raw) throw new Error("WIX_PREVIEW_URL_REQUIRED");
     let url;
     try { url = new URL(raw); } catch { throw new Error("WIX_PREVIEW_URL_INVALID"); }
     if (url.protocol !== "https:") throw new Error("WIX_PREVIEW_URL_MUST_BE_HTTPS");
-    if (url.hostname !== WIX_PREVIEW_HOST) throw new Error("WIX_PREVIEW_URL_HOST_NOT_ALLOWED");
     if (url.port || url.username || url.password || url.hash) {
         throw new Error("WIX_PREVIEW_URL_AUTH_PORT_OR_FRAGMENT_NOT_ALLOWED");
     }
+
+    if (url.hostname === "www.marianmadrid.es") {
+        if (url.searchParams.getAll("rc").length !== 1 || url.searchParams.get("rc") !== "test-site") {
+            throw new Error("WIX_PREVIEW_URL_MUST_IDENTIFY_TEST_SITE");
+        }
+        return url;
+    }
+
+    if (url.hostname !== WIX_PREVIEW_HOST) throw new Error("WIX_PREVIEW_URL_HOST_NOT_ALLOWED");
     const required = new Map([
         ["metaSiteId", WIX_META_SITE_ID],
         ["dsOrigin", "externalPreview"],
