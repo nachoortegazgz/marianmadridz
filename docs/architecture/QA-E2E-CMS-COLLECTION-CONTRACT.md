@@ -31,7 +31,7 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 - Permisos de colección: insert/update/remove/read = `ADMIN`.
 - Permisos por elemento: itemRead/itemInsert/itemUpdate/itemRemove = `PRIVILEGED`.
 - Colección `NATIVE`; sin permisos públicos ni de Site Member.
-- El inventario/read-back Wix mostró un plugin `EDITABLE_PAGE_LINK` generado por Wix; no se ha configurado ningún consumidor, hook ni automatización de QA.
+- El inventario/read-back Wix mostró un plugin `EDITABLE_PAGE_LINK` generado por Wix. Este cambio no ha creado consumidores ni hooks; el inventario completo de automatizaciones del tenant no se ha verificado.
 
 ## 4. Escritura y limpieza
 
