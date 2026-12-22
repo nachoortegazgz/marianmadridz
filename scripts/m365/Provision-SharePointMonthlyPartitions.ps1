@@ -28,7 +28,10 @@ $AllowedRoots = @(
 )
 
 if ($Years.Count -gt 0) {
-    $invalidYears = @($Years | Where-Object { $_ -lt 2026 -or $_ -gt 9999 })
+    $invalidYears = @()
+    foreach ($year in $Years) {
+        if ($year -lt 2026 -or $year -gt 9999) { $invalidYears += $year }
+    }
     if ($invalidYears.Count -gt 0) {
         throw 'Todos los años deben ser iguales o superiores a 2026 y tener cuatro dígitos.'
     }
@@ -39,7 +42,12 @@ if ($Years.Count -gt 0) {
 }
 
 foreach ($period in $Periods) {
-    if ($period -notmatch '^(\d{4})/(0[1-9]|1[0-2])$' -or [int]($period.Split('/')[0]) -lt 2026) {
+    $parts = $period.Split('/')
+    if ($parts.Length -ne 2) { throw "Periodo inválido: $period" }
+    if ($parts[0] -notmatch '^\d{4}$') { throw "Año inválido en periodo: $period" }
+    if ($parts[1] -notmatch '^(0[1-9]|1[0-2])$') { throw "Mes inválido en periodo: $period" }
+    if ([int]$parts[0] -lt 2026) { throw "Periodo fuera del alcance permitido (año >= 2026): $period" }
+}
         throw "Periodo fuera del alcance permitido (año >= 2026): $period"
     }
 }
