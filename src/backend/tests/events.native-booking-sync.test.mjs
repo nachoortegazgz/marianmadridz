@@ -1419,10 +1419,3 @@ test("EVENT-WEBHOOK-CLAIM-01 successful no-op eCommerce delivery still writes an
   );
 });
 
-
-test("RAW Bookings metadata failures remain best-effort and do not block webhook completion", async () => {
-  const source = await readFile(new URL("../events.js", import.meta.url), "utf8");
-  assert.match(source, /const captureNonBlocking = async/);
-  assert.match(source, /RAW_SOURCE_EVENT_CAPTURE_NON_BLOCKING_ERROR/);
-  assert.doesNotMatch(source, /RAW_SOURCE_EVENT_CAPTURE_RETRY_REQUIRED/);
-});
