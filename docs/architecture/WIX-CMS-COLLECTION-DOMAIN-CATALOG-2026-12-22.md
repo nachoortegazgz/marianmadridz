@@ -2,7 +2,7 @@
 
 **Corte del inventario fuente:** 2026-12-22 · **Site ID:** 188bed94-177c-4bc9-a9f0-35080d874f3e · **Estado:** inventario de esquema, no aprobación de exportación.
 
-Derivado del registro campo a campo v1.3.0. El JSON contiene 1.230 campos, tipos, placeholders QA y estado de linaje por campo. La inspección estática detallada de los siete dominios críticos está en [WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md). Los estados de colección no prueban cada campo; 749 campos siguen sin trazado estático y otros 282 solo tienen evidencia de colección. No sustituye lectura live Wix ni aprobación de exportación.
+Derivado del registro campo a campo v1.4.0. El JSON contiene 1.230 campos, tipos, placeholders QA, estado de linaje y referencias estáticas de código por campo para siete dominios prioritarios. El documento [WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md) explica el método y las limitaciones. Se localizaron referencias literales para 357 de 481 campos examinados; 124 no aparecen en los módulos inspeccionados. Esto no demuestra por sí solo productor/consumidor semántico, ni sustituye lectura live Wix, subesquemas anidados o aprobación de exportación.
 
 ## Reglas de lectura
 
