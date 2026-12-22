@@ -123,11 +123,11 @@ function transportDeps(harness) {
   return {
     fetchFn: harness.fetchFn,
     getSecret: async (name) => ({
-      MM_GRAPH_TENANT_ID: "tenant-id",
-      MM_GRAPH_CLIENT_ID: "app-id",
-      MM_GRAPH_CLIENT_SECRET: "test-secret",
-      MM_GRAPH_SITE_ID: SITE_ID,
-      MM_GRAPH_DRIVE_ID: DRIVE_ID,
+      MM_M365_TENANT_ID: "tenant-id",
+      MM_M365_CLIENT_ID: "app-id",
+      MM_M365_CLIENT_SECRET: "test-secret",
+      MM_M365_SITE_ID: SITE_ID,
+      MM_M365_DRIVE_ID: DRIVE_ID,
     })[name],
   };
 }
