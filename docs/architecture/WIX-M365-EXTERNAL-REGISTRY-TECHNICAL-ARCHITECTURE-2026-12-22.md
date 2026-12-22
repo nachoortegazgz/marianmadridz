@@ -34,16 +34,14 @@ No confundir inventario de esquema con persistencia de datos; referencia literal
 9. **No se crea biblioteca ni árbol QA paralelo.** La biblioteca canónica existente es la única ubicación. Las pruebas que escriban en Wix Apps o SharePoint real quedan bloqueadas hasta tener aislamiento, datos PRUEBA, ACL y autorización explícita.
 10. **Cero efectos productivos por defecto:** pagos reales, notificaciones, escritores fiscales, remisiones AEAT, jobs nuevos, cambios ACL y publicación permanecen cerrados hasta gates y autorización.
 
-### 1.1 Decisión sobre el legado RAW
+### 1.1 Retirada del circuito RAW/Outbox
 
-En la baseline siguen presentes:
-- `rawSourceWriter.js`, `rawSourceWriterCore.js`, `rawSourceOutbox.js`, `rawSourceDispatch.js`, `rawSourceEcomProducers.js`, `rawBookingLifecycle.js`, recovery/lock y `rawSharePointRouting.js`.
-- Call sites en `tpvVentas.web.js`, `tpvCierres.web.js`, `bookingSaga.js`, `horario.web.js` y `events.js`.
-- `recoverRawSourceOutboxJob` declarado en `jobs.config`.
-- `RawSourceOutbox` existe en CMS; el corte 2026-12-22 documentado la encontró con 0 elementos.
-- `rawSourceWriter.js` fuerza `environment: "synthetic-qa"`; `rawSourceWriterCore.js` requiere `adapters.outbox.reserveEvent/markDelivered`; el dispatch ordinario no inyecta el adaptador y acaba en `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`.
+El propietario ha confirmado que RawSourceOutbox y sus flujos de captura/recovery/parity se eliminan; no se deben conectar ni reconstruir. En la baseline main 69706c32bcef8b8767fcd817d296b1b82101835a todavía estaban presentes el writer, los productores, el cron y los controles administrativos. La rama remove-rawsource-outbox-pipeline-20261222 retira esos módulos y callsites, manteniendo intactas las escrituras de negocio.
 
-**Dictamen:** no es una ruta válida de captura ni de exportación; no habilitarla ni conectarla a producción. Su retirada se ejecutará después en micro-PRs: callsites, job, imports, tests y módulos huérfanos. Conservar las funciones C3/Graph que sigan siendo consumidoras legítimas hasta migrarlas al writer único. No borrar `RawSourceOutbox` ni datos CMS hasta comprobar cero consumidores Runtime, cero registros y aprobación de retirada.
+La lectura live posterior confirmó que la colección CMS aún existía (NATIVE, revisión 19, 35 campos), pero su recuento era cero. No se declara borrada hasta verificar DELETE y ausencia posterior. La retirada física de CMS se hará después de que no queden consumidores activos.
+
+El transporte Graph C3 (exportCore.js, integrationOutbox.js, sharePointGraph.js) es un flujo separado y no equivale al RAW Outbox; se conserva mientras permanezca bajo su contrato independiente.
+
 
 ## 2. Stack tecnológico comprobado
 
@@ -147,7 +145,7 @@ La carga simple de Graph admite archivos hasta 250 MB; para mayores se requiere 
 | Entrega externa | backend exporter | `RegistroIntegracion` | Manifest/estado técnico; no duplica el hecho de negocio |
 | Ledger fiscal | writer AEAT bloqueado | `AeatFiscalLedger` | No habilitar ni exportar como fiscal productivo |
 | Entrega AEAT | writer fiscal bloqueado | `AeatFiscalOutbox` | No activar remisión |
-| RAW Outbox heredado | código legado | `RawSourceOutbox` | Retirada pendiente; no crear, no alimentar, no borrar aún |
+| RAW Outbox heredado | retirado del diseño y del código en PR | `RawSourceOutbox` | No reintroducir; CMS existente con 0 filas a la última lectura, borrado pendiente de verificación |
 
 ### 3.2 Inventario y límites
 
