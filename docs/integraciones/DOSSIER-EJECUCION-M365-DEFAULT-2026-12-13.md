@@ -1,4 +1,6 @@
-# Dossier de ejecución M365 — entorno Power Platform Default
+> **DOSSIER HISTÓRICO — 2026-12-13. NO USAR COMO ESTADO ACTUAL NI RUNBOOK.** La arquitectura RAW/PA writer de este dossier quedó supersedida por el contrato Wix–SharePoint 2026-12-22. Las conexiones, permisos, identidades y estados de flujo deben releerse en tenant antes de cualquier acción. No ejecutar cambios de ACL, secretos o flujos a partir de este snapshot.
+
+# Dossier de ejecución M365 — entorno Power Platform Default (histórico)
 
 **Proyecto:** Marian Madrid · Wix Velo · Microsoft 365 · SharePoint · Power Automate  
 **Fecha de corte:** 2026-12-13  
