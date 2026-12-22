@@ -72,6 +72,7 @@
 - Preview Sandbox reservas simples/duales: consultar [E2E-RESERVAS-MATRIZ](E2E-RESERVAS-MATRIZ.md) y los workflows manuales read-only; no ejecutar reservas ni pagos en esta capa.
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Auditorías y evidencias fechadas](audits/) — cada archivo acredita solo su fecha, SHA y alcance.
+- [Auditoría de fricción E2E y gates (2026-12-22)](audits/2026-12-22-e2e-friction-audit.md) — defectos corregidos, redundancias evaluadas y bloqueos legítimos preservados.
 
 ## Gobierno y evidencias documentales
 
