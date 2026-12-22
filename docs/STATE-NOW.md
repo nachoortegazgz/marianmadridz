@@ -30,6 +30,7 @@ Todas abiertas y Draft al corte; ninguna integrada. Consultar el backlog para HE
 - #1521 registro canónico 1.230 campos: Backend offline SUCCESS; Documentation no observado para SHA actual.
 - #1522 retirada sidecar ventas TPV: Backend offline SUCCESS en SHA actual.
 - #1523 retirada sidecar Z: Backend offline FAILURE por dos contratos heredados que exigen MARIAN_CASH y la forma antigua persistTpvSessionClose. No debilitar tests; investigar la semántica de negocio y actualizar las pruebas con equivalentes válidos.
+- #1524 consolidación de estado y backlog atómico: abierta/Draft; Documentation quality SUCCESS en SHA f09fb89e97874de744d78783bb883d6c804cf9f4. Backend offline quedó CANCELLED al cambiar el SHA durante la cola; la PR es documental y no modifica código funcional.
 
 Los resultados SUCCESS son exclusivamente de los workflows y SHA citados. No equivalen a Runtime, tenant, E2E ni release.
 
