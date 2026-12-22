@@ -36,13 +36,13 @@ La alternativa C es híbrida solo en transporte, no en autoridad: no introduce u
 ### 1.3 Restricción de latencia y licencia
 
 No se declara “casi tiempo real” hasta probar un mecanismo soportado en el tenant:
-- Opción preferida: evento/webhook Wix hacia un trigger de Power Automate cuya licencia y autenticación estén verificadas.
-- Alternativa: extracción programada/polling con intervalo compatible con conectores y licencia efectivamente disponibles.
+- Opción preferida: evento backend Wix soportado por el dominio para iniciar la entrega asíncrona Wix/Graph tras persistir el hecho.
+- Complemento obligatorio: job/barrido incremental ejecutado en backend Wix para recuperar eventos perdidos y reconciliar cursores.
+- Power Automate no recibe ni valida webhooks de negocio para escribir registros; solo observa SharePoint y genera alertas/conciliaciones.
 - No asumir que HTTP, custom connector, conector Wix de terceros o Graph están incluidos en Power Automate Free/Standard. Verificar clasificación Premium, plan, DLP, environment, connection reference, owner y límites antes de elegir.
-- Wix documenta que los backend event handlers Velo se ejecutan en el sitio publicado y no funcionan en Preview. Por ello, el trigger de evento no se considera probado en el estado Draft actual; no se puede validar con Preview ni activar en producción sin gate de release.
-- Los webhooks REST de Wix llevan un JWT firmado. Si el receptor es externo, debe verificar firma, emisor, audiencia/instancia, antigüedad y protección contra replay antes de aceptar el evento. No pasar el payload a un trigger HTTP de Power Automate sin validar autenticidad. La viabilidad de validar JWT dentro de PA y el coste/licencia del trigger siguen BLOCKED hasta prueba/documentación del tenant.
-- Si solo está disponible polling, documentar la latencia objetivo real y el intervalo máximo que soporta el plan. No presentar polling periódico como near-real-time sin medición.
-- La notificación es una señal, no un payload autoritativo: PA vuelve a leer Wix por ID/cursor para evitar eventos incompletos o alterados.
+- Wix documenta que los backend event handlers Velo se ejecutan en el sitio publicado y no funcionan en Preview. Por ello, no se declara probado el trigger mientras el sitio esté Draft; requiere gate de release.
+- Los webhooks REST externos de Wix llevan JWT firmado. Si se introduce un receptor fuera de Wix, verificar firma, emisor, audiencia, antigüedad y replay en el backend antes de aceptar; no delegar esa validación a un flow PA genérico.
+- La notificación es una señal; el backend vuelve a leer el registro fuente por ID/cursor y valida el estado antes de exportar.
 
 ## 2. Contratos y sistemas de autoridad
 
@@ -243,7 +243,7 @@ Estos flujos no transportan ni escriben registros originales. Los cuatro parten 
 | L2 Contratos CMS | P0 | Asegurar cada transacción completa en colección fuente y documento original | Tests contrato y read-back Wix con datos PRUEBA | No usar Wix App LIVE hasta gates de Preview. |
 | L3 Mapping fiscal | P0/P1 | Completar registro 1.230 campos; aprobar solo columnas aplicables | Cero campos legales sin estado; 100% de columnas obligatorias mapeadas y testadas | Régimen confirmado, plantillas AEAT oficiales. |
 | L4 SharePoint | P1 | Verificar biblioteca/rutas/ACL/retención y metadatos | read-back de archivos y permisos | No crear bibliotecas QA. |
-| L5 Transporte | P1 | Verificar API/trigger/licencia; diseñar PA-01/06; identity y checkpoints | Test de latencia, paginación, idempotencia, read-back y reconciliación | Conector/licencia y owner confirmados. |
+| L5 Transporte | P1 | Implementar el writer Wix/Graph y el barrido incremental; definir PA-01…04 solo para observación/alertas/conciliación | Test de latencia, paginación, idempotencia, read-back y conciliación | Graph identity/permissions y owner confirmados. |
 | L6 TPV | P0 | Venta PRUEBA, pagos mixtos, ticket original, devolución | Expediente y libros cuadran con Wix/PSP/caja | Entorno aislado; automatizaciones externas contenidas. |
 | L7 Caja/Z | P0 | Ventana 23:30, recuento, cierre Wix único, read-back | Periodos sin huecos; discrepancias bloquean; Z coincide | Recuento físico real autorizado. |
 | L8 Fiscal/contable | P0 | Libros IRPF/IVA y PGC solo aplicable | Gestoría revisa y aprueba conciliación | Régimen y origen factura recibida. |
@@ -346,7 +346,7 @@ Estados alternativos: `REJECTED_SOURCE`, `BLOCKED_MAPPING`, `RETRY_WAIT`, `QUARA
 4. Fuente autoritativa de inventario por movimientos.
 5. Si procede contabilidad mercantil/PGC y catálogo de cuentas aprobado.
 6. Convenio colectivo aplicable y política laboral.
-7. Conector/trigger Wix→Power Automate, licencia Premium/Standard, DLP y owner efectivos.
+7. Licencia y conectores Standard para observación/alertas PA; permisos y app identity Graph para el writer Wix.
 8. Identidad escritora de SharePoint y permisos efectivos en cada raíz.
 9. Aprobación de gestoría de plantillas AEAT del ejercicio y mapping.
 10. Gate de Preview: Wix Apps pueden persistir en LIVE aun cuando CMS propio use Sandbox; las pruebas que escriban Wix Apps no se ejecutan hasta contención y aceptación de riesgo.
