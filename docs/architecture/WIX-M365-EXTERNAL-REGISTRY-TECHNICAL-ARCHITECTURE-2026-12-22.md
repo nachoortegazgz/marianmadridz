@@ -2,7 +2,8 @@
 
 **Versión:** 1.0.0 · **Fecha:** 2026-12-22  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
-**Baseline Git inspeccionada:** `main` · `ac389cb15e7cc0a46cbe0c64b2b02e9000f364eb`  
+**Baseline inicial:** `main` · `ac389cb15e7cc0a46cbe0c64b2b02e9000f364eb`  
+**Retirada RAW integrada:** PR #1584 · `main` · `27d3caf68f48d573fcf0e44f3162aeb931566ea4`  
 **Sitio Wix:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
 **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2  
 **Destino externo:** SharePoint `MarianMadrid_RegistroFiscal`  
