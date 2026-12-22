@@ -5,6 +5,15 @@ import { createQaRecordMarker } from "../src/backend/qaRecordMarker.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin } from "./published-site-url-guard.mjs";
 
+function safeUrl(value) {
+    try {
+        const url = new URL(value);
+        return url.origin + url.pathname;
+    } catch (_) {
+        return null;
+    }
+}
+
 const runtimeTarget = String(process.env.WIX_TPV_TARGET || "published").trim();
 const baseURL = runtimeTarget === "preview"
     ? String(process.env.WIX_PREVIEW_URL || "").trim()
