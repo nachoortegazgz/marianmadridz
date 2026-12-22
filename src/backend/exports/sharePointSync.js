@@ -10,6 +10,9 @@ import {
 import { uploadAndVerifyCanonicalArtifact } from "backend/exports/sharePointGraph";
 import { notifyOperationalAlert } from "backend/audit";
 import { makeTraceId } from "public/mmUtils";
+import { hashSHA256 } from "backend/securityEngine";
+import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
+import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
 
 const CONTROL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const LOCK_ID = "SHAREPOINT_SYNC_LOCK";
@@ -174,11 +177,10 @@ async function writeCursor(deps, domain, current, next, traceId) {
 function sourceFilter(start, end) {
     return wql.and(wql.gte("_updatedDate", start), wql.lte("_updatedDate", end));
 }
-async function uploadRecord(deps, domain, record, occurredAt) {
+function buildArtifact(domain, record, occurredAt) {
     const id = recordId(record);
     const revision = recordRevision(record);
-    const upload = deps.uploadAndVerifyCanonicalArtifact || uploadAndVerifyCanonicalArtifact;
-    const result = await upload({
+    return {
         sourceDomain: domain,
         occurredAt: iso(occurredAt),
         timeZone: "Europe/Madrid",
@@ -190,12 +192,44 @@ async function uploadRecord(deps, domain, record, occurredAt) {
             occurredAt: iso(occurredAt),
             rawPayload: record,
         },
-    });
+    };
+}
+async function uploadRecord(deps, domain, record, occurredAt) {
+    const id = recordId(record);
+    const artifact = buildArtifact(domain, record, occurredAt);
+    const upload = deps.uploadAndVerifyCanonicalArtifact || uploadAndVerifyCanonicalArtifact;
+    const result = await upload(artifact);
     if (!result?.contentChecksum || typeof result.contentChecksum !== "string" ||
         !/^[a-f0-9]{64}$/i.test(result.contentChecksum)) {
         throw fail("C3_GRAPH_READBACK_CHECKSUM_MISMATCH");
     }
     return { id, timestamp: iso(occurredAt), alreadyExisted: result.alreadyExisted === true };
+}
+async function preflightRecord(deps, domain, record, occurredAt, state) {
+    const artifact = buildArtifact(domain, record, occurredAt);
+    const checksum = await hashSHA256(JSON.stringify(artifact.content));
+    if (!/^[a-f0-9]{64}$/i.test(checksum)) throw fail("SHAREPOINT_SYNC_PREFLIGHT_CHECKSUM_INVALID");
+    const folderPath = resolveRawSourceMonthPath({
+        sourceDomain: domain, occurredAt: artifact.occurredAt, timeZone: artifact.timeZone,
+    });
+    if (!state.routes.has(folderPath)) {
+        const verify = deps.verifyCanonicalRawSourceFolder || verifyCanonicalRawSourceFolder;
+        const folder = await verify({
+            sourceDomain: domain, occurredAt: artifact.occurredAt, timeZone: artifact.timeZone,
+        });
+        if (folder?.folderPath !== folderPath || typeof folder.folderId !== "string" || !folder.folderId) {
+            throw fail("SHAREPOINT_SYNC_PREFLIGHT_FOLDER_INVALID");
+        }
+        state.routes.set(folderPath, { folderPath, folderId: folder.folderId });
+    }
+    state.preflighted += 1;
+    return { id: recordId(record), timestamp: iso(occurredAt), alreadyExisted: false };
+}
+async function processRecord(deps, domain, record, occurredAt, state) {
+    state.read += 1;
+    return state.dryRun
+        ? preflightRecord(deps, domain, record, occurredAt, state)
+        : uploadRecord(deps, domain, record, occurredAt);
 }
 async function processCmsSource(deps, domain, collection, window, state) {
     const read = deps.queryItems || queryItems;
@@ -214,7 +248,7 @@ async function processCmsSource(deps, domain, collection, window, state) {
         for (const entry of rows) {
             const timestamp = iso(recordTime(entry.record));
             if (timestamp < window.start || timestamp > window.end) continue;
-            const result = await uploadRecord(deps, domain, entry.record, timestamp);
+            const result = await processRecord(deps, domain, entry.record, timestamp, state);
             state.synced += result.alreadyExisted ? 0 : 1;
             if (!state.last || timestamp > state.last.timestamp ||
                 (timestamp === state.last.timestamp && result.id > state.last.id)) {
@@ -245,7 +279,7 @@ async function processBookings(deps, window, state) {
             const bookingId = String(entry.record.bookingId || entry.record._id);
             const nativeBooking = await getBooking(bookingId);
             const combined = { projection: entry.record, nativeBooking };
-            const result = await uploadRecord(deps, "bookings", { ...combined, _id: entry.id, _updatedDate: recordTime(entry.record), _revision: recordRevision(entry.record) }, recordTime(entry.record));
+            const result = await processRecord(deps, "bookings", { ...combined, _id: entry.id, _updatedDate: recordTime(entry.record), _revision: recordRevision(entry.record) }, recordTime(entry.record), state);
             state.synced += result.alreadyExisted ? 0 : 1;
             if (!state.last || result.timestamp > state.last.timestamp ||
                 (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
@@ -262,8 +296,8 @@ async function processEcom(deps, domain, window, state) {
     do {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
         const response = await search({
-            filter: { updatedDate: { $gte: window.start, $lte: window.end } },
-            sort: [{ fieldName: "updatedDate", order: "ASC" }],
+            filter: { _updatedDate: { $gte: window.start, $lte: window.end } },
+            sort: [{ fieldName: "_updatedDate", order: "ASC" }],
             cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(cursor ? { cursor } : {}) },
         });
         const rows = Array.isArray(response?.orders) ? response.orders : [];
@@ -288,7 +322,7 @@ async function processEcom(deps, domain, window, state) {
         for (const record of normalized) {
             const occurredAt = recordTime(record);
             if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
-            const result = await uploadRecord(deps, domain, record, occurredAt);
+            const result = await processRecord(deps, domain, record, occurredAt, state);
             state.synced += result.alreadyExisted ? 0 : 1;
             if (!state.last || result.timestamp > state.last.timestamp ||
                 (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
@@ -298,8 +332,8 @@ async function processEcom(deps, domain, window, state) {
     } while (cursor);
     return true;
 }
-export async function runSharePointSync({ domains = DEFAULT_DOMAINS, deps = {} } = {}) {
-    if (!(deps.forceEnabled === true || SHAREPOINT_SYNC_CONFIG.ENABLED === true)) {
+export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
+    if (!(deps.forceEnabled === true || SHAREPOINT_SYNC_CONFIG.ENABLED === true || dryRun === true)) {
         return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
     }
     const traceId = (deps.makeTraceId || makeTraceId)("sharepoint-sync");
@@ -318,7 +352,7 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, deps = {} }
                 start: new Date(new Date(cursor.timestamp).getTime() - SHAREPOINT_SYNC_CONFIG.OVERLAP_WINDOW_MS).toISOString(),
                 end: new Date(now.getTime() - SHAREPOINT_SYNC_CONFIG.SAFETY_LAG_MS).toISOString(),
             };
-            const state = { traceId, synced: 0, last: null, elapsed };
+            const state = { traceId, synced: 0, read: 0, preflighted: 0, routes: new Map(), dryRun, last: null, elapsed };
             try {
                 let complete = true;
                 if (domain === "bookings") complete = await processBookings(deps, window, state);
@@ -334,15 +368,17 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, deps = {} }
                     result.domains[domain] = { status: "TIME_BUDGET_EXHAUSTED", synced: state.synced };
                     break;
                 }
-                if (state.last && !(await writeCursor(deps, domain, cursor, state.last, traceId))) {
+                if (!dryRun && state.last && !(await writeCursor(deps, domain, cursor, state.last, traceId))) {
                     result.status = "PARTIAL";
                     result.domains[domain] = { status: "CURSOR_CAS_CONFLICT", synced: 0 };
                     break;
                 }
                 result.synced += state.synced;
-                result.domains[domain] = { status: "SUCCESS", synced: state.synced, cursor: state.last };
+                result.domains[domain] = dryRun
+                    ? { status: "READ_ONLY", read: state.read, payloadsPreflighted: state.preflighted, routesVerified: [...state.routes.keys()] }
+                    : { status: "SUCCESS", synced: state.synced, cursor: state.last };
             } catch (error) {
-                await alertFailure(deps, domain, error, traceId);
+                if (!dryRun) await alertFailure(deps, domain, error, traceId);
                 result.status = "FAILED";
                 result.domains[domain] = { status: "FAILED_CLOSED", code: error?.code || "UNKNOWN", synced: 0 };
                 break;

@@ -4,6 +4,8 @@ import { elevate } from "wix-auth";
 import { secrets } from "wix-secrets-backend.v2";
 import { logger } from "backend/logger";
 import { runSharePointPreflight } from "backend/exports/sharePointPreflightCore";
+import { requireMarianManager } from "backend/security";
+import { runSharePointSync } from "backend/exports/sharePointSync";
 
 const elevatedGetSecretValue = elevate(secrets.getSecretValue);
 async function readSecret(name) {
@@ -85,5 +87,15 @@ export const runSharePointAppOnlyPreflight = webMethod(
         }
 
         return diagnostic;
+    }
+);
+
+
+/** Admin-only source/route/SHA preflight; never uploads or advances cursors. */
+export const runSharePointSyncDryRun = webMethod(
+    Permissions.Admin,
+    async (params = {}) => {
+        await requireMarianManager();
+        return runSharePointSync({ domains: Array.isArray(params?.domains) ? params.domains : undefined, dryRun: true });
     }
 );
