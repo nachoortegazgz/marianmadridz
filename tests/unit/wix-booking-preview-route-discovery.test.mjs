@@ -1,24 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+    assertPreviewAuthenticationAvailable,
     collectBookingPreviewLinks,
+    isPreviewAuthenticationRequired,
     openCatalogNavigation,
 } from "../../scripts/wix-booking-preview-route-discovery.mjs";
 
-test("booking route discovery collects links from the document and embedded frames", async () => {
+test("booking route discovery scans every frame and prioritizes catalog, service-page and booking-calendar routes", async () => {
     const page = {
         frames: () => [
             {
                 locator: () => ({
                     evaluateAll: async () => [
-                        "https://www.marianmadrid.es/catalogo?rc=test-site",
+                        "https://www.marianmadrid.es/booking-calendar/dual?rc=test-site",
+                        "https://www.marianmadrid.es/other?rc=test-site",
                     ],
                 }),
             },
             {
                 locator: () => ({
                     evaluateAll: async () => [
-                        "https://www.marianmadrid.es/servicio-simple?rc=test-site",
+                        "https://www.marianmadrid.es/service-page/simple?rc=test-site",
+                        "https://www.marianmadrid.es/catalogo?rc=test-site",
                     ],
                 }),
             },
@@ -27,7 +31,9 @@ test("booking route discovery collects links from the document and embedded fram
 
     assert.deepEqual(await collectBookingPreviewLinks(page), [
         "https://www.marianmadrid.es/catalogo?rc=test-site",
-        "https://www.marianmadrid.es/servicio-simple?rc=test-site",
+        "https://www.marianmadrid.es/service-page/simple?rc=test-site",
+        "https://www.marianmadrid.es/booking-calendar/dual?rc=test-site",
+        "https://www.marianmadrid.es/other?rc=test-site",
     ]);
 });
 
@@ -67,4 +73,43 @@ test("booking route discovery does not click hidden or ambiguous Catálogo contr
     };
 
     assert.equal(await openCatalogNavigation(page), false);
+});
+
+
+test("Wix login redirects and access-denied pages fail fast with PREVIEW_AUTH_REQUIRED", () => {
+    for (const context of [
+        { url: "https://users.wix.com/signin" },
+        { url: "https://manage.wix.com/dashboard" },
+        { url: "https://www.marianmadrid.es/", frameUrls: ["https://users.wix.com/signin"] },
+        { url: "https://www.marianmadrid.es/", status: 403 },
+        { url: "https://www.marianmadrid.es/", title: "Access Denied" },
+        { url: "https://www.marianmadrid.es/", text: "You do not have permission to access this page." },
+        { url: "https://www.marianmadrid.es/", title: "Iniciar sesión" },
+    ]) {
+        assert.equal(isPreviewAuthenticationRequired(context), true);
+        assert.throws(
+            () => assertPreviewAuthenticationAvailable(context),
+            (error) => error.code === "PREVIEW_AUTH_REQUIRED" && error.message === "PREVIEW_AUTH_REQUIRED"
+        );
+    }
+
+    assert.equal(isPreviewAuthenticationRequired({
+        url: "https://www.marianmadrid.es/?rc=test-site",
+        title: "Marian Madrid",
+        text: "Catálogo de servicios",
+        status: 200,
+    }), false);
+});
+
+test("read-only battery jobs are independent and sandbox-write booking workflow is dispatch-only", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const battery = await readFile(new URL("../../.github/workflows/wix-preview-readonly-battery.yml", import.meta.url), "utf8");
+    const writeWorkflow = await readFile(new URL("../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url), "utf8");
+
+    assert.match(battery, /name: Wix Preview — parallel read-only release battery/);
+    assert.doesNotMatch(battery, /^\s*needs:\s*tpv-authenticated-readonly\s*$/m);
+    assert.doesNotMatch(battery, /needs\.tpv-authenticated-readonly/);
+    assert.doesNotMatch(battery, /run_bookings_after_tpv_failure/);
+    assert.match(writeWorkflow, /on:\s*\n\s+workflow_dispatch:/);
+    assert.doesNotMatch(writeWorkflow, /^\s+push:/m);
 });
