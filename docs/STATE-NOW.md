@@ -1,6 +1,6 @@
 ## Addendum final — 2026-12-22, integración offline completada
 
-**HEAD main verificado:** `0a0f671b799633a3af15f3bfe67b2be0b5287d3b`.
+**HEAD main verificado:** `b58ae0997e31f8760db69d04fd3265ad9732ea5a`.
 
 - #1540 UBL 2.1 R1–R5 + XSD offline, #1546 retirada RAW ventas, #1547 retirada RAW cierre Z, #1549 consistencia/pagos y #1553 widgets están **MERGED**.
 - #1534 integró el gate pre-cutover, diseño CMS Test/Live, diseño de consolidación Graph y el informe de triage; #1532 integró guardas de consentimiento/consistencia. #1548 consolidó STATE-NOW/AI-CONTEXT; #1552 integró Pages/Stores; #1556 consolidó README/INDEX y retiró la checklist PA obsoleta.
@@ -17,8 +17,8 @@
 
 # STATE-NOW — estado operativo (actualizado 2026-12-22 08:04 UTC)
 
-**HEAD main:** `0a0f671b799633a3af15f3bfe67b2be0b5287d3b`  
-**Baseline funcional verificado:** `efce65bf1e1a2c74423d143929d4a9de839c933c` (el commit `0a0f...` añade solo documentación). Push CI sobre `0a0f...`: 200 suites / 1.651 tests PASS; CLOCK-10 y CLOCK-12 PASS.  
+**HEAD main:** `b58ae0997e31f8760db69d04fd3265ad9732ea5a`  
+**Baseline funcional verificado:** `0781c4fac0bf1866df61c8569234209d75475f39` (incluye preflight app-only read-only). PR CI en HEAD `860e3741`: 200 suites / 1.651 tests PASS; Wix platform guards y Documentation quality PASS. Push CI sobre `b58ae099` se reejecuta tras cancelación por commits posteriores.  
 **Release:** **NO-GO**. La integración Git/CI no acredita Wix Runtime, M365/Graph, publicación ni cumplimiento fiscal operativo.
 
 ## Estado actual de PRs — fuente vigente
@@ -35,7 +35,7 @@ Informe completo: [PR-CONSOLIDATION-2026-12-22](audits/PR-CONSOLIDATION-2026-12-
 - #1540 UBL 2.1 / CreditNote R1–R5 con XSD offline — `edbd18bdf9502f76634d264e39640fe1260b55bb`.
 - #1550 linaje estático de siete dominios — `cbf18f1829906f2e72d61e270d5b1c2643e2f616`.
 - #1554 figura MERGED en GitHub con diff final 0 archivos; no añade cambio funcional neto.
-- #1556 índice Wix-first, checklist supersedida y backlog documental — `0a0f671b799633a3af15f3bfe67b2be0b5287d3b`.
+- #1556 índice Wix-first, checklist supersedida y backlog documental — `b58ae0997e31f8760db69d04fd3265ad9732ea5a`.
 
 ### PRs integradas en el corte final
 - #1540 UBL 2.1 R1–R5 + XSD offline.
