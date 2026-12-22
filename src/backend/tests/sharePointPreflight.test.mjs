@@ -5,7 +5,7 @@ import { runSharePointPreflight, REQUIRED_GRAPH_SECRETS, CANONICAL_SITE_ID, CANO
 const config = Object.freeze({
     MM_GRAPH_TENANT_ID: "tenant-id",
     MM_GRAPH_CLIENT_ID: "client-id",
-    MM_GRAPH_CLIENT_SECRET: "never-return-this-secret",
+    MM_GRAPH_CLIENT_SECRET: "synthetic-fixture-value",
     MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
     MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
 });
@@ -56,7 +56,7 @@ test("preflight blocks before OAuth when one or more required secrets are missin
     assert.equal(result.data.secrets.checks.length, 5);
     assert.equal(result.data.secrets.checks.find((entry) => entry.name === "MM_GRAPH_CLIENT_SECRET").errorCode, "SECRET_NOT_FOUND");
     assert.equal(calls.length, 0);
-    assert.equal(JSON.stringify(result).includes("never-return-this-secret"), false);
+    assert.equal(JSON.stringify(result).includes("synthetic-fixture-value"), false);
     assert.equal(REQUIRED_GRAPH_SECRETS.length, 5);
 });
 
@@ -140,7 +140,7 @@ test("preflight succeeds with app-only token and direct canonical drive root eve
     assert.equal(result.data.graph.siteDriveEnumeration.diagnosticCode, "SITE_DRIVE_ENUMERATION_FORBIDDEN");
     assert.equal(result.data.graph.writesPerformed, 0);
     assert.equal(calls.filter((call) => call.url.includes("graph.microsoft.com")).every((call) => call.method === "GET"), true);
-    assert.equal(JSON.stringify(result).includes("never-return-this-secret"), false);
+    assert.equal(JSON.stringify(result).includes("synthetic-fixture-value"), false);
 });
 
 test("preflight rejects non-canonical SharePoint target without making network calls", async () => {
