@@ -56,7 +56,7 @@ Zaragoza capital está en territorio común. La exclusión territorial del RRSIF
 2. **Wix Apps y CMS:** autoridad operativa de reservas, pedidos, ventas, pagos, devoluciones, caja, facturación que realmente emita Wix, inventario y fichajes propios. Cada hecho se persiste primero en su colección/dominio autoritativo.
 3. **Código Velo:** valida, autoriza y coordina escrituras en Wix; no duplicar lógica de dominio en Power Automate.
 4. **SharePoint:** archivo documental externo, copias fieles, libros Excel de trabajo y evidencias de entrega/read-back.
-5. **Power Automate:** extracción, proyección declarada, entrega, reintentos, conciliación y alertas. No crea ventas/facturas/asientos, no calcula Z, no corrige CMS y no remite a AEAT en esta fase.
+5. **Power Automate:** observación de documentos, alertas y conciliación de manifests/evidencias. No extrae ni escribe registros originales, no actualiza libros, no escribe en Wix, no crea ventas/facturas/asientos, no calcula Z ni remite AEAT.
 6. **Gestoría:** confirma régimen, tratamiento fiscal/contable, cuentas y libros exigibles; revisa y presenta declaraciones.
 7. **AEAT/BOE y normativa laboral:** autoridad normativa. Wix/SharePoint no sustituyen obligaciones legales.
 
@@ -191,14 +191,13 @@ Rutas lógicas:
 - `08_Auditoria_y_Trazabilidad`
 
 ### 6.2 Flujos previstos (no afirmar que existan/estén configurados)
-- PA-01: extracción incremental de ventas/tickets y expedientes individuales.
-- PA-02: facturas recibidas/documentos de proveedor, con aprobación y revisión de campos extraídos.
-- PA-03: libros AEAT/IRPF/IVA desde fuentes Wix y documentos aprobados, con versión de plantilla y validación.
-- PA-04: cierres Z; transportar el cierre emitido por Wix y sus evidencias, sin calcularlo.
-- PA-05: laboral/inventario/conciliación según permisos y finalidad.
-Cada flujo: identidad escritora identificada; mínimo privilegio; trigger compatible con licencia; paginación; checkpoint; idempotencia; concurrencia limitada; retries exponenciales; dead-letter/alerta; read-back; hash; reconciliación; retención; owner y runbook.
-Power Automate no puede escribir en Wix, no calcula IVA/IRPF/PGC, no crea documentos fiscales, no cambia Z y no remite AEAT en el MVP.
-Antes de elegir trigger, comprobar conectores y licencias actuales (Wix webhook/API, Graph/SharePoint, Excel Online). No asumir HTTP premium, gateway o conector de terceros disponible. Excel no es base transaccional: evitar escrituras concurrentes a una misma tabla sin control; para volumen alto, guardar fuente JSON/documento y producir workbook por lote con exclusión mutua.
+- PA-01: observación de archivos y manifests creados por Wix/Graph; alerta ante ruta inválida o paquete incompleto.
+- PA-02: conciliación read-only entre manifests, IDs fuente, hashes y metadatos Graph.
+- PA-03: alertas internas minimizadas para incidencias y dead-letter.
+- PA-04: resumen de salud y antigüedad de pendientes.
+Los cuatro flujos están OFF por diseño. Pueden registrar solo resultados técnicos en listas ya existentes y aprobadas; no crean/actualizan/mueven/eliminan documentos, no escriben libros, no escriben en Wix y no reintentan el writer.
+El backend Wix/Graph es responsable de identidad escritora, mínimo privilegio, paginación, checkpoint, idempotencia, concurrencia, retries, dead-letter, read-back y hash.
+Antes de desplegar PA, comprobar licencias, conectores Standard, DLP, environment, owner, connection references, trigger, historial y permisos efectivos. No asumir HTTP premium, gateway o conector de terceros disponible. Excel no es base transaccional: un writer Wix/Graph por workbook y lotes serializados.
 
 ### 6.3 Excel y custodia
 - Plantillas AEAT oficiales del ejercicio, conservar originales y hash.
@@ -226,7 +225,7 @@ Antes de elegir trigger, comprobar conectores y licencias actuales (Wix webhook/
 | P2 — Integridad CMS | P0 | Asegurar persistencia completa de venta, pago, devolución, factura, caja, Z, jornada, inventario; completar campos faltantes | Escritura y lectura posterior con misma identidad y datos tipados, sin pérdida |
 | P3 — Mapping normativo | P1 | Matriz por campo a libro/hoja/columna; reglas de conversión; plantillas AEAT vigentes; plan contable aprobado si aplica | 100% campos exigibles mapeados o declarados no aplicables con fundamento |
 | P4 — SharePoint | P1 | Verificar biblioteca/rutas, ACL, naming, versiones, metadatos, retención y documentos | Read-back de carpeta/archivo y permisos, sin bibliotecas duplicadas |
-| P5 — Power Automate | P1 | Configurar flujos de lectura Wix→SharePoint, checkpoints, retries, DLQ, concurrencia, idempotencia | Repetición no duplica; timeout recupera; read-back coincide; errores visibles |
+| P5 — Power Automate | P1 | Configurar observadores, alertas y conciliación de metadatos/manifests con conectores Standard verificados | No puede mutar documentos fuente ni libros; alerta deduplicada; diferencias detectadas |
 | P6 — TPV y tickets | P0 | Un expediente por ticket, cobros mixtos, devoluciones, factura original, referencias y conciliación | E2E venta PRUEBA→Wix→archivo→read-back con hashes y conciliación exacta |
 | P7 — Caja y Z | P0 | Periodos Europe/Madrid, snapshot a 23:30, recuento real, generación Wix única, export Z | Sin huecos/solapes/DST; segundo recuento y pendientes correctos; no Z falso |
 | P8 — Fiscal/PGC | P0 | Libros IRPF/IVA y contabilidad aprobada; factura recibida; conciliación y cierre periodo | Validación gestoría, cuadraturas, libros oficiales exportables, sin cuentas inferidas |
