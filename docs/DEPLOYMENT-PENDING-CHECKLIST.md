@@ -24,7 +24,7 @@ Los checks marcados completados reflejan hitos físicos comunicados y confirmado
 - [ ] Crear y probar cuenta Break Glass.
 - [ ] Obtener read-back de roles, herencia, versionado, NoCrawl y Entra ID.
 
-**Herramientas y discrepancias:** `Define-SharePointRoles.ps1` requiere revisión de su interfaz antes de Apply: en base `6bf1a51c02f5b1d514218177544d2e7a7584455f` declara `#requires -Version 7.0` y `-ClientId`, no la interfaz prevista `-PnPClientId`/PowerShell 7.2; tampoco crea el rol append-only. La alternativa SharePoint Web está descrita en [runbook](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md). El aprovisionador mensual declara `-Periods` y `-TenantId`, no `-Months`; usar la invocación compatible documentada en el runbook.
+**Herramientas y discrepancias:** `Define-SharePointRoles.ps1` requiere revisión de su interfaz antes de Apply: en base `6bf1a51c02f5b1d514218177544d2e7a7584455f` declara `#requires -Version 7.0` y `-ClientId`, no la interfaz prevista `-ClientId`/PowerShell 7.2; tampoco crea el rol append-only. La alternativa SharePoint Web está descrita en [runbook](OPERATOR-RUNBOOK-PHASE1-WIX-M365.md). El aprovisionador mensual declara `-Periods` y `-TenantId`, no `-Periods`; usar la invocación compatible documentada en el runbook.
 
 ## 3. Power Automate — 0 €
 
@@ -65,3 +65,23 @@ Los checks marcados completados reflejan hitos físicos comunicados y confirmado
 - [ ] Build PA-04 → PA-03 → PA-01 → PA-02 → PA-05 in the confirmed solution, all OFF, then read back state, connection references, owners, trigger, and current SharePoint IDs.
 
 **NoCrawl clarification:** this is a search crawl/indexing setting, not a security control against Copilot. Effective SharePoint ACLs/permissions enforce access. NoCrawl itself was not read back in this session. **RELEASE: NO-GO**.
+
+
+## Reconciliación conectada — 2026-12-22
+
+Esta sección supersede cualquier estado/identificador anterior que discrepe. La evidencia distingue inventario documental, lectura efectiva y elementos no verificables:
+
+- Power Automate: el inventario actual no pudo ejecutarse porque FlowStudio devolvió el límite MCP Starter 100/100, 0 llamadas restantes. No se afirma un estado live actual de PA-01..PA-05. Último read-back admin disponible (2026-12-18): PA-02 1025e1f2-d07a-ca1e-3a70-88feb0177d1c, PA-03 28f4d409-9c3b-4db6-1ab0-b3db774c2c03 y PA-05 8634131e-c739-ced0-7ef6-632b81772396 estaban Stopped; PA-01 y PA-04 no estaban creados. La documentación anterior que dice 0 flows o tres flows es un snapshot fechado, no estado live de hoy. PA-01/PA-04 se especifican en el repositorio, pero no se declaran desplegados.
+- GUID actuales: MM_IntegrationEvents 60c686d6-bd3e-4701-b5f7-ffd4c543e060; MM_IntegrationReconciliation 819ecc1a-621a-4af7-bb58-f5f028970eb2; MM_IntegrationDeadLetter 818151b5-b90f-4835-9121-fe8e262baddf; MM_IntegrationHealth b05eea01-5c64-4a66-9d2a-c31b2ce56b2b; lista MarianMadrid_RegistroFiscal e5041520-5d71-46fa-9553-cb2c74faaf01; Drive ID b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B.
+- Particiones: 2026/12 read-back 10/10; 2027/01 read-back 0/10. El script de provisión usa -Periods, sin el parámetro Months.
+- Permisos Integrantes: write en raíces 01–04 y 06, read en 08. No afirmar hardening aplicado. Define-SharePointRoles.ps1 recibe -ClientId, sin el parámetro PnPClientId; su Apply no crea el rol append-only Wix.
+- Identidad QA Wix: contacto único por email+tlf, display Nacho Ortega, Contact ID 8ab85259-018b-4efe-a988-97dfa2cf6a87, email nachoortegazgz@gmail.com, teléfono +34666724634; Member APPROVED. Reservas: 0 activas; 23 canceladas históricas, de las cuales 2 conservan paymentStatus=PAID. No se modificó contacto ni reservas.
+- Límite operativo: FlowStudio MCP Starter 100/100 agotado; no se pudieron consultar ni modificar flows. No confundir contratos versionados con despliegue tenant.
+- Gates: PA-01..PA-05 deben permanecer OFF/Stopped al crearse. Sin conectores HTTP/Premium. No se autoriza ni infiere activación, notificaciones, escritura RAW, writer externo ni efecto fiscal. RELEASE: NO-GO.
+
+### Parámetros operativos canónicos
+- Provision-SharePointMonthlyPartitions.ps1: -Mode Audit|Apply -TenantId <GUID> -Periods @('2027/01').
+- Define-SharePointRoles.ps1: -SiteUrl <canonical> -ClientId <APP-REGISTRATION-GUID> -Tenant marianmadrid.onmicrosoft.com -LibraryName MarianMadrid_RegistroFiscal; -Apply solo tras revisar preflight. El script configura Integrantes Read y versionado/NoCrawl, pero no crea el rol Wix append-only.
+
+### Contratos PA-01 / PA-04
+Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json, PA-01-MM-Raw-Ingest-Monitor.md y PA-04-MM-Raw-DeadLetter.md. PA-01 admite diez rutas canónicas y periodos explícitos 2026/12 o 2027/01; valida ruta relativa y segmentos exactos. PA-04 valida allowlist cerrada, minimiza datos y deduplica. Son artefactos preparados para aplicación, no prueba de que los flows estén importados o guardados en el tenant.
