@@ -156,21 +156,22 @@ El inventario de esquema del 2026-12-17 registra 45 colecciones, 16 NATIVE y 29 
 - Los objetos `lineas`, `paymentSelection`, `desgloseDetallado`, `payloadFiscal`, `contactDetails`, `sequenceCounters` y `meta` necesitan subesquemas/versiones y mapeo de subcampos.
 - El inventario JSON campo→destino está en [WIX-M365-FIELD-TO-EXCEL-REGISTER](WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json). **Los 1.230 campos están inventariados; 0 tienen columna legal Excel aprobada.** Los destinos son candidatos por colección, no mapping autorizado por campo.
 
-### 3.3 Integridad de origen y captura de eventos
+### 3.3 Conservación de origen y registro externo sin intermediarios
 
-Para que un evento no se pierda entre una transacción Wix y la exportación externa:
+1. La operación de negocio escribe exclusivamente en su colección Wix autoritativa (o en la aplicación Wix propietaria del dominio). El resultado de la operación no depende de SharePoint ni del proceso de exportación.
+2. El exportador futuro lee directamente esa colección, en modo read-only, mediante DAL/SDK V2 y un contrato por dominio. No se crea una colección RAW/Outbox ni se captura una segunda copia del payload en el momento de la transacción.
+3. El artefacto de custodia canónico conserva los valores, nombres de campo, tipos, arrays y estructura originales del registro fuente. No recalcula importes, impuestos, saldos, fechas, estados, cantidades ni reglas de negocio. La serialización JSON es solo una representación de transporte; no altera el registro CMS.
+4. Cada exportación se identifica por colección, itemId, fecha de actualización/revisión disponible y checksum del contenido. Una revisión nueva produce un artefacto nuevo; nunca sobrescribe silenciosamente una evidencia ya entregada.
+5. El mapping de campos debe ser explícito y versionado. La copia JSON fiel es el registro técnico primario; una hoja Excel, si se aprueba, es una vista derivada y nunca sustituye ni reescribe el contenido fuente. Ninguna columna o transformación legal se considera aprobada por existir en el inventario.
+6. RegistroIntegracion, cuando se use para el flujo C3/técnico aprobado, guarda únicamente metadatos de entrega (referencia a colección/item, versión, destino, checksum, estado, intento, traceId y timestamps). No almacena una segunda copia indiscriminada del payload ni actúa como ledger.
+7. La entrega a SharePoint se realiza desde backend Wix mediante Graph. El transporte lee el origen, crea un artefacto versionado/create-only y verifica read-back/hash. Los errores de transporte no modifican ni revierten el registro Wix.
+8. Power Automate no extrae colecciones Wix ni escribe archivos fuente, libros o CMS. Se limita a alertas y conciliación de manifiestos/estados de entrega.
+9. Para colecciones de Wix Apps se respeta la autoridad y el modelo de permisos de cada aplicación. Solo se exportan campos aprobados para la finalidad; no se copian perfiles completos, secretos, PAN/CVV ni PII no necesaria.
 
-1. La operación de negocio escribe primero en su sistema/colección autoritativa y obtiene ID/revisión/resultado.
-2. Tras confirmar persistencia, el productor registra en `RegistroIntegracion` un manifiesto de evento con `eventId`, `eventType`, `sourceModule`, `sourceCollection`, `sourceItemId`, `occurredAt`, `traceId`, `correlationId`, `idempotencyKey`, `schemaVersion`, `payloadHash`, `deliveryStatus` y `payload` minimizado.
-3. El manifiesto no duplica el ledger ni se usa como dato económico; permite localizar la fuente, versionar el contrato y conciliar la entrega.
-4. Para eventos nativos Wix Apps, los handlers `events.js` deben capturar cada transición con su event ID/sequence y referencia nativa. Wix documenta entrega asíncrona at-least-once, duplicados y desorden; los handlers deben deduplicar y no asumir orden. El payload refleja el estado en el instante del evento. El handler no tiene identidad del caller y usa elevación concreta solo para APIs que la requieren. Si el evento puede contener un estado efímero no recuperable, se conserva un snapshot mínimo, allowlisted y versionado en `payload`, sin PII innecesaria.
-5. El exportador carga el registro fuente autoritativo por ID/revisión; si la revisión ya cambió y el evento representa un estado anterior, usa el snapshot versionado capturado por el handler, no el estado actual como sustituto silencioso.
-6. La exportación puede fallar sin afectar a la venta/reserva; el manifiesto queda recuperable. La recuperación incremental y el barrido de reconciliación comparan fuentes Wix con manifiestos exportados para detectar faltantes.
-7. La transición de estado de entrega se actualiza con control de concurrencia/idempotencia; el payload fuente y el documento ya entregado no se sobrescriben. Cada intento/error se registra como metadato técnico correlacionado.
+**Estado:** el diseño de preservación directa queda fijado; el exportador general colección→SharePoint, su cursor incremental, mapping campo a campo, reintentos y read-back todavía no están implementados ni certificados en Wix Runtime. No afirmar que existe captura sin pérdida hasta probarlo por colección y revisión.
 
-**Condición de diseño pendiente:** el esquema físico actual de `RegistroIntegracion` tiene 21 campos y `payload: OBJECT` no cifrado. Antes de guardar snapshots, se debe aprobar allowlist por dominio, minimización y clasificación PII. No almacenar tokens, secretos, PAN/CVV, perfiles Members ni datos de contacto completos. Si la captura completa de un evento no puede justificarse o protegerse, no se introduce en `payload`; se conserva en su colección fuente y se exporta solo la proyección mínima aprobada.
+**Límite de historial:** una lectura actual de una colección mutable no reconstruye estados anteriores que ya hayan sido sobrescritos en Wix. Si el requisito exige cada transición histórica, debe identificarse una fuente histórica autoritativa ya existente en el dominio; no se recreará mediante snapshots laterales ni mediante un Outbox paralelo.
 
-**No hay transacción multi-documento asumida en Wix Data.** Si falla el registro técnico después del commit de negocio, el barrido incremental debe recuperar el registro fuente por colección y crear manifiesto idempotente. Para entidades nativas mutables de Wix Apps, la recuperación debe usar los eventos entregados y un cursor con solapamiento, más conciliación de estados actuales; no puede reconstruir transiciones históricas que Wix no haya conservado. Este límite debe quedar visible en el SLA de completitud.
 
 ## 4. Flujos operativos y contratos de integración
 
@@ -239,15 +240,15 @@ Para que un evento no se pierda entre una transacción Wix y la exportación ext
 
 ### 4.6 Wix → SharePoint / Excel
 
-`Wix source records + native events → RegistroIntegracion (manifest) → Wix export worker → domain reader → mapping aprobado → JSON/XLSX → Graph v1.0 → SharePoint → read-back/hash → RegistroIntegracion (delivery receipt)`
+`Wix source collection (read-only) → exporter Wix → mapping explícito/versionado → snapshot JSON fiel → Graph v1.0 → SharePoint → read-back/hash; RegistroIntegracion solo conserva metadatos técnicos`
 
-**Contrato de entrega por evento:**
+**Contrato de entrega por versión de registro fuente:**
 - Identidad: `sourceSystem`, `sourceCollection`, `sourceRecordId`, `sourceRevision/eventSequence`.
-- Evento: `eventId`, `eventType`, `occurredAt`, `recordedAt`, `timeZone`.
+- Origen: `itemId`, `_updatedDate`/revisión disponible, `sourceCollection`, `sourceSchemaVersion`; no inventar event IDs ni timestamps ausentes.
 - Trazabilidad: `traceId`, `correlationId`, `idempotencyKey`, `schemaVersion`, `mappingVersion`.
 - Destino: root, ruta relativa, nombre de archivo, biblioteca/drive canónico.
 - Integridad: checksum SHA-256 del artefacto, bytes/tamaño, itemId/eTag Graph, fecha read-back y checksum read-back.
-- Estado: PENDING, CLAIMED, DELIVERED, RETRYABLE_FAILURE, DEAD_LETTER, RECONCILIATION_REQUIRED.
+- Estado técnico de entrega: PENDING, CLAIMED, DELIVERED, RETRYABLE_FAILURE, DEAD_LETTER, RECONCILIATION_REQUIRED.
 - No se inventan sourceRevision, eventTime ni referencias; ausencias quedan explícitas y bloquean solo los mapeos que las exijan.
 
 **Writer Graph:**
