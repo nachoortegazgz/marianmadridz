@@ -54,10 +54,26 @@ Set the tenant and client IDs to the Entra tenant/application IDs; set the site 
 ### 3. Wix Preview
 
 1. Commit/sync the PR branch to the Wix site's Git-connected repository and open Preview for the configured Draft site.
-2. Invoke the exported backend WebMethod `runSharePointAppOnlyPreflight` from an authenticated Wix Admin context (for example, an admin-only diagnostic page or the Wix IDE backend console). Do not expose it through an anonymous page or HTTP endpoint.
-3. Expected green response: `status: "OK"`, all five `secrets.checks[].present === true`, `oauth.authenticated === true`, `oauth.tokenType === "Bearer"`, `graph.root.accessible === true`, and `graph.writesPerformed === 0`.
-4. If direct root returns 401, verify client credentials/token audience. If it returns 403, verify admin consent and the site-specific `Sites.Selected` Read grant. If the root succeeds but enumeration returns 403/empty, record that secondary diagnostic; it is not a failure of the direct-drive check.
-5. Do not run upload, read-back checksum, or write tests as part of this preflight. Those belong to a separate controlled delivery certification.
+2. Create/open a temporary hidden page whose Wix page permissions are restricted to site administrators. Add this page code (or the equivalent call to an existing admin-only page):
+   ```js
+   import { runSharePointAppOnlyPreflight } from "backend/exports/sharePointPreflight.web";
+
+   $w.onReady(async () => {
+     try {
+       const result = await runSharePointAppOnlyPreflight();
+       console.info("SharePoint app-only preflight", result);
+     } catch (error) {
+       console.error("SharePoint app-only preflight invocation failed", {
+         code: error?.code || "ADMIN_WEBMETHOD_CALL_FAILED"
+       });
+     }
+   });
+   ```
+   The WebMethod itself enforces `Permissions.Admin`; never replace it with `Permissions.Anyone` or expose an unauthenticated HTTP function.
+3. Open Wix Preview while signed in as a site administrator and load that hidden page. Read the sanitized result in the Preview developer console.
+4. Expected green response: `status: "OK"`, all five `secrets.checks[].present === true`, `oauth.authenticated === true`, `oauth.tokenType === "Bearer"`, `graph.root.accessible === true`, and `graph.writesPerformed === 0`.
+5. If direct root returns 401, verify client credentials/token audience. If it returns 403, verify admin consent and the site-specific `Sites.Selected` Read grant. If the root succeeds but enumeration returns 403/empty, record that secondary diagnostic; it is not a failure of the direct-drive check.
+6. Do not run upload, read-back checksum, or write tests as part of this preflight. Those belong to a separate controlled delivery certification.
 
 ## Result contract
 
