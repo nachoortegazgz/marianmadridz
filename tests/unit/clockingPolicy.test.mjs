@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   appendClockingCorrection,
+  buildClockingDay,
   exportClockingReport,
   validateClockingRecord,
 } from "backend/labor/clockingPolicy";
@@ -139,4 +140,69 @@ test("CLOCK-08 JSON and CSV exports are deterministic and disclose four-year ret
   assert.match(csv, /"retentionYears"/);
   assert.match(csv, /"4"$/);
   assert.match(csv, /"staff-001"/);
+});
+
+
+test("CLOCK-09 enforces CLOCK_IN, pause pairs and CLOCK_OUT transitions", () => {
+  const events = [
+    { type: "CLOCK_IN", local: { date: "2026-12-22", time: "09:00" } },
+    { type: "PAUSE_START", local: { date: "2026-12-22", time: "13:00" } },
+    { type: "PAUSE_END", local: { date: "2026-12-22", time: "14:00" } },
+    { type: "CLOCK_OUT", local: { date: "2026-12-22", time: "18:00" } },
+  ];
+  const day = buildClockingDay(events, { id: "day-001", workerId: "staff-001" });
+  assert.equal(day.grossMinutes, 540);
+  assert.equal(day.pauseMinutes, 60);
+  assert.equal(day.netWorkedMinutes, 480);
+  assert.throws(() => buildClockingDay([
+    events[0], events[2], events[3],
+  ], { id: "day-002", workerId: "staff-001" }), { code: "CLOCKING_TRANSITION_INVALID" });
+  assert.throws(() => buildClockingDay([
+    events[0], events[0], events[3],
+  ], { id: "day-003", workerId: "staff-001" }), { code: "CLOCKING_TRANSITION_INVALID" });
+});
+
+test("CLOCK-10 rejects incomplete, out-of-order and post-close daily events", () => {
+  assert.throws(() => buildClockingDay([
+    { type: "CLOCK_IN", local: { date: "2026-12-22", time: "09:00" } },
+  ], { id: "day-004", workerId: "staff-001" }), { code: "CLOCKING_DAY_INCOMPLETE" });
+  assert.throws(() => buildClockingDay([
+    { type: "CLOCK_IN", local: { date: "2026-12-22", time: "09:00" } },
+    { type: "CLOCK_OUT", local: { date: "2026-12-22", time: "18:00" } },
+    { type: "PAUSE_START", local: { date: "2026-12-22", time: "18:30" } },
+  ], { id: "day-005", workerId: "staff-001" }), { code: "CLOCKING_EVENT_AFTER_CLOCK_OUT" });
+  assert.throws(() => buildClockingDay([
+    { type: "CLOCK_IN", local: { date: "2026-12-22", time: "09:00" } },
+    { type: "CLOCK_OUT", local: { date: "2026-12-22", time: "18:00" } },
+    { type: "CLOCK_OUT", local: { date: "2026-12-22", time: "18:30" } },
+  ], { id: "day-006", workerId: "staff-001" }), { code: "CLOCKING_EVENT_ORDER_INVALID" });
+});
+
+test("CLOCK-11 computes elapsed work across CET to CEST and CEST to CET changes", () => {
+  const spring = buildClockingDay([
+    { type: "CLOCK_IN", local: { date: "2026-03-28", time: "23:00" } },
+    { type: "CLOCK_OUT", local: { date: "2026-03-29", time: "04:00" } },
+  ], { id: "day-spring", workerId: "staff-001" });
+  assert.equal(spring.netWorkedMinutes, 240);
+  const autumn = buildClockingDay([
+    { type: "CLOCK_IN", local: { date: "2026-10-24", time: "23:00" } },
+    { type: "CLOCK_OUT", local: { date: "2026-10-25", time: "04:00" } },
+  ], { id: "day-autumn", workerId: "staff-001" });
+  assert.equal(autumn.netWorkedMinutes, 360);
+});
+
+test("CLOCK-12 neutralizes spreadsheet formulas in CSV fields", () => {
+  const csv = exportClockingReport([{
+    id: "csv-001",
+    recordType: "ORIGINAL",
+    workerId: "=HYPERLINK(\"https://evil.example\",\"x\")",
+    workDate: "2026-12-22",
+    startAt: "+cmd",
+    endAt: "-1+1",
+    breakMinutes: 0,
+    effectiveMinutes: 60,
+  }], { format: "csv" });
+  assert.match(csv, /"'=HYPERLINK/);
+  assert.match(csv, /"'+cmd"/);
+  assert.match(csv, /"'-1\+1"/);
 });
