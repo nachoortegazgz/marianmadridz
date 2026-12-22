@@ -199,16 +199,7 @@
         <button class="btn btn-accent" id="btnCreateSnapshot" type="button">Preparar paquete y añadir a cola</button>
         <button class="btn btn-outline" id="btnLoadPrepared" type="button">Actualizar cola</button>
       </div>
-      <div style="margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);">
-        <strong>Fuentes RAW · Consola operativa</strong>
-        <div class="btn-group" style="margin:8px 0;">
-          <button class="btn btn-outline" id="btnRawMetrics" type="button">Consultar métricas RAW</button>
-          <button class="btn btn-outline" id="btnRawParity" type="button">Auditar paridad SharePoint (solo lectura)</button>
-          <button class="btn btn-outline" id="btnRawRecover" type="button">Solicitar recuperación (máx. 25)</button>
-        </div>
-        <div id="rawOutboxStatus" aria-live="polite" style="font-size:12px;color:var(--muted);">Consulta disponible para personal autorizado. La recuperación permanece bloqueada mientras el gate externo esté cerrado.</div>
-      </div>
-      <div id="externalDeliveryStatus" style="margin:10px 0;padding:12px;border-radius:10px;background:var(--warning-soft);color:var(--warning);font-size:12px;">
+            <div id="externalDeliveryStatus" style="margin:10px 0;padding:12px;border-radius:10px;background:var(--warning-soft);color:var(--warning);font-size:12px;">
         Estado de transporte: se comprobará la configuración Graph al actualizar la cola.
       </div>
       <div class="scroll">
@@ -244,9 +235,6 @@
         EXTERNAL_EVENTS:'EXTERNAL_EVENTS', EXTERNAL_EVENTS_RES:'EXTERNAL_EVENTS_RES',
         EXTERNAL_PREPARE:'EXTERNAL_PREPARE', EXTERNAL_PREPARE_RES:'EXTERNAL_PREPARE_RES',
         EXTERNAL_DELIVER:'EXTERNAL_DELIVER', EXTERNAL_DELIVER_RES:'EXTERNAL_DELIVER_RES',
-        RAW_METRICS:'RAW_METRICS', RAW_METRICS_RES:'RAW_METRICS_RES',
-        RAW_PARITY:'RAW_PARITY', RAW_PARITY_RES:'RAW_PARITY_RES',
-        RAW_RECOVER:'RAW_RECOVER', RAW_RECOVER_RES:'RAW_RECOVER_RES',
       };
 
       const VALID_TYPES = new Set(Object.values(MESSAGE_TYPES));
@@ -333,7 +321,6 @@
 
       const btnLoadPrepared=$('btnLoadPrepared'), btnCreateSnapshot=$('btnCreateSnapshot'), documentsBody=$('documentsBody');
       const externalDeliveryStatus=$('externalDeliveryStatus');
-      const btnRawMetrics=$('btnRawMetrics'), btnRawRecover=$('btnRawRecover'), btnRawParity=$('btnRawParity'), rawOutboxStatus=$('rawOutboxStatus');
       let activeExternalRequest = false;
       let activeDeliveryButton = null;
       let externalTransportConfigured = false;
@@ -779,22 +766,6 @@
         setLoading(btnLoadPrepared, true);
         send(MESSAGE_TYPES.EXTERNAL_EVENTS, { limit: 25 });
       });
-      btnRawMetrics.addEventListener('click', () => {
-        setLoading(btnRawMetrics, true);
-        send(MESSAGE_TYPES.RAW_METRICS, { limit: 25 });
-      });
-      btnRawParity.addEventListener('click', () => {
-        if (activeExternalRequest) return;
-        setLoading(btnRawParity, true);
-        send(MESSAGE_TYPES.RAW_PARITY, { limit: 25 });
-      });
-      btnRawRecover.addEventListener('click', () => {
-        if (activeExternalRequest) return;
-        if (!window.confirm('Se solicitará una recuperación RAW sintética acotada a 25 registros. Si el gate externo está cerrado, la operación devolverá BLOCKED sin acceder al transporte. ¿Continuar?')) return;
-        activeExternalRequest = true;
-        setLoading(btnRawRecover, true);
-        send(MESSAGE_TYPES.RAW_RECOVER, { limit: 25 });
-      });
       btnCreateSnapshot.addEventListener('click', () => {
         const year = Number(fiscalYear.value);
         const quarter = Number(fiscalQuarter.value);
@@ -956,42 +927,6 @@
               err(error?.message || 'No se pudo preparar el paquete ni registrar el evento.');
             }
             break;
-          case 'RAW_METRICS_RES':
-            setLoading(btnRawMetrics, false);
-            if (ok) {
-              const metrics = data || {};
-              if (rawOutboxStatus) rawOutboxStatus.textContent =
-                'RAW sintético · Pendientes: ' + String(metrics.pending ?? '—') +
-                ' · Entregados: ' + String(metrics.delivered ?? '—') +
-                ' · Cuarentena: ' + String(metrics.quarantined ?? '—') +
-                ' · Gate externo solo lectura: ' + (metrics.externalReadOnly === true ? 'ACTIVO' : 'INACTIVO');
-            } else if (rawOutboxStatus) {
-              rawOutboxStatus.textContent = 'No se pudieron consultar métricas RAW: ' + String(error?.code || error?.message || 'ERROR');
-            }
-            break;
-          case 'RAW_PARITY_RES':
-            setLoading(btnRawParity, false);
-            if (ok && rawOutboxStatus) {
-              const audit = data || {};
-              const mismatches = Array.isArray(audit.results) ? audit.results.filter(item => item.matched !== true) : [];
-              const detail = mismatches.slice(0, 5).map(item => String(item.eventId || item.eventKey || 'evento') + ': ' + String(item.reason || 'MISMATCH')).join(' · ');
-              rawOutboxStatus.textContent = 'Paridad SharePoint · Revisados: ' + String(audit.checked ?? 0) + ' · Coinciden: ' + String(audit.matched ?? 0) + ' · Divergencias: ' + String(audit.mismatches ?? 0) + (detail ? ' · ' + detail : '');
-            } else if (rawOutboxStatus) {
-              rawOutboxStatus.textContent = 'No se pudo auditar la paridad RAW: ' + String(error?.code || error?.message || 'ERROR');
-            }
-            break;
-          case 'RAW_RECOVER_RES':
-            activeExternalRequest = false;
-            setLoading(btnRawRecover, false);
-            if (ok && rawOutboxStatus) {
-              rawOutboxStatus.textContent = 'Recuperación: ' + String(data?.status || 'SUCCESS') +
-                ' · Intentos: ' + String(data?.attempted ?? 0) +
-                ' · Entregados: ' + String(data?.delivered ?? 0) +
-                ' · Pendientes: ' + String(data?.pending ?? 0);
-            } else if (rawOutboxStatus) {
-              rawOutboxStatus.textContent = 'Recuperación bloqueada o fallida: ' + String(error?.code || data?.error?.code || 'ERROR');
-            }
-            break;
           case 'EXTERNAL_DELIVER_RES':
             activeExternalRequest = false;
             if (activeDeliveryButton) setLoading(activeDeliveryButton, false);
@@ -1088,7 +1023,7 @@
     const panel = document.getElementById("widgetDeveloperPanel");
     if (!panel) return;
     panel.hidden = false;
-    const required = ["userInfo","roleBadge","cashPanel","fiscalPanel","documentsPanel","btnRefreshCash","btnZClosing","btnRawMetrics","btnRawRecover"];
+    const required = ["userInfo","roleBadge","cashPanel","fiscalPanel","documentsPanel",];
     const missing = required.filter((id) => !document.getElementById(id));
     let lastReport = null;
     function run() {
