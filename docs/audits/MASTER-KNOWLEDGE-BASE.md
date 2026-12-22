@@ -1,3 +1,5 @@
+> **Addendum institucional — 2026-12-22:** el propietario confirma que RawSourceOutbox y sus flujos de código relacionados se eliminan. La fuente de verdad son las colecciones Wix personalizadas originales; SharePoint es una copia externa sin write-back ni alteración de origen. No se crea una colección espejo ni un Outbox. El transporte futuro será Wix backend + Graph; Power Automate solo alertas y conciliación. La última lectura live encontró la colección CMS aún presente con 0 filas; el borrado físico está pendiente de verificación. La rama remove-rawsource-outbox-pipeline-20261222 implementa la retirada de código, preservando escritores nativos y el C3 independiente.
+
 # Master Knowledge Base — SSOT técnica Marian Madrid
 
 **Versión:** 1 · **Fecha:** 2026-12-18 · **Base:** `6bf1a51c02f5b1d514218177544d2e7a7584455f` · **Release:** **NO-GO**.
