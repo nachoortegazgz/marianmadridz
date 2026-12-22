@@ -1044,7 +1044,7 @@ OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
 
 for (const col of criticalCols) {
 try {
-const count = await dalQuery(col).limit(1).count();
+const count = await dalQuery(col).limit(1).count({ consistencyMode: "strong" });
 result.collections[col] = { accessible: true, count };
 } catch (err) {
 result.collections[col] = { accessible: false, count: 0 };
