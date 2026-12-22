@@ -145,7 +145,7 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 - `rawSourceWriterCore.js::writeRawSourceEventCore` exige `adapters.outbox.reserveEvent` y, salvo `captureOnly`, `adapters.outbox.markDelivered`. Si falta, devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`.
 - Los productores ordinarios no pasan `deps.dispatchOptions` con adaptador en su ruta por defecto. Por tanto, los call sites existen, pero **el camino predeterminado no reserva el evento en CMS**.
 - El wrapper fija `environment: "synthetic-qa"`; no es un writer de producción. No cambiar esa etiqueta ni conectar un transporte productivo por defecto.
-- No basta con conectar `createRawSourceOutboxAdapter()`: hay que resolver autorización del hook `RawSourceOutbox`, política de captura, Sandbox/Live, identidad, ACL Graph, modo capture-only y recuperación. No se debe activar SharePoint hasta probar el destino y el read-back.
+- No basta con conectar `createRawSourceOutboxAdapter()`: hay que validar la política `dataAccessPolicy.js`/DAL, el modo Sandbox/Live, la identidad que inicia la captura, la separación de fixtures `PRUEBA`, ACL Graph, modo capture-only y recuperación. `data.js` no declara hooks específicos `RawSourceOutbox_beforeInsert/Update/Remove`; no se debe inventar ese gate. No se debe activar SharePoint hasta probar el destino y el read-back.
 - `rawSourceOutbox.js` documenta que la semántica real de insert duplicado/read-back debe verificarse en Wix Runtime; los mocks offline no prueban atomicidad de inserción Wix.
 
 ### 6.3 Estado de integración
