@@ -38,7 +38,7 @@ No confundir inventario de esquema con persistencia de datos; referencia literal
 
 El propietario ha confirmado que RawSourceOutbox y sus flujos de captura/recovery/parity se eliminan; no se deben conectar ni reconstruir. En la baseline main 69706c32bcef8b8767fcd817d296b1b82101835a todavía estaban presentes el writer, los productores, el cron y los controles administrativos. La rama remove-rawsource-outbox-pipeline-20261222 retira esos módulos y callsites, manteniendo intactas las escrituras de negocio.
 
-La lectura live posterior confirmó que la colección CMS aún existía (NATIVE, revisión 19, 35 campos), pero su recuento era cero. No se declara borrada hasta verificar DELETE y ausencia posterior. La retirada física de CMS se hará después de que no queden consumidores activos.
+La lectura live previa al borrado confirmó NATIVE, revisión 19, 35 campos y 0 registros. Después, DELETE devolvió HTTP 200 y el GET posterior HTTP 404 WDE0025; la ausencia CMS queda verificada. La retirada de código continúa en PR y debe integrarse/sincronizarse antes de permitir cualquier ejecución Runtime heredada.
 
 El transporte Graph C3 (exportCore.js, integrationOutbox.js, sharePointGraph.js) es un flujo separado y no equivale al RAW Outbox; se conserva mientras permanezca bajo su contrato independiente.
 
@@ -145,7 +145,7 @@ La carga simple de Graph admite archivos hasta 250 MB; para mayores se requiere 
 | Entrega externa | backend exporter | `RegistroIntegracion` | Manifest/estado técnico; no duplica el hecho de negocio |
 | Ledger fiscal | writer AEAT bloqueado | `AeatFiscalLedger` | No habilitar ni exportar como fiscal productivo |
 | Entrega AEAT | writer fiscal bloqueado | `AeatFiscalOutbox` | No activar remisión |
-| RAW Outbox heredado | retirado del diseño y del código en PR | `RawSourceOutbox` | No reintroducir; CMS existente con 0 filas a la última lectura, borrado pendiente de verificación |
+| RAW Outbox heredado | retirado del diseño; código en PR | `RawSourceOutbox` | No reintroducir; CMS eliminado, GET 404 WDE0025 |
 
 ### 3.2 Inventario y límites
 
