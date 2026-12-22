@@ -41,7 +41,7 @@ Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT
 - Importes en unidades menores enteras; idempotencia, correlación y locks recuperables.
 - Ledgers, auditoría y cierres finalizados append-only.
 - No asumir atomicidad multi-documento Wix Data.
-- M365/SharePoint no sustituye la autoridad transaccional Wix. El writer externo objetivo es backend Wix + Microsoft Graph; Power Automate queda como auxiliar de alertas/conciliación. El diseño no está implementado en Runtime. El legado RAW/Outbox sigue en el repo y no se retira hasta disponer de sustituto durable verificado.
+- M365/SharePoint no sustituye la autoridad transaccional Wix. El writer de artefactos Graph C3 y el motor incremental/preflight F1-T5 están integrados en código; `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y no hay job activo. El dry-run lee fuentes Wix y verifica rutas/hash, pero crea/libera un lock en `ControlOperativo`: no es estrictamente read-only y requiere autorización antes de Runtime. No hay upload/read-back E2E ni mapping legal aprobado. `RawSourceOutbox` y su circuito fueron retirados (PR #1584); no recrearlos. `rawSharePointRouting.js` se conserva como resolver puro.
 - Errores estructurados y recuperables; nunca éxito silencioso.
 - No activar efectos externos irreversibles sin gate/autorización.
 
