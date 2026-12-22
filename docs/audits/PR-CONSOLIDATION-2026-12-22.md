@@ -1,25 +1,14 @@
-## Addendum de continuación — 2026-12-22
+## Addendum final — 2026-12-22
 
-### Nueva integración verificada
+- #1553 widgets MERGED por squash; HEAD `2aaebfee4421390e08da8a973e38fbfbe9d48bd9`, Backend 199 suites / 1.647 PASS y platform-guards PASS; merge `e1c9da5e428c2a59f3976a22156d5a73e93d3c02`.
+- #1547 cierre Z MERGED; HEAD `f8557405c6088807301d075bdc885af10479e776`, Backend 198 suites / 1.644 PASS y platform-guards PASS; merge `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac`.
+- #1549 consistencia/pagos MERGED; HEAD `955e48d22e36985ec0117cc4d0bcb0fb8ced8b29`, Backend 200 suites / 1.651 PASS y platform-guards PASS; merge `efce65bf1e1a2c74423d143929d4a9de839c933c`.
+- #1546 ventas RAW MERGED; HEAD `59b0b2418e4942840f6e7380a3b6435fbf0ba886`, Backend 196 suites / 1.631 PASS y platform-guards PASS; merge `b6eb116b58ec0da95a4918628ad6be3abcb5b7aa`.
+- La secuencia TPV real fue #1522/#1546 → #1526/#1553 → #1523/#1547 → #1525/#1549. #1553 era independiente; se integró antes de #1547 y #1549.
+- #1540 UBL R1–R5 MERGED con 15 XSD locales, dos schemas raíz compilados con network disabled y Python validator/gateway tests PASS. #1548 y #1552 integraron los gates/diseños y el inventario Pages/Stores.
+- Ninguno de estos merges acredita Wix Runtime, Graph OAuth app-only, SharePoint read-back, publicación ni aceptación AEAT. RELEASE NO-GO.
 
-- PR #1553 `fix(widgets): correct TPV address and hide developer/admin UI` fusionada por squash.
-- Commit de merge: `e1c9da5e428c2a59f3976a22156d5a73e93d3c02`.
-- Checks sobre HEAD `2aaebfee4421390e08da8a973e38fbfbe9d48bd9`: Backend quality gates SUCCESS y platform-guards SUCCESS.
-- Cambios integrados: dirección del negocio corregida en ticket/calendario; panel de desarrollo oculto por defecto; se elimina la afirmación de identidad/rol fijo; listener duplicado eliminado; prueba contractual añadida.
-
-### Diagnóstico de #1547 y #1549
-
-- Se inspeccionaron los logs de los runs previos `51006343164` (#1547) y `51006451853` (#1549).
-- Ambos fallaron en Layer 2 por una expectativa obsoleta en `rawSourceDomainSchemas.contract.test.mjs`: la prueba exigía que `tpvCierres.web.js` siguiera declarando `sourceSystem: MARIAN_CASH`.
-- El contrato de #1549 ya retira esa exigencia del conjunto de productores vivos, manteniendo el schema de `cash` y los fixtures sintéticos. La rama #1547 también refleja ya esa lista de productores sin el cierre Z.
-- Tras las actualizaciones se lanzaron nuevos workflows. En el último corte, #1547 HEAD `f8557405c6088807301d075bdc885af10479e776` tenía Backend quality gates IN_PROGRESS y platform-guards SUCCESS; #1549 HEAD `955e48d22e36985ec0117cc4d0bcb0fb8ced8b29` estaba mergeable pero todavía sin checks asociados visibles.
-- No integrar #1547 ni #1549 hasta que los checks completos del HEAD vigente terminen SUCCESS y GitHub confirme mergeability.
-
-### Estado de main
-
-- HEAD tras fusionar #1553: `e1c9da5e428c2a59f3976a22156d5a73e93d3c02`.
-- Abiertas en este corte: #1547 y #1549. #1553 deja de figurar como abierta.
-- El release permanece NO-GO; los merges no acreditan Runtime Wix, SharePoint/Graph, pagos reales ni aceptación fiscal.
+---
 
 # Consolidación de PR y estado de integración — 2026-12-22
 
@@ -40,6 +29,9 @@
 | #1546 | MERGED | `b6eb116b58ec0da95a4918628ad6be3abcb5b7aa` | Retirada del sidecar RAW no durable de ventas TPV; conserva ledger nativo. |
 | #1540 | MERGED | `edbd18bdf9502f76634d264e39640fe1260b55bb` | UBL 2.1: notas de crédito R1–R5 y validación XSD offline. |
 | #1550 | MERGED | `cbf18f1829906f2e72d61e270d5b1c2643e2f616` | Linaje estático de siete dominios CMS. |
+| #1553 | MERGED | `e1c9da5e428c2a59f3976a22156d5a73e93d3c02` | Widgets: dirección corregida, panel developer oculto, listener duplicado y etiqueta fija eliminados. |
+| #1547 | MERGED | `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac` | Retirada RAW cierre Z; conserva Ticket Z y auditoría nativa. |
+| #1549 | MERGED | `efce65bf1e1a2c74423d143929d4a9de839c933c` | Strong consistency, paymentIntentId por índice y retirada de bucket anónimo global.
 | #1554 | MERGED | `577f8a3a4b8364145808c95d8c1aea8814159ebe` | GitHub registra PR integrada; diff final de 0 archivos y 0 adiciones/eliminaciones, por lo que no se contabiliza como cambio funcional adicional. |
 
 ### Evidencia CI observada antes de integración
@@ -70,20 +62,16 @@ Se cerraron conservando la trazabilidad y añadiendo el motivo en el cuerpo de c
 
 ## PRs que permanecen abiertas
 
-| PR | Estado observado | Decisión |
-|---|---|---|
-| #1547 — retirar sidecar RAW del cierre Z | Último HEAD `e4cfe6e5223bc2295850df3501117ff573c6a06b`; no se encontraron checks asociados al HEAD actual y GitHub no la marcaba mergeable. | No integrar. Requiere reconciliar/rebasar contra main y CI verde sobre el HEAD final. |
-| #1549 — consistencia fuerte y payment intents | HEAD `7e458da626dac5a20ba86f4390aa29f46975d8f8`; Backend quality gates y platform-guards SUCCESS, pero GitHub no la marcaba mergeable. | No integrar hasta reconciliar base/HEAD y volver a verificar mergeabilidad y checks. |
-| #1553 — widgets dirección/ocultación de panel/identidad neutral | HEAD `423a86cb299bafa6aff057c2ef11981c10f8e677`; Backend quality gates IN_PROGRESS y platform-guards FAILURE en el corte. | No integrar. Investigar fallo platform-guards y esperar CI completa. |
+No quedan abiertas las PRs de esta secuencia: #1540, #1546, #1547, #1549 y #1553 están MERGED. Las PRs antiguas #1522, #1523, #1525, #1526 y #1531 se cerraron por sustitución; #1529 se sustituyó por #1552.
 
 ## Resultado técnico consolidado
 
 1. Se retiró de la ruta de ventas TPV el despacho RAW best-effort que no era durable. Se conserva la persistencia nativa TPV.
 2. Se integró soporte UBL 2.1 para rectificativas R1–R5 con validación XSD local/offline. Esto no acredita conformidad Schematron EN 16931 completa, aceptación AEAT, firma XAdES ni envío fiscal real.
 3. Se integró documentación de inventario, linaje estático y roadmap. Los informes estáticos no prueban ejecución Runtime ni sincronización del Test Site con Git.
-4. El sidecar RAW de cierre Z aún no está retirado: PR #1547 permanece abierta.
-5. Los cambios P0 de consistencia/pagos/rate-limit siguen pendientes de integración: PR #1549 abierta.
-6. Las correcciones de widgets siguen pendientes de integración: PR #1553 abierta.
+4. Se retiraron los sidecars RAW de ventas TPV y cierre Z; siguen vivos productores Bookings, E-commerce y Laboral.
+5. Los fixes P0 de consistencia/pagos/rate-limit están integrados en #1549.
+6. Las correcciones de widgets están integradas en #1553; widgetBridge.js mantiene /politica-privacidad-texto.
 
 ## Límites externos y release
 
@@ -96,10 +84,10 @@ Se cerraron conservando la trazabilidad y añadiendo el motivo en el cuerpo de c
 
 ## Próximos pasos
 
-1. Rebasar #1547 y #1549 sobre el `main` actual, sin reescritura destructiva ni debilitamiento de contratos; ejecutar CI sobre los SHAs finales.
-2. Diagnosticar el check `platform-guards` de #1553 y volver a ejecutar CI.
-3. Revisar diffs finales y mergear solo PRs con base reconciliada, mergeable=true y todos los checks requeridos SUCCESS.
-4. Mantener separado el cierre documental del despliegue y de las verificaciones Wix/M365/AEAT en Runtime.
+1. Auditar productores RAW vivos de Bookings, E-commerce y Laboral; retirar primero call sites y solo después módulos compartidos sin consumidores.
+2. Ejecutar Wix Preview read-only Runtime en los workflows existentes; no hacer writes hasta confirmar contención de efectos externos.
+3. Verificar OAuth app-only Wix→Graph, upload/read-back SHA-256 y evento C3_PACKAGE_VERIFIED en QA aislado.
+4. Mantener separado CI offline del despliegue, Runtime Wix, SharePoint y aceptación fiscal.
 
 
 ## Addendum final — reconciliación e integración #1547 / #1549 (2026-12-22)
@@ -123,3 +111,24 @@ Se cerraron conservando la trazabilidad y añadiendo el motivo en el cuerpo de c
 - #1547 y #1549 ya no están abiertas; cambios integrados sin forzar refs ni repetir merges.
 - No se ejecutó ni se certificó Runtime Wix, OAuth app-only desde Wix, Graph upload/read-back, evento `C3_PACKAGE_VERIFIED`, publicación Wix ni activación de automatizaciones.
 - Certificación Wix–Graph–SharePoint: **PENDIENTE**. RELEASE: **NO-GO**.
+
+
+## Addendum final — orden real de integración (2026-12-22)
+
+| Orden real | PR | HEAD validado | Merge commit | CI y tests exactos |
+|---:|---|---|---|---|
+| 1 | #1546 (sustituye #1522) | `59b0b2418e4942840f6e7380a3b6435fbf0ba886` | `b6eb116b58ec0da95a4918628ad6be3abcb5b7aa` | Backend 196 suites / 1.631 PASS; platform-guards PASS. |
+| 2 | #1553 (sustituye #1526) | `2aaebfee4421390e08da8a973e38fbfbe9d48bd9` | `e1c9da5e428c2a59f3976a22156d5a73e93d3c02` | Backend 199 suites / 1.647 PASS; platform-guards PASS. |
+| 3 | #1547 (sustituye #1523) | `f8557405c6088807301d075bdc885af10479e776` | `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac` | Backend 198 suites / 1.644 PASS; platform-guards PASS. |
+| 4 | #1549 (sustituye #1525) | `955e48d22e36985ec0117cc4d0bcb0fb8ced8b29` | `efce65bf1e1a2c74423d143929d4a9de839c933c` | Backend 200 suites / 1.651 PASS; platform-guards PASS. |
+
+La secuencia efectiva fue #1522 → #1526 → #1523 → #1525. #1526 era independiente y se integró antes de #1523/#1525; no compartía archivos con esos cambios. No se afirma que se siguiera literalmente el orden solicitado.
+
+## Resultado final
+
+- #1540 UBL: HEAD `2d3c7f37ec6bd0088343c6f63a7a647f7a056ec3`, Backend 198 suites / 1.644 PASS; validator/gateway PASS; `UBL_XSD_BUNDLE_PASS files=15 schemas=2 network=disabled`; Python 18 + 21 tests PASS; merge `edbd18bdf9502f76634d264e39640fe1260b55bb`.
+- #1530 fichaje: main commit `081c97851e3656942965a8c7d647043ef212e940`; push CI PASS, 195 suites / 1.627 tests; 12 tests de clocking policy, CLOCK-10 y CLOCK-12 PASS.
+- #1548 gate pre-cutover (3 tests PASS), diseño CMS Test/Live y diseño Graph integrados. #1552 Pages/Stores integrado.
+- widgetBridge.js conserva /politica-privacidad-texto.
+- RAW compartido restante: productores bookingSaga.js, rawBookingLifecycle.js, rawSourceEcomProducers.js, horario.web.js; dispatcher/envelope, writer/outbox, recovery, crons.js job 17, jobs.config, http-functions.js, internalConfig.js y dataAccessPolicy.js siguen vivos por esos consumidores. No existe aún retirada global segura.
+- main al abrir este addendum: `2252799a715efb2d401a95cf817e9e3a98a7bbda`. RELEASE NO-GO; Runtime Wix/M365/AEAT no ejecutado.
