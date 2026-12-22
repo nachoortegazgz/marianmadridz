@@ -42,7 +42,8 @@ No crear otra biblioteca ni sitio QA. Usar la biblioteca existente y sus ocho ra
 MarianMadrid_RegistroFiscal/
 ├── 01_Facturacion_Emitida/AAAA/MM/
 │   ├── Facturas/AAAA-MM-DD_SERIE_NUMERO_IDFUENTE/
-│   │   ├── factura-original.pdf
+│   │   ├── factura-original.* (bytes exactos del emisor; UBL/XML si factura electrónica B2B)
+│   │   ├── factura-representacion.pdf (solo si el emisor la genera; no sustituye UBL)
 │   │   ├── source-record.json
 │   │   └── manifest.json
 │   └── Tickets_TPV_Individuales/AAAA-MM-DD_SERIE_NUMERO_IDVENTA/
@@ -52,7 +53,7 @@ MarianMadrid_RegistroFiscal/
 │       ├── adjustments-refunds.json (si aplica)
 │       └── manifest.json
 ├── 02_Facturacion_Recibida_Proveedores/AAAA/MM/ID_DOCUMENTO/
-│   ├── documento-original.pdf|xml
+│   ├── documento-original.* (PDF/XML/UBL según original recibido)
 │   ├── source-metadata.json
 │   └── manifest.json
 ├── 03_Cierres_Z_Diarios/AAAA/MM/AAAA-MM-DD_CAJA_SESION/
@@ -102,7 +103,7 @@ Es modelo objetivo, no afirmación de que todas esas subcarpetas/archivos exista
 | Archivo | Formato | Finalidad |
 |---|---|---|
 | source-record.json | JSON UTF-8, schema versionado | Snapshot tipado del registro Wix; identidad fuente, timestamps y campos autorizados. No aplanar ni perder relaciones/arrays. |
-| document-original.* | PDF/XML/imagen original | Copia binaria del artefacto realmente emitido/recibido. No reconstruirlo ni sustituirlo. |
+| document-original.* | PDF/XML/UBL/imagen original | Copia binaria del artefacto realmente emitido/recibido. En factura B2B estructurada conservar el UBL/XML original y no sustituirlo por PDF visual. No reconstruirlo ni sustituirlo. |
 | payments.json | JSON UTF-8 | Pagos secuenciales/mixtos, medio, importe, estado y referencias tokenizadas. Nunca PAN/CVV, secretos ni credenciales. |
 | adjustments-refunds.json | JSON UTF-8 | Anulaciones/devoluciones y vínculo al origen; conservar el original sin sobrescritura. |
 | manifest.json | JSON UTF-8 | Integridad, procedencia, versión de schema/map, hash, IDs y read-back. |
@@ -227,7 +228,8 @@ Reglas:
 | IRPF | Ley 35/2006 art. 104; RD 439/2007 art. 68; Orden HAC/773/2019 | Libro correcto según estimación directa normal/simplificada, actividad empresarial/profesional o módulos; confirmar con modelo 036/037 y gestoría. |
 | IVA | Ley 37/1992; RD 1624/1992; RDL 43/2026; reglas AEAT de libros | Facturas expedidas/recibidas, bases, tipos, cuotas, rectificativas, bienes inversión y plazos de anotación. El régimen anual es voluntario desde 01-01-2027, requiere opción y volumen de operaciones del año anterior ≤85.000 EUR (elevado a año si inicio reciente); excluye, entre otros, régimen simplificado, criterio de caja, grupo de entidades, determinados periodos mensuales y cuenta corriente tributaria. Si se opta, periodo anual y tres pagos a cuenta en abril/julio/octubre; verificar reglas reglamentarias, opción/renuncia y operaciones excluidas con gestoría. No inferir elegibilidad ni activarlo en plantillas. |
 | Contabilidad mercantil | Código de Comercio art. 25 y PGC/Pymes cuando aplique | No asumir PGC completo para toda persona física; asesoría confirma alcance y libros obligatorios. |
-| SIF/VERI*FACTU | RD 1007/2023, Orden HAC/1177/2024, RDL 43/2026 y especificaciones AEAT vigentes | Fuera del MVP; conservar código oficial, declaración responsable del productor, QR/hash/firma/eventos conforme a modalidad; producción fiscal bloqueada. Revisar calendario tras RDL 43/2026; AEAT informa 06-10-2028 para usuarios en el corte 22-12-2026. |
+| Factura electrónica B2B | Ley 18/2022; RD 238/2026; Orden HAC/1028/2026; RD 1619/2012 modificado | Obligación entre empresarios/profesionales; no confundir con tickets B2C ni con SIF. Para volumen anterior >8 M EUR: 12 meses desde entrada en vigor de la Orden (06-10-2027); resto: 24 meses (06-10-2028), sujeto a ámbito/exclusiones y volumen confirmado. Conservar UBL/EN16931, código único, estados de factura, rechazo y pago; si se usa plataforma privada, copia fiel UBL a solución pública según norma. No usar SharePoint/PA como plataforma emisora ni transmitir sin autorización. |
+| SIF/VERI*FACTU | RD 1007/2023, Orden HAC/1177/2024, RDL 43/2026 y especificaciones AEAT vigentes | Obligación separada de factura electrónica B2B. Mantener fuera del MVP remisión/activación; conservar código oficial, declaración responsable del productor, QR/hash/firma/eventos conforme a modalidad. AEAT informa 06-10-2028 para usuarios en el corte 22-12-2026. No confundir plazos ni obligaciones B2B y SIF. |
 | Laboral | ET art. 34.9; convenio aplicable Aragón/Zaragoza; normativa laboral/SS | Hora concreta de inicio y fin, pausas/ajustes auditados, disponibilidad legal y conservación mínima de cuatro años; acceso restringido. |
 | Protección de datos | RGPD arts. 5, 6, 25, 30, 32; LO 3/2018 | Finalidad/base jurídica, minimización, exactitud, retención, derechos, acceso, cifrado, registro de actividades y contratos de encargado cuando aplique. |
 | Archivo electrónico | Ley 39/2015 solo si resulta aplicable al sujeto/relación; reglas mercantiles/tributarias específicas | No afirmar que SharePoint por sí solo confiere autenticidad, integridad legal o conservación cualificada. |
@@ -372,6 +374,8 @@ Regla obligatoria: environment=QA, qa=true, exportEligible=false y concept o ref
 - RD 1007/2023: https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840
 - Orden HAC/1177/2024: https://www.boe.es/eli/es/o/2024/10/17/hac1177
 - RDL 43/2026: https://www.boe.es/eli/es/rdl/2026/11/24/43 (LIVA nuevo capítulo XII arts. 163 novovicies–163 duotricies; LIRPF pagos fraccionados y estimación directa).
+- RD 238/2026, factura electrónica B2B: https://www.boe.es/eli/es/rd/2026/03/25/238/con
+- Orden HAC/1028/2026, solución pública de factura electrónica (publicada 05-10-2026, entrada en vigor 06-10-2026): https://www.boe.es/eli/es/o/2026/10/02/hac1028/con
 - LIVA consolidada, capítulo XII arts. 163 novovicies y siguientes: https://www.boe.es/eli/es/l/1992/12/28/37/con
 - AEAT, medidas del RDL 43/2026 (incluye nuevo régimen especial de declaración anual IVA para elegibles hasta 85.000 EUR): https://sede.agenciatributaria.gob.es/Sede/todas-noticias/2026/noviembre/25/medidas-tributarias-introducidas-real-decreto-432026.html
 - AEAT obligaciones registrales IRPF: https://sede.agenciatributaria.gob.es/Sede/empresarios-individuales-profesionales/contribuyentes-modulos/obligaciones-contables-registrales-facturacion.html
