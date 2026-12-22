@@ -25,7 +25,7 @@ No confundir inventario de esquema con persistencia de datos; referencia literal
 
 1. **Wix es el sistema de registro (SSOT) de toda operación generada en el sitio.** Las entidades nativas de Wix Apps permanecen bajo autoridad de su aplicación; las entidades propias permanecen en CMS propio.
 2. **La persistencia de negocio ocurre primero en Wix.** Una exportación externa nunca confirma, completa ni revierte una venta, pago, reserva, devolución, cierre o fichaje.
-3. **No se crea una segunda colección RAW/Outbox.** No se alimentará `RawSourceOutbox`. Se reutilizan las colecciones fuente actuales y `RegistroIntegracion` como registro técnico de captura/entrega, previa ampliación contractual y pruebas. `RegistroIntegracion` no sustituye los ledgers de dominio.
+3. **No existe ni se recrea RawSourceOutbox.** Las colecciones Wix originales son la única fuente de payloads. RegistroIntegracion mantiene su contrato técnico C3 actual; no se convierte en una copia de datos fuente ni en un Outbox genérico sin revisión y aprobación independientes.
 4. **SharePoint es una copia externa/documental y una zona de derivados aprobados.** No es sistema transaccional, libro fiscal por defecto, ni mecanismo de write-back a Wix.
 5. **Único writer operativo externo:** backend Wix → Microsoft Graph v1.0 → biblioteca canónica. No hay un segundo writer de Power Automate, Excel, usuario o script.
 6. **Power Automate no extrae registros de Wix, no actualiza libros Excel, no crea ni modifica documentos fuente, no reintenta el writer Graph y no escribe en CMS.** Se limita a observación de metadatos, alertas y conciliación de manifiestos ya exportados.
@@ -238,55 +238,56 @@ El inventario de esquema del 2026-12-17 registra 45 colecciones, 16 NATIVE y 29 
 
 **PASS:** registro diario completo, correcciones trazables, retención mínima de cuatro años conforme art. 34.9 ET y disponibilidad para sujetos legitimados.
 
-### 4.6 Wix → SharePoint / Excel
+### 4.6 Wix → SharePoint — copia fiel desde colecciones originales
 
-`Wix source collection (read-only) → exporter Wix → mapping explícito/versionado → snapshot JSON fiel → Graph v1.0 → SharePoint → read-back/hash; RegistroIntegracion solo conserva metadatos técnicos`
+Wix source collection (read-only) → exporter Wix → mapping explícito/versionado → snapshot JSON fiel → Graph v1.0 → SharePoint → read-back/hash.
 
-**Contrato de entrega por versión de registro fuente:**
-- Identidad: `sourceSystem`, `sourceCollection`, `sourceRecordId`, `sourceRevision/eventSequence`.
-- Origen: `itemId`, `_updatedDate`/revisión disponible, `sourceCollection`, `sourceSchemaVersion`; no inventar event IDs ni timestamps ausentes.
-- Trazabilidad: `traceId`, `correlationId`, `idempotencyKey`, `schemaVersion`, `mappingVersion`.
-- Destino: root, ruta relativa, nombre de archivo, biblioteca/drive canónico.
-- Integridad: checksum SHA-256 del artefacto, bytes/tamaño, itemId/eTag Graph, fecha read-back y checksum read-back.
-- Estado técnico de entrega: PENDING, CLAIMED, DELIVERED, RETRYABLE_FAILURE, DEAD_LETTER, RECONCILIATION_REQUIRED.
-- No se inventan sourceRevision, eventTime ni referencias; ausencias quedan explícitas y bloquean solo los mapeos que las exijan.
+**Contrato por registro y versión disponible:**
+- Origen: colección, itemId, _updatedDate/revisión disponible, esquema y versión del mapping.
+- Integridad: checksum SHA-256 del snapshot, bytes/tamaño, itemId/eTag Graph, fecha de read-back y checksum leído.
+- Destino: biblioteca/drive canónico, ruta relativa y nombre determinista que identifique colección, itemId y versión.
+- Idempotencia: colección + itemId + _updatedDate/revisión + mappingVersion. Una versión nueva crea un artefacto nuevo; nunca sobrescribe silenciosamente una evidencia previa.
+- Ausencias de revisión, timestamp o referencias se conservan como ausencias; no se inventan.
+- El contenido JSON de custodia conserva los campos y valores originales. Excel solo podrá ser una vista derivada con mapping aprobado; no recalcula importes, impuestos, saldos, cierres ni estados.
+- RegistroIntegracion no se usa como Outbox ni como depósito de payloads para este flujo. El contrato de checkpoint/reconciliación debe reutilizar un mecanismo existente solo después de comprobar su semántica y permisos.
 
-**Writer Graph:**
-- Ejecuta solo en backend Wix.
+**Writer Graph objetivo:**
+- Ejecuta solo en backend Wix y lee las colecciones fuente en modo read-only.
 - Resuelve credenciales desde Wix Secrets; token no llega a frontend ni logs.
 - Comprueba Site ID y Drive ID canónicos antes de escribir.
-- Solo rutas y nombres allowlist; carpeta ausente → error, no crear automáticamente.
+- Solo rutas/nombres allowlist; carpeta ausente → error, no crear automáticamente.
 - Artefactos versionados/create-only; nunca sobrescribir el original emitido.
-- Read-back del contenido binario y comparación SHA-256 antes de marcar DELIVERED.
-- Reintentos acotados, backoff, timeout incierto, idempotencia por evento+revisión+mappingVersion y recuperación.
+- Read-back del contenido binario y comparación SHA-256 antes de considerar entregado el artefacto.
+- Reintentos acotados, backoff y consulta de destino tras timeout incierto; no requiere una colección Outbox paralela.
 - El writer no escribe datos de vuelta a Wix ni recalcula impuestos/cuentas.
 
 **Generación Excel:**
-- Los workbooks se generan completos como archivos XLSX desde el backend y se cargan como binario con Drive API. No usar Excel Workbook API app-only, porque los métodos revisados no admiten Application permissions.
+- Los workbooks se generan completos como archivos XLSX desde el backend y se cargan como binario con Drive API. No usar Excel Workbook API app-only para las operaciones revisadas.
 - La librería XLSX debe superar un spike Velo, revisión SCA, límites de memoria/tamaño y tests round-trip antes de elegirse.
 - Cada fila incluye clave de origen e IDs; no se añaden fórmulas que recalculen importes legales sin aprobación.
 - Versiones de archivo y manifest se conservan; el último workbook no sustituye al registro Wix.
 - Si no se puede generar XLSX con una librería compatible, se bloquea el Excel nativo; no se delega la escritura de libros a Power Automate como workaround.
 
 **Recuperación y completitud:**
-- Evento Wix puede entregarse al menos una vez; el handler usa claim/idempotencia.
-- El barrido incremental recorre fuentes por fecha/revisión/ID, con solapamiento temporal y checkpoint persistido.
-- Se compara población de registros fuente elegibles contra manifiestos/artefactos entregados.
-- Duplicado idéntico → no crear segundo archivo; mismo ID/revisión con checksum distinto → conflicto y revisión.
+- El lector incremental recorre colecciones por _updatedDate + _id con ventana de solapamiento y checkpoint explícito; la implementación debe probar paginación, actualizaciones tardías, concurrencia y replay.
+- Se compara la población elegible de cada colección contra los artefactos SharePoint verificados.
+- Duplicado idéntico → no crear segundo archivo; mismo ID/versión con checksum distinto → conflicto y revisión.
 - Timeout después de Graph PUT → consultar destino/read-back antes de reintentar.
-- La ausencia de eventos históricos de Wix Apps no puede reconstruirse si Wix no ofrece el histórico; el sistema debe medir y alertar la brecha, no declarar 100 % de cobertura.
+- La lectura actual de una colección mutable no reconstruye estados anteriores que Wix ya haya sobrescrito. No declarar cobertura histórica completa sin fuente histórica nativa.
+
+**Estado:** diseño objetivo; el exportador general, cursor, mapping y read-back no están implementados ni certificados en Wix Runtime.
 
 ### 4.7 Power Automate — límites estrictos
 
-| Flow lógico | Trigger | Acciones permitidas | Prohibido |
-|---|---|---|---|
-| PA-01 Observación de archivo | SharePoint file created/modified metadata en biblioteca canónica | Leer propiedades, validar ruta allowlist, registrar observación técnica/alerta | crear/editar/mover/borrar documento fuente |
-| PA-02 Conciliación de manifest | Recurrencia/manual; lee manifests y metadatos ya exportados | comparar IDs, estado, eTag, checksum declarado/read-back ya emitido; generar alerta | leer Wix directamente, llamar HTTP Premium no licenciado, reintentar writer |
-| PA-03 Alertas | Trigger de incidencia | enviar notificación interna aprobada o crear tarea técnica | notificar clientes sin autorización |
-| PA-04 Dead-letter monitor | Cambio de estado de manifiesto | alertar de RETRYABLE_FAILURE/DEAD_LETTER | reescribir evento o mover fuente |
-| PA-05 Salud | Manual/recurrencia apagada hasta aceptación | métricas agregadas y alerta | modificar datos fuente/libros |
+Power Automate no forma parte del camino de extracción ni de escritura de archivos. No recrear PA-02 Raw Reconcile ni flujos equivalentes conectados a RawSourceOutbox.
 
-Los nombres PA-01..PA-05 son diseño, no prueba de flows tenant. Debe verificarse licencia/conectores/connection references. Si una acción requiere Premium, no asumir que Microsoft 365 Business Standard la incluye; eliminar esa acción o dejar la conciliación en Wix backend/Graph.
+Solo se permiten, mediante diseño y aprobación separados:
+- alertas internas sobre incidencias de entrega;
+- conciliación auxiliar de manifiestos/estados ya exportados a SharePoint;
+- observación de metadatos sin mutar archivos ni colecciones.
+
+No se ha verificado el inventario live de flujos del tenant en este cambio. La retirada de definiciones/código del repositorio no acredita por sí sola el estado de cada cloud flow.
+
 
 ## 5. Biblioteca SharePoint y estructura de destino
 
