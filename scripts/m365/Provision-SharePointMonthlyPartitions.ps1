@@ -28,25 +28,25 @@ $AllowedRoots = @(
 )
 
 if ($Years.Count -gt 0) {
-    $invalidYears = @()
+    $Periods = @()
     foreach ($year in $Years) {
-        if ($year -lt 2026 -or $year -gt 9999) { $invalidYears += $year }
+        if ($year -lt 2026 -or $year -gt 9999) {
+            throw 'Todos los años deben ser iguales o superiores a 2026 y tener cuatro dígitos.'
+        }
+        for ($month = 1; $month -le 12; $month++) {
+            $Periods += ('{0}/{1:D2}' -f $year, $month)
+        }
     }
-    if ($invalidYears.Count -gt 0) {
-        throw 'Todos los años deben ser iguales o superiores a 2026 y tener cuatro dígitos.'
-    }
-    $Periods = @($Years | Sort-Object -Unique | ForEach-Object {
-        $year = $_
-        1..12 | ForEach-Object { '{0}/{1:D2}' -f $year, $_ }
-    })
 }
 
 foreach ($period in $Periods) {
     $parts = $period.Split('/')
     if ($parts.Length -ne 2) { throw "Periodo inválido: $period" }
-    if ($parts[0] -notmatch '^\d{4}$') { throw "Año inválido en periodo: $period" }
-    if ($parts[1] -notmatch '^(0[1-9]|1[0-2])$') { throw "Mes inválido en periodo: $period" }
-    if ([int]$parts[0] -lt 2026) { throw "Periodo fuera del alcance permitido (año >= 2026): $period" }
+    if ($parts[0].Length -ne 4 -or $parts[1].Length -ne 2) { throw "Formato de periodo inválido: $period" }
+    $periodYear = [int]::Parse($parts[0])
+    $periodMonth = [int]::Parse($parts[1])
+    if ($periodYear -lt 2026) { throw "Periodo fuera del alcance permitido (año >= 2026): $period" }
+    if ($periodMonth -lt 1 -or $periodMonth -gt 12) { throw "Mes inválido en periodo: $period" }
 }
 
 # El registro horario se particiona por año, generado desde los periodos solicitados.
