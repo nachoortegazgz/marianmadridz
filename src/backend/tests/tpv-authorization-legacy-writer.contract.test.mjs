@@ -22,10 +22,10 @@ test("TPV maps backend authorization denials without requesting cash reconciliat
     }
 
     assert.ok(catalog.includes("FORBIDDEN: Object.freeze({"));
-    assert.ok(catalog.includes("colaborador Staff"));
+    assert.ok(catalog.includes("rol TPV autorizado"));
     assert.ok(catalog.includes("Dirección"));
     assert.ok(catalog.includes("ACCESS_DENIED: Object.freeze({"));
-    assert.ok(catalog.includes("Bookings Staff"));
+    assert.ok(catalog.includes("Wix no asigna"));
     assert.doesNotMatch(catalog, /solo acceso nativo configurado en Wix/i);
 });
 
