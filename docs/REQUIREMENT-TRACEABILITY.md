@@ -81,7 +81,7 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 | LibroAsientosContablesDetalle | Allowlist + read strong | DRAFT_SCOPE (omite validación) | DRAFT_SCOPE (omite append-only) | DRAFT_SCOPE (omite append-only) |
 | MapaStaff | Allowlist + read strong | Validación de identidad/config | Validación de identidad/config | Siempre bloqueado por hook |
 | MovimientosCaja | Allowlist + read strong | DRAFT_SCOPE (omite validación) | DRAFT_SCOPE (omite append-only) | DRAFT_SCOPE (omite append-only) |
-| RawSourceOutbox | Allowlist + read strong | DRAFT_SCOPE | DRAFT_SCOPE | DRAFT_SCOPE |
+| RawSourceOutbox | Retirada en PR | N/A | N/A | N/A |
 | RegistroIntegracion | Allowlist + read strong | DRAFT_SCOPE | DRAFT_SCOPE | DRAFT_SCOPE |
 | RegistrosHorariosStaff | Allowlist + read strong | DRAFT_SCOPE (omite validación) | DRAFT_SCOPE (omite append-only) | DRAFT_SCOPE (omite append-only) |
 | ServiciosCatalogo | Allowlist + read strong | DRAFT_SCOPE | DRAFT_SCOPE | DRAFT_SCOPE |
@@ -138,6 +138,8 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 - Layer 1/2 incluye contratos de WebMethods, rate limit, apertura/read-back, ledger físico y reconciliación.
 - **Límite contractual:** los medios TARJETA/BIZUM anotados por el operador no equivalen a captura PSP. No presentar el TPV como pasarela de pago conectada.
 - **Pendiente:** Preview Sandbox autenticado; confirmar que las escrituras quedan en Sandbox y Live no cambia; concurrencia real de apertura/venta/cierre; read-back correlacionado de pedido eCommerce, pagos, ledger, auditoría y Cierre Z.
+
+<a id="6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia"></a>
 
 ## 6. M365 / SharePoint — origen nativo y retirada del circuito paralelo
 
