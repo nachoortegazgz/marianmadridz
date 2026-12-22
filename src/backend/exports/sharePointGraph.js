@@ -397,7 +397,8 @@ export async function uploadAndVerifyCanonicalArtifact(artifact, deps = {}) {
         return { response, body };
     };
 
-    await resolveExistingFolder(driveId, folderPath, token, request);
+    const folderRequest = (url, _accessToken, options, errorCode) => request(url, options, errorCode);
+    await resolveExistingFolder(driveId, folderPath, token, folderRequest);
     const relativePath = folderPath + "/" + fileName;
     const encodedPath = encodePath(relativePath);
     const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodedPath;
