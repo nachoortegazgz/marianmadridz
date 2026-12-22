@@ -4,7 +4,7 @@
 
 # Diseño de flujos Power Automate — MarianMadrid (histórico supersedido)
 
-> **Reconciliación vigente 2026-12-21:** las referencias históricas a los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retiradas de main; no son gates efectivos actuales. Hay call sites parciales de productores (events, bookingSaga, TPV), pero el writer predeterminado no inyecta el adaptador Outbox requerido por `rawSourceWriterCore.js` y devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. El wrapper fuerza `synthetic-qa`; no habilitar Graph ni inferir captura persistida. Consultar [STATE-NOW](../STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
+> **Addendum histórico 2026-12-21, supersedido:** la descripción de estado de writer/flags de esta sección no es una guía vigente. La inspección 2026-12-22 concluye que el wrapper predeterminado no inyecta adaptador atómico y el core falla con `RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`; el dispatcher best-effort absorbe el error. No hay captura durable acreditada. Consultar [linaje CMS](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md).
 
 **Autoridad:** [Plan de implementación de la capa externa](POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).  
 **Versión:** 1.2 — 17-12-2026. **Estado:** diseño; no desplegado ni certificado en tenant.
