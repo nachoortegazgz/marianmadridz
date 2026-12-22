@@ -8,7 +8,7 @@
 - **main HEAD verificado:** `377b98068e953a5c819a209fc16d02a8817bb1e9`.
 - PR #1617 y #1619 integradas mediante squash. PR #1621 integró la reconciliación anterior.
 - PR #1620 permanece abierta y no debe integrarse: introduce `wix-members-backend`, módulo legacy incompatible con el contrato SDK V2 del proyecto. La alternativa backend V2 para validar los roles personalizados no está acreditada. Issue #1616 sigue abierta.
-- PR #1622 incorpora reconciliación documental y retirada del lint duplicado; head `b05a13ed87cc562bbaacb05aee58708e5dae9df8`, base main `377b98068e953a5c819a209fc16d02a8817bb1e9`, checks Backend offline y Documentation quality SUCCESS. Sigue OPEN, no integrada.
+- PR #1622 incorpora reconciliación documental y retirada del lint duplicado. Sigue OPEN, no integrada. Revalidar siempre el HEAD y los checks actuales de la PR antes de integrarla; no fijar aquí el SHA de una rama que sigue recibiendo commits.
 - No se ha modificado `main` directamente.
 
 
