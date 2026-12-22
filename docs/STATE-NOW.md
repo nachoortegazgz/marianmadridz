@@ -1,6 +1,6 @@
 # STATE-NOW — estado consolidado
 
-**Última reconciliación:** 2026-12-22 23:26 UTC+1. **Fuente:** GitHub main, PR y workflows consultados directamente.
+**Última reconciliación:** 2026-12-22 23:39 UTC+1. **Fuente:** GitHub main, PR, workflows y contexto Wix consultados directamente.
 
 ## GitHub y CI
 
@@ -8,7 +8,7 @@
 - **PR #1614:** MERGED (squash) en `78c5515dba21beba96f9957b7a7edb1012da2601`. Rama final `c39d2d312db02e668d3c44cfacdb60be02523945`; Backend offline quality gates, Wix platform guards y Documentation quality: SUCCESS en ese SHA.
 - **PR #1615:** MERGED (squash) en `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. Rama final `45ba9103fc450482cd82e187484b914402c19f8f`; Backend offline quality gates y Wix platform guards: SUCCESS en ese SHA.
 - **PR #1610:** CLOSED sin merge; supersedida por #1614, que traslada los mismos siete archivos de anotación QA sobre la base vigente.
-- **PR abiertas en la verificación actual:** #1617 (esta actualización documental) y #1618 (otra actualización documental del mismo `docs/STATE-NOW.md`, redundante; consolidar en una sola PR antes de merge). Issue #1616 permanece OPEN.
+- **PR abiertas en la verificación actual:** #1617 (reconciliación canónica y auditoría TPV) y #1619 (dossier técnico de estado/despliegue). PR #1618 se cerró sin merge como duplicada de #1617. Issue #1616 permanece OPEN.
 - **CI post-merge:** Backend quality gates y Wix platform guards SUCCESS sobre `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. La suite offline completa, pruebas P0 modificadas, verificaciones SDK y ESLint pasaron. El step auxiliar «Publish required commit status» fue SKIPPED; el check principal terminó SUCCESS.
 - **Cambios de #1614:** writer admin-only de anotaciones en `QAE2ESimulaciones`, contrato, pruebas y allowlist exclusiva de mantenimiento CMS Draft. No se añadió a la política operativa de escrituras.
 - **Cambios de #1615:** permite el segundo recuento cuando `closePending` se activó por una auditoría de primer recuento obsoleta, manteniendo la exigencia de auditoría previa y recuento completo.
@@ -19,10 +19,10 @@
 - La colección `QAE2ESimulaciones` está provisionada según el contrato y el read-back histórico documentado. El writer backend ya está integrado en `main` por PR #1614; aún requiere validación Runtime create → read-back → cleanup → read-back. No declarar anotación Runtime verificada.
 - La reserva demo previa de Wix Bookings permanece como efecto externo independiente; la proyección `CitasF2` no quedó acreditada en la evidencia histórica disponible. No repetir reservas ni forzar cancelación como parte de limpieza de código.
 - **AEAT:** mantener `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`; solo `TEST_EXTERNAL`. No remisiones ni comunicaciones externas.
-- **TPV:** el cambio de cierre Z es código integrado con regresión contractual y CI PR PASS; no acredita arqueo/cierre Z en tenant ni E2E Runtime.
+- **TPV:** el cambio de cierre Z es código integrado con regresión contractual y CI PR PASS; no acredita arqueo/cierre Z en tenant ni E2E Runtime. La auditoría focalizada está en [TPV E2E safe audit](audits/2026-12-22-tpv-e2e-safe-audit.md); no identifica otro defecto funcional confirmado, pero mantiene bloqueos P0 de autorización (#1616), concurrencia (#525) y Runtime.
 - **SharePoint:** no se habilitó sync, writer, cron ni Power Automate. La integración externa continúa sujeta a gates vigentes.
 - **RELEASE: NO-GO.** No se modificaron secretos, ACL, permisos, automatizaciones productivas, datos transaccionales ni configuración fiscal.
-- **Siguiente paso:** comprobar CI post-merge del SHA exacto cuando se dispare; después validar de forma separada y autorizada el writer de anotaciones en Draft. La validación de Bookings backend events sigue requiriendo publicación Wix autorizada.
+- **Siguiente paso:** completar los checks del SHA final de #1617/#1619 y obtener la decisión de arquitectura para #1616; después ejecutar, con autorización específica y control de efectos, anotaciones QA Runtime y pruebas TPV de concurrencia/flujo. La validación de Bookings backend events sigue requiriendo publicación Wix autorizada.
 
 ## Evidencia histórica (no usar como estado actual)
 
