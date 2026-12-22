@@ -130,7 +130,7 @@ La AEAT publicó las especificaciones 2025-2026 del formato electrónico común 
 - IRPF estimación directa: `INGRESOS`, `GASTOS` y, cuando proceda, `BIENES-INVERSIÓN`.
 - Libro conjunto: `EXPEDIDAS_INGRESOS`, `RECIBIDAS_GASTOS` y, cuando proceda, `BIENES-INVERSIÓN`.
 
-El fichero debe seguir el diseño XLSX y nombres de hoja de AEAT. No crear un XLSX artesanal incompatible ni asumir que la plantilla común es aplicable a quien esté obligado al SII. La decisión entre plantilla general, plantilla de persona jurídica no SII, SII y libros IRPF depende de la forma jurídica, obligaciones censales y régimen real de Marian Madrid; se debe confirmar con gestoría antes de cerrar el contrato.
+El fichero debe seguir el diseño XLSX y nombres de hoja de AEAT. No crear un XLSX artesanal incompatible ni asumir que la plantilla común es aplicable a quien esté obligado al SII. El propietario confirma el 2026-12-22 que Marian Madrid tributa como persona física en IRPF. Sigue pendiente confirmar con la gestoría si la actividad está en estimación directa simplificada, estimación directa normal o estimación objetiva/módulos y el régimen de IVA; la forma jurídica por sí sola no determina los libros aplicables. La biblioteca debe conservar el dato fuente de forma neutral y permitir generar la plantilla oficial correspondiente sin rehacer ni perder registros.
 
 **Propuesta de almacenamiento:** un libro canónico por ejercicio y régimen en `04_Libros_Registro_AEAT/AAAA`, conservando exactamente las hojas/códigos de la plantilla oficial vigente. Las subcarpetas actuales pueden mantenerse como clasificación documental, pero no se deben generar copias divergentes del mismo libro. Los documentos originales de facturas permanecen en 01/02; el libro AEAT es un índice/registro derivado.
 
@@ -244,3 +244,82 @@ La aplicabilidad de cada libro depende de la forma jurídica, régimen fiscal, o
 ## 10. Alcance de esta actualización
 
 Solo se propone documentación versionada en rama aislada. No se han modificado colecciones CMS, registros, código Velo, permisos SharePoint, bibliotecas, ficheros Excel, flujos Power Automate, jobs, secretos, publicación Wix ni datos productivos.
+
+
+## 11. Addendum de requisitos del propietario — persona física, peluquería y tickets TPV (2026-12-22)
+
+### 11.1 Perfil operativo confirmado
+- Marian Madrid es una peluquería de barrio, pequeña empresa/autónoma, con dos personas de staff y la propietaria.
+- La titular tributa como persona física en IRPF.
+- La biblioteca SharePoint está destinada a custodiar datos fuente originales para que la gestoría contable externa pueda acceder a ellos, clasificarlos y generar los libros, declaraciones y documentos exigibles por la normativa vigente o futura.
+- No se pretende que SharePoint/Power Automate sustituya al TPV, al registro original Wix ni al trabajo de calificación contable/fiscal de la gestoría.
+- No se presume si la actividad tributa en estimación directa simplificada, directa normal o módulos, ni el régimen de IVA. Confirmarlo con la gestoría. El diseño de captura conserva los datos comunes y permite distintas vistas/plantillas según régimen.
+
+### 11.2 Libros IRPF y libros IVA: destino del dato
+La AEAT distingue obligaciones según el régimen:
+- Actividad empresarial en estimación directa simplificada: libro registro de ventas e ingresos, compras y gastos, y bienes de inversión.
+- Actividad profesional en estimación directa: ingresos, gastos, bienes de inversión y provisiones de fondos/suplidos.
+- Actividad en estimación objetiva: obligaciones específicas, incluyendo bienes de inversión cuando se deduzcan amortizaciones y, para determinadas actividades, ventas/ingresos.
+- En IVA simplificado, revisar el libro de facturas recibidas, adquisiciones de activos fijos y las obligaciones de facturas emitidas cuando la actividad concreta lo requiera.
+La gestoría debe confirmar la clasificación de la actividad de peluquería, epígrafe IAE, régimen IRPF e IVA. La captura Wix/SharePoint no decide el régimen ni calcula módulos.
+
+**Diseño de libros de trabajo para la gestoría:**
+- Libro anual de IRPF, con hojas oficiales de AEAT aplicables: `INGRESOS` o `EXPEDIDAS_INGRESOS`, `GASTOS` o `RECIBIDAS_GASTOS`, y `BIENES-INVERSIÓN` cuando proceda.
+- Libro anual de IVA, con hojas oficiales vigentes que correspondan a su régimen: facturas expedidas/recibidas y bienes de inversión, cuando proceda.
+- Los libros se mantienen por ejercicio completo; los paquetes trimestrales son entregas/conciliaciones a gestoría, no sustituyen al libro anual ni fraccionan su histórico.
+- La AEAT indica para la importación IRPF que el libro anual se entrega en un único XLSX con las hojas exigidas, con asientos desde el primer día del año hasta el fin del trimestre consultado; usar el diseño oficial vigente y no una tabla propia que se presente como plantilla oficial.
+- No añadir por defecto Libro Diario/Mayor/PGC completo como obligación legal de esta persona física. La gestoría puede llevar contabilidad auxiliar o PGC voluntario/por exigencia del régimen, pero el alcance se confirma según la modalidad y obligaciones concretas.
+
+### 11.3 Expediente individual obligatorio por cada ticket TPV
+**Requisito:** cada ticket/justificante emitido por cualquier venta TPV debe tener su propio expediente/carpeta individual, sin agrupar tickets distintos dentro de un único PDF/registro agregado.
+
+Ruta canónica propuesta:
+`01_Facturacion_Emitida/AAAA/MM/Tickets_TPV_Individuales/AAAA-MM-DD_SERIE_NUMERO_IDVENTA/`
+
+Contenido mínimo del expediente (un mismo ID Wix de origen en todos los artefactos):
+1. `ticket-original.pdf` o el formato original que efectivamente emita el TPV. No reconstruirlo si no existe el original.
+2. `ticket-source.json`: registro fuente completo e íntegro de `TransaccionesTPV`, con ID, fecha/hora, estado, sesión, operador, líneas, cantidades, precios unitarios, descuentos si están habilitados, subtotal, bases, tipos/cuotas IVA, total, moneda, clave idempotente, pedido Wix relacionado y referencias de conciliación.
+3. `payments.json`: todos los pagos secuenciales/mixtos, medio (efectivo, tarjeta externa, Bizum, etc.), importes entregados/aplicados/cambio, referencias de pago externo, estado y movimientos de caja vinculados.
+4. `adjustments-refunds.json` cuando existan: anulaciones, rectificativas, devoluciones, reembolsos, vínculos al ticket original, motivos, importes, fechas y actor autorizado. Nunca sobrescribir el ticket original: registrar el evento posterior enlazado.
+5. `manifest.json`: `sourceCollection`, `sourceRecordId`, IDs de pedido/pago/movimientos, fecha de ocurrencia, versión del mapa, hashes de artefactos, hora de exportación, Flow Run ID y resultado del read-back.
+
+La copia debe conservar la representación original de campos/arrays/objetos y los importes originales en céntimos/unidades menores; los campos adicionales AEAT se proyectan por separado y con regla documentada. Datos personales del cliente solo se incluyen cuando son exigibles o necesarios para el tipo de factura; no copiar perfiles completos de Members. Restringir acceso a gestoría y personal autorizado según el principio de mínimo privilegio.
+
+El identificador de carpeta debe derivarse de serie+número cuando el ticket sea factura/factura simplificada y añadir el ID de venta Wix para evitar colisiones. Si el TPV no produce número/serie/documento original, el expediente queda marcado como incompleto y se abre incidencia; no fabricar numeración fiscal desde Power Automate.
+
+**Separación de documentos:**
+- Los tickets individuales de venta se guardan en la ruta anterior.
+- Ticket X (arqueo informativo) y Ticket Z (cierre diario) son informes de caja y se guardan además en `03_Cierres_Z_Diarios/AAAA/MM/DD`; no reemplazan tickets de venta ni libros AEAT.
+- Un ticket devuelto/anulado conserva el expediente original y agrega un artefacto de incidencia/reembolso enlazado; no se elimina ni modifica el original.
+
+### 11.4 Cierre Z diario y ventana operativa
+El propietario define la ventana de negocio diaria como:
+- `windowStart`: día anterior a las 23:30:00 en `Europe/Madrid`, inclusive.
+- `windowEnd`: día actual a las 23:30:00 en `Europe/Madrid`, exclusivo.
+- Regla: `windowStart <= occurredAt < windowEnd`. Un movimiento con timestamp exactamente 23:30 pertenece al período que comienza, no al que termina.
+- La clave de período será fecha/hora local de cierre + caja/sesión; almacenar ambos límites como instantes UTC y el identificador de zona para resolver correctamente cambios DST. No usar sumas fijas de 24 horas para calcular el inicio en días de cambio horario.
+- A las 23:30 se debe congelar el conjunto de operaciones elegibles, comprobar ventas pendientes, pagos, devoluciones, conciliación y sesión; crear un único cierre por período/caja con idempotencia. El Z se persiste en Wix por la lógica única `tpvCierres.web.js`; Power Automate solo exporta el resultado a SharePoint.
+- La apertura siguiente debe usar el mismo límite de período, sin huecos ni solapamientos. Operaciones tardías se registran como incidencia/reapertura controlada, nunca se insertan silenciosamente en un Z ya cerrado.
+
+**Limitación comprobada del código actual:** `generarCierreZ` es un WebMethod protegido por `requireTpvMarianManager`; exige `sessionId`, `idempotencyKey`, `countAttempt`, `countedByPaymentMethod` y `cashWithdrawn`. Si el primer recuento no cuadra, el flujo marca cierre pendiente y exige un segundo recuento; si tampoco cuadra, exige motivo. Bloquea el cierre ante ventas pendientes, devoluciones pendientes o conciliación inconsistente. Por tanto, el cierre Z actual no es autónomo a las 23:30: requiere recuento físico/confirmación humana y no existe evidencia de un job que lo programe. **No se debe fabricar un recuento físico** usando el efectivo esperado. La automatización segura debe:
+1. preparar/congelar a las 23:30 el período exacto y emitir alerta/resumen de importes esperados;
+2. solicitar/recoger el recuento físico autorizado;
+3. ejecutar el único cierre Wix con primera cuenta y, si procede, segunda cuenta y motivo;
+4. read-back del registro Z, cierre de sesión y exportación a SharePoint;
+5. si no hay recuento o existen pendientes, dejar el período en `CIERRE_PENDIENTE`, alertar y no declarar Z cerrado.
+
+Si el propietario requiere un Z final completamente automático sin intervención humana, primero debe aprobarse una regla de cierre sin recuento físico y validarse expresamente su conformidad operativa/fiscal con la gestoría. No se implementa esa excepción por inferencia.
+
+### 11.5 SharePoint: creación de carpeta
+En la biblioteca `MarianMadrid_RegistroFiscal` se creó y verificó la ruta de diciembre de 2026:
+`01_Facturacion_Emitida/2026/12/Tickets_TPV_Individuales`.
+La carpeta está vacía; no hay tickets exportados ni automatización de carga demostrada. Se creó también la misma subcarpeta dentro de `2026/10` durante la inspección de la estructura histórica; esa carpeta tampoco contiene datos. La existencia de carpetas no prueba ejecución del flujo.
+
+### 11.6 Estado y criterios pendientes
+- Persona física IRPF: CONFIRMADO por el propietario.
+- Modalidad IRPF (directa simplificada/normal o módulos) y régimen IVA: PENDIENTE de gestoría.
+- Expediente individual por ticket: DISEÑO DEFINIDO; carpeta base 2026/12 creada; aún no hay flujo que escriba un expediente.
+- Campos TPV: el código fuente actual confirma que el registro de venta contiene líneas, total, subtotal, impuestos, pagos y referencias de pedido/pago/ledger; comprobar schema completo y los documentos emitidos en el siguiente lote.
+- Ventana Z `[D-1 23:30, D 23:30)`: REQUISITO CONFIRMADO; no implementado.
+- Cierre final automático sin recuento físico: NO AUTORIZADO/NO DISEÑADO; la función existente exige recuento real y mantiene gates de conciliación.
+- No se han modificado código funcional, CMS, jobs, automatizaciones, datos Wix, permisos ni archivos Excel. La única escritura externa de esta addenda fue crear las carpetas indicadas en SharePoint.
