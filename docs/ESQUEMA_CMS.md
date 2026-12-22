@@ -284,7 +284,7 @@ Las tres colecciones devolvieron los cuatro permisos en ADMIN.
 
 Las colecciones Wix App son colecciones de sistema y sus permisos no se pueden cambiar desde CMS. La lectura de metadatos encontró:
 
-- Members/FullData: read=ANYONE y dataPermissions.itemRead=ANYONE. Incluye campos personalizados customfields_system_address, custom_correo-electronico, custom_cumpleanos, custom_alergias-med, custom_checkinid, además de loginEmail, phone, nombre y apellidos.
+- Members/FullData: read=ANYONE y dataPermissions.itemRead=ANYONE. Incluye campos personalizados customfields_system_address, custom_correo-electronico, custom_cumpleanos, customfields_contact_birthdate, custom_alergias-med y custom_checkinid, además de loginEmail, phone, nombre y apellidos. También contiene campos de preferencias/servicios y comentarios del perfil.
 - Members/PublicData: read=ANYONE y dataPermissions.itemRead=ANYONE. Incluye custom_correo-electronico y customfields_system_firstname, además de perfil público.
 - Members/PrivateMembersData: read=SITE_MEMBER_AUTHOR; contiene login email, nombre, teléfonos y otros datos del miembro. Wix la marca como colección heredada/deprecada.
 
