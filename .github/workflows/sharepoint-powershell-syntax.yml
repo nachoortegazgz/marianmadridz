@@ -30,7 +30,9 @@ jobs:
               [ref]$errors
             ) | Out-Null
             if ($errors.Count -gt 0) {
-              $errors | Format-List
+              $errors | ForEach-Object {
+                Write-Host "ParseError: line=$($_.Extent.StartLineNumber) column=$($_.Extent.StartColumnNumber) text=[$($_.Extent.Text)] message=$($_.Message)"
+              }
               throw "PowerShell parse failed: $($file.FullName)"
             }
             Write-Host "OK PowerShell parse: $($file.FullName)"

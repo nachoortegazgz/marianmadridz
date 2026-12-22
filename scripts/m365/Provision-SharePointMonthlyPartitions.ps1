@@ -1,12 +1,15 @@
 #requires -Version 5.1
 #requires -Modules Microsoft.Graph.Authentication
-[CmdletBinding()]
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(
     [Parameter(Mandatory)][ValidateSet('Audit', 'Apply')][string]$Mode,
     [Parameter(Mandatory)][string]$TenantId,
     [string]$SiteId = 'marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba',
     [string]$LibraryName = 'MarianMadrid_RegistroFiscal',
-    [string[]]$Periods = @('2026/12', '2027/01')
+    [string[]]$Periods = @('2026/12', '2027/01'),
+    [int[]]$Years = @(),
+    [string[]]$GraphScopes = @('Sites.Selected'),
+    [switch]$AllowBroadSiteWriteScope
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,18 +24,49 @@ $AllowedRoots = @(
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/06_Devoluciones_Reembolsos',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/07_Facturas',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos',
-    '06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente',
-    '07_Laboral_RD8_2019/2026/Registros_Horarios_Mensuales',
-    '07_Laboral_RD8_2019/2027/Registros_Horarios_Mensuales'
+    '06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente'
 )
 
-foreach ($period in $Periods) {
-    if ($period -notmatch '^(2026|2027)/(0[1-9]|1[0-2])$') {
-        throw "Periodo fuera del alcance permitido: $period"
+if ($Years.Count -gt 0) {
+    $Periods = @()
+    foreach ($year in $Years) {
+        if ($year -lt 2026 -or $year -gt 9999) {
+            throw 'Todos los años deben ser iguales o superiores a 2026 y tener cuatro dígitos.'
+        }
+        for ($month = 1; $month -le 12; $month++) {
+            $Periods += ('{0}/{1:D2}' -f $year, $month)
+        }
     }
 }
 
-Connect-MgGraph -TenantId $TenantId -Scopes 'Sites.ReadWrite.All' -NoWelcome | Out-Null
+foreach ($period in $Periods) {
+    $parts = $period.Split('/')
+    if ($parts.Length -ne 2) { throw "Periodo inválido: $period" }
+    if ($parts[0].Length -ne 4 -or $parts[1].Length -ne 2) { throw "Formato de periodo inválido: $period" }
+    $periodYear = [int]::Parse($parts[0])
+    $periodMonth = [int]::Parse($parts[1])
+    if ($periodYear -lt 2026) { throw "Periodo fuera del alcance permitido (año >= 2026): $period" }
+    if ($periodMonth -lt 1 -or $periodMonth -gt 12) { throw "Mes inválido en periodo: $period" }
+}
+
+# El registro horario se particiona por año, generado desde los periodos solicitados.
+$laborYears = @($Periods | ForEach-Object { $_.Split('/')[0] } | Sort-Object -Unique)
+foreach ($year in $laborYears) {
+    $AllowedRoots += "07_Laboral_RD8_2019/$year/Registros_Horarios_Mensuales"
+}
+
+# Sites.Selected requiere consentimiento de la aplicacion en Entra (admin si la politica del tenant lo exige), concesion explicita de acceso al sitio y permisos del usuario delegado conectado. No concede acceso global.
+if ($AllowBroadSiteWriteScope) {
+    $GraphScopes = @('Sites.ReadWrite.All')
+}
+if (-not $GraphScopes -or $GraphScopes.Count -eq 0) {
+    throw 'Debe indicarse al menos un permiso Graph explícito mediante -GraphScopes.'
+}
+if ($GraphScopes -contains 'Sites.ReadWrite.All' -and -not $AllowBroadSiteWriteScope) {
+    throw 'Sites.ReadWrite.All requiere el opt-in explícito -AllowBroadSiteWriteScope.'
+}
+
+Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
 $context = Get-MgContext
 if (-not $context -or -not $context.Account) { throw 'No se pudo confirmar la sesion Microsoft Graph.' }
 
@@ -57,13 +91,17 @@ function Get-ChildFolder {
 }
 
 function Ensure-Folder {
-    param([string]$ParentId, [string]$Name, [bool]$Create)
+    param([string]$ParentId, [string]$Name, [string]$Path)
     $existing = Get-ChildFolder -ParentId $ParentId -Name $Name
     if ($existing) {
-        return [pscustomobject]@{ Id = [string]$existing.id; Created = $false }
+        return [pscustomobject]@{ Id = [string]$existing.id; Created = $false; Planned = $false }
     }
-    if (-not $Create) {
-        return [pscustomobject]@{ Id = $null; Created = $false }
+    if ($Mode -ne 'Apply') {
+        return [pscustomobject]@{ Id = $null; Created = $false; Planned = $false }
+    }
+    if ($WhatIfPreference) {
+        Write-Host "WHATIF: se crearia $Path"
+        return [pscustomobject]@{ Id = $null; Created = $false; Planned = $true }
     }
     $uri = "$GraphRoot/drives/$DriveId/items/$ParentId/children"
     $body = @{
@@ -76,12 +114,12 @@ function Ensure-Folder {
         if (-not $created.id -or $null -eq $created.folder) {
             throw "Graph no devolvio una carpeta valida para '$Name'."
         }
-        return [pscustomobject]@{ Id = [string]$created.id; Created = $true }
+        return [pscustomobject]@{ Id = [string]$created.id; Created = $true; Planned = $false }
     }
     catch {
         $afterConflict = Get-ChildFolder -ParentId $ParentId -Name $Name
         if ($afterConflict) {
-            return [pscustomobject]@{ Id = [string]$afterConflict.id; Created = $false }
+            return [pscustomobject]@{ Id = [string]$afterConflict.id; Created = $false; Planned = $false }
         }
         throw
     }
@@ -102,9 +140,13 @@ foreach ($allowedRoot in $AllowedRoots) {
     $parentId = [string]$root.id
     $rootMissing = $false
     foreach ($segment in $segments) {
-        $folder = Ensure-Folder -ParentId $parentId -Name $segment -Create ($Mode -eq 'Apply')
+        $folderPath = if ($parentId -eq [string]$root.id) { $segment } else { "$allowedRoot" }
+        $folder = Ensure-Folder -ParentId $parentId -Name $segment -Path $folderPath
         if (-not $folder.Id) {
             $rootMissing = $true
+            if ($folder.Planned) {
+                $results += [pscustomobject]@{ Path = $allowedRoot; Period = $null; Status = 'WHATIF'; Mode = $Mode }
+            }
             break
         }
         $parentId = $folder.Id
@@ -114,7 +156,8 @@ foreach ($allowedRoot in $AllowedRoots) {
     }
     if ($rootMissing) {
         foreach ($period in $Periods) {
-            $results += [pscustomobject]@{ Path = "$allowedRoot/$period"; Period = $period; Status = 'MISSING_PARENT'; Mode = $Mode }
+            if ($allowedRoot.StartsWith('07_Laboral_RD8_2019/', [System.StringComparison]::Ordinal) -and $period.Split('/')[0] -ne $segments[1]) { continue }
+            $results += [pscustomobject]@{ Path = "$allowedRoot/$period"; Period = $period; Status = 'MISSING_PARENT_OR_WHATIF'; Mode = $Mode }
         }
         continue
     }
@@ -128,15 +171,17 @@ foreach ($allowedRoot in $AllowedRoots) {
         }
         $periodParentId = $parentId
         foreach ($part in $periodParts) {
-            $folder = Ensure-Folder -ParentId $periodParentId -Name $part -Create ($Mode -eq 'Apply')
+            $path = "$allowedRoot/$($periodParts -join '/')"
+            $folder = Ensure-Folder -ParentId $periodParentId -Name $part -Path $path
             if (-not $folder.Id) {
-                $results += [pscustomobject]@{ Path = "$allowedRoot/$period"; Period = $period; Status = 'MISSING'; Mode = $Mode }
+                $status = if ($folder.Planned) { 'WHATIF' } else { 'MISSING' }
+                $results += [pscustomobject]@{ Path = $path; Period = $period; Status = $status; Mode = $Mode }
                 $periodParentId = $null
                 break
             }
             $periodParentId = $folder.Id
             if ($folder.Created) {
-                $results += [pscustomobject]@{ Path = "$allowedRoot/$period"; Period = $period; Status = 'CREATED'; Mode = $Mode }
+                $results += [pscustomobject]@{ Path = $path; Period = $period; Status = 'CREATED'; Mode = $Mode }
             }
         }
         if ($periodParentId) {
