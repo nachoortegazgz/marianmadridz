@@ -63,11 +63,10 @@ MarianMadrid_RegistroFiscal/
 │   ├── conciliacion.json
 │   └── manifest.json
 ├── 04_Libros_Registro_AEAT/AAAA/
-│   ├── ventas-ingresos/Libro_Ventas_Ingresos_AAAA.xlsx|csv
-│   ├── compras-gastos/Libro_Compras_Gastos_AAAA.xlsx|csv
-│   ├── bienes-inversion/Libro_Bienes_Inversion_AAAA.xlsx|csv
-│   ├── iva-expedidas/Libro_IVA_Expedidas_AAAA.xlsx|csv
-│   ├── iva-recibidas/Libro_IVA_Recibidas_AAAA.xlsx|csv
+│   ├── libros-oficiales/IVA_AAAA.xlsx (EXPEDIDAS, RECIBIDAS, BIENES-INVERSIÓN si procede)
+│   ├── libros-oficiales/IRPF_AAAA.xlsx (INGRESOS, GASTOS, BIENES-INVERSIÓN si procede)
+│   ├── libros-oficiales/UNIFICADO_AAAA.xlsx (opcional, si asesoría valida formato conjunto)
+│   ├── exportaciones-aeat/<nombre-normalizado-por-AEAT>.xlsx (acceso restringido; NIF solo cuando lo exija nombre oficial)
 │   └── mapping/field-map-vN.json
 ├── 05_Paquetes_Gestoria_Trimestral/AAAA/Tn/
 │   ├── manifest-paquete.json
@@ -107,7 +106,7 @@ Es modelo objetivo, no afirmación de que todas esas subcarpetas/archivos exista
 | payments.json | JSON UTF-8 | Pagos secuenciales/mixtos, medio, importe, estado y referencias tokenizadas. Nunca PAN/CVV, secretos ni credenciales. |
 | adjustments-refunds.json | JSON UTF-8 | Anulaciones/devoluciones y vínculo al origen; conservar el original sin sobrescritura. |
 | manifest.json | JSON UTF-8 | Integridad, procedencia, versión de schema/map, hash, IDs y read-back. |
-| Libros por dominio | XLSX y/o CSV UTF-8 | Proyección de campos aprobados con encabezados estables, clave fuente y reglas de transformación documentadas. |
+| Libros por dominio | XLSX oficial y/o CSV UTF-8 | Proyección de campos aprobados. Para importación AEAT usar XLSX, hojas/nombres y campos exactamente según diseño vigente; tamaño máximo 4 MB en Pre303/Renta WEB consultados; incluir asientos desde 1 de enero hasta fin del periodo, sin fraccionar el libro por trimestre. CSV/JSON son snapshots internos, no sustituyen XLSX oficial. |
 
 JSON preserva tipos: string, number decimal según contrato, boolean, null, arrays y objetos. Fechas ISO 8601 con offset y UTC explícito; importes como decimal según contrato, no coma flotante binaria si la lógica de negocio exige precisión monetaria. Los campos opcionales ausentes se distinguen de null; no rellenar datos reales desconocidos con ceros o cadenas inventadas.
 
@@ -116,6 +115,14 @@ JSON preserva tipos: string, number decimal según contrato, boolean, null, arra
 sourceSystem, sourceCollection, sourceRecordId, sourceRevision (si existe), businessKey, occurredAt, occurredAtZone, exportedAtUtc, schemaVersion, mappingVersion, documentKind, sourceStatus, sourceHash, sharePointItemId, exportStatus.
 
 No son columnas fiscales por sí mismas. Las columnas legales se añaden solo cuando el régimen/actividad y el libro aplicable estén confirmados y el mapping haya sido aprobado.
+
+### 4.2 Requisitos de XLSX AEAT (no confundir con Excel Online/Graph)
+
+- La especificación AEAT consultada es “Formatos de los Libros Registro de IVA e IRPF”, versión 18.02.2026, especificaciones 2025–2026. Volver a descargar/contrastar el XLSX de diseños normalizados antes de cada release.
+- Para IVA, un único fichero con hojas EXPEDIDAS, RECIBIDAS y BIENES-INVERSIÓN cuando proceda. Para IRPF, un único fichero con INGRESOS, GASTOS y BIENES-INVERSIÓN cuando proceda. Se admite libro unificado con hojas EXPEDIDAS_INGRESOS y RECIBIDAS_GASTOS, más BIENES-INVERSIÓN si aplica.
+- La importación Pre303/Renta WEB consultada exige XLSX de hasta 4 MB y libros acumulados desde el primer día del ejercicio hasta fin del trimestre; no dividir los libros oficiales en paquetes trimestrales. El paquete trimestral de gestoría puede llevar resumen, pero no sustituye ni fragmenta el libro acumulado.
+- El nombre de archivo de importación concatena ejercicio, NIF, tipo de libro (C/D/T) y nombre/razón social en el orden de AEAT. No inventar delimitadores: seguir la especificación vigente. NIF solo en carpeta restringida y artefacto de exportación; nunca en ruta pública, logs ni manifest no restringido.
+- Los XLSX oficiales deben generarse desde plantilla/diseño AEAT vigente y validarse con servicio de validación AEAT cuando proceda. No asumir que una hoja interna o CSV cumple la importación.
 
 ### 4.2 Fixture JSON válido QA
 
