@@ -135,6 +135,15 @@ Estados interpretados:
 - `SYSTEM_METADATA_REVIEW`: campo de sistema; normalmente no exportar salvo metadato mínimo de trazabilidad.
 - `NOT_APPROVED`: ninguna salida puede activarse por el mero hecho de existir una ruta candidata.
 
+### 3.0 Uso de placeholders QA tipados
+
+El registro JSON v1.2.0 incluye `qaFixtureTemplates` por `wixType`, `qaFixtureTemplateKey` y `qaFixtureReference` por campo:
+- Para TEXT/NUMBER/BOOLEAN/DATE/DATETIME/URL/EMAIL/ARRAY_STRING usa el valor de plantilla correspondiente y sustituye `<QA_REFERENCE>` por la referencia única de la fila.
+- OBJECT/ARRAY/ANY son solo placeholders de tipo; validar el schema de dominio antes de usarlos.
+- REFERENCE/MULTI_REFERENCE necesitan un grafo de registros QA referenciados; no basta con un string si se prueba integridad referencial.
+- IMAGE/RICH_CONTENT/PAGE_LINK/ADDRESS/MEDIA_GALLERY requieren fixtures de dominio válidos y aislados; no inventar IDs/medios de producción. Si el campo es opcional, null/[] solo cuando el schema lo permita.
+- Cada payload de test incorpora qa=true, environment=QA, concept QA-<dominio>, reference QA-FIELD-..., exportEligible=false y correlationId QA-<runId>. Los placeholders de mapping no son datos fuente y nunca se insertan en CMS LIVE ni se exportan a libros fiscales.
+
 ### 3.1 Regla para cerrar cada fila
 
 No cambiar una fila a APPROVED hasta completar todas estas columnas:
