@@ -108,9 +108,9 @@
       <div>
         <p class="hero-eyebrow">Administracion</p>
         <h1>Panel Marian Madrid</h1>
-        <p class="subtitle" id="userInfo">Identidad de sesión no mostrada</p>
+        <p class="subtitle" id="userInfo">Sesion activa: Marian | PROPIETARIA</p>
       </div>
-      <span class="role-badge" id="roleBadge">PERMISOS WIX</span>
+      <span class="role-badge" id="roleBadge">PROPIETARIA</span>
     </header>
 
     <div class="banner error" id="errorBanner"></div>
@@ -549,6 +549,7 @@
         if (t.traceId) appendLine('Traza: ' + t.traceId);
         if (t.fiscalFingerprint) appendLine('Huella fiscal: ' + t.fiscalFingerprint);
       }
+      btnRefreshCash.addEventListener('click', () => send(MESSAGE_TYPES.CASHIER_STATE, {}));
       function parseCountAmount(raw) {
         let value = String(raw ?? '').trim().replace(/\s+/g, '');
         if (!value) return null;
