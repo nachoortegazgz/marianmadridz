@@ -14,6 +14,8 @@
 
 ## 1. Identidad, jurisdicción y perfil fiscal
 
+> **Gate de mapping CMS:** siete dominios críticos (481 campos) tienen referencias literales a módulos fuente; 357 aparecen en el barrido y 124 no aparecen en los módulos inspeccionados. Es una ayuda de navegación, no una prueba AST ni de Runtime. Ninguna columna legal Excel está aprobada; no comenzar exportación hasta cerrar productores/consumidores, subesquemas, base jurídica, retención y read-back.
+
 ### 1.1 Identidad corregida (dato rector)
 - La propietaria/titular es **MARIAN MADRID**. No usar “Admin Marian Madrid” ni el nombre comercial como titular jurídico salvo que el documento fuente lo identifique así.
 - El establecimiento está en **Zaragoza capital, Zaragoza, Aragón, España**. No ubicarlo en Bilbao, País Vasco, Navarra ni territorio foral.
