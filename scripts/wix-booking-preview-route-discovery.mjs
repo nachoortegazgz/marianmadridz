@@ -1,4 +1,40 @@
 const CATALOG_LABEL = /^cat[aá]logo$/i;
+const AUTH_REQUIRED_HOSTS = new Set(["users.wix.com", "manage.wix.com"]);
+const ACCESS_DENIED_TEXT = /(?:access denied|access is denied|permission denied|you do not have permission|you don't have permission|not authorized|unauthorized|forbidden|acceso denegado|permiso denegado|no tienes permiso|no está autorizado|no autorizado)/i;
+const LOGIN_PAGE_TITLE = /^(?:(?:wix|account)\s*[-|:]\s*)?(?:sign in|log in|login|iniciar sesión|acceder)(?:\s*[-|:].*)?$/i;
+const LOGIN_CONTINUE_TEXT = /(?:sign in|log in|iniciar sesión|acceder)\s+(?:to continue|to proceed|para continuar|para seguir)/i;
+
+export function isPreviewAuthenticationRequired({ url = "", title = "", text = "", status = 0 } = {}) {
+    let hostname = "";
+    try {
+        hostname = new URL(url).hostname.toLowerCase();
+    } catch {
+        // A missing or malformed URL is not itself proof of an authentication redirect.
+    }
+    if (AUTH_REQUIRED_HOSTS.has(hostname) || Number(status) === 401 || Number(status) === 403) {
+        return true;
+    }
+    return ACCESS_DENIED_TEXT.test(String(title) + " " + String(text).slice(0, 12000)) ||
+        LOGIN_PAGE_TITLE.test(String(title).trim()) ||
+        LOGIN_CONTINUE_TEXT.test(String(text).slice(0, 12000));
+}
+
+export function assertPreviewAuthenticationAvailable(context) {
+    if (!isPreviewAuthenticationRequired(context)) return;
+    throw Object.assign(new Error("PREVIEW_AUTH_REQUIRED"), { code: "PREVIEW_AUTH_REQUIRED" });
+}
+
+function bookingRoutePriority(href) {
+    try {
+        const path = new URL(href).pathname.toLowerCase();
+        if (/\/catalogo(?:\/|$)/.test(path)) return 0;
+        if (/\/service-page(?:\/|$)/.test(path)) return 1;
+        if (/\/booking-calendar(?:\/|$)/.test(path)) return 2;
+    } catch {
+        // Keep malformed links last; the caller applies the URL allowlist.
+    }
+    return 3;
+}
 
 export async function collectBookingPreviewLinks(page) {
     const links = new Set();
@@ -13,7 +49,9 @@ export async function collectBookingPreviewLinks(page) {
         }
     }
 
-    return [...links];
+    return [...links].sort((left, right) =>
+        bookingRoutePriority(left) - bookingRoutePriority(right) || left.localeCompare(right)
+    );
 }
 
 export async function openCatalogNavigation(page) {
