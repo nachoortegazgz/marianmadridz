@@ -1,12 +1,12 @@
 # STATE-NOW — estado operativo
 
-**Corte:** 2026-12-21  
+**Corte de reconciliación documental:** 2026-12-22  
 **Repo:** `nachoortegazgz/marianmadridz` · **rama:** `main`  
-**HEAD verificado:** `70eaf572a201e3e935a381328b3a8003cb0c1db1`  
+**HEAD verificado al inicio de esta reconciliación (base PR):** `e4b70d9a928fc8be8295e78549520bcb08407b2d`  
 **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (referencia histórica de comparación; no es HEAD ni acredita runtime actual).  
 Release comercial permanece **NO-GO**. No autoriza publicación Wix, producción, pagos, notificaciones, writers fiscales ni automatizaciones.
 
-## Evidencia vigente
+## Snapshot histórico — 2026-12-21 (superseded; no usar como estado actual)
 - GitHub Branch API confirma el HEAD indicado; commit: `Remove Gitleaks from verification workflows (#1497)`, 2026-12-19.
 - Backend offline quality: run [50504183607](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50504183607) **SUCCESS**. Solo acredita los controles ejecutados en ese workflow/SHA.
 - PR #1497 retiró `.github/workflows/secret-scan.yml`. No declarar secret scanning actual PASS; los resultados históricos no son un control vigente.
@@ -19,21 +19,21 @@ Release comercial permanece **NO-GO**. No autoriza publicación Wix, producción
 ## Invariantes de datos confirmados por contrato
 - La topología confirmada es la misma colección física `MovimientosCaja`. No hay dos colecciones físicas ni una caja unificada. Mantener esta distinción al leer contratos históricos y código.
 
-## Decisiones operativas
+## Decisiones operativas heredadas — revalidar contra addenda posteriores
 - CI/offline, smoke público read-only, Wix Preview/Runtime y tenant son capas distintas.
 - No confundir Editor Preview con Test Site ni asumir aislamiento CMS por URL.
 - No ejecutar escrituras E2E contra LIVE ni habilitar efectos externos por pasar CI.
 - Mantener gates fiscales, pagos, notificaciones y writers según su configuración efectiva; comprobar código/configuración antes de cambiarlos.
 - No modificar Wix CMS, publicar sitio, activar flujos/jobs, realizar pagos ni remitir AEAT en esta intervención.
 
-## Próximas prioridades
+## Prioridades registradas en el snapshot histórico — no vigentes
 1. Revisar PR #1498 y sus checks sobre el SHA final; el primer backend gate falló por ausencia de la baseline funcional e invariantes de `MovimientosCaja` en este documento.
 2. Ejecutar el procedimiento manual autenticado permitido para diagnóstico Wix, solo read-only; registrar resultado y origen observado.
 3. Revalidar inventario CMS y permisos mediante lectura Wix actual antes de actualizar el diccionario; snapshots antiguos no son inventario live.
 4. Revisar PR/issues abiertas y clasificar bloqueos por evidencia.
 5. Mantener NO-GO hasta Runtime/E2E, permisos, integraciones y aceptación requeridos.
 
-## Límites de este corte
+## Límites del snapshot histórico del 2026-12-21
 No se ejecutó Wix Runtime, Preview autenticado, E2E, escritura CMS, SharePoint write/read-back, pagos, notificaciones, AEAT ni despliegue en esta intervención. No se verificó un run Documentation quality para el HEAD. La retirada de Gitleaks implica que no existe un PASS de secret scanning vigente en este HEAD.
 
 **Historial y decisiones previas:** [AI-HISTORY](AI-HISTORY.md).  
@@ -90,6 +90,8 @@ No se ejecutó Wix Runtime, Preview autenticado, E2E, escritura CMS, SharePoint 
 
 
 ## Reconciliación conectada — 2026-12-22
+
+**Precedencia:** este addendum es la referencia documental más reciente para el corte 2026-12-22 y prevalece sobre el snapshot histórico inicial de 2026-12-21. El HEAD citado en la cabecera es la base de la PR de reconciliación, no el SHA posterior de merge. La configuración live de Power Automate no pudo releerse por agotamiento de cuota; por tanto, no se afirma un estado actual de flows.
 
 Esta sección supersede cualquier estado/identificador anterior que discrepe. La evidencia distingue inventario documental, lectura efectiva y elementos no verificables:
 
