@@ -23,14 +23,14 @@ SharePoint: la última evidencia documental disponible describe la biblioteca ca
 - Excepción de proceso: al crear los dos documentos de arquitectura/registro se omitió el parámetro de rama en la llamada de creación, por lo que ambos archivos se confirmaron directamente en main. No se modificó código funcional ni ningún tenant. Se registra explícitamente la excepción; la navegación/precedencia se está formalizando mediante PR #1515 y en adelante todas las escrituras serán en ramas PR.
 - PR #1515 (índice/README/AI-CONTEXT/STATE-NOW): HEAD `ad4a322ee01da7165632b7bdb7659be798d6b08d`; Documentation quality y Backend offline quality SUCCESS.
 - PR #1516 (PROJECT-CANON, plan MVP y runbooks activos): HEAD `8bd9b74c5a26fa37dae0d7654992f803da875e3b`; ambos workflows SUCCESS.
-- PR #1517 (retirada de arquitectura RAW/PA heredada y contrato test): HEAD `61c6affd9129f03f73854bb3a9976ad0092035db`; Documentation quality SUCCESS; Backend offline en curso en última lectura.
+- PR #1517 (retirada de arquitectura RAW/PA heredada y contrato test): HEAD `ea56f72064e58efea78bc494867cb51e83dc91f0`; Documentation quality y Backend offline SUCCESS.
 - PR #1518 (guías operativas y trazabilidad): HEAD `050481c12ddc4da6f1edd458a1174e45a601b187`; ambos workflows SUCCESS.
-- PR #1519 (flows PA RAW heredados y tests): HEAD `1fdd7a1b14c8105ec4c1a286d1adf7b80ce989e8`; Documentation quality SUCCESS; Backend offline en curso en última lectura.
+- PR #1519 (flows PA RAW heredados y tests): HEAD `de70438350e3ef0078ea0a2a725e4e31b63d5327`; Documentation quality SUCCESS; Backend offline en curso en última lectura.
 - PR #1520 (restricciones Wix backend events/npm): HEAD `588d1214e9a9cf5a64b462e548dc19d4bc24b6ba`; ambos workflows SUCCESS.
-- PR #1521 (registro canónico 1.230 campos + linaje): HEAD `7ebd15460f87948a4388d4f5bdedf247339b4cc3`; Backend offline SUCCESS; no se ha observado aún un Documentation quality run para ese SHA.
+- PR #1521 (registro canónico 1.230 campos + linaje + test): HEAD `f743f1f4a9d746db37d77c42f8afa095c4a1d84b`; Backend offline en curso en última lectura.
 - PR #1513 (informe estático de siete dominios; registro duplicado retirado): HEAD `7b05bd0077a2aa4361fc708c6b71c65c74fc2f32`; Documentation quality y Backend offline SUCCESS.
-- PR #1522 (TPV: retirada del dispatch RAW no durable): HEAD `90811dd77d5dfa4e2f2aa5129044f9166e31eea9`; Backend offline estaba en cola.
-- PR #1512 y #1514 siguen abiertas/Draft en la última lectura; revisar su solapamiento antes de cualquier merge.
+- PR #1522 (TPV: retirada del dispatch RAW no durable): HEAD `db987a484853717345b42ba5d3fa92e99f55373d`; Backend offline en curso en última lectura.
+- PR #1512 está cerrada como SUPERSEDED (48 archivos/81.053 líneas; no mergear). PR #1514 sigue abierta/Draft y conserva el roadmap F0–F13.
 - Todas las PR anteriores están sin merge; checks PASS solo acreditan el SHA exacto y los workflows indicados.
 - No se ejecutó Wix Runtime, SharePoint app-only, Power Automate tenant, E2E, publicación, pagos, notificaciones ni remisión AEAT en esta tarea.
 
