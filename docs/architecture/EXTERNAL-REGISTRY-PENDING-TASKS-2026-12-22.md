@@ -283,3 +283,10 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 
 - **PASS estático del defecto de bucket compartido**: el código anterior derivaba una clave anónima idéntica (`anon:noip:reservas`) para visitantes sin memberId; el cambio evita que todos compartan ese bucket aplicando el límite solo cuando hay `memberId`.
 - **Límite explícito**: los métodos anónimos `getServiceBySlugOrId` y `resolveServiceId` quedan sin rate-limit; el flujo revisado es read-only. No afirmar que existe limitación por visitante anónimo. Review #6454948106. No introducir una clave global compartida; una futura limitación anónima requiere identidad/IP fiable disponible en contexto Wix.
+
+
+### Integración verificada — PR #1528 (2026-12-22)
+
+- **MERGED** por squash tras CI completo: PR #1528 → `main`, commit `1a1d5529a7892f74db63815b33ff9a5ed266eb0a`.
+- Relectura posterior confirma `main` en ese SHA y PR #1528 `closed/merged=true`. La fusión solo incorpora guardrails estáticos, checker de Markdown y corrección del script; no ejecuta Graph ni cambia tenant/SharePoint.
+- Las PRs restantes creadas desde `08f10400eb97ab723bb98e960511ce885b8792bd` deben revalidar base/mergeability tras este avance de `main`; no asumir que sus checks previos cubren el nuevo commit.
