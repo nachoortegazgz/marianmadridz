@@ -363,3 +363,8 @@ El MVP solo puede pasar a GO cuando:
 - [Microsoft Graph v1.0 documentation](https://learn.microsoft.com/graph/overview).
 
 Las fuentes se deben volver a consultar antes de cada implementación fiscal, laboral, de permisos o API. El calendario de factura electrónica B2B y el calendario RRSIF son obligaciones distintas. La documentación no acredita que Marian esté en estimación directa simplificada, IVA general, SII/no SII, régimen anual IVA ni que el software TPV actual sea un SIF conforme.
+
+
+## Addendum de integración — 2026-12-22
+
+La base documental de este plan fue inspeccionada antes de las integraciones #1520, #1521 y #1542. El estado operativo actual, commits, checks y bloqueos se mantiene en `docs/STATE-NOW.md`; este roadmap conserva su corte de inspección y no sustituye al estado vivo. Release sigue NO-GO y no habilita efectos externos.
