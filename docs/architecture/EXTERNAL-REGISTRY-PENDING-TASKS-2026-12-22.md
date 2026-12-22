@@ -250,3 +250,10 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 
 - **PASS estático/offline**: `clockingPolicy.js` es módulo puro, sin dependencias Wix/CMS/Graph/red/filesystem; valida `Europe/Madrid`, DST inexistente/ambiguo, intervalos y pausas, rechaza claves biométricas y representa rectificaciones append-only; exporta JSON/CSV deterministas. `tests/unit/clockingPolicy.test.mjs` cubre estos contratos. Backend quality gates SUCCESS en HEAD `1e5024d354b81ffe9eb37c05585ae1a70e9d3add`; review #6454893917.
 - **Límite**: no persiste fichajes, no autentica trabajadores, no integra Wix ni acredita cumplimiento laboral/aceptación legal. Mantener módulo desconectado hasta aprobación de contrato y autorización de integración.
+
+
+### P0-08 — series fiscales / builder UBL (PR #1531) (2026-12-22)
+
+- **CI offline PASS**: Backend quality gates y `validator-and-gateway-tests` SUCCESS en HEAD `75250f884accf6eec30400864ae7a9f92ae15be1`.
+- **Revisión con límites**: el config acepta series opcionales R1–R5 preservando F1/F2; el builder UBL es puro y solo tiene consumidor de test. Review #6454901072 registra gaps: builder solo admite F1/R1 aunque config admite R1–R5; `taxIdentifier()` fuerza prefijo ES pese a aceptar `countryCode` internacional; no hay validación de XML generado contra UBL 2.1 XSD/EN16931. Mantener el builder aislado como spike, sin call site productivo ni conexión con `aeatSif.js`, `aeatSoap.js`, secuenciadores, emisión o red AEAT.
+- **No aceptación fiscal**: CI no certifica conformidad UBL/EN16931, AEAT ni régimen fiscal. RELEASE y gates AEAT siguen NO-GO.
