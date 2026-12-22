@@ -236,9 +236,9 @@ Por tanto, el diseño está alineado, pero PA-01..PA-05 siguen sin despliegue. P
 - No se ejecutó ni modificó Power Automate; las herramientas conectadas no exponen Power Platform/Power Automate Management.
 - El CI offline de `main` en `c504064fa05ac4438553a2f06f46f790765720e8` ejecutó las suites Graph simuladas, round-trip RAW simulado, reservas simple/dual y mantenimiento CMS Draft. No es ejecución tenant E2E.
 - No se subieron archivos ni se crearon elementos SharePoint. Se mantuvieron las notificaciones externas desactivadas y el transporte Graph RAW en read-only.
-## Addendum de implementación y pruebas tenant — 2026-12-17 18:55 CET
+## Snapshot histórico de implementación y pruebas tenant — 2026-12-17 18:55 CET (superseded for current flow status)
 
-El inventario y pruebas sintéticas posteriores están documentados en [POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md](../audits/2026-12-17-POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md). Este addendum prevalece sobre las líneas anteriores que decían que no se había creado ningún flow.
+Este bloque conserva literalmente la evidencia histórica del 17-12-2026. Sus afirmaciones de flows creados/Started y de synthetic E2E no representan estado actual del tenant y quedan superseded por la reconciliación conectada del 22-12-2026 que sigue. El inventario y pruebas sintéticas históricas están documentados en [POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md](../audits/2026-12-17-POWER-AUTOMATE-PA01-PA05-SYNTHETIC-E2E.md). Este addendum prevalece sobre las líneas anteriores que decían que no se había creado ningún flow.
 
 - PA-01..PA-05 están creados y editables en Default, cada uno con trigger manual Request/Button. Todos figuran Started, pero no tienen recurrencia ni trigger automático de SharePoint.
 - La conexión SharePoint delegada está conectada y ha permitido GET/POST a las listas técnicas. No es el principal app-only Wix Graph.
@@ -250,10 +250,12 @@ El inventario y pruebas sintéticas posteriores están documentados en [POWER-AU
 - Las claves son consultadas antes de insertar, pero sus columnas continúan opcionales y no hay evidencia de índice único. No ejecutar en paralelo hasta certificar unicidad física.
 - Las filas de prueba quedan en las listas como evidencia y no se eliminan automáticamente.
 
-**Estado corregido:** flows base creados y probados con synthetic E2E limitado. La implementación automática completa y la reconciliación Wix↔Graph siguen bloqueadas por los gates anteriores: ACL/índices, endpoint Wix GET-only, app-only grant, secreto, schema y trigger real. RELEASE NO-GO; Wix RAW_CAPTURE disabled y Graph read-only.
+**Estado histórico al 17-12-2026 (no vigente):** flows base creados y probados con synthetic E2E limitado. La implementación automática completa y la reconciliación Wix↔Graph siguen bloqueadas por los gates anteriores: ACL/índices, endpoint Wix GET-only, app-only grant, secreto, schema y trigger real. RELEASE NO-GO; Wix RAW_CAPTURE disabled y Graph read-only.
 
 
 ## Reconciliación conectada — 2026-12-22
+
+**Precedencia:** este apartado es la referencia vigente del repositorio para el estado documental conocido al 22-12-2026. El bloque del 17-12 se conserva solo como evidencia histórica. No hay lectura tenant posterior que permita afirmar que los flows continúan en el estado descrito en aquel snapshot.
 
 Esta sección supersede cualquier estado/identificador anterior que discrepe. La evidencia distingue inventario documental, lectura efectiva y elementos no verificables:
 
