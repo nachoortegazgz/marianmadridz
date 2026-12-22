@@ -1055,7 +1055,7 @@ export function resolveAeatEnvironment(requestedEnvironment) {
 // CMS manual maintenance is enabled only while the site remains in Draft.
 // MUST be set to false before publishing the site to Live.
 export const CMS_DRAFT_MAINTENANCE_ENABLED = true;
-// Explicit allowlist of the 16 first-party collections; Wix App collections are excluded.
+// Explicit allowlist of the 15 first-party collections; Wix App collections are excluded.
 export const CMS_DRAFT_OWN_COLLECTIONS = Object.freeze([
   "AeatFiscalLedger",
   "AeatFiscalOutbox",
