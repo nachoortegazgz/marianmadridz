@@ -267,9 +267,11 @@ test("booking Runtime runner is Preview-only, discovers both service types and e
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
     assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
     assert.match(runner, /assert\.equal\(executionMode, "live-synthetic-write"/);
+    assert.match(runner, /runtimeTarget: "WIX_TEST_SITE"/);
+    assert.match(runner, /dataEnvironment: "WIX_LIVE_CMS_SHARED_WITH_PUBLISHED"/);
     assert.match(runner, /BOOKING_RUNTIME_NOTIFICATION_ROUTING_NOT_ATTESTED/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
-    assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
+    assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_TEST_SITE"/);
     assert.match(runner, /async function discoverBookingRoutes/);
     assert.match(runner, /SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED/);
     assert.match(runner, /DUAL_BOOKING_ROUTE_NOT_DISCOVERED/);
