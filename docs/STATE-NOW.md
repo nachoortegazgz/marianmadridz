@@ -102,7 +102,7 @@ Esta sección supersede cualquier estado/identificador anterior que discrepe. La
 - Permisos Integrantes: write en raíces 01–04 y 06, read en 08. No afirmar hardening aplicado. Define-SharePointRoles.ps1 recibe -ClientId, no -PnPClientId; su Apply no crea el rol append-only Wix.
 - Identidad QA Wix: contacto único por email+tlf, display Nacho Ortega, Contact ID 8ab85259-018b-4efe-a988-97dfa2cf6a87, email nachoortegazgz@gmail.com, teléfono +34666724634; Member APPROVED. Reservas: 0 activas; 23 canceladas históricas, de las cuales 2 conservan paymentStatus=PAID. No se modificó contacto ni reservas.
 - Límite operativo: FlowStudio MCP Starter 100/100 agotado; no se pudieron consultar ni modificar flows. No confundir contratos versionados con despliegue tenant.
-- Gates: PA-01..PA-05 deben permanecer OFF/Stopped al crearse. Sin conectores HTTP/Premium. No se autoriza ni infiere activación, notificaciones, escritura RAW, writer externo ni efecto fiscal. RELEASE: NO-GO.
+- Gates: PA-01..PA-05 del diseño RAW histórico no deben reactivarse. Los cuatro PA-01…PA-04 del nuevo contrato están OFF por diseño y no se declaran configurados. Sin conectores HTTP/Premium asumidos. No se autoriza ni infiere activación, notificaciones, writer externo ni efecto fiscal. RELEASE: NO-GO.
 
 ### Parámetros operativos canónicos
 - Provision-SharePointMonthlyPartitions.ps1: -Mode Audit|Apply -TenantId <GUID> -Periods @('2027/01').
@@ -165,7 +165,7 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 
 ## Dossier de implementación Wix → SharePoint — 2026-12-22 (rama de PR)
 
-- Se añadió `docs/architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md`: comparación A/B/C de arquitecturas, elección Wix-first asíncrona, contratos por dominio, diseño PA-01…PA-06, límites de Excel Online, runbooks, pruebas, lotes y fuentes oficiales.
+- Se añadió `docs/architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md`: comparación A/B/C de arquitecturas, elección Wix-first asíncrona, contratos por dominio, diseño PA-01…PA-06 histórico, límites de Excel Online, runbooks, pruebas, lotes y fuentes oficiales.
 - Se añadió `docs/architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json`: 1.230 filas campo a campo derivadas del inventario versionado (45 colecciones, 16 NATIVE/756 campos, 29 WIX_APP/474 campos). La matriz previa cubre los 756 campos NATIVE solo a nivel envelope/ruta; el mapping legal exacto libro/hoja/columna sigue en 0 y se marca explícitamente como pendiente. No se inventan columnas.
 - Se actualizó `docs/INDEX.md` y se enlazó el dossier desde el plan rector.
 - Diseño anterior supersedido: la propuesta de extracción por Power Automate queda retirada. Arquitectura vigente: Wix persiste primero; backend Wix/Graph extrae y escribe documentos/libros; Power Automate solo observa, alerta y concilia manifests. No se configura ningún flujo ni se modifica CMS.
