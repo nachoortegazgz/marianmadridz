@@ -324,4 +324,4 @@ El registro contiene 1.230 campos de 45 colecciones (756 NATIVE y 474 WIX_APP). 
 
 La alternativa elegida es Wix-first: Wix persiste el hecho; el backend Wix/Graph realiza la extracción asíncrona y escribe documentos/libros en SharePoint. Power Automate queda limitado a observación, alertas y conciliación read-only sobre manifests/evidencias. El disparador backend y el barrido incremental se validan en Wix Runtime; Excel es una vista reconstruible, no una cola ni un ledger.
 
-Los lotes PA-01…PA-06, criterios PASS/FAIL, recuperación, pruebas de concurrencia, límites Excel Online, mapping por campo y normativa oficial se detallan en el playbook. El estado actual sigue siendo diseño documentado; no se ha configurado ni activado Power Automate ni se ha probado extracción E2E.
+Los lotes de implementación Wix/Graph, los flujos auxiliares PA-01…PA-04, criterios PASS/FAIL, recuperación, pruebas de concurrencia, límites Excel Online, mapping por campo y normativa oficial se detallan en el playbook. El estado actual sigue siendo diseño documentado; no se ha configurado ni activado Power Automate ni se ha probado extracción E2E.
