@@ -1,3 +1,20 @@
+## Addendum final — 2026-12-22, verificación de merges
+
+**HEAD main al abrir este addendum:** `2252799a715efb2d401a95cf817e9e3a98a7bbda`.
+
+- #1540 UBL 2.1 R1–R5/XSD offline, #1546 RAW ventas, #1547 RAW cierre Z, #1549 consistencia/pagos y #1553 widgets: **MERGED**.
+- #1548 integró el gate pre-cutover, diseño CMS Test/Live, diseño Graph y triage; #1552 integró Pages/Stores.
+- #1530: máquina diaria de fichaje, netWorkedMinutes con CET/CEST y neutralización CSV están en main. Push CI sobre `081c9785`: 195 suites / 1.627 PASS; CLOCK-10 y CLOCK-12 PASS; 12 tests de clocking policy.
+- Merge real de TPV: #1522/#1546 → #1526/#1553 → #1523/#1547 → #1525/#1549. #1553 era independiente; se integró antes de cierre Z y consistencia, sin solapamiento de archivos.
+- #1529 fue sustituida por #1552. El operador confirma que Wix Test Site usa `ZONA MARIAN.t7n5u.js` y `Politica de cookies.a4j7m.js` con `wixWindowFrontend`; el export Git conserva `ZONA MARIAN.gn7mx.js` y no contiene `.a4j7m.js`. No se renombra ni inventa código hasta sincronizar el export.
+- `widgetBridge.js` ya apunta a `/politica-privacidad-texto`; no se cambió una ruta verificada.
+- Los módulos RAW compartidos siguen teniendo consumidores Bookings, E-commerce y Laboral; no se ha hecho retirada global.
+- Runtime Wix Preview, OAuth app-only Wix→Graph, SharePoint upload/read-back, publicación, automatizaciones y aceptación fiscal no están certificados.
+
+**RELEASE: NO-GO.** CI offline PASS no equivale a Runtime PASS.
+
+---
+
 ## Addendum de estado — 2026-12-22, continuación
 
 **HEAD documental:** `1978bba0d73f78a1d9036e3ae6700a66b8da4c9b`.
