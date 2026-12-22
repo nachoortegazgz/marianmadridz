@@ -8,6 +8,8 @@
 2. [STATE-NOW](STATE-NOW.md): estado vivo; revalidar HEAD, PR, issues y checks en GitHub antes de actuar.
 3. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): algoritmo obligatorio F0–F11, ficha de lote, protocolo de obstáculos y definición de cierre.
 4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, fuentes consultivas, algoritmo, autonomía, evidencia y cierre.
+5. [Contrato Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md): arquitectura externa vigente, writer único, permisos, QA y normativa.
+6. [Catálogo CMS](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md) y [registro de campos](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json): inventario live de esquema, no mapping legal aprobado.
 5. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md): criterios verificables por dominio.
 6. [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): trazabilidad real requisito → contrato → código → tests → Runtime.
 7. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
@@ -41,7 +43,7 @@ Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT
 - Importes en unidades menores enteras; idempotencia, correlación y locks recuperables.
 - Ledgers, auditoría y cierres finalizados append-only.
 - No asumir atomicidad multi-documento Wix Data.
-- M365/SharePoint no sustituye la autoridad transaccional Wix. La arquitectura externa vigente es Wix-first: backend Wix/Graph writer único, entrega asíncrona, manifest/hash/read-back; no segundo ledger RAW/outbox de negocio. Power Automate solo observación, alertas y conciliación. Ver contrato [Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md). El código RAW/outbox heredado debe retirarse antes del writer nuevo.
+- M365/SharePoint no sustituye la autoridad transaccional Wix. La arquitectura externa vigente es Wix-first: backend Wix/Graph writer único, entrega asíncrona, manifest/hash/read-back; no segundo ledger RAW/outbox de negocio. Power Automate solo observación, alertas y conciliación. El código RAW/outbox heredado debe retirarse antes del writer nuevo.
 - Errores estructurados y recuperables; nunca éxito silencioso.
 - No activar efectos externos irreversibles sin gate/autorización.
 
