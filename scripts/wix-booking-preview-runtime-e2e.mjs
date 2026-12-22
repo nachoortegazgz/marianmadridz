@@ -18,7 +18,7 @@ const testIdentity = {
 const runId = String(process.env.GITHUB_RUN_ID || ("local-" + Date.now())).replace(/[^a-zA-Z0-9-]/g, "");
 
 assert.equal(runtimeTarget, "preview", "BOOKING_RUNTIME_TARGET_MUST_BE_PREVIEW");
-assert.equal(executionMode, "sandbox-write", "BOOKING_RUNTIME_MODE_MUST_BE_SANDBOX_WRITE");
+assert.equal(executionMode, "live-synthetic-write", "BOOKING_RUNTIME_MODE_MUST_BE_LIVE_SYNTHETIC_WRITE");
 assert.equal(
     String(process.env.WIX_BOOKING_NOTIFICATIONS_ATTESTED || "").trim(),
     "YES",
@@ -39,7 +39,7 @@ function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
     }
     assert.equal(url.protocol, "https:", label + "_MUST_USE_HTTPS");
     assert.equal(url.hostname, "www.marianmadrid.es", label + "_HOST_NOT_ALLOWLISTED");
-    assert.equal(url.searchParams.get("rc"), "test-site", label + "_MUST_IDENTIFY_PREVIEW_SANDBOX");
+    assert.equal(url.searchParams.get("rc"), "test-site", label + "_MUST_IDENTIFY_TEST_SITE");
     if (!allowRoot) {
         assert.ok(url.pathname !== "/" && url.pathname.length > 1, label + "_SERVICE_ROUTE_REQUIRED");
     }
@@ -65,8 +65,8 @@ const { chromium } = require("playwright");
 
 const report = {
     result: "FAIL",
-    runtimeTarget: "WIX_EDITOR_PREVIEW_SANDBOX",
-    dataEnvironment: "WIX_PREVIEW_SANDBOX",
+    runtimeTarget: "WIX_TEST_SITE",
+    dataEnvironment: "WIX_LIVE_CMS_SHARED_WITH_PUBLISHED",
     executionMode,
     runId,
     discovery: {
@@ -83,7 +83,7 @@ const report = {
     notificationRouting: "MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED",
     participantNotificationsRequested: false,
     smsRemindersRequested: false,
-    cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION",
+    cleanup: "RETAINED_IN_LIVE_WIX_BOOKINGS_FOR_MANUAL_INSPECTION",
     timestamp: new Date().toISOString(),
 };
 
