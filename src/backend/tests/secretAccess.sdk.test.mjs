@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFile } from "node:fs/promises";
 import { getSecretValue } from "backend/secretAccess";
 
 test("getSecretValue returns the exact non-empty secret value from the official SDK response", async () => {
@@ -47,4 +48,13 @@ test("getSecretValue rejects malformed and empty SDK responses", async () => {
 
 test("getSecretValue returns the configured test default for unregistered names", async () => {
   assert.equal(await getSecretValue("UNCONFIGURED_SECRET"), "mock-secret");
+});
+
+
+test("secret access uses the installed JavaScript SDK v2 namespace and elevated auth helper", async () => {
+  const source = await readFile(new URL("../secretAccess.js", import.meta.url), "utf8");
+  assert.match(source, /import \{ secrets \} from "@wix\/secrets"/);
+  assert.match(source, /import \{ auth \} from "@wix\/essentials"/);
+  assert.match(source, /auth\.elevate\(secrets\.getSecretValue\)/);
+  assert.doesNotMatch(source, /wix-secrets-backend\.v2|wix-auth/);
 });
