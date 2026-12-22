@@ -14,6 +14,12 @@ test("TPV battery defaults to the canonical Wix Editor external Preview URL", as
     assert.match(workflow, /case "\$WIX_PREVIEW_URL" in[\s\S]*nachoortegazgz-marianmadrid\.editor\.wix\.com\/html\/editor\/web\/renderer\/external_preview\/document/);
 });
 
+test("TPV battery does not inject retired environment overrides", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    assert.doesNotMatch(workflow, /WIX_TPV_ENVIRONMENT:|WIX_TPV_DATA_ENVIRONMENT:/);
+    assert.match(workflow, /native CMS data plane is LIVE/i);
+});
+
 test("TPV battery evaluates the storage-state secret instead of a literal placeholder", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
 
