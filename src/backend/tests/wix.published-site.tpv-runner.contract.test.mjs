@@ -73,9 +73,9 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("WIX_PREVIEW_MENU_ITEM_AMBIGUOUS"));
     assert.ok(source.includes("report.previewNavigation"));
     assert.ok(source.includes("TPV_PARENT_ORIGIN_NOT_ALLOWED"));
-    assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_TEST_SITE" : "PUBLISHED_SITE"'));
-    assert.ok(source.includes('"WIX_TEST_SITE"'));
-    assert.ok(source.includes('? "WIX_TEST_SITE"'));
+    assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE"'));
+    assert.ok(source.includes('"WIX_EDITOR_PREVIEW"'));
+    assert.ok(source.includes('? "WIX_EDITOR_PREVIEW"'));
     assert.match(source, /report\.environment = runtimeTarget === "preview"/);
     assert.doesNotMatch(source, /process\.env\.WIX_TPV_(?:DATA_)?ENVIRONMENT/);
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
@@ -91,7 +91,10 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("cleanupClosed: report.cleanup?.closed === true"));
     assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*\{\s*\}/);
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
-    assert.ok(source.includes("WIX_TEST_SITE_SANDBOX_CMS"));
+    assert.ok(source.includes("WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_ONLY"));
+    assert.ok(source.includes('wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE"'));
+    assert.ok(source.includes("wixAppCollectionsSandboxed: false"));
+    assert.ok(source.includes("wixAppLiveWritesAcknowledged"));
     assert.doesNotMatch(source, /WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED|WIX_TEST_SITE_SHARED_CMS/);
     assert.ok(source.includes("const ticketZMarker = createRecordMarker();"));
     assert.equal((source.match(/recordMarker: ticketZMarker/g) || []).length, 2,
@@ -132,7 +135,8 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.match(source, /automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed/);
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
     assert.ok(source.includes('!writeMode || runtimeTarget === "preview"'));
-    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_TEST_SITE"));
+    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_EDITOR_PREVIEW"));
+    assert.ok(source.includes("E2E writes require explicit acknowledgement that Wix App collections remain LIVE"));
     assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_NAME || ""'));
     assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
