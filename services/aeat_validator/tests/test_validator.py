@@ -1,7 +1,12 @@
 from pathlib import Path
+from copy import deepcopy
+import json
+import tempfile
+from unittest.mock import patch
 from lxml import etree
 import unittest
 
+from services.aeat_validator import validator as validator_module
 from services.aeat_validator.validator import (
     AEAT_SCHEMA_BUNDLE_SHA256,
     AEAT_SCHEMA_SET_VERSION,
@@ -237,6 +242,97 @@ class AeatXmlValidatorTests(unittest.TestCase):
         resolver = LocalOnlyResolver()
         with self.assertRaisesRegex(OSError, "AEAT_EXTERNAL_SCHEMA_RESOLUTION_BLOCKED"):
             resolver.resolve("https://evil.example/schema.xsd", None, None)
+
+
+    def test_manifest_digest_tampering_is_rejected(self):
+        manifest = verify_pinned_bundle()
+        manifest["schemaBundleSha256"] = "0" * 64
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest_path = Path(temporary) / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with patch.object(validator_module, "MANIFEST_PATH", manifest_path):
+                with self.assertRaisesRegex(RuntimeError, "AEAT_SCHEMA_BUNDLE_INTEGRITY_FAILURE"):
+                    verify_pinned_bundle()
+
+    def test_secure_parser_explicitly_disables_network_and_external_entity_loading(self):
+        original_parser = etree.XMLParser
+        with patch.object(validator_module.etree, "XMLParser", wraps=original_parser) as parser_factory:
+            validator_module._secure_parser()
+        options = parser_factory.call_args.kwargs
+        self.assertIs(options["no_network"], True)
+        self.assertIs(options["load_dtd"], False)
+        self.assertIs(options["resolve_entities"], False)
+        self.assertIs(options["huge_tree"], False)
+
+    def test_positive_and_negative_registro_anulacion_are_validated_offline(self):
+        fixture_path = Path(__file__).with_name("fixtures") / "aeat-reg-factu-prueba.xml"
+        source_root = etree.fromstring(fixture_path.read_bytes())
+        namespace = SCHEMA_SPECS["REGISTRO_ALTA"]["namespace"]
+        alta = source_root.find(f".//{{{namespace}}}RegistroAlta")
+        self.assertIsNotNone(alta)
+
+        anulacion = etree.Element(f"{{{namespace}}}RegistroAnulacion", nsmap={"sf": namespace})
+        etree.SubElement(anulacion, f"{{{namespace}}}IDVersion").text = "1.0"
+        invoice_id = etree.SubElement(anulacion, f"{{{namespace}}}IDFactura")
+        etree.SubElement(invoice_id, f"{{{namespace}}}IDEmisorFacturaAnulada").text = "B00000001"
+        etree.SubElement(invoice_id, f"{{{namespace}}}NumSerieFacturaAnulada").text = "PRUEBA-SERIE-0001"
+        etree.SubElement(invoice_id, f"{{{namespace}}}FechaExpedicionFacturaAnulada").text = "08-12-2026"
+        chain = etree.SubElement(anulacion, f"{{{namespace}}}Encadenamiento")
+        etree.SubElement(chain, f"{{{namespace}}}PrimerRegistro").text = "S"
+        anulacion.append(deepcopy(alta.find(f"{{{namespace}}}SistemaInformatico")))
+        etree.SubElement(anulacion, f"{{{namespace}}}FechaHoraHusoGenRegistro").text = "2026-12-08T12:00:00+01:00"
+        etree.SubElement(anulacion, f"{{{namespace}}}TipoHuella").text = "01"
+        etree.SubElement(anulacion, f"{{{namespace}}}Huella").text = "A1A264FA26BA1B20389A986E3EDD67A45084B05167509982B5470CA71A2A1A8B"
+
+        valid = validate_xml(
+            etree.tostring(anulacion, encoding="unicode"),
+            "REGISTRO_ANULACION",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(valid["status"], "PASS", valid["errors"])
+
+        invalid_anulacion = deepcopy(anulacion)
+        invalid_anulacion.remove(invalid_anulacion.find(f"{{{namespace}}}Huella"))
+        invalid = validate_xml(
+            etree.tostring(invalid_anulacion, encoding="unicode"),
+            "REGISTRO_ANULACION",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(invalid["status"], "FAIL")
+
+    def test_negative_alta_and_rectificative_xml_are_rejected(self):
+        fixture_path = Path(__file__).with_name("fixtures") / "aeat-reg-factu-prueba.xml"
+        source_root = etree.fromstring(fixture_path.read_bytes())
+        namespace = SCHEMA_SPECS["REGISTRO_ALTA"]["namespace"]
+        alta = source_root.find(f".//{{{namespace}}}RegistroAlta")
+        self.assertIsNotNone(alta)
+
+        invalid_alta = deepcopy(alta)
+        invalid_alta.remove(invalid_alta.find(f"{{{namespace}}}TipoFactura"))
+        alta_result = validate_xml(
+            etree.tostring(invalid_alta, encoding="unicode"),
+            "REGISTRO_ALTA",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(alta_result["status"], "FAIL")
+
+        invalid_rectificative = deepcopy(alta)
+        tipo_factura = invalid_rectificative.find(f"{{{namespace}}}TipoFactura")
+        tipo_factura.text = "R1"
+        rect_type = etree.Element(f"{{{namespace}}}TipoRectificativa")
+        rect_type.text = "X"
+        invalid_rectificative.insert(list(invalid_rectificative).index(tipo_factura) + 1, rect_type)
+        rect_result = validate_xml(
+            etree.tostring(invalid_rectificative, encoding="unicode"),
+            "REGISTRO_ALTA",
+            schema_version=self.base["schema_version"],
+            schema_digest_sha256=self.base["schema_digest_sha256"],
+        )
+        self.assertEqual(rect_result["status"], "FAIL")
+
 
 
 if __name__ == "__main__":

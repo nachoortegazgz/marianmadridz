@@ -9,6 +9,9 @@ on:
     paths:
       - .github/workflows/aeat-validator-tests.yml
       - services/aeat_validator/**
+      - src/backend/secretAccess.js
+      - src/backend/fiscal/**
+      - tests/unit/**
       - services/aeat_gateway/**
       - scripts/validate_aeat_xsd_bundle.py
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
@@ -40,6 +43,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.22.1"
+      - name: Run pure fiscal unit tests
+        run: node --no-warnings --loader ./src/backend/tests/loader.mjs --test tests/unit/secretAccess.series.test.mjs tests/unit/ublEn16931Builder.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
