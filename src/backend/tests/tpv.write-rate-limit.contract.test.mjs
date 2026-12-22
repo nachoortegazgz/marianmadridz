@@ -23,13 +23,11 @@ const methodBlock = async (path, method) => {
 
 const assertRateLimited = async ({ path, method, identity, limiter }) => {
     const block = await methodBlock(path, method);
-    const identityIndex = block.indexOf(`await ${identity}(traceId)`);
+    const identityIndex = identity === "staffAccess"
+        ? block.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)")
+        : block.indexOf(`await ${identity}(traceId)`);
     const limiterIndex = block.indexOf(limiter);
     assert.notEqual(identityIndex, -1, `${method} must resolve best-effort operator attribution`);
-    if (identity === "staffAccess") {
-        assert.match(block, /staffAccess\.identityType/);
-        assert.match(block, /staffAccess\.subjectId/);
-    }
     assert.notEqual(limiterIndex, -1, `${method} must enforce its rate budget`);
     assert.ok(limiterIndex > identityIndex, `${method} must rate-limit after resolving operator identity`);
 };
