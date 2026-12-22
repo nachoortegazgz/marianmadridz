@@ -1,3 +1,5 @@
+> **WORKFLOW RETIRADO Y DOCUMENTO HISTÓRICO.** No ejecutar ni configurar este preflight RAW. Las rutas y latches descritos aquí pertenecen al diseño anterior; la nueva arquitectura se rige por el contrato Wix→SharePoint 2026-12-22. No reactivar _QA_SINTETICO ni el cron legacy.
+
 # GitHub Actions — preflight SharePoint QA retirado
 
 > **RETIRADO — 2026-12-17. NO EJECUTAR.** El workflow de preflight heredado dependía del aprovisionador de rutas _QA_SINTETICO. Ese árbol fue eliminado y el workflow está retirado como no-op. No configurar sus secretos, no activar el workflow ni reconstruir carpetas QA.
