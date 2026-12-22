@@ -61,7 +61,7 @@ Los criterios detallados están en [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.m
 4. **Clientes, staff, catálogo e inventario:** respetar Wix Apps para entidades nativas; no duplicar datos maestros ni introducir segunda fuente de verdad.
 5. **Facturación y fiscalidad:** separar flujo comercial de obligaciones SIF/Veri*Factu y remisión AEAT. No declarar cumplimiento sin contraste normativo, implementación y evidencia exigible.
 6. **CMS propio:** entidades, proyecciones y ledgers propios con contratos de lectura/escritura, autorización, concurrencia, retención y auditoría. Los permisos CMS no sustituyen autorización backend.
-7. **M365:** custodia y distribución documental desacoplada de operación Wix; Outbox durable, idempotencia, reintentos, read-back y conciliación.
+7. **M365:** custodia documental desacoplada de Wix. Arquitectura vigente: Wix persiste primero y backend Wix/Graph es writer único de SharePoint; Power Automate observa, alerta y concilia manifests. No crear un segundo ledger/outbox de negocio. El legacy RAW/outbox del código debe retirarse antes de habilitar el writer nuevo. El contrato técnico vigente está en [Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md).
 
 ## 4. Invariantes de ingeniería
 
