@@ -21,7 +21,7 @@
 
 ## CMS y mapping
 - Catálogo: [WIX-CMS-COLLECTION-DOMAIN-CATALOG](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md).
-- Registro campo a campo: [WIX-CMS-FIELD-TO-DESTINATION-REGISTER](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json), schema 1.1.0.
+- Registro campo a campo: [WIX-CMS-FIELD-TO-DESTINATION-REGISTER](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json), schema 1.2.0; plantillas de fixtures tipadas por wixType y referencias QA únicas.
 - Hay 1.230 campos inventariados, 0 columnas legales Excel aprobadas y 0 campos WIX_APP aprobados. No inferir destino por nombre; completar source API/evento/productor/consumidor, privacidad, finalidad, base legal, retención y transformación con evidencia.
 - eCommerce Orders API es autoridad de pedidos; CMS eCommerce/Orders es vista. Stores/Orders es colección de sistema read-only, no segunda venta.
 - No asumir que TransaccionesTPV.lineas, pagos mixtos, jornada laboral o movimientos de stock están íntegros sin validar payloads compuestos y productores.
