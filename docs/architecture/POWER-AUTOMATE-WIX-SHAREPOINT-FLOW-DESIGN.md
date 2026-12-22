@@ -1,3 +1,5 @@
+> **ARCHIVO HISTÓRICO — NO IMPLEMENTAR.** El catálogo PA-01…PA-05 corresponde al diseño RAW anterior. La arquitectura vigente permite PA-01…PA-04 solo para observación, alertas y conciliación; no extraer ni escribir registros originales/libros. Consultar el contrato arquitectónico 2026-12-22.
+
 # Diseño de flujos Power Automate — MarianMadrid
 
 > **Reconciliación vigente 2026-12-21:** las referencias históricas a los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` están retiradas de main; no son gates efectivos actuales. Hay call sites parciales de productores (events, bookingSaga, TPV), pero el writer predeterminado no inyecta el adaptador Outbox requerido por `rawSourceWriterCore.js` y devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. El wrapper fuerza `synthetic-qa`; no habilitar Graph ni inferir captura persistida. Consultar [STATE-NOW](../STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](../REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
