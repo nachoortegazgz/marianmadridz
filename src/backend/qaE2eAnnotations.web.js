@@ -69,7 +69,7 @@ function validateEvidence(value) {
             }
         }
     }
-    return Object.fromEntries(entries);
+    return Object.fromEntries(entries.sort(([left], [right]) => left.localeCompare(right)));
 }
 
 function annotationId(testRunId, scenarioId) {
@@ -82,7 +82,8 @@ function sameIdentity(existing, expected) {
         existing?.scenarioId === expected.scenarioId &&
         existing?.recordNature === RECORD_NATURE &&
         existing?.environment === ENVIRONMENT &&
-        existing?.commitSha === expected.commitSha;
+        existing?.commitSha === expected.commitSha &&
+        JSON.stringify(existing?.evidenceJson || {}) === JSON.stringify(expected.evidenceJson || {});
 }
 
 export const createQaE2eAnnotation = webMethod(
