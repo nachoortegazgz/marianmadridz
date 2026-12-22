@@ -1,29 +1,32 @@
 # STATE-NOW — estado consolidado
 
-## Reconciliación viva — 2026-12-22
-
-- **main HEAD consultado:** `25e4cb4e7c063e3b4ca18030ca5843da5f96ff26`.
-- **PR #1610:** sigue abierta, basada en `4bfc8de067abba4871cf8e2715b6af78f9b1aeb1`, no en el HEAD actual. Sus tres checks observados en el SHA `4097ce15556e482b2beb15fce530facee28b2f15` concluyeron SUCCESS; esto no acredita checks sobre main actualizado ni Wix Runtime.
-- **Actualización aislada:** trasladar el writer QA admin-only, sus pruebas contractuales y contrato documental a una rama nueva basada en el main consultado. No se eliminan las barreras CMS Draft, autorización de manager, CAS/read-back ni aislamiento fiscal: son controles de integridad necesarios, no fricción superflua.
-- **Separación:** anotaciones en `QAE2ESimulaciones` separadas de TPV, reservas, pagos y ledgers. Sin publicación Wix, despliegue, cobros, notificaciones ni escritura SharePoint.
-- **Runtime:** el sitio permanece Draft según el contexto Wix disponible; los backend events de Bookings siguen bloqueados hasta publicación autorizada. El writer de anotaciones CMS se puede validar por separado en Draft si el tenant y los permisos lo permiten.
-- **CI PR #1614:** SUCCESS en el SHA `51d05e190a7d564f71ef3176dad13bc9ab264f7b`: Backend quality gates, Wix platform guards y Markdown local links (checks completados 2026-12-22 22:20Z). Esto acredita solo CI offline/estático; no Wix Runtime.
-- **Pendiente:** verificar Runtime create/read-back/cleanup/read-back en `QAE2ESimulaciones` con tenant autorizado. No declarar E2E PASS.
-
-
-**Última reconciliación:** 2026-12-22 23:20 UTC+1. **Fuente:** GitHub main, PR y workflows del SHA exacto. Este bloque es la única fotografía vigente; el contenido posterior bajo «Evidencia histórica» conserva trazabilidad, no estado live.
+**Última reconciliación:** 2026-12-22 23:26 UTC+1. **Fuente:** GitHub main, PR y workflows consultados directamente.
 
 ## GitHub y CI
 
-- **main HEAD:** `dd8991cc3b773d261da623c5aec02bf79e27cf2d` (PR #1603, sobre main `fade7072c94b56a203f89fb35af965f1c08df93a`).
-- **PR #1600 — consolidación documental:** MERGED (squash) en d8282f6ffc4a4a540ad2c07a3a0c05666d5474ab; head validado bdc208eafc909db9b4073069d5d688f60110c87d. Documentation quality run 51105627701 y Backend offline run 51105627593: SUCCESS.
-- **PR #1601 — Test Site read-only URL:** MERGED (squash) en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3; head validado 3e5b04bb902dfad07bfcfc2237d6827cab3ad1d3. Backend offline run 51106238976 y Wix platform guards run 51106238930: SUCCESS.
-- **PR #1603 — Bookings read-only discovery:** MERGED (squash) en `dd8991cc3b773d261da623c5aec02bf79e27cf2d`; head validado `5fa1d05e55c6e3c02ac561c68c687326c433faa5`. Backend offline PR run `51107696781`: SUCCESS.
-- **CI post-merge de main HEAD `dd8991cc…`:** Backend offline run `51108115373`: SUCCESS. Documentation quality no forma parte del gate de código; no hay afirmación de Runtime Wix.
-- **PR abiertas en el corte:** #1604 (reconciliación Runtime) y #1605 (fricción E2E/LIVE CMS), ambas sin merge. PR #1598 quedó cerrada sin merge y fue supersedida por la consolidación documental #1600.
-- El HEAD anterior `fade7072…` ya no es main; no reutilizarlo como estado vigente.
+- **main HEAD:** `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`.
+- **PR #1614:** MERGED (squash) en `78c5515dba21beba96f9957b7a7edb1012da2601`. Rama final `c39d2d312db02e668d3c44cfacdb60be02523945`; Backend offline quality gates, Wix platform guards y Documentation quality: SUCCESS en ese SHA.
+- **PR #1615:** MERGED (squash) en `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. Rama final `45ba9103fc450482cd82e187484b914402c19f8f`; Backend offline quality gates y Wix platform guards: SUCCESS en ese SHA.
+- **PR #1610:** CLOSED sin merge; supersedida por #1614, que traslada los mismos siete archivos de anotación QA sobre la base vigente.
+- **PR abiertas:** 0 en la consulta GitHub del 2026-12-22 23:25 UTC+1.
+- **CI post-merge:** no se encontraron runs/status checks asociados al SHA final `f64d7af4...` en las consultas de esta reconciliación. No declarar CI post-merge PASS.
+- **Cambios de #1614:** writer admin-only de anotaciones en `QAE2ESimulaciones`, contrato, pruebas y allowlist exclusiva de mantenimiento CMS Draft. No se añadió a la política operativa de escrituras.
+- **Cambios de #1615:** permite el segundo recuento cuando `closePending` se activó por una auditoría de primer recuento obsoleta, manteniendo la exigencia de auditoría previa y recuento completo.
+- No se ejecutó Wix Runtime, publicación ni despliegue. Los PASS anteriores son CI offline/estático de los SHA de PR, no E2E.
 
-## F1-T5 — estado real
+## Estado de ejecución y límites
+
+- La colección `QAE2ESimulaciones` está provisionada según el contrato y el read-back documentado; el writer integrado aún requiere validación Runtime create → read-back → cleanup → read-back. No declarar anotación Runtime verificada.
+- La reserva demo previa de Wix Bookings permanece como efecto externo independiente; la proyección `CitasF2` no quedó acreditada en la evidencia histórica disponible. No repetir reservas ni forzar cancelación como parte de limpieza de código.
+- **AEAT:** mantener `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`; solo `TEST_EXTERNAL`. No remisiones ni comunicaciones externas.
+- **TPV:** el cambio de cierre Z es código integrado con regresión contractual y CI PR PASS; no acredita arqueo/cierre Z en tenant ni E2E Runtime.
+- **SharePoint:** no se habilitó sync, writer, cron ni Power Automate. La integración externa continúa sujeta a gates vigentes.
+- **RELEASE: NO-GO.** No se modificaron secretos, ACL, permisos, automatizaciones productivas, datos transaccionales ni configuración fiscal.
+- **Siguiente paso:** comprobar CI post-merge del SHA exacto cuando se dispare; después validar de forma separada y autorizada el writer de anotaciones en Draft. La validación de Bookings backend events sigue requiriendo publicación Wix autorizada.
+
+## Evidencia histórica (no usar como estado actual)
+
+### F1-T5 — estado documentado en cortes anteriores
 
 **Código de motor y preflight integrados; aceptación Runtime/E2E pendiente.**
 
