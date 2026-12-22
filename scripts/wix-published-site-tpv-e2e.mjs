@@ -62,6 +62,9 @@ const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === 
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
+const writeAuthorizationGate = writeMode && writeAuthorization && qaSiteConfirmed && liveCmsSyntheticWritesConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
+    automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
+    (executionMode !== "e2e" || testCustomerConfirmed);
 let recordMarkerSequence = 0;
 function createRecordMarker() {
     recordMarkerSequence += 1;
@@ -165,10 +168,8 @@ const report = {
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && liveCmsSyntheticWritesConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
-        automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
-        (executionMode !== "e2e" || testCustomerConfirmed),
+    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", writesEnabled: writeAuthorizationGate },
+    writeAuthorizationGate,
     openingCashMinor,
     testRunId,
     commitSha,
@@ -760,9 +761,7 @@ async function run() {
         ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW" : "WIX_TEST_SITE_READ_ONLY")
         : "WIX_PUBLISHED_SITE";
     report.dataEnvironment = runtimeTarget === "preview"
-        ? (editorPreviewTarget
-            ? (liveCmsSyntheticWritesConfirmed ? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED" : "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED")
-            : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
+        ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED" : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
     report.siteHost = startUrl.hostname;
 
