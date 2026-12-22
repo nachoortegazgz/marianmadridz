@@ -143,7 +143,7 @@ El fichero debe seguir el diseño XLSX y nombres de hoja de AEAT. No crear un XL
 | EXPEDIDAS | Número/serie, fecha expedición, fecha operación, destinatario y NIF cuando proceda, base por tipo, tipo IVA, cuota, tipo de factura/rectificativa, régimen y referencias | `MovimientosCaja.numSerieFactura`, `fechaExpedicionFactura`, `fechaOperacion`, `NIFDestinatario`, `recipientLegalName`, `taxBase`/`baseImponibleOImporteNoSujeto`, `tipoImpositivo`, `taxAmount`, `tipoFactura`, `tipoRectificativa`, `claveRegimen`, `previousInvoiceNumber`; contraste con `LibroAsientosContablesDetalle` y documento Wix Invoices | Campos candidatos existen; colección de movimientos está a 0 y documento original no comprobado. No exportar hasta read-back y conciliación. |
 | RECIBIDAS | Número/serie proveedor, fecha expedición/operación, razón social/NIF emisor, base, tipo, cuota soportada/deducible, fecha recepción/registro y, si aplica, pagos RECC | No hay colección Wix NATIVE de factura recibida. `LibroAsientosContablesDetalle` tiene campos de tercero e impuestos, pero no prueba el documento proveedor ni la fuente original | **Bloqueado por falta de fuente original Wix/documental identificada.** No inventar datos del proveedor ni derivarlos de un pago. |
 | BIENES-INVERSIÓN | Identificación individual del bien, factura/documento aduanero, inicio de uso, prorrata definitiva y regularizaciones, baja y factura de entrega | `StoreCatalog/Products`, `Stores/Products`, `StoreCatalog/Inventory`, `Stores/InventoryItems`, `Stores/Variants`, `HistoricoCierresZ` (campos de inventario) | Hay datos de producto/stock, pero no un registro de inmovilizado, factura de adquisición, inicio de uso ni prorrata. Requiere origen documental/contable específico. |
-| INGRESOS | Fecha, descripción, contraparte/documento, importe, retención y clasificación fiscal | `MovimientosCaja`, `TransaccionesTPV`, `Stores/Orders`/`eCommerce/Orders`, `LibroAsientosContablesDetalle` | No equiparar pedido o TPV con ingreso devengado. Ledgers NATIVE están a 0. |
+| INGRESOS | Fecha, descripción, contraparte/documento, importe, retención y clasificación fiscal | `MovimientosCaja`, `TransaccionesTPV`, Orders API Wix eCommerce (CMS `eCommerce/Orders` como vista); `Stores/Orders` es colección de sistema read-only, no SSOT | No equiparar pedido o TPV con ingreso devengado. Evitar doble conteo de canales. Ledgers NATIVE estaban a 0 en el corte inspeccionado. |
 | GASTOS | Fecha, proveedor, documento, concepto, base/gasto deducible, IVA soportado y retenciones | Factura/documento de proveedor y su anotación; no existe fuente NATIVE de factura recibida | **Bloqueado** hasta identificar recepción de factura y su registro original. |
 
 Los libros expedidos/recibidos deben separar rectificativas y respetar los casos de resumen permitidos. El contenido mínimo general de facturas expedidas incluye número/serie, fechas, destinatario/NIF, base, tipo y cuota; el de recibidas incluye número/serie o número de recepción según el régimen aplicable, fechas, proveedor/NIF, base, tipo, cuota y cuota deducible. El régimen de criterio de caja puede exigir además fecha/importe/medio de pago.
@@ -164,7 +164,7 @@ El Código de Comercio, art. 25, exige contabilidad ordenada, seguimiento cronol
 
 ### 5.3 Facturas y documentos originales
 
-- `01_Facturacion_Emitida`: original F1, F2/ticket simplificado cuando proceda, rectificativas, PDF/XML emitido, serie, fecha, hash y relación con movimiento/registro. La fuente debe ser la aplicación Wix Invoices/flujo fiscal oficial, no la reconstrucción desde un pedido.
+- `01_Facturacion_Emitida`: original F1, F2/ticket simplificado cuando proceda, rectificativas, PDF/XML/UBL emitido, serie, fecha, hash y relación con movimiento/registro. Para factura electrónica B2B conservar UBL/EN16931 exacto y estados/acuse; PDF solo representación adicional. La fuente debe ser la aplicación Wix Invoices/flujo fiscal oficial o plataforma de facturación aprobada, no la reconstrucción desde un pedido.
 - `02_Facturacion_Recibida_Proveedores`: PDF/XML original del proveedor, albarán/DUA si procede, fecha de recepción, hash, proveedor/NIF y referencia a la anotación del libro. No hay colección Wix recibida acreditada; el origen de estos documentos debe definirse expresamente.
 - `03_Cierres_Z_Diarios`: un documento por caja/fecha con cierre final emitido por la única lógica Wix de Z, segundo recuento, totales por medio, secuencias, hashes, usuario y referencias a movimientos. No calcular Z en Power Automate ni desde `CajaActual`.
 
@@ -237,11 +237,15 @@ Reglas:
 - AEAT, libros registro IVA: https://sede.agenciatributaria.gob.es/Sede/iva/libros-registro.html
 - AEAT, contenido de facturas recibidas: https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/manual-iva-2026/capitulo-10-obligac-formales-suj-registro/obligaciones-materia-libros-registro-iva/libros-registro-iva/libro-registro-facturas-recibidas/contenido-lrfr.html
 - BOE, RD 1619/2012, Reglamento de facturación, texto consolidado actualizado 31-03-2026: https://www.boe.es/eli/es/rd/2012/11/30/1619/con/20260331
+- BOE, RD 238/2026, sistema de factura electrónica B2B: https://www.boe.es/eli/es/rd/2026/03/25/238/con
+- BOE, Orden HAC/1028/2026, solución pública de factura electrónica, publicada 05-10-2026 y en vigor desde 06-10-2026: https://www.boe.es/eli/es/o/2026/10/02/hac1028/con
 - BOE, Código de Comercio, art. 25 (libro Diario e Inventarios y Cuentas Anuales): https://boe.es/buscar/act.php?id=BOE-A-1885-6627
 - BOE, RD 1514/2007, Plan General de Contabilidad, texto consolidado: https://boe.es/buscar/act.php?id=BOE-A-2007-19884
 - BOE, Estatuto de los Trabajadores, art. 34.9 (registro diario y conservación cuatro años): https://www.boe.es/buscar/act.php?id=BOE-A-2015-11430
 
 La aplicabilidad de cada libro depende de la forma jurídica, régimen fiscal, obligaciones de IVA/SII, IRPF/IS, actividad y criterio de la gestoría. Este documento define trazabilidad técnica; no sustituye la calificación tributaria/contable del obligado.
+
+La factura electrónica B2B se regula separadamente por RD 238/2026 y Orden HAC/1028/2026: 12 meses desde 06-10-2026 para volumen anterior >8 M EUR (06-10-2027) y 24 meses para el resto (06-10-2028), con ámbito y exclusiones; no convierte tickets B2C en factura B2B. UBL/EN16931, copia fiel a solución pública cuando corresponda y comunicación de estados/pagos.
 
 ## 10. Alcance de esta actualización
 
