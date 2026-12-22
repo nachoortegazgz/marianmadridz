@@ -140,6 +140,8 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.match(workflow, /confirm_wix_app_live_writes/);
     assert.match(workflow, /WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED/);
     assert.match(workflow, /Wix App collections.*remain LIVE/);
+    assert.match(workflow, /report\.wixAppCollectionsSandboxed/);
+    assert.match(workflow, /report\.wixAppLiveWritesAcknowledged/);
     assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_NAME || ""'));
     assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
