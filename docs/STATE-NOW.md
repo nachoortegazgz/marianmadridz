@@ -187,3 +187,15 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - Los workflows del SHA anterior `c1287e2b46a14196c734f97d549a654d5b8af2b1` terminaron SUCCESS (Documentation quality y Backend offline quality). No se extrapola ese resultado a los commits posteriores. En la primera consulta al SHA `72dd04e7beb7e4cb6cd1af3816a5849d1ea0671e` aún no aparecían runs asociados; consultar checks del SHA final.
 - No se configuró Power Automate, no se modificó Wix CMS, datos, Graph, SharePoint, ACL, jobs, secretos ni publicación. Runtime, tenant write/read-back y E2E no ejecutados. RELEASE NO-GO.
 - Los documentos antiguos de RAW/outbox y Power Automate quedan preservados como evidencia histórica; no se borran contratos ni evidencias sin un análisis separado de consumidores y dependencias.
+
+## Addendum de auditoría documental y correcciones — 2026-12-22
+
+- Auditoría comparativa de PR #1512 contra main: la cabecera STATE-NOW de main consultada identifica HEAD e61125eb6f082b9b10b098c30db9e475e16f084f. El snapshot inicial de PR no debe tomarse como estado vigente; revalidar base y diff antes de merge.
+- Corregido README: literal \\n entre enlaces sustituido por salto Markdown real.
+- Corregido WIX-CMS-SHAREPOINT-COMPLIANCE-MAP: dos párrafos que asignaban a Power Automate extracción/escritura se cambiaron a backend Wix/Graph; PA queda solo como observador/alertas/conciliación.
+- Añadido WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md: catálogo derivado de las 45 colecciones con tipo, revisión, número de campos, rol, política y destino candidato. El JSON field register sigue siendo fuente exacta de campos/tipos.
+- Añadido al contrato el procedimiento detallado F0–F11, separado de las fases funcionales L0–L11/P0–P11.
+- Corrección técnica Microsoft Graph: Excel Workbook REST API createSession documenta Application: Not supported. El writer Wix app-only no debe depender de workbook sessions/CRUD; debe generar XLSX binario en backend con paquete npm compatible/auditado o producir CSV intermedio y cargar el archivo mediante driveItem content/upload session. Compatibilidad runtime, paquete y round-trip siguen NOT RUN.
+- Corrección normativa RDL 43/2026: régimen IVA anual desde 01-01-2027 es voluntario, requiere opción, umbral de volumen de operaciones ≤85.000 EUR y tiene exclusiones expresas (incluido régimen simplificado y criterio de caja, entre otras); si se opta, periodo anual y tres pagos a cuenta. También modifica pagos fraccionados IRPF. No asumir elegibilidad; gestoría debe confirmar.
+- No se ejecutó Wix Runtime, Graph write, SharePoint read-back ni E2E. CI del SHA final pendiente; no declarar PASS.
+- No se alteró main, código funcional, CMS, datos, biblioteca, ACL, secretos, flujos ni publicación. RELEASE NO-GO.
