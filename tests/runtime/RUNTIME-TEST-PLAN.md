@@ -6,16 +6,23 @@
 
 ## 1. Entornos
 
+**Estado de datos actualizado por el propietario el 2026-12-22:** CMS Sandbox eliminado; el CMS propio está en LIVE. El propietario declara que el sitio no tiene actividad comercial real y autoriza anotaciones sintéticas. Wix Apps (Bookings, Orders, Payments) también escriben/leen en LIVE. No inferir aislamiento a partir de Editor Preview o de `?rc=test-site`.
+
 | Capa | Uso | Límite |
 |---|---|---|
 | CI offline | Unitarias, contratos, SDK, lint y análisis estático | No acredita Wix Runtime |
 | Smoke público LIVE | Navegación HTTPS anónima read-only | No usa login ni storage state |
-| Wix Editor Preview TPV | Runner autenticado read-only; CMS Sandbox solo si el interruptor está activado y verificado | Requiere storage state privado y comprobación visual del data plane |
+| Wix Editor Preview TPV | Runner autenticado read-only; CMS propio LIVE según instrucción del propietario | Requiere storage state privado; no realiza escrituras |
 | Local Editor | Pruebas interactivas de código con Wix Git Integration | Requiere Wix CLI y sesión IDE/browser |
 | Escrituras QA E2E | Workflows manuales separados; no forman parte de la batería read-only | Solo Editor Preview, autorización expresa y guardas externas verificadas; Wix Apps puede escribir en LIVE |
 | LIVE comercial | Operación publicada | No usar para escrituras E2E |
 
-Editor Preview usa CMS Sandbox solo cuando el interruptor está habilitado; la API no acredita su estado actual, por lo que debe comprobarse visualmente antes de cualquier escritura. Las colecciones Wix Apps permanecen LIVE en Preview. Test Site `?rc=test-site` comparte CMS con Published. URL histórica de prueba: `https://www.marianmadrid.es/tpv?rc=test-site`.
+**Actualización del propietario (2026-12-22):** CMS Sandbox se ha eliminado; las colecciones propias se usan en LIVE. El propietario confirma que el sitio no tiene actividad comercial real y autoriza anotaciones sintéticas identificadas. Esta declaración no demuestra por sí sola el bloqueo de notificaciones ni convierte Wix Apps en un entorno aislado. Test Site `?rc=test-site` comparte CMS con Published; Bookings, Orders y Payments de Wix Apps permanecen LIVE. No clasificar ninguna de estas rutas como Sandbox.
+
+
+### Anotaciones QA en CMS LIVE
+
+La lectura conectada actual devolvió 44 colecciones; no existe `QAE2ESimulaciones` ni otra colección dedicada a evidencias QA genéricas. No reutilizar `CitasF2` (proyección creada por la saga), `ControlOperativo` (locks, webhooks y auditoría TPV), `RegistroIntegracion` (eventos técnicos append-only con hook Draft-only), ni ledgers de caja/fiscalidad/jornada como almacén genérico de evidencias. La creación de una colección dedicada `QAE2ESimulaciones` requiere aprobación de esquema separada; no se ha creado ni escrito en ella.
 
 ## 2. Wix Git Integration y Local Editor
 
@@ -67,15 +74,15 @@ Archivo: .github/workflows/wix-preview-sandbox-tpv.yml.
 - Solo workflow_dispatch; el modo predeterminado es read-only.
 - Utiliza la URL de Wix Editor external_preview, no ?rc=test-site. No confundir Editor Preview con Test Site.
 - El preflight autenticado requiere WIX_TPV_STORAGE_STATE_JSON; QA-001 añade sesión Member no-Staff separada para probar rechazo de autorización.
-- El modo e2e conserva confirmaciones explícitas, test customer, caja reservada y guardas externas. No se debe simplificar ni activar mientras las colecciones Wix App estén en LIVE y no se demuestre contención de efectos externos.
+- El modo e2e crea reservas sintéticas en Wix Bookings LIVE, no en un Sandbox. Conserva confirmaciones por ejecución, identidad QA, notificaciones contenidas y guardas externas. No se ejecuta por la autorización de anotaciones CMS: crear reservas es una operación de negocio separada.
 
 ### Reservas con escrituras sintéticas — workflow bloqueado por autorización
 
 Archivo: .github/workflows/wix-booking-preview-runtime.yml.
 
-- Solo workflow_dispatch; requiere ambas aprobaciones explícitas confirm_sandbox_writes y confirm_notifications_guarded.
+- Solo workflow_dispatch; requiere ambas aprobaciones explícitas confirm_live_synthetic_writes y confirm_notifications_guarded.
 - No forma parte de la batería read-only. El workflow no inspecciona ni cambia el enrutamiento de notificaciones.
-- No lanzar mientras Bookings/Wix App collections puedan afectar LIVE o no esté probada la contención de notificaciones nativas.
+- El workflow crea reservas reales a nivel de Wix Bookings LIVE, aunque los datos de prueba sean sintéticos. No lanzar hasta autorización específica para esa ejecución y evidencia de contención de notificaciones nativas.
 
 ### Smoke público LIVE
 
@@ -93,7 +100,7 @@ Secuencia eficiente sin perder cobertura:
 
 ## 4. Runbooks y auditorías
 
-- [Preview Sandbox TPV autenticado](../../docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
+- [TPV autenticado en Wix Editor Preview](../../docs/PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md) (ruta histórica del runbook).
 - [Smoke público read-only](../../docs/PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 - [Preflight Wix Runtime QA](../../docs/audits/2026-12-11-wix-runtime-qa-preflight.md).
 - [Read-back fixtures QA Bookings](../../docs/audits/2026-12-11-wix-runtime-qa-fixture-readback.md).
@@ -135,8 +142,8 @@ Suite: `src/backend/tests/frontend.editor-preflight.contract.test.mjs`, registra
 
 | Caso | Preparación / ejecución permitida | Evidencia y límite |
 |---|---|---|
-| E3-PV-01 — compra de bono `PRICING_PLAN` | Verificar en Preview el catálogo/CTA y la ruta de compra sin confirmar un pedido ni completar checkout. Para ejecutar la compra funcional se requiere autorización QA independiente, sandbox de pagos confirmado, plan de prueba y automatizaciones/notificaciones externas auditadas. | Guardar captura y traceId. No usar tarjetas reales ni activar compra en este preflight. |
-| E3-PV-02 — reserva dual F1 + F2 | Verificar selección de dos fases, exposición de slots y DTO esperado sin enviar `MM_BOOK`. La reserva real requiere autorización QA independiente, identidad QA y confirmación de aislamiento CMS Sandbox. | Contratos offline no demuestran creación F1/F2 en Runtime. No generar reservas durante E3.0 estático. |
+| E3-PV-01 — compra de bono `PRICING_PLAN` | Verificar en Preview el catálogo/CTA y la ruta de compra sin confirmar un pedido ni completar checkout. Para ejecutar la compra funcional se requiere autorización QA independiente, proveedor/modo de pago de prueba confirmado y automatizaciones/notificaciones externas auditadas. | Guardar captura y traceId. No usar tarjetas reales ni activar compra en este preflight. |
+| E3-PV-02 — reserva dual F1 + F2 | Verificar selección de dos fases, exposición de slots y DTO esperado sin enviar `MM_BOOK`. La creación de F1/F2 requiere autorización QA independiente, identidad QA y contención de efectos externos; escribe en Wix Bookings LIVE. | Contratos offline no demuestran creación F1/F2 en Runtime. No generar reservas durante E3.0 estático. |
 | E3-PV-03 — query `?rc=test-site` | Abrir la URL Preview aprobada `https://www.marianmadrid.es/tpv?rc=test-site` y navegar por rutas de servicio/calendario en modo read-only. Comprobar `rc`, `serviceId`, `slug` y `addOnIds` en la URL/estado resultante. | No alterar catálogo ni CMS. Si Wix Editor Preview no conserva el parámetro, registrar URL y traceId; no corregirlo con una navegación que elimine query. |
 | E3-PV-04 — devoluciones TPV | Solo inspección de disponibilidad de UI/guards y estado actual en modo read-only. No enviar `REFUND`, no invocar proveedor y no crear compensación. | QA-040 Runtime sigue pendiente; la devolución externa requiere una transacción QA identificada y autorización explícita separada. |
 | E3-PV-05 — preflight incremental F1-T5 | Ejecutar `runSharePointSyncDryRun` con identidad Admin/Marian Manager y dominios acotados. Verificar resumen, SHA-256 y rutas Graph GET; confirmar cero escrituras CMS (incluido `ControlOperativo`), cero uploads, cero cursores y cero alertas. | El follow-up `3e54bcb7` y su test demuestran el contrato offline de cero escrituras CMS en dry-run. No activa el worker normal (`SHAREPOINT_SYNC_CONFIG.ENABLED=false`). Runtime Wix/Graph autenticado sigue NOT RUN; CI no lo sustituye. |
