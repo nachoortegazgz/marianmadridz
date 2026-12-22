@@ -45,6 +45,13 @@ Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT
 - Errores estructurados y recuperables; nunca éxito silencioso.
 - No activar efectos externos irreversibles sin gate/autorización.
 
+## Arquitectura externa vigente
+
+- Wix Apps/CMS son SSOT por dominio; backend Wix + Microsoft Graph v1.0 es el único writer externo previsto.
+- SharePoint MarianMadrid_RegistroFiscal custodia documentos/derivados; Excel no es ledger ni fuente de verdad.
+- Power Automate se limita a observar metadatos/manifests exportados, alertar internamente y conciliar; no lee Wix ni escribe archivos/libros.
+- No ejecutar diseños PA-01..PA-05 RAW archivados. Ver [arquitectura técnica](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y [backlog atómico](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md).
+
 ## Reglas de evidencia
 
 Separar [Verificado en código], [Ejecutado offline], [Ejecutado en CI], [Verificado en tenant], [Ejecutado en Wix Runtime], [E2E con read-back], [Desplegado], [No comprobado] y [Bloqueado]. Un nivel no acredita el siguiente. El estado de tareas y métricas se mantiene solo en STATE-NOW.
