@@ -1,4 +1,4 @@
-name: Wix Booking Preview Runtime — Sandbox E2E
+name: Wix Booking — LIVE synthetic-write E2E (manual, gated)
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
@@ -17,8 +17,8 @@ on:
         description: "Optional exact dual-booking service URL; leave blank for discovery"
         required: false
         type: string
-      confirm_sandbox_writes:
-        description: "Explicitly authorize creating synthetic bookings in Wix Preview Sandbox"
+      confirm_live_synthetic_writes:
+        description: "Explicitly authorize creating synthetic bookings in LIVE Wix Bookings. Records are retained for manual inspection."
         required: true
         type: boolean
         default: false
@@ -42,8 +42,8 @@ concurrency:
 jobs:
   skipped-without-explicit-approval:
     timeout-minutes: 2
-    if: inputs.confirm_sandbox_writes != true || inputs.confirm_notifications_guarded != true
-    name: Booking Runtime — not authorized
+    if: inputs.confirm_live_synthetic_writes != true || inputs.confirm_notifications_guarded != true
+    name: Booking Runtime — LIVE writes not authorized
     runs-on: ubuntu-latest
     steps:
       - name: Record safe skip
@@ -53,14 +53,14 @@ jobs:
           echo "- No Wix site or booking data was accessed." >> "$GITHUB_STEP_SUMMARY"
           echo "- No booking, notification, or payment action was performed." >> "$GITHUB_STEP_SUMMARY"
 
-  booking-preview-sandbox:
-    if: inputs.confirm_sandbox_writes == true && inputs.confirm_notifications_guarded == true
-    name: Wix Editor Preview Sandbox — simple and dual booking
+  booking-preview-live-synthetic:
+    if: inputs.confirm_live_synthetic_writes == true && inputs.confirm_notifications_guarded == true
+    name: Wix Test Site — LIVE synthetic simple and dual booking
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       WIX_BOOKING_TARGET: preview
-      WIX_BOOKING_E2E_MODE: sandbox-write
+      WIX_BOOKING_E2E_MODE: live-synthetic-write
       WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
@@ -128,11 +128,11 @@ jobs:
       - name: Validate runtime runner syntax
         run: node --check scripts/wix-booking-preview-runtime-e2e.mjs
 
-      - name: Run simple and dual bookings in Wix Preview Sandbox
+      - name: Run simple and dual synthetic bookings in LIVE Wix Bookings
         run: |
           set -euo pipefail
           test "$WIX_BOOKING_TARGET" = "preview"
-          test "$WIX_BOOKING_E2E_MODE" = "sandbox-write"
+          test "$WIX_BOOKING_E2E_MODE" = "live-synthetic-write"
           test "$WIX_BOOKING_NOTIFICATIONS_ATTESTED" = "YES"
           test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT
@@ -158,7 +158,7 @@ jobs:
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
           const report = JSON.parse(await readFile("wix-booking-preview-runtime-report.json", "utf8"));
-          console.log("## Wix Booking Preview Runtime — Sandbox E2E");
+          console.log("## Wix Booking — LIVE synthetic-write E2E");
           console.log("- Result: " + report.result);
           console.log("- Target: " + report.runtimeTarget);
           console.log("- Discovery: " + report.discovery.result);
@@ -167,9 +167,9 @@ jobs:
           console.log("- Test identity verified: " + report.testIdentityVerified);
           console.log("- Notification routing: " + report.notificationRouting);
           console.log("- External payments observed: " + report.externalPaymentsObserved);
-          console.log("- QA bookings retained in Preview Sandbox for manual inspection.");
+          console.log("- QA bookings are retained in LIVE Wix Bookings for manual inspection; no automatic deletion is performed.");
           NODE
           else
-            echo "## Wix Booking Preview Runtime — Sandbox E2E" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Wix Booking — LIVE synthetic-write E2E" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
           fi
