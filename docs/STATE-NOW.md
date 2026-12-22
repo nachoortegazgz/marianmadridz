@@ -140,3 +140,14 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - Siete automatizaciones preinstaladas permanecen ACTIVE según la lectura Wix del 2026-12-22; no se modificaron. La contención total de notificaciones/efectos sigue sin demostrarse.
 - Runtime Preview con lectura/escritura controlada y read-back comparativo Sandbox/LIVE: NOT RUN. E2E con escrituras de Wix Apps: BLOCKED hasta demostrar contención de efectos externos y obtener las confirmaciones de riesgo requeridas.
 - RELEASE permanece **NO-GO**. No ejecutar sync Sandbox → Live, publicar, activar automatizaciones, cobros reales, notificaciones ni escritores fiscales.
+
+
+## Reconciliación Wix CMS → SharePoint — 2026-12-22
+
+- Se añadió `docs/architecture/WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22.md` en la rama `docs/wix-cms-sharepoint-compliance-map-2026-12-22`.
+- Lectura Wix paginada: 45 colecciones (16 NATIVE, 29 WIX_APP); inventario versionado: 1.230 campos (756 NATIVE y 474 WIX_APP). Las revisiones live comparadas coinciden con el snapshot 2026-12-17.
+- Consulta de registros por colección: recuentos y muestra limitada hasta tres elementos; los ledgers NATIVE de TPV/caja/Z/contabilidad/fichajes están a cero en el corte, sin que esto pruebe ausencia histórica.
+- La matriz existente cubre los 756 campos NATIVE hacia envelopes/rutas, pero no define columnas Excel/hojas AEAT/PGC ni los 474 campos WIX_APP. El nuevo documento registra la brecha y el diseño de destino.
+- SharePoint: se verificaron las ocho raíces y subcarpetas principales; los libros AEAT y paquetes gestoría inspeccionados están vacíos; no se observó un XLSX en las rutas examinadas.
+- No se modificaron CMS, código Velo, registros, SharePoint, permisos, flujos, jobs ni publicación. Power Automate y el read-back E2E siguen sin verificar.
+- Normativa revisada: formatos AEAT 2025-2026 v18.02.2026, RD 1619/2012, Código de Comercio art. 25, PGC RD 1514/2007 y ET art. 34.9.
