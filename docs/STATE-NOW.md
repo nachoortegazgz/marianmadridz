@@ -1,3 +1,27 @@
+## Corrección de evidencia conectada — 2026-12-22 12:11 UTC
+
+Esta nota complementa el addendum de las 12:10 sin borrar su evidencia ni mezclar dos sitios SharePoint distintos.
+
+### Wix Runtime → Microsoft Graph
+- La ejecución posterior de `runSharePointAppOnlyPreflight` comunicada por el operador tiene `checkedAt=2026-12-22T12:06:26.786Z` en la salida inicial y una segunda ejecución completa a las `12:11:09.988Z`. La segunda devolvió `status=OK`, `roles=[Sites.Selected]`, `aud=https://graph.microsoft.com`, `appid=7f2fe5bf-b5b2-483a-bafd-d3479e11ffef`, Graph root HTTP 200, enumeración de drive HTTP 200 y `writesPerformed=0`.
+- Esta ejecución posterior acredita que el código de diagnóstico integrado en #1579 devolvió los campos de claims aplanados. PASS limitado a autenticación App-Only y lectura de raíz/descubrimiento de drive; no acredita escritura, read-back/hash ni E2E.
+- Evidencia detallada, trace ID e inventario vinculado: [auditoría Graph preflight e inventario residual](audits/2026-12-22-GRAPH-PREFLIGHT-SHAREPOINT-QA-INVENTORY.md), PR #1581. En el SHA `17e68ce353b73e61b22845cd0d6c37e4ec31c337`, Documentation quality y Backend offline quality gates finalizaron SUCCESS.
+
+### Dos sitios SharePoint — no fusionar observaciones
+- La inspección del addendum de las 12:10 corresponde a `/sites/MarianMadridCumplimiento` y a su biblioteca `MarianMadrid_RegistroFiscal`; sus ocho raíces canónicas y la biblioteca separada `Documentos` permanecen como observadas en ese contexto.
+- El inventario posterior de la auditoría #1581 corresponde a `/sites/MarianMadrid`, site ID `a69260a4-d593-433a-9be6-ffe2c94f9647`, y a una biblioteca con el mismo nombre `MarianMadrid_RegistroFiscal`, pero distinto contexto de sitio/drive. En esa biblioteca la raíz devolvió `_QA_SINTETICO` (9 carpetas, 0 archivos devueltos; 2 hojas vacías). No se eliminó: el intento por ruta devolvió HTTP 404 `itemNotFound`.
+- Por tanto, las observaciones «ocho raíces sin _QA_SINTETICO» y «_QA_SINTETICO presente» no se contradicen: pertenecen a sitios SharePoint diferentes. No declarar retirada global de QA ni borrar elementos de ninguno de los sitios por homonimia.
+- El intento de borrado queda **BLOCKED por incompatibilidad de la acción por ruta con el drive objetivo**; no usar la acción personal OneDrive para borrar elementos de una biblioteca de sitio.
+
+### Estado y siguiente trabajo
+- Graph App-Only read-only para el destino del preflight: **PASS**.
+- Inventario de `_QA_SINTETICO` en `/sites/MarianMadrid`: **COMPLETE** en el alcance enumerado; retirada: **NOT DONE**.
+- Upload/read-back Wix Runtime, permisos efectivos app-only de escritura, Runtime sincronizado con Wix Draft y E2E: **NOT RUN / NOT VERIFIED**.
+- Power Automate live flows: **NOT READ**; no afirmar estado tenant a partir de contratos o snapshots históricos.
+- Release permanece **NO-GO**. No se modificaron ACL, secretos, flujos, datos transaccionales ni publicación.
+
+---
+
 ## Addendum de reconciliación — 2026-12-22 12:10 (UTC+1)
 
 **HEAD main verificado:** `4ad32446a75d799c99680885c74da1d3ff5e366d` (squash merge PR #1579).
