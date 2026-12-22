@@ -1,3 +1,5 @@
+> **RETIRADO / SUPERSEDIDO — 2026-12-22:** este alineamiento Fase 3 basado en RawSourceOutbox, rutas RAW y parity ya no es operativo. El propietario ordenó eliminar ese circuito. No recrear flujos ni activar escritores. El diseño vigente parte de las colecciones Wix originales y un futuro lector/exportador Wix/Graph; PA solo alertas y conciliación. Ver STATE-NOW.
+
 # M365 Phase 3 — procedimiento QA retirado
 
 > **RETIRADO — 2026-12-17. NO EJECUTAR.** Este runbook aprovisionaba carpetas bajo _QA_SINTETICO. El usuario confirmó la eliminación de ese árbol y la lectura GET-only posterior no lo encontró en la raíz de la biblioteca canónica. El script de provisión y los workflows heredados están retirados como no-op. No recrear carpetas ni ejecutar comandos conservados en historial.

@@ -1,3 +1,5 @@
+> **RETIRADO — 2026-12-22:** este resolvedor de rutas mensuales pertenecía al pipeline RAW/Outbox eliminado. No usarlo para nuevos exports ni provisionar árboles RAW a partir de este contrato. El mapping SharePoint vigente debe partir de las colecciones Wix originales y aprobarse por campo. Documento conservado solo como histórico.
+
 # Enrutamiento raw mensual por calendario fuente
 
 Estado: resolvedor lógico puro actualizado al mapa de ocho raíces; no es writer, no crea carpetas y no acredita despliegue Runtime.

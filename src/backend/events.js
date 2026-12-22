@@ -62,7 +62,6 @@ import { auth } from "@wix/essentials";
 import { resolveCompletedRefunds } from "backend/refundTransactions";
 import { getFiscalIssuerConfig } from "backend/secretAccess";
 import { runWithWebhookEventClaim, getWebhookEventClaimId } from "backend/webhookEventClaims";
-import { captureEcomOrderCore, captureEcomPaymentCore, captureEcomRefundsCore } from "backend/exports/rawSourceEcomProducers";
 
 import {
     query as dalQuery,
@@ -106,7 +105,6 @@ import {
 } from "backend/internalConfig";
 
 import { logger } from "backend/logger";
-import { captureRawBookingLifecycle } from "backend/exports/rawBookingLifecycle";
 import { normalizeError, _updateCitaSafe, _persistBooking } from "backend/booking/bookingCore";
 import { queueFiscalRecovery, updateCajaActualFromMovement } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
@@ -3593,84 +3591,8 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
         eventType,
         traceId,
         handler: async () => {
-            // RAW capture is best-effort and must never block the business event.
-            const CAPTURE_SUCCESS_STATUSES = new Set([
-                "CAPTURED_LOCAL",
-                "DELIVERED",
-                "DUPLICATE",
-                "QUEUED_OFFLINE",
-                "DELIVERED_RECEIPT_UNCONFIRMED",
-            ]);
-            const captureNonBlocking = async (captureType, capture) => {
-                let captureResult;
-                try {
-                    captureResult = await capture();
-                } catch (error) {
-                    const errorCode = /^[A-Z0-9_]{1,100}$/.test(String(error?.code || ""))
-                        ? String(error.code)
-                        : "RAW_SOURCE_CAPTURE_FAILED";
-                    log.warn("RAW_SOURCE_EVENT_CAPTURE_NON_BLOCKING_ERROR", {
-                        captureType,
-                        traceId,
-                        errorCode,
-                    });
-                    return { status: "DISPATCH_FAILED", errorCode };
-                }
-
-                const outcomes = Array.isArray(captureResult) ? captureResult : [captureResult];
-                const failed = outcomes.find((outcome) => {
-                    if (!outcome || typeof outcome !== "object") return true;
-                    return !CAPTURE_SUCCESS_STATUSES.has(outcome.status);
-                });
-                if (failed) {
-                    const errorCode = /^[A-Z0-9_]{1,100}$/.test(String(failed.errorCode || ""))
-                        ? String(failed.errorCode)
-                        : "RAW_SOURCE_CAPTURE_RESULT_INVALID";
-                    log.warn("RAW_SOURCE_EVENT_CAPTURE_NON_BLOCKING_ERROR", {
-                        captureType,
-                        traceId,
-                        errorCode,
-                    });
-                }
-                return captureResult;
-            };
-
-            const isBookingLifecycleEvent = [
-                "BOOKING_CREATED",
-                "BOOKING_CONFIRMED",
-                "BOOKING_RESCHEDULED",
-                "BOOKING_CANCELED",
-            ].includes(eventType);
-
-            if (["ORDER_CREATED", "ORDER_UPDATED", "ORDER_CANCELED"].includes(eventType)) {
-                await captureNonBlocking(eventType, () =>
-                    captureEcomOrderCore(eventPayload, { eventType })
-                );
-            } else if (eventType === "ORDER_PAYMENT_STATUS_UPDATED") {
-                await captureNonBlocking(eventType, () =>
-                    captureEcomPaymentCore(eventPayload)
-                );
-            }
-
             const result = await handler(eventPayload);
 
-            // Bookings source facts are captured for all four native lifecycle
-            // transitions, including duplicate/replayed domain projections.
-            // Outbox event keys provide deduplication; WEBHOOK_EVENT markers must
-            // never suppress a missing RAW capture on a retry.
-            if (isBookingLifecycleEvent && result?.status === "OK") {
-                await captureNonBlocking(eventType, () =>
-                    captureRawBookingLifecycle(eventPayload, { eventType, traceId })
-                );
-            }
-
-            // Refund transaction rows come from the authoritative Order
-            // Transactions API and are preserved as distinct RAW source events.
-            if (Array.isArray(result?.completedRefunds) && result.completedRefunds.length) {
-                await captureNonBlocking("ORDER_REFUND_TRANSACTION_SNAPSHOT", () =>
-                    captureEcomRefundsCore(eventPayload, { completedRefunds: result.completedRefunds })
-                );
-            }
             // A pending PSP transaction keeps this native event retryable.
             // Completed sibling refunds have already been captured above and their
             // fiscal projections are idempotent on redelivery.

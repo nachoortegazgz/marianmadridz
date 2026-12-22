@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fetchGraphWithRetry } from "../exports/rawGraphRetry.js";
+import { fetchGraphWithRetry } from "../exports/sharePointGraphRetry.js";
 
 const response = (status, retryAfter = null) => ({
     status,
@@ -69,6 +69,6 @@ test("classifies exhausted network errors as uncertain", async () => {
             getToken: async () => "token",
             sleepFn: async () => {},
         }),
-        (error) => error.code === "RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN"
+        (error) => error.code === "GRAPH_DELIVERY_OUTCOME_UNCERTAIN"
     );
 });

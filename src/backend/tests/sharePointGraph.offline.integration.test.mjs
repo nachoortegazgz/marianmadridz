@@ -5,8 +5,6 @@ import { createHash } from "node:crypto";
 await import("./loader.mjs");
 const {
     uploadAndVerifySharePointPackage,
-    uploadAndVerifyRawSourceArtifact,
-    verifyRawSourceReadBackChecksum,
     getSharePointConfigurationStatus,
     isCanonicalSharePointTarget,
 } = await import("../exports/sharePointGraph.js");
@@ -149,103 +147,6 @@ test("C3 transport rejects a noncanonical secret destination before Graph authen
     }
 });
 
-test("RAW read-back checksum verification rejects divergent bytes", async () => {
-    const expected = createHash("sha256").update("original-artifact", "utf8").digest("hex");
-    assert.equal(
-        await verifyRawSourceReadBackChecksum("original-artifact", expected),
-        expected
-    );
-    await assert.rejects(
-        verifyRawSourceReadBackChecksum("tampered-artifact", expected),
-        { code: "RAW_GRAPH_CHECKSUM_MISMATCH" }
-    );
-});
-
-test("RAW SharePoint transport reaches Graph authentication without a manual QA delivery secret", async () => {
-    const rawContent = JSON.stringify({ eventId: "raw-qa-unlatched", sourceDomain: "orders" });
-    const rawChecksum = createHash("sha256").update(rawContent, "utf8").digest("hex");
-    let calls = 0;
-    await assert.rejects(uploadAndVerifyRawSourceArtifact({
-        environment: "synthetic-qa",
-        relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
-        fileName: "orders_ORDER_CREATED_raw-qa-unlatched.json",
-        serialized: rawContent,
-        contentChecksum: rawChecksum,
-    }, {
-        getSecret: async (name) => ({
-            MM_GRAPH_TENANT_ID: "tenant-qa",
-            MM_GRAPH_CLIENT_ID: "client-qa",
-            MM_GRAPH_CLIENT_SECRET: "secret-qa-only-in-memory",
-            MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
-            MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
-        })[name],
-        fetchFn: async () => { calls++; throw new Error("TEST_GRAPH_AUTH_BOUNDARY"); },
-    }), { code: "RAW_GRAPH_AUTH_UNAVAILABLE" });
-    assert.equal(calls, 1);
-});
-
-test("Graph token and RAW folder IDs are cached within one recovery batch; drive access is direct", async () => {
-    const rawContent = JSON.stringify({ eventId: "raw-cache-batch", sourceDomain: "orders" });
-    const rawChecksum = createHash("sha256").update(rawContent, "utf8").digest("hex");
-    const cache = new Map();
-    const calls = [];
-    let uploadCount = 0;
-    const folders = {
-        "root-qa": { id: "folder-08", name: "08_Auditoria_y_Trazabilidad" },
-        "folder-08": { id: "folder-raw", name: "01_Fuentes_Atomicas_Raw" },
-        "folder-raw": { id: "folder-orders", name: "02_Pedidos" },
-        "folder-orders": { id: "folder-year", name: "2026" },
-        "folder-year": { id: "folder-month", name: "12" },
-    };
-    const fetchFn = async (input, init = {}) => {
-        const url = new URL(typeof input === "string" ? input : input.url);
-        const method = String(init.method || "GET").toUpperCase();
-        calls.push({ host: url.hostname, path: url.pathname, method });
-        if (url.hostname === "login.microsoftonline.com") {
-            return response(200, { access_token: "batch-cache-token", expires_in: 3600 });
-        }
-        assert.equal(url.hostname, "graph.microsoft.com");
-        if (url.pathname === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/root` && method === "GET") {
-            return response(200, { id: "root-qa" });
-        }
-        const childMatch = url.pathname.match(/\/items\/([^/]+)\/children$/);
-        if (childMatch && method === "GET") {
-            const item = folders[decodeURIComponent(childMatch[1])];
-            return response(200, { value: item ? [{ ...item, folder: {} }] : [] });
-        }
-        if (url.pathname.includes("/root:/") && url.pathname.endsWith(":/content") && method === "PUT") {
-            uploadCount += 1;
-            return response(201, { id: `raw-file-${uploadCount}`, webUrl: "https://sharepoint.example.test/raw" });
-        }
-        if (/\/items\/raw-file-\d+\/content$/.test(url.pathname) && method === "GET") {
-            return response(200, null, rawContent);
-        }
-        throw new Error("TEST_UNHANDLED_BATCH_GRAPH_REQUEST:" + method + " " + url.pathname);
-    };
-    const getSecret = async (name) => ({
-        MM_GRAPH_TENANT_ID: "tenant-cache-batch",
-        MM_GRAPH_CLIENT_ID: "client-cache-batch",
-        MM_GRAPH_CLIENT_SECRET: "secret-cache-batch",
-        MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
-        MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
-    })[name];
-    const artifactFor = (fileName) => ({
-        environment: "synthetic-qa",
-        relativePath: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos/2026/12",
-        fileName,
-        serialized: rawContent,
-        contentChecksum: rawChecksum,
-    });
-
-    const first = await uploadAndVerifyRawSourceArtifact(artifactFor("orders_first.json"), { getSecret, fetchFn, folderCache: cache });
-    const second = await uploadAndVerifyRawSourceArtifact(artifactFor("orders_second.json"), { getSecret, fetchFn, folderCache: cache });
-    assert.equal(first.readBackVerified, true);
-    assert.equal(second.readBackVerified, true);
-    assert.equal(calls.filter((call) => call.host === "login.microsoftonline.com" && call.method === "POST").length, 1);
-    assert.equal(calls.filter((call) => call.path.endsWith("/children") && call.method === "GET").length, 5);
-    assert.equal(calls.some((call) => call.path.startsWith("/v1.0/sites/")), false);
-});
-
 test("SharePoint upload creates the approved synthetic folder, uploads once and verifies bytes by SHA-256", async () => {
     const calls = installGraphMock();
     const first = await uploadAndVerifySharePointPackage(artifact);
@@ -280,7 +181,7 @@ test("C3 transport trims whitespace from canonical site and drive secrets", asyn
 
 test("SharePoint C3 writer fails closed when the canonical nested QA folder is absent", async () => {
     const calls = installGraphMock({ qaFolderMissing: true });
-    await assert.rejects(uploadAndVerifySharePointPackage(artifact), { code: "RAW_GRAPH_TARGET_FOLDER_NOT_PROVISIONED" });
+    await assert.rejects(uploadAndVerifySharePointPackage(artifact), { code: "C3_GRAPH_TARGET_FOLDER_NOT_PROVISIONED" });
     assert.equal(calls.some((call) => call.method === "PUT"), false);
 });
 

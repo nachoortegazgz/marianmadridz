@@ -1,3 +1,26 @@
+## Rectificación operativa — retirada del circuito RAW/Outbox y origen Wix — 2026-12-22
+
+**Decisión del propietario:** no existe ni debe reintroducirse una capa RawSourceOutbox, dispatcher RAW, snapshots laterales ni recovery/parity endpoints asociados. Los hechos se conservan en sus colecciones Wix personalizadas originales; SharePoint recibe una copia externa mediante un mapeo explícito, sin modificar ni sustituir los registros fuente.
+
+**Reconciliación live Wix (solo lectura):**
+- Sitio Draft 188bed94-177c-4bc9-a9f0-35080d874f3e.
+- GET pre-borrado /data/v2/collections/RawSourceOutbox: HTTP 200; colección NATIVE, revisión 19 y 35 campos.
+- POST pre-borrado /wix-data/v2/items/count: HTTP 200, totalCount=0.
+- DELETE /data/v2/collections/RawSourceOutbox: HTTP 200.
+- GET post-borrado: HTTP 404, WDE0025 (The RawSourceOutbox collection does not exist). La ausencia queda verificada.
+- No se leyeron payloads de negocio ni se modificó ninguna colección fuente; la única mutación CMS fue borrar esta colección vacía.
+
+**Retirada de código en curso (rama remove-rawsource-outbox-pipeline-20261222):**
+- Se eliminan dispatchers, writers, Outbox, recovery/lock, handlers de reconciliación, endpoint HTTP, parity/metrics/recovery WebMethods, controles del panel y cron.
+- Se retiran llamadas laterales de events.js, booking/bookingSaga.js y horario.web.js.
+- Se elimina la constante/allowlist y política de escritura de RawSourceOutbox.
+- Se conservan las escrituras nativas de Bookings, RegistrosHorariosStaff, TransaccionesTPV, MovimientosCaja, CajaActual y cierre Z; se conserva el flujo C3 separado de RegistroIntegracion y Graph, que no es el Outbox RAW.
+- Se añade contrato offline que impide reintroducir el circuito y comprueba que las escrituras nativas permanecen.
+
+**Arquitectura de destino:** colecciones Wix originales → lector/exportador Wix → mapping de campos/versionado aprobado → Microsoft Graph → biblioteca SharePoint canónica. No se crea una colección espejo ni se recalculan valores comerciales, pagos, cierres o impuestos. La exportación general de colecciones a SharePoint y su read-back aún no están implementados/certificados. Power Automate queda limitado a alertas y conciliación auxiliar.
+
+**Release:** NO-GO. Esta rama no implica merge, sync del código al Runtime Wix, escrituras SharePoint ni publicación Live.
+
 ## Revalidación conectada de RawSourceOutbox — 2026-12-22
 
 Lecturas realizadas contra el sitio Wix Draft `Marian Madrid Peluquería y Estética` (site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`), sin mutaciones:
@@ -165,7 +188,7 @@ PR fusionadas en esta secuencia (solo GitHub; no implica Runtime ni despliegue W
 - **Autoridad:** Wix Apps/CMS son SSOT de los hechos operativos por dominio. SharePoint es custodia documental/evidencial; Excel es derivado reconstruible, no ledger.
 - **Diseño objetivo:** backend Wix como writer externo único mediante Microsoft Graph v1.0; Power Automate auxiliar para alertas y conciliación. No se autoriza un writer Power Automate alternativo.
 - **No implementado/verificado:** Graph app-only desde Wix Runtime, generación XLSX compatible con Velo, carga/read-back/hash en SharePoint y E2E completo.
-- **Legado aún presente:** RawSourceOutbox, dispatch/callsites y jobs RAW siguen en el repositorio. No eliminar ni desconectar hasta implementar y verificar el sustituto durable; no afirmar que el nuevo writer ya existe.
+- **Retirada de código en PR:** la rama remove-rawsource-outbox-pipeline-20261222 elimina los callsites, módulos, endpoints, panel y cron RAW sin cambiar las escrituras nativas. La colección CMS está eliminada y su ausencia verificada (DELETE 200; GET 404 WDE0025; 0 registros antes del borrado). La integración de código y su sync a Wix Runtime siguen pendientes. No existe aún un exportador general Wix→SharePoint certificado.
 - **Biblioteca documental:** `MarianMadrid_RegistroFiscal` es la referencia de diseño documentada; su configuración, ACL y estado tenant deben revalidarse mediante lectura actual antes de cualquier operación.
 
 ## Inventario y linaje

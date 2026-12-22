@@ -1,3 +1,16 @@
+# PA-02 — MM-Raw-Reconcile (RETIRADO)
+
+**Estado:** RETIRADO del diseño y del código el 2026-12-22. No crear, activar, importar ni volver a configurar este flujo.
+
+- Se elimina el endpoint HTTP rawSourceReconcile y el WebMethod verifyRawSourceParity junto con RawSourceOutbox, sus recibos y recovery.
+- La lectura previa confirmó NATIVE, revisión 19, 35 campos y 0 filas; DELETE devolvió HTTP 200 y el GET posterior HTTP 404 WDE0025. La colección está eliminada y su ausencia verificada.
+- Este documento ya no describe un flujo activo ni autoriza acciones sobre el tenant. La existencia/eliminación de un flujo cloud en Power Automate debe comprobarse en el tenant; no se afirma una lectura live de flows en este cambio.
+- Power Automate queda limitado a alertas y conciliación auxiliar de manifiestos ya exportados; no consulta Wix Outbox, no extrae colecciones ni escribe archivos fuente.
+- El exportador general Wix→SharePoint desde colecciones originales sigue pendiente de implementación y read-back.
+
+Referencia vigente: docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md. Release NO-GO.
+
+
 # PA-02 — MM-Raw-Reconcile
 
 **Tipo:** Instant cloud flow · **Solución:** sí · **Estado:** OFF.  

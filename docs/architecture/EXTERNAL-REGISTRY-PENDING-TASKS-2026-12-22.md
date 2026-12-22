@@ -1,3 +1,11 @@
+## Addendum prioritario — retirada del Outbox heredado — 2026-12-22
+
+El propietario confirmó que RawSourceOutbox y sus flujos de código se eliminan; no se construye un sustituto Outbox. La fuente son las colecciones Wix personalizadas originales. La rama remove-rawsource-outbox-pipeline-20261222 retira sidecars de eventos/reservas/fichajes, módulos, endpoint, WebMethods, panel, política CMS y cron, preservando los escritores nativos y el C3 separado.
+
+Evidencia Wix: Get Collection pre-borrado HTTP 200 (NATIVE, revisión 19, 35 campos); Count HTTP 200 (totalCount=0); DELETE HTTP 200; GET posterior HTTP 404 WDE0025. P0-11 (retirada CMS) queda COMPLETADA. El exportador general Wix→Graph, mapping campo a campo, revisión/idempotencia y read-back no están implementados. Power Automate no será extractor ni writer; solo alertas y conciliación.
+
+Los P0-01..P0-10 del backlog histórico quedan supersedidos por esta rama. Release sigue NO-GO.
+
 # Backlog atómico — cierre técnico de la capa externa Wix → Microsoft 365
 
 **Corte de verificación:** 2026-12-22  
@@ -15,7 +23,7 @@ Este backlog convierte los hallazgos y decisiones verificadas en tareas atómica
 
 1. Wix Apps y CMS son el origen de los hechos operativos según el dominio que cada aplicación gobierna.
 2. La escritura de negocio ocurre primero en Wix. La exportación externa no confirma ni altera ventas, pagos, reservas, devoluciones, cierres ni fichajes.
-3. No se crea ni alimenta una segunda colección RAW/Outbox. La colección histórica RawSourceOutbox sigue existiendo en CMS; el corte previo documentado la encontró con cero registros. No se ha eliminado.
+3. No se crea ni alimenta una segunda colección RAW/Outbox. RawSourceOutbox fue eliminada de CMS (DELETE 200; GET 404 WDE0025) tras confirmar cero registros. No recrear.
 4. SharePoint MarianMadrid_RegistroFiscal es el repositorio externo documental, con ocho raíces canónicas ya identificadas. Los Excel son derivados reconstruibles, no ledgers ni fuentes de verdad.
 5. El diseño reserva el único writer externo al backend Wix mediante Microsoft Graph v1.0. Power Automate se limita a observación de metadatos/manifests, alertas internas y conciliación auxiliar; no lee Wix, no escribe archivos/libros, no reintenta el writer ni hace write-back.
 6. La ruta Graph app-only + generación XLSX todavía no está implementada ni probada en Wix Runtime. Los endpoints Excel Workbook revisados no aceptan Application permissions para las operaciones consideradas; el diseño contempla generar el XLSX en backend y cargar el binario con Drive API, sujeto a spike de compatibilidad Velo.
@@ -57,7 +65,7 @@ El estado de PRs, SHA y checks es dinámico y se mantiene exclusivamente en [STA
 | P0-08 | Retirar handlers RAW de events.js | Identificar eventos Wix App activos, event IDs, handlers y consumidores; conservar únicamente eventos que formen parte del contrato nuevo | P0-05..07 |
 | P0-09 | Retirar cron recoverRawSourceOutboxJob | Confirmar cero productores/consumidores activos, tests y dependencias; eliminar referencia de jobs.config en PR aislada y verificar que no afecta otros jobs | P0-05..08 |
 | P0-10 | Eliminar módulos RAW huérfanos | Buscar imports, dynamic references, tests, configuración y rutas; retirar módulos por lotes; conservar/migrar C3 Graph legítimo | P0-09 |
-| P0-11 | Decidir retirada física de RawSourceOutbox | Leer colección live, confirmar cero registros y cero consumidores Runtime, documentar backup/rollback y autorización específica; no borrar por inferencia de count histórico | P0-10 |
+| P0-11 | Retirada física de RawSourceOutbox | COMPLETADA: count 0, DELETE 200, GET 404 WDE0025; código de consumidores en PR de retirada | P0-10 |
 
 ### P1 — Contrato de persistencia e integración Wix
 
@@ -141,7 +149,7 @@ El estado de PRs, SHA y checks es dinámico y se mantiene exclusivamente en [STA
 - No activar pagos/capturas reales, facturación fiscal, Veri*Factu, remisiones AEAT, notificaciones a clientes, jobs ni automatizaciones productivas.
 - No publicar Wix ni probar backend events en Preview: Wix documenta que backend events requieren sitio publicado.
 - No cambiar ACL, secretos, conexiones o permisos de Graph/SharePoint sin autorización específica.
-- No eliminar RawSourceOutbox ni datos CMS hasta demostrar cero consumidores Runtime, cero registros live y disponer de rollback/autorización.
+- RawSourceOutbox está eliminada y no debe recrearse. La rama de retirada de código sigue pendiente de integración/sync Runtime; no ejecutar código heredado.
 - No considerar SUCCESS de CI como Runtime, tenant, E2E o despliegue.
 
 ## 6. Registro de lote obligatorio

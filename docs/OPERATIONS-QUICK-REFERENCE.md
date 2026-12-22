@@ -1,3 +1,5 @@
+> **Actualización operativa — 2026-12-22:** no existe captura RAW lateral ni debe usarse RawSourceOutbox. El negocio persiste en colecciones Wix originales; el branch remove-rawsource-outbox-pipeline-20261222 elimina sidecars y cron sin alterar esas escrituras. RawSourceOutbox fue eliminada de CMS (DELETE 200; GET 404 WDE0025); el recuento previo era 0. El exportador general Wix→SharePoint no está implementado. Power Automate solo alertas y conciliación.
+
 # Guía operativa rápida — Marian Madrid
 
 **Estado rector:** [STATE-NOW](STATE-NOW.md). Esta guía no sustituye evidencias fechadas ni autoriza mutaciones.
@@ -14,13 +16,12 @@
 - PR #1498 está abierta, documental, sin fusionar. Consultar su HEAD y checks vivos antes de afirmar CI PASS.
 - No usar los números/estados de PR históricos de esta guía como estado vigente. Consultar GitHub y STATE-NOW.
 
-## Wix y captura RAW
-- Sitio Marian Madrid: Draft. El HEAD de #1463 no está acreditado como sincronizado en Wix Classic; no existe E2E Preview autenticado ejecutado para ese HEAD.
-- Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados de `main`; no citarlos como gates efectivos. Consultar configuración actual y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia).
-- La lectura CMS de RawSourceOutbox (17-12-2026) devolvió revisión 19, 35 campos y 0 filas; es evidencia histórica, no inventario live de este corte.
-- El writer por defecto no inyecta adaptador Outbox; el core devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED`. No hay captura persistida demostrada.
-- El código RAW usa biblioteca/IDs canónicos y allowlist de raíces 08, 06 y 07. No contiene destino RAW al sitio QA externo ni a Documents. `_QA_SINTETICO` permanece como ruta heredada de C3; RAW no la usa.
-
+## Wix y origen de datos
+- La fuente son las colecciones Wix personalizadas originales; no se usa RawSourceOutbox ni dispatch/recovery/parity paralelo.
+- La rama remove-rawsource-outbox-pipeline-20261222 retira los sidecars y conserva los escritores nativos de reservas, TPV, caja y fichajes.
+- Última lectura Wix: RawSourceOutbox aún existía como NATIVE rev.19/35 campos, con 0 filas; borrado físico pendiente de verificación.
+- Exportador general Wix→SharePoint, mapping aprobado y read-back: pendientes; no afirmar entrega automática.
+- Power Automate: solo alertas y conciliación.
 ## Reservas — issue #523
 - Issue #523 continúa abierta. Sus conteos y discrepancias son evidencia histórica fechada; no se han revalidado en este corte.
 - El handler de cancelación y el cron reconciliador existen en código, pero no se ha acreditado entrega/ejecución Runtime. No ejecutar cron ni modificar CMS sin clasificación y autorización.

@@ -30,8 +30,6 @@ FIXES HEREDADOS v5014: SAGA-36..SAGA-45.
 
 import { bookings, services } from "@wix/bookings";
 import { auth } from "@wix/essentials";
-import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
-import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
 
 import { query as dalQuery, insertItem as dalInsert } from "backend/dataAccess";
 import {
@@ -2509,43 +2507,6 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
             });
 
             const successResult = { status: "SUCCESS", data: finalResult, error: null };
-            if (successResult.status === "SUCCESS" && finalResult?.bookingId) {
-                const f1BookingId = String(finalResult.bookingId);
-                const eventId = "evt_booking_" + f1BookingId;
-                const rawPayload = {
-                    bookingId: f1BookingId,
-                    f1BookingId: f1BookingId,
-                    f2BookingId: finalResult.bookingF2Id || null,
-                    citaF2Id: finalResult.isDual ? (finalResult.citaF2Id || null) : null,
-                    serviceId: String(serviceId),
-                    staffResourceId: String(finalResult.resourceId || ""),
-                    slotStart: String(f1LocalStart),
-                    slotEnd: String(f1LocalEnd),
-                    bookingMode: finalResult.isDual ? "DUAL" : "SINGLE",
-                    status: "SUCCESS",
-                    traceId: String(traceId || ""),
-                };
-                const dispatch = deps.dispatchRawSourceBestEffort || dispatchRawSourceBestEffort;
-                await dispatch({
-                    eventId,
-                    eventKey: buildRawSourceEventKey({
-                        sourceSystem: "WIX_BOOKINGS_V2",
-                        sourceDomain: "bookings",
-                        eventId,
-                        sourceRevision: "",
-                    }),
-                    eventType: finalResult.isDual ? "BOOKING_DUAL_CREATED" : "BOOKING_CREATED",
-                    schemaVersion: "1.0.0",
-                    sourceSystem: "WIX_BOOKINGS_V2",
-                    sourceDomain: "bookings",
-                    sourceCollection: "Bookings",
-                    sourceRecordId: f1BookingId,
-                    occurredAt: new Date().toISOString(),
-                    correlationId: String(pairToken || traceId || f1BookingId),
-                    traceId: String(traceId || ""),
-                    rawPayload,
-                }, deps.dispatchOptions || {});
-            }
             return successResult;
         } catch (sagaErr) {
             if (transactionStarted && pairToken) {

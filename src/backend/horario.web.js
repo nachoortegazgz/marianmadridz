@@ -24,8 +24,6 @@ import {
     SDK_CONFIG,
 } from "backend/internalConfig";
 import { SECRETS } from "backend/mmSecrets";
-import { dispatchRawSourceBestEffort } from "backend/exports/rawSourceDispatch";
-import { buildRawSourceEventKey } from "backend/rawSource/rawEnvelope";
 
 import {
     assertRegistrosHorariosStaff,
@@ -305,36 +303,6 @@ export async function registrarFichajeCore(options = {}, deps = {}) {
 
         await _sealTimeclockRecord(record);
         const saved = await insertRecord(REGISTROS_COL, record);
-        const eventId = "STAFF_CLOCK:" + String(saved?._id || "");
-        const occurredAt = new Date(saved?.[F.RECORDED_AT] || now).toISOString();
-        const rawPayload = {
-            registroId: String(saved?._id || ""),
-            staffId: String(ctx.resourceId || ""),
-            tipoEvento: String(clockEventType),
-            jornadaYmd: String(dayKey),
-            timestampIso: occurredAt,
-            traceId: String(traceId || ""),
-        };
-        await dispatchRawSourceBestEffort({
-            eventId,
-            eventKey: buildRawSourceEventKey({
-                sourceSystem: "MARIAN_LABOR",
-                sourceDomain: "labor",
-                eventId,
-                sourceRevision: "",
-            }),
-            eventType: "STAFF_CLOCK_EVENT",
-            schemaVersion: "1.0.0",
-            sourceSystem: "MARIAN_LABOR",
-            sourceDomain: "labor",
-            sourceCollection: "RegistrosHorariosStaff",
-            sourceRecordId: String(saved?._id || ""),
-            occurredAt,
-            correlationId: String(traceId || saved?._id || ""),
-            traceId: String(traceId || ""),
-            rawPayload,
-        }, { writeEvent: deps.writeEvent });
-
         return {
             status: "OK",
             data: {

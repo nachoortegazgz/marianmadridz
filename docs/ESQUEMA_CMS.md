@@ -1,3 +1,5 @@
+> **Addendum live 2026-12-22:** la lectura inicial confirmó RawSourceOutbox (NATIVE, revisión 19, 35 campos) con recuento 0; después se ejecutó DELETE (HTTP 200) y el GET posterior devolvió HTTP 404 WDE0025 (colección inexistente). La sección 8 conserva el inventario histórico que efectivamente devolvió Wix; no debe interpretarse como una afirmación de que la colección siga existiendo. No se alteró ninguna colección fuente ni se leyeron payloads de negocio.
+
 # ESQUEMA CMS — histórico de campos y auditoría live
 
 > **Ámbito único:** sitio Marian Madrid, Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. No se inspeccionan otros sitios.

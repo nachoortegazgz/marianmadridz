@@ -17,6 +17,8 @@ test("Wix CMS field register covers the full inventoried schema", () => {
   assert.equal(new Set(register.fieldRegister.map((field) => field.sourceCollection)).size, 45);
   assert.equal(register.fieldRegister.filter((field) => field.mappingStatus === "APPROVED").length, 0);
   assert.equal(register.fieldRegister.filter((field) => field.destinationColumn !== null).length, 0);
+  assert.equal(register.fieldRegister.filter((field) => field.sourceCollection === "RawSourceOutbox").length, 35);
+  assert.equal(register.retiredSourceCollections.find((entry) => entry.name === "RawSourceOutbox").cmsDeletionStatus, "DELETED_AND_ABSENCE_READBACK_VERIFIED");
 });
 
 test("static lineage is scoped and counts reconcile to the seven priority collections", () => {
@@ -35,7 +37,12 @@ test("each field has valid QA placeholders and no inferred legal mapping", () =>
   const requiredPlaceholders = ["sourceApi", "sourceEvent", "producerCodePath", "consumerCodePath", "businessMeaning", "privacyClass", "legalPurpose", "legalBasisRef", "retentionRule", "transformRule", "destinationWorkbook", "destinationSheet", "destinationColumn"];
   for (const field of register.fieldRegister) {
     assert.ok(field.sourceCollection && field.sourceField && field.sourceType);
-    assert.equal(field.mappingStatus, "INVENTORIED_NOT_MAPPED");
+    if (field.sourceCollection === "RawSourceOutbox") {
+      assert.equal(field.mappingStatus, "RETIRED_NO_EXPORT");
+      assert.equal(field.disposition, "RETIRED_COLLECTION_NO_EXPORT");
+    } else {
+      assert.equal(field.mappingStatus, "INVENTORIED_NOT_MAPPED");
+    }
     assert.equal(field.qaPlaceholderStatus, "QA_PENDING");
     for (const key of requiredPlaceholders) {
       assert.equal(typeof field.qaPlaceholders[key], "string", field.sourceCollection + "." + field.sourceField + " missing placeholder " + key);

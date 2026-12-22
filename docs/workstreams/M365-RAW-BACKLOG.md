@@ -1,3 +1,5 @@
+> **RETIRADO — 2026-12-22:** este backlog M365-RAW queda cerrado/supersedido por decisión del propietario. No reactivar RawSourceOutbox, sidecars, recovery, parity ni los flujos PA-RAW. La fuente son las colecciones Wix originales; el exportador directo Wix/Graph queda pendiente. Power Automate solo alertas/conciliación. RawSourceOutbox fue eliminada de CMS (DELETE 200; GET 404 WDE0025) tras confirmar 0 filas. Consultar STATE-NOW y la arquitectura técnica vigente.
+
 # M365 RAW workstream backlog
 
 Estado independiente: **NO-GO** para integración RAW productiva. No forma parte de los 10 criterios del MVP TPV.

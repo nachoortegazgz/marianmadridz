@@ -23,8 +23,8 @@ export async function fetchGraphWithRetry(url, options = {}, {
     if (typeof fetchFn !== "function" || typeof getToken !== "function" ||
         typeof sleepFn !== "function" || !Number.isSafeInteger(maxAttempts) ||
         maxAttempts < 1 || maxAttempts > 6) {
-        throw Object.assign(new Error("RAW_GRAPH_RETRY_CONFIGURATION_INVALID"), {
-            code: "RAW_GRAPH_RETRY_CONFIGURATION_INVALID",
+        throw Object.assign(new Error("GRAPH_RETRY_CONFIGURATION_INVALID"), {
+            code: "GRAPH_RETRY_CONFIGURATION_INVALID",
         });
     }
     let refreshed = false;
@@ -40,8 +40,8 @@ export async function fetchGraphWithRetry(url, options = {}, {
         } catch (error) {
             lastError = error;
             if (attempt + 1 >= maxAttempts) {
-                throw Object.assign(new Error("RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN"), {
-                    code: "RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN",
+                throw Object.assign(new Error("GRAPH_DELIVERY_OUTCOME_UNCERTAIN"), {
+                    code: "GRAPH_DELIVERY_OUTCOME_UNCERTAIN",
                     cause: error,
                 });
             }
@@ -65,8 +65,8 @@ export async function fetchGraphWithRetry(url, options = {}, {
             await sleepFn(Math.min(maxDelayMs, baseDelayMs * (2 ** attempt)));
         }
     }
-    throw Object.assign(new Error("RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN"), {
-        code: "RAW_GRAPH_DELIVERY_OUTCOME_UNCERTAIN",
+    throw Object.assign(new Error("GRAPH_DELIVERY_OUTCOME_UNCERTAIN"), {
+        code: "GRAPH_DELIVERY_OUTCOME_UNCERTAIN",
         cause: lastError,
     });
 }
