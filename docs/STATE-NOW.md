@@ -1,3 +1,12 @@
+## Reconciliación posterior al merge documental — 2026-12-22 15:52 (UTC+1)
+
+**HEAD `main` verificado:** `889932275cd500699c626d197fc7fdde354375cd` (merge de PR #1592). La referencia `d117e75ce36db38bc9bb80ae7289704ce2e5236c` que aparece en la nota inmediatamente inferior es el commit base del merge, no el HEAD actual.
+**CI del HEAD actual:** Documentation quality run `51086284766` SUCCESS; Backend offline quality gates — push — main run `51086284733` SUCCESS.
+**PR #1590:** continúa OPEN y su rama diverge de `main` (2 commits ahead / 2 behind; merge-base `5ea656738ba1fab62ca126407124b93d17edc3fb`). Su único alcance declarado sigue siendo el guard de placeholders del smoke; no se atribuye a `main`.
+**F1-T5:** sigue NO IMPLEMENTADA. No existe lector incremental, watermark/CAS ni job SharePoint. No activar sincronización ni declarar F2-T5 hasta acreditar contratos de lectura por colección, paginación/replay y Runtime Wix/Graph.
+
+---
+
 ## Reconciliación F1-T4 / F1-T5 — 2026-12-22 (UTC+1)
 
 **HEAD `main` verificado:** `d117e75ce36db38bc9bb80ae7289704ce2e5236c`.  
