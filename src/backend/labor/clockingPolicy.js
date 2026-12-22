@@ -184,7 +184,8 @@ export function appendClockingCorrection(records, correction) {
 
 function csvCell(value) {
   const text = value === null || value === undefined ? "" : String(value);
-  return '"' + text.replaceAll('"', '""') + '"';
+  const safe = /^[=+\\-@\\t\\r]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
 }
 
 export function exportClockingReport(records, { format = "json" } = {}) {
