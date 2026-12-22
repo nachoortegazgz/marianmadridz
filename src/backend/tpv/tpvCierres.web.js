@@ -374,7 +374,7 @@ async function finalizeTpvZClose({
         },
     });
     onPersisted?.();
-    const persistedClose = await persistTpvSessionClose({
+    await persistTpvSessionClose({
         sessionId: session.sessionId,
         countedByPaymentMethodMinor,
         expectedByPaymentMethodMinor,
