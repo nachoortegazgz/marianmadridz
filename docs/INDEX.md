@@ -39,7 +39,8 @@
 
 - [STATE-NOW](STATE-NOW.md) — único estado vigente; las auditorías fechadas son evidencia histórica.
 - [OPERATIONS-QUICK-REFERENCE](OPERATIONS-QUICK-REFERENCE.md) — mapa operativo.
-- [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) — bloqueos y pendientes vivos.
+- [DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — fotografía técnica fechada, prioridades y checklist de despliegue; revalidar contra STATE-NOW.
+- [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md) — documento supersedido; conservar como histórico, no ejecutar sus pasos.
 - [MVP-DEPLOYMENT-MASTER-PLAN](MVP-DEPLOYMENT-MASTER-PLAN.md) — backlog detallado MVP-01…MVP-34 y post-MVP; contrastar estados con STATE-NOW.
 - [CODEBASE-CLEANUP-BASELINE](CODEBASE-CLEANUP-BASELINE.md) — auditoría de limpieza y deuda técnica.
 
