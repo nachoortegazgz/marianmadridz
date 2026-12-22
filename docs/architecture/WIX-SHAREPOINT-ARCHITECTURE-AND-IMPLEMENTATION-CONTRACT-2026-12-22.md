@@ -193,7 +193,7 @@ Estados permitidos: INVENTORIED, CANDIDATE, NEEDS_TAX_REVIEW, NEEDS_PRIVACY_REVI
 - Primero aprobar el mapping legal por régimen y tipo de actividad. Una hoja por libro exigible y ejercicio; tabla estructurada con encabezados estables, tipos, clave fuente, fecha, base/cuota/total según proceda y vínculo al documento original.
 - Cada workbook tiene un solo writer lógico, serialización por archivo y operación por lotes; no una escritura concurrente por transacción desde múltiples ejecuciones.
 - El proceso Wix/Graph crea una versión derivada por lote/periodo, registra versión de mapping y reconcilia filas por sourceCollection+sourceRecordId. El libro puede reconstruirse desde snapshots originales; correcciones se registran como nuevas filas/versiones vinculadas, nunca borrar silenciosamente una operación.
-- Preferir inicialmente CSV UTF-8 con schema/header versionado como intercambio robusto, y materializar XLSX después de validar la estrategia Graph Excel API, sesión persistente, locks, throttling, fórmulas, tipos, tablas y lectura posterior. No declarar XLSX operativo antes de probarlo.
+- **No usar Excel Workbook REST API de Graph con autenticación app-only**: Microsoft documenta `Application: Not supported` para `workbook/createSession` y varias operaciones de libro/hoja. El writer Wix app-only no debe depender de sesiones ni CRUD de workbook. Generar el XLSX completo en backend con una librería npm compatible y auditada (instalada/validada en Wix Editor clásico), o producir CSV UTF-8 como artefacto intermedio; subir el binario terminado mediante `driveItem PUT .../content` o upload session. Verificar compatibilidad de runtime, licencia de paquete, memoria/tamaño, formato AEAT y round-trip antes de aprobar la librería. Alternativa delegada para Graph Excel API requeriría identidad/consentimiento delegado y cambia el modelo de seguridad; no introducirla sin ADR y autorización.
 - No almacenar fórmulas fiscales opacas como autoridad; los cálculos legales deben estar definidos/validados por asesoría y pruebas. Excel es salida, no motor fiscal ni SIF.
 
 ## 7. Power Automate — flujos auxiliares permitidos
@@ -223,7 +223,7 @@ Reglas:
 |---|---|---|
 | Facturación | RD 1619/2012 y modificaciones vigentes | Numeración/series, fechas, datos obligatorios, rectificación vinculada, conservación del original. |
 | IRPF | Ley 35/2006 art. 104; RD 439/2007 art. 68; Orden HAC/773/2019 | Libro correcto según estimación directa normal/simplificada, actividad empresarial/profesional o módulos; confirmar con modelo 036/037 y gestoría. |
-| IVA | Ley 37/1992; RD 1624/1992; RDL 43/2026; reglas AEAT de libros | Facturas expedidas/recibidas, bases, tipos, cuotas, rectificativas, bienes inversión y plazos de anotación. Analizar el régimen especial de declaración anual creado para personas físicas y entidades elegibles con volumen de operaciones anterior ≤85.000 EUR; confirmar requisitos y opción con gestoría. |
+| IVA | Ley 37/1992; RD 1624/1992; RDL 43/2026; reglas AEAT de libros | Facturas expedidas/recibidas, bases, tipos, cuotas, rectificativas, bienes inversión y plazos de anotación. El régimen anual es voluntario desde 01-01-2027, requiere opción y volumen de operaciones del año anterior ≤85.000 EUR (elevado a año si inicio reciente); excluye, entre otros, régimen simplificado, criterio de caja, grupo de entidades, determinados periodos mensuales y cuenta corriente tributaria. Si se opta, periodo anual y tres pagos a cuenta en abril/julio/octubre; verificar reglas reglamentarias, opción/renuncia y operaciones excluidas con gestoría. No inferir elegibilidad ni activarlo en plantillas. |
 | Contabilidad mercantil | Código de Comercio art. 25 y PGC/Pymes cuando aplique | No asumir PGC completo para toda persona física; asesoría confirma alcance y libros obligatorios. |
 | SIF/VERI*FACTU | RD 1007/2023, Orden HAC/1177/2024, RDL 43/2026 y especificaciones AEAT vigentes | Fuera del MVP; conservar código oficial, declaración responsable del productor, QR/hash/firma/eventos conforme a modalidad; producción fiscal bloqueada. Revisar calendario tras RDL 43/2026; AEAT informa 06-10-2028 para usuarios en el corte 22-12-2026. |
 | Laboral | ET art. 34.9; convenio aplicable Aragón/Zaragoza; normativa laboral/SS | Hora concreta de inicio y fin, pausas/ajustes auditados, disponibilidad legal y conservación mínima de cuatro años; acceso restringido. |
@@ -282,6 +282,25 @@ Cada resultado incluye correlationId, sourceCollection, sourceRecordId, targetPa
 8. Legal: régimen, libros, conservación y SIF revisados por asesoría y normativa oficial vigente.
 9. Operación: alertas útiles, sin datos personales; runbooks y responsables definidos.
 10. No GO por CI solamente: requiere Runtime, tenant, E2E, read-back, aceptación y gates de producción separados.
+
+### 11.2 Ejecución detallada del algoritmo F0–F11
+
+Este algoritmo gobierna cómo se ejecuta cada lote; no debe confundirse con las fases funcionales L0–L11 del playbook ni con los bloques P0–P11 del plan rector.
+
+| Paso | Acciones técnicas obligatorias | Evidencia/DoD | Bloqueo típico |
+|---|---|---|---|
+| F0 Sincronizar realidad | Leer branch/HEAD/SHA/PR/checks; inspeccionar docs canónicos; inventariar Wix schemas y versiones, Graph site/drive, tenant, biblioteca, flows, conexiones y licencias actuales. | Snapshot con timestamps, refs y permisos efectivos, distinguiendo histórico/live. | Fuente no accesible o snapshot desfasado. |
+| F1 Resultado observable | Escribir alcance, exclusiones, entradas/salidas, criterios PASS/FAIL, dominios y efectos permitidos. | Contrato de aceptación revisable antes de código. | Requisito ambiguo o efecto no autorizado. |
+| F2 Riesgo y dependencias | Priorizar seguridad, integridad, pérdida de datos, fiscalidad, privacidad y flujos críticos; ordenar prerequisitos. | Registro P0–P4 con dependencias y owner. | Riesgo P0 sin mitigación. |
+| F3 Investigación completa | Seguir cada productor/consumidor, colección/API, campo, permisos, transacción, error, reintento, configuración, retención y prueba. | Grafo fuente→consumidor y schema versionado con evidencias. | Fuente/consumidor desconocido. |
+| F4 Causa raíz | Comparar hipótesis y alternativas; probar causas con evidencia; elegir parche mínimo seguro. | ADR o decisión con certeza y riesgos. | Solo hay hipótesis no verificadas. |
+| F5 Implementar | Rama aislada; cambios mínimos; código completo; contratos/feature gates; sin activar producción. | Commit/PR reproducible y diff revisado. | Falta autorización para el efecto o API no validada. |
+| F6 Probar | Unitarias, contractuales, offline, integración y CI; Runtime/tenant/E2E solo con gates autorizados. | Resultado por capa y SHA exacto. | Test omitido/fallido o entorno no aislado. |
+| F7 Revisar | Revisar diff, seguridad, secretos, permisos, PII, regresiones, SDK V2, documentación y compatibilidad. | Review checklist y lista de riesgos cerrada/aceptada. | Privilegio excesivo o regresión. |
+| F8 Integrar | Abrir/actualizar PR; actualizar base vigente; esperar checks del HEAD final; no fusionar sin autorización. | PR y checks ligados al SHA exacto. | Base obsoleta, conflicto o checks pendientes. |
+| F9 E2E | Seguir evento de prueba desde Wix persistido hasta SharePoint read-back y conciliación; verificar idempotencia, hash, permisos y recuperación. | Evidencia de cada salto y conciliación exacta. | Efecto externo no contenido o gap de datos. |
+| F10 Documentar | Actualizar INDEX, STATE-NOW, contratos, registro de cambios y evidencias; marcar documentos obsoletos. | Documentación enlazada al commit/SHA y estado real. | Instrucciones contradictorias. |
+| F11 Repriorizar | Revisar backlog, bloqueos y nuevas dependencias; continuar siguiente lote independiente autorizado. | Estado de cierre y siguiente lote concreto. | No queda trabajo autorizado o se requiere decisión propietaria. |
 
 ## 12. Placeholders QA para pruebas sin bloquear contratos
 
