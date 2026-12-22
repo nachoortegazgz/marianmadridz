@@ -4,12 +4,13 @@
 
 ## GitHub y CI
 
-- **main HEAD:** `4bfc8de067abba4871cf8e2715b6af78f9b1aeb1`.
+- **main HEAD:** `85c906f7b561a4324d5bb6b881f72c14ad9e88b4`.
 - **PR #1606:** MERGED (squash) en `5c60b9fedf0140b82795a0d9dc4df3da3288c20d`; `platform-guards` SUCCESS. Backend offline post-merge run `51163093815` terminó SUCCESS antes de esta reconciliación.
-- **PR #1609:** abierta; timeout del frontend de calendario, no dependencia del writer QA.
-- **PR abiertas en el último sondeo:** #1609 y #1610. PR #1610 (`feat/qa-e2e-live-annotations-20261222`) propone el writer de anotaciones QA; `platform-guards` SUCCESS en el head consultado y Backend offline/Documentation quality en cola para la última actualización.
-- **CI del main HEAD `4bfc8de...`:** Backend offline run `51163350552` SUCCESS y Wix platform guards run `51163350748` SUCCESS.
+- **PR #1609:** MERGED en `85c906f7b561a4324d5bb6b881f72c14ad9e88b4`; timeout frontend del calendario acotado a la ventana de ejecución Wix.
+- **PR abiertas en el último sondeo:** #1610. PR #1610 (`feat/qa-e2e-live-annotations-20261222`) propone el writer de anotaciones QA; `platform-guards` SUCCESS en el head consultado y Backend offline/Documentation quality en cola para la última actualización.
+- **CI del main HEAD `85c906f7...`:** Backend offline y Wix platform guards en cola en el último sondeo; no declarar post-merge PASS hasta completar ambos.
 - **PR #1607:** cerrada sin merge; no considerar su cambio integrado.
+- **PR #1610:** abierta, propone el writer de anotaciones CMS QA. La rama partió del HEAD anterior a #1609; revisar actualización de base y checks del SHA final antes de cualquier merge.
 
 ## Runtime Bookings — reserva sintética autorizada
 
