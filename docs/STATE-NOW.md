@@ -161,3 +161,14 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - Ventana Z requerida: [día anterior 23:30, día actual 23:30) en Europe/Madrid, límite inicial inclusivo y final exclusivo; persistir instantes UTC + zona, calcular por calendario local para DST, y evitar huecos/solapamientos.
 - Código tpvCierres.web.js leído en main 767b736e43161a931ddb619535dbdb2c8bcd4080: generarCierreZ requiere recuento por medio de pago, cashWithdrawn, sessionId e idempotencyKey; bloquea ventas/devoluciones pendientes y requiere segundo recuento/motivo si no cuadra. No es actualmente un cierre autónomo ni se acreditó un job 23:30. No fabricar recuento físico; automatizar preparación/alerta a 23:30 y finalizar tras recuento autorizado. Un cierre completamente automático sin recuento requiere aprobación y validación contable/operativa separada.
 - No se modificó código Wix, CMS, jobs ni automatizaciones. Actualizada PR #1512 en rama docs/wix-cms-sharepoint-compliance-map-2026-12-22; cambios documentales aún no fusionados.
+
+
+## Dossier de implementación Wix → SharePoint — 2026-12-22 (rama de PR)
+
+- Se añadió `docs/architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md`: comparación A/B/C de arquitecturas, elección Wix-first asíncrona, contratos por dominio, diseño PA-01…PA-06, límites de Excel Online, runbooks, pruebas, lotes y fuentes oficiales.
+- Se añadió `docs/architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json`: 1.230 filas campo a campo derivadas del inventario versionado (45 colecciones, 16 NATIVE/756 campos, 29 WIX_APP/474 campos). La matriz previa cubre los 756 campos NATIVE solo a nivel envelope/ruta; el mapping legal exacto libro/hoja/columna sigue en 0 y se marca explícitamente como pendiente. No se inventan columnas.
+- Se actualizó `docs/INDEX.md` y se enlazó el dossier desde el plan rector.
+- Diseño elegido: Wix persiste primero; Power Automate extrae por evento notificador más barrido incremental si licencia/conector lo permite; un solo writer por workbook; SharePoint conserva documentos y Excel reconstruible. No se configura ningún flujo ni se modifica el CMS.
+- Normativa oficial consultada: AEAT libros IRPF estimación directa/módulos y libros IVA; RD 1619/2012; Ley 37/1992 art.164; RDL 43/2026 y nota AEAT sobre SIF; ET art.34.9; RGPD; documentación Wix SDK/Data API/Web Modules; Microsoft Excel Online/Power Automate limits.
+- Validación del diseño: revisión estática documental y conteo programático de 1.230 campos; CI de esta ampliación pendiente hasta ejecutar sobre el SHA final. No se ha ejecutado Runtime Wix, tenant PA, SharePoint write/read-back ni E2E.
+- No se modificaron `main`, código funcional, CMS, registros, ACL, flujos, jobs, pagos, SIF/AEAT ni publicación. RELEASE continúa NO-GO.
