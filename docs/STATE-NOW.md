@@ -11,30 +11,55 @@
 
 ---
 
-# STATE-NOW — estado operativo (actualizado 2026-12-22 08:04 UTC)
+# STATE-NOW — estado operativo
 
-**HEAD main:** `f91d5e9c89e6140d634200ef900303b65d2a2770`  
-**Release:** **NO-GO**. La integración Git/CI no acredita Wix Runtime, M365/Graph, publicación ni cumplimiento fiscal operativo.
+**Corte verificado:** 2026-12-22 08:09 UTC  
+**Repo:** `nachoortegazgz/marianmadridz` · **rama:** `main` · **SHA:** `efce65bf1e1a2c74423d143929d4a9de839c933c`  
+**Release:** **NO-GO**. No autoriza publicación Wix, producción fiscal, cobros reales, notificaciones, escritores externos, jobs ni cambios de tenant.
 
-## Estado actual de PRs — fuente vigente
+## Integraciones verificadas en GitHub
 
-Informe completo: [PR-CONSOLIDATION-2026-12-22](audits/PR-CONSOLIDATION-2026-12-22.md).
+| PR | Commit de integración | Alcance y límite |
+|---|---|---|
+| #1527 | `d6426728` | Borradores legales internos; no publicados ni aprobados jurídicamente. |
+| #1536 | `081c9785` | Primera corrección laboral; no fue suficiente para arreglar la regex CSV. |
+| #1520 | `bfcfa377` | Documentación Wix Backend Events / restricciones Velo. |
+| #1521 | `d64876ef` | Inventario estático de 1.230 campos; no aprueba mappings. |
+| #1542 | `6eee9112` | Regex CSV corregida; Layer 1/2, suite offline completa, pruebas P0, SDK, ESLint y Wix guards PASS en HEAD. |
+| #1513 | `2c86c5aa` | Linaje estático de 7 dominios; evidencia documental, no Runtime. |
+| #1548 | `d1753ca1` | Consolidación de estado y límites de release. |
+| #1551 | `053b6e1c` | Roadmap atómico MVP, planificación sin autorización de efectos. |
+| #1552 | `beefbfc0` | Inventario Pages/Stores; separa evidencia Git de observaciones Test Site. |
+| #1550 | `cbf18f18` | Linaje CMS productor/consumidor; registro estático. |
+| #1540 | `edbd18bd` | Bundle UBL 2.1 / CreditNote y soporte R1–R5; requiere mantener límites fiscales. |
+| #1554 | `577f8a3a` | Rebase UBL sobre main corregido; backend offline quality PASS en HEAD. |
+| #1546 | `b6eb116b` | Retirada del sidecar RAW no durable de ventas TPV; se conserva transacción CMS y ledger. |
+| #1547 | `36e784ec` | Retirada del sidecar RAW no durable del cierre Z; se conservan Ticket Z, movimiento y auditoría nativos. |
+| #1549 | `efce65bf` | Lecturas fuertes en flujos críticos, intents de pago diferenciados, y cierre de sidecars no durables; Layer 1/2, suite offline y Wix guards PASS en HEAD. |
+| #1553 | `e1c9da5e` | Dirección de cita corregida, identidad fija retirada del widget admin y panel dev TPV permanentemente oculto. |
 
-### PRs fusionadas en el corte
-- #1552 inventario Pages/Stores — `beefbfc0d472ce84b1195ec7ae11d32d56939351`.
-- #1551 roadmap cierre MVP — `053b6e1c61a1bd8ee320ec67b3c43d39b2b7ad57`.
-- #1548 consolidación STATE-NOW/arquitectura Wix-first — `d1753ca17565be1333ac575d1aec056728616aeb`.
-- #1546 retirada sidecar RAW de ventas TPV — `b6eb116b58ec0da95a4918628ad6be3abcb5b7aa`.
-- #1540 UBL 2.1 / CreditNote R1–R5 con XSD offline — `edbd18bdf9502f76634d264e39640fe1260b55bb`.
-- #1550 linaje estático de siete dominios — `cbf18f1829906f2e72d61e270d5b1c2643e2f616`.
-- #1554 figura MERGED en GitHub con diff final 0 archivos; no añade cambio funcional neto.
+Los commits de integración no prueban Wix Runtime, Preview/Published ni estado del tenant. Para PRs cuyo workflow de push fue cancelado, la evidencia se limita a los checks de PR del HEAD correspondiente.
 
-### PRs abiertas en el último inventario
-- #1547 retirada sidecar RAW de cierre Z: requiere rebase/reconciliación contra main y CI sobre HEAD final.
-- #1549 consistencia fuerte y payment intents: checks backend y platform guards SUCCESS en HEAD observado, pero mergeability false; requiere rebase y revalidación.
-- #1553 widgets: platform-guards FAILURE en el último resultado; backend quality gates seguía IN_PROGRESS. No integrar.
+## TPV y captura de hechos
 
-Las PRs sustituidas/obsoletas se cerraron sin merge: #1539, #1514, #1513, #1524, #1522, #1523, #1525, #1526, #1531, #1515, #1516, #1517, #1518, #1519 y #1541. Motivo y sustitución registrados en cada PR y en el informe consolidado.
+- Las ventas y cierres Z ya no emiten sidecars RAW best-effort. La fuente de verdad permanece en colecciones nativas Wix: `TransaccionesTPV`, movimientos de caja, Ticket Z e histórico/auditoría.
+- No se ha implementado todavía el writer durable Wix → Graph → SharePoint. La retirada de sidecars no equivale a exportación externa; el backlog de exportación permanece abierto.
+- #1549 aplica consistencia fuerte a lecturas críticas y distingue `paymentIntentId` por línea de pago. La suite offline pasó.
+- El catálogo público de reservas conserva rate limit para anónimos usando el bucket compartido existente. Es un límite conocido: no se desactiva hasta disponer de una identidad por cliente fiable en el contexto de webMethod.
+- No activar pagos/capturas reales. El TPV Runtime y la conciliación E2E siguen pendientes.
+
+## Fiscalidad y UBL
+
+- Veri*Factu sigue fuera del MVP; solo `TEST_EXTERNAL`. Producción fiscal bloqueada.
+- UBL 2.1 builder y XSD bundle están integrados como base aislada. XSD solo acredita estructura XML; no equivale a Schematron EN 16931, validación contable/jurídica ni conformidad fiscal española.
+- No hay firma, certificados, envío AEAT ni writer fiscal productivo autorizado.
+- Los borradores legales siguen sin identidad jurídica completa ni revisión legal final.
+
+## Documentación y PRs
+
+- PRs abiertas: **#1556** (consolidación Wix-first del README, índice, AI-CONTEXT y checklist obsoleta). Su integración depende de Documentation quality y Backend offline quality PASS en su HEAD.
+- Las PR antiguas #1514/#1539/#1524/#1515 y duplicados TPV/fiscales se cerraron o sustituyeron por PRs integradas. Consultar GitHub para historial.
+- #1556 incorpora un backlog documental con corte histórico; su sección de PRs no debe tratarse como estado vivo.
 
 ## Arquitectura externa y límites
 
@@ -77,19 +102,17 @@ PR fusionadas en esta secuencia (solo GitHub; no implica Runtime ni despliegue W
 ## Inventario y linaje
 
 - Snapshot CMS versionado: 45 colecciones (16 NATIVE, 29 WIX_APP), 1.230 campos; corte 2026-12-17. No es lectura live actual.
-- Registro canónico incorporado en #1521: todos los campos permanecen `INVENTORIADO_NOT_MAPPED`, sin columna destino ni mapping legal aprobado.
-- Linaje estático documentado en PR #1513: 7 colecciones/481 campos; 357 con referencias literales y 124 sin coincidencia en módulos inspeccionados; 749 restantes no inspeccionados. Las 9.758 coincidencias textuales no prueban semántica, ejecución ni Runtime. #1513 sigue pendiente de CI final e integración.
+- Registro canónico #1521: todos los campos siguen `INVENTORIADO_NOT_MAPPED`, sin columna destino ni mapping legal aprobado.
+- Linaje estático #1513/#1550: 7 colecciones/481 campos; 357 con referencias literales y 124 sin coincidencia en módulos inspeccionados; 749 restantes no inspeccionados. Las 9.758 coincidencias textuales no prueban semántica, ejecución ni Runtime.
 
 ## PRs abiertas y bloqueos observados
 
-- #1513 linaje estático: CI en reejecución tras actualizar base; no fusionar hasta PASS.
-- #1514 roadmap MVP: CI en reejecución; documento de planificación, no autorización de efectos.
-- #1539 inventario Pages/Stores: CI en reejecución; distingue rutas Git de observaciones Test Site.
-- #1540 UBL 2.1 / CreditNote R1–R5: CI en reejecución; mantener aislado y sin integración con remisión AEAT. XSD no equivale a Schematron EN 16931 ni a conformidad fiscal completa.
-- #1525 correcciones TPV: tests offline SUCCESS en HEAD previo; requiere revisar rate limiting anónimo y confirmar firmas SDK antes de integración.
-- #1526 widgets: tests offline SUCCESS en HEAD previo; dirección y cambios de HTML requieren verificación contra datos oficiales/Editor Wix.
-- #1522 y #1523 retirada de sidecars RAW: no integrar hasta que la captura externa durable alternativa esté implementada y probada; la persistencia nativa Wix debe seguir íntegra.
-- #1515–#1519, #1524: documentación con solapamientos/arquitectura histórica; consolidar antes de integrar. No fusionar borradores obsoletos de PA-01..PA-05 como diseños activos.
+- #1556: documentación Wix-first y retirada de la checklist PA antigua; checks pendientes en su HEAD.
+- No hay otras PR abiertas en la última consulta de GitHub.
+- Pendiente crítico: implementar y probar writer externo durable desde Wix backend a SharePoint Graph, con idempotencia, read-back, hash, reconciliación y controles de errores.
+- Pendiente: verificar Wix Editor/Runtime, roles TPV, reservas F1/F2, pagos, cierres Z, colecciones y permisos efectivos en el tenant.
+- Pendiente: completar mappings de Excel con fuente Wix demostrada y validación contable/fiscal/laboral.
+- Pendiente: validar UBL con Schematron EN 16931 y normativa española antes de cualquier uso no sintético.
 
 ## Gates permanentes
 
