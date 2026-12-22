@@ -92,523 +92,525 @@ El registro JSON v1.4.0 es la fuente de verdad del linaje por campo. Añade `cod
 
 ## 4. Linaje campo por campo de los siete dominios críticos
 
-El siguiente índice enumera todos los campos del inventario de las siete colecciones prioritarias. La referencia de estado de campo que se muestra aquí es una fotografía previa de v1.3.0; el estado vigente y las referencias `path:line` están en el JSON v1.4.0. No usar las tablas copiadas aquí como fuente de verdad del estado actualizado.
+El siguiente registro deriva de JSON schemaVersion 1.4.0. Incluye los 481 campos de las siete colecciones prioritarias. Para cada campo muestra su estado y hasta dos referencias de código con ruta y línea; si existen más, se indica el número de coincidencias detectadas.
 
-### TransaccionesTPV — 27 campos
+**Advertencia:** las referencias provienen de búsqueda literal heurística en módulos seleccionados. Una coincidencia no demuestra que el valor llegue al insert/update ni que el consumidor lo use semánticamente. Los fragmentos son pistas para revisión manual, no pruebas AST, Runtime o de datos no nulos. Los campos sin coincidencia no se consideran obsoletos ni se eliminan. La fuente de verdad completa es el JSON, que conserva hasta 12 referencias por campo y el recuento total.
 
-| Campo | Tipo Wix | Estado del linaje estático |
-|---|---|---|
-| `recordNature` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `operatorResourceId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `recordTimestamp` | DATETIME | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `sessionId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `orderId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `lineas` | ARRAY | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `subtotalNeto` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `subtotalNetoMinor` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `impuestosTotal` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `impuestosTotalMinor` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `totalVenta` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `totalVentaMinor` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `medioPago` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `paymentSelection` | ARRAY | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `operatorId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `createdAt` | DATETIME | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `status` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `sourceType` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `requiresReconciliation` | BOOLEAN | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `draftOrderReason` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `requestFingerprint` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `currency` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `traceId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` |
-| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
+### TransaccionesTPV — 27 campos (TPV — venta individual)
 
-### CajaActual — 87 campos
+| Campo | Tipo Wix | Estado linaje v1.4.0 | Referencias de código (muestra) |
+|---|---|---|---|
+| `recordNature` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `operatorResourceId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:512 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:811 (REFERENCE); +15 coincidencias |
+| `recordTimestamp` | DATETIME | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:394 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:707 (WRITE_OR_PROJECTION); +34 coincidencias |
+| `sessionId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:260 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:335 (WRITE_OR_PROJECTION); +239 coincidencias |
+| `orderId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:249 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:261 (WRITE_OR_PROJECTION); +200 coincidencias |
+| `lineas` | ARRAY | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:100 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:102 (WRITE_OR_PROJECTION); +30 coincidencias |
+| `subtotalNeto` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:138 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:265 (WRITE_OR_PROJECTION); +9 coincidencias |
+| `subtotalNetoMinor` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:941 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:1104 (READ_OR_QUERY); +2 coincidencias |
+| `impuestosTotal` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:139 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:266 (WRITE_OR_PROJECTION); +8 coincidencias |
+| `impuestosTotalMinor` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:943 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:1105 (READ_OR_QUERY); +6 coincidencias |
+| `totalVenta` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:104 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:140 (WRITE_OR_PROJECTION); +11 coincidencias |
+| `totalVentaMinor` | NUMBER | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:209 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:264 (WRITE_OR_PROJECTION); +20 coincidencias |
+| `medioPago` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:190 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:217 (READ_OR_QUERY); +25 coincidencias |
+| `paymentSelection` | ARRAY | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:187 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:207 (WRITE_OR_PROJECTION); +43 coincidencias |
+| `operatorId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:132 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:513 (WRITE_OR_PROJECTION); +65 coincidencias |
+| `createdAt` | DATETIME | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:268 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:343 (WRITE_OR_PROJECTION); +26 coincidencias |
+| `status` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:259 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:307 (WRITE_OR_PROJECTION); +214 coincidencias |
+| `sourceType` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:300 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:373 (WRITE_OR_PROJECTION); +32 coincidencias |
+| `requiresReconciliation` | BOOLEAN | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:251 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:294 (WRITE_OR_PROJECTION); +67 coincidencias |
+| `draftOrderReason` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:250 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:252 (READ_OR_QUERY); +20 coincidencias |
+| `requestFingerprint` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:708 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:809 (REFERENCE); +27 coincidencias |
+| `currency` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:170 (WRITE_OR_PROJECTION); src/backend/tpv/tpvVentas.web.js:269 (WRITE_OR_PROJECTION); +25 coincidencias |
+| `traceId` | TEXT | `STATIC_WRITER_AND_VALIDATOR_FIELD` | src/backend/tpv/tpvVentas.web.js:75 (REFERENCE); src/backend/tpv/tpvVentas.web.js:92 (REFERENCE); +451 coincidencias |
+| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/tpv/tpvVentas.web.js:258 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:262 (READ_OR_QUERY); +151 coincidencias |
+| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/tpv/tpvVentas.web.js:268 (READ_OR_QUERY); src/backend/tpv/tpvVentas.web.js:343 (READ_OR_QUERY); +18 coincidencias |
+| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/tpv/tpvRepository.js:398 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:906 (WRITE_OR_PROJECTION); +12 coincidencias |
+| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/validation.js:501 (VALIDATION_OR_HOOK); src/backend/dataAccess.js:520 (VALIDATION_OR_HOOK) |
 
-| Campo | Tipo Wix | Estado del linaje estático |
-|---|---|---|
-| `recordNature` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fixtureId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `environment` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `commitSha` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `testRunId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recordTimestamp` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `singletonKey` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `closedAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `closedBy` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cierreZReference` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `openedAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `openedBy` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `operationDateHour` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cashRegisterStatus` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `openingCashAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `openingCardAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `openingBizumAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `openingOtherAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cashAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cardAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `bizumAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `otherAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cashMovementId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lastMovementAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `snapshotSource` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `salesCount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `expectedCash` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `countedCash` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `difference` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `differenceReason` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `sequenceCounters` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `ticketSequence` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lastOperationId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lastOperationType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lastOperationAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lastOperationPaymentMethod` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lastOperationAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lastOperationStatus` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `traceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `posIntegrationStatus` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `ticketSyncStatus` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `orderId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `checkoutId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `paymentId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `transactionId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `paymentReference` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `paymentStatus` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `paymentMethod` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `paymentBreakdown` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `amountReceived` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `changeReturned` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `posPaymentStatus` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `posPaymentMethod` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `posPaymentProvider` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `posAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `posCurrency` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `posPaidAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `ticketNumber` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `ticketIssuedAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `ticketType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `ticketSeries` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lineItems` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `conceptOperations` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `conceptQuantities` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `customerName` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `customerTaxId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `customerAddress` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `netPrice` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `discountAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `roundingAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `taxableBaseTotal` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `appliedTax` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `taxTotal` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `ticketTotal` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fiscalText` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `verifactuReference` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `verificationQr` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `ticketXControlReference` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `contactId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `catalogItemId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `serviceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `bookingId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `snapshotUpdatedAt` | ARRAY | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
+### CajaActual — 87 campos (Caja — snapshot/proyección de sesión)
 
-### MovimientosCaja — 118 campos
+| Campo | Tipo Wix | Estado linaje v1.4.0 | Referencias de código (muestra) |
+|---|---|---|---|
+| `recordNature` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `fixtureId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `environment` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `commitSha` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `testRunId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `recordTimestamp` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:300 (REFERENCE); src/backend/tpv/tpvRepository.js:357 (READ_OR_QUERY); +39 coincidencias |
+| `singletonKey` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:426 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:449 (WRITE_OR_PROJECTION); +10 coincidencias |
+| `closedAt` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:299 (REFERENCE); src/backend/tpv/tpvRepository.js:1054 (WRITE_OR_PROJECTION); +44 coincidencias |
+| `closedBy` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1100 (REFERENCE); src/backend/tpv/tpvRepository.js:1132 (REFERENCE); +5 coincidencias |
+| `cierreZReference` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1512 (WRITE_OR_PROJECTION) |
+| `openedAt` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:299 (REFERENCE); src/backend/tpv/tpvRepository.js:835 (WRITE_OR_PROJECTION); +44 coincidencias |
+| `openedBy` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:836 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1220 (READ_OR_QUERY); +6 coincidencias |
+| `operationDateHour` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1443 (WRITE_OR_PROJECTION) |
+| `cashRegisterStatus` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:435 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:475 (READ_OR_QUERY); +28 coincidencias |
+| `openingCashAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1218 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1410 (WRITE_OR_PROJECTION); +3 coincidencias |
+| `openingCardAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1449 (WRITE_OR_PROJECTION) |
+| `openingBizumAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1450 (WRITE_OR_PROJECTION) |
+| `openingOtherAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1451 (WRITE_OR_PROJECTION) |
+| `cashAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:478 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:842 (WRITE_OR_PROJECTION); +13 coincidencias |
+| `cardAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:844 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1300 (READ_OR_QUERY); +4 coincidencias |
+| `bizumAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:845 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1301 (READ_OR_QUERY); +2 coincidencias |
+| `otherAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:846 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1302 (READ_OR_QUERY); +3 coincidencias |
+| `cashMovementId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1462 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:2184 (WRITE_OR_PROJECTION); +6 coincidencias |
+| `lastMovementAt` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1463 (WRITE_OR_PROJECTION); src/backend/cajas.web.js:154 (REFERENCE); +2 coincidencias |
+| `snapshotSource` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:436 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:476 (READ_OR_QUERY); +13 coincidencias |
+| `salesCount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:847 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1284 (READ_OR_QUERY); +6 coincidencias |
+| `expectedCash` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:843 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1046 (WRITE_OR_PROJECTION); +16 coincidencias |
+| `countedCash` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1045 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1076 (REFERENCE); +8 coincidencias |
+| `difference` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1047 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1078 (REFERENCE); +8 coincidencias |
+| `differenceReason` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1036 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1330 (READ_OR_QUERY); +12 coincidencias |
+| `sequenceCounters` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1398 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1465 (WRITE_OR_PROJECTION); +21 coincidencias |
+| `ticketSequence` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1464 (WRITE_OR_PROJECTION) |
+| `lastOperationId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:902 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1148 (WRITE_OR_PROJECTION); +3 coincidencias |
+| `lastOperationType` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:903 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1149 (WRITE_OR_PROJECTION); +8 coincidencias |
+| `lastOperationAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1319 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1470 (WRITE_OR_PROJECTION) |
+| `lastOperationPaymentMethod` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1320 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1471 (WRITE_OR_PROJECTION) |
+| `lastOperationAt` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:904 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1150 (WRITE_OR_PROJECTION); +3 coincidencias |
+| `lastOperationStatus` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:905 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1151 (WRITE_OR_PROJECTION); +3 coincidencias |
+| `traceId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:71 (REFERENCE); src/backend/tpv/tpvRepository.js:72 (REFERENCE); +349 coincidencias |
+| `posIntegrationStatus` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1474 (WRITE_OR_PROJECTION) |
+| `ticketSyncStatus` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1475 (WRITE_OR_PROJECTION) |
+| `orderId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:574 (REFERENCE); src/backend/tpv/tpvRepository.js:577 (REFERENCE); +68 coincidencias |
+| `checkoutId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1477 (WRITE_OR_PROJECTION) |
+| `paymentId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1426 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1478 (WRITE_OR_PROJECTION); +2 coincidencias |
+| `transactionId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:368 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1419 (WRITE_OR_PROJECTION); +51 coincidencias |
+| `paymentReference` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1480 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1715 (READ_OR_QUERY); +1 coincidencias |
+| `paymentStatus` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1420 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1481 (WRITE_OR_PROJECTION); +28 coincidencias |
+| `paymentMethod` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1016 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1029 (WRITE_OR_PROJECTION); +23 coincidencias |
+| `paymentBreakdown` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1483 (WRITE_OR_PROJECTION) |
+| `amountReceived` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1484 (WRITE_OR_PROJECTION) |
+| `changeReturned` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1485 (WRITE_OR_PROJECTION) |
+| `posPaymentStatus` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1421 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1486 (WRITE_OR_PROJECTION) |
+| `posPaymentMethod` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1487 (WRITE_OR_PROJECTION) |
+| `posPaymentProvider` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1488 (WRITE_OR_PROJECTION) |
+| `posAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1422 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1489 (WRITE_OR_PROJECTION) |
+| `posCurrency` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1490 (WRITE_OR_PROJECTION) |
+| `posPaidAt` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1491 (WRITE_OR_PROJECTION) |
+| `ticketNumber` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1492 (WRITE_OR_PROJECTION) |
+| `ticketIssuedAt` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1493 (WRITE_OR_PROJECTION) |
+| `ticketType` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1494 (WRITE_OR_PROJECTION); src/backend/tpv/tpvCaja.web.js:465 (WRITE_OR_PROJECTION); +1 coincidencias |
+| `ticketSeries` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1495 (WRITE_OR_PROJECTION) |
+| `lineItems` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1496 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1661 (WRITE_OR_PROJECTION); +11 coincidencias |
+| `conceptOperations` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:898 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:899 (WRITE_OR_PROJECTION); +9 coincidencias |
+| `conceptQuantities` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1497 (WRITE_OR_PROJECTION) |
+| `customerName` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1498 (WRITE_OR_PROJECTION) |
+| `customerTaxId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1499 (WRITE_OR_PROJECTION) |
+| `customerAddress` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1500 (WRITE_OR_PROJECTION) |
+| `netPrice` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1501 (WRITE_OR_PROJECTION) |
+| `discountAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1502 (WRITE_OR_PROJECTION) |
+| `roundingAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1503 (WRITE_OR_PROJECTION) |
+| `taxableBaseTotal` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1504 (WRITE_OR_PROJECTION) |
+| `appliedTax` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1505 (WRITE_OR_PROJECTION) |
+| `taxTotal` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1506 (WRITE_OR_PROJECTION) |
+| `ticketTotal` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1511 (WRITE_OR_PROJECTION) |
+| `fiscalText` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1507 (WRITE_OR_PROJECTION) |
+| `verifactuReference` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1508 (WRITE_OR_PROJECTION) |
+| `verificationQr` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1509 (WRITE_OR_PROJECTION) |
+| `ticketXControlReference` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1510 (WRITE_OR_PROJECTION) |
+| `contactId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1514 (WRITE_OR_PROJECTION) |
+| `catalogItemId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1515 (WRITE_OR_PROJECTION); src/backend/crons.js:2064 (READ_OR_QUERY) |
+| `serviceId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1516 (WRITE_OR_PROJECTION); src/backend/crons.js:1276 (REFERENCE); +14 coincidencias |
+| `bookingId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1517 (WRITE_OR_PROJECTION); src/backend/cajas.web.js:759 (REFERENCE); +62 coincidencias |
+| `snapshotUpdatedAt` | ARRAY | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1513 (WRITE_OR_PROJECTION) |
+| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/tpv/tpvRepository.js:142 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:368 (READ_OR_QUERY); +160 coincidencias |
+| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/tpv/tpvRepository.js:397 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1031 (READ_OR_QUERY); +23 coincidencias |
+| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/tpv/tpvRepository.js:398 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:906 (WRITE_OR_PROJECTION); +20 coincidencias |
+| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/validation.js:501 (VALIDATION_OR_HOOK); src/backend/dataAccess.js:520 (VALIDATION_OR_HOOK) |
 
-| Campo | Tipo Wix | Estado del linaje estático |
-|---|---|---|
-| `resourceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `staffResourceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fixtureId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `environment` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `commitSha` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `testRunId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `tipoImpositivo` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fechaExpedicionFactura` | DATE | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `tipoFactura` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `numSerieFactura` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recordNature` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `workDate` | DATE | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `memberId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `laborRecordId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cashDenominationBreakdown` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `nextCashBalance` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `previousCashBalance` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cashOperationType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cashMovementType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `documentType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `payee` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `userRole` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `approvedByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `correctionRequestedBy` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `reviewedByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `authorizedByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `confirmedByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `createdByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `closedAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `confirmedAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `journalEntryId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `incidentId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cashCountId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `openingId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `auditEventId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `documentId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `payloadAEAT` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `NIFEmisor` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `NIFDestinatario` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `IRPFWithholdingRate` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `IRPFWithholdingAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `baseImponibleOImporteNoSujeto` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `signatureAlgorithm` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `hashAlgorithm` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `verificationQR` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `digitalSignature` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `generationTimestamp` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `serviceIdRedeemed` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `giftCardOperation` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `giftCardId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `accountingSign` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lineItems` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recordSource` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `desgloseDetallado` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `bankReconciliationReference` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `vatAccrualStatus` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `linkedAdvanceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `article20Exempt` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cashBasisRegime` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `nonSubjectReason` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `issuerThirdPartyTaxId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `thirdPartyLegalName` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `issuedByThirdPartyOrRecipient` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `isB2B` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `issuerLegalName` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `correctionAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `issuerInvoiceNumber` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `previousInvoiceIssueDate` | DATE | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `previousInvoiceNumber` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `correctionReason` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `withholdingBase` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `surchargeRate` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `linkedBookingIds` | ARRAY_STRING | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `bookingId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `hash` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `amount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `taxAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `taxBase` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `sequenceNumber` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `transactionId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `previousRecordHash` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recordTimestamp` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `schemaVersion` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `traceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `movementType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `totalAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `paymentMethod` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `channelType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `operationDescription` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fechaOperacion` | DATE | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recipientLegalName` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recipientAddress` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `payloadFiscal` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `sistemaInformatico` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `estadoEnvioAEAT` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `csvAEAT` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fechaEnvioAEAT` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `tipoRectificativa` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `previousInvoiceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `claveRegimen` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `calificacionOperacion` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `operacionExenta` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `inversionSujetoPasivo` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `surchargeAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fiscalRole` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `eventType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `thirdPartyId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `catalogId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `pairToken` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `orderId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `refundId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fiscalPeriod` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `accountingAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `projectionStatus` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
+### MovimientosCaja — 118 campos (Caja/TPV — ledger físico con dos contratos semánticos)
 
-### HistoricoCierresZ — 67 campos
+| Campo | Tipo Wix | Estado linaje v1.4.0 | Referencias de código (muestra) |
+|---|---|---|---|
+| `resourceId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:761 (WRITE_OR_PROJECTION); src/backend/eventLog.js:766 (READ_OR_QUERY); +13 coincidencias |
+| `staffResourceId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1658 (WRITE_OR_PROJECTION); src/backend/eventLog.js:765 (WRITE_OR_PROJECTION); +6 coincidencias |
+| `fixtureId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `environment` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `commitSha` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `testRunId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `tipoImpositivo` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:384 (WRITE_OR_PROJECTION); src/backend/eventLog.js:486 (WRITE_OR_PROJECTION); +10 coincidencias |
+| `fechaExpedicionFactura` | DATE | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:376 (WRITE_OR_PROJECTION); src/backend/eventLog.js:668 (READ_OR_QUERY); +7 coincidencias |
+| `tipoFactura` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:378 (WRITE_OR_PROJECTION); src/backend/eventLog.js:460 (READ_OR_QUERY); +10 coincidencias |
+| `numSerieFactura` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:375 (WRITE_OR_PROJECTION); src/backend/eventLog.js:546 (WRITE_OR_PROJECTION); +13 coincidencias |
+| `recordNature` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `workDate` | DATE | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/validation.js:763 (VALIDATION_AND_READ); src/backend/validation.js:764 (VALIDATION_OR_HOOK); +3 coincidencias |
+| `memberId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/validation.js:364 (VALIDATION_AND_READ); src/backend/validation.js:365 (VALIDATION_AND_READ); +3 coincidencias |
+| `laborRecordId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `cashDenominationBreakdown` | OBJECT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `nextCashBalance` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `previousCashBalance` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `cashOperationType` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `cashMovementType` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `documentType` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `payee` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `userRole` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `approvedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `correctionRequestedBy` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `reviewedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `authorizedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `confirmedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `createdByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `closedAt` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:299 (REFERENCE); src/backend/tpv/tpvRepository.js:1054 (WRITE_OR_PROJECTION); +43 coincidencias |
+| `confirmedAt` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:300 (REFERENCE); src/backend/data.js:1107 (VALIDATION_AND_READ); +5 coincidencias |
+| `journalEntryId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/validation.js:191 (VALIDATION_OR_HOOK); src/backend/validation.js:198 (VALIDATION_AND_READ) |
+| `incidentId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `cashCountId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `openingId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `auditEventId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `documentId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/validation.js:192 (VALIDATION_OR_HOOK); src/backend/validation.js:202 (VALIDATION_AND_READ) |
+| `payloadAEAT` | OBJECT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `NIFEmisor` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/data.js:65 (VALIDATION_OR_HOOK) |
+| `NIFDestinatario` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/cajas.web.js:296 (REFERENCE); src/backend/data.js:66 (VALIDATION_OR_HOOK) |
+| `IRPFWithholdingRate` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/data.js:67 (VALIDATION_OR_HOOK) |
+| `IRPFWithholdingAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/data.js:68 (VALIDATION_OR_HOOK) |
+| `baseImponibleOImporteNoSujeto` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:382 (WRITE_OR_PROJECTION); src/backend/data.js:333 (VALIDATION_OR_HOOK) |
+| `signatureAlgorithm` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `hashAlgorithm` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `verificationQR` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/cajas.web.js:835 (WRITE_OR_PROJECTION) |
+| `digitalSignature` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `generationTimestamp` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:404 (WRITE_OR_PROJECTION); src/backend/eventLog.js:805 (WRITE_OR_PROJECTION); +1 coincidencias |
+| `serviceIdRedeemed` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `giftCardOperation` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `giftCardId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `accountingSign` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/fiscalAggregator.web.js:97 (READ_OR_QUERY); src/backend/validation.js:216 (VALIDATION_OR_HOOK); +3 coincidencias |
+| `lineItems` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1496 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1661 (WRITE_OR_PROJECTION); +11 coincidencias |
+| `recordSource` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:369 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:402 (WRITE_OR_PROJECTION); +15 coincidencias |
+| `desgloseDetallado` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:405 (WRITE_OR_PROJECTION); src/backend/eventLog.js:806 (WRITE_OR_PROJECTION); +9 coincidencias |
+| `bankReconciliationReference` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:759 (WRITE_OR_PROJECTION); src/backend/cajas.web.js:298 (READ_OR_QUERY) |
+| `vatAccrualStatus` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:758 (WRITE_OR_PROJECTION); src/backend/cajas.web.js:300 (READ_OR_QUERY) |
+| `linkedAdvanceId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:757 (WRITE_OR_PROJECTION); src/backend/cajas.web.js:302 (READ_OR_QUERY); +1 coincidencias |
+| `article20Exempt` | BOOLEAN | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:396 (READ_OR_QUERY); src/backend/eventLog.js:755 (WRITE_OR_PROJECTION) |
+| `cashBasisRegime` | BOOLEAN | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:395 (READ_OR_QUERY); src/backend/eventLog.js:754 (WRITE_OR_PROJECTION) |
+| `nonSubjectReason` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:394 (READ_OR_QUERY); src/backend/eventLog.js:745 (WRITE_OR_PROJECTION) |
+| `issuerThirdPartyTaxId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:374 (READ_OR_QUERY); src/backend/eventLog.js:744 (WRITE_OR_PROJECTION) |
+| `thirdPartyLegalName` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:373 (READ_OR_QUERY); src/backend/eventLog.js:743 (WRITE_OR_PROJECTION) |
+| `issuedByThirdPartyOrRecipient` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:372 (READ_OR_QUERY); src/backend/eventLog.js:742 (WRITE_OR_PROJECTION) |
+| `isB2B` | BOOLEAN | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:740 (WRITE_OR_PROJECTION) |
+| `issuerLegalName` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:368 (READ_OR_QUERY); src/backend/eventLog.js:519 (READ_OR_QUERY); +2 coincidencias |
+| `correctionAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:733 (WRITE_OR_PROJECTION) |
+| `issuerInvoiceNumber` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:732 (WRITE_OR_PROJECTION) |
+| `previousInvoiceIssueDate` | DATE | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:400 (READ_OR_QUERY); src/backend/eventLog.js:731 (WRITE_OR_PROJECTION) |
+| `previousInvoiceNumber` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:399 (READ_OR_QUERY); src/backend/eventLog.js:730 (WRITE_OR_PROJECTION) |
+| `correctionReason` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:728 (WRITE_OR_PROJECTION); src/backend/cajas.web.js:324 (READ_OR_QUERY) |
+| `withholdingBase` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:389 (READ_OR_QUERY); src/backend/eventLog.js:496 (WRITE_OR_PROJECTION); +4 coincidencias |
+| `surchargeRate` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:385 (READ_OR_QUERY); src/backend/eventLog.js:492 (WRITE_OR_PROJECTION); +1 coincidencias |
+| `linkedBookingIds` | ARRAY_STRING | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:674 (READ_OR_QUERY); src/backend/eventLog.js:768 (WRITE_OR_PROJECTION); +12 coincidencias |
+| `bookingId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1517 (WRITE_OR_PROJECTION); src/backend/cajas.web.js:759 (REFERENCE); +62 coincidencias |
+| `hash` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:372 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1381 (REFERENCE); +27 coincidencias |
+| `amount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:600 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1102 (REFERENCE); +39 coincidencias |
+| `taxAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1654 (WRITE_OR_PROJECTION); src/backend/eventLog.js:383 (READ_OR_QUERY); +17 coincidencias |
+| `taxBase` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1653 (WRITE_OR_PROJECTION); src/backend/eventLog.js:382 (READ_OR_QUERY); +8 coincidencias |
+| `sequenceNumber` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:356 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:364 (REFERENCE); +35 coincidencias |
+| `transactionId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:368 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1419 (WRITE_OR_PROJECTION); +51 coincidencias |
+| `previousRecordHash` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:365 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1606 (READ_OR_QUERY); +25 coincidencias |
+| `recordTimestamp` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:300 (REFERENCE); src/backend/tpv/tpvRepository.js:357 (READ_OR_QUERY); +42 coincidencias |
+| `schemaVersion` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:378 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:379 (READ_OR_QUERY); +26 coincidencias |
+| `traceId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:71 (REFERENCE); src/backend/tpv/tpvRepository.js:72 (REFERENCE); +370 coincidencias |
+| `movementType` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:367 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:403 (READ_OR_QUERY); +53 coincidencias |
+| `totalAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:599 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1651 (WRITE_OR_PROJECTION); +28 coincidencias |
+| `paymentMethod` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1016 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:1029 (WRITE_OR_PROJECTION); +27 coincidencias |
+| `channelType` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1656 (WRITE_OR_PROJECTION); src/backend/eventLog.js:459 (READ_OR_QUERY); +8 coincidencias |
+| `operationDescription` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1657 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1715 (READ_OR_QUERY); +18 coincidencias |
+| `fechaOperacion` | DATE | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:377 (WRITE_OR_PROJECTION); src/backend/eventLog.js:669 (READ_OR_QUERY); +6 coincidencias |
+| `recipientLegalName` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:370 (READ_OR_QUERY); src/backend/eventLog.js:519 (READ_OR_QUERY); +4 coincidencias |
+| `recipientAddress` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:371 (READ_OR_QUERY); src/backend/eventLog.js:524 (READ_OR_QUERY); +3 coincidencias |
+| `payloadFiscal` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:349 (READ_OR_QUERY); src/backend/tpv/tpvRepository.js:350 (WRITE_OR_PROJECTION); +18 coincidencias |
+| `sistemaInformatico` | OBJECT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:364 (REFERENCE); src/backend/eventLog.js:397 (WRITE_OR_PROJECTION); +2 coincidencias |
+| `estadoEnvioAEAT` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `csvAEAT` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `fechaEnvioAEAT` | DATETIME | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/data.js:438 (VALIDATION_OR_HOOK) |
+| `tipoRectificativa` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:379 (WRITE_OR_PROJECTION); src/backend/eventLog.js:727 (WRITE_OR_PROJECTION) |
+| `previousInvoiceId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:144 (READ_OR_QUERY); src/backend/eventLog.js:398 (READ_OR_QUERY); +7 coincidencias |
+| `claveRegimen` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:390 (WRITE_OR_PROJECTION); src/backend/eventLog.js:751 (WRITE_OR_PROJECTION); +4 coincidencias |
+| `calificacionOperacion` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:391 (WRITE_OR_PROJECTION); src/backend/eventLog.js:752 (WRITE_OR_PROJECTION) |
+| `operacionExenta` | BOOLEAN | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:392 (WRITE_OR_PROJECTION); src/backend/eventLog.js:753 (WRITE_OR_PROJECTION) |
+| `inversionSujetoPasivo` | BOOLEAN | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:393 (WRITE_OR_PROJECTION); src/backend/eventLog.js:749 (WRITE_OR_PROJECTION) |
+| `surchargeAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:386 (READ_OR_QUERY); src/backend/eventLog.js:493 (WRITE_OR_PROJECTION); +5 coincidencias |
+| `fiscalRole` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:714 (WRITE_OR_PROJECTION); src/backend/cajas.web.js:314 (READ_OR_QUERY); +4 coincidencias |
+| `eventType` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:608 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:2109 (REFERENCE); +35 coincidencias |
+| `thirdPartyId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:774 (WRITE_OR_PROJECTION); src/backend/validation.js:367 (VALIDATION_AND_READ); +6 coincidencias |
+| `catalogId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:310 (REFERENCE); src/backend/eventLog.js:311 (REFERENCE); +8 coincidencias |
+| `pairToken` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:772 (WRITE_OR_PROJECTION); src/backend/crons.js:1206 (WRITE_OR_PROJECTION); +39 coincidencias |
+| `orderId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:574 (REFERENCE); src/backend/tpv/tpvRepository.js:577 (REFERENCE); +69 coincidencias |
+| `refundId` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvExport.web.js:131 (READ_OR_QUERY); src/backend/tpv/tpvExport.web.js:194 (WRITE_OR_PROJECTION); +12 coincidencias |
+| `fiscalPeriod` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:1600 (REFERENCE); src/backend/tpv/tpvRepository.js:1647 (REFERENCE); +11 coincidencias |
+| `accountingAmount` | NUMBER | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/eventLog.js:123 (READ_OR_QUERY); src/backend/eventLog.js:491 (WRITE_OR_PROJECTION); +24 coincidencias |
+| `projectionStatus` | TEXT | `STATIC_REFERENCE_FOUND_SEMANTICS_REVIEW_REQUIRED` | src/backend/tpv/tpvRepository.js:504 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:527 (READ_OR_QUERY); +13 coincidencias |
+| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/tpv/tpvRepository.js:142 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:368 (READ_OR_QUERY); +160 coincidencias |
+| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/tpv/tpvRepository.js:397 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:1031 (READ_OR_QUERY); +25 coincidencias |
+| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/tpv/tpvRepository.js:398 (WRITE_OR_PROJECTION); src/backend/tpv/tpvRepository.js:906 (WRITE_OR_PROJECTION); +20 coincidencias |
+| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` | src/backend/validation.js:501 (VALIDATION_OR_HOOK); src/backend/dataAccess.js:520 (VALIDATION_OR_HOOK) |
 
-| Campo | Tipo Wix | Estado del linaje estático |
-|---|---|---|
-| `totalTips` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `recordNature` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `workDate` | DATE | `NO_ACTIVE_WRITER_FIELD` |
-| `memberId` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `staffResourceId` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `laborRecordId` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `snapshotJSON` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `closedAt` | DATETIME | `NO_ACTIVE_WRITER_FIELD` |
-| `timeZone` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `closingSchemaVersion` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `closingSource` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `auditedRecordsCount` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `taxTypeBreakdown` | OBJECT | `NO_ACTIVE_WRITER_FIELD` |
-| `movementTypeBreakdown` | OBJECT | `NO_ACTIVE_WRITER_FIELD` |
-| `endTicketNumber` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `startTicketNumber` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `totalOperations` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `totalAdjustments` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `closeDate` | DATE | `NO_ACTIVE_WRITER_FIELD` |
-| `totalRefunds` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `fiscalPeriod` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `totalTaxAmount` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `totalTaxBase` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `totalOnline` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `totalBizum` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `totalCard` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `totalCash` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `closedBy` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `recordDomain` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `closingStatus` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `operationDate` | DATE | `NO_ACTIVE_WRITER_FIELD` |
-| `consolidatedTotalAmount` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `grossSalesTotal` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `netTaxableAmount` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `netTaxAmount` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `totalesMedioPago` | OBJECT | `NO_ACTIVE_WRITER_FIELD` |
-| `startSequence` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `endSequence` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `startRecordHash` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `endRecordHash` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `isIntegrityVerified` | BOOLEAN | `NO_ACTIVE_WRITER_FIELD` |
-| `closingHash` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `closingSignature` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `closingSignatureStatus` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `verifiedAt` | DATETIME | `NO_ACTIVE_WRITER_FIELD` |
-| `approverUser` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `estadoEnvioAEAT` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `traceId` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `inventoryClosingId` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `fiscalYear` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `closingType` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `sku` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `wixProductId` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `stockQuantity` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `unitCost` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `stockValue` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `cuentaContable` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `summaryData` | OBJECT | `NO_ACTIVE_WRITER_FIELD` |
-| `invoiceData` | OBJECT | `NO_ACTIVE_WRITER_FIELD` |
-| `packageStatus` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `packageVersion` | NUMBER | `NO_ACTIVE_WRITER_FIELD` |
-| `sentTo` | TEXT | `NO_ACTIVE_WRITER_FIELD` |
-| `sentAt` | DATETIME | `NO_ACTIVE_WRITER_FIELD` |
-| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
+### HistoricoCierresZ — 67 campos (Cierres Z — colección histórica heredada)
 
-### LibroAsientosContablesDetalle — 104 campos
+| Campo | Tipo Wix | Estado linaje v1.4.0 | Referencias de código (muestra) |
+|---|---|---|---|
+| `totalTips` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `recordNature` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `workDate` | DATE | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:763 (VALIDATION_AND_READ); src/backend/validation.js:764 (VALIDATION_OR_HOOK); +3 coincidencias |
+| `memberId` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:364 (VALIDATION_AND_READ); src/backend/validation.js:365 (VALIDATION_AND_READ); +3 coincidencias |
+| `staffResourceId` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/cajas.web.js:494 (READ_OR_QUERY); src/backend/eventLog.js:765 (WRITE_OR_PROJECTION); +5 coincidencias |
+| `laborRecordId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `snapshotJSON` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `closedAt` | DATETIME | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/cajas.web.js:77 (READ_OR_QUERY); src/backend/cajas.web.js:78 (READ_OR_QUERY); +17 coincidencias |
+| `timeZone` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/crons.js:1666 (WRITE_OR_PROJECTION); src/backend/cajas.web.js:260 (WRITE_OR_PROJECTION); +8 coincidencias |
+| `closingSchemaVersion` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `closingSource` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `auditedRecordsCount` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `taxTypeBreakdown` | OBJECT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `movementTypeBreakdown` | OBJECT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `endTicketNumber` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `startTicketNumber` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `totalOperations` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `totalAdjustments` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `closeDate` | DATE | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:170 (VALIDATION_OR_HOOK) |
+| `totalRefunds` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `fiscalPeriod` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/eventLog.js:682 (WRITE_OR_PROJECTION); src/backend/validation.js:165 (VALIDATION_OR_HOOK); +7 coincidencias |
+| `totalTaxAmount` | NUMBER | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:176 (VALIDATION_OR_HOOK) |
+| `totalTaxBase` | NUMBER | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:176 (VALIDATION_OR_HOOK) |
+| `totalOnline` | NUMBER | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:176 (VALIDATION_OR_HOOK) |
+| `totalBizum` | NUMBER | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:177 (VALIDATION_OR_HOOK) |
+| `totalCard` | NUMBER | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:177 (VALIDATION_OR_HOOK) |
+| `totalCash` | NUMBER | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:177 (VALIDATION_OR_HOOK) |
+| `closedBy` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:165 (VALIDATION_OR_HOOK) |
+| `recordDomain` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:165 (VALIDATION_OR_HOOK) |
+| `closingStatus` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/crons.js:1683 (WRITE_OR_PROJECTION) |
+| `operationDate` | DATE | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/crons.js:1699 (WRITE_OR_PROJECTION); src/backend/crons.js:1704 (WRITE_OR_PROJECTION); +1 coincidencias |
+| `consolidatedTotalAmount` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `grossSalesTotal` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `netTaxableAmount` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `netTaxAmount` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `totalesMedioPago` | OBJECT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `startSequence` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `endSequence` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `startRecordHash` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `endRecordHash` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `isIntegrityVerified` | BOOLEAN | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `closingHash` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `closingSignature` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `closingSignatureStatus` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/crons.js:1684 (READ_OR_QUERY) |
+| `verifiedAt` | DATETIME | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/data.js:644 (VALIDATION_OR_HOOK) |
+| `approverUser` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `estadoEnvioAEAT` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `traceId` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/crons.js:178 (REFERENCE); src/backend/crons.js:191 (REFERENCE); +222 coincidencias |
+| `inventoryClosingId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `fiscalYear` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `closingType` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `sku` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/data.js:1525 (VALIDATION_AND_READ); src/backend/data.js:1526 (VALIDATION_OR_HOOK); +1 coincidencias |
+| `wixProductId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `stockQuantity` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `unitCost` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `stockValue` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `cuentaContable` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `summaryData` | OBJECT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `invoiceData` | OBJECT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `packageStatus` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `packageVersion` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `sentTo` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `sentAt` | DATETIME | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/data.js:644 (VALIDATION_OR_HOOK) |
+| `_id` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/crons.js:127 (READ_OR_QUERY); src/backend/crons.js:137 (READ_OR_QUERY); +125 coincidencias |
+| `_createdDate` | DATETIME | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/crons.js:583 (REFERENCE); src/backend/crons.js:634 (REFERENCE); +16 coincidencias |
+| `_updatedDate` | DATETIME | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/crons.js:779 (READ_OR_QUERY); src/backend/crons.js:830 (READ_OR_QUERY); +13 coincidencias |
+| `_owner` | TEXT | `LEGACY_SCHEMA_OR_READ_REFERENCE_ONLY` | src/backend/validation.js:501 (VALIDATION_OR_HOOK); src/backend/dataAccess.js:520 (VALIDATION_OR_HOOK) |
 
-| Campo | Tipo Wix | Estado del linaje estático |
-|---|---|---|
-| `resourceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recordNature` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `workDate` | DATE | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `memberId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `laborRecordId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fechaEnvioAEAT` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `sequenceNumber` | NUMBER | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `documentId` | TEXT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `auditEventId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `transactionId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `orderId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `bookingId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `linkedBookingIds` | ARRAY_STRING | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `refundId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `linkedAdvanceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `journalEntryId` | TEXT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `incidentId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `staffResourceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `catalogId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `thirdPartyId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `pairToken` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `giftCardId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `giftCardOperation` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `serviceIdRedeemed` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recordSource` | TEXT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `recordTimestamp` | DATETIME | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `generationTimestamp` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fechaOperacion` | DATE | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `fechaExpedicionFactura` | DATE | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `confirmedAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `closedAt` | DATETIME | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fiscalPeriod` | TEXT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `schemaVersion` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `traceId` | TEXT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `eventType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `movementType` | TEXT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `paymentMethod` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `channelType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `operationDescription` | TEXT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `amount` | NUMBER | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `totalAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `accountingAmount` | NUMBER | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `accountingSign` | NUMBER | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `taxBase` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `taxAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `tipoImpositivo` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `correctionAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `correctionReason` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `surchargeRate` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `surchargeAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `withholdingBase` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `IRPFWithholdingRate` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `IRPFWithholdingAmount` | NUMBER | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `lineItems` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `desgloseDetallado` | OBJECT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `bankReconciliationReference` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `projectionStatus` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `NIFEmisor` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `issuerLegalName` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `issuerThirdPartyTaxId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `thirdPartyLegalName` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `issuedByThirdPartyOrRecipient` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `NIFDestinatario` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recipientLegalName` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `recipientAddress` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `isB2B` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `tipoFactura` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `numSerieFactura` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `claveRegimen` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `calificacionOperacion` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `fiscalRole` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `operacionExenta` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `article20Exempt` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `cashBasisRegime` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `nonSubjectReason` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `tipoRectificativa` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `previousInvoiceId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `previousInvoiceNumber` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `previousInvoiceIssueDate` | DATE | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `inversionSujetoPasivo` | BOOLEAN | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `payloadFiscal` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `payloadAEAT` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `sistemaInformatico` | OBJECT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `estadoEnvioAEAT` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `csvAEAT` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `verificationQR` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `digitalSignature` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `signatureAlgorithm` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `hashAlgorithm` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `hash` | TEXT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `previousRecordHash` | TEXT | `WRITER_PAYLOAD_FIELD_NO_PRODUCTION_CALLER` |
-| `createdByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `confirmedByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `authorizedByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `reviewedByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `approvedByUserId` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `correctionRequestedBy` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `userRole` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `payee` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `documentType` | TEXT | `COLLECTION_LEVEL_ONLY_FIELD_OWNERSHIP_PENDING` |
-| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
+### LibroAsientosContablesDetalle — 104 campos (Contabilidad — primitive writer sin caller localizado)
 
-### RegistrosHorariosStaff — 48 campos
+| Campo | Tipo Wix | Estado linaje v1.4.0 | Referencias de código (muestra) |
+|---|---|---|---|
+| `resourceId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:208 (WRITE_OR_PROJECTION); src/backend/validation.js:101 (VALIDATION_AND_READ); +14 coincidencias |
+| `recordNature` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `workDate` | DATE | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:763 (VALIDATION_AND_READ); src/backend/validation.js:764 (VALIDATION_OR_HOOK); +3 coincidencias |
+| `memberId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:364 (VALIDATION_AND_READ); src/backend/validation.js:365 (VALIDATION_AND_READ); +3 coincidencias |
+| `laborRecordId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `fechaEnvioAEAT` | DATETIME | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:438 (VALIDATION_OR_HOOK) |
+| `sequenceNumber` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:87 (WRITE_OR_PROJECTION); src/backend/accountingLedger.js:91 (READ_OR_QUERY); +34 coincidencias |
+| `documentId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:59 (READ_OR_QUERY); src/backend/accountingLedger.js:70 (REFERENCE); +9 coincidencias |
+| `auditEventId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `transactionId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:265 (VALIDATION_OR_HOOK); src/backend/validation.js:307 (VALIDATION_OR_HOOK); +29 coincidencias |
+| `orderId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:508 (VALIDATION_OR_HOOK); src/backend/validation.js:584 (VALIDATION_AND_READ); +57 coincidencias |
+| `bookingId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:86 (VALIDATION_AND_READ); src/backend/validation.js:87 (VALIDATION_OR_HOOK); +57 coincidencias |
+| `linkedBookingIds` | ARRAY_STRING | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:674 (READ_OR_QUERY); src/backend/eventLog.js:768 (WRITE_OR_PROJECTION); +9 coincidencias |
+| `refundId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:508 (VALIDATION_OR_HOOK); src/backend/eventLog.js:11 (REFERENCE); +5 coincidencias |
+| `linkedAdvanceId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:757 (WRITE_OR_PROJECTION) |
+| `journalEntryId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:58 (READ_OR_QUERY); src/backend/accountingLedger.js:67 (REFERENCE); +21 coincidencias |
+| `incidentId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `staffResourceId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:268 (VALIDATION_AND_READ); src/backend/validation.js:269 (VALIDATION_AND_READ); +4 coincidencias |
+| `catalogId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:394 (VALIDATION_AND_READ); src/backend/data.js:395 (VALIDATION_OR_HOOK); +8 coincidencias |
+| `thirdPartyId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:367 (VALIDATION_AND_READ); src/backend/validation.js:368 (VALIDATION_AND_READ); +6 coincidencias |
+| `pairToken` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:106 (VALIDATION_AND_READ); src/backend/validation.js:107 (VALIDATION_OR_HOOK); +39 coincidencias |
+| `giftCardId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `giftCardOperation` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `serviceIdRedeemed` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `recordSource` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:62 (READ_OR_QUERY); src/backend/accountingLedger.js:74 (REFERENCE); +16 coincidencias |
+| `recordTimestamp` | DATETIME | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:322 (READ_OR_QUERY); src/backend/accountingLedger.js:330 (REFERENCE); +33 coincidencias |
+| `generationTimestamp` | DATETIME | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:438 (VALIDATION_OR_HOOK); src/backend/eventLog.js:404 (WRITE_OR_PROJECTION); +1 coincidencias |
+| `fechaOperacion` | DATE | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:63 (READ_OR_QUERY); src/backend/accountingLedger.js:128 (WRITE_OR_PROJECTION); +16 coincidencias |
+| `fechaExpedicionFactura` | DATE | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:324 (VALIDATION_AND_READ); src/backend/validation.js:325 (VALIDATION_OR_HOOK); +5 coincidencias |
+| `confirmedAt` | DATETIME | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:1107 (VALIDATION_AND_READ); src/backend/data.js:1108 (WRITE_OR_PROJECTION); +4 coincidencias |
+| `closedAt` | DATETIME | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:644 (VALIDATION_OR_HOOK); src/backend/data.js:783 (VALIDATION_AND_READ); +8 coincidencias |
+| `fiscalPeriod` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:64 (READ_OR_QUERY); src/backend/accountingLedger.js:78 (REFERENCE); +15 coincidencias |
+| `schemaVersion` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:265 (VALIDATION_OR_HOOK); src/backend/validation.js:307 (VALIDATION_OR_HOOK); +11 coincidencias |
+| `traceId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:57 (REFERENCE); src/backend/accountingLedger.js:133 (WRITE_OR_PROJECTION); +197 coincidencias |
+| `eventType` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:502 (VALIDATION_OR_HOOK); src/backend/validation.js:624 (VALIDATION_AND_READ); +31 coincidencias |
+| `movementType` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:61 (READ_OR_QUERY); src/backend/accountingLedger.js:73 (REFERENCE); +25 coincidencias |
+| `paymentMethod` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:254 (VALIDATION_AND_READ); src/backend/validation.js:265 (VALIDATION_OR_HOOK); +5 coincidencias |
+| `channelType` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:255 (VALIDATION_AND_READ); src/backend/validation.js:265 (VALIDATION_OR_HOOK); +4 coincidencias |
+| `operationDescription` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:60 (READ_OR_QUERY); src/backend/accountingLedger.js:73 (REFERENCE); +13 coincidencias |
+| `amount` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:53 (REFERENCE); src/backend/accountingLedger.js:54 (REFERENCE); +26 coincidencias |
+| `totalAmount` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:141 (VALIDATION_AND_READ); src/backend/validation.js:142 (VALIDATION_OR_HOOK); +16 coincidencias |
+| `accountingAmount` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:544 (WRITE_OR_PROJECTION); src/backend/validation.js:216 (VALIDATION_OR_HOOK); +8 coincidencias |
+| `accountingSign` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:545 (WRITE_OR_PROJECTION); src/backend/validation.js:216 (VALIDATION_OR_HOOK); +3 coincidencias |
+| `taxBase` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:161 (VALIDATION_OR_HOOK); src/backend/eventLog.js:382 (READ_OR_QUERY); +5 coincidencias |
+| `taxAmount` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:165 (VALIDATION_OR_HOOK); src/backend/data.js:362 (VALIDATION_OR_HOOK); +5 coincidencias |
+| `tipoImpositivo` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:316 (VALIDATION_OR_HOOK); src/backend/data.js:1558 (VALIDATION_AND_READ); +9 coincidencias |
+| `correctionAmount` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:733 (WRITE_OR_PROJECTION) |
+| `correctionReason` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:728 (WRITE_OR_PROJECTION) |
+| `surchargeRate` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:385 (READ_OR_QUERY); src/backend/eventLog.js:492 (WRITE_OR_PROJECTION); +1 coincidencias |
+| `surchargeAmount` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:229 (VALIDATION_OR_HOOK); src/backend/eventLog.js:386 (READ_OR_QUERY); +2 coincidencias |
+| `withholdingBase` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:389 (READ_OR_QUERY); src/backend/eventLog.js:496 (WRITE_OR_PROJECTION); +1 coincidencias |
+| `IRPFWithholdingRate` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:67 (VALIDATION_OR_HOOK) |
+| `IRPFWithholdingAmount` | NUMBER | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:68 (VALIDATION_OR_HOOK) |
+| `lineItems` | OBJECT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:100 (VALIDATION_AND_READ); src/backend/data.js:101 (VALIDATION_AND_READ); +9 coincidencias |
+| `desgloseDetallado` | OBJECT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:290 (READ_OR_QUERY); src/backend/accountingLedger.js:291 (WRITE_OR_PROJECTION); +12 coincidencias |
+| `bankReconciliationReference` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:759 (WRITE_OR_PROJECTION) |
+| `projectionStatus` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:547 (WRITE_OR_PROJECTION); src/backend/eventLog.js:811 (WRITE_OR_PROJECTION); +7 coincidencias |
+| `NIFEmisor` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:65 (VALIDATION_OR_HOOK) |
+| `issuerLegalName` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:368 (READ_OR_QUERY); src/backend/eventLog.js:519 (READ_OR_QUERY); +2 coincidencias |
+| `issuerThirdPartyTaxId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:374 (READ_OR_QUERY); src/backend/eventLog.js:744 (WRITE_OR_PROJECTION) |
+| `thirdPartyLegalName` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:373 (READ_OR_QUERY); src/backend/eventLog.js:743 (WRITE_OR_PROJECTION) |
+| `issuedByThirdPartyOrRecipient` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:372 (READ_OR_QUERY); src/backend/eventLog.js:742 (WRITE_OR_PROJECTION) |
+| `NIFDestinatario` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:66 (VALIDATION_OR_HOOK) |
+| `recipientLegalName` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:217 (VALIDATION_OR_HOOK); src/backend/data.js:356 (VALIDATION_OR_HOOK); +3 coincidencias |
+| `recipientAddress` | OBJECT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:353 (VALIDATION_AND_READ); src/backend/data.js:357 (VALIDATION_OR_HOOK); +3 coincidencias |
+| `isB2B` | BOOLEAN | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:740 (WRITE_OR_PROJECTION) |
+| `tipoFactura` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:256 (VALIDATION_AND_READ); src/backend/validation.js:309 (VALIDATION_OR_HOOK); +7 coincidencias |
+| `numSerieFactura` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:307 (VALIDATION_OR_HOOK); src/backend/data.js:124 (VALIDATION_OR_HOOK); +5 coincidencias |
+| `claveRegimen` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:526 (VALIDATION_AND_READ); src/backend/data.js:527 (VALIDATION_AND_READ); +4 coincidencias |
+| `calificacionOperacion` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:391 (WRITE_OR_PROJECTION); src/backend/eventLog.js:752 (WRITE_OR_PROJECTION) |
+| `fiscalRole` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:371 (VALIDATION_AND_READ); src/backend/data.js:373 (VALIDATION_OR_HOOK); +2 coincidencias |
+| `operacionExenta` | BOOLEAN | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:392 (WRITE_OR_PROJECTION); src/backend/eventLog.js:753 (WRITE_OR_PROJECTION) |
+| `article20Exempt` | BOOLEAN | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:396 (READ_OR_QUERY); src/backend/eventLog.js:755 (WRITE_OR_PROJECTION) |
+| `cashBasisRegime` | BOOLEAN | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:395 (READ_OR_QUERY); src/backend/eventLog.js:754 (WRITE_OR_PROJECTION) |
+| `nonSubjectReason` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:394 (READ_OR_QUERY); src/backend/eventLog.js:745 (WRITE_OR_PROJECTION) |
+| `tipoRectificativa` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:379 (WRITE_OR_PROJECTION); src/backend/eventLog.js:727 (WRITE_OR_PROJECTION) |
+| `previousInvoiceId` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/data.js:367 (VALIDATION_AND_READ); src/backend/data.js:398 (VALIDATION_AND_READ); +5 coincidencias |
+| `previousInvoiceNumber` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:399 (READ_OR_QUERY); src/backend/eventLog.js:730 (WRITE_OR_PROJECTION) |
+| `previousInvoiceIssueDate` | DATE | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:400 (READ_OR_QUERY); src/backend/eventLog.js:731 (WRITE_OR_PROJECTION) |
+| `inversionSujetoPasivo` | BOOLEAN | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:393 (WRITE_OR_PROJECTION); src/backend/eventLog.js:749 (WRITE_OR_PROJECTION) |
+| `payloadFiscal` | OBJECT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:290 (VALIDATION_AND_READ); src/backend/data.js:114 (VALIDATION_AND_READ); +8 coincidencias |
+| `payloadAEAT` | OBJECT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `sistemaInformatico` | OBJECT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/eventLog.js:364 (REFERENCE); src/backend/eventLog.js:397 (WRITE_OR_PROJECTION); +2 coincidencias |
+| `estadoEnvioAEAT` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `csvAEAT` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `verificationQR` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `digitalSignature` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `signatureAlgorithm` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `hashAlgorithm` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `hash` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:305 (READ_OR_QUERY); src/backend/accountingLedger.js:336 (READ_OR_QUERY); +14 coincidencias |
+| `previousRecordHash` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:337 (READ_OR_QUERY); src/backend/accountingLedger.js:365 (READ_OR_QUERY); +18 coincidencias |
+| `createdByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `confirmedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `authorizedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `reviewedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `approvedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `correctionRequestedBy` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `userRole` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `payee` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `documentType` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `_id` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:204 (WRITE_OR_PROJECTION); src/backend/accountingLedger.js:438 (WRITE_OR_PROJECTION); +117 coincidencias |
+| `_createdDate` | DATETIME | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:220 (WRITE_OR_PROJECTION); src/backend/accountingLedger.js:450 (WRITE_OR_PROJECTION); +17 coincidencias |
+| `_updatedDate` | DATETIME | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/accountingLedger.js:221 (WRITE_OR_PROJECTION); src/backend/accountingLedger.js:401 (WRITE_OR_PROJECTION); +14 coincidencias |
+| `_owner` | TEXT | `WRITER_PRIMITIVE_REFERENCE_NO_CALLER_PROVEN` | src/backend/validation.js:501 (VALIDATION_OR_HOOK); src/backend/dataAccess.js:520 (VALIDATION_OR_HOOK) |
 
-| Campo | Tipo Wix | Estado del linaje estático |
-|---|---|---|
-| `resourceId` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `recordNature` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `memberId` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `employeeNumber` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `staffName` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `workplaceId` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `workplaceName` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `recordId` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `laborRecordId` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `clockEventType` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `recordType` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `source` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `recordedAt` | DATETIME | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `recordedTime` | DATETIME | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `workDate` | DATE | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `dayKey` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `monthKey` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `timeZone` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `clockInAt` | DATETIME | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `clockOutAt` | DATETIME | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `workedMinutes` | NUMBER | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `scheduledStartAt` | DATETIME | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `scheduledEndAt` | DATETIME | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `breakStartAt` | DATETIME | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `breakEndAt` | DATETIME | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `breakMinutes` | NUMBER | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `overtimeMinutes` | NUMBER | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `absenceType` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `isManualAdjustment` | BOOLEAN | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `adjustmentReason` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `adjustedAt` | DATETIME | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `adjustedByUserId` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `registeredBy` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `registeredByMemberId` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `approvedByUserId` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `reviewedByUserId` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `deviceId` | TEXT | `SCHEMA_FIELD_NOT_WRITTEN_BY_CURRENT_TIMEclock_CORE` |
-| `deviceIpAddress` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `signature` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `recordHash` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `previousRecordHash` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `schemaVersion` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `traceId` | TEXT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `meta` | OBJECT | `WRITER_FIELD_BUT_FEATURE_DISABLED` |
-| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
+### RegistrosHorariosStaff — 48 campos (Laboral — writer definido pero deshabilitado)
 
-### CitasF2 — 30 campos
+| Campo | Tipo Wix | Estado linaje v1.4.0 | Referencias de código (muestra) |
+|---|---|---|---|
+| `resourceId` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:109 (WRITE_OR_PROJECTION); src/backend/horario.web.js:240 (WRITE_OR_PROJECTION); +38 coincidencias |
+| `recordNature` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/internalConfig.js:162 (REFERENCE) |
+| `memberId` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:6 (REFERENCE); src/backend/horario.web.js:110 (WRITE_OR_PROJECTION); +21 coincidencias |
+| `employeeNumber` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `staffName` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:111 (WRITE_OR_PROJECTION); src/backend/internalConfig.js:839 (REFERENCE) |
+| `workplaceId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `workplaceName` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `recordId` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:108 (WRITE_OR_PROJECTION); src/backend/internalConfig.js:840 (REFERENCE); +10 coincidencias |
+| `laborRecordId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `clockEventType` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:112 (WRITE_OR_PROJECTION); src/backend/horario.web.js:281 (READ_OR_QUERY); +10 coincidencias |
+| `recordType` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:8 (REFERENCE); src/backend/horario.web.js:113 (WRITE_OR_PROJECTION); +15 coincidencias |
+| `source` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:114 (WRITE_OR_PROJECTION); src/backend/internalConfig.js:843 (REFERENCE); +1 coincidencias |
+| `recordedAt` | DATETIME | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:115 (WRITE_OR_PROJECTION); src/backend/horario.web.js:342 (WRITE_OR_PROJECTION); +14 coincidencias |
+| `recordedTime` | DATETIME | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:116 (WRITE_OR_PROJECTION); src/backend/horario.web.js:287 (REFERENCE); +5 coincidencias |
+| `workDate` | DATE | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:117 (WRITE_OR_PROJECTION); src/backend/internalConfig.js:846 (REFERENCE); +5 coincidencias |
+| `dayKey` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:118 (WRITE_OR_PROJECTION); src/backend/horario.web.js:285 (REFERENCE); +16 coincidencias |
+| `monthKey` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:119 (WRITE_OR_PROJECTION); src/backend/horario.web.js:286 (REFERENCE); +15 coincidencias |
+| `timeZone` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:77 (WRITE_OR_PROJECTION); src/backend/horario.web.js:120 (WRITE_OR_PROJECTION); +4 coincidencias |
+| `clockInAt` | DATETIME | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `clockOutAt` | DATETIME | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `workedMinutes` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `scheduledStartAt` | DATETIME | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `scheduledEndAt` | DATETIME | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `breakStartAt` | DATETIME | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `breakEndAt` | DATETIME | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `breakMinutes` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `overtimeMinutes` | NUMBER | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `absenceType` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `isManualAdjustment` | BOOLEAN | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `adjustmentReason` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:123 (WRITE_OR_PROJECTION); src/backend/horario.web.js:729 (REFERENCE); +7 coincidencias |
+| `adjustedAt` | DATETIME | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `adjustedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `registeredBy` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:121 (WRITE_OR_PROJECTION); src/backend/internalConfig.js:850 (REFERENCE) |
+| `registeredByMemberId` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:122 (WRITE_OR_PROJECTION); src/backend/internalConfig.js:851 (REFERENCE) |
+| `approvedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `reviewedByUserId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `deviceId` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `deviceIpAddress` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:124 (WRITE_OR_PROJECTION); src/backend/horario.web.js:301 (READ_OR_QUERY); +1 coincidencias |
+| `signature` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/internalConfig.js:858 (REFERENCE); src/backend/validation.js:787 (VALIDATION_AND_READ); +1 coincidencias |
+| `recordHash` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/internalConfig.js:855 (REFERENCE); src/backend/internalConfig.js:998 (REFERENCE); +4 coincidencias |
+| `previousRecordHash` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:126 (WRITE_OR_PROJECTION); src/backend/internalConfig.js:859 (REFERENCE); +5 coincidencias |
+| `schemaVersion` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:127 (WRITE_OR_PROJECTION); src/backend/horario.web.js:327 (WRITE_OR_PROJECTION); +12 coincidencias |
+| `traceId` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:56 (REFERENCE); src/backend/horario.web.js:61 (REFERENCE); +140 coincidencias |
+| `meta` | OBJECT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:125 (WRITE_OR_PROJECTION); src/backend/internalConfig.js:854 (REFERENCE); +2 coincidencias |
+| `_id` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/horario.web.js:308 (READ_OR_QUERY); src/backend/horario.web.js:311 (READ_OR_QUERY); +60 coincidencias |
+| `_createdDate` | DATETIME | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/validation.js:501 (VALIDATION_OR_HOOK); src/backend/dataAccess.js:520 (VALIDATION_OR_HOOK) |
+| `_updatedDate` | DATETIME | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/validation.js:501 (VALIDATION_OR_HOOK); src/backend/dataAccess.js:453 (VALIDATION_AND_READ); +4 coincidencias |
+| `_owner` | TEXT | `WRITER_DEFINED_BUT_FEATURE_DISABLED` | src/backend/validation.js:501 (VALIDATION_OR_HOOK); src/backend/dataAccess.js:520 (VALIDATION_OR_HOOK) |
 
-| Campo | Tipo Wix | Estado del linaje estático |
-|---|---|---|
-| `slotStart` | DATETIME | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `recordNature` | TEXT | `SCHEMA_FIELD_OR_HOOK_DERIVED_REQUIRES_TRACE` |
-| `timeZone` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `cancellationReason` | TEXT | `SCHEMA_FIELD_OR_HOOK_DERIVED_REQUIRES_TRACE` |
-| `privacyNoticePurpose` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `privacyNoticeAcceptedAt` | DATETIME | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `privacyNoticeVersion` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `totalAmount` | NUMBER | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `slotEnd` | DATETIME | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `bookingId` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `traceId` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `bookingType` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `bookingStatus` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `paymentStatus` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `serviceId` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `resourceId` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `pairToken` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `dateYmd` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `scheduleId` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `contactDetails` | OBJECT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `cashMovementId` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `revision` | NUMBER | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `_id` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
-| `meta` | OBJECT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `_createdDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_updatedDate` | DATETIME | `WIX_MANAGED_SYSTEM_FIELD` |
-| `_owner` | TEXT | `WIX_MANAGED_SYSTEM_FIELD` |
-| `orderId` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `thirdPartyId` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
-| `catalogId` | TEXT | `STATIC_BOOKING_PROJECTION_FIELD` |
+### CitasF2 — 30 campos (Reservas — proyección CMS de Bookings V2)
+
+| Campo | Tipo Wix | Estado linaje v1.4.0 | Referencias de código (muestra) |
+|---|---|---|---|
+| `slotStart` | DATETIME | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:807 (REFERENCE); src/backend/booking/bookingCore.js:809 (REFERENCE); +31 coincidencias |
+| `recordNature` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/internalConfig.js:162 (REFERENCE) |
+| `timeZone` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/events.js:1749 (WRITE_OR_PROJECTION); src/backend/events.js:2359 (WRITE_OR_PROJECTION); +11 coincidencias |
+| `cancellationReason` | TEXT | `NO_REFERENCE_FOUND_IN_INSPECTED_MODULES` | Sin referencia en módulos inspeccionados |
+| `privacyNoticePurpose` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1971 (WRITE_OR_PROJECTION); src/backend/booking/bookingSaga.js:1621 (WRITE_OR_PROJECTION); +4 coincidencias |
+| `privacyNoticeAcceptedAt` | DATETIME | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1968 (WRITE_OR_PROJECTION); src/backend/booking/bookingCore.js:1969 (READ_OR_QUERY); +6 coincidencias |
+| `privacyNoticeVersion` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1967 (WRITE_OR_PROJECTION); src/backend/booking/bookingSaga.js:1619 (WRITE_OR_PROJECTION); +4 coincidencias |
+| `totalAmount` | NUMBER | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:353 (REFERENCE); src/backend/booking/bookingCore.js:374 (REFERENCE); +59 coincidencias |
+| `slotEnd` | DATETIME | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:808 (REFERENCE); src/backend/booking/bookingCore.js:809 (REFERENCE); +29 coincidencias |
+| `bookingId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:251 (REFERENCE); src/backend/booking/bookingCore.js:252 (REFERENCE); +360 coincidencias |
+| `traceId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:251 (REFERENCE); src/backend/booking/bookingCore.js:257 (WRITE_OR_PROJECTION); +796 coincidencias |
+| `bookingType` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1880 (READ_OR_QUERY); src/backend/booking/bookingCore.js:1881 (REFERENCE); +40 coincidencias |
+| `bookingStatus` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1731 (REFERENCE); src/backend/booking/bookingCore.js:1909 (WRITE_OR_PROJECTION); +57 coincidencias |
+| `paymentStatus` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:444 (READ_OR_QUERY); src/backend/booking/bookingCore.js:446 (READ_OR_QUERY); +91 coincidencias |
+| `serviceId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:668 (READ_OR_QUERY); src/backend/booking/bookingCore.js:669 (REFERENCE); +256 coincidencias |
+| `resourceId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:563 (REFERENCE); src/backend/booking/bookingCore.js:564 (REFERENCE); +179 coincidencias |
+| `pairToken` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1231 (REFERENCE); src/backend/booking/bookingCore.js:1232 (REFERENCE); +216 coincidencias |
+| `dateYmd` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1848 (REFERENCE); src/backend/booking/bookingCore.js:1849 (REFERENCE); +33 coincidencias |
+| `scheduleId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:566 (REFERENCE); src/backend/booking/bookingCore.js:567 (WRITE_OR_PROJECTION); +52 coincidencias |
+| `contactDetails` | OBJECT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1700 (REFERENCE); src/backend/booking/bookingCore.js:1702 (WRITE_OR_PROJECTION); +32 coincidencias |
+| `cashMovementId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1734 (REFERENCE); src/backend/booking/bookingCore.js:1962 (READ_OR_QUERY); +11 coincidencias |
+| `revision` | NUMBER | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:554 (REFERENCE); src/backend/booking/bookingCore.js:1931 (READ_OR_QUERY); +62 coincidencias |
+| `_id` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:10 (READ_OR_QUERY); src/backend/booking/bookingCore.js:11 (READ_OR_QUERY); +207 coincidencias |
+| `meta` | OBJECT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1720 (REFERENCE); src/backend/booking/bookingCore.js:1721 (REFERENCE); +121 coincidencias |
+| `_createdDate` | DATETIME | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:2012 (READ_OR_QUERY); src/backend/booking/bookingCore.js:2141 (READ_OR_QUERY); +20 coincidencias |
+| `_updatedDate` | DATETIME | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:2013 (READ_OR_QUERY); src/backend/booking/bookingCore.js:2142 (READ_OR_QUERY); +14 coincidencias |
+| `_owner` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:2014 (READ_OR_QUERY); src/backend/booking/bookingCore.js:2143 (READ_OR_QUERY); +2 coincidencias |
+| `orderId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1733 (REFERENCE); src/backend/booking/bookingCore.js:1961 (READ_OR_QUERY); +221 coincidencias |
+| `thirdPartyId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:13 (REFERENCE); src/backend/booking/bookingCore.js:1917 (READ_OR_QUERY); +10 coincidencias |
+| `catalogId` | TEXT | `STATIC_BOOKING_PROJECTION_REFERENCE_REVIEW_REQUIRED` | src/backend/booking/bookingCore.js:1918 (READ_OR_QUERY); src/backend/booking/bookingCore.js:1948 (REFERENCE); +6 coincidencias |
 
 ## 5. Circuito RAW residual y decisión
 
