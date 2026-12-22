@@ -1,3 +1,14 @@
+## Reconciliación vigente F1-T5 — 2026-12-22
+
+- PR #1597 está integrada en `main`; PR #1599 eliminó el lock innecesario del dry-run y está integrada en `main` (HEAD `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca`). Backend offline y Wix platform guards: SUCCESS en PR y push para #1599.
+- `sharePointSync.js` implementa un motor incremental para ocho dominios, con filtros `_updatedDate`, solapamiento/retraso de seguridad, paginación, lock CAS `ControlOperativo` solo para el worker normal y cursor CAS. Esto acredita implementación de código, no ejecución Runtime ni ausencia de huecos por origen.
+- `runSharePointSyncDryRun` permite preflight Admin/Marian Manager: lectura de fuentes, hash SHA-256 y Graph GET de carpetas mensuales. No escribe en Wix CMS/`ControlOperativo`, no adquiere locks, no sube archivos, no avanza cursores ni emite alertas; es read-only respecto a Wix y SharePoint (PR #1599).
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `syncSharePointRegistryJob` está registrado en `crons.js`/`jobs.config` cada hora y el worker devuelve `SKIPPED` por configuración. Su despliegue/ejecución Runtime no está verificado. Runtime Wix/Graph, upload/read-back desde Wix y conciliación E2E: NOT RUN.
+- El payload implementado es JSON con `rawPayload`; el mapping de 1.230 campos a columnas Excel legales sigue sin aprobación (0 columnas legales aprobadas). La exportación documental/fiscal aceptada no está cerrada.
+- La sección histórica que sigue conserva el corte auditado en 2026-12-21; no usar su SHA, estados de PR ni afirmaciones de implementación como estado actual.
+
+---
+
 ## Rectificación de arquitectura y estado de retirada — 2026-12-22
 
 El objetivo ya no es completar ni conectar un flujo RAW/Outbox. El propietario confirma que se elimina RawSourceOutbox y todo su grafo de captura/recovery. La fuente son las colecciones Wix personalizadas originales; SharePoint conserva copias derivadas mediante mapping aprobado y sin mutar el origen.
@@ -173,7 +184,7 @@ La rama remove-rawsource-outbox-pipeline-20261222:
 | Colecciones Wix fuente | Autoridad confirmada por arquitectura | Código de writers de dominio y contratos existentes |
 | Sidecars RAW/Outbox | Retirada integrada en main | PR #1584; contrato offline y CI PR/post-merge SUCCESS; resolver de rutas preservado |
 | RawSourceOutbox CMS | Eliminada; ausencia verificada | DELETE 200 + GET 404 WDE0025; Count previo 0 |
-| Exportador general Wix→Graph | No implementado/certificado | Falta mapping, cursor/revisión, upload/read-back |
+| Motor incremental/preflight Wix→Graph | Código integrado parcial; Runtime/E2E NO RUN | PR #1597; ocho dominios, `_updatedDate`, paginación, lock y cursor CAS; dry-run con Graph GET/hash sin upload ni avance de cursor. Mapping legal, activación controlada y aceptación Runtime, upload/read-back y conciliación siguen pendientes |
 | C3 Graph fiscal/documental | Separado y conservado | exportCore.js, integrationOutbox.js, sharePointGraph.js |
 | Power Automate | Alertas/conciliación únicamente | Diseño; tenant live no revalidado |
 
