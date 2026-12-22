@@ -83,7 +83,7 @@ function partyXml(party, role) {
     ? '<cbc:EndpointID schemeID="' + escapeXml(party.endpointId.schemeID) + '">' + escapeXml(party.endpointId.value) + '</cbc:EndpointID>'
     : "";
   return "<cac:Accounting" + role + "Party><cac:Party>" + endpoint + postal + tax + partyName +
-    "</cac:Party></cac:Accounting" + role + "Party>;
+    "</cac:Party></cac:Accounting" + role + "Party>";
 }
 
 function normalizeLines(lines) {
