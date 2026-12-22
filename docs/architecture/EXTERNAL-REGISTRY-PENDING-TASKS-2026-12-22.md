@@ -161,3 +161,35 @@ No fusionar por el mero hecho de que los checks pasen. Antes de integrar, resolv
 ## 6. Registro de lote obligatorio
 
 Cada tarea/PR debe registrar: objetivo y prioridad, causa raíz y certeza, archivos, productores/consumidores, criterios PASS/FAIL, tests realmente ejecutados, SHA exacto, riesgos, rollback, autorizaciones requeridas y siguiente tarea.
+
+
+## Reconciliación posterior — 2026-12-22 (GitHub HEAD consultado)
+
+La tabla histórica de PRs de la sección 2 queda supersedida por esta lectura posterior. No usar sus estados antiguos:
+
+| PR | HEAD observado | Estado actual observado | Check observado |
+|---|---|---|---|
+| #1522 retirada sidecar ventas TPV | `db987a484853717345b42ba5d3fa92e99f55373d` | Open, Draft | Backend quality gates SUCCESS |
+| #1523 retirada sidecar cierre Z | `32fd2661051ab03bad1d732b16d2a2fcdbf123d0` | Open, Draft | Backend quality gates SUCCESS; el fallo citado arriba corresponde a un SHA anterior |
+| #1524 checklist/backlog y estado | `5767264b9946dda0e91528224ee5f8330c224b14` | Open, Draft | Backend quality gates SUCCESS; Markdown local links SUCCESS |
+| #1525 correcciones P0 TPV/caja/reservas | `404f97b0f7cae82ed20be39956c0c21659d77ddb` | Open, Draft | Backend quality gates SUCCESS |
+| #1526 correcciones widgets | `c4472008dfbbd8bb2d6fd617cccaa8d94783877a` | Open, Draft | Backend quality gates SUCCESS |
+| #1527 borradores legales | `b380faea24397dbe130ae2987d2cf5ab66dff942` | Open, Ready for review | CI declarado SUCCESS en descripción; no equivale a publicación Wix |
+| #1528 guardrails y script SharePoint | `b2fa6626cc590cd39e2fd316b5fad3917a2a62c9` | Open, Ready for review | Verificar checks sobre este HEAD antes de integrar |
+| #1529 auditoría Pages/Stores | `41c3f81f8e20a4362f0123b5c98a6d7a6137aa95` | Open, Ready for review | CI declarado SUCCESS en descripción |
+| #1530 política laboral pura | `1e5024d354b81ffe9eb37c05585ae1a70e9d3add` | Open, Ready for review | Backend offline quality gates SUCCESS |
+| #1531 series R1-R5 y builder UBL | `75250f884accf6eec30400864ae7a9f92ae15be1` | Open, Ready for review | Backend offline quality gates SUCCESS |
+
+La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1521 siguen abiertas y Draft en la lectura efectuada; no se cierran automáticamente: primero hay que comparar diffs y dependencias con la serie nueva. Los checks SUCCESS solo acreditan el SHA indicado y los jobs ejecutados. Ninguna de estas PRs prueba Wix Runtime, SharePoint write/read-back, aceptación fiscal, hardware ni despliegue.
+
+## Orden de ejecución revisado
+
+1. **P0-01/P0-02:** revisar los diffs completos y tests de #1522 y #1523. Ambos checks de backend están SUCCESS en sus HEAD actuales; no fusionar hasta comprobar que las aserciones protegen persistencia de negocio y no solo ausencia de RAW.
+2. **P0-03/P0-04:** revisar #1525 junto a #1522 porque ambas ramas modifican `tpvVentas.web.js`; confirmar orden de integración/rebase y que los tests cubren lectura fuerte, pagos mixtos, caja y catálogo.
+3. **Widgets:** revisar #1526; no exigir `event.origin` en `wix-html-component` si el callback Wix no expone ese dato autenticable. Mantener el contrato de peer bridge ID/nonce documentado.
+4. **Guardrails:** verificar el HEAD final de #1528 y su ejecución; no usar CI de un SHA anterior como evidencia.
+5. **Higiene documental:** resolver solapamientos #1513–#1521 contra #1524 antes de integrar. No crear un segundo backlog.
+6. **Fiscal/laboral:** mantener #1530/#1531 como módulos puros no conectados a escrituras ni comunicación externa; revisión semántica y CI exacta antes de merge.
+7. **Runtime/tenant:** cualquier tarea que dependa de Wix Dashboard, aislamiento CMS, permisos, automatizaciones, secretos, Graph app-only o hardware queda bloqueada hasta evidencia/confirmación del operador. No inferirla desde GitHub.
+
+**Regla de cierre por tarea:** diff revisado + test relevante SUCCESS sobre HEAD exacto + dependencias/solapamientos resueltos + evidencia enlazada. Si falta uno, permanece abierta. RELEASE sigue NO-GO.
