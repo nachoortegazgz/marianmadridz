@@ -1,3 +1,5 @@
+> **ARCHIVO HISTÓRICO — NO IMPLEMENTAR COMO TRANSPORTE ACTUAL.** Los contratos RAW describen un diseño anterior con colección/outbox. La decisión del propietario de 2026-12-22 elimina el segundo ledger de negocio del diseño objetivo. Conservar este documento para entender el código heredado y sus tests hasta completar la retirada segura.
+
 # ADR-2026-12-11 — Repositorio de datos fuente atómicos
 
 - **Estado:** decisión aprobada por el propietario; implementación pendiente.
