@@ -308,6 +308,7 @@ Regla obligatoria: environment=QA, qa=true, exportEligible=false y concept o ref
 
 ### Microsoft
 - Graph upload content v1.0: https://learn.microsoft.com/en-us/graph/api/driveitem-put-content?view=graph-rest-1.0
+- Graph selected permissions / Sites.Selected: https://learn.microsoft.com/en-us/graph/permissions-selected-overview
 - Graph create folder: https://learn.microsoft.com/en-us/graph/api/driveitem-post-children?view=graph-rest-1.0
 - driveItem resource: https://learn.microsoft.com/en-us/graph/api/resources/driveitem?view=graph-rest-1.0
 - Excel workbook sessions: https://learn.microsoft.com/en-us/graph/api/workbook-createsession?view=graph-rest-1.0
@@ -330,6 +331,7 @@ Regla obligatoria: environment=QA, qa=true, exportEligible=false y concept o ref
 - RD 1007/2023: https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840
 - Orden HAC/1177/2024: https://www.boe.es/eli/es/o/2024/10/17/hac1177
 - RDL 43/2026: https://www.boe.es/eli/es/rdl/2026/11/24/43
+- AEAT, medidas del RDL 43/2026 (incluye nuevo régimen especial de declaración anual IVA para elegibles hasta 85.000 EUR): https://sede.agenciatributaria.gob.es/Sede/todas-noticias/2026/noviembre/25/medidas-tributarias-introducidas-real-decreto-432026.html
 - AEAT obligaciones registrales IRPF: https://sede.agenciatributaria.gob.es/Sede/empresarios-individuales-profesionales/contribuyentes-modulos/obligaciones-contables-registrales-facturacion.html
 - AEAT libros IVA: https://www3.agenciatributaria.gob.es/Sede/iva/libros-registro.html
 
