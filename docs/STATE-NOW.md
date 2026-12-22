@@ -15,7 +15,7 @@
 
 - Contacto designado verificado por coincidencia exacta en Wix CRM; los datos personales no se replican en documentación.
 - Reserva Wix Bookings LIVE creada como `demo=true` (test booking; Wix indica que se maneja como cualquier otra reserva), `CONFIRMED`, `NOT_PAID`, pago `OFFLINE`; 23/12/2026 09:00–09:20 Europe/Madrid, servicio Barba Perfecta: Arreglo y Perfilado.
-- Wix aceptó la confirmación y devolvió revisión 3. Se solicitó notificación nativa por EMAIL; la API no acredita entrega efectiva. SMS/reminder desactivados y no hubo cobro.
+- Wix aceptó la confirmación y devolvió revisión 3. Read-back posterior confirmó el marcador QA en `booking.additionalFields` (campo nativo de notas, `SHORT_TEXT`). Se solicitó notificación nativa por EMAIL; la API no acredita entrega efectiva. SMS/reminder desactivados y no hubo cobro.
 - La cancelación de limpieza fue rechazada por `BOOKING_POLICY_VIOLATION`; no se forzó `ignoreCancellationPolicy`. El hueco puede seguir ocupado y la reserva debe revisarse en Wix.
 - Read-back de `CitasF2` por bookingId y lectura de los últimos registros devolvieron cero elementos. `ControlOperativo` no mostró marcador `WEBHOOK_EVENT` asociado en el corte. Webhook/proyección nativa: NOT VERIFIED / FAIL.
 - No declarar Runtime E2E de reservas PASS.
