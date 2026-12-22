@@ -246,6 +246,7 @@ export function buildClockingDay(events, { id, workerId } = {}) {
     const type = event.type;
     const instant = toInstant(event.local);
     if (previousMs !== null && instant <= previousMs) fail("CLOCKING_EVENT_ORDER_INVALID");
+    if (state === "CLOSED") fail("CLOCKING_EVENT_AFTER_CLOCK_OUT");
     if (instant - toInstant({ date: workDate, time: "00:00" }) > 48 * 60 * 60 * 1000) {
       fail("CLOCKING_EVENT_DATE_OUT_OF_RANGE");
     }
@@ -274,7 +275,6 @@ export function buildClockingDay(events, { id, workerId } = {}) {
       at: localIso(event.local, instant),
     }));
     previousMs = instant;
-    if (state === "CLOSED" && event !== events[events.length - 1]) fail("CLOCKING_EVENT_AFTER_CLOCK_OUT");
   }
   if (state !== "CLOSED" || clockIn === null || clockOut === null) fail("CLOCKING_DAY_INCOMPLETE");
   const grossMinutes = (clockOut - clockIn) / 60_000;
