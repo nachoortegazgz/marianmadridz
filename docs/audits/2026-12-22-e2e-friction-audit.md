@@ -48,7 +48,7 @@ No se han retirado controles de seguridad. El propietario confirma que CMS Sandb
 
 **Acción implementada en repositorio:** se definió el contrato de colección NATIVE dedicada en `docs/architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md`, con permisos objetivo ADMIN/PRIVILEGED, campos allowlisted, sin PII ni consumidores operativos y limpieza selectiva por `testRunId`. La revisión del contrato, provisión Wix y read-back efectivo siguen pendientes; la colección no se ha creado ni se ha escrito.
 
-**Criterio de aceptación:** inserción identificada `PRUEBA`/synthetic, read-back consistente, sin disparar workflows de negocio, y reset selectivo por testRunId. No tocar Wix Bookings, TPV ni ledgers fiscales.
+**Criterio de aceptación:** inserción identificada con `qaMarker=QA-AAAAMMDD-XXXXXXX` y `recordNature=SYNTHETIC_TEST`, read-back consistente, sin disparar workflows de negocio y reset selectivo por `testRunId`. No tocar Wix Bookings, TPV ni ledgers fiscales.
 
 ### P2 — Solapamiento de Bookings read-only; no todos los flujos son redundantes
 
