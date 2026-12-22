@@ -41,7 +41,7 @@ Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT
 - Importes en unidades menores enteras; idempotencia, correlación y locks recuperables.
 - Ledgers, auditoría y cierres finalizados append-only.
 - No asumir atomicidad multi-documento Wix Data.
-- M365/SharePoint no sustituye la autoridad transaccional Wix; entrega asíncrona con Outbox/read-back/conciliación.
+- M365/SharePoint no sustituye la autoridad transaccional Wix. La arquitectura externa vigente es Wix-first: backend Wix/Graph writer único, entrega asíncrona, manifest/hash/read-back; no segundo ledger RAW/outbox de negocio. Power Automate solo observación, alertas y conciliación. Ver contrato [Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md). El código RAW/outbox heredado debe retirarse antes del writer nuevo.
 - Errores estructurados y recuperables; nunca éxito silencioso.
 - No activar efectos externos irreversibles sin gate/autorización.
 
