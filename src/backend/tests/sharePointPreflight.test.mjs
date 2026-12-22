@@ -26,7 +26,7 @@ function jwt(claims) {
 function configuredSecrets(overrides = {}) {
     const values = { ...config, ...overrides };
     return async (name) => {
-        if (!Object.prototype.hasOwnProperty.call(values, name)) {
+        if (!Object.prototype.hasOwnProperty.call(values, name) || values[name] === undefined || values[name] === null) {
             const error = new Error("missing");
             error.code = "SECRET_NOT_FOUND";
             throw error;
