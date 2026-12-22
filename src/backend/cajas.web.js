@@ -618,7 +618,7 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
         .ne("recordSource", TPV_LEDGER_SOURCE)
             .ascending("sequenceNumber")
             .limit(batchSize)
-            .find({ consistencyMode: "strong" });
+            .find();
 
         let checked = 0;
         let hashesVerified = 0;
@@ -775,7 +775,7 @@ export const getMovimientoByBooking = webMethod(
             const canonical = await dalQuery(MOVIMIENTOS_CAJA_COL)
                 .hasSome("linkedBookingIds", [cleanId])
                 .limit(5)
-                .find({ consistencyMode: "strong" });
+                .find();
 
             let items = canonical.items || [];
 
@@ -784,7 +784,7 @@ export const getMovimientoByBooking = webMethod(
                 const exact = await dalQuery(MOVIMIENTOS_CAJA_COL)
                     .eq("linkedBookingIds", cleanId)
                     .limit(5)
-                    .find({ consistencyMode: "strong" });
+                    .find();
                 items = exact.items || [];
             }
 
