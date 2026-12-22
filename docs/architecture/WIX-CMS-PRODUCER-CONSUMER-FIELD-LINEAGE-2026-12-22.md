@@ -2,8 +2,8 @@
 
 **Fecha de auditoría:** 2026-12-22  
 **Rama inspeccionada:** `docs/wix-cms-sharepoint-compliance-map-2026-12-22`  
-**SHA de código/documentación inspeccionado:** `09183d8055efb7f47e802397bb92a73e0f6b9355` (PR #1512, antes de esta actualización del registro).  
-**Inventario:** 45 colecciones / 1.230 campos; registro JSON v1.3.0 con estado de linaje por fila.
+**SHA de código inspeccionado:** base funcional `767b736e43161a931ddb619535dbdb2c8bcd4080`; documentación y registro de linaje actualizados en la rama de trabajo (ver SHA de rama en PR). No se atribuye el inventario live a un SHA funcional distinto.  
+**Inventario:** 45 colecciones / 1.230 campos; registro JSON v1.4.0 con referencias estáticas de código por campo para los siete dominios prioritarios.
 
 > **Alcance y honestidad:** esta es una inspección estática del grafo de código, validadores, constantes, hooks, eventos y jobs. No es una prueba Runtime Wix, una lectura de tenant ni una autorización de exportación. La existencia de un writer no demuestra que se ejecute; la existencia de un campo no demuestra que se rellene. Los estados de campo del JSON distinguen evidencia explícita, evidencia solo a nivel de colección y campos aún no trazados.
 
@@ -58,9 +58,41 @@
 - `src/backend/accountingLedger.js::appendAccountingEntry` es un writer de líneas balanceadas con idempotencia, lock y hash-chain. El payload actual requiere al menos dos líneas y hasta 20; cada línea aporta `accountCode`, `debitAmount`, `creditAmount`.
 - El escritor genera un subconjunto de campos CMS y los detalles anidados en `desgloseDetallado`. No se localizó un caller de negocio fuera de las pruebas offline. No se debe poblar automáticamente desde movimientos TPV hasta aprobar plan de cuentas, reglas, contrapartidas y conciliación.
 
+## 4A. Actualización v1.4.0 — referencias por campo en código
+
+El registro JSON v1.4.0 es la fuente de verdad del linaje por campo. Añade `codeReferences[]` y `codeReferenceCount` a cada campo de las siete colecciones prioritarias. Cada referencia conserva ruta, línea, clasificación heurística y fragmento de código. La clasificación sirve para navegar hasta el punto de uso; no es una prueba AST de flujo de datos ni demuestra que el valor se persista en Runtime.
+
+| Colección | Campos | Con referencias literales | Sin referencia en módulos inspeccionados | Referencias registradas | Lectura correcta |
+|---|---:|---:|---:|---:|---|
+| `TransaccionesTPV` | 27 | 26 | 1 | 1.802 | Writer de venta y validación estática; revisar el subesquema de `lineas` y pago. |
+| `CajaActual` | 87 | 82 | 5 | 1.260 | Proyección/snapshot; no es ledger. Las referencias deben clasificarse por writer, lectura y proyección. |
+| `MovimientosCaja` | 118 | 85 | 33 | 1.645 | Dos contratos de ledger; separar `recordSource` y `movementType`. |
+| `HistoricoCierresZ` | 67 | 26 | 41 | 460 | Referencias históricas/de lectura; no se encontró writer activo para Z v3. |
+| `LibroAsientosContablesDetalle` | 104 | 81 | 23 | 1.159 | Referencias al primitive writer/validador; no se localizó caller de negocio. |
+| `RegistrosHorariosStaff` | 48 | 28 | 20 | 445 | Referencias al writer deshabilitado; no demuestra jornada diaria completa. |
+| `CitasF2` | 30 | 29 | 1 | 2.987 | Proyección de Bookings V2; no es autoridad de reserva. |
+| **Total** | **481** | **357** | **124** | **9.758** | Evidencia estática de localización, no certificación de escritura. |
+
+### Cómo interpretar las referencias
+
+- `codeReferences` está limitada a un máximo de 12 referencias por campo para evitar inflar el registro; `codeReferenceCount` conserva el número detectado por el barrido.
+- El barrido busca nombres literales de campos en módulos seleccionados por colección, excluye líneas que parecen comentarios y clasifica patrones de lectura/escritura/validación mediante heurísticas. Puede haber falsos positivos (constantes, nombres compartidos, validación genérica) y falsos negativos (spread, alias, destructuring, claves dinámicas, wrappers o llamadas indirectas).
+- Para declarar productor se debe seguir el valor desde su origen hasta el objeto enviado al insert/update; para consumidor, desde el read/query hasta su uso observable. Una coincidencia de texto no satisface ese criterio.
+- Los campos sin referencia no deben borrarse ni renombrarse por esta razón: pueden proceder de integraciones nativas Wix, hooks, payloads anidados, datos históricos o módulos no incluidos.
+- El registro no incluye todavía subcampos internos exhaustivos de `lineas`, `paymentSelection`, `desgloseDetallado`, `contactDetails`, `sequenceCounters` y otros objetos; estos requieren contrato anidado separado.
+
+### Consecuencias por dominio
+
+1. **TPV:** el writer crea la transacción, pero `lineas` y `paymentSelection` necesitan subesquema validado y correspondencia con Orders/Order Transactions. No afirmar split tender o PDF original por la mera existencia de esos campos.
+2. **Caja:** `CajaActual` es proyección de sesión. El ledger operativo es `MovimientosCaja`, con contratos TPV v3 y evento económico separados; el campo presente en una colección no se presupone presente en el otro.
+3. **Z:** el Z v3 se registra en `MovimientosCaja` y proyecta `CajaActual`. `HistoricoCierresZ` es legado consultado por el cron nocturno; no mapear sus campos como Z vigente.
+4. **Contabilidad:** el writer define `desgloseDetallado.accountCode/debitAmount/creditAmount/cashMovementId`, pero no se halló caller productivo. Sin plan de cuentas/reglas aprobadas, no hay posting automático.
+5. **Reservas:** Bookings V2 es autoridad; `CitasF2` es proyección reconciliable. No exportar el objeto completo `contactDetails`.
+6. **Laboral:** el writer de fichajes está bloqueado por flags. Las columnas de entrada/salida y pausas del esquema no las escribe el core actual; no se ha probado el registro diario exigido.
+
 ## 4. Linaje campo por campo de los siete dominios críticos
 
-El siguiente índice enumera todos los campos del inventario actual de cada colección prioritaria. El estado es el del registro JSON v1.3.0; `COLLECTION_LEVEL_ONLY` significa que el módulo participa en la colección, no que se haya demostrado la escritura/lectura de ese campo individual.
+El siguiente índice enumera todos los campos del inventario de las siete colecciones prioritarias. La referencia de estado de campo que se muestra aquí es una fotografía previa de v1.3.0; el estado vigente y las referencias `path:line` están en el JSON v1.4.0. No usar las tablas copiadas aquí como fuente de verdad del estado actualizado.
 
 ### TransaccionesTPV — 27 campos
 
@@ -601,7 +633,7 @@ El dispatch predeterminado no proporciona el adaptador atómico requerido. El cr
 
 ## 7. Validaciones pendientes para cerrar linaje
 
-- Completar field-level tracing de las 749 filas `NOT_INSPECTED_STATIC_LINEAGE` y 282 filas con evidencia solo de colección; empezar por 38 colecciones restantes y campos no cubiertos de CajaActual/MovimientosCaja.
+- Completar field-level tracing de las 749 filas inicialmente no inspeccionadas y 282 con evidencia solo de colección. En v1.4.0 se añadió un barrido literal de referencias para los siete dominios (no AST/dataflow): 481 campos examinados; 357 tienen al menos una referencia literal y 124 no la tienen en los módulos inspeccionados. Los campos con referencias siguen necesitando interpretación semántica y prueba; las 38 colecciones restantes no han sido auditadas campo a campo.
 - Inspeccionar schema anidado de `lineas`, `paymentSelection`, `payloadFiscal`, `desgloseDetallado`, `contactDetails`, `sequenceCounters` y objetos de jornada.
 - Obtener lectura live Wix de esquema/revisión y datos actuales; el SHA no demuestra tenant.
 - Ejecutar solo en entorno de prueba aislado y autorizado: persistencia, lectura posterior, concurrencia, idempotencia, conciliación y export/read-back Graph.
