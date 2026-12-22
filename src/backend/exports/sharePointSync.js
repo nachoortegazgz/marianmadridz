@@ -174,7 +174,7 @@ async function writeCursor(deps, domain, current, next, traceId) {
 function sourceFilter(start, end) {
     return wql.and(wql.gte("_updatedDate", start), wql.lte("_updatedDate", end));
 }
-async function uploadRecord(deps, domain, record, occurredAt, traceId) {
+async function uploadRecord(deps, domain, record, occurredAt) {
     const id = recordId(record);
     const revision = recordRevision(record);
     const upload = deps.uploadAndVerifyCanonicalArtifact || uploadAndVerifyCanonicalArtifact;
@@ -197,7 +197,7 @@ async function uploadRecord(deps, domain, record, occurredAt, traceId) {
     }
     return { id, timestamp: iso(occurredAt), alreadyExisted: result.alreadyExisted === true };
 }
-async function processCmsSource(deps, domain, collection, window, cursor, state) {
+async function processCmsSource(deps, domain, collection, window, state) {
     const read = deps.queryItems || queryItems;
     let offset = 0;
     while (true) {
@@ -214,7 +214,7 @@ async function processCmsSource(deps, domain, collection, window, cursor, state)
         for (const entry of rows) {
             const timestamp = iso(recordTime(entry.record));
             if (timestamp < window.start || timestamp > window.end) continue;
-            const result = await uploadRecord(deps, domain, entry.record, timestamp, state.traceId);
+            const result = await uploadRecord(deps, domain, entry.record, timestamp);
             state.synced += result.alreadyExisted ? 0 : 1;
             if (!state.last || timestamp > state.last.timestamp ||
                 (timestamp === state.last.timestamp && result.id > state.last.id)) {
@@ -245,7 +245,7 @@ async function processBookings(deps, window, state) {
             const bookingId = String(entry.record.bookingId || entry.record._id);
             const nativeBooking = await getBooking(bookingId);
             const combined = { projection: entry.record, nativeBooking };
-            const result = await uploadRecord(deps, "bookings", { ...combined, _id: entry.id, _updatedDate: recordTime(entry.record), _revision: recordRevision(entry.record) }, recordTime(entry.record), state.traceId);
+            const result = await uploadRecord(deps, "bookings", { ...combined, _id: entry.id, _updatedDate: recordTime(entry.record), _revision: recordRevision(entry.record) }, recordTime(entry.record));
             state.synced += result.alreadyExisted ? 0 : 1;
             if (!state.last || result.timestamp > state.last.timestamp ||
                 (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
@@ -288,7 +288,7 @@ async function processEcom(deps, domain, window, state) {
         for (const record of normalized) {
             const occurredAt = recordTime(record);
             if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
-            const result = await uploadRecord(deps, domain, record, occurredAt, state.traceId);
+            const result = await uploadRecord(deps, domain, record, occurredAt);
             state.synced += result.alreadyExisted ? 0 : 1;
             if (!state.last || result.timestamp > state.last.timestamp ||
                 (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
