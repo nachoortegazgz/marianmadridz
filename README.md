@@ -16,7 +16,8 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - **[AI-HISTORY](docs/AI-HISTORY.md):** diario cronológico acumulativo; no es estado vigente.
 - **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, lenguaje didáctico, evidencia y mantenimiento.
 - [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
-- [Contrato vigente Wix → SharePoint](docs/architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md): SSOT Wix, writer Wix/Graph único, biblioteca, formatos, mapping, PA auxiliar, QA, seguridad y normativa.\n- [Pausa técnica RAW Wix–M365](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md): evidencia histórica; no usar como instrucción de implementación sin contrastar el contrato vigente.
+- [Contrato vigente Wix → SharePoint](docs/architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md): SSOT Wix, writer Wix/Graph único, biblioteca, formatos, mapping, PA auxiliar, QA, seguridad y normativa.
+- [Pausa técnica RAW Wix–M365](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md): evidencia histórica; no usar como instrucción de implementación sin contrastar el contrato vigente.
 - [Directrices maestras](docs/PROJECT-DIRECTIVES.md): reglas de intervención y entrega.
 - [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
 
