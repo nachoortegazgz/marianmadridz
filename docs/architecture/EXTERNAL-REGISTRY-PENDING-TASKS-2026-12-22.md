@@ -1,0 +1,163 @@
+# Backlog atómico — cierre técnico de la capa externa Wix → Microsoft 365
+
+**Corte de verificación:** 2026-12-22  
+**Repo:** nachoortegazgz/marianmadridz  
+**Main leído:** 08f10400eb97ab723bb98e960511ce885b8792bd  
+**Estado:** DISEÑO DOCUMENTADO PARCIAL · IMPLEMENTACIÓN NO CERTIFICADA · RELEASE NO-GO.
+
+Este backlog convierte los hallazgos y decisiones verificadas en tareas atómicas. La prioridad expresa dependencias y riesgo; no es autorización para publicar, activar writers/jobs, modificar ACL, realizar operaciones fiscales o tocar datos productivos.
+
+## 1. Estado consolidado
+
+### 1.1 Arquitectura vigente
+
+1. Wix Apps y CMS son el origen de los hechos operativos según el dominio que cada aplicación gobierna.
+2. La escritura de negocio ocurre primero en Wix. La exportación externa no confirma ni altera ventas, pagos, reservas, devoluciones, cierres ni fichajes.
+3. No se crea ni alimenta una segunda colección RAW/Outbox. La colección histórica RawSourceOutbox sigue existiendo en CMS; el corte previo documentado la encontró con cero registros. No se ha eliminado.
+4. SharePoint MarianMadrid_RegistroFiscal es el repositorio externo documental, con ocho raíces canónicas ya identificadas. Los Excel son derivados reconstruibles, no ledgers ni fuentes de verdad.
+5. El diseño reserva el único writer externo al backend Wix mediante Microsoft Graph v1.0. Power Automate se limita a observación de metadatos/manifests, alertas internas y conciliación auxiliar; no lee Wix, no escribe archivos/libros, no reintenta el writer ni hace write-back.
+6. La ruta Graph app-only + generación XLSX todavía no está implementada ni probada en Wix Runtime. Los endpoints Excel Workbook revisados no aceptan Application permissions para las operaciones consideradas; el diseño contempla generar el XLSX en backend y cargar el binario con Drive API, sujeto a spike de compatibilidad Velo.
+7. No se ha certificado el cumplimiento legal total. Las columnas Excel, transformaciones, finalidades, bases jurídicas y retenciones no tienen aprobación final.
+
+### 1.2 Inventario y linaje
+
+- Snapshot CMS versionado: 45 colecciones, 16 NATIVE, 29 WIX_APP, 1.230 campos; fecha del inventario 2026-12-17. No es una lectura live del esquema a fecha de este corte.
+- Registro canónico: docs/architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json.
+- 0 columnas legales Excel aprobadas.
+- Linaje estático cubierto para siete colecciones críticas: TransaccionesTPV, CajaActual, MovimientosCaja, HistoricoCierresZ, LibroAsientosContablesDetalle, RegistrosHorariosStaff y CitasF2: 481 campos; 357 con referencias literales y 124 sin coincidencia en los módulos inspeccionados. Los 749 campos restantes no tienen linaje inspeccionado en ese lote.
+- Las 9.758 referencias contabilizadas son coincidencias textuales/heurísticas, no una prueba AST, semántica, de ejecución o de valores persistidos.
+- Se compararon 18 módulos críticos de la baseline 767b736e43161a931ddb619535dbdb2c8bcd4080 con main 08f10400eb97ab723bb98e960511ce885b8792bd; los contenidos de esos módulos fueron byte-idénticos. Esto solo valida correspondencia estática de los archivos comparados.
+
+### 1.3 Código y pruebas
+
+- En main siguen presentes módulos, callsites y cron del legado RAW/Outbox. No se ha retirado el circuito completo.
+- PR #1522 propone retirar el dispatch RAW best-effort de ventas TPV. El primer run falló por un test RAW obsoleto; un run posterior del SHA actual db987a484853717345b42ba5d3fa92e99f55373d terminó Backend offline SUCCESS (run [50988087172](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50988087172)). Sigue Draft y sin merge.
+- PR #1523 propone retirar el sidecar RAW de cierre Z. El run del SHA d08f9a0e774404908a920ec88440e1ba4378e702 terminó FAILURE: tests heredados esperan sourceSystem MARIAN_CASH en tpvCierres.web.js y una forma concreta persistTpvSessionClose. No desactivar ni debilitar tests; revisar si el contrato de test es obsoleto o si la eliminación alteró persistencia válida. Run [50988801404](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50988801404).
+- No hay evidencia Runtime Wix, app-only Graph, SharePoint write/read-back, Power Automate tenant actual, E2E, publicación o remisión AEAT en este corte.
+
+## 2. PRs abiertas y estado de checks observado
+
+Todas las PR listadas siguen abiertas y Draft, no integradas, según lectura de GitHub al corte. Los checks se atribuyen exclusivamente al SHA indicado.
+
+| PR | Alcance | HEAD observado | Checks observados |
+|---|---|---|---|
+| [#1513](https://github.com/nachoortegazgz/marianmadridz/pull/1513) | Linaje estático de siete dominios | 7b05bd0077a2aa4361fc708c6b71c65c74fc2f32 | Documentation SUCCESS + Backend offline SUCCESS |
+| [#1514](https://github.com/nachoortegazgz/marianmadridz/pull/1514) | Roadmap atómico MVP | ed0a8d092ef4ab84a2d56241f01242b1a5e88e76 | No se ha consolidado aquí evidencia de checks para este SHA |
+| [#1515](https://github.com/nachoortegazgz/marianmadridz/pull/1515) | Índice/README/contexto Wix-first | dbf1f9514d02462f4a2618106a94d457aa4fe4b0 | Documentation SUCCESS + Backend offline SUCCESS |
+| [#1516](https://github.com/nachoortegazgz/marianmadridz/pull/1516) | Reconciliación de planes y contratos | 8bd9b74c5a26fa37dae0d7654992f803da875e3b | Documentation SUCCESS + Backend offline SUCCESS |
+| [#1517](https://github.com/nachoortegazgz/marianmadridz/pull/1517) | Archivo de arquitectura RAW/PA writer | ea56f72064e58efea78bc494867cb51e83dc91f0 | Documentation SUCCESS + Backend offline SUCCESS |
+| [#1518](https://github.com/nachoortegazgz/marianmadridz/pull/1518) | Runbooks operativos Wix-first | 050481c12ddc4da6f1edd458a1174e45a601b187 | Documentation SUCCESS + Backend offline SUCCESS |
+| [#1519](https://github.com/nachoortegazgz/marianmadridz/pull/1519) | Archivo de especificaciones PA RAW | de70438350e3ef0078ea0a2a725e4e31b63d5327 | Documentation SUCCESS + Backend offline SUCCESS |
+| [#1520](https://github.com/nachoortegazgz/marianmadridz/pull/1520) | Restricciones Wix backend events/npm | 588d1214e9a9cf5a64b462e548dc19d4bc24b6ba | Documentation SUCCESS + Backend offline SUCCESS |
+| [#1521](https://github.com/nachoortegazgz/marianmadridz/pull/1521) | Linaje en registro canónico 1.230 campos | f743f1f4a9d746db37d77c42f8afa095c4a1d84b | Backend offline SUCCESS; no se observó Documentation run para este SHA |
+| [#1522](https://github.com/nachoortegazgz/marianmadridz/pull/1522) | Retirada sidecar RAW ventas TPV | db987a484853717345b42ba5d3fa92e99f55373d | Backend offline SUCCESS |
+| [#1523](https://github.com/nachoortegazgz/marianmadridz/pull/1523) | Retirada sidecar RAW cierre Z | d08f9a0e774404908a920ec88440e1ba4378e702 | Backend offline FAILURE; revisar dos contratos heredados |
+
+No fusionar por el mero hecho de que los checks pasen. Antes de integrar, resolver solapamientos, revisar diffs, comprobar el SHA final y obtener autorización de integración.
+
+## 3. Tareas atómicas pendientes
+
+### P0 — Integridad del negocio y corrección de la retirada RAW
+
+| ID | Tarea atómica | Criterio PASS / evidencia requerida | Dependencia |
+|---|---|---|---|
+| P0-01 | Revisar diff y contrato de PR #1522 | Confirmar que solo elimina el dispatch best-effort no durable; mantener persistencia nativa de venta, movimientos de caja, pagos y respuesta; test de regresión de dominio real | PR #1522 |
+| P0-02 | Diagnosticar PR #1523 | Determinar por lectura de código si los dos tests fallidos protegen persistencia válida o asumen exclusivamente el sidecar RAW; actualizar contrato con aserciones de negocio equivalentes, nunca borrar aserciones sin reemplazo | PR #1523 |
+| P0-03 | Verificar flujo de cierre Z completo | Trazar llamada → validación → autorización → segundo recuento → persistencia → histórico → respuesta; preservar tpvCierres.web.js como único responsable de Z y el segundo recuento como prevalente | P0-02 |
+| P0-04 | Inspeccionar venta TPV y ledger de caja | Seguir cada medio de pago, pago mixto secuencial, cambio, movimiento, devolución y referencias de idempotencia hasta persistencia; comprobar que no se pierde información al retirar sidecar | P0-01 |
+| P0-05 | Retirar sidecar RAW de reservas | Enumerar productores Booking V2, saga F1/F2, cancelación, compensación y consumidores; retirar solo el dispatch legado, conservar el ciclo de negocio y sus reconciliaciones | Auditoría de reservas |
+| P0-06 | Retirar sidecar RAW de fichaje/laboral | Trazar inicio/fin, actor, zona horaria, correcciones y pares; preservar registro laboral nativo y auditoría; tests de jornada y permisos | Auditoría laboral |
+| P0-07 | Retirar sidecars RAW de eCommerce y Wix Apps | Enumerar eventos, payloads, duplicados, orden y consumidores; migrar solo cuando haya persistencia de dominio verificable | Auditoría por App |
+| P0-08 | Retirar handlers RAW de events.js | Identificar eventos Wix App activos, event IDs, handlers y consumidores; conservar únicamente eventos que formen parte del contrato nuevo | P0-05..07 |
+| P0-09 | Retirar cron recoverRawSourceOutboxJob | Confirmar cero productores/consumidores activos, tests y dependencias; eliminar referencia de jobs.config en PR aislada y verificar que no afecta otros jobs | P0-05..08 |
+| P0-10 | Eliminar módulos RAW huérfanos | Buscar imports, dynamic references, tests, configuración y rutas; retirar módulos por lotes; conservar/migrar C3 Graph legítimo | P0-09 |
+| P0-11 | Decidir retirada física de RawSourceOutbox | Leer colección live, confirmar cero registros y cero consumidores Runtime, documentar backup/rollback y autorización específica; no borrar por inferencia de count histórico | P0-10 |
+
+### P1 — Contrato de persistencia e integración Wix
+
+| ID | Tarea atómica | Criterio PASS / evidencia requerida |
+|---|---|---|
+| P1-01 | Releer esquema live de las 45 colecciones | Snapshot nuevo con fecha, IDs, revisiones, permisos, campos anidados y propietario Wix App; reconciliado con el snapshot 2026-12-17 |
+| P1-02 | Inspeccionar los 749 campos restantes | Productor, consumidor, símbolo/archivo, tipo real, semántica, nulabilidad, origen de verdad y prueba; no inferir por nombre |
+| P1-03 | Completar subesquemas críticos | Campos anidados y arrays de líneas, pagos, desglose fiscal, contacto, devoluciones, movimientos, fichajes y referencias; fixtures QA con placeholders explícitos |
+| P1-04 | Verificar persistencia íntegra en CMS | Para cada operación, comparar payload de entrada con registro persistido y lectura posterior; identificar campos perdidos, normalizados o derivados |
+| P1-05 | Definir contrato de registro técnico de integración | Verificar primero si RegistroIntegracion existe y su uso real; definir ID origen, dominio, evento, versión, estado, checkpoint, intento, hash, timestamps, correlación, error y retención; no crear colección duplicada ni Outbox |
+| P1-06 | Diseñar cursor y recuperación incremental | Definir watermark estable, paginación, límites de ventana, late arrivals, replay, deduplicación, concurrencia y reconciliación; demostrar que no hay huecos |
+| P1-07 | Formalizar idempotencia por dominio | Claves deterministas para venta, pago, devolución, reserva, cierre Z, fichaje y documento; pruebas de duplicado, orden invertido y retry |
+| P1-08 | Revisar identidad/permisos Wix backend | Confirmar SDK V2, webMethods, roles y elevación mínima; autorización servidor y manejo de eventos sin identidad de caller |
+| P1-09 | Definir manejo de errores | Clasificación retryable/permanent, backoff, dead-letter técnico sin segundo writer, alertas, replay autorizado y read-back |
+
+### P2 — Mapeo normativo y libros derivados
+
+| ID | Tarea atómica | Criterio PASS / evidencia requerida |
+|---|---|---|
+| P2-01 | Completar registro campo→destino de 1.230 campos | Para cada campo: productor, consumidor, significado, finalidad, base jurídica, categoría privacidad, workbook/hoja/columna, transformación, regla de validación y retención |
+| P2-02 | Clasificar los 474 campos WIX_APP | Determinar si son datos exportables, metadatos, duplicados o propiedad exclusiva de Wix App; documentar API autorizada |
+| P2-03 | Aprobar mapping TPV y pagos | Separar venta, líneas, cobros, medios mixtos, cambio, devoluciones y factura; aprobación contable/fiscal antes de columna legal |
+| P2-04 | Aprobar mapping caja y cierre Z | Distinguir CajaActual (proyección), MovimientosCaja (ledger), sesión, arqueo X, cierre Z e histórico; evitar doble conteo |
+| P2-05 | Aprobar mapping contable | Revisar LibroAsientosContablesDetalle, cuentas, debe/haber, plan contable y obligación real; no inferir Diario PGC |
+| P2-06 | Aprobar mapping reservas | Separar Bookings nativo, F1 comercial, F2 auxiliar, depósitos/pagos, cancelaciones y exposición; no exportar perfiles completos |
+| P2-07 | Aprobar mapping laboral | Jornada inicio/fin, zona horaria, rectificaciones, actor, conservación y acceso restringido; convenio aplicable |
+| P2-08 | Confirmar régimen fiscal real | Modelo censal 036/037, IAE, IRPF, IVA, SII, periodicidad, exenciones y elegibilidad del régimen anual; aprobación gestoría |
+| P2-09 | Confirmar alcance SIF/Veri*Factu | Productor del software, declaración responsable, modalidad aplicable, calendario vigente y QR; no implementar ni activar envío AEAT en esta fase |
+| P2-10 | Aprobar catálogo de libros Excel | Nombre, propósito, autoridad, propietario, hojas, columnas, tipos, fórmulas, versionado, periodo, archivo y reconstrucción |
+| P2-11 | Aprobar política de privacidad/retención | Minimización, categorías, bases, acceso, conservación, bloqueo, borrado y evidencias por clase documental |
+
+### P3 — Writer Microsoft Graph y SharePoint
+
+| ID | Tarea atómica | Criterio PASS / evidencia requerida |
+|---|---|---|
+| P3-01 | Verificar identidad de aplicación Graph | App ID/tenant, certificado o secreto custodiado, expiración, rotación, principal de servicio y propietario; no exponer secretos |
+| P3-02 | Diseñar permisos mínimos Graph | Preferir Sites.Selected y grants específicos cuando sean compatibles; justificar scopes y validar token/roles efectivos |
+| P3-03 | Spike de compatibilidad XLSX en Velo | Elegir librería npm compatible con Wix Editor clásico/Node runtime; generar, abrir, modificar y leer XLSX en Runtime; revisar licencia, SCA, memoria y límites |
+| P3-04 | Implementar generador XLSX determinista | Plantillas versionadas, tipos, fórmulas, fechas, decimales, encoding, hojas y pruebas reproducibles |
+| P3-05 | Implementar carga binaria Graph | Upload simple/large file, path seguro, creación idempotente, conflictos y metadatos; sin usar Excel Workbook API app-only no soportada |
+| P3-06 | Implementar manifiesto y hash | Origen Wix, IDs, ventana, versión mapping, hash, tamaño, instante, resultado, correlación y estado de read-back |
+| P3-07 | Implementar recuperación incremental | Checkpoint persistente, lease/lock, retries limitados, dedupe, backoff y reanudación; sin pérdida ni doble exportación |
+| P3-08 | Verificar SharePoint read-back | Leer contenido/metadata tras upload, recalcular hash, confirmar tamaño, ruta, permisos y versión |
+| P3-09 | Revalidar biblioteca y ocho raíces | Lectura live de estructura, ACL heredadas/rotas, miembros, principals, versionado, retención, NoCrawl y auditoría; no cambiar ACL sin autorización |
+| P3-10 | Probar writer en entorno controlado | Datos PRUEBA, rutas aprobadas en biblioteca real, rollback y read-back; no crear biblioteca QA paralela ni usar registros reales sin aprobación |
+
+### P4 — Power Automate, pruebas y operación
+
+| ID | Tarea atómica | Criterio PASS / evidencia requerida |
+|---|---|---|
+| P4-01 | Releer inventario Power Automate tenant | Environment, flows, owners, connections, run history y solutions; no asumir el estado de la lectura 2026-12-18 |
+| P4-02 | Definir flows estrictamente observadores | Solo metadatos/manifests ya exportados, alertas internas y conciliación auxiliar; sin triggers de Wix, escritura de libros o reintentos writer |
+| P4-03 | Verificar licencias y conectores | Confirmar Business Standard/Free, conectores estándar y ausencia de HTTP/Premium no autorizado |
+| P4-04 | Probar alertas internas | Destinatarios internos, datos minimizados, throttling, dedupe y pruebas PRUEBA; no notificar clientes |
+| P4-05 | Diseñar conciliación auxiliar | Comparar manifest/read-back, reportar deltas sin modificar datos fuente ni volver a ejecutar writer |
+| P4-06 | Pruebas unitarias/contractuales | Cobertura de productores, consumidores, mappings, idempotencia, concurrencia, errores y datos límite |
+| P4-07 | Pruebas offline integración | Wix/Graph/SharePoint sustituidos por adaptadores contractuales; no confundir con Runtime |
+| P4-08 | Wix Preview controlado | WebMethods, permisos, CMS y frontend; no usar Preview como prueba de backend events |
+| P4-09 | Wix backend events E2E | Solo con revisión publicada controlada: eventos at-least-once, duplicados, orden y ausencia de identidad de caller; requiere autorización específica de publicación |
+| P4-10 | E2E SharePoint real | Writer app-only, read-back, hash, ACL, idempotencia y conciliación sobre datos PRUEBA; autorización explícita |
+| P4-11 | Cierre Z 23:30 Europe/Madrid | Ventana local [D-1 23:30, D 23:30), DST, freeze, pendientes, segundo recuento, read-back y exportación; no cerrar si falta recuento o conciliación |
+| P4-12 | Verificar reservas duales | F1 visible/pagada; F2 backend auxiliar no reservable, mismo recurso e inicio F1.end + exposición; rollback/reconciliación |
+| P4-13 | Verificar jornada laboral | Inicio/fin concretos, conservación 4 años, acceso empleado/representación/Inspección y correcciones auditables |
+| P4-14 | Seguridad y privacidad E2E | RBAC, mínimo privilegio, secretos, PII, logs, retención, backup y recuperación |
+| P4-15 | CI de SHA final y revisión | Todos los workflows obligatorios SUCCESS sobre el SHA exacto; diff revisado y PR aprobada |
+| P4-16 | Aceptación y release gates | Gestoría fiscal/laboral, privacidad, propietaria; GO explícito separado para merge, tenant, publicación y efectos reales |
+
+## 4. Secuencia recomendada
+
+1. Primero cerrar PR #1522 y #1523: revisión de diff/tests, resolver fallo Z y asegurar persistencia de dominio.
+2. Después retirar RAW por dominios, una PR por productor/consumidor, sin borrar módulos compartidos prematuramente.
+3. Completar inventario y linaje de CMS, empezando por subesquemas críticos y luego los 749 campos restantes.
+4. Cerrar el contrato de integración y el mapping legal antes de construir libros.
+5. Hacer spike XLSX/Graph y demostrar writer/read-back en Wix Runtime con datos PRUEBA.
+6. Revalidar SharePoint y PA tenant, manteniendo PA observador y sin cambios de ACL.
+7. Ejecutar pruebas Runtime/E2E con autorización, luego aceptación profesional y gates de release.
+
+## 5. Bloqueos y límites vigentes
+
+- No declarar conformidad legal global ni mapping aprobado.
+- No activar pagos/capturas reales, facturación fiscal, Veri*Factu, remisiones AEAT, notificaciones a clientes, jobs ni automatizaciones productivas.
+- No publicar Wix ni probar backend events en Preview: Wix documenta que backend events requieren sitio publicado.
+- No cambiar ACL, secretos, conexiones o permisos de Graph/SharePoint sin autorización específica.
+- No eliminar RawSourceOutbox ni datos CMS hasta demostrar cero consumidores Runtime, cero registros live y disponer de rollback/autorización.
+- No considerar SUCCESS de CI como Runtime, tenant, E2E o despliegue.
+
+## 6. Registro de lote obligatorio
+
+Cada tarea/PR debe registrar: objetivo y prioridad, causa raíz y certeza, archivos, productores/consumidores, criterios PASS/FAIL, tests realmente ejecutados, SHA exacto, riesgos, rollback, autorizaciones requeridas y siguiente tarea.
