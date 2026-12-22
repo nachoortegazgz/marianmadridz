@@ -11,7 +11,6 @@ async function source(path) {
 test("QA E2E annotations are an admin-only, PII-free CMS maintenance writer", async () => {
     const writer = await source("src/backend/qaE2eAnnotations.web.js");
     const config = await source("src/backend/internalConfig.js");
-    const policy = await source("src/backend/dataAccessPolicy.js");
 
     assert.match(writer, /webMethod\(\s*Permissions\.Admin/);
     assert.match(writer, /requireMarianManager\(/);
