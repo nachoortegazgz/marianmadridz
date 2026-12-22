@@ -1,4 +1,4 @@
-> **Actualización operativa — 2026-12-22:** no existe captura RAW lateral ni debe usarse RawSourceOutbox. El negocio persiste en colecciones Wix originales; el branch remove-rawsource-outbox-pipeline-20261222 elimina sidecars y cron sin alterar esas escrituras. La colección CMS seguía presente en la última lectura (rev.19, 35 campos, 0 filas), borrado pendiente. El exportador general Wix→SharePoint no está implementado. Power Automate solo alertas y conciliación.
+> **Actualización operativa — 2026-12-22:** no existe captura RAW lateral ni debe usarse RawSourceOutbox. El negocio persiste en colecciones Wix originales; el branch remove-rawsource-outbox-pipeline-20261222 elimina sidecars y cron sin alterar esas escrituras. RawSourceOutbox fue eliminada de CMS (DELETE 200; GET 404 WDE0025); el recuento previo era 0. El exportador general Wix→SharePoint no está implementado. Power Automate solo alertas y conciliación.
 
 # Guía operativa rápida — Marian Madrid
 
