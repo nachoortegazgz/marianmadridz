@@ -16,6 +16,14 @@
 
 ## Estado de ejecución y límites
 
+### Read-back adicional de anotaciones QA LIVE — 2026-12-22
+
+- Lectura Wix consistente: colección `QAE2ESimulaciones`, displayName `QA E2E — Anotaciones sintéticas`, tipo `NATIVE`, 8 elementos persistidos.
+- Los ocho elementos comparten `testRunId=TPV-1797976047595` y declaran pagos/notificaciones simulados y AEAT aislado. No se leyeron datos personales ni se modificaron elementos.
+- Metadatos no conformes con `qaE2eAnnotations.web.js`: marcador descriptivo, `status=passed`, `recordNature=qa-evidence`, `environment=synthetic`, `commitSha=main` y claves `evidenceJson` fuera de allowlist. No son resultados canónicos ni prueban operaciones TPV Runtime.
+- `createQaE2eAnnotation` rechazaría esa forma; `readQaE2eAnnotations`/`cleanupQaE2eAnnotations` requieren UUID y cleanup valida además naturaleza y marcador. No ejecutar borrado ni migración improvisada. Writer canónico integrado en #1614, pero su invocación Runtime sigue NOT VERIFIED.
+- No se ejecutó venta, cobro, devolución, Ticket X, cierre Z ni anotación nueva en esta intervención.
+
 - La colección `QAE2ESimulaciones` está provisionada según el contrato y el read-back histórico documentado. El writer backend ya está integrado en `main` por PR #1614; aún requiere validación Runtime create → read-back → cleanup → read-back. No declarar anotación Runtime verificada.
 - La reserva demo previa de Wix Bookings permanece como efecto externo independiente; la proyección `CitasF2` no quedó acreditada en la evidencia histórica disponible. No repetir reservas ni forzar cancelación como parte de limpieza de código.
 - **AEAT:** mantener `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`; solo `TEST_EXTERNAL`. No remisiones ni comunicaciones externas.
