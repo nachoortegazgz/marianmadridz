@@ -10,7 +10,7 @@
 ## 1. Decisión de arquitectura vigente
 
 1. Wix CMS y las aplicaciones Wix conservan el registro original de cada hecho en su colección/dominio autoritativo.
-2. Power Automate debe leer esos registros ya persistidos, seleccionar los campos autorizados y escribirlos en los libros/archivos SharePoint de destino.
+2. El backend Wix/Graph debe leer esos registros ya persistidos, seleccionar exclusivamente campos autorizados y escribir documentos/libros en SharePoint. Power Automate no extrae ni escribe registros de negocio.
 3. No se crea una segunda colección Wix que replique eventos de negocio. `RawSourceOutbox` no es el registro original y su uso como segundo ledger de negocio queda fuera del diseño solicitado por el propietario el 2026-12-22.
 4. SharePoint es la copia documental/evidencial y la capa de libros de trabajo; nunca es writer de Wix ni autoridad para recalcular operaciones.
 5. Cada fila de destino debe conservar como mínimo la identidad de origen: `sourceCollection`, `sourceRecordId`, clave de negocio, fecha de ocurrencia, versión del mapa y referencia al documento fuente. El ID de SharePoint no reemplaza al ID Wix.
@@ -187,7 +187,7 @@ La obligación de registro diario y conservación de cuatro años está actualme
 
 `08_Auditoria_y_Trazabilidad` conserva la versión del mapa, ejecución de PA, correlación de origen/destino, errores/reintentos, conciliación de recuentos, resultado de read-back, hash de archivo y evidencias de revisión. No debe contener PAN/CVV, contraseñas, tokens, credenciales, payloads personales completos ni datos laborales accesibles a usuarios generales.
 
-El subárbol SharePoint `08/01_Fuentes_Atomicas_Raw` puede custodiar copias documentales originales de los datos autorizados, pero no justifica duplicar el evento de negocio en una segunda colección CMS. El dato fuente se persiste una vez en la colección Wix del dominio; Power Automate extrae esa misma identidad para el destino externo.
+El subárbol SharePoint `08/01_Fuentes_Atomicas_Raw` puede custodiar copias documentales originales de los datos autorizados, pero no justifica duplicar el evento de negocio en una segunda colección CMS. El dato fuente se persiste una vez en la colección Wix del dominio; el backend Wix/Graph extrae esa misma identidad para el destino externo. Power Automate solo observa los metadatos de entrega y concilia evidencias.
 
 ## 6. Contrato de cada fila Excel / archivo externo
 
