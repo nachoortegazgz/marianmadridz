@@ -15,7 +15,7 @@ function walk(directory) {
   });
 }
 
-const sourceFiles = walk(src).filter((file) => /\.(?:js|mjs|cjs|json|html|txt)$/i.test(file));
+const sourceFiles = walk(src).filter((file) => !file.includes(`${path.sep}backend${path.sep}tests${path.sep}`) && /\.(?:js|mjs|cjs|json|html|txt)$/i.test(file));
 const sourceText = sourceFiles.map((file) => ({
   file: path.relative(root, file).replaceAll(path.sep, "/"),
   text: readFileSync(file, "utf8")
