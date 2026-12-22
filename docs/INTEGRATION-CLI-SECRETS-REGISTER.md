@@ -1,3 +1,5 @@
+> **Actualización de arquitectura externa — 2026-12-22:** este registro conserva un corte histórico de capacidades/conexiones y no es evidencia de permisos actuales. El diseño vigente de Graph app-only, permisos mínimos por endpoint, SharePoint y Power Automate está en [WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md). Los vínculos a los diseños RAW/Outbox y PA writer anteriores son históricos/supersedidos. No usar los nombres de secretos de este registro como prueba de que existen valores efectivos o grants app-only en el sitio canónico.
+
 # Registro de integraciones, CLI y custodia de claves
 
 > **Registro histórico de capacidades e integraciones:** describe el alcance de la sesión y los metadatos conocidos al corte indicado. No contiene valores secretos ni demuestra disponibilidad o permisos actuales. Revalidar conexiones, herramientas y permisos antes de actuar.
