@@ -79,7 +79,7 @@ Distinguir siempre:
 
 Contrato documentado del TPV v3:
 - Los WebMethods usan `Permissions.Anyone` como permiso de transporte para admitir los subject types requeridos, pero **eso no autoriza la operación**.
-- Cada operación protegida debe ejecutar `requireTpvStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext(traceId)`/core que lo aplique.
+- Cada operación protegida debe ejecutar `requireTpvStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext(traceId)`/core que lo aplique. El guard consulta roles nativos Wix con `currentMember.getRoles()`; no usa Bookings Staff, `MapaStaff` ni allowlists propias para conceder acceso.
 - El resolver documentado vincula identidad Wix USER/MEMBER con una asociación conectada de Wix Bookings Staff; el mapeo ausente o ambiguo falla cerrado.
 - Cierre Z y operaciones administrativas identificadas requieren además `requireTpvMarianManager(traceId)`.
 - `getTpvIdentityContext()` resuelve identidad/atribución; no debe confundirse con RBAC.
