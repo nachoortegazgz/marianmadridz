@@ -45,14 +45,14 @@
 ## Integraciones y arquitectura
 
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
-- [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — orígenes, contratos RAW, outbox, rutas y brechas.
-- [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
-- [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01…PA-05; consultar STATE-NOW para configuración efectiva.
-- [Detalle PA-01..PA-05](architecture/POWER-AUTOMATE-PA01-PA05-DETAILS.md) — propuesta de automatización subordinada al writer RAW único.
+- [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — **documento retirado/supersedido**; conservar solo como evidencia histórica, no ejecutar contratos RAW/Outbox.
+- [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md) — **plan retirado/supersedido**; no reconstruir productores, Outbox ni recovery.
+- [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — **diseño RAW retirado/supersedido**; Power Automate queda limitado a alertas y conciliación.
+- [Detalle PA-01..PA-05](architecture/POWER-AUTOMATE-PA01-PA05-DETAILS.md) — **archivo retirado**, sin especificación ejecutable.
 - [Estado live de configuración externa](audits/2026-12-13-LIVE-EXTERNAL-CONFIGURATION-STATUS.md) — evidencia histórica con rectificación de esquema posterior.
 - [Dossier de ejecución M365 Default](integraciones/DOSSIER-EJECUCION-M365-DEFAULT-2026-12-13.md) — inventario, permisos, secretos y gates; estado NO-GO hasta completar evidencias de tenant.
-- [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md).
-- [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — resolvedor puro; no habilita writer ni aprovisionamiento.
+- [RAW-SOURCE-EVENT-CONTRACTS](architecture/RAW-SOURCE-EVENT-CONTRACTS.md) — contratos retirados; evidencia histórica, no contrato vigente.
+- [RAW-SOURCE-MONTHLY-ROUTING](architecture/RAW-SOURCE-MONTHLY-ROUTING.md) — referencia histórica de rutas; el único módulo conservado es `rawSharePointRouting.js`, un resolver puro sin I/O.
 - [RAW-SOURCE-EIGHT-ROOT-MAP](architecture/RAW-SOURCE-EIGHT-ROOT-MAP.md) — mapa aprobado de ocho raíces.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) — precedencia y conservación histórica.
 
