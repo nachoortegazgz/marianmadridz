@@ -19,6 +19,6 @@ test("TPV battery describes the LIVE native CMS data plane and evaluates its sto
     const workflow = await readFile(workflowUrl, "utf8");
     assert.doesNotMatch(workflow, /WIX_TPV_ENVIRONMENT:|WIX_TPV_DATA_ENVIRONMENT:/);
     assert.match(workflow, /native CMS data plane is LIVE/i);
-    assert.match(workflow, /if \\[ -z "\\$\\{WIX_TPV_STORAGE_STATE_JSON:-\\}" \\]; then/);
+    assert.ok(workflow.includes('if [ -z "${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then'));
     assert.equal(workflow.includes('\\${WIX_TPV_STORAGE_STATE_JSON:-}'), false);
 });
