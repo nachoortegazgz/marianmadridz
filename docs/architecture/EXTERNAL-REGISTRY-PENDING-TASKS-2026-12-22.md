@@ -264,3 +264,11 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 - **PASS documental/técnico, solo borradores**: cinco documentos incorporan placeholders y bloqueos explícitos de publicación; no se ha rellenado identidad jurídica, política de cancelación, reglas de tarjetas regalo ni inventario de cookies. Review #6454908846.
 - Contrastadas referencias principales en BOE: RD 238/2026 (BOE-A-2026-7295), Orden HAC/1028/2026 (BOE-A-2026-20587) y RDL 43/2026 (BOE-A-2026-24701). La API de consentimiento `consentPolicyManager` en `@wix/site` y el comportamiento de refresco concuerdan con la documentación Wix consultada. Esto no es dictamen legal ni valida la aplicabilidad al negocio.
 - Backend quality gates y Markdown local links SUCCESS en HEAD `65ee2f1b52c28da4cae0f050130907306dd33a81`. No publicar ni convertir los borradores en política activa sin confirmación del titular y asesoría.
+
+
+### P1-01 — corrección de hallazgos de PR #1528 (2026-12-22)
+
+- **Corrección aplicada en la misma rama de #1528** (`parallel/hilo2-platform-guards-2026-12-22`): eliminado el segundo bloque ejecutable de Graph; `Connect-MgGraph` y `Disconnect-MgGraph` quedan una vez cada uno. `check-markdown-links.mjs` vuelve a cubrir `.mdx`, HTML `href`/`src`, anchors intra/interarchivo, y exclusión de cualquier segmento `archive`; el decode de path/fragment captura URIError y reporta el enlace inválido.
+- Añadidas regresiones: conteo de conexión/desconexión Graph y fixture temporal `.mdx` con anchors, HTML href/src, fragmento roto y encoding inválido.
+- **Checks sobre HEAD `df53a019f8ac78bf57544fd30e66e5668e2383e6`**: Wix platform guards SUCCESS (incluye los tests nuevos, syntax check y checker completo); SharePoint PowerShell syntax SUCCESS; Documentation quality SUCCESS. Backend offline quality gates seguía `in_progress` al registrar esta línea.
+- El hallazgo P1 de #1528 queda **corregido en código**, pendiente de Backend offline quality gates SUCCESS sobre el mismo HEAD para cerrar el lote completo. No se ha ejecutado aprovisionamiento Graph ni se han modificado bibliotecas/ACL/tenant.
