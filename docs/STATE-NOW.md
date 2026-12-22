@@ -10,7 +10,7 @@
 - GET post-borrado: HTTP 404, WDE0025 (The RawSourceOutbox collection does not exist). La ausencia queda verificada.
 - No se leyeron payloads de negocio ni se modificó ninguna colección fuente; la única mutación CMS fue borrar esta colección vacía.
 
-**Retirada de código integrada:** PR #1584 squash-merged en main, merge SHA 27d3caf68f48d573fcf0e44f3162aeb931566ea4 (SHA validado de PR: 5b9cddfa1e440b57097a9ab06d21372d6fe25f93). Backend quality gates, platform-guards y Markdown local links fueron SUCCESS sobre el SHA de PR; checks del merge commit estaban queued en la última lectura. Wix Classic Runtime aún no está sincronizado ni validado.
+**Retirada de código integrada:** PR #1584 squash-merged en main, merge SHA 27d3caf68f48d573fcf0e44f3162aeb931566ea4 (SHA validado de PR: 5b9cddfa1e440b57097a9ab06d21372d6fe25f93). Backend quality gates, platform-guards y Markdown local links fueron SUCCESS tanto sobre el SHA de PR como sobre el merge commit 27d3caf68f48d573fcf0e44f3162aeb931566ea4. Wix Classic Runtime aún no está sincronizado ni validado.
 - Se eliminan dispatchers, writers, Outbox, recovery/lock, handlers de reconciliación, endpoint HTTP, parity/metrics/recovery WebMethods, controles del panel y cron.
 - Se retiran llamadas laterales de events.js, booking/bookingSaga.js y horario.web.js.
 - Se elimina la constante/allowlist y política de escritura de RawSourceOutbox.
