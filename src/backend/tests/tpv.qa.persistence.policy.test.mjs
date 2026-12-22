@@ -324,7 +324,12 @@ test("every TPV WebMethod uses USER MEMBER transport and connected staff authori
                 assert.match(core, /getTpvIdentityContext/, methodName + " core must resolve identity after authorization");
             } else {
                 assert.match(block, /requireTpvStaffCollaboratorAccess|resolveTpvContext/, methodName + " must require a connected staff collaborator");
-                assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve identity before domain access");
+                if (fileName === "tpvCatalogo.web.js") {
+                    assert.match(block, /staffAccess\.identityType/, methodName + " must reuse the authenticated staff identity");
+                    assert.match(block, /staffAccess\.subjectId/, methodName + " must reuse the authenticated subject ID");
+                } else {
+                    assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve identity before domain access");
+                }
             }
         }
     }
@@ -400,7 +405,12 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
 
         for (const methodName of policy.readOnly || []) {
             const block = getWebMethodSource(source, methodName);
-            assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve attribution before reading");
+            if (fileName === "tpvCatalogo.web.js") {
+                assert.match(block, /staffAccess\.identityType/, methodName + " must reuse the authenticated identity before reading");
+                assert.match(block, /staffAccess\.subjectId/, methodName + " must reuse the authenticated subject ID before reading");
+            } else {
+                assert.match(block, /getTpvIdentityContext|getTpvOperatorContext|resolveTpvContext/, methodName + " must resolve attribution before reading");
+            }
             assert.doesNotMatch(block, writeOperations, methodName + " is classified read-only and must not write");
         }
 
