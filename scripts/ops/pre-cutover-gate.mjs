@@ -12,10 +12,12 @@ function readConstant(source, name, pattern) {
 }
 
 function isCalendarDate(value) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
-  const epoch = Date.UTC(year, month - 1, day);
-  return new Date(epoch).toISOString().slice(0, 10) === value;
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(0, 0, 0, 0);
+  return date.toISOString().slice(0, 10) === value;
 }
 
 export function evaluatePreCutoverGate({ maintenanceEnabled, cutoverDate, today }) {
