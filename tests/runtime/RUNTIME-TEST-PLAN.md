@@ -10,12 +10,12 @@
 |---|---|---|
 | CI offline | Unitarias, contratos, SDK, lint y análisis estático | No acredita Wix Runtime |
 | Smoke público LIVE | Navegación HTTPS anónima read-only | No usa login ni storage state |
-| Wix Editor Preview TPV | Runner autenticado read-only sobre CMS Sandbox | Requiere storage state privado |
+| Wix Editor Preview TPV | Runner autenticado read-only; CMS Sandbox solo si el interruptor está activado y verificado | Requiere storage state privado y comprobación visual del data plane |
 | Local Editor | Pruebas interactivas de código con Wix Git Integration | Requiere Wix CLI y sesión IDE/browser |
 | Escrituras QA E2E | Fuera del workflow actual | Solo Preview, autorización expresa y guardas externas verificadas |
 | LIVE comercial | Operación publicada | No usar para escrituras E2E |
 
-El propietario confirma que Wix Editor Preview usa automáticamente CMS Sandbox y que LIVE publicado convive en paralelo. URL Preview aprobada: `https://www.marianmadrid.es/tpv?rc=test-site`.
+Editor Preview usa CMS Sandbox solo cuando el interruptor está habilitado; la API no acredita su estado actual, por lo que debe comprobarse visualmente antes de cualquier escritura. Las colecciones Wix Apps permanecen LIVE en Preview. Test Site `?rc=test-site` comparte CMS con Published. URL histórica de prueba: `https://www.marianmadrid.es/tpv?rc=test-site`.
 
 ## 2. Wix Git Integration y Local Editor
 
@@ -114,7 +114,7 @@ Suite: `src/backend/tests/frontend.editor-preflight.contract.test.mjs`, registra
 | E3-PV-02 — reserva dual F1 + F2 | Verificar selección de dos fases, exposición de slots y DTO esperado sin enviar `MM_BOOK`. La reserva real requiere autorización QA independiente, identidad QA y confirmación de aislamiento CMS Sandbox. | Contratos offline no demuestran creación F1/F2 en Runtime. No generar reservas durante E3.0 estático. |
 | E3-PV-03 — query `?rc=test-site` | Abrir la URL Preview aprobada `https://www.marianmadrid.es/tpv?rc=test-site` y navegar por rutas de servicio/calendario en modo read-only. Comprobar `rc`, `serviceId`, `slug` y `addOnIds` en la URL/estado resultante. | No alterar catálogo ni CMS. Si Wix Editor Preview no conserva el parámetro, registrar URL y traceId; no corregirlo con una navegación que elimine query. |
 | E3-PV-04 — devoluciones TPV | Solo inspección de disponibilidad de UI/guards y estado actual en modo read-only. No enviar `REFUND`, no invocar proveedor y no crear compensación. | QA-040 Runtime sigue pendiente; la devolución externa requiere una transacción QA identificada y autorización explícita separada. |
-| E3-PV-05 — round-trip Capa 3 | Verificar estáticamente la presencia de verificador de paridad y precondiciones del runbook. No abrir ventana de captura ni escribir en SharePoint. | Round-trip físico `RawSourceOutbox → SharePoint _QA_SINTETICO` pendiente. `RAW_SOURCE_CAPTURE_MODE="disabled"` y `EXTERNAL_INTEGRATION_READ_ONLY=true` permanecen intactos. |
+| E3-PV-05 — preflight incremental F1-T5 | Solo después de autorización expresa para leer las fuentes Wix y crear/liberar el lock técnico en `ControlOperativo`, ejecutar `runSharePointSyncDryRun` con dominios acotados. Verificar resumen, SHA-256, rutas Graph GET y liberación del lock. | No es estrictamente read-only: el lock escribe en Wix. No sube archivos, no avanza cursores ni emite alertas. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no ejecutar el worker normal ni activar jobs. Runtime NOT RUN. |
 
 ### 7.3 Puertas de entrada a Preview
 
