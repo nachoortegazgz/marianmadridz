@@ -1,6 +1,6 @@
 # STATE-NOW — estado consolidado
 
-## Reconciliación viva — 2026-12-22
+## Fotografía anterior — previa a la integración de PR #1614 y #1615 (no usar como estado actual)
 
 - **main HEAD consultado:** `25e4cb4e7c063e3b4ca18030ca5843da5f96ff26`.
 - **PR #1610:** sigue abierta, basada en `4bfc8de067abba4871cf8e2715b6af78f9b1aeb1`, no en el HEAD actual. Sus tres checks observados en el SHA `4097ce15556e482b2beb15fce530facee28b2f15` concluyeron SUCCESS; esto no acredita checks sobre main actualizado ni Wix Runtime.
