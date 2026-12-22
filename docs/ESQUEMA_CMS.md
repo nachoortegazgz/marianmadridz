@@ -1,4 +1,4 @@
-> **Addendum live 2026-12-22:** una lectura posterior al snapshot de la sección 8 confirmó que RawSourceOutbox aún existía en el sitio Draft (NATIVE, revisión 19, 35 campos) y que su recuento actual era 0 (Count Data Items, HTTP 200). El código y los documentos canónicos están siendo reconciliados para retirarla y eliminar sus productores/cron/consumidores. La sección 8 conserva el inventario histórico que efectivamente devolvió Wix; no debe interpretarse como una afirmación de que la colección siga autorizada o en uso. No se alteró ninguna colección fuente ni se leyeron payloads de negocio.
+> **Addendum live 2026-12-22:** la lectura inicial confirmó RawSourceOutbox (NATIVE, revisión 19, 35 campos) con recuento 0; después se ejecutó DELETE (HTTP 200) y el GET posterior devolvió HTTP 404 WDE0025 (colección inexistente). La sección 8 conserva el inventario histórico que efectivamente devolvió Wix; no debe interpretarse como una afirmación de que la colección siga existiendo. No se alteró ninguna colección fuente ni se leyeron payloads de negocio.
 
 # ESQUEMA CMS — histórico de campos y auditoría live
 
