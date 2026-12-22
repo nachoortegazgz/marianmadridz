@@ -20,7 +20,8 @@ La colección es independiente de:
 
 | Campo | Tipo lógico | Requerido | Regla |
 |---|---|---:|---|
-| `testRunId` | string | Sí | UUID aleatorio por ejecución; clave para consulta y limpieza selectiva. |\n| `qaMarker` | string | Sí | Formato obligatorio `QA-AAAAMMDD-XXXXXXX`, generado/validado por `qaRecordMarker.js`; la fecha solo aporta trazabilidad. |
+| `testRunId` | string | Sí | UUID aleatorio por ejecución; clave para consulta y limpieza selectiva. |
+| `qaMarker` | string | Sí | Formato obligatorio `QA-AAAAMMDD-XXXXXXX`, generado/validado por `qaRecordMarker.js`; la fecha solo aporta trazabilidad. |
 | `scenarioId` | string | Sí | Identificador estable del caso QA; sin nombres ni datos de personas. |
 | `status` | enum string | Sí | `STARTED`, `PASS`, `FAIL` o `BLOCKED`. Los registros se eliminan por `testRunId`; no se conserva un estado `CLEANED`. |
 | `recordNature` | string | Sí | Valor fijo `SYNTHETIC_TEST`. |
