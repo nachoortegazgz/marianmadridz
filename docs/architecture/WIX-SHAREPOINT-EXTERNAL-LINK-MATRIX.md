@@ -1,3 +1,5 @@
+> **ARCHIVO HISTÓRICO — NO IMPLEMENTAR.** Esta matriz describe el transporte RAW/outbox anterior. La arquitectura vigente se define en [WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22](WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md). Los call sites y el job RAW heredados siguen en código y deben retirarse/reconciliarse en PR técnica separada antes de habilitar el nuevo writer.
+
 # Matriz vigente de enlace Wix → SharePoint
 
 > **Estado verificado 2026-12-17.** Destino único: sitio `MarianMadridCumplimiento` / biblioteca `MarianMadrid_RegistroFiscal`. El sitio QA externo revocado y `Documents` no son destinos del proyecto.
