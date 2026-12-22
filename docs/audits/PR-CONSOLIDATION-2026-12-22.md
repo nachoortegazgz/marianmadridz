@@ -26,7 +26,7 @@
 ## Corte verificado
 
 - Repositorio: `nachoortegazgz/marianmadridz`
-- `main` observado: `0a0f671b799633a3af15f3bfe67b2be0b5287d3b`
+- `main` observado: `b58ae0997e31f8760db69d04fd3265ad9732ea5a`
 - No quedan abiertas las PRs de esta secuencia; otras PRs fuera de alcance se consultan directamente en GitHub.
 - Esta consolidación registra estados GitHub/Actions observados; no equivale a certificación de Runtime Wix, SharePoint, Microsoft Graph ni AEAT.
 
@@ -40,7 +40,7 @@
 | #1520 | MERGED | `bfcfa3771c281ca7595aacfbbca0f0e583277276` | Restricciones Wix Backend Events y Velo packages. |
 | #1521 | MERGED | `d64876efd7fd76530d12b994a7c394ff0c017151` | Registro estático de 1.230 campos CMS. |
 | #1542 | MERGED | `6eee91127b335e50dba03b7541d906e5a15b7abf` | Corrección final de regex CSV y validación laboral pura. |
-| #1556 | MERGED | `0a0f671b799633a3af15f3bfe67b2be0b5287d3b` | Índice Wix-first, checklist PA histórica y backlog documental. |
+| #1556 | MERGED | `b58ae0997e31f8760db69d04fd3265ad9732ea5a` | Índice Wix-first, checklist PA histórica y backlog documental. |
 | #1552 | MERGED | `beefbfc0d472ce84b1195ec7ae11d32d56939351` | Inventario Pages/Stores y distinción Git frente a Test Site externo. |
 | #1551 | MERGED | `053b6e1c61a1bd8ee320ec67b3c43d39b2b7ad57` | Hoja de ruta de cierre seguro del ecosistema MVP. |
 | #1548 | MERGED | `d1753ca17565be1333ac575d1aec056728616aeb` | STATE-NOW/AI-CONTEXT y gates de release documentales. |
@@ -82,11 +82,9 @@ Se cerraron conservando la trazabilidad y añadiendo el motivo en el cuerpo de c
 
 PR #1561 es la única PR abierta en este corte y contiene esta reconciliación documental. Las PRs funcionales #1540, #1546, #1547, #1549 y #1553 están MERGED. Las PRs antiguas #1522, #1523, #1525, #1526 y #1531 se cerraron por sustitución; #1529 se sustituyó por #1552.
 
-## PR abierta bloqueada
+## Preflight SharePoint app-only — estado tras merge #1559
 
-### #1559 — preflight app-only admin-only
-
-La implementación V2 de `wix-secrets-backend.v2`/`wix-auth` es técnicamente coherente y los checks offline/platform/docs pasan en HEAD `4890be60`. No integrar mientras cambie los nombres canónicos `MM_GRAPH_*` a `MM_M365_*`: los consumidores existentes leen las claves del contrato actual y no hay lectura actual de Wix Secrets Manager que demuestre que las nuevas claves existen. Mantener los nombres actuales o implementar fallback compatible y validarlo con lectura tenant autorizada. No rotar ni crear secretos.
+El módulo admin-only `runSharePointAppOnlyPreflight` usa `wix-secrets-backend.v2` y `wix-auth` elevate; conserva las cinco claves canónicas `MM_GRAPH_*`. Hace token exchange OAuth y solo GET de recursos Graph; no realiza mutaciones SharePoint ni devuelve valores secretos. CI PASS en el HEAD de PR. **No se ha invocado en Wix Preview/Runtime**, no se ha leído Secrets Manager ni se ha validado el grant `Sites.Selected`/Read en el tenant. La ejecución manual requiere autorización del propietario y confirmación de Draft/Preview.
 
 ## Resultado técnico consolidado
 
@@ -155,4 +153,4 @@ La secuencia efectiva fue #1522 → #1526 → #1523 → #1525. #1525 conserva el
 - #1534: pre-cutover gate (3 tests PASS), diseño CMS Test/Live y diseño Graph integrados. #1532: guardas de consentimiento/consistencia. #1548: estado documental Wix-first. #1552: inventario Pages/Stores.
 - widgetBridge.js conserva /politica-privacidad-texto; no se cambió una ruta que ya estaba cubierta por contrato.
 - RAW compartido restante: productores bookingSaga.js, rawBookingLifecycle.js, rawSourceEcomProducers.js, horario.web.js; dispatcher/envelope, writer/outbox, recovery, crons.js job 17, jobs.config, http-functions.js, internalConfig.js y dataAccessPolicy.js siguen vivos por esos consumidores. No existe aún retirada global segura.
-- main verificado al crear este addendum: `0a0f671b799633a3af15f3bfe67b2be0b5287d3b`. RELEASE NO-GO; Runtime Wix/M365/AEAT no ejecutado.
+- main verificado al crear este addendum: `b58ae0997e31f8760db69d04fd3265ad9732ea5a`. RELEASE NO-GO; Runtime Wix/M365/AEAT no ejecutado.
