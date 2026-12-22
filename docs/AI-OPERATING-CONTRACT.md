@@ -61,7 +61,7 @@ Los criterios detallados están en [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.m
 4. **Clientes, staff, catálogo e inventario:** respetar Wix Apps para entidades nativas; no duplicar datos maestros ni introducir segunda fuente de verdad.
 5. **Facturación y fiscalidad:** separar flujo comercial de obligaciones SIF/Veri*Factu y remisión AEAT. No declarar cumplimiento sin contraste normativo, implementación y evidencia exigible.
 6. **CMS propio:** entidades, proyecciones y ledgers propios con contratos de lectura/escritura, autorización, concurrencia, retención y auditoría. Los permisos CMS no sustituyen autorización backend.
-7. **M365:** custodia y distribución documental desacoplada de operación Wix; Outbox durable, idempotencia, reintentos, read-back y conciliación.
+7. **M365:** custodia y distribución documental desacoplada de la operación Wix; backend Wix + Graph es el writer externo único; `RegistroIntegracion` se revisará como manifest técnico existente, sin crear una segunda RAW Outbox. Idempotencia, read-back y conciliación son obligatorios; Power Automate solo observa, alerta y concilia.
 
 ## 4. Invariantes de ingeniería
 
@@ -70,7 +70,7 @@ Los criterios detallados están en [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.m
 - No usar fechas para alterar reglas de negocio. Si existe separación temporal aprobada de efectos externos, limitarla a esos efectos; la lógica de dominio permanece idéntica.
 - Autorización, validación de importes y decisiones de seguridad residen en backend.
 - En postMessage validar origen allowlist, source, nonce, correlación y esquema. No confiar en payloads del navegador.
-- No asumir transacciones multi-documento Wix Data. Usar idempotencia, locks recuperables, saga/compensación, outbox y reconciliación según el flujo.
+- No asumir transacciones multi-documento Wix Data. Usar idempotencia, locks recuperables, saga/compensación y un mecanismo de manifest/recuperación existente aprobado por dominio; no crear otra outbox/ledger sin ADR y revisión de consumidores.
 - Prohibidos catch vacíos, fallback ambiguo, colección vacía por error, éxito por defecto y defaults que oculten datos ausentes.
 - Errores estructurados: código estable, operación, causa, severidad, campo/dependencia, traceId y acción correctiva.
 - Dinero en céntimos/unidades menores enteras; redondeo explícito y centralizado.
