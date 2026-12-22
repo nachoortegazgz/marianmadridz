@@ -111,6 +111,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("nativeCmsDataPlaneRuntimeVerified: false"));
     assert.ok(source.includes('wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE"'));
     assert.ok(source.includes("wixAppCollectionsSandboxed: false"));
+    assert.match(source, /dataEnvironment: runtimeTarget === "preview"\s*\? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED"/);
+    assert.doesNotMatch(source, /liveCmsSyntheticWritesConfirmed \? "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED" : "WIX_EDITOR_PREVIEW_LIVE_NATIVE_CMS_OWNER_CONFIRMED"/);
     assert.ok(source.includes("wixAppLiveWritesAcknowledged"));
     assert.doesNotMatch(source, /WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED/);
     assert.ok(source.includes("const ticketZMarker = createRecordMarker();"));
