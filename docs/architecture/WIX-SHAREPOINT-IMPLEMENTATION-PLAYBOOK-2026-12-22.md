@@ -226,7 +226,17 @@ Estos flujos no transportan ni escriben registros originales. Los cuatro parten 
 
 **Precisión laboral:** el mínimo de cuatro años citado es para registro de jornada ET 34.9. No usarlo como plazo único para nóminas, cotizaciones, PRL, contratos o expedientes. Revisar convenio colectivo estatal/autonómico/provincial aplicable a peluquerías y estética en Zaragoza, y el calendario/descansos.
 
-## 7. SIF, QR y factura electrónica: línea separada y futuro gate
+## 7. Factura electrónica B2B, SIF/VERI*FACTU y QR — líneas separadas
+
+### 7.1 Factura electrónica B2B (RD 238/2026 + Orden HAC/1028/2026)
+- La Orden HAC/1028/2026 se publicó el 05-10-2026 y entró en vigor el 06-10-2026; desde esa fecha corren plazos: 12 meses para sujetos con volumen anterior superior a 8 M EUR (06-10-2027) y 24 meses para el resto (06-10-2028). Confirmar volumen y ámbito de aplicación.
+- Se aplica a relaciones entre empresarios/profesionales dentro del ámbito del RD 238/2026; no convertir todos los tickets de consumidores B2C en factura electrónica B2B. Las facturas simplificadas del art. 4 RD 1619/2012 están excluidas salvo supuestos especiales.
+- El modelo semántico es EN16931 y sintaxis UBL para la solución pública. Si se usa plataforma privada, se debe remitir copia electrónica fiel UBL a la solución pública simultáneamente a la emisión, según supuestos de la norma; conservar el XML/UBL original, identificador único y acuses.
+- Registrar estados de factura, rechazo, pago efectivo completo y vencimiento; no inferirlos desde el asiento o la transacción TPV.
+- La biblioteca conserva el XML/UBL exacto y el PDF solo como representación adicional si el emisor lo produce. SharePoint/Excel/Power Automate no son una plataforma de facturación B2B ni realizan remisiones.
+- No habilitar servicios AEAT, certificados ni remisiones en este proyecto sin autorización y gate separado.
+
+### 7.2 SIF, QR y VERI*FACTU — línea separada y futuro gate
 
 - Mantener fuera del MVP la remisión AEAT y la activación de VERI*FACTU.
 - La reforma RDL 43/2026 modifica el calendario del RD 1007/2023; la AEAT publica que los usuarios deben adaptar sus SIF antes del 06-10-2028. Registrar la norma, fecha de consulta y revisar cambios posteriores. No reutilizar el calendario anterior 2027 como vigente.
