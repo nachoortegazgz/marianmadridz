@@ -35,6 +35,11 @@ on:
       - src/backend/aeatRecordBuilder.js
       - src/backend/tests/aeatRecordBuilder.contract.test.mjs
       - src/backend/aeatFiscalLedger.js
+      - src/backend/fiscal/ublEn16931Builder.js
+      - src/backend/tests/ublEn16931Builder.test.mjs
+      - scripts/validate_ubl_xsd_bundle.py
+      - scripts/generate-ubl-xsd-fixtures.mjs
+      - docs/integraciones/ubl-2.1-oasis/**
       - src/backend/tests/aeatFiscalLedger.test.mjs
 
 permissions:
