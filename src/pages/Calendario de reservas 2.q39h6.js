@@ -1233,7 +1233,7 @@ async function handleAvailability(
                         ),
                         "getAvailableDays"
                     ),
-                    UI?.FRONTEND_API_TIMEOUT_MS || 65000,
+                    UI?.FRONTEND_API_TIMEOUT_MS || 210000,
                     "getAvailableDays"
                 );
 
@@ -1293,7 +1293,7 @@ async function handleAvailability(
                                     loadRecommended,
                                     "getRecommendedSlots"
                                 ),
-                                UI?.FRONTEND_API_TIMEOUT_MS || 65000,
+                                UI?.FRONTEND_API_TIMEOUT_MS || 210000,
                                 "getRecommendedSlots"
                             );
 
@@ -1355,7 +1355,7 @@ async function handleAvailability(
 
                 result = await withTimeout(
                     () => runAvailabilityWithRetry(loadSlots, "getAvailableSlots"),
-                    UI?.FRONTEND_API_TIMEOUT_MS || 65000,
+                    UI?.FRONTEND_API_TIMEOUT_MS || 210000,
                     "getAvailableSlots"
                 );
             }
