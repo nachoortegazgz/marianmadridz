@@ -43,7 +43,7 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 
 ## 5. Estado de ejecución
 
-La colección se creó y sus permisos efectivos se releyeron desde Wix. No se ha insertado aún ninguna anotación: el writer de esta PR no está desplegado en Wix Runtime. No se debe declarar PASS de anotaciones hasta ejecutar create → read-back → cleanup → read-back en Runtime.
+La colección se creó y sus permisos efectivos se releyeron desde Wix; su recuento actual es 0. No se ha insertado aún ninguna anotación: el writer de esta PR no está desplegado en Wix Runtime. No se debe declarar PASS de anotaciones hasta ejecutar create → read-back → cleanup → read-back en Runtime.
 
 La reserva demo creada en Wix Bookings es un registro de Wix Bookings, no una anotación CMS. Su proyección en `CitasF2` no apareció en el read-back de esta intervención. La reserva sigue siendo un efecto externo separado y debe revisarse antes de repetir escrituras.
 
