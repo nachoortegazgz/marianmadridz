@@ -44,7 +44,11 @@ function realDate(value, code) {
 function taxIdentifier(value, countryCode, code) {
   const raw = text(value, code, 16).toUpperCase();
   const id = raw.startsWith(countryCode) ? raw : countryCode + raw;
-  if (!new RegExp("^" + countryCode + "[A-Z0-9]{2,14}$").test(id)) fail(code);
+  const localPart = id.slice(countryCode.length);
+  const valid = countryCode === "ES"
+    ? /^[A-Z0-9]{9}$/.test(localPart)
+    : /^[A-Z0-9]{2,14}$/.test(localPart);
+  if (!valid) fail(code);
   return id;
 }
 
