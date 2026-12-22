@@ -13,6 +13,7 @@ storage failures fail closed.
 */
 
 import { members } from "@wix/members";
+import { currentMember as wixCurrentMember } from "wix-members-backend";
 import { auth } from "@wix/essentials";
 
 import {
@@ -734,78 +735,96 @@ export async function getTpvIdentityContext(traceId = null) {
 
 // Test harness resets the mocked ControlOperativo store directly.
 /**
- * TPV-only authorization context. This is intentionally separate from the
- * legacy member-only staff guard used by non-TPV WebMethods.
- *
- * MEMBER: token subjectId must equal the current memberId and the member must
- * match a CONNECTED Bookings Staff record by memberId + contactId.
- * USER: token subjectId must match a CONNECTED Bookings Staff wixUserId.
+ * Native Wix site-member roles are the sole TPV authorization authority.
+ * Wix documents currentMember.getRoles() in wix-members-backend and uses this
+ * exact pattern in its Security Best Practices for role-restricted backend
+ * access. The API is Velo's supported backend bridge where the SDK backend
+ * Members module does not expose a current-member roles method.
  */
-async function _resolveTpvStaffCollaboratorContext(traceId = null) {
+const TPV_WIX_MEMBER_ROLE = Object.freeze({
+    STAFF: "ROL MIEMBROS STAFF",
+    OWNER: "ROL MIEMBROS PROPIETARIO",
+    ADMIN: "ADMIN",
+});
+
+function _normalizeTpvWixRole(role) {
+    return _safeString(role?.title || role?.name)
+        .toUpperCase()
+        .replace(/\\s+/g, " ");
+}
+
+async function _getTpvWixRoles(traceId = null) {
+    try {
+        const roles = await wixCurrentMember.getRoles();
+        if (!Array.isArray(roles)) {
+            throw new Error("WIX_MEMBER_ROLES_RESPONSE_INVALID");
+        }
+        return roles.map(_normalizeTpvWixRole).filter(Boolean);
+    } catch (cause) {
+        const error = new Error("TPV_WIX_ROLE_LOOKUP_FAILED");
+        error.code = "TPV_WIX_ROLE_LOOKUP_FAILED";
+        error.traceId = traceId || null;
+        error.cause = cause;
+        log.error("Native Wix member roles lookup failed; TPV access denied", {
+            traceId: traceId || null,
+            errorCode: String(cause?.code || cause?.message || "WIX_MEMBER_ROLES_UNAVAILABLE"),
+        });
+        throw error;
+    }
+}
+
+function _isTpvRoleAuthorized(roles) {
+    return roles.includes(TPV_WIX_MEMBER_ROLE.STAFF) ||
+        roles.includes(TPV_WIX_MEMBER_ROLE.OWNER) ||
+        roles.includes(TPV_WIX_MEMBER_ROLE.ADMIN);
+}
+
+function _isTpvOwner(roles) {
+    return roles.includes(TPV_WIX_MEMBER_ROLE.OWNER) ||
+        roles.includes(TPV_WIX_MEMBER_ROLE.ADMIN);
+}
+
+/**
+ * TPV authorization context from Wix's own role assignments.
+ * USER identities (site owner/admin collaborators) are admitted only when
+ * Wix returns its native Admin role. MEMBER identities require one of the
+ * exact TPV member roles. No Bookings lookup, email matching, CMS mapping,
+ * caller-supplied role or local role allowlist grants access.
+ */
+export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     let identity;
     try {
         identity = await getTpvIdentityContext(traceId);
     } catch (error) {
         if (error?.code === "TPV_AUTHENTICATION_REQUIRED" && !error?.causeCode) {
-            return { identity: null, memberInfo: null, staff: null };
+            return Object.freeze({
+                authenticated: false,
+                authorized: false,
+                identityType: null,
+                subjectId: null,
+                roles: [],
+                isOwner: false,
+            });
         }
         throw error;
     }
 
-    if (!identity?.identityResolved) {
-        return { identity: null, memberInfo: null, staff: null };
-    }
-
-    if (identity.subjectType === "USER") {
-        const staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
-        return { identity, memberInfo: null, staff };
-    }
-
-    if (identity.subjectType !== "MEMBER") {
-        return { identity: null, memberInfo: null, staff: null };
-    }
-
-    const memberInfo = await _getCurrentMemberInfo(traceId);
-    if (!memberInfo?.memberId || memberInfo.memberId !== identity.subjectId) {
-        return { identity, memberInfo, staff: null };
-    }
-
-    const staff = await findStaffByMemberIdentity(
-        memberInfo.memberId,
-        memberInfo.contactId,
-        traceId
-    );
-    return { identity, memberInfo, staff };
-}
-
-export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
-    const { identity, memberInfo, staff } = await _resolveTpvStaffCollaboratorContext(traceId);
-    const authenticated = identity?.identityResolved === true;
-    const roleWebsite = _readStaffRole(staff);
-    const authorized = Boolean(
-        authenticated &&
-        staff &&
-        ALLOWED_STAFF_ROLES.includes(roleWebsite)
-    );
+    const roles = await _getTpvWixRoles(traceId);
+    const authorized = _isTpvRoleAuthorized(roles);
     return Object.freeze({
-        authenticated,
+        authenticated: identity?.identityResolved === true,
         authorized,
         identityType: identity?.subjectType || null,
         subjectId: identity?.subjectId || null,
-        memberId: identity?.subjectType === "MEMBER" ? memberInfo?.memberId || null : null,
-        wixUserId: identity?.subjectType === "USER" ? identity?.subjectId || null : null,
-        contactId: authorized ? staff.contactId || memberInfo?.contactId || null : null,
-        resourceId: authorized ? staff.resourceId : null,
-        staffMemberId: authorized ? staff.staffMemberId : null,
-        displayName: authorized ? staff.displayName : null,
-        roleWebsite: authorized ? roleWebsite : null,
+        roles,
+        isOwner: _isTpvOwner(roles),
     });
 }
 
 function _createTpvStaffAccessError(code, traceId) {
     const message = code === "UNAUTHORIZED"
         ? "Se requiere una identidad Wix autenticada."
-        : "Se requiere una identidad USER/MEMBER vinculada a Bookings Staff y con rol permitido.";
+        : "Wix no asigna al usuario un rol TPV autorizado.";
     const error = new Error(message);
     error.code = code;
     error.traceId = traceId || null;
@@ -824,9 +843,13 @@ export async function requireTpvStaffCollaboratorAccess(traceId = null) {
     return context;
 }
 
+/**
+ * Z-close and TPV admin migrations are reserved to the native proprietor
+ * role or Wix site owner/admin collaborator. Staff alone cannot administer.
+ */
 export async function requireTpvMarianManager(traceId = null) {
     const context = await getTpvStaffCollaboratorAccessContext(traceId);
-    if (context.authorized !== true || context.roleWebsite !== ROL_WEBSITE.ADMIN) {
+    if (context.authenticated !== true || context.isOwner !== true) {
         throw _createAccessDeniedError("MARIAN_MANAGER");
     }
     return true;
