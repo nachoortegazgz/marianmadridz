@@ -80,10 +80,11 @@ Distinguir siempre:
 Contrato documentado del TPV v3:
 - Los WebMethods usan `Permissions.Anyone` como permiso de transporte para admitir los subject types requeridos, pero **eso no autoriza la operación**.
 - Cada operación protegida debe ejecutar `requireTpvStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext(traceId)`/core que lo aplique.
-- El resolver documentado vincula identidad Wix USER/MEMBER con una asociación conectada de Wix Bookings Staff; el mapeo ausente o ambiguo falla cerrado.
+- El guard actual vincula identidad Wix USER/MEMBER con una asociación conectada de Wix Bookings Staff; el allowlist de código es `ROL_WEBSITE.ADMIN`, `ROL_WEBSITE.GESTION` y `ROL_WEBSITE.ESTILISTA`. El mapeo ausente o ambiguo falla cerrado.
+- **No confundir ese allowlist con los roles de miembro de la página** `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`: el guard backend actual no los comprueba. P0 #1616 permanece abierto porque la documentación consultada no acredita un método SDK V2 backend para verificar esos roles personalizados; `@wix/site-members.getRoles()` es frontend y `wix-members-backend` es legacy. No usar resultados del navegador ni API legacy como autorización server-side.
 - Cierre Z y operaciones administrativas identificadas requieren además `requireTpvMarianManager(traceId)`.
 - `getTpvIdentityContext()` resuelve identidad/atribución; no debe confundirse con RBAC.
-- No sustituir este contrato por `Permissions.SiteMember`, un rol enviado desde HTML, `MapaStaff` o un filtro visual.
+- No sustituir este contrato por `Permissions.SiteMember`, un rol enviado desde HTML, `MapaStaff` o un filtro visual. Mantener el comportamiento fail-closed y no certificar el requisito de roles hasta decisión del propietario o API V2 oficial compatible.
 - La visibilidad de la página en Wix Editor es una capa separada y no protege los WebMethods.
 
 La autorización efectiva de USER/MEMBER, colaboradores y gerencia sigue requiriendo pruebas autenticadas en Wix Runtime. No declarar permisos Runtime PASS por inspección de código o tests contractuales.

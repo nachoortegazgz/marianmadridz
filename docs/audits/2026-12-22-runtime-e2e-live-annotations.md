@@ -22,7 +22,7 @@
 - Lectura de `CitasF2` por bookingId y una segunda lectura posterior: cero registros. Lectura de `ControlOperativo` filtrada por `WEBHOOK_EVENT`: cero registros. No se puede afirmar entrega/procesamiento del webhook ni creación de F2.
 - Causa técnica compatible con la evidencia: el sitio Wix está en estado Draft. La documentación oficial de Wix indica que los backend events de sitios Velo solo se disparan en sitios publicados; Preview no los ejecuta. No publicar sin autorización.
 - `QAE2ESimulaciones` se provisionó como colección NATIVE. Read-back confirmó los 11 campos, permisos de colección ADMIN y permisos por elemento PRIVILEGED; recuento actual de elementos: 0.
-- No se insertó anotación CMS: el writer backend está pendiente de PR #1610, integración y despliegue Wix Runtime.
+- No se insertó anotación CMS durante aquella intervención: el writer estaba pendiente de PR #1610 en ese momento. Posteriormente el writer admin-only y sus pruebas contractuales se integraron en `main` mediante PR #1614. No se ha acreditado despliegue ni ejecución Runtime posterior; esta auditoría conserva el resultado histórico, no el estado actual del código.
 
 ## SharePoint canónico — lectura y gate de escritura
 
@@ -35,3 +35,12 @@
 ## Restricciones preservadas
 
 Sin cobros, sin SMS, sin TPV, sin ventas, sin cierres, sin escrituras fiscales, sin sincronización SharePoint ni Power Automate. La cancelación no se forzó ante la política de Wix.
+
+
+## Addendum — read-back CMS QA posterior
+
+En la lectura consistente de Wix realizada durante la intervención del 2026-12-22 se localizó la colección NATIVE `QAE2ESimulaciones` (displayName `QA E2E — Anotaciones sintéticas`) con 8 elementos. Los ocho pertenecen al mismo `testRunId=TPV-1797976047595` y declaran escenarios de venta efectivo/tarjeta/Bizum, pago dividido, devolución, Ticket X, cierre Z e idempotencia/error controlado. Sus metadatos declaran `paymentsSimulated=true`, `notificationsSimulated=true` y `aeatIsolated=true`.
+
+**No son evidencia E2E aceptable ni se atribuyen al writer canónico.** El `testRunId` no es UUID; el marcador no sigue el formato QA; `status=passed`, `recordNature=qa-evidence`, `environment=synthetic` y `commitSha=main` incumplen el contrato de `qaE2eAnnotations.web.js`. Además, el objeto `evidenceJson` usa claves ajenas a su allowlist. El writer canónico habría rechazado esos valores.
+
+No se leyó PII, no se escribieron ni modificaron registros y no se ejecutó cleanup. La limpieza canónica no puede seleccionar esta tanda porque exige `testRunId` UUID y valida `recordNature`/`qaMarker`. Mantener los ocho registros intactos hasta definir una migración o limpieza explícita y segura. La existencia de estas anotaciones no prueba que se hayan ejecutado ventas, cobros, devoluciones, arqueos o cierres en los módulos TPV.

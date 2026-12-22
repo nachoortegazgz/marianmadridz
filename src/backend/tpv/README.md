@@ -4,18 +4,20 @@
 **Estado de código:** Cierre Z por medios, segundo conteo, fondo heredado, pagos parciales secuenciales y recuperación de auditoría integrados.  
 **Release:** **NO-GO** hasta completar Preview/Runtime E2E, read-back de CMS/Orders, conciliación y validación fiscal.
 
+**Auditoría focalizada 2026-12-22:** [TPV y criterios de E2E seguro](../../../docs/audits/2026-12-22-tpv-e2e-safe-audit.md). Distingue CI, código, tenant y Runtime; documenta el bloqueo P0 de roles, concurrencia y las condiciones para simulacros seguros.
+
 ## 1. Integraciones fusionadas
 
 - PR [#969](https://github.com/nachoortegazgz/marianmadridz/pull/969): recuperación de auditoría y justificantes de pagos parciales. Merge `891d006340ce90e6a62ac6606a48c9d23022cac0`.
 - PR [#970](https://github.com/nachoortegazgz/marianmadridz/pull/970): documentación de integración Wix/CMS. Merge `3d8a73ece5f3a3a09e0cb79b11b836947e2a4772`.
 - PR [#968](https://github.com/nachoortegazgz/marianmadridz/pull/968): Cierre Z por seis medios, segundo conteo, motivo de diferencia y fondo heredado; política de inventario Wix y cancelación con reposición condicional. Merge `7cc60e04b6b203a5df26364d01c0d2b74aeb6cfb`.
 
-## 2. Frontera de acceso — decisión vigente del propietario
+## 2. Frontera de acceso — implementación actual y bloqueo P0
 
-- La visibilidad de la página TPV se configura exclusivamente en Wix mediante permisos nativos de página.
-- Los WebMethods TPV v3 declaran `Permissions.Anyone` únicamente como transporte para admitir `USER` y `MEMBER`; cada método exige `requireTpvStaffCollaboratorAccess(traceId)` directamente, mediante `resolveTpvContext(traceId)` o desde el core delegado. `MEMBER` se autoriza por `memberId` + `contactId`; `USER` por `associatedWixIdentity.identificationData.wixUserId`. Ambos resolvers consultan Bookings en fresco con `serviceProvider: {$exists:true}` (incluye personal no prestador), exigen `CONNECTED` y coincidencia única; MEMBER filtra por `contactId` y valida `memberId` localmente, USER filtra por `wixUserId`. No se usa el directorio cacheado para autorizar. La atribución opcional de operador también lee Wix Bookings; `MapaStaff` no participa en consultas de personal, identidad ni permisos.
-- Los métodos de cierre Z y migraciones administrativas exigen además `requireTpvMarianManager(traceId)`. Los métodos fiscales protegidos conservan sus guards específicos; no se amplían los escritores AEAT ni sus gates.
-- **Frontera efectiva:** la visibilidad nativa de página no se transmite a WebMethods y, por sí sola, no los protege. El transporte `Permissions.Anyone` admite los subjectTypes `USER` y `MEMBER`; `requireTpvStaffCollaboratorAccess(traceId)` aplica autorización backend por asociación Bookings Staff conectada: USER por `wixUserId`, MEMBER por `memberId` + `contactId`. Mapping ausente/ambiguo falla cerrado; cierre Z y migraciones añaden `requireTpvMarianManager(traceId)`. `getTpvIdentityContext()` solo identifica/atribuye y no concede autorización por sí mismo. La certificación Runtime de ambos contextos sigue pendiente.
+- La visibilidad de la página TPV se configura en Wix mediante los roles nativos `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Esa restricción de página no se transmite a WebMethods ni los protege.
+- Los WebMethods TPV v3 declaran `Permissions.Anyone` como permiso de transporte para admitir `USER` y `MEMBER`; cada método exige `requireTpvStaffCollaboratorAccess(traceId)` directamente, mediante `resolveTpvContext(traceId)` o desde el core delegado. El guard backend resuelve en fresco una identidad conectada de Wix Bookings Staff: `USER` por `wixUserId`; `MEMBER` por `memberId` + `contactId`; exige estado `CONNECTED`, coincidencia única y rol de Bookings Staff permitido. El allowlist real del código es `ROL_WEBSITE.ADMIN`, `ROL_WEBSITE.GESTION` y `ROL_WEBSITE.ESTILISTA` (`src/backend/security.js`), no los roles de miembro `ROL MIEMBROS STAFF`/`ROL MIEMBROS PROPIETARIO`. `MapaStaff` y los datos enviados por el navegador no autorizan.
+- Los métodos de cierre Z y migraciones administrativas exigen además `requireTpvMarianManager(traceId)`; los métodos fiscales protegidos conservan sus guards específicos. No se amplían los escritores AEAT ni sus gates.
+- **Bloqueo P0 #1616:** la documentación consultada no acredita un método SDK V2 backend para comprobar los roles personalizados de miembro. `@wix/site-members` `getRoles()` es frontend; `wix-members-backend` es legacy y está fuera del contrato técnico. No confiar en resultados del navegador ni retirar el guard backend. La implementación actual permanece fail-closed, pero no satisface ni demuestra por sí sola el requisito de autorización mediante esos roles Wix. Requiere decisión explícita del propietario o una API V2 oficial compatible. La certificación Runtime de USER/MEMBER y de gerente también sigue pendiente.
 
 ## 2.1 Separación de escritores de caja — deuda abierta
 
