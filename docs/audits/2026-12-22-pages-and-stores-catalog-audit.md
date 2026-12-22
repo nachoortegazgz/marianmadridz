@@ -79,3 +79,8 @@ En `main` SHA `1a1d5529`, `src/pages/Politica de cookies.a4j7m.js` devuelve 404.
 - **Páginas:** sin acceso directo detectado a Wix Data ni imports de `wix-window-frontend`; cinco páginas conservan acoplamiento a seis IDs HtmlComponent.
 - **Acción humana:** comprobar la versión del catálogo en Wix Dashboard/entorno autenticado y confirmar en Editor la presencia de los seis IDs antes de cambiar cualquiera de esos contratos.
 
+
+
+## Discrepancia reportada entre Test Site y árbol Git
+
+El operador indica que en Wix Test Site la página real es `src/pages/ZONA MARIAN.t7n5u.js` y que `src/pages/Politica de cookies.a4j7m.js` utiliza `wixWindowFrontend`. Esas dos rutas no existen en `main` SHA `1a1d5529`; la página rastreada es `ZONA MARIAN.gn7mx.js` y el archivo de privacidad rastreado es `Privacidad y Cookies.vd6cx.js` (stub). Se registra el dato del operador como observación externa, no como contenido inspeccionado del repositorio. La discrepancia requiere export/sync del código Wix antes de declarar el inventario reconciliado. No se renombra ni se crea un archivo ficticio.
