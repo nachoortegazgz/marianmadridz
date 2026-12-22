@@ -20,9 +20,9 @@ La colección es independiente de:
 
 | Campo | Tipo lógico | Requerido | Regla |
 |---|---|---:|---|
-| `testRunId` | string | Sí | UUID aleatorio por ejecución; clave para consulta y limpieza selectiva. |
+| `testRunId` | string | Sí | UUID aleatorio por ejecución; clave para consulta y limpieza selectiva. |\n| `qaMarker` | string | Sí | Formato obligatorio `QA-AAAAMMDD-XXXXXXX`, generado/validado por `qaRecordMarker.js`; la fecha solo aporta trazabilidad. |
 | `scenarioId` | string | Sí | Identificador estable del caso QA; sin nombres ni datos de personas. |
-| `status` | enum string | Sí | `STARTED`, `PASS`, `FAIL`, `BLOCKED` o `CLEANED`. |
+| `status` | enum string | Sí | `STARTED`, `PASS`, `FAIL` o `BLOCKED`. Los registros se eliminan por `testRunId`; no se conserva un estado `CLEANED`. |
 | `recordNature` | string | Sí | Valor fijo `SYNTHETIC_TEST`. |
 | `environment` | string | Sí | Valor fijo `WIX_EDITOR_PREVIEW_LIVE_CMS`. |
 | `commitSha` | string | Sí | SHA Git completo de 40 caracteres. |
@@ -47,7 +47,7 @@ La configuración anterior es el objetivo de provisión; debe confirmarse median
 ## 4. Idempotencia, lectura y limpieza
 
 - Cada registro pertenece a un único `testRunId`; nunca agrupar ejecuciones diferentes.
-- El writer debe rechazar campos fuera de la allowlist y valores `recordNature` o `environment` distintos de los fijados.
+- El writer debe rechazar campos fuera de la allowlist, validar `qaMarker` con `qaRecordMarker.js` y rechazar valores `recordNature` o `environment` distintos de los fijados.
 - Read-back consistente después de insertar; la evidencia de éxito exige recuperar el mismo `testRunId`, `scenarioId`, `commitSha` y `recordNature`.
 - Limpieza selectiva solo por `testRunId`, después de inspeccionar el conjunto exacto de IDs a eliminar. Nunca ejecutar limpieza global ni por fecha.
 - Si la inserción tiene resultado incierto, consultar primero por `testRunId`; no repetir a ciegas.
