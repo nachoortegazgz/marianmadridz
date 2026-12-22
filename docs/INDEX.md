@@ -38,6 +38,7 @@
 ## Integraciones y arquitectura
 
 - [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- [WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22](architecture/WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22.md) — inventario live de 45 colecciones, recuentos y diseño AEAT/PGC/Excel; no acredita E2E.
 - [WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX](architecture/WIX-SHAREPOINT-EXTERNAL-LINK-MATRIX.md) — orígenes, contratos RAW, outbox, rutas y brechas.
 - [RAW-SOURCE-REPOSITORY-ACTION-PLAN](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
 - [POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN](architecture/POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md) — diseño PA-01…PA-05; consultar STATE-NOW para configuración efectiva.
