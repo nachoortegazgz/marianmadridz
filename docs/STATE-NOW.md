@@ -1,3 +1,43 @@
+# STATE-NOW — estado operativo (actualizado 2026-12-22 08:04 UTC)
+
+**HEAD main:** `f91d5e9c89e6140d634200ef900303b65d2a2770`  
+**Release:** **NO-GO**. La integración Git/CI no acredita Wix Runtime, M365/Graph, publicación ni cumplimiento fiscal operativo.
+
+## Estado actual de PRs — fuente vigente
+
+Informe completo: [PR-CONSOLIDATION-2026-12-22](audits/PR-CONSOLIDATION-2026-12-22.md).
+
+### PRs fusionadas en el corte
+- #1552 inventario Pages/Stores — `beefbfc0d472ce84b1195ec7ae11d32d56939351`.
+- #1551 roadmap cierre MVP — `053b6e1c61a1bd8ee320ec67b3c43d39b2b7ad57`.
+- #1548 consolidación STATE-NOW/arquitectura Wix-first — `d1753ca17565be1333ac575d1aec056728616aeb`.
+- #1546 retirada sidecar RAW de ventas TPV — `b6eb116b58ec0da95a4918628ad6be3abcb5b7aa`.
+- #1540 UBL 2.1 / CreditNote R1–R5 con XSD offline — `edbd18bdf9502f76634d264e39640fe1260b55bb`.
+- #1550 linaje estático de siete dominios — `cbf18f1829906f2e72d61e270d5b1c2643e2f616`.
+- #1554 figura MERGED en GitHub con diff final 0 archivos; no añade cambio funcional neto.
+
+### PRs abiertas en el último inventario
+- #1547 retirada sidecar RAW de cierre Z: requiere rebase/reconciliación contra main y CI sobre HEAD final.
+- #1549 consistencia fuerte y payment intents: checks backend y platform guards SUCCESS en HEAD observado, pero mergeability false; requiere rebase y revalidación.
+- #1553 widgets: platform-guards FAILURE en el último resultado; backend quality gates seguía IN_PROGRESS. No integrar.
+
+Las PRs sustituidas/obsoletas se cerraron sin merge: #1539, #1514, #1513, #1524, #1522, #1523, #1525, #1526, #1531, #1515, #1516, #1517, #1518, #1519 y #1541. Motivo y sustitución registrados en cada PR y en el informe consolidado.
+
+## Arquitectura externa y límites
+
+- Wix continúa como SSOT de operaciones y datos transaccionales.
+- Microsoft 365/SharePoint es la capa externa de custodia y consulta prevista; esta tanda no modificó tenant, permisos, ACL ni contenido.
+- No hay evidencia nueva de OAuth app-only desde Wix Runtime, carga/read-back SHA-256 ni evento `C3_PACKAGE_VERIFIED`.
+- No se publicaron cambios Wix ni se activaron cron/jobs.
+- UBL/XSD offline no significa Schematron EN 16931 completo, firma XAdES, aceptación AEAT ni remisión fiscal.
+- Los inventarios y mapas de linaje son evidencia estática; no prueban Runtime ni sincronización del Test Site con Git.
+
+**Prioridades:** rebasar #1547/#1549; corregir el fallo platform-guards de #1553; completar verificación OAuth Wix→Graph y E2E SharePoint read-back; mantener RELEASE NO-GO hasta satisfacer los gates.
+
+---
+
+> El contenido histórico que sigue se conserva para trazabilidad, pero sus SHA, listas de PR abiertas, prioridades y estados anteriores están supersedidos por este encabezado y por el informe de consolidación enlazado.
+
 # STATE-NOW — estado operativo
 
 **Corte verificado:** 2026-12-22 07:51 UTC  
