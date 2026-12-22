@@ -184,7 +184,7 @@ export function appendClockingCorrection(records, correction) {
 
 function csvCell(value) {
   const raw = value === null || value === undefined ? "" : String(value);
-  const safe = /^[\\s]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+  const safe = /^[\s]*[=+\-@]/.test(raw) ? "'" + raw : raw;
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
@@ -226,7 +226,7 @@ export const CLOCKING_POLICY = Object.freeze({ timeZone: TIME_ZONE, retentionYea
 
 /** Build one append-only local workday from an ordered event stream. */
 export function buildClockingDay(events, { id, workerId } = {}) {
-  if (!Array.isArray(events) || events.length < 2) fail("CLOCKING_EVENTS_REQUIRED");
+  if (!Array.isArray(events) || events.length === 0) fail("CLOCKING_EVENTS_REQUIRED");
   const recordId = requiredText(id, "CLOCKING_RECORD_ID_REQUIRED", 128);
   const staffId = requiredText(workerId, "CLOCKING_WORKER_ID_REQUIRED", 128);
   assertNoBiometricFields(events);
@@ -246,6 +246,7 @@ export function buildClockingDay(events, { id, workerId } = {}) {
     const type = event.type;
     const instant = toInstant(event.local);
     if (previousMs !== null && instant <= previousMs) fail("CLOCKING_EVENT_ORDER_INVALID");
+    if (state === "CLOSED") fail("CLOCKING_EVENT_AFTER_CLOCK_OUT");
     if (instant - toInstant({ date: workDate, time: "00:00" }) > 48 * 60 * 60 * 1000) {
       fail("CLOCKING_EVENT_DATE_OUT_OF_RANGE");
     }
@@ -274,7 +275,6 @@ export function buildClockingDay(events, { id, workerId } = {}) {
       at: localIso(event.local, instant),
     }));
     previousMs = instant;
-    if (state === "CLOSED" && event !== events[events.length - 1]) fail("CLOCKING_EVENT_AFTER_CLOCK_OUT");
   }
   if (state !== "CLOSED" || clockIn === null || clockOut === null) fail("CLOCKING_DAY_INCOMPLETE");
   const grossMinutes = (clockOut - clockIn) / 60_000;

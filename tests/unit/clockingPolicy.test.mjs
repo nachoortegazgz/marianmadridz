@@ -203,6 +203,6 @@ test("CLOCK-12 neutralizes spreadsheet formulas in CSV fields", () => {
     effectiveMinutes: 60,
   }], { format: "csv" });
   assert.match(csv, /"'=HYPERLINK/);
-  assert.match(csv, /"'+cmd"/);
-  assert.match(csv, /"'-1\+1"/);
+  assert.ok(csv.includes(String.fromCharCode(34,39) + "+cmd" + String.fromCharCode(34)));
+  assert.ok(csv.includes(String.fromCharCode(34,39) + "-1+1" + String.fromCharCode(34)));
 });
