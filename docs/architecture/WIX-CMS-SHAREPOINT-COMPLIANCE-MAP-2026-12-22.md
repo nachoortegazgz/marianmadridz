@@ -1,0 +1,246 @@
+# Wix CMS → SharePoint: inventario vivo y plan de cumplimiento
+**Corte:** 2026-12-22  
+**Wix Site ID:** `188bed94-177c-4bc9-a9f0-35080d874f3e`  
+**Repositorio base:** `main` en `767b736e43161a931ddb619535dbdb2c8bcd4080`  
+**Biblioteca:** `MarianMadrid_RegistroFiscal`  
+**Estado:** inventario y diseño documental; NO acredita extracción, escritura, Excel operativo ni E2E.
+
+## 1. Decisión de arquitectura vigente
+
+1. Wix CMS y las aplicaciones Wix conservan el registro original de cada hecho en su colección/dominio autoritativo.
+2. Power Automate debe leer esos registros ya persistidos, seleccionar los campos autorizados y escribirlos en los libros/archivos SharePoint de destino.
+3. No se crea una segunda colección Wix que replique eventos de negocio. `RawSourceOutbox` no es el registro original y su uso como segundo ledger de negocio queda fuera del diseño solicitado por el propietario el 2026-12-22.
+4. SharePoint es la copia documental/evidencial y la capa de libros de trabajo; nunca es writer de Wix ni autoridad para recalcular operaciones.
+5. Cada fila de destino debe conservar como mínimo la identidad de origen: `sourceCollection`, `sourceRecordId`, clave de negocio, fecha de ocurrencia, versión del mapa y referencia al documento fuente. El ID de SharePoint no reemplaza al ID Wix.
+6. Los datos no deben transformarse silenciosamente. La conversión de tipo/fecha/decimal para cumplir una plantilla oficial es una proyección declarada; el valor original y su tipo se conservan en el registro Wix.
+
+Esta decisión supersede en lo que se refiere al transporte de negocio los diseños históricos que exigían `RawSourceOutbox` como segundo ledger Wix. No borra la evidencia histórica ni autoriza a eliminar código/colección en esta intervención documental.
+
+## 2. Inventario CMS comprobado
+
+Se consultó Wix Data con paginación explícita: 45 colecciones, 16 `NATIVE` y 29 `WIX_APP`. La segunda página devolvió las cinco últimas colecciones. Se contrastaron los identificadores/revisiones con el inventario versionado del 2026-12-17: no se observó deriva de revisión. La definición completa de campos y tipos se conserva en [WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json](../audits/WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json): 1.230 campos, 756 en NATIVE y 474 en WIX_APP.
+
+Se consultó el total de registros por colección y hasta tres registros de muestra por colección. La muestra se resumió sin revelar valores personales. Los recuentos son el total informado por Wix en el momento de la consulta; no son un histórico ni prueban que nunca existieran registros.
+
+### 2.1 Colecciones NATIVE: registros actuales
+
+| Colección | Campos inventariados | Registros Wix | Datos que modela / uso de destino |
+|---|---:|---:|---|
+| `AeatFiscalLedger` | 20 | 0 | Secuencia fiscal, identificadores, hashes, snapshot y XML; ledger fiscal derivado/técnico, no factura fuente. |
+| `AeatFiscalOutbox` | 29 | 0 | Estado/reintentos/respuestas de transporte AEAT; auditoría técnica. |
+| `CajaActual` | 87 | 0 | Estado/snapshot de caja, apertura, saldo, pagos, último movimiento, ticket y desglose; nunca sustituye al ledger de movimientos. |
+| `CitasF2` | 30 | 0 | Proyección de segunda fase de reserva, servicio/recurso/slot, estado y referencias; no es fuente Bookings V2. |
+| `ComplementosCatalogo` | 17 | 36 | Catálogo auxiliar: SKU, precio, naturaleza, duración, IVA, régimen y cuenta contable sugerida. No acredita venta. |
+| `ConfigRegistroJornada` | 24 | 1 | Política/configuración de fichaje, zona horaria, eventos, descansos, retención y controles. No es registro horario. |
+| `ControlOperativo` | 34 | 1 | Idempotencia, locks, rate limits, trazas, estado de operación y payload técnico. No es un hecho económico. |
+| `HistoricoCierresZ` | 67 | 0 | Cierre Z, fechas, totales por medio de pago/IVA, secuencias, hashes y firmas; destino 03. |
+| `LibroAsientosContablesDetalle` | 104 | 0 | Proyección/ledger contable con transacción, factura, tercero, bases, impuestos, signo e importes; destino PGC/AEAT según estado validado. |
+| `MapaStaff` | 52 | 7 | Maestro de staff/terceros, roles, recursos e identidad fiscal. Las muestras contienen marcadores placeholder/no verificados; no tratarlas como identidades fiscales confirmadas. |
+| `MovimientosCaja` | 118 | 0 | Hechos de caja/fiscales: importe, medio, fecha, base/cuota, serie de factura, hashes, referencias a pedido/reserva/devolución y datos fiscales. Fuente primaria para conciliación de caja cuando esté poblada. |
+| `RawSourceOutbox` | 35 | 0 | Cola técnica heredada. No debe convertirse en segundo registro de negocio; retirada de código/colección requiere confirmar antes todos sus consumidores. |
+| `RegistroIntegracion` | 21 | 0 | Metadatos de entrega, correlación, hash y reintentos; auditoría técnica, no ledger económico. |
+| `RegistrosHorariosStaff` | 48 | 0 | Fichajes, inicio/fin, pausas, jornada, ajustes, actor, hashes y trazas; destino laboral 07. |
+| `ServiciosCatalogo` | 43 | 95 | Catálogo de servicios, SKU/precio/IVA, duración F1/F2/exposición, recursos y reglas de reserva. No es una reserva ni una venta. |
+| `TransaccionesTPV` | 27 | 0 | Sesión/operador, líneas, subtotal, impuestos, total, selecciones de pago, estado y conciliación; destino de trazabilidad TPV. |
+
+**Brecha crítica:** en esta lectura estaban a cero `CajaActual`, `MovimientosCaja`, `TransaccionesTPV`, `HistoricoCierresZ`, `LibroAsientosContablesDetalle`, `CitasF2`, `RegistrosHorariosStaff`, `AeatFiscalLedger`, `AeatFiscalOutbox`, `RawSourceOutbox` y `RegistroIntegracion`. Esto no demuestra ausencia histórica ni sustituye una auditoría de todos los procesos Wix; sí significa que no hay registros actuales en esas colecciones que permitan demostrar el circuito completo de TPV/caja/Z/contabilidad/laboral en este corte.
+
+### 2.2 Colecciones WIX_APP: registros actuales
+
+Son colecciones administradas por Wix. No se debe cambiar su esquema ni tratarlas como un dump genérico de datos personales. Para cada dominio se debe preferir la API/evento nativo autoritativo de Wix y extraer solo lo que el contrato de destino requiera.
+
+| Colección WIX_APP | Campos inventariados | Registros Wix | Contenido/uso |
+|---|---:|---:|---|
+| `Blog/Categories` | 11 | 0 | Categorías del blog. |
+| `Blog/Posts` | 27 | 2 | Artículos, contenido, autor, publicación, etiquetas y métricas. |
+| `Blog/Tags` | 7 | 0 | Etiquetas del blog. |
+| `Bookings/Schedule` | 5 | 94 | Horarios/slots de servicios; estructura de agenda. |
+| `Bookings/Services` | 20 | 94 | Servicios, duración, precio, moneda, pago y capacidad. |
+| `Bookings/Staff` | 3 | 3 | Recursos/staff de Bookings. |
+| `CampaignManager/campaigns` | 32 | 1 | Campaña comercial; muestra con estado expired. |
+| `CampaignManager/userConfig` | 5 | 1 | Configuración del widget de campañas. |
+| `eCommerce/Orders` | 46 | 3 | Pedidos eCommerce, líneas, estado de pago, totales, impuestos, comprador y fulfillment. |
+| `Forms/subscribers03` | 6 | 2 | Suscripciones; contiene email, por tanto PII. |
+| `Locations/Locations` | 17 | 3 | Ubicaciones, dirección, contacto, estado y zona horaria. |
+| `Marketing/Coupons` | 23 | 3 | Cupones, vigencia, tipo, límites y descuentos. |
+| `Members/Badges` | 11 | 2 | Insignias y asignación a miembros. |
+| `Members/FullData` | 28 | 13 | Perfil completo; incluye campos de contacto y datos personales/sensibles. No exportar por defecto. |
+| `Members/PrivateMembersData` | 15 | 13 | Datos privados de miembros, email/teléfonos/estado. No exportar por defecto. |
+| `Members/PublicData` | 12 | 9 | Perfil público; no equivale a autorización para copiarlo a SharePoint. |
+| `StoreCatalog/Brands` | 6 | 3 | Marcas de catálogo. |
+| `StoreCatalog/Categories` | 17 | 3 | Categorías de productos. |
+| `StoreCatalog/Info sections` | 9 | 1 | Secciones informativas de productos. |
+| `StoreCatalog/Inventory` | 17 | 3 | Inventario de catálogo V3: variante, cantidad, estado, ubicación y producto. |
+| `StoreCatalog/Product options & modifiers` | 12 | 3 | Opciones y modificadores. |
+| `StoreCatalog/Products` | 42 | 3 | Productos catálogo V3, visibilidad, variantes, medios e inventario relacionado. |
+| `StoreCatalog/Ribbons` | 6 | 3 | Etiquetas/ribbons de catálogo. |
+| `StoreCatalog/Variants` | 16 | 3 | Variantes V3, SKU, precio, opciones, dimensiones y estado de inventario. |
+| `Stores/Collections` | 5 | 15 | Colecciones comerciales de productos. |
+| `Stores/InventoryItems` | 6 | 24 | Artículos de inventario legacy, producto, variantes y control de cantidad. |
+| `Stores/Orders` | 23 | 1 | Pedido de tienda; la muestra indica estado de pago PAID y fulfillment FULFILLED. No sustituye a la API de pedidos/pagos. |
+| `Stores/Products` | 35 | 24 | Productos, SKU, precio, stock, moneda, descuento y variantes. |
+| `Stores/Variants` | 12 | 30 | Variantes legacy, SKU, stock y producto. |
+
+**Lectura de los datos:** los dominios con mayor volumen actual son agenda/servicios (94/94), catálogo de servicios (95), staff/terceros (7), productos/stock (24/24/30 en las colecciones legacy), y pedidos (3 eCommerce + 1 Stores). Los ledgers propios de TPV/caja/fiscal/contabilidad/laboral están vacíos en el corte. Las colecciones Members/Forms/Locations incluyen PII; solo deben suministrar referencias minimizadas cuando la finalidad y permisos estén aprobados.
+
+## 3. Auditoría de la matriz existente en GitHub
+
+### 3.1 Resultado
+
+- `docs/audits/WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json`: 45 colecciones y 1.230 campos; sigue alineado por revisión de colección con la lectura live del 2026-12-22.
+- `docs/audits/WIX-SHAREPOINT-FIELD-MAP-2026-12-17.json`: 16 colecciones NATIVE y 756 campos. La comprobación programática confirma que cada campo de esas 16 colecciones está enumerado una vez, sin campos ausentes ni desconocidos respecto al inventario.
+- Las 29 colecciones WIX_APP (474 campos) no tienen una matriz campo-a-destino. Esto es deliberado en parte porque son colecciones administradas por Wix: el contrato debe apuntar a APIs/eventos nativos, no exportar indiscriminadamente su contenido.
+- La matriz actual asigna principalmente `payload.<sourceField>` dentro de un envelope y una ruta de carpeta. **No es una matriz de Excel**: no identifica para cada dato el nombre exacto de libro, hoja, columna AEAT/PGC, transformación permitida, obligatoriedad legal, origen Wix y regla de privacidad.
+- Por tanto, el estado correcto es: **inventario físico completo; mapeo NATIVE a envelope completo; mapeo legal Wix→Excel/hoja/columna incompleto; WIX_APP→destino incompleto; transporte/Power Automate no acreditado**.
+
+### 3.2 Campos PGC que faltan en la fuente
+
+`LibroAsientosContablesDetalle` dispone de `journalEntryId`, `accountingAmount`, `accountingSign`, fechas, importes, impuestos y referencias a documentos, pero el esquema inventariado no incluye una cuenta contable identificada por código/número, ni campos explícitos `debit` y `credit`. No es suficiente por sí solo para construir un Libro Diario PGC completo y trazable. `MovimientosCaja` tampoco contiene un código de cuenta contable por línea. No se debe inventar el código PGC a partir de `itemNature`, `cuentaContableIngreso` o `accountingSign` sin una regla contable aprobada y origen de datos explícito.
+
+### 3.3 Fuentes documentales que no existen como colección Wix acreditada
+
+- No se ha identificado una colección NATIVE específica de facturas recibidas de proveedores ni una fuente Wix que contenga los bytes originales de esas facturas.
+- No se ha identificado una colección NATIVE específica de factura emitida. Los campos fiscales repartidos entre `MovimientosCaja` y `LibroAsientosContablesDetalle` son metadatos/proyecciones; no demuestran que exista el documento original de factura.
+- No hay un ledger de movimientos de inventario propio identificado. Las colecciones Wix Stores muestran catálogo/stock, pero una cantidad disponible o snapshot no acredita el historial completo de entradas, salidas, ajustes, coste y valoración.
+- Los pedidos, cobros, devoluciones y reservas se deben obtener de sus dominios/API Wix autoritativos. No equiparar pedido, venta, pago, devolución, factura, movimiento de caja y asiento contable.
+
+## 4. Estado físico de la biblioteca SharePoint
+
+Sitio: `/sites/MarianMadridCumplimiento`. Biblioteca canónica: `MarianMadrid_RegistroFiscal`. La lectura fue GET-only.
+
+| Raíz física | Contenido observado | Evaluación |
+|---|---|---|
+| `01_Facturacion_Emitida` | `2026/10/Facturas_Completas_F1` y `Tickets_Simplificados_F2` | Estructura creada; subcarpetas sin documentos. |
+| `02_Facturacion_Recibida_Proveedores` | `2026/10/Albaranes_Recepcion` y `Facturas_Proveedor` | Estructura creada; sin documentos. |
+| `03_Cierres_Z_Diarios` | `2026/10` | Vacía; no hay cierre Z físico observado. |
+| `04_Libros_Registro_AEAT` | `Libros_Bienes_Inversion`, `Libros_Facturas_Expedidas`, `Libros_Facturas_Recibidas` | Las tres carpetas existen y están vacías. |
+| `05_Paquetes_Gestoria_Trimestral` | `2026-T4/Acuse_Envio_AEAT`, `Mayor_Contable`, `Resumen_IVA_IRPF` | Subcarpetas existen y están vacías. |
+| `06_Inventario_y_Stock` | `03_Fuentes_Atomicas_Raw/Movimientos_Fuente/2026/12`, `Actas_Ajuste_Recuento`, `Cierres_Inventario_Anual` | Estructura presente; no se observan movimientos/actas/cierres. |
+| `07_Laboral_RD8_2019` | `01_Fuentes_Atomicas_Raw` y `2026/Registros_Horarios_Mensuales` | Estructura presente; no se acreditó registro laboral exportado. |
+| `08_Auditoria_y_Trazabilidad` | Subárbol RAW con ocho dominios, ADRs, alertas, logs y ficheros SIM/QA | Hay artefactos de simulación y probes; no son registros de negocio ni libros oficiales. |
+
+No se localizaron libros XLSX en las carpetas examinadas ni en la búsqueda previa de archivos Excel. No se afirma que la biblioteca completa carezca de XLSX sin un barrido recursivo exhaustivo. La mera existencia de carpetas no prueba que exista un libro, una tabla, un flujo, una ACL de aplicación ni una escritura.
+
+## 5. Diseño de destino normativo y Excel
+
+### 5.1 AEAT — IVA e IRPF
+
+La AEAT publicó las especificaciones 2025-2026 del formato electrónico común de Libros Registro, versión 18.02.2026. Para contribuyentes no obligados al SII, los libros pueden requerirse en XLSX y el formato también alimenta servicios de importación. La AEAT distingue:
+- IVA: hoja `EXPEDIDAS`, hoja `RECIBIDAS` y, cuando proceda, `BIENES-INVERSIÓN`.
+- IRPF estimación directa: `INGRESOS`, `GASTOS` y, cuando proceda, `BIENES-INVERSIÓN`.
+- Libro conjunto: `EXPEDIDAS_INGRESOS`, `RECIBIDAS_GASTOS` y, cuando proceda, `BIENES-INVERSIÓN`.
+
+El fichero debe seguir el diseño XLSX y nombres de hoja de AEAT. No crear un XLSX artesanal incompatible ni asumir que la plantilla común es aplicable a quien esté obligado al SII. La decisión entre plantilla general, plantilla de persona jurídica no SII, SII y libros IRPF depende de la forma jurídica, obligaciones censales y régimen real de Marian Madrid; se debe confirmar con gestoría antes de cerrar el contrato.
+
+**Propuesta de almacenamiento:** un libro canónico por ejercicio y régimen en `04_Libros_Registro_AEAT/AAAA`, conservando exactamente las hojas/códigos de la plantilla oficial vigente. Las subcarpetas actuales pueden mantenerse como clasificación documental, pero no se deben generar copias divergentes del mismo libro. Los documentos originales de facturas permanecen en 01/02; el libro AEAT es un índice/registro derivado.
+
+**Campos de salida que deben mapearse a origen Wix o a documento proveedor:**
+
+| Hoja/registro | Dato de destino requerido | Origen Wix candidato actual | Estado |
+|---|---|---|---|
+| EXPEDIDAS | Número/serie, fecha expedición, fecha operación, destinatario y NIF cuando proceda, base por tipo, tipo IVA, cuota, tipo de factura/rectificativa, régimen y referencias | `MovimientosCaja.numSerieFactura`, `fechaExpedicionFactura`, `fechaOperacion`, `NIFDestinatario`, `recipientLegalName`, `taxBase`/`baseImponibleOImporteNoSujeto`, `tipoImpositivo`, `taxAmount`, `tipoFactura`, `tipoRectificativa`, `claveRegimen`, `previousInvoiceNumber`; contraste con `LibroAsientosContablesDetalle` y documento Wix Invoices | Campos candidatos existen; colección de movimientos está a 0 y documento original no comprobado. No exportar hasta read-back y conciliación. |
+| RECIBIDAS | Número/serie proveedor, fecha expedición/operación, razón social/NIF emisor, base, tipo, cuota soportada/deducible, fecha recepción/registro y, si aplica, pagos RECC | No hay colección Wix NATIVE de factura recibida. `LibroAsientosContablesDetalle` tiene campos de tercero e impuestos, pero no prueba el documento proveedor ni la fuente original | **Bloqueado por falta de fuente original Wix/documental identificada.** No inventar datos del proveedor ni derivarlos de un pago. |
+| BIENES-INVERSIÓN | Identificación individual del bien, factura/documento aduanero, inicio de uso, prorrata definitiva y regularizaciones, baja y factura de entrega | `StoreCatalog/Products`, `Stores/Products`, `StoreCatalog/Inventory`, `Stores/InventoryItems`, `Stores/Variants`, `HistoricoCierresZ` (campos de inventario) | Hay datos de producto/stock, pero no un registro de inmovilizado, factura de adquisición, inicio de uso ni prorrata. Requiere origen documental/contable específico. |
+| INGRESOS | Fecha, descripción, contraparte/documento, importe, retención y clasificación fiscal | `MovimientosCaja`, `TransaccionesTPV`, `Stores/Orders`/`eCommerce/Orders`, `LibroAsientosContablesDetalle` | No equiparar pedido o TPV con ingreso devengado. Ledgers NATIVE están a 0. |
+| GASTOS | Fecha, proveedor, documento, concepto, base/gasto deducible, IVA soportado y retenciones | Factura/documento de proveedor y su anotación; no existe fuente NATIVE de factura recibida | **Bloqueado** hasta identificar recepción de factura y su registro original. |
+
+Los libros expedidos/recibidos deben separar rectificativas y respetar los casos de resumen permitidos. El contenido mínimo general de facturas expedidas incluye número/serie, fechas, destinatario/NIF, base, tipo y cuota; el de recibidas incluye número/serie o número de recepción según el régimen aplicable, fechas, proveedor/NIF, base, tipo, cuota y cuota deducible. El régimen de criterio de caja puede exigir además fecha/importe/medio de pago.
+
+### 5.2 PGC y contabilidad
+
+El Código de Comercio, art. 25, exige contabilidad ordenada, seguimiento cronológico, elaboración periódica de balances e inventarios, Libro de Inventarios y Cuentas Anuales y Libro Diario. El PGC define el contenido de cuentas anuales (balance, pérdidas y ganancias, estado de cambios en patrimonio neto, flujos de efectivo y memoria, con las excepciones legales del modelo abreviado) y exige integridad, fiabilidad y registro por devengo.
+
+**Propuesta de carpeta 05** (los paquetes trimestrales siguen siendo derivados, no el ledger fuente):
+- `Libro_Diario`: fecha contable, número de asiento, cuenta PGC, concepto, documento origen, debe, haber, tercero y trazabilidad.
+- `Mayor_General`: cuenta, asiento, fecha, concepto, debe, haber, saldo y referencia al diario.
+- `Balance_Sumas_y_Saldos`: cuenta, saldo inicial, movimientos debe/haber y saldo final.
+- `Inventario_y_Cuentas_Anuales`: inventario, balance, pérdidas y ganancias, memoria y estados que correspondan a la forma/tamaño de la entidad.
+- `Conciliaciones`: caja, bancos, TPV, pasarelas, pagos y devoluciones.
+- `Paquetes_Gestoria_Trimestral/AAAA-Tn`: exportaciones revisadas, resúmenes, conciliación y acuses.
+
+**Campos mínimos que faltan en el origen contable para generar asientos PGC completos:** código de cuenta y nombre de cuenta aplicados a cada línea; debe y haber explícitos o una regla de signo/unidad inequívoca; fecha contable; número/serie de asiento; concepto contable; referencia al documento; tercero/contraparte; centro de coste si procede; regla de IVA/retención y versión de política contable. El esquema actual contiene `journalEntryId`, `accountingAmount`, `accountingSign`, `operationDescription`, importes, impuestos y referencias, pero no el código de cuenta ni columnas `debit`/`credit`. No se debe pedir a Power Automate que invente asientos o elija cuentas PGC.
+
+### 5.3 Facturas y documentos originales
+
+- `01_Facturacion_Emitida`: original F1, F2/ticket simplificado cuando proceda, rectificativas, PDF/XML emitido, serie, fecha, hash y relación con movimiento/registro. La fuente debe ser la aplicación Wix Invoices/flujo fiscal oficial, no la reconstrucción desde un pedido.
+- `02_Facturacion_Recibida_Proveedores`: PDF/XML original del proveedor, albarán/DUA si procede, fecha de recepción, hash, proveedor/NIF y referencia a la anotación del libro. No hay colección Wix recibida acreditada; el origen de estos documentos debe definirse expresamente.
+- `03_Cierres_Z_Diarios`: un documento por caja/fecha con cierre final emitido por la única lógica Wix de Z, segundo recuento, totales por medio, secuencias, hashes, usuario y referencias a movimientos. No calcular Z en Power Automate ni desde `CajaActual`.
+
+### 5.4 Inventario
+
+`06_Inventario_y_Stock` debe separar:
+- `Movimientos_Fuente`: entradas, salidas, ajustes, reservas de stock, devoluciones y correcciones, con productId, variantId, SKU, locationId, cantidad/unidad, fecha, motivo, actor y referencia de operación.
+- `Actas_Ajuste_Recuento`: recuento físico, cantidades sistema/físicas, diferencias, motivo, aprobador y evidencia.
+- `Cierres_Inventario_Anual`: inventario valorizado, coste unitario, criterio de valoración y conciliación con contabilidad.
+
+Wix tiene colecciones de catálogo/stock y snapshots, pero no se ha acreditado un ledger completo de movimientos ni un registro de inmovilizado. No tratar `quantity` o `inStock` como historial de movimientos o valoración contable.
+
+### 5.5 Laboral
+
+`07_Laboral_RD8_2019` debe conservar un registro por trabajador y día con identidad laboral mínima, fecha, hora concreta de inicio y finalización, pausas/incidencias cuando proceda, ajustes, motivo, actor, timestamps y evidencia de integridad. Acceso restringido y sin exportar miembros/perfiles completos. `RegistrosHorariosStaff` tiene 48 campos pero 0 registros; `ConfigRegistroJornada` tiene 1 configuración y `MapaStaff` 7 entradas con placeholders en las muestras. No hay read-back de fichajes exportados.
+
+La obligación de registro diario y conservación de cuatro años está actualmente en el artículo 34.9 del Estatuto de los Trabajadores; el Real Decreto-ley 8/2019 fue la norma que introdujo la modificación, pero no debe citarse como si el propio RDL fuera hoy el precepto operativo autónomo.
+
+### 5.6 Auditoría e integración
+
+`08_Auditoria_y_Trazabilidad` conserva la versión del mapa, ejecución de PA, correlación de origen/destino, errores/reintentos, conciliación de recuentos, resultado de read-back, hash de archivo y evidencias de revisión. No debe contener PAN/CVV, contraseñas, tokens, credenciales, payloads personales completos ni datos laborales accesibles a usuarios generales.
+
+El subárbol SharePoint `08/01_Fuentes_Atomicas_Raw` puede custodiar copias documentales originales de los datos autorizados, pero no justifica duplicar el evento de negocio en una segunda colección CMS. El dato fuente se persiste una vez en la colección Wix del dominio; Power Automate extrae esa misma identidad para el destino externo.
+
+## 6. Contrato de cada fila Excel / archivo externo
+
+Cada registro exportado debe incluir metadatos de trazabilidad separados de las columnas de negocio:
+- `sourceCollection`, `sourceRecordId`, `sourceRevision` si está disponible.
+- `sourceOccurredAt` (fecha del hecho), `sourceCreatedAt`, `exportedAt` en UTC con zona explícita.
+- `mappingId`, `mappingVersion`, `targetWorkbook`, `targetSheet`, `targetRowKey`.
+- `payloadHash`/hash del fichero, `flowRunId`, resultado de escritura y read-back.
+- Identificador de negocio: `transactionId`, `orderId`, `bookingId`, `refundId`, `invoiceId`, `journalEntryId` o `laborRecordId`, según dominio.
+
+Reglas:
+1. Una fila destino se actualiza/idempotiza por clave de negocio y origen, no por posición de fila.
+2. Paginación completa de Wix; no asumir que una consulta devuelve todos los elementos.
+3. No perder arrays/objects: conservar su estructura original en el registro de origen o en un artefacto JSON adjunto versionado; solo aplanar los campos exigidos por una hoja oficial.
+4. Ausente, null, cero y cadena vacía son valores distintos.
+5. Importe original y unidades menores se conservan; las conversiones de presentación se documentan.
+6. Un timeout de SharePoint no se interpreta como fallo seguro: hacer read-back antes de reintentar para evitar duplicados.
+7. Si el destino exige un campo sin origen Wix, el mapeo queda bloqueado; no se rellena con un valor inferido ni una constante no autorizada.
+
+## 7. Automatización: lo que falta probar
+
+- Power Automate: no se inspeccionó ni modificó ningún flujo en esta lectura. No se acredita trigger, identidad escritora, conexión Wix, paginación, mapping, Excel Online, concurrencia, retry, read-back ni ejecución real.
+- Real-time: recomendación técnica de persistir primero en Wix y exportar después, desacoplando la transacción de la disponibilidad de SharePoint. La modalidad (trigger/webhook o polling) debe validarse con conectores/licencias realmente disponibles; no asumir que HTTP premium está habilitado.
+- Cierre Z: la programación 23:30 Europe/Madrid debe invocar la lógica única `tpvCierres.web.js`; Power Automate solo transporta el resultado. No se ha verificado un job activo ni un cierre real a las 23:30.
+- Pruebas necesarias: fixture `PRUEBA` en cada colección de dominio, lectura Wix, escritura en workbook de prueba dentro de la biblioteca real solo tras gate, read-back de fila/archivo, hash, conciliación de conteos y repetición idempotente. No ejecutar cobros, notificaciones ni remisiones AEAT.
+
+## 8. Criterios de aceptación para cerrar el mapeo
+
+| Criterio | PASS requerido | Estado 2026-12-22 |
+|---|---|---|
+| Inventario de 45 colecciones | ID, tipo, revisión, esquema y permisos contrastados | PASS inventario; 45 colecciones y revisiones coincidentes con snapshot. |
+| Contenido CMS | Recuento por colección y muestra tipada minimizada | PASS lectura limitada; muestras de hasta 3, no export completo ni PII. |
+| Campos NATIVE | Todos los campos con tratamiento y ruta | PASS para 756 campos hacia envelope/ruta lógica. |
+| Campos WIX_APP | API autoritativa y datos permitidos por dominio | PARTIAL; 29 colecciones listadas, sin matriz campo-a-columna. |
+| Excel AEAT | Plantilla oficial 2026, hoja/columna exacta y validación | NOT DONE. |
+| PGC | Diario/Mayor/cuentas, código de cuenta, debe/haber y política aprobada | BLOCKED: campos de cuenta/débito/crédito no existen en esquema actual. |
+| Facturas recibidas | Fuente original y anotación enlazada | BLOCKED: no existe colección Wix NATIVE acreditada. |
+| Inventario | Historial de movimientos y valoración reconciliados | PARTIAL: catálogo/stock presente; ledger de movimientos no acreditado. |
+| Laboral | Fichajes persistidos y exportados con ACL | NOT DONE: 0 registros en colección de fichajes. |
+| SharePoint | Libros/archivos creados y read-back | NOT DONE: carpetas existen; no se observaron libros XLSX en las rutas examinadas. |
+| Power Automate | Flujos live, identidad, mapping, retries y read-back | NOT VERIFIED. |
+| E2E | Mismo ID Wix leído en la fila/archivo final, sin pérdida | NOT RUN. |
+
+## 9. Normativa y fuentes oficiales consultadas
+
+- AEAT, *Formatos de los Libros Registro de IVA e IRPF*, especificaciones 2025-2026, versión 18.02.2026: https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/IVA/Fact_registro/Libros_registro/Formato_Electronico_Comun_Libros_Registro_IVA_IRPF.pdf
+- AEAT, libros registro IVA: https://sede.agenciatributaria.gob.es/Sede/iva/libros-registro.html
+- AEAT, contenido de facturas recibidas: https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/manual-iva-2026/capitulo-10-obligac-formales-suj-registro/obligaciones-materia-libros-registro-iva/libros-registro-iva/libro-registro-facturas-recibidas/contenido-lrfr.html
+- BOE, RD 1619/2012, Reglamento de facturación, texto consolidado actualizado 31-03-2026: https://www.boe.es/eli/es/rd/2012/11/30/1619/con/20260331
+- BOE, Código de Comercio, art. 25 (libro Diario e Inventarios y Cuentas Anuales): https://boe.es/buscar/act.php?id=BOE-A-1885-6627
+- BOE, RD 1514/2007, Plan General de Contabilidad, texto consolidado: https://boe.es/buscar/act.php?id=BOE-A-2007-19884
+- BOE, Estatuto de los Trabajadores, art. 34.9 (registro diario y conservación cuatro años): https://www.boe.es/buscar/act.php?id=BOE-A-2015-11430
+
+La aplicabilidad de cada libro depende de la forma jurídica, régimen fiscal, obligaciones de IVA/SII, IRPF/IS, actividad y criterio de la gestoría. Este documento define trazabilidad técnica; no sustituye la calificación tributaria/contable del obligado.
+
+## 10. Alcance de esta actualización
+
+Solo se propone documentación versionada en rama aislada. No se han modificado colecciones CMS, registros, código Velo, permisos SharePoint, bibliotecas, ficheros Excel, flujos Power Automate, jobs, secretos, publicación Wix ni datos productivos.
