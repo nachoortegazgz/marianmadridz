@@ -9,9 +9,9 @@ Este documento separa obligaciones confirmadas, calendarios sujetos a ámbito y 
 - [ ] Revisar el texto consolidado y calendario de aplicación vigente, incluidas las modificaciones posteriores y las fechas específicas por tipo de contribuyente.
 - [ ] Verificar requisitos técnicos de integridad, trazabilidad, conservación, registro de eventos y remisión de registros.
 - [ ] No asumir que una integración RAW, SharePoint o el TPV actual acredita cumplimiento del Reglamento de sistemas informáticos de facturación.
-- [ ] El RDL 43/2026, de 24 de noviembre (BOE-A-2026-24701), modifica la disposición final cuarta del RD 1007/2023 para hacer coincidir la adaptación de los sistemas informáticos de facturación con la aplicación efectiva de la factura electrónica B2B.
-- [ ] Para el resto de empresarios y profesionales del ámbito, la fecha de aplicación efectiva del RD 238/2026 es el 06/10/2028 (24 meses desde la entrada en vigor de la Orden HAC/1028/2026 el 06/10/2026); el RD 1007/2023 queda alineado con ese último plazo por el RDL 43/2026.
-- [ ] Para empresarios/profesionales con volumen de operaciones superior a 8 millones de euros, el RD 238/2026 prevé la primera fase a los 12 meses (06/10/2027). Clasificar el sujeto y aplicar la fecha que corresponda; no generalizar 06/10/2028 a todos.
+- [ ] El RDL 43/2026, de 24 de noviembre (BOE-A-2026-24701), modifica la disposición final cuarta del RD 1007/2023: los obligados del art. 3.1 deben adaptar sus sistemas informáticos cuando transcurra el último plazo de aplicación del RD 238/2026 (letra b), es decir, 06/10/2028. Esta fecha de adaptación SIF queda unificada para los obligados del art. 3.1.
+- [ ] La obligación de factura electrónica B2B del RD 238/2026 tiene dos fases: 12 meses desde el 06/10/2026 (06/10/2027) para quienes superaron 8 millones de euros de volumen de operaciones en el año natural anterior; 24 meses (06/10/2028) para el resto.
+- [ ] No confundir la fase B2B de 06/10/2027 para sujetos de más de 8 millones con el plazo SIF: por la modificación del RDL 43/2026, la adaptación de los sistemas de facturación del art. 3.1 del RD 1007/2023 queda referida al último plazo (06/10/2028).
 - [ ] Confirmar ámbito subjetivo, exclusiones y volumen de operaciones del negocio antes de fijar su fecha interna de adaptación.
 
 Fuentes:
