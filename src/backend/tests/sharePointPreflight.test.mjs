@@ -96,6 +96,16 @@ test("preflight blocks when JWT role claims cannot be decoded", async () => {
     });
     assert.equal(result.status, "BLOCKED");
     assert.equal(result.error.code, "GRAPH_APP_ROLE_CLAIMS_UNAVAILABLE");
+    assert.deepEqual(result.data.oauth.claims, {
+        claimsAvailable: false,
+        roles: [],
+        scopes: [],
+        sitesSelectedPresent: false,
+        delegatedScopePresent: false,
+        aud: null,
+        appid: null,
+        azp: null,
+    });
     assert.equal(graphCalls, 0);
 });
 
