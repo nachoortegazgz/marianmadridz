@@ -1,6 +1,6 @@
-# TPV — Runbook operador Wix DRAFT / Sandbox
+# TPV — Runbook operador Wix Editor Preview / CMS LIVE
 
-**Estado:** guía operativa. Auditoría tenant 2026-12-22: Site Data Usage muestra 16 colecciones NAEl propietario confirma que CMS Sandbox se ha eliminado y que las colecciones propias operan en LIVE. Wix App collections también usan LIVE. Runtime E2E no validado; el modo read-only no escribe.  
+**Estado:** guía operativa. Actualización del propietario 2026-12-22: CMS Sandbox eliminado; las colecciones propias se usan en LIVE. El inventario conectado actual devuelve 44 colecciones. Wix App collections también usan LIVE. Runtime E2E no validado.
 **Runner:** `scripts/wix-published-site-tpv-e2e.mjs`.  
 **Estado vivo y criterios:** [STATE-NOW](STATE-NOW.md) · [RELEASE-READINESS](RELEASE-READINESS.md).
 
@@ -49,7 +49,7 @@ El SHA mostrado debe ser el HEAD de `main` indicado en [STATE-NOW](STATE-NOW.md)
 
 ## 2. Confirmar URL Preview/Test y detectar aparcamiento
 
-Usa la URL exacta de Editor Preview configurada en el workflow y confirma que contiene el Site ID correcto. No sustituyas por `?rc=test-site` ni por LIVE. El test HTTP solo acredita reachability; no acredita que el widget haya cargado ni que una escritura del backend haya persistido en Sandbox.
+Usa la URL exacta de Editor Preview configurada en el workflow y confirma que contiene el Site ID correcto. No sustituyas por `?rc=test-site` ni por LIVE. El test HTTP solo acredita reachability; no acredita que el widget haya cargado ni que una escritura del backend haya persistido en CMS LIVE.
 
 ```powershell
 $TestUrl = (Read-Host "URL HTTPS exacta de Wix DRAFT / Test").Trim()
@@ -174,7 +174,7 @@ El nombre, email y teléfono deben pertenecer a un contacto ficticio autorizado 
 
 ## 6. Secuencia de pruebas
 
-1. Confirma Site Context Draft y Editor Preview. Verifica visualmente que Sandbox esté activado en CMS Advanced Settings; la API de uso no demuestra el estado del interruptor. No sincronices Sandbox → Live. El modo `read-only` es el predeterminado.
+1. Confirma Site Context Draft y Editor Preview. El propietario confirma CMS propio LIVE y ausencia de actividad comercial real. No usar el antiguo gate de Sandbox ni sincronizar entornos. El modo `read-only` es el predeterminado.
 2. Sincroniza Wix Editor al SHA exacto de `main`; registra la revisión que muestra Wix.
 3. Ejecuta primero B3 `read-only`. Acepta solo artefacto con `result=PASS`, `tpvPageIdentity=WIX_TPV_WIDGET`, sesión autenticada, QA-001 `FORBIDDEN`, `requiresReconciliation=false`, allowlist read-only y `externalPaymentsInvoked=0`.
 4. B4 requiere B3 PASS y autorización explícita en `workflow_dispatch`. El runner exige `confirm_live_cms_synthetic_writes=true` (autorización por ejecución para escribir datos sintéticos en CMS LIVE) y `confirm_wix_app_live_writes=true`: las escrituras sobre Wix App collections siguen en LIVE y pueden afectar al sitio publicado. No lo marques sin aceptar expresamente ese efecto.
