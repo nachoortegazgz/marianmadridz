@@ -1,6 +1,6 @@
 ## Addendum final — 2026-12-22, integración offline completada
 
-**HEAD main verificado:** `966f2e3264bf17bc304be336e47ef350da63dac5`.
+**HEAD main verificado:** `2252799a715efb2d401a95cf817e9e3a98a7bbda`.
 
 - #1540 UBL 2.1 R1–R5 + XSD offline, #1546 retirada RAW ventas, #1547 retirada RAW cierre Z, #1549 consistencia/pagos y #1553 widgets están **MERGED**.
 - #1534 integró el gate pre-cutover, diseño CMS Test/Live, diseño de consolidación Graph y el informe de triage; #1532 integró guardas de consentimiento/consistencia. #1548 consolidó STATE-NOW/AI-CONTEXT; #1552 integró Pages/Stores; #1556 consolidó README/INDEX y retiró la checklist PA obsoleta.
@@ -17,7 +17,7 @@
 
 # STATE-NOW — estado operativo (actualizado 2026-12-22 08:04 UTC)
 
-**HEAD main:** `966f2e3264bf17bc304be336e47ef350da63dac5`  
+**HEAD main:** `2252799a715efb2d401a95cf817e9e3a98a7bbda`  
 **Release:** **NO-GO**. La integración Git/CI no acredita Wix Runtime, M365/Graph, publicación ni cumplimiento fiscal operativo.
 
 ## Estado actual de PRs — fuente vigente
