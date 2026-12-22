@@ -17,6 +17,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 - **[Política documental](docs/DOCUMENTATION-POLICY.md):** jerarquía, lenguaje didáctico, evidencia y mantenimiento.
 - [Estado actual](docs/STATE-NOW.md): SHA, CI, PR/issues y bloqueadores.
 - [Contrato vigente Wix → SharePoint](docs/architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md): SSOT Wix, writer Wix/Graph único, biblioteca, formatos, mapping, PA auxiliar, QA, seguridad y normativa.
+- [Catálogo de colecciones CMS](docs/architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md) · [Registro campo a campo y placeholders QA](docs/architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json): 45 colecciones, 1.230 campos; mapping legal aún no aprobado.
 - [Pausa técnica RAW Wix–M365](docs/audits/2026-12-13-WIX-RAW-TECHNICAL-PAUSE.md): evidencia histórica; no usar como instrucción de implementación sin contrastar el contrato vigente.
 - [Directrices maestras](docs/PROJECT-DIRECTIVES.md): reglas de intervención y entrega.
 - [Índice documental](docs/INDEX.md) · [Archivo histórico](docs/ARCHIVE-MANIFEST.md).
