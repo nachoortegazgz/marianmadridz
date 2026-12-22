@@ -21,35 +21,20 @@ test("M365 scripts and operator docs use the actual parameter names", async () =
   assert.match(checklist + runbook, /-ClientId/);
 });
 
-test("Power Automate apply manifest uses the live SharePoint resource identifiers", async () => {
+test("legacy PA apply manifest is valid JSON and explicitly non-executable", async () => {
   const manifest = JSON.parse(await read("docs/power-automate/PA-01-PA-04-APPLY-MANIFEST.json"));
-  assert.equal(manifest.library.listId, "e5041520-5d71-46fa-9553-cb2c74faaf01");
-  assert.equal(manifest.library.driveId, "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B");
-  assert.deepEqual(manifest.lists, {
-    MM_IntegrationEvents: "60c686d6-bd3e-4701-b5f7-ffd4c543e060",
-    MM_IntegrationReconciliation: "819ecc1a-621a-4af7-bb58-f5f028970eb2",
-    MM_IntegrationDeadLetter: "818151b5-b90f-4835-9121-fe8e262baddf",
-    MM_IntegrationHealth: "b05eea01-5c64-4a66-9d2a-c31b2ce56b2b"
-  });
-  assert.equal(manifest.initialState, "Stopped");
-  assert.equal(manifest.httpActionsAllowed, false);
-  assert.equal(manifest.premiumConnectorsAllowed, false);
-  assert.equal(manifest.periodReadback["2026/12"], "10/10_PRESENT");
-  assert.equal(manifest.periodReadback["2027/01"], "0/10_MISSING");
+  assert.equal(manifest.schemaVersion, "1.0.0");
+  assert.equal(manifest.status, "SUPERSEDED_NOT_EXECUTABLE");
+  assert.equal(manifest.tenantState, "NOT_VERIFIED_BY_THIS_FILE");
+  assert.ok(manifest.replacedBy.includes("WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md"));
 });
 
-test("PA-01 and PA-04 contracts close route and ErrorCode allowlists without claiming deployment", async () => {
+test("legacy PA-01/PA-04 documents are archived and no longer define routes or actions", async () => {
   const pa01 = await read("docs/power-automate/PA-01-MM-Raw-Ingest-Monitor.md");
   const pa04 = await read("docs/power-automate/PA-04-MM-Raw-DeadLetter.md");
-  const manifest = JSON.parse(await read("docs/power-automate/PA-01-PA-04-APPLY-MANIFEST.json"));
-  assert.match(pa01, /RelativePath/);
-  assert.match(pa01, /2026\/12/);
-  assert.match(pa01, /2027\/01/);
-  assert.match(pa01, /_QA_SINTETICO/);
-  assert.match(pa01, /ObservationKey = DriveId/);
-  assert.match(pa04, /Allowlist exacta/);
-  assert.match(pa04, /PA01_EVENTS_READ_FAILED/);
-  assert.match(pa04, /PA03_DOCUMENT_POLICY_REJECTED/);
-  assert.deepEqual(manifest.flows.map((flow) => flow.logicalName), ["PA-04", "PA-01"]);
-  assert.ok(manifest.limitations.some((item) => item.includes("not a Power Platform solution ZIP")));
+  for (const doc of [pa01, pa04]) {
+    assert.ok(doc.includes("supersedida") || doc.includes("supersedido"));
+    assert.ok(doc.includes("WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22"));
+    assert.doesNotMatch(doc, /RelativePath|ObservationKey|_QA_SINTETICO|Create file|Update file/);
+  }
 });
