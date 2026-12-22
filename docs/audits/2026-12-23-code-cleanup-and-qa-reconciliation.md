@@ -29,8 +29,9 @@ Se ha actualizado el estado canónico y se ha retirado una ejecución duplicada 
 ## Evidencia y límites
 
 - La redundancia de lint se comprobó en el workflow: ambos comandos se ejecutaban en secuencia; el package script `lint` resuelve a `eslint .`; el summary usa únicamente `steps.eslint.outcome`.
-- El contenido de la rama y la integridad de enlaces/documentación quedan sujetos a CI de PR #1622 sobre el nuevo head SHA.
-- No se pudo ejecutar localmente `npm ci`, lint ni tests en este entorno. No se declara PASS para este diff hasta que CI lo ejecute.
+- CI final del diff en SHA `b05a13ed87cc562bbaacb05aee58708e5dae9df8`: Backend offline run [#51199677057](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51199677057) SUCCESS (Layer 1 57/738, Layer 2 43/379, suite completa 184/1.490; 0 fallos; P0, SDK checks y ESLint SUCCESS). Documentation quality run [#51199676752](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51199676752) SUCCESS.
+- La primera ejecución del nuevo diff falló en Layer 2 porque STATE-NOW no conservaba tres invariantes documentales exigidos por `wix.published-site.workflow.contract.test.mjs`: baseline funcional verificado, topología física `MovimientosCaja` y NO-GO. Se restauraron como referencias explícitas y la ejecución posterior pasó. No se debilitó ni omitió el test.
+- No se pudo ejecutar localmente `npm ci`, lint ni tests en este entorno; la validación del diff procede de CI remoto sobre el SHA indicado.
 - Wix Preview Runtime y E2E con escritura continúan NOT RUN/BLOCKED según [STATE-NOW](../STATE-NOW.md).
 
 ## Pendientes técnicos priorizados
