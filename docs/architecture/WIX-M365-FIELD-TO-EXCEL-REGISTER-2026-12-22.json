@@ -80317,7 +80317,7 @@
         "platformGuards": "SUCCESS",
         "markdownLocalLinks": "SUCCESS"
       },
-      "postMergeCi": "QUEUED_AT_LAST_CHECK",
+      "postMergeCi": "SUCCESS",
       "wixRuntimeSync": "NOT_VERIFIED"
     }
   ],
