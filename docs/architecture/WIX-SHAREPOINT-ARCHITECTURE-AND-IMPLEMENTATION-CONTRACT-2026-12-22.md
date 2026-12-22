@@ -35,7 +35,7 @@
 
 ## 3. Estructura física objetivo de la biblioteca
 
-No crear otra biblioteca ni sitio QA. Usar la biblioteca existente y sus ocho raíces. Crear subcarpetas mediante el writer solo cuando la política de aprovisionamiento esté aprobada; de lo contrario, carpeta ausente = fallo explícito y alerta, nunca escritura en ruta alternativa.
+No crear otra biblioteca ni sitio QA. Usar la biblioteca existente y sus ocho raíces. Las pruebas controladas de transporte usan únicamente la subcarpeta QA reversible de 08, no los destinos productivos de cada dominio. Crear subcarpetas mediante el writer solo cuando la política de aprovisionamiento esté aprobada; de lo contrario, carpeta ausente = fallo explícito y alerta, nunca escritura en ruta alternativa.
 
 ~~~text
 MarianMadrid_RegistroFiscal/
@@ -86,7 +86,7 @@ MarianMadrid_RegistroFiscal/
     └── 05_Evidencias_de_Pruebas_QA/
 ~~~
 
-Es modelo objetivo, no afirmación de que todas esas subcarpetas/archivos existan hoy. Los nombres físicos finales se contrastarán con inventario Graph antes del primer write. No volver a usar árboles _QA_SINTETICO, bibliotecas Documents alternativas ni rutas RAW históricas como autoridad.
+Es modelo objetivo, no afirmación de que todas esas subcarpetas/archivos existan hoy. Los nombres físicos finales se contrastarán con inventario Graph antes del primer write. No volver a usar árboles _QA_SINTETICO, bibliotecas Documents alternativas ni rutas RAW históricas como autoridad. La carpeta física heredada 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw, observada en el inventario 2026-12-21, se conserva como legado sin nuevas escrituras ni reclasificación hasta inventariar contenido y aprobar migración. No confundirla con la estructura objetivo nueva.
 
 ### 3.1 Convención de nombres e identidad
 
@@ -136,7 +136,7 @@ No son columnas fiscales por sí mismas. Las columnas legales se añaden solo cu
 }
 ~~~
 
-El fixture es JSON válido y tipado. QA/concept/reference identifican su naturaleza; UUID es sintácticamente válido; importe cero es un valor de prueba, no una venta. Para campos requeridos de NIF/IBAN/tarjeta usar null si el schema lo permite; si el test exige string, usar QA-NOT-A-REAL-TAX-ID únicamente en fixture no fiscal y marcar qa=true. No usar NIF/IBAN de apariencia real ni números de tarjeta. El validador de producción debe rechazar environment=QA, qa=true, prefijo QA- y exportEligible=false. Los fixtures no se insertan en CMS productivo ni en libros fiscales reales.
+El fixture es JSON válido y tipado. QA/concept/reference identifican su naturaleza; UUID es sintácticamente válido; importe cero es un valor de prueba, no una venta. Para campos requeridos de NIF/IBAN/tarjeta usar null si el schema lo permite; si el test exige string, usar QA-NOT-A-REAL-TAX-ID únicamente en fixture no fiscal y marcar qa=true. No usar NIF/IBAN de apariencia real ni números de tarjeta. El validador de producción debe rechazar environment=QA, qa=true, prefijo QA- y exportEligible=false. No insertar fixtures en CMS LIVE ni en libros fiscales reales. Cuando se autorice una prueba de transporte en SharePoint, los artefactos se guardan bajo 08_Auditoria_y_Trazabilidad/05_Evidencias_de_Pruebas_QA/AAAA/MM/QA-<runId>, con manifest, correlationId, exportEligible=false y cleanup/reset idempotente; no se crea otra biblioteca/sitio QA ni se mezcla con datos de negocio.
 
 ## 5. Matriz Wix → SharePoint por dominio
 
