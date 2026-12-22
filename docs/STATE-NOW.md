@@ -300,6 +300,7 @@ PR fusionadas en esta secuencia (solo GitHub; no implica Runtime ni despliegue W
 - Reservas duales F1/F2 conservan Bookings V2 y la saga; no sustituir por multi-service.
 - TPV: efectivo, tarjeta externa, Bizum, mixtos secuenciales, devoluciones, movimientos, arqueo X, cierre Z e histórico; segundo recuento prevalece. `tpvCierres.web.js` es único responsable del cierre Z; histórico solo lectura.
 - Acceso TPV: roles Wix `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; no duplicar autorización.
+- Implementación en curso de autorización TPV por roles nativos Wix: `wix-members-backend.currentMember.getRoles()` según la guía oficial Wix Security Best Practices. La comprobación de roles de Bookings Staff queda retirada del TPV; colaboradores Wix se reconocen mediante el rol `Admin` que devuelve Wix cuando tienen permisos administrativos. Runtime publicado pendiente.
 - Veri*Factu fuera del MVP; solo `TEST_EXTERNAL`. Producción fiscal bloqueada.
 - No ejecutar cobros/capturas reales, notificaciones, automatizaciones/jobs, writers externos, remisiones AEAT, cambios ACL/secretos ni publicación sin autorización y gates.
 - CI/offline no demuestra Wix Runtime, tenant, Preview/Published, permisos efectivos, E2E, SharePoint read-back ni release.
