@@ -2,7 +2,7 @@
 
 **Corte de reconciliación documental:** 2026-12-22  
 **Repo:** `nachoortegazgz/marianmadridz` · **rama:** `main`  
-**HEAD verificado de main tras merge PR #1506 (2026-12-22):** `e61125eb6f082b9b10b098c30db9e475e16f084f`  
+**HEAD funcional verificado tras merge PR #1507 (2026-12-22):** `c974da46936a1afc6e4051f70c85820e88c86366`  
 **HEAD base de la reconciliación documental anterior:** `e4b70d9a928fc8be8295e78549520bcb08407b2d`  
 **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (referencia histórica de comparación; no es HEAD ni acredita runtime actual).  
 Release comercial permanece **NO-GO**. No autoriza publicación Wix, producción, pagos, notificaciones, writers fiscales ni automatizaciones.
@@ -125,6 +125,11 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 ## Addendum — CMS Sandbox / Live y corrección de clasificación Preview (2026-12-22)
 
 ### Integración de seguridad CMS
+- PR #1507 [fix(qa): separate Wix Preview CMS Sandbox from Live app data](https://github.com/nachoortegazgz/marianmadridz/pull/1507) fusionada por squash; merge SHA / HEAD funcional verificado: `c974da46936a1afc6e4051f70c85820e88c86366`.
+- Backend offline CI PR [50940834508](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50940834508): SUCCESS sobre SHA exacto `84934d50042ff5e4044a62dc523a8ea971aae168`.
+- Documentation quality PR [50940834543](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50940834543): SUCCESS sobre el mismo SHA.
+- Backend offline post-merge CI [50941076704](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50941076704): SUCCESS sobre main `c974da46936a1afc6e4051f70c85820e88c86366`.
+- Documentation quality post-merge [50941076723](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50941076723): SUCCESS sobre el mismo SHA.
 - PR #1506 [fix(cms): require durable scope for site owner hooks](https://github.com/nachoortegazgz/marianmadridz/pull/1506) fusionada por squash; merge SHA / HEAD main: `e61125eb6f082b9b10b098c30db9e475e16f084f`.
 - Backend offline CI PR [50939083270](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50939083270): SUCCESS sobre SHA exacto `e48db2a287bc5190be9e7ec72e0d20d21b27d2ea`.
 - Backend offline post-merge CI [50939532660](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50939532660): SUCCESS sobre main `e61125eb6f082b9b10b098c30db9e475e16f084f`.
@@ -136,7 +141,7 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - Lecturas diferenciales especialmente relevantes: `ControlOperativo` LIVE 1 / SANDBOX 9; `CajaActual` LIVE 0 / SANDBOX 1. No se modificaron datos ni se sincronizó Sandbox → Live.
 - Dictamen y desglose: [auditoría de aislamiento Wix Editor Preview Sandbox/Live](audits/2026-12-22-wix-editor-preview-sandbox-live-isolation.md).
 - Wix documenta que Editor Preview usa Sandbox para colecciones CMS nativas cuando está habilitado. Las colecciones de Wix Apps solo tienen versión LIVE y sus cambios en Preview se reflejan en el sitio publicado. Por tanto, Sandbox CMS no aísla Orders, Bookings, Payments ni otras colecciones administradas por Apps.
-- El workflow TPV usaba una URL `external_preview` del mismo Site ID, no un sitio Wix independiente. La rama `fix/editor-preview-cms-sandbox-boundary` corrige el nombre del entorno, informa que Wix Apps permanecen LIVE y añade gates de atestación del interruptor Sandbox y reconocimiento explícito de escrituras E2E sobre Wix App collections LIVE. PR y CI de esta corrección aún pendientes; no afirmar integración.
+- El workflow TPV usaba una URL `external_preview` del mismo Site ID, no un sitio Wix independiente. PR #1507 corrige el nombre del entorno, informa que Wix Apps permanecen LIVE y añade gates de atestación del interruptor Sandbox y reconocimiento explícito de escrituras E2E sobre Wix App collections LIVE. PR fusionada y CI PR/post-merge SUCCESS; ver detalle arriba.
 - Siete automatizaciones preinstaladas permanecen ACTIVE según la lectura Wix del 2026-12-22; no se modificaron. La contención total de notificaciones/efectos sigue sin demostrarse.
 - Runtime Preview con lectura/escritura controlada y read-back comparativo Sandbox/LIVE: NOT RUN. E2E con escrituras de Wix Apps: BLOCKED hasta demostrar contención de efectos externos y obtener las confirmaciones de riesgo requeridas.
 - RELEASE permanece **NO-GO**. No ejecutar sync Sandbox → Live, publicar, activar automatizaciones, cobros reales, notificaciones ni escritores fiscales.
