@@ -1,19 +1,24 @@
-> **DOCUMENTO SUPERSEDIDO.** La arquitectura RAW del plan anterior ya no es la decisión vigente. El contrato Wix→SharePoint 2026-12-22 define el writer único Wix/Graph, PA auxiliar y la retirada del legacy RAW/outbox.
+> **DOCUMENTO DEPRECIADO — 2026-12-22. NO IMPLEMENTAR.** Este nombre se conserva por compatibilidad de enlaces. Las propuestas anteriores de biblioteca Documentos, transporte RAW/outbox, ingestión Power Automate y rutas QA han sido supersedidas.
 
-# Documento supersedido — Plan SharePoint Marian Madrid
+# Capa externa — índice de transición
 
-**Estado:** sustituido; no usar como instrucción operativa ni como definición de bibliotecas/rutas.
+Este archivo no contiene un plan ejecutable. La arquitectura y secuencia vigentes son:
 
-Este documento contenía una propuesta anterior que trataba `Documentos` como biblioteca de trabajo y proponía una estructura documental paralela. Esa propuesta queda retirada.
+1. [Contrato Wix–SharePoint 2026-12-22](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md) — autoridad, writer, seguridad, biblioteca, formatos, mapping y gates.
+2. [Plan unificado de implementación y cumplimiento](architecture/UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md) — fases, prioridades y criterios PASS/FAIL.
+3. [Playbook técnico Wix/Graph/Power Automate](architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md) — secuencia ejecutable, APIs, recuperación, pruebas y aceptación.
+4. [Arquitectura física SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md) — raíces físicas verificadas y estructura objetivo.
+5. [Catálogo de colecciones CMS](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md), [registro de 1.230 campos](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json) y [linaje estático de productores/consumidores](architecture/WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md).
+6. [Mapa de cumplimiento CMS → SharePoint](architecture/WIX-CMS-SHAREPOINT-COMPLIANCE-MAP-2026-12-22.md).
 
-La arquitectura documental vigente está consolidada en:
-- [SHAREPOINT-REAL-ARCHITECTURE](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
-- [Dossier operativo maestro Capa Externa](architecture/CAPA-EXTERNA-MASTER-DOSSIER.md).
-- [Dossier técnico Capa 3](architecture/CAPA3-REGISTRO-EXTERNO-DOSSIER.md).
-- [ADR raw-source vinculante (2026-12-11)](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md).
-- [Plan de acción raw-source](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
-- [ADR de metadatos condicionales](architecture/ADR-2026-10-04-001-Metadatos-Condicionales.md), solo como antecedente de columnas opcionales.
+## Documentación histórica preservada
 
-La biblioteca de cumplimiento existente es `MarianMadrid_RegistroFiscal`, dentro del sitio `Marian Madrid - Archivo de Cumplimiento`. Debe preservarse; no crear bibliotecas paralelas ni migrar el histórico. La biblioteca `Documentos` existe en el sitio, pero no sustituye a la biblioteca de cumplimiento.
+- [ADR RAW de 2026-12-11](architecture/ADR-2026-12-11-RAW-SOURCE-REPOSITORY.md).
+- [Plan de retirada RAW/outbox](architecture/RAW-SOURCE-REPOSITORY-ACTION-PLAN.md).
+- [Dossier operativo maestro anterior](architecture/CAPA-EXTERNA-MASTER-DOSSIER.md).
+- [Dossier Capa 3 anterior](architecture/CAPA3-REGISTRO-EXTERNO-DOSSIER.md).
+- [Plan Power Automate anterior](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md).
 
-El contenido histórico de este documento no se conserva aquí para evitar que sus instrucciones obsoletas o datos personales se reutilicen accidentalmente. La evidencia histórica versionada permanece en Git y debe consultarse únicamente con contexto histórico.
+Estos documentos se conservan para trazabilidad, no como instrucciones vigentes. No borrar evidencias de auditoría ni recrear bibliotecas/árboles QA.
+
+**Estado:** RELEASE NO-GO. La documentación no acredita writer Wix/Graph operativo, flujos PA configurados, read-back SharePoint ni E2E.
