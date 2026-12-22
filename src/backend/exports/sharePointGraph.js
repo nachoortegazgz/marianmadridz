@@ -103,18 +103,6 @@ async function graphRequest(url, token, options = {}, errorCode = "C3_GRAPH_REQU
     }
     return { response, body: await readJson(response, errorCode) };
 }
-/** Credentials are resolved server-side and pinned to the one approved site/drive. */
-async function getRawSharePointCredentials() {
-    const [tenantId, clientId, clientSecret, siteId, driveId] = await Promise.all([
-        secret(SECRETS.GRAPH_TENANT_ID),
-        secret(SECRETS.GRAPH_CLIENT_ID),
-        secret(SECRETS.GRAPH_CLIENT_SECRET),
-        secret(SECRETS.GRAPH_SITE_ID),
-        secret(SECRETS.GRAPH_DRIVE_ID),
-    ]);
-    return { tenantId, clientId, clientSecret, siteId, driveId };
-}
-
 const GRAPH_APP_TOKEN_CACHE = new Map();
 const GRAPH_FOLDER_CACHE_TTL_MS = 5 * 60 * 1000;
 
