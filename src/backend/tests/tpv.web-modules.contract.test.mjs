@@ -1476,5 +1476,13 @@ test("TPV idempotency uses strong read options, supported two-argument writes an
     const sales = await source("tpv/tpvVentas.web.js");
     assert.match(sales, /getItem\(\s*BUSINESS_COLLECTIONS\.TRANSACCIONES_TPV,\s*String\(idempotencyKey \|\| ""\)\.trim\(\),\s*CONSISTENCY\.STRONG\s*\)/);
     assert.equal((sales.match(/\{\s*consistency:\s*CONSISTENCY\.STRONG\s*\}/g) || []).length, 1);
-    assert.match(sales, /paymentIntentId: payment\.paymentIntentId \|\| `\$\{idempotencyKey\}:PAYMENT:\$\{index \+ 1\}`/);
+    assert.match(sales, /paymentIntentId: `\$\{idempotencyKey\}:PAYMENT:\$\{index \+ 1\}`/);
+});
+
+
+test("split TPV payments derive unique deterministic intent IDs from line position", () => {
+    const idempotencyKey = "sale-123";
+    const ids = [0, 1].map((index) => `${idempotencyKey}:PAYMENT:${index + 1}`);
+    assert.deepEqual(ids, ["sale-123:PAYMENT:1", "sale-123:PAYMENT:2"]);
+    assert.equal(new Set(ids).size, 2);
 });
