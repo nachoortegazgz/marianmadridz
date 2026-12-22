@@ -1,3 +1,15 @@
+## Reconciliación F1-T5 / PR #1597 — 2026-12-22
+
+**Main HEAD verificado:** `7c3c11f279da65c19bb63cf062e19532d20f8e1f`. **PR #1597** continúa OPEN contra ese SHA; su rama propone un dry-run incremental Wix→SharePoint. No se atribuye a `main` ni se declara F1-T5 integrada.
+
+- La PR incorpora preflight de registros fuente Wix, paginación incremental por `_updatedDate`, cálculo SHA-256 del payload y verificación Graph GET de carpetas mensuales canónicas. En el camino `dryRun` no sube archivos ni avanza cursores.
+- **Límite de seguridad:** el dry-run adquiere/libera un lock en `ControlOperativo`; por tanto, realiza una escritura Wix transitoria y no es estrictamente read-only. No invocar en Runtime hasta autorizar expresamente la lectura de las fuentes y ese efecto técnico.
+- PR head anterior `e4b3e50293b2c69210e1605fee4404bdad68c29a`: Backend offline quality gates run `51100910111` SUCCESS; Wix platform guards run `51100910231` SUCCESS. El único fallo del SHA previo `b2ff8fcd85f2c873944dbf48636a7d7dfa8589bd` fue el test de introspección de declaraciones SDK; se sustituyó por comprobación de las exportaciones públicas del paquete instalado. Los checks deben revalidarse sobre el SHA final de esta PR tras los cambios documentales.
+- La matriz QA añade el caso `QA-100` para el preflight M365 y explicita el lock transitorio. **Runtime Wix/Graph: NOT RUN**; no se ejecutaron lecturas de datos del tenant, uploads SharePoint, escrituras de negocio, notificaciones, jobs ni cambios de secretos/ACL.
+- F1-T5 sigue **PROPUESTA EN PR / NO INTEGRADA / NO ACEPTADA**. Faltan validación Runtime autorizada, mapping campo→destino aprobado, read-back/hash de archivos y conciliación E2E. `RELEASE: NO-GO` permanece.
+
+---
+
 ## Reconciliación posterior al merge documental — 2026-12-22 15:52 (UTC+1)
 
 **HEAD `main` verificado:** `889932275cd500699c626d197fc7fdde354375cd` (merge de PR #1592). La referencia `d117e75ce36db38bc9bb80ae7289704ce2e5236c` que aparece en la nota inmediatamente inferior es el commit base del merge, no el HEAD actual.
