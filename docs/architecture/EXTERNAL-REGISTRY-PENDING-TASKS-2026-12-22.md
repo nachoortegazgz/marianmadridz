@@ -244,3 +244,9 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 - **PASS estático/offline**: #1529 inspecciona 34 archivos de `src/pages/` (recuento contrastado con GitHub), identifica uso de Stores Catalog V3 en `tpvCatalogo.web.js`/`tpvSalePreparation.js`, discrepancia `wix.lock` frente a manifests y cinco páginas/seis IDs HtmlComponent. No declara versión de catálogo activa ni IDs instalados en Editor; esos gates quedan pendientes de Wix Runtime/operador. Review #6454884452; Backend quality gates y Markdown local links SUCCESS en HEAD `41c3f81f8e20a4362f0123b5c98a6d7a6137aa95`.
 - **Solapamiento documental confirmado**: #1515 y #1524 modifican `README.md`, `docs/AI-CONTEXT.md`, `docs/INDEX.md` y `docs/STATE-NOW.md`; #1517 y #1519 modifican ambos `src/backend/tests/powerAutomateRoutingDesign.contract.test.mjs`. Review comment #6454888829 en #1524. Ordenar/rebasar antes de merge; no integrar en paralelo ni cerrar PRs ajenas automáticamente.
 - `#1514` es roadmap y no reemplaza el registro único de tareas #1524. #1524 mantiene la checklist consolidada.
+
+
+### P0-07 — política laboral pura (PR #1530) (2026-12-22)
+
+- **PASS estático/offline**: `clockingPolicy.js` es módulo puro, sin dependencias Wix/CMS/Graph/red/filesystem; valida `Europe/Madrid`, DST inexistente/ambiguo, intervalos y pausas, rechaza claves biométricas y representa rectificaciones append-only; exporta JSON/CSV deterministas. `tests/unit/clockingPolicy.test.mjs` cubre estos contratos. Backend quality gates SUCCESS en HEAD `1e5024d354b81ffe9eb37c05585ae1a70e9d3add`; review #6454893917.
+- **Límite**: no persiste fichajes, no autentica trabajadores, no integra Wix ni acredita cumplimiento laboral/aceptación legal. Mantener módulo desconectado hasta aprobación de contrato y autorización de integración.
