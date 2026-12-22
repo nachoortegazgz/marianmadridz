@@ -40,7 +40,6 @@
 | #1520 | MERGED | `bfcfa3771c281ca7595aacfbbca0f0e583277276` | Restricciones Wix Backend Events y Velo packages. |
 | #1521 | MERGED | `d64876efd7fd76530d12b994a7c394ff0c017151` | Registro estático de 1.230 campos CMS. |
 | #1542 | MERGED | `6eee91127b335e50dba03b7541d906e5a15b7abf` | Corrección final de regex CSV y validación laboral pura. |
-| #1548 | MERGED | `d1753ca17565be1333ac575d1aec056728616aeb` | STATE-NOW y AI-CONTEXT, no gate pre-cutover. |
 | #1556 | MERGED | `2252799a715efb2d401a95cf817e9e3a98a7bbda` | Índice Wix-first, checklist PA histórica y backlog documental. |
 | #1552 | MERGED | `beefbfc0d472ce84b1195ec7ae11d32d56939351` | Inventario Pages/Stores y distinción Git frente a Test Site externo. |
 | #1551 | MERGED | `053b6e1c61a1bd8ee320ec67b3c43d39b2b7ad57` | Hoja de ruta de cierre seguro del ecosistema MVP. |
