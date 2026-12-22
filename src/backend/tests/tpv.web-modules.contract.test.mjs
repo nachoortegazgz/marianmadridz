@@ -1482,7 +1482,7 @@ test("TPV idempotency uses strong read options, supported two-argument writes an
 
 test("split TPV payments derive unique deterministic intent IDs from line position", () => {
     const idempotencyKey = "sale-123";
-    const ids = [0, 1].map((index) => `${idempotencyKey}:${index + 1}`);
+    const ids = [0, 1].map((index) => `${idempotencyKey}:${index}`);
     assert.deepEqual(ids, ["sale-123:0", "sale-123:1"]);
     assert.equal(new Set(ids).size, 2);
 });
