@@ -6,12 +6,12 @@ import { error as tpvError, ok as tpvOk, pending as tpvPending } from "backend/t
 import { prepareTpvSaleCatalog } from "backend/tpv/tpvSalePreparation";
 import { assertTpvPaymentMethodsSupported } from "backend/tpv/tpvSalePreparationCore";
 import { SUPPORTED_WRITE_V1_PAYMENT_METHODS, getTpvWriteV1Blockers } from "backend/tpv/tpvWriteV1Contract";
-import { BUSINESS_COLLECTIONS, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, QA_RECORD_MARKERS_ENABLED, SDK_CONFIG, TPV_COLLECTIONS, TPV_PAYMENT_METHOD, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { CONSISTENCY, getItem, insertItem, updateItem } from "backend/dataAccess";
 import { appendTpvAudit, insertTpvEvent, latestOpenTpvSession, withTpvSaleLock, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { isValidTpvSessionId, toMinorUnits } from "backend/tpv/tpvUtils";
 import { createTpvRecordMetadata } from "backend/tpv/tpvRecordNature";
-import { ensureQaRecordMarker, getPruebaMarker, withPruebaPrefix } from "backend/qaRecordMarker";
+import { getPruebaMarker, resolveQaRecordMarker, withPruebaPrefix } from "backend/qaRecordMarker";
 import { createHash } from "node:crypto";
 import { isValidNifOrEuVat } from "backend/validation";
 import { appendAeatFiscalRecordForTpvSale } from "backend/aeatTpvEmission";
@@ -863,7 +863,8 @@ export async function registrarVentaCore(input = {}, deps = {}) {
                 totalVenta: prepared.totalVenta,
             });
             const operationTimestamp = new Date();
-            const recordMarker = ensureQaRecordMarker(input?.recordMarker, {
+            const recordMarker = resolveQaRecordMarker(input?.recordMarker, {
+                enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED,
                 idempotencyKey,
                 sessionId,
                 occurredAt: operationTimestamp,

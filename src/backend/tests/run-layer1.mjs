@@ -33,6 +33,7 @@ const suites = [
   "aeatTpvEmission.core.test.mjs",
   "aeatTpvEmission.contract.test.mjs",
   "qa-record-marker.test.mjs",
+  "tpv.qa-record-marker-gate.test.mjs",
   "tpv.session-open.readback.contract.test.mjs",
   "tpv.write-rate-limit.contract.test.mjs",
   "tpv.transacciones.schema.contract.test.mjs",

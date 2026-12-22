@@ -2,12 +2,12 @@ import { Permissions, webMethod } from "wix-web-module";
 import { resolveTpvContext } from "backend/tpv/tpvContext";
 import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess, requireTpvMarianManager } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
-import { SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
+import { QA_RECORD_MARKERS_ENABLED, SDK_CONFIG, TPV_COLLECTIONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import { appendTpvAudit, assertTpvLedgerTypeSupported, closeTpvCajaSessionProjection, getPendingTpvRefunds, insertTpvEvent, latestOpenTpvSession, latestTpvSession, markTpvSessionClosePending, queryTpvRecords, withTpvSessionLock } from "backend/tpv/tpvRepository";
 import { assertNoPendingTpvSales, buildTpvSessionSummary, calculateTpvZCountReconciliation, TPV_Z_PAYMENT_METHODS } from "backend/tpv/tpvCierresCore";
 import { fromMinorUnits, makeRequestFingerprint, normalizeClientIdempotencyKey, toMinorUnits } from "backend/tpv/tpvUtils";
 import { wql } from "backend/dataAccess";
-import { createQaRecordMarker, ensureQaRecordMarker } from "backend/qaRecordMarker";
+import { resolveQaRecordMarker } from "backend/qaRecordMarker";
 
 import { normalizeTpvError } from "backend/tpv/tpvError";
 
@@ -581,7 +581,7 @@ export const generarTicketX = webMethod(
 
 export const generarCierreZ = webMethod(
     Permissions.Anyone,
-    async (input = {}) => {
+    async (input = {}, deps = {}) => {
         let persisted = false;
         const traceId = makeTraceId("tpv-ticket-z");
 
@@ -598,10 +598,10 @@ export const generarCierreZ = webMethod(
             const cashWithdrawnMinor = toMinorUnits(input.cashWithdrawn, "CASH_WITHDRAWN");
             const reason = String(input.differenceReason || "").trim();
             const markerOptions = { idempotencyKey: clientIdempotencyKey, sessionId: requestedSessionId };
-            const recordMarker = ensureQaRecordMarker(
-                input.recordMarker || createQaRecordMarker(markerOptions),
-                markerOptions
-            );
+            const recordMarker = resolveQaRecordMarker(input?.recordMarker, {
+                enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED,
+                ...markerOptions,
+            });
             const requestFingerprint = makeRequestFingerprint({
                 sessionId: requestedSessionId,
                 countAttempt,

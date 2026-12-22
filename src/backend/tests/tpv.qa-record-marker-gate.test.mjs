@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { resolveQaRecordMarker, withPruebaPrefix, isQaMarker } from "../qaRecordMarker.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..", "..", "..");
+const read = (path) => readFileSync(join(root, path), "utf8");
+const saleSource = read("src/backend/tpv/tpvVentas.web.js");
+const closeSource = read("src/backend/tpv/tpvCierres.web.js");
+
+const options = {
+    idempotencyKey: "f1-t2-qa-marker-test",
+    sessionId: "2026-12-22",
+    occurredAt: "2026-12-22T10:00:00.000Z",
+};
+
+test("F1-T2 automatic marker disabled leaves TPV sale concept and Z close unmarked", () => {
+    const marker = resolveQaRecordMarker(undefined, { ...options, enabled: false });
+    assert.equal(marker, null);
+    assert.equal(withPruebaPrefix("Servicio", marker, "VENTA TPV"), "Servicio");
+    assert.equal(withPruebaPrefix("Cierre Z", marker, "CIERRE Z"), "Cierre Z");
+    assert.match(saleSource, /resolveQaRecordMarker\(input\?\.recordMarker,\s*\{[\s\S]*?enabled:\s*deps\.qaRecordMarkersEnabled\s*\?\?\s*QA_RECORD_MARKERS_ENABLED/);
+    assert.match(saleSource, /concepto:\s*withPruebaPrefix\(line\.concepto,\s*recordMarker,/);
+    assert.match(closeSource, /resolveQaRecordMarker\(input\?\.recordMarker,\s*\{[\s\S]*?enabled:\s*deps\.qaRecordMarkersEnabled\s*\?\?\s*QA_RECORD_MARKERS_ENABLED/);
+    assert.match(closeSource, /recordMarker,\s*onPersisted:/);
+});
+
+test("F1-T2 enabled automatic synthesis creates a valid QA marker", () => {
+    const marker = resolveQaRecordMarker(undefined, { ...options, enabled: true });
+    assert.equal(isQaMarker(marker), true);
+    assert.equal(withPruebaPrefix("Servicio", marker), marker + " Servicio");
+});
+
+test("F1-T2 explicit QA marker is preserved while automatic synthesis is disabled", () => {
+    const explicit = "QA-20261222-ABC1234";
+    const marker = resolveQaRecordMarker(explicit, { ...options, enabled: false });
+    assert.equal(marker, explicit);
+    assert.equal(withPruebaPrefix("Servicio", marker), explicit + " Servicio");
+    assert.throws(
+        () => resolveQaRecordMarker("not-a-qa-marker", { ...options, enabled: false }),
+        /QA_RECORD_MARKER_INVALID/,
+    );
+});
+
+test("F1-T2 config keeps CMS Draft maintenance enabled and QA synthesis disabled", () => {
+    const config = read("src/backend/internalConfig.js");
+    assert.match(config, /export const CMS_DRAFT_MAINTENANCE_ENABLED = true;/);
+    assert.match(config, /export const QA_RECORD_MARKERS_ENABLED = false;/);
+});
