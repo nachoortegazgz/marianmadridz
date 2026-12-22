@@ -169,7 +169,7 @@ El inventario de esquema del 2026-12-17 registra 45 colecciones, 16 NATIVE y 29 
 8. Power Automate no extrae colecciones Wix ni escribe archivos fuente, libros o CMS. Se limita a alertas y conciliación de manifiestos/estados de entrega.
 9. Para colecciones de Wix Apps se respeta la autoridad y el modelo de permisos de cada aplicación. Solo se exportan campos aprobados para la finalidad; no se copian perfiles completos, secretos, PAN/CVV ni PII no necesaria.
 
-**Estado:** el diseño de preservación directa queda fijado; el exportador general colección→SharePoint, su cursor incremental, mapping campo a campo, reintentos y read-back todavía no están implementados ni certificados en Wix Runtime. No afirmar que existe captura sin pérdida hasta probarlo por colección y revisión.
+**Rutas:** rawSharePointRouting.js conserva el mapeo determinista de 10 dominios al esquema físico de ocho raíces; no realiza I/O ni crea carpetas. El exportador general colección→SharePoint, su cursor incremental, mapping campo a campo, reintentos y read-back todavía no están implementados ni certificados en Wix Runtime. No afirmar que existe captura sin pérdida hasta probarlo por colección y revisión.
 
 **Límite de historial:** una lectura actual de una colección mutable no reconstruye estados anteriores que ya hayan sido sobrescritos en Wix. Si el requisito exige cada transición histórica, debe identificarse una fuente histórica autoritativa ya existente en el dominio; no se recreará mediante snapshots laterales ni mediante un Outbox paralelo.
 
