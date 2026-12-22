@@ -142,7 +142,7 @@ El registro JSON v1.2.0 incluye `qaFixtureTemplates` por `wixType`, `qaFixtureTe
 - OBJECT/ARRAY/ANY son solo placeholders de tipo; validar el schema de dominio antes de usarlos.
 - REFERENCE/MULTI_REFERENCE necesitan un grafo de registros QA referenciados; no basta con un string si se prueba integridad referencial.
 - IMAGE/RICH_CONTENT/PAGE_LINK/ADDRESS/MEDIA_GALLERY requieren fixtures de dominio válidos y aislados; no inventar IDs/medios de producción. Si el campo es opcional, null/[] solo cuando el schema lo permita.
-- Cada payload de test incorpora qa=true, environment=QA, concept QA-<dominio>, reference QA-FIELD-..., exportEligible=false y correlationId QA-<runId>. Los placeholders de mapping no son datos fuente y nunca se insertan en CMS LIVE ni se exportan a libros fiscales.
+- Cada payload de test debe respetar el objeto qaFixtureEnvelope del JSON: qa=true, environment=QA, sourceSystem=WIX_QA_FIXTURE, purpose=CONTRACT_TEST_ONLY, concept QA-<dominio>-<tipo>, reference QA-<runId>-<colección>-<id>, correlationId QA-<runId> y exportEligible=false. El marcador QA viaja en el envelope/reference, no se fuerza dentro de valores NUMBER/DATE/BOOLEAN nativos. Los placeholders de mapping no son datos fuente y nunca se insertan en CMS LIVE ni se exportan a libros fiscales.
 
 ### 3.1 Regla para cerrar cada fila
 
