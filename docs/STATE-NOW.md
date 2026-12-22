@@ -1,15 +1,17 @@
 # STATE-NOW — estado consolidado
 
-**Última reconciliación:** 2026-12-22 16:15 UTC+1. **Fuente:** GitHub main, PR y workflows del SHA exacto. Este bloque es la única fotografía vigente; el contenido posterior bajo «Evidencia histórica» conserva trazabilidad, no estado live.
+**Última reconciliación:** 2026-12-22 16:23 UTC+1. **Fuente:** GitHub main, PR y workflows del SHA exacto. Este bloque es la única fotografía vigente; el contenido posterior bajo «Evidencia histórica» conserva trazabilidad, no estado live.
 
 ## GitHub y CI
 
-- **main HEAD:** 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3 (PR #1601, hijo del merge documental #1600).
+- **main HEAD:** `dd8991cc3b773d261da623c5aec02bf79e27cf2d` (PR #1603, sobre main `fade7072c94b56a203f89fb35af965f1c08df93a`).
 - **PR #1600 — consolidación documental:** MERGED (squash) en d8282f6ffc4a4a540ad2c07a3a0c05666d5474ab; head validado bdc208eafc909db9b4073069d5d688f60110c87d. Documentation quality run 51105627701 y Backend offline run 51105627593: SUCCESS.
 - **PR #1601 — Test Site read-only URL:** MERGED (squash) en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3; head validado 3e5b04bb902dfad07bfcfc2237d6827cab3ad1d3. Backend offline run 51106238976 y Wix platform guards run 51106238930: SUCCESS.
-- **CI post-merge del HEAD actual:** Backend offline run 51106692232 y Wix platform guards run 51106691340: QUEUED al redactar esta reconciliación; no atribuirles PASS hasta completar.
+- **PR #1603 — Bookings read-only discovery:** MERGED (squash) en `dd8991cc3b773d261da623c5aec02bf79e27cf2d`; head validado `5fa1d05e55c6e3c02ac561c68c687326c433faa5`. Backend offline PR run `51107696781`: SUCCESS.
+- **CI post-merge de main HEAD `dd8991cc…`:** Backend offline run `51108115373`: SUCCESS. Documentation quality no forma parte del gate de código; no hay afirmación de Runtime Wix.
 - **PR abiertas:** 0 en el corte consultado. PR #1598 permanece cerrada sin merge, supersedida.
-- El HEAD previo 3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca ya no es main; no reutilizar como estado vigente.
+- PR abiertas: 0 en el corte consultado. PR #1598 quedó cerrada sin merge y fue supersedida por la consolidación documental #1600.
+- El HEAD anterior `fade7072…` ya no es main; no reutilizarlo como estado vigente.
 
 ## F1-T5 — estado real
 
@@ -27,6 +29,16 @@
 - El runner identifica Test Site como CMS compartido con Published y lo limita a read-only; el modo E2E con escrituras sigue reservado al Wix Editor Preview.
 - La ruta TPV se navega preservando rc=test-site. Los tests unitarios/contractuales y los gates PR pasaron; no se ejecutó Wix Runtime ni se autorizaron escrituras.
 - Test Site no es un CMS Sandbox. Wix Editor Preview solo usa Sandbox si el interruptor correspondiente está habilitado y verificado visualmente; colecciones Wix Apps pueden permanecer LIVE.
+
+## Preview Bookings Read-Only — PR #1603
+
+- La batería `wix-preview-readonly-battery.yml` ejecuta TPV y Bookings en jobs independientes; no hay dependencia `needs` ni override de ejecución secuencial.
+- El crawler inspecciona todos los `page.frames()` y prioriza `/catalogo`, `/service-page/` y `/booking-calendar/`.
+- Redirecciones a `users.wix.com` / `manage.wix.com`, respuestas HTTP 401/403 y páginas de login/acceso denegado generan `PREVIEW_AUTH_REQUIRED` antes de declarar rutas no descubiertas. También se inspeccionan URLs de servicio explícitas y frames embebidos.
+- `wix-booking-preview-runtime.yml` ya era exclusivamente `workflow_dispatch`; no se modificó ni se añadió trigger `push`. El workflow sandbox-write mantiene sus dos aprobaciones explícitas.
+- Los runs históricos `51098283412`, `51098282080` y `51098283976` devuelven HTTP 404; no hay estado final ni logs recuperables. No interpretar 404 como fallo.
+- **Batería Read-Only post-merge: NOT RUN.** El workflow requiere `workflow_dispatch`; no hay acción de dispatch disponible en esta conexión. CI offline no sustituye Runtime, y no se atribuye PASS E2E.
+- No se ejecutaron reservas, pagos, notificaciones ni escrituras CMS. `RELEASE: NO-GO` permanece.
 
 ## Arquitectura y gates
 
