@@ -11,10 +11,11 @@
 5. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md): criterios verificables por dominio.
 6. [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): trazabilidad real requisito → contrato → código → tests → Runtime.
 7. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
-8. Para TPV, leer [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV v3](../src/backend/tpv/README.md); después inspeccionar código/tests de productores y consumidores.
-9. Contrato/README del módulo y código/tests de productores y consumidores.
-10. [AI-HISTORY](AI-HISTORY.md): solo para recuperar decisiones/evidencia histórica; nunca como estado actual.
-11. [INDEX](INDEX.md): localizar runbooks, ADR y auditorías.
+8. Para cualquier tarea Wix → M365/SharePoint/Excel/Power Automate, leer primero [arquitectura técnica Wix → Microsoft 365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y el [registro de campos CMS → Excel](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json). Los documentos RAW/Outbox y PA writer anteriores son históricos/supersedidos.
+9. Para TPV, leer [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV v3](../src/backend/tpv/README.md); después inspeccionar código/tests de productores y consumidores.
+10. Contrato/README del módulo y código/tests de productores y consumidores.
+11. [AI-HISTORY](AI-HISTORY.md): solo para recuperar decisiones/evidencia histórica; nunca como estado actual.
+12. [INDEX](INDEX.md): localizar runbooks, ADR y auditorías.
 
 ## Mapa de autoridad SSOT
 
@@ -41,7 +42,7 @@ Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT
 - Importes en unidades menores enteras; idempotencia, correlación y locks recuperables.
 - Ledgers, auditoría y cierres finalizados append-only.
 - No asumir atomicidad multi-documento Wix Data.
-- M365/SharePoint no sustituye la autoridad transaccional Wix; entrega asíncrona con Outbox/read-back/conciliación.
+- M365/SharePoint no sustituye la autoridad transaccional Wix; el backend Wix + Graph es el writer externo único. No crear una segunda RAW Outbox; usar las colecciones fuente y el registro técnico existente bajo contrato revisado, con read-back y conciliación. Power Automate solo observa, alerta y concilia manifests.
 - Errores estructurados y recuperables; nunca éxito silencioso.
 - No activar efectos externos irreversibles sin gate/autorización.
 
