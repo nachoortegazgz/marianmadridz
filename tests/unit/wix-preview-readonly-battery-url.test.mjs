@@ -18,5 +18,5 @@ test("TPV battery evaluates the storage-state secret instead of a literal placeh
     const workflow = await readFile(workflowUrl, "utf8");
 
     assert.match(workflow, /if \[ -z "\$\{WIX_TPV_STORAGE_STATE_JSON:-\}" \]; then/);
-    assert.doesNotMatch(workflow, /\\\\?\\\$\{WIX_TPV_STORAGE_STATE_JSON/);
+    assert.equal(workflow.includes('\\${WIX_TPV_STORAGE_STATE_JSON:-}'), false);
 });
