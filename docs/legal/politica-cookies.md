@@ -21,23 +21,34 @@ El panel de configuración permitirá aceptar o rechazar por finalidad, con casi
 
 ## 3. Especificación técnica del banner Wix
 
-**Integración preferente:** utilizar el Centro de privacidad / banner nativo de Wix cuando permita satisfacer todos los requisitos. Para código Velo compatible con el proyecto, la API documentada para la política de consentimiento es consentPolicy de @wix/site; no introducir imports nuevos de módulos obsoletos.
+**Integración preferente:** utilizar el Centro de privacidad / banner nativo de Wix cuando permita satisfacer todos los requisitos. Para código Velo compatible con el proyecto, la API documentada para la política de consentimiento del visitante es consentPolicyManager de @wix/site; no introducir imports nuevos de módulos obsoletos.
 
 Ejemplo orientativo de API (no es código listo para pegar; selected debe proceder del estado real del panel):
 
-    import { consentPolicy } from "@wix/site";
+    import { consentPolicyManager } from "@wix/site";
 
-    const current = consentPolicy.getCurrentConsentPolicy();
+    const current = consentPolicyManager.getCurrentConsentPolicy();
+    const previousPolicy = current.policy;
 
-    await consentPolicy.setConsentPolicy({
+    const nextPolicy = {
       essential: true,
       functional: selected.functional,
       analytics: selected.analytics,
       advertising: selected.advertising,
       dataToThirdParty: selected.dataToThirdParty
+    };
+
+    const policyDetails = await consentPolicyManager.setConsentPolicy(
+      nextPolicy,
+      (details) => { /* persistir estado UI no sensible */ },
+      (error) => { /* mantener scripts opcionales bloqueados */ }
+    );
+
+    consentPolicyManager.onConsentPolicyChanged((event) => {
+      // event.policy es la política vigente del visitante.
     });
 
-La política debe consultarse al inicio y observarse cualquier cambio durante la sesión. Si el usuario revoca consentimiento, se detendrá la carga futura de etiquetas y se impedirá que se reactiven en navegación posterior.
+El SDK documenta getCurrentConsentPolicy(), setConsentPolicy(policy, successCallback, errorCallback) y onConsentPolicyChanged(handler). La API indica que los cambios surten efecto después de refrescar la página; por ello, el controlador debe bloquear las etiquetas no esenciales en la sesión actual hasta el refresco y volver a evaluar la política al cargar. Si el usuario revoca consentimiento, se detendrá la carga futura de etiquetas y se impedirá que se reactiven en navegación posterior.
 
 ### Comportamiento exigido
 
