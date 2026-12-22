@@ -82,9 +82,6 @@ export async function authorizeCmsDraftHook({
   if (!CMS_DRAFT_OWN_COLLECTIONS.includes(collectionName)) {
     return Object.freeze({ allowed: false, mode, reason: "COLLECTION_NOT_OWNED" });
   }
-  if (context?.userRole === "siteOwner") {
-    return Object.freeze({ allowed: true, mode, operation });
-  }
   let scope;
   try {
     scope = normalizeScope({ collectionName, operation, itemId });
