@@ -49,11 +49,11 @@ La separación es especialmente visible en `ControlOperativo` (1 LIVE / 9 SANDBO
 ## Corrección aplicada al runner TPV
 
 El workflow usa una URL `external_preview` con el mismo `metaSiteId` del sitio; no es evidencia de un sitio Wix independiente. Se corrige la clasificación para denominarlo **Wix Editor Preview** y se informa explícitamente:
-- `dataEnvironment = WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_ONLY`;
+- `dataEnvironment = WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED` por defecto; tras atestación del operador cambia a `WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED` (sin convertirla en verificación Runtime).
 - `wixAppDataEnvironment = LIVE_SHARED_WITH_PUBLISHED_SITE`;
 - `wixAppCollectionsSandboxed = false`.
 
-El modo E2E exige confirmación explícita del interruptor Sandbox en CMS Advanced Settings y reconocimiento de que las escrituras sobre Wix App collections permanecen en LIVE y pueden afectar al sitio publicado. El modo predeterminado sigue siendo `read-only`. Las confirmaciones son atestaciones humanas, no verificación Runtime ni mecanismos que aíslen datos o desactiven notificaciones.
+El modo E2E exige confirmación explícita del interruptor Sandbox en CMS Advanced Settings (`confirm_cms_sandbox_enabled`) y reconocimiento de que las escrituras sobre Wix App collections permanecen en LIVE y pueden afectar al sitio publicado. El modo predeterminado sigue siendo `read-only`. Las confirmaciones son atestaciones humanas, no verificación Runtime ni mecanismos que aíslen datos o desactiven notificaciones.
 
 ## Riesgos y límites pendientes
 
