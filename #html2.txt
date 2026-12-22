@@ -586,7 +586,7 @@
         txt += sep;
         txt += "              MARIAN MADRID SALÓN                 \n";
         txt += "         Peluquería, Estética y Belleza           \n";
-        txt += "             Calle Jorge Juan, Madrid             \n";
+        txt += "             C/ Maurice Ravel, 35, 50012 Zaragoza             \n";
         txt += sep;
         txt += "            TICKET DE CONFIRMACIÓN DE CITA        \n";
         txt += sep + "\n";
@@ -707,7 +707,7 @@
             d.duracion ? "Duración: " + d.duracion + " min" : "",
             d.appointmentNote ? "Comentarios: " + d.appointmentNote : ""
         ].filter(Boolean).join("\n"));
-        var location = escapeICalText("Calle Jorge Juan, Peluquería Marian Madrid, Madrid");
+        var location = escapeICalText("C/ Maurice Ravel, 35, 50012 Zaragoza");
 
         function eventLines(uid, startValue, endValue, summary, description) {
             return [
