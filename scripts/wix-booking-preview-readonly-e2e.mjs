@@ -59,8 +59,8 @@ const { chromium } = require("playwright");
 
 const report = {
     result: "FAIL",
-    runtimeTarget: "WIX_EDITOR_PREVIEW_SANDBOX",
-    dataEnvironment: "WIX_PREVIEW_SANDBOX",
+    runtimeTarget: "WIX_TEST_SITE",
+    dataEnvironment: "WIX_LIVE_CMS_SHARED_WITH_PUBLISHED",
     executionMode: "read-only",
     authenticationMode: storageState ? "authenticated-qa-member" : "anonymous",
     runId,
