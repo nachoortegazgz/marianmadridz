@@ -96,6 +96,21 @@ test("CLOCK-06 corrections append a new record and preserve the original", () =>
   assert.equal(corrected[1].previousRecordId, "clock-001");
   assert.equal(corrected[1].replacement.effectiveMinutes, 450);
   assert.equal(corrected[1].correctedBy, "manager-001");
+  const secondCorrection = appendClockingCorrection(corrected, {
+    id: "correction-002",
+    previousRecordId: "correction-001",
+    reason: "Segunda rectificación documentada",
+    correctedBy: "manager-002",
+    correctedAt: "2026-12-24T09:00:00Z",
+    replacement: {
+      ...base,
+      id: "clock-001-corrected-2",
+      end: { date: "2026-12-22", time: "17:00" },
+    },
+  });
+  assert.equal(secondCorrection.length, 3);
+  assert.equal(secondCorrection[2].previousRecordId, "correction-001");
+  assert.equal(secondCorrection[2].replacement.effectiveMinutes, 420);
 });
 
 test("CLOCK-07 corrections require complete audit metadata and existing predecessor", () => {

@@ -164,9 +164,10 @@ export function appendClockingCorrection(records, correction) {
   if (records.some((record) => record?.id === id)) fail("CLOCKING_RECORD_ID_DUPLICATE");
   const previous = records.find((record) => record?.id === previousRecordId);
   if (!previous) fail("CLOCKING_PREVIOUS_RECORD_NOT_FOUND");
+  const previousWorkday = previous.recordType === "CORRECTION" ? previous.replacement : previous;
   const replacement = validateClockingRecord(correction.replacement);
   if (records.some((record) => record?.id === replacement.id) || replacement.id === id) fail("CLOCKING_RECORD_ID_DUPLICATE");
-  if (replacement.workerId !== previous.workerId || replacement.workDate !== previous.workDate) {
+  if (replacement.workerId !== previousWorkday.workerId || replacement.workDate !== previousWorkday.workDate) {
     fail("CLOCKING_CORRECTION_IDENTITY_MISMATCH");
   }
   const appended = Object.freeze({
