@@ -5,12 +5,12 @@ on:
   workflow_dispatch:
     inputs:
       tpv_preview_url:
-        description: "TPV URL copied from Wix Editor Preview; must target the Preview Sandbox"
+        description: "Exact Wix Editor Preview URL; native CMS data plane is LIVE. This job is read-only."
         required: true
         type: string
         default: "https://nachoortegazgz-marianmadrid.editor.wix.com/html/editor/web/renderer/external_preview/document/7007f035-995e-442f-8608-6a917b2b7e53?metaSiteId=188bed94-177c-4bc9-a9f0-35080d874f3e&dsOrigin=externalPreview&configName=externalPreview"
       booking_preview_root_url:
-        description: "Root URL copied from Wix Editor Preview; must include rc=test-site"
+        description: "Test Site root URL; CMS is shared with Published (LIVE). Read-only only; include rc=test-site."
         required: true
         type: string
         default: "https://www.marianmadrid.es/?rc=test-site"
@@ -45,8 +45,6 @@ jobs:
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
       WIX_TPV_E2E_REPORT: wix-preview-tpv-e2e-report.json
-      WIX_TPV_ENVIRONMENT: WIX_EDITOR_PREVIEW_SANDBOX
-      WIX_TPV_DATA_ENVIRONMENT: WIX_PREVIEW_SANDBOX
       PLAYWRIGHT_CHANNEL: msedge
     steps:
       - name: Checkout tested commit
