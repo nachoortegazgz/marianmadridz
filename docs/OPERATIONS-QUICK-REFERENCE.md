@@ -1,14 +1,14 @@
 # Guía operativa rápida — Marian Madrid
 
-**Última reconciliación:** 2026-12-22. **Estado rector:** [STATE-NOW](STATE-NOW.md). Esta guía resume los controles operativos; no autoriza mutaciones ni sustituye los contratos.
+**Última reconciliación:** 2026-12-22 16:15 UTC+1. **Estado rector:** [STATE-NOW](STATE-NOW.md). Esta guía resume los controles operativos; no autoriza mutaciones ni sustituye los contratos.
 
 ## Estado de GitHub
 
-- `main`: `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` (PR #1599 fusionada).
-- PR #1597 — F1-T5: integrada; Backend offline y Wix platform guards SUCCESS en PR y post-merge.
-- PR #1598: cerrada sin merge; supersedida por PR #1600.
-- PR #1600 — consolidación documental: abierta desde el HEAD actual; checks pendientes.
-- GitHub `main` no acredita sincronización ni publicación del código en Wix.
+- main: 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3.
+- PR #1600 — consolidación documental: MERGED en d8282f6ffc4a4a540ad2c07a3a0c05666d5474ab; CI PR Documentation quality y Backend offline SUCCESS.
+- PR #1601 — guard Test Site read-only: MERGED en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3; CI PR Backend offline y Wix platform guards SUCCESS.
+- CI post-merge del HEAD: Backend offline y Wix platform guards QUEUED al último sondeo; consultar STATE-NOW antes de declarar verde.
+- PR abiertas: 0 en el corte consultado. GitHub main no acredita despliegue Wix.
 
 ## Autoridad y arquitectura
 
