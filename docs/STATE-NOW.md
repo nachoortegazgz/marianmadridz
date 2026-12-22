@@ -32,9 +32,9 @@
 
 ## SharePoint / biblioteca canónica
 
-- No se escribió ni se creó carpeta/archivo.
-- La resolución de sitio del conector M365 devolvió un Site ID distinto al Site ID/drive canónicos declarados en el repositorio. La identidad de biblioteca no quedó reconciliada; upload/read-back bloqueados.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no ejecutar writers, cron, Power Automate ni sincronización.
+- Site ID y Drive ID canónicos reconciliados en lectura: `/sites/MarianMadridCumplimiento` y `MarianMadrid_RegistroFiscal`; la raíz `08_Auditoria_y_Trazabilidad` contiene artefactos previos de Runtime.
+- No se escribió archivo nuevo. El writer operativo debe ser Wix backend → Graph; el preflight app-only disponible acredita lectura, no el grant de escritura. El conector delegado no se utilizó como writer alternativo.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no ejecutar sincronización ni activar cron/Power Automate.
 
 ## Gates preservados
 
