@@ -79,13 +79,13 @@ Derivado del registro campo a campo v1.1.0. El JSON contiene los 1.230 campos y 
 - HistoricoCierresZ es solo lectura. tpvCierres.web.js es el único ejecutor de Z. No crear un cierre mediante PA/Excel.
 
 ### Facturación y contabilidad
-- No se ha acreditado colección NATIVE específica de facturas recibidas/proveedores ni API/plataforma Wix que emita/reciba UBL B2B conforme a RD 238/2026. Requiere elegir canal de facturación B2B y recepción de proveedor, preservar XML/UBL original, estados y pagos. No convertir SharePoint/PA en plataforma emisora.
+- No se ha acreditado colección NATIVE específica de facturas recibidas/proveedores ni API/plataforma Wix que emita/reciba factura B2B. Requiere elegir canal de emisión/recepción, preservar original en sintaxis admitida (UBL/Facturae/EDIFACT/Peppol BIS), copia fiel UBL/acuse si plataforma privada, estados y pagos. No convertir SharePoint/PA en plataforma emisora.
 - LibroAsientosContablesDetalle no acredita Diario PGC: faltan cuenta/código de cuenta y debe/haber explícitos en el esquema auditado; no inferirlos.
 - No se ha aprobado workbook, hoja o encabezado fiscal exacto. Para importación AEAT el XLSX normalizado consultado tiene hojas oficiales y límite 4 MB, acumulado YTD; no dividir por trimestre. Los campos se mantienen sin destino legal.
 
 ### Reservas y pedidos
 - Bookings/* debe leerse mediante API/eventos oficiales Bookings V2. La tabla CMS WIX_APP es inventario, no contrato de evento.
-- eCommerce/Orders y Stores/Orders deben reconciliarse por ID/clave de pedido y canal; seleccionar una fuente canónica por pedido y evitar duplicar ventas.
+- La Orders API de Wix eCommerce es la fuente autoritativa del pedido; CMS eCommerce/Orders es vista/colección sincronizada. Stores/Orders es colección de sistema read-only observada, no SSOT ni segunda venta.
 - Mantener F1 reservable/comercializable y F2 auxiliar no reservable por cliente.
 
 ### Laboral e inventario
