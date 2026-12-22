@@ -94,7 +94,7 @@ test('CRON-PARITY-01 all 16 scheduled jobs are exported and the internal inspect
   const missing = configured
     .map((j) => j.functionName)
     .filter((name) => typeof CR[name] !== 'function');
-  assert.equal(configured.length, 16, 'the current jobs.config declares 16 scheduled jobs after retiring RAW recovery');
+  assert.equal(configured.length, 17, 'the current jobs.config declares 17 scheduled jobs');
   assert.deepStrictEqual(missing, [], `jobs.config declares functions not exported by crons.js: ${missing.join(', ')}`);
   assert.equal(typeof CR.inspectDualRescheduleJournalsReadOnly, 'function');
   assert.equal(configured.some((job) => job.functionName === 'inspectDualRescheduleJournalsReadOnly'), false,
