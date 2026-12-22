@@ -8,15 +8,16 @@
 2. [STATE-NOW](STATE-NOW.md): estado vivo; revalidar HEAD, PR, issues y checks en GitHub antes de actuar.
 3. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): algoritmo obligatorio F0–F11, ficha de lote, protocolo de obstáculos y definición de cierre.
 4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, fuentes consultivas, algoritmo, autonomía, evidencia y cierre.
-5. [Contrato Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md): arquitectura externa vigente, writer único, permisos, QA y normativa.
-6. [Catálogo CMS](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md) y [registro de campos](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json): inventario live de esquema, no mapping legal aprobado.
-5. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md): criterios verificables por dominio.
-6. [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): trazabilidad real requisito → contrato → código → tests → Runtime.
-7. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
-8. Para TPV, leer [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV v3](../src/backend/tpv/README.md); después inspeccionar código/tests de productores y consumidores.
-9. Contrato/README del módulo y código/tests de productores y consumidores.
-10. [AI-HISTORY](AI-HISTORY.md): solo para recuperar decisiones/evidencia histórica; nunca como estado actual.
-11. [INDEX](INDEX.md): localizar runbooks, ADR y auditorías.
+5. [Contrato Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md): contrato arquitectónico vigente, writer único, permisos, QA y normativa.
+6. [Plan único de implementación](architecture/UNIFIED-IMPLEMENTATION-AND-COMPLIANCE-PLAN.md) y [playbook técnico](architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md): fases, runbooks, PA auxiliar, Graph, formatos, gates y secuencia técnica.
+7. [Catálogo CMS](architecture/WIX-CMS-COLLECTION-DOMAIN-CATALOG-2026-12-22.md) y [registro de campos](architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json): inventario de esquema (45 colecciones/1.230 campos), placeholders QA; no mapping legal aprobado.
+8. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md): criterios verificables por dominio.
+9. [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): trazabilidad real requisito → contrato → código → tests → Runtime.
+10. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
+11. Para TPV, leer [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV v3](../src/backend/tpv/README.md); después inspeccionar código/tests de productores y consumidores.
+12. Contrato/README del módulo y código/tests de productores y consumidores.
+13. [AI-HISTORY](AI-HISTORY.md): solo para recuperar decisiones/evidencia histórica; nunca como estado actual.
+14. [INDEX](INDEX.md): localizar runbooks, ADR y auditorías.
 
 ## Mapa de autoridad SSOT
 
