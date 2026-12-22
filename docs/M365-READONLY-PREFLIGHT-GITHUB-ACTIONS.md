@@ -1,11 +1,7 @@
 # GitHub Actions — preflight SharePoint QA retirado
 
-> **RETIRADO — 2026-12-17. NO EJECUTAR.** El workflow de preflight heredado dependía del aprovisionador de rutas _QA_SINTETICO. Ese árbol fue eliminado y el workflow está retirado como no-op. No configurar sus secretos, no activar el workflow ni reconstruir carpetas QA.
+> **RETIRADO — NO EJECUTAR.** El workflow de preflight heredado dependía del aprovisionador `_QA_SINTETICO`. No reconstruir el árbol ni activar este workflow.
 
-La auditoría vigente debe ser GET-only y consultar directamente la biblioteca canónica MarianMadrid_RegistroFiscal. El destino RAW no lleva prefijo QA; las rutas las define src/backend/exports/rawSharePointRouting.js. La ruta laboral es 07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM. No se crean particiones año/mes automáticamente.
+La arquitectura técnica vigente está en [WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md). El diseño actual no usa una outbox RAW paralela ni permite a Power Automate escribir documentos. Wix backend + Graph es el único writer objetivo; PA se limita a observación/alertas/conciliación.
 
-Para el diseño PA-01..PA-05, consultar [POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md](architecture/POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md). Para el estado físico, consultar [STATE-NOW.md](STATE-NOW.md).
-
-No confundir el estado de conexión de Power Automate en el tenant con la disponibilidad de herramientas de administración de flows en esta sesión. El inventario/definición real de flujos y el endpoint Wix GET-only de Outbox siguen pendientes.
-
-Los latches globales `RAW_SOURCE_CAPTURE_MODE` y `EXTERNAL_INTEGRATION_READ_ONLY` fueron retirados de main; no citarlos como gates efectivos. La ruta predeterminada de captura RAW no persiste porque `rawSourceWriter.js` no inyecta el adaptador Outbox requerido por el core. Mantener el writer sin conexión operativa hasta resolver los gates de [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md#6-m365-raw-hallazgo-de-wiring-y-bloqueo-de-persistencia). RELEASE permanece NO-GO.
+Este runbook no acredita configuración actual de SharePoint, ACL, app-only, carpetas ni ejecución de flows. Para la evidencia histórica, consultar auditorías fechadas y [STATE-NOW](STATE-NOW.md). RELEASE NO-GO.
