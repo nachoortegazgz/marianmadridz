@@ -205,3 +205,18 @@ test("TPV-CLOSE-MONEY-01 session close validates decimal amounts before persisti
     assert.match(repository, /TPV_EXPECTED_CASH_INVALID/);
     assert.doesNotMatch(repository, /Math\.round\(Number\(amount\) \* 100\)/);
 });
+
+
+test("A stale first count that was originally matched can be superseded by a second full count", async () => {
+    const cierres = await source("src/backend/tpv/tpvCierres.web.js");
+    const start = cierres.indexOf("const firstAttempt = await getZCountAttemptAudit(session.sessionId, 1)");
+    assert.ok(start >= 0, "the second-count path must load the persisted first audit");
+    const guard = cierres.slice(start, start + 300);
+
+    // closePending is set both for a discrepant first count and for a replay whose
+    // previously matching audit became stale after the session ledger changed.
+    assert.match(cierres, /if \(!reconciliation\.matched \|\| attempt\.stale === true\)/);
+    assert.match(guard, /if \(!firstAttempt\)/);
+    assert.doesNotMatch(guard, /firstAttempt\.payload\?\.matched !== false/);
+    assert.match(cierres, /activeSession\.closePending !== true/);
+});
