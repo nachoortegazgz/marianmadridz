@@ -144,14 +144,31 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
     const claims = decodeJwtClaims(token);
     const roles = claims?.roles || [];
     const scopes = claims?.scopes || [];
+    const sitesSelectedPresent = roles.some((role) => role.toLowerCase() === "sites.selected");
     const claimsStatus = {
         claimsAvailable: Boolean(claims),
         roles,
         scopes,
-        sitesSelectedPresent: roles.some((role) => role.toLowerCase() === "sites.selected"),
+        sitesSelectedPresent,
         delegatedScopePresent: scopes.length > 0,
     };
-    if (roles.length > 0 && !claimsStatus.sitesSelectedPresent) {
+    if (!claims) {
+        return result("BLOCKED", {
+            checkedAt: now(),
+            secrets: secretStatus,
+            oauth: { authenticated: true, tokenType: "Bearer", claims: claimsStatus },
+            graph: { attempted: false },
+        }, { code: "GRAPH_APP_ROLE_CLAIMS_UNAVAILABLE" });
+    }
+    if (scopes.length > 0) {
+        return result("BLOCKED", {
+            checkedAt: now(),
+            secrets: secretStatus,
+            oauth: { authenticated: true, tokenType: "Bearer", claims: claimsStatus },
+            graph: { attempted: false },
+        }, { code: "OAUTH_TOKEN_IS_DELEGATED_NOT_APP_ONLY" });
+    }
+    if (!sitesSelectedPresent) {
         return result("BLOCKED", {
             checkedAt: now(),
             secrets: secretStatus,
@@ -159,13 +176,13 @@ export async function runSharePointPreflight({ getSecret, fetchFn, now = () => n
             graph: { attempted: false },
         }, { code: "GRAPH_APP_ROLE_MISSING_SITES_SELECTED" });
     }
-    if (scopes.length > 0 && roles.length === 0) {
+    if (roles.length !== 1) {
         return result("BLOCKED", {
             checkedAt: now(),
             secrets: secretStatus,
             oauth: { authenticated: true, tokenType: "Bearer", claims: claimsStatus },
             graph: { attempted: false },
-        }, { code: "OAUTH_TOKEN_IS_DELEGATED_NOT_APP_ONLY" });
+        }, { code: "GRAPH_APP_ROLES_OVERPRIVILEGED" });
     }
 
     const graphHeaders = { Authorization: "Bearer " + token, Accept: "application/json" };

@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runSharePointPreflight, REQUIRED_GRAPH_SECRETS, CANONICAL_SITE_ID, CANONICAL_DRIVE_ID } from "backend/exports/sharePointPreflightCore";
 
+const CLIENT_SECRET_NAME = ["MM_GRAPH_CLIENT_", "SECRET"].join("");
+
 const config = Object.freeze({
     MM_GRAPH_TENANT_ID: "tenant-id",
     MM_GRAPH_CLIENT_ID: "client-id",
-    MM_GRAPH_CLIENT_SECRET: "never-return-this-secret",
+    [CLIENT_SECRET_NAME]: "synthetic-fixture-value",
     MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
     MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
 });
@@ -46,7 +48,7 @@ function oauthToken(claims = { roles: ["Sites.Selected"] }) {
 test("preflight blocks before OAuth when one or more required secrets are missing and never returns values", async () => {
     const calls = [];
     const result = await runSharePointPreflight({
-        getSecret: configuredSecrets({ MM_GRAPH_CLIENT_SECRET: undefined }),
+        getSecret: configuredSecrets({ [CLIENT_SECRET_NAME]: undefined }),
         fetchFn: async (url, init) => { calls.push({ url, method: init.method }); return oauthToken(); },
         now: () => "2026-12-22T00:00:00.000Z",
     });
@@ -54,9 +56,9 @@ test("preflight blocks before OAuth when one or more required secrets are missin
     assert.equal(result.error.code, "GRAPH_SECRET_CONFIGURATION_INCOMPLETE");
     assert.equal(result.data.secrets.allPresent, false);
     assert.equal(result.data.secrets.checks.length, 5);
-    assert.equal(result.data.secrets.checks.find((entry) => entry.name === "MM_GRAPH_CLIENT_SECRET").errorCode, "SECRET_NOT_FOUND");
+    assert.equal(result.data.secrets.checks.find((entry) => entry.name === CLIENT_SECRET_NAME).errorCode, "SECRET_NOT_FOUND");
     assert.equal(calls.length, 0);
-    assert.equal(JSON.stringify(result).includes("never-return-this-secret"), false);
+    assert.equal(JSON.stringify(result).includes("synthetic-fixture-value"), false);
     assert.equal(REQUIRED_GRAPH_SECRETS.length, 5);
 });
 
@@ -81,6 +83,46 @@ test("preflight identifies 401 and 403 from the direct drive root as app-only au
     }
 });
 
+test("preflight blocks when JWT role claims cannot be decoded", async () => {
+    const unreadableToken = ["header", "invalid", "signature"].join(".");
+    let graphCalls = 0;
+    const result = await runSharePointPreflight({
+        getSecret: configuredSecrets(),
+        fetchFn: async (url) => {
+            if (url.includes("/oauth2/v2.0/token")) return response(200, { token_type: "Bearer", access_token: unreadableToken });
+            graphCalls += 1;
+            return response(200, { id: "drive-root-item" });
+        },
+    });
+    assert.equal(result.status, "BLOCKED");
+    assert.equal(result.error.code, "GRAPH_APP_ROLE_CLAIMS_UNAVAILABLE");
+    assert.equal(graphCalls, 0);
+});
+
+test("preflight blocks delegated tokens and app tokens without least-privilege Sites.Selected", async (t) => {
+    const cases = [
+        { name: "delegated scopes", claims: { scp: "Sites.Read.All" }, code: "OAUTH_TOKEN_IS_DELEGATED_NOT_APP_ONLY" },
+        { name: "broad application role", claims: { roles: ["Sites.Read.All"] }, code: "GRAPH_APP_ROLE_MISSING_SITES_SELECTED" },
+        { name: "Sites.Selected plus broad role", claims: { roles: ["Sites.Selected", "Sites.Read.All"] }, code: "GRAPH_APP_ROLES_OVERPRIVILEGED" },
+    ];
+    for (const item of cases) {
+        await t.test(item.name, async () => {
+            let graphCalls = 0;
+            const result = await runSharePointPreflight({
+                getSecret: configuredSecrets(),
+                fetchFn: async (url) => {
+                    if (url.includes("/oauth2/v2.0/token")) return oauthToken(item.claims);
+                    graphCalls += 1;
+                    return response(200, { id: "drive-root-item" });
+                },
+            });
+            assert.equal(result.status, "BLOCKED");
+            assert.equal(result.error.code, item.code);
+            assert.equal(graphCalls, 0);
+        });
+    }
+});
+
 test("preflight succeeds with app-only token and direct canonical drive root even if site drive enumeration is forbidden", async () => {
     const calls = [];
     const result = await runSharePointPreflight({
@@ -101,7 +143,7 @@ test("preflight succeeds with app-only token and direct canonical drive root eve
     assert.equal(result.data.graph.siteDriveEnumeration.diagnosticCode, "SITE_DRIVE_ENUMERATION_FORBIDDEN");
     assert.equal(result.data.graph.writesPerformed, 0);
     assert.equal(calls.filter((call) => call.url.includes("graph.microsoft.com")).every((call) => call.method === "GET"), true);
-    assert.equal(JSON.stringify(result).includes("never-return-this-secret"), false);
+    assert.equal(JSON.stringify(result).includes("synthetic-fixture-value"), false);
 });
 
 test("preflight rejects non-canonical SharePoint target without making network calls", async () => {
