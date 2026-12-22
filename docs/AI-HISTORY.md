@@ -137,4 +137,5 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - STATE-NOW se compacta como estado operativo vigente y el snapshot previo se conserva en `docs/archive/STATE-NOW-2026-12-23-pre-reconciliation.md`.
 - Se elimina la segunda invocación idéntica de ESLint del workflow backend offline; permanece `npm run lint`, que ejecuta `eslint .` y alimenta el resumen CI.
 - No se elimina código de negocio ni datos Wix por falta de prueba de obsolescencia; se conservan guards, hooks, ledgers y automatizaciones.
-- Auditoría: [limpieza y reconciliación QA](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md). CI del nuevo diff pendiente; Runtime no ejecutado.
+- CI final del diff, SHA `b05a13ed87cc562bbaacb05aee58708e5dae9df8`: Backend offline run [51199677057](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51199677057) SUCCESS (Layer 1 57/738; Layer 2 43/379; suite completa 184/1.490; 0 fallos; SDK checks y ESLint SUCCESS); Documentation quality run [51199676752](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51199676752) SUCCESS. La primera pasada falló por un contrato documental que exigía conservar tres invariantes; se restauraron sin relajar el test y la nueva pasada pasó.
+- Auditoría: [limpieza y reconciliación QA](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md). Runtime no ejecutado.
