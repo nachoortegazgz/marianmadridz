@@ -2,7 +2,7 @@
 
 **Corte de reconciliación documental:** 2026-12-22  
 **Repo:** `nachoortegazgz/marianmadridz` · **rama:** `main`  
-**HEAD verificado de main tras merge PR #1506 (2026-12-22):** `e61125eb6f082b9b10b098c30db9e475e16f084f`  
+**HEAD devuelto por GitHub API refs/heads/main (relectura 2026-12-22):** `767b736e43161a931ddb619535dbdb2c8bcd4080`. El contenido de este documento conserva una afirmación previa de `e61125eb...` tras PR #1506; la ref efectiva y esa afirmación documental discrepan. Hasta resolver la discrepancia, no presentar e611 como HEAD actual.  
 **HEAD base de la reconciliación documental anterior:** `e4b70d9a928fc8be8295e78549520bcb08407b2d`  
 **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (referencia histórica de comparación; no es HEAD ni acredita runtime actual).  
 Release comercial permanece **NO-GO**. No autoriza publicación Wix, producción, pagos, notificaciones, writers fiscales ni automatizaciones.
@@ -14,7 +14,7 @@ Release comercial permanece **NO-GO**. No autoriza publicación Wix, producción
 - Wix Test Site: run [50434428940](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50434428940) **FAILURE**. La evidencia de PR #1495 atribuye el bloqueo a sitio Draft / HTTP 404.
 - PR #1496 integró diagnóstico de navegación; falta dispatch manual autenticado para obtener/verificar el origen real del frame.
 - No hay evidencia de Wix Runtime PASS, E2E autenticado ni read-back que permita declarar GO.
-- PR #1498 está abierta y marcada Ready for review (no Draft); contiene únicamente documentación y archivo histórico. No está fusionada. Consultar el HEAD y los checks vigentes directamente en [PR #1498](https://github.com/nachoortegazgz/marianmadridz/pull/1498); no fijar aquí el SHA de la rama para evitar autodesactualización.
+- Snapshot histórico de PR #1498: ya no es la PR documental vigente. La reconciliación externa continúa en [PR #1512](https://github.com/nachoortegazgz/marianmadridz/pull/1512), abierta en Draft y sin merge; consultar HEAD/checks directamente.
 - Documentation quality run [50891818729](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50891818729) y Backend offline quality run [50891818507](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50891818507) terminaron SUCCESS sobre el SHA `ea4c2ea040709202daf30e1a0e86af705c404a47`, no sobre commits posteriores. En el backend, audit de dependencias y publicación de informe npm quedaron SKIPPED; no interpretar como audit PASS.
 
 ## Invariantes de datos confirmados por contrato
@@ -125,9 +125,9 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 ## Addendum — CMS Sandbox / Live y corrección de clasificación Preview (2026-12-22)
 
 ### Integración de seguridad CMS
-- PR #1506 [fix(cms): require durable scope for site owner hooks](https://github.com/nachoortegazgz/marianmadridz/pull/1506) fusionada por squash; merge SHA / HEAD main: `e61125eb6f082b9b10b098c30db9e475e16f084f`.
+- Registro histórico: PR #1506 fue reportada como fusionada por squash con SHA `e61125eb6f082b9b10b098c30db9e475e16f084f`; sin embargo, la relectura actual de refs/heads/main devuelve `767b736e...`. Resolver la divergencia de refs/branch history; no reutilizar e611 como HEAD actual.
 - Backend offline CI PR [50939083270](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50939083270): SUCCESS sobre SHA exacto `e48db2a287bc5190be9e7ec72e0d20d21b27d2ea`.
-- Backend offline post-merge CI [50939532660](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50939532660): SUCCESS sobre main `e61125eb6f082b9b10b098c30db9e475e16f084f`.
+- Backend offline post-merge CI [50939532660](https://github.com/nachoortegazgz/marianmadridz/actions/runs/50939532660): SUCCESS sobre el commit histórico e61125eb...; no acredita el SHA que actualmente devuelve refs/heads/main.
 - PR elimina el bypass de `siteOwner` sin scope server-side durable y actualiza el contrato/test de `CajaActual`. Runtime Wix y la prueba de vinculación de scope a Site ID/Draft siguen pendientes.
 
 ### Wix Editor Preview — aislamiento de datos
@@ -168,7 +168,7 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - Se añadió `docs/architecture/WIX-SHAREPOINT-IMPLEMENTATION-PLAYBOOK-2026-12-22.md`: comparación A/B/C de arquitecturas, elección Wix-first asíncrona, contratos por dominio, diseño PA-01…PA-06, límites de Excel Online, runbooks, pruebas, lotes y fuentes oficiales.
 - Se añadió `docs/architecture/WIX-CMS-FIELD-TO-DESTINATION-REGISTER-2026-12-22.json`: 1.230 filas campo a campo derivadas del inventario versionado (45 colecciones, 16 NATIVE/756 campos, 29 WIX_APP/474 campos). La matriz previa cubre los 756 campos NATIVE solo a nivel envelope/ruta; el mapping legal exacto libro/hoja/columna sigue en 0 y se marca explícitamente como pendiente. No se inventan columnas.
 - Se actualizó `docs/INDEX.md` y se enlazó el dossier desde el plan rector.
-- Diseño elegido: Wix persiste primero; Power Automate extrae por evento notificador más barrido incremental si licencia/conector lo permite; un solo writer por workbook; SharePoint conserva documentos y Excel reconstruible. No se configura ningún flujo ni se modifica el CMS.
+- Diseño anterior supersedido: la propuesta de extracción por Power Automate queda retirada. Arquitectura vigente: Wix persiste primero; backend Wix/Graph extrae y escribe documentos/libros; Power Automate solo observa, alerta y concilia manifests. No se configura ningún flujo ni se modifica CMS.
 - Normativa oficial consultada: AEAT libros IRPF estimación directa/módulos y libros IVA; RD 1619/2012; Ley 37/1992 art.164; RDL 43/2026 y nota AEAT sobre SIF; ET art.34.9; RGPD; documentación Wix SDK/Data API/Web Modules; Microsoft Excel Online/Power Automate limits.
 - Validación del diseño: revisión estática documental y conteo programático de 1.230 campos; CI de esta ampliación pendiente hasta ejecutar sobre el SHA final. No se ha ejecutado Runtime Wix, tenant PA, SharePoint write/read-back ni E2E.
 - No se modificaron `main`, código funcional, CMS, registros, ACL, flujos, jobs, pagos, SIF/AEAT ni publicación. RELEASE continúa NO-GO.
@@ -203,6 +203,6 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - Graph: documentadas restricciones create-only (`conflictBehavior=fail`) y permisos de aplicación por endpoint: PUT content requiere Files.ReadWrite.All; upload session requiere Sites.ReadWrite.All según tablas consultadas. La compatibilidad con permisos seleccionados debe probarse; si no se admite, writer app-only queda bloqueado hasta decisión de privilegio/riesgo.
 - No se ejecutó Wix Runtime, Graph write, SharePoint read-back ni E2E. CI del SHA final pendiente; no declarar PASS.
 - No se alteró main, código funcional, CMS, datos, biblioteca, ACL, secretos, flujos ni publicación. RELEASE NO-GO.
-- Inspección adicional de código en main HEAD e61125eb6f082b9b10b098c30db9e475e16f084f: siguen presentes call sites RAW en events.js, bookingSaga.js, tpvVentas.web.js, tpvCierres.web.js y horario.web.js; rawSourceWriter.js fuerza synthetic-qa y no inyecta adaptador Outbox; crons.js sí tiene recovery worker con createRawSourceOutboxAdapter y jobs.config declara recoverRawSourceOutboxJob cada dos horas. El job está configurado en código, pero no se ha demostrado ejecución en sitio publicado. La nueva arquitectura exige retirar estos call sites y el cron en PR técnica separada antes de habilitar Wix/Graph writer; conservar sharePointGraph.js y funciones C3 no relacionadas.
+- Inspección de código obtenida mediante ref main (blobs iguales al commit 767b736e43161a931ddb619535dbdb2c8bcd4080): siguen presentes call sites RAW en events.js, bookingSaga.js, tpvVentas.web.js, tpvCierres.web.js y horario.web.js; rawSourceWriter.js fuerza synthetic-qa y no inyecta adaptador Outbox; crons.js contiene recovery worker con createRawSourceOutboxAdapter y jobs.config declara recoverRawSourceOutboxJob cada dos horas. El job está configurado en código, pero no se ha demostrado ejecución en sitio publicado. La nueva arquitectura exige retirar estos call sites y el cron en PR técnica separada antes de habilitar Wix/Graph writer; conservar sharePointGraph.js y funciones C3 no relacionadas.
 - Añadida matriz de permisos objetivo por identidad/rol y advertencia de verificar soporte endpoint-specific para Sites.Selected/selected permissions; no se han certificado ACL de las ocho raíces ni identidad Graph app-only.
 - Añadido al playbook el diseño horario de preparación Z: dos posibles ejecuciones UTC 21:30/22:30 con guard local Europe/Madrid para 23:30, sin cierre sin recuento físico; es diseño pendiente, no job creado ni activado.
