@@ -77,6 +77,22 @@ Reglas:
 - Mantener valores originales tipados. Las conversiones para XLSX se documentan como proyección, nunca como sustitución de la fuente.
 - Dinero: unidad menor entera en Wix; al Excel decimal solo con regla de escala/moneda y control de redondeo explícitos. No usar float como autoridad de cálculo.
 
+### 2.2 Protocolo Graph de escritura create-only
+
+1. Obtener token app-only en backend Wix desde Wix Secrets Manager; nunca desde frontend, PA ni archivo versionado.
+2. Resolver siteId/driveId/folderId desde allowlist y configuración aprobada; no construir rutas desde datos no confiables.
+3. Preparar bytes completos del artefacto y calcular SHA-256, tamaño y MIME antes de iniciar la carga.
+4. Crear carpeta solo si el aprovisionamiento está autorizado; si falta ruta, devolver MISSING_CANONICAL_FOLDER, no improvisar destino.
+5. Para PUT pequeño, incluir `@microsoft.graph.conflictBehavior=fail` en la URL de creación (el comportamiento por defecto puede reemplazar). Para upload session, `item.@microsoft.graph.conflictBehavior=fail`. Nunca usar replace ni rename automático para originales.
+6. Ante 409/nameAlreadyExists, leer el archivo existente y comparar SHA-256: mismo hash = repetición idempotente; distinto hash = CONFLICT/DEAD_LETTER con incidencia. No sobrescribir.
+7. Tras 201/200, volver a leer bytes y calcular SHA-256 de read-back. Solo después crear manifest completo con itemId/eTag/size/hash y marcar COMPLETE.
+8. Respetar Retry-After y backoff exponencial para 429/5xx; no reintentar 400/401/403 sin corregir causa. El retry pertenece al writer, nunca a PA.
+9. Para archivos >10 MiB, preferir upload session reanudable; rangos múltiplos de 320 KiB y tamaño recomendado 5–10 MiB. No registrar URL preautenticada de upload session en logs.
+
+**Permisos:** los endpoints Graph upload content y createUploadSession tienen tablas de permisos distintas. La referencia de createUploadSession lista Sites.ReadWrite.All como permiso de aplicación menos privilegiado; la de upload content lista Files.ReadWrite.All. Los permisos seleccionados Files.SelectedOperations.Selected/Lists.SelectedOperations.Selected/Sites.Selected permiten limitar recursos en SharePoint, pero su aceptación debe probarse con los endpoints exactos y el tenant. Si el endpoint exige alcance global, no concederlo automáticamente: detener y obtener decisión de riesgo/alternativa de la propietaria.
+
+Fuentes: [Graph upload content](https://learn.microsoft.com/en-us/graph/api/driveitem-put-content?view=graph-rest-1.0), [Graph createUploadSession](https://learn.microsoft.com/en-us/graph/api/driveitem-createuploadsession?view=graph-rest-1.0), [selected permissions](https://learn.microsoft.com/en-us/graph/permissions-selected-overview).
+
 ## 3. Registro campo a campo y cómo completarlo
 
 El registro JSON contiene **1.230 entradas de campo** de las 45 colecciones inventariadas (16 NATIVE y 29 WIX_APP). Para cada una incluye colección/revisión, campo, tipo, requerido, ruta candidata, política de exportación, estado del mapa previo y columna destino todavía vacía cuando no existe evidencia.
