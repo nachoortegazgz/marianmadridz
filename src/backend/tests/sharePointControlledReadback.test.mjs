@@ -122,4 +122,6 @@ test("web method remains Admin-only, disabled by default, preflight-first, and m
     assert.doesNotMatch(source, /_QA_SINTETICO|setTimeout|setInterval|cronExpression|wixEvents/i);
     assert.match(config, /SHAREPOINT_CONTROLLED_READBACK_PROBE_ENABLED\s*=\s*false/);
     assert.match(config, /C3_LEGACY_QA_DELIVERY_ENABLED\s*=\s*false/);
+    assert.match(config, /FISCAL_EXTERNAL_INTEGRATION_READ_ONLY\s*=\s*true/);
+    assert.doesNotMatch(source, /FISCAL_EXTERNAL_INTEGRATION_READ_ONLY/);
 });
