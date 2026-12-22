@@ -237,3 +237,10 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 - #1522, #1523, #1525 y #1526 siguen abiertas; las PRs que comparten `tpvVentas.web.js` requieren orden/rebase y CI sobre HEAD final antes de merge.
 - #1528 mantiene hallazgos P1 documentados y no debe integrarse hasta eliminar el bloque duplicado de Graph y recuperar la cobertura del checker Markdown.
 - Siguiente trabajo sin duplicar la retirada RAW que ya está en #1522/#1523: revisar solapamientos de documentación #1513–#1521 contra #1524, y validar #1529 mapping Pages/Stores con sus consumidores concretos. No abrir una segunda limpieza ni tocar `main` directamente.
+
+
+### P0-06 — auditoría Pages/Stores y solapamientos PR (2026-12-22)
+
+- **PASS estático/offline**: #1529 inspecciona 34 archivos de `src/pages/` (recuento contrastado con GitHub), identifica uso de Stores Catalog V3 en `tpvCatalogo.web.js`/`tpvSalePreparation.js`, discrepancia `wix.lock` frente a manifests y cinco páginas/seis IDs HtmlComponent. No declara versión de catálogo activa ni IDs instalados en Editor; esos gates quedan pendientes de Wix Runtime/operador. Review #6454884452; Backend quality gates y Markdown local links SUCCESS en HEAD `41c3f81f8e20a4362f0123b5c98a6d7a6137aa95`.
+- **Solapamiento documental confirmado**: #1515 y #1524 modifican `README.md`, `docs/AI-CONTEXT.md`, `docs/INDEX.md` y `docs/STATE-NOW.md`; #1517 y #1519 modifican ambos `src/backend/tests/powerAutomateRoutingDesign.contract.test.mjs`. Review comment #6454888829 en #1524. Ordenar/rebasar antes de merge; no integrar en paralelo ni cerrar PRs ajenas automáticamente.
+- `#1514` es roadmap y no reemplaza el registro único de tareas #1524. #1524 mantiene la checklist consolidada.
