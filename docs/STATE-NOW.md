@@ -4,9 +4,9 @@
 
 ## GitHub y CI
 
-- **main HEAD:** `f1168c5d30e2d399ebec744bfd20137b3abc81ed` (merge de PR #1597).
-- **PR #1597 — F1-T5:** MERGED. Backend offline y Wix platform guards SUCCESS en el SHA de PR `e4b3e50293b2c69210e1605fee4404bdad68c29a`; ambos SUCCESS post-merge en main (runs `51101347368` y `51101347229`, respectivamente).
-- **PR #1598 — consolidación documental:** OPEN contra `main`; última validación completa observada en SHA `1805ac0fd9f3806836fb62fb47cd3a38702374bb`: Backend quality gates y Documentation quality SUCCESS, con ambos checks de enlaces Markdown SUCCESS. Consultar el head/checks vivos de la PR antes de cualquier integración; no se ha fusionado.
+- **main HEAD:** `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` (follow-up F1-T5: dry-run sin escrituras CMS).
+- **PR #1597 — F1-T5:** MERGED en `f1168c5d30e2d399ebec744bfd20137b3abc81ed`. Follow-up `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` elimina escrituras CMS durante dry-run; test `sharePointSync.test.mjs` exige `deps._rows.size === 0`. Backend offline run `51104371970` y Wix platform guards `51104372116`: SUCCESS en el follow-up.
+- **PR #1598 — consolidación documental:** OPEN. Su rama estaba basada en el main anterior `f1168c5d...`; `main` avanzó con el follow-up `3e54bcb7...`, por lo que requiere alineación y CI sobre la base nueva antes de integrar.
 - No se ha autorizado ni ejecutado merge, publicación Wix, despliegue, cambio de secretos/ACL, ni modificación de datos de negocio.
 
 ## F1-T5 — estado real tras PR #1597
