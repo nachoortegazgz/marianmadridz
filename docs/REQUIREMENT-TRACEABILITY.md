@@ -81,7 +81,7 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 | LibroAsientosContablesDetalle | Allowlist + read strong | DRAFT_SCOPE (omite validación) | DRAFT_SCOPE (omite append-only) | DRAFT_SCOPE (omite append-only) |
 | MapaStaff | Allowlist + read strong | Validación de identidad/config | Validación de identidad/config | Siempre bloqueado por hook |
 | MovimientosCaja | Allowlist + read strong | DRAFT_SCOPE (omite validación) | DRAFT_SCOPE (omite append-only) | DRAFT_SCOPE (omite append-only) |
-| RawSourceOutbox | Retirada en PR | N/A | N/A | N/A |
+| RawSourceOutbox | Retirada integrada en main (PR #1584) | N/A | N/A | N/A |
 | RegistroIntegracion | Allowlist + read strong | DRAFT_SCOPE | DRAFT_SCOPE | DRAFT_SCOPE |
 | RegistrosHorariosStaff | Allowlist + read strong | DRAFT_SCOPE (omite validación) | DRAFT_SCOPE (omite append-only) | DRAFT_SCOPE (omite append-only) |
 | ServiciosCatalogo | Allowlist + read strong | DRAFT_SCOPE | DRAFT_SCOPE | DRAFT_SCOPE |
