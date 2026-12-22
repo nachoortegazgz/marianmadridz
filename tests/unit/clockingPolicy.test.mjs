@@ -158,7 +158,7 @@ test("CLOCK-09 enforces CLOCK_IN, pause pairs and CLOCK_OUT transitions", () => 
     events[0], events[2], events[3],
   ], { id: "day-002", workerId: "staff-001" }), { code: "CLOCKING_TRANSITION_INVALID" });
   assert.throws(() => buildClockingDay([
-    events[0], events[0], events[3],
+    events[0], { type: "CLOCK_IN", local: { date: "2026-12-22", time: "10:00" } }, events[3],
   ], { id: "day-003", workerId: "staff-001" }), { code: "CLOCKING_TRANSITION_INVALID" });
 });
 
@@ -174,7 +174,7 @@ test("CLOCK-10 rejects incomplete, out-of-order and post-close daily events", ()
   assert.throws(() => buildClockingDay([
     { type: "CLOCK_IN", local: { date: "2026-12-22", time: "09:00" } },
     { type: "CLOCK_OUT", local: { date: "2026-12-22", time: "18:00" } },
-    { type: "CLOCK_OUT", local: { date: "2026-12-22", time: "18:30" } },
+    { type: "CLOCK_OUT", local: { date: "2026-12-22", time: "17:30" } },
   ], { id: "day-006", workerId: "staff-001" }), { code: "CLOCKING_EVENT_ORDER_INVALID" });
 });
 
