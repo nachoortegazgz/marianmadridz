@@ -100,3 +100,26 @@ Se cerraron conservando la trazabilidad y añadiendo el motivo en el cuerpo de c
 2. Diagnosticar el check `platform-guards` de #1553 y volver a ejecutar CI.
 3. Revisar diffs finales y mergear solo PRs con base reconciliada, mergeable=true y todos los checks requeridos SUCCESS.
 4. Mantener separado el cierre documental del despliegue y de las verificaciones Wix/M365/AEAT en Runtime.
+
+
+## Addendum final — reconciliación e integración #1547 / #1549 (2026-12-22)
+
+### #1547 — retirada del sidecar RAW de cierre Z
+- Estado final GitHub: **MERGED** (08:07:24Z).
+- HEAD de la rama: `f8557405c6088807301d075bdc885af10479e776`.
+- Merge commit: `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac`.
+- Este commit se convirtió en la base actualizada de `main`. No fue necesario reescribir la rama ya integrada ni descartar sus checks.
+
+### #1549 — consistencia fuerte y payment intents
+- HEAD final validado: `955e48d22e36985ec0117cc4d0bcb0fb8ced8b29`.
+- Checks sobre ese SHA: Backend quality gates **SUCCESS** (run [51006837668](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51006837668)) y platform-guards **SUCCESS**** (run [51006837767](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51006837767)).
+- GitHub informó `mergeable=true` y `mergeable_state=clean`. La integración ocurrió concurrentemente mientras se preparaba la operación; se detectó el cierre/merge externo y no se repitió la mutación.
+- Estado final: **MERGED** (08:08:02Z), commit `efce65bf1e1a2c74423d143929d4a9de839c933c`.
+- Verificación de padres del merge: #1547/main `36e784ec7aed2d2c9388aa4cdbc1df3914e546ac` + HEAD #1549 `955e48d22e36985ec0117cc4d0bcb0fb8ced8b29`.
+- El diff efectivo del merge contiene seis archivos de consistencia, payment intents y tests. No incluye `src/backend/tpv/tpvCierres.web.js`, por lo que no reintroduce el sidecar retirado por #1547.
+
+### Estado consolidado
+- `main` verificado: `efce65bf1e1a2c74423d143929d4a9de839c933c`.
+- #1547 y #1549 ya no están abiertas; cambios integrados sin forzar refs ni repetir merges.
+- No se ejecutó ni se certificó Runtime Wix, OAuth app-only desde Wix, Graph upload/read-back, evento `C3_PACKAGE_VERIFIED`, publicación Wix ni activación de automatizaciones.
+- Certificación Wix–Graph–SharePoint: **PENDIENTE**. RELEASE: **NO-GO**.
