@@ -161,6 +161,7 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.match(workflow, /WIX_TPV_LIVE_CMS_SYNTHETIC_WRITES_CONFIRMED/);
     assert.ok(source.includes("E2E writes require explicit owner confirmation for synthetic writes to LIVE native CMS collections"));
     assert.match(workflow, /confirm_wix_app_live_writes/);
+    assert.doesNotMatch(workflow, /CLI_API_KEY|@wix\\/cli|wix login|wix whoami/);
     assert.match(workflow, /WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED/);
     assert.match(workflow, /Wix App collections.*remain LIVE/);
     assert.match(workflow, /report\.wixAppCollectionsSandboxed/);
