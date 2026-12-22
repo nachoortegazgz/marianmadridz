@@ -13,3 +13,12 @@ test("TPV battery defaults to the canonical Wix Editor external Preview URL", as
     assert.ok(!workflow.includes("https://www.marianmadrid.es/tpv?rc=test-site"));
     assert.match(workflow, /case "\$WIX_PREVIEW_URL" in[\s\S]*nachoortegazgz-marianmadrid\.editor\.wix\.com\/html\/editor\/web\/renderer\/external_preview\/document/);
 });
+
+
+test("TPV battery describes the LIVE native CMS data plane and evaluates its storage-state secret", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    assert.doesNotMatch(workflow, /WIX_TPV_ENVIRONMENT:|WIX_TPV_DATA_ENVIRONMENT:/);
+    assert.match(workflow, /native CMS data plane is LIVE/i);
+    assert.ok(workflow.includes('if [ -z "${WIX_TPV_STORAGE_STATE_JSON:-}" ]; then'));
+    assert.equal(workflow.includes('\\${WIX_TPV_STORAGE_STATE_JSON:-}'), false);
+});
