@@ -192,10 +192,6 @@ foreach ($allowedRoot in $AllowedRoots) {
 
 $results | ConvertTo-Json -Depth 6
 Disconnect-MgGraph | Out-Null
- -or [int]($period.Split('/')[0]) -lt 2026) {
-        throw "Periodo fuera del alcance permitido (año >= 2026): $period"
-    }
-}
 
 # El registro horario se particiona por año, generado desde los periodos solicitados.
 $laborYears = @($Periods | ForEach-Object { $_.Split('/')[0] } | Sort-Object -Unique)
