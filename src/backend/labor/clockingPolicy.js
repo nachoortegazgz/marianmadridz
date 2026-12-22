@@ -108,7 +108,7 @@ export function validateClockingRecord(input) {
   const endMs = toInstant(input.end);
   const endDay = parseDate(input.end.date);
   if (endDay < parseDate(workDate) || endDay - parseDate(workDate) > DAY_MS) fail("CLOCKING_END_DATE_INVALID");
-  if (endMs <= startMs || endMs - startMs > DAY_MS) fail("CLOCKING_INTERVAL_INVALID");
+  if (endMs <= startMs || endMs - startMs > 26 * 60 * 60 * 1000) fail("CLOCKING_INTERVAL_INVALID");
 
   const breaksInput = input.breaks === undefined ? [] : input.breaks;
   if (!Array.isArray(breaksInput)) fail("CLOCKING_BREAKS_INVALID");
@@ -218,6 +218,51 @@ export function exportClockingReport(records, { format = "json" } = {}) {
     ].map(csvCell).join(",");
   });
   return [columns.map(csvCell).join(","), ...rows].join("\r\n");
+}
+
+
+function madridDate(epochMs) {
+  const parts = zonedParts(epochMs, TIME_ZONE);
+  return String(parts.year).padStart(4, "0") + "-" + String(parts.month).padStart(2, "0") + "-" + String(parts.day).padStart(2, "0");
+}
+
+export function summarizeClockingDay(events, { workerId, businessDateMadrid } = {}) {
+  if (!Array.isArray(events)) fail("CLOCKING_EVENTS_INVALID");
+  requiredText(workerId, "CLOCKING_WORKER_ID_REQUIRED", 128);
+  parseDate(businessDateMadrid);
+  const ordered = events.map((event) => {
+    if (!event || event.workerId !== workerId || !isIsoDateTime(event.timestamp)) fail("CLOCKING_EVENT_INVALID");
+    if (madridDate(Date.parse(event.timestamp)) !== businessDateMadrid) fail("CLOCKING_EVENT_DATE_MISMATCH");
+    return { type: event.type, at: Date.parse(event.timestamp) };
+  }).sort((a, b) => a.at - b.at);
+  for (let i = 1; i < ordered.length; i += 1) if (ordered[i].at <= ordered[i - 1].at) fail("CLOCKING_EVENT_ORDER_INVALID");
+  let clockIn = null;
+  let pauseStart = null;
+  let workedMs = 0;
+  let previous = -Infinity;
+  for (const event of ordered) {
+    if (event.at <= previous) fail("CLOCKING_EVENT_ORDER_INVALID");
+    previous = event.at;
+    if (event.type === "CLOCK_IN") {
+      if (clockIn !== null) fail("CLOCKING_DOUBLE_IN");
+      clockIn = event.at;
+    } else if (event.type === "PAUSE_START") {
+      if (clockIn === null || pauseStart !== null) fail("CLOCKING_PAUSE_START_INVALID");
+      workedMs += event.at - clockIn;
+      pauseStart = event.at;
+      clockIn = null;
+    } else if (event.type === "PAUSE_END") {
+      if (pauseStart === null) fail("CLOCKING_PAUSE_END_WITHOUT_START");
+      pauseStart = null;
+      clockIn = event.at;
+    } else if (event.type === "CLOCK_OUT") {
+      if (clockIn === null || pauseStart !== null) fail("CLOCKING_OUT_WITHOUT_OPEN_IN");
+      workedMs += event.at - clockIn;
+      clockIn = null;
+    } else fail("CLOCKING_EVENT_TYPE_INVALID");
+  }
+  if (clockIn !== null || pauseStart !== null) fail("CLOCKING_DAY_NOT_CLOSED");
+  return Object.freeze({ workerId, businessDateMadrid, netWorkedMinutes: workedMs / 60000 });
 }
 
 export const CLOCKING_POLICY = Object.freeze({ timeZone: TIME_ZONE, retentionYears: 4 });
