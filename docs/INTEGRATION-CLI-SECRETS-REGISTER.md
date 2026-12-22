@@ -87,7 +87,13 @@ Solo se registran nombres. No se incluyen valores, fragmentos, ejemplos con valo
 - No se ha realizado un secret scan integral de los 374 Markdown en esta sesión. El workflow Secret scanning de la PR actual se encuentra en ejecución al corte; su conclusión debe consultarse en GitHub Actions.
 
 
-## Addendum de vigencia — 17/12/2026
+## Addendum de vigencia — 22/12/2026
+
+- La arquitectura externa vigente es Wix SSOT → backend Wix/Graph → biblioteca canónica. Power Automate queda limitado a observación, alertas y conciliación. El endpoint/secret `MM_RAW_RECONCILE_API_TOKEN` y PA-02 GET-only de RawSourceOutbox quedan supersedidos; no crear ni provisionar ese secreto para el nuevo diseño.
+- `Sites.Selected` sigue siendo candidato de mínimo privilegio, pero no se presume suficiente para todos los endpoints Graph: upload content lista `Files.ReadWrite.All` como permiso de aplicación menos privilegiado y createUploadSession lista `Sites.ReadWrite.All`. Verificar soporte de permisos seleccionados por endpoint y tenant; no conceder permisos globales sin decisión expresa de la propietaria.
+- Los nombres `MM_GRAPH_*` en código no prueban que el secreto exista, que el service principal tenga grant, que el token funcione o que el writer esté desplegado. No leer ni mostrar valores secretos en documentación.
+
+## Addendum histórico anterior — 17/12/2026
 
 - `MM_RAW_RECONCILE_API_TOKEN`: nombre canónico en `src/backend/mmSecrets.js`; debe provisionarse en Wix Secrets Manager antes de activar PA-02. El endpoint GET-only ya está en código; no se ha leído ni creado el valor.
 - `FISCAL_NIF_EMISOR`: eliminado de `SECRETS` porque no hay consumidores activos en código. No se ha eliminado el secreto externo ni se afirma que esté ausente en Wix.
