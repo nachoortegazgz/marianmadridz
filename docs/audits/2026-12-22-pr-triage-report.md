@@ -9,7 +9,7 @@
 |---|---|---|---|
 | #1522 | `tpvVentas.web.js`, `rawTpvTimestamp.js`, tests RAW TPV/Booking | Retira dispatch RAW de venta TPV; conserva persistencia nativa de venta y ledger. | Comparte `tpvVentas.web.js` con #1525 y `rawSourceDomainSchemas.contract.test.mjs` con #1523. |
 | #1523 | `tpvCierres.web.js`, tests RAW cash/labor y schema | Retira dispatch RAW del cierre Z; conserva Ticket Z, ledger, auditoría e idempotencia. | Comparte `rawSourceDomainSchemas.contract.test.mjs` con #1522. |
-| #1525 | `cajas.web.js`, `crons.js`, `reservas.web.js`, `tpvVentas.web.js`, tests P0 | Consistencia fuerte en lecturas, elimina opciones DAL ignoradas, separa paymentIntent por línea y quita clave anónima global compartida. **No es una retirada RAW de cajas.** | Comparte `tpvVentas.web.js` con #1522. |
+| #1525 | `cajas.web.js`, `crons.js`, `reservas.web.js`, `tpvVentas.web.js`, tests P0 | Consistencia fuerte en lecturas, elimina opciones DAL ignoradas, separa paymentIntent por línea y conserva el rate-limit anónimo compartido hasta disponer de identidad por cliente fiable. **No es una retirada RAW de cajas.** | Comparte `tpvVentas.web.js` con #1522. |
 | #1526 | `#html2.txt`, `#htmlAdmin.txt`, `#htmlTPV.txt`, test widgets | Corrige dirección, oculta developer panel, elimina listener duplicado y texto de rol hardcodeado. **No es una retirada RAW de bookings.** | Sin solapamiento de archivos con #1522–#1525. |
 
 La búsqueda de PRs abiertos confirma esos títulos y patches en GitHub. No hay, entre #1522–#1526, un PR que retire el productor RAW de Bookings.
@@ -69,7 +69,7 @@ Por tanto, el cierre de #1522/#1523 no equivale a retirar RAW. El siguiente PR d
 - #1522 → #1546 MERGED: sidecar RAW de ventas retirado; se conserva TransaccionesTPV y ledger nativo.
 - #1526 → #1553 MERGED: dirección Zaragoza, panel developer oculto, listener duplicado y etiqueta fija eliminados. Se integró antes de #1523 por ser independiente.
 - #1523 → #1547 MERGED: sidecar RAW del cierre Z retirado; Ticket Z v3, persistencia de cierre, conciliación y auditoría nativa permanecen.
-- #1525 → #1549 MERGED: strong consistency, `paymentIntentId: ${idempotencyKey}:${index}`, writes sin tercer argumento ignorado y sin bucket anónimo global compartido.
+- #1525 → #1549 MERGED: strong consistency, `paymentIntentId: ${idempotencyKey}:${index}`, writes sin tercer argumento ignorado y conserva el bucket anónimo compartido como fail-closed.
 
 Orden real de merge: #1522 → #1526 → #1523 → #1525. No fue el orden solicitado, pero #1526 no compartía archivos con los otros cambios y CI PASS en su HEAD final.
 
