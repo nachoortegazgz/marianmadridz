@@ -1,3 +1,5 @@
+> **DOCUMENTO SUPERSEDIDO.** La arquitectura RAW del plan anterior ya no es la decisión vigente. El contrato Wix→SharePoint 2026-12-22 define el writer único Wix/Graph, PA auxiliar y la retirada del legacy RAW/outbox.
+
 # Documento supersedido — Plan SharePoint Marian Madrid
 
 **Estado:** sustituido; no usar como instrucción operativa ni como definición de bibliotecas/rutas.
