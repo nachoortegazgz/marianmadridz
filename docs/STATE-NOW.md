@@ -14,11 +14,11 @@
 **Código de motor y preflight integrado; aceptación Runtime/E2E pendiente.**
 
 - `src/backend/exports/sharePointSync.js` implementa lectura incremental para ocho dominios (`bookings`, `orders`, `payments`, `refunds`, `tpv`, `cash`, `invoices`, `labor`), ventana `_updatedDate` con solapamiento y retraso de seguridad, paginación CMS por offset y eCommerce por cursor, lock en `ControlOperativo` y checkpoint por dominio con CAS.
-- `runSharePointSyncDryRun` es Admin-only y exige `requireMarianManager()`. Lee fuentes Wix, calcula SHA-256 y verifica mediante Graph GET las carpetas mensuales existentes. No sube archivos, no avanza cursores y no emite alertas en modo dry-run.
-- **No es estrictamente read-only:** el dry-run crea/actualiza y libera un lock en `ControlOperativo`. Requiere autorización explícita para la lectura de las fuentes y esa escritura técnica transitoria antes de invocarlo en Runtime.
+- `runSharePointSyncDryRun` es Admin-only y exige `requireMarianManager()`. Lee fuentes Wix, calcula SHA-256 y verifica mediante Graph GET las carpetas mensuales existentes. No sube archivos, no avanza cursores, no crea locks en `ControlOperativo` ni emite alertas en modo dry-run.
+- **Read-only respecto a Wix CMS y SharePoint:** el dry-run no escribe en `ControlOperativo`, no crea locks, no avanza cursores y no sube archivos. Requiere autorización Admin/Manager; Graph solo verifica carpetas mediante GET.
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `syncSharePointRegistryJob` está declarado en `crons.js` y `jobs.config` (`0 * * * *`, timeout 180), pero cada invocación normal devuelve `SKIPPED` mientras el flag siga deshabilitado. No se ha verificado su despliegue/ejecución en Wix Runtime. No forzar la activación.
 - Los artefactos actuales son JSON con `rawPayload`; no constituyen todavía libros Excel legales ni mapping campo→columna aprobado. El registro contiene 1.230 campos inventariados y 0 columnas legales aprobadas.
-- **Runtime Wix/Graph: NOT RUN en esta ejecución.** No se ha verificado el WebMethod en Preview/Runtime, el lock en tenant, lectura real de los ocho dominios, upload, read-back/hash desde Wix ni conciliación E2E. CI offline no acredita estos niveles.
+- **Runtime Wix/Graph: NOT RUN en esta ejecución.** No se ha verificado el WebMethod en Preview/Runtime, la lectura real de los ocho dominios, upload, read-back/hash desde Wix ni conciliación E2E. CI offline no acredita estos niveles.
 
 ## Arquitectura y gates
 
@@ -29,7 +29,7 @@
 
 ## Siguiente trabajo autorizado y bloqueos
 
-1. Ejecutar preflight Runtime solo después de autorizar expresamente lectura de fuentes y escritura transitoria del lock `ControlOperativo`; comprobar su liberación/read-back y que no hubo uploads ni cursores avanzados.
+1. Ejecutar el preflight Runtime con identidad Admin/Manager; comprobar que no hubo escrituras CMS, uploads ni cursores avanzados.
 2. Resolver mapping campo→destino, finalidad/base jurídica/retención y aprobación profesional antes de generar libros.
 3. Completar pruebas por origen de late-arrival, replay, duplicados, paginación y concurrencia; revisar límites de tiempo y recuperación.
 4. Solo después, probar upload/read-back/hash en biblioteca real con datos identificados `PRUEBA`, conciliación y aceptación.
