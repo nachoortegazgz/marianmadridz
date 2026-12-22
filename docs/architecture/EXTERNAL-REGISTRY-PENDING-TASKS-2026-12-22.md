@@ -212,3 +212,15 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 - Verificado estáticamente el flujo de parciales secuenciales: intent persistido → Wix Add Payments/read-back → ledger `PAGOS` → `ledgerMovementId` → conciliación y auditoría. El cambio en efectivo se separa del importe aplicado; el exceso no se añade al pago.
 - **Contrato corregido**: V1 rechaza varios medios en un único array (`TPV_PAYMENT_BATCH_UNSUPPORTED`). No se añadirá un test de batch efectivo+tarjeta. El escenario válido mixto es una secuencia de parciales de un medio cada uno.
 - Pendiente para cerrar P0-04: revisar en su flujo propio devolución/ledger de caja y resolver el solapamiento de `tpvVentas.web.js` entre #1522 y #1525 antes de integrar. Review comment #6454769844; Backend quality gates SUCCESS en HEAD `404f97b0f7cae82ed20be39956c0c21659d77ddb`.
+
+
+### P0-04 — devolución y ledger TPV V1 (2026-12-22)
+
+- **PASS estático/offline**: inspeccionados `tpvRefunds.web.js`, `tpvNativeCommerce.js` y `tpv.refund-reconciliation.test.mjs`. La V1 solo acepta EFECTIVO; exige venta/pago original confirmados, sesión abierta, motivo, confirmación de entrega física e idempotencyKey. Wix calcula refund amount/lineItems; se comprueba importe en céntimos y refundId; se exige exactamente una transacción SUCCEEDED del payment original con importe exacto antes de persistir pago negativo, `DEVOLUCION_EFECTIVO`, auditoría y evento final. La reconciliación exige compensaciones completas y conserva pending ante secuencias ambiguas/duplicadas. Review #6454873205; Backend quality gates SUCCESS en #1525 HEAD `404f97b0f7cae82ed20be39956c0c21659d77ddb`.
+- **Límite**: no hay prueba Wix Runtime en esta revisión; reembolsos tarjeta/Bizum permanecen no soportados. P0-04 queda cerrado solo para revisión estática/offline, no para aceptación Runtime.
+
+### P1 — revisión PR #1528 (2026-12-22)
+
+- **Hallazgo abierto**: `Provision-SharePointMonthlyPartitions.ps1` repite todo el bloque de conexión y recorrido Graph después del primer `Disconnect-MgGraph`; eliminar duplicación ejecutable.
+- **Regresión de checker**: `check-markdown-links.mjs` deja de revisar HTML `href`/`src`, `.mdx` y anchors; el filtro de archivo solo cubre `docs/archive/` y `decodeURIComponent` no captura URIError. El test añadido valida sintaxis, no paridad funcional.
+- Review comment #6454865530. El conector no permite solicitar cambios en PR propia; comentario publicado. No integrar #1528 hasta corregir y ejecutar CI sobre nuevo HEAD. Checks del HEAD inspeccionado: platform-guards SUCCESS, parse SUCCESS, Markdown local links SUCCESS, Backend quality gates SUCCESS; estos checks no resuelven los hallazgos.
