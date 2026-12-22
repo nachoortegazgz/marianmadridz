@@ -150,6 +150,8 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 
 ### 6.3 Estado de integración
 
+**Reconciliación adicional contra main HEAD `e61125eb6f082b9b10b098c30db9e475e16f084f`:** `src/backend/crons.js` importa `createRawSourceOutboxAdapter` y `recoverPendingRawSourceEvents`; `recoverRawSourceOutboxJob` llama al lock/recovery con adaptador. `src/backend/jobs.config` conserva el job `recoverRawSourceOutboxJob` con cron `0 */2 * * *` (cada dos horas). Los productores ordinarios siguen llamando al dispatcher sin pasar adaptador; el writer wrapper fuerza `synthetic-qa` y el core devuelve `NOT_QUEUED / RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED` cuando falta `outbox.reserveEvent`. Esto acredita configuración de código del job y call sites, no que el sitio publicado lo haya ejecutado ni que haya eventos pendientes. Es deuda heredada a retirar antes del writer nuevo.
+
 | Capa | Código | Evidencia |
 |---|---|---|
 | Productor / DTO | Parcialmente cableado | Código + contratos offline |
