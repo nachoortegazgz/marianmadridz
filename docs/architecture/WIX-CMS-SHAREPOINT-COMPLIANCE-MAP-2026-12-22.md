@@ -11,7 +11,7 @@
 
 1. Wix CMS y las aplicaciones Wix conservan el registro original de cada hecho en su colección/dominio autoritativo.
 2. El backend Wix/Graph debe leer esos registros ya persistidos, seleccionar exclusivamente campos autorizados y escribir documentos/libros en SharePoint. Power Automate no extrae ni escribe registros de negocio.
-3. No se crea una segunda colección Wix que replique eventos de negocio. `RawSourceOutbox` no es el registro original y su uso como segundo ledger de negocio queda fuera del diseño solicitado por el propietario el 2026-12-22.
+3. No se crea una segunda colección Wix que replique eventos de negocio. `RawSourceOutbox` no es el registro original y su uso como segundo ledger de negocio queda fuera del diseño solicitado por el propietario el 2026-12-22. Sin embargo, la inspección estática de 22-12 encuentra callsites residuales en TPV, Z, reservas, fichajes y eventos eCommerce; el dispatch por defecto falla por ausencia del adaptador atómico y lo absorbe como best-effort. No declarar el wiring retirado hasta eliminarlo en PR técnica.
 4. SharePoint es la copia documental/evidencial y la capa de libros de trabajo; nunca es writer de Wix ni autoridad para recalcular operaciones.
 5. Cada fila de destino debe conservar como mínimo la identidad de origen: `sourceCollection`, `sourceRecordId`, clave de negocio, fecha de ocurrencia, versión del mapa y referencia al documento fuente. El ID de SharePoint no reemplaza al ID Wix.
 6. Los datos no deben transformarse silenciosamente. La conversión de tipo/fecha/decimal para cumplir una plantilla oficial es una proyección declarada; el valor original y su tipo se conservan en el registro Wix.
@@ -19,6 +19,8 @@
 Esta decisión supersede en lo que se refiere al transporte de negocio los diseños históricos que exigían `RawSourceOutbox` como segundo ledger Wix. No borra la evidencia histórica ni autoriza a eliminar código/colección en esta intervención documental.
 
 ## 2. Inventario CMS comprobado
+
+El linaje estático por campo de los dominios críticos se documenta en [WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md) y en el registro JSON v1.3.0. No confundir evidencia a nivel de colección con trazabilidad de cada campo.
 
 Se consultó Wix Data con paginación explícita: 45 colecciones, 16 `NATIVE` y 29 `WIX_APP`. La segunda página devolvió las cinco últimas colecciones. Se contrastaron los identificadores/revisiones con el inventario versionado del 2026-12-17: no se observó deriva de revisión. La definición completa de campos y tipos se conserva en [WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json](../audits/WIX-CMS-FULL-SCHEMA-INVENTORY-2026-12-17.json): 1.230 campos, 756 en NATIVE y 474 en WIX_APP.
 
