@@ -392,7 +392,6 @@ async function runCase(browser, testCase) {
             timeout: 60000,
         });
         await inspectPreviewAuthentication(page, testCase.url, response?.status());
-        await inspectPreviewAuthentication(page, testCase.url, response?.status());
         assert.ok(response && response.status() < 400,
             testCase.name.toUpperCase() + "_PREVIEW_PAGE_HTTP_ERROR");
 
