@@ -2,7 +2,7 @@
 
 **Corte del inventario fuente:** 2026-12-22 · **Site ID:** 188bed94-177c-4bc9-a9f0-35080d874f3e · **Estado:** inventario de esquema, no aprobación de exportación.
 
-Derivado del registro campo a campo v1.2.0. El JSON contiene los 1.230 campos y sus tipos exactos, más placeholders QA tipados para API/evento/productor/consumidor/finalidad/privacidad/retención/destino que no están verificados. Los placeholders están separados de los valores canónicos y no aprueban exportación. Este catálogo añade interpretación de dominio, autoridad y destino candidato. No sustituye inspección de productores/consumidores en código ni lectura live posterior.
+Derivado del registro campo a campo v1.3.0. El JSON contiene 1.230 campos, tipos, placeholders QA y estado de linaje por campo. La inspección estática detallada de los siete dominios críticos está en [WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE](WIX-CMS-PRODUCER-CONSUMER-FIELD-LINEAGE-2026-12-22.md). Los estados de colección no prueban cada campo; 749 campos siguen sin trazado estático y otros 282 solo tienen evidencia de colección. No sustituye lectura live Wix ni aprobación de exportación.
 
 ## Reglas de lectura
 
@@ -41,8 +41,8 @@ Derivado del registro campo a campo v1.2.0. El JSON contiene los 1.230 campos y 
 | ControlOperativo | NATIVE | 97 | 34 | Operación técnica — Eventos/control/dedupe; payload libre requiere revisión de minimización y schema. | NATIVE_TECH_METADATA_ONLY | 08_Auditoria_y_Trazabilidad |
 | eCommerce/Orders | WIX_APP | 0 | 46 | Pedidos/eCommerce — La Orders API de Wix eCommerce es la fuente autoritativa del pedido; CMS eCommerce/Orders es vista/colección sincronizada. Confirmar API/eventos por operación y no duplicar con Stores/Orders. | WIX_APP_API_REVIEW | 08_Auditoria_y_Trazabilidad y referencia en 01 cuando factura vinculada |
 | Forms/subscribers03 | WIX_APP | 0 | 6 | Marketing/Forms — Suscriptores y datos de contacto; excluir de libros fiscales/laborales. | EXCLUDE_PERSONAL_DATA | — |
-| HistoricoCierresZ | NATIVE | 49 | 67 | TPV/caja Z — Histórico final de cierres Z; lectura inmutable, solo cierre emitido por tpvCierres.web.js. | NATIVE_LEGACY_ENVELOPE_ONLY | 03_Cierres_Z_Diarios |
-| LibroAsientosContablesDetalle | NATIVE | 10 | 104 | Contabilidad — Detalle contable; productor y duplicidades pendientes. No es por sí solo Diario PGC completo. | NATIVE_LEGACY_ENVELOPE_ONLY | 04_Libros_Registro_AEAT y 05 gestoría según obligación |
+| HistoricoCierresZ | NATIVE | 49 | 67 | TPV/caja Z — Colección histórica heredada. No se encontró callsite activo de insert en el código inspeccionado; el cron la consulta por Z_fecha. El Z v3 se escribe en MovimientosCaja y proyecta CajaActual. | LEGACY_READ_ONLY_NO_ACTIVE_WRITER_FOUND | No usar como origen Z v3; revisar histórico por separado |
+| LibroAsientosContablesDetalle | NATIVE | 10 | 104 | Contabilidad — Writer appendAccountingEntry disponible, pero sin caller de negocio localizado. Exige líneas balanceadas y subcampos anidados accountCode/debitAmount/creditAmount/cashMovementId en desgloseDetallado. Sin plan de cuentas ni mapping PGC aprobado. | WRITER_PRIMITIVE_NO_CALLER_NO_PGC_MAPPING | 04_Libros_Registro_AEAT / 05 gestoría solo tras aprobación |
 | Locations/Locations | WIX_APP | 6 | 17 | Ubicaciones — Localización del negocio; solo referencia mínima. | WIX_APP_API_REVIEW | 08_Auditoria_y_Trazabilidad (referencia mínima) |
 | MapaStaff | NATIVE | 144 | 52 | Laboral/identidad — Mapa de identidades y datos fiscales/contacto; acceso restringido y allowlist. | NATIVE_RESTRICTED_PII | 07_Laboral_RD8_2019 (solo campos estrictamente exigibles) |
 | Marketing/Coupons | WIX_APP | 0 | 23 | Marketing/descuentos — Solo el descuento aplicado desde transacción fuente, no el catálogo completo. | EXCLUDE_NON_BUSINESS_LEDGER | — |
@@ -51,9 +51,9 @@ Derivado del registro campo a campo v1.2.0. El JSON contiene los 1.230 campos y 
 | Members/PrivateMembersData | WIX_APP | 4 | 15 | Members — Datos privados de miembros; excluir por defecto. | EXCLUDE_PERSONAL_DATA | — |
 | Members/PublicData | WIX_APP | 0 | 12 | Members — Perfil público; no usar como fuente fiscal/laboral. | EXCLUDE_PERSONAL_DATA | — |
 | MovimientosCaja | NATIVE | 119 | 118 | TPV/caja — Ledger de movimientos; preservar cada movimiento tipado y relación con venta/pago/devolución. | NATIVE_LEGACY_ENVELOPE_ONLY | 03_Cierres_Z_Diarios y 08 trazabilidad |
-| RawSourceOutbox | NATIVE | 19 | 35 | Integración RAW heredada — Legacy presente en código: dispatcher y job de recuperación cada 2h declarados; writer por defecto no reserva por falta de adaptador. No es arquitectura objetivo; retirada exige grafo de consumidores, tests y PR separada. | LEGACY_NO_EXPORT | — |
+| RawSourceOutbox | NATIVE | 19 | 35 | Integración RAW heredada — callsites siguen en TPV, Z, reservas, fichajes y eventos eCommerce, pero dispatch por defecto no inyecta adaptador atómico y falla con RAW_OUTBOX_ATOMIC_ADAPTER_REQUIRED; wrapper lo oculta como best-effort. Job de recuperación cada 2h sigue declarado. No es captura fiable ni arquitectura objetivo. | LEGACY_NON_DURABLE_DISPATCH_PENDING_RETIREMENT | — |
 | RegistroIntegracion | NATIVE | 5 | 21 | Integración técnica — Estado de entrega; schema incluye payload que no debe copiarse ni ampliarse sin migración. | NATIVE_TECH_METADATA_ONLY | 08_Auditoria_y_Trazabilidad |
-| RegistrosHorariosStaff | NATIVE | 3 | 48 | Laboral/jornada — Fuente de eventos de jornada; verificar pares, pausas, correcciones, identidad y zona. | NATIVE_LEGACY_ENVELOPE_ONLY | 07_Laboral_RD8_2019 |
+| RegistrosHorariosStaff | NATIVE | 3 | 48 | Laboral/jornada — Writer registrarFichajeCore definido, pero STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false y ADJUSTMENTS_ENABLED=false. Campos diarios clockInAt/clockOutAt y pausas no los escribe el writer actual. | WRITER_DEFINED_BUT_DISABLED | 07_Laboral_RD8_2019 solo tras habilitación autorizada y prueba de jornada diaria |
 | ServiciosCatalogo | NATIVE | 206 | 43 | Catálogo servicios — Maestro de servicios/precios; no operación de venta. | NATIVE_LEGACY_ENVELOPE_ONLY | 08_Auditoria_y_Trazabilidad (referencia mínima) |
 | StoreCatalog/Brands | WIX_APP | 0 | 6 | Stores/catálogo — Maestro de marcas; no ledger. | EXCLUDE_NON_BUSINESS_LEDGER | — |
 | StoreCatalog/Categories | WIX_APP | 0 | 17 | Stores/catálogo — Categorías de producto; no ledger. | EXCLUDE_NON_BUSINESS_LEDGER | — |
@@ -76,11 +76,11 @@ Derivado del registro campo a campo v1.2.0. El JSON contiene los 1.230 campos y 
 - TransaccionesTPV es candidato de origen para venta TPV; el inventario muestra lineas como campo compuesto, pero no contiene schema anidado ni demuestra que cada línea incluya SKU, cantidad, precio, descuentos, bases, tipos/cuotas y referencias.
 - MovimientosCaja es ledger de movimientos; no convertir CajaActual (snapshot) en movimientos. Cada movimiento necesita tipo semántico, importe/unidad menor, medio, fecha/hora, actor, vínculo a venta/pago/devolución y estado de conciliación.
 - Pagos mixtos requieren fuente de pago real y relación uno-a-muchos con la venta. No inferir el cobro a partir de medioPago si la transacción admite varios medios.
-- HistoricoCierresZ es solo lectura. tpvCierres.web.js es el único ejecutor de Z. No crear un cierre mediante PA/Excel.
+- HistoricoCierresZ no es el destino canónico del Z v3. tpvCierres.web.js es el único ejecutor de Z y persiste el ticket lógico y movimiento CIERRE en MovimientosCaja; actualiza CajaActual. verifyNightlyZClosing solo lee HistoricoCierresZ y alerta si falta el registro heredado. No crear un cierre mediante PA/Excel.
 
 ### Facturación y contabilidad
 - No se ha acreditado colección NATIVE específica de facturas recibidas/proveedores ni API/plataforma Wix que emita/reciba factura B2B. Requiere elegir canal de emisión/recepción, preservar original en sintaxis admitida (UBL/Facturae/EDIFACT/Peppol BIS), copia fiel UBL/acuse si plataforma privada, estados y pagos. No convertir SharePoint/PA en plataforma emisora.
-- LibroAsientosContablesDetalle no acredita Diario PGC: faltan cuenta/código de cuenta y debe/haber explícitos en el esquema auditado; no inferirlos.
+- LibroAsientosContablesDetalle tiene un writer appendAccountingEntry que requiere accountCode de seis dígitos, debitAmount y creditAmount dentro de desgloseDetallado; el inventario plano solo ve el campo OBJECT. No se encontró caller de negocio y no hay plan de cuentas/reglas PGC aprobados. No inferir ni automatizar asientos.
 - No se ha aprobado workbook, hoja o encabezado fiscal exacto. Para importación AEAT el XLSX normalizado consultado tiene hojas oficiales y límite 4 MB, acumulado YTD; no dividir por trimestre. Los campos se mantienen sin destino legal.
 
 ### Reservas y pedidos
@@ -89,13 +89,13 @@ Derivado del registro campo a campo v1.2.0. El JSON contiene los 1.230 campos y 
 - Mantener F1 reservable/comercializable y F2 auxiliar no reservable por cliente.
 
 ### Laboral e inventario
-- RegistrosHorariosStaff necesita contrato de evento, pares inicio/fin, pausas, correcciones auditadas, zona, actor y permisos. El inventario no demuestra cumplimiento del art. 34.9 ET.
+- RegistrosHorariosStaff tiene writer definido pero deshabilitado (WRITES_ENABLED=false; ADJUSTMENTS_ENABLED=false). El writer registra eventos firmados, no un resumen diario completo; clockInAt/clockOutAt, pausas y minutos planificados/trabajados no son asignados por ese writer. No declarar cumplimiento laboral ni exportar como registro completo.
 - StoreCatalog/Inventory y Stores/InventoryItems son estados/snapshots; no se ha identificado fuente de movimientos completa (compras, ventas, ajustes, mermas y devoluciones).
 - Separar permisos laborales de fiscal/contable; limitar campos de identidad y contacto.
 
 ### Integración
 - RegistroIntegracion contiene actualmente un campo payload; el nuevo contrato prohíbe usarlo como segunda copia de hechos de negocio. No reutilizarlo para payload completo sin migración y aprobación.
-- RawSourceOutbox permanece en inventario histórico, sin destino operativo. Su borrado/retirada exige PR técnica separada, consumidores cero demostrados y plan de conservación.
+- RawSourceOutbox permanece en inventario y código heredados, pero el dispatch predeterminado no tiene adaptador atómico y no garantiza captura durable. Retirada requiere PR técnica separada, callsites/callers cero, job/endpoints/tests actualizados y conservación de evidencia.
 - Colecciones NATIVE con prefijo AEAT quedan fuera del MVP y no se usan para recrear/remitir registros fiscales.
 
 ## Campos y esquema exacto
