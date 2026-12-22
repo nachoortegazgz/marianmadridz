@@ -352,8 +352,8 @@ const ERROR_CATALOG = Object.freeze({
     TPV_INVALID_MOVEMENTS_LIMIT: SIMPLE_VALIDATION_ERROR,
     TPV_PAYMENT_LEDGER_ID_INVALID: SIMPLE_VALIDATION_ERROR,
     AUTH_REQUIRED: Object.freeze({
-        message: "Se requiere una sesión activa de colaborador Staff autorizado o de Dirección para esta operación.",
-        solution: "Inicia sesión con una cuenta Wix vinculada a Bookings Staff; para funciones de Dirección, solicita la autorización correspondiente.",
+        message: "Se requiere una sesión activa de Wix con un rol autorizado para la TPV.",
+        solution: "Inicia sesión con tu cuenta Wix y comprueba que tiene asignado ROL MIEMBROS STAFF, ROL MIEMBROS PROPIETARIO o el rol Admin cuando corresponda.",
         recoverable: true,
         retryable: false,
         requiresReconciliation: false,
