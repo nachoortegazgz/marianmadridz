@@ -64,7 +64,7 @@ El estado de PRs, SHA y checks es dinámico y se mantiene exclusivamente en [STA
 | P0-07 | Retirar sidecars RAW de eCommerce y Wix Apps | COMPLETADA: captura lateral eliminada; eventos Wix y procesamiento de Order Transactions nativos preservados; tests PASS; PR #1584 | PR #1584 |
 | P0-08 | Retirar handlers RAW de events.js | COMPLETADA: imports y sidecars RAW retirados; handlers Wix y replay/refund guards preservados; tests PASS; PR #1584 | PR #1584 |
 | P0-09 | Retirar cron recoverRawSourceOutboxJob | COMPLETADA: cron y worker retirados; jobs.config parity 16/16 y suites PASS; PR #1584 | PR #1584 |
-| P0-10 | Eliminar módulos RAW huérfanos | COMPLETADA: módulos, endpoint, routing, recovery, writer y suites exclusivas eliminadas; C3 Graph conservado; PR #1584 | PR #1584 |
+| P0-10 | Eliminar módulos RAW huérfanos | COMPLETADA: módulos de Outbox, endpoint, recovery, writer y suites exclusivas eliminadas; rawSharePointRouting.js preservado como resolver puro; C3 Graph conservado; PR #1584 | PR #1584 |
 | P0-11 | Retirada física de RawSourceOutbox | COMPLETADA: count 0, DELETE 200, GET 404 WDE0025; código de consumidores en PR de retirada | P0-10 |
 
 ### P1 — Contrato de persistencia e integración Wix
