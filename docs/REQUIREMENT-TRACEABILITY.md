@@ -127,8 +127,8 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 
 ### 3.2 Riesgos pendientes
 
-- Verificar las identidades reales en Wix Editor Preview y sitio publicado: USER administrativo, MEMBER colaborador navegando el sitio, MEMBER cliente y visitante anónimo.
-- Probar que una identidad sin staff conectado, staff deshabilitado, rol no permitido o vínculo inconsistente es denegada.
+- Verificar las identidades reales en Wix Editor Preview y sitio publicado: MEMBER con `ROL MIEMBROS STAFF`, MEMBER con `ROL MIEMBROS PROPIETARIO`, USER owner/contributor que recibe `Admin`, MEMBER sin rol TPV y visitante anónimo.
+- Probar que un rol ajeno, fallo del proveedor de roles o identidad no autenticada es denegada; comprobar que staff no puede ejecutar Cierre Z ni migraciones administrativas.
 - Inspeccionar permisos efectivos de colección por entorno. Los permisos CMS declarados no sustituyen los guards backend, y `auth.elevate` debe permanecer acotado a las llamadas necesarias.
 - No declarar seguridad Runtime por tests que solo inspeccionan fuentes o sustituyen `auth.getTokenInfo` con mocks.
 
