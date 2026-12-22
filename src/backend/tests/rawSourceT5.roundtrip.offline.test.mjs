@@ -128,7 +128,6 @@ function transportDeps(harness) {
       MM_GRAPH_CLIENT_SECRET: "test-secret",
       MM_GRAPH_SITE_ID: SITE_ID,
       MM_GRAPH_DRIVE_ID: DRIVE_ID,
-      MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY: "true",
     })[name],
   };
 }
