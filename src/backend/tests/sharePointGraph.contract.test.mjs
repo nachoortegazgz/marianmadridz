@@ -8,6 +8,13 @@ const serviceSource = await readFile(new URL("../exports/exportService.web.js", 
 const coreSource = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
 const outboxSource = await readFile(new URL("../exports/integrationOutbox.js", import.meta.url), "utf8");
 
+test("legacy SharePoint QA provisioner is permanently disabled", async () => {
+    const script = await readFile(new URL("../../../scripts/m365/Provision-MarianaMadridRawQaTree.ps1", import.meta.url), "utf8");
+    assert.match(script, /SCRIPT_RETIRED/);
+    assert.match(script, /_QA_SINTETICO fue eliminado/);
+    assert.doesNotMatch(script, /Connect-MgGraph|Invoke-MgGraphRequest|Ensure-ChildFolder|Method POST/);
+});
+
 test("C3 SharePoint transport uses Wix backend fetch and server-side Secrets Manager only", () => {
     assert.match(graphSource, /import wixFetch from "wix-fetch"/);
     assert.match(graphSource, /getSecretValue\(name\)/);
@@ -25,10 +32,23 @@ test("C3 SharePoint delivery prevents overwrite and verifies downloaded bytes by
     assert.match(graphSource, /map\(encodeURIComponent\)/);
 });
 
-test("C3 SharePoint routing follows observed folders and isolates synthetic exports", () => {
+test("C3 SharePoint destination remains pinned to the canonical site and drive", () => {
+    assert.match(graphSource, /CANONICAL_SITE_ID = "marianmadrid\.sharepoint\.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba"/);
     assert.match(graphSource, /CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B"/);
+    assert.match(graphSource, /export function isCanonicalSharePointTarget/);
+    assert.match(graphSource, /configured: checks\.every\(Boolean\) && targetMatchesCanonical/);
+    assert.match(graphSource, /assertCanonicalSharePointTarget\(siteId, driveId, "C3_GRAPH_NONCANONICAL_TARGET"\)/);
+});
+
+test("C3 Graph config does not depend on a manual QA delivery secret", () => {
+    assert.doesNotMatch(secretsSource, /GRAPH_QA_DELIVERY_ENABLED|MM_GRAPH_ENABLE_SYNTHETIC_DELIVERY/);
+    assert.doesNotMatch(graphSource, /GRAPH_QA_DELIVERY_ENABLED|C3_GRAPH_QA_DELIVERY_DISABLED/);
+    assert.doesNotMatch(graphSource, /PRODUCTION_PACKAGE_ROOT|PRODUCTION_CANDIDATE/);
+});
+
+test("C3 SharePoint routing follows observed folders and isolates synthetic exports", () => {
     assert.match(graphSource, /SYNTHETIC_QA_ROOT = "_QA_SINTETICO"/);
-    assert.match(graphSource, /dataClassification !== "SYNTHETIC_TEST"/);
+    assert.match(graphSource, /manifest\.dataClassification !== "SYNTHETIC_TEST"/);
     assert.match(graphSource, /C3_GRAPH_PRODUCTION_DELIVERY_DISABLED/);
     assert.doesNotMatch(graphSource, /allowCreate/);
     const c3Transport = graphSource.slice(graphSource.indexOf("export async function uploadAndVerifySharePointPackage"));
@@ -36,6 +56,15 @@ test("C3 SharePoint routing follows observed folders and isolates synthetic expo
     assert.doesNotMatch(c3Transport, /\/sites\/.*\/drives/);
     assert.doesNotMatch(c3Transport, /ensureChildFolder/);
     assert.doesNotMatch(graphSource, /SECRETS\.GRAPH_FOLDER_PATH/);
+});
+
+test("legacy GitHub M365 QA workflows are retired no-ops", async () => {
+    for (const name of ["m365-sharepoint-qa-provision.yml", "m365-sharepoint-readonly-preflight.yml"]) {
+        const workflow = await readFile(new URL("../../../.github/workflows/" + name, import.meta.url), "utf8");
+        assert.match(workflow, /No-op/);
+        assert.match(workflow, /_QA_SINTETICO/);
+        assert.doesNotMatch(workflow, /Connect-MgGraph|Invoke-MgGraphRequest|Install-Module Microsoft\.Graph|M365_ADMIN_CERT_PFX_BASE64|M365_ADMIN_APP_ID/);
+    }
 });
 
 test("C3 delivery rebuilds the artifact from fiscal SSOT and appends a verified event", () => {
