@@ -38,6 +38,7 @@ foreach ($year in $laborYears) {
     $AllowedRoots += "07_Laboral_RD8_2019/$year/Registros_Horarios_Mensuales"
 }
 
+# Sites.Selected requiere consentimiento administrativo y una concesion de acceso explicita a este sitio para la identidad de la aplicacion. No concede acceso global.
 if ($AllowBroadSiteWriteScope) {
     $GraphScopes = @('Sites.ReadWrite.All')
 }
@@ -83,9 +84,6 @@ function Ensure-Folder {
     }
     if ($WhatIfPreference) {
         Write-Host "WHATIF: se crearia $Path"
-        return [pscustomobject]@{ Id = $null; Created = $false; Planned = $true }
-    }
-    if (-not $PSCmdlet.ShouldProcess($Path, 'Create SharePoint folder')) {
         return [pscustomobject]@{ Id = $null; Created = $false; Planned = $true }
     }
     $uri = "$GraphRoot/drives/$DriveId/items/$ParentId/children"
