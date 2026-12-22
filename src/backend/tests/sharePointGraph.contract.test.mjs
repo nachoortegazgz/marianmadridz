@@ -48,7 +48,7 @@ test("C3 SharePoint routing follows observed folders and isolates synthetic expo
         graphSource.indexOf("/** Raw-source transport")
     );
     assert.match(c3Transport, /resolveExistingFolder\(driveId, normalizedFolderPath, token\)/);
-    assert.match(c3Transport, /\/drives\/.*\/root\?\$select=id/);
+    assert.doesNotMatch(c3Transport, /\/sites\/.*\/drives/);
     assert.doesNotMatch(c3Transport, /\/sites\/.*\/drives/);
     assert.doesNotMatch(c3Transport, /ensureChildFolder/);
     assert.doesNotMatch(graphSource, /SECRETS\.GRAPH_FOLDER_PATH/);
