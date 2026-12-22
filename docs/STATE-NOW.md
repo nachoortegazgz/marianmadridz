@@ -1,3 +1,22 @@
+## Estado operativo reconciliado — 2026-12-22 (corte de cierre)
+
+**HEAD main verificado:** `bf2388b639418b64e2e58873c3731aeaa640618a`. El contenido posterior conserva historia; sus SHA, listas de PR y prioridades antiguas no describen el HEAD actual.
+
+- **Wix — único sitio en alcance:** Marian Madrid, Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. GetSiteContext devuelve Draft, Velo enabled y plan Premium sin identificar el tier comercial exacto. No se inspeccionan otros sitios.
+- **CMS:** consulta `data/v2/collections` devolvió 45/45, sin paginación pendiente: 16 NATIVE y 29 WIX_APP. De las 45: 20 tienen ADMIN en las cuatro operaciones; 23 tienen read=ANYONE; Members/PrivateMembersData tiene read=SITE_MEMBER_AUTHOR; Forms/subscribers03 permite insert=ANYONE. Las 16 NATIVE tienen ADMIN en read/insert/update/remove.
+- **Members:** lectura item-level confirma Members/FullData y Members/PublicData itemRead=ANYONE; Members/PrivateMembersData itemRead=SITE_MEMBER_AUTHOR. No se leyeron registros ni se cambiaron permisos. Los campos de perfil público que contengan PII requieren revisión humana de configuración/dependencias; no se retiró ningún campo.
+- **Rutas:** SEO API devuelve Privacidad y Cookies `/politica-privacidad-texto`, coincidente con `PRIVACY_POLICY` en `src/public/widgetBridge.js`; ListStaticPages devuelve TPV `/tpv` y ZONA MARIAN `/zona-marian`. La respuesta marca `published=false`; no acredita visibilidad en el menú público.
+- **Consentimiento y bridge:** `src/pages/Privacidad y Cookies.vd6cx.js` no contiene llamadas a `consentPolicy`. `widgetBridge.js` documenta que el wrapper Wix HtmlComponent `onMessage` expone `event.data` y no define `event.origin` como origen autenticador; no se cambió el protocolo.
+- **Jobs:** `src/backend/jobs.config` declara cinco cron subhorarios. Wix informa plan Premium sin tier Elite/Business Elite. La documentación oficial establece mínimo 1h en Free/la mayoría de Premium y 5m solo Elite/Business Elite. No se modificaron ni activaron jobs; la compatibilidad de esos cinco cron no está certificada.
+- **Código integrado:** #1574 habilita el workflow AEAT/UBL para PR que cambian builder, tests, generador y XSD; #1575 valida fechas calendario reales en el pre-cutover gate. Ambos fusionados en main. `clockingPolicy.js` ya contiene export CSV con protección de fórmulas y el test CLOCK-12. UBL 2.1 Invoice/CreditNote mantiene XSD OASIS local; CI offline no acredita conformidad fiscal/AEAT.
+- **SharePoint:** ambas conexiones responden, pero el conector de esta sesión no resolvió el sitio `Marian Madrid - Archivo de Cumplimiento` ni la biblioteca `MarianMadrid_RegistroFiscal`. Dos rutas candidatas consultadas devolvieron 404 NOT_FOUND; el listado de drives disponible no expuso esa biblioteca. No es un 401/403 ni demuestra que la biblioteca no exista. No se leyeron archivos del destino canónico, no se tocaron ACLs y no se escribió contenido.
+- **Invocación Wix:** Wix MCP permite contexto y APIs REST documentadas, pero no ofrece invocación directa del runtime Velo/Preview del sitio Classic. No se publicó Live ni se ejecutó un WebMethod desde Preview.
+- **PRs:** #1574 y #1575 están MERGED. #1576 cerrada por duplicidad con #1574. #1573 cerrada por base no mergeable; su contenido corregido se traslada en la PR documental actual. #1572 sigue Draft: probe App-Only SharePoint con flag false; CI offline PASS, sin PUT/read-back real.
+- **Release:** NO-GO. Sin publicación Live, mutación CMS, escritura SharePoint, cambio ACL, creación de `_QA_SINTETICO` ni activación de jobs.
+
+
+---
+
 ## Addendum final — 2026-12-22, integración offline completada
 
 **HEAD main verificado:** `b58ae0997e31f8760db69d04fd3265ad9732ea5a`.
