@@ -5,7 +5,7 @@
 
 ## 1. Ámbito e información previa
 
-Estas condiciones regulan las reservas de servicios de peluquería y belleza y las compras de productos o tarjetas regalo realizadas a distancia a través de https://www.marianmadrid.es/. La información precontractual exigible se facilitará de forma clara antes de que el consumidor quede vinculado, incluidos identidad del empresario, características esenciales, precio total con impuestos, gastos adicionales, medios de pago, ejecución, reclamaciones y desistimiento cuando proceda.
+Estas condiciones regulan las reservas de servicios de peluquería y belleza y las compras de productos o tarjetas regalo realizadas a distancia a través de https://www.marianmadrid.es/. La información precontractual exigible se facilitará de forma clara antes de que el consumidor quede vinculado, conforme a los artículos 60 y 97 TRLGDCU, incluidos identidad del empresario, características esenciales, precio total con impuestos, gastos adicionales, medios de pago, ejecución, reclamaciones y desistimiento cuando proceda.
 
 ## 2. Reserva informativa frente a compra vinculante
 

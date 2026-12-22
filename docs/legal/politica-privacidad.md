@@ -5,6 +5,8 @@
 
 ## 1. Responsable del tratamiento
 
+Esta información se facilita conforme al artículo 13 del RGPD y a la Ley Orgánica 3/2018, de Protección de Datos Personales y garantía de los derechos digitales (LOPDGDD).
+
 - **Responsable / razón social:** {{TITULAR_DENOMINACION_SOCIAL}}
 - **NIF:** {{TITULAR_NIF}}
 - **Domicilio:** {{TITULAR_DOMICILIO_SOCIAL}}
@@ -36,7 +38,7 @@ La negativa a facilitar datos estrictamente necesarios para una reserva o compra
 
 ## 4. Destinatarios y encargados
 
-Los datos podrán ser tratados por proveedores que presten servicios por cuenta del responsable y bajo contrato e instrucciones documentadas, en particular:
+Los datos podrán ser tratados por proveedores que presten servicios por cuenta del responsable y bajo contrato de encargo conforme al artículo 28 RGPD, con instrucciones documentadas, confidencialidad, medidas de seguridad, régimen de subencargados, asistencia al responsable y devolución/supresión al finalizar el servicio, en particular:
 
 - **Wix.com Ltd.**, plataforma de alojamiento y funcionalidades web, reservas, tienda y gestión asociada. Deben revisarse el contrato de encargo, la ubicación de los datos, subencargados y mecanismos de transferencia internacional aplicables.
 - **Microsoft 365 / SharePoint**, para almacenamiento documental y custodia de registros cuando se utilice esa capa. Deben identificarse el tenant, región, configuración, permisos y contrato de tratamiento aplicables.
