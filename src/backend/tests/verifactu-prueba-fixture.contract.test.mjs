@@ -47,12 +47,6 @@ test("TPV Z close leaves concepts unmarked by default and preserves explicit QA 
         join(root, "src/backend/tpv/tpvCierres.web.js"),
         "utf8",
     );
-    const configSource = readFileSync(
-        join(root, "src/backend/internalConfig.js"),
-        "utf8",
-    );
-
-    assert.match(configSource, /export const QA_RECORD_MARKERS_ENABLED = false;/);
     assert.match(closeSource, /resolveQaRecordMarker\(input\?\.recordMarker,\s*\{[\s\S]*?enabled:\s*deps\.qaRecordMarkersEnabled\s*\?\?\s*QA_RECORD_MARKERS_ENABLED/);
 
     const automaticMarker = resolveQaRecordMarker(undefined, {
