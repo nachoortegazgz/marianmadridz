@@ -1,3 +1,5 @@
+> **ARCHIVO HISTÓRICO — NO IMPLEMENTAR.** La arquitectura RAW mensual/ocho raíces corresponde al transporte anterior. El contrato Wix→SharePoint 2026-12-22 define el árbol de biblioteca y el writer objetivo; este archivo solo se conserva para comprender rutas y código heredados hasta su retirada.
+
 # Mapa físico de ocho raíces para custodia raw
 
 > **Estado vigente — 2026-12-18, base 6bf1a51c02f5b1d514218177544d2e7a7584455f.** `sharePointGraph.js::isAllowedRawFolderPath` valida directamente las diez rutas canónicas descritas en esta página. El router RAW no antepone una carpeta QA ni utiliza un árbol sintético. Las particiones `2026/12` existen y están vacías; las diez particiones `2027/01` quedan pendientes de aprovisionamiento y read-back. No inferir que el árbol mensual está completo por la existencia de las raíces.
