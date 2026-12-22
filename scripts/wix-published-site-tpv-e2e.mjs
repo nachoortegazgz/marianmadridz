@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { createHash, randomUUID } from "node:crypto";
 import { createQaRecordMarker } from "../src/backend/qaRecordMarker.js";
 import { readFile, writeFile } from "node:fs/promises";
-import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin } from "./published-site-url-guard.mjs";
+import { validatePublishedSiteUrl, validateWixPreviewUrl, isAllowedPublishedSiteOrigin, isWixEditorPreviewUrl } from "./published-site-url-guard.mjs";
 import { navigateExternalPreviewToTpv as navigatePreviewToTpv } from "./wix-preview-tpv-navigation.mjs";
 
 function safeUrl(value) {
@@ -76,8 +76,10 @@ assert.ok(["published", "preview"].includes(runtimeTarget), "WIX_TPV_TARGET must
 const configuredRuntimeUrl = runtimeTarget === "preview"
     ? validateWixPreviewUrl(baseURL)
     : validatePublishedSiteUrl(baseURL);
+const editorPreviewTarget = runtimeTarget === "preview" && isWixEditorPreviewUrl(configuredRuntimeUrl.href);
 assert.ok(["bridge-smoke", "read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only or e2e");
 assert.ok(!writeMode || runtimeTarget === "preview", "TPV_OPERATIONAL_WRITES_REQUIRE_WIX_EDITOR_PREVIEW");
+assert.ok(!writeMode || editorPreviewTarget, "TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY");
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
@@ -754,9 +756,13 @@ async function runQa001NonStaff(browserInstance) {
 }
 async function run() {
     const startUrl = configuredRuntimeUrl;
-    report.environment = runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "WIX_PUBLISHED_SITE";
+    report.environment = runtimeTarget === "preview"
+        ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW" : "WIX_TEST_SITE_READ_ONLY")
+        : "WIX_PUBLISHED_SITE";
     report.dataEnvironment = runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
+        ? (editorPreviewTarget
+            ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
+            : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
         : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
     report.siteHost = startUrl.hostname;
 
@@ -801,7 +807,7 @@ async function run() {
     report.runtimeHttpStatus = containerResponse.status();
     report.tpvPageHttpStatus = containerResponse.status();
 
-    if (runtimeTarget === "preview") {
+    if (runtimeTarget === "preview" && editorPreviewTarget) {
         assert.equal(page.url(), startUrl.href, "WIX_PREVIEW_CONTAINER_URL_CHANGED");
         frame = await navigateExternalPreviewToTpv(page);
         report.previewNavigation = {
@@ -822,6 +828,18 @@ async function run() {
             })),
         };
         runtimeOrigin = await resolveTpvParentOrigin(frame);
+    } else if (runtimeTarget === "preview") {
+        const tpvUrl = new URL(tpvPagePath, startUrl);
+        tpvUrl.searchParams.set("rc", "test-site");
+        const tpvResponse = await page.goto(tpvUrl.href, { waitUntil: "commit", timeout: 90000 });
+        assert.ok(tpvResponse, "WIX_TEST_SITE_TPV_ROUTE_RETURNED_NO_RESPONSE");
+        assert.ok(tpvResponse.status() >= 200 && tpvResponse.status() < 400,
+            "WIX_TEST_SITE_TPV_HTTP_" + tpvResponse.status());
+        const tpvFinalUrl = new URL(page.url());
+        assert.equal(tpvFinalUrl.origin, startUrl.origin, "WIX_TEST_SITE_TPV_ORIGIN_CHANGED");
+        assert.equal(tpvFinalUrl.searchParams.get("rc"), "test-site", "WIX_TEST_SITE_PREVIEW_MARKER_LOST");
+        runtimeOrigin = tpvFinalUrl.origin;
+        frame = await waitForTpvFrame(page);
     } else {
         const tpvUrl = new URL(tpvPagePath, startUrl);
         assert.equal(tpvUrl.origin, startUrl.origin, "TPV route must remain on the configured Wix origin");
