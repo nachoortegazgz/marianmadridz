@@ -4,9 +4,10 @@
 
 ## GitHub y CI
 
-- **main HEAD:** `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` (follow-up F1-T5: dry-run sin escrituras CMS).
-- **PR #1597 — F1-T5:** MERGED en `f1168c5d30e2d399ebec744bfd20137b3abc81ed`. Follow-up `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` elimina escrituras CMS durante dry-run; test `sharePointSync.test.mjs` exige `deps._rows.size === 0`. Backend offline run `51104371970` y Wix platform guards `51104372116`: SUCCESS en el follow-up.
-- **PR #1598 — consolidación documental:** OPEN. Su rama estaba basada en el main anterior `f1168c5d...`; `main` avanzó con el follow-up `3e54bcb7...`, por lo que requiere alineación y CI sobre la base nueva antes de integrar.
+- **main HEAD:** `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` (PR #1599: dry-run sin lock ni escrituras CMS).
+- **PR #1597 — F1-T5:** MERGED en `f1168c5d30e2d399ebec744bfd20137b3abc81ed`.
+- **PR #1599 — dry-run sin lock:** MERGED en `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca`; test `sharePointSync.test.mjs` exige `deps._rows.size === 0`. PR checks Backend offline `51104032752` y Wix platform guards `51104032635`: SUCCESS. Push checks Backend offline `51104371970` y Wix platform guards `51104372116`: SUCCESS.
+- **PR #1598 — consolidación documental:** OPEN, basada en el HEAD anterior; se reemplazará por una rama documental alineada al HEAD actual para evitar integrar una rama divergente.
 - PR #1599 solo modifica el camino `dryRun`; no modifica AEAT, secretos, ACL, datos de negocio ni publica Wix. No se ha verificado despliegue Runtime.
 
 ## F1-T5 — estado real tras PR #1597
@@ -14,7 +15,7 @@
 **Código de motor y preflight integrado; aceptación Runtime/E2E pendiente.**
 
 - `src/backend/exports/sharePointSync.js` implementa lectura incremental para ocho dominios (`bookings`, `orders`, `payments`, `refunds`, `tpv`, `cash`, `invoices`, `labor`), ventana `_updatedDate` con solapamiento y retraso de seguridad, paginación CMS por offset y eCommerce por cursor, lock CAS en `ControlOperativo` para el worker normal y checkpoint por dominio con CAS.
-- `runSharePointSyncDryRun` es Admin-only y exige `requireMarianManager()`. Lee fuentes Wix, calcula SHA-256 y verifica mediante Graph GET las carpetas mensuales existentes. No sube archivos, no avanza cursores, no crea locks en `ControlOperativo` ni emite alertas en modo dry-run.
+- `runSharePointSyncDryRun` es Admin-only y exige `requireMarianManager()`. Lee fuentes Wix, calcula SHA-256 y verifica mediante Graph GET las carpetas mensuales existentes. No sube archivos, no avanza cursores, no crea locks ni escribe en `ControlOperativo`, ni emite alertas en modo dry-run.
 - **Dry-run read-only respecto a Wix CMS y SharePoint:** no escribe en `ControlOperativo`, no crea/adquiere locks, no avanza cursores, no sube archivos ni emite alertas. Requiere identidad Admin/Manager; Graph solo verifica carpetas mediante GET.
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `syncSharePointRegistryJob` está declarado en `crons.js` y `jobs.config` (`0 * * * *`, timeout 180), pero cada invocación normal devuelve `SKIPPED` mientras el flag siga deshabilitado. No se ha verificado su despliegue/ejecución en Wix Runtime. No forzar la activación.
 - Los artefactos actuales son JSON con `rawPayload`; no constituyen todavía libros Excel legales ni mapping campo→columna aprobado. El registro contiene 1.230 campos inventariados y 0 columnas legales aprobadas.
