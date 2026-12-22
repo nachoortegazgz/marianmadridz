@@ -19,7 +19,7 @@ const suites = [
   "m365QaProvisionWorkflow.contract.test.mjs",
   "m365ObsoleteDocumentsLibraryRemoval.contract.test.mjs",
   "powerAutomateInventory.contract.test.mjs",
-  "rawGraphRetry.test.mjs",
+  "sharePointGraphRetry.test.mjs",
   "tpv.caja-reconciliation.core.test.mjs",
   "compensation.qa-synthetic-disposition.test.mjs",
   "tpv.admin-migrations.contract.test.mjs",
