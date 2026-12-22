@@ -776,7 +776,9 @@ export const generarCierreZ = webMethod(
                     }
                 } else {
                     const firstAttempt = await getZCountAttemptAudit(session.sessionId, 1);
-                    if (!firstAttempt || firstAttempt.payload?.matched !== false) {
+                    if (!firstAttempt) {
+                        // closePending is the authoritative signal that a full recount is required.
+                        // The first audit may have matched originally but become stale after ledger changes.
                         throw new Error("TPV_Z_FIRST_COUNT_REQUIRED");
                     }
                     await persistZCountAttemptAudit({
