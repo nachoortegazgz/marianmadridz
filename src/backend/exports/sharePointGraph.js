@@ -7,11 +7,9 @@ import { SECRETS } from "backend/mmSecrets";
 import { fetchGraphWithRetry } from "backend/exports/rawGraphRetry";
 
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
-const TARGET_LIBRARY_NAME = "MarianMadrid_RegistroFiscal";
 const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
 const CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B";
 const SYNTHETIC_QA_ROOT = "_QA_SINTETICO"; // C3-only legacy path; RAW never uses this root.
-const RAW_LIBRARY_NAME = TARGET_LIBRARY_NAME;
 const RAW_CANONICAL_ALLOWED_PATHS = Object.freeze([
     "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/",
     "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/",
@@ -718,7 +716,7 @@ export async function uploadGraphBinaryInChunks({
 }
 
 /** Binary-safe RAW transport. The supplied bytes are uploaded and hashed unchanged. */
-export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
+export async function uploadAndVerifyRawSourceBinaryArtifact(artifact, deps = {}) {
     if (!artifact || artifact.environment !== "synthetic-qa" ||
         (!(artifact.bytes instanceof Uint8Array) && !(artifact.bytes instanceof ArrayBuffer)) ||
         typeof artifact.contentChecksum !== "string" || !/^[a-f0-9]{64}$/.test(artifact.contentChecksum) ||
@@ -750,20 +748,10 @@ export async function uploadAndVerifyRawSourceBinaryArtifact(artifact) {
         secret(SECRETS.GRAPH_DRIVE_ID),
     ]);
     assertCanonicalSharePointTarget(siteId, driveId, "RAW_GRAPH_NONCANONICAL_TARGET");
-    const tokenResponse = await wixFetch.fetch(
-        "https://login.microsoftonline.com/" + encodeURIComponent(tenantId) + "/oauth2/v2.0/token",
-        { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret,
-            scope: "https://graph.microsoft.com/.default", grant_type: "client_credentials" }).toString() }
-    ).catch(() => { throw fail("RAW_GRAPH_AUTH_UNAVAILABLE"); });
-    const tokenData = await readJson(tokenResponse, "RAW_GRAPH_AUTH_FAILED");
-    const token = typeof tokenData.access_token === "string" ? tokenData.access_token : "";
-    if (!token) throw fail("RAW_GRAPH_AUTH_FAILED");
-    const drives = await graphRequest(`${GRAPH_ROOT}/sites/${encodeURIComponent(siteId)}/drives?$select=id,name`,
-        token, { method: "GET" }, "RAW_GRAPH_SITE_ACCESS_DENIED");
-    const selected = (Array.isArray(drives.body?.value) ? drives.body.value : []).find((drive) => drive?.id === driveId && drive?.name === RAW_LIBRARY_NAME);
-    if (!selected) throw fail("RAW_GRAPH_DRIVE_SITE_MISMATCH");
-    await resolveExistingFolder(driveId, canonicalRelativePath, token);
+    const token = await acquireRawSharePointToken({ tenantId, clientId, clientSecret });
+    // The canonical drive ID is the authorization boundary. Do not require
+    // site-wide drive enumeration, which Sites.Selected intentionally may deny.
+    await resolveExistingFolder(driveId, canonicalRelativePath, token, graphRequest, deps.folderCache);
     const itemUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root:/${encodePath(relativePath)}`;
     let item;
     let alreadyExisted = false;
