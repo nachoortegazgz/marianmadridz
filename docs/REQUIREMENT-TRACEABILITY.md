@@ -128,7 +128,7 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 - **Límite contractual:** los medios TARJETA/BIZUM anotados por el operador no equivalen a captura PSP. No presentar el TPV como pasarela de pago conectada.
 - **Pendiente:** Preview Sandbox autenticado; confirmar que las escrituras quedan en Sandbox y Live no cambia; concurrencia real de apertura/venta/cierre; read-back correlacionado de pedido eCommerce, pagos, ledger, auditoría y Cierre Z.
 
-## 6. M365 / RAW — hallazgo histórico de wiring y bloqueo de persistencia
+## 6. M365 RAW — hallazgo de wiring y bloqueo de persistencia
 
 > **Supersedido como arquitectura objetivo el 2026-12-22:** esta sección conserva evidencia del wiring RAW/outbox heredado. No usarla como contrato del transporte futuro. La arquitectura vigente es [Wix→SharePoint](architecture/WIX-SHAREPOINT-ARCHITECTURE-AND-IMPLEMENTATION-CONTRACT-2026-12-22.md); la retirada del legacy es prerequisito antes de implementar el nuevo writer.
 
