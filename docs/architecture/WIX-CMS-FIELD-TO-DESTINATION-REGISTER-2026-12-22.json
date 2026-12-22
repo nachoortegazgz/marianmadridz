@@ -50478,7 +50478,8 @@
     "La matriz heredada acredita solo que el campo se colocaba en un envelope/ruta; no acredita que sea legalmente correcto ni que exista una columna Excel equivalente.",
     "No se genera destino para RawSourceOutbox como segundo ledger. Su retirada de código y CMS es un cambio separado, tras grafo de consumidores, exportación de evidencia y gate de eliminación.",
     "Cada fila incluye qaPlaceholders tipados con prefijos QA para completar pruebas de mapping sin fingir metadatos reales; los campos canónicos destinationWorkbook/Sheet/Column, legalBasisRef y transformRule permanecen null hasta aprobación.",
-    "schemaVersion 1.2.0 añade qaFixtureTemplates por wixType y qaFixtureTemplateKey/qaFixtureReference por fila. Son valores tipados de test offline; no se insertan en CMS LIVE ni se exportan. Tipos complejos (IMAGE, RICH_CONTENT, PAGE_LINK, ADDRESS) requieren fixture válido aislado; REFERENCE/MULTI_REFERENCE requieren grafo de referencias QA."
+    "schemaVersion 1.2.0 añade qaFixtureTemplates por wixType y qaFixtureTemplateKey/qaFixtureReference por fila. Son valores tipados de test offline; no se insertan en CMS LIVE ni se exportan. Tipos complejos (IMAGE, RICH_CONTENT, PAGE_LINK, ADDRESS) requieren fixture válido aislado; REFERENCE/MULTI_REFERENCE requieren grafo de referencias QA.",
+    "All generated QA test payloads MUST wrap field values in qaFixtureEnvelope semantics: qa=true, environment=QA, concept/reference/correlationId prefixed QA-, exportEligible=false. Numeric/date/media values remain type-valid; QA identity is carried in the envelope/reference, not coerced into the field's native type."
   ],
   "qaFixtureTemplates": {
     "TEXT": {
@@ -50599,5 +50600,16 @@
       "requiresFixtureGraph": true,
       "note": "Empty array is type-valid; upload/media-reference tests require isolated Wix media fixtures."
     }
+  },
+  "qaFixtureEnvelope": {
+    "qa": true,
+    "environment": "QA",
+    "concept": "QA-<DOMAIN>-<FIXTURE_KIND>",
+    "reference": "QA-<RUN_ID>-<SOURCE_COLLECTION>-<SOURCE_RECORD_ID>",
+    "correlationId": "QA-<RUN_ID>",
+    "exportEligible": false,
+    "sourceSystem": "WIX_QA_FIXTURE",
+    "purpose": "CONTRACT_TEST_ONLY",
+    "warning": "Synthetic fixture only. Never insert into Wix LIVE or export to legal/production SharePoint destinations."
   }
 }
