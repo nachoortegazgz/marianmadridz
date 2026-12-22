@@ -881,7 +881,8 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
         source("qaRecordMarker.js"),
         source("tpv/tpvCierres.web.js"),
     ]);
-    assert.ok(sales.includes("const recordMarker = ensureQaRecordMarker(input?.recordMarker"));
+    assert.ok(sales.includes("const recordMarker = resolveQaRecordMarker(input?.recordMarker"));
+    assert.ok(sales.includes("enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED"));
     assert.ok(sales.includes("concepto: withPruebaPrefix(line.concepto, recordMarker"));
     for (const auditWriter of ["appendSaleAudit", "appendSaleOrderAudit", "appendSalePaymentAudit", "appendSaleCancellationAudit"]) {
         const writerStart = sales.indexOf("async function " + auditWriter + "(");
@@ -896,10 +897,12 @@ test("TPV business writers stamp QA markers at their persistence boundaries", as
     assert.ok(repository.includes("const markedPayload = { ...payload, recordMarker };"));
     assert.ok(repository.includes("...markedPayload,"));
     assert.ok(!repository.slice(repository.indexOf("export async function appendTpvAudit")).includes("_id: eventId,\n        recordMarker,"));
-    assert.ok(cierres.includes("input.recordMarker || createQaRecordMarker(markerOptions)"));
+    assert.ok(cierres.includes("resolveQaRecordMarker(input?.recordMarker"));
+    assert.ok(cierres.includes("enabled: deps.qaRecordMarkersEnabled ?? QA_RECORD_MARKERS_ENABLED"));
     assert.ok(cierres.includes("recordMarker,"));
     assert.ok(marker.includes("export function createQaRecordMarker"));
     assert.ok(marker.includes("export function ensureQaRecordMarker"));
+    assert.ok(marker.includes("export function resolveQaRecordMarker"));
     assert.ok(marker.includes('"recordMarker"'));
     assert.ok(marker.includes("value.lineas"));
 });
