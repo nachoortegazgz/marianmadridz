@@ -26,6 +26,9 @@ on:
     paths:
       - .github/workflows/aeat-validator-tests.yml
       - services/aeat_validator/**
+      - src/backend/secretAccess.js
+      - src/backend/fiscal/**
+      - tests/unit/**
       - services/aeat_gateway/**
       - scripts/validate_aeat_xsd_bundle.py
       - docs/integraciones/aeat-artifacts/2026-12-08/official/**
