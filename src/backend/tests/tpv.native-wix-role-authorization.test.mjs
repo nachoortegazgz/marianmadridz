@@ -52,7 +52,7 @@ test("TPV native Wix OWNER role authorizes operational and owner-only methods", 
 });
 
 test("Wix site owner/admin collaborator is recognized only through Wix Admin role", async () => {
-    setMemberRoles([{ name: "Admin" }], "USER");
+    setMemberRoles([{ title: "Admin" }], "USER");
 
     const context = await getTpvStaffCollaboratorAccessContext("qa-collaborator");
     assert.equal(context.authorized, true);
