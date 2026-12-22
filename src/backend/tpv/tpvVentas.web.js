@@ -1569,7 +1569,7 @@ export const obtenerEstadoVentaTPV = webMethod(
             const record = await getItem(
                 BUSINESS_COLLECTIONS.TRANSACCIONES_TPV,
                 idempotencyKey,
-                { consistency: CONSISTENCY.STRONG }
+                CONSISTENCY.STRONG
             );
             if (!record || record.sessionId !== sessionId) throw new Error("TPV_SALE_NOT_FOUND");
 
