@@ -91,12 +91,14 @@ Biblioteca canónica: `MarianMadrid_RegistroFiscal`, sitio `/sites/MarianMadridC
 
 **Arquitectura vinculante:** Wix es SSOT; las operaciones se persisten primero en sus colecciones autoritativas. El único writer operativo de archivos hacia SharePoint es **backend Wix → Microsoft Graph v1.0**, autenticado con Entra ID app-only y secretos en Wix Secrets Manager. Graph es el transporte real de enlace Wix–SharePoint; Power Automate no sustituye ni intermedia ese writer. SharePoint conserva copias documentales y derivados aprobados, sin write-back transaccional a Wix.
 
-**Separación de lo existente y lo pendiente:**
-- El transporte Graph de la integración C3 existente (`sharePointGraph.js`, `exportCore.js`, `integrationOutbox.js`) se conserva bajo su contrato independiente. No equivale al exportador general de colecciones.
-- La evidencia documentada del preflight app-only del 22-12 acredita OAuth `Sites.Selected` y GET de raíz/drive en aquella ejecución, con cero escrituras. No acredita upload, read-back/hash, permisos efectivos completos por ruta ni E2E.
-- Sigue pendiente implementar y certificar el exportador general que lea colecciones Wix originales en modo read-only, aplique mapping/versionado/allowlist por dominio y suba snapshots create-only por Graph con idempotencia, checkpoint, recuperación y read-back SHA-256. No crear ni reintroducir `RawSourceOutbox` ni un segundo outbox.
-- Excel es un derivado reconstruible, no ledger. Generación XLSX debe ocurrir en backend y subirse como binario por Graph Drive API; no delegar escrituras de libros a Power Automate.
-- Power Automate queda limitado a observación de metadatos, alertas y conciliación auxiliar de manifests ya exportados. No extrae datos de Wix, crea/modifica documentos fuente, reintenta Graph ni actualiza libros o CMS.
+**Estado real del código y brechas pendientes (revisión main @ `d2b9a592d82fa395d77ddf4fd005fb9e35108ba3`):**
+- El writer Graph C3 (`sharePointGraph.js`, `exportCore.js`, `integrationOutbox.js`) se conserva separado. C3 prepara paquetes fiscales trimestrales desde `fiscalAggregator.web`; permanece bajo sus propios gates de solo lectura y aislamiento fiscal. No se modificó ni se habilita en este lote.
+- **El exportador general ya existe en código:** `sharePointSync.js::runSharePointSync`, con ocho dominios (bookings, orders, payments, refunds, tpv, cash, invoices, labor), lectura Wix paginada, ventana incremental con overlap/safety lag, lock `ControlOperativo`, cursor CAS, presupuesto temporal y writer Graph create-only/read-back mediante `uploadAndVerifyCanonicalArtifact`.
+- **La exportación general no está autorizada para activación:** `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron horario `syncSharePointRegistryJob` está declarado pero el worker devuelve `SKIPPED` con el flag cerrado. El WebMethod Admin-only `runSharePointSyncDryRun` hace lectura de origen y verificación de ruta/hash sin upload, lock ni cursor. No se ha ejecutado aquí en Wix Runtime.
+- **Bloqueo de privacidad P0:** `buildArtifact` serializa el registro completo como `rawPayload: record`. No existe aún DTO/allowlist campo a campo por dominio, ni aprobación de finalidad, base jurídica, minimización y retención. No habilitar el worker ni ejecutar su modo writer hasta cerrar esto; especial cautela con bookings/contactos, pagos, laboral, TPV y ledgers.
+- Las pruebas offline de `sharePointSync.test.mjs` cubren paginación, idempotencia, CAS, dry-run, límites y fallos con adaptadores. No prueban el tenant ni el Graph upload/read-back desde Wix Runtime. El preflight app-only documentado el 22-12 acredita OAuth `Sites.Selected` y GET de raíz/drive con cero escrituras, no permisos efectivos completos por ruta ni E2E.
+- Excel sigue pendiente: no hay XLSX legal aprobado ni mapping campo→columna aceptado. Debe generarse como artefacto backend reproducible y subirse como binario Graph; no delegar escritura a Power Automate.
+- Power Automate queda limitado a observación de metadatos, alertas y conciliación auxiliar de manifests ya exportados. No extrae datos Wix, no es writer de archivos, no reintenta Graph ni escribe CMS.
 
 La especificación rectora es [WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md). Los diseños `POWER-AUTOMATE-EXTERNAL-LAYER-IMPLEMENTATION-PLAN.md` y `POWER-AUTOMATE-WIX-SHAREPOINT-FLOW-DESIGN.md` están retirados/supersedidos para captura RAW y escritura de archivos; conservarlos solo como evidencia histórica.
 
@@ -287,15 +289,15 @@ No habilitar `AEAT_TPV_FISCAL_WRITES_ENABLED`, `AEAT_EXTERNAL_COMMUNICATIONS_ENA
 
 | ID | Prioridad | Tarea atómica | Criterio PASS |
 |---|---|---|---|
-| F12-01 | P0 | Alinear roadmap, contratos y documentación con la arquitectura rectora Wix→Graph; retirar instrucciones activas RAW/PA writer | un solo contrato vigente; referencias históricas etiquetadas |
-| F12-02 | P0 | Inventariar y retirar restos de RawSourceOutbox, productores, dispatchers, recovery y cron; conservar C3 Graph independiente | cero imports/calls/jobs huérfanos; tests de no-regresión |
-| F12-03 | P0 | Definir catálogo de colecciones exportables y mapping DTO versionado por dominio | origen, itemId, revisión, esquema, allowlist y mappingVersion explícitos |
-| F12-04 | P0 | Aprobar privacidad, finalidad, retención y destino campo a campo | trazabilidad completa; PII y datos sensibles minimizados |
-| F12-05 | P0 | Reutilizar/consolidar el transporte Graph existente sin crear segundo writer; verificar app-only, Sites.Selected y grant del sitio | identidad Wix app-only y ACL efectiva mínimas verificadas |
-| F12-06 | P0 | Implementar exportador general read-only desde colecciones Wix originales | lectura paginada estable; Wix sigue siendo autoridad; cero write-back |
-| F12-07 | P0 | Implementar artefactos versionados/create-only, idempotencia, checkpoint, concurrencia y recuperación sin RawSourceOutbox | timeout/replay/duplicado no produce pérdida ni sobrescritura; conflicto visible |
-| F12-08 | P0 | Ejecutar upload binario Graph desde Wix Runtime y read-back SHA-256 | itemId/eTag, tamaño y hash leído coinciden con snapshot |
-| F12-09 | P1 | Spike de XLSX compatible con Velo y generación de libros derivados reproducibles | SCA/compatibilidad PASS; mapping aprobado; no Excel Workbook API app-only |
+| F12-01 | P0 | Mantener un contrato único Wix→Graph→SharePoint y marcar PA/RAW writer heredado como supersedido | contrato rector enlazado; sin segundo writer |
+| F12-02 | P0 | Verificar retirada de RawSourceOutbox sin eliminar el worker incremental Graph ni el routing puro | cero consumidores del Outbox retirado; C3 y sync conservados por contratos separados |
+| F12-03 | P0 | Sustituir `rawPayload: record` por DTO/allowlist versionado por dominio | campos mínimos aprobados; sin PII/sensibles no justificados; esquema y mappingVersion |
+| F12-04 | P0 | Aprobar finalidad, base jurídica, minimización, retención y destino campo a campo | matriz de datos y aceptación profesional; bloqueo de writer hasta PASS |
+| F12-05 | P0 | Verificar Graph app-only, `Sites.Selected`, grant y ACL por ruta | identidad Wix app-only y mínimo privilegio probados |
+| F12-06 | P0 | Auditar y endurecer el worker incremental existente; no crear un segundo exportador | ocho dominios, lectura paginada y read-only dry-run con límites/errores demostrados |
+| F12-07 | P0 | Validar create-only, idempotencia, lock, cursor CAS, late-arrival, replay y recuperación | offline + Runtime sin huecos, pérdida, sobrescritura ni duplicados |
+| F12-08 | P0 | Verificar upload Graph y read-back SHA-256 desde Wix Runtime | itemId/eTag/tamaño/hash coincidentes en ruta canónica |
+| F12-09 | P1 | Spike XLSX compatible con Velo y libros derivados reproducibles | SCA/compatibilidad PASS; mapping aprobado; no Excel Workbook API app-only |
 | F12-10 | P1 | Limitar Power Automate a observación de metadatos, alertas y conciliación auxiliar | sin extracción Wix, writer de archivos, retry Graph ni write-back |
 | F12-11 | P1 | Verificar ACL, herencia, versionado, retención, DLP y acceso separado a laboral/PII | mínimo privilegio probado por identidad y ruta |
 | F12-12 | P1 | Probar completitud, recuperación, conciliación y restore documental | población elegible conciliada; excepciones y hashes explicados |
@@ -380,9 +382,9 @@ La base documental de este plan fue inspeccionada antes de las integraciones #15
 
 Este addendum corrige la sección 2.5 y F12 contra la arquitectura rectora `docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md`. El estado del plan anterior sobre RAW/Outbox y PA como escritor queda supersedido.
 
-- Base Git verificada antes de esta actualización: `main` @ `296a9bf87010a1a92700e9b109da2cc987dec7c1`; PR abiertas: 0; issues abiertas: 31.
-- Checks del SHA base: Backend quality gates SUCCESS y Markdown local links SUCCESS (runs 51214264704 y 51214264511, completados 2026-12-23 01:03 UTC).
-- El transporte Graph C3 existe en código y se conserva bajo contrato propio. El exportador general de colecciones Wix→Graph no está implementado ni certificado en Runtime; issue #173 continúa abierta.
-- El preflight app-only documentado el 2026-12-22 obtuvo PASS para OAuth `Sites.Selected` y GET de raíz/drive, con `writesPerformed=0`. Upload, read-back SHA-256 desde Wix, ACL efectiva completa y E2E siguen NOT RUN.
-- Power Automate no es el enlace ni el writer: su alcance es observación, alertas y conciliación auxiliar. Los documentos de diseño PA/RAW están supersedidos para ingestión y escritura de archivos.
-- No se hicieron escrituras en Wix/SharePoint, cambios de permisos/secretos, activaciones, publicaciones ni operaciones fiscales. RELEASE permanece NO-GO.
+- Baseline previa: `main` @ `d2b9a592d82fa395d77ddf4fd005fb9e35108ba3`, con PR #1633 fusionada. La revalidación de checks post-merge se registra en STATE-NOW.
+- El worker general `sharePointSync.js` y el WebMethod Admin-only `runSharePointSyncDryRun` existen en código. Ocho dominios, lectura incremental, paginación, lock/CAS, dry-run, upload Graph y verificación de checksum están implementados en código; las suites offline usan adaptadores y no acreditan Runtime.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron horario está declarado, pero el worker permanece fail-closed. No se ha activado ni ejecutado el writer.
+- Hallazgo crítico de privacidad: el artefacto actual conserva el registro completo en `rawPayload`, sin allowlist DTO por dominio. F12-03/F12-04 son P0 y bloquean la activación; no transmitir PII/ledger/laboral sin mapping y finalidad aprobados.
+- Graph app-only preflight del 22-12: OAuth `Sites.Selected` y GET raíz/drive PASS, `writesPerformed=0`. Upload/read-back real desde Wix Runtime, ACL efectiva por ruta y E2E: NOT RUN.
+- C3 fiscal permanece separado y no se modifica ni activa. Power Automate solo observación, alertas y conciliación auxiliar. No se han realizado escrituras Wix/SharePoint, cambios de permisos/secretos, activaciones ni publicaciones. RELEASE permanece NO-GO.
