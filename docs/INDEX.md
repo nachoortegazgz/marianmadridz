@@ -53,6 +53,7 @@
 
 ## Auditorías y evidencias fechadas
 
+- [Reconciliación PR #1641 y CI (2026-12-23)](audits/2026-12-23-pr-1641-documentation-reconciliation.md) — corte de rama, CI parcial y timeout de SharePoint Sync; Runtime pendiente.
 - [Auditoría limpieza QA 2026-12-23](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md).
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define precedencia. Snapshots y auditorías fechadas conservan evidencia; no gobiernan el estado vigente.
 - Los diseños RAW/Outbox y Power Automate writer están retirados; se conservan como historial y no son instrucciones ejecutables.
