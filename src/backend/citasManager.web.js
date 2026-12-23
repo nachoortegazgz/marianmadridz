@@ -40,7 +40,7 @@ import { queryFirstItem, queryItems, wql, CONSISTENCY, insertItem as dalInsert, 
 import {
     BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE, SDK_CONFIG,
     WIX_CATALOG_APP_IDS, CITAS_BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, CHANNEL_TYPE,
-    BOOKING_TYPE, BOOKING_FIELDS, ROL_WEBSITE
+    BOOKING_TYPE, BOOKING_FIELDS, ROL_WEBSITE, BOOKING_RESCHEDULE_NOTICE_MINUTES
 } from "backend/internalConfig";
 import {
     makeTraceId, _safeTrim, _looksLikeGuid, _normalizeLocalIsoStr,
@@ -1319,6 +1319,21 @@ function _assertReschedulableCita(cita, traceId) {
     }
 
     const currentSlot = _getBookingSlotFromCita(cita);
+    if (!currentSlot.slotStart || !Number.isFinite(currentSlot.slotStart.getTime())) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "Current booking start is required to enforce the reschedule notice window.",
+            { traceId, causeCode: "BOOKING_START_REQUIRED" }
+        );
+    }
+    const noticeMs = currentSlot.slotStart.getTime() - Date.now();
+    if (noticeMs < BOOKING_RESCHEDULE_NOTICE_MINUTES * 60 * 1000) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "Rescheduling requires at least 24 hours of notice.",
+            { traceId, causeCode: "RESCHEDULE_NOTICE_WINDOW_NOT_MET" }
+        );
+    }
     if (currentSlot.slotEnd && currentSlot.slotEnd.getTime() <= Date.now()) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
@@ -1410,6 +1425,13 @@ async function _rescheduleBookingNative(cita, slotInput, traceId) {
     await withTimeout(
         rescheduleBookingElevated(bookingId, pristineSlot, {
             revision: String(revision),
+            flowControlSettings: {
+                // Native customer reschedule is disabled for linked F1/F2 services.
+                // This custom path rechecks the 24h policy and exact Time Slots V2 availability.
+                // Wix Editor Classic does not support the Bookings Validation service plugin.
+                // Never set skipAvailabilityValidation here.
+                ignoreReschedulePolicy: true,
+            },
             participantNotification: {
                 notifyParticipants: false,
             },
