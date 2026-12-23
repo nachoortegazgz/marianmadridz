@@ -554,6 +554,11 @@ async function _createBookingElevated(booking, options, phase) {
         !Array.isArray(safeOptions.participantNotification)
         ? safeOptions.participantNotification
         : {};
+    if (safeOptions.formSubmission && typeof safeOptions.formSubmission === "object" &&
+        !Array.isArray(safeOptions.formSubmission)) {
+        const contactId = _safeTrim(safeBooking.contactDetails?.contactId);
+        safeBooking.contactDetails = contactId ? { contactId } : {};
+    }
     // Only the customer-facing F1 booking may notify. F2 is an internal
     // phase and must never create a second customer notification.
     const notificationsEnabled =
@@ -1877,6 +1882,19 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 if (sessionContactId && _looksLikeGuid(sessionContactId)) {
                     contactDetails.contactId = sessionContactId;
                 }
+                const suppliedFormSubmission = unsafePayload?.formSubmission;
+                const formSubmission = suppliedFormSubmission &&
+                    typeof suppliedFormSubmission === "object" &&
+                    !Array.isArray(suppliedFormSubmission)
+                    ? {
+                        ...suppliedFormSubmission,
+                        firstName: suppliedFormSubmission.firstName || contactDetails.firstName,
+                        lastName: suppliedFormSubmission.lastName || contactDetails.lastName,
+                        email: suppliedFormSubmission.email || contactDetails.email,
+                        phone: suppliedFormSubmission.phone || contactDetails.phone,
+                    }
+                    : null;
+                const writerOptions = formSubmission ? { formSubmission } : undefined;
 
                 const bookedAddOns = _buildBookedAddOns(detectedAddonIds);
 
@@ -1921,7 +1939,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                 try {
                     resF1 = await _createBookingElevated(
                         bookingBodyF1,
-                        undefined,
+                        writerOptions,
                         "F1"
                     );
                 } catch (timeoutErr) {
@@ -2004,7 +2022,7 @@ export async function executeBookingSaga(unsafePayload, deps = {}) {
                     try {
                         resF2 = await _createBookingElevated(
                             bookingBodyF2,
-                            undefined,
+                            writerOptions,
                             "F2"
                         );
                     } catch (timeoutErr) {
