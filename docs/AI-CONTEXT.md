@@ -57,3 +57,11 @@ Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT
 Separar [Verificado en código], [Ejecutado offline], [Ejecutado en CI], [Verificado en tenant], [Ejecutado en Wix Runtime], [E2E con read-back], [Desplegado], [No comprobado] y [Bloqueado]. Un nivel no acredita el siguiente. El estado de tareas y métricas se mantiene solo en STATE-NOW.
 
 **No cargar por defecto:** snapshots, archivos archive, auditorías extensas o inventarios históricos. Consultarlos solo cuando la tarea requiera su evidencia.
+
+
+## Reconciliación vigente — 2026-12-23
+
+- TPV MEMBER: autorización server-side mediante `wix-members-backend.currentMember.getRoles()` (excepción limitada aprobada por el propietario; no existe equivalente backend en `@wix/members`). MEMBER STAFF/PROPIETARIO se validan por título exacto; USER conserva Bookings Staff.
+- F1/F2: unidad lógica indivisible; reprogramación individual de una fase dual rechazada y reschedule dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
+- SharePoint: `rawPayload` eliminado de `sharePointSync.js`. Los dominios de negocio exportan solo metadatos opacos; `qaAnnotations` es un dominio manual owner-only y PII-free desde `QAE2ESimulaciones`. Worker general y cron siguen cerrados.
+- C3 fiscal, AEAT y comunicaciones exteriores permanecen aislados y sin cambios.
