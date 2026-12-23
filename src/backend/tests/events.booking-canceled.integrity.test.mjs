@@ -34,6 +34,10 @@ function seedCita() {
 }
 
 test.beforeEach(() => wixDataMock._reset());
+test.afterEach(() => {
+  delete mocks.sdk['bookings::getBooking'];
+  delete mocks.sdk['bookings::cancelBooking'];
+});
 
 test('DUAL-CANCEL-03 native cancellation releases the sibling Wix booking and both CitasF2 rows', async () => {
   const f2 = '99999999-9999-4999-8999-999999999999';
@@ -195,7 +199,7 @@ test('DUAL-CANCEL-01 canceling F1 cancels its unpaid F2 sibling and resolves bot
       pairToken,
       orderId,
       bookingStatus: IC.CITAS_BOOKING_STATUS.CONFIRMED,
-      paymentStatus: IC.CITAS_PAYMENT_STATUS.PAID,
+      paymentStatus: IC.CITAS_PAYMENT_STATUS.NOT_PAID,
       serviceId: '88888888-8888-4888-8888-888888888888',
     },
   ]);
