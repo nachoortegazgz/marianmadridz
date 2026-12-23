@@ -14,7 +14,7 @@
 | HEAD main | `4b4b6c3013cd3f357fde81d01c8fdfc2e43d165c` |
 | PR #1637 | MERGED; integración funcional `2a90e642b62fb6ff51247cd896934d6d24792b7e` |
 | PR #1638 | MERGED; integración documental `4b4b6c3013cd3f357fde81d01c8fdfc2e43d165c` |
-| PR abiertas | 0 |
+| PR abiertas en main antes de esta entrega | 0; la consolidación documental de este corte está propuesta en PR #1639 (abierta, sin merge) |
 | Issues abiertas | 31 |
 | Checks del HEAD actual | Backend quality gates SUCCESS; Markdown local links SUCCESS |
 | Checks del head exacto PR #1637 `531838142dcdc788e0b215611c8295ef9b49080e` | Backend quality gates, Wix platform guards y Documentation quality SUCCESS |
