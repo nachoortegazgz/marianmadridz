@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../citasManager.web.js", import.meta.url), "utf8");
-const config = await readFile(new URL("../internalConfig.js", import.meta.url), "utf8");
+const config = await readFile(new URL("../bookingPolicyConfig.js", import.meta.url), "utf8");
 
 test("Bookings custom reschedule preserves 24-hour policy when native F1/F2 reschedule is disabled", () => {
     assert.match(config, /BOOKING_RESCHEDULE_NOTICE_MINUTES = 1440/);
