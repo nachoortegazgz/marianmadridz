@@ -31,3 +31,11 @@ Archivos modificados:
 ## Siguiente paso
 
 Ejecutar la batería de CI de esta rama; después, con storage state autenticado y modo test de pasarela verificado desde Wix, invocar los WebMethods QA desde Runtime para crear anotaciones STARTED/PASS/FAIL y hacer read-back con rol manager. El flujo de pago debe seguir siendo simulación offline determinista hasta que exista una pasarela de pruebas documentada y aislada. La proyección SharePoint requiere preflight separado de ruta y ACL antes de cualquier upload.
+
+## Preflight documental SharePoint — lectura de solo lectura
+
+- Sitio M365 resuelto: `MarianMadridCumplimiento`; biblioteca canónica: `MarianMadrid_RegistroFiscal`.
+- Se recorrió la jerarquía física `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/2026/12` mediante IDs Graph reales.
+- La ruta contractual `08_Documentos/QA_Annotations/2026/12` no existe: `QA_Annotations` no aparece entre los hijos de `08_Documentos`. No se creó una carpeta alternativa ni se subió ningún fichero.
+- El directorio padre `08_Documentos` tiene permisos de escritura concedidos a los principales administrativos de la organización, pero esto no acredita ACL efectiva en la ruta objetivo inexistente ni habilita el writer.
+- Por tanto, biblioteca QA: **BLOCKED — ruta física ausente**. Mantener `QA_ANNOTATIONS_SYNC_ENABLED=false` y el writer general cerrado. La provisión de la ruta requiere decisión/acción de gobierno documental y posterior read-back de ACL antes de cualquier upload.
