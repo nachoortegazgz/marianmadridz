@@ -2553,12 +2553,8 @@ export async function reconcileMissingConfirmedBookingProjections() {
 // =============================================================================
 /**
  * Correlates Wix abandoned-checkout records with the original CitasF2 cartId.
- * It only raises a deduplicated internal review alert. It NEVER cancels a Wix
- * booking, changes CitasF2, refunds an order, or changes checkout state.
- *
- * Wix eCommerce owns the payment-to-booking lifecycle. A cross-service race
- * between Orders and Bookings cannot be made atomic by this cron; therefore
- * even a verified unpaid candidate is routed to manual review, not canceled.
+ * Cancels only expired abandoned bookings after rechecking the order and every
+ * native booking as unpaid/CREATED. Unknown or paid states remain manual review.
  */
 export async function reconcileAbandonedBookingCheckouts() {
     const traceId = makeTraceId("cron-abandoned-checkout");
@@ -2569,6 +2565,8 @@ export async function reconcileAbandonedBookingCheckouts() {
         ttlExpired: 0,
         reviewRequired: 0,
         alreadyFlagged: 0,
+        alreadyCancelled: 0,
+        cancelled: 0,
         protectedPaid: 0,
         unknownPayment: 0,
         notExpired: 0,
@@ -2595,7 +2593,7 @@ export async function reconcileAbandonedBookingCheckouts() {
         const alert = await notifyOperationalAlert({
             alertType: "BOOKING_ABANDONED_CHECKOUT_REVIEW_REQUIRED",
             severity: "ERROR",
-            message: "Checkout de reserva abandonado y vencido; requiere revision manual. No se cancela automaticamente.",
+            message: "Checkout de reserva abandonado; requiere revision manual por estado no cancelable o cancelacion parcial.",
             data: {
                 abandonedCheckoutId: _safeTrim(checkout?._id || checkout?.id) || null,
                 cartId: _safeTrim(cartId) || null,
@@ -2607,7 +2605,7 @@ export async function reconcileAbandonedBookingCheckouts() {
                 orderPaymentStatus: _safeTrim(orderPaymentStatus).toUpperCase() || "UNKNOWN",
                 nativeStatuses,
                 reason,
-                automaticCancellation: false,
+                automaticCancellation: true,
             },
             traceId,
             entityId: bookingIds[0] || _safeTrim(checkout?._id || checkout?.id) || cartId,
@@ -2733,6 +2731,13 @@ export async function reconcileAbandonedBookingCheckouts() {
                 continue;
             }
 
+            if (bookingRows.every((row) =>
+                _safeTrim(row?.bookingStatus).toUpperCase() === BOOKING_STATUS.CANCELED
+            )) {
+                result.alreadyCancelled++;
+                continue;
+            }
+
             const orderId = _safeTrim(f1Row?.orderId || f1Meta.orderId || bookingRows.find((row) => _safeTrim(row?.orderId))?.orderId || bookingRows.map(readMeta).find((meta) => _safeTrim(meta.orderId))?.orderId);
             if (!orderId || !_looksLikeGuid(orderId)) {
                 result.unknownPayment++;
@@ -2805,7 +2810,10 @@ export async function reconcileAbandonedBookingCheckouts() {
                     const status = _safeTrim(nativeBooking?.status).toUpperCase() || "UNKNOWN";
                     const paymentStatus = _safeTrim(nativeBooking?.paymentStatus).toUpperCase() || "UNKNOWN";
                     nativeStatuses.push({ bookingId, status, paymentStatus });
-                    if (status !== BOOKING_STATUS.CREATED || paymentStatus !== PAYMENT_STATUS.NOT_PAID) {
+                    if (!(
+                        status === BOOKING_STATUS.CANCELED ||
+                        (status === BOOKING_STATUS.CREATED && paymentStatus === PAYMENT_STATUS.NOT_PAID)
+                    )) {
                         nativeStateSafeForReview = false;
                     }
                 } catch (nativeError) {
@@ -2823,13 +2831,83 @@ export async function reconcileAbandonedBookingCheckouts() {
                 continue;
             }
 
-            // Intentionally no CANCEL_BOOKING call: Orders and Bookings do not
-            // share a transaction. The review alert is the safe terminal action.
-            await queueReview({
-                checkout, cartId, f1Row, bookingRows,
-                reason: "EXPIRED_ABANDONED_UNPAID_REQUIRES_MANUAL_REVIEW",
-                orderId, orderPaymentStatus, nativeStatuses,
-            });
+            try {
+                const finalOrderResponse = await withTimeout(
+                    () => getOrderElevated(orderId),
+                    ABANDONED_CHECKOUT_API_TIMEOUT_MS,
+                    "cron:recheckAbandonedCheckoutOrder"
+                );
+                const finalOrder = finalOrderResponse?.order || finalOrderResponse?.data?.order || finalOrderResponse?.data || finalOrderResponse;
+                if (_safeTrim(finalOrder?.id || finalOrder?._id) !== orderId ||
+                    _safeTrim(finalOrder?.paymentStatus).toUpperCase() !== PAYMENT_STATUS.NOT_PAID) {
+                    throw new Error("ABANDONED_CHECKOUT_ORDER_NO_LONGER_UNPAID");
+                }
+
+                for (const row of bookingRows) {
+                    const bookingId = _safeTrim(row?.bookingId);
+                    const currentResponse = await withTimeout(
+                        () => getBookingElevated(bookingId),
+                        ABANDONED_CHECKOUT_API_TIMEOUT_MS,
+                        "cron:recheckAbandonedCheckoutBooking"
+                    );
+                    const current = currentResponse?.booking || currentResponse?.data?.booking || currentResponse?.data || currentResponse;
+                    if (_safeTrim(current?.id || current?._id) !== bookingId) {
+                        throw new Error("ABANDONED_CHECKOUT_BOOKING_IDENTITY_MISMATCH");
+                    }
+                    const status = _safeTrim(current?.status).toUpperCase();
+                    const paymentStatus = _safeTrim(current?.paymentStatus).toUpperCase();
+                    if (status === BOOKING_STATUS.CANCELED) {
+                        // A prior attempt or the native cancellation event already released this phase.
+                    } else if (status === BOOKING_STATUS.CREATED && paymentStatus === PAYMENT_STATUS.NOT_PAID) {
+                        const revision = _safeTrim(current?.revision);
+                        if (!revision) throw new Error("ABANDONED_CHECKOUT_BOOKING_REVISION_MISSING");
+                        await withTimeout(
+                            () => cancelBookingElevated(bookingId, {
+                                revision,
+                                participantNotification: { notifyParticipants: false },
+                            }),
+                            ABANDONED_CHECKOUT_API_TIMEOUT_MS,
+                            "cron:cancelAbandonedCheckoutBooking"
+                        );
+                    } else {
+                        throw new Error("ABANDONED_CHECKOUT_BOOKING_NO_LONGER_CREATED_UNPAID");
+                    }
+
+                    const verifyResponse = await withTimeout(
+                        () => getBookingElevated(bookingId),
+                        ABANDONED_CHECKOUT_API_TIMEOUT_MS,
+                        "cron:verifyAbandonedCheckoutCancellation"
+                    );
+                    const verified = verifyResponse?.booking || verifyResponse?.data?.booking || verifyResponse?.data || verifyResponse;
+                    if (_safeTrim(verified?.id || verified?._id) !== bookingId ||
+                        _safeTrim(verified?.status).toUpperCase() !== BOOKING_STATUS.CANCELED) {
+                        throw new Error("ABANDONED_CHECKOUT_CANCELLATION_UNVERIFIED");
+                    }
+                    const projection = await _updateCitaSafe(
+                        bookingId,
+                        (cita) => ({
+                            ...cita,
+                            [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CANCELED,
+                        }),
+                        traceId,
+                        "cron_cancelAbandonedCheckout"
+                    );
+                    if (!projection?.updated && projection?.reason !== "NO_CHANGE") {
+                        throw new Error("ABANDONED_CHECKOUT_CITASF2_CANCEL_SYNC_FAILED");
+                    }
+                    result.cancelled++;
+                }
+            } catch (cancelError) {
+                await queueReview({
+                    checkout, cartId, f1Row, bookingRows,
+                    reason: "EXPIRED_ABANDONED_UNPAID_CANCELLATION_REQUIRES_RETRY",
+                    orderId, orderPaymentStatus, nativeStatuses,
+                });
+                if (result.errors.length < 10) result.errors.push({
+                    cartId,
+                    code: cancelError?.code || cancelError?.message || "ABANDONED_CHECKOUT_CANCELLATION_FAILED",
+                });
+            }
         }
 
         log.info("reconcileAbandonedBookingCheckouts completed", {
