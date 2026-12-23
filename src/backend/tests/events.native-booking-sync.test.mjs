@@ -722,12 +722,16 @@ test("EVENT-PAYMENT-09 official Wix eCommerce paid event appends WIX_PAYMENTS le
 
   const citas = wixDataMock._store.get("CitasF2") || [];
   assert.equal(citas.length, 2);
-  for (const row of citas) {
-    assert.equal(row.paymentStatus, IC.PAYMENT_STATUS.PAID);
+  const f1Cita = citas.find((row) => row.bookingId === BOOKING_ID);
+  const f2Cita = citas.find((row) => row.bookingId === F2_BOOKING_ID);
+  assert.equal(f1Cita.paymentStatus, IC.PAYMENT_STATUS.PAID);
+  assert.equal(f1Cita.bookingStatus, "PENDING", "Cart V2 must not confirm F1 through a booking confirmation API");
+  assert.equal(f2Cita.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
+  assert.equal(f2Cita.bookingStatus, "CONFIRMED");
+  for (const row of [f1Cita, f2Cita]) {
     assert.equal(row.orderId, orderId);
     assert.equal(Object.hasOwn(row.meta, "paymentStatus"), false);
     assert.equal(Object.hasOwn(row.meta, "orderId"), false);
-    assert.equal(row.bookingStatus, "PENDING", "payment must not approve/confirm the appointment");
     assert.equal(row.pairToken, PAIR_TOKEN);
   }
 
