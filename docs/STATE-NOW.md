@@ -2,7 +2,7 @@
 
 **Rama:** `fix/tpv-qa-annotation-protection-runtime-20261223`  
 **Base:** `main` @ `e2109539bedf04236ff7701cd4d065e1118b9188`  
-**Cambio:** protección explícita del lote QA heredado `TPV-1797976047595` en `cleanupQaE2eAnnotations`. La guarda se evalúa antes de validar el UUID, consultar CMS o iniciar cualquier eliminación; devuelve `QA_E2E_CLEANUP_EVIDENCE_PROTECTED`. Se añade aserción contractual que exige el orden de la guarda. No se modifican datos Wix ni permisos.
+**Cambio:** protección explícita del lote QA heredado `TPV-1797976047595` en `cleanupQaE2eAnnotations`. La limpieza exige autorización manager primero; después la guarda se evalúa antes de validar el UUID, consultar CMS o iniciar cualquier eliminación, evitando filtrar el ID protegido a usuarios no autorizados; devuelve `QA_E2E_CLEANUP_EVIDENCE_PROTECTED`. Se añade aserción contractual que exige el orden de la guarda. No se modifican datos Wix ni permisos.
 
 **Preflight SharePoint (solo lectura):** biblioteca `MarianMadrid_RegistroFiscal` y jerarquía física verificadas por Graph. La ruta contractual `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12` no existe; no se ha creado ni se ha subido nada. El padre `08_Documentos` tiene permisos administrativos de escritura, pero no se puede acreditar ACL de una ruta inexistente. `QA_ANNOTATIONS_SYNC_ENABLED=false` permanece.
 
