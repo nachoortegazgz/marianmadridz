@@ -6,7 +6,7 @@
 
 ## Resultado implementado
 
-Se añade una protección explícita en `src/backend/qaE2eAnnotations.web.js` para el lote heredado `TPV-1797976047595`. La protección se ejecuta al comienzo de `cleanupQaE2eAnnotations`, antes de la validación UUID y de cualquier lectura o mutación CMS. Si se intenta limpiar ese lote, el método rechaza con `QA_E2E_CLEANUP_EVIDENCE_PROTECTED`. Se añade cobertura contractual para el código de rechazo y el orden de ejecución.
+Se añade una protección explícita en `src/backend/qaE2eAnnotations.web.js` para el lote heredado `TPV-1797976047595`. La limpieza exige primero autorización de manager; después la protección se ejecuta antes de la validación UUID y de cualquier lectura o mutación CMS. Así se evita revelar el identificador protegido a usuarios no autorizados. Si se intenta limpiar ese lote, el método rechaza con `QA_E2E_CLEANUP_EVIDENCE_PROTECTED`. Se añade cobertura contractual para el código de rechazo y el orden de ejecución.
 
 Archivos modificados:
 - `src/backend/qaE2eAnnotations.web.js`
