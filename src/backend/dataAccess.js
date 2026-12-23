@@ -458,7 +458,14 @@ function assertExpectedVersion(existing, expectedUpdatedDate) {
     }
 }
 
+const PROTECTED_QA_EVIDENCE_RUN_IDS = new Set([
+    "TPV-1797976047595",
+]);
+
 function assertDraftSyntheticRemovalSafe(collection, existing) {
+    if (PROTECTED_QA_EVIDENCE_RUN_IDS.has(String(existing?.testRunId || "").trim())) {
+        throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_EVIDENCE_PROTECTED");
+    }
     const isSyntheticEvidence = existing?.recordNature === "qa-evidence" &&
         existing?.environment === "synthetic" &&
         typeof existing?.testRunId === "string" &&
