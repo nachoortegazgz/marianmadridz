@@ -163,6 +163,13 @@ async function advanceCursor(deps, cursorKey, current, next, traceId) {
     if (!(await writeCursor(deps, cursorKey, current, next, traceId))) return null;
     return readCursor(deps, cursorKey);
 }
+async function checkpointPage(deps, cursorKey, cursor, pageLast, state) {
+    if (!pageLast || state.dryRun) return cursor;
+    const updated = await advanceCursor(deps, cursorKey, cursor, pageLast, state.traceId);
+    if (!updated) state.cursorConflict = true;
+    else state.last = pageLast;
+    return updated;
+}
 function syncWindow(cursor, now) {
     return {
         start: new Date(new Date(cursor.timestamp).getTime() - SHAREPOINT_SYNC_CONFIG.OVERLAP_WINDOW_MS).toISOString(),
@@ -272,18 +279,19 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
         let pageLast = null;
         for (const entry of rows) {
             const timestamp = iso(recordTime(entry.record));
-            if (timestamp < window.start || timestamp > window.end) continue;
+            if (timestamp < window.start || timestamp > window.end ||
+                timestamp < cursor.timestamp || (timestamp === cursor.timestamp && entry.id <= cursor.id)) continue;
             const item = await processRecord(deps, domain, entry.record, timestamp, state);
             if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
             if (!pageLast || timestamp > pageLast.timestamp ||
                 (timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp, id: item.id };
-            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                cursor = await checkpointPage(deps, cursorKey, cursor, pageLast, state);
+                return Boolean(cursor) && false;
+            }
         }
-        if (pageLast && !state.dryRun) {
-            cursor = await advanceCursor(deps, cursorKey, cursor, pageLast, state.traceId);
-            if (!cursor) { state.cursorConflict = true; return false; }
-            state.last = pageLast;
-        }
+        cursor = await checkpointPage(deps, cursorKey, cursor, pageLast, state);
+        if (!cursor) return false;
         if (!page?.hasNext || rows.length === 0) return true;
         offset += rows.length;
     }
@@ -305,6 +313,8 @@ async function processBookings(deps, window, state, cursor) {
         const rows = readPageResponse(page).map((record) => ({ record, id: recordId(record) })).sort(compareRecords);
         let pageLast = null;
         for (const entry of rows) {
+            const timestamp = iso(recordTime(entry.record));
+            if (timestamp < cursor.timestamp || (timestamp === cursor.timestamp && entry.id <= cursor.id)) continue;
             const bookingId = String(entry.record.bookingId || entry.record._id);
             const nativeBooking = await getBooking(bookingId);
             const combined = { projection: entry.record, nativeBooking };
@@ -313,13 +323,13 @@ async function processBookings(deps, window, state, cursor) {
             if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
             if (!pageLast || item.timestamp > pageLast.timestamp ||
                 (item.timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: item.timestamp, id: item.id };
-            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                cursor = await checkpointPage(deps, "bookings", cursor, pageLast, state);
+                return false;
+            }
         }
-        if (pageLast && !state.dryRun) {
-            cursor = await advanceCursor(deps, "bookings", cursor, pageLast, state.traceId);
-            if (!cursor) { state.cursorConflict = true; return false; }
-            state.last = pageLast;
-        }
+        cursor = await checkpointPage(deps, "bookings", cursor, pageLast, state);
+        if (!cursor) return false;
         if (!page?.hasNext || rows.length === 0) return true;
         offset += rows.length;
     }
@@ -344,18 +354,19 @@ async function processNativeBookings(deps, window, state, cursor) {
             const occurredAt = recordTime(record);
             if (!occurredAt) throw fail("SHAREPOINT_SYNC_BOOKING_TIMESTAMP_MISSING");
             const createdAt = iso(record._createdDate || record.createdDate || occurredAt);
-            if (createdAt < window.start || createdAt > window.end) continue;
+            if (createdAt < window.start || createdAt > window.end ||
+                createdAt < cursor.timestamp || (createdAt === cursor.timestamp && recordId(record) <= cursor.id)) continue;
             const item = await processRecord(deps, "bookings", record, occurredAt, state);
             if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
             if (!pageLast || createdAt > pageLast.timestamp ||
                 (createdAt === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: createdAt, id: item.id };
-            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                cursor = await checkpointPage(deps, "bookings_native", cursor, pageLast, state);
+                return false;
+            }
         }
-        if (pageLast && !state.dryRun) {
-            cursor = await advanceCursor(deps, "bookings_native", cursor, pageLast, state.traceId);
-            if (!cursor) { state.cursorConflict = true; return false; }
-            state.last = pageLast;
-        }
+        cursor = await checkpointPage(deps, "bookings_native", cursor, pageLast, state);
+        if (!cursor) return false;
         const hasNext = typeof page?.hasNext === "function"
             ? page.hasNext()
             : Number(page?.currentPage || 0) < Number(page?.totalPages || 0);
@@ -398,18 +409,20 @@ async function processEcom(deps, domain, window, state, cursor) {
             const occurredAt = recordTime(record);
             if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
             const timestamp = iso(occurredAt);
-            if (timestamp < window.start || timestamp > window.end) continue;
+            const id = recordId(record);
+            if (timestamp < window.start || timestamp > window.end ||
+                timestamp < cursor.timestamp || (timestamp === cursor.timestamp && id <= cursor.id)) continue;
             const item = await processRecord(deps, domain, record, timestamp, state);
             if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
             if (!pageLast || item.timestamp > pageLast.timestamp ||
                 (item.timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: item.timestamp, id: item.id };
-            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                cursor = await checkpointPage(deps, domain, cursor, pageLast, state);
+                return false;
+            }
         }
-        if (pageLast && !state.dryRun) {
-            cursor = await advanceCursor(deps, domain, cursor, pageLast, state.traceId);
-            if (!cursor) { state.cursorConflict = true; return false; }
-            state.last = pageLast;
-        }
+        cursor = await checkpointPage(deps, domain, cursor, pageLast, state);
+        if (!cursor) return false;
         pageCursor = response?.metadata?.cursors?.next || response?.pagingMetadata?.cursors?.next || null;
     } while (pageCursor);
     return true;
