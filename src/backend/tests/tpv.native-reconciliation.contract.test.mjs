@@ -62,7 +62,7 @@ test("TPV display attribution stays best-effort without staff-role authorization
     ]);
 
     const start = security.indexOf("export async function getTpvIdentityContext");
-    const end = security.indexOf("\nexport async function requireMarianManager", start);
+    const end = security.indexOf("\nexport async function getTpvStaffCollaboratorAccessContext", start);
     assert.ok(start >= 0 && end > start);
     const attribution = security.slice(start, end).replace(/\/\/[^\n]*/g, "");
     assert.doesNotMatch(attribution, /getMyStaffContext|LEGACY_CASHIER_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
@@ -130,7 +130,7 @@ test("TPV WebMethods admit USER MEMBER transport and enforce staff context while
     ]);
 
     const memberGuardStart = security.indexOf("export async function getTpvIdentityContext");
-    const memberGuardEnd = security.indexOf("\nasync function _resolveTpvStaffCollaboratorContext", memberGuardStart);
+    const memberGuardEnd = security.indexOf("\nexport async function getTpvStaffCollaboratorAccessContext", memberGuardStart);
     const memberGuard = security.slice(memberGuardStart, memberGuardEnd);
     assert.match(memberGuard, /auth\.getTokenInfo\(\)/);
     assert.match(memberGuard, /identityResolved = tokenInfo\?\.active === true/);
