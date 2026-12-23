@@ -320,10 +320,10 @@ test("every TPV WebMethod uses USER MEMBER transport and connected staff authori
             assert.doesNotMatch(block, /Permissions\.(?:SiteMember|Admin)/, methodName + " must not block USER at transport");
             if (fileName === "tpvVentas.web.js" && methodName === "registrarVenta") {
                 const core = source.slice(source.indexOf("async function registrarVentaCore"));
-                assert.match(core, /const staffAccess = await requireTpvStaffCollaboratorAccess\\(traceId\\)/, methodName + " core must capture the authorized staff context");
-                assert.match(core, /staffAccess\\.operatorResourceId/, methodName + " core must preserve the collaborator resource attribution");
-                assert.match(core, /operatorId: operator\\.operatorId/, methodName + " core must preserve the operator ID field");
-                assert.doesNotMatch(core, /getTpvIdentityContext\\(/, methodName + " core must not resolve identity a second time");
+                assert.match(core, /const staffAccess = await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " core must capture the authorized staff context");
+                assert.match(core, /staffAccess\.operatorResourceId/, methodName + " core must preserve the collaborator resource attribution");
+                assert.match(core, /operatorId: operator\.operatorId/, methodName + " core must preserve the operator ID field");
+                assert.doesNotMatch(core, /getTpvIdentityContext\(/, methodName + " core must not resolve identity a second time");
             } else if ((fileName === "tpvVentas.web.js" && ["validarVentaBorrador", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "obtenerEstadoVentaTPV"].includes(methodName)) ||
                 (fileName === "tpvCierres.web.js" && methodName === "obtenerResumenCaja")) {
                 assert.match(block, /const staffAccess = await requireTpvStaffCollaboratorAccess\(traceId\)/, methodName + " must reuse the authenticated staff context");
