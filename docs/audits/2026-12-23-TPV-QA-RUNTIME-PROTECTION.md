@@ -39,3 +39,15 @@ Ejecutar la batería de CI de esta rama; después, con storage state autenticado
 - La ruta contractual `08_Documentos/QA_Annotations/2026/12` no existe: `QA_Annotations` no aparece entre los hijos de `08_Documentos`. No se creó una carpeta alternativa ni se subió ningún fichero.
 - El directorio padre `08_Documentos` tiene permisos de escritura concedidos a los principales administrativos de la organización, pero esto no acredita ACL efectiva en la ruta objetivo inexistente ni habilita el writer.
 - Por tanto, biblioteca QA: **BLOCKED — ruta física ausente**. Mantener `QA_ANNOTATIONS_SYNC_ENABLED=false` y el writer general cerrado. La provisión de la ruta requiere decisión/acción de gobierno documental y posterior read-back de ACL antes de cualquier upload.
+
+## CI de la implementación
+
+Para el head de PR `bd493666d9b2362bbe4491e0461409ef5ce09eab`, GitHub Actions ejecutó el árbol de merge `dd4c9cac3d0f3742fd95f28b16e71a6730b4a9e9` y terminó SUCCESS:
+- Layer 1: 61 suites, 758 aserciones PASS, 0 FAIL.
+- Layer 2: 45 suites, 397 aserciones PASS, 0 FAIL.
+- Tests P0 modificados: 32 PASS, 0 FAIL.
+- Suite offline completa: 101 PASS, 0 FAIL.
+- Verificadores SDK eCommerce Cart, eCommerce Transactions y TPV: SUCCESS.
+- ESLint, Markdown local links y platform-guards: SUCCESS.
+
+Los commits posteriores hasta `f53ec91963005f91a23a14d485e8ebda2689ff21` solo corrigen documentación de preflight SharePoint; no modifican código ni tests. No hay un resultado de CI acreditado todavía para el último merge SHA `edefe4e2f1b9e9275110a61effe8ffe522497f3c`. Estos resultados son offline/CI y no acreditan Wix Runtime.
