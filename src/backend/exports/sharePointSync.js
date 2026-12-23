@@ -1,5 +1,5 @@
 import { auth } from "@wix/essentials";
-import { bookings } from "@wix/bookings";
+import { bookings, extendedBookings } from "@wix/bookings";
 import { orders, orderTransactions } from "@wix/ecom";
 import {
     bulkPatchItems, getItem, insertItem, queryItems, CONSISTENCY, wql,
@@ -22,11 +22,11 @@ const LOCK_DEDUPE_KEY = "SHAREPOINT_SYNC_LOCK";
 const SERVICE_ID = "00000000-0000-4000-8000-000000000001";
 const RESOURCE_ID = "00000000-0000-4000-8000-000000000002";
 const getBookingElevated = auth.elevate(bookings.getBooking);
-const queryBookingsElevated = typeof bookings.queryBookings === "function"
-    ? auth.elevate(bookings.queryBookings) : null;
+const queryExtendedBookingsElevated = typeof extendedBookings.queryExtendedBookings === "function"
+    ? auth.elevate(extendedBookings.queryExtendedBookings) : null;
 function nativeBookingsQuery(deps) {
-    return Object.prototype.hasOwnProperty.call(deps, "queryBookings")
-        ? deps.queryBookings : queryBookingsElevated;
+    return Object.prototype.hasOwnProperty.call(deps, "queryExtendedBookings")
+        ? deps.queryExtendedBookings : queryExtendedBookingsElevated;
 }
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const listTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
@@ -355,31 +355,39 @@ async function processBookings(deps, window, state, cursor) {
     }
 }
 async function processNativeBookings(deps, window, state, cursor) {
-    const queryBookings = nativeBookingsQuery(deps);
-    if (typeof queryBookings !== "function") return true;
-    let offset = 0;
-    while (true) {
+    const queryExtendedBookings = nativeBookingsQuery(deps);
+    if (typeof queryExtendedBookings !== "function") return true;
+    let pageCursor = null;
+    do {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
-        const query = queryBookings();
-        const page = await query
-            .ge("_createdDate", window.start)
-            .ascending("_createdDate")
-            .skip(offset)
-            .limit(SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT)
-            .hasSome("status", ["PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED"])
-            .find();
-        const rows = Array.isArray(page?.items) ? page.items : [];
+        const query = pageCursor
+            ? { cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, cursor: pageCursor } }
+            : {
+                filter: {
+                    "booking.updatedDate": { $gte: window.start, $lte: window.end },
+                    "booking.status": {
+                        $in: ["PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED"],
+                    },
+                },
+                sort: [{ fieldName: "booking.updatedDate", order: "ASC" }],
+                cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT },
+            };
+        const response = await queryExtendedBookings(query, {});
+        const rows = Array.isArray(response?.extendedBookings) ? response.extendedBookings : [];
         let pageLast = null;
-        for (const record of rows) {
-            const occurredAt = recordTime(record);
+        for (const extendedBooking of rows) {
+            const booking = extendedBooking?.booking;
+            if (!booking || typeof booking !== "object") throw fail("SHAREPOINT_SYNC_BOOKING_SHAPE_INVALID");
+            const occurredAt = recordTime(booking);
             if (!occurredAt) throw fail("SHAREPOINT_SYNC_BOOKING_TIMESTAMP_MISSING");
-            const createdAt = iso(record._createdDate || record.createdDate || occurredAt);
-            if (createdAt < window.start || createdAt > window.end ||
-                createdAt < cursor.timestamp || (createdAt === cursor.timestamp && recordId(record) <= cursor.id)) continue;
-            const item = await processRecord(deps, "bookings", record, occurredAt, state);
+            const timestamp = iso(occurredAt);
+            const id = recordId(booking);
+            if (timestamp < window.start || timestamp > window.end ||
+                timestamp < cursor.timestamp || (timestamp === cursor.timestamp && id <= cursor.id)) continue;
+            const item = await processRecord(deps, "bookings", booking, occurredAt, state);
             if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
-            if (!pageLast || createdAt > pageLast.timestamp ||
-                (createdAt === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: createdAt, id: item.id };
+            if (!pageLast || timestamp > pageLast.timestamp ||
+                (timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp, id: item.id };
             if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
                 cursor = await checkpointPage(deps, "bookings_native", cursor, pageLast, state);
                 return false;
@@ -387,12 +395,9 @@ async function processNativeBookings(deps, window, state, cursor) {
         }
         cursor = await checkpointPage(deps, "bookings_native", cursor, pageLast, state);
         if (!cursor) return false;
-        const hasNext = typeof page?.hasNext === "function"
-            ? page.hasNext()
-            : Number(page?.currentPage || 0) < Number(page?.totalPages || 0);
-        if (!hasNext || rows.length === 0) return true;
-        offset += rows.length;
-    }
+        pageCursor = response?.pagingMetadata?.cursors?.next || null;
+    } while (pageCursor);
+    return true;
 }
 async function processEcom(deps, domain, window, state, cursor) {
     const search = deps.searchOrders || searchOrdersElevated;
