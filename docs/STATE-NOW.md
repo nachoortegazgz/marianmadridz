@@ -4,6 +4,8 @@
 **Base:** `main` @ `e2109539bedf04236ff7701cd4d065e1118b9188`  
 **Cambio:** protección explícita del lote QA heredado `TPV-1797976047595` en `cleanupQaE2eAnnotations`. La guarda se evalúa antes de validar el UUID, consultar CMS o iniciar cualquier eliminación; devuelve `QA_E2E_CLEANUP_EVIDENCE_PROTECTED`. Se añade aserción contractual que exige el orden de la guarda. No se modifican datos Wix ni permisos.
 
+**Preflight SharePoint (solo lectura):** biblioteca `MarianMadrid_RegistroFiscal` y jerarquía física verificadas por Graph. La ruta contractual `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12` no existe; no se ha creado ni se ha subido nada. El padre `08_Documentos` tiene permisos administrativos de escritura, pero no se puede acreditar ACL de una ruta inexistente. `QA_ANNOTATIONS_SYNC_ENABLED=false` permanece.
+
 **Validación:** cambios enviados a rama aislada. Tests locales/CI de esta rama aún no ejecutados en este corte; no declarar PASS. CI previo de PR #1641 continúa separado y no valida esta rama. Wix Runtime, CMS read-back, SharePoint/Graph y pagos: NOT RUN.
 
 **Efectos externos:** ninguno. No se invocaron WebMethods, Wix Data, Wix Payments, SharePoint/Graph, automatizaciones ni AEAT. El modo test de Wix Payments no está verificado; el simulador TPV anterior citado en documentación histórica no existe en el código actual y no se debe confundir con una transacción de Wix Payments.
