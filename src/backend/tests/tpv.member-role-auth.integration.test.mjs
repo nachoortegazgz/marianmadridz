@@ -107,25 +107,23 @@ test("TPV MEMBER role lookup failure fails closed", async () => {
     }
 });
 
-test("TPV USER site collaborator is authorized without Admin role or Bookings Staff mapping", async () => {
+test("TPV USER collaborator without an approved Wix role is denied", async () => {
     mocks.members._current = null;
     mocks.memberRoles._roles = [];
-    mocks.memberRoles._error = new Error("CurrentMember roles unavailable for this collaborator");
+    mocks.memberRoles._error = null;
     mocks.auth._tokenInfo = {
         active: true,
         subjectType: "USER",
         subjectId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
     };
     try {
-        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-collaborator");
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-without-role");
         assert.equal(context.authenticated, true);
-        assert.equal(context.authorized, true);
+        assert.equal(context.authorized, false);
         assert.equal(context.identityType, "USER");
         assert.equal(context.memberRole, null);
-        assert.equal(context.roleWebsite, "WIX_COLLABORATOR");
-        assert.equal(context.resourceId, null);
-        await requireTpvStaffCollaboratorAccess("tpv-user-collaborator-guard");
-        await assert.rejects(() => requireTpvMarianManager("tpv-user-collaborator-manager"), { code: "ACCESS_DENIED" });
+        await assert.rejects(() => requireTpvStaffCollaboratorAccess("tpv-user-without-role-guard"), { code: "FORBIDDEN" });
+        await assert.rejects(() => requireTpvMarianManager("tpv-user-without-role-manager"), { code: "ACCESS_DENIED" });
     } finally {
         reset();
     }
@@ -133,8 +131,8 @@ test("TPV USER site collaborator is authorized without Admin role or Bookings St
 
 test("TPV USER collaborator access survives optional Bookings attribution provider failure", async () => {
     mocks.members._current = null;
-    mocks.memberRoles._roles = [];
-    mocks.memberRoles._error = new Error("CurrentMember roles unavailable for this collaborator");
+    mocks.memberRoles._roles = [{ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" }];
+    mocks.memberRoles._error = null;
     mocks.sdk["bookings::staffMembers"] = {
         queryStaffMembers: async () => { throw Object.assign(new Error("Bookings unavailable"), { code: "ECONNRESET" }); },
     };
