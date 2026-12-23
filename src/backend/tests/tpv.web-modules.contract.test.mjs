@@ -1306,7 +1306,7 @@ test("system health checks MapaStaff and TransaccionesTPV, and nightly Z cron is
     assert.doesNotMatch(nightly, /registerZClosing|registerBookingPayment|generarCierreZ/);
 });
 
-test("TPV WebMethods require connected staff authorization and manager gates for privileged operations", async () => {
+test("TPV WebMethods authorize Wix members by server roles and collaborators by connected staff identity", async () => {
     const [security, operatorContext, context, widget, controller] = await Promise.all([
         source("security.js"),
         source("tpv/tpvOperatorContext.js"),
@@ -1316,16 +1316,22 @@ test("TPV WebMethods require connected staff authorization and manager gates for
     ]);
     const identity = security.slice(
         security.indexOf("export async function getTpvIdentityContext"),
-        security.indexOf("\nasync function _resolveTpvStaffCollaboratorContext"),
+        security.indexOf("export async function getTpvStaffCollaboratorAccessContext"),
+    );
+    const access = security.slice(
+        security.indexOf("export async function getTpvStaffCollaboratorAccessContext"),
+        security.indexOf("\nfunction _createTpvStaffAccessError"),
     );
     assert.match(identity, /auth\.getTokenInfo\(\)/);
     assert.match(identity, /identityResolved = tokenInfo\?\.active === true/);
-    assert.match(security, /TPV_AUTHENTICATION_REQUIRED/);
     assert.match(identity, /\["USER", "MEMBER"\]\.includes\(subjectType\)/);
-    assert.doesNotMatch(identity, /getMyStaffContext|TPV_OPERATOR_ROLES|TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
-    assert.doesNotMatch(security, /TPV_STAFF_ROLE_REQUIRED|TPV_STAFF_AUTHORIZATION_UNAVAILABLE/);
-    assert.match(identity, /throw _createTpvAuthenticationRequiredError/);
-    assert.doesNotMatch(identity, /WIX_UNRESOLVED|tokenSiteId|expectedSiteId/);
+    assert.match(access, /currentMember\.getRoles\(\)/);
+    assert.match(access, /memberInfo\.memberId !== identity\.subjectId/);
+    assert.match(access, /resolveTpvMemberRole\(roles\)/);
+    assert.match(access, /_resolveStaffByWixUserId\(identity\.subjectId, traceId\)/);
+    assert.match(security, /isTpvMemberManagerRole\(context\.memberRole\)/);
+    assert.doesNotMatch(access, /findStaffByMemberIdentity/);
+    assert.match(security, /TPV_MEMBER_ROLE_LOOKUP_FAILED/);
     assert.match(operatorContext, /import \{ listStaff \} from "backend\/staff"/);
     assert.match(operatorContext, /identityType === "MEMBER"[\s\S]*?staff\.memberId === subjectId[\s\S]*?staff\.wixUserId === subjectId/);
     assert.doesNotMatch(operatorContext, /BUSINESS_COLLECTIONS\.MAPA_STAFF|queryItems|wql\.eq/);
