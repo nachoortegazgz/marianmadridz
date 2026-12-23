@@ -56,9 +56,11 @@ El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles fall
 
 - `rescheduleExistingBooking` rechaza una cita con `pairToken` o fase `DUAL_F1/DUAL_F2`.
 - `rescheduleDualBookings` exige exactamente dos filas, dos bookingIds GUID distintos y el mismo resourceId GUID verificado.
-- La saga existente mantiene Bookings Writer V2, revalidación de slots, locks y journal.
-- La cancelación nativa ya cancela ambas fases cuando detecta `pairToken`.
-- Una reprogramación nativa individual externa sigue generando `pairRepairRequired`; se requiere política nativa que impida esa acción y prueba Runtime. No se afirma todavía atomicidad entre dos bookings.
+- La saga existente mantiene Bookings Writer V2, revalidación de slots, locks y journal. El custom writer aplica `ignoreReschedulePolicy:true` solo después de validar la ventana de 24h y la disponibilidad exacta; nunca omite validación de disponibilidad.
+- Política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` creada y asignada a 24 F1 + 24 F2; reschedule nativo deshabilitado y cancelación 24h preservada. Read-back 48/48 PASS.
+- Los 24 F2 quedan ocultos y `onlineBooking.enabled=false`; los 24 F1 siguen online-bookable.
+- Wix Editor no soporta Bookings Validation service plugin (N/A), por lo que la política nativa es el control para clientes; el handler existente sigue marcando `pairRepairRequired` si un administrador altera una sola fase desde dashboard.
+- Runtime aún debe demostrar que el Writer V2 crea F2 pese a `onlineBooking.enabled=false`, que el reschedule custom mueve ambas fases y que la cancelación nativa cancela la pareja. No se afirma atomicidad distribuida entre dos bookings.
 
 ## 6. Archivos modificados
 
@@ -103,3 +105,13 @@ El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles fall
 - No se publica Wix.
 - RELEASE sigue NO-GO hasta Runtime/E2E, gates fiscales y aceptación del propietario.
 
+
+
+## 9. Wix tenant — política y catálogo (lectura/escritura autorizada)
+
+- Site Context read-back: Wix Editor, Velo enabled, site Draft; no publicación.
+- Inventario `ServiciosCatalogo`: 24 correlaciones F1→F2. Query Bookings V2: 24 F1 + 24 F2, las 48 compartían la política original `288a6d74-b054-4289-b10a-e2d826fc9a6e`.
+- Política nueva creada: `bac104b4-3723-4217-a2ef-e6a9d3fe500e`, reschedule disabled, cancellation 24h enabled, booking window 15d/8h conservada, no default.
+- Bulk update Wix: 48/48 servicios asignados a política nueva; 24/24 F2 `onlineBooking.enabled=false`; todas las 24 F2 permanecen hidden. F1 24/24 online enabled.
+- Read-back posterior: 48 servicios, 24 F1/24 F2, una única policy ID, cero mismatch, F1 online 24/24, F2 online 0/24, F2 hidden 24/24.
+- No se ejecutó booking, pago, notificación ni Runtime; las mutaciones fueron solo de configuración de servicios/política.
