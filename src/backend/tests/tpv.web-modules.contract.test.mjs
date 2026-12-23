@@ -1504,3 +1504,22 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
     assert.deepEqual(ids, ["sale-123:0", "sale-123:1"]);
     assert.equal(new Set(ids).size, 2);
 });
+
+
+test("TPV runtime E2E bridge persists QA run annotations through the guarded Velo writer", async () => {
+    const [controller, writer, runner] = await Promise.all([
+        readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
+        source("qaE2eAnnotations.web.js"),
+        readFile(new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url), "utf8"),
+    ]);
+    assert.ok(controller.includes('import { createQaE2eAnnotation } from "backend/qaE2eAnnotations.web"'));
+    assert.ok(controller.includes('"QA_ANNOTATION_CREATE"'));
+    assert.match(controller, /case "QA_ANNOTATION_CREATE":[\\s\\S]*?return createQaE2eAnnotation\\(/);
+    assert.ok(writer.includes("await requireTpvStaffCollaboratorAccess(traceId)"));
+    assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
+    assert.ok(runner.includes('invokeWidget(frame, "QA_ANNOTATION_CREATE"'));
+    assert.ok(runner.includes('persistQaAnnotation("STARTED"'));
+    assert.ok(runner.includes('persistQaAnnotation("PASS"'));
+    assert.ok(runner.includes('report.result === "BLOCKED" ? "BLOCKED" : "FAIL"'));
+    assert.ok(runner.includes('collection: "QAE2ESimulaciones"'));
+});
