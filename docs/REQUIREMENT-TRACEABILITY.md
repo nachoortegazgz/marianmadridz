@@ -227,3 +227,12 @@ Los nombres se obtuvieron de `src/backend/tests/run-layer1.mjs` y `run-layer2.mj
 6. Reservas/TPV: ejecutar únicamente los runbooks autenticados de Preview/Sandbox y obtener read-back correlacionado; no usar Live para simular QA.
 
 **Conclusión:** la documentación y los tests offline proporcionan una base útil, pero CMS Draft, identidades, reservas, TPV y M365 no están aceptados en Runtime. Release comercial permanece **NO-GO**.
+
+
+### Wix F1/F2 policy read-back — 2026-12-23
+
+- 24 pares F1→F2 identificados desde `ServiciosCatalogo` y contrastados con Bookings V2.
+- Política `bac104b4-3723-4217-a2ef-e6a9d3fe500e` asignada a 48/48 servicios; native reschedule disabled; cancellation 24h conservada.
+- F2 24/24 hidden y onlineBooking disabled; F1 24/24 online enabled.
+- Custom reschedule aplica 24h y disponibilidad exacta antes de `ignoreReschedulePolicy:true`; no usa skipAvailabilityValidation.
+- Runtime Writer V2 create F2, dual reschedule y paired cancellation pendientes; no se ha ejecutado E2E.
