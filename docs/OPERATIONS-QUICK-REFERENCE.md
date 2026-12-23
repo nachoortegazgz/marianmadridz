@@ -23,8 +23,9 @@
 - El motor incremental y `runSharePointSyncDryRun` están integrados para ocho dominios. El worker normal usa `_updatedDate`, solapamiento/retraso de seguridad, paginación, lock CAS en `ControlOperativo` y cursor CAS.
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. El cron `syncSharePointRegistryJob` está declarado en modo fail-closed; mientras el flag siga cerrado el worker devuelve `SKIPPED`. No forzar el flag ni ejecutar el camino normal.
 - El dry-run lee fuentes Wix, calcula SHA-256 y verifica carpetas canónicas con Graph GET. No escribe en Wix CMS/`ControlOperativo`, no adquiere locks, no sube archivos, no avanza cursores ni emite alertas; es read-only respecto a Wix y SharePoint.
-- El payload actual es JSON con `rawPayload`; no es un libro Excel legal. Mapping campo→columna, finalidad/base jurídica/retención y aprobación profesional siguen pendientes.
-- Runtime Wix/Graph, upload/read-back desde Wix y conciliación E2E: NOT RUN. CI offline no acredita estos niveles.
+- Los artefactos Graph ya no contienen `rawPayload`: los dominios de negocio emiten solo metadatos técnicos opacos. No se exportan datos de negocio hasta aprobar mapping y finalidad.
+- El dominio `qaAnnotations` exporta únicamente la proyección sintética allowlisted de `QAE2ESimulaciones`, a la ruta dedicada `08_Documentos/QA_Annotations`. El sync es manual y owner-only; el cron general sigue cerrado.
+- El preflight QA es read-only. La carpeta física, ACL efectiva, upload/read-back y Runtime Wix/Graph siguen NOT RUN. CI offline no acredita esos niveles.
 
 ## Wix Preview y QA
 
