@@ -61,7 +61,7 @@ Separar [Verificado en código], [Ejecutado offline], [Ejecutado en CI], [Verifi
 
 ## Reconciliación vigente — 2026-12-23
 
-- TPV MEMBER: autorización server-side mediante `wix-members-backend.currentMember.getRoles()` (excepción limitada aprobada por el propietario; no existe equivalente backend en `@wix/members`). MEMBER STAFF/PROPIETARIO se validan por título exacto; USER conserva Bookings Staff.
+- TPV MEMBER: autorización server-side mediante `wix-members-backend.currentMember.getRoles()` (API backend Velo oficial aún documentada por Wix; no existe equivalente backend en `@wix/members`). MEMBER STAFF/PROPIETARIO se validan por título exacto; USER conserva Bookings Staff.
 - F1/F2: unidad lógica indivisible; reprogramación individual de una fase dual rechazada y reschedule dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
 - SharePoint: `rawPayload` eliminado de `sharePointSync.js`. Los dominios de negocio exportan solo metadatos opacos; `qaAnnotations` es un dominio manual owner-only y PII-free desde `QAE2ESimulaciones`. Worker general y cron siguen cerrados.
 - C3 fiscal, AEAT y comunicaciones exteriores permanecen aislados y sin cambios.
