@@ -82,7 +82,8 @@ test("TPV MEMBER STAFF access depends only on the configured Wix role ID", async
     }
 });
 
-setMemberRole({ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "Display title may change" });
+test("TPV MEMBER STAFF access remains authorized when the Wix role display title changes", async () => {
+    setMemberRole({ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "Display title may change" });
     try {
         const context = await getTpvStaffCollaboratorAccessContext("tpv-member-staff-id-only");
         assert.equal(context.authorized, true);
