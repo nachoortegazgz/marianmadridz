@@ -236,3 +236,5 @@ Los nombres se obtuvieron de `src/backend/tests/run-layer1.mjs` y `run-layer2.mj
 - F2 24/24 hidden y onlineBooking disabled; F1 24/24 online enabled.
 - Custom reschedule aplica 24h y disponibilidad exacta antes de `ignoreReschedulePolicy:true`; no usa skipAvailabilityValidation.
 - Runtime Writer V2 create F2, dual reschedule y paired cancellation pendientes; no se ha ejecutado E2E.
+
+- F2 public discovery: `getServiceBySlugOrId` ya rechaza servicios ocultos; `resolveServiceId` ahora hace lookup y devuelve `SERVICE_NOT_AVAILABLE` para F2 ocultos, incluso con GUID conocido. La saga backend conserva `linkedPhases` interno.
