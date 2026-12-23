@@ -1,5 +1,8 @@
 # Plan maestro de cierre del ecosistema Marian Madrid — MVP seguro
 
+> **Estado y orden de ejecución supersedidos:** este documento conserva el detalle y las decisiones del corte original, pero sus estados de tareas, SHA, PR y prioridades no son actuales. No ejecutar su secuencia sin reconciliarla con [STATE-NOW](STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md). La documentación histórica se conserva para no perder el razonamiento ni la evidencia.
+
+
 **Corte de inspección:** 2026-12-22  
 **Repositorio:** `nachoortegazgz/marianmadridz`  
 **Base inspeccionada:** `main` · `ac389cb15e7cc0a46cbe0c64b2b02e9000f364eb`  
