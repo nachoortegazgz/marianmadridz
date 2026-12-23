@@ -89,3 +89,7 @@ Los snapshots, handoffs y auditorías antiguas se conservan para trazabilidad. N
 ## Auditorías de aislamiento y QA
 
 - [Wix Editor Preview — aislamiento de colecciones CMS Sandbox frente a Live (2026-12-22)](audits/2026-12-22-wix-editor-preview-sandbox-live-isolation.md): evidencia tenant de los dos entornos y límites de aislamiento de Wix App collections.
+
+## Auditoría de limpieza y reconciliación QA
+
+- [Auditoría de limpieza y reconciliación QA — 2026-12-23](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md) — reconciliación de PR sobre main actualizado, eliminación de solapamiento y límites de evidencia.
