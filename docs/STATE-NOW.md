@@ -4,9 +4,12 @@
 
 ## GitHub y CI
 
-- **main HEAD:** `127e4c72476565ad96a977eda7107f0034856020`.
+- **main HEAD:** `67a467e6ce0e5ee81e90218dbe7f8dcfd1930f38`.
 - **PR #1617:** MERGED (squash) en `93577e83501f0cb7d5d2179ae0d78349daad9a86`. Consolida el estado canónico y la auditoría TPV; no acredita Runtime.
 - **PR #1619:** MERGED (squash) en `127e4c72476565ad96a977eda7107f0034856020`. Añade el dossier técnico fechado y actualiza el índice.
+- **PR #1625:** MERGED (squash) en `dd872bdbd955aa65c98d228d48abb39aec2b7b72`. Reutiliza el contexto de autorización staff para atribución TPV, ajusta el envelope de `orders.searchOrders` y acota el read-back de pago. Post-merge: Backend run `51208731445` y Wix platform guards run `51208731427`, ambos SUCCESS; no acredita Runtime.
+- `main` avanzó después por `80fd8741f0d7d4c8789d2d303e697c2b1f294070`, `c9763b3e82ac0e24d076afc96f02ec80b5623200` y el HEAD actual `67a467e6ce0e5ee81e90218dbe7f8dcfd1930f38`. CI post-merge del HEAD actual: Backend run `51210214995` y Wix platform guards run `51210215047`, ambos SUCCESS.
+- **PR #1622:** OPEN; su rama de trabajo está divergida respecto al HEAD actual de `main`. No integrar sin reconciliar el diff y repetir CI sobre una base actualizada.
 - **CI post-merge sobre el SHA exacto de main:** Backend quality gates SUCCESS (2026-12-22 23:30:52Z); Markdown local links SUCCESS (2026-12-22 23:29:44Z); Documentation quality workflow SUCCESS. No hay evidencia Runtime por estos checks.
 - **PR #1620:** OPEN, head `68f177e45002fccd45e6c4d716f5ca90f30fae14`, basada en el antiguo main `f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4`. No integrar todavía: introduce `wix-members-backend`, mientras el contrato del proyecto exige JavaScript SDK V2 y prohíbe módulos legacy. La documentación oficial consultada ofrece `currentMember.getRoles()` en Velo `wix-members-backend`, pero no se ha localizado equivalente backend en `@wix/members`. Issue #1616 y PR #1620 documentan el bloqueo. Mantener el guard server-side actualmente integrado; no confiar en roles enviados por el cliente.
 - No se ha modificado `main` directamente. Las dos integraciones fueron PR con checks de rama satisfactorios; el SHA final de main tiene checks post-merge SUCCESS.
