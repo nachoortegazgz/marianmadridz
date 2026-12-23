@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-23 (Europe/Madrid)  
 **Rama:** `feat/qa-annotations-member-rbac-dual-integrity-20261223`  
 **Base:** main tras PR #1636  
-**Estado:** implementación en rama; CI/Runtime pendientes.
+**Estado:** implementación en rama; CI inicial con 1 fallo conocido, corrección aplicada en head posterior; CI correctivo y Runtime pendientes.
 
 ## 1. Objetivo y alcance
 
@@ -49,7 +49,7 @@ El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles fall
 - Nuevo dominio `qaAnnotations` con proyección cerrada desde `QAE2ESimulaciones`; solo UUID de test, marcador, escenario, estado, naturaleza, entorno, SHA commit, traceId, schemaVersion, fecha y evidencia escalar.
 - Evidencia permitida: booleanos de read-back/pareja/TPV/caja/ledger/Graph, contadores, duración, código de error y nivel de ejecución. Sin texto libre ni objetos anidados.
 - Ruta aislada: `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron general permanece fail-closed. `QA_ANNOTATIONS_SYNC_ENABLED=true` habilita solo los WebMethods manuales owner-only de preflight read-only y sync de `qaAnnotations`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron general permanece fail-closed. `QA_ANNOTATIONS_SYNC_ENABLED=false` habilita solo los WebMethods manuales owner-only de preflight read-only y sync de `qaAnnotations`.
 - Graph resuelve carpetas existentes; no crea carpetas. Upload/read-back requiere ruta física y ACL efectiva, todavía no acreditadas.
 
 ## 5. F1/F2 — unidad indivisible
@@ -65,7 +65,7 @@ El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles fall
 
 ## 6. Archivos modificados
 
-- `src/backend/internalConfig.js`
+- `src/backend/bookingPolicyConfig.js` (nuevo; `internalConfig.js` no se modifica)
 - `src/backend/security.js`
 - `src/backend/tpv/tpvMemberRolesCore.js` (nuevo)
 - `src/backend/staff.js` (eliminación helper sin consumidores)
@@ -92,7 +92,7 @@ El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles fall
 
 ### Pendientes de ejecutar
 
-- CI backend, documentación y enlaces en SHA exacto de PR.
+- CI inicial del SHA `a8035f490b72b9cf7ba024acb10aa3007cab2d81`: Wix platform guards SUCCESS (run 51234786483), Documentation quality SUCCESS (run 51234786497), Backend quality gates FAILURE (run 51234786612). Layer 1: 61 suites, 757 PASS, 1 FAIL en SECURITY-TPV-STAFF-01 porque la excepción manager no propagaba traceId. La corrección de código y pruebas está en head posterior; CI debe repetirse.
 - Wix Runtime: MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador y visitante.
 - Wix CMS insert/read-back de anotación sintética.
 - Graph preflight físico y ACL; upload/read-back de una anotación marcada PRUEBA.

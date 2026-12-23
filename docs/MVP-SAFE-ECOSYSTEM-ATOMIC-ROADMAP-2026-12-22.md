@@ -393,7 +393,7 @@ Este addendum corrige la sección 2.5 y F12 contra la arquitectura rectora `docs
 ### Reconciliación de seguridad Graph — 2026-12-23
 
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y cron general cerrado.
-- `QA_ANNOTATIONS_SYNC_ENABLED=true` habilita solo los WebMethods manuales owner-only `preflightQaE2eAnnotationsToSharePoint` (read-only) y `syncQaE2eAnnotationsToSharePoint` (upload/read-back).
+- `QA_ANNOTATIONS_SYNC_ENABLED=false` habilita solo los WebMethods manuales owner-only `preflightQaE2eAnnotationsToSharePoint` (read-only) y `syncQaE2eAnnotationsToSharePoint` (upload/read-back).
 - Ruta QA aislada: `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`. No se crean carpetas automáticamente.
 - Las pruebas offline cubren proyección, omisión de filas heredadas, no exposición de payload y cursor. La carpeta física, ACL efectiva, upload/read-back y Runtime siguen sin ejecutarse.
 
@@ -405,4 +405,4 @@ Este addendum corrige la sección 2.5 y F12 contra la arquitectura rectora `docs
 - F12-05/F12-08: Graph app-only, ACL efectiva por carpeta y upload/read-back desde Wix Runtime siguen pendientes. No se habilita writer general.
 - F12-06/F12-07: worker existente auditado; se conserva paginación, lock TTL, cursor CAS, overlap, safety lag, idempotencia y checksum read-back. No crear un segundo exporter.
 - F12-09/F12-10/F12-11/F12-12 permanecen pendientes según sus criterios originales.
-- QA annotation sync: manual owner-only, gate `QA_ANNOTATIONS_SYNC_ENABLED=true`, ruta `QA_Annotations`; no incluido en cron. No ejecutar hasta que preflight Wix Runtime confirme folder y ACL.
+- QA annotation sync: manual owner-only, gate `QA_ANNOTATIONS_SYNC_ENABLED=false`, ruta `QA_Annotations`; no incluido en cron. No ejecutar hasta que preflight Wix Runtime confirme folder y ACL.

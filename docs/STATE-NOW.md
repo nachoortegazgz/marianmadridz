@@ -1,15 +1,16 @@
 # STATE-NOW — estado consolidado
 
-> **Snapshot revalidado — 2026-12-23.** La base GitHub actual observada es `main` @ `227ed7d9d71ee2458c43d35ccd1f6edb6fb94163`, merge squash de PR #1635. Las evidencias de tenant conservan su fecha y alcance propios.
+> **Snapshot revalidado — 2026-12-23.** `main` @ `bf2fc71486a2ee863f0dbaab4c3f8e8d39aa2391`; PR #1637 abierta sobre esa base. Último head de implementación `6ffed8c72adbe41570fcbc6287da53a18c96b556`.
+
+> - PR #1637: OPEN, 94 commits en el corte inicial, 43 archivos iniciales; cambios correctivos posteriores añadidos en rama. No fusionada.
+> - CI del head inicial `a8035f490b72b9cf7ba024acb10aa3007cab2d81`: Wix platform guards SUCCESS (run `51234786483`); Documentation quality SUCCESS (run `51234786497`); Backend quality gates FAILURE (run `51234786612`). Layer 1: 61 suites, 757 PASS, 1 FAIL en `staff.identity.contract.test.mjs`; la denegación manager no propagaba `traceId`. La corrección está en el head actual y CI debe repetirse.
+> - El diff no incluye `internalConfig.js`, `crons.js`, `jobs.config`, módulos AEAT ni el writer fiscal C3. `sharePointSync.js` general sí cambia para eliminar `rawPayload`; `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece `false`.
+> - RBAC TPV MEMBER usa `wix-members-backend.currentMember.getRoles()`, documentado oficialmente por Wix; Runtime autenticado pendiente.
+> - F1/F2: política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` asignada 48/48; F2 ocultas/no reservables online 24/24 y F1 online 24/24. Writer V2, reprogramación dual y cancelación emparejada requieren Runtime E2E.
+> - Anotaciones QA: writer CMS y proyección allowlisted en rama; respuestas de lectura y creación sanitizadas. Writer Graph manual DESHABILITADO por defecto (`QA_ANNOTATIONS_SYNC_ENABLED=false`) hasta preflight Wix Runtime, ACL/ruta y autorización operativa expresa.
+> - No se ha ejecutado Wix Runtime, Graph upload/read-back, pagos, reservas de prueba, notificaciones, automatizaciones, publicación ni remisiones AEAT. RELEASE permanece NO-GO.
 >
-> - PR #1633, #1634 y #1635: **MERGED**. PR abiertas: **0** en la última búsqueda. Issues abiertas: **31** en la última búsqueda; #173 se ha reclasificado como P0 de privacidad/validación Graph y permanece abierta.
-> - PR #1635 head exacto `ad49ca7ba521faef0212afe403eb8fd8ece003e2`: Backend offline quality gates **SUCCESS** (run `51215690143`), Documentation quality **SUCCESS** (run `51215690051`) y Markdown local links **SUCCESS**. Merge SHA: `227ed7d9d71ee2458c43d35ccd1f6edb6fb94163`. No se encontró run de workflow `push` asociado a ese merge SHA al revalidar; no afirmar CI post-merge.
-> - GitHub branch API consultada en esta sesión: `main.protected=false`; no se configuraron rulesets. Issue #210 permanece abierta. No se modificó gobernanza.
-> - Wix Site Context consultado previamente: sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` en **Draft**, Wix Editor clásico, Velo habilitado, zona horaria Europe/Madrid. No se publicó ni desplegó.
-> - **Wix→Graph→SharePoint:** existe el worker general `sharePointSync.js` para ocho dominios; el dry-run Admin-only, paginación, lock/CAS y upload/read-back con checksum están implementados en código. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron declarado pero fail-closed. No se activó ni ejecutó en Runtime.
-> - **Bloqueo P0 de privacidad:** `buildArtifact()` conserva el registro completo como `rawPayload: record`, sin DTO/allowlist por dominio ni aprobación documentada de finalidad, minimización y retención. No habilitar writers ni cron hasta resolver F12-03/F12-04.
-> - Graph app-only preflight documentado el 22-12: OAuth `Sites.Selected` y GET raíz/drive PASS, `writesPerformed=0`. No acredita ACL efectiva completa, upload/read-back real desde Wix Runtime ni E2E.
-> - C3 fiscal y módulos AEAT permanecen fuera del alcance operativo y no se modificaron ni activaron. No se ejecutaron pagos, reservas, escrituras Wix/SharePoint, cambios ACL/secretos, automatizaciones ni publicación. RELEASE permanece **NO-GO**.
+> **Fuentes y alcance:** GitHub repo/main/PR/checks y código de la rama; documentación oficial Wix enlazada en `WIX-DEVELOPMENT-CONTRACT.md`. El estado tenant citado conserva el alcance de lecturas previas; no se ha repetido aquí una mutación ni lectura tenant.
 
 ---
 **Última reconciliación:** 2026-12-23. **Fuentes:** GitHub main/PR/checks; Wix Site Context; Wix CMS Data Items API v2; Wix Automations V2. Consultas de tenant realizadas en solo lectura.

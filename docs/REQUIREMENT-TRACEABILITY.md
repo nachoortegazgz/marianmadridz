@@ -6,7 +6,7 @@
 - CMS QA: anotaciones sintéticas role-authorized en `QAE2ESimulaciones`; permisos CMS no se abren al público; writer permite solo insert en esa colección.
 - SharePoint: rawPayload eliminado de worker Graph; dominios de negocio emiten solo metadatos opacos. Dominio QA manual owner-only con allowlist y ruta separada. General sync y cron cerrados.
 - Reservas duales: reprogramación individual de F1/F2 rechazada; dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
-- La auditoría detallada está en [2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md). Estos cambios están en rama, no integrados hasta CI y merge.
+- La auditoría detallada está en [2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md). Estos cambios están en rama, no integrados hasta CI y merge. CI del SHA inicial falló por pérdida de `traceId` en la denegación manager; se corrige en el head actual.
 
 ---
 
@@ -131,7 +131,7 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 ### 3.1 Contrato observado
 
 - `getTpvIdentityContext` utiliza `auth.getTokenInfo()`, exige `active === true`, `subjectType` USER o MEMBER y `subjectId` presente.
-- MEMBER se compara con el miembro actual y consulta roles Wix backend; solo `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO` son aceptados. No necesita mapping Bookings Staff.
+- MEMBER se compara con el miembro actual y consulta roles Wix backend; solo `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO` son aceptados. No necesita mapping Bookings Staff. Las respuestas CMS QA se proyectan con allowlist para no exponer columnas heredadas.
 - USER colaborador se vincula mediante `wixUserId` a Bookings Staff y `ROL_WEBSITE`; USER con rol sistema Wix `Admin` se autoriza como gerente.
 - `requireTpvStaffCollaboratorAccess` acepta estos dos caminos; `requireTpvMarianManager` exige propietario/Admin.
 - Los WebMethods TPV y CMS usan `Permissions.Anyone` como frontera de transporte y guardas específicas en servidor. El cliente no decide permisos.

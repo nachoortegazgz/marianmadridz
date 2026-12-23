@@ -5,8 +5,8 @@
 - `src/backend/exports/sharePointSync.js::buildArtifact` ya no incluye `rawPayload`. Los ocho dominios operativos emiten solo sobre de metadatos técnicos y una referencia SHA-256 opaca; no exportan campos de negocio, PII ni payloads completos.
 - Se añade `qaAnnotations`, alimentado exclusivamente desde `QAE2ESimulaciones`. La proyección permite únicamente metadatos sintéticos y evidencia escalar validada; los registros heredados/no conformes se omiten.
 - La ruta lógica es `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`. El resolver es lógico; la existencia física y ACL por ruta siguen requiriendo preflight.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el cron general continúan cerrados. `QA_ANNOTATIONS_SYNC_ENABLED=true` habilita exclusivamente un WebMethod manual owner-only para el dominio `qaAnnotations`; no habilita dominios de negocio ni jobs.
-- `preflightQaE2eAnnotationsToSharePoint` verifica ruta/hash sin upload, lock ni cursor. `syncQaE2eAnnotationsToSharePoint` ejecuta upload/read-back solo de anotaciones válidas y falla cerrado si carpeta, ACL o checksum no pasan.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el cron general continúan cerrados. `QA_ANNOTATIONS_SYNC_ENABLED=false` habilita exclusivamente un WebMethod manual owner-only para el dominio `qaAnnotations`; no habilita dominios de negocio ni jobs.
+- `preflightQaE2eAnnotationsToSharePoint` verifica ruta/hash sin upload, lock ni cursor. `syncQaE2eAnnotationsToSharePoint` permanece bloqueado por el flag false; solo podrá habilitarse tras preflight Runtime de carpeta/ACL y autorización expresa.
 - No se ha ejecutado aún Wix Runtime Graph preflight ni upload/read-back. CI offline no acredita permisos efectivos, carpeta física ni E2E.
 - C3 fiscal y módulos AEAT permanecen separados y sin cambios. Power Automate sigue limitado a alertas y conciliación.
 
@@ -337,7 +337,7 @@ La afirmación histórica del bloque P0-11 de que el exportador general no está
 ## Reconciliación — 2026-12-23 (rama PR #1637)
 
 - El hallazgo `rawPayload: record` del worker general `sharePointSync.js` se corrige en la rama: los ocho dominios de negocio ahora exportan solo metadatos técnicos + SHA-256 opaco del registro, sin PII ni payload de negocio.
-- Se añade `qaAnnotations` como dominio manual, no incluido en defaults ni cron. Solo exporta proyección allowlisted y sintética de `QAE2ESimulaciones`, con gate `QA_ANNOTATIONS_SYNC_ENABLED=true`, WebMethods owner-only y ruta separada en biblioteca existente.
+- Se añade `qaAnnotations` como dominio manual, no incluido en defaults ni cron. Solo exporta proyección allowlisted y sintética de `QAE2ESimulaciones`, con gate `QA_ANNOTATIONS_SYNC_ENABLED=false`, WebMethods owner-only y ruta separada en biblioteca existente.
 - La colección CMS mantiene permisos no públicos; el insert pasa por scope de mantenimiento exclusivo para QAE2ESimulaciones y rol Wix TPV; read/cleanup y sync Graph requieren propietario/Admin.
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron general sigue fail-closed. No se habilita sync de bookings, pagos, TPV, laboral ni ledgers.
 - CI y Runtime/Graph read-back sobre el SHA final de PR #1637 pendientes. No se ha ejecutado upload ni verificado ACL/folder path desde Wix Runtime.

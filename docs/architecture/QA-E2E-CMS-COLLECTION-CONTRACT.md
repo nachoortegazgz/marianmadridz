@@ -1,6 +1,6 @@
 # Contrato de colección CMS para anotaciones E2E sintéticas
 
-**Estado:** colección NATIVE en Wix CMS; writer backend por roles Wix integrado en esta rama. En lectura consistente del 2026-12-22 aparecen 8 anotaciones heredadas que incumplen el contrato; no son evidencia E2E aceptable. La escritura Runtime y el Graph upload/read-back aún no están acreditados.  
+**Estado:** colección NATIVE en Wix CMS; writer backend por roles Wix implementado en la rama #1637. En lectura consistente del 2026-12-22 aparecen 8 anotaciones heredadas que incumplen el contrato; no son evidencia E2E aceptable. La escritura Runtime y el Graph upload/read-back aún no están acreditados.  
 **Destino:** colección NATIVE `QAE2ESimulaciones` del Site ID Marian Madrid.  
 **Propósito:** evidencia técnica sintética; no es una colección de negocio ni una proyección de reservas.
 
@@ -38,7 +38,7 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 - `createQaE2eAnnotation` usa `Permissions.Anyone` solo como transporte y valida en backend `requireTpvStaffCollaboratorAccess`: MEMBER con rol Wix STAFF/PROPIETARIO o USER colaborador con identidad Bookings Staff permitida.
 - El acceso a la colección sigue cerrado en CMS: Read/Insert/Update/Remove = ADMIN; itemRead/itemInsert/itemUpdate/itemRemove = PRIVILEGED. No se conceden permisos públicos ni Site Member en la colección.
 - La inserción usa `adminDraftInsertItem` y un scope centralizado limitado a INSERT de `QAE2ESimulaciones` con autorización backend `WixTpvMemberRole`; el mismo scope no permite escribir en CajaActual, MovimientosCaja, ledgers ni otras colecciones.
-- `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` requieren `requireTpvMarianManager` (propietario Wix/administrador). La limpieza usa `adminDraftRemoveItem`, exige `testRunId` exacto, naturaleza sintética, entorno, marcador QA y versión `_updatedDate`; read-back final obligatorio.
+- `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` requieren `requireTpvMarianManager` (propietario Wix/administrador). La lectura devuelve solo proyecciones allowlisted y omite filas no conformes; nunca devuelve registros CMS completos. La limpieza usa `adminDraftRemoveItem`, exige `testRunId` exacto, naturaleza sintética, entorno, marcador QA y versión `_updatedDate`; read-back final obligatorio.
 - Idempotencia por `_id` determinista derivado de `testRunId + scenarioId + status`; los estados son append-only. No hay update ni limpieza automática.
 - La ventana de mantenimiento CMS está habilitada solo en Draft; se debe cerrar antes de publicar. No se permite resetear registros de negocio ni ledgers mediante este writer.
 
@@ -61,5 +61,5 @@ La autorización para anotar QA no habilita reservas, ventas TPV, pagos, cierres
 - `sharePointSync.js` ya no serializa `rawPayload`: los dominios de negocio emiten solo metadatos técnicos con referencia SHA-256 opaca; no exportan campos de cliente, pedidos, pagos, TPV o laboral.
 - `qaAnnotations` proyecta únicamente `testRunId`, `qaMarker`, `scenarioId`, `status`, `recordNature`, `environment`, `commitSha`, `traceId`, `schemaVersion`, `createdAt` y `evidenceJson` escalar allowlisted.
 - La ruta lógica dedicada es `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`. El preflight owner-only verifica la carpeta existente; no crea carpetas automáticamente.
-- `preflightQaE2eAnnotationsToSharePoint` es read-only. `syncQaE2eAnnotationsToSharePoint` permite upload/read-back manual únicamente de anotaciones válidas y requiere propietario. No existe cron ni activación del sync general.
+- `preflightQaE2eAnnotationsToSharePoint` es read-only. `syncQaE2eAnnotationsToSharePoint` requiere propietario, pero `QA_ANNOTATIONS_SYNC_ENABLED=false` mantiene bloqueado el upload hasta preflight de carpeta/ACL y autorización expresa. No existe cron ni activación del sync general.
 - Ningún Graph Runtime upload/read-back se ha ejecutado todavía. El reset de la biblioteca de QA antes de apertura comercial debe realizarse mediante procedimiento aprobado y conservar solo las evidencias necesarias.
