@@ -11,6 +11,8 @@ import { uploadAndVerifyCanonicalArtifact } from "backend/exports/sharePointGrap
 import { notifyOperationalAlert } from "backend/audit";
 import { makeTraceId } from "public/mmUtils";
 import { hashSHA256 } from "backend/securityEngine";
+import { createHash } from "node:crypto";
+import { projectQaE2eAnnotation } from "backend/qaE2eAnnotationsCore";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
 
@@ -36,8 +38,10 @@ const DOMAIN_SOURCES = Object.freeze({
     },
     invoices: [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE],
     labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
+    qaAnnotations: [BUSINESS_COLLECTIONS.QA_E2E_ANNOTATIONS],
 });
 const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "invoices", "labor"]);
+const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "qaAnnotations"]);
 
 function fail(code) {
     const error = new Error(code);
@@ -62,7 +66,7 @@ function iso(value) {
 }
 function recordTime(record) {
     return record?._updatedDate || record?.updatedDate || record?._createdDate ||
-        record?.createdDate || record?.occurredAt || record?.recordTimestamp || record?.slotStart;
+        record?.createdDate || record?.createdAt || record?.occurredAt || record?.recordTimestamp || record?.slotStart;
 }
 function recordId(record) {
     const value = record?._id || record?.id || record?.bookingId;
@@ -216,23 +220,34 @@ function sourceFilter(start, end) {
 function buildArtifact(domain, record, occurredAt) {
     const id = recordId(record);
     const revision = recordRevision(record);
+    const sourceRecordRef = createHash("sha256")
+        .update(domain + ":" + id, "utf8")
+        .digest("hex");
+    const content = {
+        schemaVersion: "mm-sp-sync/v2",
+        eventId: domain + ":" + sourceRecordRef + ":v" + revision,
+        sourceDomain: domain,
+        occurredAt: iso(occurredAt),
+        sourceRecordRef,
+        sourceRevision: revision,
+    };
+    if (domain === "qaAnnotations") {
+        const annotation = projectQaE2eAnnotation(record);
+        if (!annotation) return null;
+        content.annotation = annotation;
+    }
     return {
         sourceDomain: domain,
         occurredAt: iso(occurredAt),
         timeZone: "Europe/Madrid",
-        fileName: fileNameFor(domain, id, revision),
-        content: {
-            schemaVersion: "mm-sp-sync/v1",
-            eventId: domain + ":" + id + ":v" + revision,
-            sourceDomain: domain,
-            occurredAt: iso(occurredAt),
-            rawPayload: record,
-        },
+        fileName: fileNameFor(domain, sourceRecordRef, revision),
+        content,
     };
 }
 async function uploadRecord(deps, domain, record, occurredAt) {
     const id = recordId(record);
     const artifact = buildArtifact(domain, record, occurredAt);
+    if (!artifact) return { id, timestamp: iso(occurredAt), alreadyExisted: false, skipped: true };
     const upload = deps.uploadAndVerifyCanonicalArtifact || uploadAndVerifyCanonicalArtifact;
     const result = await upload(artifact);
     if (!result?.contentChecksum || typeof result.contentChecksum !== "string" ||
@@ -243,6 +258,7 @@ async function uploadRecord(deps, domain, record, occurredAt) {
 }
 async function preflightRecord(deps, domain, record, occurredAt, state) {
     const artifact = buildArtifact(domain, record, occurredAt);
+    if (!artifact) return { id: recordId(record), timestamp: iso(occurredAt), alreadyExisted: false, skipped: true };
     const checksum = await hashSHA256(JSON.stringify(artifact.content));
     if (!/^[a-f0-9]{64}$/i.test(checksum)) throw fail("SHAREPOINT_SYNC_PREFLIGHT_CHECKSUM_INVALID");
     const folderPath = resolveRawSourceMonthPath({
@@ -287,7 +303,8 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
             if (timestamp < window.start || timestamp > window.end ||
                 timestamp < cursor.timestamp || (timestamp === cursor.timestamp && entry.id <= cursor.id)) continue;
             const item = await processRecord(deps, domain, entry.record, timestamp, state);
-            if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+            if (item.skipped) state.skipped = (state.skipped || 0) + 1;
+            else if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
             if (!pageLast || timestamp > pageLast.timestamp ||
                 (timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp, id: item.id };
             if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
@@ -435,7 +452,12 @@ async function processEcom(deps, domain, window, state, cursor) {
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
-    if (!(deps.forceEnabled === true || SHAREPOINT_SYNC_CONFIG.ENABLED === true || dryRun === true)) {
+    const qaAnnotationsOnly = Array.isArray(domains) &&
+        domains.length === 1 && domains[0] === "qaAnnotations";
+    const syncEnabled = qaAnnotationsOnly
+        ? SHAREPOINT_SYNC_CONFIG.QA_ANNOTATIONS_ENABLED === true
+        : SHAREPOINT_SYNC_CONFIG.ENABLED === true;
+    if (!(deps.forceEnabled === true || syncEnabled || dryRun === true)) {
         return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
     }
     const traceId = (deps.makeTraceId || makeTraceId)("sharepoint-sync");
@@ -448,18 +470,18 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
     const result = { status: "SUCCESS", synced: 0, domains: {} };
     try {
         for (const domain of domains) {
-            if (!DEFAULT_DOMAINS.includes(domain)) throw fail("SHAREPOINT_SYNC_DOMAIN_UNSUPPORTED");
+            if (!SUPPORTED_DOMAINS.includes(domain)) throw fail("SHAREPOINT_SYNC_DOMAIN_UNSUPPORTED");
             const sources = domain === "cash"
                 ? Object.entries(DOMAIN_SOURCES.cash)
                 : [[domain, null]];
-            const domainState = { synced: 0, read: 0, preflighted: 0, routes: new Map() };
+            const domainState = { synced: 0, read: 0, preflighted: 0, skipped: 0, routes: new Map() };
             let complete = true;
             for (const [sourceKey, collection] of sources) {
                 const cursorKey = domain === "cash" ? "cash_" + sourceKey : domain;
                 const cursor = await readCursor(deps, cursorKey);
                 const window = syncWindow(cursor, now);
                 const state = {
-                    traceId, synced: 0, read: 0, preflighted: 0, routes: domainState.routes,
+                    traceId, synced: 0, read: 0, preflighted: 0, skipped: 0, routes: domainState.routes,
                     dryRun, last: null, elapsed, cursorConflict: false,
                 };
                 try {
@@ -468,13 +490,14 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                         if (complete && nativeBookingsQuery(deps)) {
                             const nativeCursor = await readCursor(deps, "bookings_native");
                             const nativeState = {
-                                traceId, synced: 0, read: 0, preflighted: 0, routes: domainState.routes,
+                                traceId, synced: 0, read: 0, preflighted: 0, skipped: 0, routes: domainState.routes,
                                 dryRun, last: null, elapsed, cursorConflict: false,
                             };
                             complete = await processNativeBookings(deps, syncWindow(nativeCursor, now), nativeState, nativeCursor);
                             domainState.synced += nativeState.synced;
                             domainState.read += nativeState.read;
                             domainState.preflighted += nativeState.preflighted;
+                            domainState.skipped += nativeState.skipped || 0;
                             if (!complete) state.cursorConflict = nativeState.cursorConflict;
                         }
                     } else if (["orders", "payments", "refunds"].includes(domain)) {
@@ -486,11 +509,13 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                     domainState.synced += state.synced;
                     domainState.read += state.read;
                     domainState.preflighted += state.preflighted;
+                    domainState.skipped += state.skipped || 0;
                     if (!complete) {
                         result.status = "PARTIAL";
                         result.domains[domain] = {
                             status: state.cursorConflict ? "CURSOR_CAS_CONFLICT" : "TIME_BUDGET_EXHAUSTED",
                             synced: domainState.synced,
+                            skipped: domainState.skipped,
                         };
                         break;
                     }
@@ -505,8 +530,8 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
             if (!complete) break;
             result.synced += domainState.synced;
             result.domains[domain] = dryRun
-                ? { status: "READ_ONLY", read: domainState.read, payloadsPreflighted: domainState.preflighted, routesVerified: [...domainState.routes.keys()] }
-                : { status: "SUCCESS", synced: domainState.synced };
+                ? { status: "READ_ONLY", read: domainState.read, payloadsPreflighted: domainState.preflighted, skipped: domainState.skipped, routesVerified: [...domainState.routes.keys()] }
+                : { status: "SUCCESS", synced: domainState.synced, skipped: domainState.skipped };
         }
         return result;
     } finally {
