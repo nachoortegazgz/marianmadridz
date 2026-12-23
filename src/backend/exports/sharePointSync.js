@@ -287,7 +287,7 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
                 (timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp, id: item.id };
             if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
                 cursor = await checkpointPage(deps, cursorKey, cursor, pageLast, state);
-                return Boolean(cursor) && false;
+                return false;
             }
         }
         cursor = await checkpointPage(deps, cursorKey, cursor, pageLast, state);
