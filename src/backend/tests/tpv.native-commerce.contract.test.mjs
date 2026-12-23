@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 
 const adapterUrl = new URL("../tpv/tpvNativeCommerce.js", import.meta.url);
 
@@ -36,7 +37,7 @@ test("offline cash, card and Bizum payments are recorded in Wix and read back", 
     assert.match(source, /reference.length < 4/);
     assert.match(source, /status: "APPROVED"/);
     assert.match(source, /listTpvNativeOrderPayments/);
-    assert.match(source, /waitForOrderPaymentStatus\(orderId, expectedStatus\)/);
+    assert.match(source, /waitForOrderPaymentStatus\(orderId, expectedStatus, \{ sleep: deps\.sleep \}\)/);
     assert.match(source, /allowCreate = true/);
     assert.match(source, /if \(!allowCreate\)[\s\S]*?TPV_WIX_CASH_PAYMENT_NOT_FOUND_AFTER_WRITE/);
 });
@@ -78,4 +79,34 @@ test("cash refund SDK contract remains external and never triggers automatic pro
     assert.match(source, /externalRefund: true/);
     assert.doesNotMatch(source, /externalRefund: false/);
     assert.match(source, /cash has been\s+physically returned/);
+});
+
+
+test("orders.searchOrders uses the SDK search envelope", async () => {
+    const source = await readFile(adapterUrl, "utf8");
+    assert.match(source, /searchOrdersElevated\(\{\s*search:\s*\{\s*filter:[\s\S]*?sort:[\s\S]*?cursorPaging:/);
+});
+
+test("order payment read-back retries a transient pending state and returns PAID", async () => {
+    const source = await readFile(adapterUrl, "utf8");
+    const start = source.indexOf("async function waitForOrderPaymentStatus(");
+    const end = source.indexOf("\n}\n", start) + 2;
+    assert.ok(start >= 0 && end > start, "waitForOrderPaymentStatus must exist");
+    const delays = [];
+    let reads = 0;
+    const waitForOrderPaymentStatus = runInNewContext(
+        "(" + source.slice(start, end) + ")",
+        {
+            readTpvNativeOrder: async () => ({ paymentStatus: ++reads === 1 ? "NOT_PAID" : "PAID" }),
+            setTimeout: (callback, ms) => { delays.push(ms); callback(); return 0; },
+            fail: (code) => { throw new Error(code); },
+        }
+    );
+    const result = await waitForOrderPaymentStatus("ORDER-1", "PAID", {
+        readOrder: async () => ({ paymentStatus: ++reads === 1 ? "NOT_PAID" : "PAID" }),
+        sleep: async (ms) => { delays.push(ms); },
+    });
+    assert.equal(result?.paymentStatus, "PAID");
+    assert.equal(reads, 2);
+    assert.deepEqual(delays, [100]);
 });

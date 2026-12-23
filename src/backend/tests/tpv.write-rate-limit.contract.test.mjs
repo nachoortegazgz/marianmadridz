@@ -51,16 +51,13 @@ test("TPV GCRA policies and helper fail closed for unknown surfaces", async () =
 test("TPV financial write methods apply the distributed per-operator write limiter", async () => {
     const contracts = [
         ["../tpv/tpvCaja.web.js", "abrirSesionCaja", "resolveTpvContext"],
-        ["../tpv/tpvVentas.web.js", "registrarVenta", "getTpvIdentityContext"],
+        ["../tpv/tpvVentas.web.js", "registrarVenta", "staffAccess", 'await enforceTpvRateLimit(operatorId, traceId)'],
         ["../tpv/tpvMovimientos.web.js", "registrarMovimientoCaja", "resolveTpvContext"],
         ["../tpv/tpvCierres.web.js", "generarCierreZ", "resolveTpvContext"],
         ["../tpv/tpvRefunds.web.js", "solicitarDevolucionTPV", "getTpvIdentityContext"],
     ];
-    for (const [path, method, identity] of contracts) {
-        await assertRateLimited({
-            path, method, identity,
-            limiter: 'await enforceTpvRateLimit(operator.operatorId, traceId)',
-        });
+    for (const [path, method, identity, limiter = 'await enforceTpvRateLimit(operator.operatorId, traceId)'] of contracts) {
+        await assertRateLimited({ path, method, identity, limiter });
     }
 });
 
@@ -89,4 +86,20 @@ test("TPV reads, catalog, audit and exports apply the distributed per-operator r
         await assertRateLimited({ path, method, identity, limiter });
     }
 
+});
+
+
+test("registrarVentaCore reuses staff authorization identity and persists its resource attribution", async () => {
+    const source = await read("../tpv/tpvVentas.web.js");
+    const start = source.indexOf("export async function registrarVentaCore(");
+    const end = source.indexOf("\nexport const registrarVenta =", start);
+    assert.ok(start >= 0 && end > start);
+    const core = source.slice(start, end);
+    assert.match(core, /const staffAccess = await requireTpvStaffCollaboratorAccess\(traceId\)/);
+    assert.match(core, /const operatorId = "WIX_" \+ staffAccess\.identityType \+ ":" \+ staffAccess\.subjectId/);
+    assert.match(core, /const operator = \{ \.\.\.staffAccess, operatorId \}/);
+    assert.match(core, /operatorResourceId = staffAccess\?\.operatorResourceId \|\| null/);
+    assert.match(core, /operatorId:\s*operator(?:\?\.|\.)operatorId/);
+    assert.match(core, /operatorResourceId,/);
+    assert.doesNotMatch(core, /getTpvIdentityContext\(/);
 });
