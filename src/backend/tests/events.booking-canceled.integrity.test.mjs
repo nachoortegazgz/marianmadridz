@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { wixDataMock } = await import('./loader.mjs');
+const { wixDataMock, mocks } = await import('./loader.mjs');
 const IC = await import('backend/internalConfig.js');
 const { wixBookingsV2_onBookingCanceled, buildCancellationRectificationTransactionId } = await import('backend/events.js');
 
@@ -34,6 +34,57 @@ function seedCita() {
 }
 
 test.beforeEach(() => wixDataMock._reset());
+
+test('DUAL-CANCEL-03 native cancellation releases the sibling Wix booking and both CitasF2 rows', async () => {
+  const f2 = '99999999-9999-4999-8999-999999999999';
+  const pairToken = '33333333-3333-4333-8333-333333333333';
+  const nativeStatuses = new Map([
+    [BOOKING_ID, 'CANCELED'],
+    [f2, 'CONFIRMED'],
+  ]);
+  const cancelCalls = [];
+  wixDataMock._seed(CITA_COLLECTION, [
+    {
+      _id: 'dual-cita-f1',
+      bookingId: BOOKING_ID,
+      pairToken,
+      bookingType: IC.BOOKING_TYPE.DUAL_F1,
+      bookingStatus: IC.CITAS_BOOKING_STATUS.CONFIRMED,
+      paymentStatus: IC.CITAS_PAYMENT_STATUS.NOT_PAID,
+      serviceId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    },
+    {
+      _id: 'dual-cita-f2',
+      bookingId: f2,
+      pairToken,
+      bookingType: IC.BOOKING_TYPE.DUAL_F2,
+      bookingStatus: IC.CITAS_BOOKING_STATUS.CONFIRMED,
+      paymentStatus: IC.CITAS_PAYMENT_STATUS.NOT_PAID,
+      serviceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    },
+  ]);
+  wixDataMock._seed(CONTROL_COLLECTION, []);
+  mocks.sdk['bookings::getBooking'] = async (id) => ({
+    booking: { id, status: nativeStatuses.get(id), revision: '2' },
+  });
+  mocks.sdk['bookings::cancelBooking'] = async (id, options) => {
+    cancelCalls.push({ id, options });
+    nativeStatuses.set(id, 'CANCELED');
+    return { booking: { id, status: 'CANCELED' } };
+  };
+
+  try {
+    const result = await wixBookingsV2_onBookingCanceled(canceledEvent());
+    assert.equal(result.status, 'OK');
+    assert.deepEqual(cancelCalls.map((call) => call.id), [f2]);
+    assert.equal(cancelCalls[0].options.participantNotification.notifyParticipants, false);
+    const citas = wixDataMock._store.get(CITA_COLLECTION);
+    assert.ok(citas.every((row) => row.bookingStatus === IC.CITAS_BOOKING_STATUS.CANCELED));
+  } finally {
+    delete mocks.sdk['bookings::getBooking'];
+    delete mocks.sdk['bookings::cancelBooking'];
+  }
+});
 
 test('BOOKING_CANCELED persists CitasF2 before marking the webhook processed', async () => {
   seedCita();
