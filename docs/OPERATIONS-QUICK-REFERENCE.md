@@ -29,10 +29,10 @@ Esta guía resume invariantes operativos. No mantiene snapshots propios de SHA, 
 
 ## CMS QA y SharePoint
 
-- Las anotaciones funcionales se persisten en `QAE2ESimulaciones`, colección NATIVE real, con `testRunId`, marcador QA y esquema sintético allowlisted; no crear bibliotecas o colecciones QA paralelas.
+- El contrato de anotaciones usa la colección NATIVE real `QAE2ESimulaciones`, con `testRunId`, marcador QA y esquema sintético allowlisted; no crear colecciones QA paralelas. La escritura E2E solo procede cuando Sandbox CMS esté confirmado visualmente y los efectos externos estén contenidos.
 - No clasificar registros por fecha, importe o estado. No borrar filas heredadas sin identidad QA demostrable y scope exacto.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`; cron y writer manual permanecen cerrados.
-- El preflight Graph es read-only. Activar sync QA requiere ruta/ACL verificadas, upload/read-back/checksum y autorización expresa. El sync general sigue bloqueado.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`; cron y writer manual permanecen cerrados. La biblioteca SharePoint canónica es la designada para QA; resetear solo registros sintéticos identificados, antes del despliegue real.
+- El preflight Graph es read-only. Activar sync QA requiere ruta/ACL verificadas, upload/read-back/checksum y autorización expresa. El sync general sigue bloqueado. En Preview, Wix App collections permanecen LIVE; no realizar escrituras sobre Bookings, Orders o Payments.
 
 ## Fiscalidad y efectos externos
 

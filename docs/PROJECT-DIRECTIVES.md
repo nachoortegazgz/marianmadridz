@@ -2,7 +2,7 @@
 
 # Directrices maestras del proyecto — Marian Madrid
 
-> **Directriz operativa vigente 2026-12-12:** no utilizar Wix CLI Preview ni fallback automatizado a ese mecanismo. Se permiten el smoke público LIVE anónimo/read-only y, separadamente, Wix Editor Preview autenticado mediante el workflow manual `workflow_dispatch` de [QA-TESTING-POLICY](QA-TESTING-POLICY.md), exclusivamente en modo read-only. El Preview manual no habilita escrituras ni acredita Runtime/producción.
+> **Directriz operativa vigente 2026-12-23:** no utilizar Wix CLI Preview ni fallback automatizado. Smoke público LIVE anónimo/read-only. Wix Editor Preview autenticado mediante workflow manual `workflow_dispatch`, read-only por defecto. Escrituras E2E solo en modo manual explícito y con todas las precondiciones de [QA-TESTING-POLICY](QA-TESTING-POLICY.md): Sandbox CMS confirmado visualmente, efectos externos contenidos, autorización expresa y reconocimiento de que Wix App collections siguen LIVE. Los flags son atestaciones, no pruebas de aislamiento.
 
 **Baseline de arquitectura e invariantes:** 2026-12-06. **Addenda operativas:** 2026-12-12 y posteriores, según la instrucción explícita más reciente del propietario. **Autoridad:** propietario.  
 **Repositorio:** `nachoortegazgz/marianmadridz` · `main` · Wix Editor clásico + Velo + JavaScript SDK V2.

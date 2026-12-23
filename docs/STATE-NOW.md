@@ -61,6 +61,8 @@ La última lectura documentada el 2026-12-23 identificó Wix Editor clásico, Ve
 - Última lectura Automations V2 documentada: siete automatizaciones PREINSTALLED ACTIVE con cambio de estado bloqueado por Wix. No se han disparado ni neutralizado. Issue #520 abierta.
 - No se ha verificado en esta intervención la revisión instalada, permisos efectivos, automatizaciones, ACL Graph ni estado Published.
 
+**Aislamiento Preview y persistencia QA:** la última lectura Site Data Usage documentada (2026-12-22) mostró 16 colecciones NATIVE, 140 items LIVE / 148 SANDBOX; no acredita el estado actual del interruptor Sandbox, que debe confirmarse visualmente en CMS Advanced Settings antes de cualquier escritura. En Editor Preview, las colecciones Wix App (Bookings, Orders, Payments y otras) siguen LIVE y pueden afectar al sitio publicado. El modo E2E de escritura está BLOCKED hasta confirmar Sandbox y contener efectos de automatizaciones/notificaciones. El contrato de anotaciones usa la colección NATIVE real `QAE2ESimulaciones`; no crear colecciones QA paralelas. El propietario designa la biblioteca SharePoint canónica para anotaciones y su reset controlado antes del despliegue real; ruta, ACL, upload/read-back y estado de esa biblioteca no se revalidaron en este corte.
+
 ## 5. Bloqueos de aceptación
 
 | Prioridad | Issue | Trabajo pendiente |
@@ -85,11 +87,11 @@ Los issues pueden conservar diagnósticos históricos ya corregidos. Prevalecen 
 
 1. **Precondiciones Runtime:** revalidar contexto Wix, identidad, roles y automatizaciones. No disparar eventos con posibles efectos externos sin contención soportada.
 2. **TPV RBAC:** probar MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador, USER Admin y anónimo. Verificar operaciones normales y manager-only.
-3. **Anotaciones QA CMS:** usar `testRunId` UUID y marcador QA explícito; crear anotaciones sintéticas allowlisted; leer mediante owner/Admin; verificar rechazos no autorizados; limpiar solo el testRunId exacto y verificar read-back. No tocar ledgers ni filas heredadas.
+3. **Anotaciones QA CMS:** confirmar visualmente Sandbox activo y contención de efectos; usar `testRunId` UUID y marcador QA explícito en la colección NATIVE real `QAE2ESimulaciones`; no escribir Wix App collections desde Preview. Crear anotaciones sintéticas allowlisted; leer mediante owner/Admin; verificar rechazos no autorizados; limpiar solo el testRunId exacto y verificar read-back. No tocar ledgers ni filas heredadas.
 4. **Entorno Bookings:** obtener y documentar un entorno no productivo que admita checkout Bookings sin fondos reales ni efectos sobre clientes. Test Purchase Flow de Stores no sustituye Bookings.
 5. **F1/F2:** comprobar creación nativa, mismo recurso, GAP exacto, pago único F1, estado nativo F2, disponibilidad, reprogramación dual, cancelación emparejada, expiración y pago tardío. Ante ambigüedad, mantener pareja bloqueada y reconciliar; no rollback especulativo.
 6. **TPV/caja:** venta, pagos mixtos secuenciales, devolución efectivo, ledger, apertura referencia 300 EUR, arqueo X, segundo recuento, cierre Z único, histórico read-only, concurrencia, idempotencia y read-back. Sin cargos reales.
-7. **Graph QA:** preflight ruta/ACL, upload de una anotación sintética allowlisted, read-back/checksum y conciliación. Mantener `QA_ANNOTATIONS_SYNC_ENABLED=false` hasta superar preflight y recibir autorización expresa. Sync general y cron siguen deshabilitados.
+7. **Graph QA:** usar la biblioteca SharePoint canónica (sin biblioteca QA paralela); preflight de ruta/ACL, upload de una anotación sintética allowlisted, read-back/checksum y conciliación. Mantener `QA_ANNOTATIONS_SYNC_ENABLED=false` hasta superar preflight y recibir autorización expresa. Identificar exactamente los testRunId que se resetearán antes del despliegue real. Sync general y cron siguen deshabilitados.
 8. **CMS e históricos:** verificar scopes Draft en Runtime y clasificar filas heredadas sin inferir por fecha. Cualquier reset requiere identificación exacta, read-back y procedimiento aprobado.
 9. **Fiscalidad:** mantener Veri*Factu, SIF productivo, C3 fiscal, certificados y remisiones AEAT fuera de este MVP.
 10. **Documentación:** actualizar esta fuente única con SHA, entorno, identidad, pruebas, persistencia/read-back y bloqueadores. Actualizar contratos solo si cambia el contrato; no duplicar el estado.
