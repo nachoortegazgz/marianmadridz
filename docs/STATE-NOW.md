@@ -531,3 +531,14 @@ Los contratos cerrados y el manifiesto están en PA-01-PA-04-APPLY-MANIFEST.json
 - #1534: gate pre-cutover (3 tests PASS), diseño CMS Test/Live y Graph; #1532: guardas de consentimiento/consistencia. #1548: consolidación documental STATE-NOW/AI-CONTEXT; #1552: auditoría Pages/Stores. Todos MERGED.
 
 La certificación Runtime Wix/M365/AEAT continúa pendiente. No lanzar writes ni publicar por inferencia de CI.
+
+
+---
+
+## Reconciliación documental de PR — 2026-12-23 (actualización posterior)
+
+- HEAD de `main` utilizado como base de la reconciliación: `18aacc0749bbafda3f0a2d3ae6d2cbea11b12346`. PR #1629 ya estaba integrada. Sus checks post-merge Backend offline quality gates y Documentation quality: SUCCESS sobre ese SHA.
+- PR #1620: CLOSED sin merge por introducir `wix-members-backend`, incompatible con el contrato Wix Classic + Velo + JavaScript SDK V2 vigente. No se elimina ni debilita el guard backend TPV.
+- PR #1622: no integrar directamente; base antigua `377b98068e953a5c819a209fc16d02a8817bb1e9`, 13 commits ahead y 6 behind. El cambio de workflow está supersedido por #1629. La sustitución completa de este STATE-NOW se descarta para no perder addenda posteriores a aquella base.
+- Se conserva este documento íntegro. Snapshot previo exacto archivado en `archive/STATE-NOW-2026-12-23-pre-reconciliation.md` dentro de la PR documental nueva.
+- La PR documental nueva no altera Wix, CMS, pagos, reservas, automatizaciones, secretos, permisos, fiscalidad ni SharePoint. Runtime/E2E siguen sujetos a los gates y limitaciones ya indicados en este documento.
