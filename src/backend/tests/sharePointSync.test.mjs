@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import { runSharePointSync } from "backend/exports/sharePointSync";
 import { SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
 import fs from "node:fs";
@@ -22,8 +24,9 @@ function makeDeps(overrides = {}) {
         },
         bulkPatchItems: async (_collection, ids, groups, options) => {
             const id = ids[0], row = rows.get(id);
-            if (!row || row.controlType !== options.condition.filter.controlType ||
-                row.version !== options.condition.filter.version) return { updatedItemIds: [] };
+            const filter = options.condition.filter;
+            if (!row || row.controlType !== filter.controlType?.$eq ||
+                row.version !== filter.version?.$eq) return { updatedItemIds: [] };
             for (const mod of groups[0]) {
                 if (mod.action === "SET_FIELD") row[mod.fieldPath] = mod.value;
                 if (mod.action === "INCREMENT_FIELD") row[mod.fieldPath] = Number(row[mod.fieldPath] || 0) + mod.value;
@@ -43,7 +46,7 @@ function makeDeps(overrides = {}) {
         uploadAndVerifyCanonicalArtifact: async (artifact) => {
             uploads.push(artifact);
             if (overrides.uploadError) throw overrides.uploadError;
-            return { contentChecksum: "a".repeat(64), alreadyExisted: Boolean(overrides.alreadyExisted) };
+            return { contentChecksum: createHash("sha256").update(JSON.stringify(artifact.content)).digest("hex"), alreadyExisted: Boolean(overrides.alreadyExisted) };
         },
         notifyOperationalAlert: async () => ({ created: true }),
         getBooking: async (id) => ({ bookingId: id }),
@@ -166,4 +169,171 @@ test("F1-T5 installed @wix/ecom package exposes the documented order SDK methods
     const sdk = await import("@wix/ecom");
     assert.equal(typeof sdk.orders?.searchOrders, "function");
     assert.equal(typeof sdk.orderTransactions?.listTransactionsForSingleOrder, "function");
+});
+
+test("C3 cash sources keep independent cursors across a later Z close", async () => {
+    const movements = Array.from({ length: 30 }, (_, index) => ({
+        _id: "cash-" + String(index + 1).padStart(2, "0"),
+        _updatedDate: new Date(Date.parse("2026-12-22T23:00:00.000Z") + index * 60000).toISOString(),
+    }));
+    const close = { _id: "z-close-2330", _updatedDate: "2026-12-22T23:30:00.000Z" };
+    const queries = [];
+    const deps = makeDeps({
+        deps: {
+            now: () => new Date("2026-12-23T01:00:00.000Z"),
+            queryItems: async (args) => {
+                queries.push(args);
+                const source = args.dataCollectionId === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA ? movements : [close];
+                const items = source.slice(args.offset, args.offset + 25);
+                return { items, hasNext: args.offset + items.length < source.length };
+            },
+        },
+    });
+    const result = await runSharePointSync({ domains: ["cash"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._uploads.length, 31);
+    assert.ok(deps._uploads.every((artifact) => artifact.sourceDomain === "cash"));
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_movimientos").payload.id, "cash-30");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_cash_cierres").payload.id, "z-close-2330");
+    assert.equal(queries.filter((query) => query.dataCollectionId === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 2);
+});
+
+test("C3 CMS pagination processes more than 25 records in one execution", async () => {
+    const records = Array.from({ length: 30 }, (_, index) => ({
+        _id: "tpv-" + String(index + 1).padStart(2, "0"),
+        _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+    }));
+    const queries = [];
+    const deps = makeDeps({
+        deps: {
+            queryItems: async (args) => {
+                queries.push(args);
+                const items = records.slice(args.offset, args.offset + args.limit);
+                return { items, hasNext: args.offset + items.length < records.length };
+            },
+        },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._uploads.length, 30);
+    assert.equal(queries.length, 2);
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "tpv-30");
+});
+
+test("C3 CMS mutation without integer revision creates a new safe filename and checksum", async () => {
+    const first = { _id: "staff:clock/in", _updatedDate: "2026-12-22T11:00:00.000Z", clockIn: "08:00" };
+    const deps = makeDeps({ pages: { 0: [first] } });
+    const firstResult = await runSharePointSync({ domains: ["labor"], deps });
+    assert.equal(firstResult.status, "SUCCESS", JSON.stringify(firstResult));
+    const firstArtifact = deps._uploads[0];
+    deps.now = () => new Date(Date.now() + 1000);
+
+    deps.queryItems = async () => ({
+        items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", clockIn: "08:05" }],
+        hasNext: false,
+    });
+    const secondResult = await runSharePointSync({ domains: ["labor"], deps });
+    assert.equal(secondResult.status, "SUCCESS", JSON.stringify(secondResult));
+    const secondArtifact = deps._uploads[1];
+
+    assert.match(firstArtifact.fileName, /^[A-Za-z0-9._-]{1,120}\.json$/);
+    assert.match(secondArtifact.fileName, /^[A-Za-z0-9._-]{1,120}\.json$/);
+    assert.ok(firstArtifact.fileName.length <= 120);
+    assert.ok(secondArtifact.fileName.length <= 120);
+    assert.notEqual(firstArtifact.fileName, secondArtifact.fileName);
+    assert.notEqual(
+        createHash("sha256").update(JSON.stringify(firstArtifact.content)).digest("hex"),
+        createHash("sha256").update(JSON.stringify(secondArtifact.content)).digest("hex"),
+    );
+});
+
+test("C3 native Wix bookings are included outside the CitasF2 projection when queryBookings exists", async () => {
+    const nativeBooking = {
+        _id: "native-booking-1",
+        _createdDate: "2026-12-22T11:00:00.000Z",
+        _updatedDate: "2026-12-22T11:10:00.000Z",
+        revision: 3,
+        status: "CONFIRMED",
+    };
+    const calls = [];
+    const deps = makeDeps({
+        pages: { 0: [] },
+        deps: {
+            queryBookings: () => {
+                const builder = {
+                    ge: (field, value) => { calls.push(["ge", field, value]); return builder; },
+                    ascending: (field) => { calls.push(["ascending", field]); return builder; },
+                    skip: (offset) => { calls.push(["skip", offset]); return builder; },
+                    limit: (limit) => { calls.push(["limit", limit]); return builder; },
+                    hasSome: (field, values) => { calls.push(["hasSome", field, values]); return builder; },
+                    find: async () => ({ items: [nativeBooking], hasNext: () => false }),
+                };
+                return builder;
+            },
+        },
+    });
+    const result = await runSharePointSync({ domains: ["bookings"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._uploads.length, 1);
+    assert.equal(deps._uploads[0].content.rawPayload._id, "native-booking-1");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-1");
+    assert.ok(calls.some(([method]) => method === "hasSome"));
+});
+
+test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one run", async () => {
+    for (const domain of ["orders", "payments", "refunds"]) {
+        const orders = Array.from({ length: 30 }, (_, index) => ({
+            _id: "order-" + String(index + 1).padStart(2, "0"),
+            _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+        }));
+        const searchCalls = [];
+        const deps = makeDeps({
+            deps: {
+                searchOrders: async (args) => {
+                    searchCalls.push(args);
+                    const offset = args.cursorPaging.cursor === "page-2" ? 25 : 0;
+                    const pageOrders = orders.slice(offset, offset + 25);
+                    return {
+                        orders: pageOrders,
+                        metadata: { cursors: { next: offset === 0 ? "page-2" : null } },
+                    };
+                },
+                listTransactionsForSingleOrder: async (orderId) => ({
+                    orderTransactions: {
+                        payments: [{ id: "payment-" + orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
+                        refunds: [{ id: "refund-" + orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
+                    },
+                }),
+            },
+        });
+        const result = await runSharePointSync({ domains: [domain], deps });
+        assert.equal(result.status, "SUCCESS", domain + ": " + JSON.stringify(result));
+        assert.equal(deps._uploads.length, 30, domain);
+        assert.equal(searchCalls.length, 2, domain);
+        assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
+    }
+});
+
+test("C3 CitasF2 bookings projection paginates beyond 25 within one run", async () => {
+    const records = Array.from({ length: 30 }, (_, index) => ({
+        _id: "projection-" + String(index + 1).padStart(2, "0"),
+        bookingId: "native-" + String(index + 1).padStart(2, "0"),
+        _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+    }));
+    const queries = [];
+    const deps = makeDeps({
+        deps: {
+            queryBookings: null,
+            queryItems: async (args) => {
+                queries.push(args);
+                const items = records.slice(args.offset, args.offset + args.limit);
+                return { items, hasNext: args.offset + items.length < records.length };
+            },
+        },
+    });
+    const result = await runSharePointSync({ domains: ["bookings"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._uploads.length, 30);
+    assert.equal(queries.length, 2);
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings").payload.id, "projection-30");
 });
