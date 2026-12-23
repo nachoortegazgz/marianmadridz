@@ -1,6 +1,6 @@
 # Índice documental — Marian Madrid
 
-## Entrada única
+## Entrada única y precedencia documental
 
 - [AGENTE](../AGENTE.md) — misión, autoridad, seguridad y ejecución.
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
