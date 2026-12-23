@@ -18,7 +18,7 @@ Archivos modificados:
 - Revisión estática de los archivos fuente y contrato: realizada.
 - Tests unitarios/contractuales sobre esta rama: pendientes de CI; no se declaran superados.
 - Wix Site Context: sitio Draft, Editor clásico, Velo activo. Este estado no demuestra aislamiento de CMS ni modo test de Wix Payments.
-- El contrato QA inserta exclusivamente en `QAE2ESimulaciones` mediante el WebMethod autenticado `createQaE2eAnnotation`; lectura mediante `readQaE2eAnnotations` exige manager. No se ha invocado el WebMethod ni se ha escrito ningún registro nuevo.
+- El contrato QA inserta exclusivamente en `QAE2ESimulaciones` mediante el WebMethod autenticado `createQaE2eAnnotation`; lectura mediante `readQaE2eAnnotations` exige manager. No se ha invocado el WebMethod ni se ha escrito ningún registro nuevo. Se hicieron únicamente lecturas Graph para inspeccionar biblioteca, jerarquía y permisos del directorio padre.
 - Las colecciones nativas de Wix Apps siguen compartidas con Published según la matriz de Runtime. No ejecutar TPV operacional, ventas, caja, cierres ni Bookings writers en este corte.
 - El simulador de pagos antiguo mencionado en documentación histórica no está presente en `main`. El flujo actual requiere confirmación externa para tarjeta/Bizum; no hay una pasarela PSP simulada demostrada por el código actual.
 - SharePoint/Graph: `QA_ANNOTATIONS_SYNC_ENABLED=false` y writer general deshabilitado. No se ha hecho preflight físico/ACL ni upload/read-back. No activar el writer hasta acreditar ruta, ACL y control de efectos externos.
