@@ -1514,7 +1514,7 @@ test("TPV runtime E2E bridge persists QA run annotations through the guarded Vel
     ]);
     assert.ok(controller.includes('import { createQaE2eAnnotation } from "backend/qaE2eAnnotations.web"'));
     assert.ok(controller.includes('"QA_ANNOTATION_CREATE"'));
-    assert.match(controller, /case "QA_ANNOTATION_CREATE":[\\s\\S]*?return createQaE2eAnnotation\\(/);
+    assert.match(controller, /case "QA_ANNOTATION_CREATE":[\s\S]*?return createQaE2eAnnotation\(/);
     assert.ok(writer.includes("await requireTpvStaffCollaboratorAccess(traceId)"));
     assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
     assert.ok(runner.includes('invokeWidget(frame, "QA_ANNOTATION_CREATE"'));
