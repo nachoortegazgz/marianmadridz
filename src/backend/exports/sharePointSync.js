@@ -78,7 +78,7 @@ function compareRecords(a, b) {
     return byTime || a.id.localeCompare(b.id);
 }
 function fileNameFor(domain, id, revision) {
-    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").replace(/\\.\\.+/g, "_").slice(0, 72) || "record";
+    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").replace(/\\.{2,}/g, "_").slice(0, 72) || "record";
     const safeRevision = String(revision).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 20) || "1";
     const prefix = domain + "__";
     const suffix = "__v" + safeRevision + ".json";
@@ -343,12 +343,12 @@ async function processNativeBookings(deps, window, state, cursor) {
         for (const record of rows) {
             const occurredAt = recordTime(record);
             if (!occurredAt) throw fail("SHAREPOINT_SYNC_BOOKING_TIMESTAMP_MISSING");
-            const timestamp = iso(occurredAt);
-            if (timestamp > window.end) continue;
-            const item = await processRecord(deps, "bookings", record, timestamp, state);
+            const createdAt = iso(record._createdDate || record.createdDate || occurredAt);
+            if (createdAt < window.start || createdAt > window.end) continue;
+            const item = await processRecord(deps, "bookings", record, occurredAt, state);
             if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
-            if (!pageLast || item.timestamp > pageLast.timestamp ||
-                (item.timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: item.timestamp, id: item.id };
+            if (!pageLast || createdAt > pageLast.timestamp ||
+                (createdAt === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: createdAt, id: item.id };
             if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
         }
         if (pageLast && !state.dryRun) {
