@@ -1,14 +1,17 @@
 # Estado vigente — corte verificado 2026-12-23 (Europe/Madrid)
 
-## Baseline de repositorio
-- Repositorio: `nachoortegazgz/marianmadridz`; rama `main`; HEAD `09675570cd82eb45bd7f3194104bdbc4209ce109`.
-- PR abiertas: **0** (lectura directa de GitHub tras la integración).
-- PR #1641: MERGED en `09675570cd82eb45bd7f3194104bdbc4209ce109`; Bookings Reader V2 para sincronización incremental, protección de evidencias QA y controles de mantenimiento sintético.
-- PR #1642: MERGED en `6eb37646bc18faca8e5f31895b99c80f12391346`; protección del lote QA heredado `TPV-1797976047595`.
-- PR #1643: MERGED en `7bcdc2088107b63744458409040f4c4775cf18d7`; bridge Velo de anotaciones QA E2E, protegido por los gates existentes.
-- CI del HEAD exacto `09675570cd82eb45bd7f3194104bdbc4209ce109`: Backend offline quality gates SUCCESS ([run 51456512086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512086)); Wix platform guards SUCCESS ([run 51456512081](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512081)); Documentation quality SUCCESS ([run 51456512085](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512085)).
-- PR #1641: el head final `3dbddba8e80e15ff0602c6e8aef6c4319d8e0a79` pasó backend, platform guards y documentación. La suite `sharePointSync.test.mjs` quedó corregida: el límite inferior respeta el solape de 15 minutos y el test de proyección CitasF2 inyecta `queryExtendedBookings: null`, evitando invocar Wix real desde una prueba offline.
-- La lectura oficial de Wix confirma el uso de `extendedBookings.queryExtendedBookings`, filtros `updatedDate` y `status`, respuesta `extendedBookings[].booking` y cursor `pagingMetadata.cursors.next`: [Wix Bookings Reader V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-reader-v2/query-extended-bookings?apiView=SDK).
+## Baseline e integración
+- Repositorio: `nachoortegazgz/marianmadridz`; rama objetivo `main`.
+- Último baseline de código verificado en main: `09675570cd82eb45bd7f3194104bdbc4209ce109`. El HEAD exacto actual es el commit documental que contiene este estado; se consulta directamente en la referencia viva `main` de GitHub para evitar una autorreferencia SHA que quedaría obsoleta al fusionar esta actualización documental.
+- PR #1641: MERGED; Bookings Reader V2 para sincronización incremental, protección de evidencias QA y controles de mantenimiento sintético.
+- PR #1642: MERGED; protección del lote QA heredado `TPV-1797976047595`.
+- PR #1643: MERGED; bridge Velo de anotaciones QA E2E, sujeto a las guardas de escritura.
+- PR #1644: MERGED; actualización documental posterior a la integración.
+- Esta actualización es documental; al integrarse como PR #1645, el recuento de PR abiertas vuelve a 0.
+- CI del baseline de código `09675570cd82eb45bd7f3194104bdbc4209ce109`: Backend offline quality gates SUCCESS ([run 51456512086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512086)); Wix platform guards SUCCESS ([run 51456512081](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512081)); Documentation quality SUCCESS ([run 51456512085](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512085)).
+- PR #1641, head final `3dbddba8e80e15ff0602c6e8aef6c4319d8e0a79`: backend, platform guards y documentación SUCCESS. `sharePointSync.test.mjs` corregido para respetar el solape de 15 minutos y desactivar explícitamente Bookings Reader V2 en el test offline de proyección CitasF2.
+- PR #1644, head `1c7909820bdd840466f5478d83d7df21e3ba34e4`: backend quality gates y Markdown local links SUCCESS.
+- La documentación oficial de Wix confirma `extendedBookings.queryExtendedBookings`, filtros `updatedDate` y `status`, respuesta `extendedBookings[].booking` y cursor `pagingMetadata.cursors.next`: [Wix Bookings Reader V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-reader-v2/query-extended-bookings?apiView=SDK).
 
 ## Estado de aceptación y release
 - Wix Site Context consultado: Editor clásico, Velo activo, sitio en estado Draft. No acredita publicación ni Runtime E2E.
@@ -20,7 +23,7 @@
 - Automatizaciones: no se activaron workflows ni se ejecutaron notificaciones; las automatizaciones preinstaladas protegidas por Wix no se alteraron.
 - Evidencias QA: se preservan los nueve registros heredados `TPV-1797976047595`; no se borraron ni modificaron.
 - AEAT/SIF/Veri*Factu: fuera del MVP; producción fiscal y remisiones permanecen bloqueadas. Sin cambios ni comunicaciones fiscales.
-- Sin cobros reales, reservas reales, publicaciones, despliegues ni escrituras tenant en esta ejecución.
+- Sin cobros reales, reservas reales, publicaciones, despliegues ni escrituras tenant en estas integraciones.
 
 ## Evidencias canónicas
 - [Auditoría PR #1641](audits/2026-12-23-pr-1641-documentation-reconciliation.md).
