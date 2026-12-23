@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-23 (Europe/Madrid)  
 **Rama:** `feat/qa-annotations-member-rbac-dual-integrity-20261223`  
 **Base:** main tras PR #1636  
-**Estado:** implementación en rama; CI final SUCCESS en SHA de código `83c37f07315f771f8f7a523769101e4874d099dc`. Layer 1 (61/758), Layer 2 (45/397), suite completa (189/1.525), P0, SDKs y ESLint pasan. Runtime pendiente.
+**Estado:** integrada en main mediante PR #1637 squash-merged en `2a90e642b62fb6ff51247cd896934d6d24792b7e`. CI final SUCCESS en head de PR `531838142dcdc788e0b215611c8295ef9b49080e`: Layer 1 (61/758), Layer 2 (45/397), suite completa (189/1.525), P0, SDKs, ESLint, Wix platform guards y Documentation quality. Runtime pendiente.
 
 ## 1. Objetivo y alcance
 

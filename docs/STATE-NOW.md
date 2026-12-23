@@ -1,16 +1,17 @@
 # STATE-NOW — estado consolidado
 
-> **Snapshot revalidado — 2026-12-23.** `main` base de PR #1637: `bf2fc71486a2ee863f0dbaab4c3f8e8d39aa2391`. Código de PR validado: `83c37f07315f771f8f7a523769101e4874d099dc`; el head actual es un descendiente con actualizaciones documentales. PR #1637 permanece OPEN, sin merge.
+> **Snapshot post-merge — 2026-12-23.** Integración funcional de PR #1637 en `main` mediante squash: `2a90e642b62fb6ff51247cd896934d6d24792b7e`. Head de código validado en PR: `531838142dcdc788e0b215611c8295ef9b49080e`.
 >
-> - CI final del código `83c37f0`: Backend quality gates SUCCESS (run `51236968493`), Wix platform guards SUCCESS (run `51236968520`), Documentation quality SUCCESS (run `51236968503`).
+> - PR #1637: **MERGED**. `main` recibió el commit de integración `2a90e64`; no se publicó ni desplegó Wix.
+> - CI final sobre el head exacto de PR: Backend quality gates SUCCESS (run `51237307546`), Wix platform guards SUCCESS (run `51237307417`), Documentation quality SUCCESS (run `51237307518`).
 > - Backend: Layer 1 = 61 suites / 758 PASS / 0 FAIL; Layer 2 = 45 suites / 397 PASS / 0 FAIL; suite offline completa = 189 suites / 1.525 PASS / 0 FAIL; P0 modificadas, validadores SDK Wix eCommerce/cart/transactions/TPV y ESLint = SUCCESS.
-> - El diff no incluye `internalConfig.js`, `crons.js`, `jobs.config`, módulos AEAT ni el writer fiscal C3. `sharePointSync.js` general sí cambia para eliminar `rawPayload`; `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece `false`.
+> - El cambio fiscal sigue aislado: no se modificaron `internalConfig.js`, `crons.js`, `jobs.config`, módulos AEAT ni el writer fiscal C3. `sharePointSync.js` general sí se modifica para eliminar `rawPayload`; `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece `false`.
 > - RBAC TPV MEMBER usa `wix-members-backend.currentMember.getRoles()`, documentado oficialmente por Wix; Runtime autenticado pendiente.
 > - F1/F2: política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` asignada 48/48; F2 ocultas/no reservables online 24/24 y F1 online 24/24. Writer V2, reprogramación dual y cancelación emparejada requieren Runtime E2E.
-> - Anotaciones QA: writer CMS y proyección allowlisted en rama; respuestas de lectura y creación sanitizadas. Writer Graph manual DESHABILITADO por defecto (`QA_ANNOTATIONS_SYNC_ENABLED=false`) hasta preflight Wix Runtime, ACL/ruta y autorización operativa expresa.
+> - Anotaciones QA: writer CMS y proyección allowlisted integrados; respuestas de lectura y creación sanitizadas. Writer Graph manual DESHABILITADO por defecto (`QA_ANNOTATIONS_SYNC_ENABLED=false`) hasta preflight Wix Runtime, ACL/ruta y autorización operativa expresa.
 > - Wix Site Context consultado de nuevo: Classic Editor, Velo activo, contexto Draft. No se ha ejecutado Wix Runtime, Graph upload/read-back, pagos, reservas de prueba, notificaciones, automatizaciones, publicación ni remisiones AEAT. RELEASE permanece NO-GO.
 >
-> **Alcance de evidencia:** GitHub CI valida offline/estático en SHA exacto. No acredita Wix Preview/Runtime, tenant permissions, Graph folder ACL ni E2E. El código de la PR está listo para integración de repositorio, no para publicación/producción.
+> **Alcance de evidencia:** GitHub CI valida offline/estático en SHA exacto. No acredita Wix Preview/Runtime, tenant permissions, Graph folder ACL ni E2E. El código está integrado en GitHub `main`, pero no está publicado ni listo para producción hasta completar los gates Runtime/tenant.
 
 ---
 **Última reconciliación:** 2026-12-23. **Fuentes:** GitHub main/PR/checks; Wix Site Context; Wix CMS Data Items API v2; Wix Automations V2. Consultas de tenant realizadas en solo lectura.
