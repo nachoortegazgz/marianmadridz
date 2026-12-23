@@ -56,14 +56,14 @@ test("BOOKING-PAYMENT-07 paid Cart V2 confirms only the linked F2 with notificat
     const paidProjection = section(
         events,
         "async function _markCitasPaidByBookingIds(",
-        "/**\\n * Repairs only the CitasF2 payment projection"
+        "/**\n * Repairs only the CitasF2 payment projection"
     );
-    assert.match(confirmation, /BOOKING_TYPE\\.DUAL_F2/);
+    assert.match(confirmation, /BOOKING_TYPE\.DUAL_F2/);
     assert.match(confirmation, /confirmOrDeclineBookingElevated/);
-    assert.match(confirmation, /notifyParticipants:\\s*false/);
-    assert.match(confirmation, /sendSmsReminder:\\s*false/);
-    assert.match(paidProjection, /_confirmPaidDualF2\\(directIds, traceId\\)/);
-    assert.doesNotMatch(confirmation, /BOOKING_TYPE\\.DUAL_F1/);
+    assert.match(confirmation, /notifyParticipants:\s*false/);
+    assert.match(confirmation, /sendSmsReminder:\s*false/);
+    assert.match(paidProjection, /_confirmPaidDualF2\(directIds, traceId\)/);
+    assert.doesNotMatch(confirmation, /BOOKING_TYPE\.DUAL_F1/);
     assert.doesNotMatch(paidProjection, /confirmOrDeclineBookingElevated/);
 });
 
