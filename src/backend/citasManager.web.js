@@ -1138,6 +1138,9 @@ async function _revalidateDualInputSlots(
         f2Cita?.[FIELD_RESOURCE_ID] || f2Cita?.resourceId || ""
     );
 
+    if (f1ResourceId && f2ResourceId && f1ResourceId !== f2ResourceId) {
+        throw createBookingError(ERROR_CODES.INVALID_PAYLOAD, "Dual phases must use the same staff member.", { traceId });
+    }
     const selectedResourceId = f1ResourceId || f2ResourceId || null;
     const f1Addons = _getAddOnIdsForRevalidation(f1Cita);
     const f2Addons = _getAddOnIdsForRevalidation(f2Cita);

@@ -125,11 +125,12 @@ function _createRateLimitStorageError(cause) {
     return error;
 }
 
-function _createAccessDeniedError(requiredRole, reason = null) {
+function _createAccessDeniedError(requiredRole, reason = null, traceId = null) {
     const error = new Error(`ACCESS_DENIED: ${requiredRole} role required`);
     error.code = "ACCESS_DENIED";
     error.requiredRole = requiredRole;
     if (reason) error.reason = reason;
+    if (traceId) { error.traceId = traceId; error.meta = { traceId }; }
     return error;
 }
 
@@ -873,7 +874,7 @@ export async function requireTpvStaffCollaboratorAccess(traceId = null) {
 export async function requireTpvMarianManager(traceId = null) {
     const context = await getTpvStaffCollaboratorAccessContext(traceId);
     if (context.authorized !== true || !(context.roleWebsite === ROL_WEBSITE.ADMIN || isTpvMemberManagerRole(context.memberRole))) {
-        throw _createAccessDeniedError("MARIAN_MANAGER");
+        throw _createAccessDeniedError("MARIAN_MANAGER", null, traceId);
     }
     return true;
 }

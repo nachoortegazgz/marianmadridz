@@ -1,3 +1,2 @@
-// Only the manually invoked, owner-authorized QA annotation Graph path reads this flag.
-// The general Wix-to-SharePoint worker and its cron remain disabled.
-export const QA_ANNOTATIONS_SYNC_ENABLED = true;
+// Disabled by default. Enable only after Wix Runtime folder/ACL preflight and explicit owner approval.
+export const QA_ANNOTATIONS_SYNC_ENABLED = false;

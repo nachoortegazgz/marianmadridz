@@ -66,7 +66,9 @@ export const createQaE2eAnnotation = webMethod(
             if (!sameQaAnnotationIdentity(existing, expected)) {
                 fail("QA_E2E_IDEMPOTENCY_CONFLICT");
             }
-            return { status: "OK", idempotent: true, annotation: existing };
+            const safeAnnotation = projectQaE2eAnnotation(existing);
+            if (!safeAnnotation) fail("QA_E2E_ANNOTATION_PROJECTION_INVALID");
+            return { status: "OK", idempotent: true, annotation: safeAnnotation };
         }
 
         try {
@@ -74,11 +76,15 @@ export const createQaE2eAnnotation = webMethod(
                 traceId,
                 authorizedBy: "WixTpvMemberRole",
             });
-            return { status: "OK", idempotent: false, annotation };
+            const safeAnnotation = projectQaE2eAnnotation(annotation);
+            if (!safeAnnotation) fail("QA_E2E_ANNOTATION_PROJECTION_INVALID");
+            return { status: "OK", idempotent: false, annotation: safeAnnotation };
         } catch (error) {
             const readback = await getItem(COLLECTION, expected._id, CONSISTENCY.STRONG);
             if (readback && sameQaAnnotationIdentity(readback, expected)) {
-                return { status: "OK", idempotent: true, annotation: readback };
+                const safeAnnotation = projectQaE2eAnnotation(readback);
+                if (!safeAnnotation) fail("QA_E2E_ANNOTATION_PROJECTION_INVALID");
+                return { status: "OK", idempotent: true, annotation: safeAnnotation };
             }
             throw error;
         }
@@ -102,8 +108,8 @@ export const readQaE2eAnnotations = webMethod(
         return {
             status: "OK",
             testRunId,
-            count: result.items.length,
-            annotations: result.items,
+            count: result.items.filter((item) => projectQaE2eAnnotation(item)).length,
+            annotations: result.items.map(projectQaE2eAnnotation).filter(Boolean),
         };
     }
 );
