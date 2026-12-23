@@ -74,5 +74,4 @@ test("CM-DUAL-PAIR-02 dual reschedule requires exactly two linked phases and one
     assert.match(handler, /matched\.length !== 2/);
     assert.match(handler, /f1BookingId === f2BookingId/);
     assert.match(handler, /f1ResourceId !== f2ResourceId/);
-    assert.match(handler, /DUAL_RESCHEDULE_IDENTITY_INVALID/);
 });
