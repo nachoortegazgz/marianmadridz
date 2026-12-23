@@ -53,3 +53,12 @@
 ## 5. Snapshot previo
 
 La matriz anterior se conserva íntegra en [archive/REQUIREMENT-TRACEABILITY-2026-12-23-pre-consolidation.md](archive/REQUIREMENT-TRACEABILITY-2026-12-23-pre-consolidation.md). Las auditorías fechadas conservan su propio SHA y alcance; no gobiernan el estado actual.
+
+
+## 2. CMS Draft contrato real y discrepancias
+
+> **Ancla de compatibilidad para documentación histórica.** El estado vigente de CMS Draft, scopes, permisos y aceptación Runtime se mantiene en [STATE-NOW](STATE-NOW.md), en la fila CMS Draft de la matriz anterior y en el [contrato QA CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md). Los diagnósticos de auditorías anteriores se conservan en archive; no implican que la matriz CRUD se haya aceptado en Runtime.
+
+## 6. M365 RAW hallazgo de wiring y bloqueo de persistencia
+
+> **Ancla de compatibilidad para documentación histórica.** RawSourceOutbox y el circuito RAW anterior están retirados y no deben recrearse. El estado vigente del exportador Graph, minimización de datos, flags cerrados y QA annotations está en [STATE-NOW](STATE-NOW.md) y en la [arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md). La ausencia de upload/read-back Runtime sigue siendo un bloqueo de aceptación; no se reactiva ningún writer.
