@@ -1,5 +1,8 @@
 # P0 — contratos de productores y adquisición de fixtures raw
 
+> **SUPERSEDIDO — 2026-12-23:** los contratos de productores RAW y la adquisición de fixtures asociada están retirados. No conectar productores a RawSourceOutbox ni reconstruir captura RAW. La exportación futura parte de colecciones Wix originales, con mapping aprobado y gates separados. Ver [STATE-NOW](../STATE-NOW.md).
+
+
 **Corte:** 2026-12-13  
 **Base:** `main` en `c968bd1fc3be53bc578c77c9018dd57434cf7d07`  
 **Estado de esta entrega:** diseño de contratos y plan de adquisición cerrados para reservas, pedidos y pagos. **Captura raw conectada y E2E siguen NO-GO.**

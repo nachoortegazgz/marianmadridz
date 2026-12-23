@@ -1,5 +1,8 @@
 # Raw-source envelope v1 — contrato aislado
 
+> **RETIRADO — 2026-12-23:** el envelope RAW v1 y el contrato `rawPayload` no forman parte de la arquitectura vigente. No existe writer RAW autorizado ni debe recrearse. `rawPayload` se eliminó de los artefactos Graph; solo se permite la proyección QA sintética allowlisted descrita en el contrato QA CMS. Este documento queda como evidencia histórica.
+
+
 **Estado:** integrado en main mediante PR #1223 (squash `6b070b8a58b1c72272fcf3acf8f7b0646286f95d`). CI de PR superado. No conectado a Wix Runtime, CMS, outbox, Graph, Power Automate ni SharePoint.
 
 ## Decisión
