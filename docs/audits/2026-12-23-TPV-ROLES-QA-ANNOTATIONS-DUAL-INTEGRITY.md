@@ -58,7 +58,7 @@ El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles fall
 - `rescheduleDualBookings` exige exactamente dos filas, dos bookingIds GUID distintos y el mismo resourceId GUID verificado.
 - La saga existente mantiene Bookings Writer V2, revalidación de slots, locks y journal. El custom writer aplica `ignoreReschedulePolicy:true` solo después de validar la ventana de 24h y la disponibilidad exacta; nunca omite validación de disponibilidad.
 - Política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` creada y asignada a 24 F1 + 24 F2; reschedule nativo deshabilitado y cancelación 24h preservada. Read-back 48/48 PASS.
-- Los 24 F2 quedan ocultos y `onlineBooking.enabled=false`; los 24 F1 siguen online-bookable.
+- Los 24 F2 quedan ocultos y `onlineBooking.enabled=false`; los 24 F1 siguen online-bookable. `reservas.web.js` soporta `internalPhase:true`: acepta solo `bookOnlineDisabled=true` con las demás violaciones de política falsas y revalida el slot por Time Slots V2; los tests offline existentes cubren este caso.
 - Wix Editor no soporta Bookings Validation service plugin (N/A), por lo que la política nativa es el control para clientes; el handler existente sigue marcando `pairRepairRequired` si un administrador altera una sola fase desde dashboard.
 - Runtime aún debe demostrar que el Writer V2 crea F2 pese a `onlineBooking.enabled=false`, que el reschedule custom mueve ambas fases y que la cancelación nativa cancela la pareja. No se afirma atomicidad distribuida entre dos bookings.
 
