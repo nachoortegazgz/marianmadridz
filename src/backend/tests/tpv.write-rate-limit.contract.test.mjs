@@ -99,7 +99,7 @@ test("registrarVentaCore reuses staff authorization identity and persists its re
     assert.match(core, /const operatorId = "WIX_" \+ staffAccess\.identityType \+ ":" \+ staffAccess\.subjectId/);
     assert.match(core, /const operator = \{ \.\.\.staffAccess, operatorId \}/);
     assert.match(core, /operatorResourceId = staffAccess\?\.operatorResourceId \|\| null/);
-    assert.match(core, /operatorId: operator\.operatorId/);
+    assert.match(core, /operatorId:\s*operator(?:\?\.|\.)operatorId/);
     assert.match(core, /operatorResourceId,/);
     assert.doesNotMatch(core, /getTpvIdentityContext\(/);
 });
