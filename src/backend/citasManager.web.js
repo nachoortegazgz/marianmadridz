@@ -40,7 +40,7 @@ import { queryFirstItem, queryItems, wql, CONSISTENCY, insertItem as dalInsert, 
 import {
     BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE, SDK_CONFIG,
     WIX_CATALOG_APP_IDS, CITAS_BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, CHANNEL_TYPE,
-    BOOKING_TYPE, BOOKING_FIELDS, ROL_WEBSITE, BOOKING_RESCHEDULE_NOTICE_MINUTES
+    BOOKING_TYPE, BOOKING_FIELDS, ROL_WEBSITE
 } from "backend/internalConfig";
 import {
     makeTraceId, _safeTrim, _looksLikeGuid, _normalizeLocalIsoStr,
@@ -53,6 +53,7 @@ import {
     exposureGapMatches,
 } from "backend/booking/bookingUtils";
 import { executeBookingSaga, _startLockHeartbeat } from "backend/booking/bookingSaga";
+import { BOOKING_RESCHEDULE_NOTICE_MINUTES } from "backend/bookingPolicyConfig";
 import { normalizeError, _handleError, ERROR_CODES, createBookingError, _updateCitaSafe, _forceStaffInPristineSlot, generateSlotKey, _lockSlotKeyOrFail, _unlockSlotKey } from "backend/booking/bookingCore";
 import { resolveOrderLedgerAmount } from "backend/fiscalOrderData";
 import { reconcilePendingCitasPaymentProjectionInternal } from "backend/events.js";
