@@ -155,6 +155,29 @@ test("TPV USER collaborator access survives optional Bookings attribution provid
     }
 });
 
+test("TPV USER role lookup failure fails closed", async () => {
+    mocks.members._current = null;
+    mocks.memberRoles._roles = [];
+    mocks.memberRoles._error = new Error("Wix role service unavailable");
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    };
+    try {
+        await assert.rejects(
+            () => getTpvStaffCollaboratorAccessContext("tpv-user-role-provider-failure"),
+            { code: "TPV_USER_ROLE_LOOKUP_FAILED" },
+        );
+        await assert.rejects(
+            () => requireTpvStaffCollaboratorAccess("tpv-user-role-provider-failure-guard"),
+            { code: "TPV_USER_ROLE_LOOKUP_FAILED" },
+        );
+    } finally {
+        reset();
+    }
+});
+
 test("TPV Wix Admin collaborator retains manager access without a Bookings Staff row", async () => {
     mocks.members._current = null;
     mocks.memberRoles._roles = [{ name: "Admin" }];
