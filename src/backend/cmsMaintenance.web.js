@@ -128,11 +128,27 @@ export const removeDraftCmsItem = webMethod(
                     recordFingerprint,
                 },
             });
-            const data = await adminDraftRemoveItem(collection, itemId, {
-                expectedUpdatedDate: input.expectedUpdatedDate,
-                traceId,
-                authorizedBy: "MarianManager",
-            });
+            let data;
+            try {
+                data = await adminDraftRemoveItem(collection, itemId, {
+                    expectedUpdatedDate: input.expectedUpdatedDate,
+                    traceId,
+                    authorizedBy: "MarianManager",
+                });
+            } catch (removeError) {
+                await appendTpvAudit({
+                    ...auditBase,
+                    idempotencyKey: "CMS_DRAFT_REMOVE:" + collection + ":" + itemId + ":FAILED",
+                    action: "CMS_DRAFT_REMOVE_FAILED",
+                    payload: {
+                        collection,
+                        testRunId: existing.testRunId || null,
+                        recordFingerprint,
+                        errorCode: String(removeError?.code || removeError?.message || "UNKNOWN").slice(0, 100),
+                    },
+                });
+                throw removeError;
+            }
             await appendTpvAudit({
                 ...auditBase,
                 idempotencyKey: "CMS_DRAFT_REMOVE:" + collection + ":" + itemId + ":CONFIRMED",
