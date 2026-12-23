@@ -10,7 +10,7 @@ function normalizeRoleTitle(value) {
 
 /**
  * Resolves authorization from roles returned by Wix server-side CurrentMember.getRoles().
- * STAFF is matched by its immutable Wix role ID, never by a browser value or title.
+ * STAFF requires both the configured immutable Wix role ID and exact normalized title.
  * The owner role remains the existing exact Wix role title until its ID is supplied.
  */
 export function resolveTpvMemberRole(roles) {
@@ -18,7 +18,10 @@ export function resolveTpvMemberRole(roles) {
     const titles = new Set(roleList.map((role) => normalizeRoleTitle(role?.title)).filter(Boolean));
     const systemNames = new Set(roleList.map((role) => normalizeRoleTitle(role?.name)).filter(Boolean));
 
-    if (roleList.some((role) => String(role?._id || "").trim() === TPV_MEMBER_ROLES.STAFF_ID)) {
+    if (roleList.some((role) =>
+        String(role?._id || "").trim() === TPV_MEMBER_ROLES.STAFF_ID &&
+        normalizeRoleTitle(role?.title) === TPV_MEMBER_ROLES.STAFF
+    )) {
         return TPV_MEMBER_ROLES.STAFF;
     }
     if (titles.has(TPV_MEMBER_ROLES.OWNER)) return TPV_MEMBER_ROLES.OWNER;
