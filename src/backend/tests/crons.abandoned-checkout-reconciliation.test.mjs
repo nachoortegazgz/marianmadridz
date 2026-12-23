@@ -21,6 +21,7 @@ function seedDualPair(overrides = {}) {
     {
       _id: "cita-f1",
       bookingId: F1_ID,
+      scheduleId: "11111111-1111-4111-8111-111111111111",
       bookingType: IC.BOOKING_TYPE.DUAL_F1,
       pairToken: PAIR_TOKEN,
       orderId: ORDER_ID,
