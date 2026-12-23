@@ -1756,9 +1756,10 @@ async function _handleWixBookingsV2_onBookingCanceled(eventPayload) {
             for (const pairRow of pairRows) {
                 await _cancelNativeBookingWithoutNotifications(_safeTrim(pairRow.bookingId), traceId);
             }
-            const effectiveRows = pairRows.map((row) => row.bookingId === bookingId
-                ? { ...row, bookingStatus: "CANCELED" }
-                : row);
+            const effectiveRows = pairRows.map((row) => ({
+                ...row,
+                bookingStatus: BOOKING_STATUS.CANCELED,
+            }));
             dualPairBookingIds = _normalizeBookingIds(effectiveRows.map((row) => row.bookingId));
             dualPairFullyCancelled = effectiveRows.length === 2 && effectiveRows.every((row) => {
                 const status = String(row?.bookingStatus || "").toUpperCase();
