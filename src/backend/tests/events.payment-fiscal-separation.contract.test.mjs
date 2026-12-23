@@ -47,6 +47,28 @@ test("BOOKING-PAYMENT-02 verified Wix PAID projection is persisted before fiscal
     assert.match(payment, /queueFiscalRecovery\(/);
 });
 
+test("BOOKING-PAYMENT-07 paid Cart V2 confirms only the linked F2 with notifications disabled", () => {
+    const confirmation = section(
+        events,
+        "async function _confirmPaidDualF2(",
+        "async function _markCitasPaidByBookingIds("
+    );
+    const paidProjection = section(
+        events,
+        "async function _markCitasPaidByBookingIds(",
+        "/**\n * Repairs only the CitasF2 payment projection"
+    );
+    assert.match(confirmation, /BOOKING_TYPE\.DUAL_F2/);
+    assert.match(confirmation, /confirmOrDeclineBookingElevated/);
+    assert.doesNotMatch(confirmation, /confirmNativeBookingElevated/);
+    assert.match(paidProjection, /isFreeDualF2 \? PAYMENT_STATUS\.EXEMPT/);
+    assert.match(confirmation, /notifyParticipants:\s*false/);
+    assert.match(confirmation, /sendSmsReminder:\s*false/);
+    assert.match(paidProjection, /_confirmPaidDualF2\(directIds, traceId\)/);
+    assert.doesNotMatch(confirmation, /BOOKING_TYPE\.DUAL_F1/);
+    assert.doesNotMatch(paidProjection, /confirmOrDeclineBookingElevated/);
+});
+
 test("BOOKING-PAYMENT-04 cron repairs historical pending projections from authoritative Wix Orders", async () => {
     const crons = await readFile(resolve(root, "src/backend/crons.js"), "utf8");
     const reconciliation = section(
@@ -130,8 +152,8 @@ test("BOOKING-PAYMENT-06 fiscal recovery never downgrades the operational paid s
         " * Repairs only the CitasF2 payment projection"
     );
     assert.ok(
-        paidProjection.includes("[BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.PAID"),
-        "CitasF2 payment status must remain PAID"
+        paidProjection.includes("isFreeDualF2 ? PAYMENT_STATUS.EXEMPT : PAYMENT_STATUS.PAID"),
+        "F1 remains PAID while the free internal F2 remains EXEMPT"
     );
 
     const payment = section(

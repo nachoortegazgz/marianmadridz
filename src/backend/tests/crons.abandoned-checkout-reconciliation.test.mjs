@@ -21,6 +21,7 @@ function seedDualPair(overrides = {}) {
     {
       _id: "cita-f1",
       bookingId: F1_ID,
+      scheduleId: "11111111-1111-4111-8111-111111111111",
       bookingType: IC.BOOKING_TYPE.DUAL_F1,
       pairToken: PAIR_TOKEN,
       orderId: ORDER_ID,
@@ -33,6 +34,7 @@ function seedDualPair(overrides = {}) {
     {
       _id: "cita-f2",
       bookingId: F2_ID,
+      scheduleId: "22222222-2222-4222-8222-222222222222",
       bookingType: IC.BOOKING_TYPE.DUAL_F2,
       pairToken: PAIR_TOKEN,
       bookingStatus: "PENDING_PAYMENT",
@@ -55,6 +57,11 @@ function configureMocks({
   let orderReads = 0;
   let bookingReads = 0;
   let cancelCalls = 0;
+  const cancelOptions = [];
+  const nativeStatuses = new Map([
+    [F1_ID, bookingStatus],
+    [F2_ID, bookingStatus],
+  ]);
 
   mocks.sdk["@wix/ecom::abandonedCheckouts"] = {
     queryAbandonedCheckouts: async (query) => {
@@ -74,11 +81,20 @@ function configureMocks({
   };
   mocks.sdk["bookings::getBooking"] = async (id) => {
     bookingReads++;
-    return { booking: { id, status: bookingStatus, paymentStatus: bookingPaymentStatus } };
+    return {
+      booking: {
+        id,
+        status: nativeStatuses.get(id) || bookingStatus,
+        paymentStatus: bookingPaymentStatus,
+        revision: "2",
+      },
+    };
   };
-  mocks.sdk["bookings::cancelBooking"] = async () => {
+  mocks.sdk["bookings::cancelBooking"] = async (id, options) => {
     cancelCalls++;
-    throw new Error("CANCEL_BOOKING_MUST_NEVER_BE_CALLED");
+    cancelOptions.push({ id, options });
+    nativeStatuses.set(id, "CANCELED");
+    return { booking: { id, status: "CANCELED" } };
   };
 
   return {
@@ -86,6 +102,7 @@ function configureMocks({
     get orderReads() { return orderReads; },
     get bookingReads() { return bookingReads; },
     get cancelCalls() { return cancelCalls; },
+    cancelOptions,
     clear() {
       delete mocks.sdk["@wix/ecom::abandonedCheckouts"];
       delete mocks.sdk["@wix/ecom::orders"];
@@ -95,7 +112,7 @@ function configureMocks({
   };
 }
 
-test("CRON-ABANDONED-01 expired abandoned checkout is correlated and routed to a deduplicated manual review without canceling", async () => {
+test("CRON-ABANDONED-01 expired abandoned dual checkout cancels both Wix bookings and both CitasF2 projections", async () => {
   wixDataMock._reset();
   seedDualPair();
   const sdk = configureMocks();
@@ -106,22 +123,25 @@ test("CRON-ABANDONED-01 expired abandoned checkout is correlated and routed to a
   assert.equal(first.abandonedScanned, 1);
   assert.equal(first.matched, 1);
   assert.equal(first.ttlExpired, 1);
-  assert.equal(first.reviewRequired, 1);
+  assert.equal(first.reviewRequired, 0);
+  assert.equal(first.cancelled, 2);
   assert.equal(first.failed, 0);
-  assert.equal(second.alreadyFlagged, 1);
-  assert.equal(sdk.orderReads, 2);
-  assert.equal(sdk.bookingReads, 4);
-  assert.equal(sdk.cancelCalls, 0);
+  assert.equal(second.alreadyCancelled, 1);
+  assert.equal(sdk.orderReads, 3);
+  assert.equal(sdk.bookingReads, 8);
+  assert.equal(sdk.cancelCalls, 2);
+  assert.ok(sdk.cancelOptions.every((call) =>
+    call.options.participantNotification.notifyParticipants === false &&
+    call.options.flowControlSettings.ignoreCancellationPolicy === true
+  ));
 
   const alerts = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
     .filter(row => row.eventType === "BOOKING_ABANDONED_CHECKOUT_REVIEW_REQUIRED");
-  assert.equal(alerts.length, 1);
-  assert.equal(alerts[0].status, IC.CONTROL_STATUS.OPEN);
-  assert.equal(alerts[0].payload.data.automaticCancellation, false);
+  assert.equal(alerts.length, 0);
 
   const citas = wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.CITAS_F2) || [];
-  assert.equal(citas.find(row => row.bookingId === F1_ID).bookingStatus, "PENDING_PAYMENT");
-  assert.equal(citas.find(row => row.bookingId === F2_ID).bookingStatus, "PENDING_PAYMENT");
+  assert.equal(citas.find(row => row.bookingId === F1_ID).bookingStatus, "CANCELED");
+  assert.equal(citas.find(row => row.bookingId === F2_ID).bookingStatus, "CANCELED");
   sdk.clear();
 });
 
@@ -202,15 +222,17 @@ test("CRON-ABANDONED-05 recovered checkouts are excluded by the provider query a
   sdk.clear();
 });
 
-test("CRON-ABANDONED-06 cron has no cancellation, refund, or Citas projection writer", async () => {
+test("CRON-ABANDONED-06 cancellation is gated by fresh unpaid order and booking reads", async () => {
   const source = await readFile(CRONS_PATH, "utf8");
   const start = source.indexOf("export async function reconcileAbandonedBookingCheckouts()");
   const handler = source.slice(start);
   assert.ok(start >= 0);
-  assert.match(handler, /automaticCancellation:\s*false/);
-  assert.match(handler, /Intentionally no CANCEL_BOOKING call/);
-  assert.doesNotMatch(handler, /cancelBookingElevated\(/);
-  assert.doesNotMatch(handler, /_updateCitaSafe\(/);
+  assert.match(handler, /finalOrderPaymentStatus|finalOrder\?\.paymentStatus/);
+  assert.match(handler, /BOOKING_STATUS\.CREATED/);
+  assert.match(handler, /PAYMENT_STATUS\.NOT_PAID/);
+  assert.match(handler, /cancelBookingElevated\(/);
+  assert.match(handler, /participantNotification:\s*\{ notifyParticipants: false \}/);
+  assert.match(handler, /_updateCitaSafe\(/);
   assert.doesNotMatch(handler, /refundOrderElevated|cancelOrderElevated/);
 });
 
@@ -264,10 +286,11 @@ test("CRON-ABANDONED-10 order id can be recovered from either projection in a va
 
   const result = await CR.reconcileAbandonedBookingCheckouts();
 
-  assert.equal(result.reviewRequired, 1);
-  assert.equal(sdk.orderReads, 1);
-  assert.equal(sdk.bookingReads, 2);
-  assert.equal(sdk.cancelCalls, 0);
+  assert.equal(result.reviewRequired, 0);
+  assert.equal(result.cancelled, 2);
+  assert.equal(sdk.orderReads, 2);
+  assert.equal(sdk.bookingReads, 6);
+  assert.equal(sdk.cancelCalls, 2);
   sdk.clear();
 });
 

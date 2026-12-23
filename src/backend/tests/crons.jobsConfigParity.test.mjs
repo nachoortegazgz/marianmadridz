@@ -381,6 +381,18 @@ test('CRON-PAYMENT-RECOVERY-01 repairs CitasF2 from the existing paid ORDER move
       }],
     }),
   };
+  const nativeStatuses = new Map([[f1Id, 'CREATED'], [f2Id, 'CREATED']]);
+  const confirmationCalls = [];
+  mocks.sdk['bookings::getBooking'] = async (id) => ({
+    booking: { id, revision: 3, status: nativeStatuses.get(id) },
+  });
+  mocks.sdk['@wix/bookings::bookings'] = {
+    confirmOrDeclineBooking: async (id, options) => {
+      confirmationCalls.push({ id, options });
+      nativeStatuses.set(id, 'CONFIRMED');
+      return { booking: { id, status: 'CONFIRMED' } };
+    },
+  };
 
   const result = await CR.runPendingCompensationsJob();
   assert.equal(result.paymentStatesRecovered, 1);
@@ -388,13 +400,19 @@ test('CRON-PAYMENT-RECOVERY-01 repairs CitasF2 from the existing paid ORDER move
   assert.equal(result.paymentStatesManualRequired, 0);
   const rows = wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.CITAS_F2) || [];
   assert.equal(rows.find(row => row.bookingId === f1Id).paymentStatus, IC.PAYMENT_STATUS.PAID);
-  assert.equal(rows.find(row => row.bookingId === f2Id).paymentStatus, IC.PAYMENT_STATUS.PAID);
+  assert.equal(rows.find(row => row.bookingId === f2Id).paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
   assert.equal(rows.find(row => row.bookingId === f1Id).bookingStatus, 'PENDING');
-  assert.equal(rows.find(row => row.bookingId === f2Id).bookingStatus, 'PENDING');
+  assert.equal(rows.find(row => row.bookingId === f2Id).bookingStatus, 'CONFIRMED');
+  assert.deepEqual(confirmationCalls.map((call) => call.id), [f2Id]);
+  assert.equal(confirmationCalls[0].options.participantNotification.notifyParticipants, false);
+  assert.equal(confirmationCalls[0].options.sendSmsReminder, false);
+  assert.equal(confirmationCalls[0].options.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
   const alert = (wixDataMock._store.get(C) || []).find(row => row._id === 'payment-recovery-alert');
   assert.equal(alert.status, IC.CONTROL_STATUS.RESOLVED);
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 1);
   delete mocks.sdk['@wix/ecom::orders'];
+  delete mocks.sdk['bookings::getBooking'];
+  delete mocks.sdk['@wix/bookings::bookings'];
 });
 
 test('CRON-DISPLAY-01 cleanExpiredDisplayTokens retires only expired display tokens', async () => {

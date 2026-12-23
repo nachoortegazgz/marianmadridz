@@ -57,7 +57,7 @@ FIXES APLICADOS v5009-FISCAL (heredados):
 */
 
 import { orders, orderTransactions } from "@wix/ecom";
-import { extendedBookings } from "@wix/bookings";
+import { bookings, extendedBookings } from "@wix/bookings";
 import { auth } from "@wix/essentials";
 import { resolveCompletedRefunds } from "backend/refundTransactions";
 import { getFiscalIssuerConfig } from "backend/secretAccess";
@@ -105,7 +105,7 @@ import {
 } from "backend/internalConfig";
 
 import { logger } from "backend/logger";
-import { normalizeError, _updateCitaSafe, _persistBooking } from "backend/booking/bookingCore";
+import { normalizeError, _updateCitaSafe, _persistBooking, cancelBookingElevated, confirmOrDeclineBookingElevated } from "backend/booking/bookingCore";
 import { queueFiscalRecovery, updateCajaActualFromMovement } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
 import { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "backend/fiscalOrderData";
@@ -124,6 +124,7 @@ import { listStaff } from "backend/staff";
 
 const log = logger;
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
+const getNativeBookingElevated = auth.elevate(bookings.getBooking);
 const getOrderElevated = auth.elevate(orders.getOrder);
 const listTransactionsForSingleOrderElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
 const READER_V2_PAGE_LIMIT = 100;
@@ -781,6 +782,81 @@ async function _updateCitaStatus(bookingId, newStatus, traceId) {
     );
 }
 
+async function _readNativeBooking(bookingId) {
+    const response = await withTimeout(
+        () => getNativeBookingElevated(bookingId),
+        API_TIMEOUT_MS,
+        "events:getNativeBooking"
+    );
+    const booking = response?.booking || response?.data?.booking || response?.data || response;
+    if (_safeTrim(booking?.id || booking?._id) !== bookingId) {
+        throw new Error("NATIVE_BOOKING_IDENTITY_MISMATCH");
+    }
+    return booking;
+}
+
+async function _cancelNativeBookingWithoutNotifications(bookingId, traceId) {
+    const current = await _readNativeBooking(bookingId);
+    if (_safeTrim(current.status).toUpperCase() !== BOOKING_STATUS.CANCELED) {
+        const revision = _safeTrim(current.revision);
+        if (!revision) throw new Error("NATIVE_BOOKING_REVISION_MISSING");
+        await withTimeout(
+            () => cancelBookingElevated(bookingId, {
+                revision,
+                participantNotification: { notifyParticipants: false },
+                flowControlSettings: { ignoreCancellationPolicy: true },
+            }),
+            API_TIMEOUT_MS,
+            "events:cancelDualBooking"
+        );
+    }
+    const verified = await _readNativeBooking(bookingId);
+    if (_safeTrim(verified.status).toUpperCase() !== BOOKING_STATUS.CANCELED) {
+        throw new Error("NATIVE_BOOKING_CANCELLATION_UNVERIFIED");
+    }
+    const projection = await _updateCitaStatus(bookingId, BOOKING_STATUS.CANCELED, traceId);
+    if (!projection?.updated && projection?.reason !== "NO_CHANGE") {
+        throw new Error("CITASF2_CANCEL_SYNC_FAILED:" + (projection?.reason || "UNKNOWN"));
+    }
+    return { bookingId, status: BOOKING_STATUS.CANCELED };
+}
+
+async function _confirmPaidDualF2(bookingIds, traceId) {
+    const { allIds } = await _expandBookingIdsWithPair(bookingIds);
+    for (const bookingId of allIds) {
+        const citaResult = await dalQuery(CITAS_COL)
+            .eq(BOOKING_FIELDS.BOOKING_ID, bookingId)
+            .limit(1)
+            .find(STRONG_READ);
+        const cita = citaResult?.items?.[0];
+        if (!cita || normalizeBookingType(cita.bookingType) !== BOOKING_TYPE.DUAL_F2) continue;
+        const native = await _readNativeBooking(bookingId);
+        let confirmed = native;
+        if (_safeTrim(native.status).toUpperCase() !== BOOKING_STATUS.CONFIRMED) {
+            if (_safeTrim(native.status).toUpperCase() !== BOOKING_STATUS.CREATED) {
+                throw new Error("DUAL_F2_NATIVE_STATUS_NOT_CONFIRMABLE");
+            }
+            const result = await withTimeout(
+                () => confirmOrDeclineBookingElevated(bookingId, {
+                    paymentStatus: PAYMENT_STATUS.EXEMPT,
+                    participantNotification: { notifyParticipants: false },
+                    sendSmsReminder: false,
+                }),
+                API_TIMEOUT_MS,
+                "events:confirmPaidDualF2"
+            );
+            confirmed = result?.booking || result;
+        }
+        if (_safeTrim(confirmed?.status || confirmed?.bookingStatus).toUpperCase() !== BOOKING_STATUS.CONFIRMED) {
+            throw new Error("DUAL_F2_CONFIRMATION_UNVERIFIED");
+        }
+        const projection = await _updateCitaStatus(bookingId, BOOKING_STATUS.CONFIRMED, traceId);
+        if (!projection?.updated && projection?.reason !== "NO_CHANGE") {
+            throw new Error("DUAL_F2_CITASF2_CONFIRM_SYNC_FAILED");
+        }
+    }
+}
+
 // Canonical booking/payment identifiers live on CitasF2 root keyfields.
 // Keep legacy metadata readable at read boundaries; canonical writers must never recreate duplicates.
 function _withoutCanonicalCitaMeta(rawMeta) {
@@ -803,15 +879,23 @@ async function _markCitasRefundedByBookingIds(
     amountByBookingId = {}
 ) {
     const { directIds, allIds: ids } = await _expandBookingIdsWithPair(bookingIds);
+    if (fullyRefunded) {
+        for (const bookingId of ids) {
+            await _cancelNativeBookingWithoutNotifications(bookingId, traceId);
+        }
+    }
     const results = await Promise.allSettled(
         ids.map((bookingId) =>
             _updateCitaSafe(
                 bookingId,
                 (cita) => {
                     const meta = _withoutCanonicalCitaMeta(cita.meta);
-                    const paymentState = fullyRefunded
-                        ? PAYMENT_STATUS.REFUNDED
-                        : PAYMENT_STATUS.PARTIALLY_REFUNDED;
+                    const isFreeDualF2 = normalizeBookingType(cita.bookingType) === BOOKING_TYPE.DUAL_F2;
+                    const paymentState = isFreeDualF2
+                        ? PAYMENT_STATUS.EXEMPT
+                        : fullyRefunded
+                            ? PAYMENT_STATUS.REFUNDED
+                            : PAYMENT_STATUS.PARTIALLY_REFUNDED;
                     const alreadyRefunded = String(
                         cita[BOOKING_FIELDS.PAYMENT_STATUS] || ""
                     ).toUpperCase() === paymentState;
@@ -833,8 +917,8 @@ async function _markCitasRefundedByBookingIds(
                     return {
                         ...cita,
                         ...(amountNeedsUpdate ? { totalAmount: lineAmountCents / 100 } : {}),
-                        ...(fullyRefunded && directIds.includes(bookingId)
-                            ? { [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.REFUNDED }
+                        ...(fullyRefunded
+                            ? { [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CANCELED }
                             : {}),
                         [BOOKING_FIELDS.PAYMENT_STATUS]: paymentState,
                         [BOOKING_FIELDS.ORDER_ID]: orderId || null,
@@ -884,10 +968,12 @@ async function _markCitasPaidByBookingIds(
                 (cita) => {
                     const legacyMeta = cita.meta || {};
                     const meta = _withoutCanonicalCitaMeta(legacyMeta);
+                    const isFreeDualF2 = normalizeBookingType(cita.bookingType) === BOOKING_TYPE.DUAL_F2;
+                    const paymentState = isFreeDualF2 ? PAYMENT_STATUS.EXEMPT : PAYMENT_STATUS.PAID;
                     const alreadyPaid =
                         String(
                             cita[BOOKING_FIELDS.PAYMENT_STATUS] || legacyMeta.paymentStatus || ""
-                        ).toUpperCase() === PAYMENT_STATUS.PAID;
+                        ).toUpperCase() === paymentState;
                     const rawLineAmount = directIds.includes(bookingId)
                         ? amountByBookingId?.[bookingId]
                         : null;
@@ -908,7 +994,7 @@ async function _markCitasPaidByBookingIds(
                         // Wix Orders is the payment authority. Fiscal/SIF write
                         // status is a separate projection in meta and cannot
                         // downgrade an actually paid booking to PENDING_LEDGER.
-                        [BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.PAID,
+                        [BOOKING_FIELDS.PAYMENT_STATUS]: paymentState,
                         [BOOKING_FIELDS.ORDER_ID]: orderId || null,
                         meta: {
                             ...meta,
@@ -932,6 +1018,8 @@ async function _markCitasPaidByBookingIds(
             totalIds: ids.length,
             failedCount: failures.length,
         });
+    } else {
+        await _confirmPaidDualF2(directIds, traceId);
     }
     return {
         totalIds: ids.length,
@@ -1669,9 +1757,14 @@ async function _handleWixBookingsV2_onBookingCanceled(eventPayload) {
                 .limit(3)
                 .find(STRONG_READ);
             const pairRows = pairRes?.items || [];
-            const effectiveRows = pairRows.map((row) => row.bookingId === bookingId
-                ? { ...row, bookingStatus: "CANCELED" }
-                : row);
+            if (pairRows.length !== 2) throw new Error("DUAL_CANCEL_PAIR_INTEGRITY_MISMATCH");
+            for (const pairRow of pairRows) {
+                await _cancelNativeBookingWithoutNotifications(_safeTrim(pairRow.bookingId), traceId);
+            }
+            const effectiveRows = pairRows.map((row) => ({
+                ...row,
+                bookingStatus: BOOKING_STATUS.CANCELED,
+            }));
             dualPairBookingIds = _normalizeBookingIds(effectiveRows.map((row) => row.bookingId));
             dualPairFullyCancelled = effectiveRows.length === 2 && effectiveRows.every((row) => {
                 const status = String(row?.bookingStatus || "").toUpperCase();
@@ -3030,9 +3123,7 @@ async function _handleWixEcom_onOrderCanceled(eventPayload) {
             await _expandBookingIdsWithPair(bookingIds);
 
         for (const bId of relatedBookingIds) {
-            // Order cancellation applies to the complete dual booking pair.
-            // ALN-03: enum Wix es CANCELED (una L).
-            await _updateCitaStatus(bId, BOOKING_STATUS.CANCELED, traceId);
+            await _cancelNativeBookingWithoutNotifications(bId, traceId);
         }
 
         await markEventAsProcessed(eventId, "ORDER_CANCELED", traceId, {
