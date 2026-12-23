@@ -78,7 +78,7 @@ function compareRecords(a, b) {
     return byTime || a.id.localeCompare(b.id);
 }
 function fileNameFor(domain, id, revision) {
-    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").replace(/\\.{2,}/g, "_").slice(0, 72) || "record";
+    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").replace(/\.{2,}/g, "_").slice(0, 72) || "record";
     const safeRevision = String(revision).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 20) || "1";
     const prefix = domain + "__";
     const suffix = "__v" + safeRevision + ".json";
