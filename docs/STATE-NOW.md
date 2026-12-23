@@ -33,7 +33,7 @@ Inspección estática de `src/backend/exports/sharePointSync.js` en `e2109539bed
 Estas comprobaciones acreditan solo lecturas del tenant y revisión de código. No acreditan Preview, Runtime E2E, persistencia de nuevas operaciones, ausencia universal de notificaciones, aislamiento Sandbox/Live, Graph ni publicación. Release permanece **NO-GO**.
 
 ## Próxima secuencia única
-1. P0: test offline de concurrencia/bootstrap añadido a `tpv.caja-reconciliation.repository.test.mjs`: dos llamadas concurrentes deben producir un único singleton cerrado, una creación y una recuperación idempotente, sin movimientos ni transacciones económicas. Pendiente ejecución CI sobre el nuevo SHA. Preparar procedimiento de identificación QA LIVE sin borrar.
+1. P0: test offline de concurrencia/bootstrap añadido a `tpv.caja-reconciliation.repository.test.mjs`: dos llamadas concurrentes deben producir un único singleton cerrado, una creación y una recuperación idempotente, sin movimientos ni transacciones económicas. En el SHA `0ac7259`, Layer 1 pasó (61 suites/759 tests) pero Layer 2 fue cancelado al alcanzar el timeout global de 35 min durante la suite `sharePointSync.test.mjs`; el log no demuestra todavía la causa interna. Runner actualizado en `f0f91e0` para emitir el nombre de cada suite, imponer timeout individual de 120 s y registrar el error ETIMEDOUT en vez de bloquear CI indefinidamente. Pendiente CI del nuevo SHA y diagnóstico de la suite que se estanque.
 2. P0: revisar contratos y pruebas TPV RBAC/events.js; Runtime por perfiles sigue NOT RUN.
 3. P0: resolver entorno de prueba Bookings que no genere cobros ni notificaciones; verificar lifecycle nativo F1/F2 y expiración Cart V2.
 4. P0/P1: completar auditoría estática y contractual de Graph, sin activar writer.
