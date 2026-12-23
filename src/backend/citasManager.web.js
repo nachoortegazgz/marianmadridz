@@ -1138,14 +1138,6 @@ async function _revalidateDualInputSlots(
         f2Cita?.[FIELD_RESOURCE_ID] || f2Cita?.resourceId || ""
     );
 
-    if (f1ResourceId && f2ResourceId && f1ResourceId !== f2ResourceId) {
-        throw createBookingError(
-            ERROR_CODES.INVALID_PAYLOAD,
-            "Dual phases must use the same staff member.",
-            { traceId }
-        );
-    }
-
     const selectedResourceId = f1ResourceId || f2ResourceId || null;
     const f1Addons = _getAddOnIdsForRevalidation(f1Cita);
     const f2Addons = _getAddOnIdsForRevalidation(f2Cita);
@@ -1891,11 +1883,19 @@ export const rescheduleDualBookings = webMethod(
             const f1ResourceId = _safeTrim(f1Cita?.[FIELD_RESOURCE_ID] || f1Cita?.resourceId || "");
             const f2ResourceId = _safeTrim(f2Cita?.[FIELD_RESOURCE_ID] || f2Cita?.resourceId || "");
             if (!_looksLikeGuid(f1BookingId) || !_looksLikeGuid(f2BookingId) ||
-                f1BookingId === f2BookingId || !_looksLikeGuid(f1ResourceId) ||
-                !_looksLikeGuid(f2ResourceId) || f1ResourceId !== f2ResourceId) {
+                f1BookingId === f2BookingId || !_looksLikeGuid(f1ServiceId) ||
+                !_looksLikeGuid(f2ServiceId) || f1ServiceId === f2ServiceId) {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "Both dual phases must have distinct native bookings and distinct valid F1/F2 services.",
+                    { traceId, pairToken }
+                );
+            }
+            if (!_looksLikeGuid(f1ResourceId) || !_looksLikeGuid(f2ResourceId) ||
+                f1ResourceId !== f2ResourceId) {
                 throw createBookingError(
                     ERROR_CODES.INVALID_EMPLOYEE,
-                    "Both dual phases must have distinct native bookings and the same verified staff resource.",
+                    "Both dual phases must use the same verified staff resource.",
                     { traceId, pairToken }
                 );
             }
