@@ -61,6 +61,7 @@ test('DUAL-CANCEL-03 native cancellation releases the sibling Wix booking and bo
     {
       _id: 'dual-cita-f2',
       bookingId: f2,
+      scheduleId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
       pairToken,
       bookingType: IC.BOOKING_TYPE.DUAL_F2,
       bookingStatus: IC.CITAS_BOOKING_STATUS.CONFIRMED,
