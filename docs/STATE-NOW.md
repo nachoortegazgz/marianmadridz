@@ -1,16 +1,16 @@
 # STATE-NOW — estado consolidado
 
-> **Snapshot revalidado — 2026-12-23.** `main` @ `bf2fc71486a2ee863f0dbaab4c3f8e8d39aa2391`; PR #1637 abierta sobre esa base. Último head de implementación `583673bc2770ad34f9fec80cd68cffd76536e50a` (corrección siguiente en curso).
-
-> - PR #1637: OPEN, 94 commits en el corte inicial, 43 archivos iniciales; cambios correctivos posteriores añadidos en rama. No fusionada.
-> - CI del head inicial `a8035f490b72b9cf7ba024acb10aa3007cab2d81`: Wix platform guards SUCCESS (run `51234786483`); Documentation quality SUCCESS (run `51234786497`); Backend quality gates FAILURE (run `51234786612`). Layer 1: 61 suites, 757 PASS, 1 FAIL en `staff.identity.contract.test.mjs`; la denegación manager no propagaba `traceId`. El primer intento correctivo pasó documentación y guards, pero volvió a fallar en la misma suite por una aserción antigua del código de error de visitante (`UNAUTHORIZED` frente al contrato real `TPV_AUTHENTICATION_REQUIRED`); se corrige ahora.
+> **Snapshot revalidado — 2026-12-23.** `main` base de PR #1637: `bf2fc71486a2ee863f0dbaab4c3f8e8d39aa2391`. Código de PR validado: `83c37f07315f771f8f7a523769101e4874d099dc`; el head actual es un descendiente con actualizaciones documentales. PR #1637 permanece OPEN, sin merge.
+>
+> - CI final del código `83c37f0`: Backend quality gates SUCCESS (run `51236968493`), Wix platform guards SUCCESS (run `51236968520`), Documentation quality SUCCESS (run `51236968503`).
+> - Backend: Layer 1 = 61 suites / 758 PASS / 0 FAIL; Layer 2 = 45 suites / 397 PASS / 0 FAIL; suite offline completa = 189 suites / 1.525 PASS / 0 FAIL; P0 modificadas, validadores SDK Wix eCommerce/cart/transactions/TPV y ESLint = SUCCESS.
 > - El diff no incluye `internalConfig.js`, `crons.js`, `jobs.config`, módulos AEAT ni el writer fiscal C3. `sharePointSync.js` general sí cambia para eliminar `rawPayload`; `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece `false`.
 > - RBAC TPV MEMBER usa `wix-members-backend.currentMember.getRoles()`, documentado oficialmente por Wix; Runtime autenticado pendiente.
 > - F1/F2: política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` asignada 48/48; F2 ocultas/no reservables online 24/24 y F1 online 24/24. Writer V2, reprogramación dual y cancelación emparejada requieren Runtime E2E.
 > - Anotaciones QA: writer CMS y proyección allowlisted en rama; respuestas de lectura y creación sanitizadas. Writer Graph manual DESHABILITADO por defecto (`QA_ANNOTATIONS_SYNC_ENABLED=false`) hasta preflight Wix Runtime, ACL/ruta y autorización operativa expresa.
-> - No se ha ejecutado Wix Runtime, Graph upload/read-back, pagos, reservas de prueba, notificaciones, automatizaciones, publicación ni remisiones AEAT. RELEASE permanece NO-GO.
+> - Wix Site Context consultado de nuevo: Classic Editor, Velo activo, contexto Draft. No se ha ejecutado Wix Runtime, Graph upload/read-back, pagos, reservas de prueba, notificaciones, automatizaciones, publicación ni remisiones AEAT. RELEASE permanece NO-GO.
 >
-> **Fuentes y alcance:** GitHub repo/main/PR/checks y código de la rama; documentación oficial Wix enlazada en `WIX-DEVELOPMENT-CONTRACT.md`. El estado tenant citado conserva el alcance de lecturas previas; no se ha repetido aquí una mutación ni lectura tenant.
+> **Alcance de evidencia:** GitHub CI valida offline/estático en SHA exacto. No acredita Wix Preview/Runtime, tenant permissions, Graph folder ACL ni E2E. El código de la PR está listo para integración de repositorio, no para publicación/producción.
 
 ---
 **Última reconciliación:** 2026-12-23. **Fuentes:** GitHub main/PR/checks; Wix Site Context; Wix CMS Data Items API v2; Wix Automations V2. Consultas de tenant realizadas en solo lectura.

@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-23 (Europe/Madrid)  
 **Rama:** `feat/qa-annotations-member-rbac-dual-integrity-20261223`  
 **Base:** main tras PR #1636  
-**Estado:** implementación en rama; dos ejecuciones CI han fallado en una misma suite por aserciones de contrato desactualizadas; la segunda corrección está en este head. Runtime pendiente.
+**Estado:** implementación en rama; CI final SUCCESS en SHA de código `83c37f07315f771f8f7a523769101e4874d099dc`. Layer 1 (61/758), Layer 2 (45/397), suite completa (189/1.525), P0, SDKs y ESLint pasan. Runtime pendiente.
 
 ## 1. Objetivo y alcance
 
@@ -92,7 +92,7 @@ El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles fall
 
 ### Pendientes de ejecutar
 
-- CI del SHA inicial `a8035f490b72b9cf7ba024acb10aa3007cab2d81`: Wix platform guards SUCCESS (run 51234786483), Documentation quality SUCCESS (run 51234786497), Backend quality gates FAILURE (run 51234786612). Layer 1: 61 suites, 757 PASS, 1 FAIL porque la aserción manager no recibía traceId. Segundo intento, head `583673bc2770ad34f9fec80cd68cffd76536e50a`: Documentation y platform guards SUCCESS; Backend volvió a fallar en la misma suite (17/18) porque el test esperaba `UNAUTHORIZED`, pero el contrato real devuelve `TPV_AUTHENTICATION_REQUIRED`. La aserción se corrige en el head actual; repetir CI.
+- CI iniciales detectaron aserciones desactualizadas en la correlación de errores y en contratos de TPV/CMS/Graph. Se corrigieron sin relajar controles. CI final del SHA `83c37f07315f771f8f7a523769101e4874d099dc`: Backend quality gates SUCCESS (run 51236968493), Wix platform guards SUCCESS (run 51236968520), Documentation quality SUCCESS (run 51236968503). Resultados: Layer 1 61 suites/758 PASS; Layer 2 45 suites/397 PASS; suite offline 189 suites/1.525 PASS; P0, validadores SDK y ESLint SUCCESS.
 - Wix Runtime: MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador y visitante.
 - Wix CMS insert/read-back de anotación sintética.
 - Graph preflight físico y ACL; upload/read-back de una anotación marcada PRUEBA.
