@@ -152,8 +152,8 @@ test("BOOKING-PAYMENT-06 fiscal recovery never downgrades the operational paid s
         " * Repairs only the CitasF2 payment projection"
     );
     assert.ok(
-        paidProjection.includes("[BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.PAID"),
-        "CitasF2 payment status must remain PAID"
+        paidProjection.includes("isFreeDualF2 ? PAYMENT_STATUS.EXEMPT : PAYMENT_STATUS.PAID"),
+        "F1 remains PAID while the free internal F2 remains EXEMPT"
     );
 
     const payment = section(
