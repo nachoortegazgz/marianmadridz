@@ -299,7 +299,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(JSON.stringify(deps._uploads[29].content).includes("native-booking-30"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
     assert.equal(calls.length, 2);
-    assert.equal(calls[0].query.filter.updatedDate.$gte, "1970-01-01T00:00:00.000Z");
+    assert.equal(calls[0].query.filter.updatedDate.$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
     assert.deepEqual(calls[0].query.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
     assert.deepEqual(calls[0].query.filter.status.$in, [
         "PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED",
@@ -351,7 +351,7 @@ test("C3 CitasF2 bookings projection paginates beyond 25 within one run", async 
     const queries = [];
     const deps = makeDeps({
         deps: {
-            queryBookings: null,
+            queryExtendedBookings: null,
             queryItems: async (args) => {
                 queries.push(args);
                 const items = records.slice(args.offset, args.offset + args.limit);
