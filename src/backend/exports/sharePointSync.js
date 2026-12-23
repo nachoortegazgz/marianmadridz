@@ -20,11 +20,20 @@ const LOCK_DEDUPE_KEY = "SHAREPOINT_SYNC_LOCK";
 const SERVICE_ID = "00000000-0000-4000-8000-000000000001";
 const RESOURCE_ID = "00000000-0000-4000-8000-000000000002";
 const getBookingElevated = auth.elevate(bookings.getBooking);
+const queryBookingsElevated = typeof bookings.queryBookings === "function"
+    ? auth.elevate(bookings.queryBookings) : null;
+function nativeBookingsQuery(deps) {
+    return Object.prototype.hasOwnProperty.call(deps, "queryBookings")
+        ? deps.queryBookings : queryBookingsElevated;
+}
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const listTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
 const DOMAIN_SOURCES = Object.freeze({
     tpv: [BUSINESS_COLLECTIONS.TRANSACCIONES_TPV],
-    cash: [BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z],
+    cash: {
+        movimientos: BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
+        cierres: BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
+    },
     invoices: [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE],
     labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
 });
@@ -63,16 +72,24 @@ function recordId(record) {
     return String(value);
 }
 function recordRevision(record) {
-    return String(record?._revision ?? record?.revision ?? record?.version ?? 1);
+    const revision = record?._revision ?? record?.revision ?? record?.version;
+    if (Number.isSafeInteger(revision) && revision >= 0) return String(revision);
+    const updated = iso(record?._updatedDate || record?.updatedDate || recordTime(record));
+    return updated.replace(/[-:]/g, "");
 }
 function compareRecords(a, b) {
     const byTime = new Date(recordTime(a.record)).getTime() - new Date(recordTime(b.record)).getTime();
     return byTime || a.id.localeCompare(b.id);
 }
 function fileNameFor(domain, id, revision) {
-    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 72) || "record";
-    const safeRevision = revision.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 20) || "1";
-    return (domain + "__" + safeId + "__v" + safeRevision + ".json").slice(0, 120);
+    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").replace(/\.{2,}/g, "_").slice(0, 72) || "record";
+    const safeRevision = String(revision).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 20) || "1";
+    const prefix = domain + "__";
+    const suffix = "__v" + safeRevision + ".json";
+    const boundedId = safeId.slice(0, Math.max(1, 120 - prefix.length - suffix.length));
+    const fileName = prefix + boundedId + suffix;
+    if (!/^[A-Za-z0-9._-]{1,120}\.json$/.test(fileName)) throw fail("SHAREPOINT_SYNC_FILE_NAME_INVALID");
+    return fileName;
 }
 function readPageResponse(response) {
     return Array.isArray(response?.items) ? response.items : [];
@@ -144,6 +161,24 @@ async function readCursor(deps, domain) {
     const row = await read(CONTROL, "SHAREPOINT_SYNC_CURSOR_" + domain, CONSISTENCY.STRONG);
     const value = payloadOf(row);
     return { row, timestamp: value.timestamp || "1970-01-01T00:00:00.000Z", id: value.id || "" };
+}
+async function advanceCursor(deps, cursorKey, current, next, traceId) {
+    if (!next) return current;
+    if (!(await writeCursor(deps, cursorKey, current, next, traceId))) return null;
+    return readCursor(deps, cursorKey);
+}
+async function checkpointPage(deps, cursorKey, cursor, pageLast, state) {
+    if (!pageLast || state.dryRun) return cursor;
+    const updated = await advanceCursor(deps, cursorKey, cursor, pageLast, state.traceId);
+    if (!updated) state.cursorConflict = true;
+    else state.last = pageLast;
+    return updated;
+}
+function syncWindow(cursor, now) {
+    return {
+        start: new Date(new Date(cursor.timestamp).getTime() - SHAREPOINT_SYNC_CONFIG.OVERLAP_WINDOW_MS).toISOString(),
+        end: new Date(now.getTime() - SHAREPOINT_SYNC_CONFIG.SAFETY_LAG_MS).toISOString(),
+    };
 }
 async function writeCursor(deps, domain, current, next, traceId) {
     if (!next || (next.timestamp < current.timestamp) ||
@@ -231,7 +266,7 @@ async function processRecord(deps, domain, record, occurredAt, state) {
         ? preflightRecord(deps, domain, record, occurredAt, state)
         : uploadRecord(deps, domain, record, occurredAt);
 }
-async function processCmsSource(deps, domain, collection, window, state) {
+async function processCmsSource(deps, domain, collection, window, state, cursorKey, cursor) {
     const read = deps.queryItems || queryItems;
     let offset = 0;
     while (true) {
@@ -245,22 +280,27 @@ async function processCmsSource(deps, domain, collection, window, state) {
             consistency: CONSISTENCY.STRONG,
         });
         const rows = readPageResponse(page).map((record) => ({ record, id: recordId(record) })).sort(compareRecords);
+        let pageLast = null;
         for (const entry of rows) {
             const timestamp = iso(recordTime(entry.record));
-            if (timestamp < window.start || timestamp > window.end) continue;
-            const result = await processRecord(deps, domain, entry.record, timestamp, state);
-            if (!state.dryRun) state.synced += result.alreadyExisted ? 0 : 1;
-            if (!state.last || timestamp > state.last.timestamp ||
-                (timestamp === state.last.timestamp && result.id > state.last.id)) {
-                state.last = { timestamp, id: result.id };
+            if (timestamp < window.start || timestamp > window.end ||
+                timestamp < cursor.timestamp || (timestamp === cursor.timestamp && entry.id <= cursor.id)) continue;
+            const item = await processRecord(deps, domain, entry.record, timestamp, state);
+            if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+            if (!pageLast || timestamp > pageLast.timestamp ||
+                (timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp, id: item.id };
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                cursor = await checkpointPage(deps, cursorKey, cursor, pageLast, state);
+                return false;
             }
-            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
         }
+        cursor = await checkpointPage(deps, cursorKey, cursor, pageLast, state);
+        if (!cursor) return false;
         if (!page?.hasNext || rows.length === 0) return true;
         offset += rows.length;
     }
 }
-async function processBookings(deps, window, state) {
+async function processBookings(deps, window, state, cursor) {
     const read = deps.queryItems || queryItems;
     const getBooking = deps.getBooking || getBookingElevated;
     let offset = 0;
@@ -275,61 +315,122 @@ async function processBookings(deps, window, state) {
             consistency: CONSISTENCY.STRONG,
         });
         const rows = readPageResponse(page).map((record) => ({ record, id: recordId(record) })).sort(compareRecords);
+        let pageLast = null;
         for (const entry of rows) {
+            const timestamp = iso(recordTime(entry.record));
+            if (timestamp < cursor.timestamp || (timestamp === cursor.timestamp && entry.id <= cursor.id)) continue;
             const bookingId = String(entry.record.bookingId || entry.record._id);
             const nativeBooking = await getBooking(bookingId);
             const combined = { projection: entry.record, nativeBooking };
-            const result = await processRecord(deps, "bookings", { ...combined, _id: entry.id, _updatedDate: recordTime(entry.record), _revision: recordRevision(entry.record) }, recordTime(entry.record), state);
-            if (!state.dryRun) state.synced += result.alreadyExisted ? 0 : 1;
-            if (!state.last || result.timestamp > state.last.timestamp ||
-                (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
-            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+            const record = { ...combined, _id: entry.id, _updatedDate: recordTime(entry.record), _revision: recordRevision(entry.record) };
+            const item = await processRecord(deps, "bookings", record, recordTime(entry.record), state);
+            if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+            if (!pageLast || item.timestamp > pageLast.timestamp ||
+                (item.timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: item.timestamp, id: item.id };
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                cursor = await checkpointPage(deps, "bookings", cursor, pageLast, state);
+                return false;
+            }
         }
+        cursor = await checkpointPage(deps, "bookings", cursor, pageLast, state);
+        if (!cursor) return false;
         if (!page?.hasNext || rows.length === 0) return true;
         offset += rows.length;
     }
 }
-async function processEcom(deps, domain, window, state) {
+async function processNativeBookings(deps, window, state, cursor) {
+    const queryBookings = nativeBookingsQuery(deps);
+    if (typeof queryBookings !== "function") return true;
+    let offset = 0;
+    while (true) {
+        if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        const query = queryBookings();
+        const page = await query
+            .ge("_createdDate", window.start)
+            .ascending("_createdDate")
+            .skip(offset)
+            .limit(SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT)
+            .hasSome("status", ["PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED"])
+            .find();
+        const rows = Array.isArray(page?.items) ? page.items : [];
+        let pageLast = null;
+        for (const record of rows) {
+            const occurredAt = recordTime(record);
+            if (!occurredAt) throw fail("SHAREPOINT_SYNC_BOOKING_TIMESTAMP_MISSING");
+            const createdAt = iso(record._createdDate || record.createdDate || occurredAt);
+            if (createdAt < window.start || createdAt > window.end ||
+                createdAt < cursor.timestamp || (createdAt === cursor.timestamp && recordId(record) <= cursor.id)) continue;
+            const item = await processRecord(deps, "bookings", record, occurredAt, state);
+            if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+            if (!pageLast || createdAt > pageLast.timestamp ||
+                (createdAt === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: createdAt, id: item.id };
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                cursor = await checkpointPage(deps, "bookings_native", cursor, pageLast, state);
+                return false;
+            }
+        }
+        cursor = await checkpointPage(deps, "bookings_native", cursor, pageLast, state);
+        if (!cursor) return false;
+        const hasNext = typeof page?.hasNext === "function"
+            ? page.hasNext()
+            : Number(page?.currentPage || 0) < Number(page?.totalPages || 0);
+        if (!hasNext || rows.length === 0) return true;
+        offset += rows.length;
+    }
+}
+async function processEcom(deps, domain, window, state, cursor) {
     const search = deps.searchOrders || searchOrdersElevated;
     const transactions = deps.listTransactionsForSingleOrder || listTransactionsElevated;
-    let cursor = null;
+    let pageCursor = null;
     do {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
         const response = await search({
             filter: { _updatedDate: { $gte: window.start, $lte: window.end } },
             sort: [{ fieldName: "_updatedDate", order: "ASC" }],
-            cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(cursor ? { cursor } : {}) },
+            cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
         });
         const rows = Array.isArray(response?.orders) ? response.orders : [];
-        const normalized = [];
+        let pageLast = null;
         for (const order of rows) {
-            if (domain === "orders") normalized.push(order);
-            else {
-                const orderId = String(order?._id || order?.id || "");
-                if (!orderId) throw fail("SHAREPOINT_SYNC_ORDER_ID_MISSING");
+            const orderTime = recordTime(order);
+            if (!orderTime) throw fail("SHAREPOINT_SYNC_ORDER_TIMESTAMP_MISSING");
+            const timestamp = iso(orderTime);
+            const orderId = recordId(order);
+            if (timestamp < cursor.timestamp || (timestamp === cursor.timestamp && orderId <= cursor.id)) continue;
+            if (domain === "orders") {
+                const item = await processRecord(deps, domain, order, timestamp, state);
+                if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+            } else {
                 const transactionResult = await transactions(orderId);
                 const orderTransactions = transactionResult?.orderTransactions || transactionResult?.data?.orderTransactions || transactionResult?.data || transactionResult;
                 const records = domain === "payments" ? orderTransactions?.payments : orderTransactions?.refunds;
                 for (const record of Array.isArray(records) ? records : []) {
-                    normalized.push({ ...record, _id: record.id || record._id, _updatedDate: record.updatedDate || record.createdDate || order.updatedDate || order._updatedDate, orderId });
+                    const normalized = {
+                        ...record,
+                        _id: record.id || record._id,
+                        _updatedDate: record.updatedDate || record.createdDate || order.updatedDate || order._updatedDate,
+                        orderId,
+                    };
+                    const occurredAt = recordTime(normalized);
+                    if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
+                    const item = await processRecord(deps, domain, normalized, occurredAt, state);
+                    if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+                    if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                        cursor = await checkpointPage(deps, domain, cursor, pageLast, state);
+                        return false;
+                    }
                 }
             }
+            pageLast = { timestamp, id: orderId };
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                cursor = await checkpointPage(deps, domain, cursor, pageLast, state);
+                return false;
+            }
         }
-        normalized.sort((a, b) => {
-            const time = new Date(recordTime(a)).getTime() - new Date(recordTime(b)).getTime();
-            return time || recordId(a).localeCompare(recordId(b));
-        });
-        for (const record of normalized) {
-            const occurredAt = recordTime(record);
-            if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
-            const result = await processRecord(deps, domain, record, occurredAt, state);
-            if (!state.dryRun) state.synced += result.alreadyExisted ? 0 : 1;
-            if (!state.last || result.timestamp > state.last.timestamp ||
-                (result.timestamp === state.last.timestamp && result.id > state.last.id)) state.last = { timestamp: result.timestamp, id: result.id };
-            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
-        }
-        cursor = response?.metadata?.cursors?.next || response?.pagingMetadata?.cursors?.next || null;
-    } while (cursor);
+        cursor = await checkpointPage(deps, domain, cursor, pageLast, state);
+        if (!cursor) return false;
+        pageCursor = response?.metadata?.cursors?.next || response?.pagingMetadata?.cursors?.next || null;
+    } while (pageCursor);
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
@@ -341,49 +442,70 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
     const started = wallClock();
     const elapsed = () => wallClock() - started;
     const now = deps.now ? new Date(deps.now()) : new Date();
-    // dryRun only reads source/Graph metadata; it must not reserve a CMS lock.
     const lock = dryRun ? null : await acquireLock(deps, traceId, now);
     if (!dryRun && !lock) return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_LOCKED", synced: 0 };
     const result = { status: "SUCCESS", synced: 0, domains: {} };
     try {
         for (const domain of domains) {
             if (!DEFAULT_DOMAINS.includes(domain)) throw fail("SHAREPOINT_SYNC_DOMAIN_UNSUPPORTED");
-            const cursor = await readCursor(deps, domain);
-            const window = {
-                start: new Date(new Date(cursor.timestamp).getTime() - SHAREPOINT_SYNC_CONFIG.OVERLAP_WINDOW_MS).toISOString(),
-                end: new Date(now.getTime() - SHAREPOINT_SYNC_CONFIG.SAFETY_LAG_MS).toISOString(),
-            };
-            const state = { traceId, synced: 0, read: 0, preflighted: 0, routes: new Map(), dryRun, last: null, elapsed };
-            try {
-                let complete = true;
-                if (domain === "bookings") complete = await processBookings(deps, window, state);
-                else if (["orders", "payments", "refunds"].includes(domain)) complete = await processEcom(deps, domain, window, state);
-                else {
-                    for (const collection of DOMAIN_SOURCES[domain]) {
-                        complete = await processCmsSource(deps, domain, collection, window, state);
-                        if (!complete) break;
+            const sources = domain === "cash"
+                ? Object.entries(DOMAIN_SOURCES.cash)
+                : [[domain, null]];
+            const domainState = { synced: 0, read: 0, preflighted: 0, routes: new Map() };
+            let complete = true;
+            for (const [sourceKey, collection] of sources) {
+                const cursorKey = domain === "cash" ? "cash_" + sourceKey : domain;
+                const cursor = await readCursor(deps, cursorKey);
+                const window = syncWindow(cursor, now);
+                const state = {
+                    traceId, synced: 0, read: 0, preflighted: 0, routes: domainState.routes,
+                    dryRun, last: null, elapsed, cursorConflict: false,
+                };
+                try {
+                    if (domain === "bookings") {
+                        complete = await processBookings(deps, window, state, cursor);
+                        if (complete && nativeBookingsQuery(deps)) {
+                            const nativeCursor = await readCursor(deps, "bookings_native");
+                            const nativeState = {
+                                traceId, synced: 0, read: 0, preflighted: 0, routes: domainState.routes,
+                                dryRun, last: null, elapsed, cursorConflict: false,
+                            };
+                            complete = await processNativeBookings(deps, syncWindow(nativeCursor, now), nativeState, nativeCursor);
+                            domainState.synced += nativeState.synced;
+                            domainState.read += nativeState.read;
+                            domainState.preflighted += nativeState.preflighted;
+                            if (!complete) state.cursorConflict = nativeState.cursorConflict;
+                        }
+                    } else if (["orders", "payments", "refunds"].includes(domain)) {
+                        complete = await processEcom(deps, domain, window, state, cursor);
+                    } else {
+                        complete = await processCmsSource(deps, domain, collection || DOMAIN_SOURCES[domain][0],
+                            window, state, cursorKey, cursor);
                     }
-                }
-                if (!complete) {
-                    result.status = "PARTIAL";
-                    result.domains[domain] = { status: "TIME_BUDGET_EXHAUSTED", synced: state.synced };
+                    domainState.synced += state.synced;
+                    domainState.read += state.read;
+                    domainState.preflighted += state.preflighted;
+                    if (!complete) {
+                        result.status = "PARTIAL";
+                        result.domains[domain] = {
+                            status: state.cursorConflict ? "CURSOR_CAS_CONFLICT" : "TIME_BUDGET_EXHAUSTED",
+                            synced: domainState.synced,
+                        };
+                        break;
+                    }
+                } catch (error) {
+                    if (!dryRun) await alertFailure(deps, domain, error, traceId);
+                    result.status = "FAILED";
+                    result.domains[domain] = { status: "FAILED_CLOSED", code: error?.code || "UNKNOWN", synced: 0 };
+                    complete = false;
                     break;
                 }
-                if (!dryRun && state.last && !(await writeCursor(deps, domain, cursor, state.last, traceId))) {
-                    result.status = "PARTIAL";
-                    result.domains[domain] = { status: "CURSOR_CAS_CONFLICT", synced: 0 };
-                    break;
-                }
-                result.synced += state.synced;
-                result.domains[domain] = dryRun
-                    ? { status: "READ_ONLY", read: state.read, payloadsPreflighted: state.preflighted, routesVerified: [...state.routes.keys()] }
-                    : { status: "SUCCESS", synced: state.synced, cursor: state.last };
-            } catch (error) {
-                if (!dryRun) await alertFailure(deps, domain, error, traceId);
-                result.status = "FAILED";
-                result.domains[domain] = { status: "FAILED_CLOSED", code: error?.code || "UNKNOWN", synced: 0 };
-                break;
             }
+            if (!complete) break;
+            result.synced += domainState.synced;
+            result.domains[domain] = dryRun
+                ? { status: "READ_ONLY", read: domainState.read, payloadsPreflighted: domainState.preflighted, routesVerified: [...domainState.routes.keys()] }
+                : { status: "SUCCESS", synced: domainState.synced };
         }
         return result;
     } finally {
