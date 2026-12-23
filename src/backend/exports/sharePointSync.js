@@ -22,6 +22,10 @@ const RESOURCE_ID = "00000000-0000-4000-8000-000000000002";
 const getBookingElevated = auth.elevate(bookings.getBooking);
 const queryBookingsElevated = typeof bookings.queryBookings === "function"
     ? auth.elevate(bookings.queryBookings) : null;
+function nativeBookingsQuery(deps) {
+    return Object.prototype.hasOwnProperty.call(deps, "queryBookings")
+        ? deps.queryBookings : queryBookingsElevated;
+}
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const listTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
 const DOMAIN_SOURCES = Object.freeze({
@@ -335,7 +339,7 @@ async function processBookings(deps, window, state, cursor) {
     }
 }
 async function processNativeBookings(deps, window, state, cursor) {
-    const queryBookings = deps.queryBookings || queryBookingsElevated;
+    const queryBookings = nativeBookingsQuery(deps);
     if (typeof queryBookings !== "function") return true;
     let offset = 0;
     while (true) {
@@ -460,7 +464,7 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                 try {
                     if (domain === "bookings") {
                         complete = await processBookings(deps, window, state, cursor);
-                        if (complete && (deps.queryBookings || queryBookingsElevated)) {
+                        if (complete && nativeBookingsQuery(deps)) {
                             const nativeCursor = await readCursor(deps, "bookings_native");
                             const nativeState = {
                                 traceId, synced: 0, read: 0, preflighted: 0, routes: domainState.routes,
