@@ -11,7 +11,6 @@ import { uploadAndVerifyCanonicalArtifact } from "backend/exports/sharePointGrap
 import { notifyOperationalAlert } from "backend/audit";
 import { makeTraceId } from "public/mmUtils";
 import { hashSHA256 } from "backend/securityEngine";
-import { createHash } from "node:crypto";
 import { projectQaE2eAnnotation } from "backend/qaE2eAnnotationsCore";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
@@ -217,12 +216,10 @@ async function writeCursor(deps, domain, current, next, traceId) {
 function sourceFilter(start, end) {
     return wql.and(wql.gte("_updatedDate", start), wql.lte("_updatedDate", end));
 }
-function buildArtifact(domain, record, occurredAt) {
+async function buildArtifact(domain, record, occurredAt) {
     const id = recordId(record);
     const revision = recordRevision(record);
-    const sourceRecordRef = createHash("sha256")
-        .update(domain + ":" + id, "utf8")
-        .digest("hex");
+    const sourceRecordRef = await hashSHA256(domain + ":" + id);
     const content = {
         schemaVersion: "mm-sp-sync/v2",
         eventId: domain + ":" + sourceRecordRef + ":v" + revision,
@@ -246,7 +243,7 @@ function buildArtifact(domain, record, occurredAt) {
 }
 async function uploadRecord(deps, domain, record, occurredAt) {
     const id = recordId(record);
-    const artifact = buildArtifact(domain, record, occurredAt);
+    const artifact = await buildArtifact(domain, record, occurredAt);
     if (!artifact) return { id, timestamp: iso(occurredAt), alreadyExisted: false, skipped: true };
     const upload = deps.uploadAndVerifyCanonicalArtifact || uploadAndVerifyCanonicalArtifact;
     const result = await upload(artifact);
