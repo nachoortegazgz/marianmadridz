@@ -22,7 +22,6 @@
 - [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md) — flujo TPV, datos, autorización, errores y cierre Z.
 - [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) · [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md).
 - Mapas de código: [Backend Velo](../src/backend/README.md) y [TPV v3](../src/backend/tpv/README.md).
-- [Backend Velo](../src/backend/README.md) · [Backend TPV](../src/backend/tpv/README.md).
 
 ## CMS y QA
 
@@ -46,12 +45,13 @@
 ## Runtime y despliegue
 
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
+- [Preview Sandbox reservas simples/duales](../tests/runtime/RUNTIME-TEST-PLAN.md) — ejecución condicionada a los gates del STATE-NOW.
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
 - [Runner autenticado TPV](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 - [Checklist despliegue](DEPLOYMENT-PENDING-CHECKLIST.md) — referencia supersedida; no ejecutar sin reconciliar con STATE-NOW.
 - [Dossier técnico 2026-12-22](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — fotografía histórica, no estado actual.
 
-## Auditorías e histórico
+## Auditorías y evidencias fechadas
 
 - [Auditoría limpieza QA 2026-12-23](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md).
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define precedencia. Snapshots y auditorías fechadas conservan evidencia; no gobiernan el estado vigente.

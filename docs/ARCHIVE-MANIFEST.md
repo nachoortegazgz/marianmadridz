@@ -147,3 +147,5 @@ La documentación activa y su jerarquía se encuentran en [AI-CONTEXT](AI-CONTEX
 
 - [STATE-NOW previo a consolidación](archive/STATE-NOW-2026-12-23-pre-consolidation.md): snapshot íntegro anterior; histórico, no estado vigente.
 - [REQUIREMENT-TRACEABILITY previa a consolidación](archive/REQUIREMENT-TRACEABILITY-2026-12-23-pre-consolidation.md): matriz anterior; histórico, no estado vigente.
+
+- [Guía operativa rápida previa a consolidación](archive/OPERATIONS-QUICK-REFERENCE-2026-12-23-pre-consolidation.md): snapshot histórico sustituido por la guía compacta actual.
