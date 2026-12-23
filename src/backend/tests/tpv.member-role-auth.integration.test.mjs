@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mocks } from "./loader.mjs";
-import { getTpvStaffCollaboratorAccessContext, requireTpvStaffCollaboratorAccess, requireTpvMarianManager } from "../security.js";
+const { getTpvStaffCollaboratorAccessContext, requireTpvStaffCollaboratorAccess, requireTpvMarianManager } = await import("../security.js");
 
 const MEMBER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const CONTACT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
