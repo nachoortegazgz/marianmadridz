@@ -26,6 +26,19 @@ import { requireTpvMarianManager, requireTpvStaffCollaboratorAccess } from "back
 
 const COLLECTION = QA_E2E_COLLECTION;
 
+// Preserve the inherited QA batch as immutable evidence, including if legacy IDs
+// are ever admitted by a future schema migration.
+const PROTECTED_QA_EVIDENCE_RUN_IDS = new Set([
+    "TPV-1797976047595",
+]);
+
+function assertQaEvidenceRunIsMutable(testRunId) {
+    const normalized = String(testRunId || "").trim();
+    if (PROTECTED_QA_EVIDENCE_RUN_IDS.has(normalized)) {
+        fail("QA_E2E_CLEANUP_EVIDENCE_PROTECTED");
+    }
+}
+
 function fail(code) {
     const error = new Error(code);
     error.code = code;
@@ -117,9 +130,11 @@ export const readQaE2eAnnotations = webMethod(
 export const cleanupQaE2eAnnotations = webMethod(
     Permissions.Anyone,
     async (input = {}) => {
+        const authorizationTraceId = "qa-e2e-cleanup-auth";
+        await requireTpvMarianManager(authorizationTraceId);
+        assertQaEvidenceRunIsMutable(input.testRunId);
         const testRunId = validateTestRunId(input.testRunId);
         const traceId = "qa-e2e-cleanup:" + testRunId;
-        await requireTpvMarianManager(traceId);
         const result = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { testRunId: { $eq: testRunId } },

@@ -24,6 +24,13 @@ test("QA E2E annotations are role-authorized, PII-free CMS maintenance writes", 
     assert.match(writer, /CONSISTENCY\.STRONG/);
     assert.match(writer, /sameQaAnnotationIdentity\(readback, expected\)/);
     assert.match(writer, /QA_E2E_CLEANUP_SCOPE_MISMATCH/);
+    assert.match(writer, /QA_E2E_CLEANUP_EVIDENCE_PROTECTED/);
+    assert.match(writer, /assertQaEvidenceRunIsMutable\(input\.testRunId\)/);
+    const cleanupStart = writer.indexOf("cleanupQaE2eAnnotations");
+    const managerGate = writer.indexOf("await requireTpvMarianManager(authorizationTraceId)", cleanupStart);
+    const protectedGuard = writer.indexOf("assertQaEvidenceRunIsMutable(input.testRunId)", cleanupStart);
+    const uuidValidation = writer.indexOf("const testRunId = validateTestRunId(input.testRunId);", cleanupStart);
+    assert.ok(managerGate < protectedGuard && protectedGuard < uuidValidation, "manager authorization must precede protected-run rejection, which must precede validation and CMS access");
     assert.doesNotMatch(writer, /wixData\.(insert|update|remove)|suppressAuth/);
     assert.doesNotMatch(writer, /contactId|memberId|bookingId|email|phone|address/i);
 
