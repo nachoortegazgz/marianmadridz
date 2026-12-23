@@ -60,6 +60,7 @@ test("BOOKING-PAYMENT-07 paid Cart V2 confirms only the linked F2 with notificat
     );
     assert.match(confirmation, /BOOKING_TYPE\.DUAL_F2/);
     assert.match(confirmation, /confirmOrDeclineBookingElevated/);
+    assert.match(paidProjection, /isFreeDualF2 \? PAYMENT_STATUS\.EXEMPT/);
     assert.match(confirmation, /notifyParticipants:\s*false/);
     assert.match(confirmation, /sendSmsReminder:\s*false/);
     assert.match(paidProjection, /_confirmPaidDualF2\(directIds, traceId\)/);
