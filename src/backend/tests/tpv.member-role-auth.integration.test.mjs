@@ -69,7 +69,7 @@ test("TPV MEMBER without an approved Wix role fails closed", async () => {
     }
 });
 
-test("TPV MEMBER cannot gain STAFF access by title without the configured Wix role ID", async () => {
+test("TPV MEMBER STAFF access depends only on the configured Wix role ID", async () => {
     setMemberRole({ _id: "00000000-0000-0000-0000-000000000000", title: "STAFF MIEMBROS ROL" });
     try {
         const context = await getTpvStaffCollaboratorAccessContext("tpv-member-wrong-role-id");
@@ -77,6 +77,17 @@ test("TPV MEMBER cannot gain STAFF access by title without the configured Wix ro
         assert.equal(context.authorized, false);
         assert.equal(context.memberRole, null);
         await assert.rejects(() => requireTpvStaffCollaboratorAccess("tpv-member-wrong-role-id-guard"), { code: "FORBIDDEN" });
+    } finally {
+        reset();
+    }
+});
+
+setMemberRole({ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "Display title may change" });
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-member-staff-id-only");
+        assert.equal(context.authorized, true);
+        assert.equal(context.memberRole, "STAFF MIEMBROS ROL");
+        await requireTpvStaffCollaboratorAccess("tpv-member-staff-id-only-guard");
     } finally {
         reset();
     }
