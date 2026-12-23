@@ -957,3 +957,29 @@ test('HOOK-CAJA-04 preserves canonical TPV rows as append-only records', async (
 
 test("HOOK-AEAT-LEDGER-01 validates AEAT ledger inserts and blocks update/remove",async()=>{const v={_id:"AEAT_LEDGER_HOOK_1",sequenceNumber:1,transactionId:"TX-HOOK-1",numSerie:"F2-HOOK-1",ledgerRecordId:"LEDGER-HOOK-1",environment:"TEST_EXTERNAL",recordType:"ALTA",previousRecordHash:"",recordHash:"A".repeat(64),snapshotHash:"B".repeat(64),payloadHash:"C".repeat(64),snapshot:{},aeatHashFields:{},payloadXml:"<RegistroAlta/>",generatedAt:new Date("2026-12-11T04:00:00Z")};assert.equal((await H.AeatFiscalLedger_beforeInsert({...v}))._id,v._id);await assert.rejects(() => H.AeatFiscalLedger_beforeInsert({...v,environment:"PRODUCTION"}),e=>e?.code==="AEAT_FISCAL_LEDGER_RECORD_INVALID");await assert.rejects(() => H.AeatFiscalLedger_beforeUpdate(v),e=>e?.code==="AEAT_FISCAL_LEDGER_APPEND_ONLY");await assert.rejects(() => H.AeatFiscalLedger_beforeRemove(),e=>e?.code==="AEAT_FISCAL_LEDGER_APPEND_ONLY");});
 test("HOOK-AEAT-OUTBOX-01 validates PENDING and constrains mutable transitions",async()=>{const v={_id:"AEAT_OUTBOX_HOOK_1",transactionId:"TX-HOOK-1",numSerie:"F2-HOOK-1",ledgerRecordId:"LEDGER-HOOK-1",payloadHash:"A".repeat(64),environment:"TEST_EXTERNAL",deliveryStatus:"PENDING",deliveryAttempts:0,retryCount:0,consultationStatus:"NOT_REQUESTED"};assert.equal((await H.AeatFiscalOutbox_beforeInsert({...v})).deliveryStatus,"PENDING");wixDataMock._reset();wixDataMock._seed("AeatFiscalOutbox",[v]);const n=await H.AeatFiscalOutbox_beforeUpdate({...v,deliveryStatus:"SENDING",deliveryAttempts:1,aeatResponseCode:"ok",csvExport:"line"});assert.equal(n.deliveryStatus,"SENDING");await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...v,transactionId:"TX-OTHER"}),e=>String(e?.code||"").startsWith("AEAT_FISCAL_OUTBOX_IMMUTABLE_FIELD"));await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...v,deliveryStatus:"DELIVERED"}),e=>e?.code==="AEAT_FISCAL_OUTBOX_DELIVERY_TRANSITION_INVALID");const terminal={...v,deliveryStatus:"TERMINAL_ERROR",consultationStatus:"PENDING"};wixDataMock._seed("AeatFiscalOutbox",[terminal]);await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...terminal,deliveryStatus:"DELIVERED",consultationStatus:"PENDING"}),e=>e?.code==="AEAT_FISCAL_OUTBOX_DELIVERY_RECONCILIATION_REQUIRED");const reconciled=await H.AeatFiscalOutbox_beforeUpdate({...terminal,deliveryStatus:"DELIVERED",consultationStatus:"CONSULTED",aeatResponseConsultaStatus:"ACCEPTED"});assert.equal(reconciled.deliveryStatus,"DELIVERED");assert.equal(reconciled.consultationStatus,"CONSULTED");const withCsv={...reconciled,aeatResponseSummary:{status:"Correcto",csv:"CSV-IMMUTABLE"}};wixDataMock._seed("AeatFiscalOutbox",[withCsv]);await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...withCsv,aeatResponseSummary:{status:"Correcto",csv:"CSV-CHANGED"}}),e=>e?.code==="AEAT_FISCAL_OUTBOX_CSV_IMMUTABLE");await assert.rejects(()=>H.AeatFiscalOutbox_beforeUpdate({...withCsv,aeatResponseSummary:{status:"Correcto"}}),e=>e?.code==="AEAT_FISCAL_OUTBOX_CSV_IMMUTABLE");await assert.rejects(() => H.AeatFiscalOutbox_beforeRemove(),e=>e?.code==="AEAT_FISCAL_OUTBOX_APPEND_ONLY");wixDataMock._reset();});
+
+test("HOOK-CLOCK-03 preserves original immutable evidence when an AJUSTADO revision is attempted", async () => {
+  const currentItem = {
+    empleadoId: "employee-original",
+    tipo: "ENTRADA",
+    fechaHora: new Date("2026-12-01T09:00:00.000Z"),
+    hmacSignature: "hmac-original",
+    previousRecordHash: "hash-original",
+  };
+  const item = {
+    _id: "synthetic-clock-adjusted",
+    estadoRevision: "AJUSTADO",
+    empleadoId: "employee-tampered",
+    tipo: "SALIDA",
+    fechaHora: new Date("2026-12-01T18:00:00.000Z"),
+    hmacSignature: "hmac-tampered",
+    previousRecordHash: "hash-tampered",
+  };
+  await assert.rejects(
+    () => H.RegistrosHorariosStaff_beforeUpdate(item, { currentItem }),
+    (error) => error?.code === "STAFF_TIME_LEDGER_APPEND_ONLY" && error?.retryable === false
+  );
+  for (const field of ["empleadoId", "tipo", "fechaHora", "hmacSignature", "previousRecordHash"]) {
+    assert.deepEqual(item[field], currentItem[field], field + " must remain immutable");
+  }
+});

@@ -77,3 +77,17 @@ test("EVENTS-LEGACY-RAW-01 webhook handlers have no parallel RAW capture or outb
   assert.match(source, /const result = await handler\(eventPayload\)/);
   assert.match(source, /markEventAsProcessed\(eventId, eventType, traceId/);
 });
+
+test("EVENTS-TPV-01 routes TPV native orders away from online fiscal handlers", () => {
+  const resolverStart = source.indexOf("async function _resolveVerifiedOrderChannel");
+  const resolverEnd = source.indexOf("\nasync function _routeNonWebOrderToManualReview", resolverStart);
+  const resolver = source.slice(resolverStart, resolverEnd);
+  assert.ok(resolver.includes("channelInfo?.externalOrderId"));
+  assert.ok(resolver.includes('channelType: "TPV"'));
+  assert.ok(source.includes('if (sourceChannelType !== "WEB")'));
+  assert.ok(source.includes("_routeNonWebOrderToManualReview("));
+  assert.ok(source.includes("export async function wixEcom_onOrderPaymentStatusUpdated"));
+  assert.ok(source.includes("export async function wixEcom_onOrderUpdated"));
+  assert.ok(!source.includes("export async function wixEcom_onOrderApproved"));
+  assert.ok(!source.includes("export async function wixEcom_onOrderTransactionsUpdated"));
+});

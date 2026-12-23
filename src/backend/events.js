@@ -1974,6 +1974,9 @@ async function _handleWixEcom_onOrderCreated(eventPayload) {
 async function _resolveVerifiedOrderChannel(order, orderId, traceId) {
     let resolvedOrder = order && typeof order === "object" ? order : {};
     let channelType = _safeTrim(resolvedOrder?.channelInfo?.type).toUpperCase();
+    if (_safeTrim(resolvedOrder?.channelInfo?.externalOrderId)) {
+        return { order: resolvedOrder, channelType: "TPV" };
+    }
     if (!channelType) {
         const response = await withTimeout(
             () => getOrderElevated(orderId),
@@ -1989,6 +1992,7 @@ async function _resolveVerifiedOrderChannel(order, orderId, traceId) {
         // missing channel from the authoritative order read, not stale order fields.
         resolvedOrder = { ...resolvedOrder, channelInfo: nativeOrder?.channelInfo };
         channelType = _safeTrim(nativeOrder?.channelInfo?.type).toUpperCase();
+        if (_safeTrim(resolvedOrder?.channelInfo?.externalOrderId)) channelType = "TPV";
     }
     return { order: resolvedOrder, channelType: channelType || "UNVERIFIED" };
 }

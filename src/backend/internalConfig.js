@@ -1057,7 +1057,7 @@ export function resolveAeatEnvironment(requestedEnvironment) {
 export const CMS_DRAFT_MAINTENANCE_ENABLED = true;
 // Automatic QA markers are opt-in; explicit caller markers remain supported.
 export const QA_RECORD_MARKERS_ENABLED = false;
-// Explicit allowlist of the 15 first-party collections; Wix App collections are excluded.
+// Explicit allowlist of the 16 first-party collections; Wix App collections are excluded.
 export const CMS_DRAFT_OWN_COLLECTIONS = Object.freeze([
   "AeatFiscalLedger",
   "AeatFiscalOutbox",
