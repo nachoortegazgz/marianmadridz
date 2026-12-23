@@ -73,5 +73,6 @@ test("CM-DUAL-PAIR-02 dual reschedule requires exactly two linked phases and one
     const handler = source.slice(start);
     assert.match(handler, /matched\.length !== 2/);
     assert.match(handler, /f1BookingId === f2BookingId/);
+    assert.match(handler, /f1ServiceId === f2ServiceId/);
     assert.match(handler, /f1ResourceId !== f2ResourceId/);
 });
