@@ -1,5 +1,6 @@
 import { isQaMarker } from "backend/qaRecordMarker";
 
+export const QA_E2E_COLLECTION = "QAE2ESimulaciones";
 export const QA_E2E_ENVIRONMENT = "WIX_LIVE_CMS";
 export const QA_E2E_RECORD_NATURE = "SYNTHETIC_TEST";
 export const QA_E2E_SCHEMA_VERSION = "1";
