@@ -458,6 +458,40 @@ function assertExpectedVersion(existing, expectedUpdatedDate) {
     }
 }
 
+const PROTECTED_QA_EVIDENCE_RUN_IDS = new Set([
+    "TPV-1797976047595",
+]);
+
+function assertDraftSyntheticRemovalSafe(collection, existing) {
+    if (PROTECTED_QA_EVIDENCE_RUN_IDS.has(String(existing?.testRunId || "").trim())) {
+        throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_EVIDENCE_PROTECTED");
+    }
+    const isSyntheticEvidence = existing?.recordNature === "qa-evidence" &&
+        existing?.environment === "synthetic" &&
+        typeof existing?.testRunId === "string" &&
+        existing.testRunId.trim().length > 0;
+    if (!isSyntheticEvidence) {
+        throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_MARKER_REQUIRED");
+    }
+    if (collection === "QAE2ESimulaciones") {
+        if (typeof existing.qaMarker !== "string" || !existing.qaMarker.trim()) {
+            throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_MARKER_REQUIRED");
+        }
+        return;
+    }
+    if (collection === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
+        if (existing.recordSource !== "qa" ||
+            existing.fixtureId !== existing.testRunId ||
+            existing.projectionStatus !== "not-projected" ||
+            existing.estadoEnvioAEAT !== "aislado-no-enviado" ||
+            existing.cashOperationType !== "operacion-tpv") {
+            throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_LEDGER_GUARD");
+        }
+        return;
+    }
+    throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_COLLECTION_DENIED");
+}
+
 function assertDraftControlRemovalSafe(collection, existing) {
     if (collection !== OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) return;
     const type = String(existing?.controlType || "").toUpperCase();
@@ -558,6 +592,7 @@ export async function adminDraftRemoveItem(collection, id, {
         throw dataAccessError("CAJA_SINGLETON_DELETE_FORBIDDEN");
     }
     assertExpectedVersion(existing, expectedUpdatedDate);
+    assertDraftSyntheticRemovalSafe(collection, existing);
     assertDraftControlRemovalSafe(collection, existing);
     return withDraftServerMaintenanceScope({
         collectionName: collection, operation: "REMOVE", itemId: normalizedId,

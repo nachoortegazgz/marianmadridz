@@ -32,6 +32,7 @@ export function runSuites({ here, root, suites, mode, summaryLabel }) {
   const report = [];
 
   for (const suite of suites) {
+    console.log(`START ${suite}`);
     let output = "";
     let exitCode = 0;
 
@@ -39,11 +40,11 @@ export function runSuites({ here, root, suites, mode, summaryLabel }) {
       output = execFileSync(
         process.execPath,
         ["--no-warnings", "--loader", loaderUrl, join(here, suite)],
-        { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+        { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 },
       );
     } catch (error) {
       exitCode = Number.isInteger(error.status) ? error.status : 1;
-      output = String(error.stdout || "") + String(error.stderr || "");
+      output = String(error.stdout || "") + String(error.stderr || "") + `\n${error.code || "CHILD_PROCESS_ERROR"}: ${error.message || "Offline suite subprocess failed"}`;
     }
 
     const { pass, fail, tests } = parseTapSummary(output);

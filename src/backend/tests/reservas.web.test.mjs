@@ -571,6 +571,22 @@ test('RES-MAP-10 RES-22: mainMedia tolerant to string URL and Image object', asy
   assert.match(String(m2.mainMedia), /obj\.png/);
 });
 
+test('RES-MAP-11 payment eligibility is sourced from native Wix Bookings, not stale CMS flags', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const row = baseServiceRow({ onlinePayment: true, inPersonPayment: false });
+  seedService(row, {
+    payment: {
+      rateType: "FIXED",
+      fixed: { price: { value: String(row.price), currency: row.currency } },
+      options: { online: false, inPerson: true },
+    },
+  });
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.strictEqual(mapped.onlinePayment, false);
+  assert.strictEqual(mapped.inPersonPayment, true);
+});
+
 // ---------------------------------------------------------------------------
 // LOOKUP / RESOLUTION / CACHE / CYCLE GUARD
 // ---------------------------------------------------------------------------
