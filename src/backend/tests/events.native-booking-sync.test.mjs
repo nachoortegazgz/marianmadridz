@@ -95,6 +95,29 @@ function bookingConfirmedEvent(eventId, booking) {
   };
 }
 
+const nativeBookingStatuses = new Map();
+const nativeConfirmationCalls = [];
+const nativeCancellationCalls = [];
+mocks.sdk["bookings::getBooking"] = async (id) => ({
+  booking: {
+    id,
+    revision: 3,
+    status: nativeBookingStatuses.get(id) || "CREATED",
+  },
+});
+mocks.sdk["bookings::cancelBooking"] = async (id, options) => {
+  nativeCancellationCalls.push({ id, options });
+  nativeBookingStatuses.set(id, "CANCELED");
+  return { booking: { id, status: "CANCELED" } };
+};
+mocks.sdk["@wix/bookings::bookings"] = {
+  confirmBooking: async (id, options) => {
+    nativeConfirmationCalls.push({ id, options });
+    nativeBookingStatuses.set(id, "CONFIRMED");
+    return { booking: { id, status: "CONFIRMED" } };
+  },
+};
+
 function syntheticFiscalSystemConfig() {
   return {
     _id: "CONFIG_SISTEMA_FISCAL",
@@ -353,7 +376,7 @@ test("EVENT-BOOKING-03 repairs a processed webhook whose CitasF2 row is missing"
   assert.equal(markers.filter(row => row.dedupeKey === "WEBHOOK_evt-native-confirm-003").length, 1);
 });
 
-test("EVENT-BOOKING-04 payment webhook updates payment without confirming a pending booking", async () => {
+test("EVENT-BOOKING-04 paid Cart V2 confirms only free F2 and leaves F1 pending", async () => {
   wixDataMock._reset();
   wixDataMock._store.set("CitasF2", [
     seedCita({
@@ -404,9 +427,11 @@ test("EVENT-BOOKING-04 payment webhook updates payment without confirming a pend
   const f2 = rows.find(row => row.bookingId === F2_BOOKING_ID);
   assert.ok(f1);
   assert.ok(f2);
+  assert.equal(f1.bookingStatus, "PENDING", "online payment must not confirm F1 via a booking confirmation endpoint");
+  assert.equal(f1.paymentStatus, "PAID");
+  assert.equal(f2.bookingStatus, "CONFIRMED");
+  assert.equal(f2.paymentStatus, "EXEMPT");
   for (const row of [f1, f2]) {
-    assert.equal(row.bookingStatus, "PENDING");
-    assert.equal(row.paymentStatus, "PAID");
     assert.equal(row.orderId, orderId);
     assert.equal(Object.hasOwn(row.meta, "paymentStatus"), false);
     assert.equal(Object.hasOwn(row.meta, "orderId"), false);
@@ -415,6 +440,10 @@ test("EVENT-BOOKING-04 payment webhook updates payment without confirming a pend
   assert.equal(f1.bookingType, "DUAL_F1");
   assert.equal(f2.bookingType, "DUAL_F2");
   assert.equal(f2.meta.noFee, true);
+  assert.deepEqual(nativeConfirmationCalls.map((call) => call.id), [F2_BOOKING_ID]);
+  assert.equal(nativeConfirmationCalls[0].options.participantNotification.notifyParticipants, false);
+  assert.equal(nativeConfirmationCalls[0].options.sendSmsReminder, false);
+  assert.equal(nativeConfirmationCalls[0].options.flowControlSettings.checkAvailabilityValidation, true);
 });
 
 
@@ -535,9 +564,11 @@ test("EVENT-BOOKING-06 native Bookings V2 cancellation consumes metadata.id + da
   wixDataMock._reset();
   wixDataMock._store.set("CitasF2", [
     seedCita({
+      bookingType: "SIMPLE",
+      pairToken: null,
       bookingStatus: "CONFIRMED",
       paymentStatus: "NOT_PAID",
-      meta: { pairToken: PAIR_TOKEN, customSaga: true },
+      meta: { customSaga: true },
     }),
   ]);
 
@@ -739,10 +770,12 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
     },
   ]);
   wixDataMock._seed("CitasF2", [seedCita({
+    bookingType: "SIMPLE",
+    pairToken: null,
     bookingStatus: "PENDING",
     paymentStatus: "PENDING_PAYMENT",
     totalAmount: 45.5,
-    meta: { pairToken: PAIR_TOKEN, customSaga: true, paymentStatus: "PENDING_PAYMENT" },
+    meta: { customSaga: true, paymentStatus: "PENDING_PAYMENT" },
   })]);
 
   const orderId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
