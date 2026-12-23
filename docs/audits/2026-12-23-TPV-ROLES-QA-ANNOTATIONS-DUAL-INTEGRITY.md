@@ -1,0 +1,105 @@
+# Auditoría e implementación — roles TPV, anotaciones QA y pareja F1/F2
+
+**Fecha:** 2026-12-23 (Europe/Madrid)  
+**Rama:** `feat/qa-annotations-member-rbac-dual-integrity-20261223`  
+**Base:** main tras PR #1636  
+**Estado:** implementación en rama; CI/Runtime pendientes.
+
+## 1. Objetivo y alcance
+
+Resolver tres bloqueos funcionales sin abrir efectos fiscales ni comerciales:
+1. Autorizar TPV a Site Members con roles Wix exactos.
+2. Permitir anotaciones de pruebas funcionales en CMS y su exportación externa minimizada.
+3. Impedir que una fase dual se reprograma como reserva simple.
+
+Fuera de alcance: publicación Wix, cobros, notificaciones, automatizaciones, escrituras de negocio, ledgers fiscales, permisos/ACL tenant, secretos, remisiones AEAT y habilitación del sync general.
+
+## 2. TPV — RBAC server-side
+
+### Causa raíz
+
+El guard anterior vinculaba tanto MEMBER como USER a Bookings Staff. Los roles de visibilidad de página Wix no llegan a WebMethods. El SDK `@wix/members` V2 no publica un método backend para leer roles personalizados.
+
+### Cambio
+
+- MEMBER: identidad activa del token comparada con el miembro actual; backend consulta `currentMember.getRoles()` desde `wix-members-backend`.
+- Roles exactos admitidos: `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; `Admin` sistema Wix se admite como administrador.
+- USER colaborador: se conserva asociación conectada de Bookings Staff y allowlist website existente.
+- Manager-only: propietario/Admin; STAFF no obtiene acceso a cierres Z ni migraciones.
+- Se retira `findStaffByMemberIdentity` y su test tras verificar que no queda consumidor productivo; el USER mantiene su búsqueda por Wix User ID.
+- La excepción Velo queda limitada a leer roles server-side porque es la ruta documentada por Wix; no habilita otros módulos legacy.
+
+### Seguridad
+
+El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles falla cerrada. Los WebMethods siguen usando `Permissions.Anyone` solo como transporte y ejecutan el guard backend.
+
+## 3. CMS y anotaciones funcionales
+
+- `QAE2ESimulaciones` mantiene permisos de colección ADMIN y permisos por elemento PRIVILEGED.
+- MEMBER STAFF/PROPIETARIO y USER colaborador autorizado pueden crear anotaciones sintéticas mediante WebMethod con guard backend.
+- El scope de mantenimiento CMS solo permite INSERT en `QAE2ESimulaciones` con `WixTpvMemberRole`; el mismo marcador no permite tocar caja, movimientos, ledgers ni otras colecciones.
+- Lectura y limpieza quedan reservadas al propietario/Admin. Limpieza por `testRunId` exacto, naturaleza/entorno/marcador QA y versión; read-back obligatorio.
+- El contrato es append-only; no hay update ni limpieza automática.
+- Filas heredadas no conformes se conservan y no se exportan ni se borran por heurística.
+
+## 4. SharePoint / Graph — minimización
+
+- `rawPayload: record` eliminado de `sharePointSync.js`.
+- Los ocho dominios de negocio emiten únicamente `schemaVersion`, `eventId`, `sourceDomain`, `occurredAt`, `sourceRecordRef` SHA-256 opaco y `sourceRevision`. No se exportan payloads, PII ni campos económicos.
+- Nuevo dominio `qaAnnotations` con proyección cerrada desde `QAE2ESimulaciones`; solo UUID de test, marcador, escenario, estado, naturaleza, entorno, SHA commit, traceId, schemaVersion, fecha y evidencia escalar.
+- Evidencia permitida: booleanos de read-back/pareja/TPV/caja/ledger/Graph, contadores, duración, código de error y nivel de ejecución. Sin texto libre ni objetos anidados.
+- Ruta aislada: `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron general permanece fail-closed. `QA_ANNOTATIONS_ENABLED=true` habilita solo los WebMethods manuales owner-only de preflight read-only y sync de `qaAnnotations`.
+- Graph resuelve carpetas existentes; no crea carpetas. Upload/read-back requiere ruta física y ACL efectiva, todavía no acreditadas.
+
+## 5. F1/F2 — unidad indivisible
+
+- `rescheduleExistingBooking` rechaza una cita con `pairToken` o fase `DUAL_F1/DUAL_F2`.
+- `rescheduleDualBookings` exige exactamente dos filas, dos bookingIds GUID distintos y el mismo resourceId GUID verificado.
+- La saga existente mantiene Bookings Writer V2, revalidación de slots, locks y journal.
+- La cancelación nativa ya cancela ambas fases cuando detecta `pairToken`.
+- Una reprogramación nativa individual externa sigue generando `pairRepairRequired`; se requiere política nativa que impida esa acción y prueba Runtime. No se afirma todavía atomicidad entre dos bookings.
+
+## 6. Archivos modificados
+
+- `src/backend/internalConfig.js`
+- `src/backend/security.js`
+- `src/backend/tpv/tpvMemberRolesCore.js` (nuevo)
+- `src/backend/staff.js` (eliminación helper sin consumidores)
+- `src/backend/qaE2eAnnotations.web.js`
+- `src/backend/qaE2eAnnotationsCore.js` (nuevo)
+- `src/backend/cmsDraftMaintenancePolicy.js`
+- `src/backend/exports/sharePointSync.js`
+- `src/backend/exports/rawSharePointRouting.js`
+- `src/backend/exports/sharePointPreflight.web.js`
+- `src/backend/citasManager.web.js`
+- pruebas de RBAC, CMS scope, anotaciones, Graph, routing y pareja dual.
+- documentación canónica TPV, proyecto, Wix, QA CMS, Graph, AI context y estado.
+
+## 7. Pruebas y evidencia
+
+### Añadidas
+
+- Roles exactos Wix; STAFF vs PROPIETARIO; no rol; error provider; MEMBER sin Bookings Staff.
+- Proyección QA allowlisted; rechazo de free text/objetos; omisión de filas legacy.
+- Artefactos Graph sin rawPayload, PII ni IDs de origen; hash opaco.
+- Scope CMS limitado a QAE2ESimulaciones INSERT por rol staff y REMOVE por propietario.
+- Ruta QA dentro de raíz existente.
+- Rechazo de reprogramación individual de fase dual; exactamente dos fases y recurso común.
+
+### Pendientes de ejecutar
+
+- CI backend, documentación y enlaces en SHA exacto de PR.
+- Wix Runtime: MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador y visitante.
+- Wix CMS insert/read-back de anotación sintética.
+- Graph preflight físico y ACL; upload/read-back de una anotación marcada PRUEBA.
+- Wix Bookings Runtime: crear, cancelar y reprogramar pareja; verificar política nativa de acciones individuales y relación F1.end + exposiciónDuracion.
+
+## 8. Seguridad y exclusiones
+
+- No se modifican `src/backend/exports/*` fiscales, C3 ni módulos AEAT.
+- No se activa `SHAREPOINT_SYNC_CONFIG.ENABLED` ni cron general.
+- No se ejecutan reservas, cobros, devoluciones, cierres, notificaciones, automatizaciones, ACL ni secretos.
+- No se publica Wix.
+- RELEASE sigue NO-GO hasta Runtime/E2E, gates fiscales y aceptación del propietario.
+
