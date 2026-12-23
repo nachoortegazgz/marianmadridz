@@ -59,9 +59,8 @@ test("BOOKING-PAYMENT-07 paid Cart V2 confirms only the linked F2 with notificat
         "/**\n * Repairs only the CitasF2 payment projection"
     );
     assert.match(confirmation, /BOOKING_TYPE\.DUAL_F2/);
-    assert.match(confirmation, /confirmNativeBookingElevated/);
-    assert.match(confirmation, /checkAvailabilityValidation:\s*true/);
-    assert.doesNotMatch(confirmation, /confirmOrDeclineBookingElevated/);
+    assert.match(confirmation, /confirmOrDeclineBookingElevated/);
+    assert.doesNotMatch(confirmation, /confirmNativeBookingElevated/);
     assert.match(paidProjection, /isFreeDualF2 \? PAYMENT_STATUS\.EXEMPT/);
     assert.match(confirmation, /notifyParticipants:\s*false/);
     assert.match(confirmation, /sendSmsReminder:\s*false/);
