@@ -1,4 +1,6 @@
-# Backlog consolidado de auditoría y desarrollo TPV — 2026-12-07
+# Backlog histórico de auditoría y desarrollo TPV — 2026-12-07
+
+> **Checklist histórica, no plan de ejecución vigente.** Conserva los 22 IDs AUD-TPV y el razonamiento del corte original. La prioridad, estado de código y secuencia se gobiernan exclusivamente en [STATE-NOW](STATE-NOW.md); el contrato actual está en [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md). No ejecutar tareas de este documento sin que estén confirmadas como pendientes en STATE-NOW.
 
 > Documento operativo de ejecución. Consolida la auditoría TPV/Wix read-only del 07-12-2026 con el plan de desarrollo TPV. El contrato funcional y técnico sigue siendo [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md); el estado de código/CI/Runtime se registra en [STATE-NOW](STATE-NOW.md); los criterios de liberación en [RELEASE-READINESS](RELEASE-READINESS.md). La checklist operativa conserva los 22 IDs AUD-TPV como evidencia de origen, pero este documento ordena su resolución para evitar dos planes paralelos.
 

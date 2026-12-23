@@ -1,5 +1,8 @@
 # Dossier técnico de estado y checklist de despliegue — Marian Madrid
 
+> **Estado y orden de ejecución supersedidos:** este documento conserva el detalle y las decisiones del corte original, pero sus estados de tareas, SHA, PR y prioridades no son actuales. No ejecutar su secuencia sin reconciliarla con [STATE-NOW](STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md). La documentación histórica se conserva para no perder el razonamiento ni la evidencia.
+
+
 **Corte:** 22-12-2026, Europe/Madrid  
 **Repositorio:** nachoortegazgz/marianmadridz · **main:** f64d7af4a1a8603df6c88f1128ff4f2eb2943cb4  
 **Wix:** Marian Madrid · Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e · https://www.marianmadrid.es  

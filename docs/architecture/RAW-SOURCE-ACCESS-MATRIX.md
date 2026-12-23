@@ -1,5 +1,8 @@
 # Matriz de acceso y separación física — fuentes y derivados
 
+> **HISTÓRICO / NO OPERATIVO — 2026-12-23:** esta matriz corresponde a la propuesta anterior de captura RAW y separación física. No acredita ACL, permisos ni destino actuales. No usarla para habilitar writers; comprobar la ruta y ACL efectivas según [STATE-NOW](../STATE-NOW.md) y la arquitectura Wix→M365 vigente.
+
+
 **Estado:** política objetivo; permisos efectivos deben probarse en el destino canónico.  
 **Última rectificación:** 2026-12-13.  
 **Sitio/biblioteca únicos:** `MarianMadridCumplimiento / MarianMadrid_RegistroFiscal`.

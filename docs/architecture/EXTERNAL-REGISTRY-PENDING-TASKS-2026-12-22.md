@@ -2,6 +2,8 @@
 
 ## Reconciliación vigente — 2026-12-23 (supersede estados anteriores)
 
+> Esta sección inicial es la única reconciliación vigente del backlog. Las secciones históricas posteriores conservan análisis y criterios de origen, pero sus estados de código/PR/CI no se reutilizan. Prevalece [STATE-NOW](../STATE-NOW.md).
+
 - `src/backend/exports/sharePointSync.js::buildArtifact` ya no incluye `rawPayload`. Los ocho dominios operativos emiten solo sobre de metadatos técnicos y una referencia SHA-256 opaca; no exportan campos de negocio, PII ni payloads completos.
 - Se añade `qaAnnotations`, alimentado exclusivamente desde `QAE2ESimulaciones`. La proyección permite únicamente metadatos sintéticos y evidencia escalar validada; los registros heredados/no conformes se omiten.
 - La ruta lógica es `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`. El resolver es lógico; la existencia física y ACL por ruta siguen requiriendo preflight.
@@ -340,5 +342,5 @@ La afirmación histórica del bloque P0-11 de que el exportador general no está
 - Se añade `qaAnnotations` como dominio manual, no incluido en defaults ni cron. Solo exporta proyección allowlisted y sintética de `QAE2ESimulaciones`, con gate `QA_ANNOTATIONS_SYNC_ENABLED=false`, WebMethods owner-only y ruta separada en biblioteca existente.
 - La colección CMS mantiene permisos no públicos; el insert pasa por scope de mantenimiento exclusivo para QAE2ESimulaciones y rol Wix TPV; read/cleanup y sync Graph requieren propietario/Admin.
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron general sigue fail-closed. No se habilita sync de bookings, pagos, TPV, laboral ni ledgers.
-- CI y Runtime/Graph read-back sobre el SHA final de PR #1637 pendientes. No se ha ejecutado upload ni verificado ACL/folder path desde Wix Runtime.
+- PR #1637 está integrada en main (`2a90e642b62fb6ff51247cd896934d6d24792b7e`); CI final sobre el head de PR SUCCESS. Wix Runtime/Graph read-back y ACL/ruta siguen NOT RUN.
 - El contrato RAW/C3 fiscal sigue separado y no se modifica; su rawPayload cifrado no se proyecta al worker general.

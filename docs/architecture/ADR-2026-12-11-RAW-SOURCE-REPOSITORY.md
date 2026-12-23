@@ -1,5 +1,8 @@
 # ADR-2026-12-11 — Repositorio de datos fuente atómicos
 
+> **SUPERSEDIDO — 2026-12-23:** esta ADR aprobó una arquitectura de captura RAW/Outbox que el propietario retiró. No implementar ni reactivar envelope, productores, Outbox, dispatcher, recovery o parity. La autoridad son las colecciones Wix originales y la arquitectura vigente Wix→Graph→SharePoint; Power Automate solo alertas/conciliación. Se conserva el razonamiento histórico, no como decisión ejecutable. Ver [STATE-NOW](../STATE-NOW.md) y [arquitectura Wix→M365](WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
+
+
 - **Estado:** decisión aprobada por el propietario; implementación pendiente.
 - **Ámbito:** Wix Apps/CMS, Capa 3, Microsoft Graph y SharePoint.
 - **Destino:** biblioteca existente `MarianMadrid_RegistroFiscal`.

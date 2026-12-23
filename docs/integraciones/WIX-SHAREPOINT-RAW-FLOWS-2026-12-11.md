@@ -1,5 +1,8 @@
 # Diseño operativo de flujos Wix → SharePoint — Registro fuente raw
 
+> **RETIRADO — 2026-12-23:** este diseño de flujos RAW/Outbox y Power Automate writer no es ejecutable. No recrear flows, productores ni payloads. Wix backend + Graph es el único writer previsto; Power Automate solo alertas y conciliación auxiliar. La implementación actual y sus flags se describen en [STATE-NOW](../STATE-NOW.md) y [arquitectura Wix→M365](../architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md).
+
+
 **Fecha:** 2026-12-11  
 **Estado:** diseño de implementación; NO desplegado ni activado.  
 **Autoridad:** ADR-2026-12-11-RAW-SOURCE-REPOSITORY y RAW-SOURCE-EVENT-CONTRACTS.  

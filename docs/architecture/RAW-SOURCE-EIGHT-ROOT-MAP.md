@@ -1,5 +1,8 @@
 # Mapa físico de ocho raíces para custodia raw
 
+> **MAPA HISTÓRICO DE RUTAS — 2026-12-23:** conserva la topología de ocho raíces de la propuesta RAW. No autoriza captura, exportación de datos de negocio, creación de carpetas ni escritura. El resolver puro de rutas puede conservar referencias compatibles; cualquier uso operativo debe reconciliarse con la arquitectura Wix→M365 y la ruta QA allowlisted actual. Ver [STATE-NOW](../STATE-NOW.md).
+
+
 > **Estado vigente — 2026-12-18, base 6bf1a51c02f5b1d514218177544d2e7a7584455f.** `sharePointGraph.js::isAllowedRawFolderPath` valida directamente las diez rutas canónicas descritas en esta página. El router RAW no antepone una carpeta QA ni utiliza un árbol sintético. Las particiones `2026/12` existen y están vacías; las diez particiones `2027/01` quedan pendientes de aprovisionamiento y read-back. No inferir que el árbol mensual está completo por la existencia de las raíces.
 
 | Grupo | Dominios | Ruta canónica |

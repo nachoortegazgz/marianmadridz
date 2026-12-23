@@ -1,71 +1,62 @@
-# AI-CONTEXT — entrada compacta del agente
+# AI-CONTEXT — entrada compacta
 
-**Objetivo:** cargar solo el contexto necesario para desarrollar y mantener el sitio sin perder autoridad, trazabilidad ni control del alcance. Las reglas completas están en [AGENTE](../AGENTE.md) y [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md). [STATE-NOW](STATE-NOW.md) es la única fuente del estado observado.
+**Fuente única de estado:** [STATE-NOW](STATE-NOW.md).  
+**Gobierno:** [AGENTE](../AGENTE.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md), [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md).  
+**Índice:** [INDEX](INDEX.md).
 
-## Secuencia obligatoria de lectura
+## Secuencia de lectura
 
-1. [AGENTE](../AGENTE.md): misión, autoridad, límites y comportamiento.
-2. [STATE-NOW](STATE-NOW.md): estado vivo; revalidar HEAD, PR, issues y checks en GitHub antes de actuar.
-3. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): algoritmo obligatorio F0–F11, ficha de lote, protocolo de obstáculos y definición de cierre.
-4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, fuentes consultivas, algoritmo, autonomía, evidencia y cierre.
-5. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md): criterios verificables por dominio.
-6. [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): trazabilidad real requisito → contrato → código → tests → Runtime.
-7. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
-8. Para TPV, leer [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV v3](../src/backend/tpv/README.md); después inspeccionar código/tests de productores y consumidores.
-9. Contrato/README del módulo y código/tests de productores y consumidores.
-10. [AI-HISTORY](AI-HISTORY.md): solo para recuperar decisiones/evidencia histórica; nunca como estado actual.
-11. [INDEX](INDEX.md): localizar runbooks, ADR y auditorías.
+1. [AGENTE](../AGENTE.md): misión, autoridad, límites y autonomía.
+2. [STATE-NOW](STATE-NOW.md): estado, SHA, CI, bloqueos y plan vigente. Revalidar GitHub antes de actuar.
+3. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): ciclo F0–F11.
+4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, autoridad, evidencia y cierre.
+5. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): criterios por dominio y trazabilidad real.
+6. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
+7. Para TPV: [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV](../src/backend/tpv/README.md).
+8. Para M365: [arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md), [backlog técnico](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) y [registro de campos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json).
+9. Consultar contratos/runbooks específicos antes de ejecutar; abrir [AI-HISTORY](AI-HISTORY.md) solo para recuperar contexto histórico.
 
-## Mapa de autoridad SSOT
+## Autoridad y SSOT
 
-- Propietario: objetivos, prioridades, alcance y autorizaciones.
-- Documentación oficial vigente del proveedor: contrato técnico consultivo de su plataforma.
-- BOE/AEAT: obligaciones y especificaciones legales/fiscales de su competencia.
-- Wix Apps: entidades y procesos nativos que cada app gobierna.
-- Wix CMS: entidades y proyecciones propias, mediante writers canónicos.
+- Propietario: objetivos, requisitos, prioridades, alcance y autorizaciones.
+- Documentación oficial del proveedor: contratos técnicos y comportamiento de su plataforma.
+- BOE/AEAT: obligaciones legales y especificaciones fiscales.
+- Wix Apps: autoridad de sus entidades y procesos nativos.
+- Wix CMS: autoridad de entidades y proyecciones propias.
 - GitHub rama + SHA: código versionado; no acredita publicación Wix.
-- Lecturas actuales de tenant/proveedor: configuración efectiva observada.
-- CI, Wix Runtime y E2E: ejecución limitada a la capa realmente comprobada.
+- Lecturas actuales de tenant: configuración y permisos efectivos observados.
+- CI, Runtime y E2E: evidencia limitada a la capa realmente ejecutada.
 - SharePoint: custodia documental/evidencial, no autoridad transaccional.
-- Blogs, foros, tutoriales de terceros y respuestas IA: referencias no SSOT; nunca fijan contratos o normativa.
+- Fuentes secundarias o IA no fijan contratos ni normativa.
 
-Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT.md#2-jerarquía-de-autoridad-y-ssot). Las instrucciones explícitas más recientes del propietario prevalecen en alcance y decisiones de negocio, sujetas a ley y seguridad.
+## Invariantes
 
-## Invariantes esenciales
+- Una sola lógica de dominio para pruebas y operación; fixtures/adaptadores aíslan dependencias y efectos externos, no reglas.
+- Backend decide autorización, valida entradas y persiste; frontend/HTML no son frontera de seguridad.
+- Reservas nativas en Bookings V2; F1/F2 como unidad lógica indivisible con saga, locks, compensación y reconciliación.
+- TPV separa venta, pedido, pago, movimiento de caja, devolución, factura, asiento y cierre. Dinero en unidades menores enteras.
+- Ledgers, movimientos contabilizados, auditoría y cierres finalizados son append-only.
+- No asumir transacciones multi-documento Wix Data.
+- Wix→Graph→SharePoint es unidireccional; no recrear RawSourceOutbox. Power Automate solo alertas/conciliación.
+- No activar pagos reales, notificaciones, automatizaciones, jobs, writers externos ni remisiones AEAT sin gate y autorización expresa.
 
-- Una sola lógica de dominio para pruebas y actividad real; los adaptadores solo aíslan dependencias/efectos externos.
-- No inventar APIs, rutas, campos, colecciones, permisos, métricas ni resultados.
-- Backend decide autorización y valida datos; HTML no es frontera de seguridad.
-- Reservas nativas en Bookings V2; duales como saga con GAP, compensación y reconciliación, sin asumir atomicidad entre sistemas.
-- Venta, pedido, cobro, movimiento, devolución, factura, asiento y cierre son hechos distintos.
-- Importes en unidades menores enteras; idempotencia, correlación y locks recuperables.
-- Ledgers, auditoría y cierres finalizados append-only.
-- No asumir atomicidad multi-documento Wix Data.
-- M365/SharePoint no sustituye la autoridad transaccional Wix. El writer de artefactos Graph C3 y el motor incremental/preflight F1-T5 están integrados en código; `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron `syncSharePointRegistryJob` está declarado, pero el worker retorna `SKIPPED` mientras el flag siga cerrado. El dry-run lee fuentes Wix y verifica rutas/hash mediante Graph GET; el commit `3e54bcb7` elimina cualquier escritura CMS/lock en ese camino y su test exige cero filas creadas en `ControlOperativo`. No sube archivos ni avanza cursores. Sigue sin validación Runtime ni mapping legal aprobado. `RawSourceOutbox` y su circuito fueron retirados (PR #1584); no recrearlos. `rawSharePointRouting.js` se conserva como resolver puro.
-- Errores estructurados y recuperables; nunca éxito silencioso.
-- No activar efectos externos irreversibles sin gate/autorización.
+## Integración TPV vigente
 
-## Arquitectura externa vigente
+- WebMethods TPV: `Permissions.Anyone` es transporte; guard backend central exige MEMBER con rol Wix exacto o USER colaborador Bookings Staff autorizado.
+- MEMBER usa `wix-members-backend.currentMember.getRoles()` en backend; roles personalizados exactos STAFF/PROPIETARIO y sistema Admin. Excepción limitada a lectura de roles, no habilita otros módulos legacy.
+- STAFF no puede ejecutar operaciones manager-only; propietario/Admin sí.
+- No confiar en claims del navegador, email, CMS ni visibilidad de página para autorizar WebMethods.
 
-- Wix Apps/CMS son SSOT por dominio; backend Wix + Microsoft Graph v1.0 es el único writer externo previsto.
-- SharePoint MarianMadrid_RegistroFiscal custodia documentos/derivados; Excel no es ledger ni fuente de verdad.
-- Power Automate se limita a observar metadatos/manifests exportados, alertar internamente y conciliar; no lee Wix ni escribe archivos/libros.
-- No ejecutar diseños PA-01..PA-05 RAW archivados. Ver [arquitectura técnica](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) y [backlog atómico](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md).
+## Integración externa vigente
 
-## Reglas de evidencia
+- `sharePointSync.js` no exporta `rawPayload`; dominios de negocio producen metadatos opacos, no datos de negocio.
+- `qaAnnotations` proyecta únicamente campos sintéticos allowlisted desde `QAE2ESimulaciones`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`; cron y writer manual permanecen cerrados hasta preflight Runtime/ACL y autorización.
+- Dry-run Graph verifica fuentes/ruta/hash sin upload, lock ni avance de cursor.
+- C3 fiscal y módulos AEAT permanecen separados.
 
-Separar [Verificado en código], [Ejecutado offline], [Ejecutado en CI], [Verificado en tenant], [Ejecutado en Wix Runtime], [E2E con read-back], [Desplegado], [No comprobado] y [Bloqueado]. Un nivel no acredita el siguiente. El estado de tareas y métricas se mantiene solo en STATE-NOW.
+## Evidencia
 
-**No cargar por defecto:** snapshots, archivos archive, auditorías extensas o inventarios históricos. Consultarlos solo cuando la tarea requiera su evidencia.
+Usar etiquetas precisas: VERIFICADO EN CÓDIGO, EJECUTADO OFFLINE/CI, VERIFICADO EN TENANT, EJECUTADO EN WIX RUNTIME, E2E/READ-BACK, DESPLEGADO, NOT RUN y BLOCKED. Nunca inferir un nivel superior de uno inferior.
 
-
-## Reconciliación vigente — 2026-12-23
-
-- TPV MEMBER: autorización server-side mediante `wix-members-backend.currentMember.getRoles()` (API backend Velo oficial aún documentada por Wix; no existe equivalente backend en `@wix/members`). MEMBER STAFF/PROPIETARIO se validan por título exacto; USER conserva Bookings Staff.
-- F1/F2: unidad lógica indivisible; reprogramación individual de una fase dual rechazada y reschedule dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
-- SharePoint: `rawPayload` eliminado de `sharePointSync.js`. Los dominios de negocio exportan solo metadatos opacos; `qaAnnotations` proyecta únicamente campos sintéticos allowlisted desde `QAE2ESimulaciones`. Su writer Graph manual está deshabilitado por defecto (`QA_ANNOTATIONS_SYNC_ENABLED=false`) hasta preflight Runtime/ACL y autorización expresa. Worker general y cron siguen cerrados.
-- PR #1637: MERGED en main mediante squash (`2a90e642b62fb6ff51247cd896934d6d24792b7e`). CI sobre el head exacto de PR: Layer 1 758 PASS, Layer 2 397 PASS, suite offline 1.525 PASS, P0/SDKs/ESLint y platform/documentation guards SUCCESS. Runtime E2E pendiente.
-- C3 fiscal, AEAT y comunicaciones exteriores permanecen aislados y sin cambios.
-
-
-- F1/F2: política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` asignada 48/48; native reschedule disabled, cancellation 24h preserved. F2 24/24 hidden + onlineBooking disabled; F1 24/24 online enabled. Runtime custom create F2/reschedule/cancel pending.
+**No cargar por defecto:** snapshots, archivos archive, inventarios históricos, auditorías extensas ni handoffs antiguos. Consultarlos solo si la tarea necesita su evidencia.
