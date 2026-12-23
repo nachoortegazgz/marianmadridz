@@ -54,3 +54,8 @@ Ante un bloqueo, documenta causa y alternativa segura; continúa tareas independ
 ## Cierre de cada lote
 Diagnóstico · archivos/símbolos · diff · impacto (frontend/backend/CMS/Wix Apps/M365) · pruebas y salida literal · SHA/PR · pendientes/bloqueos.
 Nunca declares completado lo no comprobado.
+
+
+## Excepción Wix documentada — RBAC de roles personalizados
+
+Cuando un requisito de seguridad exige comprobar roles personalizados de Site Members en backend y el SDK V2 no ofrece método equivalente, se permite exclusivamente `wix-members-backend.currentMember.getRoles()`, siguiendo la recomendación oficial de Wix. La excepción solo autoriza leer los roles del miembro autenticado en servidor; no habilita otros módulos legacy, no acepta roles enviados por el cliente y debe fallar cerrado si la consulta falla. Documentar la excepción y cubrirla offline + Runtime.
