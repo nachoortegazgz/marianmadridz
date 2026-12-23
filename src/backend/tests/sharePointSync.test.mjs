@@ -281,8 +281,14 @@ test("C3 native Wix bookings are included and paginated outside the CitasF2 proj
     const result = await runSharePointSync({ domains: ["bookings"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(deps._uploads.length, 30);
-    assert.equal(deps._uploads[0].content.rawPayload._id, "native-booking-01");
-    assert.equal(deps._uploads[29].content.rawPayload._id, "native-booking-30");
+    assert.equal(deps._uploads[0].content.sourceDomain, "bookings");
+    assert.equal(deps._uploads[29].content.sourceDomain, "bookings");
+    assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
+    assert.match(deps._uploads[29].content.sourceRecordRef, /^[a-f0-9]{64}$/);
+    assert.equal(Object.hasOwn(deps._uploads[0].content, "rawPayload"), false);
+    assert.equal(Object.hasOwn(deps._uploads[29].content, "rawPayload"), false);
+    assert.equal(JSON.stringify(deps._uploads[0].content).includes("native-booking-01"), false);
+    assert.equal(JSON.stringify(deps._uploads[29].content).includes("native-booking-30"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
     assert.equal(calls.filter(([method]) => method === "find").length, 2);
     assert.ok(calls.some(([method]) => method === "hasSome"));
