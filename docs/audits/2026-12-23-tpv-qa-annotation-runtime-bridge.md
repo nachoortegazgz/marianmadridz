@@ -27,8 +27,17 @@
 - No cambia los writers financieros ni llama a CMS REST para crear anotaciones.
 
 PR: https://github.com/nachoortegazgz/marianmadridz/pull/1643  
-Head final observado: `e39b59c257a8544e747455fbaebbe322c469fb91`  
-Estado: abierta, Draft, mergeable; checks CI no devueltos para ese SHA. No integrada ni desplegada.
+Head de código validado: `05a578f343edf93f5dc73634146da4d1aa317193`  
+Estado: abierta, Draft, mergeable; no integrada ni desplegada.
+
+### CI sobre el head de código
+
+- Backend offline quality gates — [run 51454794046](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51454794046): **SUCCESS**. Layer 1: 61 suites / 759 PASS; Layer 2: 45 suites / 397 PASS; suite offline completa: 189 suites / 1.526 PASS; 0 fallos. Sintaxis runner, dependencias críticas, Wix SDK checks y ESLint también SUCCESS.
+- Wix platform guards — [run 51454794102](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51454794102): **SUCCESS**.
+- Documentation quality — [run 51454794029](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51454794029): **SUCCESS**.
+- Primer intento Backend Quality [run 51454480505](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51454480505) falló en Layer 1 porque el HTML no admitía el nuevo mensaje auxiliar. Se corrigió separando `AUXILIARY_WRITE_OPERATIONS` de las operaciones sincronizadas con caja; el head posterior pasó todas las suites.
+
+Estos checks son offline/estáticos. No acreditan Wix Preview/Runtime ni persistencia en Sandbox.
 
 ## 3. Read-back Wix CMS
 
