@@ -27,7 +27,7 @@
 - No cambia los writers financieros ni llama a CMS REST para crear anotaciones.
 
 PR: https://github.com/nachoortegazgz/marianmadridz/pull/1643  
-Head al corte: `4fed67e2c02fdf33fc63c8cd2ab09aa1aba36eba`  
+Head final observado: `e39b59c257a8544e747455fbaebbe322c469fb91`  
 Estado: abierta, Draft, mergeable; checks CI no devueltos para ese SHA. No integrada ni desplegada.
 
 ## 3. Read-back Wix CMS
