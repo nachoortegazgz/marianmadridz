@@ -6,9 +6,9 @@ import {
     getItem,
     queryItems,
 } from "backend/dataAccess";
-import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import {
     annotationId,
+    QA_E2E_COLLECTION,
     projectQaE2eAnnotation,
     QA_E2E_ENVIRONMENT,
     QA_E2E_RECORD_NATURE,
@@ -24,7 +24,7 @@ import {
 } from "backend/qaE2eAnnotationsCore";
 import { requireTpvMarianManager, requireTpvStaffCollaboratorAccess } from "backend/security";
 
-const COLLECTION = BUSINESS_COLLECTIONS.QA_E2E_ANNOTATIONS;
+const COLLECTION = QA_E2E_COLLECTION;
 
 function fail(code) {
     const error = new Error(code);
