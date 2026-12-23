@@ -1,5 +1,20 @@
 ## Reconciliación vigente F1-T5 — 2026-12-22 (PR #1597 integrada)
 
+## Reconciliación vigente — 2026-12-23 (supersede estados anteriores)
+
+- `src/backend/exports/sharePointSync.js::buildArtifact` ya no incluye `rawPayload`. Los ocho dominios operativos emiten solo sobre de metadatos técnicos y una referencia SHA-256 opaca; no exportan campos de negocio, PII ni payloads completos.
+- Se añade `qaAnnotations`, alimentado exclusivamente desde `QAE2ESimulaciones`. La proyección permite únicamente metadatos sintéticos y evidencia escalar validada; los registros heredados/no conformes se omiten.
+- La ruta lógica es `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`. El resolver es lógico; la existencia física y ACL por ruta siguen requiriendo preflight.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y el cron general continúan cerrados. `QA_ANNOTATIONS_ENABLED=true` habilita exclusivamente un WebMethod manual owner-only para el dominio `qaAnnotations`; no habilita dominios de negocio ni jobs.
+- `preflightQaE2eAnnotationsToSharePoint` verifica ruta/hash sin upload, lock ni cursor. `syncQaE2eAnnotationsToSharePoint` ejecuta upload/read-back solo de anotaciones válidas y falla cerrado si carpeta, ACL o checksum no pasan.
+- No se ha ejecutado aún Wix Runtime Graph preflight ni upload/read-back. CI offline no acredita permisos efectivos, carpeta física ni E2E.
+- C3 fiscal y módulos AEAT permanecen separados y sin cambios. Power Automate sigue limitado a alertas y conciliación.
+
+**Reclasificación de gates:** F12-03 (eliminación de rawPayload del worker Graph) está implementado en código y cubierto offline; F12-04 (exportación de datos de negocio) queda fuera del alcance porque no se exportan datos de negocio. La validación Graph por ruta/ACL, Runtime, conciliación y reset de la biblioteca de QA siguen pendientes. Release NO-GO hasta superar los gates de TPV, reservas, privacidad operativa y Runtime.
+
+---
+
+
 La fotografía histórica de la baseline `08f10400...` y las listas antiguas de PR no representan el estado actual. Prevalece [STATE-NOW](../STATE-NOW.md).
 
 - PR #1597 está MERGED en main, merge SHA `f1168c5d30e2d399ebec744bfd20137b3abc81ed`. Follow-up `3e54bcb748d0418eabf8ffdcd9ffaeafe75c0fca` elimina escrituras CMS durante dry-run; Backend offline y Wix platform guards SUCCESS en ese SHA (`51104371970`, `51104372116`).
