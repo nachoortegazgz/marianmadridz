@@ -807,10 +807,11 @@ export async function registrarVentaCore(input = {}, deps = {}) {
         let customerContactId = null;
         let operatorResourceId = null;
         try {
-            await requireTpvStaffCollaboratorAccess(traceId);
-            const operator = await getTpvIdentityContext(traceId);
-            await enforceTpvRateLimit(operator.operatorId, traceId);
-            if (!operator?.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
+            const staffAccess = await requireTpvStaffCollaboratorAccess(traceId);
+            const operatorId = "WIX_" + staffAccess.identityType + ":" + staffAccess.subjectId;
+            const operator = { ...staffAccess, operatorId };
+            await enforceTpvRateLimit(operatorId, traceId);
+            if (!operator.operatorId) throw new Error("TPV_OPERATOR_CONTEXT_UNAVAILABLE");
             idempotencyKey = String(input.idempotencyKey || "").trim();
             const sessionId = String(input.sessionId || "").trim();
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
@@ -828,7 +829,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
             if (customerContactId && !GUID.test(customerContactId)) {
                 throw new Error("TPV_CUSTOMER_CONTACT_ID_INVALID");
             }
-            operatorResourceId = operator?.operatorResourceId || null;
+            operatorResourceId = staffAccess?.operatorResourceId || null;
             const pagosInput = Array.isArray(input.pagos) ? input.pagos : [];
             assertTpvPaymentMethodsSupported(pagosInput);
 
