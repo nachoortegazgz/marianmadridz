@@ -15,7 +15,7 @@
 
 ## Acceso TPV — autorización Wix (cambio propuesto en PR)
 - El rol MEMBER STAFF se autoriza con un único dato: el ID Wix exacto `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` devuelto por `currentMember.getRoles()`. El título `STAFF MIEMBROS ROL` queda como referencia descriptiva y no interviene en la decisión. El rol de propietario existente y `Admin` conservan la autoridad manager.
-- La identidad de token `USER` autenticada por Wix representa al propietario/colaborador en contexto administrativo y obtiene acceso TPV ordinario sin exigir vínculo Bookings Staff. Cualquier vínculo Bookings Staff se usa solo para atribución opcional; no para autorizar. USER sin rol `Admin` no obtiene operaciones manager-only.
+- La identidad de token `USER` identifica al usuario Wix, pero no concede autorización por sí sola. `currentMember.getRoles()` debe confirmar STAFF (ID exacto), PROPIETARIO o Admin; fallo de consulta o ausencia de rol permitido deniega acceso. Bookings Staff es atribución opcional, no autorización. USER sin rol `Admin` no obtiene operaciones manager-only.
 - `VISITOR`, `APP`, `UNKNOWN`, token inactivo y MEMBER sin el ID/rol de propietario siguen denegados.
 - Alcance pendiente de CI y Wix Runtime: los tests offline no prueban permisos efectivos del tenant ni la identidad del sitio publicado.
 
@@ -71,7 +71,7 @@ Los checks del SHA actual acreditan solo los workflows que ejecutaron. Los recue
 2. **Reservas duales:** F1 es visible, comercializable y pagada. F2 es auxiliar, no reservable por clientes y se crea desde backend después de F1. Ambas usan el mismo recurso; F2 empieza exactamente en `F1.end + exposiciónDuracion`. F1/F2 son una unidad lógica indivisible. No sustituir por Bookings multi-service ni segundo checkout.
 3. **TPV MVP:** efectivo, tarjeta externa, Bizum, pagos mixtos secuenciales, devoluciones en efectivo, movimientos, arqueo X, cierre Z e histórico. Tarjeta/Bizum son confirmaciones externas anotadas por el operador; no son captura PSP ejecutada por Wix.
 4. **Caja:** apertura de referencia 300 EUR. `tpvCierres.web.js` es el único responsable del cierre Z. `HistoricoCierresZ` es histórico de solo lectura. Ante discrepancia, el segundo recuento completo prevalece; si persiste, exige motivo.
-5. **Acceso TPV:** visibilidad de página con roles nativos Wix `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Los WebMethods usan `Permissions.Anyone` solo como transporte y la autorización de negocio se resuelve en un guard backend central. MEMBER consulta roles Wix server-side; USER colaborador conserva Bookings Staff y allowlist existente. STAFF no obtiene operaciones manager-only. No aceptar roles del navegador ni duplicar listas de autorización.
+5. **Acceso TPV:** visibilidad de página con roles nativos Wix `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. Los WebMethods usan `Permissions.Anyone` solo como transporte y la autorización de negocio se resuelve en un guard backend central. MEMBER y USER consultan roles Wix server-side; STAFF se identifica por ID exacto y no obtiene operaciones manager-only. No aceptar roles del navegador ni duplicar listas de autorización.
 6. **Fiscalidad:** Veri*Factu/SIF queda fuera del MVP operativo. Solo `TEST_EXTERNAL` bajo sus gates. Producción fiscal, firma, writers externos y remisiones AEAT permanecen bloqueados.
 7. **Capa externa:** Wix backend → Microsoft Graph v1.0 → SharePoint es el único writer previsto. Power Automate se limita a alertas y conciliación auxiliar. No recrear RawSourceOutbox ni el pipeline RAW retirado.
 
@@ -81,7 +81,7 @@ Los checks del SHA actual acreditan solo los workflows que ejecutaron. Los recue
 
 | Dominio | Implementación localizada en main | Aceptación |
 |---|---|---|
-| TPV RBAC | `security.js`, `tpvMemberRolesCore.js`; MEMBER compara subject/token con miembro actual y consulta `currentMember.getRoles()`; USER conserva Bookings Staff; manager-only exige PROPIETARIO/Admin | Código integrado y CI offline PASS en PR #1637. Runtime por identidad: NOT RUN |
+| TPV RBAC | `security.js`, `tpvMemberRolesCore.js`; MEMBER compara subject/token con miembro actual y consulta `currentMember.getRoles()`; USER requiere rol Wix permitido; Bookings Staff solo atribuye; manager-only exige PROPIETARIO/Admin | Código integrado y CI offline PASS en PR #1637. Runtime por identidad: NOT RUN |
 | Anotaciones QA CMS | `qaE2eAnnotations.web.js`, `qaE2eAnnotationsCore.js`, scope CMS durable limitado a `QAE2ESimulaciones` | Código integrado y CI offline PASS. Insert/read-back, lectura y cleanup owner-only Runtime: NOT RUN |
 | Pareja F1/F2 | `bookingSaga.js`, `bookingCore.js`, `citasManager.web.js`, journal y reconciliación dual | Reprogramación individual rechazada; operación dual exige exactamente dos bookings y recurso común. CI PASS. Writer V2 create F2/reschedule/cancelación Runtime: NOT RUN |
 | Minimización Graph | `exports/sharePointSync.js`: eliminado `rawPayload`; dominios negocio emiten metadatos técnicos + SHA-256 opaco; `qaAnnotations` usa proyección allowlisted | Código y pruebas offline integrados. Ruta/ACL/upload/read-back Runtime: NOT RUN |
