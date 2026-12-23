@@ -332,3 +332,13 @@ La consulta de PRs abiertas devolvió 19 PRs (#1513–#1531). Las PRs #1513–#1
 La afirmación histórica del bloque P0-11 de que el exportador general no está implementado queda supersedida por la inspección de código actual. Existe `src/backend/exports/sharePointSync.js::runSharePointSync`, `sharePointPreflight.web.js::runSharePointSyncDryRun` y el cron `syncSharePointRegistryJob`. El worker recorre bookings, orders, payments, refunds, tpv, cash (movimientos y cierres), invoices y labor; usa paginación, overlap de 15 min, safety lag de 60 s, presupuesto de 120 s, lock TTL 240 s, cursor CAS y el transporte Graph canónico. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron horario está declarado pero el worker devuelve `SKIPPED` con el flag cerrado. Dry-run es read-only (sin upload, lock ni cursor).
 
 **Bloqueo P0 de privacidad confirmado en código:** `buildArtifact()` escribe `rawPayload: record` sin allowlist por dominio. El pipeline está implementado parcialmente, pero no es apto para activación. Requiere DTO versionado y minimización/aceptación campo a campo antes de cualquier upload real. Las pruebas `sharePointSync.test.mjs` son offline con adaptadores; no acreditan Wix Runtime, Graph app-only upload/read-back ni ACL efectiva. No ejecutar writer ni forzar flags. C3 fiscal permanece separado y fuera de este lote.
+
+
+## Reconciliación — 2026-12-23 (rama PR #1637)
+
+- El hallazgo `rawPayload: record` del worker general `sharePointSync.js` se corrige en la rama: los ocho dominios de negocio ahora exportan solo metadatos técnicos + SHA-256 opaco del registro, sin PII ni payload de negocio.
+- Se añade `qaAnnotations` como dominio manual, no incluido en defaults ni cron. Solo exporta proyección allowlisted y sintética de `QAE2ESimulaciones`, con gate `QA_ANNOTATIONS_SYNC_ENABLED=true`, WebMethods owner-only y ruta separada en biblioteca existente.
+- La colección CMS mantiene permisos no públicos; el insert pasa por scope de mantenimiento exclusivo para QAE2ESimulaciones y rol Wix TPV; read/cleanup y sync Graph requieren propietario/Admin.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron general sigue fail-closed. No se habilita sync de bookings, pagos, TPV, laboral ni ledgers.
+- CI y Runtime/Graph read-back sobre el SHA final de PR #1637 pendientes. No se ha ejecutado upload ni verificado ACL/folder path desde Wix Runtime.
+- El contrato RAW/C3 fiscal sigue separado y no se modifica; su rawPayload cifrado no se proyecta al worker general.
