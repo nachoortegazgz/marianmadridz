@@ -170,7 +170,7 @@ test('BOOKING_CANCELED paid SIMPLE booking without a unique source ledger queues
   assert.equal(movements.length, 0, 'no fiscal ledger movement is fabricated');
 });
 
-test('DUAL-CANCEL-01 one canceled phase does not refund a paid dual booking and creates a repair flag', async () => {
+test('DUAL-CANCEL-01 canceling F1 cancels its unpaid F2 sibling and resolves both projections', async () => {
   const pairToken = '33333333-3333-4333-8333-333333333333';
   const f1 = '44444444-4444-4444-8444-444444444444';
   const f2 = '55555555-5555-4555-8555-555555555555';
@@ -184,7 +184,7 @@ test('DUAL-CANCEL-01 one canceled phase does not refund a paid dual booking and 
       pairToken,
       orderId,
       bookingStatus: IC.CITAS_BOOKING_STATUS.CONFIRMED,
-      paymentStatus: IC.CITAS_PAYMENT_STATUS.PAID,
+      paymentStatus: IC.CITAS_PAYMENT_STATUS.NOT_PAID,
       serviceId: '77777777-7777-4777-8777-777777777777',
     },
     {
@@ -200,17 +200,16 @@ test('DUAL-CANCEL-01 one canceled phase does not refund a paid dual booking and 
     },
   ]);
   wixDataMock._seed(CONTROL_COLLECTION, []);
-  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
-    _id: 'original-dual-ledger',
-    orderId,
-    movementType: IC.MOVEMENT_TYPE.VENTA_ONLINE,
-    totalAmount: 120,
-    taxBase: 99.17,
-    taxAmount: 20.83,
-    tipoImpositivo: 0.21,
-    linkedBookingIds: [f1, f2],
-    transactionId: `ORDER-${orderId}`,
-  }]);
+  const nativeStatuses = new Map([[f1, 'CANCELED'], [f2, 'CONFIRMED']]);
+  const cancelCalls = [];
+  mocks.sdk['bookings::getBooking'] = async (id) => ({
+    booking: { id, status: nativeStatuses.get(id), revision: '2' },
+  });
+  mocks.sdk['bookings::cancelBooking'] = async (id, options) => {
+    cancelCalls.push({ id, options });
+    nativeStatuses.set(id, 'CANCELED');
+    return { booking: { id, status: 'CANCELED' } };
+  };
 
   const result = await wixBookingsV2_onBookingCanceled({
     metadata: { id: '99999999-9999-4999-8999-999999999991' },
@@ -218,14 +217,14 @@ test('DUAL-CANCEL-01 one canceled phase does not refund a paid dual booking and 
   });
 
   assert.equal(result.status, 'OK');
-  assert.equal(result.dualCancellationState, 'REPAIR_REQUIRED');
-  const ledgerRows = wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || [];
-  assert.equal(ledgerRows.some((row) => row.movementType === IC.MOVEMENT_TYPE.REEMBOLSO), false);
-  const flag = (wixDataMock._store.get(CONTROL_COLLECTION) || []).find((row) =>
-    row.eventType === 'DUAL_BOOKING_CANCELLATION_MISMATCH'
-  );
-  assert.equal(flag.status, 'REPAIR_REQUIRED');
-  assert.deepEqual(flag.payload.bookingIds.sort(), [f1, f2].sort());
+  assert.equal(result.dualCancellationState, 'RESOLVED');
+  assert.equal(result.dualFiscalStatus, 'NOT_REQUIRED');
+  assert.deepEqual(cancelCalls.map((call) => call.id), [f2]);
+  assert.equal(cancelCalls[0].options.participantNotification.notifyParticipants, false);
+  const citas = wixDataMock._store.get(CITA_COLLECTION) || [];
+  assert.ok(citas.every((row) => row.bookingStatus === IC.CITAS_BOOKING_STATUS.CANCELED));
+  delete mocks.sdk['bookings::getBooking'];
+  delete mocks.sdk['bookings::cancelBooking'];
 });
 
 test('DUAL-CANCEL-02 the second phase resolves the pair and uses a stable pair-level rectification key', async () => {
@@ -259,6 +258,16 @@ test('DUAL-CANCEL-02 the second phase resolves the pair and uses a stable pair-l
   ]);
   wixDataMock._seed(CONTROL_COLLECTION, []);
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, []);
+  const nativeStatuses = new Map([[f1, 'CANCELED'], [f2, 'CONFIRMED']]);
+  const cancelCalls = [];
+  mocks.sdk['bookings::getBooking'] = async (id) => ({
+    booking: { id, status: nativeStatuses.get(id), revision: '2' },
+  });
+  mocks.sdk['bookings::cancelBooking'] = async (id, options) => {
+    cancelCalls.push({ id, options });
+    nativeStatuses.set(id, 'CANCELED');
+    return { booking: { id, status: 'CANCELED' } };
+  };
 
   const result = await wixBookingsV2_onBookingCanceled({
     metadata: { id: '99999999-9999-4999-8999-999999999992' },
@@ -267,6 +276,10 @@ test('DUAL-CANCEL-02 the second phase resolves the pair and uses a stable pair-l
 
   assert.equal(result.status, 'OK');
   assert.equal(result.dualCancellationState, 'RESOLVED');
+  assert.deepEqual(cancelCalls.map((call) => call.id), [f2]);
+  assert.equal(cancelCalls[0].options.participantNotification.notifyParticipants, false);
+  delete mocks.sdk['bookings::getBooking'];
+  delete mocks.sdk['bookings::cancelBooking'];
   assert.equal(buildCancellationRectificationTransactionId(pairToken, f2), `RECT-PAIR-${pairToken}`);
   assert.equal(buildCancellationRectificationTransactionId(null, f2), `RECT-${f2}`);
   const flag = (wixDataMock._store.get(CONTROL_COLLECTION) || []).find((row) =>
