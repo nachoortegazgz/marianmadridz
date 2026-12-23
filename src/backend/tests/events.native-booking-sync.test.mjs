@@ -111,7 +111,7 @@ mocks.sdk["bookings::cancelBooking"] = async (id, options) => {
   return { booking: { id, status: "CANCELED" } };
 };
 mocks.sdk["@wix/bookings::bookings"] = {
-  confirmBooking: async (id, options) => {
+  confirmOrDeclineBooking: async (id, options) => {
     nativeConfirmationCalls.push({ id, options });
     nativeBookingStatuses.set(id, "CONFIRMED");
     return { booking: { id, status: "CONFIRMED" } };
@@ -443,7 +443,7 @@ test("EVENT-BOOKING-04 paid Cart V2 confirms only free F2 and leaves F1 pending"
   assert.deepEqual(nativeConfirmationCalls.map((call) => call.id), [F2_BOOKING_ID]);
   assert.equal(nativeConfirmationCalls[0].options.participantNotification.notifyParticipants, false);
   assert.equal(nativeConfirmationCalls[0].options.sendSmsReminder, false);
-  assert.equal(nativeConfirmationCalls[0].options.flowControlSettings.checkAvailabilityValidation, true);
+  assert.equal(nativeConfirmationCalls[0].options.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
 });
 
 
