@@ -65,3 +65,6 @@ Separar [Verificado en código], [Ejecutado offline], [Ejecutado en CI], [Verifi
 - F1/F2: unidad lógica indivisible; reprogramación individual de una fase dual rechazada y reschedule dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
 - SharePoint: `rawPayload` eliminado de `sharePointSync.js`. Los dominios de negocio exportan solo metadatos opacos; `qaAnnotations` es un dominio manual owner-only y PII-free desde `QAE2ESimulaciones`. Worker general y cron siguen cerrados.
 - C3 fiscal, AEAT y comunicaciones exteriores permanecen aislados y sin cambios.
+
+
+- F1/F2: política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` asignada 48/48; native reschedule disabled, cancellation 24h preserved. F2 24/24 hidden + onlineBooking disabled; F1 24/24 online enabled. Runtime custom create F2/reschedule/cancel pending.
