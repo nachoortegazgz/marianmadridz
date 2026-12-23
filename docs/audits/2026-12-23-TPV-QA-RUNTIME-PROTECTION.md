@@ -51,3 +51,7 @@ Para el head de PR `bd493666d9b2362bbe4491e0461409ef5ce09eab`, GitHub Actions ej
 - ESLint, Markdown local links y platform-guards: SUCCESS.
 
 Los commits posteriores hasta `f53ec91963005f91a23a14d485e8ebda2689ff21` solo corrigen documentación de preflight SharePoint; no modifican código ni tests. No hay un resultado de CI acreditado todavía para el último merge SHA `edefe4e2f1b9e9275110a61effe8ffe522497f3c`. Estos resultados son offline/CI y no acreditan Wix Runtime.
+
+## Naturaleza del escenario de pago del runner existente
+
+La inspección de `scripts/wix-published-site-tpv-e2e.mjs` confirma que el caso de pagos parciales no utiliza un PSP en sandbox: llama a `SALE_COLLECT_PAYMENT` con `externalPaymentConfirmed=true`, registra pagos offline en el pedido Wix y exige read-back `PARTIALLY_PAID`/`PAID`. El propio runner contabiliza estas operaciones como `manualOfflinePaymentsInvoked`; `externalPaymentsInvoked` permanece en cero. Esto no es una simulación de Wix Payments y sí produce escrituras en Wix Orders/Payments y ledgers TPV. El workflow `wix-preview-sandbox-tpv.yml` requiere además confirmación visual de CMS Sandbox, reconocimiento explícito de que las colecciones Wix Apps siguen LIVE, ventana QA reservada y controles de automatizaciones/notificaciones. Ninguna de esas condiciones se infiere del estado Draft del sitio. No se despachó el workflow.
