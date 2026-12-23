@@ -774,14 +774,30 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
       address: null,
     },
   ]);
-  wixDataMock._seed("CitasF2", [seedCita({
-    bookingType: "SIMPLE",
-    pairToken: null,
-    bookingStatus: "PENDING",
-    paymentStatus: "PENDING_PAYMENT",
-    totalAmount: 45.5,
-    meta: { customSaga: true, paymentStatus: "PENDING_PAYMENT" },
-  })]);
+  wixDataMock._seed("CitasF2", [
+    seedCita({
+      bookingType: "DUAL_F1",
+      bookingStatus: "PENDING",
+      paymentStatus: "PENDING_PAYMENT",
+      totalAmount: 45.5,
+      meta: { pairToken: PAIR_TOKEN, customSaga: true, paymentStatus: "PENDING_PAYMENT" },
+    }),
+    seedCita({
+      _id: "cita-row-refund-f2",
+      bookingId: F2_BOOKING_ID,
+      bookingType: "DUAL_F2",
+      bookingStatus: "PENDING",
+      paymentStatus: "PENDING_PAYMENT",
+      totalAmount: 0,
+      meta: {
+        pairToken: PAIR_TOKEN,
+        customSaga: true,
+        linkedF1BookingId: BOOKING_ID,
+        paymentStatus: "PENDING_PAYMENT",
+        noFee: true,
+      },
+    }),
+  ]);
 
   const orderId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const refundId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
@@ -815,6 +831,9 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
     }],
   };
   activeOrderTransactions = { orderId, payments: [], refunds: [] };
+  nativeBookingStatuses.set(F2_BOOKING_ID, "CREATED");
+  nativeBookingStatuses.set(BOOKING_ID, "CREATED");
+  nativeCancellationCalls.length = 0;
 
   const paid = await events.wixEcom_onOrderPaymentStatusUpdated({
     metadata: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1" },
@@ -877,9 +896,13 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
   assert.equal(refundMovement.taxBase, -8.26);
   assert.equal(refundMovement.taxAmount, -1.74);
 
-  let cita = (wixDataMock._store.get("CitasF2") || []).find(row => row.bookingId === BOOKING_ID);
+  let refundCitas = wixDataMock._store.get("CitasF2") || [];
+  let cita = refundCitas.find(row => row.bookingId === BOOKING_ID);
+  let f2RefundCita = refundCitas.find(row => row.bookingId === F2_BOOKING_ID);
   assert.equal(cita.paymentStatus, IC.PAYMENT_STATUS.PARTIALLY_REFUNDED);
   assert.equal(cita.bookingStatus, "PENDING");
+  assert.equal(f2RefundCita.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
+  assert.equal(f2RefundCita.bookingStatus, "CONFIRMED");
 
   const secondRefundId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
   activeOrderTransactions.refunds.push({
@@ -902,8 +925,15 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
   assert.equal(finalRefundMovement.totalAmount, -35.5);
   assert.equal(finalRefundMovement.taxBase, -29.34);
   assert.equal(finalRefundMovement.taxAmount, -6.16);
-  cita = (wixDataMock._store.get("CitasF2") || []).find(row => row.bookingId === BOOKING_ID);
+  refundCitas = wixDataMock._store.get("CitasF2") || [];
+  cita = refundCitas.find(row => row.bookingId === BOOKING_ID);
+  f2RefundCita = refundCitas.find(row => row.bookingId === F2_BOOKING_ID);
   assert.equal(cita.paymentStatus, IC.PAYMENT_STATUS.REFUNDED);
+  assert.equal(cita.bookingStatus, "CANCELED");
+  assert.equal(f2RefundCita.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
+  assert.equal(f2RefundCita.bookingStatus, "CANCELED");
+  assert.deepEqual(nativeCancellationCalls.map((call) => call.id).sort(), [BOOKING_ID, F2_BOOKING_ID].sort());
+  assert.ok(nativeCancellationCalls.every((call) => call.options.participantNotification.notifyParticipants === false));
 
   const replay = await events.wixEcom_onOrderUpdated({
     metadata: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5" },
