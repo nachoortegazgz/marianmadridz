@@ -2865,6 +2865,7 @@ export async function reconcileAbandonedBookingCheckouts() {
                             () => cancelBookingElevated(bookingId, {
                                 revision,
                                 participantNotification: { notifyParticipants: false },
+                                flowControlSettings: { ignoreCancellationPolicy: true },
                             }),
                             ABANDONED_CHECKOUT_API_TIMEOUT_MS,
                             "cron:cancelAbandonedCheckoutBooking"
