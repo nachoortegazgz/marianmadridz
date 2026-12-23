@@ -12,16 +12,14 @@ function normalizeRoleTitle(value) {
  * The browser never supplies or selects the role used for authorization.
  */
 export function resolveTpvMemberRole(roles) {
-    const titles = new Set(
-        (Array.isArray(roles) ? roles : [])
-            .map((role) => normalizeRoleTitle(role?.title))
-            .filter(Boolean)
-    );
+    const roleList = Array.isArray(roles) ? roles : [];
+    const titles = new Set(roleList.map((role) => normalizeRoleTitle(role?.title)).filter(Boolean));
+    const systemNames = new Set(roleList.map((role) => normalizeRoleTitle(role?.name)).filter(Boolean));
 
     if (titles.has(TPV_MEMBER_ROLES.OWNER)) return TPV_MEMBER_ROLES.OWNER;
     if (titles.has(TPV_MEMBER_ROLES.STAFF)) return TPV_MEMBER_ROLES.STAFF;
-    // Wix adds this system role for site owners/contributors with admin access.
-    if (titles.has("ADMIN")) return "ADMIN";
+    // Wix returns the system role as { name: "Admin" }, not as a custom title.
+    if (systemNames.has("ADMIN")) return "ADMIN";
     return null;
 }
 
