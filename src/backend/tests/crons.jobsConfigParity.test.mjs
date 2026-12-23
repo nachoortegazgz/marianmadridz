@@ -387,7 +387,7 @@ test('CRON-PAYMENT-RECOVERY-01 repairs CitasF2 from the existing paid ORDER move
     booking: { id, revision: 3, status: nativeStatuses.get(id) },
   });
   mocks.sdk['@wix/bookings::bookings'] = {
-    confirmBooking: async (id, options) => {
+    confirmOrDeclineBooking: async (id, options) => {
       confirmationCalls.push({ id, options });
       nativeStatuses.set(id, 'CONFIRMED');
       return { booking: { id, status: 'CONFIRMED' } };
@@ -406,6 +406,7 @@ test('CRON-PAYMENT-RECOVERY-01 repairs CitasF2 from the existing paid ORDER move
   assert.deepEqual(confirmationCalls.map((call) => call.id), [f2Id]);
   assert.equal(confirmationCalls[0].options.participantNotification.notifyParticipants, false);
   assert.equal(confirmationCalls[0].options.sendSmsReminder, false);
+  assert.equal(confirmationCalls[0].options.paymentStatus, IC.PAYMENT_STATUS.EXEMPT);
   const alert = (wixDataMock._store.get(C) || []).find(row => row._id === 'payment-recovery-alert');
   assert.equal(alert.status, IC.CONTROL_STATUS.RESOLVED);
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 1);
