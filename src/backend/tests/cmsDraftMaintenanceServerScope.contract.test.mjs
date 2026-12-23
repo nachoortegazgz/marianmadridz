@@ -104,8 +104,7 @@ test("CMS-DRAFT-SERVER-SCOPE-04 grants Wix TPV staff only QA annotation inserts"
         traceId: "trace-qa-role-insert", authorizedBy: "WixTpvMemberRole",
     }, async () => {
         assert.equal((await authorizeCmsDraftHook({
-            collectionName: "QAE2ESimulaciones", operation: "INSERT",
-            itemId: "qa-annotation-1", context: {},
+            collectionName: "QAE2ESimulaciones", operation: "INSERT", context: {},
         })).allowed, true);
     });
     await assert.rejects(() => withDraftServerMaintenanceScope({
