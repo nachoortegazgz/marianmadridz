@@ -9,7 +9,16 @@ import path from "node:path";
 
 // Bound each SharePoint contract test so an unresolved await is reported by name,
 // rather than consuming the suite runner's full subprocess timeout.
-const test = (name, fn) => nodeTest(name, { timeout: 15_000 }, fn);
+const test = (name, fn) => nodeTest(name, { timeout: 15_000 }, async (context) => {
+    process.stdout.write("TEST_START " + name + "\\n");
+    try {
+        await fn(context);
+        process.stdout.write("TEST_END " + name + "\\n");
+    } catch (error) {
+        process.stdout.write("TEST_FAIL " + name + ": " + String(error?.stack || error) + "\\n");
+        throw error;
+    }
+});
 
 function makeDeps(overrides = {}) {
     const rows = new Map();
