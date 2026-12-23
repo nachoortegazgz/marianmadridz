@@ -106,7 +106,7 @@ test("order payment read-back retries a transient pending state and returns PAID
         readOrder: async () => ({ paymentStatus: ++reads === 1 ? "NOT_PAID" : "PAID" }),
         sleep: async (ms) => { delays.push(ms); },
     });
-    assert.equal(result.paymentStatus, "PAID");
+    assert.equal(result?.paymentStatus, "PAID");
     assert.equal(reads, 2);
     assert.deepEqual(delays, [100]);
 });
