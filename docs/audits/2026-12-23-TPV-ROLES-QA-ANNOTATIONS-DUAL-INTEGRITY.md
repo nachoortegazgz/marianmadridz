@@ -49,7 +49,7 @@ El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles fall
 - Nuevo dominio `qaAnnotations` con proyección cerrada desde `QAE2ESimulaciones`; solo UUID de test, marcador, escenario, estado, naturaleza, entorno, SHA commit, traceId, schemaVersion, fecha y evidencia escalar.
 - Evidencia permitida: booleanos de read-back/pareja/TPV/caja/ledger/Graph, contadores, duración, código de error y nivel de ejecución. Sin texto libre ni objetos anidados.
 - Ruta aislada: `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron general permanece fail-closed. `QA_ANNOTATIONS_ENABLED=true` habilita solo los WebMethods manuales owner-only de preflight read-only y sync de `qaAnnotations`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron general permanece fail-closed. `QA_ANNOTATIONS_SYNC_ENABLED=true` habilita solo los WebMethods manuales owner-only de preflight read-only y sync de `qaAnnotations`.
 - Graph resuelve carpetas existentes; no crea carpetas. Upload/read-back requiere ruta física y ACL efectiva, todavía no acreditadas.
 
 ## 5. F1/F2 — unidad indivisible
