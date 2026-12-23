@@ -105,7 +105,7 @@ import {
 } from "backend/internalConfig";
 
 import { logger } from "backend/logger";
-import { normalizeError, _updateCitaSafe, _persistBooking, cancelBookingElevated, confirmOrDeclineBookingElevated } from "backend/booking/bookingCore";
+import { normalizeError, _updateCitaSafe, _persistBooking, cancelBookingElevated } from "backend/booking/bookingCore";
 import { queueFiscalRecovery, updateCajaActualFromMovement } from "backend/cajas.web";
 import { registrarEventoEconomico } from "backend/eventLog";
 import { resolveOrderLedgerAmount, resolveOrderFiscalTaxData } from "backend/fiscalOrderData";
@@ -125,6 +125,7 @@ import { listStaff } from "backend/staff";
 const log = logger;
 const queryExtendedBookingsElevated = auth.elevate(extendedBookings.queryExtendedBookings);
 const getNativeBookingElevated = auth.elevate(bookings.getBooking);
+const confirmNativeBookingElevated = auth.elevate(bookings.confirmBooking);
 const getOrderElevated = auth.elevate(orders.getOrder);
 const listTransactionsForSingleOrderElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
 const READER_V2_PAGE_LIMIT = 100;
@@ -836,11 +837,15 @@ async function _confirmPaidDualF2(bookingIds, traceId) {
             if (_safeTrim(native.status).toUpperCase() !== BOOKING_STATUS.CREATED) {
                 throw new Error("DUAL_F2_NATIVE_STATUS_NOT_CONFIRMABLE");
             }
+            const revision = _safeTrim(native.revision);
+            if (!revision) throw new Error("DUAL_F2_NATIVE_REVISION_MISSING");
             const result = await withTimeout(
-                () => confirmOrDeclineBookingElevated(bookingId, {
+                () => confirmNativeBookingElevated(bookingId, {
+                    revision,
                     paymentStatus: PAYMENT_STATUS.EXEMPT,
                     participantNotification: { notifyParticipants: false },
                     sendSmsReminder: false,
+                    flowControlSettings: { checkAvailabilityValidation: true },
                 }),
                 API_TIMEOUT_MS,
                 "events:confirmPaidDualF2"
