@@ -284,10 +284,11 @@ test("CRON-ABANDONED-10 order id can be recovered from either projection in a va
 
   const result = await CR.reconcileAbandonedBookingCheckouts();
 
-  assert.equal(result.reviewRequired, 1);
-  assert.equal(sdk.orderReads, 1);
-  assert.equal(sdk.bookingReads, 2);
-  assert.equal(sdk.cancelCalls, 0);
+  assert.equal(result.reviewRequired, 0);
+  assert.equal(result.cancelled, 2);
+  assert.equal(sdk.orderReads, 2);
+  assert.equal(sdk.bookingReads, 6);
+  assert.equal(sdk.cancelCalls, 2);
   sdk.clear();
 });
 
