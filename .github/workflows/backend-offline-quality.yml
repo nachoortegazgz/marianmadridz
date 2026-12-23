@@ -203,9 +203,6 @@ jobs:
         id: eslint
         run: npm run lint
 
-      - name: Run npx ESLint
-        run: npx eslint .
-
       - name: Publish required commit status
         if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
