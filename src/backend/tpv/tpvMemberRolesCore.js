@@ -1,4 +1,7 @@
-import { TPV_MEMBER_ROLES } from "backend/internalConfig";
+const TPV_MEMBER_ROLES = Object.freeze({
+    STAFF: "ROL MIEMBROS STAFF",
+    OWNER: "ROL MIEMBROS PROPIETARIO",
+});
 
 function normalizeRoleTitle(value) {
     return String(value ?? "").trim().replace(/\s+/g, " ").toUpperCase();
