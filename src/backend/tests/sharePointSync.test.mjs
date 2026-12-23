@@ -244,3 +244,36 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
         createHash("sha256").update(JSON.stringify(secondArtifact.content)).digest("hex"),
     );
 });
+
+test("C3 native Wix bookings are included outside the CitasF2 projection when queryBookings exists", async () => {
+    const nativeBooking = {
+        _id: "native-booking-1",
+        _createdDate: "2026-12-22T11:00:00.000Z",
+        _updatedDate: "2026-12-22T11:10:00.000Z",
+        revision: 3,
+        status: "CONFIRMED",
+    };
+    const calls = [];
+    const deps = makeDeps({
+        pages: { 0: [] },
+        deps: {
+            queryBookings: () => {
+                const builder = {
+                    ge: (field, value) => { calls.push(["ge", field, value]); return builder; },
+                    ascending: (field) => { calls.push(["ascending", field]); return builder; },
+                    skip: (offset) => { calls.push(["skip", offset]); return builder; },
+                    limit: (limit) => { calls.push(["limit", limit]); return builder; },
+                    hasSome: (field, values) => { calls.push(["hasSome", field, values]); return builder; },
+                    find: async () => ({ items: [nativeBooking], hasNext: () => false }),
+                };
+                return builder;
+            },
+        },
+    });
+    const result = await runSharePointSync({ domains: ["bookings"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._uploads.length, 1);
+    assert.equal(deps._uploads[0].content.rawPayload._id, "native-booking-1");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-1");
+    assert.ok(calls.some(([method]) => method === "hasSome"));
+});
