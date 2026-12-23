@@ -227,3 +227,12 @@ HEAD `1313d832b781cfa643d587bb27d860407266f582`: Backend SUCCESS [run 4891118494
 - Tests de regresión añadidos en `mmUtils.money.contract`, `refundTransactions`, `orderLedgerAmount`, `fiscalAggregator.read`, `site.flows.offline`, `payment.status.guard.contract`, `events.backend-events.contract`, `tpv.qa.persistence.policy`, `tpv.caja-reconciliation.core`, `tpv.z-close-session.regression` y `fiscalLedgerLock`.
 - PR #1310 fusionada mediante squash en `main`, commit `1f3eb630d59547305b0033bc2da4f992c10bedf6`. CI post-merge SUCCESS: Layer 1 53 suites/687 PASS; Layer 2 33 suites/427 PASS; suite completa 153 suites/1.433 PASS; tres validadores SDK Wix, ESLint, npm audit, Gitleaks y Documentation quality SUCCESS.
 - No se eliminan dependencias npm ni módulos Velo sin grafo de referencias que incluya eventos, WebMethods, jobs, imports dinámicos, HTML y mapeo de páginas Editor.
+
+
+## Reconciliación PR #1622 sobre main — 2026-12-23
+
+- La PR #1622 original partía de una base anterior a la integración #1629 y no debe fusionarse directamente: incluye un cambio de workflow ya integrado y una compactación de STATE-NOW que, aplicada sobre main actualizado, descartaría addenda posteriores.
+- La ejecución redundante de ESLint ya fue retirada por #1629; no repetir ese cambio.
+- La reconciliación documental se rehace en una rama nueva desde main `18aacc0749bbafda3f0a2d3ae6d2cbea11b12346`, preservando el estado completo y archivando su snapshot exacto.
+- No se elimina código de negocio, dependencias, guards, hooks, ledgers ni registros Wix sin trazabilidad suficiente de productores/consumidores y aprobación cuando corresponda.
+- La evidencia CI se atribuye únicamente al SHA ejecutado. CI offline no acredita Runtime, tenant, E2E ni release.

@@ -130,3 +130,12 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - Se corrigieron propuestas incompatibles o no demostradas del documento de entrada: colecciones Tpv* nuevas, pagos multi-medio en una sola petición, habilitación de BONO/TARJETA_REGALO/OTROS, confirmación manual como prueba de PSP, IVA 21% fijo, roles/mensajes nuevos, snippets HTML/JS y QR fiscal genérico.
 - Se actualizó la navegación/precedencia en `TPV-UNIFIED-FLOW.md`, README TPV v3, `docs/INDEX.md`, `docs/AI-DOMAIN-ACCEPTANCE.md` y `docs/AI-CONTEXT.md`. El archivo de raíz se conserva con banner de fuente absorbida/no SSOT; no se elimina.
 - Rama: `docs/consolidate-tpv-specifications-20261221`. PR y CI aún no creados/verificados al registrar esta entrada. No se modificó código funcional, CMS, Wix Runtime, pagos, configuración ni despliegue.
+
+
+## 2026-12-23 — reconciliación de PR pendientes sobre main actualizado
+- Base viva verificada antes de esta rama: `main` en `18aacc0749bbafda3f0a2d3ae6d2cbea11b12346`; PR #1629 ya integrada y sus gates post-merge Backend offline quality gates y Documentation quality terminaron SUCCESS sobre ese SHA.
+- PR #1622 se basaba en `377b98068e953a5c819a209fc16d02a8817bb1e9` y estaba divergida respecto a main (13 commits ahead / 6 behind). Su cambio de workflow para eliminar el ESLint duplicado ya estaba integrado por #1629; se excluye para evitar solapamiento.
+- PR #1620 se cerró sin merge: su propuesta introduce `wix-members-backend`, módulo Velo legacy incompatible con el contrato de SDK V2 vigente. Se conserva autorización server-side existente; los checks offline de esa rama no resuelven compatibilidad ni Runtime.
+- La compactación propuesta de STATE-NOW no se aplica sobre la copia actual de main: se preserva el estado íntegro y se archiva una copia exacta previa, evitando perder addenda posteriores a la base antigua de #1622.
+- Se abre PR documental nueva desde el HEAD actual para incorporar únicamente auditoría, índice, historial, baseline y reconciliación de estado, sin duplicar el workflow ni sobrescribir información posterior.
+- No se modifican código funcional, Wix Runtime/tenant, CMS, pagos, reservas, automatizaciones, secretos, permisos, AEAT ni SharePoint.
