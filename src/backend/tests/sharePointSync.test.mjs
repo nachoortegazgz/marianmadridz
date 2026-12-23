@@ -279,3 +279,60 @@ test("C3 native Wix bookings are included outside the CitasF2 projection when qu
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-1");
     assert.ok(calls.some(([method]) => method === "hasSome"));
 });
+
+test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one run", async () => {
+    for (const domain of ["orders", "payments", "refunds"]) {
+        const orders = Array.from({ length: 30 }, (_, index) => ({
+            _id: "order-" + String(index + 1).padStart(2, "0"),
+            _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+        }));
+        const searchCalls = [];
+        const deps = makeDeps({
+            deps: {
+                searchOrders: async (args) => {
+                    searchCalls.push(args);
+                    const offset = args.cursorPaging.cursor === "page-2" ? 25 : 0;
+                    const pageOrders = orders.slice(offset, offset + 25);
+                    return {
+                        orders: pageOrders,
+                        metadata: { cursors: { next: offset === 0 ? "page-2" : null } },
+                    };
+                },
+                listTransactionsForSingleOrder: async (orderId) => ({
+                    orderTransactions: {
+                        payments: [{ id: "payment-" + orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
+                        refunds: [{ id: "refund-" + orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
+                    },
+                }),
+            },
+        });
+        const result = await runSharePointSync({ domains: [domain], deps });
+        assert.equal(result.status, "SUCCESS", domain + ": " + JSON.stringify(result));
+        assert.equal(deps._uploads.length, 30, domain);
+        assert.equal(searchCalls.length, 2, domain);
+        assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
+    }
+});
+
+test("C3 CitasF2 bookings projection paginates beyond 25 within one run", async () => {
+    const records = Array.from({ length: 30 }, (_, index) => ({
+        _id: "projection-" + String(index + 1).padStart(2, "0"),
+        bookingId: "native-" + String(index + 1).padStart(2, "0"),
+        _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+    }));
+    const queries = [];
+    const deps = makeDeps({
+        deps: {
+            queryItems: async (args) => {
+                queries.push(args);
+                const items = records.slice(args.offset, args.offset + args.limit);
+                return { items, hasNext: args.offset + items.length < records.length };
+            },
+        },
+    });
+    const result = await runSharePointSync({ domains: ["bookings"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._uploads.length, 30);
+    assert.equal(queries.length, 2);
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings").payload.id, "projection-30");
+});
