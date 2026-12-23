@@ -397,7 +397,7 @@ test("every exported TPV WebMethod has an explicit domain and identity-authentic
         for (const methodName of policy.guarded || []) {
             const block = getWebMethodSource(source, methodName);
             const usesStaffAccess = (fileName === "tpvVentas.web.js" &&
-                ["registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "validarVentaBorrador", "obtenerEstadoVentaTPV"].includes(methodName)) ||
+                ["registrarVenta", "registrarCobroVentaPendiente", "cancelarVentaPendienteTPV", "validarVentaBorrador", "obtenerEstadoVentaTPV"].includes(methodName)) ||
                 (fileName === "tpvCierres.web.js" && methodName === "obtenerResumenCaja");
             const attribution = usesStaffAccess
                 ? block.indexOf("const staffAccess = await requireTpvStaffCollaboratorAccess(traceId)")
