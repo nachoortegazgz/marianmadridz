@@ -1,4 +1,4 @@
-import test from "node:test";
+import nodeTest from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
@@ -6,6 +6,10 @@ import { runSharePointSync } from "backend/exports/sharePointSync";
 import { SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
 import fs from "node:fs";
 import path from "node:path";
+
+// Bound each SharePoint contract test so an unresolved await is reported by name,
+// rather than consuming the suite runner's full subprocess timeout.
+const test = (name, fn) => nodeTest(name, { timeout: 15_000 }, fn);
 
 function makeDeps(overrides = {}) {
     const rows = new Map();
