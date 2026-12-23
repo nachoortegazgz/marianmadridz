@@ -24,6 +24,9 @@ test("QA E2E annotations are role-authorized, PII-free CMS maintenance writes", 
     assert.match(writer, /CONSISTENCY\.STRONG/);
     assert.match(writer, /sameQaAnnotationIdentity\(readback, expected\)/);
     assert.match(writer, /QA_E2E_CLEANUP_SCOPE_MISMATCH/);
+    assert.match(writer, /QA_E2E_CLEANUP_EVIDENCE_PROTECTED/);
+    assert.match(writer, /assertQaEvidenceRunIsMutable\(input\.testRunId\)/);
+    assert.ok(writer.indexOf("assertQaEvidenceRunIsMutable(input.testRunId)") < writer.indexOf("const testRunId = validateTestRunId(input.testRunId);", writer.indexOf("cleanupQaE2eAnnotations")), "protected evidence guard must run before UUID validation and any query");
     assert.doesNotMatch(writer, /wixData\.(insert|update|remove)|suppressAuth/);
     assert.doesNotMatch(writer, /contactId|memberId|bookingId|email|phone|address/i);
 
