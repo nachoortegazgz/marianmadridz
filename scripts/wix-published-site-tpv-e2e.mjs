@@ -62,6 +62,10 @@ const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === 
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
+const qaAnnotationMarker = createQaRecordMarker({
+    idempotencyKey: testRunId + ":run-annotation",
+    occurredAt: new Date(),
+});
 let recordMarkerSequence = 0;
 function createRecordMarker() {
     recordMarkerSequence += 1;
@@ -83,6 +87,7 @@ assert.ok(!writeMode || editorPreviewTarget, "TPV_TEST_SITE_SHARED_CMS_IS_READ_O
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
+    assert.match(String(commitSha || ""), /^[a-f0-9]{40}$/i, "E2E writes require an immutable GITHUB_SHA for QA evidence");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
     assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated QA Editor Preview");
     assert.ok(cmsSandboxEnabledConfirmed, "E2E writes require explicit confirmation that CMS Sandbox is ON in Wix Advanced Settings");
@@ -166,6 +171,7 @@ const report = {
     fictitiousTransactionsConfirmed,
     testCustomer: null,
     safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
+    qaAnnotations: { collection: "QAE2ESimulaciones", marker: qaAnnotationMarker, testRunId, records: [] },
     writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
@@ -248,6 +254,34 @@ function assertSuccess(envelope, name) {
         throw error;
     }
     return envelope.data ?? envelope;
+}
+
+async function persistQaAnnotation(status, evidenceJson) {
+    if (!writeMode) return null;
+    assert.ok(frame, "QA_ANNOTATION_RUNTIME_FRAME_UNAVAILABLE");
+    assert.match(String(commitSha || ""), /^[a-f0-9]{40}$/i, "QA_ANNOTATION_COMMIT_SHA_REQUIRED");
+    const envelope = await invokeWidget(frame, "QA_ANNOTATION_CREATE", {
+        testRunId,
+        scenarioId: "TPV-E2E-RUN",
+        qaMarker: qaAnnotationMarker,
+        status,
+        commitSha,
+        traceId: "qa-e2e:" + testRunId,
+        evidenceJson,
+    });
+    const result = assertSuccess(envelope, "QA_ANNOTATION_CREATE_" + status);
+    assert.equal(result.status, "OK", "QA_ANNOTATION_WRITER_DID_NOT_CONFIRM_PERSISTENCE");
+    assert.ok(result.annotation && result.annotation.qaMarker === qaAnnotationMarker,
+        "QA_ANNOTATION_READBACK_PROJECTION_MISSING");
+    report.qaAnnotations.records.push({
+        status,
+        marker: qaAnnotationMarker,
+        testRunId,
+        idempotent: result.idempotent === true,
+        createdAt: result.annotation.createdAt,
+    });
+    await persistReport();
+    return result;
 }
 
 function assertPending(envelope, name) {
@@ -942,6 +976,15 @@ async function run() {
         expectedCash: state.expectedCash ?? null,
         projectionStatus: state.cajaActual?.projectionStatus || null,
     });
+    if (writeMode) {
+        await persistQaAnnotation("STARTED", {
+            runtimeLayer: "E2E",
+            cashSessionReadBack: true,
+            tpvSaleReadBack: false,
+            ledgerReadBack: false,
+            recordCount: 0,
+        });
+    }
     report.uiCapabilities = await frame.evaluate(() => {
         const ids = ["openCash", "cashIn", "cashOut", "saveSale", "ticketX", "ticketZ", "refund"];
         return Object.fromEntries(ids.map((id) => {
@@ -1891,6 +1934,15 @@ async function run() {
         sessionClosed: true,
         cleanupClosed: report.cleanup?.closed === true,
     };
+    if (writeMode) {
+        await persistQaAnnotation("PASS", {
+            runtimeLayer: "E2E",
+            cashSessionReadBack: true,
+            tpvSaleReadBack: true,
+            ledgerReadBack: true,
+            recordCount: Number(report.postChecks.movementCount || 0),
+        });
+    }
     await persistReport();
 }
 
@@ -1906,6 +1958,23 @@ try {
         message: String(error?.message || error).slice(0, 1000),
         response: redact(error?.response || null),
     };
+    if (writeMode && frame && runtimeOrigin) {
+        try {
+            const errorCode = String(error?.code || "TPV_E2E_FAILED")
+                .toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 80);
+            await persistQaAnnotation(report.result === "BLOCKED" ? "BLOCKED" : "FAIL", {
+                runtimeLayer: "E2E",
+                cashSessionReadBack: Boolean(report.initialCashState),
+                tpvSaleReadBack: Boolean(report.pendingSale || report.cashSale),
+                ledgerReadBack: Boolean(report.postChecks?.movementCount),
+                recordCount: report.operations.length,
+                errorCode: errorCode.length >= 2 ? errorCode : "TPV_E2E_FAILED",
+            });
+        } catch (annotationError) {
+            report.qaAnnotations.errorCode = String(annotationError?.code || annotationError?.message || "QA_ANNOTATION_PERSIST_FAILED")
+                .toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 80);
+        }
+    }
     await persistReport();
     process.stderr.write(JSON.stringify(report, null, 2) + "\n");
     throw error;
