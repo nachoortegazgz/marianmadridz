@@ -247,15 +247,16 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
     );
 });
 
-test("C3 native Wix bookings are included outside the CitasF2 projection when queryBookings exists", async () => {
-    const nativeBooking = {
-        _id: "native-booking-1",
-        _createdDate: "2026-12-22T11:00:00.000Z",
-        _updatedDate: "2026-12-22T11:10:00.000Z",
+test("C3 native Wix bookings are included and paginated outside the CitasF2 projection", async () => {
+    const nativeBookings = Array.from({ length: 30 }, (_, index) => ({
+        _id: "native-booking-" + String(index + 1).padStart(2, "0"),
+        _createdDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+        _updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
         revision: 3,
         status: "CONFIRMED",
-    };
+    }));
     const calls = [];
+    let offset = 0;
     const deps = makeDeps({
         pages: { 0: [] },
         deps: {
@@ -263,10 +264,14 @@ test("C3 native Wix bookings are included outside the CitasF2 projection when qu
                 const builder = {
                     ge: (field, value) => { calls.push(["ge", field, value]); return builder; },
                     ascending: (field) => { calls.push(["ascending", field]); return builder; },
-                    skip: (offset) => { calls.push(["skip", offset]); return builder; },
+                    skip: (value) => { offset = value; calls.push(["skip", value]); return builder; },
                     limit: (limit) => { calls.push(["limit", limit]); return builder; },
                     hasSome: (field, values) => { calls.push(["hasSome", field, values]); return builder; },
-                    find: async () => ({ items: [nativeBooking], hasNext: () => false }),
+                    find: async () => {
+                        const items = nativeBookings.slice(offset, offset + 25);
+                        calls.push(["find"]);
+                        return { items, hasNext: () => offset + items.length < nativeBookings.length };
+                    },
                 };
                 return builder;
             },
@@ -274,12 +279,13 @@ test("C3 native Wix bookings are included outside the CitasF2 projection when qu
     });
     const result = await runSharePointSync({ domains: ["bookings"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(deps._uploads.length, 1);
-    assert.equal(deps._uploads[0].content.rawPayload._id, "native-booking-1");
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-1");
+    assert.equal(deps._uploads.length, 30);
+    assert.equal(deps._uploads[0].content.rawPayload._id, "native-booking-01");
+    assert.equal(deps._uploads[29].content.rawPayload._id, "native-booking-30");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
+    assert.equal(calls.filter(([method]) => method === "find").length, 2);
     assert.ok(calls.some(([method]) => method === "hasSome"));
 });
-
 test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one run", async () => {
     for (const domain of ["orders", "payments", "refunds"]) {
         const orders = Array.from({ length: 30 }, (_, index) => ({
