@@ -2731,13 +2731,6 @@ export async function reconcileAbandonedBookingCheckouts() {
                 continue;
             }
 
-            if (bookingRows.every((row) =>
-                _safeTrim(row?.bookingStatus).toUpperCase() === BOOKING_STATUS.CANCELED
-            )) {
-                result.alreadyCancelled++;
-                continue;
-            }
-
             const orderId = _safeTrim(f1Row?.orderId || f1Meta.orderId || bookingRows.find((row) => _safeTrim(row?.orderId))?.orderId || bookingRows.map(readMeta).find((meta) => _safeTrim(meta.orderId))?.orderId);
             if (!orderId || !_looksLikeGuid(orderId)) {
                 result.unknownPayment++;
@@ -2821,6 +2814,26 @@ export async function reconcileAbandonedBookingCheckouts() {
                     nativeStateSafeForReview = false;
                     if (result.errors.length < 10) result.errors.push({ bookingId, code: nativeError?.code || nativeError?.message || "NATIVE_BOOKING_READ_FAILED" });
                 }
+            }
+
+            if (nativeStateSafeForReview &&
+                nativeStatuses.every((state) => state.status === BOOKING_STATUS.CANCELED)) {
+                for (const row of bookingRows) {
+                    const projection = await _updateCitaSafe(
+                        _safeTrim(row?.bookingId),
+                        (cita) => ({
+                            ...cita,
+                            [BOOKING_FIELDS.STATUS]: BOOKING_STATUS.CANCELED,
+                        }),
+                        traceId,
+                        "cron_reconcileAbandonedAlreadyCanceled"
+                    );
+                    if (!projection?.updated && projection?.reason !== "NO_CHANGE") {
+                        throw new Error("ABANDONED_CHECKOUT_CITASF2_CANCEL_SYNC_FAILED");
+                    }
+                }
+                result.alreadyCancelled++;
+                continue;
             }
 
             if (!nativeStateSafeForReview) {
