@@ -1,20 +1,15 @@
 # STATE-NOW — estado consolidado
 
-> **Snapshot GitHub revalidado — 2026-12-23 01:04 UTC.** Esta cabecera prevalece sobre snapshots históricos inferiores para HEAD, PR y checks. No renueva las lecturas históricas de CMS, automatizaciones, ACL ni datos Runtime.
-
-- Repositorio: `nachoortegazgz/marianmadridz`; rama: `main`.
-- HEAD: `296a9bf87010a1a92700e9b109da2cc987dec7c1` (merge de PR #1632, actualización documental del estado vivo).
-- PR abiertas: **0**. Issues abiertas: **31**; entre las prioritarias permanecen #1616, #1403, #525, #520, #1212, #1210, #1204, #210 y #173.
-- Checks del SHA exacto: **Backend quality gates — SUCCESS** (run `51214264704`, completado 2026-12-23 01:03:12Z) y **Markdown local links — SUCCESS** (run `51214264511`, completado 2026-12-23 01:02:27Z).
-- La protección de `main` sigue sin configurarse según la lectura GitHub anterior (`protected=false`); issue #210 continúa abierta. No se modificó el ruleset.
-- Wix Site Context consultado previamente: Draft, Wix Editor clásico, Velo habilitado; no se publicó ni desplegó. Las lecturas de tenant históricas no se consideran renovadas por esta consulta GitHub.
-- **Integración M365:** Microsoft Graph es el transporte de backend Wix → SharePoint. El transporte Graph C3 existe en código; el exportador general read-only de colecciones Wix no está implementado/certificado en Runtime (#173). El preflight app-only documentado el 22-12 acreditó OAuth `Sites.Selected` y GET de raíz/drive, con cero escrituras; no acredita upload/read-back SHA-256 ni E2E. Power Automate queda limitado a observación, alertas y conciliación auxiliar, no es writer.
-- No se realizaron escrituras en Wix/SharePoint, cambios de ACL/secretos, activaciones, pagos, reservas, remisiones fiscales ni publicaciones. RELEASE permanece **NO-GO**.
+> **Snapshot GitHub revalidado — 2026-12-23 posterior a PR #1633.** Esta cabecera prevalece sobre snapshots históricos inferiores para GitHub. Las lecturas de Wix tenant y SharePoint mantienen sus fechas y alcances explícitos.
+>
+> - Repositorio: `nachoortegazgz/marianmadridz`; rama `main`; HEAD `d2b9a592d82fa395d77ddf4fd005fb9e35108ba3` (merge squash PR #1633).
+> - PR #1633: MERGED. PR abiertas e issues abiertas se revalidan en este corte; consultar las cifras de la consulta GitHub asociada al commit.
+> - PR #1633 solo modifica roadmap y STATE-NOW. Backend quality gates y Markdown local links pasaron sobre el SHA de PR `73bd54417337da292f16eef7aa2b30bf32f7680f`; checks post-merge del SHA `d2b9a592d82fa395d77ddf4fd005fb9e35108ba3` quedan sujetos a la lectura de GitHub Actions.
+> - Arquitectura M365: Wix backend → Microsoft Graph v1.0 → SharePoint. El worker general `sharePointSync.js` existe, pero `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron está declarado y fail-closed. No se ha activado.
+> - Bloqueo P0 de privacidad: `buildArtifact()` exporta `rawPayload: record` completo sin allowlist DTO. No habilitar ni ejecutar el writer hasta aprobar minimización y mapping por dominio.
+> - C3 fiscal y módulos AEAT no se modificaron ni activaron. No se ejecutaron pagos, reservas, escrituras Wix/SharePoint, cambios ACL/secretos, jobs, automatizaciones ni publicación. RELEASE permanece **NO-GO**.
 
 ---
-
----
-
 **Última reconciliación:** 2026-12-23. **Fuentes:** GitHub main/PR/checks; Wix Site Context; Wix CMS Data Items API v2; Wix Automations V2. Consultas de tenant realizadas en solo lectura.
 
 ## GitHub y CI
