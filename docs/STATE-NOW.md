@@ -1,15 +1,15 @@
 # STATE-NOW — estado consolidado
 
-> **Snapshot revalidado — 2026-12-23.** La base GitHub actual de esta lectura es `main` @ `8f3c2794af1d93cd437103bf011e5c6b1fd1edb6`, merge de PR #1634. Las evidencias de tenant conservan su fecha y alcance propios.
+> **Snapshot revalidado — 2026-12-23.** La base GitHub actual observada es `main` @ `227ed7d9d71ee2458c43d35ccd1f6edb6fb94163`, merge squash de PR #1635. Las evidencias de tenant conservan su fecha y alcance propios.
 >
-> - PR #1633 y #1634: **MERGED**. PR abiertas: **0**. Issues abiertas: **31**.
-> - PR #1634 CI sobre su SHA exacto `91d46962ec13aa7d9db8b514808d60764bd14908`: Backend quality gates **SUCCESS** (run `51215217784`), Documentation quality **SUCCESS** (run `51215217534`) y Markdown local links **SUCCESS**. El workflow post-merge push sobre `8f3c2794af1d93cd437103bf011e5c6b1fd1edb6` (`51215463075`) estaba en ejecución en la última lectura.
-> - GitHub branch API: `main.protected=false`; rulesets configurados: **0**. Issue #210 permanece abierta; no se alteró gobernanza.
-> - Wix Site Context revalidado: sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` en **Draft**, Wix Editor clásico, Velo habilitado, zona horaria Europe/Madrid. No se publicó.
-> - **Wix→Graph→SharePoint:** el worker general `sharePointSync.js` existe para ocho dominios y dispone de dry-run Admin-only, paginación, lock/CAS y writer Graph con checksum read-back en código. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron horario está declarado pero fail-closed. No se activó ni ejecutó.
-> - **Bloqueo P0 de privacidad:** `buildArtifact()` conserva el registro completo como `rawPayload: record`, sin DTO/allowlist por dominio ni aceptación de finalidad/minimización/retención. No habilitar escrituras hasta resolver F12-03/F12-04.
-> - Graph app-only preflight documentado el 22-12: OAuth `Sites.Selected` y GET raíz/drive PASS, `writesPerformed=0`. No acredita upload/read-back real desde Wix Runtime, ACL efectiva completa ni E2E.
-> - C3 fiscal y módulos AEAT no se modificaron ni activaron. No se ejecutaron pagos, reservas, escrituras Wix/SharePoint, cambios ACL/secretos, automatizaciones ni publicación. RELEASE permanece **NO-GO**.
+> - PR #1633, #1634 y #1635: **MERGED**. PR abiertas: **0** en la última búsqueda. Issues abiertas: **31** en la última búsqueda; #173 se ha reclasificado como P0 de privacidad/validación Graph y permanece abierta.
+> - PR #1635 head exacto `ad49ca7ba521faef0212afe403eb8fd8ece003e2`: Backend offline quality gates **SUCCESS** (run `51215690143`), Documentation quality **SUCCESS** (run `51215690051`) y Markdown local links **SUCCESS**. Merge SHA: `227ed7d9d71ee2458c43d35ccd1f6edb6fb94163`. No se encontró run de workflow `push` asociado a ese merge SHA al revalidar; no afirmar CI post-merge.
+> - GitHub branch API consultada en esta sesión: `main.protected=false`; no se configuraron rulesets. Issue #210 permanece abierta. No se modificó gobernanza.
+> - Wix Site Context consultado previamente: sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` en **Draft**, Wix Editor clásico, Velo habilitado, zona horaria Europe/Madrid. No se publicó ni desplegó.
+> - **Wix→Graph→SharePoint:** existe el worker general `sharePointSync.js` para ocho dominios; el dry-run Admin-only, paginación, lock/CAS y upload/read-back con checksum están implementados en código. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron declarado pero fail-closed. No se activó ni ejecutó en Runtime.
+> - **Bloqueo P0 de privacidad:** `buildArtifact()` conserva el registro completo como `rawPayload: record`, sin DTO/allowlist por dominio ni aprobación documentada de finalidad, minimización y retención. No habilitar writers ni cron hasta resolver F12-03/F12-04.
+> - Graph app-only preflight documentado el 22-12: OAuth `Sites.Selected` y GET raíz/drive PASS, `writesPerformed=0`. No acredita ACL efectiva completa, upload/read-back real desde Wix Runtime ni E2E.
+> - C3 fiscal y módulos AEAT permanecen fuera del alcance operativo y no se modificaron ni activaron. No se ejecutaron pagos, reservas, escrituras Wix/SharePoint, cambios ACL/secretos, automatizaciones ni publicación. RELEASE permanece **NO-GO**.
 
 ---
 **Última reconciliación:** 2026-12-23. **Fuentes:** GitHub main/PR/checks; Wix Site Context; Wix CMS Data Items API v2; Wix Automations V2. Consultas de tenant realizadas en solo lectura.
