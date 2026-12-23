@@ -58,4 +58,4 @@ Nunca declares completado lo no comprobado.
 
 ## Excepción Wix documentada — RBAC de roles personalizados
 
-Cuando un requisito de seguridad exige comprobar roles personalizados de Site Members en backend y el SDK V2 no ofrece método equivalente, se permite exclusivamente `wix-members-backend.currentMember.getRoles()`, siguiendo la recomendación oficial de Wix. La excepción solo autoriza leer los roles del miembro autenticado en servidor; no habilita otros módulos legacy, no acepta roles enviados por el cliente y debe fallar cerrado si la consulta falla. Documentar la excepción y cubrirla offline + Runtime.
+Cuando un requisito de seguridad exige comprobar roles personalizados de Site Members en backend, usa `wix-members-backend.currentMember.getRoles()`, que Wix sigue documentando como API backend oficial. La documentación indica que existe una versión nueva de la API, pero que el uso actual continúa funcionando; no la marca como retirada. El uso se limita a leer los roles del miembro autenticado en servidor; no acepta roles enviados por el cliente y debe fallar cerrado. No extiendas este uso a otros módulos legacy. Cubrir offline + Runtime.
