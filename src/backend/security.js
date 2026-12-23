@@ -798,6 +798,29 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     }
 
     if (identity.subjectType === "USER") {
+        // Wix documents the system Admin role for site owners/contributors in getRoles().
+        // Other USER collaborators continue through the existing Bookings Staff mapping.
+        try {
+            const memberRole = resolveTpvMemberRole(await currentMember.getRoles());
+            if (memberRole === "ADMIN") {
+                return {
+                    authenticated: true,
+                    authorized: true,
+                    identityType: "USER",
+                    subjectId: identity.subjectId,
+                    wixUserId: identity.subjectId,
+                    memberId: null,
+                    contactId: identity.contactId || null,
+                    memberRole,
+                    roleWebsite: "ADMIN",
+                    staffMemberId: null,
+                    resourceId: null,
+                    displayName: "Wix Admin",
+                };
+            }
+        } catch {
+            // Non-member collaborators may not have a CurrentMember session; use Bookings Staff below.
+        }
         const staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
         const roleWebsite = _readStaffRole(staff);
         const authorized = Boolean(staff && ALLOWED_STAFF_ROLES.includes(roleWebsite));
