@@ -802,15 +802,39 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     }
 
     if (identity.subjectType === "USER") {
-        // auth.getTokenInfo() supplies USER only for a Wix owner/collaborator
-        // operating in an administrative site context. This identity itself
-        // grants ordinary TPV access; a Bookings Staff row is not a gate.
-        let memberRole = null;
+        // USER identifies a Wix user, not an authorization grant. Wix documents
+        // getRoles() as the server-side source for owner/contributor Admin and
+        // member roles; if lookup fails or no approved role is present, deny.
+        let memberRole;
         try {
             memberRole = resolveTpvMemberRole(await currentMember.getRoles());
-        } catch {
-            // getRoles() may reject for USER collaborators without member context.
-            // Keep the verified USER identity authorized, but never infer Admin.
+        } catch (cause) {
+            const error = new Error("TPV_USER_ROLE_LOOKUP_FAILED");
+            error.code = "TPV_USER_ROLE_LOOKUP_FAILED";
+            error.traceId = traceId || null;
+            error.causeCode = String(cause?.code || "WIX_USER_ROLES_UNAVAILABLE");
+            log.warn("TPV Wix USER role lookup failed closed", {
+                traceId: traceId || null,
+                errorCode: error.causeCode,
+            });
+            throw error;
+        }
+        const authorized = isTpvMemberAuthorizedRole(memberRole);
+        if (!authorized) {
+            return Object.freeze({
+                authenticated: true,
+                authorized: false,
+                identityType: "USER",
+                subjectId: identity.subjectId,
+                wixUserId: identity.subjectId,
+                memberId: null,
+                contactId: null,
+                memberRole: null,
+                roleWebsite: null,
+                staffMemberId: null,
+                resourceId: null,
+                displayName: null,
+            });
         }
         if (memberRole === "ADMIN") {
             return Object.freeze({
