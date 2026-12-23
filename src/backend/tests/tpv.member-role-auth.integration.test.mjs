@@ -81,3 +81,26 @@ test("TPV MEMBER role lookup failure fails closed", async () => {
         reset();
     }
 });
+
+test("TPV Wix Admin collaborator retains manager access without a Bookings Staff row", async () => {
+    mocks.members._current = null;
+    mocks.memberRoles._roles = [{ name: "Admin" }];
+    mocks.memberRoles._error = null;
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    };
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-admin");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, true);
+        assert.equal(context.identityType, "USER");
+        assert.equal(context.memberRole, "ADMIN");
+        assert.equal(context.roleWebsite, "ADMIN");
+        assert.equal(context.resourceId, null);
+        assert.equal(await requireTpvMarianManager("tpv-user-admin-manager"), true);
+    } finally {
+        reset();
+    }
+});
