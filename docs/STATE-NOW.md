@@ -1,3 +1,15 @@
+# Actualización de ejecución — 2026-12-23
+
+**Rama:** `fix/tpv-qa-annotation-protection-runtime-20261223`  
+**Base:** `main` @ `e2109539bedf04236ff7701cd4d065e1118b9188`  
+**Cambio:** protección explícita del lote QA heredado `TPV-1797976047595` en `cleanupQaE2eAnnotations`. La guarda se evalúa antes de validar el UUID, consultar CMS o iniciar cualquier eliminación; devuelve `QA_E2E_CLEANUP_EVIDENCE_PROTECTED`. Se añade aserción contractual que exige el orden de la guarda. No se modifican datos Wix ni permisos.
+
+**Validación:** cambios enviados a rama aislada. Tests locales/CI de esta rama aún no ejecutados en este corte; no declarar PASS. CI previo de PR #1641 continúa separado y no valida esta rama. Wix Runtime, CMS read-back, SharePoint/Graph y pagos: NOT RUN.
+
+**Efectos externos:** ninguno. No se invocaron WebMethods, Wix Data, Wix Payments, SharePoint/Graph, automatizaciones ni AEAT. El modo test de Wix Payments no está verificado; el simulador TPV anterior citado en documentación histórica no existe en el código actual y no se debe confundir con una transacción de Wix Payments.
+
+---
+
 # STATE-NOW — estado operativo canónico
 
 **Corte verificado:** 2026-12-23 · Europe/Madrid  
