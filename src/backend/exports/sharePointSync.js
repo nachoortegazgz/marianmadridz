@@ -72,10 +72,11 @@ function recordId(record) {
     return String(value);
 }
 function recordRevision(record) {
-    const revision = record?._revision ?? record?.revision ?? record?.version;
-    if (Number.isSafeInteger(revision) && revision >= 0) return String(revision);
+    const revision = [record?._revision, record?.revision, record?.version]
+        .find((value) => Number.isSafeInteger(value) && value >= 0);
+    if (revision !== undefined) return String(revision);
     const updated = iso(record?._updatedDate || record?.updatedDate || recordTime(record));
-    return updated.replace(/[-:]/g, "");
+    return updated.replace(/[-:.]/g, "");
 }
 function compareRecords(a, b) {
     const byTime = new Date(recordTime(a.record)).getTime() - new Date(recordTime(b.record)).getTime();
