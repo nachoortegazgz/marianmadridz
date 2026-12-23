@@ -219,7 +219,7 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard uses exact Wix member role without 
     await security.requireTpvStaffCollaboratorAccess('tpv-member-staff');
     await assert.rejects(
       security.requireTpvMarianManager('tpv-member-manager'),
-      (error) => error.code === 'ACCESS_DENIED' && error.traceId === 'tpv-member-manager'
+      (error) => error.message.startsWith('ACCESS_DENIED:') && error.traceId === 'tpv-member-manager'
     );
 
     mocks.auth._tokenInfo = { active: true, subjectType: 'MEMBER', subjectId: '24242424-2424-4424-8424-242424242424', siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
