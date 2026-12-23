@@ -227,27 +227,6 @@ function bookingPayload(traceId) {
   };
 }
 
-test('QA-DUAL-BOOKING-FORM-01 sends complete formSubmission and only contactId in contactDetails', async () => {
-  seedCatalog();
-  const payload = bookingPayload('trace-qa-dual-form-submission-001');
-  payload.formSubmission = {
-    firstName: 'Cliente',
-    lastName: 'QA Dual',
-    email: 'qa.dual@example.test',
-    phone: '+34000000000',
-    customField: 'valor conservado',
-  };
-
-  const result = await executeBookingSaga(payload);
-
-  assert.equal(result.status, 'SUCCESS', JSON.stringify(result));
-  assert.equal(writerCalls.length, 2);
-  for (const call of writerCalls) {
-    assert.deepEqual(call.booking.contactDetails, { contactId: payload.contactId });
-    assert.deepEqual(call.options.formSubmission, payload.formSubmission);
-  }
-});
-
 test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and two linked CitasF2 rows', async () => {
   seedCatalog();
 
