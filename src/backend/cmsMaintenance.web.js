@@ -5,6 +5,9 @@ import {
     requireTpvMarianManager,
     requireTpvStaffCollaboratorAccess,
 } from "backend/security";
+import { appendTpvAudit } from "backend/tpv/tpvRepository";
+import { getItem, CONSISTENCY } from "backend/dataAccess";
+import { hashSHA256 } from "backend/securityEngine";
 import {
     adminDraftReadItems,
     adminDraftInsertItem,
@@ -28,6 +31,7 @@ async function authorizeDraftMaintenance(traceId) {
     await requireTpvMarianManager(traceId);
     const identity = await getTpvIdentityContext(traceId);
     await enforceTpvRateLimit(identity.operatorId, traceId, "CMS_DRAFT_MAINTENANCE");
+    return identity;
 }
 
 function validateCollection(value) {
@@ -99,12 +103,46 @@ export const removeDraftCmsItem = webMethod(
     async (input = {}) => {
         const traceId = makeTraceId("cms-draft-remove");
         try {
-            await authorizeDraftMaintenance(traceId);
+            const identity = await authorizeDraftMaintenance(traceId);
             const collection = validateCollection(input.collection);
-            const data = await adminDraftRemoveItem(collection, input.itemId, {
+            const itemId = String(input.itemId || "").trim();
+            const existing = await getItem(collection, itemId, CONSISTENCY.STRONG);
+            if (!existing) throw new Error("CMS_DRAFT_REMOVE_TARGET_NOT_FOUND");
+            const recordFingerprint = await hashSHA256(JSON.stringify(existing));
+            const auditBase = {
+                actorId: identity.actorId || identity.operatorId,
+                entityType: "CMS_DRAFT_ITEM",
+                entityId: itemId,
+                traceId,
+                eventType: "CMS_DRAFT_MAINTENANCE",
+            };
+            await appendTpvAudit({
+                ...auditBase,
+                idempotencyKey: "CMS_DRAFT_REMOVE:" + collection + ":" + itemId + ":INTENT",
+                action: "CMS_DRAFT_REMOVE_INTENT",
+                payload: {
+                    collection,
+                    recordNature: existing.recordNature || null,
+                    environment: existing.environment || null,
+                    testRunId: existing.testRunId || null,
+                    recordFingerprint,
+                },
+            });
+            const data = await adminDraftRemoveItem(collection, itemId, {
                 expectedUpdatedDate: input.expectedUpdatedDate,
                 traceId,
                 authorizedBy: "MarianManager",
+            });
+            await appendTpvAudit({
+                ...auditBase,
+                idempotencyKey: "CMS_DRAFT_REMOVE:" + collection + ":" + itemId + ":CONFIRMED",
+                action: "CMS_DRAFT_REMOVE_CONFIRMED",
+                payload: {
+                    collection,
+                    testRunId: existing.testRunId || null,
+                    recordFingerprint,
+                    readBackDeleted: data?.deleted === true,
+                },
             });
             return { status: "SUCCESS", data, error: null, traceId };
         } catch (error) {
