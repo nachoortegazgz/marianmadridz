@@ -10,6 +10,7 @@ test("TPV member authorization reads only exact Wix role titles", () => {
     assert.equal(resolveTpvMemberRole([{ title: "ROL MIEMBROS STAFF" }]), "ROL MIEMBROS STAFF");
     assert.equal(resolveTpvMemberRole([{ title: "ROL MIEMBROS PROPIETARIO" }]), "ROL MIEMBROS PROPIETARIO");
     assert.equal(resolveTpvMemberRole([{ name: "ROL MIEMBROS STAFF" }]), null);
+    assert.equal(resolveTpvMemberRole([{ name: "Admin" }]), "ADMIN");
     assert.equal(resolveTpvMemberRole([{ title: "ROL MIEMBROS STAFF EXTRA" }]), null);
     assert.equal(resolveTpvMemberRole([{ title: "Customer" }]), null);
 });
