@@ -9,6 +9,7 @@ import {
 import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
 import {
     annotationId,
+    projectQaE2eAnnotation,
     QA_E2E_ENVIRONMENT,
     QA_E2E_RECORD_NATURE,
     QA_E2E_SCHEMA_VERSION,
@@ -22,7 +23,6 @@ import {
     validateTraceId,
 } from "backend/qaE2eAnnotationsCore";
 import { requireTpvMarianManager, requireTpvStaffCollaboratorAccess } from "backend/security";
-import { isQaMarker } from "backend/qaRecordMarker";
 
 const COLLECTION = BUSINESS_COLLECTIONS.QA_E2E_ANNOTATIONS;
 
@@ -125,9 +125,7 @@ export const cleanupQaE2eAnnotations = webMethod(
         if (result.hasNext) fail("QA_E2E_CLEANUP_PAGE_LIMIT_EXCEEDED");
         const targets = result.items;
         if (targets.some(item => item.testRunId !== testRunId ||
-            item.recordNature !== QA_E2E_RECORD_NATURE ||
-            item.environment !== QA_E2E_ENVIRONMENT ||
-            !isQaMarker(item.qaMarker))) {
+            !projectQaE2eAnnotation(item))) {
             fail("QA_E2E_CLEANUP_SCOPE_MISMATCH");
         }
         const removed = [];
