@@ -890,9 +890,12 @@ async function _markCitasRefundedByBookingIds(
                 bookingId,
                 (cita) => {
                     const meta = _withoutCanonicalCitaMeta(cita.meta);
-                    const paymentState = fullyRefunded
-                        ? PAYMENT_STATUS.REFUNDED
-                        : PAYMENT_STATUS.PARTIALLY_REFUNDED;
+                    const isFreeDualF2 = normalizeBookingType(cita.bookingType) === BOOKING_TYPE.DUAL_F2;
+                    const paymentState = isFreeDualF2
+                        ? PAYMENT_STATUS.EXEMPT
+                        : fullyRefunded
+                            ? PAYMENT_STATUS.REFUNDED
+                            : PAYMENT_STATUS.PARTIALLY_REFUNDED;
                     const alreadyRefunded = String(
                         cita[BOOKING_FIELDS.PAYMENT_STATUS] || ""
                     ).toUpperCase() === paymentState;
@@ -965,10 +968,12 @@ async function _markCitasPaidByBookingIds(
                 (cita) => {
                     const legacyMeta = cita.meta || {};
                     const meta = _withoutCanonicalCitaMeta(legacyMeta);
+                    const isFreeDualF2 = normalizeBookingType(cita.bookingType) === BOOKING_TYPE.DUAL_F2;
+                    const paymentState = isFreeDualF2 ? PAYMENT_STATUS.EXEMPT : PAYMENT_STATUS.PAID;
                     const alreadyPaid =
                         String(
                             cita[BOOKING_FIELDS.PAYMENT_STATUS] || legacyMeta.paymentStatus || ""
-                        ).toUpperCase() === PAYMENT_STATUS.PAID;
+                        ).toUpperCase() === paymentState;
                     const rawLineAmount = directIds.includes(bookingId)
                         ? amountByBookingId?.[bookingId]
                         : null;
@@ -989,7 +994,7 @@ async function _markCitasPaidByBookingIds(
                         // Wix Orders is the payment authority. Fiscal/SIF write
                         // status is a separate projection in meta and cannot
                         // downgrade an actually paid booking to PENDING_LEDGER.
-                        [BOOKING_FIELDS.PAYMENT_STATUS]: PAYMENT_STATUS.PAID,
+                        [BOOKING_FIELDS.PAYMENT_STATUS]: paymentState,
                         [BOOKING_FIELDS.ORDER_ID]: orderId || null,
                         meta: {
                             ...meta,
