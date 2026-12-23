@@ -171,3 +171,13 @@ No declarar GO ni publicar hasta demostrar los gates aplicables de seguridad, TP
 - [Contrato TPV](TPV-UNIFIED-FLOW.md) · [Aceptación por dominio](AI-DOMAIN-ACCEPTANCE.md) · [Trazabilidad](REQUIREMENT-TRACEABILITY.md)
 - [Arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) · [Contrato QA CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md)
 - [Runbook Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md)
+
+
+## Bloqueo CI SharePoint — diagnóstico en curso (2026-12-23)
+
+- Evidencia reproducible: GitHub Actions run 51380330866, job 158748107240, SHA probado `c9daa0cddc723dfe1f77428f2dc63fb0eab80e67`.
+- Layer 2 ejecutó 45 suites: 44 suites terminaron correctamente (378 tests PASS, 0 FAIL); `sharePointSync.test.mjs` terminó como fallo del subprocess con `ETIMEDOUT` tras 120 s, registrando `tests=0`, `pass=0`, `fail=0`. No es evidencia de una aserción funcional fallida.
+- Se añadió en la rama un timeout individual de 15 s a cada test de `sharePointSync.test.mjs` (commit `dc44f4f0caec1746d2802e74bda1b7a7647f6453`) para que un await/test bloqueado se identifique por nombre en la siguiente ejecución. Este cambio es diagnóstico, no se declara corrección del bloqueo.
+- El timeout individual no diagnostica un bloqueo durante la evaluación/importación estática del módulo; si la siguiente ejecución vuelve a terminar sin TAP ni nombre de test, el siguiente aislamiento debe ser del grafo de imports.
+- No aumentar el timeout global, omitir la suite, relajar aserciones ni marcarla como flaky para conseguir CI verde.
+- Estado al documentar: PR #1641 abierta; ejecución CI para el commit diagnóstico aún no acreditada. No se ha ejecutado Runtime, tenant ni SharePoint Graph. Writer SharePoint continúa deshabilitado; AEAT/SIF aislado.
