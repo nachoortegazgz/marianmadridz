@@ -16,9 +16,9 @@ Inspección estática de `src/backend/exports/sharePointSync.js` en `e2109539bed
 1. Caja ya separa cursores: `cash_movimientos` y `cash_cierres`; no comparten checkpoint.
 2. `processCmsSource`, `processBookings` y `processNativeBookings` ya recorren páginas dentro de `TIME_BUDGET_MS` y checkpointan; eCommerce usa cursorPaging.
 3. Bookings ya combina `CitasF2` con una consulta nativa adicional `bookings.queryBookings`, usando cursor independiente `bookings_native`.
-4. Brecha pendiente: la consulta nativa filtra/ordena por `_createdDate`, de modo que no captura de forma demostrada modificaciones posteriores de bookings existentes; su paginación/forma de respuesta y el método SDK instalado requieren contraste con el contrato Wix vigente. No cambiarlo hasta verificar compatibilidad SDK V2 y filtros soportados.
-5. `recordRevision()` ya genera revisión numérica o timestamp determinista para el artefacto; no se ha acreditado el requisito separado de `safeRev` para mutaciones CMS. No confundirlos.
-6. Writer general sigue cerrado por `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no habilitarlo. Dry-run y upload/read-back Runtime no están acreditados.
+4. Corregido en la rama de trabajo: la consulta nativa se migró a `extendedBookings.queryExtendedBookings` de `@wix/bookings` (Bookings Reader V2), filtra/ordena por `booking.updatedDate`, conserva el filtro de estados vigente y pagina con `pagingMetadata.cursors.next`. El test contractual se ha actualizado para incluir reservas antiguas modificadas recientemente y una segunda página. Pendiente CI del SHA de PR; Runtime Wix sigue NOT RUN.
+5. `recordRevision()` genera revisión numérica o timestamp determinista para el artefacto. El cursor CMS se protege mediante `version` numérica y CAS; no se ha localizado una mutación CMS que necesite `safeRev` en este worker. Mantener el requisito separado sin introducir una abstracción sin consumidor.
+6. Writer general sigue cerrado por `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no habilitarlo. Dry-run y upload/read-back Runtime no están acreditados. El cambio de Reader V2 solo modifica lectura; no abre Graph ni escritores.
 
 ## Próxima secuencia única
 1. P0: inspección y test offline de concurrencia/bootstrap de CajaActual; preparar procedimiento de identificación QA LIVE sin borrar.
