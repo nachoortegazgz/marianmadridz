@@ -323,6 +323,7 @@ test("C3 CitasF2 bookings projection paginates beyond 25 within one run", async 
     const queries = [];
     const deps = makeDeps({
         deps: {
+            queryBookings: null,
             queryItems: async (args) => {
                 queries.push(args);
                 const items = records.slice(args.offset, args.offset + args.limit);
