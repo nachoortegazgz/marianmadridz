@@ -11,7 +11,8 @@ import { uploadAndVerifyCanonicalArtifact } from "backend/exports/sharePointGrap
 import { notifyOperationalAlert } from "backend/audit";
 import { makeTraceId } from "public/mmUtils";
 import { hashSHA256 } from "backend/securityEngine";
-import { projectQaE2eAnnotation } from "backend/qaE2eAnnotationsCore";
+import { QA_E2E_COLLECTION, projectQaE2eAnnotation } from "backend/qaE2eAnnotationsCore";
+import { QA_ANNOTATIONS_SYNC_ENABLED } from "backend/qaE2eAnnotationsConfig";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
 
@@ -37,7 +38,7 @@ const DOMAIN_SOURCES = Object.freeze({
     },
     invoices: [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE],
     labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
-    qaAnnotations: [BUSINESS_COLLECTIONS.QA_E2E_ANNOTATIONS],
+    qaAnnotations: [QA_E2E_COLLECTION],
 });
 const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "invoices", "labor"]);
 const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "qaAnnotations"]);
@@ -452,7 +453,7 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
     const qaAnnotationsOnly = Array.isArray(domains) &&
         domains.length === 1 && domains[0] === "qaAnnotations";
     const syncEnabled = qaAnnotationsOnly
-        ? SHAREPOINT_SYNC_CONFIG.QA_ANNOTATIONS_ENABLED === true
+        ? QA_ANNOTATIONS_SYNC_ENABLED === true
         : SHAREPOINT_SYNC_CONFIG.ENABLED === true;
     if (!(deps.forceEnabled === true || syncEnabled || dryRun === true)) {
         return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
