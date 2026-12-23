@@ -85,11 +85,13 @@ async function searchOrdersByExternalId({ externalOrderId, startedAt }) {
     let pageCount = 0;
     do {
         const response = await searchOrdersElevated({
-            filter: { $and: filterParts },
-            sort: [{ fieldName: "purchasedDate", order: "DESC" }],
-            cursorPaging: {
-                limit: 100,
-                ...(cursor ? { cursor } : {}),
+            search: {
+                filter: { $and: filterParts },
+                sort: [{ fieldName: "purchasedDate", order: "DESC" }],
+                cursorPaging: {
+                    limit: 100,
+                    ...(cursor ? { cursor } : {}),
+                },
             },
         });
         const page = response?.orders || response?.data?.orders || [];
@@ -236,17 +238,17 @@ async function waitForOfflinePayment(orderId, amountMinor, method, createdDate, 
     return null;
 }
 
-async function waitForOrderPaymentStatus(orderId, expectedStatus, attempts = 8) {
+async function waitForOrderPaymentStatus(orderId, expectedStatus, deps = {}) {
+    const readOrder = deps.readOrder || readTpvNativeOrder;
+    const sleep = deps.sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     let order = null;
-    for (let attempt = 0; attempt < attempts; attempt += 1) {
-        order = await readTpvNativeOrder(orderId);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        order = await readOrder(orderId);
         if (order.paymentStatus === expectedStatus) return order;
         if (!["NOT_PAID", "PARTIALLY_PAID", "PAID"].includes(order.paymentStatus)) {
             fail("TPV_WIX_ORDER_PAYMENT_STATUS_UNEXPECTED");
         }
-        if (attempt + 1 < attempts) {
-            await new Promise((resolve) => setTimeout(resolve, 400));
-        }
+        if (attempt < 2) await sleep(100);
     }
     return order;
 }
@@ -266,7 +268,8 @@ export async function addTpvNativeOfflinePayment(
         expectedPriorPaymentCount = 0,
         expectedPriorAmountMinor = 0,
         allowCreate = true,
-    } = {}
+        deps = {},
+    } = {})
 ) {
     const method = String(requestedMethod || "").trim().toUpperCase();
     const config = OFFLINE_PAYMENT_METHODS[method];
@@ -389,7 +392,7 @@ export async function addTpvNativeOfflinePayment(
     }
 
     const expectedStatus = cumulativeMinor === order.totalMinor ? "PAID" : "PARTIALLY_PAID";
-    const updatedOrder = await waitForOrderPaymentStatus(orderId, expectedStatus);
+    const updatedOrder = await waitForOrderPaymentStatus(orderId, expectedStatus, { sleep: deps.sleep });
     if (updatedOrder?.paymentStatus !== expectedStatus) {
         fail("TPV_WIX_ORDER_PAYMENT_STATUS_PENDING");
     }
