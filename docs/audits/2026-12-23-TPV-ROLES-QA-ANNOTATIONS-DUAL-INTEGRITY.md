@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-23 (Europe/Madrid)  
 **Rama:** `feat/qa-annotations-member-rbac-dual-integrity-20261223`  
 **Base:** main tras PR #1636  
-**Estado:** implementación en rama; CI inicial con 1 fallo conocido, corrección aplicada en head posterior; CI correctivo y Runtime pendientes.
+**Estado:** implementación en rama; dos ejecuciones CI han fallado en una misma suite por aserciones de contrato desactualizadas; la segunda corrección está en este head. Runtime pendiente.
 
 ## 1. Objetivo y alcance
 
@@ -92,7 +92,7 @@ El rol nunca procede del navegador, HTML, email o CMS. La consulta de roles fall
 
 ### Pendientes de ejecutar
 
-- CI inicial del SHA `a8035f490b72b9cf7ba024acb10aa3007cab2d81`: Wix platform guards SUCCESS (run 51234786483), Documentation quality SUCCESS (run 51234786497), Backend quality gates FAILURE (run 51234786612). Layer 1: 61 suites, 757 PASS, 1 FAIL en SECURITY-TPV-STAFF-01 porque la excepción manager no propagaba traceId. La corrección de código y pruebas está en head posterior; CI debe repetirse.
+- CI del SHA inicial `a8035f490b72b9cf7ba024acb10aa3007cab2d81`: Wix platform guards SUCCESS (run 51234786483), Documentation quality SUCCESS (run 51234786497), Backend quality gates FAILURE (run 51234786612). Layer 1: 61 suites, 757 PASS, 1 FAIL porque la aserción manager no recibía traceId. Segundo intento, head `583673bc2770ad34f9fec80cd68cffd76536e50a`: Documentation y platform guards SUCCESS; Backend volvió a fallar en la misma suite (17/18) porque el test esperaba `UNAUTHORIZED`, pero el contrato real devuelve `TPV_AUTHENTICATION_REQUIRED`. La aserción se corrige en el head actual; repetir CI.
 - Wix Runtime: MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador y visitante.
 - Wix CMS insert/read-back de anotación sintética.
 - Graph preflight físico y ACL; upload/read-back de una anotación marcada PRUEBA.

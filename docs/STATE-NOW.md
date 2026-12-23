@@ -1,9 +1,9 @@
 # STATE-NOW — estado consolidado
 
-> **Snapshot revalidado — 2026-12-23.** `main` @ `bf2fc71486a2ee863f0dbaab4c3f8e8d39aa2391`; PR #1637 abierta sobre esa base. Último head de implementación `6ffed8c72adbe41570fcbc6287da53a18c96b556`.
+> **Snapshot revalidado — 2026-12-23.** `main` @ `bf2fc71486a2ee863f0dbaab4c3f8e8d39aa2391`; PR #1637 abierta sobre esa base. Último head de implementación `583673bc2770ad34f9fec80cd68cffd76536e50a` (corrección siguiente en curso).
 
 > - PR #1637: OPEN, 94 commits en el corte inicial, 43 archivos iniciales; cambios correctivos posteriores añadidos en rama. No fusionada.
-> - CI del head inicial `a8035f490b72b9cf7ba024acb10aa3007cab2d81`: Wix platform guards SUCCESS (run `51234786483`); Documentation quality SUCCESS (run `51234786497`); Backend quality gates FAILURE (run `51234786612`). Layer 1: 61 suites, 757 PASS, 1 FAIL en `staff.identity.contract.test.mjs`; la denegación manager no propagaba `traceId`. La corrección está en el head actual y CI debe repetirse.
+> - CI del head inicial `a8035f490b72b9cf7ba024acb10aa3007cab2d81`: Wix platform guards SUCCESS (run `51234786483`); Documentation quality SUCCESS (run `51234786497`); Backend quality gates FAILURE (run `51234786612`). Layer 1: 61 suites, 757 PASS, 1 FAIL en `staff.identity.contract.test.mjs`; la denegación manager no propagaba `traceId`. El primer intento correctivo pasó documentación y guards, pero volvió a fallar en la misma suite por una aserción antigua del código de error de visitante (`UNAUTHORIZED` frente al contrato real `TPV_AUTHENTICATION_REQUIRED`); se corrige ahora.
 > - El diff no incluye `internalConfig.js`, `crons.js`, `jobs.config`, módulos AEAT ni el writer fiscal C3. `sharePointSync.js` general sí cambia para eliminar `rawPayload`; `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece `false`.
 > - RBAC TPV MEMBER usa `wix-members-backend.currentMember.getRoles()`, documentado oficialmente por Wix; Runtime autenticado pendiente.
 > - F1/F2: política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` asignada 48/48; F2 ocultas/no reservables online 24/24 y F1 online 24/24. Writer V2, reprogramación dual y cancelación emparejada requieren Runtime E2E.

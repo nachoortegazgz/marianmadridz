@@ -231,7 +231,7 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard uses exact Wix member role without 
     mocks.auth._tokenInfo = { active: true, subjectType: 'VISITOR', subjectId: '25252525-2525-4525-8525-252525252525', siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
     await assert.rejects(
       security.requireTpvStaffCollaboratorAccess('tpv-visitor-denied'),
-      (error) => error.code === 'UNAUTHORIZED' && error.traceId === 'tpv-visitor-denied'
+      (error) => error.code === 'TPV_AUTHENTICATION_REQUIRED' && error.traceId === 'tpv-visitor-denied'
     );
   } finally {
     mocks.members._current = null;
