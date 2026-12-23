@@ -12,6 +12,7 @@ test("QA E2E annotations are role-authorized, PII-free CMS maintenance writes", 
     const writer = await source("backend/qaE2eAnnotations.web.js");
     const config = await source("backend/internalConfig.js");
     const policy = await source("backend/cmsDraftMaintenancePolicy.js");
+    const syncConfig = await source("backend/qaE2eAnnotationsConfig.js");
 
     assert.match(writer, /createQaE2eAnnotation = webMethod\(\s*Permissions\.Anyone/);
     assert.match(writer, /requireTpvStaffCollaboratorAccess\(/);
@@ -29,6 +30,7 @@ test("QA E2E annotations are role-authorized, PII-free CMS maintenance writes", 
     const draftList = config.match(/export const CMS_DRAFT_OWN_COLLECTIONS = Object\.freeze\(\[([\s\S]*?)\]\);/);
     assert.ok(draftList, "canonical draft-owned collection allowlist must exist");
     assert.match(draftList[1], /"QAE2ESimulaciones"/);
+    assert.match(syncConfig, /QA_ANNOTATIONS_SYNC_ENABLED = true/);
     assert.match(policy, /authorizedBy === "WixTpvMemberRole"/);
     assert.match(policy, /collectionName === "QAE2ESimulaciones" && operation === "INSERT"/);
     assert.match(policy, /authorizedBy === "WixTpvOwnerRole"/);
