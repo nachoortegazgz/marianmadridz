@@ -20,6 +20,8 @@ const LOCK_DEDUPE_KEY = "SHAREPOINT_SYNC_LOCK";
 const SERVICE_ID = "00000000-0000-4000-8000-000000000001";
 const RESOURCE_ID = "00000000-0000-4000-8000-000000000002";
 const getBookingElevated = auth.elevate(bookings.getBooking);
+const queryBookingsElevated = typeof bookings.queryBookings === "function"
+    ? auth.elevate(bookings.queryBookings) : null;
 const searchOrdersElevated = auth.elevate(orders.searchOrders);
 const listTransactionsElevated = auth.elevate(orderTransactions.listTransactionsForSingleOrder);
 const DOMAIN_SOURCES = Object.freeze({
@@ -76,7 +78,7 @@ function compareRecords(a, b) {
     return byTime || a.id.localeCompare(b.id);
 }
 function fileNameFor(domain, id, revision) {
-    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 72) || "record";
+    const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").replace(/\\.\\.+/g, "_").slice(0, 72) || "record";
     const safeRevision = String(revision).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 20) || "1";
     const prefix = domain + "__";
     const suffix = "__v" + safeRevision + ".json";
@@ -322,6 +324,45 @@ async function processBookings(deps, window, state, cursor) {
         offset += rows.length;
     }
 }
+async function processNativeBookings(deps, window, state, cursor) {
+    const queryBookings = deps.queryBookings || queryBookingsElevated;
+    if (typeof queryBookings !== "function") return true;
+    let offset = 0;
+    while (true) {
+        if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        const query = queryBookings();
+        const page = await query
+            .ge("_createdDate", window.start)
+            .ascending("_createdDate")
+            .skip(offset)
+            .limit(SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT)
+            .hasSome("status", ["PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED"])
+            .find();
+        const rows = Array.isArray(page?.items) ? page.items : [];
+        let pageLast = null;
+        for (const record of rows) {
+            const occurredAt = recordTime(record);
+            if (!occurredAt) throw fail("SHAREPOINT_SYNC_BOOKING_TIMESTAMP_MISSING");
+            const timestamp = iso(occurredAt);
+            if (timestamp > window.end) continue;
+            const item = await processRecord(deps, "bookings", record, timestamp, state);
+            if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+            if (!pageLast || item.timestamp > pageLast.timestamp ||
+                (item.timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: item.timestamp, id: item.id };
+            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        }
+        if (pageLast && !state.dryRun) {
+            cursor = await advanceCursor(deps, "bookings_native", cursor, pageLast, state.traceId);
+            if (!cursor) { state.cursorConflict = true; return false; }
+            state.last = pageLast;
+        }
+        const hasNext = typeof page?.hasNext === "function"
+            ? page.hasNext()
+            : Number(page?.currentPage || 0) < Number(page?.totalPages || 0);
+        if (!hasNext || rows.length === 0) return true;
+        offset += rows.length;
+    }
+}
 async function processEcom(deps, domain, window, state, cursor) {
     const search = deps.searchOrders || searchOrdersElevated;
     const transactions = deps.listTransactionsForSingleOrder || listTransactionsElevated;
@@ -402,8 +443,21 @@ export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = fa
                     dryRun, last: null, elapsed, cursorConflict: false,
                 };
                 try {
-                    if (domain === "bookings") complete = await processBookings(deps, window, state, cursor);
-                    else if (["orders", "payments", "refunds"].includes(domain)) {
+                    if (domain === "bookings") {
+                        complete = await processBookings(deps, window, state, cursor);
+                        if (complete && (deps.queryBookings || queryBookingsElevated)) {
+                            const nativeCursor = await readCursor(deps, "bookings_native");
+                            const nativeState = {
+                                traceId, synced: 0, read: 0, preflighted: 0, routes: domainState.routes,
+                                dryRun, last: null, elapsed, cursorConflict: false,
+                            };
+                            complete = await processNativeBookings(deps, syncWindow(nativeCursor, now), nativeState, nativeCursor);
+                            domainState.synced += nativeState.synced;
+                            domainState.read += nativeState.read;
+                            domainState.preflighted += nativeState.preflighted;
+                            if (!complete) state.cursorConflict = nativeState.cursorConflict;
+                        }
+                    } else if (["orders", "payments", "refunds"].includes(domain)) {
                         complete = await processEcom(deps, domain, window, state, cursor);
                     } else {
                         complete = await processCmsSource(deps, domain, collection || DOMAIN_SOURCES[domain][0],
