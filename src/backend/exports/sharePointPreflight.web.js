@@ -4,7 +4,7 @@ import { elevate } from "wix-auth";
 import { secrets } from "wix-secrets-backend.v2";
 import { logger } from "backend/logger";
 import { runSharePointPreflight } from "backend/exports/sharePointPreflightCore";
-import { requireMarianManager } from "backend/security";
+import { requireMarianManager, requireTpvMarianManager } from "backend/security";
 import { runSharePointSync } from "backend/exports/sharePointSync";
 
 const elevatedGetSecretValue = elevate(secrets.getSecretValue);
@@ -97,5 +97,18 @@ export const runSharePointSyncDryRun = webMethod(
     async (params = {}) => {
         await requireMarianManager();
         return runSharePointSync({ domains: Array.isArray(params?.domains) ? params.domains : undefined, dryRun: true });
+    }
+);
+
+
+/**
+ * Manual owner-only writer for the PII-free QA annotation domain.
+ * It cannot enable or run the business-domain sync or its cron.
+ */
+export const syncQaE2eAnnotationsToSharePoint = webMethod(
+    Permissions.Anyone,
+    async () => {
+        await requireTpvMarianManager("sharepoint-qa-annotations");
+        return runSharePointSync({ domains: ["qaAnnotations"] });
     }
 );
