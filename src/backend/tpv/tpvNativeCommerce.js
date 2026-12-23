@@ -269,7 +269,7 @@ export async function addTpvNativeOfflinePayment(
         expectedPriorAmountMinor = 0,
         allowCreate = true,
         deps = {},
-    } = {})
+    } = {}
 ) {
     const method = String(requestedMethod || "").trim().toUpperCase();
     const config = OFFLINE_PAYMENT_METHODS[method];
