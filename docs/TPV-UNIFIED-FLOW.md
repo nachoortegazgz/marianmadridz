@@ -2,9 +2,11 @@
 
 > **Pruebas QA:** para identidad del cliente, notificaciones, marcado `QA`, trazabilidad y ciclo X/Z prevalece [QA-TESTING-POLICY](QA-TESTING-POLICY.md). No utilizar identidades de cliente alternativas ni tratar Sandbox como requisito general.
 
-**Vigencia:** contrato de flujo TPV; el estado está en [STATE-NOW](STATE-NOW.md) y los gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía técnica consolidada de desarrollo, depuración y despliegue es [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md). El mapa del código está en [README TPV v3](../src/backend/tpv/README.md).
+**Vigencia:** contrato de flujo TPV, reconciliado con PR #1637 en main el 2026-12-23; el estado está en [STATE-NOW](STATE-NOW.md) y los gates en [RELEASE-READINESS](RELEASE-READINESS.md). La guía técnica consolidada de desarrollo, depuración y despliegue es [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md). El mapa del código está en [README TPV v3](../src/backend/tpv/README.md).
 
-## Backlog de cierre derivado de auditoría — 2026-12-07
+## Backlog histórico derivado de auditoría — 2026-12-07
+
+> Los hallazgos originales son contexto histórico. Su estado de implementación y orden de cierre se determina exclusivamente en [STATE-NOW](STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md).
 
 La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo mediante [TPV-AUDIT-IMPLEMENTATION-BACKLOG](TPV-AUDIT-IMPLEMENTATION-BACKLOG.md). Este backlog ordena los 22 hallazgos AUD-TPV-001…022 en seis fases: baseline/reconciliación, ledger-caja-Cierre Z, Orders/pagos/refunds, Bookings/CitasF2/dual, fiscalidad-privacidad-jornada y Runtime/interfaz/hardware. La lista detallada con IDs y evidencia de origen permanece en [DEPLOYMENT-PENDING-CHECKLIST](DEPLOYMENT-PENDING-CHECKLIST.md).
 
@@ -14,14 +16,14 @@ La auditoría TPV/Wix read-only del 07-12-2026 se incorpora al desarrollo median
 
 Desarrollo, pruebas y producción ejecutan el mismo código y reglas de dominio. Fixtures y adaptadores simulados sustituyen dependencias externas, no la lógica de negocio.
 
-Frontend presenta/orquesta. La página TPV se restringe en Wix mediante los roles nativos `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; esa visibilidad no protege WebMethods. Los WebMethods TPV v3 declaran `Permissions.Anyone` como transporte y exigen `requireTpvStaffCollaboratorAccess()` directamente o mediante `resolveTpvContext()`. El guard actual vincula la identidad Wix activa USER/MEMBER con una identidad conectada de Wix Bookings Staff y aplica el allowlist de código `ROL_WEBSITE.ADMIN`, `ROL_WEBSITE.GESTION` y `ROL_WEBSITE.ESTILISTA`; no comprueba los roles personalizados de miembro indicados arriba. Cierre Z y migraciones administrativas añaden `requireTpvMarianManager()` (ADMIN). `getTpvIdentityContext()` resuelve identidad/atribución, no autoriza. No usar `Permissions.SiteMember`, APIs legacy ni resultados frontend como guard TPV v3. **P0 #1616 abierto:** la documentación Wix consultada no acredita una API SDK V2 backend para validar los roles personalizados; mantener guards actuales y no certificar el requisito hasta decisión del propietario o API oficial compatible. Member/no-Member requiere Runtime para acreditarse.
+Frontend presenta y orquesta; la visibilidad de página se configura en Wix Members con roles nativos `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. No sustituye autorización backend. Los WebMethods TPV v3 declaran `Permissions.Anyone` únicamente como transporte y ejecutan el guard central `requireTpvStaffCollaboratorAccess()` directamente o mediante `resolveTpvContext()`. MEMBER se valida comparando subject del token Wix activo con el miembro actual y consultando en backend `wix-members-backend.currentMember.getRoles()`; solo se aceptan títulos exactos STAFF/PROPIETARIO y rol de sistema Admin. USER colaborador conserva Bookings Staff y allowlist `ROL_WEBSITE.ADMIN/GESTION/ESTILISTA`; USER Admin se reconoce como propietario. Cierre Z y migraciones administrativas añaden `requireTpvMarianManager()`, limitado a PROPIETARIO/Admin. La consulta de roles falla cerrada; ningún rol procede del navegador, HTML, email o CMS. La excepción Velo está limitada a lectura server-side de roles. El código está integrado por PR #1637; Runtime autenticado sigue pendiente.
 
 ## 2. Bloqueos
 
 No hay interruptores globales de escritura por entorno ni gates fiscales genéricos que impidan probar el dominio.
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
-- **Frontera de autorización [código verificado en main `f64d7af4`]:** la página usa roles nativos Wix, pero los WebMethods no reciben esa autorización. El guard backend actual exige identidad activa USER/MEMBER vinculada a Bookings Staff conectado y allowlist `ROL_WEBSITE.ADMIN/GESTION/ESTILISTA`; no valida `ROL MIEMBROS STAFF` ni `ROL MIEMBROS PROPIETARIO`. Cierre Z y migraciones añaden `requireTpvMarianManager(traceId)` (ADMIN). P0 #1616 abierto por falta de API V2 backend documentada para validar los roles personalizados; no retirar guards ni aceptar claims frontend. Runtime de identidad y gerente pendiente.
+- **Frontera de autorización [código verificado en main `4b4b6c3`]:** el guard central valida MEMBER mediante roles Wix server-side exactos y USER mediante la asociación Bookings Staff existente. STAFF no ejecuta operaciones manager-only; PROPIETARIO/Admin sí. PR #1637 integró el cambio y sus pruebas offline. Issue #1616 permanece abierta para aceptación Runtime por identidad; no es un bloqueo de implementación de código.
 - **Wix Editor Preview:** solo el workflow manual autenticado read-only de `QA-TESTING-POLICY.md`; no ejecuta escrituras ni sustituye Runtime. Las escrituras E2E se limitan al runner local en Preview y requieren autorización expresa y las guardas externas descritas en esa política. **Wix CLI Preview está prohibido** y no es fallback.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
@@ -101,7 +103,7 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 [No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E autorizada en Wix Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada. El workflow Wix Editor Preview disponible es read-only y no ejecuta estos cierres.
 
-## Acceso TPV: configuración nativa Wix — decisión vigente 2026-12-11
+## Acceso TPV: configuración nativa Wix — decisión vigente 2026-12-23
 
 La página TPV debe usar exclusivamente la configuración nativa de Wix Members para decidir qué miembros pueden abrirla. Los únicos roles autorizados en esa configuración son:
 
@@ -110,14 +112,14 @@ La página TPV debe usar exclusivamente la configuración nativa de Wix Members 
 
 No mantener listas paralelas de roles, usuarios, staff o capacidades en `internalConfig.js`, CMS, HTML ni WebMethods TPV v3.
 
-- **Contrato vigente de permisos en `main@b1cadecb`:** `Permissions.Anyone` en transporte + `requireTpvStaffCollaboratorAccess()` (directo o mediante `resolveTpvContext`) + `requireTpvMarianManager()` para operaciones de gerente. La antigua propuesta PR #1397 y las referencias a `Permissions.SiteMember`/helpers legacy están supersedidas; no describen el código integrado.
+- **Contrato vigente en `main@4b4b6c3`, PR #1637:** `Permissions.Anyone` en transporte + guard central `requireTpvStaffCollaboratorAccess()` (directo o mediante `resolveTpvContext`) + `requireTpvMarianManager()` para operaciones manager-only. MEMBER consulta roles personalizados mediante `wix-members-backend.currentMember.getRoles()`; USER conserva Bookings Staff. No hay un segundo guard frontend ni listas paralelas de roles.
 - `MapaStaff` no sustituye la autorización de colaborador; cualquier atribución opcional se aplica después del guard.
 - Los límites GCRA son protección de abuso/capacidad, no RBAC.
 - Los botones solo se deshabilitan por precondiciones de negocio; nunca por una segunda evaluación de rol o staff.
 - `isCajero/requireCajero` se conservan únicamente para consumidores legacy identificados en `security.web.js`; no importarlos como guards TPV v3.
 - La implementación fiscal legacy de `cajas.web.js` está retirada. `registerManualTransaction()` y `registerBookingPayment()` permanecen solo como interfaces de compatibilidad fail-closed (`LEGACY_FISCAL_WRITES_DISABLED`); no firman, generan QR ni escriben `MovimientosCaja`. `citasManager.confirmPayment()` ya no invoca `registerBookingPayment()`: verifica Wix Orders, delega la reconciliación de la proyección `CitasF2` en `events.js::reconcilePendingCitasPaymentProjectionInternal` y persiste `PAYMENT_CONFIRMED` tras confirmar estado PAID. Esta ruta no crea movimiento fiscal; ledger ausente permanece en `PENDING_RECOVERY`/`MANUAL_REVIEW_REQUIRED`. `crons.js` no invoca el tombstone. `updateCajaActualFromMovement()`, la cola de compensaciones y el verificador histórico permanecen activos.
 
-**Límite técnico:** Wix no propaga los roles de visibilidad de página a WebMethods. Los WebMethods usan `Permissions.Anyone` solo como transporte; backend valida el token Wix y, para MEMBER, consulta `currentMember.getRoles()` y acepta únicamente `ROL MIEMBROS STAFF` o `ROL MIEMBROS PROPIETARIO`. USER colaboradores siguen vinculados a Bookings Staff. Las operaciones de propietario requieren `requireTpvMarianManager`. No se confía en roles enviados por el navegador.
+**Límite técnico:** Wix no propaga roles de visibilidad de página a WebMethods. El guard backend valida identidad activa y rol con fuente Wix server-side. MEMBER requiere título exacto STAFF/PROPIETARIO; Admin sistema es manager. USER colaborador requiere Bookings Staff autorizado; USER Admin es manager. Las operaciones manager-only requieren `requireTpvMarianManager`. No se confía en roles enviados por el navegador. La aceptación Runtime sigue pendiente.
 
 El HTML no es frontera de autorización. El iframe conserva allowlist de origen, nonce, bridgeId, versión y correlación; estos controles protegen el canal, no sustituyen la configuración nativa de acceso.
 
