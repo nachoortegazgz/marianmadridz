@@ -344,3 +344,29 @@ test("C3 CitasF2 bookings projection paginates beyond 25 within one run", async 
     assert.equal(queries.length, 2);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings").payload.id, "projection-30");
 });
+
+test("C3 time-budget exit checkpoints verified records and resumes without loss", async () => {
+    const records = Array.from({ length: 3 }, (_, index) => ({
+        _id: "resume-" + String(index + 1),
+        _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+    }));
+    let clockCalls = 0;
+    const deps = makeDeps({
+        deps: {
+            monotonicNow: () => (++clockCalls === 4 ? SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS + 1 : 0),
+            queryItems: async (args) => ({ items: records.slice(args.offset, args.offset + args.limit), hasNext: false }),
+        },
+    });
+    const first = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(first.status, "PARTIAL");
+    assert.equal(first.domains.tpv.status, "TIME_BUDGET_EXHAUSTED");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "resume-2");
+    assert.equal(deps._uploads.length, 2);
+
+    deps.now = () => new Date(Date.now() + 1000);
+    deps.monotonicNow = () => 0;
+    const resumed = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(resumed.status, "SUCCESS", JSON.stringify(resumed));
+    assert.equal(deps._uploads.length, 3);
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "resume-3");
+});
