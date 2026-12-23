@@ -386,36 +386,38 @@ async function processEcom(deps, domain, window, state, cursor) {
             cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
         });
         const rows = Array.isArray(response?.orders) ? response.orders : [];
-        const normalized = [];
+        let pageLast = null;
         for (const order of rows) {
-            if (domain === "orders") normalized.push(order);
-            else {
-                const orderId = String(order?._id || order?.id || "");
-                if (!orderId) throw fail("SHAREPOINT_SYNC_ORDER_ID_MISSING");
+            const orderTime = recordTime(order);
+            if (!orderTime) throw fail("SHAREPOINT_SYNC_ORDER_TIMESTAMP_MISSING");
+            const timestamp = iso(orderTime);
+            const orderId = recordId(order);
+            if (timestamp < cursor.timestamp || (timestamp === cursor.timestamp && orderId <= cursor.id)) continue;
+            if (domain === "orders") {
+                const item = await processRecord(deps, domain, order, timestamp, state);
+                if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+            } else {
                 const transactionResult = await transactions(orderId);
                 const orderTransactions = transactionResult?.orderTransactions || transactionResult?.data?.orderTransactions || transactionResult?.data || transactionResult;
                 const records = domain === "payments" ? orderTransactions?.payments : orderTransactions?.refunds;
                 for (const record of Array.isArray(records) ? records : []) {
-                    normalized.push({ ...record, _id: record.id || record._id, _updatedDate: record.updatedDate || record.createdDate || order.updatedDate || order._updatedDate, orderId });
+                    const normalized = {
+                        ...record,
+                        _id: record.id || record._id,
+                        _updatedDate: record.updatedDate || record.createdDate || order.updatedDate || order._updatedDate,
+                        orderId,
+                    };
+                    const occurredAt = recordTime(normalized);
+                    if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
+                    const item = await processRecord(deps, domain, normalized, occurredAt, state);
+                    if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
+                    if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
+                        cursor = await checkpointPage(deps, domain, cursor, pageLast, state);
+                        return false;
+                    }
                 }
             }
-        }
-        normalized.sort((a, b) => {
-            const time = new Date(recordTime(a)).getTime() - new Date(recordTime(b)).getTime();
-            return time || recordId(a).localeCompare(recordId(b));
-        });
-        let pageLast = null;
-        for (const record of normalized) {
-            const occurredAt = recordTime(record);
-            if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
-            const timestamp = iso(occurredAt);
-            const id = recordId(record);
-            if (timestamp < window.start || timestamp > window.end ||
-                timestamp < cursor.timestamp || (timestamp === cursor.timestamp && id <= cursor.id)) continue;
-            const item = await processRecord(deps, domain, record, timestamp, state);
-            if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
-            if (!pageLast || item.timestamp > pageLast.timestamp ||
-                (item.timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: item.timestamp, id: item.id };
+            pageLast = { timestamp, id: orderId };
             if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
                 cursor = await checkpointPage(deps, domain, cursor, pageLast, state);
                 return false;
