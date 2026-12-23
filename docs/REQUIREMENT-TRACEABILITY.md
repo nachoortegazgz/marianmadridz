@@ -1,12 +1,12 @@
 ## Reconciliación vigente F1-T5 y merges — 2026-12-22
 
-# Reconciliación vigente — 2026-12-23 (rama de implementación)
+# Reconciliación vigente — 2026-12-23 (main tras merge PR #1637)
 
 - TPV MEMBER: guard backend por roles Wix exactos; MEMBER STAFF/PROPIETARIO ya no requiere mapping Bookings Staff. USER colaborador mantiene identidad Bookings Staff. Runtime autenticado pendiente.
 - CMS QA: anotaciones sintéticas role-authorized en `QAE2ESimulaciones`; permisos CMS no se abren al público; writer permite solo insert en esa colección.
 - SharePoint: rawPayload eliminado de worker Graph; dominios de negocio emiten solo metadatos opacos. Dominio QA manual owner-only con allowlist y ruta separada. General sync y cron cerrados.
 - Reservas duales: reprogramación individual de F1/F2 rechazada; dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
-- La auditoría detallada está en [2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md). CI final SUCCESS: Layer 1 758 PASS, Layer 2 397 PASS, suite offline 1.525 PASS, P0/SDKs/ESLint SUCCESS. Integración de repositorio pendiente; Runtime E2E sigue pendiente.
+- PR #1637 MERGED en main (squash SHA `2a90e642b62fb6ff51247cd896934d6d24792b7e`). La auditoría detallada está en [2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md). CI final SUCCESS: Layer 1 758 PASS, Layer 2 397 PASS, suite offline 1.525 PASS, P0/SDKs/ESLint SUCCESS. Runtime E2E sigue pendiente.
 
 ---
 

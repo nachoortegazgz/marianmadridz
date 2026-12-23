@@ -64,7 +64,7 @@ Separar [Verificado en código], [Ejecutado offline], [Ejecutado en CI], [Verifi
 - TPV MEMBER: autorización server-side mediante `wix-members-backend.currentMember.getRoles()` (API backend Velo oficial aún documentada por Wix; no existe equivalente backend en `@wix/members`). MEMBER STAFF/PROPIETARIO se validan por título exacto; USER conserva Bookings Staff.
 - F1/F2: unidad lógica indivisible; reprogramación individual de una fase dual rechazada y reschedule dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
 - SharePoint: `rawPayload` eliminado de `sharePointSync.js`. Los dominios de negocio exportan solo metadatos opacos; `qaAnnotations` proyecta únicamente campos sintéticos allowlisted desde `QAE2ESimulaciones`. Su writer Graph manual está deshabilitado por defecto (`QA_ANNOTATIONS_SYNC_ENABLED=false`) hasta preflight Runtime/ACL y autorización expresa. Worker general y cron siguen cerrados.
-- PR #1637: CI offline completo, validadores Wix SDK y ESLint SUCCESS en el SHA de código `83c37f07315f771f8f7a523769101e4874d099dc`; pendiente integración y Runtime E2E.
+- PR #1637: MERGED en main mediante squash (`2a90e642b62fb6ff51247cd896934d6d24792b7e`). CI sobre el head exacto de PR: Layer 1 758 PASS, Layer 2 397 PASS, suite offline 1.525 PASS, P0/SDKs/ESLint y platform/documentation guards SUCCESS. Runtime E2E pendiente.
 - C3 fiscal, AEAT y comunicaciones exteriores permanecen aislados y sin cambios.
 
 
