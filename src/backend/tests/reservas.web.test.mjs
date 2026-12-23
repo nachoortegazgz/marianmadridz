@@ -863,6 +863,17 @@ test('RES-LOOK-06 resolveServiceId webMethod envelope contract', async () => {
   assert.strictEqual(bad.error.code, 'SERVICE_NOT_FOUND');
 });
 
+test('RES-LOOK-06B public resolveServiceId rejects hidden F2 even when caller knows its GUID', async () => {
+  resetState();
+  await invalidateStaffCache();
+  const hiddenF2 = baseServiceRow({ slug: 'hidden-f2-resolve-' + seq, clientHidden: true });
+  seedService(hiddenF2);
+  const result = await RW.resolveServiceId(hiddenF2.serviceId);
+  assert.strictEqual(result.status, 'ERROR');
+  assert.strictEqual(result.data, null);
+  assert.strictEqual(result.error.code, 'SERVICE_NOT_AVAILABLE');
+});
+
 test('RES-LOOK-07 RAM cache hit: second lookup skips DB query (cache observability)', async () => {
   resetState();
   await invalidateStaffCache();
