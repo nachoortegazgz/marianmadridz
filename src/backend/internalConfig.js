@@ -13,6 +13,13 @@ export const ROL_WEBSITE = Object.freeze({
   ESTILISTA: "ESTILISTA",
 });
 
+// Custom Wix Site Member roles. Checked server-side with the documented
+// wix-members-backend currentMember.getRoles() API; never accepted from clients.
+export const TPV_MEMBER_ROLES = Object.freeze({
+  STAFF: "ROL MIEMBROS STAFF",
+  OWNER: "ROL MIEMBROS PROPIETARIO",
+});
+
 export const STAFF = Object.freeze({
   IDS: Object.freeze([
     "e556070a-6d6a-402e-8422-11133033ea76",
@@ -142,7 +149,9 @@ export const BUSINESS_COLLECTIONS = Object.freeze({
   TRANSACCIONES_TPV: "TransaccionesTPV",
   REGISTROS_HORARIOS_STAFF: "RegistrosHorariosStaff",
   REGISTRO_INTEGRACION: "RegistroIntegracion",
+  REGISTROS_HORARIOS_STAFF: "RegistrosHorariosStaff",
   SERVICIOS_CATALOGO: "ServiciosCatalogo",
+  QA_E2E_ANNOTATIONS: "QAE2ESimulaciones",
 });
 
 // Operational lock and idempotency state is centralized in ControlOperativo.
@@ -1080,6 +1089,9 @@ export const CMS_DRAFT_OWN_COLLECTIONS = Object.freeze([
 
 export const SHAREPOINT_SYNC_CONFIG = Object.freeze({
   ENABLED: false,
+  // Manual, owner-authorized Graph sync of PII-free QA annotations only.
+  // This does not enable the business-domain sync or its cron.
+  QA_ANNOTATIONS_ENABLED: true,
   TIME_BUDGET_MS: 120000,
   BATCH_LIMIT: 25,
   LOCK_TTL_MS: 240000,
