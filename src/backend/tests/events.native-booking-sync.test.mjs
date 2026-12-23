@@ -488,6 +488,11 @@ test("EVENT-BOOKING-05 order cancellation matches the Bookings catalog GUID and 
     assert.equal(row.bookingStatus, "CANCELED");
     assert.equal(row.pairToken, PAIR_TOKEN);
   }
+  assert.deepEqual(nativeCancellationCalls.map((call) => call.id).sort(), [BOOKING_ID, F2_BOOKING_ID].sort());
+  assert.ok(nativeCancellationCalls.every((call) =>
+    call.options.participantNotification.notifyParticipants === false &&
+    call.options.flowControlSettings.ignoreCancellationPolicy === true
+  ));
 });
 
 
