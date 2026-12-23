@@ -250,6 +250,8 @@ test('SECURITY-TPV-COLLABORATOR-02 authenticated USER collaborator gets ordinary
 
   staff.invalidateStaffCache();
   mocks.members._current = null;
+  mocks.memberRoles._roles = [{ _id: 'a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc', title: 'STAFF MIEMBROS ROL' }];
+  mocks.memberRoles._error = null;
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
   mocks.sdk['bookings::staffMembers'] = {
     queryStaffMembers: async (query = {}) => {
@@ -334,6 +336,8 @@ test('SECURITY-TPV-COLLABORATOR-04 USER collaborator attribution does not grant 
   const userId = '17171717-1717-4171-8171-171717171717';
   const resourceId = STAFF.IDS[1];
   mocks.members._current = null;
+  mocks.memberRoles._roles = [{ _id: 'a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc', title: 'STAFF MIEMBROS ROL' }];
+  mocks.memberRoles._error = null;
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
   staff.invalidateStaffCache();
   mocks.sdk['bookings::staffMembers'] = {
@@ -375,6 +379,8 @@ test('SECURITY-TPV-COLLABORATOR-05 USER collaborator remains authorized when opt
   const security = await import('../security.js');
   const userId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   mocks.members._current = null;
+  mocks.memberRoles._roles = [{ _id: 'a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc', title: 'STAFF MIEMBROS ROL' }];
+  mocks.memberRoles._error = null;
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
   staff.invalidateStaffCache();
   mocks.sdk['bookings::staffMembers'] = {
