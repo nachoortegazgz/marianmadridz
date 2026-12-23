@@ -78,16 +78,15 @@ Distinguir siempre:
 - `profesionalId`: profesional que presta el servicio, cuando la venta/servicio lo requiera.
 
 Contrato documentado del TPV v3:
-- Los WebMethods usan `Permissions.Anyone` como permiso de transporte para admitir los subject types requeridos, pero **eso no autoriza la operación**.
-- Cada operación protegida debe ejecutar `requireTpvStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext(traceId)`/core que lo aplique.
-- El guard actual vincula identidad Wix USER/MEMBER con una asociación conectada de Wix Bookings Staff; el allowlist de código es `ROL_WEBSITE.ADMIN`, `ROL_WEBSITE.GESTION` y `ROL_WEBSITE.ESTILISTA`. El mapeo ausente o ambiguo falla cerrado.
-- **No confundir ese allowlist con los roles de miembro de la página** `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`: el guard backend actual no los comprueba. P0 #1616 permanece abierto porque la documentación consultada no acredita un método SDK V2 backend para verificar esos roles personalizados; `@wix/site-members.getRoles()` es frontend y `wix-members-backend` es legacy. No usar resultados del navegador ni API legacy como autorización server-side.
-- Cierre Z y operaciones administrativas identificadas requieren además `requireTpvMarianManager(traceId)`.
-- `getTpvIdentityContext()` resuelve identidad/atribución; no debe confundirse con RBAC.
-- No sustituir este contrato por `Permissions.SiteMember`, un rol enviado desde HTML, `MapaStaff` o un filtro visual. Mantener el comportamiento fail-closed y no certificar el requisito de roles hasta decisión del propietario o API V2 oficial compatible.
-- La visibilidad de la página en Wix Editor es una capa separada y no protege los WebMethods.
+- Los WebMethods usan `Permissions.Anyone` solo como frontera de transporte para aceptar identidades Wix `USER` y `MEMBER`; eso no autoriza ninguna operación.
+- Cada operación protegida ejecuta `requireTpvStaffCollaboratorAccess(traceId)` directamente o mediante `resolveTpvContext(traceId)`/core.
+- Para `MEMBER`, backend compara el subject ID del token activo con el miembro actual y valida `currentMember.getRoles()` desde `wix-members-backend`. Solo autoriza títulos exactos `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; el rol de sistema `Admin` se trata como propietario.
+- Para `USER`, se mantiene la asociación exacta con Bookings Staff conectado y el allowlist `ROL_WEBSITE.ADMIN/GESTION/ESTILISTA`. El dato de navegador, email o `MapaStaff` no concede acceso.
+- Cierre Z y operaciones administrativas requieren además `requireTpvMarianManager(traceId)`; STAFF no puede ejecutar funciones de propietario.
+- Wix documenta `currentMember.getRoles()` en backend como patrón de seguridad para roles personalizados. `@wix/members` V2 no publica equivalente backend; el uso de `wix-members-backend` queda limitado a esa comprobación oficial, sin `suppressAuth` genérico.
+- `getTpvIdentityContext()` resuelve identidad/atribución, no RBAC. La visibilidad de página es independiente y no protege WebMethods.
 
-La autorización efectiva de USER/MEMBER, colaboradores y gerencia sigue requiriendo pruebas autenticadas en Wix Runtime. No declarar permisos Runtime PASS por inspección de código o tests contractuales.
+**Estado:** guard por roles implementado y con pruebas offline; falta Runtime autenticado con MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol y colaborador USER. No declarar permisos Runtime PASS hasta ejecutar esos casos.
 
 ## 6. Datos, SSOT y persistencia
 

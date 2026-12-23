@@ -57,3 +57,22 @@ test("CM-DRJ-05 CMS projection is idempotent and rejects unexpected slot changes
     assert.match(source, /projection\?\.reason === "NO_CHANGE" && alreadyProjected/);
     assert.match(source, /CMS projection of the rescheduled booking failed/);
 });
+
+
+test("CM-DUAL-PAIR-01 single booking reschedule rejects any F1/F2 phase", () => {
+    const start = source.indexOf("export const rescheduleExistingBooking");
+    const end = source.indexOf("export const rescheduleDualBookings", start);
+    assert.ok(start >= 0 && end > start);
+    const handler = source.slice(start, end);
+    assert.match(handler, /DUAL_BOOKING_REQUIRES_PAIRED_RESCHEDULE/);
+    assert.match(handler, /cita\?\.\[FIELD_PAIR_TOKEN\] \|\| _getCitaMeta\(cita\)\?\.pairToken/);
+});
+
+test("CM-DUAL-PAIR-02 dual reschedule requires exactly two linked phases and one shared resource", () => {
+    const start = source.indexOf("export const rescheduleDualBookings");
+    const handler = source.slice(start);
+    assert.match(handler, /matched\.length !== 2/);
+    assert.match(handler, /f1BookingId === f2BookingId/);
+    assert.match(handler, /f1ServiceId === f2ServiceId/);
+    assert.match(handler, /f1ResourceId !== f2ResourceId/);
+});

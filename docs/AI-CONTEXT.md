@@ -57,3 +57,15 @@ Si hay contradicción, aplicar [AI-OPERATING-CONTRACT §2](AI-OPERATING-CONTRACT
 Separar [Verificado en código], [Ejecutado offline], [Ejecutado en CI], [Verificado en tenant], [Ejecutado en Wix Runtime], [E2E con read-back], [Desplegado], [No comprobado] y [Bloqueado]. Un nivel no acredita el siguiente. El estado de tareas y métricas se mantiene solo en STATE-NOW.
 
 **No cargar por defecto:** snapshots, archivos archive, auditorías extensas o inventarios históricos. Consultarlos solo cuando la tarea requiera su evidencia.
+
+
+## Reconciliación vigente — 2026-12-23
+
+- TPV MEMBER: autorización server-side mediante `wix-members-backend.currentMember.getRoles()` (API backend Velo oficial aún documentada por Wix; no existe equivalente backend en `@wix/members`). MEMBER STAFF/PROPIETARIO se validan por título exacto; USER conserva Bookings Staff.
+- F1/F2: unidad lógica indivisible; reprogramación individual de una fase dual rechazada y reschedule dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
+- SharePoint: `rawPayload` eliminado de `sharePointSync.js`. Los dominios de negocio exportan solo metadatos opacos; `qaAnnotations` proyecta únicamente campos sintéticos allowlisted desde `QAE2ESimulaciones`. Su writer Graph manual está deshabilitado por defecto (`QA_ANNOTATIONS_SYNC_ENABLED=false`) hasta preflight Runtime/ACL y autorización expresa. Worker general y cron siguen cerrados.
+- PR #1637: CI offline completo, validadores Wix SDK y ESLint SUCCESS en el SHA de código `83c37f07315f771f8f7a523769101e4874d099dc`; pendiente integración y Runtime E2E.
+- C3 fiscal, AEAT y comunicaciones exteriores permanecen aislados y sin cambios.
+
+
+- F1/F2: política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` asignada 48/48; native reschedule disabled, cancellation 24h preserved. F2 24/24 hidden + onlineBooking disabled; F1 24/24 online enabled. Runtime custom create F2/reschedule/cancel pending.

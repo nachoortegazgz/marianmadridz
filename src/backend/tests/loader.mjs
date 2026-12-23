@@ -367,6 +367,10 @@ export const mocks = {
     if (!globalThis.__mmAuthState) globalThis.__mmAuthState = { _tokenInfo: { active: false, subjectType: "UNKNOWN", subjectId: "" } };
     return globalThis.__mmAuthState;
   },
+  get memberRoles() {
+    if (!globalThis.__mmMemberRolesState) globalThis.__mmMemberRolesState = { _roles: [], _error: null };
+    return globalThis.__mmMemberRolesState;
+  },
   logger: {
     info: () => {}, warn: () => {}, error: () => {}, debug: () => {},
     _calls: [],
@@ -436,6 +440,14 @@ export const members = {
     return membersMockState._current;
   },
 };
+const memberRolesMockState = globalThis.__mmMemberRolesState || (globalThis.__mmMemberRolesState = { _roles: [], _error: null });
+export const currentMember = {
+  getRoles: async () => {
+    if (memberRolesMockState._error) throw memberRolesMockState._error;
+    return memberRolesMockState._roles;
+  },
+};
+
 // LH-18b (E2E flows suite): secrets por nombre con override mutable. El stub
 // generico se evalua UNA vez por specifier, asi que un valor fijo no permite
 // al test configurar claves fiscales validas (>=32 chars) para @wix/secrets

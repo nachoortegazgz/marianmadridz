@@ -294,39 +294,7 @@ export async function findStaffByContactId(contactId, traceId = null) {
  * The query is fresh and includes non-service-provider staff; memberId is checked
  * locally because the V1 query filter supports contactId but not memberId.
  */
-export async function findStaffByMemberIdentity(memberId, contactId, traceId = null) {
-    const member = _safeTrim(memberId);
-    const contact = _safeTrim(contactId);
-    if (!isValidGuid(member) || !isValidGuid(contact)) return null;
 
-    const matches = await _queryStaffMembers({
-        filter: {
-            "associatedWixIdentity.identificationData.contactId": { $eq: contact },
-            serviceProvider: { $exists: true },
-        },
-        traceId,
-    });
-    const connectedContactMatches = matches.filter((staff) => (
-        staff.identityStatus === "CONNECTED" &&
-        staff.contactId === contact
-    ));
-    if (connectedContactMatches.length > 1) {
-        const error = new Error("STAFF_IDENTITY_AMBIGUOUS");
-        error.code = "STAFF_IDENTITY_AMBIGUOUS";
-        error.traceId = traceId || null;
-        log.error("Wix contact is connected to multiple Bookings Staff records", {
-            traceId: traceId || null,
-            matches: connectedContactMatches.length,
-        });
-        throw error;
-    }
-    return connectedContactMatches.find((staff) => staff.memberId === member) || null;
-}
-
-/**
- * Resolves a connected Bookings Staff record by its authoritative Wix user ID.
- * Multiple matches are rejected because choosing one would grant ambiguous access.
- */
 export async function findStaffByWixUserId(wixUserId, traceId = null) {
     const id = _safeTrim(wixUserId);
     if (!id || id.length > 128) return null;

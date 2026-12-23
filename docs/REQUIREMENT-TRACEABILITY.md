@@ -1,5 +1,16 @@
 ## Reconciliación vigente F1-T5 y merges — 2026-12-22
 
+# Reconciliación vigente — 2026-12-23 (rama de implementación)
+
+- TPV MEMBER: guard backend por roles Wix exactos; MEMBER STAFF/PROPIETARIO ya no requiere mapping Bookings Staff. USER colaborador mantiene identidad Bookings Staff. Runtime autenticado pendiente.
+- CMS QA: anotaciones sintéticas role-authorized en `QAE2ESimulaciones`; permisos CMS no se abren al público; writer permite solo insert en esa colección.
+- SharePoint: rawPayload eliminado de worker Graph; dominios de negocio emiten solo metadatos opacos. Dominio QA manual owner-only con allowlist y ruta separada. General sync y cron cerrados.
+- Reservas duales: reprogramación individual de F1/F2 rechazada; dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
+- La auditoría detallada está en [2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md). CI final SUCCESS: Layer 1 758 PASS, Layer 2 397 PASS, suite offline 1.525 PASS, P0/SDKs/ESLint SUCCESS. Integración de repositorio pendiente; Runtime E2E sigue pendiente.
+
+---
+
+
 - GitHub main HEAD: 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3.
 - PR #1600 documental: MERGED en d8282f6ffc4a4a540ad2c07a3a0c05666d5474ab. Documentation quality 51105627701 y Backend offline 51105627593: SUCCESS.
 - PR #1601 Test Site read-only: MERGED en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3. Backend offline 51106238976 y Wix platform guards 51106238930: SUCCESS.
@@ -120,15 +131,16 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 ### 3.1 Contrato observado
 
 - `getTpvIdentityContext` utiliza `auth.getTokenInfo()`, exige `active === true`, `subjectType` USER o MEMBER y `subjectId` presente.
-- USER se vincula mediante `wixUserId`; MEMBER se compara con el miembro actual y la vinculación Bookings Staff/member/contact.
-- `requireTpvStaffCollaboratorAccess` exige staff conectado y rol incluido en allowlist; `requireTpvMarianManager` exige rol ADMIN.
+- MEMBER se compara con el miembro actual y consulta roles Wix backend; solo `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO` son aceptados. No necesita mapping Bookings Staff. Las respuestas CMS QA se proyectan con allowlist para no exponer columnas heredadas.
+- USER colaborador se vincula mediante `wixUserId` a Bookings Staff y `ROL_WEBSITE`; USER con rol sistema Wix `Admin` se autoriza como gerente.
+- `requireTpvStaffCollaboratorAccess` acepta estos dos caminos; `requireTpvMarianManager` exige propietario/Admin.
 - Los WebMethods TPV y CMS usan `Permissions.Anyone` como frontera de transporte y guardas específicas en servidor. El cliente no decide permisos.
 - Rate limit se ejecuta en backend. La identidad válida no implica por sí sola autorización TPV.
 
 ### 3.2 Riesgos pendientes
 
-- Verificar las identidades reales en Wix Editor Preview y sitio publicado: USER administrativo, MEMBER colaborador navegando el sitio, MEMBER cliente y visitante anónimo.
-- Probar que una identidad sin staff conectado, staff deshabilitado, rol no permitido o vínculo inconsistente es denegada.
+- Verificar en Wix Runtime publicado: MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER Bookings Staff permitido, USER sistema Admin, USER sin vínculo/rol y visitante.
+- Probar que MEMBER sin rol, USER sin Bookings Staff/Admin, staff deshabilitado, rol no permitido y vínculo inconsistente son denegados; STAFF no puede ejecutar cierre Z ni migraciones.
 - Inspeccionar permisos efectivos de colección por entorno. Los permisos CMS declarados no sustituyen los guards backend, y `auth.elevate` debe permanecer acotado a las llamadas necesarias.
 - No declarar seguridad Runtime por tests que solo inspeccionan fuentes o sustituyen `auth.getTokenInfo` con mocks.
 
@@ -216,3 +228,14 @@ Los nombres se obtuvieron de `src/backend/tests/run-layer1.mjs` y `run-layer2.mj
 6. Reservas/TPV: ejecutar únicamente los runbooks autenticados de Preview/Sandbox y obtener read-back correlacionado; no usar Live para simular QA.
 
 **Conclusión:** la documentación y los tests offline proporcionan una base útil, pero CMS Draft, identidades, reservas, TPV y M365 no están aceptados en Runtime. Release comercial permanece **NO-GO**.
+
+
+### Wix F1/F2 policy read-back — 2026-12-23
+
+- 24 pares F1→F2 identificados desde `ServiciosCatalogo` y contrastados con Bookings V2.
+- Política `bac104b4-3723-4217-a2ef-e6a9d3fe500e` asignada a 48/48 servicios; native reschedule disabled; cancellation 24h conservada.
+- F2 24/24 hidden y onlineBooking disabled; F1 24/24 online enabled.
+- Custom reschedule aplica 24h y disponibilidad exacta antes de `ignoreReschedulePolicy:true`; no usa skipAvailabilityValidation.
+- Runtime Writer V2 create F2, dual reschedule y paired cancellation pendientes; no se ha ejecutado E2E.
+
+- F2 public discovery: `getServiceBySlugOrId` ya rechaza servicios ocultos; `resolveServiceId` ahora hace lookup y devuelve `SERVICE_NOT_AVAILABLE` para F2 ocultos, incluso con GUID conocido. La saga backend conserva `linkedPhases` interno.

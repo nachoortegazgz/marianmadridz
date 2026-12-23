@@ -174,3 +174,21 @@ Fuentes oficiales:
 - [Identities](https://dev.wix.com/docs/overview/auth-permissions/identities)
 - [Elevation](https://dev.wix.com/docs/overview/auth-permissions/elevation)
 - [About Web Modules](https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules)
+
+
+## Addendum — roles de miembro Wix en backend (2026-12-23)
+
+- Wix Security Best Practices recomienda validar roles personalizados en servidor con `wix-members-backend.currentMember.getRoles()`; la respuesta contiene `title`. Fuente oficial: https://dev.wix.com/docs/velo/apis/wix-members-backend/current-member/get-roles y https://dev.wix.com/docs/develop-websites/articles/best-practices/security-best-practices
+- `@wix/members` SDK V2 proporciona identidad del miembro, pero no publica un equivalente backend para leer sus roles personalizados. `@wix/site-members.getRoles()` es frontend y no es una frontera de autorización. Wix marca `wix-members-backend` como API con una versión nueva disponible, pero declara expresamente que el uso existente continúa funcionando; no está retirada.
+- Para TPV MEMBER, backend compara el subject ID del token activo con el miembro actual y consulta el módulo Velo backend; solo acepta los títulos exactos `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. No acepta claims del navegador.
+- Para USER colaboradores, se mantiene el vínculo conectado con Wix Bookings Staff. Los roles de página Wix no protegen WebMethods.
+- Excepción de compatibilidad limitada: se permite `wix-members-backend.currentMember.getRoles()` únicamente para RBAC server-side, por recomendación oficial Wix y ausencia de alternativa backend SDK V2. No usarlo para datos CMS, elevación genérica ni otras APIs legacy.
+
+
+## Addendum — Bookings V2 F1/F2 indivisibles (2026-12-23)
+
+- Wix Bookings Validation service plugin y Booking Policy service plugin aparecen como **N/A** para Wix Studio y Wix Editor; el sitio Marian Madrid es Wix Editor clásico. Fuente: https://dev.wix.com/docs/backend-extensions/service-plugins/available-service-plugins
+- La política Wix dedicada `bac104b4-3723-4217-a2ef-e6a9d3fe500e` está asignada a las 24 F1 y 24 F2. Desactiva reprogramación nativa individual y conserva cancelación 24h, early booking 15 días y late booking 8h. Read-back de las 48 asignaciones: PASS.
+- Las 24 F2 quedan `hidden=true` y `onlineBooking.enabled=false`; F1 sigue online-bookable. Esto impide la reserva directa de F2 por clientes; el Writer V2 custom debe seguir creando F2 desde backend, pendiente de Runtime.
+- El Writer V2 `rescheduleBooking` admite `flowControlSettings.ignoreReschedulePolicy=true`, que también omite proveedores externos de validación. En Wix Editor no existe ese plugin; el código custom lo usa solo tras validar la ventana de 24h y reconsultar el slot exacto. No usar `skipAvailabilityValidation`. Fuente: https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-writer-v2/reschedule-booking
+- La cancelación nativa permanece permitida; el handler de evento cancela también la fase hermana. Runtime E2E de ambas fases sigue siendo requisito antes de publicar.

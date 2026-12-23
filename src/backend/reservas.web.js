@@ -837,14 +837,20 @@ export const resolveServiceId = webMethod(
             const visitor = await _getVisitorIdentity();
             const rateKey = _buildRateLimitKey("reservas", visitor.memberId, "");
             await _rateLimitOrThrow("reservas", rateKey);
-            const resolved = await _resolveServiceIdInternal(serviceIdReq);
-            if (!resolved) {
+            const service = await _getServiceBySlugOrIdInternal(serviceIdReq, traceId);
+            if (service?.status !== "SUCCESS" || !service?.data?.serviceId) {
                 return {
                     status: "ERROR", data: null,
                     error: { code: "SERVICE_NOT_FOUND", message: "Identificador de servicio no encontrado." },
                 };
             }
-            return { status: "SUCCESS", data: String(resolved), error: null };
+            if (service.data.clientHidden === true) {
+                return {
+                    status: "ERROR", data: null,
+                    error: { code: "SERVICE_NOT_AVAILABLE", message: "Service is not available for booking." },
+                };
+            }
+            return { status: "SUCCESS", data: String(service.data.serviceId), error: null };
         } catch (err) {
             return { status: "ERROR", data: null, error: _toPublicError(err, "SERVICE_RESOLVE_FAILED") };
         }

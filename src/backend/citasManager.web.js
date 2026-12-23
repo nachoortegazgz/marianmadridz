@@ -53,6 +53,7 @@ import {
     exposureGapMatches,
 } from "backend/booking/bookingUtils";
 import { executeBookingSaga, _startLockHeartbeat } from "backend/booking/bookingSaga";
+import { BOOKING_RESCHEDULE_NOTICE_MINUTES } from "backend/bookingPolicyConfig";
 import { normalizeError, _handleError, ERROR_CODES, createBookingError, _updateCitaSafe, _forceStaffInPristineSlot, generateSlotKey, _lockSlotKeyOrFail, _unlockSlotKey } from "backend/booking/bookingCore";
 import { resolveOrderLedgerAmount } from "backend/fiscalOrderData";
 import { reconcilePendingCitasPaymentProjectionInternal } from "backend/events.js";
@@ -1138,13 +1139,8 @@ async function _revalidateDualInputSlots(
     );
 
     if (f1ResourceId && f2ResourceId && f1ResourceId !== f2ResourceId) {
-        throw createBookingError(
-            ERROR_CODES.INVALID_PAYLOAD,
-            "Dual phases must use the same staff member.",
-            { traceId }
-        );
+        throw createBookingError(ERROR_CODES.INVALID_PAYLOAD, "Dual phases must use the same staff member.", { traceId });
     }
-
     const selectedResourceId = f1ResourceId || f2ResourceId || null;
     const f1Addons = _getAddOnIdsForRevalidation(f1Cita);
     const f2Addons = _getAddOnIdsForRevalidation(f2Cita);
@@ -1319,6 +1315,21 @@ function _assertReschedulableCita(cita, traceId) {
     }
 
     const currentSlot = _getBookingSlotFromCita(cita);
+    if (!currentSlot.slotStart || !Number.isFinite(currentSlot.slotStart.getTime())) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "Current booking start is required to enforce the reschedule notice window.",
+            { traceId, causeCode: "BOOKING_START_REQUIRED" }
+        );
+    }
+    const noticeMs = currentSlot.slotStart.getTime() - Date.now();
+    if (noticeMs < BOOKING_RESCHEDULE_NOTICE_MINUTES * 60 * 1000) {
+        throw createBookingError(
+            ERROR_CODES.INVALID_PAYLOAD,
+            "Rescheduling requires at least 24 hours of notice.",
+            { traceId, causeCode: "RESCHEDULE_NOTICE_WINDOW_NOT_MET" }
+        );
+    }
     if (currentSlot.slotEnd && currentSlot.slotEnd.getTime() <= Date.now()) {
         throw createBookingError(
             ERROR_CODES.INVALID_PAYLOAD,
@@ -1410,6 +1421,13 @@ async function _rescheduleBookingNative(cita, slotInput, traceId) {
     await withTimeout(
         rescheduleBookingElevated(bookingId, pristineSlot, {
             revision: String(revision),
+            flowControlSettings: {
+                // Native customer reschedule is disabled for linked F1/F2 services.
+                // This custom path rechecks the 24h policy and exact Time Slots V2 availability.
+                // Wix Editor Classic does not support the Bookings Validation service plugin.
+                // Never set skipAvailabilityValidation here.
+                ignoreReschedulePolicy: true,
+            },
             participantNotification: {
                 notifyParticipants: false,
             },
@@ -1705,6 +1723,15 @@ export const rescheduleExistingBooking = webMethod(
             }
 
             await _assertBookingOwner(cita, traceId);
+            const pairToken = _safeTrim(cita?.[FIELD_PAIR_TOKEN] || _getCitaMeta(cita)?.pairToken || "");
+            const phaseType = _safeTrim(cita?.bookingType || _getCitaMeta(cita)?.bookingType || "").toUpperCase();
+            if (pairToken || phaseType === "DUAL_F1" || phaseType === "DUAL_F2") {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "DUAL_BOOKING_REQUIRES_PAIRED_RESCHEDULE",
+                    { traceId, bookingId }
+                );
+            }
             _assertReschedulableCita(cita, traceId);
 
             const citaServiceId = _safeTrim(
@@ -1830,10 +1857,10 @@ export const rescheduleDualBookings = webMethod(
             const matched = citas.filter((cita) =>
                 _matchesCitaPairIdentifier(cita, pairToken)
             );
-            if (matched.length < 2) {
+            if (matched.length !== 2) {
                 throw createBookingError(
                     ERROR_CODES.INVALID_PAYLOAD,
-                    "Dual booking phases were not found for this pairToken.",
+                    "A dual booking must contain exactly one F1 and one F2 phase.",
                     { traceId, found: matched.length }
                 );
             }
@@ -1858,10 +1885,20 @@ export const rescheduleDualBookings = webMethod(
             const f2ServiceId = _safeTrim(f2Cita?.[FIELD_SERVICE_ID] || f2Cita?.serviceId || "");
             const f1ResourceId = _safeTrim(f1Cita?.[FIELD_RESOURCE_ID] || f1Cita?.resourceId || "");
             const f2ResourceId = _safeTrim(f2Cita?.[FIELD_RESOURCE_ID] || f2Cita?.resourceId || "");
-            if (f1ResourceId && f2ResourceId && f1ResourceId !== f2ResourceId) {
+            if (!_looksLikeGuid(f1BookingId) || !_looksLikeGuid(f2BookingId) ||
+                f1BookingId === f2BookingId || !_looksLikeGuid(f1ServiceId) ||
+                !_looksLikeGuid(f2ServiceId) || f1ServiceId === f2ServiceId) {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "Both dual phases must have distinct native bookings and distinct valid F1/F2 services.",
+                    { traceId, pairToken }
+                );
+            }
+            if (!_looksLikeGuid(f1ResourceId) || !_looksLikeGuid(f2ResourceId) ||
+                f1ResourceId !== f2ResourceId) {
                 throw createBookingError(
                     ERROR_CODES.INVALID_EMPLOYEE,
-                    "Dual phases must use the same valid staff resource.",
+                    "Both dual phases must use the same verified staff resource.",
                     { traceId, pairToken }
                 );
             }

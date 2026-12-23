@@ -95,7 +95,7 @@ Biblioteca canónica: `MarianMadrid_RegistroFiscal`, sitio `/sites/MarianMadridC
 - El writer Graph C3 (`sharePointGraph.js`, `exportCore.js`, `integrationOutbox.js`) se conserva separado. C3 prepara paquetes fiscales trimestrales desde `fiscalAggregator.web`; permanece bajo sus propios gates de solo lectura y aislamiento fiscal. No se modificó ni se habilita en este lote.
 - **El exportador general ya existe en código:** `sharePointSync.js::runSharePointSync`, con ocho dominios (bookings, orders, payments, refunds, tpv, cash, invoices, labor), lectura Wix paginada, ventana incremental con overlap/safety lag, lock `ControlOperativo`, cursor CAS, presupuesto temporal y writer Graph create-only/read-back mediante `uploadAndVerifyCanonicalArtifact`.
 - **La exportación general no está autorizada para activación:** `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron horario `syncSharePointRegistryJob` está declarado pero el worker devuelve `SKIPPED` con el flag cerrado. El WebMethod Admin-only `runSharePointSyncDryRun` hace lectura de origen y verificación de ruta/hash sin upload, lock ni cursor. No se ha ejecutado aquí en Wix Runtime.
-- **Bloqueo de privacidad P0:** `buildArtifact` serializa el registro completo como `rawPayload: record`. No existe aún DTO/allowlist campo a campo por dominio, ni aprobación de finalidad, base jurídica, minimización y retención. No habilitar el worker ni ejecutar su modo writer hasta cerrar esto; especial cautela con bookings/contactos, pagos, laboral, TPV y ledgers.
+- **Privacidad del writer Graph — corregida en código:** `buildArtifact` ya no incluye `rawPayload`; los dominios de negocio emiten solo metadatos técnicos con referencia SHA-256 opaca, sin campos de cliente ni payloads. El dominio `qaAnnotations` proyecta únicamente campos sintéticos allowlisted desde `QAE2ESimulaciones`. La exportación de datos de negocio permanece fuera del alcance y no se habilita.
 - Las pruebas offline de `sharePointSync.test.mjs` cubren paginación, idempotencia, CAS, dry-run, límites y fallos con adaptadores. No prueban el tenant ni el Graph upload/read-back desde Wix Runtime. El preflight app-only documentado el 22-12 acredita OAuth `Sites.Selected` y GET de raíz/drive con cero escrituras, no permisos efectivos completos por ruta ni E2E.
 - Excel sigue pendiente: no hay XLSX legal aprobado ni mapping campo→columna aceptado. Debe generarse como artefacto backend reproducible y subirse como binario Graph; no delegar escritura a Power Automate.
 - Power Automate queda limitado a observación de metadatos, alertas y conciliación auxiliar de manifests ya exportados. No extrae datos Wix, no es writer de archivos, no reintenta Graph ni escribe CMS.
@@ -291,8 +291,8 @@ No habilitar `AEAT_TPV_FISCAL_WRITES_ENABLED`, `AEAT_EXTERNAL_COMMUNICATIONS_ENA
 |---|---|---|---|
 | F12-01 | P0 | Mantener un contrato único Wix→Graph→SharePoint y marcar PA/RAW writer heredado como supersedido | contrato rector enlazado; sin segundo writer |
 | F12-02 | P0 | Verificar retirada de RawSourceOutbox sin eliminar el worker incremental Graph ni el routing puro | cero consumidores del Outbox retirado; C3 y sync conservados por contratos separados |
-| F12-03 | P0 | Sustituir `rawPayload: record` por DTO/allowlist versionado por dominio | campos mínimos aprobados; sin PII/sensibles no justificados; esquema y mappingVersion |
-| F12-04 | P0 | Aprobar finalidad, base jurídica, minimización, retención y destino campo a campo | matriz de datos y aceptación profesional; bloqueo de writer hasta PASS |
+| F12-03 | DONE-CODE | Eliminar `rawPayload` y proyectar solo metadatos opacos + anotaciones sintéticas allowlisted | offline tests PASS; sin PII/payloads en artefactos; Graph Runtime pendiente |
+| F12-04 | OUT-OF-SCOPE | No exportar datos de negocio hasta aprobar un mapping específico; las anotaciones QA no contienen PII y se resetean antes de apertura | ningún campo de negocio exportado; retención/reset de QA pendiente de verificar |
 | F12-05 | P0 | Verificar Graph app-only, `Sites.Selected`, grant y ACL por ruta | identidad Wix app-only y mínimo privilegio probados |
 | F12-06 | P0 | Auditar y endurecer el worker incremental existente; no crear un segundo exportador | ocho dominios, lectura paginada y read-only dry-run con límites/errores demostrados |
 | F12-07 | P0 | Validar create-only, idempotencia, lock, cursor CAS, late-arrival, replay y recuperación | offline + Runtime sin huecos, pérdida, sobrescritura ni duplicados |
@@ -388,3 +388,21 @@ Este addendum corrige la sección 2.5 y F12 contra la arquitectura rectora `docs
 - Hallazgo crítico de privacidad: el artefacto actual conserva el registro completo en `rawPayload`, sin allowlist DTO por dominio. F12-03/F12-04 son P0 y bloquean la activación; no transmitir PII/ledger/laboral sin mapping y finalidad aprobados.
 - Graph app-only preflight del 22-12: OAuth `Sites.Selected` y GET raíz/drive PASS, `writesPerformed=0`. Upload/read-back real desde Wix Runtime, ACL efectiva por ruta y E2E: NOT RUN.
 - C3 fiscal permanece separado y no se modifica ni activa. Power Automate solo observación, alertas y conciliación auxiliar. No se han realizado escrituras Wix/SharePoint, cambios de permisos/secretos, activaciones ni publicaciones. RELEASE permanece NO-GO.
+
+
+### Reconciliación de seguridad Graph — 2026-12-23
+
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y cron general cerrado.
+- `QA_ANNOTATIONS_SYNC_ENABLED=false` mantiene bloqueado `syncQaE2eAnnotationsToSharePoint`; solo queda disponible el preflight read-only owner-only.
+- Ruta QA aislada: `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`. No se crean carpetas automáticamente.
+- Las pruebas offline cubren proyección, omisión de filas heredadas, no exposición de payload y cursor. La carpeta física, ACL efectiva, upload/read-back y Runtime siguen sin ejecutarse.
+
+
+## Reconciliación F12 — 2026-12-23 (PR #1637 en curso)
+
+- F12-03: DTO/allowlist implementado para worker general (metadata-only) y para anotaciones QA; CI pendiente.
+- F12-04: minimización por diseño aplicada; los ocho dominios no exportan payload/PII. La anotación QA tiene esquema cerrado, evidencia escalar y naturaleza `SYNTHETIC_TEST`; finalidad y retención limitadas a pruebas, con biblioteca reset antes de apertura comercial.
+- F12-05/F12-08: Graph app-only, ACL efectiva por carpeta y upload/read-back desde Wix Runtime siguen pendientes. No se habilita writer general.
+- F12-06/F12-07: worker existente auditado; se conserva paginación, lock TTL, cursor CAS, overlap, safety lag, idempotencia y checksum read-back. No crear un segundo exporter.
+- F12-09/F12-10/F12-11/F12-12 permanecen pendientes según sus criterios originales.
+- QA annotation sync: manual owner-only, gate `QA_ANNOTATIONS_SYNC_ENABLED=false`, ruta `QA_Annotations`; no incluido en cron. No ejecutar hasta que preflight Wix Runtime confirme folder y ACL.
