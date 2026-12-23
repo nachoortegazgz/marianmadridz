@@ -42,8 +42,8 @@
 
 ## Integración TPV vigente
 
-- WebMethods TPV: `Permissions.Anyone` es transporte; guard backend central exige MEMBER con rol Wix exacto o USER colaborador Bookings Staff autorizado.
-- MEMBER usa `wix-members-backend.currentMember.getRoles()` en backend; roles personalizados exactos STAFF/PROPIETARIO y sistema Admin. Excepción limitada a lectura de roles, no habilita otros módulos legacy.
+- WebMethods TPV: `Permissions.Anyone` es transporte; el guard backend central exige MEMBER o USER con rol Wix permitido obtenido server-side. STAFF se compara solo por el ID Wix exacto configurado; para USER, `auth.getTokenInfo()` identifica al usuario pero no autoriza por sí solo: `currentMember.getRoles()` debe confirmar STAFF/PROPIETARIO/Admin. Bookings Staff para USER es atribución opcional, no autorización.
+- MEMBER usa `wix-members-backend.currentMember.getRoles()` en backend; STAFF se identifica solo por ID `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`, PROPIETARIO por su rol existente y Admin por rol sistema. Si USER no obtiene roles verificables o carece de rol autorizado, se deniega. Excepción limitada a lectura de roles, no habilita otros módulos legacy.
 - STAFF no puede ejecutar operaciones manager-only; propietario/Admin sí.
 - No confiar en claims del navegador, email, CMS ni visibilidad de página para autorizar WebMethods.
 

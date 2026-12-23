@@ -6,9 +6,9 @@ const { getTpvStaffCollaboratorAccessContext, requireTpvStaffCollaboratorAccess,
 const MEMBER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const CONTACT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
-function setMemberRole(title) {
+function setMemberRole(role) {
     mocks.members._current = { member: { _id: MEMBER_ID, contactId: CONTACT_ID } };
-    mocks.memberRoles._roles = title ? [{ title }] : [];
+    mocks.memberRoles._roles = role ? [role] : [];
     mocks.memberRoles._error = null;
     mocks.auth._tokenInfo = { active: true, subjectType: "MEMBER", subjectId: MEMBER_ID };
 }
@@ -21,14 +21,14 @@ function reset() {
 }
 
 test("TPV MEMBER staff role is authorized without a Bookings Staff mapping", async () => {
-    setMemberRole("ROL MIEMBROS STAFF");
+    setMemberRole({ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" });
     try {
         const context = await getTpvStaffCollaboratorAccessContext("tpv-member-staff");
         assert.equal(context.authenticated, true);
         assert.equal(context.authorized, true);
         assert.equal(context.identityType, "MEMBER");
         assert.equal(context.memberId, MEMBER_ID);
-        assert.equal(context.memberRole, "ROL MIEMBROS STAFF");
+        assert.equal(context.memberRole, "STAFF MIEMBROS ROL");
         assert.equal(context.resourceId, null);
         await requireTpvStaffCollaboratorAccess("tpv-member-staff-guard");
         await assert.rejects(
@@ -41,7 +41,7 @@ test("TPV MEMBER staff role is authorized without a Bookings Staff mapping", asy
 });
 
 test("TPV MEMBER owner role is authorized for staff and manager operations", async () => {
-    setMemberRole("ROL MIEMBROS PROPIETARIO");
+    setMemberRole({ title: "ROL MIEMBROS PROPIETARIO" });
     try {
         const context = await getTpvStaffCollaboratorAccessContext("tpv-member-owner");
         assert.equal(context.authorized, true);
@@ -54,7 +54,7 @@ test("TPV MEMBER owner role is authorized for staff and manager operations", asy
 });
 
 test("TPV MEMBER without an approved Wix role fails closed", async () => {
-    setMemberRole("Customer");
+    setMemberRole({ title: "Customer" });
     try {
         const context = await getTpvStaffCollaboratorAccessContext("tpv-member-customer");
         assert.equal(context.authenticated, true);
@@ -69,13 +69,109 @@ test("TPV MEMBER without an approved Wix role fails closed", async () => {
     }
 });
 
+test("TPV MEMBER STAFF access depends only on the configured Wix role ID", async () => {
+    setMemberRole({ _id: "00000000-0000-0000-0000-000000000000", title: "STAFF MIEMBROS ROL" });
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-member-wrong-role-id");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, false);
+        assert.equal(context.memberRole, null);
+        await assert.rejects(() => requireTpvStaffCollaboratorAccess("tpv-member-wrong-role-id-guard"), { code: "FORBIDDEN" });
+    } finally {
+        reset();
+    }
+});
+
+test("TPV MEMBER STAFF access remains authorized when the Wix role display title changes", async () => {
+    setMemberRole({ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "Display title may change" });
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-member-staff-id-only");
+        assert.equal(context.authorized, true);
+        assert.equal(context.memberRole, "STAFF MIEMBROS ROL");
+        await requireTpvStaffCollaboratorAccess("tpv-member-staff-id-only-guard");
+    } finally {
+        reset();
+    }
+});
+
 test("TPV MEMBER role lookup failure fails closed", async () => {
-    setMemberRole("ROL MIEMBROS STAFF");
+    setMemberRole({ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" });
     mocks.memberRoles._error = new Error("provider unavailable");
     try {
         await assert.rejects(
             () => getTpvStaffCollaboratorAccessContext("tpv-member-roles-unavailable"),
             { code: "TPV_MEMBER_ROLE_LOOKUP_FAILED" },
+        );
+    } finally {
+        reset();
+    }
+});
+
+test("TPV USER collaborator without an approved Wix role is denied", async () => {
+    mocks.members._current = null;
+    mocks.memberRoles._roles = [];
+    mocks.memberRoles._error = null;
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    };
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-without-role");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, false);
+        assert.equal(context.identityType, "USER");
+        assert.equal(context.memberRole, null);
+        await assert.rejects(() => requireTpvStaffCollaboratorAccess("tpv-user-without-role-guard"), { code: "FORBIDDEN" });
+        await assert.rejects(() => requireTpvMarianManager("tpv-user-without-role-manager"), { code: "ACCESS_DENIED" });
+    } finally {
+        reset();
+    }
+});
+
+test("TPV USER collaborator access survives optional Bookings attribution provider failure", async () => {
+    mocks.members._current = null;
+    mocks.memberRoles._roles = [{ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" }];
+    mocks.memberRoles._error = null;
+    mocks.sdk["bookings::staffMembers"] = {
+        queryStaffMembers: async () => { throw Object.assign(new Error("Bookings unavailable"), { code: "ECONNRESET" }); },
+    };
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    };
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-attribution-outage");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, true);
+        assert.equal(context.roleWebsite, "WIX_COLLABORATOR");
+        assert.equal(context.staffMemberId, null);
+        await requireTpvStaffCollaboratorAccess("tpv-user-attribution-outage-guard");
+        await assert.rejects(() => requireTpvMarianManager("tpv-user-attribution-outage-manager"), { code: "ACCESS_DENIED" });
+    } finally {
+        delete mocks.sdk["bookings::staffMembers"];
+        reset();
+    }
+});
+
+test("TPV USER role lookup failure fails closed", async () => {
+    mocks.members._current = null;
+    mocks.memberRoles._roles = [];
+    mocks.memberRoles._error = new Error("Wix role service unavailable");
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    };
+    try {
+        await assert.rejects(
+            () => getTpvStaffCollaboratorAccessContext("tpv-user-role-provider-failure"),
+            { code: "TPV_USER_ROLE_LOOKUP_FAILED" },
+        );
+        await assert.rejects(
+            () => requireTpvStaffCollaboratorAccess("tpv-user-role-provider-failure-guard"),
+            { code: "TPV_USER_ROLE_LOOKUP_FAILED" },
         );
     } finally {
         reset();

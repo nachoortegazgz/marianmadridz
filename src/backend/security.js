@@ -3,9 +3,10 @@ MODULE: backend/security.js
 RESPONSIBILITY: legacy site-role helpers, TPV identity attribution and
 distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
 TPV WebMethods use Permissions.Anyone only as transport; server authorization
-uses requireTpvStaffCollaboratorAccess() with Wix member roles for MEMBER and
-connected Bookings Staff roles for USER collaborators;
-manager-only TPV operations add requireTpvMarianManager(). Legacy non-TPV staff
+uses requireTpvStaffCollaboratorAccess(): MEMBER requires the configured Wix
+STAFF role ID or owner role; USER is a verified Wix site collaborator and gets
+ordinary TPV access without a Bookings Staff mapping. Manager-only operations
+still require the Wix Admin or owner role via requireTpvMarianManager(). Legacy non-TPV staff
 methods retain requireStaffCollaboratorAccess() and requireMarianManager().
 getTpvIdentityContext() resolves active USER/MEMBER tokens for attribution and
 is not an authorization substitute.
@@ -740,9 +741,11 @@ export async function getTpvIdentityContext(traceId = null) {
  * TPV-only authorization context. This is intentionally separate from the
  * legacy member-only staff guard used by non-TPV WebMethods.
  *
- * MEMBER: token subjectId must equal the current memberId and the member must
- * match a CONNECTED Bookings Staff record by memberId + contactId.
- * USER: token subjectId must match a CONNECTED Bookings Staff wixUserId.
+ * MEMBER: token subjectId must equal current memberId and Wix must return the
+ * configured STAFF role ID or the existing owner role.
+ * USER: the active server-verified Wix USER identity is a site collaborator;
+ * it receives ordinary TPV access without a Bookings Staff mapping. The Wix
+ * Admin role is still required for manager-only operations.
  */
 export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     const identity = await getTpvIdentityContext(traceId);
@@ -799,44 +802,79 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     }
 
     if (identity.subjectType === "USER") {
-        // Wix documents the system Admin role for site owners/contributors in getRoles().
-        // Other USER collaborators continue through the existing Bookings Staff mapping.
+        // USER identifies a Wix user, not an authorization grant. Wix documents
+        // getRoles() as the server-side source for owner/contributor Admin and
+        // member roles; if lookup fails or no approved role is present, deny.
+        let memberRole;
         try {
-            const memberRole = resolveTpvMemberRole(await currentMember.getRoles());
-            if (memberRole === "ADMIN") {
-                return {
-                    authenticated: true,
-                    authorized: true,
-                    identityType: "USER",
-                    subjectId: identity.subjectId,
-                    wixUserId: identity.subjectId,
-                    memberId: null,
-                    contactId: identity.contactId || null,
-                    memberRole,
-                    roleWebsite: "ADMIN",
-                    staffMemberId: null,
-                    resourceId: null,
-                    displayName: "Wix Admin",
-                };
-            }
-        } catch {
-            // Non-member collaborators may not have a CurrentMember session; use Bookings Staff below.
+            memberRole = resolveTpvMemberRole(await currentMember.getRoles());
+        } catch (cause) {
+            const error = new Error("TPV_USER_ROLE_LOOKUP_FAILED");
+            error.code = "TPV_USER_ROLE_LOOKUP_FAILED";
+            error.traceId = traceId || null;
+            error.causeCode = String(cause?.code || "WIX_USER_ROLES_UNAVAILABLE");
+            log.warn("TPV Wix USER role lookup failed closed", {
+                traceId: traceId || null,
+                errorCode: error.causeCode,
+            });
+            throw error;
         }
-        const staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
-        const roleWebsite = _readStaffRole(staff);
-        const authorized = Boolean(staff && ALLOWED_STAFF_ROLES.includes(roleWebsite));
+        const authorized = isTpvMemberAuthorizedRole(memberRole);
+        if (!authorized) {
+            return Object.freeze({
+                authenticated: true,
+                authorized: false,
+                identityType: "USER",
+                subjectId: identity.subjectId,
+                wixUserId: identity.subjectId,
+                memberId: null,
+                contactId: null,
+                memberRole: null,
+                roleWebsite: null,
+                staffMemberId: null,
+                resourceId: null,
+                displayName: null,
+            });
+        }
+        if (memberRole === "ADMIN") {
+            return Object.freeze({
+                authenticated: true,
+                authorized: true,
+                identityType: "USER",
+                subjectId: identity.subjectId,
+                wixUserId: identity.subjectId,
+                memberId: null,
+                contactId: identity.contactId || null,
+                memberRole,
+                roleWebsite: "ADMIN",
+                staffMemberId: null,
+                resourceId: null,
+                displayName: "Wix Admin",
+            });
+        }
+        let staff = null;
+        try {
+            // Optional attribution only. Missing/failed Bookings mapping never
+            // changes the authorization decision for a verified Wix USER.
+            staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
+        } catch (cause) {
+            log.warn("Optional TPV collaborator staff attribution unavailable", {
+                traceId: traceId || null,
+                errorCode: String(cause?.code || "STAFF_ATTRIBUTION_UNAVAILABLE"),
+            });
+        }
         return Object.freeze({
             authenticated: true,
-            authorized,
+            authorized: true,
             identityType: "USER",
             subjectId: identity.subjectId,
-            memberId: null,
             wixUserId: identity.subjectId,
-            contactId: authorized ? staff.contactId || null : null,
-            resourceId: authorized ? staff.resourceId : null,
-            staffMemberId: authorized ? staff.staffMemberId : null,
-            displayName: authorized ? staff.displayName : null,
-            roleWebsite: authorized ? roleWebsite : null,
+            memberId: null,
+            contactId: staff?.contactId || identity.contactId || null,
+            resourceId: staff?.resourceId || null,
+            staffMemberId: staff?.staffMemberId || null,
+            displayName: staff?.displayName || "Wix collaborator",
+            roleWebsite: "WIX_COLLABORATOR",
             memberRole: null,
         });
     }
@@ -852,7 +890,7 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
 function _createTpvStaffAccessError(code, traceId) {
     const message = code === "UNAUTHORIZED"
         ? "Se requiere una identidad Wix autenticada."
-        : "Se requiere MEMBER con rol Wix STAFF/PROPIETARIO o USER colaborador conectado a Bookings Staff con rol permitido.";
+        : "Se requiere MEMBER con rol Wix STAFF/PROPIETARIO o una identidad USER de colaborador Wix autenticada.";
     const error = new Error(message);
     error.code = code;
     error.traceId = traceId || null;
