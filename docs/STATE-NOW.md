@@ -14,7 +14,7 @@
 - La documentación oficial de Wix confirma `extendedBookings.queryExtendedBookings`, filtros `updatedDate` y `status`, respuesta `extendedBookings[].booking` y cursor `pagingMetadata.cursors.next`: [Wix Bookings Reader V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-reader-v2/query-extended-bookings?apiView=SDK).
 
 ## Acceso TPV — autorización Wix (cambio propuesto en PR)
-- El rol MEMBER STAFF se identifica por el ID Wix `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` devuelto por `currentMember.getRoles()`; el título no concede acceso. El rol de propietario existente y `Admin` conservan la autoridad manager.
+- El rol MEMBER STAFF requiere coincidencia simultánea del ID Wix `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` y del título exacto normalizado `STAFF MIEMBROS ROL` en `currentMember.getRoles()`; ni el ID ni el título por separado conceden acceso. El rol de propietario existente y `Admin` conservan la autoridad manager.
 - La identidad de token `USER` autenticada por Wix representa al propietario/colaborador en contexto administrativo y obtiene acceso TPV ordinario sin exigir vínculo Bookings Staff. Cualquier vínculo Bookings Staff se usa solo para atribución opcional; no para autorizar. USER sin rol `Admin` no obtiene operaciones manager-only.
 - `VISITOR`, `APP`, `UNKNOWN`, token inactivo y MEMBER sin el ID/rol de propietario siguen denegados.
 - Alcance pendiente de CI y Wix Runtime: los tests offline no prueban permisos efectivos del tenant ni la identidad del sitio publicado.
