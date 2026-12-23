@@ -13,6 +13,8 @@ storage failures fail closed.
 */
 
 import { members } from "@wix/members";
+import { currentMember } from "wix-members-backend";
+import { resolveTpvMemberRole, isTpvMemberAuthorizedRole, isTpvMemberManagerRole } from "backend/tpv/tpvMemberRolesCore";
 import { auth } from "@wix/essentials";
 
 import {
@@ -741,71 +743,92 @@ export async function getTpvIdentityContext(traceId = null) {
  * match a CONNECTED Bookings Staff record by memberId + contactId.
  * USER: token subjectId must match a CONNECTED Bookings Staff wixUserId.
  */
-async function _resolveTpvStaffCollaboratorContext(traceId = null) {
-    let identity;
-    try {
-        identity = await getTpvIdentityContext(traceId);
-    } catch (error) {
-        if (error?.code === "TPV_AUTHENTICATION_REQUIRED" && !error?.causeCode) {
-            return { identity: null, memberInfo: null, staff: null };
-        }
-        throw error;
+export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
+    const identity = await getTpvIdentityContext(traceId);
+    if (!identity?.identityResolved) {
+        return Object.freeze({
+            authenticated: false, authorized: false, identityType: null,
+            subjectId: null, memberId: null, wixUserId: null, contactId: null,
+            resourceId: null, staffMemberId: null, displayName: null,
+            roleWebsite: null, memberRole: null,
+        });
     }
 
-    if (!identity?.identityResolved) {
-        return { identity: null, memberInfo: null, staff: null };
+    if (identity.subjectType === "MEMBER") {
+        const memberInfo = await _getCurrentMemberInfo(traceId);
+        if (!memberInfo?.memberId || memberInfo.memberId !== identity.subjectId) {
+            return Object.freeze({
+                authenticated: true, authorized: false, identityType: "MEMBER",
+                subjectId: identity.subjectId, memberId: null, wixUserId: null,
+                contactId: null, resourceId: null, staffMemberId: null,
+                displayName: null, roleWebsite: null, memberRole: null,
+            });
+        }
+
+        let roles;
+        try {
+            roles = await currentMember.getRoles();
+        } catch (cause) {
+            const error = new Error("TPV_MEMBER_ROLE_LOOKUP_FAILED");
+            error.code = "TPV_MEMBER_ROLE_LOOKUP_FAILED";
+            error.traceId = traceId || null;
+            error.causeCode = String(cause?.code || "WIX_MEMBER_ROLES_UNAVAILABLE");
+            log.warn("TPV Wix member role lookup failed closed", {
+                traceId: traceId || null,
+                errorCode: error.causeCode,
+            });
+            throw error;
+        }
+        const memberRole = resolveTpvMemberRole(roles);
+        const authorized = isTpvMemberAuthorizedRole(memberRole);
+        return Object.freeze({
+            authenticated: true,
+            authorized,
+            identityType: "MEMBER",
+            subjectId: identity.subjectId,
+            memberId: memberInfo.memberId,
+            wixUserId: null,
+            contactId: authorized ? memberInfo.contactId || null : null,
+            resourceId: null,
+            staffMemberId: null,
+            displayName: null,
+            roleWebsite: null,
+            memberRole,
+        });
     }
 
     if (identity.subjectType === "USER") {
         const staff = await _resolveStaffByWixUserId(identity.subjectId, traceId);
-        return { identity, memberInfo: null, staff };
+        const roleWebsite = _readStaffRole(staff);
+        const authorized = Boolean(staff && ALLOWED_STAFF_ROLES.includes(roleWebsite));
+        return Object.freeze({
+            authenticated: true,
+            authorized,
+            identityType: "USER",
+            subjectId: identity.subjectId,
+            memberId: null,
+            wixUserId: identity.subjectId,
+            contactId: authorized ? staff.contactId || null : null,
+            resourceId: authorized ? staff.resourceId : null,
+            staffMemberId: authorized ? staff.staffMemberId : null,
+            displayName: authorized ? staff.displayName : null,
+            roleWebsite: authorized ? roleWebsite : null,
+            memberRole: null,
+        });
     }
 
-    if (identity.subjectType !== "MEMBER") {
-        return { identity: null, memberInfo: null, staff: null };
-    }
-
-    const memberInfo = await _getCurrentMemberInfo(traceId);
-    if (!memberInfo?.memberId || memberInfo.memberId !== identity.subjectId) {
-        return { identity, memberInfo, staff: null };
-    }
-
-    const staff = await findStaffByMemberIdentity(
-        memberInfo.memberId,
-        memberInfo.contactId,
-        traceId
-    );
-    return { identity, memberInfo, staff };
-}
-
-export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
-    const { identity, memberInfo, staff } = await _resolveTpvStaffCollaboratorContext(traceId);
-    const authenticated = identity?.identityResolved === true;
-    const roleWebsite = _readStaffRole(staff);
-    const authorized = Boolean(
-        authenticated &&
-        staff &&
-        ALLOWED_STAFF_ROLES.includes(roleWebsite)
-    );
     return Object.freeze({
-        authenticated,
-        authorized,
-        identityType: identity?.subjectType || null,
-        subjectId: identity?.subjectId || null,
-        memberId: identity?.subjectType === "MEMBER" ? memberInfo?.memberId || null : null,
-        wixUserId: identity?.subjectType === "USER" ? identity?.subjectId || null : null,
-        contactId: authorized ? staff.contactId || memberInfo?.contactId || null : null,
-        resourceId: authorized ? staff.resourceId : null,
-        staffMemberId: authorized ? staff.staffMemberId : null,
-        displayName: authorized ? staff.displayName : null,
-        roleWebsite: authorized ? roleWebsite : null,
+        authenticated: false, authorized: false, identityType: null,
+        subjectId: null, memberId: null, wixUserId: null, contactId: null,
+        resourceId: null, staffMemberId: null, displayName: null,
+        roleWebsite: null, memberRole: null,
     });
 }
 
 function _createTpvStaffAccessError(code, traceId) {
     const message = code === "UNAUTHORIZED"
         ? "Se requiere una identidad Wix autenticada."
-        : "Se requiere una identidad USER/MEMBER vinculada a Bookings Staff y con rol permitido.";
+        : "Se requiere un rol Wix autorizado: ROL MIEMBROS STAFF o ROL MIEMBROS PROPIETARIO.";
     const error = new Error(message);
     error.code = code;
     error.traceId = traceId || null;
@@ -826,7 +849,7 @@ export async function requireTpvStaffCollaboratorAccess(traceId = null) {
 
 export async function requireTpvMarianManager(traceId = null) {
     const context = await getTpvStaffCollaboratorAccessContext(traceId);
-    if (context.authorized !== true || context.roleWebsite !== ROL_WEBSITE.ADMIN) {
+    if (context.authorized !== true || !(context.roleWebsite === ROL_WEBSITE.ADMIN || isTpvMemberManagerRole(context.memberRole))) {
         throw _createAccessDeniedError("MARIAN_MANAGER");
     }
     return true;
