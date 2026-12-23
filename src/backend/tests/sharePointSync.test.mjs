@@ -370,3 +370,81 @@ test("C3 time-budget exit checkpoints verified records and resumes without loss"
     assert.equal(deps._uploads.length, 3);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_tpv").payload.id, "resume-3");
 });
+
+
+test("SharePoint exports only opaque metadata for business domains; raw source payload is absent", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{ _id: "booking-private-identifier", _updatedDate: "2026-12-22T11:00:00.000Z", email: "private@example.invalid", contactId: "private-contact" }] },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "SUCCESS");
+    const artifact = deps._uploads[0];
+    assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
+    assert.equal(Object.hasOwn(artifact.content, "email"), false);
+    assert.equal(Object.hasOwn(artifact.content, "contactId"), false);
+    assert.match(artifact.content.sourceRecordRef, /^[a-f0-9]{64}$/);
+    assert.equal(artifact.fileName.includes("booking-private-identifier"), false);
+    assert.equal(artifact.content.schemaVersion, "mm-sp-sync/v2");
+});
+
+test("SharePoint QA domain exports only canonical allowlisted synthetic annotation fields", async () => {
+    const record = {
+        _id: "QA_1234567890_ABCD_PASS",
+        _updatedDate: "2026-12-22T11:00:00.000Z",
+        testRunId: "123e4567-e89b-42d3-a456-426614174000",
+        qaMarker: "QA-20261222-ABCDEFG",
+        scenarioId: "DUAL_BOOKING_E2E",
+        status: "PASS",
+        recordNature: "SYNTHETIC_TEST",
+        environment: "WIX_LIVE_CMS",
+        commitSha: "a".repeat(40),
+        traceId: "qa-e2e:123e4567-e89b-42d3-a456-426614174000:DUAL_BOOKING_E2E",
+        schemaVersion: "1",
+        createdAt: "2026-12-22T11:00:00.000Z",
+        evidenceJson: {
+            bookingPairReadBack: true,
+            pairIntegrityVerified: true,
+            graphReadBack: true,
+            runtimeLayer: "E2E",
+            recordCount: 2,
+        },
+        email: "must-not-export@example.invalid",
+        rawPayload: { phone: "+34000000000" },
+    };
+    const deps = makeDeps({ pages: { 0: [record] } });
+    const result = await runSharePointSync({ domains: ["qaAnnotations"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(result.synced, 1);
+    const artifact = deps._uploads[0];
+    assert.equal(artifact.sourceDomain, "qaAnnotations");
+    assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
+    assert.equal(Object.hasOwn(artifact.content, "email"), false);
+    assert.deepEqual(Object.keys(artifact.content.annotation).sort(), [
+        "commitSha", "createdAt", "environment", "evidenceJson", "qaMarker",
+        "recordNature", "scenarioId", "schemaVersion", "status", "testRunId", "traceId",
+    ]);
+    assert.deepEqual(artifact.content.annotation.evidenceJson, record.evidenceJson);
+    assert.equal(JSON.stringify(artifact).includes("must-not-export"), false);
+    assert.equal(JSON.stringify(artifact).includes("+34000000000"), false);
+});
+
+test("SharePoint QA domain skips noncanonical legacy annotations without exporting them", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{
+            _id: "legacy-qa-row",
+            _updatedDate: "2026-12-22T11:00:00.000Z",
+            testRunId: "TPV-OLD",
+            status: "passed",
+            recordNature: "qa-evidence",
+            environment: "synthetic",
+            commitSha: "main",
+            evidenceJson: { description: "legacy free text" },
+        }] },
+    });
+    const result = await runSharePointSync({ domains: ["qaAnnotations"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(result.synced, 0);
+    assert.equal(result.domains.qaAnnotations.skipped, 1);
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_qaAnnotations").payload.id, "legacy-qa-row");
+});
