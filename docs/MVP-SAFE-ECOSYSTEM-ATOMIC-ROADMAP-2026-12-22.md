@@ -393,6 +393,6 @@ Este addendum corrige la sección 2.5 y F12 contra la arquitectura rectora `docs
 ### Reconciliación de seguridad Graph — 2026-12-23
 
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y cron general cerrado.
-- `QA_ANNOTATIONS_ENABLED=true` habilita solo los WebMethods manuales owner-only `preflightQaE2eAnnotationsToSharePoint` (read-only) y `syncQaE2eAnnotationsToSharePoint` (upload/read-back).
+- `QA_ANNOTATIONS_SYNC_ENABLED=true` habilita solo los WebMethods manuales owner-only `preflightQaE2eAnnotationsToSharePoint` (read-only) y `syncQaE2eAnnotationsToSharePoint` (upload/read-back).
 - Ruta QA aislada: `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`. No se crean carpetas automáticamente.
 - Las pruebas offline cubren proyección, omisión de filas heredadas, no exposición de payload y cursor. La carpeta física, ACL efectiva, upload/read-back y Runtime siguen sin ejecutarse.
