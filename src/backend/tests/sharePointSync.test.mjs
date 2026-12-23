@@ -236,7 +236,7 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
     const secondArtifact = deps._uploads[1];
 
     assert.match(firstArtifact.fileName, /^[A-Za-z0-9._-]{1,120}\.json$/);
-    assert.match(secondArtifact.fileName, /^[A-Za-z0-9._-]{1,120}\\.json$/);
+    assert.match(secondArtifact.fileName, /^[A-Za-z0-9._-]{1,120}\.json$/);
     assert.ok(firstArtifact.fileName.length <= 120);
     assert.ok(secondArtifact.fileName.length <= 120);
     assert.notEqual(firstArtifact.fileName, secondArtifact.fileName);
