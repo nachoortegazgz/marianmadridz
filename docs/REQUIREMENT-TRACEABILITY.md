@@ -131,15 +131,16 @@ La lectura siguiente combina `CMS_DRAFT_OWN_COLLECTIONS` en `internalConfig.js`,
 ### 3.1 Contrato observado
 
 - `getTpvIdentityContext` utiliza `auth.getTokenInfo()`, exige `active === true`, `subjectType` USER o MEMBER y `subjectId` presente.
-- USER se vincula mediante `wixUserId`; MEMBER se compara con el miembro actual y la vinculación Bookings Staff/member/contact.
-- `requireTpvStaffCollaboratorAccess` exige staff conectado y rol incluido en allowlist; `requireTpvMarianManager` exige rol ADMIN.
+- MEMBER se compara con el miembro actual y consulta roles Wix backend; solo `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO` son aceptados. No necesita mapping Bookings Staff.
+- USER colaborador se vincula mediante `wixUserId` a Bookings Staff y `ROL_WEBSITE`; USER con rol sistema Wix `Admin` se autoriza como gerente.
+- `requireTpvStaffCollaboratorAccess` acepta estos dos caminos; `requireTpvMarianManager` exige propietario/Admin.
 - Los WebMethods TPV y CMS usan `Permissions.Anyone` como frontera de transporte y guardas específicas en servidor. El cliente no decide permisos.
 - Rate limit se ejecuta en backend. La identidad válida no implica por sí sola autorización TPV.
 
 ### 3.2 Riesgos pendientes
 
-- Verificar las identidades reales en Wix Editor Preview y sitio publicado: USER administrativo, MEMBER colaborador navegando el sitio, MEMBER cliente y visitante anónimo.
-- Probar que una identidad sin staff conectado, staff deshabilitado, rol no permitido o vínculo inconsistente es denegada.
+- Verificar en Wix Runtime publicado: MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER Bookings Staff permitido, USER sistema Admin, USER sin vínculo/rol y visitante.
+- Probar que MEMBER sin rol, USER sin Bookings Staff/Admin, staff deshabilitado, rol no permitido y vínculo inconsistente son denegados; STAFF no puede ejecutar cierre Z ni migraciones.
 - Inspeccionar permisos efectivos de colección por entorno. Los permisos CMS declarados no sustituyen los guards backend, y `auth.elevate` debe permanecer acotado a las llamadas necesarias.
 - No declarar seguridad Runtime por tests que solo inspeccionan fuentes o sustituyen `auth.getTokenInfo` con mocks.
 
