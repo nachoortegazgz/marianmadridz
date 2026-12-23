@@ -2605,7 +2605,7 @@ export async function reconcileAbandonedBookingCheckouts() {
                 orderPaymentStatus: _safeTrim(orderPaymentStatus).toUpperCase() || "UNKNOWN",
                 nativeStatuses,
                 reason,
-                automaticCancellation: true,
+                automaticCancellation: reason === "EXPIRED_ABANDONED_UNPAID_CANCELLATION_REQUIRES_RETRY",
             },
             traceId,
             entityId: bookingIds[0] || _safeTrim(checkout?._id || checkout?.id) || cartId,
