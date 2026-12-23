@@ -1,20 +1,33 @@
-# Actualización de ejecución — 2026-12-23
+# Estado vigente — corte verificado 2026-12-23 (Europe/Madrid)
 
-**Rama:** `fix/tpv-qa-annotation-protection-runtime-20261223`  
-**Base:** `main` @ `e2109539bedf04236ff7701cd4d065e1118b9188`  
-**Cambio:** protección explícita del lote QA heredado `TPV-1797976047595` en `cleanupQaE2eAnnotations`. La limpieza exige autorización manager primero; después la guarda se evalúa antes de validar el UUID, consultar CMS o iniciar cualquier eliminación, evitando filtrar el ID protegido a usuarios no autorizados; devuelve `QA_E2E_CLEANUP_EVIDENCE_PROTECTED`. Se añade aserción contractual que exige el orden de la guarda. No se modifican datos Wix ni permisos.
+## Baseline de repositorio
+- Repositorio: `nachoortegazgz/marianmadridz`.
+- `main` observado antes de integrar PR #1641: `7bcdc2088107b63744458409040f4c4775cf18d7`.
+- PR #1642 integrada: `6eb37646bc18faca8e5f31895b99c80f12391346` — protección del lote QA heredado.
+- PR #1643 integrada: `7bcdc2088107b63744458409040f4c4775cf18d7` — bridge Velo para anotaciones E2E, sujeto a las guardas de escritura.
+- PR #1641: rama `audit/mvp-h1-reconcile-2026-12-23`, head `7610fb95aaa3e1541983ab7483ec0e3e62b16838`; CI del head exacto SUCCESS (backend, platform guards y documentación). La suite SharePoint Sync quedó corregida: el test ahora refleja la ventana de solape de 15 minutos y desactiva explícitamente Bookings Reader V2 en el test de proyección CitasF2 para evitar una llamada Wix no simulada.
+- El estado de esta fotografía es anterior al merge de PR #1641. Consultar GitHub para el SHA de `main` tras la integración.
 
-**Preflight SharePoint (solo lectura):** biblioteca `MarianMadrid_RegistroFiscal` y jerarquía física verificadas por Graph. La ruta contractual `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/2026/12` no existe; no se ha creado ni se ha subido nada. El padre `08_Documentos` tiene permisos administrativos de escritura, pero no se puede acreditar ACL de una ruta inexistente. `QA_ANNOTATIONS_SYNC_ENABLED=false` permanece.
+## Estado de aceptación y release
+- Wix Site Context consultado: Editor clásico, Velo activo, sitio en estado Draft. No acredita publicación ni Runtime E2E.
+- Release comercial y publicación: **NO-GO**. No se ha acreditado Runtime autenticado de TPV, reservas F1/F2, pagos de prueba, CMS Sandbox ni conciliación Graph upload/read-back.
+- Caja y TPV: los contratos y pruebas offline no sustituyen concurrencia, read-back ni recuperación en Wix Runtime.
+- Reservas: Bookings Reader V2 queda implementado en PR #1641; el ciclo comercial dual F1/F2 continúa pendiente de aceptación Runtime.
+- SharePoint: `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`; no se ejecutaron uploads ni se avanzaron cursores. La ruta contractual QA_Annotations no estaba provisionada en el preflight documentado.
+- Automatizaciones: no se activaron workflows ni se ejecutaron notificaciones; las automatizaciones preinstaladas protegidas por Wix no se alteraron.
+- Evidencias QA: se preservan los nueve registros heredados `TPV-1797976047595`; no se borraron ni modificaron.
+- AEAT/SIF/Veri*Factu: fuera del MVP; producción fiscal y remisiones permanecen bloqueadas. Sin cambios ni comunicaciones fiscales.
+- Sin cobros reales, reservas reales, publicaciones, despliegues ni escrituras tenant en esta ejecución.
 
-**Vigencia CI:** el PASS indicado corresponde al diff previo de la guarda. Después se cambió el orden para exigir manager antes de comprobar el ID protegido y se actualizó el test; el SHA actual no tiene CI acreditada. PR #1642 permanece abierta hasta validar el último diff.
+## Evidencias canónicas
+- [Auditoría PR #1641](audits/2026-12-23-pr-1641-documentation-reconciliation.md).
+- [Auditoría de protección QA Runtime](audits/2026-12-23-TPV-QA-RUNTIME-PROTECTION.md).
+- [Auditoría bridge de anotaciones QA](audits/2026-12-23-tpv-qa-annotation-runtime-bridge.md).
+- Este documento es el estado operativo; las auditorías fechadas conservan el alcance histórico y no sustituyen la comprobación dinámica de GitHub/Wix.
 
-**Validación:** cambios enviados a rama aislada. CI del código y tests de PR #1642: SUCCESS sobre el árbol merge `dd4c9cac3d0f3742fd95f28b16e71a6730b4a9e9` (head `bd493666d9b2362bbe4491e0461409ef5ce09eab`): Layer 1 61/758, Layer 2 45/397, P0 32/32, suite offline 101/101, SDK verifiers, ESLint, Markdown local links y platform-guards PASS. Los commits posteriores son solo documentación; el último merge SHA aún no tiene CI acreditada. CI de PR #1641 continúa separado y no valida esta rama. Wix Runtime, CMS read-back, SharePoint/Graph y pagos: NOT RUN.
+## Snapshot histórico anterior
+El contenido que sigue se conserva como referencia histórica del estado anterior a las PR #1642 y #1643. No debe utilizarse como baseline, SHA, estado de PR ni evidencia de Runtime vigente.
 
-**Efectos externos:** ninguno. No se invocaron WebMethods, Wix Data, Wix Payments, automatizaciones ni AEAT. SharePoint/Graph se utilizó exclusivamente para lecturas de preflight de biblioteca, ruta y permisos; no hubo escrituras ni uploads. El modo test de Wix Payments no está verificado; el simulador TPV anterior citado en documentación histórica no existe en el código actual y no se debe confundir con una transacción de Wix Payments.
-
----
-
-# STATE-NOW — estado operativo canónico
 
 **Corte verificado:** 2026-12-23 · Europe/Madrid  
 **Repositorio:** `nachoortegazgz/marianmadridz` · **Rama:** `main` · **HEAD:** `4b4b6c3013cd3f357fde81d01c8fdfc2e43d165c` (merge PR #1638)  

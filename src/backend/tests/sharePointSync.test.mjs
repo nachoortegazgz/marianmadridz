@@ -1,4 +1,4 @@
-import test from "node:test";
+import nodeTest from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { BUSINESS_COLLECTIONS } from "backend/internalConfig";
@@ -6,6 +6,19 @@ import { runSharePointSync } from "backend/exports/sharePointSync";
 import { SHAREPOINT_SYNC_CONFIG } from "backend/internalConfig";
 import fs from "node:fs";
 import path from "node:path";
+
+// Bound each SharePoint contract test so an unresolved await is reported by name,
+// rather than consuming the suite runner's full subprocess timeout.
+const test = (name, fn) => nodeTest(name, { timeout: 15_000 }, async (context) => {
+    process.stdout.write("TEST_START " + name + "\\n");
+    try {
+        await fn(context);
+        process.stdout.write("TEST_END " + name + "\\n");
+    } catch (error) {
+        process.stdout.write("TEST_FAIL " + name + ": " + String(error?.stack || error) + "\\n");
+        throw error;
+    }
+});
 
 function makeDeps(overrides = {}) {
     const rows = new Map();
@@ -248,33 +261,28 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
     );
 });
 
-test("C3 native Wix bookings are included and paginated outside the CitasF2 projection", async () => {
+test("C3 native Wix Bookings V2 records include updates to existing bookings and cursor pagination", async () => {
     const nativeBookings = Array.from({ length: 30 }, (_, index) => ({
-        _id: "native-booking-" + String(index + 1).padStart(2, "0"),
-        _createdDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
-        _updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
-        revision: 3,
-        status: "CONFIRMED",
+        booking: {
+            _id: "native-booking-" + String(index + 1).padStart(2, "0"),
+            _createdDate: "2026-01-01T10:00:00.000Z",
+            _updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
+            revision: 3,
+            status: "CONFIRMED",
+        },
     }));
     const calls = [];
-    let offset = 0;
     const deps = makeDeps({
         pages: { 0: [] },
         deps: {
-            queryBookings: () => {
-                const builder = {
-                    ge: (field, value) => { calls.push(["ge", field, value]); return builder; },
-                    ascending: (field) => { calls.push(["ascending", field]); return builder; },
-                    skip: (value) => { offset = value; calls.push(["skip", value]); return builder; },
-                    limit: (limit) => { calls.push(["limit", limit]); return builder; },
-                    hasSome: (field, values) => { calls.push(["hasSome", field, values]); return builder; },
-                    find: async () => {
-                        const items = nativeBookings.slice(offset, offset + 25);
-                        calls.push(["find"]);
-                        return { items, hasNext: () => offset + items.length < nativeBookings.length };
-                    },
+            queryExtendedBookings: async (query, options) => {
+                calls.push({ query, options });
+                const secondPage = query.cursorPaging.cursor === "page-2";
+                const items = nativeBookings.slice(secondPage ? 25 : 0, secondPage ? 30 : 25);
+                return {
+                    extendedBookings: items,
+                    pagingMetadata: { cursors: { next: secondPage ? null : "page-2" } },
                 };
-                return builder;
             },
         },
     });
@@ -290,9 +298,16 @@ test("C3 native Wix bookings are included and paginated outside the CitasF2 proj
     assert.equal(JSON.stringify(deps._uploads[0].content).includes("native-booking-01"), false);
     assert.equal(JSON.stringify(deps._uploads[29].content).includes("native-booking-30"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
-    assert.equal(calls.filter(([method]) => method === "find").length, 2);
-    assert.ok(calls.some(([method]) => method === "hasSome"));
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].query.filter.updatedDate.$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
+    assert.deepEqual(calls[0].query.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
+    assert.deepEqual(calls[0].query.filter.status.$in, [
+        "PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED",
+    ]);
+    assert.deepEqual(calls[1].query, { cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, cursor: "page-2" } });
+    assert.deepEqual(calls[0].options, {});
 });
+
 test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one run", async () => {
     for (const domain of ["orders", "payments", "refunds"]) {
         const orders = Array.from({ length: 30 }, (_, index) => ({
@@ -336,7 +351,7 @@ test("C3 CitasF2 bookings projection paginates beyond 25 within one run", async 
     const queries = [];
     const deps = makeDeps({
         deps: {
-            queryBookings: null,
+            queryExtendedBookings: null,
             queryItems: async (args) => {
                 queries.push(args);
                 const items = records.slice(args.offset, args.offset + args.limit);

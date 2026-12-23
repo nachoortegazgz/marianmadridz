@@ -88,6 +88,39 @@ test("missing CajaActual bootstraps a canonical singleton without a legacy recon
     );
 });
 
+test("concurrent CajaActual bootstrap calls serialize to one closed singleton", async () => {
+    wixDataMock._reset();
+    wixDataMock._seed(BUSINESS_COLLECTIONS.CAJA_ACTUAL, []);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO, []);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, []);
+    wixDataMock._seed(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, []);
+
+    const results = await Promise.all([
+        initializeTpvCaja("trace-concurrent-bootstrap-a"),
+        initializeTpvCaja("trace-concurrent-bootstrap-b"),
+    ]);
+
+    const rows = wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL) || [];
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]._id, SINGLETONS.CAJA_ACTUAL_ITEM_ID);
+    assert.equal(rows[0].singletonKey, SINGLETONS.CAJA_PRINCIPAL);
+    assert.equal(rows[0].cashRegisterStatus, "CERRADA");
+    assert.deepEqual(results.map((result) => result.created).sort(), [false, true]);
+    assert.equal(
+        wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO)
+            .filter((row) => row._id === FISCAL_LEDGER_LOCK_CONFIG.ID).length,
+        1
+    );
+    assert.equal(
+        wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length,
+        0
+    );
+    assert.equal(
+        wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length,
+        0
+    );
+});
+
 test("TPV-416 repository writer persists closed CajaActual bootstrap and operator-attributed audit, then replays idempotently", async () => {
     seedEmptyLedgers();
 
