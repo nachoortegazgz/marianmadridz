@@ -1,13 +1,15 @@
 # STATE-NOW — estado consolidado
 
-> **Snapshot GitHub revalidado — 2026-12-23 posterior a PR #1633.** Esta cabecera prevalece sobre snapshots históricos inferiores para GitHub. Las lecturas de Wix tenant y SharePoint mantienen sus fechas y alcances explícitos.
+> **Snapshot revalidado — 2026-12-23.** La base GitHub actual de esta lectura es `main` @ `8f3c2794af1d93cd437103bf011e5c6b1fd1edb6`, merge de PR #1634. Las evidencias de tenant conservan su fecha y alcance propios.
 >
-> - Repositorio: `nachoortegazgz/marianmadridz`; rama `main`; HEAD `d2b9a592d82fa395d77ddf4fd005fb9e35108ba3` (merge squash PR #1633).
-> - PR #1633: MERGED. PR abiertas e issues abiertas se revalidan en este corte; consultar las cifras de la consulta GitHub asociada al commit.
-> - PR #1633 solo modifica roadmap y STATE-NOW. Backend quality gates y Markdown local links pasaron sobre el SHA de PR `73bd54417337da292f16eef7aa2b30bf32f7680f`; checks post-merge del SHA `d2b9a592d82fa395d77ddf4fd005fb9e35108ba3` quedan sujetos a la lectura de GitHub Actions.
-> - Arquitectura M365: Wix backend → Microsoft Graph v1.0 → SharePoint. El worker general `sharePointSync.js` existe, pero `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron está declarado y fail-closed. No se ha activado.
-> - Bloqueo P0 de privacidad: `buildArtifact()` exporta `rawPayload: record` completo sin allowlist DTO. No habilitar ni ejecutar el writer hasta aprobar minimización y mapping por dominio.
-> - C3 fiscal y módulos AEAT no se modificaron ni activaron. No se ejecutaron pagos, reservas, escrituras Wix/SharePoint, cambios ACL/secretos, jobs, automatizaciones ni publicación. RELEASE permanece **NO-GO**.
+> - PR #1633 y #1634: **MERGED**. PR abiertas: **0**. Issues abiertas: **31**.
+> - PR #1634 CI sobre su SHA exacto `91d46962ec13aa7d9db8b514808d60764bd14908`: Backend quality gates **SUCCESS** (run `51215217784`), Documentation quality **SUCCESS** (run `51215217534`) y Markdown local links **SUCCESS**. El workflow post-merge push sobre `8f3c2794af1d93cd437103bf011e5c6b1fd1edb6` (`51215463075`) estaba en ejecución en la última lectura.
+> - GitHub branch API: `main.protected=false`; rulesets configurados: **0**. Issue #210 permanece abierta; no se alteró gobernanza.
+> - Wix Site Context revalidado: sitio `188bed94-177c-4bc9-a9f0-35080d874f3e` en **Draft**, Wix Editor clásico, Velo habilitado, zona horaria Europe/Madrid. No se publicó.
+> - **Wix→Graph→SharePoint:** el worker general `sharePointSync.js` existe para ocho dominios y dispone de dry-run Admin-only, paginación, lock/CAS y writer Graph con checksum read-back en código. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron horario está declarado pero fail-closed. No se activó ni ejecutó.
+> - **Bloqueo P0 de privacidad:** `buildArtifact()` conserva el registro completo como `rawPayload: record`, sin DTO/allowlist por dominio ni aceptación de finalidad/minimización/retención. No habilitar escrituras hasta resolver F12-03/F12-04.
+> - Graph app-only preflight documentado el 22-12: OAuth `Sites.Selected` y GET raíz/drive PASS, `writesPerformed=0`. No acredita upload/read-back real desde Wix Runtime, ACL efectiva completa ni E2E.
+> - C3 fiscal y módulos AEAT no se modificaron ni activaron. No se ejecutaron pagos, reservas, escrituras Wix/SharePoint, cambios ACL/secretos, automatizaciones ni publicación. RELEASE permanece **NO-GO**.
 
 ---
 **Última reconciliación:** 2026-12-23. **Fuentes:** GitHub main/PR/checks; Wix Site Context; Wix CMS Data Items API v2; Wix Automations V2. Consultas de tenant realizadas en solo lectura.
