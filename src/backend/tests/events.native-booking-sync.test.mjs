@@ -691,6 +691,7 @@ test("EVENT-PAYMENT-09 official Wix eCommerce paid event appends WIX_PAYMENTS le
 
   activeOrder = event.data.order;
   activeOrderTransactions = { orderId, payments: [], refunds: [] };
+  nativeBookingStatuses.set(F2_BOOKING_ID, "CREATED");
   const result = await events.wixEcom_onOrderPaymentStatusUpdated(event);
   assert.equal(result.status, "OK");
 
