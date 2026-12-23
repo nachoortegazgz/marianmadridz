@@ -22,7 +22,10 @@ test("BOOKING-FORM-01 formSubmission keeps contactId only in contactDetails", ()
         "// BLOCK 6 - VALIDACION RESPUESTA"
     );
     assert.match(writer, /safeOptions\.formSubmission/);
-    assert.match(writer, /safeBooking\.contactDetails = contactId \? \{ contactId \} : \{ \}/);
+    assert.ok(
+        writer.includes("safeBooking.contactDetails = contactId ? { contactId } : {};"),
+        "Writer V2 must retain only contactId when formSubmission is present"
+    );
 });
 
 test("BOOKING-FORM-02 formSubmission preserves custom fields and fills standard contact data", () => {
