@@ -254,7 +254,7 @@ async function uploadRecord(deps, domain, record, occurredAt) {
     return { id, timestamp: iso(occurredAt), alreadyExisted: result.alreadyExisted === true };
 }
 async function preflightRecord(deps, domain, record, occurredAt, state) {
-    const artifact = buildArtifact(domain, record, occurredAt);
+    const artifact = await buildArtifact(domain, record, occurredAt);
     if (!artifact) return { id: recordId(record), timestamp: iso(occurredAt), alreadyExisted: false, skipped: true };
     const checksum = await hashSHA256(JSON.stringify(artifact.content));
     if (!/^[a-f0-9]{64}$/i.test(checksum)) throw fail("SHAREPOINT_SYNC_PREFLIGHT_CHECKSUM_INVALID");
