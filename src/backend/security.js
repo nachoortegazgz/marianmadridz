@@ -828,7 +828,7 @@ export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
 function _createTpvStaffAccessError(code, traceId) {
     const message = code === "UNAUTHORIZED"
         ? "Se requiere una identidad Wix autenticada."
-        : "Se requiere un rol Wix autorizado: ROL MIEMBROS STAFF o ROL MIEMBROS PROPIETARIO.";
+        : "Se requiere MEMBER con rol Wix STAFF/PROPIETARIO o USER colaborador conectado a Bookings Staff con rol permitido.";
     const error = new Error(message);
     error.code = code;
     error.traceId = traceId || null;
