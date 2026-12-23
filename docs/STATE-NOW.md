@@ -1,3 +1,38 @@
+# Estado vigente — reconciliación verificada 2026-12-23 (HEAD e2109539)
+
+> Este bloque sustituye los datos de baseline anteriores que permanecen más abajo como fotografía histórica. La fuente dinámica es la rama `main` consultada directamente en GitHub.
+
+- Repositorio: `nachoortegazgz/marianmadridz`; rama `main`; HEAD `e2109539bedf04236ff7701cd4d065e1118b9188`.
+- PR abiertas: 0 (lectura directa de `GET /pulls?state=open`).
+- CI/status del SHA exacto: la consulta de estado combinado no devuelve contexts/statuses; por tanto **no hay checks acreditados en esta consulta**. No reutilizar checks de SHA anteriores.
+- Issue #1640 abierta: backlog RELEASE NO-GO del MVP Comercial Hito 1.
+- Wix Site Context consultado ahora: sitio Marian Madrid, Editor clásico, Velo activo, EUR/Europe-Madrid, contexto devuelto como **Draft**. No acredita publicación ni revisión instalada. La lectura anterior de CMS/automations no se ha repetido en este corte.
+- Release comercial y publicación: **NO-GO**. No se acredita Wix Runtime E2E, sandbox de Bookings con pago simulado, aislamiento de automatizaciones, hardware, Graph upload/read-back ni publicación del SHA actual.
+- AEAT/SIF: fuera del alcance de esta ejecución; mantener módulos, datos, configuración y contratos intactos, con producción fiscal bloqueada y solo TEST_EXTERNAL.
+- Los 1.525 tests mencionados en registros previos corresponden al SHA/head de PR #1637 indicado en el historial, no a una ejecución del HEAD `e2109539bedf04236ff7701cd4d065e1118b9188`.
+
+## Reconciliación de B4 — código ya existente y brechas reales
+Inspección estática de `src/backend/exports/sharePointSync.js` en `e2109539bedf04236ff7701cd4d065e1118b9188` confirma:
+1. Caja ya separa cursores: `cash_movimientos` y `cash_cierres`; no comparten checkpoint.
+2. `processCmsSource`, `processBookings` y `processNativeBookings` ya recorren páginas dentro de `TIME_BUDGET_MS` y checkpointan; eCommerce usa cursorPaging.
+3. Bookings ya combina `CitasF2` con una consulta nativa adicional `bookings.queryBookings`, usando cursor independiente `bookings_native`.
+4. Brecha pendiente: la consulta nativa filtra/ordena por `_createdDate`, de modo que no captura de forma demostrada modificaciones posteriores de bookings existentes; su paginación/forma de respuesta y el método SDK instalado requieren contraste con el contrato Wix vigente. No cambiarlo hasta verificar compatibilidad SDK V2 y filtros soportados.
+5. `recordRevision()` ya genera revisión numérica o timestamp determinista para el artefacto; no se ha acreditado el requisito separado de `safeRev` para mutaciones CMS. No confundirlos.
+6. Writer general sigue cerrado por `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no habilitarlo. Dry-run y upload/read-back Runtime no están acreditados.
+
+## Próxima secuencia única
+1. P0: inspección y test offline de concurrencia/bootstrap de CajaActual; preparar procedimiento de identificación QA LIVE sin borrar.
+2. P0: revisar contratos y pruebas TPV RBAC/events.js; Runtime por perfiles sigue NOT RUN.
+3. P0: resolver entorno de prueba Bookings que no genere cobros ni notificaciones; verificar lifecycle nativo F1/F2 y expiración Cart V2.
+4. P0/P1: completar auditoría estática y contractual de Graph, sin activar writer.
+5. P1: privacidad/consentimiento, laboral, catálogo IVA y datos legales; cualquier valor real faltante se deja como bloqueo, no se inventa.
+6. Actualizar docs y abrir PR por lote; nunca editar main, fusionar ni publicar desde esta tarea.
+
+## Límites de autorización
+La autorización administrativa general permite auditoría, lecturas, cambios en ramas, pruebas offline y PR. No convierte en autorizados cobros, notificaciones, reservas/cancelaciones LIVE, borrado de datos, cambios de ACL/roles/secretos, activación de cron/writers/automatizaciones, remisiones fiscales ni publicación. Esos efectos siguen sujetos a gates y autorización específica cuando puedan afectar a personas, datos productivos o sistemas externos.
+
+---
+
 # STATE-NOW — estado operativo canónico
 
 **Corte verificado:** 2026-12-23 · Europe/Madrid  
