@@ -149,7 +149,6 @@ export const BUSINESS_COLLECTIONS = Object.freeze({
   TRANSACCIONES_TPV: "TransaccionesTPV",
   REGISTROS_HORARIOS_STAFF: "RegistrosHorariosStaff",
   REGISTRO_INTEGRACION: "RegistroIntegracion",
-  REGISTROS_HORARIOS_STAFF: "RegistrosHorariosStaff",
   SERVICIOS_CATALOGO: "ServiciosCatalogo",
   QA_E2E_ANNOTATIONS: "QAE2ESimulaciones",
 });
