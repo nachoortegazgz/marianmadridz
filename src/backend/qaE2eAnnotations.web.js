@@ -130,10 +130,11 @@ export const readQaE2eAnnotations = webMethod(
 export const cleanupQaE2eAnnotations = webMethod(
     Permissions.Anyone,
     async (input = {}) => {
+        const authorizationTraceId = "qa-e2e-cleanup-auth";
+        await requireTpvMarianManager(authorizationTraceId);
         assertQaEvidenceRunIsMutable(input.testRunId);
         const testRunId = validateTestRunId(input.testRunId);
         const traceId = "qa-e2e-cleanup:" + testRunId;
-        await requireTpvMarianManager(traceId);
         const result = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { testRunId: { $eq: testRunId } },
