@@ -706,6 +706,11 @@ export async function RegistrosHorariosStaff_beforeInsert(item, context) {
 
 export async function RegistrosHorariosStaff_beforeUpdate(item, context) {
     const _draft = await authorizeCmsDraftHook({ collectionName: "RegistrosHorariosStaff", context, operation: "UPDATE", itemId: item?._id });
+    if (item?.estadoRevision === "AJUSTADO" && context?.currentItem && typeof context.currentItem === "object") {
+        for (const field of ["empleadoId", "tipo", "fechaHora", "hmacSignature", "previousRecordHash"]) {
+            if (Object.prototype.hasOwnProperty.call(context.currentItem, field)) item[field] = context.currentItem[field];
+        }
+    }
     if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "RegistrosHorariosStaff", operation: "UPDATE" }); return item; }
 
     throw createActionableError({
