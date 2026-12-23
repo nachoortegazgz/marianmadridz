@@ -1705,6 +1705,15 @@ export const rescheduleExistingBooking = webMethod(
             }
 
             await _assertBookingOwner(cita, traceId);
+            const pairToken = _safeTrim(cita?.[FIELD_PAIR_TOKEN] || _getCitaMeta(cita)?.pairToken || "");
+            const phaseType = _safeTrim(cita?.bookingType || _getCitaMeta(cita)?.bookingType || "").toUpperCase();
+            if (pairToken || phaseType === "DUAL_F1" || phaseType === "DUAL_F2") {
+                throw createBookingError(
+                    ERROR_CODES.INVALID_PAYLOAD,
+                    "DUAL_BOOKING_REQUIRES_PAIRED_RESCHEDULE",
+                    { traceId, bookingId }
+                );
+            }
             _assertReschedulableCita(cita, traceId);
 
             const citaServiceId = _safeTrim(
@@ -1830,10 +1839,10 @@ export const rescheduleDualBookings = webMethod(
             const matched = citas.filter((cita) =>
                 _matchesCitaPairIdentifier(cita, pairToken)
             );
-            if (matched.length < 2) {
+            if (matched.length !== 2) {
                 throw createBookingError(
                     ERROR_CODES.INVALID_PAYLOAD,
-                    "Dual booking phases were not found for this pairToken.",
+                    "A dual booking must contain exactly one F1 and one F2 phase.",
                     { traceId, found: matched.length }
                 );
             }
@@ -1858,10 +1867,12 @@ export const rescheduleDualBookings = webMethod(
             const f2ServiceId = _safeTrim(f2Cita?.[FIELD_SERVICE_ID] || f2Cita?.serviceId || "");
             const f1ResourceId = _safeTrim(f1Cita?.[FIELD_RESOURCE_ID] || f1Cita?.resourceId || "");
             const f2ResourceId = _safeTrim(f2Cita?.[FIELD_RESOURCE_ID] || f2Cita?.resourceId || "");
-            if (f1ResourceId && f2ResourceId && f1ResourceId !== f2ResourceId) {
+            if (!_looksLikeGuid(f1BookingId) || !_looksLikeGuid(f2BookingId) ||
+                f1BookingId === f2BookingId || !_looksLikeGuid(f1ResourceId) ||
+                !_looksLikeGuid(f2ResourceId) || f1ResourceId !== f2ResourceId) {
                 throw createBookingError(
                     ERROR_CODES.INVALID_EMPLOYEE,
-                    "Dual phases must use the same valid staff resource.",
+                    "Both dual phases must have distinct native bookings and the same verified staff resource.",
                     { traceId, pairToken }
                 );
             }
