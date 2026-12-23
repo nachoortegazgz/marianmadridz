@@ -24,8 +24,9 @@ function makeDeps(overrides = {}) {
         },
         bulkPatchItems: async (_collection, ids, groups, options) => {
             const id = ids[0], row = rows.get(id);
-            if (!row || row.controlType !== options.condition.filter.controlType ||
-                row.version !== options.condition.filter.version) return { updatedItemIds: [] };
+            const filter = options.condition.filter;
+            if (!row || row.controlType !== filter.controlType?.$eq ||
+                row.version !== filter.version?.$eq) return { updatedItemIds: [] };
             for (const mod of groups[0]) {
                 if (mod.action === "SET_FIELD") row[mod.fieldPath] = mod.value;
                 if (mod.action === "INCREMENT_FIELD") row[mod.fieldPath] = Number(row[mod.fieldPath] || 0) + mod.value;
@@ -234,7 +235,7 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
     assert.equal(secondResult.status, "SUCCESS", JSON.stringify(secondResult));
     const secondArtifact = deps._uploads[1];
 
-    assert.match(firstArtifact.fileName, /^[A-Za-z0-9._-]{1,120}\\.json$/);
+    assert.match(firstArtifact.fileName, /^[A-Za-z0-9._-]{1,120}\.json$/);
     assert.match(secondArtifact.fileName, /^[A-Za-z0-9._-]{1,120}\\.json$/);
     assert.ok(firstArtifact.fileName.length <= 120);
     assert.ok(secondArtifact.fileName.length <= 120);
