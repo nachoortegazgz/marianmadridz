@@ -285,6 +285,8 @@ test('SECURITY-TPV-COLLABORATOR-02 authenticated USER collaborator gets ordinary
     await assert.rejects(security.requireTpvMarianManager('guard-user-manager'), { code: 'ACCESS_DENIED' });
   } finally {
     mocks.members._current = null;
+    mocks.memberRoles._roles = [];
+    mocks.memberRoles._error = null;
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
     delete mocks.sdk['bookings::staffMembers'];
     staff.invalidateStaffCache();
@@ -369,6 +371,8 @@ test('SECURITY-TPV-COLLABORATOR-04 USER collaborator attribution does not grant 
     );
   } finally {
     mocks.members._current = null;
+    mocks.memberRoles._roles = [];
+    mocks.memberRoles._error = null;
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
     delete mocks.sdk['bookings::staffMembers'];
     staff.invalidateStaffCache();
@@ -406,6 +410,8 @@ test('SECURITY-TPV-COLLABORATOR-05 USER collaborator remains authorized when opt
     await assert.rejects(security.requireTpvMarianManager('guard-user-manager-forbidden'), { code: 'ACCESS_DENIED' });
   } finally {
     mocks.members._current = null;
+    mocks.memberRoles._roles = [];
+    mocks.memberRoles._error = null;
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
     delete mocks.sdk['bookings::staffMembers'];
     staff.invalidateStaffCache();
