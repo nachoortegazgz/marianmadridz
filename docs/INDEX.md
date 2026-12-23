@@ -14,8 +14,9 @@
 
 - [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) — contrato rector: SSOT, fuentes consultivas, algoritmo de desarrollo/depuración/refactorización, honestidad, anti-entropía y entrega.
 - [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) — reglas de plataforma contrastadas con documentación oficial Wix.
-- [QA-E2E-CMS-COLLECTION-CONTRACT](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md) — colección LIVE para anotaciones E2E sintéticas, permisos y limpieza selectiva.
+- [QA-E2E-CMS-COLLECTION-CONTRACT](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md) — colección NATIVE para anotaciones E2E sintéticas, permisos y limpieza selectiva.
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia mínima de lectura.
+- [Auditoría 2026-12-23 — roles TPV, anotaciones QA y pareja F1/F2](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md) — cambios, contratos y evidencia pendiente.
 
 ## Contratos activos
 
