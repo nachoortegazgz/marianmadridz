@@ -131,6 +131,32 @@ test("TPV USER site collaborator is authorized without Admin role or Bookings St
     }
 });
 
+test("TPV USER collaborator access survives optional Bookings attribution provider failure", async () => {
+    mocks.members._current = null;
+    mocks.memberRoles._roles = [];
+    mocks.memberRoles._error = new Error("CurrentMember roles unavailable for this collaborator");
+    mocks.sdk["bookings::staffMembers"] = {
+        queryStaffMembers: async () => { throw Object.assign(new Error("Bookings unavailable"), { code: "ECONNRESET" }); },
+    };
+    mocks.auth._tokenInfo = {
+        active: true,
+        subjectType: "USER",
+        subjectId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    };
+    try {
+        const context = await getTpvStaffCollaboratorAccessContext("tpv-user-attribution-outage");
+        assert.equal(context.authenticated, true);
+        assert.equal(context.authorized, true);
+        assert.equal(context.roleWebsite, "WIX_COLLABORATOR");
+        assert.equal(context.staffMemberId, null);
+        await requireTpvStaffCollaboratorAccess("tpv-user-attribution-outage-guard");
+        await assert.rejects(() => requireTpvMarianManager("tpv-user-attribution-outage-manager"), { code: "ACCESS_DENIED" });
+    } finally {
+        delete mocks.sdk["bookings::staffMembers"];
+        reset();
+    }
+});
+
 test("TPV Wix Admin collaborator retains manager access without a Bookings Staff row", async () => {
     mocks.members._current = null;
     mocks.memberRoles._roles = [{ name: "Admin" }];
