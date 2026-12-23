@@ -1,5 +1,16 @@
 ## Reconciliación vigente F1-T5 y merges — 2026-12-22
 
+# Reconciliación vigente — 2026-12-23 (rama de implementación)
+
+- TPV MEMBER: guard backend por roles Wix exactos; MEMBER STAFF/PROPIETARIO ya no requiere mapping Bookings Staff. USER colaborador mantiene identidad Bookings Staff. Runtime autenticado pendiente.
+- CMS QA: anotaciones sintéticas role-authorized en `QAE2ESimulaciones`; permisos CMS no se abren al público; writer permite solo insert en esa colección.
+- SharePoint: rawPayload eliminado de worker Graph; dominios de negocio emiten solo metadatos opacos. Dominio QA manual owner-only con allowlist y ruta separada. General sync y cron cerrados.
+- Reservas duales: reprogramación individual de F1/F2 rechazada; dual requiere exactamente dos fases y recurso común. Wix Runtime y bloqueo de acciones nativas individuales pendientes.
+- La auditoría detallada está en [2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md). Estos cambios están en rama, no integrados hasta CI y merge.
+
+---
+
+
 - GitHub main HEAD: 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3.
 - PR #1600 documental: MERGED en d8282f6ffc4a4a540ad2c07a3a0c05666d5474ab. Documentation quality 51105627701 y Backend offline 51105627593: SUCCESS.
 - PR #1601 Test Site read-only: MERGED en 73bfc8e40bc0edd669974ab1a0aeb1d7aec695a3. Backend offline 51106238976 y Wix platform guards 51106238930: SUCCESS.
