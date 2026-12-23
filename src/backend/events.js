@@ -804,6 +804,7 @@ async function _cancelNativeBookingWithoutNotifications(bookingId, traceId) {
             () => cancelBookingElevated(bookingId, {
                 revision,
                 participantNotification: { notifyParticipants: false },
+                flowControlSettings: { ignoreCancellationPolicy: true },
             }),
             API_TIMEOUT_MS,
             "events:cancelDualBooking"
