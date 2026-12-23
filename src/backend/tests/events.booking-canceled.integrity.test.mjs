@@ -78,6 +78,7 @@ test('DUAL-CANCEL-03 native cancellation releases the sibling Wix booking and bo
     assert.equal(result.status, 'OK');
     assert.deepEqual(cancelCalls.map((call) => call.id), [f2]);
     assert.equal(cancelCalls[0].options.participantNotification.notifyParticipants, false);
+    assert.equal(cancelCalls[0].options.flowControlSettings.ignoreCancellationPolicy, true);
     const citas = wixDataMock._store.get(CITA_COLLECTION);
     assert.ok(citas.every((row) => row.bookingStatus === IC.CITAS_BOOKING_STATUS.CANCELED));
   } finally {
