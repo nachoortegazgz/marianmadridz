@@ -8,16 +8,20 @@ async function source(path) {
     return readFile(new URL(path, root), "utf8");
 }
 
-test("QA E2E annotations are an admin-only, PII-free CMS maintenance writer", async () => {
+test("QA E2E annotations are role-authorized, PII-free CMS maintenance writes", async () => {
     const writer = await source("backend/qaE2eAnnotations.web.js");
     const config = await source("backend/internalConfig.js");
+    const policy = await source("backend/cmsDraftMaintenancePolicy.js");
 
-    assert.match(writer, /webMethod\(\s*Permissions\.Admin/);
-    assert.match(writer, /requireMarianManager\(/);
+    assert.match(writer, /createQaE2eAnnotation = webMethod\(\s*Permissions\.Anyone/);
+    assert.match(writer, /requireTpvStaffCollaboratorAccess\(/);
+    assert.match(writer, /readQaE2eAnnotations = webMethod\(\s*Permissions\.Anyone/);
+    assert.match(writer, /cleanupQaE2eAnnotations = webMethod\(\s*Permissions\.Anyone/);
+    assert.match(writer, /requireTpvMarianManager\(/);
     assert.match(writer, /adminDraftInsertItem\(COLLECTION/);
     assert.match(writer, /adminDraftRemoveItem\(COLLECTION/);
     assert.match(writer, /CONSISTENCY\.STRONG/);
-    assert.match(writer, /sameIdentity\(readback, expected\)/);
+    assert.match(writer, /sameQaAnnotationIdentity\(readback, expected\)/);
     assert.match(writer, /QA_E2E_CLEANUP_SCOPE_MISMATCH/);
     assert.doesNotMatch(writer, /wixData\.(insert|update|remove)|suppressAuth/);
     assert.doesNotMatch(writer, /contactId|memberId|bookingId|email|phone|address/i);
@@ -25,22 +29,20 @@ test("QA E2E annotations are an admin-only, PII-free CMS maintenance writer", as
     const draftList = config.match(/export const CMS_DRAFT_OWN_COLLECTIONS = Object\.freeze\(\[([\s\S]*?)\]\);/);
     assert.ok(draftList, "canonical draft-owned collection allowlist must exist");
     assert.match(draftList[1], /"QAE2ESimulaciones"/);
-    const writePolicyStart = config.indexOf("export const DATA_ACCESS_WRITE_POLICY");
-    const writePolicyEnd = config.indexOf("// Estados de proyeccion", writePolicyStart);
-    assert.ok(writePolicyStart >= 0 && writePolicyEnd > writePolicyStart);
-    assert.doesNotMatch(config.slice(writePolicyStart, writePolicyEnd), /QAE2ESimulaciones/);
-    assert.match(writer, /annotationId\(testRunId, scenarioId, status\)/);
-    assert.match(writer, /stableEvidence\(existing\?\.evidenceJson\)/);
+    assert.match(policy, /authorizedBy === "WixTpvMemberRole"/);
+    assert.match(policy, /collectionName === "QAE2ESimulaciones" && operation === "INSERT"/);
+    assert.match(policy, /authorizedBy === "WixTpvOwnerRole"/);
+    assert.match(policy, /collectionName === "QAE2ESimulaciones" && operation === "REMOVE"/);
 });
 
-test("QA E2E annotations accept only fixed metadata and allowlisted scalar evidence", async () => {
-    const writer = await source("backend/qaE2eAnnotations.web.js");
-    assert.match(writer, /const ENVIRONMENT = "WIX_LIVE_CMS"/);
-    assert.match(writer, /const RECORD_NATURE = "SYNTHETIC_TEST"/);
-    assert.match(writer, /const SCHEMA_VERSION = "1"/);
-    assert.match(writer, /ALLOWED_EVIDENCE_KEYS/);
-    assert.match(writer, /QA_E2E_EVIDENCE_KEY_NOT_ALLOWED/);
-    assert.match(writer, /QA_E2E_TEST_RUN_ID_INVALID/);
-    assert.match(writer, /QA_E2E_COMMIT_SHA_INVALID/);
-    assert.match(writer, /QA_E2E_IDEMPOTENCY_CONFLICT/);
+test("QA E2E annotation contract uses fixed metadata and an explicit scalar allowlist", async () => {
+    const core = await source("backend/qaE2eAnnotationsCore.js");
+    assert.match(core, /QA_E2E_ENVIRONMENT = "WIX_LIVE_CMS"/);
+    assert.match(core, /QA_E2E_RECORD_NATURE = "SYNTHETIC_TEST"/);
+    assert.match(core, /QA_E2E_SCHEMA_VERSION = "1"/);
+    assert.match(core, /QA_E2E_ALLOWED_EVIDENCE_KEYS/);
+    assert.match(core, /QA_E2E_EVIDENCE_KEY_NOT_ALLOWED/);
+    assert.match(core, /QA_E2E_TEST_RUN_ID_INVALID/);
+    assert.match(core, /QA_E2E_COMMIT_SHA_INVALID/);
+    assert.match(core, /projectQaE2eAnnotation/);
 });
