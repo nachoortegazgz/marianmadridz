@@ -1,6 +1,6 @@
 # Contrato de colección CMS para anotaciones E2E sintéticas
 
-**Estado:** colección NATIVE en Wix CMS LIVE; writer backend admin-only integrado en `main` por PR #1614. En lectura consistente del 2026-12-22 aparecen 8 anotaciones heredadas que incumplen el contrato del writer; no son evidencia E2E aceptable. Runtime del writer canónico aún no acreditado.  
+**Estado:** colección NATIVE en Wix CMS; writer backend por roles Wix integrado en esta rama. En lectura consistente del 2026-12-22 aparecen 8 anotaciones heredadas que incumplen el contrato; no son evidencia E2E aceptable. La escritura Runtime y el Graph upload/read-back aún no están acreditados.  
 **Destino:** colección NATIVE `QAE2ESimulaciones` del Site ID Marian Madrid.  
 **Propósito:** evidencia técnica sintética; no es una colección de negocio ni una proyección de reservas.
 
@@ -35,11 +35,12 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 
 ## 4. Escritura y limpieza
 
-- Solo webMethods `Permissions.Admin` con `requireMarianManager`.
-- Escritura a través de `adminDraftInsertItem`, que aplica el scope centralizado de mantenimiento CMS, read-back fuerte y auditoría.
-- Idempotencia por `_id` determinista derivado de `testRunId + scenarioId + status`; permite estados append-only (STARTED y resultado final) sin actualizar filas.
-- Sin update. La limpieza usa `adminDraftRemoveItem`, exige `testRunId` exacto, naturaleza sintética, marcador QA y versión `_updatedDate`; read-back final obligatorio.
-- No hay ejecución automática de limpieza.
+- `createQaE2eAnnotation` usa `Permissions.Anyone` solo como transporte y valida en backend `requireTpvStaffCollaboratorAccess`: MEMBER con rol Wix STAFF/PROPIETARIO o USER colaborador con identidad Bookings Staff permitida.
+- El acceso a la colección sigue cerrado en CMS: Read/Insert/Update/Remove = ADMIN; itemRead/itemInsert/itemUpdate/itemRemove = PRIVILEGED. No se conceden permisos públicos ni Site Member en la colección.
+- La inserción usa `adminDraftInsertItem` y un scope centralizado limitado a INSERT de `QAE2ESimulaciones` con autorización backend `WixTpvMemberRole`; el mismo scope no permite escribir en CajaActual, MovimientosCaja, ledgers ni otras colecciones.
+- `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` requieren `requireTpvMarianManager` (propietario Wix/administrador). La limpieza usa `adminDraftRemoveItem`, exige `testRunId` exacto, naturaleza sintética, entorno, marcador QA y versión `_updatedDate`; read-back final obligatorio.
+- Idempotencia por `_id` determinista derivado de `testRunId + scenarioId + status`; los estados son append-only. No hay update ni limpieza automática.
+- La ventana de mantenimiento CMS está habilitada solo en Draft; se debe cerrar antes de publicar. No se permite resetear registros de negocio ni ledgers mediante este writer.
 
 ## 5. Estado de ejecución
 
@@ -47,10 +48,18 @@ Read-back Wix consistente de esta intervención: colección ID `QAE2ESimulacione
 
 Estos registros no pudieron ser creados por el writer canónico tal como está implementado: `createQaE2eAnnotation` exige `testRunId` UUID, `scenarioId` mayúsculo con patrón cerrado, marcador QA válido, estado `STARTED|PASS|FAIL|BLOCKED`, `commitSha` hexadecimal de 40 caracteres y claves de evidencia allowlisted. El origen de los ocho registros no queda acreditado; se clasifican como anotaciones heredadas/no conformes, no como resultados verificados del TPV.
 
-La lectura no modificó los elementos. Tampoco se ejecutó cleanup: `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` exigen un `testRunId` UUID; el cleanup valida además `recordNature` y `qaMarker`, por lo que estos ocho registros quedan fuera del contrato de limpieza canónica. No borrarlos ni alterarlos manualmente. El writer canónico está integrado en `main`, pero su invocación Runtime y read-back siguen sin demostrarse. No declarar PASS de anotaciones ni E2E hasta obtener una nueva ejecución con UUID, marcador, SHA exacto y evidencia allowlisted.
+La lectura no modificó los elementos. Tampoco se ejecutó cleanup: los ocho registros heredados incumplen UUID, marcador, estado, naturaleza, entorno y allowlist; quedan fuera del contrato de limpieza canónica. No borrarlos ni alterarlos manualmente. El nuevo writer de esta rama admite MEMBER con rol Wix STAFF/PROPIETARIO para crear anotaciones, y reserva lectura/cleanup al propietario. La invocación Runtime y read-back siguen sin demostrarse. No declarar PASS hasta obtener una ejecución nueva con UUID, marcador, SHA exacto y evidencia allowlisted.
 
 La reserva demo creada en Wix Bookings es un registro de Wix Bookings, no una anotación CMS. Su proyección en `CitasF2` no apareció en el read-back de esta intervención. La reserva sigue siendo un efecto externo separado y debe revisarse antes de repetir escrituras.
 
 ## 6. Límites
 
-La autorización para anotar QA no habilita reservas, TPV, pagos, cierres, notificaciones, SharePoint sync, Power Automate ni remisiones fiscales. Mantener `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `QA_RECORD_MARKERS_ENABLED=false` y los gates fiscales sin cambios.
+La autorización para anotar QA no habilita reservas, ventas TPV, pagos, cierres, notificaciones, Power Automate ni remisiones fiscales. `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece `false`; solo el dominio manual `qaAnnotations` tiene un gate independiente. Mantener `QA_RECORD_MARKERS_ENABLED=false` y los gates fiscales sin cambios.
+
+## 7. Exportación externa de anotaciones
+
+- `sharePointSync.js` ya no serializa `rawPayload`: los dominios de negocio emiten solo metadatos técnicos con referencia SHA-256 opaca; no exportan campos de cliente, pedidos, pagos, TPV o laboral.
+- `qaAnnotations` proyecta únicamente `testRunId`, `qaMarker`, `scenarioId`, `status`, `recordNature`, `environment`, `commitSha`, `traceId`, `schemaVersion`, `createdAt` y `evidenceJson` escalar allowlisted.
+- La ruta lógica dedicada es `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations/{año}/{mes}`. El preflight owner-only verifica la carpeta existente; no crea carpetas automáticamente.
+- `preflightQaE2eAnnotationsToSharePoint` es read-only. `syncQaE2eAnnotationsToSharePoint` permite upload/read-back manual únicamente de anotaciones válidas y requiere propietario. No existe cron ni activación del sync general.
+- Ningún Graph Runtime upload/read-back se ha ejecutado todavía. El reset de la biblioteca de QA antes de apertura comercial debe realizarse mediante procedimiento aprobado y conservar solo las evidencias necesarias.
