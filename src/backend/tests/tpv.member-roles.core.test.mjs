@@ -6,13 +6,12 @@ import {
     isTpvMemberManagerRole,
 } from "../tpv/tpvMemberRolesCore.js";
 
-test("TPV staff authorization requires the exact Wix role ID and role name", () => {
+test("TPV staff authorization uses the exact Wix role ID as its sole identifier", () => {
     const staffRole = { _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL" };
     assert.equal(resolveTpvMemberRole([staffRole]), "STAFF MIEMBROS ROL");
     assert.equal(resolveTpvMemberRole([{ title: "STAFF MIEMBROS ROL" }]), null);
-    assert.equal(resolveTpvMemberRole([{ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF" }]), null);
+    assert.equal(resolveTpvMemberRole([{ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "Any display title" }]), "STAFF MIEMBROS ROL");
     assert.equal(resolveTpvMemberRole([{ _id: "00000000-0000-0000-0000-000000000000", title: "STAFF MIEMBROS ROL" }]), null);
-    assert.equal(resolveTpvMemberRole([{ _id: "a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc", title: "STAFF MIEMBROS ROL EXTRA" }]), null);
     assert.equal(resolveTpvMemberRole([{ title: "ROL MIEMBROS PROPIETARIO" }]), "ROL MIEMBROS PROPIETARIO");
     assert.equal(resolveTpvMemberRole([{ name: "Admin" }]), "ADMIN");
     assert.equal(resolveTpvMemberRole([{ title: "Customer" }]), null);
