@@ -10,6 +10,8 @@ test("Draft CMS removal is limited to synthetic QA collections and never fiscal 
     ]);
     assert.match(policy, /normalizedOperation === "REMOVE"[\s\S]*?\["QAE2ESimulaciones", BUSINESS_COLLECTIONS\.MOVIMIENTOS_CAJA\]/);
     assert.match(dataAccess, /function assertDraftSyntheticRemovalSafe\(collection, existing\)/);
+    assert.match(dataAccess, /PROTECTED_QA_EVIDENCE_RUN_IDS = new Set\(\[[\s\S]*?TPV-1797976047595[\s\S]*?\]\)/);
+    assert.match(dataAccess, /CMS_DRAFT_SYNTHETIC_REMOVE_EVIDENCE_PROTECTED/);
     assert.match(dataAccess, /existing\?\.recordNature === "qa-evidence"/);
     assert.match(dataAccess, /existing\?\.environment === "synthetic"/);
     assert.match(dataAccess, /existing\.recordSource !== "qa"/);
