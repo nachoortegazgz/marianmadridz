@@ -8,7 +8,7 @@
 
 **Validación:** cambios enviados a rama aislada. Tests locales/CI de esta rama aún no ejecutados en este corte; no declarar PASS. CI previo de PR #1641 continúa separado y no valida esta rama. Wix Runtime, CMS read-back, SharePoint/Graph y pagos: NOT RUN.
 
-**Efectos externos:** ninguno. No se invocaron WebMethods, Wix Data, Wix Payments, SharePoint/Graph, automatizaciones ni AEAT. El modo test de Wix Payments no está verificado; el simulador TPV anterior citado en documentación histórica no existe en el código actual y no se debe confundir con una transacción de Wix Payments.
+**Efectos externos:** ninguno. No se invocaron WebMethods, Wix Data, Wix Payments, automatizaciones ni AEAT. SharePoint/Graph se utilizó exclusivamente para lecturas de preflight de biblioteca, ruta y permisos; no hubo escrituras ni uploads. El modo test de Wix Payments no está verificado; el simulador TPV anterior citado en documentación histórica no existe en el código actual y no se debe confundir con una transacción de Wix Payments.
 
 ---
 
