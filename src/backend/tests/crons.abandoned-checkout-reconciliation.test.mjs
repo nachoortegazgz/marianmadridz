@@ -125,8 +125,8 @@ test("CRON-ABANDONED-01 expired abandoned dual checkout cancels both Wix booking
   assert.equal(first.cancelled, 2);
   assert.equal(first.failed, 0);
   assert.equal(second.alreadyCancelled, 1);
-  assert.equal(sdk.orderReads, 2);
-  assert.equal(sdk.bookingReads, 6);
+  assert.equal(sdk.orderReads, 3);
+  assert.equal(sdk.bookingReads, 8);
   assert.equal(sdk.cancelCalls, 2);
   assert.ok(sdk.cancelOptions.every((call) =>
     call.options.participantNotification.notifyParticipants === false &&
