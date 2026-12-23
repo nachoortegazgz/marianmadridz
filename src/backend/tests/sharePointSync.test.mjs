@@ -286,9 +286,9 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(JSON.stringify(deps._uploads[29].content).includes("native-booking-30"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
     assert.equal(calls.length, 2);
-    assert.equal(calls[0].query.filter["booking.updatedDate"].$gte, "1970-01-01T00:00:00.000Z");
-    assert.deepEqual(calls[0].query.sort, [{ fieldName: "booking.updatedDate", order: "ASC" }]);
-    assert.deepEqual(calls[0].query.filter["booking.status"].$in, [
+    assert.equal(calls[0].query.filter.updatedDate.$gte, "1970-01-01T00:00:00.000Z");
+    assert.deepEqual(calls[0].query.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
+    assert.deepEqual(calls[0].query.filter.status.$in, [
         "PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED",
     ]);
     assert.deepEqual(calls[1].query, { cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, cursor: "page-2" } });
