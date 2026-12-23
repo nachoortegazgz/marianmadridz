@@ -15,6 +15,9 @@ export const ROL_WEBSITE = Object.freeze({
 
 // Custom Wix Site Member roles. Checked server-side with the documented
 // wix-members-backend currentMember.getRoles() API; never accepted from clients.
+// Existing Wix policy: customers may reschedule only when at least 24h remain.
+export const BOOKING_RESCHEDULE_NOTICE_MINUTES = 1440;
+
 export const TPV_MEMBER_ROLES = Object.freeze({
   STAFF: "ROL MIEMBROS STAFF",
   OWNER: "ROL MIEMBROS PROPIETARIO",
