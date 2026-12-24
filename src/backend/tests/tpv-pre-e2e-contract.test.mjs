@@ -173,7 +173,7 @@ test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps 
     const reconcileStart = eventLog.indexOf("export async function reconciliarProyecciones");
     const reconcileEnd = eventLog.indexOf("// EXPORTS", reconcileStart);
     const reconcile = eventLog.slice(reconcileStart, reconcileEnd);
-    assert.match(reconcile, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
+    assert.doesNotMatch(reconcile, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
 });
 
 test("EventLog lookup uses the manager guard before its DAL read", async () => {
