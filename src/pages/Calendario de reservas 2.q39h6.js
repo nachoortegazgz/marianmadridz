@@ -80,7 +80,6 @@ import {
     PAYMENT_METHOD,
     makeTraceId,
     _safeTrim,
-    _safeSlugOrId,
     mergeLocationQuery,
     _looksLikeGuid,
     isDateYmd,
@@ -90,9 +89,10 @@ import {
     _executeWithRetry
 } from "public/mmUtils";
 
-import { createWidgetBridge } from "public/widgetBridge";
-import { processDualBooking, getBookingMemberProfile } from "backend/citasManager.web.js";
 import wixMembersFrontend from "wix-members-frontend";
+import { createWidgetBridge } from "public/widgetBridge";
+import { decodeUrlValue, normalizeLookupValue, normalizeAddOnIds, ensureBookingMemberSession as ensureBookingMemberSessionShared } from "public/bookingPageUtils";
+import { processDualBooking, getBookingMemberProfile } from "backend/citasManager.web.js";
 
 let currentServiceId = null;
 let currentSlug = null;
@@ -103,6 +103,13 @@ let bookingInFlight = false;
 
 const MAX_ADDONS_PER_BOOKING =
     Number(BOOKINGS_ADDON_CONFIG?.MAX_POR_RESERVA) || 5;
+
+async function ensureBookingMemberSession() {
+    return ensureBookingMemberSessionShared({
+        getMember: () => wixMembersFrontend.currentMember.getMember(),
+        promptLogin: () => wixMembersFrontend.authentication.promptLogin({ mode: "login", modal: true })
+    });
+}
 
 const VALID_PAYMENT_METHODS = Object.freeze(
     new Set(Object.values(PAYMENT_METHOD))
@@ -509,28 +516,6 @@ function sanitizeAvailabilityResponse(result, action = "") {
  * CONTEXTO DEL SERVICIO
  * ========================================================================== */
 
-function decodeUrlValue(value) {
-    const raw = _safeTrim(value || "");
-
-    if (!raw) {
-        return "";
-    }
-
-    try {
-        return decodeURIComponent(raw).normalize("NFC");
-    } catch (error) {
-        console.warn("[calendario-2] Valor URL inválido", {
-            message: error?.message
-        });
-
-        return raw.normalize("NFC");
-    }
-}
-
-function normalizeLookupValue(value) {
-    return _safeSlugOrId(decodeUrlValue(value));
-}
-
 async function parseUrlParams() {
     let query = typeof location.query === "function"
         ? await location.query()
@@ -809,49 +794,6 @@ function normalizeAvailabilityResult(result) {
     );
 }
 
-function normalizeAddOnIds(value) {
-    if (!Array.isArray(value)) {
-        return [];
-    }
-
-    const normalized = Array.from(
-        new Set(
-            value
-                .map((item) => {
-                    if (typeof item === "string") {
-                        return _safeTrim(item);
-                    }
-
-                    if (
-                        item &&
-                        typeof item === "object"
-                    ) {
-                        return _safeTrim(
-                            item.addonId || ""
-                        );
-                    }
-
-                    return "";
-                })
-                .filter(Boolean)
-        )
-    );
-
-    if (
-        normalized.length >
-        MAX_ADDONS_PER_BOOKING
-    ) {
-        const error = new Error(
-            "Se ha superado el número máximo de complementos."
-        );
-
-        error.code = "TOO_MANY_ADDONS";
-        throw error;
-    }
-
-    return normalized;
-}
-
 function validateAllowedAddonIds(ids, service) {
     const catalog = Array.isArray(
         service?.addOnOptions
@@ -1087,7 +1029,8 @@ function buildBookingRequestPayload(
 
     const addOnIds = validateAllowedAddonIds(
         normalizeAddOnIds(
-            bookingData.addOnIds
+            bookingData.addOnIds,
+            MAX_ADDONS_PER_BOOKING
         ),
         currentService
     );
@@ -1189,7 +1132,7 @@ async function handleAvailability(
 
     try {
         addOnIds = validateAllowedAddonIds(
-            normalizeAddOnIds(payload.addOnIds),
+            normalizeAddOnIds(payload.addOnIds, MAX_ADDONS_PER_BOOKING),
             currentService
         );
     } catch (error) {
@@ -1405,27 +1348,6 @@ async function handleAvailability(
  * Called only from the booking widget message event, after page readiness.
  * The backend still enforces Permissions.SiteMember and validates member/contact IDs.
  */
-async function ensureBookingMemberSession() {
-    let member = await wixMembersFrontend.currentMember
-        .getMember()
-        .catch(() => null);
-
-    if (member?._id) return true;
-
-    try {
-        await wixMembersFrontend.authentication.promptLogin({ mode: "login", modal: true });
-    } catch (_) {
-        // Closing/cancelling the native login dialog is an expected user action.
-        return false;
-    }
-
-    member = await wixMembersFrontend.currentMember
-        .getMember()
-        .catch(() => null);
-
-    return Boolean(member?._id);
-}
-
 async function handleBooking(
     message,
     reply,
@@ -1534,33 +1456,6 @@ async function handleBooking(
         reply(
             MESSAGE_TYPES.BOOK,
             resultError("MISSING_SERVICE")
-        );
-
-        return;
-    }
-
-    if (
-        !isValidBookingSlot(
-            requestPayload.slotF1
-        )
-    ) {
-        reply(
-            MESSAGE_TYPES.BOOK,
-            resultError("INVALID_SLOT_F1")
-        );
-
-        return;
-    }
-
-    if (
-        requestPayload.slotF2 &&
-        !isValidBookingSlot(
-            requestPayload.slotF2
-        )
-    ) {
-        reply(
-            MESSAGE_TYPES.BOOK,
-            resultError("INVALID_SLOT_F2")
         );
 
         return;
