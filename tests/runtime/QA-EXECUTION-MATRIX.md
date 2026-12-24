@@ -227,3 +227,10 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 - PR #1715 se cerró por solapamiento documental con #1714; su trabajo fue trasladado a #1717. No reabrir #1715 ni duplicar los cambios.
 - PRs abiertas: 0. Issues abiertas: 29. #435 y #471 cerradas como obsoletas por eliminación del modo Sandbox y CMS LIVE compartido; #209 reencuadrada fuera del MVP.
 - No se ha sincronizado el código al Editor ni publicado/desplegado por estas PRs. Test Site Runtime y E2E continúan NOT RUN; Release NO-GO.
+
+
+## Gate P0 — CMS Draft maintenance en sitio Published — 2026-12-24
+
+- El sitio está Published, pero `CMS_DRAFT_MAINTENANCE_ENABLED=true` y `PRODUCTION_APPROVED=false`; la política no consulta estado de publicación. La capacidad de mantenimiento CMS sigue en modo DRAFT_MAINTENANCE aunque el sitio esté Published.
+- Hay autorización backend de staff/manager y scope durable; no se ha probado acceso anónimo. El writer genérico permite INSERT/UPDATE en las colecciones propias allowlisted, por lo que no usarlo para mantenimiento de datos de negocio/ledgers mientras #1403 siga abierta.
+- No cambiar flag ni código de anotaciones sin nueva autorización; QA annotation writer solo para `QAE2ESimulaciones` bajo rol y trazabilidad. No se ejecutaron escrituras.
