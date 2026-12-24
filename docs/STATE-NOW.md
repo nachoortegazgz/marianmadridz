@@ -20,7 +20,7 @@
 - PR #1758 integrada en `50e1e34e076aba52a391b6abdf489ea8a3cceede`; PR #1757 cerrada por duplicidad.
 - Nueva rama: `fix/dual-booking-widget-requires-f2`; PR #1760 abierta y mergeable.
 - Parche en `src/pages/Calendario de reservas 2.q39h6.js`: para `currentService.allowCombine=true`, `_sanitizeSlotsForWidget()` descarta slots sin F2; si el backend devuelve solo F1, el widget recibe `DUAL_AVAILABILITY_INCOMPLETE` en lugar de mostrar una hora incompleta. Los servicios simples mantienen el comportamiento anterior.
-- Test contractual añadido en `src/backend/tests/calendar.dual-booking-response.contract.test.mjs`. CI SUCCESS sobre el SHA de código `479dce0d09b03a9147ef35d6990ce63e63c588a6`: Backend offline quality gates (run 51558610715; suite offline, tests P0 cambiados, SDK y ESLint SUCCESS), Wix platform guards (51558610521) y Documentation quality (51558610508). No se ha ejecutado Preview/Runtime.
+- Test contractual añadido en `src/backend/tests/calendar.dual-booking-response.contract.test.mjs`. CI SUCCESS sobre el HEAD PR `068cd01dd0b0362d0fcb3bfeed890357711b5c19`: Backend offline quality gates (run 51558950012; suite offline completa, tests P0 cambiados, SDK y ESLint SUCCESS), Wix platform guards (51558949983) y Documentation quality (51558949989). No se ha ejecutado Preview/Runtime.
 - Informe ampliado: `docs/audits/2026-12-24-bookings-online-runtime-findings.md`.
 
 ## Seguridad y aceptación
