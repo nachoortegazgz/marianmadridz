@@ -212,7 +212,7 @@ test("QA-001 requires a dedicated non-staff session and only a read-only CASHIER
     assert.ok(layer2.includes("wix.published-site.tpv-runner.contract.test.mjs"));
 });
 
-test("Test Site workflow requires MEMBER state for QA-001 and never references secrets in job.if", async () => {
+test("Test Site workflow treats the non-staff QA-001 identity as optional and never references secrets in job.if", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}"));
     assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"));
