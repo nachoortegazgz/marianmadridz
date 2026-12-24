@@ -11,8 +11,6 @@ import { uploadAndVerifyCanonicalArtifact } from "backend/exports/sharePointGrap
 import { notifyOperationalAlert } from "backend/audit";
 import { makeTraceId } from "public/mmUtils";
 import { hashSHA256 } from "backend/securityEngine";
-import { QA_E2E_COLLECTION, projectQaE2eAnnotation } from "backend/qaE2eAnnotationsCore";
-import { QA_ANNOTATIONS_SYNC_ENABLED } from "backend/qaE2eAnnotationsConfig";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
 
@@ -38,10 +36,9 @@ const DOMAIN_SOURCES = Object.freeze({
     },
     invoices: [BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE],
     labor: [BUSINESS_COLLECTIONS.REGISTROS_HORARIOS_STAFF],
-    qaAnnotations: [QA_E2E_COLLECTION],
 });
 const DEFAULT_DOMAINS = Object.freeze(["bookings", "orders", "payments", "refunds", "tpv", "cash", "invoices", "labor"]);
-const SUPPORTED_DOMAINS = Object.freeze([...DEFAULT_DOMAINS, "qaAnnotations"]);
+const SUPPORTED_DOMAINS = DEFAULT_DOMAINS;
 
 function fail(code) {
     const error = new Error(code);
@@ -233,11 +230,6 @@ async function buildArtifact(domain, record, occurredAt) {
         sourceRecordRef,
         sourceRevision: revision,
     };
-    if (domain === "qaAnnotations") {
-        const annotation = projectQaE2eAnnotation(record);
-        if (!annotation) return null;
-        content.annotation = annotation;
-    }
     return {
         sourceDomain: domain,
         occurredAt: iso(occurredAt),
@@ -461,11 +453,7 @@ async function processEcom(deps, domain, window, state, cursor) {
     return true;
 }
 export async function runSharePointSync({ domains = DEFAULT_DOMAINS, dryRun = false, deps = {} } = {}) {
-    const qaAnnotationsOnly = Array.isArray(domains) &&
-        domains.length === 1 && domains[0] === "qaAnnotations";
-    const syncEnabled = qaAnnotationsOnly
-        ? QA_ANNOTATIONS_SYNC_ENABLED === true
-        : SHAREPOINT_SYNC_CONFIG.ENABLED === true;
+    const syncEnabled = SHAREPOINT_SYNC_CONFIG.ENABLED === true;
     if (!(deps.forceEnabled === true || syncEnabled || dryRun === true)) {
         return { status: "SKIPPED", reason: "SHAREPOINT_SYNC_DISABLED", synced: 0 };
     }
