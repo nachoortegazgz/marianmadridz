@@ -95,7 +95,7 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
     assert.ok(source.includes('"WIX_EDITOR_PREVIEW"'));
     assert.ok(source.includes('? "WIX_EDITOR_PREVIEW"'));
-    assert.match(source, /report\.environment = runtimeTarget === "preview"/);
+    assert.match(source, /report\.environment = runtimeTarget === "test-site"/);
     assert.doesNotMatch(source, /process\.env\.WIX_TPV_(?:DATA_)?ENVIRONMENT/);
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.doesNotMatch(source, /executionMode === "session-open"/);
