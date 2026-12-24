@@ -74,7 +74,9 @@ test("Bookings QA write workflow uses owner-confirmed test mode, QA identity and
     assert.match(sandboxWorkflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*rc=test-site/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
-    assert.match(sandboxWorkflow, /secrets\.WIX_BOOKING_TEST_(?:NAME|EMAIL|PHONE)/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_TEST_EMAIL: "qa-bookings@example\.test"/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_TEST_PHONE: "\+34000000000"/);
+    assert.doesNotMatch(sandboxWorkflow, /secrets\.WIX_BOOKING_TEST_/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
     assert.match(sandboxWorkflow, /node scripts\/wix-booking-preview-runtime-e2e\.mjs/);
     assert.match(sandboxWorkflow, /Remove private QA member state/);
