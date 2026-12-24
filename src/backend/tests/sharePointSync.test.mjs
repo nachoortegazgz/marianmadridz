@@ -468,3 +468,19 @@ test("SharePoint QA domain skips noncanonical legacy annotations without exporti
     assert.equal(deps._uploads.length, 0);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_qaAnnotations").payload.id, "legacy-qa-row");
 });
+
+test("C3 CMS source revision is sanitized and bounded to 120 characters", async () => {
+    const revision = "revision/".repeat(40);
+    const deps = makeDeps({ pages: { 0: [{
+        _id: "cms-revision-bounded",
+        _revision: revision,
+        _updatedDate: "2026-12-22T11:00:00.000Z",
+        clockIn: "08:00",
+    }] } });
+    const result = await runSharePointSync({ domains: ["labor"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    const artifact = deps._uploads[0];
+    assert.equal(artifact.content.sourceRevision.length, 120);
+    assert.match(artifact.content.sourceRevision, /^[A-Za-z0-9._-]{1,120}$/);
+    assert.ok(artifact.fileName.length <= 120);
+});
