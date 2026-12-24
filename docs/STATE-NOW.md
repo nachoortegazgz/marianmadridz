@@ -1,6 +1,6 @@
 # Estado vigente — reservas online — 2026-12-24
 
-> Baseline GitHub comprobada: `main@673b118e7ac855ed45a61a91df3a873060a7358b` (merge de PR #1760). Este bloque prevalece sobre snapshots inferiores e históricos.
+> **HEAD GitHub comprobado:** `main@3e0524e202b2a68c3a648391c25e7c9dc20c1ef9` (merge documental de PR #1760). **Baseline funcional:** `673b118e7ac855ed45a61a91df3a873060a7358b`, que integra la corrección de disponibilidad dual Bookings. En el HEAD documental actual, Backend quality gates y Markdown local links constan SUCCESS; esta evidencia CI no acredita Wix Runtime. Este bloque prevalece sobre snapshots inferiores e históricos.
 
 ## Wix y configuración efectiva leída
 
