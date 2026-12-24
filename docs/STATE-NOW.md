@@ -2,12 +2,12 @@
 
 ## Baseline e integración
 - Repositorio: `nachoortegazgz/marianmadridz`; rama objetivo `main`.
-- Último baseline de código verificado en main: `ce03e3871121941d4b02db92594187a6f4b9cc62` (merge PR #1647). CI offline PASS en el SHA de PR; push checks del commit squash aún no observados.
+- Último baseline integrado en main: `20333875745d114c23cd7c65ef601d1ea08b060a` (merge PR #1648; documentación). El último cambio de código es PR #1647 en `ce03e3871121941d4b02db92594187a6f4b9cc62`.
 - PR #1641: MERGED; Bookings Reader V2 para sincronización incremental, protección de evidencias QA y controles de mantenimiento sintético.
 - PR #1642: MERGED; protección del lote QA heredado `TPV-1797976047595`.
 - PR #1643: MERGED; bridge Velo de anotaciones QA E2E, sujeto a las guardas de escritura.
 - PR #1644: MERGED; actualización documental posterior a la integración.
-- PR #1647: MERGED mediante squash en `ce03e3871121941d4b02db92594187a6f4b9cc62`; corrección del handler `MM_CONTEXT` y regresión contractual. La PR #1647 está cerrada y fusionada. PR #1648 contiene esta reconciliación documental y permanece abierta hasta completar sus checks.
+- PR #1647: MERGED mediante squash en `ce03e3871121941d4b02db92594187a6f4b9cc62`; corrección del handler `MM_CONTEXT` y regresión contractual. PR #1648: MERGED mediante squash en `20333875745d114c23cd7c65ef601d1ea08b060a`; reconciliación documental.
 - CI del baseline de código `09675570cd82eb45bd7f3194104bdbc4209ce109`: Backend offline quality gates SUCCESS ([run 51456512086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512086)); Wix platform guards SUCCESS ([run 51456512081](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512081)); Documentation quality SUCCESS ([run 51456512085](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512085)).
 - PR #1641, head final `3dbddba8e80e15ff0602c6e8aef6c4319d8e0a79`: backend, platform guards y documentación SUCCESS. `sharePointSync.test.mjs` corregido para respetar el solape de 15 minutos y desactivar explícitamente Bookings Reader V2 en el test offline de proyección CitasF2.
 - PR #1644, head `1c7909820bdd840466f5478d83d7df21e3ba34e4`: backend quality gates y Markdown local links SUCCESS.
@@ -20,7 +20,7 @@
 - CI offline de la autorización está PASS en el SHA integrado de PR #1646; la confirmación del ID por el propietario está registrada; la lectura independiente del tenant y el acceso Runtime por identidad siguen NOT RUN/BLOCKED.
 
 ## Estado de aceptación y release
-- PR #1647 integrada en `main`: commit `ce03e3871121941d4b02db92594187a6f4b9cc62`. CI PASS en el head PR `17bac616664f82f81d8cfe77fd94511ede589557`: backend quality gates (Layer 1, Layer 2, suite offline completa, tests P0 cambiados, SDK checks y ESLint) y Wix platform guards. El push workflow del commit squash no había iniciado en la última lectura.
+- PR #1647 integrada en `main`: commit `ce03e3871121941d4b02db92594187a6f4b9cc62`. CI PASS en el head PR `17bac616664f82f81d8cfe77fd94511ede589557`: backend quality gates (Layer 1, Layer 2, suite offline completa, tests P0 cambiados, SDK checks y ESLint) y Wix platform guards. PR #1648 integrada en `main`: commit `20333875745d114c23cd7c65ef601d1ea08b060a`; backend quality gates y Documentation quality PASS en el head PR `241ed89e1613e2ccfd142ebdb281fc1fa964d7ad`. Los workflows push de #1648 quedaron encolados al último sondeo; no declarar sus resultados hasta consultarlos.
 - `#htmlTPV.txt` en `main` ya no contiene `contextEstablished`; conserva `applyNativeWixContext(context)`. La prueba contractual impide reintroducir la variable. Esto acredita GitHub/CI, no la versión pegada en Wix ni el handshake Runtime.
 - Wix Site Context consultado: Editor clásico, Velo activo, sitio en estado Draft. No acredita publicación ni Runtime E2E.
 - Release comercial y publicación: **NO-GO**. No se ha acreditado Runtime autenticado de TPV, reservas F1/F2, pagos de prueba, CMS Sandbox ni conciliación Graph upload/read-back.
