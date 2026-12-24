@@ -30,26 +30,13 @@ const JOBS_CONFIG_PATH = backendPath('jobs.config');
 async function makeFiscalHashMovement(overrides = {}) {
   const previousRecordHash = '0'.repeat(64);
   const recordTimestamp = new Date('2026-11-13T11:00:00.000Z');
-  const payload = [
-    ['IDEmisorFactura', ''],
-    ['NumSerieFactura', 'QA-INV-001'],
-    ['FechaExpedicionFactura', '13-11-2026'],
-    ['TipoFactura', 'F1'],
-    ['BaseImponibleOImporteNoSujeto', '10.00'],
-    ['CuotaRepercutida', '2.10'],
-    ['ImporteTotal', '12.10'],
-    ['Huella', previousRecordHash],
-    ['FechaHoraHusoGenRegistro', '2026-11-13T12:00:00+01:00'],
-  ].map(([key, value]) => `${key}=${value}`).join('&');
-  const hash = await hashChain(previousRecordHash, payload);
-  return {
+  const movement = {
     _id: 'verified-live-movement',
     sequenceNumber: 1,
     recordSource: 'LIVE',
     movementType: 'VENTA_ONLINE',
     channelType: 'ONLINE',
     previousRecordHash,
-    hash,
     numSerieFactura: 'QA-INV-001',
     fechaExpedicionFactura: '2026-11-13',
     tipoFactura: 'F1',
@@ -59,6 +46,9 @@ async function makeFiscalHashMovement(overrides = {}) {
     recordTimestamp,
     ...overrides,
   };
+  const payload = buildEventLogFiscalChainPayload(movement, recordTimestamp);
+  const hash = await hashChain(previousRecordHash, payload);
+  return { ...movement, hash };
 }
 
 async function makeEventLogFiscalHashMovement(overrides = {}) {
