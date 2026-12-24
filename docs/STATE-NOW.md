@@ -3,11 +3,12 @@
 ## Avance TPV — PR #1781 (propuesta abierta, no integrada)
 
 - Baseline de la rama objetivo: `main@f6e72035cb84c1749cfffb5b6f20184cb6015c33`.
-- Rama: `fix/tpv-audit-export-session-filter`; HEAD propuesto: `f8a9cc7b6a83348e9068b11ce3f6ca7600b7c709`.
+- Rama: `fix/tpv-audit-export-session-filter`; cambio de código `f8a9cc7b6a83348e9068b11ce3f6ca7600b7c709`; documentación en HEAD de rama `5d7cccaead5298c6af310ea7ae7603867d667eb0` (esta actualización genera un nuevo SHA).
 - Cambio: la exportación de auditoría filtra en CMS por `payload.sessionId` o `payload.entityId`, junto con `TPV_AUDIT_EVENT`, y conserva la paginación por `processedAt + _id`.
 - Prueba: contrato `tpv.native-reconciliation.contract.test.mjs` ampliado.
-- CI en el SHA propuesto: Backend offline quality gates SUCCESS (run `51685712498`); Wix platform guards SUCCESS (run `51685712574`). Runtime Wix, lectura del tenant y exportación E2E: NOT RUN.
-- Estado: PR #1781 abierta, no fusionada ni desplegada. El cambio no altera datos CMS ni writers.
+- CI del HEAD documental `5d7cccaead5298c6af310ea7ae7603867d667eb0`: Backend quality gates SUCCESS (run `51685963223`), Wix platform guards SUCCESS (run `51685963208`) y Markdown local links SUCCESS (run `51685963326`). Runtime Wix de la exportación: NOT RUN.
+- Lectura tenant Wix el 2026-12-25: `QAE2ESimulaciones` existe, revisión 2, permisos CMS Read/Insert/Update/Remove=ADMIN e itemRead/itemInsert/itemUpdate/itemRemove=PRIVILEGED. Query CMS consistente: 11 registros; 3 cumplen el esquema actual `SYNTHETIC_TEST/WIX_LIVE_CMS` y 8 pertenecen a la evidencia histórica protegida `TPV-1797976047595` con esquema antiguo. No se modificaron datos.
+- Estado: PR #1781 abierta, no fusionada ni desplegada. Runtime Wix para exportación sigue pendiente.
 
 ## Directiva vigente del propietario — anotaciones CMS de prueba
 
