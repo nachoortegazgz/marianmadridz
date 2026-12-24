@@ -71,7 +71,7 @@ El widget valida protocolo, nonce, bridgeId y correlación. Wix `HtmlComponent.o
 
 ### Wix / tenant
 
-- GetSiteContext documentado confirma sitio Published, Editor clásico y Velo activo; no confirma que el código de este SHA esté sincronizado en el Editor.
+- GetSiteContext directo del 2026-12-24 devuelve **Draft**, Premium, Editor clásico y Velo activo. No confirma que el código de este SHA esté sincronizado en el Editor ni que el dominio resuelva públicamente.
 - `#htmlTPV.txt` requiere sincronización manual en Wix Editor; read-back de la versión instalada: NOT RUN.
 - Test Site `?rc=test-site` comparte CMS LIVE con Published; no es un entorno aislado para escrituras de negocio.
 - Último inventario read-only documentado: `CajaActual=0`; `MovimientosCaja=1` sintético no proyectado; `TransaccionesTPV=8` simuladas; `ControlOperativo=63`, con alertas y claims pendientes de conciliación. No abrir caja ni procesar ventas sobre esa fotografía sin nueva lectura y conciliación.
