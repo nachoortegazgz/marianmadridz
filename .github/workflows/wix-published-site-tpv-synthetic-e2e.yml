@@ -1,0 +1,168 @@
+name: Wix Published — synthetic TPV E2E (owner-confirmed)
+run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_synthetic_live_e2e:
+        description: "I confirm this is the reserved QA window, the configured test customer, shared LIVE CMS/Wix Apps, contained automations/notifications, and no real PSP/AEAT effects."
+        required: true
+        type: boolean
+        default: false
+      opening_cash:
+        description: "Opening float for this synthetic session (EUR). Default 300.00."
+        required: true
+        type: string
+        default: "300.00"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: wix-published-synthetic-tpv-e2e
+  cancel-in-progress: false
+
+jobs:
+  synthetic-tpv-e2e:
+    name: Published LIVE — synthetic TPV E2E with test customer
+    if: ${{ inputs.confirm_synthetic_live_e2e == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      WIX_TPV_TARGET: published
+      WIX_RUNTIME_URL: https://www.marianmadrid.es
+      WIX_TPV_PAGE_PATH: /tpv
+      WIX_TPV_E2E_MODE: e2e
+      WIX_TPV_E2E_REPORT: tpv-published-synthetic-e2e-report.json
+      WIX_TPV_OPENING_CASH: ${{ inputs.opening_cash }}
+      WIX_TPV_E2E_ALLOW_WRITES: YES
+      WIX_TPV_QA_SITE_CONFIRMED: YES
+      WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED: YES
+      WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED: YES
+      WIX_TPV_QA_WINDOW_RESERVED: YES
+      WIX_TPV_EXTERNAL_EFFECTS_GUARDED: YES
+      WIX_TPV_AUTOMATIONS_GUARDED: YES
+      WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: YES
+      WIX_TPV_FICTITIOUS_TRANSACTIONS: YES
+      WIX_TPV_TEST_CUSTOMER_CONFIRMED: YES
+      WIX_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-published-qa/storage-state.json
+      PLAYWRIGHT_CHANNEL: msedge
+      WIX_QA_CUSTOMER_NAME: ${{ secrets.WIX_QA_CUSTOMER_NAME }}
+      WIX_QA_CUSTOMER_EMAIL: ${{ secrets.WIX_QA_CUSTOMER_EMAIL }}
+      WIX_QA_CUSTOMER_PHONE: ${{ secrets.WIX_QA_CUSTOMER_PHONE }}
+
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          persist-credentials: false
+
+      - name: Validate owner confirmation and required private identities
+        env:
+          CONFIRMED: ${{ inputs.confirm_synthetic_live_e2e }}
+          WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRMED" = "true"
+          test -n "${WIX_TPV_STORAGE_STATE_JSON:-}" || { echo "BLOCKED: WIX_TPV_STORAGE_STATE_JSON is not configured."; exit 1; }
+          test -n "${WIX_QA_CUSTOMER_NAME:-}" || { echo "BLOCKED: WIX_QA_CUSTOMER_NAME is not configured."; exit 1; }
+          test -n "${WIX_QA_CUSTOMER_EMAIL:-}" || { echo "BLOCKED: WIX_QA_CUSTOMER_EMAIL is not configured."; exit 1; }
+          test -n "${WIX_QA_CUSTOMER_PHONE:-}" || { echo "BLOCKED: WIX_QA_CUSTOMER_PHONE is not configured."; exit 1; }
+          echo "OWNER_ACKNOWLEDGEMENT=CONFIRMED"
+          echo "QA_CUSTOMER_SECRETS=PRESENT"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.22.1"
+          cache: npm
+
+      - name: Install locked repository dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate runner and contracts
+        run: |
+          set -euo pipefail
+          node --check scripts/published-site-url-guard.mjs
+          node --check scripts/wix-published-site-tpv-e2e.mjs
+          node --test src/backend/tests/wix.published-site.tpv-runner.contract.test.mjs
+
+      - name: Materialize private STAFF storage state
+        env:
+          WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$WIX_STORAGE_STATE_PATH")"
+          printf '%s' "$WIX_TPV_STORAGE_STATE_JSON" | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { writeFile } from "node:fs/promises";
+            let raw = "";
+            for await (const chunk of process.stdin) raw += chunk;
+            const state = JSON.parse(raw);
+            assert.ok(Array.isArray(state.cookies), "WIX_STORAGE_STATE_COOKIES_REQUIRED");
+            assert.ok(Array.isArray(state.origins), "WIX_STORAGE_STATE_ORIGINS_REQUIRED");
+            await writeFile(process.env.WIX_STORAGE_STATE_PATH, JSON.stringify(state), { mode: 0o600 });
+            console.log("WIX_STAFF_STORAGE_STATE=VALIDATED");
+          '
+
+      - name: Install isolated Playwright and Microsoft Edge
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-audit --no-fund @playwright/test@1.65.2 playwright@1.65.2
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
+          echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+
+      - name: Execute realistic synthetic TPV E2E against Published
+        run: |
+          set -euo pipefail
+          test "$WIX_TPV_TARGET" = "published"
+          test "$WIX_TPV_E2E_MODE" = "e2e"
+          test "$WIX_RUNTIME_URL" = "https://www.marianmadrid.es"
+          export PLAYWRIGHT_MODULE_ROOT
+          node scripts/wix-published-site-tpv-e2e.mjs
+
+      - name: Remove private storage state
+        if: always()
+        run: rm -f "$WIX_STORAGE_STATE_PATH"
+
+      - name: Upload anonymized synthetic E2E evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: tpv-published-synthetic-e2e-${{ github.run_id }}
+          path: tpv-published-synthetic-e2e-report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Publish anonymized E2E summary
+        if: always()
+        run: |
+          if [ -s tpv-published-synthetic-e2e-report.json ]; then
+            node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const r = JSON.parse(await readFile("tpv-published-synthetic-e2e-report.json", "utf8"));
+          console.log("## Published LIVE — synthetic TPV E2E");
+          console.log("- Result: " + r.result);
+          console.log("- Runtime target: " + r.runtimeTarget);
+          console.log("- Data plane: " + r.dataEnvironment);
+          console.log("- Test customer resolved: " + (r.testCustomer?.contactResolved === true));
+          console.log("- Operations invoked: " + r.businessWebMethodsInvoked);
+          console.log("- Offline payments: " + r.manualOfflinePaymentsInvoked);
+          console.log("- External PSP calls: " + r.externalPaymentsInvoked);
+          console.log("- Ticket X / Z: " + r.ticketXInvoked + " / " + r.ticketZInvoked);
+          console.log("- Session closed: " + (r.cleanup?.closed === true));
+          console.log("- Reconciliation: " + JSON.stringify(r.postChecks || null));
+          console.log("- Failure phase: " + (r.failedPhase || "NONE"));
+          console.log("- Error code: " + (r.error?.code || "NONE"));
+          NODE
+          else
+            echo "## Published LIVE — synthetic TPV E2E" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
+          fi
