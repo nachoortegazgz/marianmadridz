@@ -47,7 +47,7 @@ async function makeFiscalHashMovement(overrides = {}) {
     ...overrides,
   };
   const payload = buildEventLogFiscalChainPayload(movement, recordTimestamp);
-  const hash = await hashChain(previousRecordHash, payload);
+  const hash = overrides.hash || await hashChain(movement.previousRecordHash, payload);
   return { ...movement, hash };
 }
 
