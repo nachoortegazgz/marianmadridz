@@ -42,10 +42,10 @@
 ### Cambios posteriores y PR pendientes al corte 2026-12-24
 
 - PR #1671 (eventos Wix nativos/bridge) y #1672 (limpieza de código) están MERGED; PR #1674 (directivas Test Site/CMS LIVE) está MERGED y Documentation quality SUCCESS en su HEAD. El estado actual y sus límites se describen en [STATE-NOW](STATE-NOW.md).
-- PR #1690 propone recuperación explícita de proyecciones EventLog→CajaActual con estado PENDIENTE, reintento idempotente y CAS limitado de metadatos. Pendiente de CI y revisión completa; no declarar implantado en main.
-- PR #1693 duplica parte de la propuesta #1690 y añade cambio en la verificación de hash fiscal histórico. Requiere resolver solapamiento y demostrar compatibilidad con registros presenciales históricos antes de aceptar; no modificar la implementación oficial AEAT/SIF.
-- PR #1691 aclara el contrato de pagos en el aviso de interfaz; pendiente CI al corte.
-- PR #1692 corrige wrapper de búsqueda eCommerce y ruta trimestral de paquetes sintéticos SharePoint; pendiente CI backend y verificación Graph Runtime. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece como gate.
+- PR #1690 quedó CERRADA sin merge tras Backend quality gates FAILURE; su propuesta continúa en #1693.
+- PR #1693 continúa la recuperación EventLog de #1690. Los tests conservan el verificador presencial histórico en `cajas.web.js`; revisar compatibilidad de registros y mantener intacta la implementación oficial AEAT/SIF antes de aceptar.
+- PR #1691 aclara el contrato de pagos en el aviso de interfaz; Backend quality gates SUCCESS.
+- PR #1692 corrige wrapper de búsqueda eCommerce y ruta trimestral de paquetes sintéticos SharePoint. El primer fallo backend se debió al mock obsoleto de `_QA_SINTETICO`; actualizado en HEAD `9806d9c6fcb102e6e7833e8cc8f068083cc619fa`, CI pendiente. Graph Runtime NOT RUN. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece como gate.
 - No se ha ejecutado Runtime ni E2E nuevo para estos cambios. Una PR abierta y sus tests no constituyen implementación integrada ni aceptación.
 
 ## 4. Secuencia obligatoria de cierre
