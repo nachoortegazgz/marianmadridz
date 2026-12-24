@@ -15,6 +15,20 @@
 - **Fiscalidad:** AEAT/SIF/Veri*Factu fuera del MVP; mantener exclusivamente `TEST_EXTERNAL`. No cambiar builders oficiales, habilitar producción fiscal ni enviar remisiones.
 - **Release:** **NO-GO**. No se publicaron cambios Wix ni se modificaron datos, permisos, secretos, automatizaciones, pagos, reservas, SharePoint o configuración fiscal en esta intervención.
 
+## Revalidación tenant Wix LIVE — 2026-12-24 (lectura actual de esta intervención)
+
+Consulta Wix Data API REST con `consistentRead=true`, campos allowlisted, sin escrituras:
+
+- `CajaActual=0`; `HistoricoCierresZ=0`.
+- `MovimientosCaja=1`: registro sintético QA, 25 EUR, `projectionStatus=not-projected`, `estadoEnvioAEAT=aislado-no-enviado`.
+- `TransaccionesTPV=8`: todos `simulated`, `sourceType=qa`, `recordNature=qa-evidence`, mismo `sessionId=TPV-1797976047595`, `requiresReconciliation=false`.
+- `QAE2ESimulaciones=11`: 3 anotaciones sintéticas nuevas (dos PASS y una BLOCKED) y 8 evidencias QA heredadas protegidas. No se modificó ni eliminó ninguna.
+- `ControlOperativo=63`: 37 `WEBHOOK_EVENT/COMPLETED`, 1 `WEBHOOK_CLAIM/COMPLETED`, 2 `WEBHOOK_CLAIM/FAILED_RETRYABLE`, 20 `ALERT/OPEN` y 3 `RATE_LIMIT/ACTIVE`.
+- Las dos claims fallidas corresponden a `BOOKING_CANCELED` y `BOOKING_CREATED`, ambas con `attempts=1`, `version=2`, `lastErrorCode=HANDLER_FAILED`; no se reintentaron. Requieren diagnóstico con logs/lectura de origen antes de recuperación.
+- Las 20 alertas abiertas corresponden a 19 `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` y una `ORDER_CREATED_RECONCILIATION_REQUIRED`. Son alertas operativas de conciliación, no órdenes para ejecutar reembolsos, movimientos o cambios automáticos. No se cerraron ni alteraron.
+
+**Impacto operativo:** no abrir caja ni procesar ventas/cierres hasta inicialización canónica autorizada y conciliación. Las alertas de reservas canceladas con estado pagado requieren revisión financiera por pedido; no inferir reembolso ni estado de F2. La claim `BOOKING_CREATED` fallida no debe reintentarse a ciegas; comprobar primero si el evento ya dejó efectos parciales. La claim `BOOKING_CANCELED` fallida requiere reconciliar Bookings nativo y CitasF2 antes de cualquier reentrega. No se invocaron cron, webhook, WebMethod de escritura ni operación de caja.
+
 ## Bloqueantes de salida verificables
 
 1. Verificar/sincronizar en Wix Editor los cinco componentes HTML y código Velo del SHA aprobado; después probar navegación Servicio 2 → Calendario 2 en Runtime.
