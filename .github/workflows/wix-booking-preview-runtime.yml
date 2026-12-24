@@ -204,6 +204,8 @@ jobs:
           console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
           console.log("- Payment mode: " + report.paymentMode);
           console.log("- Test identity verified: " + report.testIdentityVerified);
+          console.log("- Workflow run attempt: " + report.workflowRunAttempt);
+          console.log("- Prior QA booking preflight attested: " + report.operatorAttestedNoPriorQaBooking);
           console.log("- Notification routing: " + report.notificationRouting);
           console.log("- External payments observed: " + report.externalPaymentsObserved);
           console.log("- QA bookings retained in LIVE CMS for reconciliation; cleanup is not automatic.");
