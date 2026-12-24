@@ -49,9 +49,9 @@
 
 ---
 
-# Estado vigente — cierre C3 y CMS ordinario — 2026-12-24
+# Snapshot histórico — cierre C3 y CMS ordinario — 2026-12-24
 
-> Este corte prevalece sobre snapshots inferiores e históricos. Base comprobada: `main@915401796081cdbe79299c884ce9798bfc360505`.
+ > Corte anterior a la revalidación de reservas del 24-12 y a PR #1758. Se conserva solo como evidencia histórica; no gobierna el estado actual.
 
 - **GitHub:** `main` en `915401796081cdbe79299c884ce9798bfc360505`; 0 PR abiertas en este corte. PR #1751–#1754 integradas.
 - **CI:** `main@491f2f4` Backend offline, Wix platform guards y Documentation quality SUCCESS (51550458712, 51550458795, 51550458740). PR #1753 backend/platform SUCCESS (51550747681, 51550747779); PR #1754 backend/docs SUCCESS (51550811152, 51550811203). No se observó run push separado para el merge SHA 9154017.
