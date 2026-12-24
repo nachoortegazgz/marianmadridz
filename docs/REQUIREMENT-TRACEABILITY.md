@@ -41,6 +41,8 @@
 
 ### Cambios posteriores y PR pendientes al corte 2026-12-24
 
+- PR #1694 se cerró sin merge por desfase del HEAD comunicado por GitHub; la rama final se presenta en PR #1696. Checks de PR #1696 pendientes sobre su SHA final.
+
 - PR #1671 (eventos Wix nativos/bridge) y #1672 (limpieza de código) están MERGED; PR #1674 (directivas Test Site/CMS LIVE) está MERGED y Documentation quality SUCCESS en su HEAD. El estado actual y sus límites se describen en [STATE-NOW](STATE-NOW.md).
 - PR #1690 quedó CERRADA sin merge tras Backend quality gates FAILURE; su propuesta continúa en #1693.
 - PR #1693 cerrada sin merge tras fallo CI. PR #1695 (HEAD `73a2ad3f329a5cff0fef0c907f1a954cac2e0d87`) la reemplaza, pero elimina el verificador histórico presencial y usa el payload EventLog en todos los canales; bloqueada hasta preservar compatibilidad byte-a-byte con históricos o mantener la rama de verificación legacy. Backend quality gates QUEUED y platform-guards IN_PROGRESS. La implementación oficial AEAT/SIF debe permanecer intacta.
