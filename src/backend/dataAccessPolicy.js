@@ -356,12 +356,11 @@ export function assertAdminDraftMaintenanceAllowed(collection, operation) {
     if (!["READ", "INSERT", "UPDATE", "REMOVE"].includes(normalizedOperation)) {
         throw _policyError("CMS_DRAFT_OPERATION_DENIED");
     }
-    // Draft maintenance must never bypass the append-only policy for fiscal,
-    // accounting, attendance, cash, closure or operational-control ledgers.
-    // Only explicitly synthetic QA evidence may be removed through the
-    // separate item-level marker checks in dataAccess.js.
+    // Draft maintenance must never bypass append-only policy for fiscal,
+    // accounting, attendance, closure or operational-control ledgers.
+    // Only explicitly synthetic TPV cash movements may pass item-level checks.
     if (normalizedOperation === "REMOVE" &&
-        !["QAE2ESimulaciones", BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA].includes(collection)) {
+        collection !== BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
         throw _policyError("CMS_DRAFT_SYNTHETIC_REMOVE_COLLECTION_DENIED");
     }
     return true;
