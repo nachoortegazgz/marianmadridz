@@ -46,3 +46,25 @@ El único cambio funcional de esta PR es hacer explícito WIX_TPV_TARGET=test-si
 ## CI offline — evidencia por SHA
 
 Sobre HEAD 144f149a94bb2b739cf3d5eb137f63618b123469 terminaron SUCCESS Backend offline quality gates (run 51480018354), Documentation quality (run 51480018309) y Wix platform guards (run 51480018365). Backend quality completó validación de sintaxis, Layer 1, Layer 2, suite offline completa, pruebas P0 modificadas, verificaciones SDK e ESLint. La actualización documental posterior genera un SHA nuevo; esos checks deben volver a confirmarse sobre el HEAD final de esta PR. Runtime E2E sigue NOT RUN.
+
+## Inspección tenant TPV read-only — 2026-12-24
+
+**Método:** Wix Data API mediante `scope=site`, solo `GET /data/v2/collections` y `POST /wix-data/v2/items/query` con `consistentRead=true`. Se solicitaron únicamente marcadores QA, estados, importes de prueba y referencias no personales. No se consultaron nombres, NIF, direcciones, tokens, payloads fiscales ni datos de cliente.
+
+| Colección | Resultado | Evidencia relevante |
+|---|---:|---|
+| `CajaActual` | **0 items** | Colección NATIVE, permisos ADMIN-only; no existe el singleton `CAJA_PRINCIPAL` en el tenant en este corte. |
+| `MovimientosCaja` | 1 | `recordNature=qa-evidence`, `environment=synthetic`, fixture y testRun presentes, importe 25 EUR; `projectionStatus=not-projected`; sin enlace de apertura, arqueo ni auditoría. |
+| `TransaccionesTPV` | 8 | Todos `qa-evidence`, `status=simulated`, `sourceType=qa`, `requiresReconciliation=false`, EUR; comparten un sessionId, cuyo valor no se expone. |
+| `QAE2ESimulaciones` | 10 | 2 `SYNTHETIC_TEST` heredados y 8 `qa-evidence`; ocho escenarios de simulación figuran como pasados. |
+| `ControlOperativo` | 3 | Dos entradas `RATE_LIMIT` de `TPV_READ`; no se encontró lock TPV/FISCAL_LEDGER activo o residual. |
+
+**Interpretación y límites:**
+
+- La proyección `CajaActual` está vacía. El código de `abrirSesionCaja` contiene bootstrap canónico mediante el repositorio y read-back, después de resolver el operador, autorizarlo y validar `expectedSessionId`; el método no se ejecutó en Runtime. No se insertó directamente el singleton por CMS REST.
+- La apertura de referencia de 300 EUR no está aplicada ni acreditada. El flujo requiere una declaración de apertura autenticada; no se ha abierto sesión ni se ha creado un movimiento económico.
+- El registro único de `MovimientosCaja` está marcado QA y no proyectado. Se conserva íntegro; no se reconcilia ni elimina automáticamente.
+- Las ocho transacciones son simuladas y no requieren conciliación; no acreditan cobros ni una sesión de caja abierta.
+- El resultado es una lectura del tenant, no una prueba del HTML Component, autorización MEMBER/STAFF, ejecución de WebMethods, Runtime, persistencia posterior ni conciliación E2E.
+
+**Efectos:** cero escrituras, actualizaciones, borrados, pagos, reservas, notificaciones, SharePoint uploads o comunicaciones AEAT.
