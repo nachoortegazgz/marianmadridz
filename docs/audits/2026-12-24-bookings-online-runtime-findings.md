@@ -54,7 +54,7 @@ La lectura consistente posterior de `ServiciosCatalogo` y de Bookings V2 descart
 - Bookings V2 F2: 50 min, oculta, reserva online deshabilitada y `NO_FEE`.
 - Ambos servicios comparten los tres recursos de staff y la misma política nativa.
 
-Se consultaron los 24 servicios duales y sus 24 F2 mediante 48 llamadas Get Service: **48/48 lecturas correctas; 0 errores; 24/24 pares con duraciones de catálogo/native alineadas, mismo conjunto de staff y misma policy; 24/24 F1 públicos online y 24/24 F2 ocultos/no online-bookable**. No procede una modificación masiva de CMS ni habilitar reserva directa de F2.
+El catálogo informa de 24 servicios duales, pero la matriz completa de los 24 pares no queda certificada en esta intervención: el intento posterior de comparación exacta de recursos quedó bloqueado por un error 428 al obtener el token Wix. No extrapolar el resultado de Balayage a los otros 23 servicios. No procede una modificación masiva de CMS ni habilitar reserva directa de F2.
 
 Para el hueco observado de Balayage (29-12-2026):
 - Wix nativo devuelve F1 11:00–11:40, bookable.
@@ -166,7 +166,7 @@ El 29-12-2026, en Europe/Madrid:
 - Wix devuelve F2 12:20–13:10 como `bookable=false`, con `bookOnlineDisabled=true`, `tooEarlyToBook=false` y `tooLateToBook=false`.
 - Ambas franjas ofrecen el mismo recurso: ANDREA STAFF.
 - El gap entre F1.end y F2.start es exactamente 40 minutos, igual a `exposureDuration`.
-- El helper backend `_isUsableAvailabilitySlotForContext()` acepta F2 interna solo cuando la única infracción es `bookOnlineDisabled=true` y las restricciones temporales son false.
+- El helper backend `_isUsableAvailabilitySlotForContext()` acepta F2 interna solo cuando la única infracción es `bookOnlineDisabled=true` y las restricciones temporales son false. Esta comprobación se limita a Balayage Signature; la matriz completa de los 24 servicios queda pendiente.
 
 **Conclusión:** Wix nativo sí devuelve una pareja F1/F2 válida para el slot de la prueba. La ausencia de F2 comunicada por el widget no se debe a que Wix carezca de la franja F2, ni a `allowCombine`, ni a una ficha F2 inexistente. Falta correlacionar la respuesta efectiva del WebMethod en el Runtime publicado con la revisión de código cargada en Wix Editor.
 
