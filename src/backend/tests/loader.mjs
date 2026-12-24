@@ -1075,7 +1075,7 @@ export const items = {
           const hookName = _hookName(col, "beforeUpdate");
           const hook = hookName ? DATA_HOOKS[hookName] : null;
           if (typeof hook === "function") {
-            const hookResult = await hook(patched, { original: item });
+            const hookResult = await hook(patched, { original: item, currentItem: item });
             if (hookResult && typeof hookResult === "object") {
               Object.assign(patched, hookResult);
             }
