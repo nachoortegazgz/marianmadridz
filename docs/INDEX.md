@@ -25,6 +25,8 @@
 
 ## CMS y QA
 
+- [Auditoría de consolidación e implementación en repositorio (2026-12-24)](audits/2026-12-24-repository-consolidation-verification.md) — PR integradas/no integradas, CI y límites Runtime.
+
 - [Contrato anotaciones E2E CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md).
 - [Auditoría TPV RBAC / QA / F1-F2 (2026-12-23)](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md) — evidencia fechada de PR #1637; Runtime pendiente.
 - [Auditoría anotaciones QA TPV Runtime (2026-12-23)](audits/2026-12-23-tpv-qa-annotation-runtime-bridge.md) — PR #1643, read-back CMS y bloqueos de aceptación.
