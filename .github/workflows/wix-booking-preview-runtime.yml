@@ -67,7 +67,7 @@ concurrency:
 jobs:
   skipped-without-explicit-approval:
     timeout-minutes: 2
-    if: !(inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true)
+    if: ${{ !(inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true) }}
     name: Booking Runtime — not authorized
     runs-on: ubuntu-latest
     steps:
@@ -79,7 +79,7 @@ jobs:
           echo "- No booking, notification, or payment action was performed." >> "$GITHUB_STEP_SUMMARY"
 
   booking-preview-sandbox:
-    if: inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true
+    if: ${{ inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true }}
     name: Wix Test Site — simple and dual QA booking
     runs-on: ubuntu-latest
     timeout-minutes: 35
