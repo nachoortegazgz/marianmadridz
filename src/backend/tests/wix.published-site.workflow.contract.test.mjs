@@ -42,7 +42,7 @@ test("Wix Test Site TPV workflow is fixed to authenticated read-only", async () 
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    assert.match(workflow, /WIX_TPV_TARGET: preview/);
+    assert.match(workflow, /WIX_TPV_TARGET: test-site/);
     assert.match(workflow, /WIX_PREVIEW_URL: https:\/\/www\.marianmadrid\.es\/\?rc=test-site/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /TEST_SITE_TPV_IS_READ_ONLY_ONLY/);
@@ -360,7 +360,7 @@ test("project index and Runtime runbook accurately describe current read-only en
 
     assert.match(index, /\[STATE-NOW\]/);
     assert.match(index, /Backend Velo.*TPV v3/);
-    assert.match(index, /Reservas Test Site read-only — disponibilidad simple\/dual/);
+    assert.match(index, /Preview Sandbox reservas simples\/duales/);
     assert.match(index, /Auditorías y evidencias fechadas/);
 
     assert.match(runbook, /No ejecutar `wix preview` ni `wix publish` como prueba/);
