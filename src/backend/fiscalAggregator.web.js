@@ -59,8 +59,8 @@ const MOVIMIENTOS_CAJA_COL = BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA;
 
 // =============================================================================
 // BLOQUE 0 - HELPERS DE LECTURA (SSOT-KEYFIELD-02: delegacion total a data.js)
-// El contrato canon->alias vive SOLO en internalConfig.MOVEMENT_HISTORICAL_READ_ALIASES
-// y se consume via readMovementField (data.js). Cero listas paralelas aqui.
+// Los lectores consumen claves canonicas; MOVEMENT_INPUT_FIELD_ALIASES solo
+// normaliza entradas antes de persistir y nunca se consulta durante la lectura.
 // =============================================================================
 
 function _num(value, field) {
@@ -81,8 +81,7 @@ const _readTaxRate = (m) => _num(readMovementField(m, "tipoImpositivo"), "tipoIm
 const _readMovementType = (m) => _safeTrim(readMovementField(m, "movementType"));
 const _readOperationNature = (m) => _safeTrim(readMovementField(m, "operationNature")).toUpperCase();
 const _readPaymentMethod = (m) => _safeTrim(readMovementField(m, "paymentMethod")).toLowerCase();
-// MATRIZ v15: huella canonica del dominio caja/fiscal es "hash"; el helper
-// canónico readMovementHash aplica ya el contrato de aliases históricos.
+// MATRIZ v15: huella canonica del dominio caja/fiscal es "hash"; no hay fallback histórico.
 const _readRecordHash = (m) => readMovementHash(m);
 
 const _readLinkedBookingIds = (m) => _safeTrim(readMovementField(m, "linkedBookingIds"));
