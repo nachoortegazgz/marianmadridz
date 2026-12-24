@@ -37,6 +37,7 @@ test("FISCAL-CHAIN-02 retired caja compatibility tombstones are absent", async (
   }
   assert.match(code, /export async function queueFiscalRecovery/);
   assert.match(code, /export async function updateCajaActualFromMovement/);
+  assert.match(code, /export async function verifyFiscalHashChainIntegrity/);
   const verifier = code.slice(code.indexOf("export async function verifyFiscalHashChainIntegrity"));
   assert.doesNotMatch(verifier, /normalizeMovementKeys/);
   assert.match(verifier, /readMovementField/);
