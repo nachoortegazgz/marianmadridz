@@ -79,6 +79,7 @@ test("Bookings QA write workflow uses owner-confirmed test mode, QA identity and
     assert.doesNotMatch(sandboxWorkflow, /secrets\.WIX_BOOKING_TEST_/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
     assert.match(sandboxWorkflow, /node scripts\/wix-booking-preview-runtime-e2e\.mjs/);
+    assert.match(sandboxWorkflow, /node --no-warnings --loader \.\/src\/backend\/tests\/loader\.mjs --test src\/backend\/tests\/qa\.simple-booking\.writer\.offline\.test\.mjs/);
     assert.match(sandboxWorkflow, /Remove private QA member state/);
     assert.match(sandboxWorkflow, /External payment requests observed:/);
     assert.match(sandboxRunner, /createQaRecordMarker/);
