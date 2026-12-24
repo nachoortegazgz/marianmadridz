@@ -485,22 +485,20 @@ test('HOOK-CAJA-03 preserves append-only integrity for non-TPV synthetic cash mo
 
 test('HOOK-CAJA-05 rejects write without hash (ledger integrity)', async () => {
   // MATRIZ v15 (MovimientosCaja): la huella canónica del dominio caja/fiscal
-  // es "hash"; "recordHash" queda como alias histórico de lectura.
+  // es "hash"; "recordHash" no se admite en MovimientosCaja.
   const item = { ...cajaBase() };
   delete item.hash;
   await assert.rejects(() => H.MovimientosCaja_beforeInsert(item), /hash/);
 });
 
-test('HOOK-CAJA-06 normalizes legacy recordHash alias to canonical hash', async () => {
-  // Historicos pre-migracion: "recordHash" es alias tolerado de entrada; la
-  // normalizacion destructiva debe promoverlo a hash y purgar el alias.
+test('HOOK-CAJA-06 rejects recordHash in MovimientosCaja', async () => {
   const item = { ...cajaBase(), recordHash: 'b'.repeat(64) };
   delete item.hash;
-  await assert.doesNotReject(() => H.MovimientosCaja_beforeInsert(item));
-  assert.equal(item.hash, 'b'.repeat(64));
-  assert.ok(!("recordHash" in item), "el alias 'recordHash' debe eliminarse del documento");
+  await assert.rejects(
+    () => H.MovimientosCaja_beforeInsert(item),
+    /recordHash no permitido en MovimientosCaja; use hash/
+  );
 });
-
 test('HOOK-CAJA-08 enforces all physical required fields and channel enum', async () => {
   const valid = cajaBase();
   await assert.doesNotReject(() => H.MovimientosCaja_beforeInsert({ ...valid }));
