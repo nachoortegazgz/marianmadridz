@@ -1,10 +1,10 @@
 /*
 =============================================================================
 MODULE: backend/cajas.web.js
-VERSION: v5017-LEGACY-FISCAL-WRITER-RETIRED
+VERSION: v5018-CASH-PROJECTION-RECOVERY
 REPO: https://github.com/nachoortegazgz/marianmadridz.git
 RESPONSIBILITY: CajaActual projection, fiscal recovery queue and read-only
-                legacy chain integrity. No legacy fiscal movement writer.
+                fiscal hash-chain integrity. No fiscal movement writer.
 STANDARDS: G10 ASCII Strict. Cero suppressAuth. WIX_PAYMENTS es el metodo online canonico.
 =============================================================================
 */
@@ -32,11 +32,7 @@ import {
 
 import {
     readInvoiceNumber,
-    readInvoiceIssueDate,
     readMovementField,
-    readMovementHash,
-    readTotalAmount,
-    readInvoiceType,
 } from "backend/data";
 import { buildEventLogFiscalChainPayload } from "backend/fiscalHashPayload";
 
