@@ -29,7 +29,6 @@ concurrency:
 jobs:
   synthetic-tpv-e2e:
     name: Published LIVE — synthetic TPV E2E with test customer
-    if: ${{ inputs.confirm_synthetic_live_e2e == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
