@@ -1,6 +1,6 @@
 ## Addendum propietario — retirada QAE2ESimulaciones y simulacro TPV (2026-12-24)
 
-**Corte base:** main @ f42b5836652670f0e4204c33b852541d77ad6813 (incluye PR #1723 y #1726). Este addendum supersede el cambio previo de PR #1726 que había sustituido la autorización del writer QAE2E por permisos Wix nativos; el objetivo actual es retirar por completo ese subsistema, no cambiar su modelo de permisos.
+**Corte base:** main @ 826e3a92b608adc3e2a7f5364766cc12f52200c3 (incluye PR #1723, #1726 y #1728). Este addendum supersede el cambio previo de PR #1726 que había sustituido la autorización del writer QAE2E por permisos Wix nativos; el objetivo actual es retirar por completo ese subsistema, no cambiar su modelo de permisos.
 
 - La rama refactor/remove-qae2e-annotations-realistic-tpv-e2e-v4 elimina writer/core/config QAE2E, su cleanup DAL, la allowlist CMS de inserción, el mensaje del bridge TPV y la allowlist auxiliar de #htmlTPV, además del dominio/WebMethods/ruta SharePoint y sus tests.
 - La colección Wix QAE2ESimulaciones y sus filas existentes no se borran, no se alteran y no se cambian permisos. El último recuento documentado era 11; no se ha reconsultado ni limpiado.
@@ -16,7 +16,8 @@
 - `data.js` vuelve a ejecutar las validaciones normales en todos los hooks; eliminados los bypass de mantenimiento que saltaban validación/append-only. Las excepciones append-only, singleton CajaActual, histórico Z y aislamiento AEAT permanecen.
 - `QAE2ESimulaciones` entra en la allowlist ordinaria de inserción; el writer usa `insertItem`. La limpieza usa una operación específica para anotaciones sintéticas con `testRunId`, marcador, naturaleza/entorno y read-back; no hay CRUD CMS genérico.
 - Se mantiene el aislamiento AEAT: solo `TEST_EXTERNAL`, sin aprobación de producción, sin writers/remisiones externas y sin cambios a `aeat*.js` ni `services/aeat_validator/`.
-- Estado de esta rama: cambios de código/documentación en PR; no desplegado ni sincronizado al Editor. CI y Runtime aún pendientes. No se ejecutaron escrituras CMS.
+- **Integración:** PR #1723 integrada en `9bebfe2c96cd2becb1efd0a42792e04b0883cad3`; CI exacto Backend quality gates, platform-guards y Markdown local links SUCCESS. PR #1726 integrada en `f42b5836652670f0e4204c33b852541d77ad6813`; los mismos tres checks SUCCESS sobre SHA `42de51a9a183025711300a7ba62331e2acab8546`. La ejecución Runtime Wix, el read-back E2E y la sincronización al Editor siguen NOT RUN; Release NO-GO.
+No se ejecutaron escrituras CMS ni se modificó configuración del tenant.
 
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
@@ -351,3 +352,12 @@ Lecturas Wix Data API REST con `consistentRead=true`, solo lectura y campos allo
 - `createQaE2eAnnotation` y `readQaE2eAnnotations`: `Permissions.SiteMember`.
 - `cleanupQaE2eAnnotations`: `Permissions.Admin`.
 - Eliminados `requireTpvStaffCollaboratorAccess` y `requireTpvMarianManager` de este writer. La autorización de invocación depende de Wix; la lógica conserva solo validación del esquema, alcance de anotación sintética y protección de evidencias.
+
+
+## Permisos QA nativos Wix — PR #1726 — 2026-12-24
+
+- `createQaE2eAnnotation` y `readQaE2eAnnotations`: `Permissions.SiteMember`.
+- `cleanupQaE2eAnnotations`: `Permissions.Admin`.
+- PR #1726 integrada en `f42b5836652670f0e4204c33b852541d77ad6813`; Backend quality gates, platform-guards y Markdown local links SUCCESS sobre SHA `42de51a9a183025711300a7ba62331e2acab8546`.
+- Eliminados los guards backend `requireTpvStaffCollaboratorAccess` y `requireTpvMarianManager` de este writer. Se conserva validación del esquema, alcance exacto de testRunId/qaMarker, protección de evidencias históricas y read-back de limpieza.
+- La autorización de invocación usa permisos nativos Wix: Site Member limita a miembros autenticados; Admin limita a propietarios y colaboradores del sitio. No se han ejecutado pruebas Runtime ni se han modificado los permisos de la colección.
