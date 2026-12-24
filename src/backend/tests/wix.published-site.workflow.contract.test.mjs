@@ -201,20 +201,36 @@ test("booking widget probe errors fail even when readiness check could not be re
 const bookingRuntimeWorkflowUrl = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
 const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url);
 
-test("booking Runtime E2E write workflow is manual-only and fail-closed on shared Test Site", async () => {
+test("booking Runtime E2E is manual-only and requires explicit sandbox-write approval", async () => {
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    assert.match(workflow, /BOOKING_TEST_SITE_WRITE_BLOCKED_CMS_LIVE_SHARED/);
-    assert.match(workflow, /shares CMS LIVE collections with Published/);
-    assert.match(workflow, /Payments TEST is not runtime proof/);
-    assert.match(workflow, /No booking, order, payment, notification or CMS write was attempted/);
-    assert.match(workflow, /Re-enable only after an isolated supported non-production Bookings environment/);
-    assert.doesNotMatch(workflow, /confirm_sandbox_writes|confirm_notifications_guarded|WIX_BOOKING_E2E_MODE|WIX_BOOKING_TARGET/);
-    assert.ok(!workflow.includes("secrets."));
-    assert.ok(!workflow.includes("node scripts/wix-booking-preview-runtime-e2e.mjs"));
+    assert.match(workflow, /confirm_sandbox_writes:/);
+    assert.match(workflow, /confirm_notifications_guarded:/);
+    assert.match(workflow, /this workflow cannot inspect or change routing/);
+    assert.match(workflow, /default: false/);
+    assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true && inputs\.confirm_notifications_guarded == true/);
+    assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
+    assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
+    assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
+    assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_STORAGE_STATE_JSON \|\| secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_TEST_NAME/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_TEST_EMAIL/);
+    assert.match(workflow, /secrets\.WIX_BOOKING_TEST_PHONE/);
+    assert.match(workflow, /BOOKING_TEST_IDENTITY_SECRETS=VALIDATED/);
+    assert.match(workflow, /Payment mode: .*report\.paymentMode/);
+    assert.match(workflow, /Test identity verified: .*report\.testIdentityVerified/);
+    assert.match(workflow, /Notification routing: .*report\.notificationRouting/);
+    assert.match(workflow, /Remove private QA member state/);
+    assert.match(workflow, /Initialize private QA member state path/);
+    assert.match(workflow, /WIX_BOOKING_STORAGE_STATE_PATH=\$RUNNER_TEMP\/mm-booking-preview\/storage-state\.json/);
+    assert.doesNotMatch(workflow, /WIX_BOOKING_STORAGE_STATE_PATH:\s*\$\{\{\s*runner\.temp/);
+    assert.doesNotMatch(workflow, /wix publish|--publish|WIX_RUNTIME_URL|WIX_TPV_E2E_ALLOW_WRITES/);
 });
+
 test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
     assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
@@ -295,6 +311,7 @@ test("backend offline quality workflow publishes per-check job summary without c
 test("active non-fiscal workflows use explicit Bash, traceable run names and immutable action refs", async () => {
     const paths = [
         "../../../.github/workflows/backend-offline-quality.yml",
+        "../../../.github/workflows/wix-booking-preview-runtime.yml",
         "../../../.github/workflows/wix-preview-sandbox-tpv.yml",
         "../../../.github/workflows/wix-published-site-runtime.yml",
     ];
@@ -321,6 +338,7 @@ test("backend quality commit status distinguishes cancellation from failure", as
 
 test("Wix Runtime workflows propagate the isolated Playwright module path through GITHUB_ENV", async () => {
     const paths = [
+        "../../../.github/workflows/wix-booking-preview-runtime.yml",
         "../../../.github/workflows/wix-preview-sandbox-tpv.yml",
         "../../../.github/workflows/wix-published-site-runtime.yml",
     ];
@@ -360,7 +378,7 @@ test("project index and Runtime runbook accurately describe current read-only en
 
     assert.match(index, /\[STATE-NOW\]/);
     assert.match(index, /Backend Velo.*TPV v3/);
-    assert.match(index, /Preview Sandbox reservas simples\/duales/);
+    assert.match(index, /Reservas Test Site read-only — disponibilidad simple\/dual/);
     assert.match(index, /Auditorías y evidencias fechadas/);
 
     assert.match(runbook, /No ejecutar `wix preview` ni `wix publish` como prueba/);
