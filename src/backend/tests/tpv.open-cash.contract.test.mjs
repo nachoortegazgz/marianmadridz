@@ -55,3 +55,13 @@ test("open-cash dialog displays the backend opening receipt and exposes print an
     assert.match(openingUi, /opened\.openingReceipt/);
     assert.doesNotMatch(openingUi, /call\("TICKET_X"/);
 });
+
+
+
+test("first cash opening pre-fills the 300 EUR reference fund while legacy closes still require declaration", async () => {
+    const widget = await repoFile("%23htmlTPV.txt");
+    assert.match(widget, /const openingCashValue = inheritedOpeningCash\s+\? String\(Number\(preview\.openingCash\)\.toFixed\(2\)\)\.replace\("\.", ","\)\s+: \(preview\.openingCashSource === "INITIAL_DECLARATION" \? "300,00" : ""\);/);
+    assert.match(widget, /preview\.openingCashSource === "LEGACY_CLOSE_REQUIRES_DECLARATION"/);
+    assert.match(widget, /value="\$\{esc\(openingCashValue\)\}"/);
+    assert.match(widget, /inheritedOpeningCash \? "readonly" : ""/);
+});

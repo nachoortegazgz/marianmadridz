@@ -2913,7 +2913,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       const inheritedOpeningCash = preview.openingCash !== null && preview.openingCash !== undefined;
       const openingCashValue = inheritedOpeningCash
         ? String(Number(preview.openingCash).toFixed(2)).replace(".", ",")
-        : "";
+        : (preview.openingCashSource === "INITIAL_DECLARATION" ? "300,00" : "");
       const openingCashSourceLabel = preview.openingCashSource === "LAST_CIERRE_Z"
         ? "Fondo heredado automáticamente del último Cierre Z. No se añade una nueva aportación."
         : (preview.openingCashSource === "LEGACY_CLOSE_REQUIRES_DECLARATION"
