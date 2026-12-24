@@ -2927,7 +2927,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
         <p>${esc(projectionLabel)}</p>
         <p>${esc(openingCashSourceLabel)}</p>
         <label class="status">Fondo inicial en efectivo
-          <input id="openingCash" class="field" type="text" inputmode="decimal" value="${esc(openingCashValue)}" placeholder="Importe (ej. 300,00)" ${inheritedOpeningCash ? "readonly" : ""}>
+          <input id="openingCash" class="field" type="text" inputmode="decimal" value="${esc(openingCashValue)}" placeholder="Importe (ej. 300,00)" ${inheritedOpeningCash ? "readonly" : "required"}>
         </label>
         <label class="status">Concepto
           <input id="openingReason" class="field" maxlength="200" placeholder="Ej. fondo inicial de apertura" required>
