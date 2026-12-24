@@ -1,4 +1,4 @@
-# Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
+# Estado vigente — corte verificado 2026-12-23 (Europe/Madrid)
 
 ## Directiva de entorno Wix — 2026-12-24 (confirmación del propietario)
 
@@ -12,26 +12,24 @@
 
 ## Baseline e integración
 - Repositorio: `nachoortegazgz/marianmadridz`; rama objetivo `main`.
-- Último baseline integrado en main: `20333875745d114c23cd7c65ef601d1ea08b060a` (merge PR #1648; documentación). El último cambio de código es PR #1647 en `ce03e3871121941d4b02db92594187a6f4b9cc62`.
+- Último baseline de código verificado en main: `09675570cd82eb45bd7f3194104bdbc4209ce109`. El HEAD exacto actual es el commit documental que contiene este estado; se consulta directamente en la referencia viva `main` de GitHub para evitar una autorreferencia SHA que quedaría obsoleta al fusionar esta actualización documental.
 - PR #1641: MERGED; Bookings Reader V2 para sincronización incremental, protección de evidencias QA y controles de mantenimiento sintético.
 - PR #1642: MERGED; protección del lote QA heredado `TPV-1797976047595`.
 - PR #1643: MERGED; bridge Velo de anotaciones QA E2E, sujeto a las guardas de escritura.
 - PR #1644: MERGED; actualización documental posterior a la integración.
-- PR #1647: MERGED mediante squash en `ce03e3871121941d4b02db92594187a6f4b9cc62`; corrección del handler `MM_CONTEXT` y regresión contractual. PR #1648: MERGED mediante squash en `20333875745d114c23cd7c65ef601d1ea08b060a`; reconciliación documental.
+- Esta actualización es documental; al integrarse como PR #1645, el recuento de PR abiertas vuelve a 0.
 - CI del baseline de código `09675570cd82eb45bd7f3194104bdbc4209ce109`: Backend offline quality gates SUCCESS ([run 51456512086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512086)); Wix platform guards SUCCESS ([run 51456512081](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512081)); Documentation quality SUCCESS ([run 51456512085](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512085)).
 - PR #1641, head final `3dbddba8e80e15ff0602c6e8aef6c4319d8e0a79`: backend, platform guards y documentación SUCCESS. `sharePointSync.test.mjs` corregido para respetar el solape de 15 minutos y desactivar explícitamente Bookings Reader V2 en el test offline de proyección CitasF2.
 - PR #1644, head `1c7909820bdd840466f5478d83d7df21e3ba34e4`: backend quality gates y Markdown local links SUCCESS.
 - La documentación oficial de Wix confirma `extendedBookings.queryExtendedBookings`, filtros `updatedDate` y `status`, respuesta `extendedBookings[].booking` y cursor `pagingMetadata.cursors.next`: [Wix Bookings Reader V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-reader-v2/query-extended-bookings?apiView=SDK).
 
-## Acceso TPV — autorización Wix (código integrado; tenant pendiente)
-- El código integrado configura como ID STAFF `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` y compara exclusivamente ese dato de `currentMember.getRoles()`. El nombre del rol esperado es `STAFF MIEMBROS ROL`. **El propietario ha confirmado expresamente el UUID completo y su correspondencia con `STAFF MIEMBROS ROL`.** El valor coincide con el configurado en código. Esta confirmación satisface la fuente de autoridad del requisito; no equivale a una lectura independiente del tenant ni a una prueba Runtime de asignación efectiva.
+## Acceso TPV — autorización Wix (cambio propuesto en PR)
+- El rol MEMBER STAFF se autoriza con un único dato: el ID Wix exacto `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` devuelto por `currentMember.getRoles()`. El título `STAFF MIEMBROS ROL` queda como referencia descriptiva y no interviene en la decisión. El rol de propietario existente y `Admin` conservan la autoridad manager.
 - La identidad de token `USER` identifica al usuario Wix, pero no concede autorización por sí sola. `currentMember.getRoles()` debe confirmar STAFF (ID exacto), PROPIETARIO o Admin; fallo de consulta o ausencia de rol permitido deniega acceso. Bookings Staff es atribución opcional, no autorización. USER sin rol `Admin` no obtiene operaciones manager-only.
 - `VISITOR`, `APP`, `UNKNOWN`, token inactivo y MEMBER sin el ID/rol de propietario siguen denegados.
-- CI offline de la autorización está PASS en el SHA integrado de PR #1646; la confirmación del ID por el propietario está registrada; la lectura independiente del tenant y el acceso Runtime por identidad siguen NOT RUN/BLOCKED.
+- Alcance pendiente de CI y Wix Runtime: los tests offline no prueban permisos efectivos del tenant ni la identidad del sitio publicado.
 
 ## Estado de aceptación y release
-- PR #1647 integrada en `main`: commit `ce03e3871121941d4b02db92594187a6f4b9cc62`. CI PASS en el head PR `17bac616664f82f81d8cfe77fd94511ede589557`: backend quality gates (Layer 1, Layer 2, suite offline completa, tests P0 cambiados, SDK checks y ESLint) y Wix platform guards. PR #1648 integrada en `main`: commit `20333875745d114c23cd7c65ef601d1ea08b060a`; backend quality gates y Documentation quality PASS en el head PR `241ed89e1613e2ccfd142ebdb281fc1fa964d7ad`. Los workflows push de #1648 quedaron encolados al último sondeo; no declarar sus resultados hasta consultarlos.
-- `#htmlTPV.txt` en `main` ya no contiene `contextEstablished`; conserva `applyNativeWixContext(context)`. La prueba contractual impide reintroducir la variable. Esto acredita GitHub/CI, no la versión pegada en Wix ni el handshake Runtime.
 - Wix Site Context consultado: Editor clásico, Velo activo, sitio en estado Draft. No acredita publicación ni Runtime E2E.
 - Release comercial y publicación: **NO-GO**. No se ha acreditado Runtime autenticado de TPV, reservas F1/F2, pagos de prueba, CMS Sandbox ni conciliación Graph upload/read-back.
 - Caja y TPV: contratos y CI offline PASS; concurrencia, read-back y recuperación en Wix Runtime siguen pendientes.
@@ -159,3 +157,16 @@ No declarar GO ni publicar hasta demostrar los gates aplicables de seguridad, TP
 - [Contrato TPV](TPV-UNIFIED-FLOW.md) · [Aceptación por dominio](AI-DOMAIN-ACCEPTANCE.md) · [Trazabilidad](REQUIREMENT-TRACEABILITY.md)
 - [Arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) · [Contrato QA CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md)
 - [Runbook Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md)
+
+
+## Actualización de runners Test Site / CMS LIVE — 2026-12-24
+
+Se implementó en rama aislada fix/wix-test-site-live-qa-runners-20261224 (apilada sobre la rama documental de PR #1649) la adaptación estática de los runners TPV y reservas:
+
+- TPV acepta WIX_TPV_TARGET=test-site con https://www.marianmadrid.es/?rc=test-site; distingue este destino del Editor Preview externo. El modo predeterminado sigue siendo read-only. Las escrituras E2E requieren atestaciones separadas de CMS LIVE QA-, Wix Apps LIVE, ventana reservada, automatizaciones, notificaciones, efectos externos, transacciones ficticias, cliente QA y Payments TEST.
+- Reservas usa WIX_BOOKING_TARGET=test-site y WIX_BOOKING_E2E_MODE=test-site-live-qa-write. Antes de escribir exige confirmaciones de CMS LIVE QA, Wix Bookings/App LIVE, ventana reservada, efectos externos/AEAT aislados, notificaciones guardadas, identidad ficticia y Payments TEST. Las solicitudes a checkout/proveedor de pagos se abortan en el navegador; el flujo solo valida reservas presenciales no pagadas.
+- Las atestaciones de workflow son controles de autorización, no pruebas automáticas de configuración tenant. No acreditan por sí solas que notificaciones/automatizaciones estén contenidas ni que el proveedor esté en TEST.
+- No se ha despachado ningún workflow, no se han creado reservas/cobros/registros, no se ha ejecutado Runtime, y no se han cambiado Wix/SharePoint/AEAT.
+- Las pruebas de contrato/offline de esta rama aún no se han ejecutado. CI y Runtime permanecen NOT RUN; no declarar PASS. La evidencia histórica de sitio Draft/HTTP 404 sigue siendo bloqueo operativo hasta nueva comprobación autorizada.
+
+Archivos de implementación: scripts/wix-published-site-tpv-e2e.mjs, .github/workflows/wix-preview-sandbox-tpv.yml, scripts/wix-booking-preview-runtime-e2e.mjs, .github/workflows/wix-booking-preview-runtime.yml y contratos asociados en src/backend/tests/.
