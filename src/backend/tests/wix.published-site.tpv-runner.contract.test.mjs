@@ -77,6 +77,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("WIX_TEST_SITE_READ_ONLY"));
     assert.ok(source.includes("TPV_E2E_WRITES_REQUIRE_PUBLISHED_QA_TARGET"));
     assert.ok(source.includes("WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED"));
+    assert.ok(source.includes("assertAeatIsolated"));
+    assert.ok(source.includes("aeatFiscalWriterBlocked"));
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
     assert.ok(source.includes('tpvUrl.searchParams.set("rc", "test-site")'));
     assert.ok(source.includes('process.env.WIX_RUNTIME_URL || ""'));
