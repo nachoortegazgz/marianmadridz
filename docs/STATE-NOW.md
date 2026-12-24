@@ -3,7 +3,7 @@
 - **`main` actual:** `17f28ce7552b3d28a79da04b409a4d646fb3d798` (PR #1735 integrada; solo documentación). Base de código previa: `fa137946e8984273ad4a0700acfb66bba5fb1fa8`. PR #1725 y #1731 integradas; PR #1732 duplicada cerrada.
 - **Código funcional integrado:** declaraciones ES2021 por archivo (`BigInt`, `globalThis`) y retirada de los hooks huérfanos de borrado de catálogo. Los tests contractuales correspondientes están en `main`.
 - **CI de `main` @ `17f28ce`:** Wix platform guards, Documentation quality y Backend offline quality gates SUCCESS (runs `51536324955`, `51536324904`, `51536325004`).
-- **Wix:** MARIAN MADRID está Published, Editor clásico, Velo activo, EUR y Europe/Madrid según GetSiteContext del 2026-12-24. Este contexto no acredita que el código de GitHub esté sincronizado con Wix.
+- **Wix:** MARIAN MADRID está Draft, Editor clásico, Velo activo, EUR y Europe/Madrid según GetSiteContext actualizado el 2026-12-24 07:25. Este contexto no acredita qué revisión está instalada en el Editor ni qué código está publicado.
 - **Runtime:** E2E autenticado Test Site/Preview NOT RUN en esta intervención. El workflow TPV disponible es manual y read-only; no hay ejecución/artifact Runtime asociado al HEAD actual. No se ha podido abrir el Test Site desde el navegador de esta sesión.
 - **Datos y efectos:** CMS propio LIVE compartido con Published; `?rc=test-site` no aísla escrituras. No se han ejecutado escrituras de negocio, reservas, pagos ni notificaciones.
 - **Release:** **NO-GO**. AEAT continúa en TEST_EXTERNAL, sin aprobación de producción, escrituras fiscales ni comunicaciones externas. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`. SharePoint Sync continúa deshabilitado/fail-closed.

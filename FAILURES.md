@@ -5,7 +5,7 @@
 - **`main` actual:** `17f28ce7552b3d28a79da04b409a4d646fb3d798` (PR #1735 documental integrada). Base de código previa: `fa137946e8984273ad4a0700acfb66bba5fb1fa8`; PR #1725 y #1731 integradas; PR #1732 duplicada cerrada.
 - **Cambios de código recientes:** globals ES2021 declarados localmente en los cuatro módulos afectados; hooks huérfanos de catálogo retirados y cubiertos por test contractual.
 - **CI del HEAD `17f28ce`:** Wix platform guards, Documentation quality y Backend offline quality gates PASS (runs `51536324955`, `51536324904`, `51536325004`).
-- **Runtime Wix:** no ejecutado. GetSiteContext confirma el sitio Published, Editor clásico y Velo activo, pero no la sincronización del SHA al Editor ni la ejecución de los módulos.
+- **Runtime Wix:** no ejecutado. GetSiteContext actualizado el 2026-12-24 07:25 devuelve el sitio en estado Draft, Editor clásico y Velo activo; no confirma la sincronización del SHA al Editor ni la ejecución de los módulos.
 - **Seguridad de pruebas:** Test Site usa CMS LIVE compartido. El workflow TPV es read-only. No se ejecutaron escrituras de negocio, pagos, reservas ni notificaciones.
 - **Límites:** AEAT TEST_EXTERNAL; escrituras fiscales y comunicaciones externas desactivadas. Fichaje write desactivado. SharePoint sync deshabilitado.
 - **Conclusión:** no hay fallo Runtime nuevo reproducido; la aceptación Runtime sigue pendiente. RELEASE NO-GO.
