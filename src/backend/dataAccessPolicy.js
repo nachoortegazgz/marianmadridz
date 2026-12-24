@@ -361,7 +361,7 @@ export function assertAdminDraftMaintenanceAllowed(collection, operation) {
     // Only explicitly synthetic QA evidence may be removed through the
     // separate item-level marker checks in dataAccess.js.
     if (normalizedOperation === "REMOVE" &&
-        !["QAE2ESimulaciones", BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA].includes(collection)) {
+        collection !== BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
         throw _policyError("CMS_DRAFT_SYNTHETIC_REMOVE_COLLECTION_DENIED");
     }
     return true;
