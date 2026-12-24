@@ -37,6 +37,9 @@ test("FISCAL-CHAIN-02 retired caja compatibility tombstones are absent", async (
   }
   assert.match(code, /export async function queueFiscalRecovery/);
   assert.match(code, /export async function updateCajaActualFromMovement/);
+  const verifier = code.slice(code.indexOf("export async function verifyFiscalHashChainIntegrity"));
+  assert.doesNotMatch(verifier, /normalizeMovementKeys/);
+  assert.match(verifier, /readMovementField/);
 });
 test("FISCAL-CHAIN-03 legacy cashier Z writer is retired and Ticket Z is canonical", async () => {
   const [cajas, cierres] = await Promise.all([
