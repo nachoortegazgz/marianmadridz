@@ -6,6 +6,7 @@ import { createWidgetBridge, MESSAGE_TYPES } from "../../public/widgetBridge.js"
 
 const calendar = readFileSync(resolve(process.cwd(), "#html1.txt"), "utf8");
 const bridge = readFileSync(resolve(process.cwd(), "src/public/widgetBridge.js"), "utf8");
+const serviceWidget = readFileSync(resolve(process.cwd(), "#htmlWidgetCustomService.txt"), "utf8");
 const calendarPage = readFileSync(resolve(process.cwd(), "src/pages/Calendario de reservas 2.q39h6.js"), "utf8");
 
 test("widget postMessage uses an explicit parent origin and fails closed when unresolved", () => {
@@ -259,6 +260,14 @@ test("admin page verifies postMessage capability before using the fallback widge
   assert.doesNotMatch(adminPage, /\$w\("#htmlAdministracion"\) \|\| \$w\("#htmlAdmin"\)/);
 });
 
+
+test("service widget sends both required correlation identifiers with the same message ID", () => {
+  const start = serviceWidget.indexOf("function sendMessage(type, payload = {}, messageId = createMessageId()) {");
+  const end = serviceWidget.indexOf("\nfunction ", start + 10);
+  assert.ok(start >= 0 && end > start);
+  const sender = serviceWidget.slice(start, end);
+  assert.match(sender, /messageId,\s*requestId:\s*messageId/);
+});
 
 test("service iframe session nonce is a 256-bit lowercase hexadecimal value and fails closed without crypto", () => {
   const serviceWidget = readFileSync(resolve(process.cwd(), "#htmlWidgetCustomService.txt"), "utf8");

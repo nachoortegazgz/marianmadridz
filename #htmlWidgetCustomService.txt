@@ -565,7 +565,8 @@ function sendMessage(type, payload = {}, messageId = createMessageId()) {
         ...(payload && typeof payload === "object" ? payload : {}),
         nonce: state.nonce
       },
-      messageId
+      messageId,
+      requestId: messageId
     };
 
     if (state.bridgeId) {
