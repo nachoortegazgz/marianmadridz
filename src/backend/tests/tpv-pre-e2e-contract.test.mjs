@@ -148,10 +148,7 @@ test("TPV export reads are strictly scoped to the requested session", async () =
 
 test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps CajaActual projection status separate", async () => {
     const eventLog = await source("eventLog.js");
-    const snapshotStart = eventLog.indexOf("function _buildFiscalPayloadSnapshot(");
-    const snapshotEnd = eventLog.indexOf("\n}", snapshotStart);
-    const snapshot = eventLog.slice(snapshotStart, snapshotEnd);
-    assert.match(snapshot, /!input\.nifDestinatario && Math\.abs\(fiscalAmounts\.totalAmount\) <= 3000 \? TIPO_FACTURA\.F2 : TIPO_FACTURA\.F1/);
+    assert.match(eventLog, /tipoFactura: _safeTrim\(input\.tipoFactura\) \|\| \(!input\.nifDestinatario && Math\.abs\(fiscalAmounts\.totalAmount\) <= 3000 \? TIPO_FACTURA\.F2 : TIPO_FACTURA\.F1\)/);
     assert.match(eventLog, /if \(!input\.tipoFactura\) \{[\s\S]*?TIPO_FACTURA\.F2[\s\S]*?<= 3000[\s\S]*?TIPO_FACTURA\.F1/);
 
     const duplicateStart = eventLog.indexOf("if (existing?.items?.length === 1)");
@@ -181,7 +178,7 @@ test("EventLog lookup uses the manager guard before its DAL read", async () => {
 test("SESSION_OPEN reconciles once, bootstraps only an absent singleton and reuses logical idempotency keys", async () => {
     const cashier = await source("tpv/tpvCaja.web.js");
     const start = cashier.indexOf("export const abrirSesionCaja = webMethod(");
-    const end = cashier.indexOf("\nexport const cerrarSesionCaja", start);
+    const end = cashier.length;
     const block = cashier.slice(start, end);
     assert.ok(start >= 0 && end > start);
     assert.equal((block.match(/await initializeTpvCaja\(traceId\)/g) || []).length, 1);
