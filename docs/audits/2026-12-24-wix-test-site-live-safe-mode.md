@@ -68,3 +68,10 @@ Sobre HEAD 144f149a94bb2b739cf3d5eb137f63618b123469 terminaron SUCCESS Backend o
 - El resultado es una lectura del tenant, no una prueba del HTML Component, autorización MEMBER/STAFF, ejecución de WebMethods, Runtime, persistencia posterior ni conciliación E2E.
 
 **Efectos:** cero escrituras, actualizaciones, borrados, pagos, reservas, notificaciones, SharePoint uploads o comunicaciones AEAT.
+## Alineación explícita del target TPV — PR #1668
+
+- Merge en `main`: `339e61a9b422064d74da5c0d28b55df3d9bf01c6`.
+- `WIX_TPV_TARGET=test-site` es ahora un target explícito; valida HTTPS, host oficial y un único `rc=test-site`.
+- El workflow TPV permanece fijado a `WIX_TPV_E2E_MODE=read-only`. El runner rechaza cualquier modo de escritura para `test-site` y mantiene el guard `TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY`.
+- Clasificación de informe: `WIX_TEST_SITE_READ_ONLY`; CMS compartido LIVE con Published; no se atribuye aislamiento a Wix Apps.
+- CI del head PR `f075d3696e648d3a1b054b8135de32ca9439eec3`: Backend quality gates, Wix platform guards y Documentation quality PASS. Runtime E2E NOT RUN.
