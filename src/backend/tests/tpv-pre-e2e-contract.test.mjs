@@ -154,15 +154,16 @@ test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps 
     const duplicateStart = eventLog.indexOf("if (existing?.items?.length === 1)");
     const duplicateEnd = eventLog.indexOf("if (existing?.items?.length > 1)", duplicateStart);
     const duplicate = eventLog.slice(duplicateStart, duplicateEnd);
-    assert.match(duplicate, /projectionStatus: PROJECTION_STATUS\.OK/);
-    assert.doesNotMatch(duplicate, /savedMovement\.projectionStatus/);
+    assert.match(duplicate, /_projectMovementAndMarkComplete\(savedMovement/);
+    assert.match(duplicate, /projectionStatus = cashProjection \? PROJECTION_STATUS\.OK : PROJECTION_STATUS\.PENDIENTE/);
     assert.match(duplicate, /cashProjectionStatus: cashProjection\?\.status/);
 
     const insertStart = eventLog.indexOf("const doc = {", eventLog.indexOf("export async function registrarEventoEconomico"));
     const insertEnd = eventLog.indexOf("let cabecera;", insertStart);
-    assert.match(eventLog.slice(insertStart, insertEnd), /projectionStatus: PROJECTION_STATUS\.OK/);
-    assert.match(eventLog, /CajaActual is the only applicable post-insert projection[\s\S]*?projection is a no-op[\s\S]*?Keep its immutable status complete at insert/);
-    assert.match(eventLog, /return PROJECTION_STATUS\.OK/);
+    assert.match(eventLog.slice(insertStart, insertEnd), /projectionStatus: PROJECTION_STATUS\.PENDIENTE/);
+    assert.match(eventLog, /_projectMovementAndMarkComplete\(cabecera, traceId/);
+    assert.match(eventLog, /bulkPatchItems\(MOVIMIENTOS_CAJA_COL[\s\S]*?projectionStatus: \{ \$eq: PROJECTION_STATUS\.PENDIENTE \}/);
+    assert.match(eventLog, /\.eq\("projectionStatus", PROJECTION_STATUS\.PENDIENTE\)/);
 });
 
 test("EventLog lookup uses the manager guard before its DAL read", async () => {
@@ -189,16 +190,8 @@ test("SESSION_OPEN reconciles once, bootstraps only an absent singleton and reus
     assert.match(block, /logical key spans[\s\S]*?_id is not the key/);
 });
 
-test("the legacy presencial hash serializer remains isolated from online EventLog records", async () => {
+test("all fiscal-chain records use the canonical EventLog hash payload", async () => {
     const cajas = await source("cajas.web.js");
-    const start = cajas.indexOf("const channelType = _safeTrim(mov?.channelType)");
-    const end = cajas.indexOf("const computedHash", start);
-    const branch = cajas.slice(start, end);
-    assert.ok(start >= 0 && end > start);
-    assert.match(branch, /const channelType = _safeTrim\(mov\?\.channelType\)\.toUpperCase\(\)/);
-    assert.match(branch, /!\[CHANNEL_TYPE\.ONLINE, CHANNEL_TYPE\.PRESENCIAL\]\.includes\(channelType\)/);
-    assert.match(branch, /const isOnlineEventLogMovement = channelType === CHANNEL_TYPE\.ONLINE/);
-    assert.match(branch, /isOnlineEventLogMovement\s*\?\s*buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
-    assert.match(branch, /_buildInternalFiscalChainPayload\(normalizedMovement, generatedAt\)/);
-    assert.match(cajas, /Legacy presencial movements use this pre-EventLog hash schema/);
+    assert.match(cajas, /const hashPayload = buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
+    assert.doesNotMatch(cajas, /_buildInternalFiscalChainPayload|Legacy presencial movements use this pre-EventLog hash schema/);
 });
