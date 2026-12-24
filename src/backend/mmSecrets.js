@@ -37,10 +37,6 @@ export const SECRETS = Object.freeze({
     GRAPH_CLIENT_SECRET: "MM_GRAPH_CLIENT_SECRET",
     GRAPH_SITE_ID: "MM_GRAPH_SITE_ID",
     GRAPH_DRIVE_ID: "MM_GRAPH_DRIVE_ID",
-    // Independent server-only key for short-lived local RAW synthetic capture windows.
-    RAW_SYNTHETIC_CAPTURE_WINDOW: "MM_RAW_SYNTHETIC_CAPTURE_WINDOW",
-    // PA-02 server-to-server read-only RAW reconciliation token.
-    RAW_RECONCILE_API_TOKEN: "MM_RAW_RECONCILE_API_TOKEN",
     // SharePoint paths derive from the verified library schema in sharePointGraph.js.
 
     // CERO-DEUDA ZC-07: eliminados AUTH_JWT_KEY (securityEngine ya no
