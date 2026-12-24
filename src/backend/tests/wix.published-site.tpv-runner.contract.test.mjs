@@ -150,6 +150,8 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes("this flag does not disable notifications"));
     assert.match(source, /automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed/);
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
+    assert.ok(source.includes("WIX_TPV_PAYMENTS_TEST_CONFIRMED"));
+    assert.ok(source.includes("paymentsTestConfirmed"));
     assert.ok(source.includes('!writeMode || testSiteTarget'));
     assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_EXPLICIT_WIX_TEST_SITE_TARGET"));
     assert.ok(source.includes("E2E writes require explicit acknowledgement that Wix App collections remain LIVE"));
