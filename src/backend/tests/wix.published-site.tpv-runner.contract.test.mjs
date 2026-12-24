@@ -148,7 +148,7 @@ test("Test Site workflow is fixed to read-only while runner keeps write gates cl
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
     assert.ok(workflow.includes("https://www.marianmadrid.es/?rc=test-site"));
-    assert.doesNotMatch(workflow, /inputs\\.|confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES/);
+    assert.doesNotMatch(workflow, /inputs\.|confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES/);
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON"));
     assert.ok(workflow.includes("noBusinessWritesInvoked") || source.includes("noBusinessWritesInvoked"));
 });
@@ -165,9 +165,9 @@ test("Test Site workflow requires MEMBER state for QA-001 and never references s
     assert.ok(workflow.includes("if: always()"));
     assert.ok(workflow.includes('rm -f "$WIX_STORAGE_STATE_PATH"'));
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_PATH"));
-    const ifLines = workflow.split(/\\r?\\n/).filter((line) => /^\\s*if\\s*:/.test(line));
-    assert.ok(ifLines.every((line) => !/secrets\\./.test(line)));
+    const ifLines = workflow.split(/\r?\n/).filter((line) => /^\\s*if\\s*:/.test(line));
+    assert.ok(ifLines.every((line) => !/secrets\./.test(line)));
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
     assert.ok(workflow.includes("https://www.marianmadrid.es/?rc=test-site"));
-    assert.doesNotMatch(workflow, /inputs\\.|confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES/);
+    assert.doesNotMatch(workflow, /inputs\.|confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES/);
 });
