@@ -19,6 +19,7 @@ const runId = String(process.env.GITHUB_RUN_ID || ("local-" + Date.now())).repla
 
 assert.equal(runtimeTarget, "test-site", "BOOKING_RUNTIME_TARGET_MUST_BE_TEST_SITE");
 assert.equal(executionMode, "test-site-live-qa-write", "BOOKING_RUNTIME_MODE_MUST_BE_TEST_SITE_LIVE_QA_WRITE");
+assert.equal(String(process.env.GITHUB_RUN_ATTEMPT || "1"), "1", "BOOKING_RUNTIME_RETRY_NOT_ALLOWED");
 for (const [name, value] of Object.entries({
     WIX_BOOKING_CMS_LIVE_QA_WRITES_CONFIRMED: process.env.WIX_BOOKING_CMS_LIVE_QA_WRITES_CONFIRMED,
     WIX_BOOKING_WIX_APP_LIVE_WRITES_ACKNOWLEDGED: process.env.WIX_BOOKING_WIX_APP_LIVE_WRITES_ACKNOWLEDGED,
@@ -27,6 +28,7 @@ for (const [name, value] of Object.entries({
     WIX_BOOKING_NOTIFICATIONS_GUARDED: process.env.WIX_BOOKING_NOTIFICATIONS_GUARDED,
     WIX_BOOKING_FICTITIOUS_RECORDS_CONFIRMED: process.env.WIX_BOOKING_FICTITIOUS_RECORDS_CONFIRMED,
     WIX_BOOKING_PAYMENTS_TEST_CONFIRMED: process.env.WIX_BOOKING_PAYMENTS_TEST_CONFIRMED,
+    WIX_BOOKING_NO_PRIOR_QA_BOOKING_CONFIRMED: process.env.WIX_BOOKING_NO_PRIOR_QA_BOOKING_CONFIRMED,
 })) {
     assert.equal(String(value || "").trim(), "YES", "BOOKING_RUNTIME_GATE_REQUIRED_" + name);
 }
@@ -90,6 +92,7 @@ const report = {
     cases: [],
     externalPaymentsObserved: false,
     paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE",
+    noPriorQaBookingConfirmed: true,
     testIdentityVerified: false,
     notificationRouting: "OWNER_ATTESTED_GUARDED; RUNTIME_ROUTING_NOT_INDEPENDENTLY_VERIFIED",
     participantNotificationsRequested: false,
