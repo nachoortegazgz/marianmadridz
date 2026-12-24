@@ -2,12 +2,12 @@
 
 ## Baseline e integración
 - Repositorio: `nachoortegazgz/marianmadridz`; rama objetivo `main`.
-- Último baseline de código verificado en main: `09675570cd82eb45bd7f3194104bdbc4209ce109`. El HEAD exacto actual es el commit documental que contiene este estado; se consulta directamente en la referencia viva `main` de GitHub para evitar una autorreferencia SHA que quedaría obsoleta al fusionar esta actualización documental.
+- Último baseline de código verificado en main: `ce03e3871121941d4b02db92594187a6f4b9cc62` (merge PR #1647). CI offline PASS en el SHA de PR; push checks del commit squash aún no observados.
 - PR #1641: MERGED; Bookings Reader V2 para sincronización incremental, protección de evidencias QA y controles de mantenimiento sintético.
 - PR #1642: MERGED; protección del lote QA heredado `TPV-1797976047595`.
 - PR #1643: MERGED; bridge Velo de anotaciones QA E2E, sujeto a las guardas de escritura.
 - PR #1644: MERGED; actualización documental posterior a la integración.
-- PR #1647: MERGED mediante squash en `ce03e3871121941d4b02db92594187a6f4b9cc62`; corrección del handler `MM_CONTEXT` y regresión contractual. La PR está cerrada y no quedan PR abiertas en la consulta del 2026-12-24.
+- PR #1647: MERGED mediante squash en `ce03e3871121941d4b02db92594187a6f4b9cc62`; corrección del handler `MM_CONTEXT` y regresión contractual. La PR #1647 está cerrada y fusionada. PR #1648 contiene esta reconciliación documental y permanece abierta hasta completar sus checks.
 - CI del baseline de código `09675570cd82eb45bd7f3194104bdbc4209ce109`: Backend offline quality gates SUCCESS ([run 51456512086](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512086)); Wix platform guards SUCCESS ([run 51456512081](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512081)); Documentation quality SUCCESS ([run 51456512085](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51456512085)).
 - PR #1641, head final `3dbddba8e80e15ff0602c6e8aef6c4319d8e0a79`: backend, platform guards y documentación SUCCESS. `sharePointSync.test.mjs` corregido para respetar el solape de 15 minutos y desactivar explícitamente Bookings Reader V2 en el test offline de proyección CitasF2.
 - PR #1644, head `1c7909820bdd840466f5478d83d7df21e3ba34e4`: backend quality gates y Markdown local links SUCCESS.
