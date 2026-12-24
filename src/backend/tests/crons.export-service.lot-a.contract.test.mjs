@@ -39,7 +39,7 @@ test("manual fiscal compensation persists review state and emits a traceable str
   assert.match(job, /traceId,/);
 });
 
-test("every export WebMethod requires SiteMember, connected staff identity and Marian manager", async () => {
+test("every export WebMethod exposes a neutral transport and enforces Marian manager server-side", async () => {
   const source = await read("exports/exportService.web.js");
   const methods = [...source.matchAll(/export const (\w+) = webMethod\(/g)];
   assert.equal(methods.length, 3);
@@ -48,7 +48,7 @@ test("every export WebMethod requires SiteMember, connected staff identity and M
     const start = methods[index].index;
     const end = methods[index + 1]?.index ?? source.length;
     const method = source.slice(start, end);
-    assert.match(method, /Permissions\.SiteMember/);
+    assert.match(method, /Permissions\.Anyone/);
     assert.match(method, /await requireTpvMarianManager\(traceId\)/);
   }
   assert.doesNotMatch(source, /requireStaffCollaboratorAccess|requireMarianManager|requireMarianStaffManager/);
