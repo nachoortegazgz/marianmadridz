@@ -17,7 +17,6 @@ En `src/backend/internalConfig.js`:
 - `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true`
 - `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`
 - `AEAT_TPV_FISCAL_WRITES_ENABLED = false`
-- `LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false`
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false`
 - `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false`
 
@@ -89,7 +88,7 @@ PA-01..PA-05 permanecen OFF hasta validar propietarios, conexiones, allowlists, 
 Cargar los siguientes secretos pendientes, sin revelar sus valores en chat, código o logs:
 
 - `MM_FISCAL_ISSUER_CONFIG`: JSON con exactamente las 12 claves admitidas por el resolver fiscal: `nifEmisor`, `razonSocial`, `domicilioFiscal`, `softwareName`, `softwareVersion`, `softwareId`, `installationNumber`, `verifactuOnlyUse`, `multiTaxpayerUse`, `multipleTaxpayersIndicator`, `fechaInicioVerifactu` y `series`.
-- `MM_RAW_RECONCILE_API_TOKEN`: token aleatorio de alta entropía para el endpoint GET-only `get_rawSourceReconcile`.
+- No provisionar `MM_RAW_RECONCILE_API_TOKEN`: no existe consumidor backend verificable ni export `get_rawSourceReconcile` en el repositorio inspeccionado. Reabrir solo junto con implementación y contrato autenticado.
 
 Los seis `MM_GRAPH_*` ya están presentes por nombre; verificar sus valores mediante una prueba funcional sanitizada, sin leerlos ni imprimirlos.
 
