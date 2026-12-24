@@ -20,4 +20,4 @@ En la rama `fix/service-widget-request-correlation`, el widget envía `requestId
 
 ## Integración
 PR: https://github.com/nachoortegazgz/marianmadridz/pull/1714
-SHA de rama al documentar: `a4da6d5bde5e8e23d7240d7c5112be4acb6f2ae8`.
+SHA de rama tras consolidar código, prueba y documentación: `1543b4a5d67b78de555f802fb0562c04467268c1`.
