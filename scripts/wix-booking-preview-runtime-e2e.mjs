@@ -314,6 +314,7 @@ async function runCase(browser, testCase) {
         assert.equal(finalUrl.searchParams.get("rc"), "test-site", testCase.name.toUpperCase() + "_TEST_SITE_MARKER_LOST");
 
         const frame = await findBookingFrame(page);
+        assert.equal(paymentRequests, 0, testCase.name.toUpperCase() + "_PAYMENT_PROVIDER_REQUEST_BLOCKED_DURING_PAGE_LOAD");
         await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 60000 });
         await frame.locator("#inputName").waitFor({ state: "visible", timeout: 30000 });
 
@@ -340,6 +341,7 @@ async function runCase(browser, testCase) {
         assert.equal(await confirmButton.isDisabled(), false, testCase.name.toUpperCase() + "_CONFIRM_BUTTON_DISABLED");
 
         const paymentRequestsBeforeSubmit = paymentRequests;
+        assert.equal(paymentRequestsBeforeSubmit, 0, testCase.name.toUpperCase() + "_PAYMENT_PROVIDER_REQUEST_OBSERVED_BEFORE_SUBMIT");
         await confirmButton.click();
         await frame.waitForFunction(
             () => Array.isArray(window.__mmBookingRuntimeMessages) && window.__mmBookingRuntimeMessages.length > 0,
@@ -363,7 +365,7 @@ async function runCase(browser, testCase) {
         if (testCase.dual) {
             assert.notEqual(message.bookingIds[0], message.bookingIds[1], testCase.name.toUpperCase() + "_DUPLICATE_PHASE_BOOKING_ID");
         }
-        assert.equal(paymentRequests, paymentRequestsBeforeSubmit, testCase.name.toUpperCase() + "_PAYMENT_REQUEST_OBSERVED");
+        assert.equal(paymentRequests, 0, testCase.name.toUpperCase() + "_PAYMENT_REQUEST_OBSERVED");
 
         const statusText = (await frame.locator("#bookingStatus").innerText()).replace(/\s+/g, " ").trim();
         assert.match(statusText, /confirmad|creada/i, testCase.name.toUpperCase() + "_SUCCESS_UI_NOT_CONFIRMED");
@@ -380,10 +382,11 @@ async function runCase(browser, testCase) {
             qaMarker: marker,
             qaIdentityVerified: identityMatches,
             confirmationUi: statusText.slice(0, 180),
-            paymentRequestsObservedDuringSubmit: paymentRequests - paymentRequestsBeforeSubmit,
+            paymentRequestsObservedBeforeSubmit: paymentRequestsBeforeSubmit,
+            paymentRequestsObservedDuringSubmit: paymentRequests,
         };
         report.cases.push(result);
-        report.externalPaymentsObserved = report.cases.some((item) => item.paymentRequestsObservedDuringSubmit > 0);
+        report.externalPaymentsObserved = report.cases.some((item) => item.paymentRequestsObservedBeforeSubmit > 0 || item.paymentRequestsObservedDuringSubmit > 0);
         await persistReport();
         return result;
     } catch (error) {
