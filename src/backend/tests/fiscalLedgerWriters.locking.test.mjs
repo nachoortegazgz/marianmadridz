@@ -164,21 +164,21 @@ test("FISCAL-CHAIN-12 EventLog defaults no-NIF invoices to F2 only through EUR 3
   assert.match(code, /nifDestinatario: _safeTrim\(input\.nifDestinatario\)/);
 });
 
-test("FISCAL-CHAIN-13 EventLog keeps projection pending until CajaActual succeeds", async () => {
+test("FISCAL-CHAIN-13 EventLog keeps projection pending until CajaActual succeeds, then CAS-marks OK", async () => {
   const code = await source("eventLog.js");
   const writer = code.slice(
     code.indexOf("export async function registrarEventoEconomico"),
-    code.indexOf("// SECCION 6 - PROYECCION DE CAJA RECUPERABLE")
+    code.indexOf("export const getEventoPorId")
   );
   assert.match(writer, /projectionStatus: PROJECTION_STATUS\.PENDIENTE/);
   assert.match(writer, /_projectMovementAndMarkComplete\(cabecera, traceId, \{ sharedLock: ledgerLock \}\)/);
-  assert.match(code, /const patch = deps\.bulkPatchItems \|\| dalBulkPatch/);
+  assert.match(code, /fieldPath: "projectionStatus", action: "SET_FIELD", value: PROJECTION_STATUS\.OK/);
   assert.match(code, /projectionStatus: \{ \$eq: PROJECTION_STATUS\.PENDIENTE \}/);
-  assert.match(code, /\.eq\("projectionStatus", PROJECTION_STATUS\.PENDIENTE\)/);
+  assert.match(writer, /status: cashProjectionSucceeded \? "SUCCESS" : "PARTIAL"/);
 });
 
-test("FISCAL-CHAIN-14 hash audit uses the canonical EventLog chain serializer", async () => {
+test("FISCAL-CHAIN-14 hash audit retains the distinct legacy presencial chain serializer", async () => {
   const code = await source("cajas.web.js");
-  assert.match(code, /const hashPayload = buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
-  assert.doesNotMatch(code, /_buildInternalFiscalChainPayload|Legacy presencial movements use this pre-EventLog hash schema/);
+  assert.match(code, /Legacy presencial movements use this pre-EventLog hash schema/);
+  assert.match(code, /isOnlineEventLogMovement[\s\S]*?buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)[\s\S]*?: _buildInternalFiscalChainPayload\(normalizedMovement, generatedAt\)/);
 });
