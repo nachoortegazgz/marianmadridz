@@ -153,6 +153,43 @@ test("Test Site workflow is fixed to read-only while runner keeps write gates cl
     assert.ok(workflow.includes("noBusinessWritesInvoked") || source.includes("noBusinessWritesInvoked"));
 });
 
+test("failed E2E session inspection is read-only and never auto-runs Ticket Z", async () => {
+    const source = await readFile(runnerUrl, "utf8");
+    const cleanup = source.match(/async function inspectOwnedE2eSessionAfterFailure\\(\\) \\{([\\s\\S]*?)\\n\\}/);
+    assert.ok(cleanup, "failed-session inspection must exist");
+    assert.match(cleanup[1], /CASHIER_STATE/);
+    assert.match(cleanup[1], /writerInvoked:\\s*false/);
+    assert.match(cleanup[1], /MANUAL_TICKET_Z_REQUIRED_AFTER_FAILED_E2E/);
+    assert.doesNotMatch(cleanup[1], /invokeWidget\\(frame,\\s*"(?:TICKET_Z|CASH_MOVEMENTS_EXPORT|AUDIT_LIST|SESSION_OPEN)"/);
+    assert.doesNotMatch(source, /attemptSafeE2eSessionClose|AUTOMATIC_SAFE_CLOSE_AFTER_E2E_FAILURE/);
+    assert.match(source, /await inspectOwnedE2eSessionAfterFailure\\(\\)/);
+});
+
+test("QA-001 requires a dedicated non-staff session and only a read-only CASHIER_STATE probe", async () => {
+    const source = await readFile(runnerUrl, "utf8");
+    assert.ok(source.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_PATH"));
+    const start = source.indexOf("async function runQa001NonStaff");
+    const end = source.indexOf("async function run()", start);
+    assert.ok(start >= 0 && end > start, "QA-001 implementation must be a standalone helper");
+    const qaBlock = source.slice(start, end);
+    assert.ok(qaBlock.includes('invokeWidget(qaFrame, "CASHIER_STATE", {}, 20000)'));
+    assert.ok(qaBlock.includes("BACKEND_FORBIDDEN_NO_RECONCILIATION"));
+    assert.ok(qaBlock.includes("requiresReconciliation: false"));
+    assert.ok(qaBlock.includes("NATIVE_VISIBILITY_BLOCKED_BACKEND_NOT_EXERCISED"));
+    assert.ok(qaBlock.includes("QA001_MEMBER_CONTEXT_NOT_RESOLVED"));
+    assert.ok(qaBlock.includes('value.code === "FORBIDDEN"'));
+    assert.doesNotMatch(qaBlock, /qaRuntimeContext\\?\\.data\\?\\.role|qaRuntimeContext\\?\\.role/);
+    assert.match(source, /await runQa001NonStaff\\(browser\\)/);
+    assert.match(source, /QA001_BACKEND_FORBIDDEN_NOT_PROVEN/);
+    assert.match(source, /QA001_NOT_EXECUTED/);
+    assert.doesNotMatch(qaBlock, /passed: true, outcome: "NATIVE_VISIBILITY_BLOCKED/);
+    assert.doesNotMatch(qaBlock, /QA001_SESSION_RESOLVED_AS_STAFF/);
+    assert.ok(qaBlock.includes("SKIPPED_NON_STAFF_STORAGE_STATE_NOT_CONFIGURED"));
+    assert.doesNotMatch(qaBlock, /SESSION_OPEN|SALE_REGISTER|SALE_COLLECT_PAYMENT|REFUND|TICKET_Z|TICKET_X/);
+    const layer2 = await readFile(new URL("./run-layer2.mjs", import.meta.url), "utf8");
+    assert.ok(layer2.includes("wix.published-site.tpv-runner.contract.test.mjs"));
+});
+
 test("Test Site workflow requires MEMBER state for QA-001 and never references secrets in job.if", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}"));
