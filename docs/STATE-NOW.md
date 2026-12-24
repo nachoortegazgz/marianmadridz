@@ -1,6 +1,6 @@
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
-## Corte operativo actual — 2026-12-24 · `main` / HEAD funcional @ `e6cf9e85222be9e4bb1c7fc391f4006530941010`
+## Corte operativo actual — 2026-12-24 · `main` / HEAD funcional @ `32e247623b6b329c421432bc932efef7f2954dc3`
 
 Este bloque prevalece sobre snapshots y referencias anteriores de este documento.
 
@@ -232,7 +232,7 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 
 ### Integración de código y evidencias
 
-- PR #1691: integrada; cambio de validación del modal TPV y aviso de devoluciones exclusivamente en efectivo desde TPV. SHA-256 de `#htmlTPV.txt` en la versión integrada: `E79D5F73FE3BAEA91A634672AE4D85FA8CE5250628ACD4E56639ECC29687C8C8`.
+- PR #1691: integrada; cambio de validación del modal TPV y aviso de devoluciones exclusivamente en efectivo desde TPV. SHA-256 de `#htmlTPV.txt` en la versión integrada: `ADEF267288687B92B568A1F7584C9D9CD0AA23E3D3320B20F9ECED9B23430E0C`.
 - PR #1692: integrada; contrato SDK V2 de búsqueda de pedidos y ruta C3 trimestral canónica. La integración no acredita que exista la carpeta física `2026/T4` ni que se haya realizado upload/read-back.
 - PR #1699: integrada; recuperación idempotente de proyecciones EventLog→CajaActual y transición CAS de estado pendiente a OK. No sustituir por PR #1686, que se cerró sin merge, ni por PR #1700, que se cerró sin merge. Se conserva el aislamiento del ledger TPV y el esquema de hash histórico presencial; no unificar ni migrar hashes históricos.
 - Las carpetas QA_Annotations para `2026/12` (`01KPIOMP4PYMGK7Z4KMZHJLUXFS5WL4I2`) y `2027/01` (`01KPIOMP3PNSQRE5WWZRCJGO2K4XIR7KYP`) fueron reportadas como provisionadas. Esto no demuestra ACL efectiva, upload, checksum/read-back ni E2E.
@@ -319,3 +319,12 @@ Lecturas Wix Data API REST con `consistentRead=true`, solo lectura y campos allo
 - No se modificó ni eliminó ningún registro. Los campos leídos no incluyen datos personales ni importes.
 
 **Impacto:** caja principal no inicializada, sin cierre Z histórico y una única proyección de movimiento sintético sin proyectar. Los ocho registros TPV simulados no requieren reconciliación y no equivalen a ventas reales. No insertar manualmente ni abrir CajaActual desde CMS; resolver por WebMethod canónico con gate Runtime autorizado. CI offline no acredita el tenant.
+
+
+## Reconciliación posterior a PR #1720 y #1721 — 2026-12-24
+
+- **HEAD main/funcional:** `32e247623b6b329c421432bc932efef7f2954dc3`.
+- PR #1720 MERGED: snapshot tenant LIVE actualizado con `CajaActual=0`, `MovimientosCaja=1` QA sintético `not-projected`, `TransaccionesTPV=8` simuladas, `HistoricoCierresZ=0`, `ControlOperativo=37` (33 webhook completados, 3 rate limit activos, 1 alerta abierta) y `QAE2ESimulaciones=11`.
+- PR #1721 MERGED en `e98d4b9057a8b73201dda4e1c2cf27e667119b81`: primera apertura (`INITIAL_DECLARATION`) pre-rellena `300,00` editable; cierre Z heredado mantiene importe readonly y cierre legacy sin fondo sigue exigiendo declaración. Backend `initializeTpvCaja` solo crea singleton CERRADA a cero; no abre caja.
+- **SHA-256 actual de `#htmlTPV.txt`:** `ADEF267288687B92B568A1F7584C9D9CD0AA23E3D3320B20F9ECED9B23430E0C`. El hash anterior E79D... queda obsoleto tras PR #1721.
+- El archivo sigue sin sincronización/confirmación en Wix Editor; no se ha ejecutado `SESSION_OPEN`, no se ha inicializado `CajaActual` y no se ha escrito en LIVE.
