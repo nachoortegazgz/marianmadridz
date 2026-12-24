@@ -3994,7 +3994,6 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     }
 
     // Apply native Wix context and session data for the initial handshake or refresh.
-    contextEstablished = true;
     applyNativeWixContext(context);
 
     const connected = context.status === "SUCCESS" &&
