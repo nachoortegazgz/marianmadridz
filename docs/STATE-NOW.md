@@ -1,6 +1,6 @@
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
-## Corte operativo actual — 2026-12-24 · `main` @ `4279d2c67c909d47abfbe8b28bcb188a45a66f1b` · HEAD funcional @ `f04d5e3597eb25296d323393814963c608e203fd`
+## Corte operativo actual — 2026-12-24 · `main` / HEAD funcional @ `e6cf9e85222be9e4bb1c7fc391f4006530941010`
 
 Este bloque prevalece sobre snapshots y referencias anteriores de este documento.
 
@@ -10,7 +10,7 @@ Este bloque prevalece sobre snapshots y referencias anteriores de este documento
 - **PR 2 — UI TPV:** #1691 integrada en `09fbe37`. `openCash` exige fondo inicial cuando no se hereda de un cierre y concepto no vacío. La UI aclara devolución solo en efectivo desde TPV, tarjeta/Bizum manual fuera del TPV y un único medio por envío. **Acción Wix pendiente:** volver a pegar `#htmlTPV.txt` en el Editor.
 - **PR 3 — SharePoint Capa 3:** #1692 integrada en `f92a3b8`. Cursores separados para `MovimientosCaja` y `HistoricoCierresZ`; paginación intra-ejecución acotada por `TIME_BUDGET_MS`; `safeRev` saneado y limitado a 120 caracteres; destino de paquetes `05_Paquetes_Gestoria_Trimestral/AAAA/T{q}`. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece intacto.
 - **CI del HEAD exacto de cada PR:** #1703 Backend offline SUCCESS run [51518518979](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518518979), Wix platform guards SUCCESS [51518518942](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518518942); #1691 Backend offline SUCCESS [51517814237](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51517814237); #1692 Backend offline SUCCESS [51518652031](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518652031), Wix platform guards SUCCESS [51518651898](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518651898).
-- **Estado GitHub:** PR #1704, #1707, #1708 y #1712 son merges documentales-only; no cambian el HEAD funcional `f04d5e3597eb25296d323393814963c608e203fd` (merge funcional #1703). `main` @ `4279d2c67c909d47abfbe8b28bcb188a45a66f1b`; 0 PRs abiertas en la última consulta.
+- **Estado GitHub:** PR #1704, #1707, #1708, #1712, #1713 y #1716 son merges documentales-only. PR #1714 y #1717 son cambios funcionales integrados; `main` y HEAD funcional @ `e6cf9e85222be9e4bb1c7fc391f4006530941010`. 0 PRs abiertas; 29 issues abiertas en la última consulta.
 
 ### Límites y decisiones vigentes
 
@@ -286,3 +286,13 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 - **Activas y efectos identificados por configuración:** `Notify customer when you save their card details` (email disparado por guardado de tarjeta); `Send an email to proceed with a task`; `Aria Assistant send wix notification` (notificación de plataforma); `Send email confirmation to site members`; `Send subscription confirmation email`; `cms items limit warning email`; `Send site members a reset password email`. No se detectaron automatizaciones activas USER/APPLICATION/RECIPE ni triggers activos de Bookings en esta consulta. Las activas siguen siendo efectos externos potenciales según su trigger; no se dispararon ni modificaron.
 - La consulta V2 no sustituye la auditoría de efectos nativos de Wix Apps ni prueba configuración de destinatarios, plantillas o entrega real; no activar eventos para probarlo.
 - **Decisión de ejecución:** no desactivar automatizaciones preinstaladas ni modificar el tenant sin autorización específica. Antes de E2E, excluir casos que puedan disparar notificaciones/email de confirmación, guardado de tarjeta o flujos de miembros; solo read-only hasta que se definan los casos y barreras concretas.
+
+
+## Reconciliación funcional posterior a PR #1714 y #1717 — 2026-12-24
+
+- **HEAD actual:** `main` = `e6cf9e85222be9e4bb1c7fc391f4006530941010`.
+- **PR #1714 MERGED** en `133044d9dd154d4a21e8e238412479f38cee8eb1`: `#htmlWidgetCustomService.txt` envía `messageId` y `requestId` con el mismo valor, conforme al contrato de `widgetBridge.js`; mantiene nonce, origen, bridgeId y allowlist. CI exacto Backend quality gates, platform-guards y Markdown local links SUCCESS. Runtime/Test Site no ejecutado.
+- **PR #1717 MERGED** en `e6cf9e85222be9e4bb1c7fc391f4006530941010`: ESLint reconoce `BigInt`/`globalThis` como globals ES2021 readonly; `FIELD_TRACE_ID` deriva de `BOOKING_FIELDS.TRACE_ID`; `fiscalRecipient` queda disponible en catch para recuperación idempotente. CI exacto Backend quality gates, platform-guards y Markdown local links SUCCESS. Esto resuelve diagnósticos estáticos; no acredita compatibilidad Runtime Wix ni deployment real.
+- PR #1715 se cerró por solapamiento documental con #1714; su trabajo fue trasladado a #1717. No reabrir #1715 ni duplicar los cambios.
+- PRs abiertas: 0. Issues abiertas: 29. #435 y #471 cerradas como obsoletas por eliminación del modo Sandbox y CMS LIVE compartido; #209 reencuadrada fuera del MVP.
+- No se ha sincronizado el código al Editor ni publicado/desplegado por estas PRs. Test Site Runtime y E2E continúan NOT RUN; Release NO-GO.
