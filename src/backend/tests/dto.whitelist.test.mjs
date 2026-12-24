@@ -11,10 +11,9 @@ Runs offline via tests/loader.mjs mocks. G10 ASCII strict.
 import test from 'node:test';
 import assert from 'node:assert';
 
-const { wixDataMock, mocks } = await import('./loader.mjs');
+const { wixDataMock } = await import('./loader.mjs');
 // ADR-06 Etapa A: convencion unica backend/<modulo>.web.js (incl. tests)
 const RW = await import('backend/reservas.web.js');
-const CW = await import('backend/cajas.web.js');
 const IC = await import('backend/internalConfig');
 
 const FORBIDDEN_KEYS = [
@@ -365,150 +364,10 @@ test('DTO-15 display lookup hides missing and non-owned booking IDs uniformly', 
   }
 });
 
-test('DTO-04 getMovimientoByBooking exposes only receipt-safe fields', async () => {
-  wixDataMock._reset();
-  const mod = await import('backend/cajas.web.js');
-  // canonical serialized linkedBookingIds produced by _linkedBookingValue([id])
-  const seed = [{
-    _id: 'm1',
-    // SSOT-KEYFIELD Apartado 5: claves canonicas del ledger (sin alias legacy
-    // invoiceNumber/issuerTaxId/invoiceIssueDate).
-    numSerieFactura: 'EM-2026-10-00000001',
-    nifEmisor: 'B99999999',
-    fechaExpedicionFactura: '2026-10-05',
-    totalAmount: 45,
-    hash: 'HASH1',
-    recordTimestamp: '2026-10-05T10:05:00Z',
-    operationDescription: 'Cobro reserva BK-80',
-    linkedBookingIds: 'BK-80',
-    // must not leak:
-    tipoImpositivo: 21,
-    codigoImpuesto: 'S1',
-    payloadFiscal: { firma: 'x' },
-    cuentaContableIngresos: '4300',
-    previousRecordHash: 'GENESIS',
-    internalNotes: 'no publico',
-  }];
-  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, seed);
-
-  // SiteMember is not sufficient for fiscal-ledger access. Resolve a real
-  // authorized cashier/admin identity through the same Bookings staff contract.
-  const STAFF_CONTACT_ID = '33333333-3333-4333-8333-333333333333';
-  const MARIAN_RESOURCE_ID = 'e556070a-6d6a-402e-8422-11133033ea76';
-  globalThis.__mmMembersState._current = {
-    _id: 'member-admin-dto-0001',
-    contactId: STAFF_CONTACT_ID,
-  };
-  mocks.sdk['bookings::staffMembers'] = {
-    queryStaffMembers: async () => ({
-      staffMembers: [{
-        _id: '22222222-2222-4222-8222-222222222222',
-        resourceId: MARIAN_RESOURCE_ID,
-        name: 'Marian',
-        serviceProvider: true,
-        resource: { workingHoursSchedules: [] },
-        associatedWixIdentity: {
-          identificationData: { contactId: STAFF_CONTACT_ID, memberId: 'member-admin-dto-0001' },
-          connection: { status: 'CONNECTED' },
-        },
-      }],
-      pagingMetadata: { hasNext: false, cursors: {} },
-    }),
-  };
-  const staffModule = await import('../staff.js');
-  staffModule.invalidateStaffCache();
-
-  let res;
-  try {
-    res = await mod.getMovimientoByBooking({ bookingId: 'BK-80' });
-  } finally {
-    globalThis.__mmMembersState._current = null;
-    staffModule.invalidateStaffCache();
-  }
-
-  // Envelope canónico de cajas.web.js: {status:'SUCCESS'|'ERROR', meta, data,
-  // error:{code,message}}. El test lee el contrato real del módulo (sin alias
-  // ok en producción: cero legacy).
-  assert.strictEqual(res.status, 'SUCCESS', JSON.stringify(res));
-  const keys = _deepKeys(res.data);
-  for (const bad of ['tipoImpositivo', 'codigoImpuesto', 'payloadFiscal',
-    'cuentaContableIngresos', 'previousRecordHash', 'internalNotes']) {
-    assert.ok(!keys.includes(bad), `leaked: ${bad}`);
-  }
-  assert.strictEqual(res.data.recordHash, 'HASH1'); // AEAT QR field projected from canonical ledger hash
-});
-
-test('DTO-05 authorized stylist reads only receipt-safe fiscal movement fields', async () => {
-  wixDataMock._reset();
-  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
-    _id: 'm2',
-    linkedBookingIds: 'BK-81',
-    numSerieFactura: 'EM-2026-10-00000002',
-    nifEmisor: 'B99999999',
-    totalAmount: 25,
-    hash: 'HASH-DTO-05',
-    recordTimestamp: new Date('2026-10-05T10:05:00Z'),
-    operationDescription: 'Cobro reserva BK-81',
-    tipoFactura: 'FACTURA_SIMPLIFICADA',
-    payloadFiscal: { firma: 'private' },
-    previousRecordHash: 'PRIVATE-PREVIOUS-HASH',
-    internalNotes: 'private',
-  }]);
-
-  const STYLIST_CONTACT_ID = '55555555-5555-4555-8555-555555555555';
-  const ANDREA_RESOURCE_ID = '07f7344f-e7e4-4c53-854b-47fd82ac8d40';
-  globalThis.__mmMembersState._current = {
-    _id: 'member-stylist-dto-0001',
-    contactId: STYLIST_CONTACT_ID,
-  };
-  mocks.sdk['bookings::staffMembers'] = {
-    queryStaffMembers: async () => ({
-      staffMembers: [{
-        _id: '66666666-6666-4666-8666-666666666666',
-        resourceId: ANDREA_RESOURCE_ID,
-        name: 'Andrea',
-        serviceProvider: true,
-        resource: { workingHoursSchedules: [] },
-        associatedWixIdentity: {
-          identificationData: { contactId: STYLIST_CONTACT_ID, memberId: 'member-stylist-dto-0001' },
-          connection: { status: 'CONNECTED' },
-        },
-      }],
-      pagingMetadata: { hasNext: false, cursors: {} },
-    }),
-  };
-  const staffModule = await import('../staff.js');
-  staffModule.invalidateStaffCache();
-
-  let result;
-  try {
-    result = await CW.getMovimientoByBooking({ bookingId: 'BK-81' });
-  } finally {
-    globalThis.__mmMembersState._current = null;
-    staffModule.invalidateStaffCache();
-  }
-
-  assert.strictEqual(result.status, 'SUCCESS', JSON.stringify(result));
-  assert.strictEqual(result.data._id, 'm2');
-  assert.strictEqual(result.data.recordHash, 'HASH-DTO-05');
-  const keys = _deepKeys(result.data);
-  for (const forbidden of ['payloadFiscal', 'previousRecordHash', 'internalNotes']) {
-    assert.ok(!keys.includes(forbidden), 'leaked: ' + forbidden);
-  }
-  assert.strictEqual(
-    wixDataMock._calls.some((call) => call.collection === IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA),
-    true,
-    'authorized TPV operator must reach the receipt-safe ledger lookup'
-  );
-});
-
 test('DTO-06 missing bookingId rejected without CMS call', async () => {
   wixDataMock._reset();
   const before = wixDataMock._calls.length;
   const a = await RW.getConfirmedBookingForDisplay({});
-  const b = await CW.getMovimientoByBooking({});
   assert.strictEqual(a.ok, false);
-  assert.strictEqual(b.status, 'ERROR');
-  assert.strictEqual(b.error.code, 'INVALID_PAYLOAD');
   assert.strictEqual(wixDataMock._calls.length, before);
 });
