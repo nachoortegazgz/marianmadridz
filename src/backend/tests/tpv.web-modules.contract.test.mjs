@@ -1523,3 +1523,18 @@ test("TPV runtime E2E bridge persists QA run annotations through the guarded Vel
     assert.ok(runner.includes('report.result === "BLOCKED" ? "BLOCKED" : "FAIL"'));
     assert.ok(runner.includes('collection: "QAE2ESimulaciones"'));
 });
+
+test("deployment lint recognizes the ES2021 globals used by exact arithmetic and secure widget crypto", async () => {
+    const config = JSON.parse(await readFile(new URL("../../../.eslintrc.json", import.meta.url), "utf8"));
+    assert.equal(config.env?.es2021, true);
+    assert.equal(config.globals?.BigInt, "readonly");
+    assert.equal(config.globals?.globalThis, "readonly");
+});
+
+test("TPV fiscal recipient remains in scope for post-error idempotent recovery", async () => {
+    const sales = await source("tpv/tpvVentas.web.js");
+    assert.ok(sales.includes("let fiscalRecipient = null;"));
+    assert.match(sales, /fiscalRecipient = input\.fiscalRecipient == null/);
+    assert.match(sales, /assertTpvSaleReplayMatches\(current, \{[\s\S]*?fiscalRecipient,/);
+});
+
