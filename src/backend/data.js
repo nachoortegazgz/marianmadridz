@@ -508,18 +508,45 @@ export async function MovimientosCaja_beforeInsert(item, context) {
     return item;
 }
 
+function _sameLedgerValue(left, right) {
+    if (left === right) return true;
+    if (left instanceof Date || right instanceof Date) {
+        const leftTime = left instanceof Date ? left.getTime() : new Date(left).getTime();
+        const rightTime = right instanceof Date ? right.getTime() : new Date(right).getTime();
+        return Number.isFinite(leftTime) && leftTime === rightTime;
+    }
+    if (Array.isArray(left) || Array.isArray(right)) {
+        return Array.isArray(left) && Array.isArray(right) &&
+            left.length === right.length && left.every((value, index) => _sameLedgerValue(value, right[index]));
+    }
+    if (left && right && typeof left === "object" && typeof right === "object") {
+        const leftKeys = Object.keys(left).sort();
+        const rightKeys = Object.keys(right).sort();
+        return leftKeys.length === rightKeys.length &&
+            leftKeys.every((key, index) => key === rightKeys[index] && _sameLedgerValue(left[key], right[key]));
+    }
+    return false;
+}
+
+function _isEventLogProjectionCompletion(previous, next) {
+    if (!previous || !next || previous._id !== next._id ||
+        previous.projectionStatus !== PROJECTION_STATUS.PENDIENTE ||
+        next.projectionStatus !== PROJECTION_STATUS.OK) return false;
+    const keys = new Set([...Object.keys(previous), ...Object.keys(next)]);
+    for (const key of keys) {
+        if (key === "projectionStatus" || key === "_updatedDate") continue;
+        if (!_sameLedgerValue(previous[key], next[key])) return false;
+    }
+    return true;
+}
+
 export async function MovimientosCaja_beforeUpdate(item, context) {
     const _draft = await authorizeCmsDraftHook({ collectionName: "MovimientosCaja", context, operation: "UPDATE", itemId: item?._id });
     if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "MovimientosCaja", operation: "UPDATE" }); return item; }
 
-    const currentItem = context?.currentItem;
-    if (currentItem && item?._id === currentItem._id &&
-        currentItem.projectionStatus === PROJECTION_STATUS.PENDIENTE &&
-        item.projectionStatus === PROJECTION_STATUS.OK) {
-        const ignored = new Set(["_id", "projectionStatus", "_updatedDate", "_revision"]);
-        const unchanged = Object.keys(item).every((field) => ignored.has(field) ||
-            JSON.stringify(item[field]) === JSON.stringify(currentItem[field]));
-        if (unchanged) return item;
+    if (typeof item?._id === "string" && item._id.trim()) {
+        const previous = await getItem(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, item._id, CONSISTENCY.STRONG);
+        if (_isEventLogProjectionCompletion(previous, item)) return item;
     }
 
     throw createActionableError({
