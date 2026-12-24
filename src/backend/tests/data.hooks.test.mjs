@@ -472,9 +472,12 @@ test('HOOK-CMS-DATETIME-05 normalizes MovimientosCaja DateTime fields only', asy
 test('HOOK-CAJA-03 preserves append-only integrity for non-TPV synthetic cash movements', async () => {
   wixDataMock._reset();
   const row = { _id: 'cash-movement-real', movementType: 'VENTA', recordSource: 'INTERNAL', traceId: 'real-ledger', sequenceNumber: 1 };
-  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [row]);
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{ ...row, projectionStatus: "PENDIENTE" }]);
+  await assert.doesNotReject(() => H.MovimientosCaja_beforeUpdate({
+    ...row, projectionStatus: "OK",
+  }), "only the pending-to-OK projection metadata transition is permitted");
   await assert.rejects(
-    () => H.MovimientosCaja_beforeUpdate({ ...row, totalAmount: 99 }),
+    () => H.MovimientosCaja_beforeUpdate({ ...row, projectionStatus: "OK", totalAmount: 99 }),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
   );
   await assert.rejects(
