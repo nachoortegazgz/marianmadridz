@@ -171,8 +171,8 @@ test("Test Site remains read-only and Published synthetic E2E requires one expli
     assert.ok(publishedWorkflow.includes("confirm_synthetic_live_e2e"));
     assert.ok(publishedWorkflow.includes("WIX_TPV_E2E_MODE: e2e"));
     assert.ok(publishedWorkflow.includes("WIX_TPV_TARGET: published"));
-    assert.ok(publishedWorkflow.includes("WIX_TPV_E2E_ALLOW_WRITES: YES"));
-    assert.ok(publishedWorkflow.includes("WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED: YES"));
+    assert.ok(publishedWorkflow.includes('WIX_TPV_E2E_ALLOW_WRITES: "YES"'));
+    assert.ok(publishedWorkflow.includes('WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED: "YES"'));
     assert.ok(publishedWorkflow.includes("WIX_QA_CUSTOMER_EMAIL"));
     assert.ok(publishedWorkflow.includes("WIX_TPV_STORAGE_STATE_JSON"));
     assert.ok(source.includes("noExternalPaymentGatewayInvoked"));
