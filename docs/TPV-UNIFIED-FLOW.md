@@ -24,7 +24,7 @@ No hay interruptores globales de escritura por entorno ni gates fiscales genéri
 
 - **No bloquea unitarias/contratos/integración simulada:** ausencia de serie/configuración fiscal productiva, credenciales reales, terminal, CMS live, AEAT, SharePoint o notificaciones; se inyectan fixtures y dobles.
 - **Frontera de autorización [integrada en main por PR #1646; tenant pendiente]:** el guard central valida MEMBER mediante ID Wix STAFF/rol PROPIETARIO server-side y USER mediante token Wix activo más rol Wix autorizado consultado server-side; Bookings Staff solo aporta atribución opcional. STAFF no ejecuta operaciones manager-only; PROPIETARIO/Admin sí. La suite offline del SHA final de PR #1646 está en PASS. Issue #1616 permanece abierta para aceptación Runtime por identidad.
-- **Wix Editor Preview:** solo el workflow manual autenticado read-only de `QA-TESTING-POLICY.md`; no ejecuta escrituras ni sustituye Runtime. Las escrituras E2E se limitan al runner local en Preview y requieren autorización expresa y las guardas externas descritas en esa política. **Wix CLI Preview está prohibido** y no es fallback.
+- **Wix Test Site:** el workflow manual autenticado TPV de `QA-TESTING-POLICY.md` es read-only y usa `?rc=test-site`; no ejecuta escrituras ni sustituye Runtime. Las escrituras E2E no se exponen en el workflow y el runner bloquea Test Site como destino de escritura. **Wix CLI Preview está prohibido** y no es fallback.
 - **Producción:** configuración legal, permisos, pago verificado y controles de integridad obligatorios.
 
 Un fallo de precondición devuelve error estructurado y recuperable para la operación afectada; no deshabilita módulos ajenos. Norma de oro del asistente: pausa única ante el obstáculo concreto, comunica efecto y alternativa y, tras confirmación del propietario, continúa por la alternativa compatible sin repetir el mismo bloqueo.
@@ -101,7 +101,7 @@ Contrato de pagos V1 (PR #957; endurecimiento PR #958):
 
 CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación identifica SHA, entorno, flujo y resultado. No declarar E2E sin ejecución real en Wix Runtime.
 
-[No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E autorizada en Wix Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada. El workflow Wix Editor Preview disponible es read-only y no ejecuta estos cierres.
+[No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E autorizada en Wix Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada. El workflow autenticado Test Site disponible es read-only y no ejecuta estos cierres.
 
 ## Acceso TPV: configuración nativa Wix — decisión vigente 2026-12-23
 
@@ -232,8 +232,8 @@ Fuentes oficiales: [Wix Test Orders](https://dev.wix.com/docs/api-reference/busi
 - CMS live: TransaccionesTPV 0; MovimientosCaja 0; CajaActual 1 legacy OPEN/ONLINE/PRUEBA sin sessionId; ControlOperativo 123 y 0 locks activos; HistoricoCierresZ 1 legacy SIMULATED sin sessionId/fondo.
 - Payments API: 8 registros históricos correlacionados con #10001, #10017 y #10030–#10034. #10001 (WEB) tiene pago Wix Payments/Order Transaction APPROVED pero `order.paymentStatus=NOT_PAID`; #10017 (POS) está PAID; #10030–#10034 son POS Cash, con #10032/#10033 QA sintéticos confirmados y #10017/#10030/#10031/#10034 sin clasificar. No aparecen en el ledger TPV personalizado; clasificación/conciliación en [issue #972](https://github.com/nachoortegazgz/marianmadridz/issues/972).
 - CI PR #968: 118 suites / 1.071 PASS / 0 FAIL; Layer 1 40/532; Layer 2 18/293; SDK Wix, ESLint y secret scanning SUCCESS.
-- Wix Editor Preview/Runtime autenticado omitido; mantener NO-GO hasta venta, pagos, stock, cancelación, Cierre Z, read-back e impresión verificados en Runtime.
-- CajaActual legacy: `SESSION_OPEN` reconcilia y abre en una operación; la apertura de 300 EUR está autorizada en issue #416 pero no se ha ejecutado. No invocar sin Preview autenticado y orden explícita.
+- Wix Test Site/Runtime autenticado omitido; mantener NO-GO hasta venta, pagos, stock, cancelación, Cierre Z, read-back e impresión verificados en Runtime.
+- CajaActual legacy: `SESSION_OPEN` reconcilia y abre en una operación; la apertura de 300 EUR está autorizada en issue #416 pero no se ha ejecutado. No invocar sobre Test Site compartido sin entorno no productivo aislado y autorización específica de escritura.
 
 
 ## 12. Repetición idempotente de parciales — 2026-12-06
