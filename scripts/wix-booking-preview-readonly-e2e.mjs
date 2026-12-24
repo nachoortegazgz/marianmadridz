@@ -115,7 +115,14 @@ function safeError(error) {
         .replace(/https?:\/\/\S+/gi, "[REDACTED_URL]")
         .replace(/[^ \x20-\x7E]/g, " ")
         .slice(0, 400);
-    return { name: String(error?.name || "Error"), code: String(error?.code || ""), message };
+    return {
+        name: String(error?.name || "Error"),
+        code: String(error?.code || ""),
+        message,
+        diagnostics: error?.diagnostics && typeof error.diagnostics === "object"
+            ? error.diagnostics
+            : null,
+    };
 }
 
 async function persistReport() {
@@ -193,6 +200,57 @@ function internalPreviewUrl(href, currentUrl) {
     } catch {
         return null;
     }
+}
+
+async function collectBookingComponentDiagnostics(page) {
+    const iframeElements = await page.locator("iframe").evaluateAll((elements) =>
+        elements.map((element) => {
+            let source = "";
+            try {
+                const parsed = new URL(element.getAttribute("src") || "", location.href);
+                source = parsed.origin + parsed.pathname;
+            } catch {
+                source = "INVALID_OR_EMPTY_SRC";
+            }
+            return {
+                id: String(element.id || "").slice(0, 80),
+                title: String(element.title || "").slice(0, 120),
+                name: String(element.getAttribute("name") || "").slice(0, 80),
+                source,
+            };
+        }).slice(0, 30)
+    ).catch(() => []);
+
+    const frames = await Promise.all(page.frames().slice(0, 30).map(async (frame) => {
+        const selectors = ["#btnConfirm", "#heroServiceTitle", "#calendarGrid", "#slotsContainer"];
+        const selectorCounts = {};
+        for (const selector of selectors) {
+            selectorCounts[selector] = await frame.locator(selector).count().catch(() => 0);
+        }
+        const bodyText = await frame.locator("body").innerText({ timeout: 1000 }).catch(() => "");
+        const sanitizedText = String(bodyText)
+            .replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi, "[REDACTED_EMAIL]")
+            .replace(/\\b(?:\\+?\\d[\\d\\s().-]{7,}\\d)\\b/g, "[REDACTED_PHONE]")
+            .replace(/[^ \\x20-\\x7E]/g, " ")
+            .replace(/\\s+/g, " ")
+            .trim()
+            .slice(0, 500);
+        return {
+            route: safeRoute(frame.url()),
+            isMainFrame: frame === page.mainFrame(),
+            selectorCounts,
+            bodyText: sanitizedText,
+        };
+    }));
+
+    return {
+        pageRoute: safeRoute(page.url()),
+        pageTitle: await page.title().catch(() => ""),
+        iframeElementCount: iframeElements.length,
+        iframeElements,
+        frameCount: page.frames().length,
+        frames,
+    };
 }
 
 async function findBookingFrame(page, timeoutMs = 7000) {
@@ -417,7 +475,12 @@ async function runCase(browser, testCase) {
             testCase.name.toUpperCase() + "_PREVIEW_MARKER_LOST");
 
         const frame = await findBookingFrame(page, 60000);
-        assert.ok(frame, testCase.name.toUpperCase() + "_BOOKING_HTML_COMPONENT_NOT_FOUND");
+        if (!frame) {
+            const error = new Error(testCase.name.toUpperCase() + "_BOOKING_HTML_COMPONENT_NOT_FOUND");
+            error.code = testCase.name.toUpperCase() + "_BOOKING_HTML_COMPONENT_NOT_FOUND";
+            error.diagnostics = await collectBookingComponentDiagnostics(page);
+            throw error;
+        }
 
         const inspected = await inspectServiceType(frame);
         assert.equal(inspected.detectedType, testCase.expectedType,
