@@ -13,12 +13,11 @@ const eventLog = read("src/backend/eventLog.js");
 const tpvRepository = read("src/backend/tpv/tpvRepository.js");
 const data = read("src/backend/data.js");
 
-test("FISCAL-CHAIN-01 EventLog uses the canonical chain payload; only explicit presencial history keeps its legacy verifier", () => {
-  assert.match(cajas, /function _buildInternalFiscalChainPayload\(/);
-  assert.match(cajas, /channelType === CHANNEL_TYPE\.PRESENCIAL/);
-  assert.match(cajas, /const hashPayload = isOnlineEventLogMovement[\s\S]*?buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)[\s\S]*?: _buildInternalFiscalChainPayload\(normalizedMovement, generatedAt\)/);
-  assert.match(eventLog, /buildEventLogFiscalChainPayload\(movement, generatedAt\)/);
-  assert.doesNotMatch(eventLog, /function _buildInternalFiscalChainPayload\(/);
+test("FISCAL-CHAIN-01 Caja verifier and EventLog writer share the canonical fiscal chain payload", () => {
+  assert.match(cajas, /const hashPayload = buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
+  assert.doesNotMatch(cajas, /_buildInternalFiscalChainPayload|Legacy presencial movements use this pre-EventLog hash schema/);
+  assert.match(eventLog, /buildEventLogFiscalChainPayload\(\{ \.\.\.baseMovement, previousRecordHash \}, ts\)/);
+  assert.doesNotMatch(eventLog, /_buildInternalFiscalChainPayload/);
   assert.match(eventLog, /hashChain\(previousRecordHash, fiscalChainPayload\)/);
   assert.doesNotMatch(cajas, /computeAeatAltaHash|buildAeatAltaHashInput|_computeSignature|_generateVerificationQR/);
   assert.doesNotMatch(eventLog, /computeAeatAltaHash|buildAeatAltaHashInput/);
