@@ -12,9 +12,9 @@ const widgetBridge = readFileSync(join(root, "src/public/widgetBridge.js"), "utf
 const calendarPage = readFileSync(join(root, "src/pages/Calendario de reservas 2.q39h6.js"), "utf8");
 const authenticatedWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml"), "utf8");
 
-test("Booking Preview read-only Runtime workflow is manual-only and least-privilege", () => {
+test("Booking Preview read-only Runtime workflow runs on main updates or manually and remains least-privilege", () => {
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.doesNotMatch(workflow, /^  push:/m);
+    assert.match(workflow, /^  push:\n    branches:\n      - main$/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /^  schedule:/m);
     assert.match(workflow, /WIX_BOOKING_RUNTIME_MODE: read-only/);
