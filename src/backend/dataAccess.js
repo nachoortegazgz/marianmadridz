@@ -10,8 +10,6 @@ STANDARDS: G10 ASCII Strict. Sin suppressAuth. Acceso CMS centralizado
 
 import { items } from "@wix/data";
 import { logger } from "backend/logger";
-import { resolveCmsDraftMaintenanceMode, withDraftServerMaintenanceScope } from "backend/cmsDraftMaintenancePolicy";
-import { assertAdminDraftMaintenanceAllowed } from "backend/dataAccessPolicy";
 import { auth } from "@wix/essentials";
 import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE, SINGLETONS } from "backend/internalConfig";
 import {
@@ -433,179 +431,29 @@ export async function removeById(collection, idOrItem, options = {}) {
 }
 
 
-function assertAdminDraftMode(collection, operation) {
-    if (resolveCmsDraftMaintenanceMode() !== "DRAFT_MAINTENANCE") {
-        throw dataAccessError("CMS_DRAFT_PRODUCTION_LOCKED");
-    }
-    assertAdminDraftMaintenanceAllowed(collection, operation);
-}
-
-function normalizeExpectedUpdatedDate(value) {
-    const date = value instanceof Date ? value : new Date(value);
-    if (!value || !Number.isFinite(date.getTime())) {
-        throw dataAccessError("CMS_DRAFT_EXPECTED_VERSION_REQUIRED");
-    }
-    return date.getTime();
-}
-
-function assertExpectedVersion(existing, expectedUpdatedDate) {
-    const expected = normalizeExpectedUpdatedDate(expectedUpdatedDate);
-    const actual = existing?._updatedDate instanceof Date
-        ? existing._updatedDate.getTime()
-        : new Date(existing?._updatedDate).getTime();
-    if (!Number.isFinite(actual) || actual !== expected) {
-        throw dataAccessError("CMS_DRAFT_CONCURRENCY_CONFLICT");
-    }
-}
-
-const PROTECTED_QA_EVIDENCE_RUN_IDS = new Set([
-    "TPV-1797976047595",
-]);
-
-function assertDraftSyntheticRemovalSafe(collection, existing) {
-    if (PROTECTED_QA_EVIDENCE_RUN_IDS.has(String(existing?.testRunId || "").trim())) {
-        throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_EVIDENCE_PROTECTED");
-    }
-    const isSyntheticEvidence = existing?.recordNature === "qa-evidence" &&
-        existing?.environment === "synthetic" &&
-        typeof existing?.testRunId === "string" &&
-        existing.testRunId.trim().length > 0;
-    if (!isSyntheticEvidence) {
-        throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_MARKER_REQUIRED");
-    }
-    if (collection === "QAE2ESimulaciones") {
-        if (typeof existing.qaMarker !== "string" || !existing.qaMarker.trim()) {
-            throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_MARKER_REQUIRED");
-        }
-        return;
-    }
-    if (collection === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
-        if (existing.recordSource !== "qa" ||
-            existing.fixtureId !== existing.testRunId ||
-            existing.projectionStatus !== "not-projected" ||
-            existing.estadoEnvioAEAT !== "aislado-no-enviado" ||
-            existing.cashOperationType !== "operacion-tpv") {
-            throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_LEDGER_GUARD");
-        }
-        return;
-    }
-    throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_COLLECTION_DENIED");
-}
-
-function assertDraftControlRemovalSafe(collection, existing) {
-    if (collection !== OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) return;
-    const type = String(existing?.controlType || "").toUpperCase();
-    if (["WEBHOOK_EVENT", "WEBHOOK_CLAIM", "DEDUPE_KEY", "LEDGER_IDEMPOTENCY", "TPV_AUDIT_EVENT"].includes(type)) {
-        throw dataAccessError("CMS_DRAFT_WEBHOOK_EVENT_DELETE_PROHIBITED");
-    }
-    const status = String(existing?.status || "").toUpperCase();
-    const expiresAt = existing?.expiresAt ? new Date(existing.expiresAt).getTime() : 0;
-    const activeLock = ["SLOT_LOCK", "IDEMPOTENCY", "TPV_REFUND_LOCK", "TPV_SESSION_LOCK", "TPV_PHYSICAL_LEDGER_LOCK"].includes(type) &&
-        (!Number.isFinite(expiresAt) || expiresAt > Date.now() ||
-            ["ACTIVE", "CLAIMED", "PENDING", "PROCESSING", "LOCKED"].includes(status));
-    if (activeLock) throw dataAccessError("CMS_DRAFT_ACTIVE_CONTROL_LOCK_DELETE_PROHIBITED");
-}
-
-export async function adminDraftReadItems({ collection, limit = 100, offset = 0 } = {}) {
-    assertAdminDraftMode(collection, "READ");
-    const result = await executeQuery({
-        collection, limit: Math.min(normalizeLimit(limit), 100),
-        offset: normalizeOffset(offset), consistency: CONSISTENCY.STRONG,
-    });
-    logger.info("CMS Draft administrative read", {
-        collection, operation: "READ", count: result.items.length,
-    });
-    return result;
-}
-
-export async function adminDraftInsertItem(collection, item, { traceId, authorizedBy } = {}) {
-    assertAdminDraftMode(collection, "INSERT");
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-        throw dataAccessError("CMS_DRAFT_ITEM_INVALID");
-    }
-    return withDraftServerMaintenanceScope({
-        collectionName: collection, operation: "INSERT", itemId: null,
-        traceId, authorizedBy,
-    }, async () => {
-        const inserted = await elevatedInsert(collection, item);
-        const id = inserted?._id || item?._id;
-        if (!id) throw dataAccessError("CMS_DRAFT_INSERT_READBACK_ID_MISSING");
-        const readback = await getItem(collection, id, CONSISTENCY.STRONG);
-        if (!readback) throw dataAccessError("CMS_DRAFT_INSERT_READBACK_FAILED");
-        logger.info("CMS Draft administrative mutation", {
-            traceId, collection, operation: "INSERT", verified: true,
-        });
-        return readback;
-    });
-}
-
-export async function adminDraftUpdateItem(collection, item, {
-    expectedUpdatedDate, traceId, authorizedBy,
-} = {}) {
-    assertAdminDraftMode(collection, "UPDATE");
-    const id = String(item?._id || "").trim();
-    if (!id) throw dataAccessError("CMS_DRAFT_ITEM_ID_REQUIRED");
-    const existing = await getItem(collection, id, CONSISTENCY.STRONG);
-    if (!existing) throw dataAccessError("CMS_DRAFT_UPDATE_TARGET_NOT_FOUND");
-    assertExpectedVersion(existing, expectedUpdatedDate);
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-        throw dataAccessError("CMS_DRAFT_ITEM_INVALID");
-    }
-    for (const field of ["_owner", "_createdDate", "_updatedDate"]) {
-        if (Object.prototype.hasOwnProperty.call(item, field)) {
-            throw dataAccessError("CMS_DRAFT_SYSTEM_FIELD_MUTATION_DENIED");
-        }
-    }
-    const next = { ...existing, ...item, _id: id };
-    return withDraftServerMaintenanceScope({
-        collectionName: collection, operation: "UPDATE", itemId: id,
-        traceId, authorizedBy,
-    }, async () => {
-        await elevatedUpdate(collection, next);
-        const readback = await getItem(collection, id, CONSISTENCY.STRONG);
-        if (!readback || readback._id !== id) {
-            throw dataAccessError("CMS_DRAFT_UPDATE_READBACK_FAILED");
-        }
-        logger.info("CMS Draft administrative mutation", {
-            traceId, collection, operation: "UPDATE", verified: true,
-        });
-        return readback;
-    });
-}
-
-export async function adminDraftRemoveItem(collection, id, {
-    expectedUpdatedDate, traceId, authorizedBy,
-} = {}) {
-    assertAdminDraftMode(collection, "REMOVE");
+export async function removeQaE2eAnnotation(id, { testRunId, qaMarker } = {}) {
     const normalizedId = String(id || "").trim();
-    if (!normalizedId) throw dataAccessError("CMS_DRAFT_ITEM_ID_REQUIRED");
-    if (collection === BUSINESS_COLLECTIONS.CAJA_ACTUAL &&
-        (normalizedId === SINGLETONS.CAJA_PRINCIPAL ||
-            normalizedId === SINGLETONS.CAJA_ACTUAL_ITEM_ID)) {
-        throw dataAccessError("CAJA_SINGLETON_DELETE_FORBIDDEN");
+    const normalizedRunId = String(testRunId || "").trim();
+    const normalizedMarker = String(qaMarker || "").trim();
+    if (!normalizedId || !normalizedRunId || !normalizedMarker) {
+        throw dataAccessError("QA_E2E_CLEANUP_SCOPE_REQUIRED");
     }
+    if (normalizedRunId === "TPV-1797976047595") {
+        throw dataAccessError("QA_E2E_CLEANUP_EVIDENCE_PROTECTED");
+    }
+    const collection = "QAE2ESimulaciones";
     const existing = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
-    if (!existing) throw dataAccessError("CMS_DRAFT_REMOVE_TARGET_NOT_FOUND");
-    if (collection === BUSINESS_COLLECTIONS.CAJA_ACTUAL &&
-        (existing.singletonKey === SINGLETONS.CAJA_PRINCIPAL ||
-            existing._id === SINGLETONS.CAJA_ACTUAL_ITEM_ID)) {
-        throw dataAccessError("CAJA_SINGLETON_DELETE_FORBIDDEN");
+    if (!existing) throw dataAccessError("QA_E2E_CLEANUP_TARGET_NOT_FOUND");
+    if (existing.testRunId !== normalizedRunId ||
+        existing.qaMarker !== normalizedMarker ||
+        existing.recordNature !== "SYNTHETIC_TEST" ||
+        existing.environment !== "WIX_LIVE_CMS") {
+        throw dataAccessError("QA_E2E_CLEANUP_SCOPE_MISMATCH");
     }
-    assertExpectedVersion(existing, expectedUpdatedDate);
-    assertDraftSyntheticRemovalSafe(collection, existing);
-    assertDraftControlRemovalSafe(collection, existing);
-    return withDraftServerMaintenanceScope({
-        collectionName: collection, operation: "REMOVE", itemId: normalizedId,
-        traceId, authorizedBy,
-    }, async () => {
-        await elevatedRemove(collection, normalizedId, {});
-        const readback = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
-        if (readback !== null) throw dataAccessError("CMS_DRAFT_REMOVE_READBACK_FAILED");
-        logger.info("CMS Draft administrative mutation", {
-            traceId, collection, operation: "REMOVE", verified: true,
-        });
-        return { _id: normalizedId, deleted: true };
-    });
+    await elevatedRemove(collection, normalizedId, {});
+    const readback = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
+    if (readback !== null) throw dataAccessError("QA_E2E_CLEANUP_READBACK_FAILED");
+    return { _id: normalizedId, deleted: true };
 }
 
 export function bulkInsert() {
