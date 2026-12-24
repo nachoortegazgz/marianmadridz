@@ -75,12 +75,16 @@ function recordId(record) {
     }
     return String(value);
 }
+function safeRev(value) {
+    return String(value ?? "").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120) || "1";
+}
 function recordRevision(record) {
     const revision = [record?._revision, record?.revision, record?.version]
-        .find((value) => Number.isSafeInteger(value) && value >= 0);
-    if (revision !== undefined) return String(revision);
+        .find((value) => (Number.isSafeInteger(value) && value >= 0) ||
+            (typeof value === "string" && value.trim() !== ""));
+    if (revision !== undefined) return safeRev(revision);
     const updated = iso(record?._updatedDate || record?.updatedDate || recordTime(record));
-    return updated.replace(/[-:.]/g, "");
+    return safeRev(updated.replace(/[-:.]/g, ""));
 }
 function compareRecords(a, b) {
     const byTime = new Date(recordTime(a.record)).getTime() - new Date(recordTime(b.record)).getTime();
@@ -88,7 +92,7 @@ function compareRecords(a, b) {
 }
 function fileNameFor(domain, id, revision) {
     const safeId = id.replace(/[^A-Za-z0-9._-]/g, "_").replace(/\.{2,}/g, "_").slice(0, 72) || "record";
-    const safeRevision = String(revision).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 20) || "1";
+    const safeRevision = safeRev(revision).slice(0, 20);
     const prefix = domain + "__";
     const suffix = "__v" + safeRevision + ".json";
     const boundedId = safeId.slice(0, Math.max(1, 120 - prefix.length - suffix.length));
