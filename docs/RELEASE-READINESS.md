@@ -2,13 +2,13 @@
 
 > **Lectura obligatoria:** este documento conserva gates y evidencias de cortes anteriores; sus tablas de configuración/estado no son lectura live. Para estado actual, SHA, CI y bloqueadores consulta [STATE-NOW](STATE-NOW.md). La decisión vigente es NO-GO hasta evidencia Runtime/E2E y aceptación. Revalidar cada flag y recurso en código/tenant antes de actuar. Los addenda están fechados y no convierten una observación histórica en estado actual.
 
-**Base de main:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`.  
+**Base histórica:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`. Para el corte vigente consulta [STATE-NOW](STATE-NOW.md); el último main verificado tras PR #1655 es `467251c630f9887aa442a3198abd70ecd1a5b494`.  
 **Veredicto:** **NO-GO**. No autoriza publicación Wix, producción, pagos reales, notificaciones, escritores fiscales ni activación automática de Power Automate.
 
 
 ## Directiva vigente de entorno Wix — 2026-12-24
 
-El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, CMS propio exclusivamente LIVE (Sandbox eliminado) y Payments simulado en TEST. Esta directiva sustituye los procedimientos históricos que exigen Editor Preview/Sandbox. No convierte el entorno en aislado: las escrituras CMS y Wix Apps pueden afectar a datos LIVE compartidos. El workflow TPV aún selecciona Editor Preview y exige confirmación Sandbox; el runner TPV solo acepta `published|preview`. El runner de reservas se rotula Preview/Sandbox aunque valida `rc=test-site`. Por tanto, **los runners no están alineados con el entorno declarado y no deben despacharse en modo escritura** hasta corregir selector, guards, workflow e informes. Payments TEST, automatizaciones, notificaciones y read-back LIVE requieren evidencia Runtime. Release continúa **NO-GO**.
+El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, CMS propio exclusivamente LIVE (Sandbox eliminado) y Payments simulado en TEST. El Test Site comparte las colecciones CMS con Published y no constituye aislamiento. PR #1655 alinea el workflow TPV a read-only manual y elimina su modo de escritura; no se ha despachado. Los runners de Bookings read-only también apuntan a `rc=test-site`; el workflow `wix-booking-preview-runtime.yml` de escritura sigue bloqueado por los efectos potenciales de Wix Apps y la falta de evidencia de Payments TEST/contención de notificaciones. GetSiteContext muestra Draft; no está verificado que el sitio se haya publicado alguna vez, precondición Wix para backend events del Test Site. Payments TEST, automatizaciones, notificaciones y read-back LIVE requieren evidencia Runtime. Release continúa **NO-GO**.
 
 ## Gates de código y configuración
 
@@ -41,7 +41,7 @@ El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, C
 - Seis secretos `MM_GRAPH_*` presentes por nombre.
 - Pendiente cargar `MM_FISCAL_ISSUER_CONFIG` (12 claves) y `MM_RAW_RECONCILE_API_TOKEN`.
 - Pendiente verificar `/confirmacion-reserva` si se configura como retorno directo Cart V2.
-- Pendiente ejecutar Editor Preview autenticado `read-only`; el rol Preview es Admin y no acredita Member/no-Staff. No tratar `?rc=test-site` como Sandbox aislado: Test Site comparte CMS con Published. E2E write requiere verificar Sandbox por colección, efectos externos y proveedor de pagos antes de habilitarlo.
+- Pendiente ejecutar el workflow autenticado TPV read-only contra Test Site y verificar su disponibilidad; el sitio figura Draft y no se ha acreditado publicación previa. No tratar `?rc=test-site` como Sandbox aislado: Test Site comparte CMS con Published. E2E write permanece bloqueado; requiere entorno no productivo aislado o contención demostrada de efectos externos y proveedor de pagos TEST.
 
 ## GitHub
 
