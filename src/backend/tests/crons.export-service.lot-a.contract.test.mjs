@@ -51,7 +51,7 @@ test("every export WebMethod requires SiteMember, connected staff identity and M
     assert.match(method, /Permissions\.SiteMember/);
     assert.match(method, /await requireTpvMarianManager\(traceId\)/);
   }
-  assert.match(source, /await requireStaffCollaboratorAccess\(traceId\)/);
+  assert.doesNotMatch(source, /requireStaffCollaboratorAccess|requireMarianManager|requireMarianStaffManager/);
   assert.match(source, /await requireTpvMarianManager\(traceId\)/);
   assert.doesNotMatch(source, /requireStaffCollaboratorAccess|requireMarianManager|requireMarianStaffManager/);
 });
