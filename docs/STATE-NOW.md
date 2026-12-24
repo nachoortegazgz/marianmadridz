@@ -2,6 +2,24 @@
 
 > **Baseline funcional verificada:** `673b118e7ac855ed45a61a91df3a873060a7358b` (corrección de disponibilidad dual Bookings, PR #1760). **Última base documental verificada antes de esta actualización:** `3e0524e202b2a68c3a648391c25e7c9dc20c1ef9`; la reconciliación de `STATE-NOW.md` se integró después mediante PR #1763 en `7173c22e5a58a56743254a15fea1bce81c0afac5`. Backend quality gates y Markdown local links pasaron en el SHA de PR #1763; CI no acredita Wix Runtime. Este bloque prevalece sobre snapshots inferiores e históricos.
 
+
+## Revalidación independiente de reservas — 2026-12-24 — `main@f6e72035cb84c1749cfffb5b6f20184cb6015c33`
+
+> Este bloque posterior prevalece sobre las lecturas históricas inferiores de este documento. Evidencia read-only de GitHub y Wix; no hubo escrituras.
+
+- GetSiteContext actual: sitio **Published**, Wix Editor clásico, Velo activo, EUR y Europe/Madrid. Publicado no significa que el HEAD Git esté sincronizado con el Editor.
+- `main` HEAD verificado: `f6e72035cb84c1749cfffb5b6f20184cb6015c33`; 0 PR abiertas.
+- CI exacto: Backend offline quality gates SUCCESS (run 51670259749); Wix platform guards SUCCESS (51670259757); Wix Booking Preview Runtime read-only FAILURE (run 51670259753). Playwright falla con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; QA-011 dual no se alcanza. El runner confirma 0 intentos de envío, 0 requests de creación y 0 escrituras de negocio. No acredita que el widget esté instalado/sincronizado en Editor.
+- Balayage F1: visible, online, 40 min, 99 EUR. F2: oculta, online deshabilitado, NO_FEE, 50 min. F1 11:00–11:40 y F2 12:20–13:10 del 29-12 comparten ANDREA STAFF y gap de 40 min; F2 no reservable por clientes es el estado esperado.
+- Disponibilidad nativa F1: 26-12=65 slots; 29-12=125; 31-12=125; 01-01, 08-01, 09-01 y 15-01=0. Nativo genera slots cada 5 min; el backend versionado filtra a 30 min, pero Runtime no se ha verificado.
+- Histórico dual Balayage: 45 F1 y 11 F2 desde 2026-01-01; 9 parejas cumplen mismo recurso y gap de 40 min. Dos parejas históricas canceladas incumplen (24-08 gap 0 min, recursos nulos; 06-10 gap 15 min, MARIAN MADRID). No se alteraron.
+- La reserva de prueba del 29-12 a las 11:00 figura CANCELED / UNDEFINED, no activa; no hay F2 asociada en esa fecha.
+- CMS `CitasF2`: 3 items, todos SIMPLE; 0 DUAL_F1/DUAL_F2 y 0 coincidencias por bookingId con los 11 F2 nativos. `docs/ESQUEMA_CMS.md` declara 12 items: snapshot histórico desactualizado.
+- `ControlOperativo`: 63 items, 20 alertas; 19 reservas nativas CANCELED/PAID correlacionan exactamente con 19 alertas OPEN `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED`. No se cerraron alertas ni se hicieron devoluciones/compensaciones.
+- **Estado reservas: NO-GO.** Pendiente conciliación financiera de 19 alertas, revisión de 2 parejas históricas, conciliación de proyecciones CitasF2, corrección del HtmlComponent en Preview/Editor y diagnóstico de disponibilidad nativa en enero. No ejecutar escrituras E2E en CMS LIVE compartido.
+
+Detalle, IDs técnicos y criterios: `docs/audits/2026-12-24-bookings-online-runtime-findings.md`.
+
 ## Wix y configuración efectiva leída
 
 - **Sitio:** GetSiteContext devuelve **Draft**, Wix Editor clásico, Velo activo, EUR y Europe/Madrid. No prueba sincronización de GitHub con Editor ni la versión publicada que sirve el dominio.
