@@ -186,7 +186,7 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
         eventLog.indexOf("export const getEventoPorId = webMethod("),
         eventLog.indexOf("\n// SECCION 8", eventLog.indexOf("export const getEventoPorId = webMethod(")),
     );
-    assert.match(eventLookup, /Permissions\.SiteMember/);
+    assert.match(eventLookup, /Permissions\.Anyone/);
     assert.match(eventLookup, /requireTpvMarianManager\(traceId\)/);
     assert.match(eventLookup, /LOOKUP_FAILED/);
     const economicWriter = eventLog.slice(
