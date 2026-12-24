@@ -3,7 +3,7 @@
 ## Corte verificado — 2026-12-24
 
 - **Base:** `main` @ `80bb409a33fbe9e9d08cb950d744f3ed269a211f`; PR #1740 documental. Base funcional de código: `fa137946e8984273ad4a0700acfb66bba5fb1fa8`.
-- **CI:** Documentation quality PASS (run `51537317584`); Backend offline quality gates IN_PROGRESS (run `51537317585`); Wix platform guards PASS sobre la última base funcional (run `51536324955`).
+- **CI:** Documentation quality PASS (run `51537317584`); Backend offline quality gates PASS (run `51537317585`); Wix platform guards PASS sobre la última base funcional (run `51536324955`).
 - **Código:** globals ES2021 declarados localmente en cuatro módulos; hooks huérfanos de catálogo retirados y cubiertos por test contractual.
 - **Wix:** GetSiteContext confirma Published, Editor clásico y Velo activo. No confirma sincronización del código al Editor.
 - **Deployment:** último log comunicado indica Status Success pero conserva diagnósticos. No se verificó un deployment posterior limpio.
