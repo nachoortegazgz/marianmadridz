@@ -1,6 +1,6 @@
 # Trazabilidad canónica — requisito, código, pruebas y aceptación
 
-**Corte:** 2026-12-24 06:12 (Europe/Madrid) · **Base:** `main@5c6742de8250ea4ee4a23aa6419c8b9de28038b4`  
+**Corte:** 2026-12-24 06:12 (Europe/Madrid) · **Base:** `main@c9e16acabab76ac9db8603ff702a4d64a879bfbe`  
 **Fuente única del estado:** [STATE-NOW](STATE-NOW.md).
 
 ## 1. Reglas de lectura
@@ -33,7 +33,7 @@
 
 ## 3. CI verificado
 
-- HEAD `main@5c6742de8250ea4ee4a23aa6419c8b9de28038b4`: Backend quality gates SUCCESS (run `51513898088`) y Wix platform guards SUCCESS (run `51513898100`). Evidencia limitada a CI del SHA exacto; Runtime y tenant no quedan acreditados.
+- HEAD `main@c9e16acabab76ac9db8603ff702a4d64a879bfbe`: Backend quality gates SUCCESS (run `51518173850`) y Wix platform guards SUCCESS (run `51518173970`). Evidencia limitada a CI del SHA exacto; Runtime y tenant no quedan acreditados.
 - Head exacto PR #1637 `531838142dcdc788e0b215611c8295ef9b49080e`: Backend quality gates, Wix platform guards y Documentation quality SUCCESS.
 - En ese head: Layer 1 61 suites / 758 PASS; Layer 2 45 suites / 397 PASS; suite offline 189 suites / 1.525 PASS; 0 fallos.
 - No afirmar que esos recuentos se ejecutaron localmente sobre el SHA de merge #1638.
