@@ -2,7 +2,7 @@
 
 > **Lectura obligatoria:** este documento conserva gates y evidencias de cortes anteriores; sus tablas de configuración/estado no son lectura live. Para estado actual, SHA, CI y bloqueadores consulta [STATE-NOW](STATE-NOW.md). La decisión vigente es NO-GO hasta evidencia Runtime/E2E y aceptación. Revalidar cada flag y recurso en código/tenant antes de actuar. Los addenda están fechados y no convierten una observación histórica en estado actual.
 
-**Base histórica:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`. Para el corte vigente consulta [STATE-NOW](STATE-NOW.md); el último main verificado tras PR #1663 es `06e10fcac4e65176b460a9abf0f2cb3efc74c587`.  
+**Base histórica:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`. Para el corte vigente consulta [STATE-NOW](STATE-NOW.md); el último baseline de código/runner verificado tras PR #1668 es `339e61a9b422064d74da5c0d28b55df3d9bf01c6`; el último corte documental tras PR #1669 es `17d2a53f5025de84b95c83cc362797c9944ed2b1`.  
 **Veredicto:** **NO-GO**. No autoriza publicación Wix, producción, pagos reales, notificaciones, escritores fiscales ni activación automática de Power Automate.
 
 
