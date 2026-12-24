@@ -1016,30 +1016,8 @@ export function resolveAeatEnvironment(requestedEnvironment) {
 }
 
 
-// CMS manual maintenance is enabled only while the site remains in Draft.
-// MUST be set to false before publishing the site to Live.
-export const CMS_DRAFT_MAINTENANCE_ENABLED = true;
 // Automatic QA markers are opt-in; explicit caller markers remain supported.
 export const QA_RECORD_MARKERS_ENABLED = false;
-// Explicit allowlist of the 16 first-party collections; Wix App collections are excluded.
-export const CMS_DRAFT_OWN_COLLECTIONS = Object.freeze([
-  "AeatFiscalLedger",
-  "AeatFiscalOutbox",
-  "CajaActual",
-  "CitasF2",
-  "ComplementosCatalogo",
-  "ConfigRegistroJornada",
-  "ControlOperativo",
-  "HistoricoCierresZ",
-  "LibroAsientosContablesDetalle",
-  "MapaStaff",
-  "MovimientosCaja",
-  "RegistroIntegracion",
-  "RegistrosHorariosStaff",
-  "ServiciosCatalogo",
-  "TransaccionesTPV",
-  "QAE2ESimulaciones"
-]);
 
 
 export const SHAREPOINT_SYNC_CONFIG = Object.freeze({
