@@ -152,7 +152,7 @@ export function readRecipientTaxId(item) {
 
 // MATRIZ v15 (MovimientosCaja): la huella canonica del dominio caja/fiscal es
 // "hash"; "recordHash" es alias historico tolerado SOLO via contrato unico
-// (MOVEMENT_HISTORICAL_READ_ALIASES). Nadie debe volver a acceder a item.recordHash
+// La lectura acepta exclusivamente la clave canonica `hash`.
 // ni item.hash directamente en el ledger.
 export function readMovementHash(item) {
     return _safeTrim(readMovementField(item, "hash") ?? "");
