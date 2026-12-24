@@ -500,12 +500,6 @@ function assertDraftSyntheticRemovalSafe(collection, existing) {
     if (!isSyntheticEvidence) {
         throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_MARKER_REQUIRED");
     }
-    if (collection === "QAE2ESimulaciones") {
-        if (typeof existing.qaMarker !== "string" || !existing.qaMarker.trim()) {
-            throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_MARKER_REQUIRED");
-        }
-        return;
-    }
     if (collection === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
         if (existing.recordSource !== "qa" ||
             existing.fixtureId !== existing.testRunId ||
