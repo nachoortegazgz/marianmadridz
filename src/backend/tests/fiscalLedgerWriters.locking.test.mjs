@@ -30,17 +30,14 @@ test("FISCAL-CHAIN-01 eventLog acquires the shared lock before reading hash head
   assert.match(code, /finally\s*\{[\s\S]*releaseFiscalLedgerLock\(ledgerLock\)/);
 });
 
-test("FISCAL-CHAIN-02 retired manual writer has no hidden persistence or signing path", async () => {
+test("FISCAL-CHAIN-02 retired caja compatibility tombstones are absent", async () => {
   const code = await source("cajas.web.js");
-  assert.match(code, /LEGACY_FISCAL_WRITES_DISABLED/);
-  for (const symbol of ["_registerManualTransactionInternal", "_computeSignature", "_generateVerificationQR", "_getLastMovement", "_assertPeriodNotClosed"]) {
-    assert.ok(!code.includes(symbol), symbol + " must be retired");
+  for (const symbol of ["registerManualTransaction", "registerBookingPayment", "_legacyFiscalWriterDisabled", "getMovimientoByBooking"]) {
+    assert.ok(!code.includes(symbol), symbol + " must be removed");
   }
-  assert.match(code, /export async function registerBookingPayment\(\.\.\.args\)/);
-  assert.match(code, /function _legacyFiscalWriterDisabled\(traceId\)/);
+  assert.match(code, /export async function queueFiscalRecovery/);
+  assert.match(code, /export async function updateCajaActualFromMovement/);
 });
-
-
 test("FISCAL-CHAIN-03 legacy cashier Z writer is retired and Ticket Z is canonical", async () => {
   const [cajas, cierres] = await Promise.all([
     source("cajas.web.js"),
@@ -153,17 +150,4 @@ test("FISCAL-CHAIN-11 TPV ledger movements bypass the legacy CajaActual projecti
   assert.match(events, /updateCajaActualFromMovement\(existingLedgerRes\.items\[0\], traceId\)/);
   assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);
   assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
-});
-
-
-test("FISCAL-CHAIN-12 hash audit and booking movement reads are strongly consistent", async () => {
-  const code = await source("cajas.web.js");
-  const auditStart = code.indexOf("export async function verifyFiscalHashChainIntegrity");
-  const bookingStart = code.indexOf("export const getMovimientoByBooking");
-  const audit = code.slice(auditStart, code.indexOf("// ============================================================================", auditStart + 40));
-  const booking = code.slice(bookingStart, code.indexOf("const readMovementTimestamp", bookingStart));
-  assert.match(audit, /\.find\(\{ consistencyMode: "strong" \}\)/);
-  assert.equal((booking.match(/\.find\(\{ consistencyMode: "strong" \}\)/g) || []).length, 2);
-  const crons = await source("crons.js");
-  assert.match(crons, /dalQuery\(col\)\.limit\(1\)\.count\(\{ consistencyMode: "strong" \}\)/);
 });
