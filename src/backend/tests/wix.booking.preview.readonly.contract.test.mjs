@@ -64,14 +64,20 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
-test("Booking Preview sandbox-write workflow passes the notification attestation under the runner contract", () => {
+test("Bookings write workflow fails closed while only shared Test Site CMS LIVE is designated", () => {
     const sandboxWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
     const sandboxRunner = readFileSync(join(root, "scripts/wix-booking-preview-runtime-e2e.mjs"), "utf8");
 
-    assert.match(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
-    assert.match(sandboxWorkflow, /test "\$WIX_BOOKING_NOTIFICATIONS_ATTESTED" = "YES"/);
+    assert.match(sandboxWorkflow, /^  workflow_dispatch:/m);
+    assert.match(sandboxWorkflow, /BOOKING_TEST_SITE_WRITE_BLOCKED_CMS_LIVE_SHARED/);
+    assert.match(sandboxWorkflow, /shares CMS LIVE collections with Published/);
+    assert.match(sandboxWorkflow, /Payments TEST is not runtime proof/);
+    assert.doesNotMatch(sandboxWorkflow, /WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE/);
+    assert.ok(!sandboxWorkflow.includes("secrets."));
+    assert.ok(!sandboxWorkflow.includes("node scripts/wix-booking-preview-runtime-e2e.mjs"));
+    assert.ok(sandboxWorkflow.indexOf("Block unsafe Wix Bookings writes") < sandboxWorkflow.indexOf("run:"));
     assert.match(sandboxRunner, /WIX_BOOKING_NOTIFICATIONS_ATTESTED/);
-    assert.doesNotMatch(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_GUARDED/);
+    assert.match(sandboxRunner, /WIX_BOOKING_TARGET/);
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
