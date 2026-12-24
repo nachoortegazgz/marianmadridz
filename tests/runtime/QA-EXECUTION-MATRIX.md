@@ -210,3 +210,10 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 - La PR #1700 fue cerrada sin merge y no es la fuente de la integración; #1703 es la corrección aprobada e integrada. No reaplicar parches de #1699 que contradigan la decisión explícita de #1703.
 
 **Aceptación aún pendiente:** pruebas Runtime/tenant de recuperación, locks, CajaActual y conciliación. La intención aprobada del reconciliador no sustituye la verificación E2E ni autoriza escritores productivos.
+
+
+## Revalidación Wix — publicación y automatizaciones — 2026-12-24 07:24
+
+- GetSiteContext actual devuelve sitio **Published** (sustituye el snapshot histórico Draft). Test Site `?rc=test-site` sigue sin prueba de disponibilidad/ejecución de runner; no inferir que el runner E2E está listo.
+- Query Automations V2 read-only: 163 automatizaciones, 7 ACTIVE (todas PREINSTALLED), 156 INACTIVE, 0 archived; 0 activas de origen USER/APPLICATION/RECIPE. Las activas incluyen acciones de email/notificación de Wix Members, Payments/guardado de tarjeta, agente/Aria y aviso de límite CMS. No se modificaron ni dispararon.
+- Evitar en QA los eventos que puedan enviar email/notificación o activar acciones nativas; no se autoriza desactivar automatizaciones. Mantener el runner read-only hasta definir gates por escenario y probar disponibilidad Test Site.
