@@ -1,175 +1,27 @@
-name: Wix Booking Preview Runtime — Sandbox E2E
-run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
+name: Wix Bookings write E2E — blocked pending isolated test environment
+run-name: "${{ github.workflow }} — blocked — shared Test Site CMS LIVE"
 
 on:
   workflow_dispatch:
-    inputs:
-      preview_root_url:
-        description: "Exact Wix Editor Preview URL; the runner discovers simple and dual service pages from this site"
-        required: true
-        type: string
-        default: "https://www.marianmadrid.es/?rc=test-site"
-      simple_booking_url:
-        description: "Optional exact simple-booking service URL; leave blank for discovery"
-        required: false
-        type: string
-      dual_booking_url:
-        description: "Optional exact dual-booking service URL; leave blank for discovery"
-        required: false
-        type: string
-      confirm_sandbox_writes:
-        description: "Explicitly authorize creating synthetic bookings in Wix Preview Sandbox"
-        required: true
-        type: boolean
-        default: false
-      confirm_notifications_guarded:
-        description: "Attest that you reviewed the Wix automation audit and verified native Wix Bookings notification settings are restricted to the QA recipient; this workflow cannot inspect or change routing"
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
-defaults:
-  run:
-    shell: bash
-
-concurrency:
-  group: wix-booking-preview-runtime
-  cancel-in-progress: false
-
 jobs:
-  skipped-without-explicit-approval:
+  blocked:
+    runs-on: ubuntu-latest
     timeout-minutes: 2
-    if: inputs.confirm_sandbox_writes != true || inputs.confirm_notifications_guarded != true
-    name: Booking Runtime — not authorized
-    runs-on: ubuntu-latest
     steps:
-      - name: Record safe skip
-        run: |
-          echo "## Wix Booking Preview Runtime" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Result: SKIPPED — both explicit approvals are required: confirm_sandbox_writes and confirm_notifications_guarded." >> "$GITHUB_STEP_SUMMARY"
-          echo "- No Wix site or booking data was accessed." >> "$GITHUB_STEP_SUMMARY"
-          echo "- No booking, notification, or payment action was performed." >> "$GITHUB_STEP_SUMMARY"
-
-  booking-preview-sandbox:
-    if: inputs.confirm_sandbox_writes == true && inputs.confirm_notifications_guarded == true
-    name: Wix Editor Preview Sandbox — simple and dual booking
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    env:
-      WIX_BOOKING_TARGET: preview
-      WIX_BOOKING_E2E_MODE: sandbox-write
-      WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES
-      WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url }}
-      WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
-      WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
-      WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
-      WIX_BOOKING_TEST_NAME: ${{ secrets.WIX_BOOKING_TEST_NAME }}
-      WIX_BOOKING_TEST_EMAIL: ${{ secrets.WIX_BOOKING_TEST_EMAIL }}
-      WIX_BOOKING_TEST_PHONE: ${{ secrets.WIX_BOOKING_TEST_PHONE }}
-      WIX_BOOKING_E2E_REPORT: wix-booking-preview-runtime-report.json
-      PLAYWRIGHT_CHANNEL: msedge
-
-    steps:
-      - name: Checkout tested commit
-        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
-        with:
-          node-version: "24.22.1"
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install locked repository dependencies
-        run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
-
-      - name: Initialize private QA member state path
+      - name: Block unsafe Wix Bookings writes on shared Test Site
         shell: bash
         run: |
-          set -euo pipefail
-          echo "WIX_BOOKING_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-booking-preview/storage-state.json" >> "$GITHUB_ENV"
-
-      - name: Validate private QA member state
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "${WIX_BOOKING_STORAGE_STATE_JSON:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_MEMBER_STORAGE_STATE_JSON is missing."; exit 1; }
-          test -n "${WIX_BOOKING_TEST_NAME:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_NAME is missing."; exit 1; }
-          test -n "${WIX_BOOKING_TEST_EMAIL:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_EMAIL is missing."; exit 1; }
-          test -n "${WIX_BOOKING_TEST_PHONE:-}" || { echo "BOOKING_RUNTIME_BLOCKED: WIX_BOOKING_TEST_PHONE is missing."; exit 1; }
-          node --input-type=module -e 'import assert from "node:assert/strict"; assert.match(process.env.WIX_BOOKING_TEST_EMAIL, /^[^\s@]+@[^\s@]+\.[^\s@]+$/); assert.match(process.env.WIX_BOOKING_TEST_PHONE, /^\+?[0-9][0-9 ()-]{6,20}$/); assert.ok(process.env.WIX_BOOKING_TEST_NAME.trim().length >= 2);'
-          mkdir -p "$(dirname "$WIX_BOOKING_STORAGE_STATE_PATH")"
-          node --input-type=module <<'NODE'
-          import assert from "node:assert/strict";
-          import { writeFile } from "node:fs/promises";
-          const state = JSON.parse(process.env.WIX_BOOKING_STORAGE_STATE_JSON);
-          assert.ok(Array.isArray(state.cookies) && state.cookies.length > 0, "BOOKING_MEMBER_COOKIES_REQUIRED");
-          assert.ok(Array.isArray(state.origins), "BOOKING_MEMBER_ORIGINS_REQUIRED");
-          await writeFile(process.env.WIX_BOOKING_STORAGE_STATE_PATH, JSON.stringify(state), { mode: 0o600 });
-          console.log("BOOKING_MEMBER_STORAGE_STATE=VALIDATED");
-          console.log("BOOKING_TEST_IDENTITY_SECRETS=VALIDATED");
-          NODE
-
-      - name: Install isolated Playwright and Microsoft Edge
-        timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/playwright-browsers"
-          echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
-          npm install --prefix "$RUNNER_TEMP/playwright" --no-audit --no-fund @playwright/test@1.65.2 playwright@1.65.2
-          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps msedge
-          echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
-
-      - name: Validate runtime runner syntax
-        run: node --check scripts/wix-booking-preview-runtime-e2e.mjs
-
-      - name: Run simple and dual bookings in Wix Preview Sandbox
-        run: |
-          set -euo pipefail
-          test "$WIX_BOOKING_TARGET" = "preview"
-          test "$WIX_BOOKING_E2E_MODE" = "sandbox-write"
-          test "$WIX_BOOKING_NOTIFICATIONS_ATTESTED" = "YES"
-          test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
-          export PLAYWRIGHT_MODULE_ROOT
-          node scripts/wix-booking-preview-runtime-e2e.mjs
-
-      - name: Remove private QA member state
-        if: always()
-        run: rm -f "$WIX_BOOKING_STORAGE_STATE_PATH"
-
-      - name: Upload anonymized booking evidence
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: wix-booking-preview-runtime-${{ github.run_id }}
-          path: wix-booking-preview-runtime-report.json
-          if-no-files-found: warn
-          retention-days: 7
-
-      - name: Publish runtime summary
-        if: always()
-        run: |
-          if [ -s wix-booking-preview-runtime-report.json ]; then
-            node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const report = JSON.parse(await readFile("wix-booking-preview-runtime-report.json", "utf8"));
-          console.log("## Wix Booking Preview Runtime — Sandbox E2E");
-          console.log("- Result: " + report.result);
-          console.log("- Target: " + report.runtimeTarget);
-          console.log("- Discovery: " + report.discovery.result);
-          console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
-          console.log("- Payment mode: " + report.paymentMode);
-          console.log("- Test identity verified: " + report.testIdentityVerified);
-          console.log("- Notification routing: " + report.notificationRouting);
-          console.log("- External payments observed: " + report.externalPaymentsObserved);
-          console.log("- QA bookings retained in Preview Sandbox for manual inspection.");
-          NODE
-          else
-            echo "## Wix Booking Preview Runtime — Sandbox E2E" >> "$GITHUB_STEP_SUMMARY"
-            echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          {
+            echo "## BLOCKED — Wix Bookings write E2E"
+            echo "- The designated Test Site shares CMS LIVE collections with Published."
+            echo "- Wix Apps, Bookings and automations may produce external effects."
+            echo "- Owner-declared Payments TEST is not runtime proof of a supported Bookings test checkout."
+            echo "- No booking, order, payment, notification or CMS write was attempted."
+            echo "- Re-enable only after an isolated supported non-production Bookings environment, verified side-effect containment, and explicit owner authorization."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "BOOKING_TEST_SITE_WRITE_BLOCKED_CMS_LIVE_SHARED" >&2
+          exit 1
