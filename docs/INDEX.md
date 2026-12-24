@@ -46,9 +46,9 @@
 ## Runtime y despliegue
 
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
-- [Preview Sandbox reservas simples/duales](../tests/runtime/RUNTIME-TEST-PLAN.md) — ejecución condicionada a los gates del STATE-NOW.
+- [Reservas Test Site read-only — disponibilidad simple/dual](../tests/runtime/RUNTIME-TEST-PLAN.md) — ejecución condicionada a los gates del STATE-NOW.
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
-- [Runner autenticado TPV](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
+- [Runner autenticado TPV Test Site — read-only](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 - [Checklist despliegue](DEPLOYMENT-PENDING-CHECKLIST.md) — referencia supersedida; no ejecutar sin reconciliar con STATE-NOW.
 - [Dossier técnico 2026-12-22](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — fotografía histórica, no estado actual.
 
