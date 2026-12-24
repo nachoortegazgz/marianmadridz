@@ -71,6 +71,11 @@ test("Preview target rejects changed Wix identity, query, origin and unsafe URL 
 test("TPV runner keeps published and Preview targets explicit and separate", async () => {
     const source = await readFile(runnerUrl, "utf8");
     assert.ok(source.includes('process.env.WIX_TPV_TARGET || "published"'));
+    assert.ok(source.includes('["published", "preview", "test-site"]'));
+    assert.ok(source.includes("testSiteTarget"));
+    assert.ok(source.includes("WIX_TEST_SITE_READ_ONLY"));
+    assert.ok(source.includes("TPV_TEST_SITE_TARGET_IS_READ_ONLY"));
+    assert.ok(source.includes('!writeMode || editorPreviewTarget'));
     assert.ok(source.includes("TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"));
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
     assert.ok(source.includes('tpvUrl.searchParams.set("rc", "test-site")'));
@@ -90,7 +95,7 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
     assert.ok(source.includes('"WIX_EDITOR_PREVIEW"'));
     assert.ok(source.includes('? "WIX_EDITOR_PREVIEW"'));
-    assert.match(source, /report\.environment = runtimeTarget === "preview"/);
+    assert.match(source, /report\.environment = runtimeTarget === "test-site"/);
     assert.doesNotMatch(source, /process\.env\.WIX_TPV_(?:DATA_)?ENVIRONMENT/);
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.doesNotMatch(source, /executionMode === "session-open"/);
@@ -108,7 +113,7 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED"));
     assert.ok(source.includes("cmsSandboxEnabledConfirmed"));
     assert.ok(source.includes("cmsSandboxEnabledRuntimeVerified: false"));
-    assert.ok(source.includes('wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE"'));
+    assert.ok(source.includes('wixAppDataEnvironment: runtimeTarget === "preview" || runtimeTarget === "test-site" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE"'));
     assert.ok(source.includes("wixAppCollectionsSandboxed: false"));
     assert.ok(source.includes("wixAppLiveWritesAcknowledged"));
     assert.doesNotMatch(source, /WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED/);
@@ -152,7 +157,7 @@ test("Test Site workflow is fixed to read-only while runner keeps write gates cl
     assert.match(source, /automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed/);
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
     assert.ok(source.includes('!writeMode || runtimeTarget === "preview"'));
-    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_EDITOR_PREVIEW"));
+    assert.ok(source.includes("TPV_TEST_SITE_TARGET_IS_READ_ONLY"));
     assert.ok(source.includes('!writeMode || editorPreviewTarget'));
     assert.ok(source.includes("TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"));
     assert.ok(source.includes("E2E writes require explicit acknowledgement that Wix App collections remain LIVE"));
