@@ -675,7 +675,11 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(bridge, /nonce: lastReadyNonce/);
     assert.match(bridge, /WIDGET_CONTEXT_NONCE_REQUIRED/);
     assert.match(html, /function safeBridgeId\(value\)/);
-    assert.match(html, /data\.bridgeId !== BRIDGE_ID \|\| !safeBridgeId\(data\.bridgeId\)/);
+    const messageValidator = html.match(/function isValidMessage\(message\) \{[\s\S]*?\n  \}/)?.[0];
+    assert.ok(messageValidator, "central MM_CONTEXT validator must exist");
+    assert.match(messageValidator, /message\.bridgeId !== BRIDGE_ID/);
+    assert.match(messageValidator, /safeBridgeId\(message\.messageId\)/);
+    assert.match(messageValidator, /receivedNonce !== HANDSHAKE_NONCE/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
