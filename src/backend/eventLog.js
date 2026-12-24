@@ -952,7 +952,6 @@ export async function registrarEventoEconomico(input) {
 // ============================================================================
 
 async function _projectMovementAndMarkComplete(movement, traceId, deps = {}) {
-    if (movement.projectionStatus === PROJECTION_STATUS.OK) return { status: "SUCCESS", idempotent: true };
     const project = deps.updateCajaActualFromMovement || updateCajaActualFromMovement;
     const projection = await withTimeout(
         () => project(movement, traceId, deps.sharedLock || null),
@@ -960,6 +959,7 @@ async function _projectMovementAndMarkComplete(movement, traceId, deps = {}) {
         "projectEventLogMovement"
     );
     if (projection?.status !== "SUCCESS") throw new Error("CAJA_PROJECTION_PENDING");
+    if (movement.projectionStatus === PROJECTION_STATUS.OK) return projection;
 
     const patch = deps.bulkPatchItems || dalBulkPatch;
     const result = await patch(MOVIMIENTOS_CAJA_COL, [movement._id], [[{
@@ -1043,6 +1043,7 @@ export async function reconciliarProyecciones() {
         const pending = await dalQuery(MOVIMIENTOS_CAJA_COL)
             .eq("projectionStatus", PROJECTION_STATUS.PENDIENTE)
             .gt("sequenceNumber", 0)
+            .ne("recordSource", TPV_LEDGER_SOURCE)
             .descending("sequenceNumber")
             .limit(PROYECCION_BATCH_LIMIT)
             .find();
