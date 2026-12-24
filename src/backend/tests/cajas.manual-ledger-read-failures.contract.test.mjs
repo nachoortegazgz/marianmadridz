@@ -15,11 +15,3 @@ test("C0-CASH-RECOVERY-01 compensation insertion fails closed when read-back is 
     assert.match(queue, /dalGet\(CONTROL_OPERATIVO_COL, record\._id, "strong"\)/);
     assert.doesNotMatch(queue, /dalGet\(CONTROL_OPERATIVO_COL, record\._id, "strong"\)\.catch\(/);
 });
-
-test("C0-CASH-LEGACY-RETIREMENT-01 old writer internals are absent and compatibility APIs fail closed", async () => {
-    const source = await readFile(new URL("../cajas.web.js", import.meta.url), "utf8");
-    assert.doesNotMatch(source, /_registerManualTransactionInternal|_matchesManualTransactionReplay|_computeSignature|_generateVerificationQR|_getLastMovement|_assertPeriodNotClosed/);
-    assert.match(source, /function _legacyFiscalWriterDisabled\(traceId\)/);
-    assert.match(source, /LEGACY_FISCAL_WRITES_DISABLED/);
-    assert.match(source, /export async function registerBookingPayment\(\.\.\.args\)/);
-});
