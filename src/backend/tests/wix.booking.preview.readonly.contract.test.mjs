@@ -64,14 +64,20 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
-test("Booking Preview sandbox-write workflow passes the notification attestation under the runner contract", () => {
+test("Booking Test Site LIVE CMS QA workflow requires explicit safety gates", () => {
     const sandboxWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
     const sandboxRunner = readFileSync(join(root, "scripts/wix-booking-preview-runtime-e2e.mjs"), "utf8");
 
-    assert.match(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
-    assert.match(sandboxWorkflow, /test "\$WIX_BOOKING_NOTIFICATIONS_ATTESTED" = "YES"/);
-    assert.match(sandboxRunner, /WIX_BOOKING_NOTIFICATIONS_ATTESTED/);
-    assert.doesNotMatch(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_GUARDED/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_CMS_LIVE_QA_WRITES_CONFIRMED:/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_WIX_APP_LIVE_WRITES_ACKNOWLEDGED:/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_QA_WINDOW_RESERVED:/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_EXTERNAL_EFFECTS_GUARDED:/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_GUARDED:/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_FICTITIOUS_RECORDS_CONFIRMED:/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_PAYMENTS_TEST_CONFIRMED:/);
+    assert.match(sandboxRunner, /WIX_BOOKING_NOTIFICATIONS_GUARDED/);
+    assert.match(sandboxRunner, /WIX_BOOKING_PAYMENTS_TEST_CONFIRMED/);
+    assert.match(sandboxRunner, /page\.route\("\*\*\/\*", async \(route\) =>/);
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
