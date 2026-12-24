@@ -71,8 +71,8 @@ test("Preview target rejects changed Wix identity, query, origin and unsafe URL 
 test("TPV runner keeps published and Preview targets explicit and separate", async () => {
     const source = await readFile(runnerUrl, "utf8");
     assert.ok(source.includes('process.env.WIX_TPV_TARGET || "published"'));
-    assert.ok(source.includes("TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"));
-    assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
+    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_EXPLICIT_WIX_TEST_SITE_TARGET"));
+    assert.ok(source.includes("WIX_TEST_SITE_CMS_LIVE_QA_WRITES_NOT_ATTESTED"));
     assert.ok(source.includes('tpvUrl.searchParams.set("rc", "test-site")'));
     assert.ok(source.includes('process.env.WIX_RUNTIME_URL || ""'));
     assert.ok(source.includes('process.env.WIX_PREVIEW_URL || ""'));
@@ -86,7 +86,7 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("candidateLabels"));
     assert.ok(source.includes("report.previewNavigation"));
     assert.ok(source.includes("TPV_PARENT_ORIGIN_NOT_ALLOWED"));
-    assert.ok(source.includes('runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE"'));
+    assert.ok(source.includes('runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE"'));
     assert.ok(source.includes('"WIX_EDITOR_PREVIEW"'));
     assert.ok(source.includes('? "WIX_EDITOR_PREVIEW"'));
     assert.match(source, /report\.environment = runtimeTarget === "preview"/);
@@ -104,10 +104,10 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("cleanupClosed: report.cleanup?.closed === true"));
     assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*\{\s*\}/);
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
-    assert.ok(source.includes("WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED"));
-    assert.ok(source.includes("cmsSandboxEnabledConfirmed"));
-    assert.ok(source.includes("cmsSandboxEnabledRuntimeVerified: false"));
-    assert.ok(source.includes('wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE"'));
+    assert.ok(source.includes("WIX_TEST_SITE_CMS_LIVE_QA_WRITES_NOT_ATTESTED"));
+    assert.ok(source.includes("cmsLiveQaWritesConfirmed"));
+    assert.ok(source.includes("cmsLiveQaWritesRuntimeVerified: false"));
+    assert.ok(source.includes('wixAppDataEnvironment: runtimeTarget === "preview" || runtimeTarget === "test-site" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE"'));
     assert.ok(source.includes("wixAppCollectionsSandboxed: false"));
     assert.ok(source.includes("wixAppLiveWritesAcknowledged"));
     assert.doesNotMatch(source, /WIX_TPV_SHARED_CMS_MUTATIONS_GUARDED/);
@@ -150,12 +150,12 @@ test("read-only is the default and every write mode requires explicit QA and sid
     assert.ok(source.includes("this flag does not disable notifications"));
     assert.match(source, /automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed/);
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
-    assert.ok(source.includes('!writeMode || runtimeTarget === "preview"'));
-    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_WIX_EDITOR_PREVIEW"));
+    assert.ok(source.includes('!writeMode || testSiteTarget'));
+    assert.ok(source.includes("TPV_OPERATIONAL_WRITES_REQUIRE_EXPLICIT_WIX_TEST_SITE_TARGET"));
     assert.ok(source.includes("E2E writes require explicit acknowledgement that Wix App collections remain LIVE"));
-    assert.match(workflow, /confirm_cms_sandbox_enabled/);
-    assert.match(workflow, /WIX_TPV_CMS_SANDBOX_CONFIRMED/);
-    assert.ok(source.includes("CMS Sandbox is ON in Wix Advanced Settings"));
+    assert.match(workflow, /confirm_cms_live_qa_writes/);
+    assert.match(workflow, /WIX_TPV_CMS_LIVE_QA_WRITES_CONFIRMED/);
+    assert.ok(source.includes("CMS writes are LIVE and QA-prefixed only"));
     assert.match(workflow, /confirm_wix_app_live_writes/);
     assert.match(workflow, /WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED/);
     assert.match(workflow, /Wix App collections.*remain LIVE/);
