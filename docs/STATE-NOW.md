@@ -1,6 +1,6 @@
 # Estado vigente — reservas online — 2026-12-24
 
-> Baseline GitHub comprobada: `main@50e1e34e076aba52a391b6abdf489ea8a3cceede` (merge de PR #1758). Este bloque prevalece sobre snapshots inferiores e históricos.
+> Baseline GitHub comprobada: `main@673b118e7ac855ed45a61a91df3a873060a7358b` (merge de PR #1760). Este bloque prevalece sobre snapshots inferiores e históricos.
 
 ## Wix y configuración efectiva leída
 
@@ -14,7 +14,7 @@
 - **Staff:** los nombres nativos son MARIAN MADRID, ANDREA STAFF y ALBA STAFF. El sufijo STAFF viene de los datos nativos Wix; no cambiar nombres sin aprobación/lectura de identidad.
 - **Agenda:** la lectura de eventos `WORKING_HOURS` devolvió error de token 428; no se obtuvo la definición de las agendas ni se reintentó sin corregir la precondición.
 
-## Código y PR en curso
+## Código integrado y aceptación pendiente
 
 - PR #1758 integrada en `50e1e34e076aba52a391b6abdf489ea8a3cceede`; PR #1760 integrada en `673b118e7ac855ed45a61a91df3a873060a7358b`; PR #1757 cerrada por duplicidad.
 - Parche integrado en src/pages/Calendario de reservas 2.q39h6.js: para currentService.allowCombine=true, _sanitizeSlotsForWidget() descarta slots sin F2; si el backend devuelve solo F1, el widget recibe DUAL_AVAILABILITY_INCOMPLETE en lugar de mostrar una hora incompleta. Los servicios simples mantienen el comportamiento anterior.
