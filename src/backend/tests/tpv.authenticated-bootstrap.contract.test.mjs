@@ -145,7 +145,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
 
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
     assert.match(widget, /ROL MIEMBROS PROPIETARIO/);
-    assert.match(widget, /ROL MIEMBROS STAFF/);
+    assert.match(widget, /STAFF MIEMBROS ROL/);
     assert.match(widget, /USER/);
     assert.match(widget, /MEMBER/);
     assert.doesNotMatch(widget, /Permissions\.SiteMember/);
