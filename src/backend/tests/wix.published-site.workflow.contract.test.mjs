@@ -378,7 +378,7 @@ test("project index and Runtime runbook accurately describe current read-only en
 
     assert.match(index, /\[STATE-NOW\]/);
     assert.match(index, /Backend Velo.*TPV v3/);
-    assert.match(index, /Preview Sandbox reservas simples\/duales/);
+    assert.match(index, /Reservas Test Site read-only — disponibilidad simple\/dual/);
     assert.match(index, /Auditorías y evidencias fechadas/);
 
     assert.match(runbook, /No ejecutar `wix preview` ni `wix publish` como prueba/);
