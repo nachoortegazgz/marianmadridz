@@ -103,7 +103,7 @@ CI offline PASS no acredita Preview, Runtime ni producción. Cada aceptación id
 
 [No comprobado] El flujo manual de Cierre Z y el doble arqueo descritos arriba aún requieren ejecución E2E autorizada en Wix Runtime y read-back del cierre, ledger, fondo retenido y retirada declarada. El workflow autenticado Test Site disponible es read-only y no ejecuta estos cierres.
 
-## Acceso TPV: configuración nativa Wix — decisión vigente 2026-12-23
+## Acceso TPV: configuración nativa Wix — decisión vigente 2026-12-24
 
 La página TPV debe usar exclusivamente la configuración nativa de Wix Members para decidir qué miembros pueden abrirla. Los únicos roles autorizados en esa configuración son:
 
