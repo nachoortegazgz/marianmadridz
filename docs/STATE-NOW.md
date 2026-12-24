@@ -258,3 +258,9 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 6. Verificar ACL `Sites.Selected`, destino físico `2026/T4` y upload/read-back Graph únicamente tras autorización expresa. Las carpetas provisionadas no son prueba de estos pasos.
 
 **Alcance de evidencia:** esta actualización reconcilia el estado documental con los merges y límites comunicados/verificados en el corte indicado. No afirma pruebas Runtime, E2E, tenant, SharePoint ni publicación que no se hayan ejecutado.
+
+
+### Distinción de referencias GitHub en el corte documental
+- HEAD de `main` al preparar esta actualización: `331c9e8184da386336dfda7ebd6798c4a60598c5` (consolidación documental posterior).
+- Último HEAD funcional de referencia antes de esa consolidación documental: `f92a3b8eae8949a3084bc8275b8374ff55871527`.
+- No confundir un commit documental de `main` con un cambio funcional Wix. La revisión de runtime/tenant sigue dependiendo de evidencias independientes.
