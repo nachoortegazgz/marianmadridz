@@ -17,7 +17,7 @@
 
 | Dominio | Decisión vinculante | Implementación principal | Pruebas / contrato | Estado |
 |---|---|---|---|---|
-| TPV MEMBER | Roles exactos `ROL MIEMBROS STAFF` / `ROL MIEMBROS PROPIETARIO`; sistema Admin | `security.js`, `tpvMemberRolesCore.js`, guard central | `tpv.member-roles.core.test.mjs`, `tpv.member-role-auth.integration.test.mjs`; PR #1637 | CODE + CI PASS; Runtime por identidad NOT RUN |
+| TPV MEMBER | Rol STAFF por ID Wix exacto `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` (título visible `STAFF MIEMBROS ROL`); rol PROPIETARIO y sistema Admin | `security.js`, `tpvMemberRolesCore.js`, guard central | `tpv.member-roles.core.test.mjs`, `tpv.member-role-auth.integration.test.mjs`; PR #1637 | CODE + CI PASS; Runtime por identidad NOT RUN |
 | TPV USER | Colaborador Bookings Staff y allowlist `ROL_WEBSITE`; USER Admin es manager | `security.js`, `staff.js` | contratos de identidad/WebMethods | CODE + CI PASS; Runtime NOT RUN |
 | TPV manager-only | Cierre Z/migraciones solo propietario/Admin | `requireTpvMarianManager` y WebMethods | contratos TPV roles | CODE + CI PASS; Runtime NOT RUN |
 | Anotaciones QA | `QAE2ESimulaciones` NATIVE; datos sintéticos allowlisted, sin PII/payloads | `qaE2eAnnotations.web.js`, `qaE2eAnnotationsCore.js`, scope CMS | `qa-e2e-annotations.contract.test.mjs`, `qa-e2e-annotations.core.test.mjs`, [contrato](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md) | CODE + CI PASS; create/read/cleanup Runtime NOT RUN |
