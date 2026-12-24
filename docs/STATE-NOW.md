@@ -8,6 +8,7 @@
 - Prueba: contrato `tpv.native-reconciliation.contract.test.mjs` ampliado.
 - CI del HEAD documental `5d7cccaead5298c6af310ea7ae7603867d667eb0`: Backend quality gates SUCCESS (run `51685963223`), Wix platform guards SUCCESS (run `51685963208`) y Markdown local links SUCCESS (run `51685963326`). Runtime Wix de la exportación: NOT RUN.
 - Lectura tenant Wix el 2026-12-25: `QAE2ESimulaciones` existe, revisión 2, permisos CMS Read/Insert/Update/Remove=ADMIN e itemRead/itemInsert/itemUpdate/itemRemove=PRIVILEGED. Query CMS consistente: 11 registros; 3 cumplen el esquema actual `SYNTHETIC_TEST/WIX_LIVE_CMS` y 8 pertenecen a la evidencia histórica protegida `TPV-1797976047595` con esquema antiguo. No se modificaron datos.
+- Verificación adicional Wix Data API read-only: WQL sobre la propiedad anidada `payload.eventType` de `ControlOperativo` devolvió 5/5 filas solicitadas; confirma que el filtro de propiedades anidadas en `payload` funciona en esa colección. Consulta específica `controlType=TPV_AUDIT_EVENT`: 0 filas; no hay muestra TPV para Runtime/E2E. No se modificó ningún dato.
 - Estado: PR #1781 abierta, no fusionada ni desplegada. Runtime Wix para exportación sigue pendiente.
 
 ## Directiva vigente del propietario — anotaciones CMS de prueba
