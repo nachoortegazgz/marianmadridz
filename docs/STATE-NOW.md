@@ -266,3 +266,14 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 - HEAD de `main` al preparar esta actualización: `331c9e8184da386336dfda7ebd6798c4a60598c5` (consolidación documental posterior).
 - Último HEAD funcional de referencia antes de esa consolidación documental: `f92a3b8eae8949a3084bc8275b8374ff55871527`.
 - No confundir un commit documental de `main` con un cambio funcional Wix. La revisión de runtime/tenant sigue dependiendo de evidencias independientes.
+
+
+## Reconciliación posterior a PR #1703 — 2026-12-24
+
+- **PR #1703 MERGED** en `f04d5e3597eb25296d323393814963c608e203fd`; decisión expresa del propietario frente a #1699. Cambia el contrato interno de hashes: elimina el serializador interno presencial legado y verifica todos los registros con `buildEventLogFiscalChainPayload`. No altera el builder oficial AEAT en `aeatHash.js` ni los módulos fiscales oficiales.
+- La misma PR elimina el filtro `.ne("recordSource", TPV_LEDGER_SOURCE)` de `reconciliarProyecciones` para reintentar todos los registros `PENDIENTE` con secuencia válida. Esto es intencional y aprobado por el propietario; no revertirlo por analogía con #1699. `updateCajaActualFromMovement` conserva la salida explícita `TPV_LEDGER_OWNED_BY_TPV_REPOSITORY` para movimientos del ledger TPV. El reconciliador completa el estado pendiente conforme al contrato aprobado; la proyección TPV sigue siendo responsabilidad del repositorio TPV.
+- **HEAD funcional de referencia:** `f04d5e3597eb25296d323393814963c608e203fd` (merge #1703). El HEAD actual de `main` incluye después commits documentales #1707/#1708; no confundirlos con código funcional.
+- CI de #1703 según evidencia de PR: Backend offline SUCCESS run `51518518979`; Wix platform guards SUCCESS run `51518518942`. Esta evidencia corresponde al HEAD exacto de #1703, no a Runtime Wix.
+- La PR #1700 fue cerrada sin merge y no es la fuente de la integración; #1703 es la corrección aprobada e integrada. No reaplicar parches de #1699 que contradigan la decisión explícita de #1703.
+
+**Aceptación aún pendiente:** pruebas Runtime/tenant de recuperación, locks, CajaActual y conciliación. La intención aprobada del reconciliador no sustituye la verificación E2E ni autoriza escritores productivos.
