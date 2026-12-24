@@ -187,7 +187,9 @@ test("EventLog recovery applies the real CajaActual projection once after the fi
         failFirst = false;
         return { status: "PENDING_RECONCILIATION" };
       }
-      return updateCajaActualFromMovement(...args);
+      const result = await updateCajaActualFromMovement(...args);
+      if (result?.status !== "SUCCESS") throw new Error(result?.error || result?.status || "CAJA_PROJECTION_FAILED");
+      return result;
     },
     logger: { warn: (_message, details) => failures.push(details?.message || "unknown") },
   };
