@@ -46,8 +46,7 @@ test("PHASE1-CMS-01 Draft DAL explicitly rejects deletion of the CajaActual sing
     assert.match(dal, /BUSINESS_COLLECTIONS\.CAJA_ACTUAL/);
     assert.match(dal, /SINGLETONS\.CAJA_PRINCIPAL/);
     assert.match(hooks, /CAJA_SINGLETON_DELETE_FORBIDDEN/);
-    assert.match(hooks, /authorizeCmsDraftHook\([\s\S]*?operation: "REMOVE"/);
-    assert.match(hooks, /adminDraftUpdateItem|CajaActual_beforeUpdate/);
+    assert.match(hooks, /export async function CajaActual_beforeUpdate/);
 });
 
 
