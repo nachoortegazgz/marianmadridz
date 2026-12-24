@@ -28,6 +28,7 @@
 - [Contrato anotaciones E2E CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md).
 - [Auditoría TPV RBAC / QA / F1-F2 (2026-12-23)](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md) — evidencia fechada de PR #1637; Runtime pendiente.
 - [Auditoría anotaciones QA TPV Runtime (2026-12-23)](audits/2026-12-23-tpv-qa-annotation-runtime-bridge.md) — PR #1643, read-back CMS y bloqueos de aceptación.
+- [Auditoría anotación CMS API PASS y writer sin Draft (2026-12-24)](audits/2026-12-24-cms-qa-annotation-api-and-writer.md) — insert/read-back tenant PASS; WebMethod Runtime pendiente.
 - [Auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
 
 ## Microsoft 365
