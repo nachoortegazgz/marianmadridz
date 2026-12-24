@@ -45,7 +45,7 @@
 
 - PR #1671 (eventos Wix nativos/bridge) y #1672 (limpieza de código) están MERGED; PR #1674 (directivas Test Site/CMS LIVE) está MERGED y Documentation quality SUCCESS en su HEAD. El estado actual y sus límites se describen en [STATE-NOW](STATE-NOW.md).
 - PR #1690 quedó CERRADA sin merge tras Backend quality gates FAILURE; su propuesta continúa en #1693.
-- PR #1693 cerrada sin merge. PR #1695 cerrada sin merge por desfase de HEAD y sustituida por #1698 (HEAD `c5fa19348b9b566131e32d6486cd71a8b57c85a1`). #1698 restaura payload legacy PRESENCIAL y EventLog ONLINE, con tests contractuales de compatibilidad; CI pendiente sobre el HEAD final y Runtime NOT RUN. La implementación oficial AEAT/SIF permanece separada.
+- PR #1693, #1695 y #1698 cerradas sin merge. PR #1699 (HEAD `dfcf8b7933fab8d199d8c7a5a9d2858bc352adcc`) incorpora recuperación EventLog/CajaActual, exclusión de `TPV_LEDGER_SOURCE` en reconciliación y anclas de tests P0 actualizadas. Mantiene payload legacy PRESENCIAL y EventLog ONLINE. CI pendiente sobre el HEAD final; Runtime NOT RUN. La implementación oficial AEAT/SIF permanece separada.
 - PR #1691 aclara el contrato de pagos en el aviso de interfaz; Backend quality gates SUCCESS.
 - PR #1692 corrige wrapper de búsqueda eCommerce y ruta trimestral de paquetes sintéticos SharePoint. Se corrigieron fixture y escape de test; HEAD `16193d8433545d7af2bcf0b52efaf9601c199025`, Backend offline quality gates SUCCESS (run `51516474893`) y platform-guards SUCCESS (run `51516474855`). Graph Runtime NOT RUN. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece como gate.
 - No se ha ejecutado Runtime ni E2E nuevo para estos cambios. Una PR abierta y sus tests no constituyen implementación integrada ni aceptación.
