@@ -155,6 +155,7 @@ jobs:
           console.log("- Runtime: " + report.runtimeTarget);
           console.log("- Mode: " + report.executionMode);
           console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
+          console.log("- Route source: " + report.discovery.routeSource.simple + " / " + report.discovery.routeSource.dual);
           console.log("- QA markers valid: " + report.cases.every((item) => /^QA-\d{8}-[A-Z0-9]{7}$/.test(item.qaMarker || "")));
           console.log("- External payment requests observed: " + report.externalPaymentsObserved);
           console.log("- Payment mode: " + report.paymentMode);
