@@ -171,11 +171,16 @@ test("EventLog recovery applies the real CajaActual projection once after the fi
     movementType: "VENTA",
     recordTimestamp: new Date(),
     staffResourceId: "qa-operator",
+    resourceId: "qa-operator",
+    operationDescription: "Venta presencial de prueba",
+    totalAmount: 35,
+    currency: "EUR",
     traceId: "trace-real-recovery",
   };
   wixDataMock._seed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [movement]);
 
   let failFirst = true;
+  const failures = [];
   const deps = {
     updateCajaActualFromMovement: async (...args) => {
       if (failFirst) {
