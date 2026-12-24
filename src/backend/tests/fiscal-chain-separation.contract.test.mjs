@@ -13,10 +13,12 @@ const eventLog = read("src/backend/eventLog.js");
 const tpvRepository = read("src/backend/tpv/tpvRepository.js");
 const data = read("src/backend/data.js");
 
-test("FISCAL-CHAIN-01 legacy Caja verifier and canonical EventLog writer retain the internal chain digest", () => {
+test("FISCAL-CHAIN-01 EventLog uses the canonical chain payload; only explicit presencial history keeps its legacy verifier", () => {
   assert.match(cajas, /function _buildInternalFiscalChainPayload\(/);
-  assert.match(cajas, /hashChain\(previousRecordHash, hashPayload\)/);
-  assert.match(eventLog, /function _buildInternalFiscalChainPayload\(/);
+  assert.match(cajas, /channelType === CHANNEL_TYPE\.PRESENCIAL/);
+  assert.match(cajas, /const hashPayload = isOnlineEventLogMovement[\s\S]*?buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)[\s\S]*?: _buildInternalFiscalChainPayload\(normalizedMovement, generatedAt\)/);
+  assert.match(eventLog, /buildEventLogFiscalChainPayload\(movement, generatedAt\)/);
+  assert.doesNotMatch(eventLog, /function _buildInternalFiscalChainPayload\(/);
   assert.match(eventLog, /hashChain\(previousRecordHash, fiscalChainPayload\)/);
   assert.doesNotMatch(cajas, /computeAeatAltaHash|buildAeatAltaHashInput|_computeSignature|_generateVerificationQR/);
   assert.doesNotMatch(eventLog, /computeAeatAltaHash|buildAeatAltaHashInput/);
