@@ -20,7 +20,7 @@ const serviceWidgetSource = await readFile(new URL("../../../%23htmlWidgetCustom
 
 test("BOOK-FLOW-CONTRACT-01 protocol exposes expanded time windows and exactly three context attempts", () => {
   assert.equal(PROTOCOL_UI.HANDSHAKE_TIMEOUT_MS, 30000);
-  assert.equal(PROTOCOL_UI.CONTEXT_TIMEOUT_MS, 120000);
+  assert.equal(PROTOCOL_UI.CONTEXT_TIMEOUT_MS, 65000);
   assert.equal(PROTOCOL_UI.CONTEXT_ATTEMPT_TIMEOUT_MS, 30000);
   assert.equal(PROTOCOL_UI.CONTEXT_ATTEMPTS, 3);
   assert.equal(PROTOCOL_UI.RETRY_BASE_DELAY_MS, 500);
@@ -50,7 +50,7 @@ test("BOOK-FLOW-TIMING-01 module deadlines fit the configured widget watchdogs",
   assert.match(calendarSource, /contextTimeoutMs:\s*110000/);
   assert.match(calendarSource, /contextAttemptTimeoutMs:\s*30000/);
   assert.match(serviceSource, /handshakeTimeoutMs:\s*45000/);
-  assert.match(serviceSource, /contextTimeoutMs:\s*120000/);
+  assert.match(serviceSource, /contextTimeoutMs:\s*65000/);
   assert.match(serviceSource, /contextAttemptTimeoutMs:\s*30000/);
   assert.match(calendarSource, /processDualBooking\(requestPayload\)[\s\S]{0,100}120000/);
   assert.match(calendarWidgetSource, /bookingTimeoutMs:150000/);
@@ -246,7 +246,7 @@ test("BOOK-FLOW-SERVICE-01 installs the service-page bridge before asynchronous 
   assert.ok(bridgeIndex > readyIndex);
   assert.ok(lookupIndex > bridgeIndex, "URL lookup must run only after the bridge listener is installed");
   assert.ok(loadIndex > lookupIndex, "CMS service load must follow URL resolution");
-  assert.match(serviceSource, /contextTimeoutMs:\s*120000/);
+  assert.match(serviceSource, /contextTimeoutMs:\s*65000/);
 });
 
 test("BOOK-FLOW-TIMEOUT-02 dual booking side effect is passed to timeout as a factory", () => {
