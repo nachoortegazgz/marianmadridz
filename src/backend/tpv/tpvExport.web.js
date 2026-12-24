@@ -264,14 +264,20 @@ export const exportarAuditoriaTPV = webMethod(
             const sessionId = sessionIdFromInput(input);
             const exportRunId = exportRunIdFromInput(input);
             const cursor = decodeCursor(input.cursor, "AUDIT", sessionId, exportRunId, 0);
+            const auditTypeFilter = wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT);
+            const sessionFilter = wql.or(
+                wql.eq("payload.sessionId", sessionId),
+                wql.eq("payload.entityId", sessionId)
+            );
+            const auditFilter = cursor.after
+                ? wql.and(
+                    wql.and(auditTypeFilter, sessionFilter),
+                    cursorFilter("processedAt", cursor.after)
+                )
+                : wql.and(auditTypeFilter, sessionFilter);
             const page = await queryItems({
                 dataCollectionId: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
-                filter: cursor.after
-                    ? wql.and(
-                        wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT),
-                        cursorFilter("processedAt", cursor.after)
-                    )
-                    : wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT),
+                filter: auditFilter,
                 sort: ["processedAt ASC", "_id ASC"],
                 limit: ACTIVE_EXPORT_PAGE_SIZE,
                 consistency: CONSISTENCY.STRONG,
