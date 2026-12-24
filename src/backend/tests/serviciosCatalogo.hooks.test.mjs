@@ -165,3 +165,9 @@ test("CATALOG-DURATION-08 computes simple and dual durations without zero fallba
     totalDuration: 91,
   }), null);
 });
+
+test("CATALOG-REMOVE-01 leaves catalog removal to native CMS permissions after Draft maintenance removal", async () => {
+  const data = await readFile(new URL("../data.js", import.meta.url), "utf8");
+  assert.doesNotMatch(data, /_draftOwnerMutation/);
+  assert.doesNotMatch(data, /export\\s+async\\s+function\\s+(?:ServiciosCatalogo|ComplementosCatalogo)_beforeRemove/);
+});
