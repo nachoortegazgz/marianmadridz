@@ -78,6 +78,8 @@ test("Booking Test Site LIVE CMS QA workflow requires explicit safety gates", ()
     assert.match(sandboxRunner, /WIX_BOOKING_NOTIFICATIONS_GUARDED/);
     assert.match(sandboxRunner, /WIX_BOOKING_PAYMENTS_TEST_CONFIRMED/);
     assert.match(sandboxRunner, /page\.route\("\*\*\/\*", async \(route\) =>/);
+    assert.match(sandboxRunner, /PAYMENT_PROVIDER_REQUEST_BLOCKED_DURING_PAGE_LOAD/);
+    assert.match(sandboxRunner, /paymentRequestsObserved: paymentRequests/);
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
