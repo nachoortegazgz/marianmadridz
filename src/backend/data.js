@@ -24,6 +24,7 @@ import {
     OPERATIONAL_COLLECTIONS,
     isValidGuid,
     SINGLETONS,
+    PROJECTION_STATUS,
 } from "backend/internalConfig";
 import { authorizeCmsDraftHook } from "backend/cmsDraftMaintenancePolicy";
 import { assertCitasF2, assertCitasF2Insert, assertControlOperativo, assertCanonicalControlFields, assertRegistrosHorariosStaff, assertMapaStaffRecord, assertCajaActualRecord, assertHistoricoCierresZ, assertMovimientosCajaRequiredFields, assertTransaccionesTPVRecord, assertAccountingLedgerRecord, isValidNifOrEuVat as _isValidNifOrEuVat } from "backend/validation";
@@ -510,6 +511,16 @@ export async function MovimientosCaja_beforeInsert(item, context) {
 export async function MovimientosCaja_beforeUpdate(item, context) {
     const _draft = await authorizeCmsDraftHook({ collectionName: "MovimientosCaja", context, operation: "UPDATE", itemId: item?._id });
     if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "MovimientosCaja", operation: "UPDATE" }); return item; }
+
+    const currentItem = context?.currentItem;
+    if (currentItem && item?._id === currentItem._id &&
+        currentItem.projectionStatus === PROJECTION_STATUS.PENDIENTE &&
+        item.projectionStatus === PROJECTION_STATUS.OK) {
+        const ignored = new Set(["_id", "projectionStatus", "_updatedDate", "_revision"]);
+        const unchanged = Object.keys(item).every((field) => ignored.has(field) ||
+            JSON.stringify(item[field]) === JSON.stringify(currentItem[field]));
+        if (unchanged) return item;
+    }
 
     throw createActionableError({
         code: "MOVIMIENTOS_CAJA_APPEND_ONLY",
