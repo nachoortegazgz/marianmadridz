@@ -80,3 +80,9 @@ La base actual inspeccionada es `main` en `70eaf572a201e3e935a381328b3a8003cb0c1
 La verificación Wix permanece incompleta: el run Test Site 50434428940 terminó FAILURE; la evidencia de PR #1495 describe sitio Draft y HTTP 404. PR #1496 integró navegación autenticada por menú en Wix External Preview, pero su descripción deja el dispatch autenticado pendiente. No existe Runtime PASS ni base para cambiar NO-GO.
 
 No se autoriza publicación, escrituras CMS, cobros, reservas, notificaciones, escritores fiscales ni activación de automatizaciones como consecuencia de CI offline.
+
+
+
+## Test Site / Bookings — cierre seguro 2026-12-24
+
+La rama de alineación hace explícito el target Test Site del TPV, manteniendo el workflow read-only y bloqueando escrituras en el runner. El workflow Bookings de main se encuentra fail-closed: escrituras no disponibles mientras CMS/Wix Apps compartan datos LIVE y no se demuestre aislamiento de automatizaciones/notificaciones. Payments TEST declarado no acredita un entorno Bookings no productivo. No se despacharon workflows ni se realizaron escrituras. Runtime, read-back y conciliación siguen NOT RUN; mantener NO-GO.
