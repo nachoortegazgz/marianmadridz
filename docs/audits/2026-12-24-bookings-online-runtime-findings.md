@@ -192,3 +192,68 @@ El 29-12-2026, en Europe/Madrid:
 - Criterio de aceptación pendiente: ejecutar el WebMethod desde Preview/Runtime aislado y confirmar que devuelve parejas con `slotF2`; verificar que el widget presenta inicios con separación de 30 minutos; leer el SHA/versión sincronizada del Editor. No crear reservas reales ni activar notificaciones/pagos para esta prueba.
 
 **Estado:** configuración de Balayage y disponibilidad nativa comprobadas en lectura; parche de UI en PR. CI SUCCESS sobre `068cd01dd0b0362d0fcb3bfeed890357711b5c19`: Backend offline 51558950012, Wix platform guards 51558949983 y Documentation quality 51558949989. Preview/Runtime, sincronización Editor y matriz completa de los 24 pares siguen pendientes. No se modificó Wix ni producción.
+
+
+---
+
+## Revalidación independiente read-only — 2026-12-24 — `main@f6e72035cb84c1749cfffb5b6f20184cb6015c33`
+
+Esta sección **prevalece sobre las lecturas históricas anteriores** de este informe cuando exista contradicción. La revisión se realizó después de la lectura comunicada por el propietario y usa consultas actuales de Wix/GitHub. No se ejecutó ninguna mutación.
+
+### Estado de sitio, código y CI
+
+- GitHub `refs/heads/main`: `f6e72035cb84c1749cfffb5b6f20184cb6015c33`; 0 PR abiertas en la lectura.
+- GetSiteContext: sitio **Published**, Wix Editor clásico, Velo activo, EUR y `Europe/Madrid`. Esto no demuestra que el código de Git esté sincronizado con el Editor ni qué revisión exacta sirve el dominio.
+- CI del SHA:
+  - Backend offline quality gates — run `51670259749`: SUCCESS.
+  - Wix platform guards — run `51670259757`: SUCCESS.
+  - Wix Booking Preview Runtime read-only — run `51670259753`: FAILURE.
+- El job Playwright `159720654296` pasó los 6 contratos offline y falló al inspeccionar la ruta simple con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`. La búsqueda explícita encontró las dos URLs, pero no encontró ningún frame con `#btnConfirm`; QA-011 dual no llegó a ejecutarse. El informe del runner registra `bookingSubmissionAttempted=false`, `bookingCreateRequestsObserved=0` y `businessWritesInvoked=false`. El artefacto del run contiene el informe anonimizado.
+- El archivo `#html1.txt` versionado sí contiene `#btnConfirm` y `#heroServiceTitle`; el archivo Velo de Calendario 2 referencia `#html1`. La prueba demuestra que el DOM servido en esa ejecución no expuso el componente esperado; **no permite distinguir por sí sola** entre componente no instalado, contenido antiguo, ruta/versión de Editor o fallo de montaje. No cambiar el selector para convertir el fallo en PASS sin aislar primero esa causa.
+
+### Catálogo y disponibilidad nativa de Balayage Signature
+
+Consulta Wix Bookings V2 read-only: 94 servicios en el catálogo.
+
+- F1 `35db5fcf-c076-4221-81bf-953481d51079`: `Balayage Signature (Degradado Natural)`, APPOINTMENT, visible, reserva online habilitada, 40 min, precio fijo 99 EUR.
+- F2 `207cc0a6-514e-4f81-890f-f95fb847e541`: `F2-Balayage Signature (Degradado Natural)`, APPOINTMENT, `hidden=true`, reserva online deshabilitada, 50 min, `NO_FEE`.
+- Ambos tienen los mismos tres recursos de staff y la misma policy `bac104b4-3723-4217-a2ef-e6a9d3fe500e`. La policy permite cancelación con 1.440 min y mantiene deshabilitada la reprogramación nativa individual.
+- 29-12-2026, Europe/Madrid: F1 11:00–11:40 es bookable; F2 12:20–13:10 no es bookable únicamente por `bookOnlineDisabled=true`. Ambos slots ofrecen el mismo recurso ANDREA STAFF. El gap es exactamente 40 min.
+- Disponibilidad nativa F1: 26-12 = 65 slots; 29-12 = 125; 31-12 = 125; 01-01, 08-01, 09-01 y 15-01 = 0. Los slots nativos de 29-12 se generan en incrementos de 5 min.
+- El código versionado `src/backend/reservas.web.js::_toCustomerVisibleSlots` aplica `DTO_CONFIG.MINUTOS_INTERVALO_INICIO` (30 min en `internalConfig.js`). Esto acredita el filtro en Git, **no** que el WebMethod/HTML servido en Wix lo esté ejecutando. La aceptación Runtime queda bloqueada por la ausencia del componente en Preview.
+
+### Histórico nativo de F1/F2
+
+Consultas Bookings Reader V2 por serviceId, desde 2026-01-01:
+
+- F1: 45 bookings; 44 CANCELED y 1 CONFIRMED.
+- F2: 11 bookings; los 11 CANCELED.
+- Al emparejar por mismo recurso y comprobar `F2.start = F1.end + 40 min`, 9/11 parejas cumplen exactamente.
+- Dos parejas históricas canceladas incumplen el intervalo:
+  1. 24-08-2026: F1 07:00–07:40 y F2 07:40–08:30; recurso nulo en ambas; separación 0 min.
+  2. 06-10-2026: F1 09:00–09:40 y F2 09:55–10:45; mismo recurso MARIAN MADRID; separación 15 min.
+- No se ha intentado reparar, cancelar, recrear ni mover ninguna reserva. Son registros cancelados; el hallazgo exige trazabilidad histórica y no autoriza cambios nativos.
+- La reserva de prueba comunicada por el propietario para 29-12 a las 11:00 aparece ahora en Bookings Reader V2 como CANCELED, paymentStatus UNDEFINED, 11:00–11:40 con ANDREA STAFF. No aparece booking F2 en esa fecha/hora; no es una reserva activa ni se ha tocado.
+
+### Proyección CMS y alertas
+
+Lecturas consistentes Wix Data API, sin escrituras:
+
+- `CitasF2`: 3 registros en total, los 3 con `bookingType=SIMPLE`; 0 registros DUAL_F1/DUAL_F2. Ninguno de los 11 bookingId nativos F2 consultados tiene una fila de proyección con ese bookingId.
+- Esto contradice el inventario versionado en `docs/ESQUEMA_CMS.md`, que declara 12 items para CitasF2. La cifra actual es 3; actualizar la documentación canónica con la nueva lectura, no asumir que el snapshot histórico sigue vigente.
+- `ControlOperativo`: 63 registros; WEBHOOK_EVENT=37, WEBHOOK_CLAIM=3, ALERT=20, RATE_LIMIT=3.
+- Bookings Reader V2 devuelve 19 reservas CANCELED/PAID desde 2026-01-01. Se encontraron 19 alertas OPEN, cada una correlacionada con uno de esos 19 bookingId y con tipo `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED`.
+- Las 19 alertas siguen abiertas. No se han cerrado ni se ha iniciado refund, devolución, compensación, actualización de proyección o conciliación financiera. Requieren revisión transaccional autorizada y evidencia de Orders/Payments antes de cualquier acción.
+
+### Resultado y acciones pendientes
+
+**NO-GO para aceptar reservas MVP.** Queda verificado el estado de catálogo/slots nativos de Balayage y la reserva de prueba cancelada; no queda validado el widget/Runtime, el ciclo dual completo ni la conciliación histórica.
+
+1. Resolver las 19 alertas de reserva cancelada pagada mediante conciliación de Orders/Payments y ledger; no ejecutar reembolsos ni cerrar alertas por heurística.
+2. Investigar las dos parejas históricas canceladas con gap 0/15 min y documentar origen; no modificar reservas.
+3. Reconciliar CitasF2 con las 11 reservas nativas F2 y con los 3 registros actuales; preservar trazabilidad y no recrear bookings.
+4. Corregir el bloqueo de Preview: comprobar el HtmlComponent `#html1`, su contenido instalado en Wix Editor y la ruta real servida. Repetir el workflow read-only solo después de corregir la causa, y verificar ambos casos simple/dual.
+5. Aislar por qué Wix nativo no devuelve disponibilidad en 01-01, 08-01, 09-01 y 15-01; no cambiar agendas/horarios sin autorización.
+6. Ejecutar E2E dual con escritura únicamente en entorno realmente aislado, identidad QA y gates explícitos; el workflow actual es read-only y no prueba creación, cancelación, pagos ni reprogramación.
+
+**Límites:** no se crearon/cancelaron reservas, no se modificaron CMS, Bookings, agendas, policy, pagos, notificaciones, permisos ni publicación. No se hicieron escrituras en Wix ni se cambió la configuración fiscal.
