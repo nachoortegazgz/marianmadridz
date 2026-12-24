@@ -211,7 +211,9 @@ test("booking Runtime E2E write workflow is manual-only and fail-closed on share
     assert.match(workflow, /Payments TEST is not runtime proof/);
     assert.match(workflow, /No booking, order, payment, notification or CMS write was attempted/);
     assert.match(workflow, /Re-enable only after an isolated supported non-production Bookings environment/);
-    assert.doesNotMatch(workflow, /confirm_sandbox_writes|confirm_notifications_guarded|WIX_BOOKING_E2E_MODE|WIX_BOOKING_TARGET|secrets\\.|node scripts\\/wix-booking-preview-runtime-e2e\\.mjs/);
+    assert.doesNotMatch(workflow, /confirm_sandbox_writes|confirm_notifications_guarded|WIX_BOOKING_E2E_MODE|WIX_BOOKING_TARGET/);
+    assert.ok(!workflow.includes("secrets."));
+    assert.ok(!workflow.includes("node scripts/wix-booking-preview-runtime-e2e.mjs"));
 });
 test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
