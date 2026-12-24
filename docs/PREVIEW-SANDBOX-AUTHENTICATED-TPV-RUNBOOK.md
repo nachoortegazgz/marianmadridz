@@ -191,3 +191,10 @@ Si aparece `WIX_PREVIEW_MENU_ITEM_NOT_FOUND`, revisa `previewNavigationFailure.d
 ## 7. Evidencia y estados
 
 Registra SHA de main, URL sin credenciales, run_id, artifact name y valores literales del informe. Usa únicamente `PASS`, `FAIL`, `SKIPPED`, `NOT RUN` o `BLOCKED_OPERATOR`. CI no es Runtime; HTTP 200 no es widget; workflow completado no equivale a despliegue. No publiques Wix ni ejecutes producción desde este procedimiento.
+
+
+## Actualización de implementación — 2026-12-24
+
+El runner TPV ahora reconoce WIX_TPV_TARGET=test-site y la URL exacta https://www.marianmadrid.es/?rc=test-site; las escrituras exigen la confirmación WIX_TPV_CMS_LIVE_QA_WRITES_CONFIRMED=YES en lugar del interruptor Sandbox retirado, además de los gates de Wix Apps LIVE, ventana QA, efectos externos, automatizaciones, notificaciones, datos ficticios, cliente QA y Payments TEST. El runner de reservas usa test-site-live-qa-write, las mismas atestaciones por dominio y bloqueo de tráfico checkout/pasarela.
+
+Esta adaptación solo está implementada en la rama indicada; no está integrada ni ejecutada. Los workflows son manuales y no se han despachado. Las atestaciones no verifican de forma independiente la configuración real del tenant. Mantener escrituras bloqueadas hasta comprobar los gates y resolver el estado Draft/HTTP 404 documentado. No inferir PASS de esta actualización de código.
