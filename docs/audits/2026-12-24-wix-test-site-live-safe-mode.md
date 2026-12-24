@@ -47,3 +47,8 @@ Se creó fix/wix-test-site-live-qa-runners-20261224 desde la rama documental de 
 - Se actualizaron contratos TPV, reservas y workflow para reflejar el nuevo modelo.
 
 Límites: los flags son atestaciones humanas, no lecturas verificadas de configuración tenant. El runner de reservas crea bookings reales en el plano Wix Apps LIVE si se despacha; por ello no se ejecutó. El bloqueo de tráfico de pago reduce riesgo de cobro, pero no evita por sí solo notificaciones/automatizaciones nativas. No se despachó ningún workflow, no hubo escrituras, pagos ni comunicaciones. CI, pruebas offline y Runtime siguen NOT RUN en esta rama. La evidencia histórica de sitio Draft/HTTP 404 permanece pendiente de nueva comprobación. No declarar PASS ni GO.
+
+
+### Revisión de CI intermedia
+
+El run 51479284044 sobre el SHA 014427ee033ecfe3f2351585418c700b001a2aa0 pasó la validación de sintaxis y Layer 1 (61 suites / 765 tests). Layer 2 detectó dos aserciones históricas obsoletas de Preview/Sandbox en el contrato de workflow; no fueron fallos del runner de reservas ni del contrato TPV. Se corrigieron las expectativas en el test de workflow. No se considera CI PASS hasta que los workflows se completen sobre el SHA final de esta PR. No hay Runtime E2E.
