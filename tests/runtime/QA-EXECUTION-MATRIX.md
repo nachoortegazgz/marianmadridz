@@ -234,3 +234,11 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 - El sitio está Published, pero `CMS_DRAFT_MAINTENANCE_ENABLED=true` y `PRODUCTION_APPROVED=false`; la política no consulta estado de publicación. La capacidad de mantenimiento CMS sigue en modo DRAFT_MAINTENANCE aunque el sitio esté Published.
 - Hay autorización backend de staff/manager y scope durable; no se ha probado acceso anónimo. El writer genérico permite INSERT/UPDATE en las colecciones propias allowlisted, por lo que no usarlo para mantenimiento de datos de negocio/ledgers mientras #1403 siga abierta.
 - No cambiar flag ni código de anotaciones sin nueva autorización; QA annotation writer solo para `QAE2ESimulaciones` bajo rol y trazabilidad. No se ejecutaron escrituras.
+
+
+## Snapshot tenant LIVE — TPV y CajaActual — 2026-12-24 07:36
+
+- Lectura Wix Data API `consistentRead=true`: `CajaActual=0`, `MovimientosCaja=1` (QA sintético, `projectionStatus=not-projected`, `estadoEnvioAEAT=aislado-no-enviado`), `TransaccionesTPV=8` (todos simulated/qa, `requiresReconciliation=false`), `HistoricoCierresZ=0`.
+- `ControlOperativo=37`: 33 WEBHOOK_EVENT/COMPLETED, 3 RATE_LIMIT/ACTIVE, 1 ALERT/OPEN; 0 locks activos de los tipos TPV/SLOT/IDEMPOTENCY revisados.
+- `QAE2ESimulaciones=11`: 2 anotaciones nuevas, 9 evidencias protegidas heredadas. No se modificó ni eliminó ninguna fila.
+- Gate: no abrir caja ni crear movimientos manualmente. El singleton y la proyección deben resolverse por backend canónico; Runtime y read-back siguen pendientes.
