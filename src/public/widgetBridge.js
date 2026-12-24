@@ -204,7 +204,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
                     reportError(WIDGET_ERROR_CODE.ORIGIN_OPAQUE_REJECTED, { origin });
                     return null;
                 }
-            } else if (allowedOrigin && origin !== allowedOrigin) {
+            } else if (!allowedOrigin || origin !== allowedOrigin) {
                 reportError(WIDGET_ERROR_CODE.ORIGIN_REJECTED, { origin });
                 return null;
             }
