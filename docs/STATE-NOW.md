@@ -170,3 +170,8 @@ Se implementó en rama aislada fix/wix-test-site-live-qa-runners-20261224 (apila
 - Las pruebas de contrato/offline de esta rama aún no se han ejecutado. CI y Runtime permanecen NOT RUN; no declarar PASS. La evidencia histórica de sitio Draft/HTTP 404 sigue siendo bloqueo operativo hasta nueva comprobación autorizada.
 
 Archivos de implementación: scripts/wix-published-site-tpv-e2e.mjs, .github/workflows/wix-preview-sandbox-tpv.yml, scripts/wix-booking-preview-runtime-e2e.mjs, .github/workflows/wix-booking-preview-runtime.yml y contratos asociados en src/backend/tests/.
+
+
+### CI de contratos y corrección de aserciones — 2026-12-24
+
+En el SHA intermedio 014427ee033ecfe3f2351585418c700b001a2aa0, la validación de sintaxis TPV/Bookings y Layer 1 terminaron SUCCESS (Layer 1: 61 suites, 765 tests PASS). Layer 2 ejecutó 45 suites: 396 PASS y 2 aserciones FAIL dentro de wix.published-site.workflow.contract.test.mjs, ambas por expectativas históricas Preview/Sandbox no actualizadas. Las aserciones se corrigieron en 5f62e104cb285ff94dd48df385476d5e85d8ab72. Los workflows Documentation quality y Wix platform guards habían terminado SUCCESS para el SHA 014427; deben volver a verificarse sobre el HEAD final. El estado CI del SHA final permanece pendiente; no elevar a PASS hasta obtener los checks exactos del HEAD final.
