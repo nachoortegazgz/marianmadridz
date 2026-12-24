@@ -149,12 +149,15 @@ const report = {
     qaEnvironmentClassification: runtimeTarget === "preview"
         ? "WIX_EDITOR_PREVIEW"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
-    dataEnvironment: runtimeTarget === "preview"
-        ? (cmsLiveQaWritesConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
-        : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
-    cmsDataPlane: runtimeTarget === "preview"
-        ? (cmsLiveQaWritesConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
-        : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
+    dataEnvironment: runtimeTarget === "test-site"
+        ? (cmsLiveQaWritesConfirmed ? "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_OWNER_ATTESTED" : "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_NOT_ATTESTED")
+        : runtimeTarget === "preview"
+            ? "WIX_EDITOR_PREVIEW_CMS_LIVE_SHARED"
+            : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
+    cmsDataPlane: runtimeTarget === "test-site"
+        ? (cmsLiveQaWritesConfirmed ? "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_OWNER_ATTESTED" : "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_NOT_ATTESTED")
+        : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_CMS_LIVE_SHARED"
+            : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
     readOnly: !writeMode,
@@ -162,7 +165,7 @@ const report = {
     cmsLiveQaWritesConfirmed,
     cmsLiveQaWritesRuntimeVerified: false,
     wixAppLiveWritesAcknowledged,
-    wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE",
+    wixAppDataEnvironment: runtimeTarget === "preview" || runtimeTarget === "test-site" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE",
     wixAppCollectionsSandboxed: false,
     wixAppWritesMayAffectPublishedSite: writeMode && runtimeTarget === "preview",
     externalEffectsGuarded,
@@ -179,7 +182,7 @@ const report = {
     openingCashMinor,
     testRunId,
     commitSha,
-    runtimeTarget: runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE",
+    runtimeTarget: runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE",
     recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
@@ -791,7 +794,7 @@ async function runQa001NonStaff(browserInstance) {
 }
 async function run() {
     const startUrl = configuredRuntimeUrl;
-    report.environment = runtimeTarget === "preview"
+    report.environment = runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview"
         ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW" : "WIX_TEST_SITE_READ_ONLY")
         : "WIX_PUBLISHED_SITE";
     report.dataEnvironment = runtimeTarget === "preview"
