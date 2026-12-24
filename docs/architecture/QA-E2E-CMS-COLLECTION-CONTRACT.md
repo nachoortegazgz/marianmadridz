@@ -1,6 +1,6 @@
 # Contrato de colección CMS para anotaciones E2E sintéticas
 
-**Estado:** colección NATIVE en Wix CMS. El writer actualizado se propone en `fix/qa-cms-annotation-writer-native-v2`: WebMethods `Permissions.Admin`, writer DAL dedicado y sin dependencia del mantenimiento CMS Draft. El 2026-12-24 se verificó un insert/read-back directo mediante Wix Data API (`CMS-DATA-API-ROUNDTRIP`, PASS); esto acredita la colección y el permiso API, no la invocación del WebMethod ni TPV Runtime. Graph upload/read-back sigue sin ejecutar.  
+**Estado:** colección NATIVE en Wix CMS. El writer actualizado se propone en `fix/qa-cms-annotation-writer-native-v3`: WebMethods `Permissions.Admin`, writer DAL dedicado y sin dependencia del mantenimiento CMS Draft. El 2026-12-24 se verificó un insert/read-back directo mediante Wix Data API (`CMS-DATA-API-ROUNDTRIP`, PASS); esto acredita la colección y el permiso API, no la invocación del WebMethod ni TPV Runtime. Graph upload/read-back sigue sin ejecutar.  
 **Destino:** colección NATIVE `QAE2ESimulaciones` del Site ID Marian Madrid.  
 **Propósito:** evidencia técnica sintética; no es una colección de negocio ni una proyección de reservas.
 
