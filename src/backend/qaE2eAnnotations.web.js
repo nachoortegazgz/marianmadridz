@@ -1,7 +1,7 @@
 import { Permissions, webMethod } from "wix-web-module";
 import {
-    adminDraftInsertItem,
-    adminDraftRemoveItem,
+    insertQaE2eAnnotation,
+    removeQaE2eAnnotation,
     CONSISTENCY,
     getItem,
     queryItems,
@@ -22,7 +22,6 @@ import {
     validateTestRunId,
     validateTraceId,
 } from "backend/qaE2eAnnotationsCore";
-import { requireTpvMarianManager, requireTpvStaffCollaboratorAccess } from "backend/security";
 
 const COLLECTION = QA_E2E_COLLECTION;
 
@@ -46,7 +45,7 @@ function fail(code) {
 }
 
 export const createQaE2eAnnotation = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (input = {}) => {
         const testRunId = validateTestRunId(input.testRunId);
         const scenarioId = validateScenarioId(input.scenarioId);
@@ -57,7 +56,6 @@ export const createQaE2eAnnotation = webMethod(
             ? "qa-e2e:" + testRunId + ":" + scenarioId
             : validateTraceId(input.traceId);
         const evidenceJson = validateEvidence(input.evidenceJson || {});
-        await requireTpvStaffCollaboratorAccess(traceId);
 
         const expected = {
             _id: annotationId(testRunId, scenarioId, status),
@@ -85,10 +83,7 @@ export const createQaE2eAnnotation = webMethod(
         }
 
         try {
-            const annotation = await adminDraftInsertItem(COLLECTION, expected, {
-                traceId,
-                authorizedBy: "WixTpvMemberRole",
-            });
+            const annotation = await insertQaE2eAnnotation(expected);
             const safeAnnotation = projectQaE2eAnnotation(annotation);
             if (!safeAnnotation) fail("QA_E2E_ANNOTATION_PROJECTION_INVALID");
             return { status: "OK", idempotent: false, annotation: safeAnnotation };
@@ -105,10 +100,9 @@ export const createQaE2eAnnotation = webMethod(
 );
 
 export const readQaE2eAnnotations = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (input = {}) => {
         const testRunId = validateTestRunId(input.testRunId);
-        await requireTpvMarianManager("qa-e2e-read:" + testRunId);
         const result = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { testRunId: { $eq: testRunId } },
@@ -128,13 +122,10 @@ export const readQaE2eAnnotations = webMethod(
 );
 
 export const cleanupQaE2eAnnotations = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (input = {}) => {
-        const authorizationTraceId = "qa-e2e-cleanup-auth";
-        await requireTpvMarianManager(authorizationTraceId);
         assertQaEvidenceRunIsMutable(input.testRunId);
         const testRunId = validateTestRunId(input.testRunId);
-        const traceId = "qa-e2e-cleanup:" + testRunId;
         const result = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { testRunId: { $eq: testRunId } },
@@ -151,11 +142,7 @@ export const cleanupQaE2eAnnotations = webMethod(
         }
         const removed = [];
         for (const item of targets) {
-            const resultItem = await adminDraftRemoveItem(COLLECTION, item._id, {
-                expectedUpdatedDate: item._updatedDate,
-                traceId,
-                authorizedBy: "WixTpvOwnerRole",
-            });
+            const resultItem = await removeQaE2eAnnotation(item._id, item._updatedDate);
             removed.push(resultItem._id);
         }
         const verify = await queryItems({
