@@ -46,7 +46,7 @@ test("retired caja tombstones and dedicated flag are removed; active projections
         assert.doesNotMatch(cajas, new RegExp(symbol));
     }
     assert.doesNotMatch(cajas, /LEGACY_FISCAL_WRITES_DISABLED|requireStaffCollaboratorAccess/);
-    assert.doesNotMatch(cajas, /from ["']wix-web-module["']|suppressAuth\\s*[:,=]|from ["']wix-data["']/);
+    assert.doesNotMatch(cajas, /from ["']wix-web-module["']|suppressAuth\s*[:,=]|from ["']wix-data["']/);
     assert.match(cajas, /export async function updateCajaActualFromMovement/);
     assert.match(cajas, /export async function queueFiscalRecovery/);
     assert.match(cajas, /export async function verifyFiscalHashChainIntegrity/);
