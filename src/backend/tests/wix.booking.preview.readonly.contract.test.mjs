@@ -70,7 +70,7 @@ test("Bookings write workflow fails closed while only shared Test Site CMS LIVE 
 
     assert.match(sandboxWorkflow, /^  workflow_dispatch:/m);
     assert.match(sandboxWorkflow, /BOOKING_TEST_SITE_WRITE_BLOCKED_CMS_LIVE_SHARED/);
-    assert.match(sandboxWorkflow, /shared CMS LIVE collections with Published/);
+    assert.match(sandboxWorkflow, /shares CMS LIVE collections with Published/);
     assert.match(sandboxWorkflow, /Payments TEST is not runtime proof/);
     assert.doesNotMatch(sandboxWorkflow, /WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE/);
     assert.ok(!sandboxWorkflow.includes("secrets."));
