@@ -44,13 +44,17 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 
 ## 5. Estado de ejecución
 
-Read-back Wix consistente de esta intervención: colección ID `QAE2ESimulaciones`, displayName `QA E2E — Anotaciones sintéticas`, tipo `NATIVE`, 8 elementos. Los ocho comparten `testRunId=TPV-1797976047595`; sus metadatos presentan `qaMarker` descriptivo no normalizado, `status=passed`, `recordNature=qa-evidence`, `environment=synthetic` y `commitSha=main`. El `evidenceJson` contiene claves no admitidas por el writer (`repository`, `notificationsSimulated`, `paymentsSimulated`, `description`, `aeatIsolated`, `branch`, `total`, `payment`).
+Read-back Wix previo a la escritura: 10 elementos; read-back posterior: 11 elementos. Antes de esta prueba existían dos registros conformes con naturaleza `SYNTHETIC_TEST` (uno `PASS`, uno `BLOCKED`) y ocho filas heredadas/no conformes que comparten `testRunId=TPV-1797976047595`, con marcador descriptivo, estado `passed`, naturaleza `qa-evidence`, entorno `synthetic` y SHA `main`. Sus claves de evidencia incluyen valores no permitidos por el contrato; conservarlos sin modificarlos.
 
-Estos registros no pudieron ser creados por el writer canónico tal como está implementado: `createQaE2eAnnotation` exige `testRunId` UUID, `scenarioId` mayúsculo con patrón cerrado, marcador QA válido, estado `STARTED|PASS|FAIL|BLOCKED`, `commitSha` hexadecimal de 40 caracteres y claves de evidencia allowlisted. El origen de los ocho registros no queda acreditado; se clasifican como anotaciones heredadas/no conformes, no como resultados verificados del TPV.
+**Nueva anotación PASS verificada por Wix Data API (no por el WebMethod Velo):**
 
-La lectura no modificó los elementos. Tampoco se ejecutó cleanup: los ocho registros heredados incumplen UUID, marcador, estado, naturaleza, entorno y allowlist; quedan fuera del contrato de limpieza canónica. No borrarlos ni alterarlos manualmente. El nuevo writer de esta rama admite MEMBER con rol Wix STAFF/PROPIETARIO para crear anotaciones, y reserva lectura/cleanup al propietario. La invocación Runtime y read-back siguen sin demostrarse. No declarar PASS hasta obtener una ejecución nueva con UUID, marcador, SHA exacto y evidencia allowlisted.
+- ID: `QA_c41a5c2f8b164e319c2a202612240001_CMS-DATA-API-ROUNDTRIP_PASS`.
+- `testRunId=c41a5c2f-8b16-4e31-9c2a-202612240001`; `qaMarker=QA-20261224-0000001`; `scenarioId=CMS-DATA-API-ROUNDTRIP`; `status=PASS`.
+- `recordNature=SYNTHETIC_TEST`; `environment=WIX_LIVE_CMS`; `commitSha=c9e16acabab76ac9db8603ff702a4d64a879bfbe`; `traceId=qa-cms-api-20261224`.
+- `evidenceJson={recordCount:1,runtimeLayer:"TENANT"}`; sin PII.
+- Resultado: INSERT 2xx, GET del ID con campos esperados y consulta independiente por `testRunId` devolviendo exactamente un registro. La anotación acredita exclusivamente el roundtrip de Wix Data API contra la colección NATIVE.
 
-La reserva demo creada en Wix Bookings es un registro de Wix Bookings, no una anotación CMS. Su proyección en `CitasF2` no apareció en el read-back de esta intervención. La reserva sigue siendo un efecto externo separado y debe revisarse antes de repetir escrituras.
+La nueva fila no acredita `createQaE2eAnnotation`, autorización efectiva del WebMethod ni E2E TPV. El writer Velo propuesto en esta rama requiere CI y prueba Runtime. No borrar ni alterar las ocho filas heredadas ni los registros conformes previos.
 
 ## 6. Límites
 
