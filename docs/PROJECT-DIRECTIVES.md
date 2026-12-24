@@ -25,24 +25,19 @@ Este documento es la directriz operativa común para asistentes IA, agentes de c
 
 ## 3. Naturaleza del sitio, entorno de pruebas y clasificación QA
 
-- **Sitio y destino de pruebas:** `https://www.marianmadrid.es`, Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. El destino solicitado para pruebas es `https://www.marianmadrid.es/?rc=test-site`; no sustituirlo por Editor Preview. La última lectura Wix documentada el 2026-12-24 identificó Editor clásico/Velo y estado Draft, pero no verificó disponibilidad del Test Site ni su precondición de publicación previa. No afirmar que el endpoint de Test Site está operativo sin evidencia Runtime.
+- **Sitio y destino de pruebas:** `https://www.marianmadrid.es`, Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`. GetSiteContext leído el 2026-12-24 confirma Published, Editor clásico y Velo activo. El destino solicitado para pruebas es `https://www.marianmadrid.es/?rc=test-site`; no sustituirlo por Editor Preview. El estado Published no acredita qué SHA está sincronizado ni la disponibilidad/funcionamiento Runtime del Test Site.
 - **CMS:** decisión vigente del propietario (2026-12-24): Sandbox eliminado; las colecciones CMS son LIVE y compartidas. Las escrituras del Test Site pueden afectar a la misma base de datos utilizada por la revisión publicada. `rc=test-site`, flags y nombres de workflow no constituyen aislamiento de datos.
 - **Pagos y efectos externos:** el propietario declara Payments en modo TEST/simulado. Esto no sustituye la verificación Runtime de cada proveedor/flujo ni autoriza cobros o capturas reales. No activar notificaciones, automatizaciones, jobs, writers externos ni remisiones fiscales sin gates explícitos y autorización. Antes de cualquier escritura se debe comprobar la contención efectiva de efectos, identidad/autorización, idempotencia, marcador QA, read-back y conciliación.
 - **Clasificación QA:** solo los registros creados expresamente como datos de prueba se clasifican QA mediante el marcador canónico `QA-AAAAMMDD-XXXXXXX` y su trazabilidad. No clasificar registros por fecha, dominio, importe, entorno o estado. No etiquetar automáticamente toda actividad del sitio como QA. Los marcadores históricos `PRUEBA-` siguen siendo legibles. Nunca prefijar GUIDs nativos.
 - `testRunId`, `traceId`, SHA y entorno son metadatos de trazabilidad, no clasificadores alternativos.
-- **Excepción Draft aprobada 2026-12-16:** la excepción histórica de mantenimiento CMS Draft no convierte el entorno actual en Sandbox ni habilita escrituras sin los gates vigentes. Los campos retroactivos `recordNature/testRunId` no se exigen para registros preexistentes cuando una operación de mantenimiento esté expresamente autorizada.
 - No reutilizar sesiones singleton abiertas ni registros de otro `testRunId`; reconciliar mediante el flujo canónico. No fabricar identidades de clientes múltiples: usar únicamente identidades QA autorizadas.
 - Proteger secretos, tokens y datos personales: nunca incluirlos en el repositorio, fixtures versionados, logs, capturas o artefactos.
 
-### 3.1 Mantenimiento CMS Draft — directriz vigente 2026-12-16
+### 3.1 CMS propio — flujo ordinario
 
-- PR #1404/#1405 integran política, hooks, DAL administrativo y WebMethods; evidencia en [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
-- En Draft se permite CRUD individual controlado en las 16 colecciones propias allowlisted, sujeto a guards server-side.
-- No se requiere backup persistente, snapshot CMS recuperable ni campos retroactivos `recordNature/testRunId` para registros existentes.
-- No modificar colecciones Wix Apps ni decidir autorización desde frontend/`postMessage`. Los WebMethods TPV usan el contrato específico de transporte y guard server-side descrito en §4; `Permissions.Anyone` no concede por sí solo acceso a los datos.
-- CMS Editor exige `siteOwner`; WebMethods exigen autorización staff y `MarianManager`.
-- En `PRODUCTION_LOCKED` se rechazan todas las excepciones Draft, incluso para `siteOwner`.
-- Se mantienen restricciones append-only, fiscales, laborales y contables. No usar `RegistroIntegracion` ni `ControlOperativo` como almacén de snapshots.
+- Todas las operaciones CMS propias usan el DAL ordinario, sus validaciones y hooks de dominio. No existe un modo de mantenimiento Draft, CRUD administrativo paralelo, scope temporal ni bypass de hooks.
+- Las operaciones permitidas se determinan por el contrato de cada colección y por las APIs/permisos nativos de Wix. No se crean excepciones generales para editar o borrar datos heredados.
+- Se mantienen las restricciones append-only, singleton CajaActual, histórico Z, contabilidad, datos laborales y aislamiento AEAT. Las anotaciones QA usan exclusivamente el writer específico allowlisted y su esquema sintético; no habilitan CRUD genérico.
 
 ## 4. Efectos externos y seguridad
 - **TPV — acceso [integrado en main por PR #1637, Runtime pendiente]:** los WebMethods TPV declaran `Permissions.Anyone` solo como frontera de transporte. MEMBER se autoriza en backend comparando el subject ID con el miembro actual y validando `currentMember.getRoles()`; solo se aceptan los títulos exactos `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. El sistema Wix `Admin` (propiedad `name`) habilita gerencia. USER colaborador mantiene la identidad conectada Bookings Staff y allowlist `ROL_WEBSITE`; USER con rol sistema Admin puede operar como propietario. Cierre Z y migraciones exigen `requireTpvMarianManager`. No se confía en roles del navegador. La visibilidad nativa de página es independiente y no sustituye al guard. Runtime autenticado sigue pendiente.
