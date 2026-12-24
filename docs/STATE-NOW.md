@@ -5,8 +5,8 @@
 ## Wix y configuración efectiva leída
 
 - **Sitio:** GetSiteContext devuelve **Draft**, Wix Editor clásico, Velo activo, EUR y Europe/Madrid. No prueba sincronización de GitHub con Editor ni la versión publicada que sirve el dominio.
-- **Catálogo:** `ServiciosCatalogo` contiene 95 registros. Los 24 servicios duales y sus 24 F2 se contrastaron con Bookings V2: 48/48 lecturas correctas; 0 errores.
-- **Pares duales:** 24/24 F1 están visibles y online; 24/24 F2 existen, ocultas y con reserva online deshabilitada; 24/24 duraciones catálogo/native coinciden; 24/24 pares comparten el conjunto de staff y la misma policy. No procede una modificación masiva del CMS.
+- **Catálogo:** se verificó por lectura consistente el registro de Balayage Signature y sus dos fichas Bookings V2. La matriz completa de los 24 servicios duales no queda certificada en esta intervención; el intento posterior de comparar todos los pares se bloqueó por error 428 de token Wix.
+- **Balayage F1/F2:** ambas fichas existen, F1 visible/online y F2 oculta/no online; duraciones catálogo/native alineadas y mismo conjunto de tres recursos. No extrapolar este resultado al resto de los 23 servicios duales sin completar la lectura.
 - **Balayage Signature:** `allowCombine=true`, F1 40 min, exposición 40 min, F2 50 min, total 130 min, 99 EUR. Bookings F1 40 min, visible/online; F2 50 min, oculta/no online y `NO_FEE`. `linkedPhases` coincide con el ID nativo F2. La antigua anotación de desalineación de 50/40 min queda corregida por la lectura consistente más reciente.
 - **Slot nativo de prueba:** 29-12-2026 F1 11:00–11:40 es bookable; F2 12:20–13:10 aparece no bookable solo por `bookOnlineDisabled=true`, con `tooEarlyToBook=false`, `tooLateToBook=false` y el mismo recurso ANDREA STAFF. El backend contempla esta excepción para F2 interna.
 - **Disponibilidad enero:** Wix nativo devuelve 65 franjas el 26-12 desde 08:30 y 125 el 31-12 desde 09:00; 0 franjas en 01-01, 08-01, 09-01 y 15-01. El corte de enero también existe en la disponibilidad nativa; no se puede resolver solo cambiando el widget. Causa exacta de agenda/horarios pendiente de lectura de eventos.
