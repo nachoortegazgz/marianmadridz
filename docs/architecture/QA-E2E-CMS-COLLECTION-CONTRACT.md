@@ -2,7 +2,7 @@
 
 <badge>RETIRED — 2026-12-24</badge>
 
-El subsistema específico de anotaciones E2E CMS `QAE2ESimulaciones` ha sido retirado del código activo mediante la rama `refactor/remove-qae2e-annotations-realistic-tpv-e2e`.
+El subsistema específico de anotaciones E2E CMS `QAE2ESimulaciones` ha sido retirado del código activo mediante la rama `refactor/remove-qae2e-annotations-realistic-tpv-e2e-v3`.
 
 Se eliminaron el WebMethod writer/read/cleanup, el core de validación/proyección, la configuración de sync, el bridge `QA_ANNOTATION_CREATE` del TPV, los scopes CMS dedicados y el dominio `qaAnnotations` de SharePoint. El runner TPV ya no depende de esta colección: genera un informe local JSON con resultados, identificadores sintéticos, SHA, trazas y read-back.
 
