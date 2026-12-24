@@ -1,8 +1,13 @@
 # FAILURES
 
-## Estado tras refactor CMS — 2026-12-24
-La ruta de mantenimiento CMS Draft, el flag, sus scopes durables y bypasses de hooks han sido retirados en `refactor/remove-cms-draft-maintenance-gates`. Los hooks ordinarios de esquema/append-only y el aislamiento AEAT se conservan. CI y Runtime de esta rama pendientes; no se ha sincronizado al tenant Wix.
+## Corte verificado — 2026-12-24 · main @ b88f468b30684533f8418e70622e3d083946ee2a
 
+- PR #1731 y #1725 integradas; Backend offline, AEAT validator/gateway, Documentation quality y Wix platform guards: 4/4 SUCCESS.
+- La retirada CMS Draft y la limpieza de hooks huérfanos están integradas; las validaciones ordinarias y append-only permanecen.
+- AEAT permanece en TEST_EXTERNAL, sin aprobación de producción, escrituras fiscales ni comunicaciones externas. El exportador fiscal C3 falla cerrado antes de leer datos o llamar a Graph.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron no ejecuta exportaciones.
+- Wix Test Site Runtime E2E: NOT RUN. No hay fallo Runtime reproducido en este corte; CMS LIVE compartido, por lo que no se autoriza E2E de escritura.
+- Sincronización del código al Editor Wix: no verificada.
 
 ## Reproduced Runtime failures
 None evidenced in this iteration. No Test Site execution was performed; static findings are not relabelled as Runtime failures.
