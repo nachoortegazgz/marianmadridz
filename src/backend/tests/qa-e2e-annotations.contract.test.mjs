@@ -23,6 +23,7 @@ test("QA E2E annotations use the normal CMS DAL without Draft maintenance gates"
     assert.doesNotMatch(writer, /adminDraft|CMS_DRAFT|withDraftServerMaintenanceScope/);
     assert.doesNotMatch(dal, /adminDraft|CMS_DRAFT|withDraftServerMaintenanceScope/);
     assert.match(dal, /export async function removeQaE2eAnnotation/);
+    assert.match(config, /"QAE2ESimulaciones"/);
     assert.match(dal, /QA_E2E_CLEANUP_EVIDENCE_PROTECTED/);
     assert.match(dal, /QA_E2E_CLEANUP_SCOPE_MISMATCH/);
     assert.match(dal, /QA_E2E_CLEANUP_READBACK_FAILED/);
