@@ -1,14 +1,14 @@
 # Estado actual — 2026-12-24
 
-- **Base de esta actualización:** `main` @ `54862e268a6d77b3d8de28468ca62fea9b0b895a` (PR #1744 documental). Base funcional: `d63053884cbd16fb2a843727118cdead751c2a9f`.
-- **CI:** Documentation quality PASS sobre `54862e2` (run `51538139394`); Backend offline quality gates PASS sobre `54862e2` (run `51538139378`). Wix platform guards PASS sobre el último código funcional (run `51536324955`).
+- **Base de esta actualización:** `main` @ `3c0a9eb3353b20a574cb1bd545b8a5e8fcd9a81a` (PR #1747 documental). Base funcional: `d63053884cbd16fb2a843727118cdead751c2a9f`.
+- **CI:** Backend offline PASS (run `51538683196`) y Documentation quality PASS (run `51538683172`) sobre `3c0a9eb`; Wix platform guards PASS sobre el último código funcional (run `51536324955`).
 - **Código:** globals ES2021 por archivo integrados; hooks huérfanos de borrado de catálogo retirados y cubiertos por test contractual.
 - **Wix:** MARIAN MADRID está Draft, Editor clásico, Velo activo, EUR y Europe/Madrid según GetSiteContext actualizado el 2026-12-24 07:25. No acredita qué revisión de código está instalada ni qué código está publicado.
 - **Deployment comunicado:** `6c367723-6d4e-4300-9a68-667f64f3b781`, Status Success, con diagnósticos de validación. Los arreglos están en GitHub; no se ha comprobado un deployment posterior sin diagnósticos.
 - **Runtime:** E2E autenticado Test Site/Preview NOT RUN. El workflow TPV disponible es manual y read-only; no hay artefacto Runtime ni read-back asociado al SHA actual. No se leyó storage state.
 - **Datos:** CMS propio LIVE compartido; `?rc=test-site` no aísla escrituras. No se ejecutaron escrituras de negocio, reservas, pagos ni notificaciones.
 - **CMS QA:** consta una anotación sintética `QAE2ESimulaciones` insertada y leída por Wix Data API por ID y `testRunId`; esto no acredita WebMethod Velo ni TPV Runtime y no autoriza nuevas escrituras.
-- **SharePoint:** biblioteca canónica MarianMadrid_RegistroFiscal verificada. QA_Annotations/2026/12 y /2027/01 existen según list_folder_items. `05_Paquetes_Gestoria_Trimestral/2026/T4` creada con copia Graph de carpetas fuente vacías y confirmada por get_drive_item (0 elementos); `2026-T4` intacta. list_item_permissions muestra roles owner/read/write, pero no acredita el principal app-only ni Sites.Selected. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; sin upload, checksum/read-back de artefacto ni avance de cursor.
+- **SharePoint:** biblioteca canónica `MarianMadrid_RegistroFiscal` comprobada por Graph. `QA_Annotations/2026/12` y `/2027/01` existen bajo `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos`; `list_folder_items` devolvió 0 hijos en ambos meses. `05_Paquetes_Gestoria_Trimestral/2026/T4` devuelve NOT FOUND (404); la ruta distinta `2026-T4` sí existe y contiene tres carpetas vacías (`Acuse_Envio_AEAT`, `Mayor_Contable`, `Resumen_IVA_IRPF`). No se creó ninguna carpeta ni se hizo upload en esta intervención. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; sin cursor avanzado.
 - **Release:** **NO-GO**. AEAT continúa en TEST_EXTERNAL, sin aprobación de producción, escrituras fiscales ni comunicaciones externas. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - **Límite:** no se publicó ni sincronizó código en Wix; no se accedió a secretos ni storage state.
 # Historial operativo anterior — 2026-12-24 (Europe/Madrid)
