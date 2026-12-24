@@ -8,6 +8,7 @@ import {
     CONTROL_OPERATIVO_NON_CANONICAL_FIELDS,
     RECORD_TYPE,
     CMS_DRAFT_OWN_COLLECTIONS,
+    PROJECTION_STATUS,
 } from "backend/internalConfig";
 
 const APPEND_ONLY_COLLECTIONS = Object.freeze([
@@ -77,6 +78,20 @@ function _assertControlRecord(item, allowedTypes, errorCode, requireId = true) {
 }
 
 export function assertBulkPatchAllowed(collection, modifications, conditionFilter) {
+    if (collection === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
+        const id = conditionFilter?._id?.$eq;
+        const pending = conditionFilter?.projectionStatus?.$eq;
+        const fields = Object.keys(conditionFilter || {}).sort();
+        if (fields.join(",") === "_id,projectionStatus" &&
+            typeof id === "string" && id.trim() &&
+            pending === PROJECTION_STATUS.PENDIENTE &&
+            Array.isArray(modifications) && modifications.length === 1 &&
+            modifications[0]?.fieldPath === "projectionStatus" &&
+            modifications[0]?.action === "SET_FIELD" &&
+            modifications[0]?.value === PROJECTION_STATUS.OK) {
+            return true;
+        }
+    }
     const collectionPolicy = DATA_ACCESS_BULK_PATCH_POLICY[collection];
     if (!collectionPolicy) {
         throw _policyError("BULK_PATCH_POLICY_COLLECTION_DENIED");
