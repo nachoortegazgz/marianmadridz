@@ -469,6 +469,35 @@ test('HOOK-CMS-DATETIME-05 normalizes MovimientosCaja DateTime fields only', asy
   }), /DATETIME/);
 });
 
+test('HOOK-CAJA-03A allows only the pending-to-OK projection metadata transition after a strong read', async () => {
+  wixDataMock._reset();
+  const previous = {
+    _id: 'cash-projection-status-only',
+    movementType: 'VENTA',
+    recordSource: 'INTERNAL',
+    traceId: 'trace-projection',
+    sequenceNumber: 1,
+    projectionStatus: IC.PROJECTION_STATUS.PENDIENTE,
+    totalAmount: 35,
+  };
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [previous]);
+  const promoted = { ...previous, projectionStatus: IC.PROJECTION_STATUS.OK };
+  assert.equal(await H.MovimientosCaja_beforeUpdate(promoted, {}), promoted);
+  const partialPromotion = { _id: previous._id, projectionStatus: IC.PROJECTION_STATUS.OK };
+  assert.equal(await H.MovimientosCaja_beforeUpdate(partialPromotion, {}), partialPromotion);
+  await assert.rejects(
+    () => H.MovimientosCaja_beforeUpdate({ ...promoted, totalAmount: 99 }, {}),
+    (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
+  );
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
+    ...previous, projectionStatus: IC.PROJECTION_STATUS.ERROR,
+  }]);
+  await assert.rejects(
+    () => H.MovimientosCaja_beforeUpdate(promoted, {}),
+    (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
+  );
+});
+
 test('HOOK-CAJA-03 preserves append-only integrity for non-TPV synthetic cash movements', async () => {
   wixDataMock._reset();
   const row = { _id: 'cash-movement-real', movementType: 'VENTA', recordSource: 'INTERNAL', traceId: 'real-ledger', sequenceNumber: 1 };

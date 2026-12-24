@@ -23,7 +23,7 @@ test("fiscal readers isolate the TPV ledger without synthetic or smoke classific
     assert.match(aggregator, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
     assert.match(aggregator, /return \{ items: allItems, reachedMaxPages, totalPages: page - 1 \}/);
     const reconciliationStart = eventLog.indexOf("export async function reconciliarProyecciones()");
-    const reconciliationEnd = eventLog.indexOf("for (const evento", reconciliationStart);
+    const reconciliationEnd = eventLog.indexOf("const reconciled = await _reconcilePendingEvents", reconciliationStart);
     const reconciliationQuery = eventLog.slice(reconciliationStart, reconciliationEnd);
     assert.ok(reconciliationStart >= 0 && reconciliationEnd > reconciliationStart);
     assert.doesNotMatch(reconciliationQuery, /SMOKE_TEST/);
