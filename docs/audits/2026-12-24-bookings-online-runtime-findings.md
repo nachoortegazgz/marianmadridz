@@ -33,7 +33,7 @@ La reserva observada fue para **Balayage Signature**, 99 EUR, 40 minutos, martes
 
 - El calendario ofrecía inicios cada cinco minutos para un servicio de 40 minutos.
 - El cliente podía seleccionar opciones que se solapan en el tiempo.
-- En `main@915401796081cdbe79299c884ce9798bfc360505`, `src/backend/reservas.web.js` contiene `_toCustomerVisibleSlots()`, que aplica `DTO_CONFIG.MINUTOS_INTERVALO_INICIO`; `src/backend/internalConfig.js` fija esa constante en 30 minutos.
+- En `main@7dcc8f4eca81d903a45d1791ada15caee1860bd3`, `src/backend/reservas.web.js` contiene `_toCustomerVisibleSlots()`, que aplica `DTO_CONFIG.MINUTOS_INTERVALO_INICIO`; `src/backend/internalConfig.js` fija esa constante en 30 minutos.
 - La evidencia comunicada contradice el comportamiento esperado por el código versionado. **No se ha demostrado** si la causa es falta de sincronización del código al Editor, una ruta de UI alternativa, una respuesta cacheada o un defecto de integración.
 
 ### H4 — Los servicios duales no se ofrecen como tratamiento completo
@@ -102,7 +102,7 @@ Estos elementos de código no prueban sincronización con Wix Editor, configurac
 ## Baseline de código consultada
 
 - Repositorio: `nachoortegazgz/marianmadridz`
-- Rama: `main`
+- Rama: `main` (HEAD observado: `7dcc8f4eca81d903a45d1791ada15caee1860bd3`)
 - SHA: `915401796081cdbe79299c884ce9798bfc360505`
 - `src/backend/reservas.web.js` — `_toCustomerVisibleSlots`, `getCertifiedDualSlots`, `getAvailableSlots`.
 - `src/backend/internalConfig.js` — `SLOT_SEARCH.DIAS_LIMITE = 15`, `DTO_CONFIG.MINUTOS_INTERVALO_INICIO = 30`.
