@@ -800,11 +800,11 @@ async function run() {
     report.environment = runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview"
         ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW" : "WIX_TEST_SITE_READ_ONLY")
         : "WIX_PUBLISHED_SITE";
-    report.dataEnvironment = runtimeTarget === "preview"
-        ? (editorPreviewTarget
-            ? (cmsLiveQaWritesConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
-            : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
-        : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
+    report.dataEnvironment = runtimeTarget === "test-site"
+        ? (cmsLiveQaWritesConfirmed ? "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_OWNER_ATTESTED" : "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_NOT_ATTESTED")
+        : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_CMS_LIVE_SHARED"
+            : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
+    report.cmsDataPlane = report.dataEnvironment;
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({
