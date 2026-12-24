@@ -14,7 +14,6 @@ const { wixDataMock } = await import('./loader.mjs');
 // ADR-06 Etapa A: convencion unica backend/<modulo>.web.js (incl. tests)
 const FA = await import('backend/fiscalAggregator.web.js');
 const D = await import('backend/data');
-const IC = await import('backend/internalConfig');
 
 const T = FA.__test__;
 
