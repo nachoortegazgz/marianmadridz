@@ -469,7 +469,8 @@ test('HOOK-CMS-DATETIME-05 normalizes MovimientosCaja DateTime fields only', asy
   }), /DATETIME/);
 });
 
-test('HOOK-CAJA-03A allows only the pending-to-OK projection metadata transition', async () => {
+test('HOOK-CAJA-03A allows only the pending-to-OK projection metadata transition after a strong read', async () => {
+  wixDataMock._reset();
   const previous = {
     _id: 'cash-projection-status-only',
     movementType: 'VENTA',
@@ -479,18 +480,18 @@ test('HOOK-CAJA-03A allows only the pending-to-OK projection metadata transition
     projectionStatus: IC.PROJECTION_STATUS.PENDIENTE,
     totalAmount: 35,
   };
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [previous]);
   const promoted = { ...previous, projectionStatus: IC.PROJECTION_STATUS.OK };
-  assert.equal(await H.MovimientosCaja_beforeUpdate(promoted, { currentItem: previous }), promoted);
-  const partial = { _id: previous._id, projectionStatus: IC.PROJECTION_STATUS.OK };
-  assert.equal(await H.MovimientosCaja_beforeUpdate(partial, { currentItem: previous }), partial);
+  assert.equal(await H.MovimientosCaja_beforeUpdate(promoted, {}), promoted);
   await assert.rejects(
-    () => H.MovimientosCaja_beforeUpdate({ ...promoted, totalAmount: 99 }, { currentItem: previous }),
+    () => H.MovimientosCaja_beforeUpdate({ ...promoted, totalAmount: 99 }, {}),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
   );
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
+    ...previous, projectionStatus: IC.PROJECTION_STATUS.ERROR,
+  }]);
   await assert.rejects(
-    () => H.MovimientosCaja_beforeUpdate({ ...previous, projectionStatus: IC.PROJECTION_STATUS.OK }, {
-      currentItem: { ...previous, projectionStatus: IC.PROJECTION_STATUS.ERROR },
-    }),
+    () => H.MovimientosCaja_beforeUpdate(promoted, {}),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
   );
 });
