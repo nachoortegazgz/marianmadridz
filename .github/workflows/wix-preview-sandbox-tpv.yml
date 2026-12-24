@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   test-site-authenticated-tpv:
-    name: Wix Test Site — authenticated TPV QA
+    name: Wix Test Site — authenticated TPV read-only
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -80,7 +80,7 @@ jobs:
           NODE
 
       - name: Validate and materialize required non-staff MEMBER storage state
-                shell: bash
+        shell: bash
         env:
           WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}
           WIX_TPV_NON_STAFF_STORAGE_STATE_PATH: ${{ runner.temp }}/mm-preview/non-staff-storage-state.json
