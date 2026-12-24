@@ -1,3 +1,4 @@
+/* global BigInt */
 import { createHash } from "node:crypto";
 
 const QA_MARKER_PATTERN = /^QA-\d{8}-[A-Z0-9]{7}$/;
