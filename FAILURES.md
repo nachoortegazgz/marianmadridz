@@ -2,25 +2,25 @@
 
 ## Corte verificado — 2026-12-24
 
-- **CI:** PR #1766 integrada en `46f1ecde189c26aabd827aeaaa51a258c4dccb33`; Backend offline quality gates SUCCESS (run `51563560604`); Documentation quality SUCCESS (run `51563560784`).
-- **Runtime reproducido en esta iteración:** ninguno. No se ejecutó Test Site/Preview; los siguientes elementos son gates de entorno/evidencia, no fallos Runtime.
-- **Wix:** GetSiteContext devuelve MARIAN MADRID Draft, Editor clásico y Velo activo. Sincronización de SHA al Editor y Runtime no verificados.
-- **CMS:** colecciones propias LIVE compartidas con `?rc=test-site`. No ejecutar escrituras en Test Site mientras persista este aislamiento compartido.
-- **TPV:** CajaActual permanece sin registro en el snapshot read-only de #525/#1640. Apertura, bootstrap, autorización Runtime, concurrencia y read-back no acreditados.
-- **Reservas:** falta aceptación Runtime de F1/F2, checkout, lifecycle F2, cancelación/compensación y agenda. La compra de prueba de servicios Bookings no está soportada según la documentación Wix citada en #1212.
-- **SharePoint:** flags general y QA annotations false. Ruta/ACL efectiva, Graph preflight y upload/read-back con SHA-256 no acreditados; no avanzar cursores ni activar writers.
-- **Seguridad Git:** Branch API observó `main protected=false`; no se cambió la configuración.
+- **CI main `e5ae6e8979ba347f5fa16e7a685103d687776be2`:** Backend offline quality gates SUCCESS (run `51567966976`); Documentation quality SUCCESS (run `51567966969`). Layer 1/2, suite offline completa, P0 tests, SDK Cart/Transactions/TPV y ESLint SUCCESS.
+- **Runtime reproducido en esta intervención:** ninguno. No se ejecutó Playwright autenticado ni se consultó storage state.
+- **Confirmación del propietario (12:57 Europe/Madrid):** colecciones de prueba seguras, entorno Wix sin actividad real en modo test y Payments simulado. Sustituye la premisa documental anterior de que el Test Site no era apto para QA write. La confirmación es una atestación del propietario, no un resultado técnico de read-back.
+- **Wix:** GetSiteContext devuelve MARIAN MADRID Draft, Editor clásico y Velo activo. No está acreditado qué SHA está cargado en el Editor.
+- **TPV:** runner existente permite E2E write solo en Editor Preview y exige gates de identidad, QA, efectos externos y datos; workflow actualmente read-only. Falta ejecutar la batería en Preview.
+- **Reservas:** el workflow write estaba bloqueado por la premisa anterior de CMS LIVE compartido. Se está sustituyendo por un runner de QA con marcador canónico `QA-`, canal presencial/offline y cero checkout/pagos; requiere secretos de miembro e identidad QA. El runner conserva las reservas sintéticas para inspección.
+- **SharePoint:** flags general y QA annotations false; Graph preflight, ACL y upload/read-back SHA-256 no acreditados. No activar writers por este cambio.
+- **AEAT:** conexión externa no disponible; producción fiscal, escrituras y comunicaciones siguen deshabilitadas. No modificar los módulos AEAT sellados.
 
-## Criterios pendientes de aceptación Runtime
+## Criterios de aceptación pendientes
 
-- E2E autenticado Preview/Test Site read-only y verificación del SHA cargado.
-- Autorización por perfil, entrega de eventos, persistencia/read-back e idempotencia.
-- Pruebas de escritura solo en tenant realmente aislado, sin efectos externos y con identidad QA autorizada.
-- F1/F2: prueba soportada de ciclo de vida nativo; no simular checkout Bookings no soportado.
-- SharePoint: preflight de ruta/ACL y upload/read-back sintético solo tras aprobación específica; flags permanecen cerrados.
+- Verificar el SHA desplegado en Wix Editor Preview y ejecutar la batería TPV autenticada.
+- Ejecutar workflow de reservas QA y acreditar reservas simples/duales, persistencia, IDs y ausencia de solicitudes de pago/notificaciones.
+- Ejecutar pruebas de pagos simulados separadas, con read-back de órdenes/transacciones y sin gateway real.
+- Verificar permisos STAFF/PROPIETARIO/no-STAFF, eventos, idempotencia y concurrencia en Runtime.
+- SharePoint permanece fuera del cutover hasta preflight de ruta/ACL y upload/read-back sintético autorizado.
 
 ## Límites vigentes
 
-- AEAT permanece en TEST_EXTERNAL, sin producción, escrituras fiscales ni comunicaciones externas. No modificar `aeat*.js` ni `services/aeat_validator/`.
+- AEAT desconectada: `TEST_EXTERNAL`, sin producción, escrituras fiscales ni comunicaciones externas. No modificar `aeat*.js` ni `services/aeat_validator/`.
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
-- No secretos/PII en logs o commits; no escrituras CMS LIVE, pagos, reservas, notificaciones ni uploads no autorizados.
+- QA solo con identidad sintética designada y marcador canónico `QA-`; no secretos/PII en logs o commits.
