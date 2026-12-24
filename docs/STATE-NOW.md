@@ -1,9 +1,9 @@
 # Estado vigente — cierre CMS ordinario — 2026-12-24
 
-> Este corte prevalece sobre snapshots inferiores e históricos. Base comprobada: `main@491f2f469e58fb05a3b7a3c371ac39902cac7409`.
+> Este corte prevalece sobre snapshots inferiores e históricos. Base comprobada: `main@915401796081cdbe79299c884ce9798bfc360505`.
 
-- **GitHub:** `main` en `491f2f469e58fb05a3b7a3c371ac39902cac7409`; 0 PR abiertas y 28 issues abiertas. PR #1751 integra el estado operativo revalidado; PR #1752 limpia los contratos/tests residuales del mantenimiento CMS retirado.
-- **CI exacto PR #1752:** Backend quality gates, platform-guards y Markdown local links SUCCESS en head `b83234015fd479798d938ddb75ae3b18b4a9c653`. Tras merge, los tres checks también SUCCESS en `491f2f469e58fb05a3b7a3c371ac39902cac7409`.
+- **GitHub:** `main` en `915401796081cdbe79299c884ce9798bfc360505`; 0 PR abiertas y 28 issues abiertas. PR #1751 integra el estado operativo revalidado; PR #1752 limpia los contratos/tests residuales; PR #1754 actualiza este cierre documental.
+- **CI exacto PR #1752:** Backend quality gates, platform-guards y Markdown local links SUCCESS en head `b83234015fd479798d938ddb75ae3b18b4a9c653`. Tras merge, los tres checks también SUCCESS en `491f2f469e58fb05a3b7a3c371ac39902cac7409`; los checks Backend quality gates y Markdown local links SUCCESS en el HEAD documental actual `915401796081cdbe79299c884ce9798bfc360505`.
 - **Wix:** GetSiteContext confirma Published, Editor clásico y Velo activo. No acredita qué revisión de código está sincronizada con Editor ni el comportamiento Runtime.
 - **CMS propio:** no hay modo de mantenimiento Draft, CRUD administrativo paralelo, scopes de mantenimiento ni bypass de hooks. Las operaciones usan DAL ordinario, validaciones y hooks de dominio. Los tests activos ya no conservan referencias/assertions a los mecanismos retirados. Las anotaciones QA usan writer específico allowlisted: SiteMember crea/lee y Admin limpia; validación sintética, protección histórica y read-back se conservan.
 - **Integridad:** se mantienen ledgers append-only, singleton CajaActual, histórico Z, validaciones de colección y reglas contables/laborales. No se debilitó ninguna regla de dominio para eliminar el modo Draft.
