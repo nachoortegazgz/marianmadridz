@@ -224,8 +224,8 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.match(workflow, /Payment mode: .*report\.paymentMode/);
     assert.match(workflow, /Test identity verified: .*report\.testIdentityVerified/);
     assert.match(workflow, /Notification routing: .*report\.notificationRouting/);
-    assert.match(workflow, /Remove private QA member state/);
-    assert.match(workflow, /Initialize private QA member state path/);
+    assert.match(workflow, /Remove private Test Site QA member state/);
+    assert.match(workflow, /Initialize private Test Site QA member state path/);
     assert.match(workflow, /WIX_BOOKING_STORAGE_STATE_PATH=\$RUNNER_TEMP\/mm-booking-preview\/storage-state\.json/);
     assert.doesNotMatch(workflow, /WIX_BOOKING_STORAGE_STATE_PATH:\s*\$\{\{\s*runner\.temp/);
     assert.doesNotMatch(workflow, /wix publish|--publish|WIX_RUNTIME_URL|WIX_TPV_E2E_ALLOW_WRITES/);
