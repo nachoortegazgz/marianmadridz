@@ -93,8 +93,8 @@ jobs:
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
           assert.ok(process.env.WIX_BOOKING_TEST_NAME.trim().length >= 2, "BOOKING_TEST_NAME_INVALID");
-          assert.match(process.env.WIX_BOOKING_TEST_EMAIL, /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/, "BOOKING_TEST_EMAIL_INVALID");
-          assert.match(process.env.WIX_BOOKING_TEST_PHONE, /^\\+?[0-9][0-9 ()-]{6,20}$/, "BOOKING_TEST_PHONE_INVALID");
+          assert.match(process.env.WIX_BOOKING_TEST_EMAIL, /^[^\s@]+@[^\s@]+\.[^\s@]+$/, "BOOKING_TEST_EMAIL_INVALID");
+          assert.match(process.env.WIX_BOOKING_TEST_PHONE, /^\+?[0-9][0-9 ()-]{6,20}$/, "BOOKING_TEST_PHONE_INVALID");
           console.log("BOOKING_QA_IDENTITY=VALIDATED");
           NODE
 
@@ -160,7 +160,7 @@ jobs:
           console.log("- Runtime: " + report.runtimeTarget);
           console.log("- Mode: " + report.executionMode);
           console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
-          console.log("- QA markers valid: " + report.cases.every((item) => /^QA-\\d{8}-[A-Z0-9]{7}$/.test(item.qaMarker || "")));
+          console.log("- QA markers valid: " + report.cases.every((item) => /^QA-\d{8}-[A-Z0-9]{7}$/.test(item.qaMarker || "")));
           console.log("- External payment requests observed: " + report.externalPaymentsObserved);
           console.log("- Payment mode: " + report.paymentMode);
           console.log("- Participant notifications requested: " + report.participantNotificationsRequested);
