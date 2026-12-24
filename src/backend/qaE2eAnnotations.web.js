@@ -126,7 +126,6 @@ export const cleanupQaE2eAnnotations = webMethod(
     async (input = {}) => {
         assertQaEvidenceRunIsMutable(input.testRunId);
         const testRunId = validateTestRunId(input.testRunId);
-        const traceId = "qa-e2e-cleanup:" + testRunId;
         const result = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { testRunId: { $eq: testRunId } },
