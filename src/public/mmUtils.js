@@ -1,3 +1,4 @@
+/* global BigInt */
 /**
  * MODULE: public/mmUtils.js
  * VERSION: v5014-CLEAN
