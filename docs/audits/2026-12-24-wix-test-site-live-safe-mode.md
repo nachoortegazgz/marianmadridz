@@ -34,3 +34,11 @@ Esta es una directiva del propietario y una definición del entorno objetivo. No
 - No se modificó configuración Wix, CMS, Payments, reservas, automatizaciones ni SharePoint.
 - No se ejecutó Runtime E2E ni se hicieron escrituras.
 - Estado de aceptación: **DIRECTIVA REGISTRADA; TENANT/TEST PAYMENTS/EFECTOS EXTERNOS PENDIENTES DE VERIFICACIÓN**.
+
+
+
+## Alineación con bloqueo de Bookings en main — 2026-12-24
+
+La revisión de main HEAD 06e10fcac4e65176b460a9abf0f2cb3efc74c587 encontró una protección más reciente que prevalece sobre propuestas previas: el workflow de escritura Bookings está bloqueado fail-closed mientras el Test Site comparta CMS LIVE con Published y las automatizaciones puedan producir efectos externos. Esta rama no modifica ni elude ese bloqueo.
+
+El único cambio funcional de esta PR es hacer explícito WIX_TPV_TARGET=test-site en el runner/workflow TPV manteniendo read-only y rechazando E2E writes. Payments TEST declarado no equivale a aislamiento de Wix Bookings. No se despacharon workflows, no se crearon reservas ni se escribieron colecciones. Runtime y read-back siguen NOT RUN; el release continúa NO-GO.
