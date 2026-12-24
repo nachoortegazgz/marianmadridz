@@ -67,6 +67,7 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
 test("Bookings QA write workflow uses owner-confirmed test mode, QA identity and no-payment contract", () => {
     const sandboxWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
     const sandboxRunner = readFileSync(join(root, "scripts/wix-booking-preview-runtime-e2e.mjs"), "utf8");
+    const bookingWriterTest = readFileSync(join(root, "src/backend/tests/qa.dual-booking.writer.offline.test.mjs"), "utf8");
 
     assert.match(sandboxWorkflow, /^  workflow_dispatch:/m);
     assert.match(sandboxWorkflow, /^  push:\n    branches: \[main\]/m);
@@ -83,7 +84,8 @@ test("Bookings QA write workflow uses owner-confirmed test mode, QA identity and
     assert.match(sandboxRunner, /PAYMENT_REQUEST_OBSERVED/);
     assert.match(sandboxRunner, /message\.requiresPayment, false/);
     assert.match(sandboxRunner, /message\.channelType, "PRESENCIAL"/);
-    assert.match(sandboxRunner, /participantNotification\.notifyParticipants/);
+    assert.match(bookingWriterTest, /participantNotification\.notifyParticipants === false/);
+    assert.match(bookingWriterTest, /sendSmsReminder === false/);
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
