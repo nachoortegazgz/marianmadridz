@@ -217,6 +217,7 @@ test("Test Site workflow treats the non-staff QA-001 identity as optional and ne
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}"));
     assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"));
     assert.ok(workflow.includes('raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"'));
+    // QA-001 is supplemental: missing its separate identity must not block the STAFF read-only runtime probe.
     assert.ok(workflow.includes("optional non-staff session secret is not configured"));
     assert.ok(workflow.includes("QA001_MEMBER_SESSION=SKIPPED"));
     assert.doesNotMatch(workflow, /QA001_MEMBER_SESSION=BLOCKED/);
