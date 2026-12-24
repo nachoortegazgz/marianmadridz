@@ -104,24 +104,18 @@ test("P0-CMS-02 fiscal issuer configuration uses Wix Secrets Manager while MapaS
   assert.doesNotMatch(fiscalAggregator, /MAPA_STAFF_COL|CONFIG_SISTEMA_FISCAL/);
   assert.match(fiscalAggregator, /_getBusinessTaxId/);
   assert.match(exportService, /prepareExternalRegistryPackage/);
-  assert.match(exportService, /requireMarianManager/);
+  assert.match(exportService, /requireTpvMarianManager/);
   assert.doesNotMatch(exportService, /gestorEmail|#gestor|record\.emailFiscal|record\.phoneFiscal/);
 });
 
 
-test("P0-FISCAL-TX-04 booking compatibility wrapper is retired and recovery queue validates identity", async () => {
+test("P0-FISCAL-TX-04 booking compatibility tombstone is absent and recovery queue validates identity", async () => {
   const cajas = await read("cajas.web.js");
-  const bookingStart = cajas.indexOf("export async function registerBookingPayment(");
-  const bookingEnd = cajas.indexOf("export async function queueFiscalRecovery", bookingStart);
-  assert.ok(bookingStart >= 0 && bookingEnd > bookingStart);
-  const booking = cajas.slice(bookingStart, bookingEnd);
-  assert.match(booking, /_legacyFiscalWriterDisabled\(traceId\)/);
-  assert.doesNotMatch(booking, /_registerManualTransactionInternal|dalInsert|_computeSignature|_generateVerificationQR/);
-
+  assert.doesNotMatch(cajas, /registerBookingPayment|_legacyFiscalWriterDisabled/);
   const recoveryStart = cajas.indexOf("export async function queueFiscalRecovery");
   const recoveryEnd = cajas.indexOf("export async function verifyFiscalHashChainIntegrity", recoveryStart);
   const recovery = cajas.slice(recoveryStart, recoveryEnd);
-  assert.match(recovery, /const transactionId = _safeTrim\(recoveryData\.transactionId\)/);
+  assert.match(recovery, /const transactionId = _safeTrim\\(recoveryData\\.transactionId\\)/);
   assert.match(recovery, /TRANSACTION_ID_REQUIRED/);
-  assert.match(recovery, /transactionId,\s*bookingIds:/);
+  assert.match(recovery, /transactionId,\\s*bookingIds:/);
 });
