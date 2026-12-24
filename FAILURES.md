@@ -1,8 +1,8 @@
 # FAILURES
 
-## Corte verificado — 2026-12-24 · main@491f2f469e58fb05a3b7a3c371ac39902cac7409
+## Corte verificado — 2026-12-24 · main@915401796081cdbe79299c884ce9798bfc360505
 
-- **Base de esta actualización:** `main` @ `491f2f469e58fb05a3b7a3c371ac39902cac7409`; PR #1751/#1752 integradas. CI exacto del HEAD PR #1752 y del merge SHA SUCCESS.
+- **Base de esta actualización:** `main` @ `915401796081cdbe79299c884ce9798bfc360505`; PR #1751/#1752/#1754 integradas. CI exacto de PR #1752 y del merge SHA SUCCESS; Backend quality gates y Markdown local links SUCCESS en este HEAD.
 - **CI:** Backend offline PASS (run `51538683196`) y Documentation quality PASS (run `51538683172`); Wix platform guards PASS sobre la última base funcional (run `51536324955`).
 - **Código:** CMS propio usa DAL ordinario sin mantenimiento Draft ni CRUD paralelo; tests y contratos activos alineados. Se conservan validaciones, hooks, append-only y singleton.
 - **Wix:** GetSiteContext actualizado 2026-12-24 confirma Published, Editor clásico y Velo activo; no confirma sincronización del SHA al Editor ni la ejecución de los módulos.
