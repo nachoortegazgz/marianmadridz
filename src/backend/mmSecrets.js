@@ -27,10 +27,6 @@ export const SECRETS = Object.freeze({
     FISCAL_KEY: "SECRET_FISCALKEY",
     FISCAL_ISSUER_CONFIG: "MM_FISCAL_ISSUER_CONFIG",
 
-    // Firma X.509 delegada en microservicio externo
-    FISCAL_SIGNER_ENDPOINT: "FISCAL_SIGNER_ENDPOINT",
-    FISCAL_SIGNER_BEARER: "FISCAL_SIGNER_BEARER",
-
     // Microsoft Graph app-only SharePoint delivery. Values live only in Wix Secrets Manager.
     GRAPH_TENANT_ID: "MM_GRAPH_TENANT_ID",
     GRAPH_CLIENT_ID: "MM_GRAPH_CLIENT_ID",
