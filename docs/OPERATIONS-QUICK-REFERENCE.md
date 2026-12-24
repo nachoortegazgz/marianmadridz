@@ -29,10 +29,10 @@ Esta guía resume invariantes operativos. No mantiene snapshots propios de SHA, 
 
 ## CMS QA y SharePoint
 
-- El contrato de anotaciones usa la colección NATIVE real `QAE2ESimulaciones`, con `testRunId`, marcador QA y esquema sintético allowlisted; no crear colecciones QA paralelas. La escritura E2E solo procede cuando Sandbox CMS esté confirmado visualmente y los efectos externos estén contenidos.
-- No clasificar registros por fecha, importe o estado. No borrar filas heredadas sin identidad QA demostrable y scope exacto.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`; cron y writer manual permanecen cerrados. La biblioteca SharePoint canónica es la designada para QA; resetear solo registros sintéticos identificados, antes del despliegue real.
-- El preflight Graph es read-only. Activar sync QA requiere ruta/ACL verificadas, upload/read-back/checksum y autorización expresa. El sync general sigue bloqueado. En Preview, Wix App collections permanecen LIVE; no realizar escrituras sobre Bookings, Orders o Payments.
+- El writer y el bridge de `QAE2ESimulaciones` se han retirado. La colección y sus filas históricas permanecen intactas en Wix; no forman parte del flujo activo de pruebas ni se limpian automáticamente.
+- El runner TPV genera evidencia local JSON con `testRunId`, SHA, trazas, resultados de operaciones y read-back. Usa el cliente de prueba identificado en secretos; no registra nombre, email, teléfono ni IDs personales en el informe.
+- Los simulacros realistas de TPV se ejecutan en el sitio Published LIVE únicamente con autorización explícita, reserva de ventana, cliente de prueba confirmado y acknowledgement de que CMS y Wix Apps comparten datos LIVE. No usar `?rc=test-site` como aislamiento.
+- Los pagos de prueba son registros offline/manuales, sin invocar pasarela externa; no ejecutar cargos/capturas reales. Mantener notificaciones y automatizaciones externas contenidas y AEAT/SIF/Veri*Factu en `TEST_EXTERNAL` sin remisión.
 
 ## Fiscalidad y efectos externos
 
