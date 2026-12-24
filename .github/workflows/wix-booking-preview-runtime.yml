@@ -52,6 +52,11 @@ on:
         required: true
         type: boolean
         default: false
+      confirm_no_prior_qa_booking:
+        description: "Confirm prior QA booking reports were reconciled and no duplicate booking run is pending for these slots."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,19 +72,19 @@ concurrency:
 jobs:
   skipped-without-explicit-approval:
     timeout-minutes: 2
-    if: ${{ !(inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true) }}
+    if: ${{ github.run_attempt != 1 || !(inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true && inputs.confirm_no_prior_qa_booking == true) }}
     name: Booking Runtime — not authorized
     runs-on: ubuntu-latest
     steps:
       - name: Record safe skip
         run: |
           echo "## Wix Booking Test Site Runtime" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Result: SKIPPED — both explicit approvals are required: all explicit LIVE CMS, Wix App, QA-window, external-effects, notification, fictitious-record and Payments TEST confirmations." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: SKIPPED — both explicit approvals are required: all explicit LIVE CMS, Wix App, QA-window, external-effects, notification, fictitious-record, Payments TEST and no-prior-duplicate confirmations; workflow reruns are blocked." >> "$GITHUB_STEP_SUMMARY"
           echo "- No Wix site or booking data was accessed." >> "$GITHUB_STEP_SUMMARY"
           echo "- No booking, notification, or payment action was performed." >> "$GITHUB_STEP_SUMMARY"
 
   booking-test-site-live-qa:
-    if: ${{ inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true }}
+    if: ${{ github.run_attempt == 1 && inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true && inputs.confirm_no_prior_qa_booking == true }}
     name: Wix Test Site — simple and dual QA booking
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -93,6 +98,7 @@ jobs:
       WIX_BOOKING_NOTIFICATIONS_GUARDED: ${{ inputs.confirm_notifications_guarded && 'YES' || '' }}
       WIX_BOOKING_FICTITIOUS_RECORDS_CONFIRMED: ${{ inputs.confirm_fictitious_records && 'YES' || '' }}
       WIX_BOOKING_PAYMENTS_TEST_CONFIRMED: ${{ inputs.confirm_payments_test && 'YES' || '' }}
+      WIX_BOOKING_NO_PRIOR_QA_BOOKING_CONFIRMED: ${{ inputs.confirm_no_prior_qa_booking && 'YES' || '' }}
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
@@ -164,7 +170,9 @@ jobs:
           set -euo pipefail
           test "$WIX_BOOKING_TARGET" = "test-site"
           test "$WIX_BOOKING_E2E_MODE" = "test-site-live-qa-write"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
           test "$WIX_BOOKING_NOTIFICATIONS_GUARDED" = "YES"
+          test "$WIX_BOOKING_NO_PRIOR_QA_BOOKING_CONFIRMED" = "YES"
           test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-booking-preview-runtime-e2e.mjs
