@@ -157,3 +157,16 @@ No declarar GO ni publicar hasta demostrar los gates aplicables de seguridad, TP
 - [Contrato TPV](TPV-UNIFIED-FLOW.md) · [Aceptación por dominio](AI-DOMAIN-ACCEPTANCE.md) · [Trazabilidad](REQUIREMENT-TRACEABILITY.md)
 - [Arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) · [Contrato QA CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md)
 - [Runbook Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md)
+
+
+## Actualización de runners Test Site / CMS LIVE — 2026-12-24
+
+Se implementó en rama aislada fix/wix-test-site-live-qa-runners-20261224 (apilada sobre la rama documental de PR #1649) la adaptación estática de los runners TPV y reservas:
+
+- TPV acepta WIX_TPV_TARGET=test-site con https://www.marianmadrid.es/?rc=test-site; distingue este destino del Editor Preview externo. El modo predeterminado sigue siendo read-only. Las escrituras E2E requieren atestaciones separadas de CMS LIVE QA-, Wix Apps LIVE, ventana reservada, automatizaciones, notificaciones, efectos externos, transacciones ficticias, cliente QA y Payments TEST.
+- Reservas usa WIX_BOOKING_TARGET=test-site y WIX_BOOKING_E2E_MODE=test-site-live-qa-write. Antes de escribir exige confirmaciones de CMS LIVE QA, Wix Bookings/App LIVE, ventana reservada, efectos externos/AEAT aislados, notificaciones guardadas, identidad ficticia y Payments TEST. Las solicitudes a checkout/proveedor de pagos se abortan en el navegador; el flujo solo valida reservas presenciales no pagadas.
+- Las atestaciones de workflow son controles de autorización, no pruebas automáticas de configuración tenant. No acreditan por sí solas que notificaciones/automatizaciones estén contenidas ni que el proveedor esté en TEST.
+- No se ha despachado ningún workflow, no se han creado reservas/cobros/registros, no se ha ejecutado Runtime, y no se han cambiado Wix/SharePoint/AEAT.
+- Las pruebas de contrato/offline de esta rama aún no se han ejecutado. CI y Runtime permanecen NOT RUN; no declarar PASS. La evidencia histórica de sitio Draft/HTTP 404 sigue siendo bloqueo operativo hasta nueva comprobación autorizada.
+
+Archivos de implementación: scripts/wix-published-site-tpv-e2e.mjs, .github/workflows/wix-preview-sandbox-tpv.yml, scripts/wix-booking-preview-runtime-e2e.mjs, .github/workflows/wix-booking-preview-runtime.yml y contratos asociados en src/backend/tests/.
