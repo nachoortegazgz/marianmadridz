@@ -483,6 +483,8 @@ test('HOOK-CAJA-03A allows only the pending-to-OK projection metadata transition
   wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [previous]);
   const promoted = { ...previous, projectionStatus: IC.PROJECTION_STATUS.OK };
   assert.equal(await H.MovimientosCaja_beforeUpdate(promoted, {}), promoted);
+  const partialPromotion = { _id: previous._id, projectionStatus: IC.PROJECTION_STATUS.OK };
+  assert.equal(await H.MovimientosCaja_beforeUpdate(partialPromotion, {}), partialPromotion);
   await assert.rejects(
     () => H.MovimientosCaja_beforeUpdate({ ...promoted, totalAmount: 99 }, {}),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
