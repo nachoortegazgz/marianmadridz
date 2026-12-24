@@ -532,7 +532,7 @@ function _isEventLogProjectionCompletion(previous, next) {
     if (!previous || !next || previous._id !== next._id ||
         previous.projectionStatus !== PROJECTION_STATUS.PENDIENTE ||
         next.projectionStatus !== PROJECTION_STATUS.OK) return false;
-    const keys = Object.keys(next);
+    const keys = new Set([...Object.keys(previous), ...Object.keys(next)]);
     for (const key of keys) {
         if (key === "projectionStatus" || key === "_updatedDate" || key === "_revision") continue;
         if (!_sameLedgerValue(previous[key], next[key])) return false;
