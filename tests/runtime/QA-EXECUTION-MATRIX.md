@@ -193,3 +193,9 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `QA_ANNOTATIONS_SYNC_ENABLED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`, `QA_RECORD_MARKERS_ENABLED=false`.
 - No crear `InvoiceOutbox` ni `tpvInvoiceV1Adapter`; no usar `wix-data` directo ni `suppressAuth`.
 - Toda escritura QA debe ser identificada como `PRUEBA`, tener gate explícito, read-back y plan de reset; no crear bibliotecas paralelas.
+
+
+### Distinción de referencias GitHub en el corte documental
+- HEAD de `main` al preparar esta actualización: `331c9e8184da386336dfda7ebd6798c4a60598c5` (consolidación documental posterior).
+- Último HEAD funcional de referencia antes de esa consolidación documental: `f92a3b8eae8949a3084bc8275b8374ff55871527`.
+- No confundir un commit documental de `main` con un cambio funcional Wix. La revisión de runtime/tenant sigue dependiendo de evidencias independientes.
