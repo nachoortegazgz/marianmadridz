@@ -2925,17 +2925,19 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
         <p>Sesión: <strong>${esc(preview.sessionId)}</strong></p>
         <p>${esc(projectionLabel)}</p>
         <p>${esc(openingCashSourceLabel)}</p>
+        <p>Las devoluciones se realizan en efectivo desde el TPV. Los reembolsos de tarjeta o Bizum se gestionan manualmente fuera del TPV. Registra un solo medio de pago por envío.</p>
         <label class="status">Fondo inicial en efectivo
           <input id="openingCash" class="field" type="text" inputmode="decimal" value="${esc(openingCashValue)}" placeholder="Importe (ej. 300,00)" ${inheritedOpeningCash ? "readonly" : ""}>
         </label>
-        <label class="status">Motivo (opcional)
-          <input id="openingReason" class="field" maxlength="200" placeholder="Apertura de caja">
+        <label class="status">Concepto
+          <input id="openingReason" class="field" maxlength="200" placeholder="Ej. fondo inicial de apertura" required>
         </label>
       `, async () => {
         const openingCashInput = $("openingCash").value;
         const openingCash = inheritedOpeningCash ? Number(preview.openingCash) : num(openingCashInput);
+        const openingConcept = String($("openingReason").value || "").trim();
         if ((!inheritedOpeningCash && !String(openingCashInput || "").trim()) ||
-            !Number.isFinite(openingCash) || openingCash < 0) {
+            !Number.isFinite(openingCash) || openingCash < 0 || !openingConcept) {
           throw new Error("TPV_INVALID_AMOUNT");
         }
         const expectedSessionId = preview.sessionId;
@@ -2958,7 +2960,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
           const opened = await keyedAction("SESSION_OPEN", "SESSION_OPEN", {
             expectedSessionId,
             openingCash,
-            reason: $("openingReason").value.trim(),
+            reason: openingConcept,
             terminalId: "TPV",
           }, "SESSION_OPEN_RES", { retainUntilVerified: true });
           openedSessionId = opened?.sessionId;
