@@ -64,20 +64,26 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
-test("Bookings write workflow fails closed while only shared Test Site CMS LIVE is designated", () => {
+test("Bookings QA write workflow uses owner-confirmed test mode, QA identity and no-payment contract", () => {
     const sandboxWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
     const sandboxRunner = readFileSync(join(root, "scripts/wix-booking-preview-runtime-e2e.mjs"), "utf8");
 
     assert.match(sandboxWorkflow, /^  workflow_dispatch:/m);
-    assert.match(sandboxWorkflow, /BOOKING_TEST_SITE_WRITE_BLOCKED_CMS_LIVE_SHARED/);
-    assert.match(sandboxWorkflow, /shares CMS LIVE collections with Published/);
-    assert.match(sandboxWorkflow, /Payments TEST is not runtime proof/);
-    assert.doesNotMatch(sandboxWorkflow, /WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE/);
-    assert.ok(!sandboxWorkflow.includes("secrets."));
-    assert.ok(!sandboxWorkflow.includes("node scripts/wix-booking-preview-runtime-e2e.mjs"));
-    assert.ok(sandboxWorkflow.indexOf("Block unsafe Wix Bookings writes") < sandboxWorkflow.indexOf("run:"));
-    assert.match(sandboxRunner, /WIX_BOOKING_NOTIFICATIONS_ATTESTED/);
-    assert.match(sandboxRunner, /WIX_BOOKING_TARGET/);
+    assert.match(sandboxWorkflow, /^  push:\n    branches: \[main\]/m);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*rc=test-site/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
+    assert.match(sandboxWorkflow, /secrets\.WIX_BOOKING_TEST_(?:NAME|EMAIL|PHONE)/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
+    assert.match(sandboxWorkflow, /node scripts\/wix-booking-preview-runtime-e2e\.mjs/);
+    assert.match(sandboxWorkflow, /Remove private QA member state/);
+    assert.match(sandboxWorkflow, /External payment requests observed:/);
+    assert.match(sandboxRunner, /createQaRecordMarker/);
+    assert.match(sandboxRunner, /PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE/);
+    assert.match(sandboxRunner, /PAYMENT_REQUEST_OBSERVED/);
+    assert.match(sandboxRunner, /message\.requiresPayment, false/);
+    assert.match(sandboxRunner, /message\.channelType, "PRESENCIAL"/);
+    assert.match(sandboxRunner, /participantNotification\.notifyParticipants/);
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
