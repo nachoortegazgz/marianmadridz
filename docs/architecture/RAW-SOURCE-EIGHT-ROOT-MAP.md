@@ -11,7 +11,7 @@
 | Inventario | inventory | `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/AAAA/MM` |
 | Laboral | labor | `07_Laboral_RD8_2019/AAAA/Registros_Horarios_Mensuales/MM` |
 
-Los diez dominios son los que devuelve `getRawSourceRouteDomains()` en `src/backend/exports/rawSharePointRouting.js`. Los productores de `inventory` y `documents` están diferidos; su presencia en el router/allowlist no acredita productor operativo. El endpoint de reconciliación `get_rawSourceReconcile` está implementado en main, pendiente de secreto y prueba Runtime.
+Los diez dominios son los que devuelve `getRawSourceRouteDomains()` en `src/backend/exports/rawSharePointRouting.js`. Los productores de `inventory` y `documents` están diferidos; su presencia en el router/allowlist no acredita productor operativo. El endpoint de reconciliación `get_rawSourceReconcile` no se localiza en la rama verificada el 2026-12-24; este mapa de rutas no acredita su implementación ni autoriza provisionar un token.
 
 ---
 
