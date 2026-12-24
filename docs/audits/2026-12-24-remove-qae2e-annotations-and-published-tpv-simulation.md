@@ -27,7 +27,7 @@ No se modificaron módulos aeat*.js, services/aeat_validator/ ni el contrato fis
 
 El flujo de venta TPV sí llama al adaptador appendAeatFiscalRecordForTpvSale cuando una venta queda pagada y auditada. El adaptador comprueba primero AEAT_TPV_FISCAL_WRITES_ENABLED; al permanecer en false devuelve DEFERRED/AEAT_TPV_FISCAL_WRITES_DISABLED antes de leer la configuración del emisor, construir XML o escribir en el ledger fiscal. El runner ahora exige ese resultado para las cuatro ventas pagadas del simulacro y registra aeatFiscalWriterBlocked=true solo si todas lo acreditan. AEAT_EXTERNAL_COMMUNICATIONS_ENABLED también permanece false.
 
-El runner no invoca pasarela PSP ni captura dinero. Los pagos de tarjeta/Bizum son confirmaciones offline/manuales del simulacro; no se llama a un gateway. La devolución prevista es la devolución manual en efectivo del TPV, no una solicitud de reembolso al PSP. El workflow exige reconocimiento humano de ventana reservada, Wix Apps LIVE, automatizaciones y notificaciones contenidas, y transacciones ficticias.
+El runner no invoca pasarela PSP ni captura dinero. Los pagos de tarjeta/Bizum son confirmaciones offline/manuales del simulacro; no se llama a un gateway. La devolución es manual en efectivo: el backend valida que el pago original Wix sea OFFLINE y registra el reembolso nativo con externalRefund=true. Wix registra la devolución externa; el código documenta que no mueve efectivo ni llama a un proveedor de pago. No se invoca refundPayments para tarjeta/Bizum ni un PSP. El workflow exige reconocimiento humano de ventana reservada, Wix Apps LIVE, automatizaciones y notificaciones contenidas, y transacciones ficticias.
 
 ## Datos Wix
 
