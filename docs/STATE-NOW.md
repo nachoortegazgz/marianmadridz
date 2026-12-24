@@ -1,5 +1,14 @@
 # Estado vigente — corte verificado 2026-12-23 (Europe/Madrid)
 
+## Directiva de entorno Wix — 2026-12-24 (confirmación del propietario)
+
+- **Destino de pruebas:** Test Site de Wix, identificado por https://www.marianmadrid.es/?rc=test-site. No usar Editor Preview como destino de los E2E solicitados.
+- **CMS:** el propietario confirma que el modo Sandbox ha sido eliminado y que las colecciones CMS de este sitio existen/operan únicamente en LIVE. No crear ni esperar colecciones Sandbox, no pedir atestación del interruptor Sandbox y no usar el recuento histórico LIVE/SANDBOX del 2026-12-22 como estado actual.
+- **Pagos:** el propietario declara el sitio en modo TEST con Payments simulado. Esta declaración no equivale por sí sola a evidencia Runtime de que cada flujo/credencial/proveedor esté en test ni autoriza capturas reales.
+- **Seguridad:** “LIVE seguro” es la configuración/objetivo declarado por el propietario; antes de ejecutar escrituras se deben verificar las barreras reales: test mode de Payments, ausencia de captura/transferencia real, notificaciones y automatizaciones contenidas, datos QA identificados, idempotencia, read-back y conciliación. Las colecciones CMS se tratan como LIVE y compartidas; no se atribuye aislamiento a rc=test-site.
+- **Evidencia y alcance:** confirmación del propietario recibida en conversación el 2026-12-24. No se ha realizado en esta intervención una mutación tenant ni una prueba Runtime de pago o escritura CMS. Mantener el release comercial/publicación NO-GO hasta completar gates y aceptación.
+
+
 ## Baseline e integración
 - Repositorio: `nachoortegazgz/marianmadridz`; rama objetivo `main`.
 - Último baseline de código verificado en main: `09675570cd82eb45bd7f3194104bdbc4209ce109`. El HEAD exacto actual es el commit documental que contiene este estado; se consulta directamente en la referencia viva `main` de GitHub para evitar una autorreferencia SHA que quedaría obsoleta al fusionar esta actualización documental.
