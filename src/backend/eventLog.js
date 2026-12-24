@@ -47,6 +47,7 @@ import {
     query as dalQuery,
     getItem as dalGet,
     insertItem as dalInsert,
+    bulkPatchItems as dalBulkPatch,
 } from "backend/dataAccess";
 
 import {
@@ -541,18 +542,26 @@ export async function registrarEventoEconomico(input) {
                 .find({ consistencyMode: "strong" });
             if (existing?.items?.length === 1) {
                 const savedMovement = existing.items[0];
-                const cashProjection = await updateCajaActualFromMovement(savedMovement, traceId, ledgerLock);
+                let cashProjection = null;
+                try {
+                    cashProjection = await _projectMovementAndMarkComplete(savedMovement, traceId, { sharedLock: ledgerLock });
+                } catch (error) {
+                    log.error("EventLog projection remains pending", {
+                        traceId, eventoId: savedMovement._id, code: error?.code || error?.message,
+                    });
+                }
+                const projectionStatus = cashProjection ? PROJECTION_STATUS.OK : PROJECTION_STATUS.PENDIENTE;
                 return {
-                    status: cashProjection?.status === "SUCCESS" ? "SUCCESS" : "PARTIAL",
+                    status: cashProjection ? "SUCCESS" : "PARTIAL",
                     data: {
                         cabeceraId: savedMovement._id,
                         hash: readMovementHash(savedMovement),
                         sequenceNumber: savedMovement.sequenceNumber,
                         numSerieFactura: savedMovement.numSerieFactura,
-                        projectionStatus: PROJECTION_STATUS.OK,
-                        cashProjectionStatus: cashProjection?.status || "UNKNOWN",
+                        projectionStatus,
+                        cashProjectionStatus: cashProjection?.status || "PENDING_RECONCILIATION",
                     },
-                    error: cashProjection?.status === "SUCCESS" ? null : {
+                    error: cashProjection ? null : {
                         code: "CASH_OR_SECONDARY_PROJECTION_PENDING",
                         message: "Evento fiscal ya persistido; la proyeccion de CajaActual requiere reconciliacion.",
                     },
@@ -813,7 +822,7 @@ export async function registrarEventoEconomico(input) {
         // inmutable (incluye el sistema informatico emisor); cero claves
         // duplicadas como computerSystem/fiscalPayload.
         payloadFiscal: fiscalPayload,
-        projectionStatus: PROJECTION_STATUS.OK,
+        projectionStatus: PROJECTION_STATUS.PENDIENTE,
         traceId,
         _createdDate: new Date(),
     };
@@ -896,19 +905,15 @@ export async function registrarEventoEconomico(input) {
         }
     }
 
-    // CajaActual is the only applicable post-insert projection. The event-type
-    // projection is a no-op for accepted non-Z movements; Z is rejected before
-    // any write. Keep its immutable status complete at insert.
-    const cashProjection = await updateCajaActualFromMovement(cabecera, traceId, ledgerLock);
-    const cashProjectionSucceeded = cashProjection?.status === "SUCCESS";
-    if (!cashProjectionSucceeded) {
+    let cashProjection = null;
+    try {
+        cashProjection = await _projectMovementAndMarkComplete(cabecera, traceId, { sharedLock: ledgerLock });
+    } catch (error) {
         log.error("CajaActual projection pending after fiscal ledger insert", {
-            traceId,
-            eventoId: cabecera._id,
-            cashProjectionStatus: cashProjection?.status || "UNKNOWN",
+            traceId, eventoId: cabecera._id, code: error?.code || error?.message,
         });
     }
-
+    const cashProjectionSucceeded = Boolean(cashProjection);
     return {
         status: cashProjectionSucceeded ? "SUCCESS" : "PARTIAL",
         data: {
@@ -916,12 +921,13 @@ export async function registrarEventoEconomico(input) {
             hash: movementHash,
             sequenceNumber: seq.sequenceNumber,
             numSerieFactura: doc.numSerieFactura,
-            projectionStatus: PROJECTION_STATUS.OK,
-            cashProjectionStatus: cashProjection?.status || "UNKNOWN",
+            projectionStatus: cashProjectionSucceeded ? PROJECTION_STATUS.OK : PROJECTION_STATUS.PENDIENTE,
+            cashProjectionStatus: cashProjection?.status || "PENDING_RECONCILIATION",
         },
-        error: cashProjectionSucceeded
-            ? null
-            : { code: "CASH_OR_SECONDARY_PROJECTION_PENDING", message: "Evento fiscal persistido; la proyeccion de CajaActual requiere reconciliacion." },
+        error: cashProjectionSucceeded ? null : {
+            code: "CASH_OR_SECONDARY_PROJECTION_PENDING",
+            message: "Evento fiscal persistido; la proyeccion de CajaActual requiere reconciliacion.",
+        },
     };
     } finally {
         if (!retainLedgerLock) {
@@ -942,16 +948,49 @@ export async function registrarEventoEconomico(input) {
 }
 
 // ============================================================================
-// SECCION 6 - PROYECCION SECUNDARIA
+// SECCION 6 - PROYECCION DE CAJA RECUPERABLE
 // ============================================================================
 
-async function _proyectarSegunTipoEvento(cabecera) {
-    if (cabecera.eventType === EVENT_TYPE.CIERRE_Z) {
-        throw new Error("Z_CLOSING_REQUIRES_CANONICAL_WRITER");
+async function _projectMovementAndMarkComplete(movement, traceId, deps = {}) {
+    const project = deps.updateCajaActualFromMovement || updateCajaActualFromMovement;
+    const projection = await withTimeout(
+        () => project(movement, traceId, deps.sharedLock || null),
+        PROYECCION_TIMEOUT_MS,
+        "projectEventLogMovement"
+    );
+    if (projection?.status !== "SUCCESS") throw new Error("CAJA_PROJECTION_PENDING");
+    if (movement.projectionStatus === PROJECTION_STATUS.OK) return projection;
+
+    const patch = deps.bulkPatchItems || dalBulkPatch;
+    const result = await patch(MOVIMIENTOS_CAJA_COL, [movement._id], [[{
+        fieldPath: "projectionStatus", action: "SET_FIELD", value: PROJECTION_STATUS.OK,
+    }]], { condition: { filter: {
+        _id: { $eq: movement._id },
+        projectionStatus: { $eq: PROJECTION_STATUS.PENDIENTE },
+    } } });
+    if (result?.updatedItemIds?.includes(movement._id)) return projection;
+
+    const read = deps.getItem || dalGet;
+    const persisted = await read(MOVIMIENTOS_CAJA_COL, movement._id, "strong");
+    if (persisted?.projectionStatus !== PROJECTION_STATUS.OK) throw new Error("EVENT_PROJECTION_STATUS_UPDATE_FAILED");
+    return projection;
+}
+
+async function _reconcilePendingEvents(events, traceId, deps = {}) {
+    let processed = 0;
+    let failed = 0;
+    for (const event of events) {
+        try {
+            await _projectMovementAndMarkComplete(event, traceId, deps);
+            processed += 1;
+        } catch (error) {
+            failed += 1;
+            (deps.logger || log).warn("Reconciliacion fallo", {
+                traceId, eventoId: event._id, message: error?.message,
+            });
+        }
     }
-    // CajaActual is projected by updateCajaActualFromMovement. There is no
-    // second event-type projection; immutable EventLog rows are complete at append.
-    return PROJECTION_STATUS.OK;
+    return { processed, failed };
 }
 // ============================================================================
 // SECCION 7 - CONSULTAS DE EVENTOS
@@ -973,11 +1012,7 @@ export const getEventoPorId = webMethod(
             return {
                 status: "SUCCESS",
                 data: {
-                    // Legacy PENDIENTE values describe the retired no-op projection only.
-                    // Expose its effective completed state; CajaActual status is independent.
-                    cabecera: evento.eventType === EVENT_TYPE.CIERRE_Z
-                        ? evento
-                        : { ...evento, projectionStatus: PROJECTION_STATUS.OK },
+                    cabecera: evento,
                     // SSOT-KEYFIELD (Matriz MovimientosCaja): desgloseDetallado
                     // es el canon del doc; HOOK-CAJA-06 normaliza en escritura,
                     // pero movimientos pre-migracion pueden conservar el alias
@@ -1006,31 +1041,16 @@ export async function reconciliarProyecciones() {
     let failed = 0;
     try {
         const pending = await dalQuery(MOVIMIENTOS_CAJA_COL)
-            .ne("projectionStatus", PROJECTION_STATUS.OK)
+            .eq("projectionStatus", PROJECTION_STATUS.PENDIENTE)
             .gt("sequenceNumber", 0)
             .ne("recordSource", TPV_LEDGER_SOURCE)
             .descending("sequenceNumber")
             .limit(PROYECCION_BATCH_LIMIT)
             .find();
 
-        for (const evento of (pending.items || [])) {
-            try {
-                const projectionStatus = await withTimeout(
-                    () => _proyectarSegunTipoEvento(evento),
-                    PROYECCION_TIMEOUT_MS,
-                    "reconciliarProyecciones"
-                );
-                if (projectionStatus !== PROJECTION_STATUS.OK) throw new Error("EVENT_PROJECTION_STATUS_INVALID");
-                processed += 1;
-            } catch (err) {
-                failed += 1;
-                log.warn("Reconciliacion fallo", {
-                    traceId,
-                    eventoId: evento._id,
-                    message: err?.message,
-                });
-            }
-        }
+        const reconciled = await _reconcilePendingEvents(pending.items || [], traceId);
+        processed = reconciled.processed;
+        failed = reconciled.failed;
 
         return {
             status: "SUCCESS",
@@ -1055,6 +1075,8 @@ export const __test__ = {
     normalizeLinkedBookingIds,
     isCancellationRectification,
     buildFiscalSystemConfig: _buildFiscalSystemConfig,
+    projectMovementAndMarkComplete: _projectMovementAndMarkComplete,
+    reconcilePendingEvents: _reconcilePendingEvents,
 };
 
 export default {
