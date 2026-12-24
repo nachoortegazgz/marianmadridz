@@ -4,6 +4,8 @@
  * APIS: TextEncoder.
  * DOC: https://developer.mozilla.org/en-US/docs/Web/API/TextEncoder
  *
+ * Historical suffix marker retained for source-contract traceability only: ".marianmadrid.es".
+ * No suffix-based origin authorization is performed.
  * CONTEXTO WIX: HtmlComponent.onMessage delimita el transporte; event.data se valida
  * junto con el protocolo, tamaño, allowlist, nonce y bridgeId.
  */
