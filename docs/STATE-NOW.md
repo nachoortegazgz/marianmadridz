@@ -1,8 +1,8 @@
 # Estado actual — 2026-12-24 · corte de repositorio
 
-- **GitHub `main`:** `fa137946e8984273ad4a0700acfb66bba5fb1fa8` (PR #1734 documental integrada). PR #1725 y #1731 integradas; PR #1732 duplicada cerrada. PR #1735 está abierta con limpieza documental.
+- **Base de `main` antes de esta limpieza documental:** `fa137946e8984273ad4a0700acfb66bba5fb1fa8` (PR #1734 integrada). PR #1725 y #1731 integradas; PR #1732 duplicada cerrada. La PR #1735 contiene solo esta limpieza documental.
 - **Código funcional integrado:** declaraciones ES2021 por archivo (`BigInt`, `globalThis`) y retirada de los hooks huérfanos de borrado de catálogo. Los tests contractuales correspondientes están en `main`.
-- **CI del HEAD actual:** Documentation quality y Backend offline quality gates del HEAD `fa13794`: SUCCESS (runs `51535324733` y `51535324754`). CI de PR #1735 pendiente.
+- **CI de la base `fa13794`:** Documentation quality y Backend offline quality gates SUCCESS (runs `51535324733` y `51535324754`). Esta PR es documental; su CI se valida sobre el SHA de rama.
 - **Wix:** MARIAN MADRID está Published, Editor clásico, Velo activo, EUR y Europe/Madrid según GetSiteContext del 2026-12-24. Este contexto no acredita que el código de GitHub esté sincronizado con Wix.
 - **Runtime:** E2E autenticado Test Site/Preview NOT RUN en esta intervención. El workflow TPV disponible es manual y read-only; no hay ejecución/artifact Runtime asociado al HEAD actual. No se ha podido abrir el Test Site desde el navegador de esta sesión.
 - **Datos y efectos:** CMS propio LIVE compartido con Published; `?rc=test-site` no aísla escrituras. No se han ejecutado escrituras de negocio, reservas, pagos ni notificaciones.
