@@ -146,7 +146,7 @@ let runtimeOrigin = null;
 const report = {
     result: "FAIL",
     environment: runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "WIX_PUBLISHED_SITE",
-    qaEnvironmentClassification: runtimeTarget === "preview"
+    qaEnvironmentClassification: runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview"
         ? "WIX_EDITOR_PREVIEW"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "test-site"
