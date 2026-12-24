@@ -82,16 +82,15 @@ export function assertBulkPatchAllowed(collection, modifications, conditionFilte
         const id = conditionFilter?._id?.$eq;
         const pending = conditionFilter?.projectionStatus?.$eq;
         const fields = Object.keys(conditionFilter || {}).sort();
-        if (fields.join(",") !== "_id,projectionStatus" ||
-            typeof id !== "string" || !id.trim() ||
-            pending !== PROJECTION_STATUS.PENDIENTE ||
-            !Array.isArray(modifications) || modifications.length !== 1 ||
-            modifications[0]?.fieldPath !== "projectionStatus" ||
-            modifications[0]?.action !== "SET_FIELD" ||
-            modifications[0]?.value !== PROJECTION_STATUS.OK) {
-            throw _policyError("MOVIMIENTOS_CAJA_PROJECTION_PATCH_DENIED");
+        if (fields.join(",") === "_id,projectionStatus" &&
+            typeof id === "string" && id.trim() &&
+            pending === PROJECTION_STATUS.PENDIENTE &&
+            Array.isArray(modifications) && modifications.length === 1 &&
+            modifications[0]?.fieldPath === "projectionStatus" &&
+            modifications[0]?.action === "SET_FIELD" &&
+            modifications[0]?.value === PROJECTION_STATUS.OK) {
+            return true;
         }
-        return true;
     }
     const collectionPolicy = DATA_ACCESS_BULK_PATCH_POLICY[collection];
     if (!collectionPolicy) {
