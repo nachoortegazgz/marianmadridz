@@ -1,5 +1,8 @@
 # Plan maestro de cierre del ecosistema Marian Madrid — MVP seguro
 
+> **Addendum 2026-12-24:** el subsistema `QAE2ESimulaciones` se retira del código activo: no writer, bridge TPV, exportación SharePoint ni gate dedicado. La colección y registros históricos permanecen sin cambios. Los simulacros TPV usarán el runner autenticado con cliente QA de secretos y evidencia local JSON; el modo E2E requiere acknowledgement de escritura sintética sobre Published LIVE. Pagos offline/manuales solamente, sin PSP, notificaciones ni AEAT. Los detalles históricos de anotaciones en este roadmap quedan supersedidos.
+
+
 > **Estado y orden de ejecución supersedidos:** este documento conserva el detalle y las decisiones del corte original, pero sus estados de tareas, SHA, PR y prioridades no son actuales. No ejecutar su secuencia sin reconciliarla con [STATE-NOW](STATE-NOW.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md). La documentación histórica se conserva para no perder el razonamiento ni la evidencia.
 
 
