@@ -8,42 +8,35 @@ async function source(path) {
     return readFile(new URL(path, root), "utf8");
 }
 
-test("QA E2E annotations are role-authorized, PII-free CMS maintenance writes", async () => {
+test("QA E2E annotations use the normal CMS DAL without Draft maintenance gates", async () => {
     const writer = await source("backend/qaE2eAnnotations.web.js");
     const config = await source("backend/internalConfig.js");
-    const policy = await source("backend/cmsDraftMaintenancePolicy.js");
+    const dal = await source("backend/dataAccess.js");
     const syncConfig = await source("backend/qaE2eAnnotationsConfig.js");
 
     assert.match(writer, /createQaE2eAnnotation = webMethod\(\s*Permissions\.Anyone/);
     assert.match(writer, /requireTpvStaffCollaboratorAccess\(/);
     assert.match(writer, /readQaE2eAnnotations = webMethod\(\s*Permissions\.Anyone/);
     assert.match(writer, /cleanupQaE2eAnnotations = webMethod\(\s*Permissions\.Anyone/);
-    assert.match(writer, /requireTpvMarianManager\(/);
-    assert.match(writer, /adminDraftInsertItem\(COLLECTION/);
-    assert.match(writer, /adminDraftRemoveItem\(COLLECTION/);
+    assert.match(writer, /insertItem\(COLLECTION, expected\)/);
+    assert.match(writer, /removeQaE2eAnnotation\(item\._id, \{ testRunId, qaMarker: item\.qaMarker \}\)/);
+    assert.doesNotMatch(writer, /adminDraft|CMS_DRAFT|withDraftServerMaintenanceScope/);
+    assert.doesNotMatch(dal, /adminDraft|CMS_DRAFT|withDraftServerMaintenanceScope/);
+    assert.match(dal, /export async function removeQaE2eAnnotation/);
+    assert.match(config, /"QAE2ESimulaciones"/);
+    assert.match(dal, /QA_E2E_CLEANUP_EVIDENCE_PROTECTED/);
+    assert.match(dal, /QA_E2E_CLEANUP_SCOPE_MISMATCH/);
+    assert.match(dal, /QA_E2E_CLEANUP_READBACK_FAILED/);
     assert.match(writer, /CONSISTENCY\.STRONG/);
     assert.match(writer, /sameQaAnnotationIdentity\(readback, expected\)/);
     assert.match(writer, /QA_E2E_CLEANUP_SCOPE_MISMATCH/);
     assert.match(writer, /QA_E2E_CLEANUP_EVIDENCE_PROTECTED/);
-    assert.match(writer, /assertQaEvidenceRunIsMutable\(input\.testRunId\)/);
-    const cleanupStart = writer.indexOf("cleanupQaE2eAnnotations");
-    const managerGate = writer.indexOf("await requireTpvMarianManager(authorizationTraceId)", cleanupStart);
-    const protectedGuard = writer.indexOf("assertQaEvidenceRunIsMutable(input.testRunId)", cleanupStart);
-    const uuidValidation = writer.indexOf("const testRunId = validateTestRunId(input.testRunId);", cleanupStart);
-    assert.ok(managerGate < protectedGuard && protectedGuard < uuidValidation, "manager authorization must precede protected-run rejection, which must precede validation and CMS access");
     assert.doesNotMatch(writer, /wixData\.(insert|update|remove)|suppressAuth/);
     assert.doesNotMatch(writer, /contactId|memberId|bookingId|email|phone|address/i);
-
-    const draftList = config.match(/export const CMS_DRAFT_OWN_COLLECTIONS = Object\.freeze\(\[([\s\S]*?)\]\);/);
-    assert.ok(draftList, "canonical draft-owned collection allowlist must exist");
-    assert.match(draftList[1], /"QAE2ESimulaciones"/);
+    assert.doesNotMatch(config, /CMS_DRAFT_MAINTENANCE_ENABLED|CMS_DRAFT_OWN_COLLECTIONS/);
     assert.match(syncConfig, /QA_ANNOTATIONS_SYNC_ENABLED = false/);
     assert.match(writer, /annotations: result\.items\.map\(projectQaE2eAnnotation\)\.filter\(Boolean\)/);
     assert.match(writer, /annotation: safeAnnotation/);
-    assert.match(policy, /authorizedBy === "WixTpvMemberRole"/);
-    assert.match(policy, /collectionName === "QAE2ESimulaciones" && operation === "INSERT"/);
-    assert.match(policy, /authorizedBy === "WixTpvOwnerRole"/);
-    assert.match(policy, /collectionName === "QAE2ESimulaciones" && operation === "REMOVE"/);
 });
 
 test("QA E2E annotation contract uses fixed metadata and an explicit scalar allowlist", async () => {

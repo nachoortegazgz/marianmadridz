@@ -26,7 +26,6 @@ import {
     SINGLETONS,
     PROJECTION_STATUS,
 } from "backend/internalConfig";
-import { authorizeCmsDraftHook } from "backend/cmsDraftMaintenancePolicy";
 import { assertCitasF2, assertCitasF2Insert, assertControlOperativo, assertCanonicalControlFields, assertRegistrosHorariosStaff, assertMapaStaffRecord, assertCajaActualRecord, assertHistoricoCierresZ, assertMovimientosCajaRequiredFields, assertTransaccionesTPVRecord, assertAccountingLedgerRecord, isValidNifOrEuVat as _isValidNifOrEuVat } from "backend/validation";
 import { CONSISTENCY, getItem } from "backend/dataAccess";
 import { assertAeatFiscalLedgerRecord, assertAeatFiscalOutboxInsert, assertAeatFiscalOutboxUpdate } from "backend/dataAccessPolicy";
@@ -403,8 +402,6 @@ function _validateFiscalPayload(item) {
 // =============================================================================
 
 export async function MovimientosCaja_beforeInsert(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "MovimientosCaja", context, operation: "INSERT", itemId: null });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "MovimientosCaja", operation: "INSERT" }); return item; }
 
     if (!item || typeof item !== "object") return item;
 
@@ -541,8 +538,6 @@ function _isEventLogProjectionCompletion(previous, next) {
 }
 
 export async function MovimientosCaja_beforeUpdate(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "MovimientosCaja", context, operation: "UPDATE", itemId: item?._id });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "MovimientosCaja", operation: "UPDATE" }); return item; }
 
     if (typeof item?._id === "string" && item._id.trim()) {
         const previous = await getItem(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, item._id, CONSISTENCY.STRONG);
@@ -568,8 +563,6 @@ export async function MovimientosCaja_beforeUpdate(item, context) {
 }
 
 export async function MovimientosCaja_beforeRemove(itemId, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "MovimientosCaja", context, operation: "REMOVE", itemId });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "MovimientosCaja", operation: "REMOVE" }); return undefined; }
 
     throw createActionableError({
         code: "MOVIMIENTOS_CAJA_APPEND_ONLY",
@@ -589,8 +582,6 @@ export async function MovimientosCaja_beforeRemove(itemId, context) {
 }
 
 export async function LibroAsientosContablesDetalle_beforeInsert(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "LibroAsientosContablesDetalle", context, operation: "INSERT", itemId: null });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "LibroAsientosContablesDetalle", operation: "INSERT" }); return item; }
 
     if (!item || typeof item !== "object" || Array.isArray(item)) {
         _schemaError("LibroAsientosContablesDetalle item invalido");
@@ -601,8 +592,6 @@ export async function LibroAsientosContablesDetalle_beforeInsert(item, context) 
 }
 
 export async function LibroAsientosContablesDetalle_beforeUpdate(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "LibroAsientosContablesDetalle", context, operation: "UPDATE", itemId: item?._id });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "LibroAsientosContablesDetalle", operation: "UPDATE" }); return item; }
 
     throw createActionableError({
         code: "ACCOUNTING_LEDGER_APPEND_ONLY",
@@ -622,8 +611,6 @@ export async function LibroAsientosContablesDetalle_beforeUpdate(item, context) 
 }
 
 export async function LibroAsientosContablesDetalle_beforeRemove(itemId, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "LibroAsientosContablesDetalle", context, operation: "REMOVE", itemId });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "LibroAsientosContablesDetalle", operation: "REMOVE" }); return undefined; }
 
     throw createActionableError({
         code: "ACCOUNTING_LEDGER_APPEND_ONLY",
@@ -646,8 +633,6 @@ export async function LibroAsientosContablesDetalle_beforeRemove(itemId, context
 // =============================================================================
 
 export async function HistoricoCierresZ_beforeInsert(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "HistoricoCierresZ", context, operation: "INSERT", itemId: null });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "HistoricoCierresZ", operation: "INSERT" }); return item; }
 
     if (!item || typeof item !== "object") return item;
     _normalizeCmsDateTimes(item, ["closedAt", "verifiedAt", "sentAt"]);
@@ -657,8 +642,6 @@ export async function HistoricoCierresZ_beforeInsert(item, context) {
 
 // Wix Data beforeUpdate hook: https://dev.wix.com/docs/velo/apis/wix-data/hooks/before-update
 export async function HistoricoCierresZ_beforeUpdate(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "HistoricoCierresZ", context, operation: "UPDATE", itemId: item?._id });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "HistoricoCierresZ", operation: "UPDATE" }); return item; }
 
     throw createActionableError({
         code: "HISTORICO_CIERRES_Z_APPEND_ONLY",
@@ -679,8 +662,6 @@ export async function HistoricoCierresZ_beforeUpdate(item, context) {
 }
 
 export async function HistoricoCierresZ_beforeRemove(itemId, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "HistoricoCierresZ", context, operation: "REMOVE", itemId });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "HistoricoCierresZ", operation: "REMOVE" }); return undefined; }
 
     throw createActionableError({
         code: "HISTORICO_CIERRES_Z_APPEND_ONLY",
@@ -704,8 +685,6 @@ export async function HistoricoCierresZ_beforeRemove(itemId, context) {
 // =============================================================================
 
 export async function RegistrosHorariosStaff_beforeInsert(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "RegistrosHorariosStaff", context, operation: "INSERT", itemId: null });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "RegistrosHorariosStaff", operation: "INSERT" }); return item; }
 
     if (!item || typeof item !== "object") return item;
     _normalizeCmsDateTimes(item, ["recordedAt", "recordedTime"]);
@@ -714,13 +693,11 @@ export async function RegistrosHorariosStaff_beforeInsert(item, context) {
 }
 
 export async function RegistrosHorariosStaff_beforeUpdate(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "RegistrosHorariosStaff", context, operation: "UPDATE", itemId: item?._id });
     if (item?.estadoRevision === "AJUSTADO" && context?.currentItem && typeof context.currentItem === "object") {
         for (const field of ["empleadoId", "tipo", "fechaHora", "hmacSignature", "previousRecordHash"]) {
             if (Object.prototype.hasOwnProperty.call(context.currentItem, field)) item[field] = context.currentItem[field];
         }
     }
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "RegistrosHorariosStaff", operation: "UPDATE" }); return item; }
 
     throw createActionableError({
         code: "STAFF_TIME_LEDGER_APPEND_ONLY",
@@ -741,8 +718,6 @@ export async function RegistrosHorariosStaff_beforeUpdate(item, context) {
 }
 
 export async function RegistrosHorariosStaff_beforeRemove(itemId, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "RegistrosHorariosStaff", context, operation: "REMOVE", itemId });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "RegistrosHorariosStaff", operation: "REMOVE" }); return undefined; }
 
     throw createActionableError({
         code: "STAFF_TIME_LEDGER_APPEND_ONLY",
@@ -881,7 +856,7 @@ export async function CajaActual_beforeRemove(itemId, context) {
             userMessage: "No se puede eliminar la caja principal.",
             technicalDetail: "CAJA_PRINCIPAL is a required operational singleton.",
             remediation: [
-                "Conservar CAJA_PRINCIPAL y actualizar/reiniciar su estado mediante beforeUpdate o el mantenimiento Draft autorizado.",
+                "Conservar CAJA_PRINCIPAL y actualizar su estado mediante el flujo de caja.",
                 "No crear un segundo singleton.",
                 "Registrar cualquier corrección mediante una actualización trazable.",
             ],
@@ -889,23 +864,10 @@ export async function CajaActual_beforeRemove(itemId, context) {
             retryable: false,
         });
     }
-    const draft = await authorizeCmsDraftHook({
-        collectionName: BUSINESS_COLLECTIONS.CAJA_ACTUAL,
-        context,
-        operation: "REMOVE",
-        itemId: normalizedId || null,
-    });
-    if (draft.allowed) {
-        console.warn("[CMS_DRAFT_MAINTENANCE]", {
-            collection: BUSINESS_COLLECTIONS.CAJA_ACTUAL,
-            operation: "REMOVE",
-        });
-        return;
-    }
     throw createActionableError({
         code: "CMS_DELETE_PROHIBITED",
         userMessage: "No está permitido borrar registros.",
-        technicalDetail: "CajaActual removal requires an authorized Draft maintenance scope; the principal singleton is immutable.",
+        technicalDetail: "CajaActual removal is prohibited; the principal singleton is immutable.",
         remediation: [
             "Conservar el singleton y actualizar su estado mediante el flujo de caja.",
             "No crear un segundo singleton.",
@@ -921,15 +883,11 @@ export async function CajaActual_beforeRemove(itemId, context) {
 // =============================================================================
 
 export async function ServiciosCatalogo_beforeInsert(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "ServiciosCatalogo", context, operation: "INSERT", itemId: null });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "ServiciosCatalogo", operation: "INSERT" }); return item; }
 
     return _validateServiciosCatalogoSchema(item);
 }
 
 export async function ServiciosCatalogo_beforeUpdate(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "ServiciosCatalogo", context, operation: "UPDATE", itemId: item?._id });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "ServiciosCatalogo", operation: "UPDATE" }); return item; }
 
     return _validateServiciosCatalogoSchema(item);
 }
@@ -1519,12 +1477,8 @@ export function CitasF2_beforeRemove() {
 // =============================================================================
 
 export async function ComplementosCatalogo_beforeInsert(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "ComplementosCatalogo", context, operation: "INSERT", itemId: null });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "ComplementosCatalogo", operation: "INSERT" }); return item; }
  return _validateComplementosCatalogo(item); }
 export async function ComplementosCatalogo_beforeUpdate(item, context) {
-    const _draft = await authorizeCmsDraftHook({ collectionName: "ComplementosCatalogo", context, operation: "UPDATE", itemId: item?._id });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "ComplementosCatalogo", operation: "UPDATE" }); return item; }
  return _validateComplementosCatalogo(item); }
 
 function _validateComplementosCatalogo(item) {
@@ -1599,54 +1553,14 @@ export async function ComplementosCatalogo_beforeRemove(itemId, context) {
 
 
 export async function AeatFiscalLedger_beforeInsert(i, context){
-    const _draft = await authorizeCmsDraftHook({ collectionName: "AeatFiscalLedger", context, operation: "INSERT", itemId: null });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "AeatFiscalLedger", operation: "INSERT" }); return i; }
 if(!i||typeof i!=="object"||Array.isArray(i))_schemaError("AEAT_FISCAL_LEDGER_RECORD_INVALID");_normalizeCmsDateTimes(i,["generatedAt","createdAt"]);assertAeatFiscalLedgerRecord(i);return i;}
 export async function AeatFiscalLedger_beforeUpdate(i, context){
-    const _draft = await authorizeCmsDraftHook({ collectionName: "AeatFiscalLedger", context, operation: "UPDATE", itemId: i?._id });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "AeatFiscalLedger", operation: "UPDATE" }); return i; }
 throw createActionableError({code:"AEAT_FISCAL_LEDGER_APPEND_ONLY",userMessage:"La cadena fiscal AEAT es append-only.",technicalDetail:"AeatFiscalLedger cannot be updated.",remediation:["Conservar el registro original.","Registrar una rectificación mediante un nuevo evento fiscal trazable."],contextSnapshot:{collection:"AeatFiscalLedger",operation:"UPDATE",recordId:_safeTrim(i?._id)||null},retryable:false});}
 export async function AeatFiscalLedger_beforeRemove(itemId, context){
-    const _draft = await authorizeCmsDraftHook({ collectionName: "AeatFiscalLedger", context, operation: "REMOVE", itemId });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "AeatFiscalLedger", operation: "REMOVE" }); return undefined; }
 throw createActionableError({code:"AEAT_FISCAL_LEDGER_APPEND_ONLY",userMessage:"La cadena fiscal AEAT no admite borrados.",technicalDetail:"AeatFiscalLedger cannot be removed.",remediation:["Conservar el registro original.","Registrar una corrección mediante un nuevo evento fiscal trazable."],contextSnapshot:{collection:"AeatFiscalLedger",operation:"REMOVE"},retryable:false});}
 export async function AeatFiscalOutbox_beforeInsert(i, context){
-    const _draft = await authorizeCmsDraftHook({ collectionName: "AeatFiscalOutbox", context, operation: "INSERT", itemId: null });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "AeatFiscalOutbox", operation: "INSERT" }); return i; }
 if(!i||typeof i!=="object"||Array.isArray(i))_schemaError("AEAT_FISCAL_OUTBOX_INSERT_INVALID");_normalizeCmsDateTimes(i,["createdAt","nextAttemptAt","lastAttemptAt"]);assertAeatFiscalOutboxInsert(i);return i;}
 export async function AeatFiscalOutbox_beforeUpdate(i, context){
-    const _draft = await authorizeCmsDraftHook({ collectionName: "AeatFiscalOutbox", context, operation: "UPDATE", itemId: i?._id });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "AeatFiscalOutbox", operation: "UPDATE" }); return i; }
 const id=_safeTrim(i?._id);if(!id)_schemaError("AEAT_FISCAL_OUTBOX_UPDATE_ID_REQUIRED");const prev=await getItem("AeatFiscalOutbox",id,CONSISTENCY.STRONG);if(!prev)_schemaError("AEAT_FISCAL_OUTBOX_UPDATE_TARGET_NOT_FOUND");const next={...prev,...i};_normalizeCmsDateTimes(next,["nextAttemptAt","lastAttemptAt"]);assertAeatFiscalOutboxUpdate(prev,next);return next;}
 export async function AeatFiscalOutbox_beforeRemove(itemId, context){
-    const _draft = await authorizeCmsDraftHook({ collectionName: "AeatFiscalOutbox", context, operation: "REMOVE", itemId });
-    if (_draft.allowed) { console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: "AeatFiscalOutbox", operation: "REMOVE" }); return undefined; }
 throw createActionableError({code:"AEAT_FISCAL_OUTBOX_APPEND_ONLY",userMessage:"La cola fiscal AEAT no admite borrados.",technicalDetail:"AeatFiscalOutbox is retained for audit and retry traceability.",remediation:["Conservar la evidencia de entrega.","Actualizar el estado mediante una transición válida."],contextSnapshot:{collection:"AeatFiscalOutbox",operation:"REMOVE"},retryable:false});}
-
-
-// Draft-only hooks for first-party collections previously lacking mutation guards.
-async function _draftOwnerMutation(collectionName, context, operation, value) {
-  const itemId = operation === "INSERT" ? null
-    : operation === "REMOVE" ? value
-    : value?._id;
-  const decision = await authorizeCmsDraftHook({ collectionName, context, operation, itemId });
-  if (!decision.allowed) throw createActionableError({
-    code: "CMS_DRAFT_MAINTENANCE_DENIED",
-    userMessage: "La operación CMS está bloqueada por la política de mantenimiento.",
-    technicalDetail: decision.reason,
-    contextSnapshot: { collection: collectionName, operation },
-    retryable: false,
-  });
-  console.warn("[CMS_DRAFT_MAINTENANCE]", { collection: collectionName, operation });
-  return value;
-}
-export async function RawSourceOutbox_beforeInsert(item, context) { return _draftOwnerMutation("RawSourceOutbox", context, "INSERT", item); }
-export async function RawSourceOutbox_beforeUpdate(item, context) { return _draftOwnerMutation("RawSourceOutbox", context, "UPDATE", item); }
-export async function RawSourceOutbox_beforeRemove(itemId, context) { return _draftOwnerMutation("RawSourceOutbox", context, "REMOVE", itemId); }
-export async function RegistroIntegracion_beforeInsert(item, context) { return _draftOwnerMutation("RegistroIntegracion", context, "INSERT", item); }
-export async function RegistroIntegracion_beforeUpdate(item, context) { return _draftOwnerMutation("RegistroIntegracion", context, "UPDATE", item); }
-export async function RegistroIntegracion_beforeRemove(itemId, context) { return _draftOwnerMutation("RegistroIntegracion", context, "REMOVE", itemId); }
-export async function ConfigRegistroJornada_beforeInsert(item, context) { return _draftOwnerMutation("ConfigRegistroJornada", context, "INSERT", item); }
-export async function ConfigRegistroJornada_beforeUpdate(item, context) { return _draftOwnerMutation("ConfigRegistroJornada", context, "UPDATE", item); }
-export async function ConfigRegistroJornada_beforeRemove(itemId, context) { return _draftOwnerMutation("ConfigRegistroJornada", context, "REMOVE", itemId); }
-

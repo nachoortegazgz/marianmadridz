@@ -7,7 +7,6 @@ import {
     CONTROL_TYPE,
     CONTROL_OPERATIVO_NON_CANONICAL_FIELDS,
     RECORD_TYPE,
-    CMS_DRAFT_OWN_COLLECTIONS,
     PROJECTION_STATUS,
 } from "backend/internalConfig";
 
@@ -344,25 +343,4 @@ export function assertBulkRemoveAllowed() {
 
 export function assertBulkMutationDisabled(operation) {
     throw _policyError(`CMS_${operation}_DISABLED_NO_APPROVED_CONSUMERS`);
-}
-
-
-/** Explicit policy boundary for individual Draft CMS maintenance methods. */
-export function assertAdminDraftMaintenanceAllowed(collection, operation) {
-    if (!CMS_DRAFT_OWN_COLLECTIONS.includes(collection)) {
-        throw _policyError("CMS_DRAFT_COLLECTION_NOT_OWNED");
-    }
-    const normalizedOperation = String(operation || "").toUpperCase();
-    if (!["READ", "INSERT", "UPDATE", "REMOVE"].includes(normalizedOperation)) {
-        throw _policyError("CMS_DRAFT_OPERATION_DENIED");
-    }
-    // Draft maintenance must never bypass the append-only policy for fiscal,
-    // accounting, attendance, cash, closure or operational-control ledgers.
-    // Only explicitly synthetic QA evidence may be removed through the
-    // separate item-level marker checks in dataAccess.js.
-    if (normalizedOperation === "REMOVE" &&
-        !["QAE2ESimulaciones", BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA].includes(collection)) {
-        throw _policyError("CMS_DRAFT_SYNTHETIC_REMOVE_COLLECTION_DENIED");
-    }
-    return true;
 }

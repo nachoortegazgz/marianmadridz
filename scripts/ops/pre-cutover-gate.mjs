@@ -20,9 +20,8 @@ function isCalendarDate(value) {
   return date.toISOString().slice(0, 10) === value;
 }
 
-export function evaluatePreCutoverGate({ maintenanceEnabled, cutoverDate, today }) {
+export function evaluatePreCutoverGate({ cutoverDate, today }) {
   const failures = [];
-  if (maintenanceEnabled !== false) failures.push("CMS_DRAFT_MAINTENANCE_MUST_BE_FALSE");
   if (!isCalendarDate(cutoverDate)) {
     failures.push("PRODUCTION_CUTOVER_DATE_INVALID");
   } else if (!isCalendarDate(today)) {
@@ -42,17 +41,11 @@ async function main() {
   }
   const strictLive = args.includes("--strict-live");
   const source = await readFile(configPath, "utf8");
-  const maintenanceText = readConstant(
-    source,
-    "CMS_DRAFT_MAINTENANCE_ENABLED",
-    /export const CMS_DRAFT_MAINTENANCE_ENABLED\s*=\s*(true|false)\s*;/
-  );
   const cutoverDate = readConstant(
     source,
     "PRODUCTION_CUTOVER_DATE",
     /export const PRODUCTION_CUTOVER_DATE\s*=\s*"([^"]+)"\s*;/
   );
-  const maintenanceEnabled = maintenanceText === "true";
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Madrid",
     year: "numeric",
@@ -61,9 +54,8 @@ async function main() {
   }).formatToParts(new Date());
   const today = parts.filter((part) => part.type !== "literal")
     .map((part) => part.value).join("-");
-  const result = evaluatePreCutoverGate({ maintenanceEnabled, cutoverDate, today });
+  const result = evaluatePreCutoverGate({ cutoverDate, today });
   process.stdout.write(
-    "CMS_DRAFT_MAINTENANCE_ENABLED=" + maintenanceText + "\n" +
     "PRODUCTION_CUTOVER_DATE=" + cutoverDate + "\n" +
     "TODAY_EUROPE_MADRID=" + today + "\n"
   );

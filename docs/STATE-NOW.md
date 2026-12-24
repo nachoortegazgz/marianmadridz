@@ -1,3 +1,11 @@
+## Refactor CMS — código ordinario sin modo Draft — 2026-12-24
+
+- Retirados `CMS_DRAFT_MAINTENANCE_ENABLED`, `CMS_DRAFT_OWN_COLLECTIONS`, `cmsDraftMaintenancePolicy.js`, `cmsMaintenance.web.js`, los scopes durables y los métodos `adminDraft*`.
+- `data.js` vuelve a ejecutar las validaciones normales en todos los hooks; eliminados los bypass de mantenimiento que saltaban validación/append-only. Las excepciones append-only, singleton CajaActual, histórico Z y aislamiento AEAT permanecen.
+- `QAE2ESimulaciones` entra en la allowlist ordinaria de inserción; el writer usa `insertItem`. La limpieza usa una operación específica para anotaciones sintéticas con `testRunId`, marcador, naturaleza/entorno y read-back; no hay CRUD CMS genérico.
+- Se mantiene el aislamiento AEAT: solo `TEST_EXTERNAL`, sin aprobación de producción, sin writers/remisiones externas y sin cambios a `aeat*.js` ni `services/aeat_validator/`.
+- Estado de esta rama: cambios de código/documentación en PR; no desplegado ni sincronizado al Editor. CI y Runtime aún pendientes. No se ejecutaron escrituras CMS.
+
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
 ## Corte operativo actual — 2026-12-24 · `main` / HEAD funcional @ `e6cf9e85222be9e4bb1c7fc391f4006530941010`
@@ -146,7 +154,7 @@ Los checks del SHA actual acreditan solo los workflows que ejecutaron. Los recue
 | Dominio | Implementación localizada en main | Aceptación |
 |---|---|---|
 | TPV RBAC | `security.js`, `tpvMemberRolesCore.js`; MEMBER compara subject/token con miembro actual y consulta `currentMember.getRoles()`; USER requiere rol Wix permitido; Bookings Staff solo atribuye; manager-only exige PROPIETARIO/Admin | Cambio propuesto en PR #1646; CI offline PASS en SHA `eb4c56a7da37c46f2483690088427097e49df93d`. Runtime por identidad: NOT RUN |
-| Anotaciones QA CMS | `qaE2eAnnotations.web.js`, `qaE2eAnnotationsCore.js`, scope CMS durable limitado a `QAE2ESimulaciones` | Código integrado y CI offline PASS. Insert/read-back, lectura y cleanup owner-only Runtime: NOT RUN |
+| Anotaciones QA CMS | `qaE2eAnnotations.web.js`, `qaE2eAnnotationsCore.js`, `dataAccess.js::insertItem/removeQaE2eAnnotation` | Refactor sin modo Draft ni bypass; CI/Runtime de la nueva rama pendientes |
 | Pareja F1/F2 | `bookingSaga.js`, `bookingCore.js`, `citasManager.web.js`, journal y reconciliación dual | Reprogramación individual rechazada; operación dual exige exactamente dos bookings y recurso común. CI PASS. Writer V2 create F2/reschedule/cancelación Runtime: NOT RUN |
 | Minimización Graph | `exports/sharePointSync.js`: eliminado `rawPayload`; dominios negocio emiten metadatos técnicos + SHA-256 opaco; `qaAnnotations` usa proyección allowlisted | Código y pruebas offline integrados. Ruta/ACL/upload/read-back Runtime: NOT RUN |
 | Sync general SharePoint | Motor y cron existen; `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; worker cerrado. Dry-run lee fuentes y verifica Graph GET/hash sin upload, lock ni cursor | Código parcial; activación no autorizada; Runtime NOT RUN |
@@ -232,7 +240,7 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 
 ### Integración de código y evidencias
 
-- PR #1691: integrada; cambio de validación del modal TPV y aviso de devoluciones exclusivamente en efectivo desde TPV. SHA-256 de `#htmlTPV.txt` en la versión integrada: `E79D5F73FE3BAEA91A634672AE4D85FA8CE5250628ACD4E56639ECC29687C8C8`.
+- PR #1691: integrada; cambio de validación del modal TPV y aviso de devoluciones exclusivamente en efectivo desde TPV. SHA-256 de `#htmlTPV.txt` en la versión integrada: `ADEF267288687B92B568A1F7584C9D9CD0AA23E3D3320B20F9ECED9B23430E0C`.
 - PR #1692: integrada; contrato SDK V2 de búsqueda de pedidos y ruta C3 trimestral canónica. La integración no acredita que exista la carpeta física `2026/T4` ni que se haya realizado upload/read-back.
 - PR #1699: integrada; recuperación idempotente de proyecciones EventLog→CajaActual y transición CAS de estado pendiente a OK. No sustituir por PR #1686, que se cerró sin merge, ni por PR #1700, que se cerró sin merge. Se conserva el aislamiento del ledger TPV y el esquema de hash histórico presencial; no unificar ni migrar hashes históricos.
 - Las carpetas QA_Annotations para `2026/12` (`01KPIOMP4PYMGK7Z4KMZHJLUXFS5WL4I2`) y `2027/01` (`01KPIOMP3PNSQRE5WWZRCJGO2K4XIR7KYP`) fueron reportadas como provisionadas. Esto no demuestra ACL efectiva, upload, checksum/read-back ni E2E.
@@ -244,8 +252,8 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 - Veri*Factu/AEAT: aislado en `TEST_EXTERNAL`; producción fiscal y remisiones bloqueadas. No modificar `aeat*.js` ni `services/aeat_validator/`.
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `QA_ANNOTATIONS_SYNC_ENABLED=false`.
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`; `QA_RECORD_MARKERS_ENABLED=false`.
-- `CMS_DRAFT_MAINTENANCE_ENABLED=true`.
-- No ejecutar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers externos, uploads SharePoint ni escrituras CMS de QA sin los gates y autorización específicos.
+- No existe `CMS_DRAFT_MAINTENANCE_ENABLED` ni modo CMS Draft.
+- No ejecutar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers externos ni uploads SharePoint. Las anotaciones QA solo por su WebMethod específico y con datos sintéticos; no escrituras CMS de negocio durante el preflight.
 - No usar `wix-data` directo ni `suppressAuth`.
 - Test target declarado: `https://www.marianmadrid.es/?rc=test-site`. CMS opera en LIVE compartido; `rc=test-site` no aísla colecciones. Payments TEST es una declaración del propietario, no evidencia independiente de cada proveedor/flujo.
 - No se ha acreditado que la versión integrada de `#htmlTPV.txt` esté pegada en Wix Editor. El hash anterior solo identifica el archivo versionado; la sincronización con el editor y la aceptación Runtime permanecen pendientes.
@@ -298,13 +306,9 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 - No se ha sincronizado el código al Editor ni publicado/desplegado por estas PRs. Test Site Runtime y E2E continúan NOT RUN; Release NO-GO.
 
 
-## Hallazgo P0 — CMS Draft maintenance vs sitio Published — 2026-12-24 07:33
+## Hallazgo histórico CMS Draft — SUPERADO por el refactor del 24-12-2026
 
-- GetSiteContext devuelve `Published`; `src/backend/internalConfig.js` mantiene `CMS_DRAFT_MAINTENANCE_ENABLED=true` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`. `getCmsMaintenanceMode()` devuelve `DRAFT_MAINTENANCE` sin consultar estado real de publicación ni Site ID. El comentario de configuración exige apagar el flag antes de publicar, por lo que existe una desalineación de contrato.
-- Las rutas CMS de mantenimiento usan WebMethods con transporte `Permissions.Anyone`, pero comprueban en servidor `requireTpvStaffCollaboratorAccess` y `requireTpvMarianManager`; `withDraftServerMaintenanceScope` crea un claim durable por operación y limita las colecciones a la allowlist. El writer genérico permite INSERT/UPDATE en las colecciones propias allowlisted; REMOVE queda restringido por política a `QAE2ESimulaciones`/`MovimientosCaja` y validación de marcador sintético, versión y bloqueos. La ruta específica de anotación QA usa `QAE2ESimulaciones`.
-- No se ha demostrado acceso anónimo ni se ha ejecutado ninguna escritura. Sí se ha demostrado que la capacidad está habilitada por configuración en un sitio Published y que el código no valida estado publicado.
-- **No cambiar el flag ni desactivar la anotación QA:** `CMS_DRAFT_MAINTENANCE_ENABLED=true` figura como directriz expresa del propietario. Issue #1403 permanece P0 para decidir/acotar si la capacidad genérica `cmsMaintenance.web.js` debe seguir disponible en Published o reducirse a anotaciones QA y sus lecturas/limpieza.
-- Hasta resolver #1403, no usar `cmsMaintenance.web.js` para mantenimiento de ledgers, reservas, caja, fichajes ni datos productivos. Limitar cualquier uso a anotaciones QA expresamente autorizadas, con trazabilidad. Release NO-GO.
+El modo Draft, sus scopes, WebMethods genéricos y bypass de hooks descritos en el análisis original se han retirado en la rama `refactor/remove-cms-draft-maintenance-gates`. La nota histórica no describe el código de esta rama ni debe utilizarse como instrucción operativa. La integridad append-only y el aislamiento AEAT se mantienen.
 
 
 ## Revalidación tenant Wix LIVE — 2026-12-24 07:36 Europe/Madrid
@@ -319,3 +323,12 @@ Lecturas Wix Data API REST con `consistentRead=true`, solo lectura y campos allo
 - No se modificó ni eliminó ningún registro. Los campos leídos no incluyen datos personales ni importes.
 
 **Impacto:** caja principal no inicializada, sin cierre Z histórico y una única proyección de movimiento sintético sin proyectar. Los ocho registros TPV simulados no requieren reconciliación y no equivalen a ventas reales. No insertar manualmente ni abrir CajaActual desde CMS; resolver por WebMethod canónico con gate Runtime autorizado. CI offline no acredita el tenant.
+
+
+## Reconciliación posterior a PR #1720 y #1721 — 2026-12-24
+
+- **HEAD main/funcional:** `32e247623b6b329c421432bc932efef7f2954dc3`.
+- PR #1720 MERGED: snapshot tenant LIVE actualizado con `CajaActual=0`, `MovimientosCaja=1` QA sintético `not-projected`, `TransaccionesTPV=8` simuladas, `HistoricoCierresZ=0`, `ControlOperativo=37` (33 webhook completados, 3 rate limit activos, 1 alerta abierta) y `QAE2ESimulaciones=11`.
+- PR #1721 MERGED en `e98d4b9057a8b73201dda4e1c2cf27e667119b81`: primera apertura (`INITIAL_DECLARATION`) pre-rellena `300,00` editable; cierre Z heredado mantiene importe readonly y cierre legacy sin fondo sigue exigiendo declaración. Backend `initializeTpvCaja` solo crea singleton CERRADA a cero; no abre caja.
+- **SHA-256 actual de `#htmlTPV.txt`:** `ADEF267288687B92B568A1F7584C9D9CD0AA23E3D3320B20F9ECED9B23430E0C`. El hash anterior E79D... queda obsoleto tras PR #1721.
+- El archivo sigue sin sincronización/confirmación en Wix Editor; no se ha ejecutado `SESSION_OPEN`, no se ha inicializado `CajaActual` y no se ha escrito en LIVE.

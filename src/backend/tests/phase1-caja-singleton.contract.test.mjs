@@ -37,17 +37,14 @@ test("PHASE1-TPV-02 retired caja tombstones and their dedicated flag are removed
     assert.doesNotMatch(cajas, /from\s+["']wix-data["']/);
 });
 
-test("PHASE1-CMS-01 Draft DAL explicitly rejects deletion of the CajaActual singleton", async () => {
-    const [config, dal, hooks] = await Promise.all([
-        source("internalConfig.js"), source("dataAccess.js"), source("data.js"),
+test("PHASE1-CMS-01 normal CMS hook preserves the CajaActual singleton", async () => {
+    const [config, hooks] = await Promise.all([
+        source("internalConfig.js"), source("data.js"),
     ]);
     assert.match(config, /CAJA_PRINCIPAL: "CAJA_PRINCIPAL"/);
-    assert.match(dal, /CAJA_SINGLETON_DELETE_FORBIDDEN/);
-    assert.match(dal, /BUSINESS_COLLECTIONS\.CAJA_ACTUAL/);
-    assert.match(dal, /SINGLETONS\.CAJA_PRINCIPAL/);
     assert.match(hooks, /CAJA_SINGLETON_DELETE_FORBIDDEN/);
-    assert.match(hooks, /authorizeCmsDraftHook\([\s\S]*?operation: "REMOVE"/);
-    assert.match(hooks, /adminDraftUpdateItem|CajaActual_beforeUpdate/);
+    assert.match(hooks, /export async function CajaActual_beforeRemove/);
+    assert.doesNotMatch(hooks, /authorizeCmsDraftHook|CMS_DRAFT_MAINTENANCE/);
 });
 
 
