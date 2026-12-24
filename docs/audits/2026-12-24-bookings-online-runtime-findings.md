@@ -45,15 +45,27 @@ La reserva observada fue para **Balayage Signature**, 99 EUR, 40 minutos, martes
 - La reserva observada no acredita que F2 se haya creado. No afirmar que el tratamiento completo se reserva correctamente.
 - La configuración F2 oculta/no online-bookable es intencional; no debe corregirse habilitando la reserva directa de F2.
 
-#### Diagnóstico estático adicional de H4 (sin lectura del CMS LIVE)
+#### Diagnóstico posterior de H4 — lectura directa del tenant y parche de UI
 
-En el código versionado, `src/pages/Calendario de reservas 2.q39h6.js` selecciona `getCertifiedDualSlots()` únicamente cuando `serviceAllowsCombine(currentService)` es verdadero. En caso contrario llama a `getAvailableSlots()`. El backend `_getCertifiedDualSlotsInternal()` vuelve a decidir si consulta F2 a partir de `ServiciosCatalogo.allowCombine`; si es falso, devuelve slots simples F1. La asignación de una booking policy con nombre «Fases F1/F2 vinculadas» no sustituye este campo de configuración del catálogo.
+La lectura consistente posterior de `ServiciosCatalogo` y de Bookings V2 descarta que falte la configuración dual de Balayage Signature:
 
-Por tanto, una causa concreta que debe comprobarse primero es que los 24 servicios tengan la política nativa asignada pero `ServiciosCatalogo.allowCombine` esté false/no normalizado, o que `linkedPhases`/duraciones no correspondan. No se afirma que esto ocurra: no se ha leído el registro LIVE.
+- Catálogo F1: `allowCombine=true`, `clientHidden=false`, `linkedPhases` válido; F1 40 min, exposición 40 min, F2 50 min, total 130 min y precio 99 EUR.
+- Bookings V2 F1: 40 min, visible, reserva online habilitada.
+- Bookings V2 F2: 50 min, oculta, reserva online deshabilitada y `NO_FEE`.
+- Ambos servicios comparten los tres recursos de staff y la misma política nativa.
 
-**Lectura de solo consulta necesaria para confirmar:** para Balayage Signature y los 24 servicios afectados, leer desde la fuente propietaria `ServiciosCatalogo` los campos `serviceId`, `allowCombine`, `linkedPhases`, `clientHidden`, `phase1Duration`, `exposureDuration`, `phase2Duration` y `totalDuration`; contrastarlos con la ficha F2 enlazada y con la asignación de policy nativa. Si `allowCombine=true`, correlacionar logs `[dual] disponibilidad F1/F2 consultada` y `[dual] no se pudieron formar pares F1+F2` para conocer los contadores de F1/F2, recursos comunes y descartes por gap exacto.
+Se consultaron los 24 servicios duales y sus 24 F2 mediante 48 llamadas Get Service: **48/48 lecturas correctas; 0 errores; 24/24 pares con duraciones de catálogo/native alineadas, mismo conjunto de staff y misma policy; 24/24 F1 públicos online y 24/24 F2 ocultos/no online-bookable**. No procede una modificación masiva de CMS ni habilitar reserva directa de F2.
 
-**Riesgo estático adicional:** `_sanitizeSlotsForWidget()` permite serializar un elemento con `slotF2=null`; por sí solo no garantiza que un servicio marcado como dual llegue al widget con las dos fases. Antes de endurecerlo hay que verificar los contratos de servicios simples, recomendaciones y los resultados de `processDualBooking`, para evitar regresiones. Criterio final: si `currentService.allowCombine=true`, el widget debe exigir una pareja F1/F2 válida y no presentar F1 aislada como tratamiento dual.
+Para el hueco observado de Balayage (29-12-2026):
+- Wix nativo devuelve F1 11:00–11:40, bookable.
+- Wix nativo devuelve F2 12:20–13:10, no bookable exclusivamente por `bookOnlineDisabled=true`; `tooEarlyToBook=false`, `tooLateToBook=false`.
+- Ambas fases devuelven el mismo recurso ANDREA STAFF.
+- El backend versionado permite precisamente ese estado para F2 interna en `_isUsableAvailabilitySlotForContext()`.
+
+Por tanto, Wix sí devuelve una pareja F1/F2 válida en esa fecha y hora. La ausencia de F2 comunicada en el widget no se explica por `allowCombine`, por la falta de ficha F2 ni por ausencia de disponibilidad nativa en ese hueco. La revisión de sincronización/versión desplegada y la ruta real de respuesta siguen pendientes; GetSiteContext devuelve el sitio **Draft**, no prueba que el HEAD Git esté sincronizado con el Editor o la versión publicada.
+
+**Parche de repositorio incluido en esta PR:** `sanitizeAvailabilityResponse()` pasa el estado dual de `currentService` a `_sanitizeSlotsForWidget()`. Para un servicio dual, cualquier elemento sin `slotF2` se descarta; si el backend devuelve solo elementos F1, el WebMethod responde con `DUAL_AVAILABILITY_INCOMPLETE` en vez de presentar un falso hueco reservable. Servicios simples conservan el comportamiento previo. Se añade contrato offline para esta regla. El backend `processDualBooking` ya exige ambas fases, por lo que el parche alinea la disponibilidad visual con la validación de escritura existente.
+
 
 ### H5 — Reprogramación dual desactivada en el canal cliente
 
@@ -112,8 +124,8 @@ Estos elementos de código no prueban sincronización con Wix Editor, configurac
 ## Baseline de código consultada
 
 - Repositorio: `nachoortegazgz/marianmadridz`
-- Rama: `main` (HEAD observado: `7dcc8f4eca81d903a45d1791ada15caee1860bd3`)
-- SHA: `915401796081cdbe79299c884ce9798bfc360505`
+- Rama: `main` (baseline de esta auditoría: `50e1e34e076aba52a391b6abdf489ea8a3cceede`; PR #1758 integrada)
+- SHA histórico de la auditoría inicial: `915401796081cdbe79299c884ce9798bfc360505`
 - `src/backend/reservas.web.js` — `_toCustomerVisibleSlots`, `getCertifiedDualSlots`, `getAvailableSlots`.
 - `src/backend/internalConfig.js` — `SLOT_SEARCH.DIAS_LIMITE = 15`, `DTO_CONFIG.MINUTOS_INTERVALO_INICIO = 30`.
 - `src/backend/booking/bookingCore.js` y `bookingSaga.js` — creación/validación de pareja F1/F2 y persistencia.
@@ -122,42 +134,61 @@ Estos elementos de código no prueban sincronización con Wix Editor, configurac
 
 **Estado de este lote:** documentación de hallazgos propuesta; no se modificó Wix, CMS, reservas, pagos ni configuración productiva. No se ejecutaron pruebas Runtime adicionales.
 
-## Revalidación read-only de configuración Wix — 2026-12-24
+## Revalidación read-only posterior del tenant Wix — 2026-12-24
 
-### Fuentes y método
+### Fuentes y alcance
 
-- Wix GetSiteContext del sitio Marian Madrid.
-- Wix Data API `POST /data/v2/items/query` sobre `ServiciosCatalogo`, con `consistentRead=true`, campos allowlisted y paginación offset; 95 registros devueltos.
-- Wix Bookings V2 Get Service para F1 y F2 de Balayage Signature, solicitando `STAFF_MEMBER_DETAILS` y `RESOURCE_DETAILS`.
-- Todas las operaciones fueron GET/consulta. No se modificaron CMS, Bookings, horarios, políticas, pagos ni permisos.
+- GetSiteContext: sitio en estado **Draft**, Wix Editor clásico, Velo activo, EUR y Europe/Madrid.
+- Wix Data API `POST /data/v2/items/query` sobre `ServiciosCatalogo`, `consistentRead=true`: 95 registros.
+- Wix Bookings V2 Get Service: 48 servicios (24 F1 + 24 F2), 48/48 respuestas correctas.
+- Wix Bookings V2 List Availability Time Slots: consultas read-only para Balayage y fechas de diciembre/enero.
+- No se modificaron CMS, Bookings, horarios, políticas, pagos, permisos, reservas ni publicación.
 
-### Resultado comprobado
+### Integridad de los 24 pares F1/F2
 
-| Campo | Catálogo propio F1 | Bookings V2 F1 | Bookings V2 F2 |
-|---|---:|---:|---:|
-| Identidad | Balayage Signature | `35db5fcf-c076-4221-81bf-953481d51079` | `207cc0a6-514e-4f81-890f-f95fb847e541` |
-| Duración | 50 min (`phase1Duration`) | 40 min | 50 min |
-| Exposición | 40 min | — | — |
-| Fase 2 | 50 min (`phase2Duration`) | — | — |
-| Total catálogo | 130 min | — | — |
-| Online | `allowCombine=true` | Habilitado | Deshabilitado |
-| Visibilidad | `clientHidden=false` | Visible | Oculto |
-| Relación | `linkedPhases` apunta al ID nativo F2 | — | Coincide |
-| Staff | — | Los tres IDs configurados | Los mismos tres IDs |
+El cruce de los 24 servicios duales con sus fichas F2 nativas obtuvo:
+- 24/24 F1 con `allowCombine=true`, visibles y con reserva online habilitada.
+- 24/24 F2 existentes, ocultas, con reserva online deshabilitada y sin precio/cobro nativo.
+- 24/24 duraciones F1 y F2 de catálogo coincidentes con las duraciones nativas.
+- 24/24 pares con el mismo conjunto de tres recursos de staff y la misma policy.
+- 0 errores de lectura; 0 discrepancias de duración, staff, policy o estado público/interno.
 
-El servicio nativo F2 es `NO_FEE`, hidden y no reservable online, coherente con la invariancia F2 auxiliar. F1 usa precio fijo de 99 EUR. Ambos comparten la política «Política de Reservas — Fases F1/F2 vinculadas».
+Balayage Signature, leído de nuevo por slug:
+- Catálogo: F1 40 min; exposición 40 min; F2 50 min; total 130 min; 99 EUR; `allowCombine=true`; `clientHidden=false`.
+- Bookings F1: 40 min, visible y online habilitado.
+- Bookings F2: 50 min, oculta, online deshabilitado y `NO_FEE`.
+- `linkedPhases` coincide con el ID nativo de F2. La anterior anotación que indicaba `phase1Duration=50` y una discrepancia con Bookings F1 queda **corregida**: la lectura consistente más reciente devuelve 40/40 min.
 
-La política consultada tiene: reserva anticipada máxima de 21.600 minutos (15 días), margen mínimo de 480 minutos (8 horas), cancelación de 1.440 minutos (24 horas), reprogramación deshabilitada y penalización de cancelación deshabilitada.
+### Disponibilidad nativa y pareja exacta de Balayage
 
-### Hallazgo nuevo y corrección de hipótesis
+El 29-12-2026, en Europe/Madrid:
+- Wix devuelve F1 11:00–11:40 como `bookable=true`.
+- Wix devuelve F2 12:20–13:10 como `bookable=false`, con `bookOnlineDisabled=true`, `tooEarlyToBook=false` y `tooLateToBook=false`.
+- Ambas franjas ofrecen el mismo recurso: ANDREA STAFF.
+- El gap entre F1.end y F2.start es exactamente 40 minutos, igual a `exposureDuration`.
+- El helper backend `_isUsableAvailabilitySlotForContext()` acepta F2 interna solo cuando la única infracción es `bookOnlineDisabled=true` y las restricciones temporales son false.
 
-1. La hipótesis anterior de que `ServiciosCatalogo.allowCombine` estuviera false/no configurado no se cumple en Balayage Signature: el valor es boolean `true`, `linkedPhases` es válido y coincide con el servicio F2 nativo.
-2. Sí existe una desalineación: `ServiciosCatalogo.phase1Duration=50` frente a los 40 minutos de duración nativa F1. La duración F2 coincide (50 minutos) y la exposición está definida en 40 minutos.
-3. No se atribuye todavía a esa diferencia la ausencia de `nestedSlots`: el código actual calcula el inicio exacto de F2 como `F1.localEndDate + exposureDuration`. Debe comprobarse qué slots F2 devuelve Wix y por qué se descartan.
-4. GetSiteContext devuelve el sitio en estado **Draft**, lo que contradice la evidencia previa de Published. No se declara que el código de GitHub esté sincronizado con el sitio publicado ni que el Runtime observado corresponda al HEAD actual.
+**Conclusión:** Wix nativo sí devuelve una pareja F1/F2 válida para el slot de la prueba. La ausencia de F2 comunicada por el widget no se debe a que Wix carezca de la franja F2, ni a `allowCombine`, ni a una ficha F2 inexistente. Falta correlacionar la respuesta efectiva del WebMethod en el Runtime publicado con la revisión de código cargada en Wix Editor.
 
-### Decisión de seguridad
+### Intervalos de inicio y corte de enero
 
-No corregir automáticamente `phase1Duration` ni ningún servicio del catálogo: hay que comparar los 24 servicios duales y validar el contrato de duraciones antes de cambiar datos compartidos LIVE. No habilitar F2 online, no activar reprogramación nativa, no cambiar políticas, no realizar más reservas y no probar checkout con pagos reales.
+- La disponibilidad nativa de F1 el 29-12 devolvió 125 franjas en incrementos de cinco minutos; F2 devolvió 123. Esto describe la granularidad nativa, no las opciones finales que debería presentar el widget.
+- El backend versionado aplica un mínimo de 30 minutos entre inicios en `_toCustomerVisibleSlots()`. El widget comunicado por el propietario seguía mostrando cinco minutos. Es una discrepancia entre el comportamiento comunicado y el código versionado; no está demostrada la revisión de código cargada en el Editor.
+- Disponibilidad nativa de F1: 26-12 = 65 franjas, primera 08:30; 31-12 = 125 franjas, primera 09:00; 01-01, 08-01, 09-01 y 15-01 = 0 franjas.
+- Por tanto, el corte después del 31-12 no es solo un filtrado del calendario propio: Wix Bookings tampoco devuelve franjas nativas en las fechas de enero consultadas. La causa (agenda/horarios de negocio o recursos) no se ha aislado; no editar horarios sin aprobación.
+- La ventana máxima nativa sigue en 21.600 minutos (15 días), pero no crea disponibilidad en días sin horarios/recursos.
 
-**Certeza:** configuración actual de tenant leída directamente; disponibilidad dual, persistencia de F2 y flujo E2E siguen NOT RUN. El siguiente paso es obtener la evidencia diagnóstica de slots F1/F2 y descartes en una ejecución controlada sin efectos de negocio.
+### Política y profesionales
+
+- Policy compartida: anticipación máxima 21.600 min; antelación mínima 480 min; cancelación 1.440 min; reprogramación nativa deshabilitada; `cancellationFeePolicy.enabled=false`; guardado de tarjeta deshabilitado.
+- La policy conserva una ventana de 10 EUR y `autoCollectFeeEnabled=true` dentro del objeto de penalización, pero el objeto está deshabilitado (`enabled=false`). No activar ni interpretar esa configuración como cobro efectivo. La discrepancia textual de depósito comunicada requiere revisar el texto exacto mostrado en la versión publicada.
+- Los nombres nativos de staff son MARIAN MADRID, ANDREA STAFF y ALBA STAFF. El sufijo STAFF procede de los datos nativos de Wix; no es un fallback que deba reemplazarse inventando nombres.
+- Una lectura de eventos `WORKING_HOURS` de Calendar devolvió error de token 428; no se pudo inspeccionar el detalle de las agendas. No se reintentó la llamada sin corregir la precondición.
+
+### Estado y siguiente criterio
+
+- GetSiteContext devuelve **Draft**. No hay prueba de sincronización del SHA GitHub con Editor ni de qué versión sirve el dominio público.
+- El cambio de código de esta PR cierra una vía insegura de presentación: servicios duales no mostrarán slots F1-only; si el backend devuelve solo F1, el cliente recibe `DUAL_AVAILABILITY_INCOMPLETE`. Los servicios simples no cambian.
+- Criterio de aceptación pendiente: ejecutar el WebMethod desde Preview/Runtime aislado y confirmar que devuelve parejas con `slotF2`; verificar que el widget presenta inicios con separación de 30 minutos; leer el SHA/versión sincronizada del Editor. No crear reservas reales ni activar notificaciones/pagos para esta prueba.
+
+**Estado:** configuración de catálogo y disponibilidad nativa comprobadas en lectura; parche de UI en PR; CI y Preview/Runtime todavía pendientes. No se modificó Wix ni producción.
