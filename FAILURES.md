@@ -2,13 +2,13 @@
 
 ## Corte verificado — 2026-12-24
 
-- **Base de esta actualización:** `main` @ `54862e268a6d77b3d8de28468ca62fea9b0b895a`; PR #1744 documental. Base funcional: `d63053884cbd16fb2a843727118cdead751c2a9f`.
-- **CI:** Documentation quality PASS (run `51538139394`); Backend offline quality gates PASS (run `51538139378`); Wix platform guards PASS sobre la última base funcional (run `51536324955`).
+- **Base de esta actualización:** `main` @ `3c0a9eb3353b20a574cb1bd545b8a5e8fcd9a81a`; PR #1747 documental. Base funcional: `d63053884cbd16fb2a843727118cdead751c2a9f`.
+- **CI:** Backend offline PASS (run `51538683196`) y Documentation quality PASS (run `51538683172`); Wix platform guards PASS sobre la última base funcional (run `51536324955`).
 - **Código:** globals ES2021 declarados localmente en cuatro módulos; hooks huérfanos de catálogo retirados y cubiertos por test contractual.
 - **Wix:** GetSiteContext actualizado 2026-12-24 07:25 devuelve Draft, Editor clásico y Velo activo; no confirma sincronización del SHA al Editor ni la ejecución de los módulos.
 - **Deployment:** último log comunicado indica Status Success pero conserva diagnósticos. No se verificó un deployment posterior limpio.
 - **Runtime:** E2E autenticado no ejecutado. Test Site usa CMS LIVE compartido y el workflow TPV es read-only. No se leyeron storage states ni se hicieron escrituras de negocio.
-- **SharePoint:** QA_Annotations 2026/12 y 2027/01 y la ruta 05_Paquetes_Gestoria_Trimestral/2026/T4 verificadas por read-back de carpetas en MarianMadrid_RegistroFiscal; T4 está vacía y 2026-T4 permanece intacta. Roles visibles owner/read/write no acreditan el principal app-only ni Sites.Selected. Sync deshabilitado; sin upload/checksum/read-back de artefacto ni avance de cursor.
+- **SharePoint:** Graph read-back confirma `QA_Annotations/2026/12` y `/2027/01` (ambas vacías). `05_Paquetes_Gestoria_Trimestral/2026/T4` devuelve NOT FOUND; solo existe la ruta distinta `2026-T4`, con tres subcarpetas vacías. No se hicieron escrituras, uploads ni avances de cursor; sync deshabilitado.
 - **Límites:** AEAT TEST_EXTERNAL; escrituras fiscales/comunicaciones externas y fichaje desactivados.
 - **Conclusión:** no hay fallo Runtime nuevo reproducido; aceptación funcional Runtime pendiente. RELEASE NO-GO.
 ## Reproduced Runtime failures
