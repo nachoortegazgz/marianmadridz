@@ -2,7 +2,7 @@
 
 - Wix GetSiteContext (Updated 2026-12-24 07:25): MARIAN MADRID Draft, Editor clásico, Velo activo, EUR y Europe/Madrid.
 - Test Site declarado: `https://www.marianmadrid.es/?rc=test-site`. CMS propio LIVE compartido; el parámetro no aísla datos ni efectos de Wix Apps.
-- GitHub: base de esta actualización `54862e268a6d77b3d8de28468ca62fea9b0b895a` (PRs #1746/#1747 documentales); base funcional `d63053884cbd16fb2a843727118cdead751c2a9f`.
+- GitHub: base de esta actualización `3c0a9eb3353b20a574cb1bd545b8a5e8fcd9a81a` (PRs #1746/#1747 integradas); base funcional `d63053884cbd16fb2a843727118cdead751c2a9f`.
 - Deployment comunicado: `6c367723-6d4e-4300-9a68-667f64f3b781`, Status Success, con diagnósticos de validación. No hay evidencia de un deployment posterior sin diagnósticos.
 - Fixes de `BigInt`/`globalThis`, `FIELD_TRACE_ID`, ámbito de `fiscalRecipient` y hooks huérfanos de catálogo están integrados en GitHub; sincronización al Editor no comprobada.
 - Runtime E2E autenticado: NOT RUN. No se leyó storage state ni se ejecutaron escrituras de negocio, reservas, pagos, notificaciones o uploads.
