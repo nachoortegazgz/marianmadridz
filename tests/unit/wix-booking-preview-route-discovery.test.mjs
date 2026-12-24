@@ -101,7 +101,7 @@ test("Wix login redirects and access-denied pages fail fast with PREVIEW_AUTH_RE
     }), false);
 });
 
-test("read-only battery jobs are independent and booking QA writes are scoped to main or manual dispatch", async () => {
+test("read-only battery jobs are independent and booking QA writes require manual dispatch", async () => {
     const { readFile } = await import("node:fs/promises");
     const battery = await readFile(new URL("../../.github/workflows/wix-preview-readonly-battery.yml", import.meta.url), "utf8");
     const writeWorkflow = await readFile(new URL("../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url), "utf8");
@@ -110,8 +110,8 @@ test("read-only battery jobs are independent and booking QA writes are scoped to
     assert.doesNotMatch(battery, /^\s*needs:\s*tpv-authenticated-readonly\s*$/m);
     assert.doesNotMatch(battery, /needs\.tpv-authenticated-readonly/);
     assert.doesNotMatch(battery, /run_bookings_after_tpv_failure/);
-    assert.match(writeWorkflow, /on:\s*\n\s+push:\s*\n\s+branches: \[main\]/);
     assert.match(writeWorkflow, /workflow_dispatch:/);
-    assert.match(writeWorkflow, /paths:[\s\S]*wix-booking-preview-runtime-e2e\.mjs/);
+    assert.doesNotMatch(writeWorkflow, /^\s+push:/m);
+    assert.match(writeWorkflow, /requires a published site revision/);
     assert.doesNotMatch(writeWorkflow, /^\s+pull_request:/m);
 });
