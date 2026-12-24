@@ -2,9 +2,9 @@
 
 ## Corte verificado — 2026-12-24
 
-- **Repo:** `main` @ `fa137946e8984273ad4a0700acfb66bba5fb1fa8`; PR #1725 y #1731 integradas; PR #1732 duplicada cerrada.
+- **Repo:** `main` @ `fa137946e8984273ad4a0700acfb66bba5fb1fa8`; PR #1725 y #1731 integradas; PR #1732 duplicada cerrada; PR #1735 abierta para limpieza documental.
 - **Cambios de código recientes:** globals ES2021 declarados localmente en los cuatro módulos afectados; hooks huérfanos de catálogo retirados y cubiertos por test contractual.
-- **CI:** Documentation quality del HEAD actual PASS (run `51535324733`). Backend offline quality gates del HEAD actual sigue IN_PROGRESS (run `51535324754`); no hay PASS todavía para este SHA.
+- **CI:** Documentation quality y Backend offline quality gates del HEAD `fa13794` PASS (runs `51535324733` y `51535324754`). CI de PR #1735 pendiente.
 - **Runtime Wix:** no ejecutado. GetSiteContext confirma el sitio Published, Editor clásico y Velo activo, pero no la sincronización del SHA al Editor ni la ejecución de los módulos.
 - **Seguridad de pruebas:** Test Site usa CMS LIVE compartido. El workflow TPV es read-only. No se ejecutaron escrituras de negocio, pagos, reservas ni notificaciones.
 - **Límites:** AEAT TEST_EXTERNAL; escrituras fiscales y comunicaciones externas desactivadas. Fichaje write desactivado. SharePoint sync deshabilitado.
