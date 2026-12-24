@@ -1012,11 +1012,7 @@ export const getEventoPorId = webMethod(
             return {
                 status: "SUCCESS",
                 data: {
-                    // Legacy PENDIENTE values describe the retired no-op projection only.
-                    // Expose its effective completed state; CajaActual status is independent.
-                    cabecera: evento.eventType === EVENT_TYPE.CIERRE_Z
-                        ? evento
-                        : { ...evento, projectionStatus: PROJECTION_STATUS.OK },
+                    cabecera: evento,
                     // SSOT-KEYFIELD (Matriz MovimientosCaja): desgloseDetallado
                     // es el canon del doc; HOOK-CAJA-06 normaliza en escritura,
                     // pero movimientos pre-migracion pueden conservar el alias
