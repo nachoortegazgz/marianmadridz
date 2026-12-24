@@ -13,7 +13,6 @@ CAMBIOS DE ALINEACION v5015-ALIGNED:
           referenciados por los consumidores v5015 existen:
             - SECRETS.FISCAL_KEY (securityEngine, horario.web)
             - SECRETS.FISCAL_ISSUER_CONFIG (secretAccess / emisores fiscales)
-            - SECRETS.FISCAL_SIGNER_ENDPOINT / _BEARER (siempre sujeto a gate)
           CERO-DEUDA ZC-07: AUTH_JWT_KEY, ADMIN_EMAILS y CAJERO_EMAILS
           eliminados del mapa SECRETS (consumidor null verificado).
 
@@ -23,7 +22,7 @@ CORRECTIONS (heredadas):
 */
 
 export const SECRETS = Object.freeze({
-    // Fiscal (obligatorio Veri*factu)
+    // Identidad/configuración fiscal; su presencia no habilita producción fiscal.
     FISCAL_KEY: "SECRET_FISCALKEY",
     FISCAL_ISSUER_CONFIG: "MM_FISCAL_ISSUER_CONFIG",
 
