@@ -1,5 +1,18 @@
 # Matriz de ejecución QA realista — Marian Madrid
 
+## Addendum propietario — simulacro TPV Published sin QAE2ESimulaciones (2026-12-24)
+
+- El código específico de `QAE2ESimulaciones` está retirado. No crear anotaciones CMS ni usar esa colección para evidencias nuevas; las filas existentes quedan intactas.
+- El propietario autoriza simulacros TPV realistas con el cliente QA definido en secretos sobre `https://www.marianmadrid.es/tpv` (Published LIVE). CMS y Wix Apps son LIVE compartidos. `?rc=test-site` sigue siendo read-only, no un aislamiento.
+- El runner exige `WIX_TPV_E2E_ALLOW_WRITES=YES`, `WIX_TPV_QA_SITE_CONFIRMED=YES`, `WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED=YES`, `WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED=YES`, `WIX_TPV_QA_WINDOW_RESERVED=YES`, `WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES`, `WIX_TPV_AUTOMATIONS_GUARDED=YES`, `WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES`, `WIX_TPV_FICTITIOUS_TRANSACTIONS=YES` y confirmación del cliente QA. Nombre/email/teléfono solo se leen desde secretos y no se incluyen en el informe.
+- Se ejercitan ventas sintéticas, pagos offline/manuales, replay idempotente, devolución manual en efectivo, movimientos, Ticket X, doble recuento Z y read-back/conciliación. No se invoca gateway/PSP, no se captura dinero y no se envían notificaciones. Una devolución es únicamente el flujo manual de efectivo del TPV; no se solicita refund externo al PSP.
+- AEAT/SIF/Veri*Factu queda aislada: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`; no se importan ni invocan writers/remisiones AEAT desde el runner. No alterar módulos oficiales AEAT.
+- La evidencia queda en el artefacto JSON del runner/CI. Cada movimiento de negocio sintético conserva su marcador `QA-...`/`PRUEBA-...` y `testRunId` para conciliación. No limpiar registros automáticamente ni cerrar sesiones que no haya creado la ejecución.
+- **Estado de esta rama:** código preparado; simulacro Runtime no ejecutado aún. Se requiere workflow manual autenticado y secretos QA; no declarar E2E PASS hasta obtener informe y read-back.
+
+---
+
+
 ## Addendum pre-E2E — 2026-12-24 · prevalece sobre snapshots anteriores
 
 **HEAD main/funcional:** `e6cf9e85222be9e4bb1c7fc391f4006530941010`. PR #1714 y #1717 añaden corrección de correlación MM_BOOK y corrección de diagnósticos de deployment; #1704/#1707/#1708/#1712/#1713/#1716 son merges documentales-only. Las PR funcionales previas #1691/#1692/#1699/#1703 también están integradas; sus CI exactos constan en `docs/STATE-NOW.md`.
