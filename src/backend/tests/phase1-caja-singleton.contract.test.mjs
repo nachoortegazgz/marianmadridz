@@ -33,8 +33,8 @@ test("PHASE1-TPV-02 retired caja tombstones and their dedicated flag are removed
     }
     assert.match(cajas, /export async function queueFiscalRecovery/);
     assert.match(cajas, /export async function updateCajaActualFromMovement/);
-    assert.doesNotMatch(cajas, /suppressAuth\\s*[:,=]/);
-    assert.doesNotMatch(cajas, /from\\s+["']wix-data["']/);
+    assert.doesNotMatch(cajas, /suppressAuth\s*[:,=]/);
+    assert.doesNotMatch(cajas, /from\s+["']wix-data["']/);
 });
 
 test("PHASE1-CMS-01 Draft DAL explicitly rejects deletion of the CajaActual singleton", async () => {
