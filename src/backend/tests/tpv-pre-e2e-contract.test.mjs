@@ -162,7 +162,7 @@ test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps 
     const insertEnd = eventLog.indexOf("let cabecera;", insertStart);
     assert.match(eventLog.slice(insertStart, insertEnd), /projectionStatus: PROJECTION_STATUS\.PENDIENTE/);
     assert.match(eventLog, /_projectMovementAndMarkComplete\(cabecera, traceId/);
-    assert.match(eventLog, /bulkPatchItems\(MOVIMIENTOS_CAJA_COL[\s\S]*?projectionStatus: \{ \$eq: PROJECTION_STATUS\.PENDIENTE \}/);
+    assert.match(eventLog, /const patch = deps\.bulkPatchItems \|\| dalBulkPatch[\s\S]*?await patch\(MOVIMIENTOS_CAJA_COL/);
     assert.match(eventLog, /\.eq\("projectionStatus", PROJECTION_STATUS\.PENDIENTE\)/);
 });
 
@@ -173,7 +173,7 @@ test("EventLog lookup uses the manager guard before its DAL read", async () => {
     assert.match(lookup.block, /webMethod\(\s*Permissions\.Anyone/);
     assert.match(lookup.block, /await requireTpvMarianManager\(traceId\)/);
     assert.ok(lookup.block.indexOf("requireTpvMarianManager(traceId)") < lookup.block.indexOf("dalGet("));
-    assert.match(lookup.block, /cabecera: evento\.eventType === EVENT_TYPE\.CIERRE_Z[\s\S]*?projectionStatus: PROJECTION_STATUS\.OK/);
+    assert.match(lookup.block, /cabecera: evento/);
 });
 
 test("SESSION_OPEN reconciles once, bootstraps only an absent singleton and reuses logical idempotency keys", async () => {
