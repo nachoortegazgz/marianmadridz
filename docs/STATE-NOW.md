@@ -1,7 +1,7 @@
 # Estado actual — 2026-12-24
 
 - **Base de esta actualización:** `main` @ `80bb409a33fbe9e9d08cb950d744f3ed269a211f`; PR #1740 solo documental. Base funcional de código: `fa137946e8984273ad4a0700acfb66bba5fb1fa8`.
-- **CI:** Documentation quality PASS sobre `80bb409` (run `51537317584`); Backend offline quality gates sobre `80bb409` sigue IN_PROGRESS (run `51537317585`). Wix platform guards PASS sobre la última base funcional (run `51536324955`).
+- **CI:** Documentation quality PASS sobre `80bb409` (run `51537317584`); Backend offline quality gates PASS sobre `80bb409` (run `51537317585`). Wix platform guards PASS sobre la última base funcional (run `51536324955`).
 - **Código:** globals ES2021 por archivo integrados; hooks huérfanos de borrado de catálogo retirados y cubiertos por test contractual.
 - **Wix:** MARIAN MADRID Published, Editor clásico, Velo activo, EUR y Europe/Madrid según GetSiteContext del 2026-12-24. No acredita qué revisión de código está instalada en el Editor.
 - **Deployment comunicado:** `6c367723-6d4e-4300-9a68-667f64f3b781`, Status Success, con diagnósticos de validación. Los arreglos están en GitHub; no se ha comprobado un deployment posterior sin diagnósticos.
