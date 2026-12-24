@@ -277,3 +277,12 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 - La PR #1700 fue cerrada sin merge y no es la fuente de la integración; #1703 es la corrección aprobada e integrada. No reaplicar parches de #1699 que contradigan la decisión explícita de #1703.
 
 **Aceptación aún pendiente:** pruebas Runtime/tenant de recuperación, locks, CajaActual y conciliación. La intención aprobada del reconciliador no sustituye la verificación E2E ni autoriza escritores productivos.
+
+
+## Revalidación tenant Wix y automatizaciones — 2026-12-24 07:24 Europe/Madrid
+
+- **GetSiteContext actual:** sitio Marian Madrid (`188bed94-177c-4bc9-a9f0-35080d874f3e`) figura **Published**, Editor clásico, Velo activo, EUR y Europe/Madrid. Esta lectura actual sustituye las menciones históricas a estado Draft como estado vigente. No demuestra por sí sola disponibilidad del Test Site, sincronización del código GitHub con el Editor ni ejecución Runtime.
+- **Automations V2, consulta read-only completa:** 163 automatizaciones devueltas en 2 páginas; 7 `ACTIVE`, 156 `INACTIVE`, 0 archivadas. Consulta adicional con `configuration.status=ACTIVE` y `origin IN (USER, APPLICATION, RECIPE)` devolvió 0; las 7 activas son `PREINSTALLED`. La API documenta que la consulta incluye automatizaciones específicas del sitio y preinstaladas, limitadas a las apps instaladas en el sitio.
+- **Activas y efectos identificados por configuración:** `Notify customer when you save their card details` (email disparado por guardado de tarjeta); `Send an email to proceed with a task`; `Aria Assistant send wix notification` (notificación de plataforma); `Send email confirmation to site members`; `Send subscription confirmation email`; `cms items limit warning email`; `Send site members a reset password email`. No se detectaron automatizaciones activas USER/APPLICATION/RECIPE ni triggers activos de Bookings en esta consulta. Las activas siguen siendo efectos externos potenciales según su trigger; no se dispararon ni modificaron.
+- La consulta V2 no sustituye la auditoría de efectos nativos de Wix Apps ni prueba configuración de destinatarios, plantillas o entrega real; no activar eventos para probarlo.
+- **Decisión de ejecución:** no desactivar automatizaciones preinstaladas ni modificar el tenant sin autorización específica. Antes de E2E, excluir casos que puedan disparar notificaciones/email de confirmación, guardado de tarjeta o flujos de miembros; solo read-only hasta que se definan los casos y barreras concretas.
