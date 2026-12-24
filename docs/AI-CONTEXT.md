@@ -29,6 +29,14 @@
 - SharePoint: custodia documental/evidencial, no autoridad transaccional.
 - Fuentes secundarias o IA no fijan contratos ni normativa.
 
+## Entorno Wix vigente — decisión del propietario 2026-12-24
+
+- Pruebas dirigidas al Test Site `https://www.marianmadrid.es/?rc=test-site`; no sustituir por Editor Preview.
+- Sandbox CMS eliminado. Las colecciones CMS son LIVE y compartidas; `rc=test-site` no aísla escrituras.
+- Payments declarado en TEST/simulado por el propietario; verificar Runtime y proveedor antes de cualquier operación y nunca inferir autorización de cobro real.
+- No ejecutar escrituras CMS, notificaciones, automatizaciones, jobs ni writers externos sin gates de seguridad, autorización expresa, marcador QA cuando corresponda, read-back y conciliación.
+- La disponibilidad efectiva del Test Site y la sincronización de código Wix no están acreditadas por la mera existencia de la URL o por el estado de GitHub; consultar `STATE-NOW`.
+
 ## Invariantes
 
 - Una sola lógica de dominio para pruebas y operación; fixtures/adaptadores aíslan dependencias y efectos externos, no reglas.
