@@ -19,7 +19,7 @@ Incluido en el MVP TPV:
 
 Fuera del MVP:
 - Veri*Factu/SIF productivo, firma/QR fiscal productivo, remisión AEAT y cualquier writer fiscal productivo.
-- Captura/autoriza­ción bancaria desde el TPV: tarjeta y Bizum se realizan fuera de Wix; el TPV registra la confirmación y referencia del operador.
+- Captura/autorización bancaria desde el TPV: tarjeta y Bizum se realizan fuera de Wix; el TPV registra la confirmación y referencia del operador.
 - Reembolsos de tarjeta/Bizum, bonos, tarjetas regalo y medios no soportados por el contrato V1.
 - Fichajes, SharePoint writers, Power Automate writers, notificaciones nuevas y automatizaciones/jobs no autorizados.
 
@@ -73,7 +73,7 @@ El widget valida protocolo, nonce, bridgeId y correlación. Wix `HtmlComponent.o
 
 - GetSiteContext directo del 2026-12-24 devuelve **Draft**, Premium, Editor clásico y Velo activo. No confirma que el código de este SHA esté sincronizado en el Editor ni que el dominio resuelva públicamente.
 - `#htmlTPV.txt` requiere sincronización manual en Wix Editor; read-back de la versión instalada: NOT RUN.
-- Test Site `?rc=test-site` comparte CMS LIVE con Published; no es un entorno aislado para escrituras de negocio.
+- Test Site `?rc=test-site` comparte CMS LIVE con el sitio Published; no es un entorno aislado para escrituras de negocio.
 - Último inventario read-only documentado: `CajaActual=0`; `MovimientosCaja=1` sintético no proyectado; `TransaccionesTPV=8` simuladas; `ControlOperativo=63`, con alertas y claims pendientes de conciliación. No abrir caja ni procesar ventas sobre esa fotografía sin nueva lectura y conciliación.
 - Runtime autenticado TPV, perfiles reales, permisos efectivos, concurrencia, read-back de venta/pago/ledger, Ticket X y Cierre Z: NOT RUN.
 
@@ -82,7 +82,7 @@ El widget valida protocolo, nonce, bridgeId y correlación. Wix `HtmlComponent.o
 | Gate | Estado | Evidencia necesaria para PASS |
 |---|---|---|
 | Sincronización Wix Editor | NOT RUN | Confirmar que página, Velo y `#htmlTPV` corresponden al SHA aprobado. |
-| Dominio y navegación | NO VERIFICADO | Resolver dominio y abrir la página TPV publicada; no inferirlo del estado Published del Site Context. |
+| Dominio y navegación | NO VERIFICADO | Resolver dominio y abrir la ruta TPV desde el dominio público; no inferir accesibilidad ni publicación desde Site Context. |
 | Autorización USER/MEMBER | NOT RUN | Runtime con STAFF, PROPIETARIO/Admin, miembro sin rol y anónimo; denegación también en llamada directa. Issue [#1616](https://github.com/nachoortegazgz/marianmadridz/issues/1616). |
 | Estado y apertura de caja | BLOCKED | Nueva lectura tenant, resolver discrepancias/alertas y abrir solo por WebMethod canónico en entorno aislado autorizado. |
 | Concurrencia CajaActual | NOT RUN | Dos escritores concurrentes, fencing, recuperación y read-back sin pérdida ni duplicado. Issue [#525](https://github.com/nachoortegazgz/marianmadridz/issues/525). |
