@@ -195,6 +195,6 @@ Registra SHA de main, URL sin credenciales, run_id, artifact name y valores lite
 
 ## Actualización de implementación — 2026-12-24
 
-El runner TPV ahora reconoce WIX_TPV_TARGET=test-site y la URL exacta https://www.marianmadrid.es/?rc=test-site; las escrituras exigen la confirmación WIX_TPV_CMS_LIVE_QA_WRITES_CONFIRMED=YES en lugar del interruptor Sandbox retirado, además de los gates de Wix Apps LIVE, ventana QA, efectos externos, automatizaciones, notificaciones, datos ficticios, cliente QA y Payments TEST. El runner de reservas usa test-site-live-qa-write, las mismas atestaciones por dominio y bloqueo de tráfico checkout/pasarela.
+El runner TPV ahora reconoce WIX_TPV_TARGET=test-site y la URL exacta https://www.marianmadrid.es/?rc=test-site. El workflow TPV permanece fijado a read-only; el runner rechaza modo e2e para el target Test Site porque CMS y Wix Apps son LIVE compartidos. No usarlo para abrir caja, registrar ventas, devoluciones ni cierres Z. El runner de reservas usa test-site-live-qa-write, atestaciones por dominio y bloqueo de tráfico checkout/pasarela.
 
 Esta adaptación solo está implementada en la rama indicada; no está integrada ni ejecutada. Los workflows son manuales y no se han despachado. Las atestaciones no verifican de forma independiente la configuración real del tenant. Mantener escrituras bloqueadas hasta comprobar los gates y resolver el estado Draft/HTTP 404 documentado. No inferir PASS de esta actualización de código.
