@@ -105,7 +105,7 @@ test("non-canonical backend modules do not write TPV ledgers directly", async ()
 test("TPV opening-cash error is simple validation and both sale operations share one line normalizer", async () => {
     const controller = await readFile(join(backendRoot, "..", "public", "tpvPageController.js"), "utf8");
     assert.match(controller, /TPV_INVALID_OPENING_CASH: SIMPLE_VALIDATION_ERROR/);
-    const normalizer = controller.match(/function normalizeSaleLines\(payload\) \\{[\\s\\S]*?\\n\\}/)?.[0] || "";
+    const normalizer = controller.match(/function normalizeSaleLines\(payload\) \{[\s\S]*?\n\}/)?.[0] || "";
     assert.ok(normalizer);
     assert.equal((controller.match(/normalizeSaleLines\(payload\)/g) || []).length, 3);
     assert.equal((controller.match(/const lineas = normalizeSaleLines\(payload\)/g) || []).length, 2);
@@ -180,7 +180,7 @@ test("SESSION_OPEN reconciles once, bootstraps only an absent singleton and reus
     assert.doesNotMatch(block, /if \(!cajaBootstrapped\) await initializeTpvCaja/);
     assert.match(block, /const idempotencyKey = "SESSION_OPEN:" \+ dayKey/);
     assert.match(block, /insertTpvEvent\([\s\S]*?idempotencyKey[\s\S]*?idempotencyKey \+ ":MOVEMENT"[\s\S]*?idempotencyKey \+ ":AUDIT"/);
-    assert.match(block, //logical key spans[\\s\\S]*?_id is not the key//);
+    assert.match(block, /logical key spans[\s\S]*?_id is not the key/);
 });
 
 test("the legacy presencial hash serializer remains isolated from online EventLog records", async () => {
