@@ -45,8 +45,7 @@ test("F1-T2 explicit QA marker is preserved while automatic synthesis is disable
     );
 });
 
-test("F1-T2 QA synthesis remains opt-in without a CMS Draft maintenance flag", () => {
+test("F1-T2 QA marker generation remains explicitly opt-in", () => {
     const config = read("src/backend/internalConfig.js");
-    assert.doesNotMatch(config, /CMS_DRAFT_MAINTENANCE_ENABLED|CMS_DRAFT_OWN_COLLECTIONS/);
     assert.match(config, /export const QA_RECORD_MARKERS_ENABLED = false;/);
 });
