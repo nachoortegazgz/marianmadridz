@@ -481,6 +481,8 @@ test('HOOK-CAJA-03A allows only the pending-to-OK projection metadata transition
   };
   const promoted = { ...previous, projectionStatus: IC.PROJECTION_STATUS.OK };
   assert.equal(await H.MovimientosCaja_beforeUpdate(promoted, { currentItem: previous }), promoted);
+  const partial = { _id: previous._id, projectionStatus: IC.PROJECTION_STATUS.OK };
+  assert.equal(await H.MovimientosCaja_beforeUpdate(partial, { currentItem: previous }), partial);
   await assert.rejects(
     () => H.MovimientosCaja_beforeUpdate({ ...promoted, totalAmount: 99 }, { currentItem: previous }),
     (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
