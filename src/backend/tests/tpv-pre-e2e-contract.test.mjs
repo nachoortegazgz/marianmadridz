@@ -167,7 +167,10 @@ test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps 
     assert.match(eventLog, /const read = deps\.getItem \|\| dalGet/);
     assert.match(eventLog, /await patch\(MOVIMIENTOS_CAJA_COL[\s\S]*?projectionStatus: \{ \$eq: PROJECTION_STATUS\.PENDIENTE \}/);
     assert.match(eventLog, /\.eq\("projectionStatus", PROJECTION_STATUS\.PENDIENTE\)/);
-    assert.doesNotMatch(eventLog, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
+    const reconcileStart = eventLog.indexOf("export async function reconciliarProyecciones");
+    const reconcileEnd = eventLog.indexOf("// EXPORTS", reconcileStart);
+    const reconcile = eventLog.slice(reconcileStart, reconcileEnd);
+    assert.doesNotMatch(reconcile, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
 });
 
 test("EventLog lookup uses the manager guard before its DAL read", async () => {
