@@ -2,19 +2,19 @@
 
 ## Corte verificado — 2026-12-24
 
-- **CI:** PR #1768, #1769 y #1770 integradas. PR #1770 Backend, Documentation y Wix platform guards SUCCESS; suite offline completa SUCCESS.
-- **Bookings QA run `51582742648`:** storage state e identidad sintética validadas; Playwright se ejecutó. El crawler visitó la raíz una vez, encontró cero páginas de reserva y terminó `SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED`. No llegó a ejecutar casos SIMPLE/DUAL ni realizó escrituras.
-- **Lectura Wix que explica la corrección:** CMS `ServiciosCatalogo` devuelve 95 registros. Get Service confirma Corte Clásico como simple visible/bookable y Balayage Signature como F1 dual visible/bookable, con F2 vinculada y misma política. Las rutas exactas proceden de `service.urls.bookingPage`, no de slugs inferidos.
-- **Confirmación del propietario:** colecciones seguras, entorno test sin actividad real y Payments simulado. Se autoriza QA sintético en el entorno designado; esta atestación no sustituye el resultado de Runtime.
-- **Wix:** GetSiteContext devuelve MARIAN MADRID Draft. No está acreditado qué SHA está cargado en Editor.
+- **CI:** PR #1771 integrada. Backend offline SUCCESS (`51583558219`), Documentation quality SUCCESS (`51583557993`), Wix platform guards SUCCESS (`51583558142`).
+- **Bookings QA run `51583804453`:** storage state e identidad sintética validadas; contratos offline y marcador QA PASS; rutas nativas explícitas confirmadas; Playwright recibió `SIMPLE_PREVIEW_PAGE_HTTP_ERROR` al navegar a `/booking-calendar/corte-clásico?rc=test-site`. No llegó a submit ni creó reservas; pagos externos y notificaciones: ninguno.
+- **Causa de entorno comprobada por Wix API:** GetSiteContext Draft; List Static Pages `published=false`; List Dynamic Pages `published=false`; List Published Site URLs `[]`. Wix no tiene una revisión publicada que permita servir el Test Site.
+- **Confirmación del propietario:** colecciones seguras, entorno test sin actividad real y Payments simulado. Autoriza QA sintético cuando el entorno esté disponible; esta atestación no crea la revisión publicada ni sustituye Runtime.
+- **Wix catálogo:** Get Service confirma servicios y URLs nativas válidas; el error no es de catálogo ni de descubrimiento de rutas.
 - **TPV:** runner E2E exige Preview autenticado, SHA inmutable, identidad QA y gates explícitos; workflow actual read-only. Falta ejecutar la batería en Preview.
 - **Payments:** simulador confirmado; flujo Runtime no probado.
 - **SharePoint:** flags general y QA annotations false; Graph preflight, ACL y upload/read-back SHA-256 no acreditados.
 - **AEAT:** conexión externa no disponible; producción fiscal, escrituras y comunicaciones siguen deshabilitadas. No modificar módulos AEAT sellados.
 
-## Criterios de aceptación pendientes
+## Criterios pendientes de aceptación
 
-- Reejecutar Bookings QA con rutas nativas explícitas; acreditar SIMPLE/DUAL, persistencia, IDs y cero solicitudes de pago/notificaciones.
+- Propietario publica una primera versión desde Wix Editor para que Wix habilite Test Site; después ejecutar manualmente Bookings QA y acreditar SIMPLE/DUAL, persistencia, IDs y cero pagos/notificaciones.
 - Verificar SHA desplegado en Wix Editor Preview y ejecutar batería TPV autenticada.
 - Probar pagos simulados separadamente, con read-back de órdenes/transacciones y sin gateway real.
 - Verificar perfiles STAFF/PROPIETARIO/no-STAFF, eventos, idempotencia y concurrencia Runtime.
