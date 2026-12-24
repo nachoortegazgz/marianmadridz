@@ -180,7 +180,7 @@ Fuentes oficiales:
 
 - Wix Security Best Practices recomienda validar roles personalizados en servidor con `wix-members-backend.currentMember.getRoles()`; la respuesta contiene `title`. Fuente oficial: https://dev.wix.com/docs/velo/apis/wix-members-backend/current-member/get-roles y https://dev.wix.com/docs/develop-websites/articles/best-practices/security-best-practices
 - `@wix/members` SDK V2 proporciona identidad del miembro, pero no publica un equivalente backend para leer sus roles personalizados. `@wix/site-members.getRoles()` es frontend y no es una frontera de autorización. Wix marca `wix-members-backend` como API con una versión nueva disponible, pero declara expresamente que el uso existente continúa funcionando; no está retirada.
-- Para TPV MEMBER, backend compara el subject ID del token activo con el miembro actual y consulta el módulo Velo backend; solo acepta los títulos exactos `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. No acepta claims del navegador.
+- Para TPV MEMBER, backend compara el subject ID del token activo con el miembro actual y consulta el módulo Velo backend; STAFF se reconoce exclusivamente por el ID Wix exacto `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` (título visible `STAFF MIEMBROS ROL`, descriptivo); PROPIETARIO se valida por su rol autorizado. No acepta claims del navegador.
 - Para USER colaboradores, se mantiene el vínculo conectado con Wix Bookings Staff. Los roles de página Wix no protegen WebMethods.
 - Excepción de compatibilidad limitada: se permite `wix-members-backend.currentMember.getRoles()` únicamente para RBAC server-side, por recomendación oficial Wix y ausencia de alternativa backend SDK V2. No usarlo para datos CMS, elevación genérica ni otras APIs legacy.
 
