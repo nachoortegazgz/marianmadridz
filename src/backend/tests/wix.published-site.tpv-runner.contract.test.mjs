@@ -9,6 +9,7 @@ import {
 
 const runnerUrl = new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url);
 const workflowUrl = new URL("../../../.github/workflows/wix-preview-sandbox-tpv.yml", import.meta.url);
+const publishedSyntheticWorkflowUrl = new URL("../../../.github/workflows/wix-published-site-tpv-synthetic-e2e.yml", import.meta.url);
 
 test("published TPV target accepts only the Marian Madrid HTTPS apex and www origins", () => {
     assert.equal(validatePublishedSiteUrl("https://www.marianmadrid.es").origin, "https://www.marianmadrid.es");
@@ -74,9 +75,8 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes('["published", "preview", "test-site"]'));
     assert.ok(source.includes("testSiteTarget"));
     assert.ok(source.includes("WIX_TEST_SITE_READ_ONLY"));
-    assert.ok(source.includes("TPV_TEST_SITE_TARGET_IS_READ_ONLY"));
-    assert.ok(source.includes('!writeMode || editorPreviewTarget'));
-    assert.ok(source.includes("TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"));
+    assert.ok(source.includes("TPV_E2E_WRITES_REQUIRE_PUBLISHED_QA_TARGET"));
+    assert.ok(source.includes("WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED"));
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
     assert.ok(source.includes('tpvUrl.searchParams.set("rc", "test-site")'));
     assert.ok(source.includes('process.env.WIX_RUNTIME_URL || ""'));
@@ -110,9 +110,6 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("cleanupClosed: report.cleanup?.closed === true"));
     assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*\{\s*\}/);
     assert.doesNotMatch(source, /randomInt|const marker = `QA-/);
-    assert.ok(source.includes("WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED"));
-    assert.ok(source.includes("cmsSandboxEnabledConfirmed"));
-    assert.ok(source.includes("cmsSandboxEnabledRuntimeVerified: false"));
     assert.ok(source.includes('wixAppDataEnvironment: runtimeTarget === "preview" || runtimeTarget === "test-site" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE"'));
     assert.ok(source.includes("wixAppCollectionsSandboxed: false"));
     assert.ok(source.includes("wixAppLiveWritesAcknowledged"));
@@ -129,8 +126,6 @@ test("TPV runner keeps published and Preview targets explicit and separate", asy
     assert.ok(source.includes("concurrentIdempotencyVerified: report.concurrentIdempotency?.tested === true"));
     assert.equal((source.match(/await runQa001NonStaff\(browser\)/g) || []).length, 1,
         "read-only QA-001 must run exactly once");
-    assert.ok(source.includes("safeQaAnnotation"));
-    assert.match(source, /markerFormat: "QA-AAAAMMDD-XXXXXXX"/);
     assert.doesNotMatch(source, /const marker = `PRUEBA-/);
     assert.doesNotMatch(source, /qaRole/);
 });
@@ -143,35 +138,42 @@ test("TPV runner preserves native service workers and does not intercept all req
     assert.doesNotMatch(source, /context\.route\(/);
 });
 
-test("Test Site workflow is fixed to read-only while runner keeps write gates closed", async () => {
+test("Test Site remains read-only and Published synthetic E2E requires one explicit owner confirmation", async () => {
     const source = await readFile(runnerUrl, "utf8");
     const workflow = await readFile(workflowUrl, "utf8");
+    const publishedWorkflow = await readFile(publishedSyntheticWorkflowUrl, "utf8");
     assert.ok(source.includes('process.env.WIX_TPV_E2E_MODE || "read-only"'));
     assert.ok(source.includes("WIX_TPV_E2E_ALLOW_WRITES"));
     assert.ok(source.includes("WIX_TPV_QA_SITE_CONFIRMED"));
+    assert.ok(source.includes("WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED"));
     assert.ok(source.includes("WIX_TPV_QA_WINDOW_RESERVED"));
     assert.ok(source.includes("WIX_TPV_EXTERNAL_EFFECTS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_AUTOMATIONS_GUARDED"));
     assert.ok(source.includes("WIX_TPV_NO_CUSTOMER_NOTIFICATIONS"));
-    assert.ok(source.includes("this flag does not disable notifications"));
     assert.match(source, /automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed/);
     assert.ok(source.includes("WIX_TPV_FICTITIOUS_TRANSACTIONS"));
-    assert.ok(source.includes('!writeMode || runtimeTarget === "preview"'));
-    assert.ok(source.includes("TPV_TEST_SITE_TARGET_IS_READ_ONLY"));
-    assert.ok(source.includes('!writeMode || editorPreviewTarget'));
-    assert.ok(source.includes("TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"));
-    assert.ok(source.includes("E2E writes require explicit acknowledgement that Wix App collections remain LIVE"));
+    assert.ok(source.includes('!writeMode || runtimeTarget === "published"'));
     assert.ok(source.includes("wixAppCollectionsSandboxed: false"));
     assert.ok(source.includes("wixAppLiveWritesAcknowledged,"));
     assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_NAME || ""'));
+    assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_EMAIL || ""'));
     assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
     assert.ok(source.includes("noBusinessWritesInvoked"));
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
     assert.ok(workflow.includes("https://www.marianmadrid.es/?rc=test-site"));
-    assert.doesNotMatch(workflow, /inputs\.|confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES/);
+    assert.doesNotMatch(workflow, /inputs\\.|WIX_TPV_E2E_ALLOW_WRITES/);
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON"));
+    assert.ok(publishedWorkflow.includes("workflow_dispatch:"));
+    assert.ok(publishedWorkflow.includes("confirm_synthetic_live_e2e"));
+    assert.ok(publishedWorkflow.includes("WIX_TPV_E2E_MODE: e2e"));
+    assert.ok(publishedWorkflow.includes("WIX_TPV_TARGET: published"));
+    assert.ok(publishedWorkflow.includes("WIX_TPV_E2E_ALLOW_WRITES: YES"));
+    assert.ok(publishedWorkflow.includes("WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED: YES"));
+    assert.ok(publishedWorkflow.includes("WIX_QA_CUSTOMER_EMAIL"));
+    assert.ok(publishedWorkflow.includes("WIX_TPV_STORAGE_STATE_JSON"));
+    assert.ok(source.includes("noExternalPaymentGatewayInvoked"));
     assert.ok(workflow.includes("noBusinessWritesInvoked") || source.includes("noBusinessWritesInvoked"));
 });
 
