@@ -1,7 +1,7 @@
 import { Permissions, webMethod } from "wix-web-module";
 import {
     insertQaE2eAnnotation,
-    adminDraftRemoveItem,
+    removeQaE2eAnnotation,
     CONSISTENCY,
     getItem,
     queryItems,
@@ -143,11 +143,7 @@ export const cleanupQaE2eAnnotations = webMethod(
         }
         const removed = [];
         for (const item of targets) {
-            const resultItem = await adminDraftRemoveItem(COLLECTION, item._id, {
-                expectedUpdatedDate: item._updatedDate,
-                traceId,
-                authorizedBy: "WixTpvOwnerRole",
-            });
+            const resultItem = await removeQaE2eAnnotation(item._id, item._updatedDate);
             removed.push(resultItem._id);
         }
         const verify = await queryItems({
