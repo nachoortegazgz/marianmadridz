@@ -15,13 +15,15 @@ on:
         type: string
         default: "https://www.marianmadrid.es/?rc=test-site"
       simple_booking_url:
-        description: "Optional exact simple-booking service URL"
+        description: "Exact Wix Get Service bookingPage URL for a visible simple service"
         required: false
         type: string
+        default: "https://www.marianmadrid.es/booking-calendar/corte-clásico?rc=test-site"
       dual_booking_url:
-        description: "Optional exact dual-booking service URL"
+        description: "Exact Wix Get Service bookingPage URL for a visible dual F1 service"
         required: false
         type: string
+        default: "https://www.marianmadrid.es/booking-calendar/balayage-signature-degradado-natural?rc=test-site"
 
 permissions:
   contents: read
@@ -43,8 +45,8 @@ jobs:
       WIX_BOOKING_TARGET: preview
       WIX_BOOKING_E2E_MODE: sandbox-write
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url || 'https://www.marianmadrid.es/?rc=test-site' }}
-      WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
-      WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
+      WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url || 'https://www.marianmadrid.es/booking-calendar/corte-clásico?rc=test-site' }}
+      WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url || 'https://www.marianmadrid.es/booking-calendar/balayage-signature-degradado-natural?rc=test-site' }}
       WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES
       WIX_BOOKING_TEST_NAME: "QA Marian Madrid"
       WIX_BOOKING_TEST_EMAIL: "qa-bookings@example.test"
@@ -153,6 +155,7 @@ jobs:
           console.log("- Runtime: " + report.runtimeTarget);
           console.log("- Mode: " + report.executionMode);
           console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
+          console.log("- Route source: " + report.discovery.routeSource.simple + " / " + report.discovery.routeSource.dual);
           console.log("- QA markers valid: " + report.cases.every((item) => /^QA-\d{8}-[A-Z0-9]{7}$/.test(item.qaMarker || "")));
           console.log("- External payment requests observed: " + report.externalPaymentsObserved);
           console.log("- Payment mode: " + report.paymentMode);

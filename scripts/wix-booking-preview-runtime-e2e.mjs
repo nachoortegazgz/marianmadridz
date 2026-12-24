@@ -76,6 +76,10 @@ const report = {
         bookingPagesFound: 0,
         simpleRouteFound: false,
         dualRouteFound: false,
+        routeSource: {
+            simple: simpleOverride ? "EXPLICIT_URL_OVERRIDE" : "CRAWLER",
+            dual: dualOverride ? "EXPLICIT_URL_OVERRIDE" : "CRAWLER",
+        },
     },
     cases: [],
     externalPaymentsObserved: false,
@@ -203,7 +207,9 @@ async function discoverBookingRoutes(browser) {
         report.discovery.visitedPages = visited.size;
         report.discovery.simpleRouteFound = Boolean(found.simple);
         report.discovery.dualRouteFound = Boolean(found.dual);
-        report.discovery.result = found.simple && found.dual ? "PASS" : "INCOMPLETE";
+        report.discovery.result = found.simple && found.dual
+            ? (simpleOverride && dualOverride ? "EXPLICIT_ROUTES" : "PASS")
+            : "INCOMPLETE";
         await persistReport();
 
         assert.ok(found.simple, "SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED");
