@@ -52,7 +52,7 @@ test("Wix Test Site workflow requires an explicit execution mode and gates manua
     for (const input of [
         "confirm_qa_test_site", "confirm_cms_live_qa_writes", "confirm_wix_app_live_writes", "confirm_qa_window_reserved",
         "confirm_external_effects_guarded", "confirm_automations_guarded",
-        "confirm_no_customer_notifications", "confirm_fictitious_transactions", "confirm_test_customer",
+        "confirm_no_customer_notifications", "confirm_fictitious_transactions", "confirm_payments_test", "confirm_test_customer",
     ]) {
         assert.match(workflow, new RegExp(input + ":"));
         assert.match(workflow, new RegExp(input + ":[\\s\\S]*?default: false"));
@@ -66,6 +66,7 @@ test("Wix Test Site workflow requires an explicit execution mode and gates manua
         WIX_TPV_AUTOMATIONS_GUARDED: "confirm_automations_guarded",
         WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: "confirm_no_customer_notifications",
         WIX_TPV_FICTITIOUS_TRANSACTIONS: "confirm_fictitious_transactions",
+        WIX_TPV_PAYMENTS_TEST_CONFIRMED: "confirm_payments_test",
         WIX_TPV_TEST_CUSTOMER_CONFIRMED: "confirm_test_customer",
     };
     for (const [envName, inputName] of Object.entries(confirmationBindings)) {
