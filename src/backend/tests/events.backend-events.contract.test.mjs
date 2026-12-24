@@ -91,3 +91,12 @@ test("EVENTS-TPV-01 routes TPV native orders away from online fiscal handlers", 
   assert.ok(!source.includes("export async function wixEcom_onOrderApproved"));
   assert.ok(!source.includes("export async function wixEcom_onOrderTransactionsUpdated"));
 });
+
+
+test("EVENTS-VELO-05 normalizes documented native Wix eCommerce order payload shapes only", () => {
+  assert.match(source, /function _getNativeWixOrder\\(event\\)/);
+  assert.match(source, /\\[event\\?\\.data\\?\\.order, event\\?\\.entity, event\\?\\.order\\]/);
+  assert.match(source, /const order = _getNativeWixOrder\\(event\\) \\|\\| \\{\\};/);
+  assert.match(source, /const orderSource = _getNativeWixOrder\\(event\\) \\|\\| \\{\\};/);
+  assert.doesNotMatch(source, /event\\?\\.actionEvent\\?\\.body\\?\\.order/);
+});

@@ -171,6 +171,16 @@ function _readWixBackendEvent(event, expectedEventType) {
     return event;
 }
 
+// Wix-managed eCommerce backend events expose the order as data.order or entity.
+// Keep this normalizer limited to native Velo event shapes; HTTP actionEvent
+// envelopes are a different trust boundary and are not accepted here.
+function _getNativeWixOrder(event) {
+    const candidates = [event?.data?.order, event?.entity, event?.order];
+    return candidates.find((candidate) =>
+        candidate && typeof candidate === "object" && !Array.isArray(candidate)
+    ) || null;
+}
+
 function _normalizeBookingIds(value) {
     const values = Array.isArray(value) ? value : String(value || "").split(",");
     return Array.from(
@@ -1985,7 +1995,7 @@ async function _handleWixEcom_onOrderCreated(eventPayload) {
     try {
         const event = await _readWixBackendEvent(eventPayload, "ORDER_CREATED");
         if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
-        const order = event?.order || event?.data?.order || event;
+        const order = _getNativeWixOrder(event) || {};
         const orderId = _safeTrim(order?._id || order?.id);
         if (!_looksLikeGuid(orderId)) return { status: "OK", skipped: "ORDER_ID_MISSING" };
         const eventId = _safeTrim(event?.metadata?.id || event?.eventId || event?._id) || `order-created-${orderId}`;
@@ -2135,13 +2145,7 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
         if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
 
         const eventId = event?.metadata?.id || event?.id || event?.eventId || event?._id;
-        const orderSource =
-            event?.actionEvent?.body?.order ||
-            event?.order ||
-            event?.data?.order ||
-            event?.entity ||
-            event ||
-            {};
+        const orderSource = _getNativeWixOrder(event) || {};
         const orderId = String(
             orderSource?._id ||
             orderSource?.id ||
@@ -3011,7 +3015,7 @@ async function _handleWixEcom_onOrderUpdated(eventPayload) {
         if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
 
         const eventId = _safeTrim(event?.metadata?.id);
-        const order = event?.data?.order;
+        const order = _getNativeWixOrder(event);
         const orderId = _safeTrim(order?._id || order?.id);
         if (!eventId) throw new Error("ORDER_UPDATED_EVENT_ID_MISSING");
         if (!_looksLikeGuid(orderId)) {
@@ -3090,7 +3094,7 @@ async function _handleWixEcom_onOrderCanceled(eventPayload) {
         const event = await _readWixBackendEvent(eventPayload, "ORDER_CANCELED");
         if (!event) return { status: "REJECTED", reason: "INVALID_WIX_EVENT" };
 
-        const order = event?.order || event?.data?.order || event || {};
+        const order = _getNativeWixOrder(event) || {};
         const orderId =
             String(order?._id || order?.id || "").trim() || "unknown";
         if (orderId === "unknown") return { status: "OK" };
@@ -3698,10 +3702,7 @@ async function _runClaimedWixEvent(eventPayload, eventType, handler) {
             }
 
             if (!(await isEventProcessed(eventId, eventType))) {
-                const order = eventPayload?.data?.order ||
-                    eventPayload?.order ||
-                    eventPayload?.actionEvent?.body?.order ||
-                    {};
+                const order = _getNativeWixOrder(eventPayload) || {};
                 const booking = eventPayload?.data?.booking ||
                     eventPayload?.entity ||
                     {};

@@ -3945,28 +3945,14 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     if (!isValidMessage(data)) return;
 
     if (data.type !== "MM_CONTEXT") return;
-    if (data.bridgeId !== BRIDGE_ID || !safeBridgeId(data.bridgeId)) return;
-    if (!safeBridgeId(data.messageId) || !safeBridgeId(data.requestId)) return;
-
     if (handshakeTimer) {
       clearTimeout(handshakeTimer);
       handshakeTimer = null;
     }
 
     const context = data.payload || data;
-    // Nonce obligatorio (doble capa con isValidMessage): el controlador DEBE
-    // ecohar el nonce enviado en MM_READY (data.nonce o payload.nonce).
-    const receivedNonce =
-      data.nonce ||
-      context.nonce ||
-      context.data?.nonce;
-    if (!receivedNonce || receivedNonce !== HANDSHAKE_NONCE) {
-      $("connStatus").className = "dot error";
-      $("connLabel").textContent = "Nonce de handshake inválido";
-      error({ code: "TPV_HANDSHAKE_NONCE_INVALID" });
-      return;
-    }
-
+    // isValidMessage ya valida version, bridgeId, message/request IDs y nonce.
+    // No repetir el mismo gate: se mantiene una única frontera de validación.
     if (context.status === "PENDING" &&
         context.data?.component === "htmlTPV" &&
         context.data?.protocolVersion === BRIDGE_PROTOCOL_VERSION) {

@@ -1103,3 +1103,19 @@ test("calendar availability API timeout is bounded to the Wix web-method window"
     assert.doesNotMatch(bridge, /FRONTEND_API_TIMEOUT_MS:\s*210000/);
     assert.doesNotMatch(calendarPage, /UI\?\.FRONTEND_API_TIMEOUT_MS \|\| 210000/);
 });
+
+
+test("TPV bridge validates context envelope once without duplicate handshake gates", async () => {
+    const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
+    const handlerStart = widget.indexOf('window.addEventListener("message", (event) => {', widget.indexOf("function applyNativeWixContext"));
+    const handlerEnd = widget.indexOf("\\n  /* ---------- Diagnóstico de desarrollo", handlerStart);
+    assert.ok(handlerStart >= 0 && handlerEnd > handlerStart);
+    const handler = widget.slice(handlerStart, handlerEnd);
+    assert.match(handler, /if \\(!isParentMessageAllowed\\(event\\)\\) return;/);
+    assert.match(handler, /if \\(!isValidMessage\\(data\\)\\) return;/);
+    assert.doesNotMatch(handler, /Nonce de handshake inválido/);
+    assert.doesNotMatch(handler, /data\\.bridgeId !== BRIDGE_ID/);
+    assert.doesNotMatch(handler, /safeBridgeId\\(data\\.messageId\\)/);
+    assert.match(widget, /function isValidMessage\\(message\\)/);
+    assert.match(widget, /receivedNonce !== HANDSHAKE_NONCE/);
+});

@@ -217,8 +217,9 @@ test("Test Site workflow requires MEMBER state for QA-001 and never references s
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}"));
     assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"));
     assert.ok(workflow.includes('raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"'));
-    assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON is required for read-only QA-001."));
-    assert.ok(workflow.includes("QA001_MEMBER_SESSION=BLOCKED"));
+    assert.ok(workflow.includes("optional non-staff session secret is not configured"));
+    assert.ok(workflow.includes("QA001_MEMBER_SESSION=SKIPPED"));
+    assert.doesNotMatch(workflow, /QA001_MEMBER_SESSION=BLOCKED/);
     assert.ok(workflow.includes("tpv-test-site-summary.json"));
     assert.ok(workflow.includes("mode: 0o600"));
     assert.ok(workflow.includes("if: always()"));
