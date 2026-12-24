@@ -58,3 +58,8 @@ La matriz anterior se conserva íntegra en [archive/REQUIREMENT-TRACEABILITY-202
 ## 2. CMS ordinario y discrepancias históricas
 
 La implementación vigente no incluye mantenimiento Draft, scopes durables ni CRUD administrativo paralelo. Los documentos/auditorías Draft fechados se conservan únicamente como historial y no son contratos operativos. Las operaciones CMS se rigen por el DAL ordinario, validaciones, hooks, políticas de colección y permisos Wix. La aceptación Runtime de permisos y operaciones sigue pendiente.
+
+
+## 6. M365 RAW hallazgo de wiring y bloqueo de persistencia
+
+> **Ancla de compatibilidad para documentación histórica.** RawSourceOutbox y el circuito RAW anterior están retirados y no deben recrearse. El estado vigente del exportador Graph, minimización de datos, flags cerrados y QA annotations está en [STATE-NOW](STATE-NOW.md) y en la [arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md). La ausencia de upload/read-back Runtime sigue siendo un bloqueo de aceptación; no se reactiva ningún writer.
