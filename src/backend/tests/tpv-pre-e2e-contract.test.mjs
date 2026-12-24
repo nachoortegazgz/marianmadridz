@@ -105,6 +105,8 @@ test("non-canonical backend modules do not write TPV ledgers directly", async ()
 test("TPV opening-cash error is simple validation and both sale operations share one line normalizer", async () => {
     const controller = await readFile(join(backendRoot, "..", "public", "tpvPageController.js"), "utf8");
     assert.match(controller, /TPV_INVALID_OPENING_CASH: SIMPLE_VALIDATION_ERROR/);
+    const simpleError = controller.match(/const SIMPLE_VALIDATION_ERROR = Object.freeze\(\{[\s\S]*?\}\);/)?.[0] || "";
+    assert.match(simpleError, /requiresReconciliation: false/);
     const normalizer = controller.match(/function normalizeSaleLines\(payload\) \{[\s\S]*?\n\}/)?.[0] || "";
     assert.ok(normalizer);
     assert.equal((controller.match(/normalizeSaleLines\(payload\)/g) || []).length, 3);
@@ -136,6 +138,12 @@ test("TPV export reads are strictly scoped to the requested session", async () =
     assert.match(exporter, /if \(recordSessionId \? recordSessionId !== sessionId : String\(entityId \|\| ""\) !== sessionId\) return null;/);
     assert.match(exporter, /page\.items\.map\(\(record\) => mapAuditExportRecord\(record, sessionId\)\)\.filter\(Boolean\)/);
     assert.doesNotMatch(service, /options\?\.sessionId|request\?\.sessionId|sessionIdFromInput/);
+    const serviceMethods = exportedWebMethods(service);
+    assert.equal(serviceMethods.length, 3);
+    for (const method of serviceMethods) {
+        assert.match(method.block, /webMethod\(\s*Permissions\.Anyone/);
+        assert.equal(firstAwaitedCall(method.block), "requireTpvMarianManager");
+    }
 });
 
 test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps CajaActual projection status separate", async () => {
@@ -167,6 +175,7 @@ test("EventLog lookup uses the manager guard before its DAL read", async () => {
     assert.match(lookup.block, /webMethod\(\s*Permissions\.Anyone/);
     assert.match(lookup.block, /await requireTpvMarianManager\(traceId\)/);
     assert.ok(lookup.block.indexOf("requireTpvMarianManager(traceId)") < lookup.block.indexOf("dalGet("));
+    assert.match(lookup.block, /cabecera: evento\.eventType === EVENT_TYPE\.CIERRE_Z[\s\S]*?projectionStatus: PROJECTION_STATUS\.OK/);
 });
 
 test("SESSION_OPEN reconciles once, bootstraps only an absent singleton and reuses logical idempotency keys", async () => {
