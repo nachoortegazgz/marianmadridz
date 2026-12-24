@@ -24,6 +24,7 @@ import {
     PAYMENT_METHOD,
     CHANNEL_TYPE,
     CASH_REGISTER_STATUS,
+    TIPO_FACTURA,
     CONTROL_TYPE,
     TPV_LEDGER_SOURCE,
 } from "backend/internalConfig";
@@ -45,6 +46,7 @@ import {
 } from "public/mmUtils";
 
 import { logger } from "backend/logger";
+import { formatAEATDate } from "backend/fiscalDateUtils";
 import { logAuditEvent } from "backend/audit";
 import {
     acquireFiscalLedgerLock,
@@ -94,6 +96,7 @@ function _normalizeSequenceCounters(value) {
 }
 
 
+const VAT_ACCRUAL_APLICACION_ANTICIPO = "APLICACION_ANTICIPO";
 
 const MOVIMIENTOS_CAJA_COL = BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA;
 const CAJA_ACTUAL_COL = BUSINESS_COLLECTIONS.CAJA_ACTUAL;
@@ -238,6 +241,79 @@ async function _queueCompensation(params) {
         }
         throw insertError;
     }
+}
+
+function _formatAEATDateTimeMadrid(date) {
+    const dt = date instanceof Date ? date : new Date();
+    const parts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: SDK_CONFIG.TZ,
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hour12: false,
+    }).formatToParts(dt).reduce((acc, p) => { acc[p.type] = p.value; return acc; }, {});
+
+    const madridOffset = (() => {
+        const madridStr = dt.toLocaleString("en-US", { timeZone: "Europe/Madrid", timeZoneName: "longOffset" });
+        const m = /GMT([+-])(\d{2}):?(\d{2})/.exec(madridStr);
+        if (m) return `${m[1]}${m[2]}:${m[3]}`;
+        const localMadrid = new Date(dt.toLocaleString("en-US", { timeZone: "Europe/Madrid" }));
+        const diffMinutes = Math.round((localMadrid - dt) / 60000);
+        const sign = diffMinutes >= 0 ? "+" : "-";
+        const abs = Math.abs(diffMinutes);
+        return `${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+    })();
+
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${madridOffset}`;
+}
+
+// Legacy presencial movements use this pre-EventLog hash schema. It differs from
+// buildEventLogFiscalChainPayload; retain it for historical chain verification.
+// The official pure AEAT builder remains isolated in backend/aeatHash.js.
+function _buildInternalFiscalChainPayload(movement, generatedAt) {
+    const fields = [
+        ["IDEmisorFactura", movement.nifEmisor || ""],
+        ["NumSerieFactura", movement.numSerieFactura || ""],
+        ["FechaExpedicionFactura", formatAEATDate(movement.fechaExpedicionFactura)],
+        ["TipoFactura", movement.tipoFactura || TIPO_FACTURA.F1],
+        ["BaseImponibleOImporteNoSujeto", String(_readRequiredLedgerAmount(movement, "taxBase", movement.taxBase, "FISCAL_NUMERIC_FIELD_INVALID").toFixed(2))],
+        ["CuotaRepercutida", String(_readRequiredLedgerAmount(movement, "taxAmount", movement.taxAmount, "FISCAL_NUMERIC_FIELD_INVALID").toFixed(2))],
+        ["ImporteTotal", String(_readRequiredLedgerAmount(movement, "totalAmount", movement.totalAmount, "FISCAL_NUMERIC_FIELD_INVALID").toFixed(2))],
+        ["Huella", movement.previousRecordHash || ""],
+        ["FechaHoraHusoGenRegistro", _formatAEATDateTimeMadrid(generatedAt)],
+    ];
+
+    if (movement.nifDestinatario) fields.push(["NIFDestinatario", String(movement.nifDestinatario).slice(0, 20)]);
+    if (movement.recipientLegalName) fields.push(["NombreRazonDestinatario", String(movement.recipientLegalName).slice(0, 200)]);
+    if (movement.bankReconciliationReference) fields.push(["ReferenciaBancaria", String(movement.bankReconciliationReference).slice(0, 60)]);
+
+    if (movement.vatAccrualStatus === VAT_ACCRUAL_APLICACION_ANTICIPO) {
+        fields.push(["TipoRectificativa", "I"]);
+        if (movement.linkedAdvanceId) {
+            fields.push(["IdAnticipoVinculado", String(movement.linkedAdvanceId).slice(0, 120)]);
+        }
+    }
+
+    const irpfWithholdingAmount = _readOptionalLedgerAmount(movement, "irpfWithholdingAmount");
+    const withholdingBase = _readOptionalLedgerAmount(movement, "withholdingBase");
+    if (irpfWithholdingAmount > 0) {
+        fields.push(["ImporteRetencionIRPF", String(irpfWithholdingAmount.toFixed(2))]);
+        if (withholdingBase > 0) {
+            fields.push(["BaseImponibleRetencion", String(withholdingBase.toFixed(2))]);
+        }
+        if (movement.fiscalRole) {
+            fields.push(["RolFiscal", String(movement.fiscalRole).slice(0, 10)]);
+        }
+    }
+
+    const surchargeAmount = _readOptionalLedgerAmount(movement, "surchargeAmount");
+    if (surchargeAmount > 0) {
+        fields.push(["ImporteRecargoEquivalencia", String(surchargeAmount.toFixed(2))]);
+    }
+
+    if (movement.correctionReason) fields.push(["MotivoRectificacion", String(movement.correctionReason).slice(0, 4)]);
+    if (movement.previousInvoiceId) fields.push(["IdFacturaRectificada", String(movement.previousInvoiceId).slice(0, 120)]);
+
+    return fields.map(([key, value]) => `${key}=${value}`).join("&");
 }
 
 // ============================================================================
@@ -555,7 +631,10 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
                     expectedPreviousHash = hash;
                     continue;
                 }
-                const hashPayload = buildEventLogFiscalChainPayload(normalizedMovement, generatedAt);
+                const isOnlineEventLogMovement = channelType === CHANNEL_TYPE.ONLINE;
+                const hashPayload = isOnlineEventLogMovement
+                    ? buildEventLogFiscalChainPayload(normalizedMovement, generatedAt)
+                    : _buildInternalFiscalChainPayload(normalizedMovement, generatedAt);
                 const computedHash = (await hashChain(previousRecordHash, hashPayload)).toLowerCase();
                 if (computedHash !== hash) {
                     breaks.push({
