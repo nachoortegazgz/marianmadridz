@@ -1,10 +1,10 @@
-## Refactor CMS — código ordinario sin modo Draft — 2026-12-24
+## Directriz CMS vigente — 2026-12-24
 
-- Retirados `CMS_DRAFT_MAINTENANCE_ENABLED`, `CMS_DRAFT_OWN_COLLECTIONS`, `cmsDraftMaintenancePolicy.js`, `cmsMaintenance.web.js`, los scopes durables y los métodos `adminDraft*`.
-- `data.js` vuelve a ejecutar las validaciones normales en todos los hooks; eliminados los bypass de mantenimiento que saltaban validación/append-only. Las excepciones append-only, singleton CajaActual, histórico Z y aislamiento AEAT permanecen.
-- `QAE2ESimulaciones` entra en la allowlist ordinaria de inserción; el writer usa `insertItem`. La limpieza usa una operación específica para anotaciones sintéticas con `testRunId`, marcador, naturaleza/entorno y read-back; no hay CRUD CMS genérico.
-- Se mantiene el aislamiento AEAT: solo `TEST_EXTERNAL`, sin aprobación de producción, sin writers/remisiones externas y sin cambios a `aeat*.js` ni `services/aeat_validator/`.
-- Estado de esta rama: cambios de código/documentación en PR; no desplegado ni sincronizado al Editor. CI y Runtime aún pendientes. No se ejecutaron escrituras CMS.
+- CMS propio: todas las operaciones utilizan el DAL ordinario, sus validaciones y hooks de dominio. No existe una ruta de mantenimiento Draft ni CRUD administrativo paralelo.
+- Anotaciones QA: writer específico `QAE2ESimulaciones`, inserción mediante `insertItem`, esquema sintético allowlisted y limpieza limitada a `testRunId`/marcador/naturaleza/entorno con read-back. Permisos de invocación: `SiteMember` para crear/leer y `Admin` para limpiar.
+- Integridad preservada: ledgers append-only, singleton CajaActual, histórico Z, validaciones normales y aislamiento AEAT.
+- PR #1723 y #1726 integradas; CI exacto de ambas PASS. Runtime Wix, read-back del WebMethod y sincronización al Editor siguen NOT RUN.
+- AEAT permanece en `TEST_EXTERNAL`; no se modificaron módulos `aeat*.js` ni `services/aeat_validator/`. Producción fiscal y comunicaciones externas siguen bloqueadas.
 
 # Matriz de ejecución QA realista — Marian Madrid
 
@@ -235,11 +235,6 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 - PR #1715 se cerró por solapamiento documental con #1714; su trabajo fue trasladado a #1717. No reabrir #1715 ni duplicar los cambios.
 - PRs abiertas: 0. Issues abiertas: 29. #435 y #471 cerradas como obsoletas por eliminación del modo Sandbox y CMS LIVE compartido; #209 reencuadrada fuera del MVP.
 - No se ha sincronizado el código al Editor ni publicado/desplegado por estas PRs. Test Site Runtime y E2E continúan NOT RUN; Release NO-GO.
-
-
-## Gate histórico CMS Draft — SUPERADO por el refactor del 24-12-2026
-
-El flag, el scope durable y el writer genérico Draft se retiran en la rama `refactor/remove-cms-draft-maintenance-gates`. No usar este gate histórico como estado actual. Se mantienen los hooks normales, la integridad append-only y el aislamiento AEAT.
 
 
 ## Snapshot tenant LIVE — TPV y CajaActual — 2026-12-24 07:36
