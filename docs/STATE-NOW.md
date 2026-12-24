@@ -296,3 +296,12 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 - PR #1715 se cerró por solapamiento documental con #1714; su trabajo fue trasladado a #1717. No reabrir #1715 ni duplicar los cambios.
 - PRs abiertas: 0. Issues abiertas: 29. #435 y #471 cerradas como obsoletas por eliminación del modo Sandbox y CMS LIVE compartido; #209 reencuadrada fuera del MVP.
 - No se ha sincronizado el código al Editor ni publicado/desplegado por estas PRs. Test Site Runtime y E2E continúan NOT RUN; Release NO-GO.
+
+
+## Hallazgo P0 — CMS Draft maintenance vs sitio Published — 2026-12-24 07:33
+
+- GetSiteContext devuelve `Published`; `src/backend/internalConfig.js` mantiene `CMS_DRAFT_MAINTENANCE_ENABLED=true` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`. `getCmsMaintenanceMode()` devuelve `DRAFT_MAINTENANCE` sin consultar estado real de publicación ni Site ID. El comentario de configuración exige apagar el flag antes de publicar, por lo que existe una desalineación de contrato.
+- Las rutas CMS de mantenimiento usan WebMethods con transporte `Permissions.Anyone`, pero comprueban en servidor `requireTpvStaffCollaboratorAccess` y `requireTpvMarianManager`; `withDraftServerMaintenanceScope` crea un claim durable por operación y limita las colecciones a la allowlist. El writer genérico permite INSERT/UPDATE en las colecciones propias allowlisted; REMOVE queda restringido por política a `QAE2ESimulaciones`/`MovimientosCaja` y validación de marcador sintético, versión y bloqueos. La ruta específica de anotación QA usa `QAE2ESimulaciones`.
+- No se ha demostrado acceso anónimo ni se ha ejecutado ninguna escritura. Sí se ha demostrado que la capacidad está habilitada por configuración en un sitio Published y que el código no valida estado publicado.
+- **No cambiar el flag ni desactivar la anotación QA:** `CMS_DRAFT_MAINTENANCE_ENABLED=true` figura como directriz expresa del propietario. Issue #1403 permanece P0 para decidir/acotar si la capacidad genérica `cmsMaintenance.web.js` debe seguir disponible en Published o reducirse a anotaciones QA y sus lecturas/limpieza.
+- Hasta resolver #1403, no usar `cmsMaintenance.web.js` para mantenimiento de ledgers, reservas, caja, fichajes ni datos productivos. Limitar cualquier uso a anotaciones QA expresamente autorizadas, con trazabilidad. Release NO-GO.
