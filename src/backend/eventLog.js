@@ -1044,6 +1044,7 @@ export async function reconciliarProyecciones() {
     try {
         const pending = await dalQuery(MOVIMIENTOS_CAJA_COL)
             .eq("projectionStatus", PROJECTION_STATUS.PENDIENTE)
+            .ne("recordSource", TPV_LEDGER_SOURCE)
             .gt("sequenceNumber", 0)
             .descending("sequenceNumber")
             .limit(PROYECCION_BATCH_LIMIT)
