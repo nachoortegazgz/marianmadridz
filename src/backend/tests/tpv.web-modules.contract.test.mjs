@@ -1506,16 +1506,21 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
 });
 
 
-test("TPV E2E uses local evidence and has no QAE2ESimulaciones writer or bridge protocol", async () => {
-    const [controller, runner, config] = await Promise.all([
+test("TPV E2E uses local evidence, designated test customer and proves AEAT writer is blocked", async () => {
+    const [controller, runner, config, aeatEmission] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         readFile(new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url), "utf8"),
         source("internalConfig.js"),
+        source("aeatTpvEmission.js"),
     ]);
     assert.doesNotMatch(controller, /qaE2eAnnotations|QA_ANNOTATION_CREATE|QAE2ESimulaciones/);
     assert.doesNotMatch(runner, /qaE2eAnnotations|QA_ANNOTATION_CREATE|QAE2ESimulaciones|persistQaAnnotation/);
     assert.match(runner, /WIX_QA_CUSTOMER_EMAIL/);
     assert.match(runner, /WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED/);
+    assert.match(runner, /function assertAeatIsolated\(sale, name\)/);
+    assert.match(runner, /AEAT_TPV_FISCAL_WRITES_DISABLED/);
+    assert.match(runner, /aeatFiscalWriterBlocked/);
+    assert.match(aeatEmission, /if \(AEAT_TPV_FISCAL_WRITES_ENABLED !== true\) \{\s*return deferred\("AEAT_TPV_FISCAL_WRITES_DISABLED"/);
     assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED = false/);
     assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED = false/);
 });
