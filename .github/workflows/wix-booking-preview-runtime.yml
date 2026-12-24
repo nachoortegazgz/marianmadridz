@@ -85,7 +85,7 @@ jobs:
 
   booking-test-site-live-qa:
     if: ${{ github.run_attempt == 1 && inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true && inputs.confirm_no_prior_qa_booking == true }}
-    name: Wix Test Site — simple and dual QA booking
+    name: Wix Test Site — simple and dual QA booking (LIVE CMS; checkout blocked)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
