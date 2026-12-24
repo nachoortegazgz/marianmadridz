@@ -155,3 +155,29 @@ test("FISCAL-CHAIN-11 TPV ledger movements bypass the legacy CajaActual projecti
   assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);
   assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
 });
+
+
+test("FISCAL-CHAIN-12 EventLog defaults no-NIF invoices to F2 only through EUR 3,000", async () => {
+  const code = await source("eventLog.js");
+  assert.match(code, /input\.tipoFactura = !input\.nifDestinatario && Math\.abs\(fiscalAmounts\.totalAmount\) <= 3000[\s\S]*?TIPO_FACTURA\.F2[\s\S]*?TIPO_FACTURA\.F1/);
+  assert.match(code, /tipoFactura: _safeTrim\(input\.tipoFactura\) \|\| \(!input\.nifDestinatario && Math\.abs\(fiscalAmounts\.totalAmount\) <= 3000 \? TIPO_FACTURA\.F2 : TIPO_FACTURA\.F1\)/);
+  assert.match(code, /nifDestinatario: _safeTrim\(input\.nifDestinatario\)/);
+});
+
+test("FISCAL-CHAIN-13 EventLog records its no-op secondary projection as complete without mutating the append-only ledger", async () => {
+  const code = await source("eventLog.js");
+  const writer = code.slice(
+    code.indexOf("export async function registrarEventoEconomico"),
+    code.indexOf("async function _proyectarSegunTipoEvento")
+  );
+  assert.match(writer, /projectionStatus: PROJECTION_STATUS\.OK/);
+  assert.match(writer, /const cashProjection = await updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
+  assert.doesNotMatch(writer, /_proyectarSegunTipoEvento\(cabecera, traceId\)/);
+  assert.match(writer, /status: cashProjectionSucceeded \? "SUCCESS" : "PARTIAL"/);
+});
+
+test("FISCAL-CHAIN-14 hash audit retains the distinct legacy presencial chain serializer", async () => {
+  const code = await source("cajas.web.js");
+  assert.match(code, /Legacy presencial movements use this pre-EventLog hash schema/);
+  assert.match(code, /isOnlineEventLogMovement[\s\S]*?buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)[\s\S]*?: _buildInternalFiscalChainPayload\(normalizedMovement, generatedAt\)/);
+});
