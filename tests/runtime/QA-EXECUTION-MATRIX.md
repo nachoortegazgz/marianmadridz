@@ -2,7 +2,7 @@
 
 ## Addendum pre-E2E — 2026-12-24 · prevalece sobre snapshots anteriores
 
-**HEAD main:** `4279d2c67c909d47abfbe8b28bcb188a45a66f1b`; **HEAD funcional:** `f04d5e3597eb25296d323393814963c608e203fd` (merge #1703). PR #1704, #1707, #1708 y #1712 son merges documentales-only. PR #1703 (EventLog/hash), #1691 (openCash/UI) y #1692 (SharePoint C3) están integradas; sus CI exactos constan en `docs/STATE-NOW.md`.
+**HEAD main/funcional:** `e6cf9e85222be9e4bb1c7fc391f4006530941010`. PR #1714 y #1717 añaden corrección de correlación MM_BOOK y corrección de diagnósticos de deployment; #1704/#1707/#1708/#1712/#1713/#1716 son merges documentales-only. Las PR funcionales previas #1691/#1692/#1699/#1703 también están integradas; sus CI exactos constan en `docs/STATE-NOW.md`.
 
 - `RELEASE: NO-GO`; no publicar Wix ni ejecutar cobros reales.
 - AEAT permanece sellada en `TEST_EXTERNAL`; no tocar `aeat*.js` ni `services/aeat_validator/`.
@@ -217,3 +217,13 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 - GetSiteContext actual devuelve sitio **Published** (sustituye el snapshot histórico Draft). Test Site `?rc=test-site` sigue sin prueba de disponibilidad/ejecución de runner; no inferir que el runner E2E está listo.
 - Query Automations V2 read-only: 163 automatizaciones, 7 ACTIVE (todas PREINSTALLED), 156 INACTIVE, 0 archived; 0 activas de origen USER/APPLICATION/RECIPE. Las activas incluyen acciones de email/notificación de Wix Members, Payments/guardado de tarjeta, agente/Aria y aviso de límite CMS. No se modificaron ni dispararon.
 - Evitar en QA los eventos que puedan enviar email/notificación o activar acciones nativas; no se autoriza desactivar automatizaciones. Mantener el runner read-only hasta definir gates por escenario y probar disponibilidad Test Site.
+
+
+## Reconciliación funcional posterior a PR #1714 y #1717 — 2026-12-24
+
+- **HEAD actual:** `main` = `e6cf9e85222be9e4bb1c7fc391f4006530941010`.
+- **PR #1714 MERGED** en `133044d9dd154d4a21e8e238412479f38cee8eb1`: `#htmlWidgetCustomService.txt` envía `messageId` y `requestId` con el mismo valor, conforme al contrato de `widgetBridge.js`; mantiene nonce, origen, bridgeId y allowlist. CI exacto Backend quality gates, platform-guards y Markdown local links SUCCESS. Runtime/Test Site no ejecutado.
+- **PR #1717 MERGED** en `e6cf9e85222be9e4bb1c7fc391f4006530941010`: ESLint reconoce `BigInt`/`globalThis` como globals ES2021 readonly; `FIELD_TRACE_ID` deriva de `BOOKING_FIELDS.TRACE_ID`; `fiscalRecipient` queda disponible en catch para recuperación idempotente. CI exacto Backend quality gates, platform-guards y Markdown local links SUCCESS. Esto resuelve diagnósticos estáticos; no acredita compatibilidad Runtime Wix ni deployment real.
+- PR #1715 se cerró por solapamiento documental con #1714; su trabajo fue trasladado a #1717. No reabrir #1715 ni duplicar los cambios.
+- PRs abiertas: 0. Issues abiertas: 29. #435 y #471 cerradas como obsoletas por eliminación del modo Sandbox y CMS LIVE compartido; #209 reencuadrada fuera del MVP.
+- No se ha sincronizado el código al Editor ni publicado/desplegado por estas PRs. Test Site Runtime y E2E continúan NOT RUN; Release NO-GO.
