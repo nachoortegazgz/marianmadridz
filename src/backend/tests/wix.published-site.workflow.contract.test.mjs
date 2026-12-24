@@ -37,43 +37,44 @@ test("published-site runtime summary tolerates incomplete smoke reports", async 
     }
 });
 
-test("Wix Editor Preview workflow requires an explicit execution mode and gates manual QA writes", async () => {
+test("Wix Test Site workflow requires an explicit execution mode and gates manual LIVE CMS QA writes", async () => {
     const workflow = await readFile(previewWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:\n    branches:\n      - main\n    paths:\n      - '\.github\/workflows\/wix-preview-sandbox-tpv\.yml'/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    assert.match(workflow, /WIX_TPV_TARGET: preview/);
-    assert.match(workflow, /WIX_PREVIEW_URL:.*nachoortegazgz-marianmadrid[.]editor[.]wix[.]com.*external_preview/);
+    assert.match(workflow, /WIX_TPV_TARGET: test-site/);
+    assert.match(workflow, /WIX_PREVIEW_URL:.*www[.]marianmadrid[.]es.*rc=test-site/);
     assert.match(workflow, /execution_mode:/);
     assert.match(workflow, /- e2e/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: \$\{\{ inputs\.execution_mode \}\}/);
     assert.match(workflow, /WIX_TPV_E2E_ALLOW_WRITES:/);
     assert.ok(workflow.includes("WIX_TPV_E2E_ALLOW_WRITES: ${{ inputs.execution_mode == 'e2e' && 'YES' || '' }}"));
     for (const input of [
-        "confirm_qa_test_site", "confirm_cms_sandbox_enabled", "confirm_wix_app_live_writes", "confirm_qa_window_reserved",
+        "confirm_qa_test_site", "confirm_cms_live_qa_writes", "confirm_wix_app_live_writes", "confirm_qa_window_reserved",
         "confirm_external_effects_guarded", "confirm_automations_guarded",
-        "confirm_no_customer_notifications", "confirm_fictitious_transactions", "confirm_test_customer",
+        "confirm_no_customer_notifications", "confirm_fictitious_transactions", "confirm_payments_test", "confirm_test_customer",
     ]) {
         assert.match(workflow, new RegExp(input + ":"));
         assert.match(workflow, new RegExp(input + ":[\\s\\S]*?default: false"));
     }
     const confirmationBindings = {
         WIX_TPV_QA_SITE_CONFIRMED: "confirm_qa_test_site",
-        WIX_TPV_CMS_SANDBOX_CONFIRMED: "confirm_cms_sandbox_enabled",
+        WIX_TPV_CMS_LIVE_QA_WRITES_CONFIRMED: "confirm_cms_live_qa_writes",
         WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED: "confirm_wix_app_live_writes",
         WIX_TPV_QA_WINDOW_RESERVED: "confirm_qa_window_reserved",
         WIX_TPV_EXTERNAL_EFFECTS_GUARDED: "confirm_external_effects_guarded",
         WIX_TPV_AUTOMATIONS_GUARDED: "confirm_automations_guarded",
         WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: "confirm_no_customer_notifications",
         WIX_TPV_FICTITIOUS_TRANSACTIONS: "confirm_fictitious_transactions",
+        WIX_TPV_PAYMENTS_TEST_CONFIRMED: "confirm_payments_test",
         WIX_TPV_TEST_CUSTOMER_CONFIRMED: "confirm_test_customer",
     };
     for (const [envName, inputName] of Object.entries(confirmationBindings)) {
         assert.ok(workflow.includes(envName + ": ${{ inputs." + inputName + " && 'YES' || '' }}"));
     }
     assert.match(workflow, /WIX_TPV_OPENING_CASH:/);
-    assert.match(workflow, /Wix Editor Preview/);
-    assert.match(workflow, /Editor Preview uses Sandbox for native CMS collections only when the CMS Sandbox toggle is enabled/);
+    assert.match(workflow, /Wix Test Site/);
+    assert.match(workflow, /Wix Test Site uses LIVE CMS collections; QA writes are visible to Published/);
     assert.match(workflow, /report\.qaWindowReserved/);
     assert.match(workflow, /report\.cleanup\?\.attempted/);
     assert.match(workflow, /report\.cleanup\?\.closed/);
@@ -85,10 +86,10 @@ test("Wix Editor Preview workflow requires an explicit execution mode and gates 
     assert.match(workflow, /WIX_QA_CUSTOMER_EMAIL: \$\{\{ secrets\.WIX_QA_CUSTOMER_EMAIL \}\}/);
     assert.match(workflow, /WIX_QA_CUSTOMER_PHONE: \$\{\{ secrets\.WIX_QA_CUSTOMER_PHONE \}\}/);
     assert.match(workflow, /PREVIEW_STORAGE_STATE=VALIDATED/);
-    assert.match(workflow, /Initialize private Editor Preview storage path/);
+    assert.match(workflow, /Initialize private Test Site storage path/);
     assert.match(workflow, /WIX_STORAGE_STATE_PATH=\$RUNNER_TEMP\/mm-preview\/storage-state\.json/);
     assert.doesNotMatch(workflow, /WIX_STORAGE_STATE_PATH:\s*\$\{\{\s*runner\.temp/);
-    assert.match(workflow, /Remove private Editor Preview storage state/);
+    assert.match(workflow, /Remove private Test Site storage state/);
     assert.match(workflow, /node scripts\/wix-published-site-tpv-e2e\.mjs/);
     assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\|e2e/);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
@@ -101,7 +102,7 @@ test("TPV Preview secret validation runs in a step, never in job-level condition
     const jobHeaderEnd = jobsSection.indexOf("\n    steps:");
     const jobHeader = jobHeaderEnd >= 0 ? jobsSection.slice(0, jobHeaderEnd) : jobsSection;
     assert.doesNotMatch(jobHeader, /\bif:.*secrets\./);
-    assert.match(workflow, /- name: Validate and materialize private Editor Preview storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
+    assert.match(workflow, /- name: Validate and materialize private Test Site storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
     assert.ok(workflow.includes("- name: Validate and materialize required non-staff MEMBER storage state\n        if: inputs.execution_mode == 'read-only'"));
     assert.match(workflow, /case "\$WIX_TPV_E2E_MODE" in read-only\|e2e/);
     assert.match(workflow, /TEST_SITE_RUNTIME_BLOCKED: expected https:/);
@@ -231,19 +232,19 @@ test("booking widget probe errors fail even when readiness check could not be re
 const bookingRuntimeWorkflowUrl = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
 const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url);
 
-test("booking Runtime E2E is manual-only and requires explicit sandbox-write approval", async () => {
+test("booking Runtime E2E is manual-only and requires explicit LIVE CMS QA safety gates", async () => {
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    assert.match(workflow, /confirm_sandbox_writes:/);
+    assert.match(workflow, /confirm_live_cms_qa_writes:/);
     assert.match(workflow, /confirm_notifications_guarded:/);
     assert.match(workflow, /this workflow cannot inspect or change routing/);
     assert.match(workflow, /default: false/);
-    assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true && inputs\.confirm_notifications_guarded == true/);
-    assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
-    assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
-    assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
+    assert.ok(workflow.includes("if: ${{ inputs.confirm_live_cms_qa_writes == true"));
+    assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_GUARDED/);
+    assert.match(workflow, /WIX_BOOKING_TARGET: test-site/);
+    assert.match(workflow, /WIX_BOOKING_E2E_MODE: test-site-live-qa-write/);
     assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
     assert.match(workflow, /secrets\.WIX_BOOKING_STORAGE_STATE_JSON \|\| secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
@@ -261,13 +262,13 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.doesNotMatch(workflow, /wix publish|--publish|WIX_RUNTIME_URL|WIX_TPV_E2E_ALLOW_WRITES/);
 });
 
-test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
+test("booking Runtime runner targets Test Site, discovers both service types and enforces LIVE QA gates", async () => {
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
-    assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
-    assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
-    assert.match(runner, /BOOKING_RUNTIME_NOTIFICATION_ROUTING_NOT_ATTESTED/);
+    assert.match(runner, /assert\.equal\(runtimeTarget, "test-site"/);
+    assert.match(runner, /assert\.equal\(executionMode, "test-site-live-qa-write"/);
+    assert.match(runner, /BOOKING_RUNTIME_GATE_REQUIRED_WIX_BOOKING_NOTIFICATIONS_GUARDED/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
-    assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
+    assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_WIX_TEST_SITE"/);
     assert.match(runner, /async function discoverBookingRoutes/);
     assert.match(runner, /SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED/);
     assert.match(runner, /DUAL_BOOKING_ROUTE_NOT_DISCOVERED/);
@@ -283,9 +284,9 @@ test("booking Runtime runner is Preview-only, discovers both service types and e
     assert.match(runner, /_QA_IDENTITY_MISMATCH/);
     assert.match(runner, /paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE"/);
     assert.match(runner, /PAYMENT_FLOW_NOT_TESTED/);
-    assert.match(runner, /MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED/);
+    assert.match(runner, /OWNER_ATTESTED_GUARDED; RUNTIME_ROUTING_NOT_INDEPENDENTLY_VERIFIED/);
     assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
-    assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
+    assert.match(runner, /cleanup: "RETAINED_QA_RECORDS_IN_LIVE_CMS_FOR_RECONCILIATION"/);
     assert.doesNotMatch(runner, /value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
 });
 
