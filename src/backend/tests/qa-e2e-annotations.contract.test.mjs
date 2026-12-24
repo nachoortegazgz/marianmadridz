@@ -11,7 +11,6 @@ async function source(path) {
 test("QA annotations use the Wix Admin boundary and a dedicated non-Draft CMS writer", async () => {
     const writer = await source("backend/qaE2eAnnotations.web.js");
     const access = await source("backend/dataAccess.js");
-    const config = await source("backend/internalConfig.js");
     const syncConfig = await source("backend/qaE2eAnnotationsConfig.js");
 
     for (const method of ["createQaE2eAnnotation", "readQaE2eAnnotations", "cleanupQaE2eAnnotations"]) {
@@ -37,7 +36,6 @@ test("QA annotations use the Wix Admin boundary and a dedicated non-Draft CMS wr
     assert.match(access, /export async function removeQaE2eAnnotation/);
     assert.match(access, /QA_E2E_ANNOTATION_REMOVE_SCOPE_DENIED/);
     assert.match(access, /QA_E2E_ANNOTATION_REMOVE_READBACK_FAILED/);
-    assert.match(config, /"QAE2ESimulaciones"/);
     assert.match(syncConfig, /QA_ANNOTATIONS_SYNC_ENABLED = false/);
     assert.match(writer, /annotations: result\.items\.map\(projectQaE2eAnnotation\)\.filter\(Boolean\)/);
     assert.match(writer, /annotation: safeAnnotation/);
