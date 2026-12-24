@@ -1,5 +1,14 @@
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
+## Anotaciones QA — escritura Wix Data API verificada y writer Velo propuesto
+
+- PASS tenant: se creó una única anotación sintética en QAE2ESimulaciones mediante Wix Data API y se verificó por GET del ID y consulta independiente por testRunId. Registro: QA_c41a5c2f8b164e319c2a202612240001_CMS-DATA-API-ROUNDTRIP_PASS; testRunId=c41a5c2f-8b16-4e31-9c2a-202612240001; marcador QA-20261224-0000001; SHA asociado c9e16acabab76ac9db8603ff702a4d64a879bfbe. Evidencia: runtimeLayer=TENANT, recordCount=1. No contiene PII.
+- Alcance del PASS: prueba de insert/read-back de la colección NATIVE mediante la API conectada. No es E2E del WebMethod Velo, ni TPV, reservas, pagos o conciliación fiscal. No atribuirle ese alcance.
+- Metadatos Wix leídos antes de escribir: colección NATIVE, permisos de colección ADMIN, permisos por elemento PRIVILEGED, plugin Wix EDITABLE_PAGE_LINK; no contiene Draft Items plugin. No se modificaron permisos ni esquema.
+- Código propuesto: rama fix/qa-cms-annotation-writer-native; reemplaza la inserción Draft por un DAL dedicado a QAE2ESimulaciones, limita create/read/cleanup a Permissions.Admin, elimina los scopes de mantenimiento Draft exclusivos de QA y mantiene validación, idempotencia, proyección allowlisted y protección del lote histórico. CI y Runtime WebMethod pendientes.
+- Seguridad/efectos: no se crearon bookings, ventas, movimientos de caja, pagos, cierres, notificaciones, SharePoint uploads ni eventos AEAT. No se modificó ningún registro existente; se añadió una sola fila QA.
+- Bloqueo E2E: el sitio sigue identificado como Draft en GetSiteContext; el workflow autenticado TPV Test Site es read-only y no hay acción GitHub Actions dispatch disponible en esta conexión. No se publicó el sitio ni se intentó invocar el WebMethod fuera de Runtime. El E2E TPV sigue NOT RUN.
+
 ## Directiva de entorno Wix — 2026-12-24 (confirmación del propietario)
 
 - **Destino de pruebas:** Test Site de Wix, identificado por https://www.marianmadrid.es/?rc=test-site. No usar Editor Preview como destino de los E2E solicitados.
