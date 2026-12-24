@@ -516,9 +516,8 @@ export async function MovimientosCaja_beforeUpdate(item, context) {
     if (currentItem && item?._id === currentItem._id &&
         currentItem.projectionStatus === PROJECTION_STATUS.PENDIENTE &&
         item.projectionStatus === PROJECTION_STATUS.OK) {
-        const ignored = new Set(["projectionStatus", "_updatedDate", "_revision"]);
-        const fields = new Set([...Object.keys(currentItem), ...Object.keys(item)]);
-        const unchanged = [...fields].every((field) => ignored.has(field) ||
+        const ignored = new Set(["_id", "projectionStatus", "_updatedDate", "_revision"]);
+        const unchanged = Object.keys(item).every((field) => ignored.has(field) ||
             JSON.stringify(item[field]) === JSON.stringify(currentItem[field]));
         if (unchanged) return item;
     }
