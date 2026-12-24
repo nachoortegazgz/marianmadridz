@@ -206,8 +206,8 @@ test("booking QA write workflow is scoped to the owner-approved Test Site and ne
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
     const bookingWriterTest = await readFile(new URL("./qa.dual-booking.writer.offline.test.mjs", import.meta.url), "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.match(workflow, /^  push:\n    branches: \[main\]/m);
-    assert.match(workflow, /paths:[\s\S]*wix-booking-preview-runtime-e2e\.mjs/);
+    assert.doesNotMatch(workflow, /^  push:/m);
+    assert.match(workflow, /requires a published site revision/);
     assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
     assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
     assert.match(workflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*rc=test-site/);

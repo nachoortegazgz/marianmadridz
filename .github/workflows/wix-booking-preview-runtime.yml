@@ -2,15 +2,10 @@ name: Wix Bookings QA write E2E — simulated environment
 run-name: "Wix Bookings QA write E2E — ${{ github.event_name }} — ${{ github.ref_name }}"
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/wix-booking-preview-runtime.yml"
-      - "scripts/wix-booking-preview-runtime-e2e.mjs"
   workflow_dispatch:
     inputs:
       preview_root_url:
-        description: "Wix Test Site root URL; owner-confirmed safe test collections"
+        description: "Exact Wix Test Site URL; requires a published site revision and owner-confirmed safe test collections"
         required: true
         type: string
         default: "https://www.marianmadrid.es/?rc=test-site"
