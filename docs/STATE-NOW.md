@@ -332,3 +332,10 @@ Lecturas Wix Data API REST con `consistentRead=true`, solo lectura y campos allo
 - PR #1721 MERGED en `e98d4b9057a8b73201dda4e1c2cf27e667119b81`: primera apertura (`INITIAL_DECLARATION`) pre-rellena `300,00` editable; cierre Z heredado mantiene importe readonly y cierre legacy sin fondo sigue exigiendo declaración. Backend `initializeTpvCaja` solo crea singleton CERRADA a cero; no abre caja.
 - **SHA-256 actual de `#htmlTPV.txt`:** `ADEF267288687B92B568A1F7584C9D9CD0AA23E3D3320B20F9ECED9B23430E0C`. El hash anterior E79D... queda obsoleto tras PR #1721.
 - El archivo sigue sin sincronización/confirmación en Wix Editor; no se ha ejecutado `SESSION_OPEN`, no se ha inicializado `CajaActual` y no se ha escrito en LIVE.
+
+
+## Permisos QA nativos Wix — 2026-12-24
+
+- `createQaE2eAnnotation` y `readQaE2eAnnotations`: `Permissions.SiteMember`.
+- `cleanupQaE2eAnnotations`: `Permissions.Admin`.
+- Eliminados `requireTpvStaffCollaboratorAccess` y `requireTpvMarianManager` de este writer. La autorización de invocación depende de Wix; la lógica conserva solo validación del esquema, alcance de anotación sintética y protección de evidencias.

@@ -35,10 +35,10 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 
 ## 4. Escritura y limpieza
 
-- `createQaE2eAnnotation` usa `Permissions.Anyone` solo como transporte y valida en backend `requireTpvStaffCollaboratorAccess`: MEMBER con rol Wix STAFF/PROPIETARIO o USER colaborador con identidad Bookings Staff permitida.
+- `createQaE2eAnnotation` usa `Permissions.SiteMember`; la autorización de invocación la aplica Wix. No hay guard de identidad/rol paralelo en el writer.
 - El acceso a la colección sigue cerrado en CMS: Read/Insert/Update/Remove = ADMIN; itemRead/itemInsert/itemUpdate/itemRemove = PRIVILEGED. No se conceden permisos públicos ni Site Member en la colección.
 - La inserción usa `insertItem(COLLECTION, expected)` y la política ordinaria `DATA_ACCESS_WRITE_POLICY.insertCollections`, que incluye explícitamente `QAE2ESimulaciones`. No existe una ruta de mantenimiento genérica ni un bypass de hooks.
-- `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` requieren `requireTpvMarianManager` (propietario Wix/administrador). La lectura devuelve solo proyecciones allowlisted y omite filas no conformes; nunca devuelve registros CMS completos. La limpieza usa `removeQaE2eAnnotation`, exige ID, `testRunId`, `qaMarker`, naturaleza `SYNTHETIC_TEST` y entorno `WIX_LIVE_CMS`; conserva protegido el test-run histórico y verifica read-back de borrado.
+- `readQaE2eAnnotations` usa `Permissions.SiteMember` y `cleanupQaE2eAnnotations` usa `Permissions.Admin` (solo propietarios y colaboradores Wix con permisos de administrador), aplicados por Wix. La lectura devuelve solo proyecciones allowlisted y omite filas no conformes; nunca devuelve registros CMS completos. La limpieza usa `removeQaE2eAnnotation`, exige ID, `testRunId`, `qaMarker`, naturaleza `SYNTHETIC_TEST` y entorno `WIX_LIVE_CMS`; conserva protegido el test-run histórico y verifica read-back de borrado.
 - Idempotencia por `_id` determinista derivado de `testRunId + scenarioId + status`; los estados son append-only. No hay update ni limpieza automática.
 - No existe ventana de mantenimiento Draft ni `CMS_DRAFT_MAINTENANCE_ENABLED`. El writer solo inserta/lee/limpia anotaciones sintéticas; no expone CRUD genérico ni acceso a colecciones de negocio.
 
@@ -48,7 +48,7 @@ Read-back Wix consistente de esta intervención: colección ID `QAE2ESimulacione
 
 Estos registros no pudieron ser creados por el writer canónico tal como está implementado: `createQaE2eAnnotation` exige `testRunId` UUID, `scenarioId` mayúsculo con patrón cerrado, marcador QA válido, estado `STARTED|PASS|FAIL|BLOCKED`, `commitSha` hexadecimal de 40 caracteres y claves de evidencia allowlisted. El origen de los ocho registros no queda acreditado; se clasifican como anotaciones heredadas/no conformes, no como resultados verificados del TPV.
 
-La lectura no modificó los elementos. Tampoco se ejecutó cleanup: los ocho registros heredados incumplen UUID, marcador, estado, naturaleza, entorno y allowlist; quedan fuera del contrato de limpieza canónica. No borrarlos ni alterarlos manualmente. El writer ordinario admite la identidad staff configurada para crear anotaciones, y reserva lectura/cleanup al propietario. La invocación Runtime y read-back siguen sin demostrarse. No declarar PASS hasta obtener una ejecución nueva con UUID, marcador, SHA exacto y evidencia allowlisted.
+La lectura no modificó los elementos. Tampoco se ejecutó cleanup: los ocho registros heredados incumplen UUID, marcador, estado, naturaleza, entorno y allowlist; quedan fuera del contrato de limpieza canónica. No borrarlos ni alterarlos manualmente. El writer ordinario deja create/read a Site Members y reserva cleanup a Wix Admin; no duplica autorización de roles en backend. La invocación Runtime y read-back siguen sin demostrarse. No declarar PASS hasta obtener una ejecución nueva con UUID, marcador, SHA exacto y evidencia allowlisted.
 
 La reserva demo creada en Wix Bookings es un registro de Wix Bookings, no una anotación CMS. Su proyección en `CitasF2` no apareció en el read-back de esta intervención. La reserva sigue siendo un efecto externo separado y debe revisarse antes de repetir escrituras.
 
