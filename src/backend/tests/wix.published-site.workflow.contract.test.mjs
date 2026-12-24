@@ -203,6 +203,7 @@ const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-ru
 
 test("booking Runtime E2E is manual-only and requires explicit LIVE CMS QA safety gates", async () => {
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
+    const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
