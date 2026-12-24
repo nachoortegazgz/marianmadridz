@@ -12,7 +12,7 @@ async function source(path) {
 }
 
 function exportedWebMethods(content) {
-    const matches = [...content.matchAll(/export\\s+const\\s+(\\w+)\\s*=\\s*webMethod\\s*\\(/g)];
+    const matches = [...content.matchAll(/export\s+const\s+(\w+)\s*=\s*webMethod\s*\(/g)];
     return matches.map((match, index) => {
         const end = matches[index + 1]?.index ?? content.length;
         return { name: match[1], block: content.slice(match.index, end) };
@@ -20,7 +20,7 @@ function exportedWebMethods(content) {
 }
 
 function firstAwaitedCall(block) {
-    return block.match(/\\bawait\\s+([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*)\\s*\\(/)?.[1] || null;
+    return block.match(/\bawait\s+([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/)?.[1] || null;
 }
 
 async function listJavaScriptFiles(directory) {
@@ -48,11 +48,11 @@ test("all TPV and export WebMethods authorize before their first awaited operati
         for (const method of methods) {
             const firstAwait = firstAwaitedCall(method.block);
             if (path === "tpv/tpvVentas.web.js" && method.name === "registrarVenta") {
-                assert.match(method.block, /async\\s*\\(input\\s*=\\s*\\{\\}\\)\\s*=>\\s*registrarVentaCore\\(input\\)/);
+                assert.match(method.block, /async\s*\(input\s*=\s*\{\}\)\s*=>\s*registrarVentaCore\(input\)/);
                 const coreStart = content.indexOf("export async function registrarVentaCore(");
-                const coreEnd = content.indexOf("\\nexport const registrarVenta = webMethod(", coreStart);
+                const coreEnd = content.indexOf("\nexport const registrarVenta = webMethod(", coreStart);
                 assert.ok(coreStart >= 0 && coreEnd > coreStart);
-                assert.match(content.slice(coreStart, coreEnd), /await\\s+requireTpvStaffCollaboratorAccess\\(traceId\\)/);
+                assert.match(content.slice(coreStart, coreEnd), /await\s+requireTpvStaffCollaboratorAccess\(traceId\)/);
                 assert.equal(firstAwait, null);
                 continue;
             }
@@ -84,17 +84,17 @@ test("non-canonical backend modules do not write TPV ledgers directly", async ()
         "fiscalLedgerLock.js",
     ]);
     const violations = [];
-    const directWrite = /\\b(?:insertItem|updateItem|bulkPatchItems|bulkInsertItems|dalInsert|dalUpdate|dalSave|saveItem|wixData\\.(?:insert|update|save))\\s*\\(\\s*(?:BUSINESS_COLLECTIONS|OPERATIONAL_COLLECTIONS)\\.(CAJA_ACTUAL|TRANSACCIONES_TPV|MOVIMIENTOS_CAJA)\\b/g;
-    const aliasDeclaration = /(?:const|let)\\s+(\\w+)\\s*=\\s*(?:BUSINESS_COLLECTIONS|OPERATIONAL_COLLECTIONS)\\.(CAJA_ACTUAL|TRANSACCIONES_TPV|MOVIMIENTOS_CAJA)\\s*;/g;
+    const directWrite = /\b(?:insertItem|updateItem|bulkPatchItems|bulkInsertItems|dalInsert|dalUpdate|dalSave|saveItem|wixData\.(?:insert|update|save))\s*\(\s*(?:BUSINESS_COLLECTIONS|OPERATIONAL_COLLECTIONS)\.(CAJA_ACTUAL|TRANSACCIONES_TPV|MOVIMIENTOS_CAJA)\b/g;
+    const aliasDeclaration = /(?:const|let)\s+(\w+)\s*=\s*(?:BUSINESS_COLLECTIONS|OPERATIONAL_COLLECTIONS)\.(CAJA_ACTUAL|TRANSACCIONES_TPV|MOVIMIENTOS_CAJA)\s*;/g;
     for (const file of files) {
-        const path = relative(backendRoot, file).replaceAll("\\\\", "/");
+        const path = relative(backendRoot, file).replaceAll("\\", "/");
         if (path.startsWith("tests/") || canonicalWriters.has(path)) continue;
         const content = await readFile(file, "utf8");
         if (directWrite.test(content)) violations.push(path);
         directWrite.lastIndex = 0;
         for (const match of content.matchAll(aliasDeclaration)) {
             const aliasWrite = new RegExp(
-                "\\\\b(?:insertItem|updateItem|bulkPatchItems|bulkInsertItems|dalInsert|dalUpdate|dalSave|saveItem)\\\\s*\\\\(\\\\s*" + match[1] + "\\\\b"
+                "\\b(?:insertItem|updateItem|bulkPatchItems|bulkInsertItems|dalInsert|dalUpdate|dalSave|saveItem)\\s*\\(\\s*" + match[1] + "\\b"
             );
             if (aliasWrite.test(content)) violations.push(path);
         }
@@ -108,58 +108,58 @@ test("TPV export reads are strictly scoped to the requested session", async () =
         source("tpv/tpvRepository.js"),
         source("exports/exportService.web.js"),
     ]);
-    assert.match(exporter, /function sessionIdFromInput\\(input\\)[\\s\\S]*?if \\(!sessionId \\|\\| sessionId\\.length > 128\\)/);
-    assert.match(exporter, /getMovementExportPage\\(sessionId,[\\s\\S]*?queryTpvExportRecordsPage\\([\\s\\S]*?sessionId/);
-    assert.match(repository, /const sessionFilter = isSaleCollection\\s*\\? wql\\.eq\\("sessionId", safeSessionId\\)/);
-    assert.match(repository, /String\\(record\\.payloadFiscal\\?\\.sessionId \\|\\| record\\.sessionId \\|\\| record\\.payload\\?\\.sessionId \\|\\| ""\\) === safeSessionId/);
-    assert.match(exporter, /if \\(recordSessionId \? recordSessionId !== sessionId : String\\(entityId \\|\\| ""\\) !== sessionId\\) return null;/);
-    assert.match(exporter, /page\\.items\\.map\\(\\(record\\) => mapAuditExportRecord\\(record, sessionId\\)\\)\\.filter\\(Boolean\\)/);
-    assert.doesNotMatch(service, /options\\?\\.sessionId|request\\?\\.sessionId|sessionIdFromInput/);
+    assert.match(exporter, /function sessionIdFromInput\(input\)[\s\S]*?if \(!sessionId \|\| sessionId\.length > 128\)/);
+    assert.match(exporter, /getMovementExportPage\(sessionId,[\s\S]*?queryTpvExportRecordsPage\([\s\S]*?sessionId/);
+    assert.match(repository, /const sessionFilter = isSaleCollection\s*\? wql\.eq\("sessionId", safeSessionId\)/);
+    assert.match(repository, /String\(record\.payloadFiscal\?\.sessionId \|\| record\.sessionId \|\| record\.payload\?\.sessionId \|\| ""\) === safeSessionId/);
+    assert.match(exporter, /if \(recordSessionId \? recordSessionId !== sessionId : String\(entityId \|\| ""\) !== sessionId\) return null;/);
+    assert.match(exporter, /page\.items\.map\(\(record\) => mapAuditExportRecord\(record, sessionId\)\)\.filter\(Boolean\)/);
+    assert.doesNotMatch(service, /options\?\.sessionId|request\?\.sessionId|sessionIdFromInput/);
 });
 
 test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps CajaActual projection status separate", async () => {
     const eventLog = await source("eventLog.js");
     const snapshotStart = eventLog.indexOf("function _buildFiscalPayloadSnapshot(");
-    const snapshotEnd = eventLog.indexOf("\\n}", snapshotStart);
+    const snapshotEnd = eventLog.indexOf("\n}", snapshotStart);
     const snapshot = eventLog.slice(snapshotStart, snapshotEnd);
-    assert.match(snapshot, /!input\\.nifDestinatario && Math\\.abs\\(fiscalAmounts\\.totalAmount\\) <= 3000 \\? TIPO_FACTURA\\.F2 : TIPO_FACTURA\\.F1/);
-    assert.match(eventLog, /if \\(!input\\.tipoFactura\\) \\{[\\s\\S]*?TIPO_FACTURA\\.F2[\\s\\S]*?<= 3000[\\s\\S]*?TIPO_FACTURA\\.F1/);
+    assert.match(snapshot, /!input\.nifDestinatario && Math\.abs\(fiscalAmounts\.totalAmount\) <= 3000 \? TIPO_FACTURA\.F2 : TIPO_FACTURA\.F1/);
+    assert.match(eventLog, /if \(!input\.tipoFactura\) \{[\s\S]*?TIPO_FACTURA\.F2[\s\S]*?<= 3000[\s\S]*?TIPO_FACTURA\.F1/);
 
     const duplicateStart = eventLog.indexOf("if (existing?.items?.length === 1)");
     const duplicateEnd = eventLog.indexOf("if (existing?.items?.length > 1)", duplicateStart);
     const duplicate = eventLog.slice(duplicateStart, duplicateEnd);
-    assert.match(duplicate, /projectionStatus: PROJECTION_STATUS\\.OK/);
-    assert.doesNotMatch(duplicate, /savedMovement\\.projectionStatus/);
-    assert.match(duplicate, /cashProjectionStatus: cashProjection\\?\\.status/);
+    assert.match(duplicate, /projectionStatus: PROJECTION_STATUS\.OK/);
+    assert.doesNotMatch(duplicate, /savedMovement\.projectionStatus/);
+    assert.match(duplicate, /cashProjectionStatus: cashProjection\?\.status/);
 
     const insertStart = eventLog.indexOf("const doc = {", eventLog.indexOf("export async function registrarEventoEconomico"));
     const insertEnd = eventLog.indexOf("let cabecera;", insertStart);
-    assert.match(eventLog.slice(insertStart, insertEnd), /projectionStatus: PROJECTION_STATUS\\.OK/);
-    assert.match(eventLog, /CajaActual is the only applicable post-insert projection[\\s\\S]*?event-type projection is a no-op[\\s\\S]*?Keep its immutable status complete at insert/);
-    assert.match(eventLog, /return PROJECTION_STATUS\\.OK/);
+    assert.match(eventLog.slice(insertStart, insertEnd), /projectionStatus: PROJECTION_STATUS\.OK/);
+    assert.match(eventLog, /CajaActual is the only applicable post-insert projection[\s\S]*?event-type projection is a no-op[\s\S]*?Keep its immutable status complete at insert/);
+    assert.match(eventLog, /return PROJECTION_STATUS\.OK/);
 });
 
 test("EventLog lookup uses the manager guard before its DAL read", async () => {
     const eventLog = await source("eventLog.js");
     const lookup = exportedWebMethods(eventLog).find((method) => method.name === "getEventoPorId");
     assert.ok(lookup);
-    assert.match(lookup.block, /webMethod\\(\\s*Permissions\\.Anyone/);
-    assert.match(lookup.block, /await requireTpvMarianManager\\(traceId\\)/);
+    assert.match(lookup.block, /webMethod\(\s*Permissions\.Anyone/);
+    assert.match(lookup.block, /await requireTpvMarianManager\(traceId\)/);
     assert.ok(lookup.block.indexOf("requireTpvMarianManager(traceId)") < lookup.block.indexOf("dalGet("));
 });
 
 test("SESSION_OPEN reconciles once, bootstraps only an absent singleton and reuses logical idempotency keys", async () => {
     const cashier = await source("tpv/tpvCaja.web.js");
     const start = cashier.indexOf("export const abrirSesionCaja = webMethod(");
-    const end = cashier.indexOf("\\nexport const cerrarSesionCaja", start);
+    const end = cashier.indexOf("\nexport const cerrarSesionCaja", start);
     const block = cashier.slice(start, end);
     assert.ok(start >= 0 && end > start);
-    assert.equal((block.match(/await initializeTpvCaja\\(traceId\\)/g) || []).length, 1);
-    assert.match(block, /catch \\(error\\)[\\s\\S]*?TPV_CASH_REGISTER_NOT_PRESEEDED[\\s\\S]*?await initializeTpvCaja\\(traceId\\)/);
-    assert.doesNotMatch(block, /if \\(!cajaBootstrapped\\) await initializeTpvCaja/);
-    assert.match(block, /const idempotencyKey = "SESSION_OPEN:" \\+ dayKey/);
-    assert.match(block, /insertTpvEvent\\([\\s\\S]*?idempotencyKey[\\s\\S]*?idempotencyKey \\+ ":MOVEMENT"[\\s\\S]*?idempotencyKey \\+ ":AUDIT"/);
-    assert.match(block, /logical idempotency key[\\s\\S]*?not the Wix CMS _id/);
+    assert.equal((block.match(/await initializeTpvCaja\(traceId\)/g) || []).length, 1);
+    assert.match(block, /catch \(error\)[\s\S]*?TPV_CASH_REGISTER_NOT_PRESEEDED[\s\S]*?await initializeTpvCaja\(traceId\)/);
+    assert.doesNotMatch(block, /if \(!cajaBootstrapped\) await initializeTpvCaja/);
+    assert.match(block, /const idempotencyKey = "SESSION_OPEN:" \+ dayKey/);
+    assert.match(block, /insertTpvEvent\([\s\S]*?idempotencyKey[\s\S]*?idempotencyKey \+ ":MOVEMENT"[\s\S]*?idempotencyKey \+ ":AUDIT"/);
+    assert.match(block, /logical idempotency key[\s\S]*?not the Wix CMS _id/);
 });
 
 test("the legacy presencial hash serializer remains isolated from online EventLog records", async () => {
@@ -168,7 +168,7 @@ test("the legacy presencial hash serializer remains isolated from online EventLo
     const end = cajas.indexOf("const computedHash", start);
     const branch = cajas.slice(start, end);
     assert.ok(start >= 0 && end > start);
-    assert.match(branch, /isOnlineEventLogMovement\\s*\\?\\s*buildEventLogFiscalChainPayload\\(normalizedMovement, generatedAt\\)/);
-    assert.match(branch, /_buildInternalFiscalChainPayload\\(normalizedMovement, generatedAt\\)/);
+    assert.match(branch, /isOnlineEventLogMovement\s*\?\s*buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
+    assert.match(branch, /_buildInternalFiscalChainPayload\(normalizedMovement, generatedAt\)/);
     assert.match(cajas, /Legacy presencial movements use this pre-EventLog hash schema/);
 });
