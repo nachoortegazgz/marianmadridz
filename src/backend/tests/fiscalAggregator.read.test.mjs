@@ -48,9 +48,9 @@ test('DATA-NUM-01 shared fiscal readers reject absent and malformed ledger numbe
   );
 });
 
-test('READ-01 taxable amount prefers canonical baseImponibleOImporteNoSujeto', () => {
+test('READ-01 taxable amount prefers canonical taxBase', () => {
   const v = T.readTaxableAmount({
-    baseImponibleOImporteNoSujeto: 100,
+    taxBase: 100,
     taxableBaseOrNonSubjectAmount: 90,
     taxableAmount: 80,
   });
@@ -65,8 +65,7 @@ test('READ-02 rejects historical taxable aliases without canonical taxBase', () 
   );
 });
 test('READ-03 tax amount uses only canonical taxAmount', () => {
-  // SSOT Apartado 5: la clave fisica canonica es taxAmount; cuotaTotal es
-  // alias de lectura para documentos historicos pre-migracion.
+  // SSOT Apartado 5: la clave física canónica es taxAmount; no hay fallback histórico.
   assert.strictEqual(T.readTaxAmount({ taxAmount: 21, cuotaTotal: 20, cuotaIva: 19 }), 21);
   assert.throws(() => T.readTaxAmount({ cuotaIva: 19 }), (error) => error.code === 'FISCAL_LEDGER_NUMERIC_FIELD_INVALID');
 });
