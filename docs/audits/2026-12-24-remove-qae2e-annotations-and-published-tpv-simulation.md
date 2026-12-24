@@ -10,7 +10,7 @@ El propietario autoriza simulacros sintéticos en el sitio Published. Se reconoc
 
 - Retirados qaE2eAnnotations.web.js, qaE2eAnnotationsCore.js y qaE2eAnnotationsConfig.js, junto con sus suites contract/core.
 - Eliminado el mensaje QA_ANNOTATION_CREATE, su import y su dispatch del bridge TPV.
-- Eliminados los scopes de mantenimiento CMS exclusivos de QAE2ESimulaciones, la colección de la allowlist Draft y la excepción de borrado específica.
+- Eliminados el cleanup DAL removeQaE2eAnnotation y QAE2ESimulaciones de DATA_ACCESS_WRITE_POLICY.insertCollections. Los scopes CMS Draft genéricos ya fueron retirados por PR #1723; esta rama no los reintroduce.
 - Retirado qaAnnotations de SharePoint: imports, dominio, proyección, gate, WebMethods de preflight/sync y ruta física. El sync general sigue SHAREPOINT_SYNC_CONFIG.ENABLED=false.
 - Actualizados los contratos de TPV, CMS, SharePoint y rutas raw para rechazar el dominio retirado.
 - El runner scripts/wix-published-site-tpv-e2e.mjs ya no escribe anotaciones CMS. Mantiene qaRecordMarker.js para marcar operaciones sintéticas de TPV y generar testRunId.
@@ -40,7 +40,7 @@ La retirada afecta al código, no al tenant. No se eliminó la colección físic
 - Wix Runtime/E2E: NOT RUN en esta intervención. No se leyó storage state ni valores de secretos, no se invocaron WebMethods de negocio, no se crearon pedidos/pagos/devoluciones y no se abrió/cerró caja.
 - Wix Editor/publicación: sin cambios. La retirada del código en GitHub no significa que el código Velo del sitio Published haya sido sincronizado o publicado.
 
-El workflow manual permite ejecutar la batería cuando el propietario lo despache con la identidad STAFF y los secretos QA configurados. La integración disponible no expone una acción de dispatch de GitHub Actions; no se ha simulado un dispatch ni se ha declarado un resultado Runtime.
+El workflow manual solo podrá despacharse cuando esta PR se integre en la rama por defecto, con la identidad STAFF y los secretos QA configurados. La integración disponible no expone una acción de dispatch de GitHub Actions; no se ha simulado un dispatch ni se ha declarado un resultado Runtime.
 
 ## Criterios PASS del simulacro
 
