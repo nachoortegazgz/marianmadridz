@@ -397,7 +397,7 @@ async function runCase(browser, testCase) {
     } catch (error) {
         const failure = { name: testCase.name, result: "FAIL", error: safeError(error), qaMarker: marker, paymentRequestsObserved: paymentRequests };
         report.cases.push(failure);
-        report.externalPaymentsObserved = report.cases.some((item) => item.paymentRequestsObservedDuringSubmit > 0);
+        report.externalPaymentsObserved = report.cases.some((item) => item.paymentRequestsObservedBeforeSubmit > 0 || item.paymentRequestsObservedDuringSubmit > 0 || item.paymentRequestsObserved > 0);
         await persistReport();
         throw error;
     } finally {
