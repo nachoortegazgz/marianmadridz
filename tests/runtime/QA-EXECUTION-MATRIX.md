@@ -8,7 +8,7 @@
 - AEAT permanece sellada en `TEST_EXTERNAL`; no tocar `aeat*.js` ni `services/aeat_validator/`.
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`; cero `wix-data` directo, cero `suppressAuth`, cero secretos/PII en logs o commits.
 - El CMS del Test Site es LIVE compartido con Published; `rc=test-site` no es aislamiento. No realizar escrituras E2E en este preflight.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. Cursores, uploads y notificaciones permanecen sin ejecutar.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`. Cursores, uploads y notificaciones permanecen sin ejecutar.
 - El propietario confirma `QA_Annotations/2026/12` y `QA_Annotations/2027/01` provisionadas; no se obtuvo read-back independiente en este corte.
 - No crear `InvoiceOutbox` ni `tpvInvoiceV1Adapter`; F2 simplificada usa el ledger/ticket propio.
 - El destino de paquetes `MarianMadrid_RegistroFiscal/05_Paquetes_Gestoria_Trimestral/2026/T4` no está provisionado en la biblioteca canónica según el preflight read-only; existe la ruta distinta `2026-T4`. No reutilizarla. Provisionar `2026/T4` antes de cualquier upload.
