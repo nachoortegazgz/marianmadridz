@@ -42,6 +42,9 @@ test("active TPV exports use bounded cursor pages and the widget consumes every 
     assert.match(exportModule, /limit: ACTIVE_EXPORT_PAGE_SIZE/);
     assert.match(exportModule, /record\.payload\?\.action/);
     assert.match(exportModule, /record\.payload\?\.actorId/);
+    assert.match(exportModule, /const sessionFilter = wql\.or\([\s\S]*?wql\.eq\("payload\.sessionId", sessionId\)[\s\S]*?wql\.eq\("payload\.entityId", sessionId\)/);
+    assert.match(exportModule, /const auditFilter = cursor\.after[\s\S]*?wql\.and\(auditTypeFilter, sessionFilter\)[\s\S]*?cursorFilter\("processedAt", cursor\.after\)/);
+    assert.match(exportModule, /filter: auditFilter/);
     assert.doesNotMatch(exportModule.slice(exportModule.indexOf("export const exportarMovimientosCaja = webMethod(")),
         /maxRecords:\s*10000/);
     assert.match(controller, /from "backend\/tpv\/tpvExport\.web"/);
