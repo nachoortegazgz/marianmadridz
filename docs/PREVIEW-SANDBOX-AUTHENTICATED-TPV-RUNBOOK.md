@@ -1,22 +1,23 @@
-# TPV — Runbook operador Wix DRAFT / Sandbox
+# TPV — Runbook operador Wix Test Site / CMS LIVE / Payments TEST
 
-**Estado:** guía operativa. Auditoría tenant 2026-12-22: Site Data Usage muestra 16 colecciones NATIVE y contadores LIVE/SANDBOX separados. El endpoint no informa si el interruptor Sandbox está activo ahora; debe confirmarse visualmente en CMS Advanced Settings antes de escribir. Wix App collections siguen usando LIVE; no están aisladas por Sandbox. Runtime E2E no validado.  
-**Runner:** `scripts/wix-published-site-tpv-e2e.mjs`.  
+**Estado:** destino operativo declarado por el propietario el 2026-12-24: Test Site https://www.marianmadrid.es/?rc=test-site; CMS propio en LIVE (Sandbox eliminado); Wix Payments en modo TEST simulado. Esta declaración fija el destino, pero no sustituye la verificación Runtime de los controles de pago, automatizaciones, notificaciones y persistencia. No se debe tratar rc=test-site como un almacén CMS aislado: las colecciones LIVE son compartidas con el sitio publicado.  
+**Runner TPV:** scripts/wix-published-site-tpv-e2e.mjs.  
 **Estado vivo y criterios:** [STATE-NOW](STATE-NOW.md) · [RELEASE-READINESS](RELEASE-READINESS.md).
 
-## 0. Diferenciar los entornos Wix (control obligatorio)
+## 0. Entorno y límites de seguridad (obligatorio)
 
-- **Editor Preview:** ejecuta la revisión de trabajo desde el Editor. Site Data Usage con `consistentRead=true` devolvió 16 colecciones NATIVE, 140 items LIVE y 148 SANDBOX. La API no expone el interruptor actual; Wix mantiene datos hasta 7 días después de desactivar Sandbox. Antes de cualquier escritura, comprueba visualmente CMS > Your Collections > Manage > More Actions > Advanced Settings > Sandbox y confirma que está activado. Solo entonces Preview usa Sandbox para las colecciones CMS nativas. Wix asigna contexto Admin en Preview; por tanto, no acredita permisos de Member/no-Staff.
-- **Test Site (`?rc=test-site`):** es una revisión publicada de prueba distinta de Editor Preview. No confundir ese destino con la URL `external_preview` usada por el workflow actual.
-- **Wix App collections:** usan LIVE incluso cuando Preview utiliza Sandbox; los cambios en ellas desde Preview se reflejan en el sitio publicado. Las escrituras E2E de Orders/Bookings/Payments no están aisladas por CMS Sandbox.
-- **Este proyecto:** GetSiteContext confirma Wix Editor clásico, Velo enabled y estado Draft. El workflow actual usa la URL `external_preview` del mismo Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`; por tanto, el target correcto es Editor Preview, no un Test Site independiente.
-- `WIX_TPV_TARGET=preview` selecciona la ruta de Preview; la URL exacta y el `metaSiteId` deben seguir validados por el runner. El reporte clasifica el CMS como `WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED` hasta atestación del operador, y Wix Apps como `LIVE_SHARED_WITH_PUBLISHED_SITE`.
+- **Test Site:** el destino de QA es la revisión de prueba de Wix identificada por ?rc=test-site. No sustituir por Editor Preview ni por la URL external_preview salvo que el propietario cambie expresamente el destino.
+- **CMS LIVE:** el propietario confirma que Sandbox ha sido eliminado. Todas las colecciones CMS propias deben tratarse como LIVE; cualquier escritura puede ser visible/compartida con el sitio publicado. No pedir confirmación de Sandbox, no sincronizar Sandbox → Live y no declarar aislamiento por la URL de Test Site.
+- **Payments TEST:** el propietario declara Payments simulado. Antes de ejecutar un caso que llegue a pago, verificar en el tenant y en el runner que el proveedor está en modo test y que no existe captura, cargo, payout o movimiento real. Si no puede demostrarse, el caso de pago queda BLOCKED; no se prueba con credenciales live.
+- **Escrituras CMS QA:** usar únicamente registros marcados QA-/PRUEBA, identificados de forma explícita y con datos ficticios autorizados. Preservar evidencias; no borrar registros para “limpiar” salvo que exista una política de cleanup aprobada y el registro sea inequívocamente de prueba. Hacer read-back y conciliación después de cada escritura.
+- **Wix Apps:** Bookings, Orders, Payments y automatizaciones de Apps pueden producir efectos fuera del CMS. El Test Site no prueba por sí mismo la contención de notificaciones, workflows o proveedores externos. Mantener el caso en read-only hasta demostrar esos controles; no enviar notificaciones ni realizar reservas/cobros reales.
+- **Preview/Admin:** Editor Preview puede ejecutar con contexto Admin; no demuestra la autorización real de Member/no-Staff en el Test Site. La matriz de identidad debe verificarse por Runtime separado.
+- **Estado de aceptación:** Runtime E2E y read-back siguen NOT RUN hasta disponer de artefactos asociados al SHA y al tenant exactos. El modo declarado como “LIVE seguro” no se eleva automáticamente a PASS.
 
-Fuentes oficiales:
+Fuentes oficiales Wix para distinguir Test Site y Preview:
 - [Wix — About Test Sites](https://dev.wix.com/docs/develop-websites-sdk/test-your-site/work-with-test-sites/about-test-sites)
 - [Wix — Test Site Considerations](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/test-sites/test-site-considerations)
 - [Wix — Testing Code in Preview Mode](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/testing-troubleshooting/about-testing-your-code-in-preview-mode)
-- [Wix CMS — Sandbox and Live Collections](https://support.wix.com/en/article/cms-about-sandbox-and-live-collections-and-syncing)
 
 ## 1. Preparar el equipo
 
@@ -47,7 +48,7 @@ git rev-parse HEAD
 
 El SHA mostrado debe ser el HEAD de `main` indicado en [STATE-NOW](STATE-NOW.md). No sincronices Wix Editor con una rama de PR.
 
-## 2. Confirmar URL Preview/Test y detectar aparcamiento
+## 2. Confirmar URL del Test Site y detectar aparcamiento
 
 Usa la URL exacta de Editor Preview configurada en el workflow y confirma que contiene el Site ID correcto. No sustituyas por `?rc=test-site` ni por LIVE. El test HTTP solo acredita reachability; no acredita que el widget haya cargado ni que una escritura del backend haya persistido en Sandbox.
 
@@ -178,7 +179,7 @@ El nombre, email y teléfono deben pertenecer a un contacto ficticio autorizado 
 2. Sincroniza Wix Editor al SHA exacto de `main`; registra la revisión que muestra Wix.
 3. Ejecuta primero B3 `read-only`. Acepta solo artefacto con `result=PASS`, `tpvPageIdentity=WIX_TPV_WIDGET`, sesión autenticada, QA-001 `FORBIDDEN`, `requiresReconciliation=false`, allowlist read-only y `externalPaymentsInvoked=0`.
 4. B4 requiere B3 PASS y autorización explícita en `workflow_dispatch`. El runner exige `confirm_cms_sandbox_enabled=true` (atestación de que verificaste el interruptor en Advanced Settings) y `confirm_wix_app_live_writes=true`: las escrituras sobre Wix App collections siguen en LIVE y pueden afectar al sitio publicado. No lo marques sin aceptar expresamente ese efecto.
-5. B4 permanece BLOCKED mientras no exista evidencia de contención de automatizaciones y notificaciones y no se confirme el interruptor Sandbox. El inventario Wix del 2026-12-22 mostró siete automatizaciones preinstaladas ACTIVE; no se modificaron. Si se autoriza después, B4 solo pasa con registros QA-, idempotencia, read-back CMS, conciliación de Wix App LIVE, Ticket Z y `cleanup.closed=true`; no se invoca PSP externo ni se notifican clientes.
+5. B4 permanece BLOCKED mientras no exista evidencia de Payments TEST efectivo, contención de automatizaciones/notificaciones y allowlist de escrituras LIVE QA. El inventario Wix del 2026-12-22 mostró siete automatizaciones preinstaladas ACTIVE; no se modificaron. Si se autoriza después, B4 solo pasa con registros QA-, idempotencia, read-back CMS, conciliación de Wix App LIVE, Ticket Z y `cleanup.closed=true`; no se invoca PSP externo ni se notifican clientes.
 6. Si un artefacto falla, no repitas a ciegas: revisa `failedPhase`, operaciones, read-back y cleanup. Resuelve la sesión QA antes de otra ejecución.
 
 ### Diagnóstico de navegación Preview
