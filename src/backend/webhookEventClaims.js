@@ -219,7 +219,12 @@ export async function completeWebhookEventClaim(claim, now = new Date()) {
 
 export async function releaseWebhookEventClaim(claim, error, now = new Date()) {
     if (!claim || claim.status !== WEBHOOK_CLAIM_STATUS.IN_PROGRESS) return false;
-    const errorCode = String(error?.code || "HANDLER_FAILED").slice(0, 80);
+    const explicitCode = typeof error?.code === "string" ? error.code.trim() : "";
+    const messageCode = typeof error?.message === "string" ? error.message.trim() : "";
+    const safeCodePattern = /^[A-Z][A-Z0-9_]{2,79}$/;
+    const errorCode = safeCodePattern.test(explicitCode)
+        ? explicitCode
+        : (safeCodePattern.test(messageCode) ? messageCode : "HANDLER_FAILED");
     const failedAt = normalizeNow(now);
     return compareAndSwap(claim, [
         { fieldPath: "status", action: "SET_FIELD", value: WEBHOOK_CLAIM_STATUS.FAILED_RETRYABLE },
