@@ -156,8 +156,8 @@ test("Test Site workflow is fixed to read-only while runner keeps write gates cl
     assert.ok(source.includes('!writeMode || editorPreviewTarget'));
     assert.ok(source.includes("TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"));
     assert.ok(source.includes("E2E writes require explicit acknowledgement that Wix App collections remain LIVE"));
-    assert.match(source, /report\\.wixAppCollectionsSandboxed/);
-    assert.match(source, /report\\.wixAppLiveWritesAcknowledged/);
+    assert.match(source, /report\.wixAppCollectionsSandboxed/);
+    assert.match(source, /report\.wixAppLiveWritesAcknowledged/);
     assert.ok(source.includes('process.env.WIX_QA_CUSTOMER_NAME || ""'));
     assert.doesNotMatch(source, /Nacho Ortega/);
     assert.ok(source.includes('if (executionMode === "read-only")'));
