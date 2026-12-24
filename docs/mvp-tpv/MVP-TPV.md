@@ -1,6 +1,6 @@
 # MVP TPV — estado de aceptación
 
-**Corte:** 2026-12-24 · **main:** `816c9af662a43fdc395c8bb08446ea08a049cf3c` (último commit documental); base funcional de código: `d63053884cbd16fb2a843727118cdead751c2a9f`.
+**Corte:** 2026-12-24 · **base de esta actualización:** `54862e268a6d77b3d8de28468ca62fea9b0b895a` (PR #1744 documental); base funcional de código: `d63053884cbd16fb2a843727118cdead751c2a9f`.
 **Entrega:** **NO-GO**. No existe evidencia de ejecución autenticada en Wix Runtime ni read-back asociado al SHA actual.
 
 ## Diez criterios simultáneos
@@ -20,7 +20,7 @@
 
 ## Entorno y seguridad
 
-- GetSiteContext del 2026-12-24 confirma MARIAN MADRID Published, Editor clásico y Velo activo; no confirma que el SHA de GitHub esté sincronizado con Wix.
+- GetSiteContext actualizado el 2026-12-24 07:25 confirma MARIAN MADRID Draft, Editor clásico y Velo activo; no confirma qué código está publicado ni sincronizado con el Editor.
 - El destino QA declarado es `https://www.marianmadrid.es/?rc=test-site`; el CMS propio es LIVE compartido. `rc=test-site` no aísla escrituras.
 - El workflow autenticado TPV está fijado a `WIX_TPV_E2E_MODE=read-only`. No se han ejecutado ventas, reservas, pagos, escrituras de negocio ni notificaciones.
 - AEAT sigue en `TEST_EXTERNAL`; producción no aprobada, escrituras fiscales y comunicaciones externas desactivadas. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
