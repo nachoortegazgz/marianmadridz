@@ -189,6 +189,7 @@ const report = {
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
     externalPaymentsInvoked: 0,
+    aeatIsolation: { verified: false, deferredSaleCount: 0, deferredCodes: [] },
     manualOfflinePaymentsInvoked: 0,
     concurrentIdempotency: { tested: false },
     manualCashRefundInvoked: false,
@@ -261,6 +262,17 @@ function assertPending(envelope, name) {
         throw error;
     }
     return envelope;
+}
+
+function assertAeatIsolated(sale, name) {
+    assert.equal(sale?.aeatStatus, "DEFERRED", name + " must keep AEAT emission deferred");
+    assert.equal(sale?.aeatResult?.code, "AEAT_TPV_FISCAL_WRITES_DISABLED",
+        name + " must prove the fiscal writer gate blocked persistence");
+    report.aeatIsolation.deferredSaleCount += 1;
+    if (!report.aeatIsolation.deferredCodes.includes(sale.aeatResult.code)) {
+        report.aeatIsolation.deferredCodes.push(sale.aeatResult.code);
+    }
+    report.aeatIsolation.verified = true;
 }
 
 function assertPersistedPaymentOutcome(envelope, name, expectedStatus, expectedPendingMinor, expectedCount) {
@@ -1319,6 +1331,7 @@ async function run() {
         externalPaymentConfirmed: true,
     });
     const completedPartialSale = assertSuccess(secondPartialEnvelope, "SALE_COLLECT_PAYMENT_BIZUM_FINAL");
+    assertAeatIsolated(completedPartialSale, "SALE_COLLECT_PAYMENT_BIZUM_FINAL");
     assert.equal(completedPartialSale.persisted, true);
     assert.equal(completedPartialSale.orderPersisted, true);
     assert.equal(completedPartialSale.paymentPersisted, true);
@@ -1383,6 +1396,7 @@ async function run() {
         }],
     });
     const cashSale = assertSuccess(cashSaleEnvelope, "SALE_REGISTER_CASH");
+    assertAeatIsolated(cashSale, "SALE_REGISTER_CASH");
     assert.equal(cashSale.orderPersisted, true);
     assert.equal(cashSale.paymentPersisted, true);
     assert.equal(cashSale.ledgerPersisted, true);
@@ -1564,6 +1578,7 @@ async function run() {
             }],
         });
         const sale = assertSuccess(envelope, "SALE_REGISTER_" + method);
+        assertAeatIsolated(sale, "SALE_REGISTER_" + method);
         assert.equal(sale.orderPersisted, true);
         assert.equal(sale.paymentPersisted, true);
         assert.equal(sale.ledgerPersisted, true);
@@ -1877,6 +1892,9 @@ async function run() {
             report.refund?.requiresReconciliation === false,
         refundIdempotentReplay: report.refund?.idempotentReplay === true,
         noExternalPaymentGatewayInvoked: report.externalPaymentsInvoked === 0,
+        aeatFiscalWriterBlocked: report.aeatIsolation.verified === true &&
+            report.aeatIsolation.deferredSaleCount === 4 &&
+            report.aeatIsolation.deferredCodes.every((code) => code === "AEAT_TPV_FISCAL_WRITES_DISABLED"),
         testCustomerResolved: report.testCustomer?.contactResolved === true,
         expectedCashMinor,
         ticketXVerified: true,
