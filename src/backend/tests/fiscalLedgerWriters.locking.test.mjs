@@ -84,8 +84,8 @@ test("FISCAL-CHAIN-09 CajaActual projections and TPV Sandbox share the fiscal lo
   assert.ok(write > assertBeforeRead);
   assert.ok(assertBeforeWrite > assertBeforeRead && assertBeforeWrite < write);
   assert.match(cajas, /updateCajaActualFromMovement\(movement, traceId, sharedLock = null\)/);
-  assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);
-  assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
+  assert.match(eventLog, /_projectMovementAndMarkComplete\(savedMovement, traceId, \{ sharedLock: ledgerLock \}\)/);
+  assert.match(eventLog, /_projectMovementAndMarkComplete\(cabecera, traceId, \{ sharedLock: ledgerLock \}\)/);
 
   assert.match(tpv, /async function withCajaActualProjectionLock\(/);
   assert.match(tpv, /acquireFiscalLedgerLock\(traceId/);
@@ -152,8 +152,8 @@ test("FISCAL-CHAIN-11 TPV ledger movements bypass the legacy CajaActual projecti
   assert.equal(result.skipped, true);
   assert.equal(result.reason, "TPV_LEDGER_OWNED_BY_TPV_REPOSITORY");
   assert.match(events, /updateCajaActualFromMovement\(existingLedgerRes\.items\[0\], traceId\)/);
-  assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);
-  assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
+  assert.match(eventLog, /_projectMovementAndMarkComplete\(savedMovement, traceId, \{ sharedLock: ledgerLock \}\)/);
+  assert.match(eventLog, /_projectMovementAndMarkComplete\(cabecera, traceId, \{ sharedLock: ledgerLock \}\)/);
 });
 
 
@@ -164,20 +164,21 @@ test("FISCAL-CHAIN-12 EventLog defaults no-NIF invoices to F2 only through EUR 3
   assert.match(code, /nifDestinatario: _safeTrim\(input\.nifDestinatario\)/);
 });
 
-test("FISCAL-CHAIN-13 EventLog records its no-op secondary projection as complete without mutating the append-only ledger", async () => {
+test("FISCAL-CHAIN-13 EventLog keeps projection pending until CajaActual succeeds, then CAS-marks OK", async () => {
   const code = await source("eventLog.js");
   const writer = code.slice(
     code.indexOf("export async function registrarEventoEconomico"),
-    code.indexOf("async function _proyectarSegunTipoEvento")
+    code.indexOf("export const getEventoPorId")
   );
-  assert.match(writer, /projectionStatus: PROJECTION_STATUS\.OK/);
-  assert.match(writer, /const cashProjection = await updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
-  assert.doesNotMatch(writer, /_proyectarSegunTipoEvento\(cabecera, traceId\)/);
+  assert.match(writer, /projectionStatus: PROJECTION_STATUS\.PENDIENTE/);
+  assert.match(writer, /_projectMovementAndMarkComplete\(cabecera, traceId, \{ sharedLock: ledgerLock \}\)/);
+  assert.match(code, /fieldPath: "projectionStatus", action: "SET_FIELD", value: PROJECTION_STATUS\.OK/);
+  assert.match(code, /projectionStatus: \{ \$eq: PROJECTION_STATUS\.PENDIENTE \}/);
   assert.match(writer, /status: cashProjectionSucceeded \? "SUCCESS" : "PARTIAL"/);
 });
 
-test("FISCAL-CHAIN-14 hash audit retains the distinct legacy presencial chain serializer", async () => {
+test("FISCAL-CHAIN-14 hash audit uses the canonical EventLog chain serializer", async () => {
   const code = await source("cajas.web.js");
-  assert.match(code, /Legacy presencial movements use this pre-EventLog hash schema/);
-  assert.match(code, /isOnlineEventLogMovement[\s\S]*?buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)[\s\S]*?: _buildInternalFiscalChainPayload\(normalizedMovement, generatedAt\)/);
+  assert.match(code, /const hashPayload = buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
+  assert.doesNotMatch(code, /_buildInternalFiscalChainPayload|Legacy presencial movements use this pre-EventLog hash schema/);
 });
