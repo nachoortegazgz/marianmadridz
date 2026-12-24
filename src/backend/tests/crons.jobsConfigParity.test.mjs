@@ -47,6 +47,7 @@ async function makeFiscalHashMovement(overrides = {}) {
     sequenceNumber: 1,
     recordSource: 'LIVE',
     movementType: 'VENTA_ONLINE',
+    channelType: 'ONLINE',
     previousRecordHash,
     hash,
     numSerieFactura: 'QA-INV-001',
@@ -883,6 +884,8 @@ test('CRON-FISCAL-ALERT-02 keeps fiscal alerts OPEN when the chain audit reprodu
     _id: 'broken-live-movement',
     sequenceNumber: 2,
     recordSource: 'LIVE',
+    movementType: 'VENTA_ONLINE',
+    channelType: 'ONLINE',
     hash: 'b'.repeat(64),
     previousRecordHash: 'c'.repeat(64),
   }]);
