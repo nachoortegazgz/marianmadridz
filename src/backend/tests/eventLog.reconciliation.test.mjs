@@ -191,6 +191,14 @@ test("EventLog recovery applies the real CajaActual projection once after the fi
       if (result?.status !== "SUCCESS") throw new Error(result?.error || result?.status || "CAJA_PROJECTION_FAILED");
       return result;
     },
+    bulkPatchItems: async (collection, ids, groups, options) => {
+      assert.equal(collection, BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA);
+      assert.deepEqual(ids, [movement._id]);
+      assert.equal(options.condition.filter.projectionStatus.$eq, "PENDIENTE");
+      const persisted = wixDataMock._store.get(collection).find((item) => item._id === movement._id);
+      persisted.projectionStatus = groups[0][0].value;
+      return { updatedItemIds: ids };
+    },
     logger: { warn: (_message, details) => failures.push(details?.message || "unknown") },
   };
   await assert.rejects(
