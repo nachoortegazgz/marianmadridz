@@ -2,7 +2,7 @@
 
 ## Addendum pre-E2E — 2026-12-24 · prevalece sobre snapshots anteriores
 
-**HEAD `main`:** `331c9e8184da386336dfda7ebd6798c4a60598c5` (PR #1704 documental); **HEAD funcional:** `f92a3b8eae8949a3084bc8275b8374ff55871527`. PR #1703 (EventLog/hash), #1691 (openCash/UI) y #1692 (SharePoint C3) están integradas; sus CI exactos constan en `docs/STATE-NOW.md`.
+**HEAD funcional:** `f92a3b8eae8949a3084bc8275b8374ff55871527`. PR #1704 y #1707 son merges documentales-only y no cambian código. PR #1703 (EventLog/hash), #1691 (openCash/UI) y #1692 (SharePoint C3) están integradas; sus CI exactos constan en `docs/STATE-NOW.md`.
 
 - `RELEASE: NO-GO`; no publicar Wix ni ejecutar cobros reales.
 - AEAT permanece sellada en `TEST_EXTERNAL`; no tocar `aeat*.js` ni `services/aeat_validator/`.
