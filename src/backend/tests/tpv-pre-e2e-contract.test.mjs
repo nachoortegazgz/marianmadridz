@@ -105,10 +105,10 @@ test("non-canonical backend modules do not write TPV ledgers directly", async ()
 test("TPV opening-cash error is simple validation and both sale operations share one line normalizer", async () => {
     const controller = await readFile(join(backendRoot, "..", "public", "tpvPageController.js"), "utf8");
     assert.match(controller, /TPV_INVALID_OPENING_CASH: SIMPLE_VALIDATION_ERROR/);
-    const normalizer = controller.match(/function normalizeSaleLines\\(payload\\) \\{[\\s\\S]*?\\n\\}/)?.[0] || "";
+    const normalizer = controller.match(/function normalizeSaleLines\(payload\) \\{[\\s\\S]*?\\n\\}/)?.[0] || "";
     assert.ok(normalizer);
-    assert.equal((controller.match(/normalizeSaleLines\\(payload\\)/g) || []).length, 3);
-    assert.equal((controller.match(/const lineas = normalizeSaleLines\\(payload\\)/g) || []).length, 2);
+    assert.equal((controller.match(/normalizeSaleLines\(payload\)/g) || []).length, 3);
+    assert.equal((controller.match(/const lineas = normalizeSaleLines\(payload\)/g) || []).length, 2);
     assert.match(normalizer, /TPV_LINES_REQUIRED/);
 });
 
