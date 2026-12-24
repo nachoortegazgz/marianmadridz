@@ -406,9 +406,11 @@ async function processEcom(deps, domain, window, state, cursor) {
     do {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
         const response = await search({
-            filter: { _updatedDate: { $gte: window.start, $lte: window.end } },
-            sort: [{ fieldName: "_updatedDate", order: "ASC" }],
-            cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
+            search: {
+                filter: { _updatedDate: { $gte: window.start, $lte: window.end } },
+                sort: [{ fieldName: "_updatedDate", order: "ASC" }],
+                cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
+            },
         });
         const rows = Array.isArray(response?.orders) ? response.orders : [];
         let pageLast = null;
