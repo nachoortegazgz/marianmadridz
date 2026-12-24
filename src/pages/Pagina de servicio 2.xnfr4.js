@@ -5,7 +5,6 @@
 
 import { location } from "@wix/site-location";
 import { checkout } from "@wix/site-pricing-plans";
-import wixMembersFrontend from "wix-members-frontend";
 import { getServiceBySlugOrId } from "backend/reservas.web.js";
 
 import {
@@ -14,7 +13,6 @@ import {
     BOOKINGS_ADDON_CONFIG,
     makeTraceId,
     _safeTrim,
-    _safeSlugOrId,
     _looksLikeGuid,
     mergeLocationQuery,
     toFiniteNumber,
@@ -23,6 +21,7 @@ import {
 } from "public/mmUtils";
 
 import { createWidgetBridge } from "public/widgetBridge";
+import { decodeUrlValue, normalizeLookupValue, ensureBookingMemberSession } from "public/bookingPageUtils";
 
 const EXCLUDED_PATHS = new Set([
     "servicios",
@@ -41,30 +40,6 @@ let purchaseInProgress = false;
 
 function text(value, fallback = "") {
     return _safeTrim(value) || fallback;
-}
-
-function decodeUrlValue(value) {
-    const raw = _safeTrim(value || "");
-
-    if (!raw) {
-        return "";
-    }
-
-    try {
-        return decodeURIComponent(raw).normalize("NFC");
-    } catch (error) {
-        console.warn("[servicio-2] Valor URL inválido", {
-            value: raw,
-            message: error?.message
-        });
-
-        return raw.normalize("NFC");
-    }
-}
-
-function normalizeLookupValue(value) {
-    const decoded = decodeUrlValue(value);
-    return _safeSlugOrId(decoded);
 }
 
 function showError(message) {
@@ -95,25 +70,6 @@ function showError(message) {
     }
 }
 
-async function ensureMemberSession() {
-    let member = await wixMembersFrontend.currentMember
-        .getMember()
-        .catch(() => null);
-
-    if (member?._id) return true;
-
-    try {
-        await wixMembersFrontend.authentication.promptLogin({ mode: "login", modal: true });
-    } catch (_) {
-        return false;
-    }
-
-    member = await wixMembersFrontend.currentMember
-        .getMember()
-        .catch(() => null);
-    return Boolean(member?._id);
-}
-
 function bridgeError(
     code,
     message,
@@ -126,16 +82,6 @@ function bridgeError(
         message,
         detail
     });
-
-    if (
-        code === "WIDGET_ORIGIN_OPAQUE_REJECTED" ||
-        code === "WIDGET_ORIGIN_REJECTED"
-    ) {
-        showError(
-            "No se pudo conectar el componente de reserva. Recarga la página."
-        );
-        return;
-    }
 
     showError(
         detail?.cause?.message ||
@@ -567,7 +513,7 @@ async function handlePricingPlanPurchase(
     purchaseInProgress = true;
 
     try {
-        const memberReady = await ensureMemberSession();
+        const memberReady = await ensureBookingMemberSession();
         if (!memberReady) {
             reply(MESSAGE_TYPES.BOOK, {
                 status: "ERROR",
@@ -691,7 +637,7 @@ $w.onReady(async () => {
                 transport: "wix-html-component",
                 requireNonce: true,
                 handshakeTimeoutMs: 45000,
-                contextTimeoutMs: 120000,
+                contextTimeoutMs: 65000,
                 contextAttemptTimeoutMs: 30000,
 
                 onContextReady: async (readyMessage) => {
