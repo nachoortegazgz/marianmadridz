@@ -645,7 +645,7 @@ $w.onReady(async () => {
                 transport: "wix-html-component",
                 requireNonce: true,
                 handshakeTimeoutMs: 45000,
-                contextTimeoutMs: 65000,
+                contextTimeoutMs: 120000,
                 contextAttemptTimeoutMs: 30000,
 
                 onContextReady: async (readyMessage) => {
