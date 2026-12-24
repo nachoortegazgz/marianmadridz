@@ -40,8 +40,8 @@ jobs:
     env:
       WIX_BOOKING_RUNTIME_MODE: read-only
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url || 'https://www.marianmadrid.es/?rc=test-site' }}
-      WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
-      WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
+      WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url || 'https://www.marianmadrid.es/booking-calendar/corte-clásico?rc=test-site' }}
+      WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url || 'https://www.marianmadrid.es/booking-calendar/balayage-signature-degradado-natural?rc=test-site' }}
       WIX_BOOKING_READONLY_REPORT: wix-booking-preview-readonly-report.json
       PLAYWRIGHT_CHANNEL: msedge
 
