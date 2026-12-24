@@ -75,12 +75,16 @@ function recordId(record) {
     }
     return String(value);
 }
+function safeRev(value) {
+    return String(value ?? "").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120) || "1";
+}
 function recordRevision(record) {
     const revision = [record?._revision, record?.revision, record?.version]
-        .find((value) => Number.isSafeInteger(value) && value >= 0);
-    if (revision !== undefined) return String(revision);
+        .find((value) => (Number.isSafeInteger(value) && value >= 0) ||
+            (typeof value === "string" && value.trim() !== ""));
+    if (revision !== undefined) return safeRev(revision);
     const updated = iso(record?._updatedDate || record?.updatedDate || recordTime(record));
-    return updated.replace(/[-:.]/g, "");
+    return safeRev(updated.replace(/[-:.]/g, ""));
 }
 function compareRecords(a, b) {
     const byTime = new Date(recordTime(a.record)).getTime() - new Date(recordTime(b.record)).getTime();
@@ -406,9 +410,11 @@ async function processEcom(deps, domain, window, state, cursor) {
     do {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
         const response = await search({
-            filter: { _updatedDate: { $gte: window.start, $lte: window.end } },
-            sort: [{ fieldName: "_updatedDate", order: "ASC" }],
-            cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
+            search: {
+                filter: { _updatedDate: { $gte: window.start, $lte: window.end } },
+                sort: [{ fieldName: "_updatedDate", order: "ASC" }],
+                cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
+            },
         });
         const rows = Array.isArray(response?.orders) ? response.orders : [];
         let pageLast = null;

@@ -10,7 +10,6 @@ import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting"
 const GRAPH_ROOT = "https://graph.microsoft.com/v1.0";
 const CANONICAL_SITE_ID = "marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba";
 const CANONICAL_DRIVE_ID = "b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B";
-const SYNTHETIC_QA_ROOT = "_QA_SINTETICO"; // Synthetic C3 package classification only.
 
 export function isCanonicalSharePointTarget(siteId, driveId) {
     return typeof siteId === "string" && typeof driveId === "string" &&
@@ -166,7 +165,7 @@ function targetFolderPath(manifest) {
     if (manifest.dataClassification !== "SYNTHETIC_TEST") {
         throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
     }
-    return "05_Paquetes_Gestoria_Trimestral/" + SYNTHETIC_QA_ROOT;
+    return "05_Paquetes_Gestoria_Trimestral/" + String(year) + "/T" + String(quarter);
 }
 
 async function listFolderChildren(driveId, parentId, token, requestFn = graphRequest) {
