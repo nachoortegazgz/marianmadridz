@@ -17,13 +17,19 @@ const testIdentity = {
 };
 const runId = String(process.env.GITHUB_RUN_ID || ("local-" + Date.now())).replace(/[^a-zA-Z0-9-]/g, "");
 
-assert.equal(runtimeTarget, "preview", "BOOKING_RUNTIME_TARGET_MUST_BE_PREVIEW");
-assert.equal(executionMode, "sandbox-write", "BOOKING_RUNTIME_MODE_MUST_BE_SANDBOX_WRITE");
-assert.equal(
-    String(process.env.WIX_BOOKING_NOTIFICATIONS_ATTESTED || "").trim(),
-    "YES",
-    "BOOKING_RUNTIME_NOTIFICATION_ROUTING_NOT_ATTESTED",
-);
+assert.equal(runtimeTarget, "test-site", "BOOKING_RUNTIME_TARGET_MUST_BE_TEST_SITE");
+assert.equal(executionMode, "test-site-live-qa-write", "BOOKING_RUNTIME_MODE_MUST_BE_TEST_SITE_LIVE_QA_WRITE");
+for (const [name, value] of Object.entries({
+    WIX_BOOKING_CMS_LIVE_QA_WRITES_CONFIRMED: process.env.WIX_BOOKING_CMS_LIVE_QA_WRITES_CONFIRMED,
+    WIX_BOOKING_WIX_APP_LIVE_WRITES_ACKNOWLEDGED: process.env.WIX_BOOKING_WIX_APP_LIVE_WRITES_ACKNOWLEDGED,
+    WIX_BOOKING_QA_WINDOW_RESERVED: process.env.WIX_BOOKING_QA_WINDOW_RESERVED,
+    WIX_BOOKING_EXTERNAL_EFFECTS_GUARDED: process.env.WIX_BOOKING_EXTERNAL_EFFECTS_GUARDED,
+    WIX_BOOKING_NOTIFICATIONS_GUARDED: process.env.WIX_BOOKING_NOTIFICATIONS_GUARDED,
+    WIX_BOOKING_FICTITIOUS_RECORDS_CONFIRMED: process.env.WIX_BOOKING_FICTITIOUS_RECORDS_CONFIRMED,
+    WIX_BOOKING_PAYMENTS_TEST_CONFIRMED: process.env.WIX_BOOKING_PAYMENTS_TEST_CONFIRMED,
+})) {
+    assert.equal(String(value || "").trim(), "YES", "BOOKING_RUNTIME_GATE_REQUIRED_" + name);
+}
 assert.ok(statePath, "BOOKING_MEMBER_STORAGE_STATE_PATH_REQUIRED");
 assert.ok(moduleRoot, "PLAYWRIGHT_MODULE_ROOT_REQUIRED");
 assert.ok(testIdentity.name.length >= 2, "BOOKING_TEST_NAME_SECRET_REQUIRED");
@@ -39,7 +45,7 @@ function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
     }
     assert.equal(url.protocol, "https:", label + "_MUST_USE_HTTPS");
     assert.equal(url.hostname, "www.marianmadrid.es", label + "_HOST_NOT_ALLOWLISTED");
-    assert.equal(url.searchParams.get("rc"), "test-site", label + "_MUST_IDENTIFY_PREVIEW_SANDBOX");
+    assert.equal(url.searchParams.get("rc"), "test-site", label + "_MUST_IDENTIFY_WIX_TEST_SITE");
     if (!allowRoot) {
         assert.ok(url.pathname !== "/" && url.pathname.length > 1, label + "_SERVICE_ROUTE_REQUIRED");
     }
@@ -65,8 +71,8 @@ const { chromium } = require("playwright");
 
 const report = {
     result: "FAIL",
-    runtimeTarget: "WIX_EDITOR_PREVIEW_SANDBOX",
-    dataEnvironment: "WIX_PREVIEW_SANDBOX",
+    runtimeTarget: "WIX_TEST_SITE",
+    dataEnvironment: "WIX_CMS_LIVE_QA; WIX_APP_COLLECTIONS_LIVE",
     executionMode,
     runId,
     discovery: {
@@ -80,10 +86,10 @@ const report = {
     externalPaymentsObserved: false,
     paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE",
     testIdentityVerified: false,
-    notificationRouting: "MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED",
+    notificationRouting: "OWNER_ATTESTED_GUARDED; RUNTIME_ROUTING_NOT_INDEPENDENTLY_VERIFIED",
     participantNotificationsRequested: false,
     smsRemindersRequested: false,
-    cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION",
+    cleanup: "RETAINED_QA_RECORDS_IN_LIVE_CMS_FOR_RECONCILIATION",
     timestamp: new Date().toISOString(),
 };
 
@@ -393,13 +399,13 @@ try {
     }
     report.result = "PASS";
     await persistReport();
-    console.log("WIX_BOOKING_PREVIEW_RUNTIME=PASS");
+    console.log("WIX_BOOKING_TEST_SITE_RUNTIME=PASS");
     console.log(JSON.stringify(report, null, 2));
 } catch (error) {
     report.result = "FAIL";
     report.error = safeError(error);
     await persistReport();
-    console.error("WIX_BOOKING_PREVIEW_RUNTIME=FAIL", JSON.stringify(report));
+    console.error("WIX_BOOKING_TEST_SITE_RUNTIME=FAIL", JSON.stringify(report));
     process.exitCode = 1;
 } finally {
     if (browser) await browser.close();
