@@ -8,16 +8,16 @@ async function source(path) {
     return readFile(new URL(path, root), "utf8");
 }
 
-test("QA E2E annotations use the normal CMS DAL without Draft maintenance gates", async () => {
+test("QA E2E annotations use normal CMS DAL and native Wix permissions", async () => {
     const writer = await source("backend/qaE2eAnnotations.web.js");
     const config = await source("backend/internalConfig.js");
     const dal = await source("backend/dataAccess.js");
     const syncConfig = await source("backend/qaE2eAnnotationsConfig.js");
 
-    assert.match(writer, /createQaE2eAnnotation = webMethod\(\s*Permissions\.Anyone/);
-    assert.match(writer, /requireTpvStaffCollaboratorAccess\(/);
-    assert.match(writer, /readQaE2eAnnotations = webMethod\(\s*Permissions\.Anyone/);
-    assert.match(writer, /cleanupQaE2eAnnotations = webMethod\(\s*Permissions\.Anyone/);
+    assert.match(writer, /createQaE2eAnnotation = webMethod\(\s*Permissions\.SiteMember/);
+    assert.doesNotMatch(writer, /requireTpvStaffCollaboratorAccess|requireTpvMarianManager/);
+    assert.match(writer, /readQaE2eAnnotations = webMethod\(\s*Permissions\.SiteMember/);
+    assert.match(writer, /cleanupQaE2eAnnotations = webMethod\(\s*Permissions\.Admin/);
     assert.match(writer, /insertItem\(COLLECTION, expected\)/);
     assert.match(writer, /removeQaE2eAnnotation\(item\._id, \{ testRunId, qaMarker: item\.qaMarker \}\)/);
     assert.doesNotMatch(writer, /adminDraft|CMS_DRAFT|withDraftServerMaintenanceScope/);
