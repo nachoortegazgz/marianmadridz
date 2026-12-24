@@ -2,7 +2,7 @@
 =============================================================================
 SUITE: fiscalAggregator.read (FASE1-P0 mandatory test)
 Purpose: verify _read* adapters return the CANONICAL AEAT value when present
-and the historical value with a log.warn when not, and that _getBusinessTaxId no
+and canonical-only field handling, and that _getBusinessTaxId no
 longer touches the FORBIDDEN ConfiguracionFiscal collection.
 Runs offline via tests/loader.mjs mocks. G10 ASCII strict.
 =============================================================================
@@ -15,7 +15,6 @@ const { wixDataMock } = await import('./loader.mjs');
 const FA = await import('backend/fiscalAggregator.web.js');
 const D = await import('backend/data');
 const IC = await import('backend/internalConfig');
-const loggerMod = await import('backend/logger');
 
 const T = FA.__test__;
 
@@ -60,27 +59,21 @@ test('READ-01 taxable amount prefers canonical baseImponibleOImporteNoSujeto', (
   assert.strictEqual(v, 100);
 });
 
-test('READ-02 taxable amount falls back to historical with warn', () => {
-  const warns = [];
-  const origWarn = loggerMod.logger.warn;
-  loggerMod.logger.warn = (msg, meta) => { warns.push(msg); };
-  try {
-    const v = T.readTaxableAmount({ taxableAmount: 80, _id: 'M1' });
-    assert.strictEqual(v, 80);
-    assert.ok(warns.some((w) => String(w).includes('historical-field-read')), 'expected historical-field-read warning');
-  } finally {
-    loggerMod.logger.warn = origWarn;
-  }
+test('READ-02 rejects historical taxable aliases without canonical taxBase', () => {
+  assert.throws(
+    () => T.readTaxableAmount({ taxableAmount: 80, _id: 'M1' }),
+    (error) => error.code === 'FISCAL_LEDGER_NUMERIC_FIELD_INVALID' &&
+      error.meta?.field === 'taxBase'
+  );
 });
-
-test('READ-03 tax amount prefers canonical taxAmount (cuotaTotal es alias historical)', () => {
+test('READ-03 tax amount uses only canonical taxAmount', () => {
   // SSOT Apartado 5: la clave fisica canonica es taxAmount; cuotaTotal es
   // alias de lectura para documentos historicos pre-migracion.
-  assert.strictEqual(T.readTaxAmount({ taxAmount: 21, cuotaTotal: 20, cuotaIva: 19 }), 21);
+  assert.strictEqual(T.readTaxAmount({ taxAmount: 21, cuotaTotal: 20, cuotaIva: 19 }), 21);\n  assert.throws(() => T.readTaxAmount({ cuotaIva: 19 }), (error) => error.code === 'FISCAL_LEDGER_NUMERIC_FIELD_INVALID');
 });
 
-test('READ-04 tax rate prefers canonical tipoImpositivo', () => {
-  assert.strictEqual(T.readTaxRate({ tipoImpositivo: 0.21, taxRate: 0.1, tasaIva: 0.04 }), 0.21);
+test('READ-04 tax rate uses only canonical tipoImpositivo', () => {
+  assert.strictEqual(T.readTaxRate({ tipoImpositivo: 0.21, taxRate: 0.1, tasaIva: 0.04 }), 0.21);\n  assert.throws(() => T.readTaxRate({ tasaIva: 0.04 }), (error) => error.code === 'FISCAL_LEDGER_NUMERIC_FIELD_INVALID');
 });
 
 test('NUM-01 numeric fiscal fields reject missing or invalid values without masking them as zero', () => {
@@ -123,23 +116,19 @@ test('NUM-03 fiscal aggregation rejects a movement without accountingAmount', ()
   );
 });
 
-test('READ-05 tax rate historical emits warn', () => {
-  const warns = [];
-  const orig = loggerMod.logger.warn;
-  loggerMod.logger.warn = (m) => { warns.push(m); };
-  try {
-    assert.strictEqual(T.readTaxRate({ tasaIva: 0.04, _id: 'M2' }), 0.04);
-    assert.ok(warns.length >= 1, 'expected at least one historical-field-read warning');
-  } finally {
-    loggerMod.logger.warn = orig;
-  }
+test('READ-05 rejects historical tax-rate aliases without canonical tipoImpositivo', () => {
+  assert.throws(
+    () => T.readTaxRate({ tasaIva: 0.04, _id: 'M2' }),
+    (error) => error.code === 'FISCAL_LEDGER_NUMERIC_FIELD_INVALID' &&
+      error.meta?.field === 'tipoImpositivo'
+  );
 });
-
-test('READ-06 fiscal aggregator prefers canonical ledger hash over historical aliases', () => {
+test('READ-06 fiscal aggregator reads only canonical ledger hash', () => {
   assert.strictEqual(
     T.readRecordHash({ hash: 'AAA', currentRecordHash: 'BBB', hashCadena: 'CCC' }),
     'AAA'
   );
+  assert.equal(T.readRecordHash({ currentRecordHash: 'BBB', hashCadena: 'CCC' }), '');
 });
 
 test('TAXID-01 fiscal aggregator delegates issuer identity to the canonical Wix secret resolver', async () => {
