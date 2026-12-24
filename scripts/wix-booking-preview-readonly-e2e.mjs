@@ -229,10 +229,10 @@ async function collectBookingComponentDiagnostics(page) {
         }
         const bodyText = await frame.locator("body").innerText({ timeout: 1000 }).catch(() => "");
         const sanitizedText = String(bodyText)
-            .replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi, "[REDACTED_EMAIL]")
-            .replace(/\\b(?:\\+?\\d[\\d\\s().-]{7,}\\d)\\b/g, "[REDACTED_PHONE]")
-            .replace(/[^ \\x20-\\x7E]/g, " ")
-            .replace(/\\s+/g, " ")
+            .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
+            .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[REDACTED_PHONE]")
+            .replace(/[^ \x20-\x7E]/g, " ")
+            .replace(/\s+/g, " ")
             .trim()
             .slice(0, 500);
         return {
