@@ -64,8 +64,8 @@ function makeDeps(overrides = {}) {
         notifyOperationalAlert: async () => ({ created: true }),
         getBooking: async (id) => ({ bookingId: id }),
         searchOrders: async (args) => {
-            assert.deepEqual(Object.keys(args).sort(), ["cursorPaging", "filter", "sort"]);
-            assert.equal(args.cursorPaging.limit, SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT);
+            assert.deepEqual(Object.keys(args).sort(), ["search"]);
+            assert.equal(args.search.cursorPaging.limit, SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT);
             return { orders: [], metadata: { cursors: {} } };
         },
         listTransactionsForSingleOrder: async () => ({ orderTransactions: { payments: [], refunds: [] } }),
@@ -135,12 +135,11 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     let called;
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
-    assert.deepEqual(Object.keys(called).sort(), ["cursorPaging", "filter", "sort"]);
-    assert.deepEqual(called.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
-    assert.equal(called.cursorPaging.limit, 25);
-    assert.equal(typeof called.filter._updatedDate.$gte, "string");
-    assert.equal(typeof called.filter._updatedDate.$lte, "string");
-    assert.equal(called.search, undefined);
+    assert.deepEqual(Object.keys(called).sort(), ["search"]);
+    assert.deepEqual(called.search.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
+    assert.equal(called.search.cursorPaging.limit, 25);
+    assert.equal(typeof called.search.filter._updatedDate.$gte, "string");
+    assert.equal(typeof called.search.filter._updatedDate.$lte, "string");
 });
 
 
@@ -319,7 +318,7 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
             deps: {
                 searchOrders: async (args) => {
                     searchCalls.push(args);
-                    const offset = args.cursorPaging.cursor === "page-2" ? 25 : 0;
+                    const offset = args.search.cursorPaging.cursor === "page-2" ? 25 : 0;
                     const pageOrders = orders.slice(offset, offset + 25);
                     return {
                         orders: pageOrders,
