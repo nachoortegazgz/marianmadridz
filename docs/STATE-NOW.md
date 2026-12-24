@@ -1,6 +1,18 @@
-# Estado vigente — reservas online — 2026-12-24
+# Estado vigente — Marian Madrid — 2026-12-24
 
-> Baseline GitHub comprobada: `main@50e1e34e076aba52a391b6abdf489ea8a3cceede` (merge de PR #1758). Este bloque prevalece sobre snapshots inferiores e históricos.
+> **Baseline GitHub revalidada:** `main@673b118e7ac855ed45a61a91df3a873060a7358b` (consulta 2026-12-24 10:57 Europe/Madrid). El commit actual corrige disponibilidad dual Bookings para fallar cerrado ante pares F1/F2 incompletos; conserva el comportamiento de servicios simples y añade regresión contractual. [Commit 673b118e7ac855ed45a61a91df3a873060a7358b](https://github.com/nachoortegazgz/marianmadridz/commit/673b118e7ac855ed45a61a91df3a873060a7358b).
+
+## Estado de verificación del baseline
+
+- **Repositorio:** rama `main`; HEAD `673b118e7ac855ed45a61a91df3a873060a7358b`. Este SHA sustituye al baseline anterior `50e1e34e076aba52a391b6abdf489ea8a3cceede`.
+- **CI exacto de HEAD:** `platform-guards` SUCCESS; `Markdown local links` SUCCESS; `Backend quality gates` IN_PROGRESS en la última lectura. No declarar CI completo hasta que termine el último check.
+- **PR abiertas observadas:** #1759 es la única PR abierta en la consulta. Su rama parte de una base anterior (`7dcc8f4eca81d903a45d1791ada15caee1860bd3`) y GitHub devuelve `mergeable=false`; no debe fusionarse ni tratarse como validada contra HEAD actual.
+- **Issues abiertas:** 28 en la consulta. Bloqueantes P0 relevantes incluyen #416 (compensaciones fiscales/CajaActual), #290 (claims atómicas de webhooks), #525 (serialización CajaActual), #441 (POS order webhook), #1204 (expiración/pago tardío Cart V2), #1210 (ciclo nativo F2), #1212 (entorno Bookings de prueba) y #520 (automatizaciones activas).
+- **Wix:** última lectura directa documentada en PR #1759: Site Context devuelve **Draft**, Editor clásico y Velo activo. No acredita sincronización GitHub→Editor ni versión publicada. La asignación DNS/dominio no se revalidó en esta intervención.
+- **TPV/tenant:** el snapshot LIVE previo documenta `CajaActual=0`, un movimiento sintético no proyectado, ocho transacciones simuladas y cero cierres Z. Es evidencia histórica de solo lectura; no se repitió la consulta del tenant en este corte.
+- **Fiscalidad:** AEAT permanece en `TEST_EXTERNAL`; producción fiscal y escrituras fiscales permanecen bloqueadas. Veri*Factu/SIF productivo está fuera del MVP.
+- **Runtime/E2E:** no se ejecutó Wix Runtime, checkout, escritura CMS, apertura/cierre de caja, pagos, notificaciones ni automatizaciones en esta intervención.
+- **Decisión:** RELEASE **NO-GO**. No hay evidencia suficiente de aceptación Runtime/tenant ni de sincronización del código al Editor.
 
 ## Wix y configuración efectiva leída
 
