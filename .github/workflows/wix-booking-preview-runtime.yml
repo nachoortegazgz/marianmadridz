@@ -109,7 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check scripts/wix-booking-preview-runtime-e2e.mjs
-          node --test src/backend/tests/qa.simple-booking.writer.offline.test.mjs src/backend/tests/qa.dual-booking.writer.offline.test.mjs
+          node --no-warnings --loader ./src/backend/tests/loader.mjs --test src/backend/tests/qa.simple-booking.writer.offline.test.mjs src/backend/tests/qa.dual-booking.writer.offline.test.mjs
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
           import { createQaRecordMarker, isQaMarker } from "./src/backend/qaRecordMarker.js";
