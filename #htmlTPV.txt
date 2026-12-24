@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TPV Marian Madrid</title>
-<!-- Acceso: la página Wix aplica visibilidad para ROL MIEMBROS PROPIETARIO y ROL MIEMBROS STAFF. El transporte de WebMethods admite USER/MEMBER; la autorización real se valida en backend contra la identidad Bookings Staff conectada. Cierre Z y migraciones exigen además gerencia. HTML y visibilidad de página nunca autorizan operaciones. -->
+<!-- Acceso: la página Wix aplica visibilidad para STAFF MIEMBROS ROL y ROL MIEMBROS PROPIETARIO. El transporte de WebMethods admite USER/MEMBER; la autorización real se valida en backend por el ID Wix exacto de STAFF y el rol autorizado de PROPIETARIO. Cierre Z y migraciones exigen además gerencia. HTML y visibilidad de página nunca autorizan operaciones. -->
 <style>
 :root {
   --bg: #fafafa;
