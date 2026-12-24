@@ -165,7 +165,7 @@ test("Test Site workflow requires MEMBER state for QA-001 and never references s
     assert.ok(workflow.includes("if: always()"));
     assert.ok(workflow.includes('rm -f "$WIX_STORAGE_STATE_PATH"'));
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_PATH"));
-    const ifLines = workflow.split(/\r?\n/).filter((line) => /^\\s*if\\s*:/.test(line));
+    const ifLines = workflow.split(/\r?\n/).filter((line) => /^\s*if\s*:/.test(line));
     assert.ok(ifLines.every((line) => !/secrets\./.test(line)));
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
     assert.ok(workflow.includes("https://www.marianmadrid.es/?rc=test-site"));
