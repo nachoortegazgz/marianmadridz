@@ -1,6 +1,6 @@
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
-## Corte operativo actual — 2026-12-24 · `main` @ `f92a3b8eae8949a3084bc8275b8374ff55871527`
+## Corte operativo actual — 2026-12-24 · `main` @ `331c9e8184da386336dfda7ebd6798c4a60598c5` (código funcional @ `f92a3b8eae8949a3084bc8275b8374ff55871527`)
 
 Este bloque prevalece sobre snapshots y referencias anteriores de este documento.
 
@@ -10,7 +10,7 @@ Este bloque prevalece sobre snapshots y referencias anteriores de este documento
 - **PR 2 — UI TPV:** #1691 integrada en `09fbe37`. `openCash` exige fondo inicial cuando no se hereda de un cierre y concepto no vacío. La UI aclara devolución solo en efectivo desde TPV, tarjeta/Bizum manual fuera del TPV y un único medio por envío. **Acción Wix pendiente:** volver a pegar `#htmlTPV.txt` en el Editor.
 - **PR 3 — SharePoint Capa 3:** #1692 integrada en `f92a3b8`. Cursores separados para `MovimientosCaja` y `HistoricoCierresZ`; paginación intra-ejecución acotada por `TIME_BUDGET_MS`; `safeRev` saneado y limitado a 120 caracteres; destino de paquetes `05_Paquetes_Gestoria_Trimestral/AAAA/T{q}`. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece intacto.
 - **CI del HEAD exacto de cada PR:** #1703 Backend offline SUCCESS run [51518518979](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518518979), Wix platform guards SUCCESS [51518518942](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518518942); #1691 Backend offline SUCCESS [51517814237](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51517814237); #1692 Backend offline SUCCESS [51518652031](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518652031), Wix platform guards SUCCESS [51518651898](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518651898).
-- **Estado GitHub:** `main` @ `f92a3b8eae8949a3084bc8275b8374ff55871527`; 0 PRs abiertas en el corte.
+- **Estado GitHub:** `main` @ `331c9e8184da386336dfda7ebd6798c4a60598c5` tras PR #1704 (documentación-only, merge `331c9e8`); HEAD funcional sin cambios de código: `f92a3b8eae8949a3084bc8275b8374ff55871527`. 0 PRs abiertas en el corte.
 
 ### Límites y decisiones vigentes
 
