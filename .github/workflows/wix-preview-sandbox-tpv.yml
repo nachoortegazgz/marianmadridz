@@ -155,8 +155,6 @@ jobs:
           console.log("- Ticket Z invoked: " + report.ticketZInvoked);
           console.log("- Failure cleanup: attempted=" + (report.cleanup?.attempted === true) + "; closed=" + (report.cleanup?.closed === true) + "; reason=" + (report.cleanup?.reason || "NOT_REQUIRED_OR_NOT_REACHED"));
           console.log("- Data plane: " + report.dataEnvironment);
-          console.log("- CMS Sandbox toggle owner-confirmed: " + report.cmsSandboxEnabledConfirmed);
-          console.log("- CMS Sandbox Runtime verified: " + report.cmsSandboxEnabledRuntimeVerified);
           console.log("- Wix App data plane: " + report.wixAppDataEnvironment);
           console.log("- Wix App collections sandboxed: " + report.wixAppCollectionsSandboxed);
           console.log("- Wix App LIVE writes acknowledged: " + report.wixAppLiveWritesAcknowledged);
@@ -164,7 +162,6 @@ jobs:
           console.log("- QA site / reserved window: " + report.qaSiteConfirmed + " / " + report.qaWindowReserved);
           console.log("- External effects / automations / customer notifications guarded: " + report.externalEffectsGuarded + " / " + report.automationsGuarded + " / " + report.noCustomerNotificationsConfirmed);
           console.log("- Fictitious transactions confirmed: " + report.fictitiousTransactionsConfirmed);
-          console.log("- Safe annotation: " + report.safeQaAnnotation?.markerFormat + "; writesEnabled=" + report.safeQaAnnotation?.writesEnabled);
           console.log("- QA-001 non-staff backend denial: executed=" + report.qa001.executed + "; passed=" + report.qa001.passed + "; outcome=" + report.qa001.outcome + "; FORBIDDEN=" + (report.qa001.forbidden === true) + "; requiresReconciliation=" + report.qa001.requiresReconciliation);
 
           NODE
