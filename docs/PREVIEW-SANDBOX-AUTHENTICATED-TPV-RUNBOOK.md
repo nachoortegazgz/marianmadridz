@@ -50,7 +50,7 @@ El SHA mostrado debe ser el HEAD de `main` indicado en [STATE-NOW](STATE-NOW.md)
 
 ## 2. Confirmar URL del Test Site y detectar aparcamiento
 
-Usa la URL exacta de Editor Preview configurada en el workflow y confirma que contiene el Site ID correcto. No sustituyas por `?rc=test-site` ni por LIVE. El test HTTP solo acredita reachability; no acredita que el widget haya cargado ni que una escritura del backend haya persistido en Sandbox.
+Usa exactamente `https://www.marianmadrid.es/?rc=test-site`. Valida HTTPS, hostname `www.marianmadrid.es` y `rc=test-site`. No uses la URL `external_preview` de Editor Preview. El test HTTP solo acredita reachability; no acredita identidad del widget, sesión autenticada, seguridad de Payments TEST ni persistencia correcta en CMS LIVE.
 
 ```powershell
 $TestUrl = (Read-Host "URL HTTPS exacta de Wix DRAFT / Test").Trim()
@@ -175,10 +175,10 @@ El nombre, email y teléfono deben pertenecer a un contacto ficticio autorizado 
 
 ## 6. Secuencia de pruebas
 
-1. Confirma Site Context Draft y Editor Preview. Verifica visualmente que Sandbox esté activado en CMS Advanced Settings; la API de uso no demuestra el estado del interruptor. No sincronices Sandbox → Live. El modo `read-only` es el predeterminado.
+1. Confirma la URL del Test Site `?rc=test-site`. No busques ni habilites Sandbox: el propietario confirma que está eliminado. El modo `read-only` es el predeterminado.
 2. Sincroniza Wix Editor al SHA exacto de `main`; registra la revisión que muestra Wix.
 3. Ejecuta primero B3 `read-only`. Acepta solo artefacto con `result=PASS`, `tpvPageIdentity=WIX_TPV_WIDGET`, sesión autenticada, QA-001 `FORBIDDEN`, `requiresReconciliation=false`, allowlist read-only y `externalPaymentsInvoked=0`.
-4. B4 requiere B3 PASS y autorización explícita en `workflow_dispatch`. El runner exige `confirm_cms_sandbox_enabled=true` (atestación de que verificaste el interruptor en Advanced Settings) y `confirm_wix_app_live_writes=true`: las escrituras sobre Wix App collections siguen en LIVE y pueden afectar al sitio publicado. No lo marques sin aceptar expresamente ese efecto.
+4. B4 requiere B3 PASS, autorización explícita en `workflow_dispatch` y evidencia de que los writes están acotados a datos QA en CMS LIVE. El gate `confirm_cms_sandbox_enabled` es obsoleto y debe retirarse del workflow antes de ejecutar E2E write. La aceptación de escrituras Wix Apps LIVE debe ser explícita y separada.
 5. B4 permanece BLOCKED mientras no exista evidencia de Payments TEST efectivo, contención de automatizaciones/notificaciones y allowlist de escrituras LIVE QA. El inventario Wix del 2026-12-22 mostró siete automatizaciones preinstaladas ACTIVE; no se modificaron. Si se autoriza después, B4 solo pasa con registros QA-, idempotencia, read-back CMS, conciliación de Wix App LIVE, Ticket Z y `cleanup.closed=true`; no se invoca PSP externo ni se notifican clientes.
 6. Si un artefacto falla, no repitas a ciegas: revisa `failedPhase`, operaciones, read-back y cleanup. Resuelve la sesión QA antes de otra ejecución.
 
