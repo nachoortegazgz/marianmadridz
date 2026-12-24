@@ -1,3 +1,5 @@
+> **Addendum 2026-12-24:** se retira `qaAnnotations` como dominio de SharePoint y los WebMethods `preflightQaE2eAnnotationsToSharePoint` / `syncQaE2eAnnotationsToSharePoint`. No hay cursor ni writer específico para `QAE2ESimulaciones`. Los registros CMS existentes no se borran. La sincronización de negocio sigue deshabilitada; los informes TPV QA permanecen como artefactos locales/CI.
+
 ## Reconciliación vigente F1-T5 — 2026-12-22 (PR #1597 integrada)
 
 ## Reconciliación vigente — 2026-12-23 (supersede estados anteriores)
