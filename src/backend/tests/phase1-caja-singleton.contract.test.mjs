@@ -62,6 +62,7 @@ test("TPV opening-cash validation is recoverable and sale lines have one normali
     assert.match(catalog, /TPV_INVALID_OPENING_CASH: SIMPLE_VALIDATION_ERROR/);
     assert.match(controller, /function normalizeSaleLines\(payload\)/);
     assert.equal((controller.match(/normalizeSaleLines\(payload\)/g) || []).length, 3);
+    assert.equal((controller.match(/const lineas = normalizeSaleLines\(payload\)/g) || []).length, 2);
     assert.equal((controller.match(/payload\.lineItems\.map/g) || []).length, 0);
     assert.equal((controller.match(/Array\.isArray\(payload\.lineItems\)/g) || []).length, 0);
 });
