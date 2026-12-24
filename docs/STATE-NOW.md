@@ -1,19 +1,40 @@
-# Revalidación read-only del tenant Wix — 2026-12-24
+# Estado vigente — reservas online — 2026-12-24
 
-> Esta lectura posterior prevalece sobre la hipótesis pendiente del addendum siguiente. Fuente: Wix GetSiteContext, Wix Data API Query Data Items con `consistentRead=true` y Bookings Services V2 Get Service con campos condicionales. Solo lectura; no se modificó Wix ni CMS.
+> Baseline GitHub comprobada: `main@50e1e34e076aba52a391b6abdf489ea8a3cceede` (merge de PR #1758). Este bloque prevalece sobre snapshots inferiores e históricos.
 
-- **Contexto del sitio:** GetSiteContext devuelve estado **Draft**, Editor clásico, Velo activo, EUR y Europe/Madrid. Esto contradice la lectura anterior que describía Published. No inferir publicación ni sincronización del código a partir del dominio o de la reserva comunicada; resolver el estado efectivo del sitio/versión publicada antes de autorizar pruebas con efectos.
-- **Catálogo propio:** consulta de `ServiciosCatalogo` devuelve 95 registros. Para Balayage Signature, `allowCombine=true`, `clientHidden=false`, `linkedPhases=207cc0a6-514e-4f81-890f-f95fb847e541`, `phase1Duration=50`, `exposureDuration=40`, `phase2Duration=50`, `totalDuration=130`. El valor `linkedPhases` coincide exactamente con el ID del servicio nativo F2. La hipótesis de que `allowCombine` esté false/no configurado queda **descartada para Balayage Signature**.
-- **Bookings V2 nativo F1:** duración publicada `sessionDurations=[40]`, reserva online habilitada, servicio visible, precio fijo 99 EUR y los tres profesionales asignados. Primera ventana de agenda devuelta: `2026-12-26T07:30:00Z` (08:30 Europe/Madrid).
-- **Bookings V2 nativo F2:** duración `sessionDurations=[50]`, servicio oculto, reserva online deshabilitada y pago `NO_FEE`; mantiene los mismos tres profesionales. Esto coincide con la regla de F2 interna/no reservable.
-- **Discrepancia confirmada:** `ServiciosCatalogo.phase1Duration=50` mientras que Bookings V2 F1 tiene duración nativa de 40 minutos. F2 coincide en 50 minutos; exposición 40 minutos. Es una desalineación de configuración entre SSOT propios y Wix Bookings. No se ha demostrado que sea la causa de `nestedSlots=[]`: el código inspeccionado calcula el inicio objetivo de F2 a partir del `localEndDate` real del slot F1 más `exposureDuration`, no sumando `phase1Duration`. No modificar el catálogo hasta revisar todos los servicios afectados y aprobar una corrección de datos.
-- **Política nativa común:** ventana máxima 21.600 minutos (15 días), margen mínimo 480 minutos (8 horas), cancelación 1.440 minutos (24 horas), `reschedulePolicy.enabled=false`, `cancellationFeePolicy.enabled=false`. La reprogramación dual desactivada coincide con el estado observado, pero el texto de política promete un flujo personalizado que requiere aceptación funcional.
-- **Certeza y límites:** evidencia de configuración actual del tenant, no prueba de slots disponibles, creación F2, sincronización Editor ni E2E. No se ejecutó una reserva adicional, no se cambió CMS/Bookings, no se dispararon notificaciones y no se realizaron pagos.
-- **Siguiente diagnóstico técnico:** instrumentar/leer el resultado de `_listTimeSlotsV2` para F1/F2 (cantidad, `bookable`, violaciones de política, recursos y slots exactos) en una vía de solo lectura y correlacionarlo con `discardedForNoExactF2Start` / `discardedForNoSameStaffF2`. No endurecer el DTO ni alterar configuración hasta conocer esa evidencia.
+## Wix y configuración efectiva leída
+
+- **Sitio:** GetSiteContext devuelve **Draft**, Wix Editor clásico, Velo activo, EUR y Europe/Madrid. No prueba sincronización de GitHub con Editor ni la versión publicada que sirve el dominio.
+- **Catálogo:** se verificó por lectura consistente el registro de Balayage Signature y sus dos fichas Bookings V2. La matriz completa de los 24 servicios duales no queda certificada en esta intervención; el intento posterior de comparar todos los pares se bloqueó por error 428 de token Wix.
+- **Balayage F1/F2:** ambas fichas existen, F1 visible/online y F2 oculta/no online; duraciones catálogo/native alineadas y mismo conjunto de tres recursos. No extrapolar este resultado al resto de los 23 servicios duales sin completar la lectura.
+- **Balayage Signature:** `allowCombine=true`, F1 40 min, exposición 40 min, F2 50 min, total 130 min, 99 EUR. Bookings F1 40 min, visible/online; F2 50 min, oculta/no online y `NO_FEE`. `linkedPhases` coincide con el ID nativo F2. La antigua anotación de desalineación de 50/40 min queda corregida por la lectura consistente más reciente.
+- **Slot nativo de prueba:** 29-12-2026 F1 11:00–11:40 es bookable; F2 12:20–13:10 aparece no bookable solo por `bookOnlineDisabled=true`, con `tooEarlyToBook=false`, `tooLateToBook=false` y el mismo recurso ANDREA STAFF. El backend contempla esta excepción para F2 interna.
+- **Disponibilidad enero:** Wix nativo devuelve 65 franjas el 26-12 desde 08:30 y 125 el 31-12 desde 09:00; 0 franjas en 01-01, 08-01, 09-01 y 15-01. El corte de enero también existe en la disponibilidad nativa; no se puede resolver solo cambiando el widget. Causa exacta de agenda/horarios pendiente de lectura de eventos.
+- **Granularidad:** Wix nativo devuelve inicios cada cinco minutos. El backend versionado filtra a 30 minutos entre inicios. El widget observado seguía mostrando cinco minutos; la versión de código cargada en Editor/Runtime no está acreditada.
+- **Policy:** ventana máxima 21.600 min, margen mínimo 480 min, cancelación 1.440 min; reprogramación nativa deshabilitada; penalización deshabilitada y guardado de tarjeta deshabilitado. Existe una ventana de 10 EUR dentro del objeto de penalización, pero `cancellationFeePolicy.enabled=false`; no activar cobros ni inferir cobro efectivo.
+- **Staff:** los nombres nativos son MARIAN MADRID, ANDREA STAFF y ALBA STAFF. El sufijo STAFF viene de los datos nativos Wix; no cambiar nombres sin aprobación/lectura de identidad.
+- **Agenda:** la lectura de eventos `WORKING_HOURS` devolvió error de token 428; no se obtuvo la definición de las agendas ni se reintentó sin corregir la precondición.
+
+## Código y PR en curso
+
+- PR #1758 integrada en `50e1e34e076aba52a391b6abdf489ea8a3cceede`; PR #1757 cerrada por duplicidad.
+- Nueva rama: `fix/dual-booking-widget-requires-f2`; PR #1760 abierta y mergeable.
+- Parche en `src/pages/Calendario de reservas 2.q39h6.js`: para `currentService.allowCombine=true`, `_sanitizeSlotsForWidget()` descarta slots sin F2; si el backend devuelve solo F1, el widget recibe `DUAL_AVAILABILITY_INCOMPLETE` en lugar de mostrar una hora incompleta. Los servicios simples mantienen el comportamiento anterior.
+- Test contractual añadido en `src/backend/tests/calendar.dual-booking-response.contract.test.mjs`. CI SUCCESS sobre el HEAD PR `068cd01dd0b0362d0fcb3bfeed890357711b5c19`: Backend offline quality gates (run 51558950012; suite offline completa, tests P0 cambiados, SDK y ESLint SUCCESS), Wix platform guards (51558949983) y Documentation quality (51558949989). No se ha ejecutado Preview/Runtime.
+- Informe ampliado: `docs/audits/2026-12-24-bookings-online-runtime-findings.md`.
+
+## Seguridad y aceptación
+
+- No se crearon/cancelaron reservas adicionales.
+- No se modificaron CMS LIVE, Bookings, horarios, políticas, pagos, permisos, notificaciones ni publicación Wix.
+- No se habilitó F2 para reserva directa ni reprogramación nativa individual.
+- **Release: NO-GO.** Falta CI del SHA final, Preview/Runtime aislado del WebMethod y widget, verificación de versión sincronizada en Editor y decisión aprobada sobre horarios nativos de enero. No realizar E2E con escrituras sobre CMS LIVE compartido.
 
 ---
 
-# Reconciliación de estado — evidencia Runtime reservas — 2026-12-24
+# Snapshot histórico — evidencia comunicada por el propietario — 2026-12-24
+
+## Corte histórico previo a la revalidación directa del tenant
 
 > Addendum posterior al corte anterior. Referencia viva comprobada: `refs/heads/main` → `7dcc8f4eca81d903a45d1791ada15caee1860bd3`. El SHA `915401796081cdbe79299c884ce9798bfc360505` citado en el corte anterior es la base/merge-base, no el HEAD actual de `main`.
 
@@ -28,9 +49,9 @@
 
 ---
 
-# Estado vigente — cierre C3 y CMS ordinario — 2026-12-24
+# Snapshot histórico — cierre C3 y CMS ordinario — 2026-12-24
 
-> Este corte prevalece sobre snapshots inferiores e históricos. Base comprobada: `main@915401796081cdbe79299c884ce9798bfc360505`.
+ > Corte anterior a la revalidación de reservas del 24-12 y a PR #1758. Se conserva solo como evidencia histórica; no gobierna el estado actual.
 
 - **GitHub:** `main` en `915401796081cdbe79299c884ce9798bfc360505`; 0 PR abiertas en este corte. PR #1751–#1754 integradas.
 - **CI:** `main@491f2f4` Backend offline, Wix platform guards y Documentation quality SUCCESS (51550458712, 51550458795, 51550458740). PR #1753 backend/platform SUCCESS (51550747681, 51550747779); PR #1754 backend/docs SUCCESS (51550811152, 51550811203). No se observó run push separado para el merge SHA 9154017.

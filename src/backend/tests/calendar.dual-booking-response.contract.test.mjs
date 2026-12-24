@@ -24,3 +24,12 @@ test("DUAL-UI-RESPONSE-03 confirmation lightbox uses supplied F2 or the server-d
   assert.match(pageSource, /slotF2Start:\s*resolvedF2Start/);
   assert.match(pageSource, /slotF2End:\s*resolvedF2End/);
 });
+
+test("DUAL-AVAILABILITY-01 dual catalog services never expose an F1-only availability slot", () => {
+  assert.match(pageSource, /function _sanitizeSlotsForWidget\(pairs, requireDual = false\)/);
+  assert.match(pageSource, /if \(!f1 \|\| \(requireDual && !f2\)\) return null;/);
+  assert.match(pageSource, /const requireDual = serviceAllowsCombine\(currentService\);/);
+  assert.match(pageSource, /sanitized\.data = _sanitizeSlotsForWidget\(rawSlots, requireDual\);/);
+  assert.match(pageSource, /sanitized\.recommendedSlots = _sanitizeSlotsForWidget\([\s\S]*?requireDual/);
+  assert.match(pageSource, /DUAL_AVAILABILITY_INCOMPLETE/);
+});
