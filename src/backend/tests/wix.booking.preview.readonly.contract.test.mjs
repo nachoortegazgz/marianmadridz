@@ -73,6 +73,10 @@ test("Bookings QA write workflow uses owner-confirmed test mode, QA identity and
     assert.match(sandboxWorkflow, /^  push:\n    branches: \[main\]/m);
     assert.match(sandboxWorkflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*rc=test-site/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_SIMPLE_URL:.*booking-calendar\/corte-clásico\?rc=test-site/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_DUAL_URL:.*booking-calendar\/balayage-signature-degradado-natural\?rc=test-site/);
+    assert.match(sandboxRunner, /EXPLICIT_URL_OVERRIDE/);
+    assert.match(sandboxRunner, /EXPLICIT_ROUTES/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_TEST_EMAIL: "qa-bookings@example\.test"/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_TEST_PHONE: "\+34000000000"/);
