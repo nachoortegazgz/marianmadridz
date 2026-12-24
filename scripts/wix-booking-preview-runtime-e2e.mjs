@@ -268,6 +268,15 @@ async function runCase(browser, testCase) {
         const requestUrl = request.url();
         if (/checkout|payment-intent|payment-session|wix-payments/i.test(requestUrl)) paymentRequests += 1;
     });
+    // Hard-stop payment-provider traffic before it can leave the browser. The E2E
+    // only validates unpaid, in-person booking creation; it never exercises checkout.
+    await page.route("**/*", async (route) => {
+        if (/checkout|payment-intent|payment-session|wix-payments/i.test(route.request().url())) {
+            await route.abort("blockedbyclient");
+            return;
+        }
+        await route.continue();
+    });
 
     await page.addInitScript((allowedOrigin) => {
         if (window === window.parent) return;
@@ -301,7 +310,8 @@ async function runCase(browser, testCase) {
         const finalUrl = new URL(page.url());
         assert.equal(finalUrl.protocol, "https:", testCase.name.toUpperCase() + "_FINAL_URL_NOT_HTTPS");
         assert.equal(finalUrl.hostname, "www.marianmadrid.es", testCase.name.toUpperCase() + "_FINAL_HOST_NOT_ALLOWLISTED");
-        assert.equal(finalUrl.searchParams.get("rc"), "test-site", testCase.name.toUpperCase() + "_PREVIEW_MARKER_LOST");
+        assert.equal(finalUrl.searchParams.getAll("rc").length, 1, testCase.name.toUpperCase() + "_TEST_SITE_MARKER_DUPLICATED");
+        assert.equal(finalUrl.searchParams.get("rc"), "test-site", testCase.name.toUpperCase() + "_TEST_SITE_MARKER_LOST");
 
         const frame = await findBookingFrame(page);
         await frame.locator("#heroServiceTitle").waitFor({ state: "visible", timeout: 60000 });
