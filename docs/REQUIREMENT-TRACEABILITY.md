@@ -1,6 +1,6 @@
 # Trazabilidad canónica — requisito, código, pruebas y aceptación
 
-**Corte:** 2026-12-23 · **Base:** `main@4b4b6c3013cd3f357fde81d01c8fdfc2e43d165c`  
+**Corte:** 2026-12-24 06:12 (Europe/Madrid) · **Base:** `main@5c6742de8250ea4ee4a23aa6419c8b9de28038b4`  
 **Fuente única del estado:** [STATE-NOW](STATE-NOW.md).
 
 ## 1. Reglas de lectura
@@ -33,10 +33,20 @@
 
 ## 3. CI verificado
 
-- HEAD `main@4b4b6c3013cd3f357fde81d01c8fdfc2e43d165c`: Backend quality gates SUCCESS y Markdown local links SUCCESS.
+- HEAD `main@5c6742de8250ea4ee4a23aa6419c8b9de28038b4`: Backend quality gates SUCCESS (run `51513898088`) y Wix platform guards SUCCESS (run `51513898100`). Evidencia limitada a CI del SHA exacto; Runtime y tenant no quedan acreditados.
 - Head exacto PR #1637 `531838142dcdc788e0b215611c8295ef9b49080e`: Backend quality gates, Wix platform guards y Documentation quality SUCCESS.
 - En ese head: Layer 1 61 suites / 758 PASS; Layer 2 45 suites / 397 PASS; suite offline 189 suites / 1.525 PASS; 0 fallos.
 - No afirmar que esos recuentos se ejecutaron localmente sobre el SHA de merge #1638.
+
+
+### Cambios posteriores y PR pendientes al corte 2026-12-24
+
+- PR #1671 (eventos Wix nativos/bridge) y #1672 (limpieza de código) están MERGED; PR #1674 (directivas Test Site/CMS LIVE) está MERGED y Documentation quality SUCCESS en su HEAD. El estado actual y sus límites se describen en [STATE-NOW](STATE-NOW.md).
+- PR #1690 propone recuperación explícita de proyecciones EventLog→CajaActual con estado PENDIENTE, reintento idempotente y CAS limitado de metadatos. Pendiente de CI y revisión completa; no declarar implantado en main.
+- PR #1693 duplica parte de la propuesta #1690 y añade cambio en la verificación de hash fiscal histórico. Requiere resolver solapamiento y demostrar compatibilidad con registros presenciales históricos antes de aceptar; no modificar la implementación oficial AEAT/SIF.
+- PR #1691 aclara el contrato de pagos en el aviso de interfaz; pendiente CI al corte.
+- PR #1692 corrige wrapper de búsqueda eCommerce y ruta trimestral de paquetes sintéticos SharePoint; pendiente CI backend y verificación Graph Runtime. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece como gate.
+- No se ha ejecutado Runtime ni E2E nuevo para estos cambios. Una PR abierta y sus tests no constituyen implementación integrada ni aceptación.
 
 ## 4. Secuencia obligatoria de cierre
 
