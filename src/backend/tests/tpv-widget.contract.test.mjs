@@ -1025,6 +1025,7 @@ test("TPV applies native Wix context before starting bootstrap", async () => {
         "native Wix context is applied once for each accepted MM_CONTEXT");
     assert.doesNotMatch(html, /state\.permissions = accessState|accessCanOperate|operationalWritesAvailable|accessState/);
     assert.match(html, /function applyNativeWixContext\(context\)/);
+    assert.doesNotMatch(html, /contextEstablished/, "strict-mode MM_CONTEXT handler must not assign an undeclared state variable");
 });
 
 
