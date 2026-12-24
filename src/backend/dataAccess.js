@@ -351,6 +351,17 @@ export function insertItem(collection, item) {
     return elevatedInsert(collection, item);
 }
 
+/** Dedicated append-only writer for synthetic QA annotations; never enters the CMS Draft maintenance path. */
+export function insertQaE2eAnnotation(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        typeof item._id !== "string" || !item._id.startsWith("QA_") ||
+        item.recordNature !== "SYNTHETIC_TEST" ||
+        item.environment !== "WIX_LIVE_CMS") {
+        throw dataAccessError("QA_E2E_ANNOTATION_INVALID");
+    }
+    return elevatedInsert("QAE2ESimulaciones", item);
+}
+
 export async function updateItem(collection, item) {
     assertUpdateAllowed(collection, item);
     if (collection === "AeatFiscalOutbox") {
