@@ -703,6 +703,7 @@ export const DATA_ACCESS_WRITE_POLICY = Object.freeze({
     BUSINESS_COLLECTIONS.CAJA_ACTUAL,
     "AeatFiscalLedger",
     "AeatFiscalOutbox",
+    "QAE2ESimulaciones",
   ]),
   updateCollections: Object.freeze([
     BUSINESS_COLLECTIONS.MAPA_STAFF,
