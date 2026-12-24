@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      WIX_TPV_TARGET: preview
+      WIX_TPV_TARGET: test-site
       WIX_PREVIEW_URL: https://www.marianmadrid.es/?rc=test-site
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
@@ -117,7 +117,7 @@ jobs:
       - name: Run authenticated read-only TPV checks against Wix Test Site
         run: |
           set -euo pipefail
-          test "$WIX_TPV_TARGET" = "preview"
+          test "$WIX_TPV_TARGET" = "test-site"
           test "$WIX_TPV_E2E_MODE" = "read-only" || { echo "TEST_SITE_TPV_IS_READ_ONLY_ONLY" >&2; exit 1; }
           test -n "${PLAYWRIGHT_MODULE_ROOT:-}"
           export PLAYWRIGHT_MODULE_ROOT

@@ -191,3 +191,11 @@ Si aparece `WIX_PREVIEW_MENU_ITEM_NOT_FOUND`, revisa `previewNavigationFailure.d
 ## 7. Evidencia y estados
 
 Registra SHA de main, URL sin credenciales, run_id, artifact name y valores literales del informe. Usa únicamente `PASS`, `FAIL`, `SKIPPED`, `NOT RUN` o `BLOCKED_OPERATOR`. CI no es Runtime; HTTP 200 no es widget; workflow completado no equivale a despliegue. No publiques Wix ni ejecutes producción desde este procedimiento.
+
+
+
+## Actualización — Test Site read-only y Bookings bloqueado (2026-12-24)
+
+El runner TPV reconoce WIX_TPV_TARGET=test-site y la URL exacta https://www.marianmadrid.es/?rc=test-site. El workflow permanece fijado a read-only y el runner rechaza E2E writes para ese target; no usarlo para apertura de caja, ventas, pagos, devoluciones o Ticket Z.
+
+El workflow de escritura Bookings de main se ha sustituido por un bloqueo fail-closed mientras el Test Site comparta CMS LIVE con Published y Wix Apps/automatizaciones puedan producir efectos externos. No reactivar mediante inputs o atestaciones. La condición de reapertura es un entorno Bookings no productivo soportado, aislamiento de efectos externos verificado y autorización explícita del propietario. No se ejecutó Runtime ni se escribieron registros.
