@@ -1,7 +1,7 @@
 # Política de pruebas y persistencia QA — Marian Madrid
 
 **Vigencia:** 2026-12-16 · **Autoridad:** instrucciones vigentes del propietario.  
-**Estado único:** [STATE-NOW](STATE-NOW.md) · **Runbook Preview:** [PREVIEW-SANDBOX-AUTHENTICATED-TPV](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
+**Estado único:** [STATE-NOW](STATE-NOW.md) · **Runbook Test Site TPV read-only:** [TPV-TEST-SITE-AUTHENTICATED-READONLY](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 
 
 > **Addendum vigente 2026-12-24 — Test Site / CMS LIVE / Payments TEST:** el propietario confirma CMS propio únicamente LIVE (Sandbox eliminado), destino https://www.marianmadrid.es/?rc=test-site y Payments simulado en TEST. Las colecciones LIVE son compartidas con Published; `rc=test-site` no aísla datos. PR #1655 alinea el workflow TPV a read-only manual y elimina su modo de escritura. No se permiten cargos/capturas reales ni notificaciones externas. La declaración del propietario no acredita modo efectivo del proveedor, contención de automatizaciones ni disponibilidad Runtime del Test Site. GetSiteContext muestra Draft; la precondición Wix de publicación previa para backend events del Test Site no está verificada. El workflow TPV no se ha despachado. Ver [auditoría de entorno 2026-12-24](audits/2026-12-24-wix-test-site-live-safe-mode.md).
