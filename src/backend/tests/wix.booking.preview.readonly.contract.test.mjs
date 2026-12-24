@@ -77,6 +77,7 @@ test("Booking Test Site LIVE CMS QA workflow requires explicit safety gates", ()
     assert.match(sandboxWorkflow, /WIX_BOOKING_PAYMENTS_TEST_CONFIRMED:/);
     assert.match(sandboxWorkflow, /confirm_no_prior_qa_booking:/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_NO_PRIOR_QA_BOOKING_CONFIRMED:/);
+    assert.match(sandboxWorkflow, /WIX_BOOKING_NO_PRIOR_QA_BOOKING_CONFIRMED: \$\{\{ inputs\.confirm_no_prior_qa_booking &&/);
     assert.match(sandboxWorkflow, /github\.run_attempt == 1/);
     assert.match(sandboxRunner, /WIX_BOOKING_NO_PRIOR_QA_BOOKING_CONFIRMED/);
     assert.match(sandboxRunner, /BOOKING_RUNTIME_RETRY_NOT_ALLOWED/);
