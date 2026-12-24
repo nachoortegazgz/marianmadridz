@@ -156,6 +156,8 @@ jobs:
           console.log("- Operations invoked: " + r.businessWebMethodsInvoked);
           console.log("- Offline payments: " + r.manualOfflinePaymentsInvoked);
           console.log("- External PSP calls: " + r.externalPaymentsInvoked);
+          console.log("- AEAT fiscal writer blocked: " + (r.postChecks?.aeatFiscalWriterBlocked === true));
+          console.log("- AEAT deferred sales: " + (r.aeatIsolation?.deferredSaleCount || 0));
           console.log("- Ticket X / Z: " + r.ticketXInvoked + " / " + r.ticketZInvoked);
           console.log("- Session closed: " + (r.cleanup?.closed === true));
           console.log("- Reconciliation: " + JSON.stringify(r.postChecks || null));
