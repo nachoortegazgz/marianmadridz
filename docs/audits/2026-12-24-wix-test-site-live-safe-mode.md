@@ -42,7 +42,7 @@ Se creó fix/wix-test-site-live-qa-runners-20261224 desde la rama documental de 
 
 - scripts/wix-published-site-tpv-e2e.mjs: target explícito test-site, validación por validateWixPreviewUrl para el host oficial y rc=test-site. El workflow TPV queda read-only y el runner rechaza E2E writes para Test Site; no abre caja ni registra ventas, pagos, devoluciones o Ticket Z.
 - .github/workflows/wix-preview-sandbox-tpv.yml: URL predeterminada exacta de Test Site, target test-site, input confirm_cms_live_qa_writes y confirmación confirm_payments_test; el modo predeterminado sigue siendo read-only.
-- scripts/wix-booking-preview-runtime-e2e.mjs: modo test-site-live-qa-write, gates explícitos para CMS LIVE, Wix Apps LIVE, ventana QA, efectos externos, notificaciones, registros ficticios y Payments TEST. El navegador aborta solicitudes de checkout/payment-intent/payment-session/Wix Payments.
+- scripts/wix-booking-preview-runtime-e2e.mjs: modo test-site-live-qa-write, gates explícitos para CMS LIVE, Wix Apps LIVE, ventana QA, efectos externos, notificaciones, registros ficticios y Payments TEST. El navegador aborta solicitudes de checkout/payment-intent/payment-session/Wix Payments y el runner falla si observa alguna, incluso antes de enviar el formulario. El workflow bloquea reintentos de la misma ejecución y exige confirmación manual de conciliación/no-existencia de una reserva QA previa. No se implementa idempotencia transaccional backend; una nueva dispatch aún requiere preflight humano.
 - .github/workflows/wix-booking-preview-runtime.yml: workflow manual que solo habilita la ejecución cuando todas las confirmaciones requeridas están presentes.
 - Se actualizaron contratos TPV, reservas y workflow para reflejar el nuevo modelo.
 
