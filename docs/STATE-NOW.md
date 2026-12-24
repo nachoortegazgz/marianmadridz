@@ -1,3 +1,15 @@
+## Addendum propietario — retirada QAE2ESimulaciones y simulacro TPV (2026-12-24)
+
+**Corte base:** main @ 9bebfe2c96cd2becb1efd0a42792e04b0883cad3 (incluye PR #1723: retirada de CMS Draft maintenance gates). El bloque y snapshots posteriores que describan QAE2ESimulaciones como writer activo quedan supersedidos por este addendum.
+
+- La rama refactor/remove-qae2e-annotations-realistic-tpv-e2e-v3 retira writer/core/config QAE2E, su cleanup DAL, la allowlist CMS de inserción, el mensaje del bridge TPV y la allowlist auxiliar de #htmlTPV, además del dominio/WebMethods/ruta SharePoint y sus tests.
+- La colección Wix QAE2ESimulaciones y sus filas existentes no se borran, no se alteran y no se cambian permisos. El último recuento documentado era 11; no se ha reconsultado ni limpiado.
+- La evidencia de nuevos simulacros pasa al JSON local/CI del runner. Los movimientos sintéticos TPV conservan QA-/PRUEBA- y testRunId; cliente de prueba identificado por secretos, sin PII en el informe.
+- El simulacro escritor se dirige al sitio Published LIVE, no a ?rc=test-site como aislamiento. Requiere confirmación humana de ventana, cliente QA y escrituras sintéticas sobre CMS/Wix Apps compartidos. Pagos offline/manuales; devolución manual de efectivo registrada en Wix como refund externo de pago OFFLINE; sin PSP ni captura.
+- **Aislamiento AEAT verificado por contrato y exigido por el runner:** TPV llama al adaptador appendAeatFiscalRecordForTpvSale al completar una venta, pero AEAT_TPV_FISCAL_WRITES_ENABLED=false hace que devuelva DEFERRED/AEAT_TPV_FISCAL_WRITES_DISABLED antes de leer emisor, construir XML o escribir ledger. El runner exige esa respuesta en cuatro ventas pagadas. AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false; TEST_EXTERNAL, sin remisión.
+- CI del SHA final de esta rama: pendiente. Wix Runtime/E2E: NOT RUN. No se leyeron secretos ni storage state, no se invocaron operaciones de negocio, no se crearon pedidos/pagos/devoluciones y no se abrió/cerró caja. Velo no se ha sincronizado/publicado en Wix.
+- Release continúa NO-GO hasta CI, ejecución manual del workflow tras integración autorizada, read-back y conciliación.
+
 ## Refactor CMS — código ordinario sin modo Draft — 2026-12-24
 
 - Retirados `CMS_DRAFT_MAINTENANCE_ENABLED`, `CMS_DRAFT_OWN_COLLECTIONS`, `cmsDraftMaintenancePolicy.js`, `cmsMaintenance.web.js`, los scopes durables y los métodos `adminDraft*`.
