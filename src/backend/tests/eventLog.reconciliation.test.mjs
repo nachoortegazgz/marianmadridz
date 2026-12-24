@@ -111,6 +111,7 @@ test("EventLog recovers a failed CajaActual projection and marks OK only after i
   const applied = new Set();
   let balance = 0;
   let failFirst = true;
+  const failures = [];
   const deps = {
     updateCajaActualFromMovement: async (event) => {
       if (failFirst) { failFirst = false; return { status: "PENDING_RECONCILIATION" }; }
@@ -183,6 +184,7 @@ test("EventLog recovery applies the real CajaActual projection once after the fi
       }
       return updateCajaActualFromMovement(...args);
     },
+    logger: { warn: (_message, details) => failures.push(details?.message || "unknown") },
   };
   await assert.rejects(
     eventLogTest.projectMovementAndMarkComplete(movement, "trace-real-recovery", deps),
@@ -192,7 +194,7 @@ test("EventLog recovery applies the real CajaActual projection once after the fi
   assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)[0].cashAmount, 300);
 
   const reconciled = await eventLogTest.reconcilePendingEvents([movement], "trace-real-recovery", deps);
-  assert.deepEqual(reconciled, { processed: 1, failed: 0 });
+  assert.deepEqual(reconciled, { processed: 1, failed: 0 }, failures.join("; "));
   const persistedMovement = wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA)[0];
   const caja = wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)[0];
   assert.equal(persistedMovement.projectionStatus, "OK");
