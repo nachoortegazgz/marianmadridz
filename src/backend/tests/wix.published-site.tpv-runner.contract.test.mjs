@@ -212,13 +212,15 @@ test("QA-001 requires a dedicated non-staff session and only a read-only CASHIER
     assert.ok(layer2.includes("wix.published-site.tpv-runner.contract.test.mjs"));
 });
 
-test("Test Site workflow requires MEMBER state for QA-001 and never references secrets in job.if", async () => {
+test("Test Site workflow treats the non-staff QA-001 identity as optional and never references secrets in job.if", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
     assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}"));
     assert.ok(!workflow.includes("WIX_BOOKING_STORAGE_STATE_JSON"));
     assert.ok(workflow.includes('raw="${WIX_TPV_NON_STAFF_STORAGE_STATE_JSON:-}"'));
-    assert.ok(workflow.includes("WIX_TPV_NON_STAFF_STORAGE_STATE_JSON is required for read-only QA-001."));
-    assert.ok(workflow.includes("QA001_MEMBER_SESSION=BLOCKED"));
+    // QA-001 is supplemental: missing its separate identity must not block the STAFF read-only runtime probe.
+    assert.ok(workflow.includes("optional non-staff session secret is not configured"));
+    assert.ok(workflow.includes("QA001_MEMBER_SESSION=SKIPPED"));
+    assert.doesNotMatch(workflow, /QA001_MEMBER_SESSION=BLOCKED/);
     assert.ok(workflow.includes("tpv-test-site-summary.json"));
     assert.ok(workflow.includes("mode: 0o600"));
     assert.ok(workflow.includes("if: always()"));

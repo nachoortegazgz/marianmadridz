@@ -71,9 +71,9 @@ test("Test Site TPV secret validation runs in steps, never in job-level conditio
     const jobHeader = jobHeaderEnd >= 0 ? jobsSection.slice(0, jobHeaderEnd) : jobsSection;
     assert.doesNotMatch(jobHeader, /\bif:.*secrets\./);
     assert.match(workflow, /- name: Validate and materialize private Test Site storage state[\s\S]*?env:[\s\S]*?WIX_TPV_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_STORAGE_STATE_JSON \}\}/);
-    assert.match(workflow, /- name: Validate and materialize required non-staff MEMBER storage state[\s\S]*?WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON \}\}/);
+    assert.match(workflow, /- name: Optionally materialize non-staff MEMBER storage state[\s\S]*?WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: \$\{\{ secrets\.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON \}\}/);
     assert.match(workflow, /TEST_SITE_RUNTIME_BLOCKED: expected owner-designated https:\/\/www\.marianmadrid\.es\/\?rc=test-site target/);
-    assert.match(workflow, /QA001_MEMBER_SESSION=BLOCKED/);
+    assert.match(workflow, /QA001_MEMBER_SESSION=SKIPPED/);
     assert.match(workflow, /PREVIEW_RUNTIME_BLOCKED: GitHub Actions secret WIX_TPV_STORAGE_STATE_JSON is not configured/);
     assert.match(workflow, /if: always\(\)/);
 });

@@ -675,7 +675,11 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(bridge, /nonce: lastReadyNonce/);
     assert.match(bridge, /WIDGET_CONTEXT_NONCE_REQUIRED/);
     assert.match(html, /function safeBridgeId\(value\)/);
-    assert.match(html, /data\.bridgeId !== BRIDGE_ID \|\| !safeBridgeId\(data\.bridgeId\)/);
+    const messageValidator = html.match(/function isValidMessage\(message\) \{[\s\S]*?\n  \}/)?.[0];
+    assert.ok(messageValidator, "central MM_CONTEXT validator must exist");
+    assert.match(messageValidator, /message\.bridgeId !== BRIDGE_ID/);
+    assert.match(messageValidator, /safeBridgeId\(message\.messageId\)/);
+    assert.match(messageValidator, /receivedNonce !== HANDSHAKE_NONCE/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
@@ -1102,4 +1106,19 @@ test("calendar availability API timeout is bounded to the Wix web-method window"
     assert.equal((calendarPage.match(/UI\?\.FRONTEND_API_TIMEOUT_MS \|\| 65000/g) || []).length, 3);
     assert.doesNotMatch(bridge, /FRONTEND_API_TIMEOUT_MS:\s*210000/);
     assert.doesNotMatch(calendarPage, /UI\?\.FRONTEND_API_TIMEOUT_MS \|\| 210000/);
+});
+
+test("TPV bridge validates context envelope once without duplicate handshake gates", async () => {
+    const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
+    const handlerStart = widget.indexOf('window.addEventListener("message", (event) => {', widget.indexOf("function applyNativeWixContext"));
+    const handlerEnd = widget.indexOf("\n  /* ---------- Diagnóstico de desarrollo", handlerStart);
+    assert.ok(handlerStart >= 0 && handlerEnd > handlerStart);
+    const handler = widget.slice(handlerStart, handlerEnd);
+    assert.ok(handler.includes("if (!isParentMessageAllowed(event)) return;"));
+    assert.ok(handler.includes("if (!isValidMessage(data)) return;"));
+    assert.ok(!handler.includes("Nonce de handshake inválido"));
+    assert.ok(!handler.includes("data.bridgeId !== BRIDGE_ID"));
+    assert.ok(!handler.includes("safeBridgeId(data.messageId)"));
+    assert.ok(widget.includes("function isValidMessage(message)"));
+    assert.ok(widget.includes("receivedNonce !== HANDSHAKE_NONCE"));
 });
