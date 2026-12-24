@@ -441,14 +441,14 @@ function _toWidgetSlotDto(slot) {
 /**
  * DTO-06: reduce cada par a DTO mínimo.
  */
-function _sanitizeSlotsForWidget(pairs) {
+function _sanitizeSlotsForWidget(pairs, requireDual = false) {
     if (!Array.isArray(pairs)) return [];
     return pairs
         .map((pair) => {
             if (!pair || typeof pair !== "object") return null;
             const f1 = pair.slotF1 && typeof pair.slotF1 === "object" ? pair.slotF1 : null;
             const f2 = pair.slotF2 && typeof pair.slotF2 === "object" ? pair.slotF2 : null;
-            if (!f1) return null;
+            if (!f1 || (requireDual && !f2)) return null;
 
             const f1Src = f1.slot || f1.slotRef || f1;
             const f2Src = f2 ? (f2.slot || f2.slotRef || f2) : null;
@@ -489,23 +489,40 @@ function _sanitizeSlotsForWidget(pairs) {
 }
 
 /**
- * DTO-03: sanea data solo en "slots"; recommendedSlots siempre.
+ * DUAL-AVAILABILITY-01: a catalog service marked as dual must never expose an
+ * F1-only slot to the widget. Backend booking validation already requires both
+ * phases; this keeps the availability UI consistent with that contract.
  */
 function sanitizeAvailabilityResponse(result, action = "") {
     if (!result || typeof result !== "object") return result;
 
     const sanitized = { ...result };
+    const requireDual = serviceAllowsCombine(currentService);
 
     if (
         action === "slots" &&
         Array.isArray(sanitized.data)
     ) {
-        sanitized.data = _sanitizeSlotsForWidget(sanitized.data);
+        const rawSlots = sanitized.data;
+        sanitized.data = _sanitizeSlotsForWidget(rawSlots, requireDual);
+
+        if (requireDual && rawSlots.length > 0 && sanitized.data.length === 0) {
+            return {
+                ...sanitized,
+                status: "ERROR",
+                data: null,
+                error: {
+                    code: "DUAL_AVAILABILITY_INCOMPLETE",
+                    message: "No se puede mostrar disponibilidad porque Wix no ha devuelto las dos fases del tratamiento. Actualiza la página o contacta con el salón.",
+                },
+            };
+        }
     }
 
     if (Array.isArray(sanitized.recommendedSlots)) {
         sanitized.recommendedSlots = _sanitizeSlotsForWidget(
-            sanitized.recommendedSlots
+            sanitized.recommendedSlots,
+            requireDual
         );
     }
 
