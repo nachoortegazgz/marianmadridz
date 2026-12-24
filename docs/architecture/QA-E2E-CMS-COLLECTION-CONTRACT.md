@@ -1,6 +1,6 @@
 # Contrato de colección CMS para anotaciones E2E sintéticas
 
-**Estado:** colección NATIVE en Wix CMS; writer backend por roles Wix implementado en la rama #1637. En lectura consistente del 2026-12-22 aparecen 8 anotaciones heredadas que incumplen el contrato; no son evidencia E2E aceptable. La escritura Runtime y el Graph upload/read-back aún no están acreditados.  
+**Estado:** colección NATIVE en Wix CMS. El writer actualizado se propone en `fix/qa-cms-annotation-writer-native-v2`: WebMethods `Permissions.Admin`, writer DAL dedicado y sin dependencia del mantenimiento CMS Draft. El 2026-12-24 se verificó un insert/read-back directo mediante Wix Data API (`CMS-DATA-API-ROUNDTRIP`, PASS); esto acredita la colección y el permiso API, no la invocación del WebMethod ni TPV Runtime. Graph upload/read-back sigue sin ejecutar.  
 **Destino:** colección NATIVE `QAE2ESimulaciones` del Site ID Marian Madrid.  
 **Propósito:** evidencia técnica sintética; no es una colección de negocio ni una proyección de reservas.
 
@@ -35,22 +35,26 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 
 ## 4. Escritura y limpieza
 
-- `createQaE2eAnnotation` usa `Permissions.Anyone` solo como transporte y valida en backend `requireTpvStaffCollaboratorAccess`: MEMBER con rol Wix STAFF/PROPIETARIO o USER colaborador con identidad Bookings Staff permitida.
+- `createQaE2eAnnotation`, `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` usan `Permissions.Admin`. No añaden autorización paralela por roles TPV/Bookings; el control de invocación corresponde a Wix.
 - El acceso a la colección sigue cerrado en CMS: Read/Insert/Update/Remove = ADMIN; itemRead/itemInsert/itemUpdate/itemRemove = PRIVILEGED. No se conceden permisos públicos ni Site Member en la colección.
-- La inserción usa `adminDraftInsertItem` y un scope centralizado limitado a INSERT de `QAE2ESimulaciones` con autorización backend `WixTpvMemberRole`; el mismo scope no permite escribir en CajaActual, MovimientosCaja, ledgers ni otras colecciones.
-- `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` requieren `requireTpvMarianManager` (propietario Wix/administrador). La lectura devuelve solo proyecciones allowlisted y omite filas no conformes; nunca devuelve registros CMS completos. La limpieza usa `adminDraftRemoveItem`, exige `testRunId` exacto, naturaleza sintética, entorno, marcador QA y versión `_updatedDate`; read-back final obligatorio.
+- La inserción usa `insertQaE2eAnnotation` del DAL, fijado exclusivamente a `QAE2ESimulaciones` y a metadatos `SYNTHETIC_TEST/WIX_LIVE_CMS`. No usa `adminDraftInsertItem`, no depende del modo Draft y no amplía la allowlist general de inserciones. La autorización del WebMethod es `Permissions.Admin`.
+- La lectura devuelve solo proyecciones allowlisted y omite filas no conformes; nunca devuelve registros CMS completos. La limpieza usa `removeQaE2eAnnotation`, fijado a la misma colección, con lectura fuerte, naturaleza/entorno sintéticos, control de versión `_updatedDate` y read-back de ausencia. No usa el scope CMS Draft.
 - Idempotencia por `_id` determinista derivado de `testRunId + scenarioId + status`; los estados son append-only. No hay update ni limpieza automática.
-- La ventana de mantenimiento CMS está habilitada solo en Draft; se debe cerrar antes de publicar. No se permite resetear registros de negocio ni ledgers mediante este writer.
+- `QAE2ESimulaciones` se retira de `CMS_DRAFT_OWN_COLLECTIONS` y de los scopes CMS Draft. No se altera la política Draft de otras colecciones ni las protecciones fiscales/contables/TPV.
 
 ## 5. Estado de ejecución
 
-Read-back Wix consistente de esta intervención: colección ID `QAE2ESimulaciones`, displayName `QA E2E — Anotaciones sintéticas`, tipo `NATIVE`, 8 elementos. Los ocho comparten `testRunId=TPV-1797976047595`; sus metadatos presentan `qaMarker` descriptivo no normalizado, `status=passed`, `recordNature=qa-evidence`, `environment=synthetic` y `commitSha=main`. El `evidenceJson` contiene claves no admitidas por el writer (`repository`, `notificationsSimulated`, `paymentsSimulated`, `description`, `aeatIsolated`, `branch`, `total`, `payment`).
+Read-back Wix previo a la escritura: 10 elementos; read-back posterior: 11 elementos. Antes de esta prueba existían dos registros conformes con naturaleza `SYNTHETIC_TEST` (uno `PASS`, uno `BLOCKED`) y ocho filas heredadas/no conformes que comparten `testRunId=TPV-1797976047595`, con marcador descriptivo, estado `passed`, naturaleza `qa-evidence`, entorno `synthetic` y SHA `main`. Sus claves de evidencia incluyen valores no permitidos por el contrato; conservarlos sin modificarlos.
 
-Estos registros no pudieron ser creados por el writer canónico tal como está implementado: `createQaE2eAnnotation` exige `testRunId` UUID, `scenarioId` mayúsculo con patrón cerrado, marcador QA válido, estado `STARTED|PASS|FAIL|BLOCKED`, `commitSha` hexadecimal de 40 caracteres y claves de evidencia allowlisted. El origen de los ocho registros no queda acreditado; se clasifican como anotaciones heredadas/no conformes, no como resultados verificados del TPV.
+**Nueva anotación PASS verificada por Wix Data API (no por el WebMethod Velo):**
 
-La lectura no modificó los elementos. Tampoco se ejecutó cleanup: los ocho registros heredados incumplen UUID, marcador, estado, naturaleza, entorno y allowlist; quedan fuera del contrato de limpieza canónica. No borrarlos ni alterarlos manualmente. El nuevo writer de esta rama admite MEMBER con rol Wix STAFF/PROPIETARIO para crear anotaciones, y reserva lectura/cleanup al propietario. La invocación Runtime y read-back siguen sin demostrarse. No declarar PASS hasta obtener una ejecución nueva con UUID, marcador, SHA exacto y evidencia allowlisted.
+- ID: `QA_c41a5c2f8b164e319c2a202612240001_CMS-DATA-API-ROUNDTRIP_PASS`.
+- `testRunId=c41a5c2f-8b16-4e31-9c2a-202612240001`; `qaMarker=QA-20261224-0000001`; `scenarioId=CMS-DATA-API-ROUNDTRIP`; `status=PASS`.
+- `recordNature=SYNTHETIC_TEST`; `environment=WIX_LIVE_CMS`; `commitSha=c9e16acabab76ac9db8603ff702a4d64a879bfbe`; `traceId=qa-cms-api-20261224`.
+- `evidenceJson={recordCount:1,runtimeLayer:"TENANT"}`; sin PII.
+- Resultado: INSERT 2xx, GET del ID con campos esperados y consulta independiente por `testRunId` devolviendo exactamente un registro. La anotación acredita exclusivamente el roundtrip de Wix Data API contra la colección NATIVE.
 
-La reserva demo creada en Wix Bookings es un registro de Wix Bookings, no una anotación CMS. Su proyección en `CitasF2` no apareció en el read-back de esta intervención. La reserva sigue siendo un efecto externo separado y debe revisarse antes de repetir escrituras.
+La nueva fila no acredita `createQaE2eAnnotation`, autorización efectiva del WebMethod ni E2E TPV. El writer Velo propuesto en esta rama requiere CI y prueba Runtime. No borrar ni alterar las ocho filas heredadas ni los registros conformes previos.
 
 ## 6. Límites
 
