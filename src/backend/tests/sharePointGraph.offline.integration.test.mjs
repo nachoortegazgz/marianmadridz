@@ -165,7 +165,8 @@ test("SharePoint upload resolves the provisioned quarterly folder, uploads once 
     assert.equal(calls.filter((call) => call.method === "PUT").length, 2);
     assert.equal(calls.filter((call) => call.host === "login.microsoftonline.com" && call.method === "POST").length, 1);
     assert.equal(calls.some((call) => call.host === "graph.microsoft.com" && call.method === "POST"), false);
-    assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/file-qa/content")));\n    assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/folder-2026/children")));
+    assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/file-qa/content")));
+    assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/folder-year/children")));
     assert.ok(calls.some((call) => call.method === "GET" && call.path === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/root`));
     assert.equal(calls.some((call) => call.path.startsWith("/v1.0/sites/")), false);
 });
