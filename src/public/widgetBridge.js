@@ -1,18 +1,11 @@
 /**
  * MODULE: public/widgetBridge.js
  * VERSION: v5014-LIVE-CALENDAR-ROUTE
- * APIS: TextEncoder, URL.
+ * APIS: TextEncoder.
  * DOC: https://developer.mozilla.org/en-US/docs/Web/API/TextEncoder
- *      https://developer.mozilla.org/en-US/docs/Web/API/URL
  *
- * CONTEXTO WIX: el HtmlComponent se ejecuta en un iframe sandboxed. En Preview se
- * ha observado origin opaco ("null"); la API onMessage documenta event.data, pero
- * no define event.origin como propiedad autenticadora del evento.
- * Seguridad: el transporte Wix HtmlComponent entrega un evento wrapper cuya API
- * documenta event.data, no un MessageEvent con origen autenticable. En ese transporte
- * la identidad del emisor la delimita el propio widgetElement.onMessage; se omite
- * event.origin y se mantienen allowlist, protocolo y límites de transporte.
- * El modo estricto por origen sigue siendo el predeterminado para otros transportes.
+ * CONTEXTO WIX: HtmlComponent.onMessage delimita el transporte; event.data se valida
+ * junto con el protocolo, tamaño, allowlist, nonce y bridgeId.
  */
 export const PROTOCOL_VERSION = 1;
 export const MESSAGE_TYPES = Object.freeze({
@@ -44,8 +37,6 @@ const MAX_TYPE_LENGTH = 40;
 const MAX_MESSAGE_ID_LENGTH = 120;
 const MAX_MESSAGE_BYTES = 100000;
 const MAX_PAYLOAD_KEYS = 400;
-const DEFAULT_ALLOWED_ORIGIN_SUFFIXES = Object.freeze([".parastorage.com", ".wix.com", ".wixsite.com", ".marianmadrid.es"]);
-const OPAQUE_ORIGIN_PREFIXES = Object.freeze(["blob:", "data:", "filesystem:"]);
 export const WIDGET_ERROR_CODE = Object.freeze({
     INVALID_WIDGET: "WIDGET_INVALID_HTML_COMPONENT",
     DESTROYED: "WIDGET_BRIDGE_DESTROYED",
@@ -68,7 +59,6 @@ export const WIDGET_ERROR_CODE = Object.freeze({
 });
 const DEFAULT_ALLOWED_TYPES = Object.freeze(Object.values(MESSAGE_TYPES));
 const textEncoder = typeof TextEncoder === "function" ? new TextEncoder() : null;
-let instanceCounter = 0;
 
 function safeObject(value) { return value && typeof value === "object" && !Array.isArray(value) ? value : {}; }
 function safeType(value) { return String(value ?? "").trim().toUpperCase().slice(0, MAX_TYPE_LENGTH); }
@@ -102,36 +92,6 @@ function countKeys(value) {
 }
 function isResponseType(type) { return RESPONSE_TYPE_PATTERN.test(type); }
 function getResponseTypeBase(type) { return isResponseType(type) ? type.slice(0, -RESPONSE_TYPE_SUFFIX.length) : ""; }
-function normalizeOriginSuffix(value) {
-    const s = String(value ?? "").trim().toLowerCase().replace(/^\.+/, "");
-    return s ? `.${s}` : "";
-}
-function resolveOriginPolicy(options) {
-    const exact = String(options.allowedOrigin ?? "").trim().toLowerCase().replace(/\/$/, "");
-    if (exact) return Object.freeze({ mode: "exact", exact, suffixes: Object.freeze([]), allowOpaqueOrigin: options.allowOpaqueOrigin === true });
-    const custom = Array.isArray(options.allowedOriginSuffixes) ? options.allowedOriginSuffixes.map(normalizeOriginSuffix).filter(Boolean) : [];
-    return Object.freeze({
-        mode: options.strictOrigin === false ? "off" : "suffix",
-        exact: "",
-        suffixes: Object.freeze(custom.length > 0 ? custom : DEFAULT_ALLOWED_ORIGIN_SUFFIXES),
-        allowOpaqueOrigin: options.allowOpaqueOrigin === true
-    });
-}
-function classifyOrigin(rawOrigin) {
-    const origin = String(rawOrigin ?? "").trim().toLowerCase();
-    if (!origin || origin === "null") return { opaque: true, value: origin };
-    return { opaque: OPAQUE_ORIGIN_PREFIXES.some((p) => origin.startsWith(p)), value: origin };
-}
-function getOriginHost(origin) {
-    try { return new URL(origin).hostname.toLowerCase(); }
-    catch (_) { return origin.replace(/^[a-z0-9+.-]+:\/\//i, "").split("/")[0].toLowerCase(); }
-}
-function isOriginAllowed(origin, policy) {
-    if (policy.mode === "off") return true;
-    if (policy.mode === "exact") return origin === policy.exact;
-    const host = getOriginHost(origin);
-    return policy.suffixes.some((suffix) => { const base = suffix.slice(1); return host === base || host.endsWith(suffix); });
-}
 function withManagedTimeout(promise, timeoutMs, code, timers) {
     return new Promise((resolve, reject) => {
         let settled = false;
@@ -154,6 +114,9 @@ export function createWidgetBridge(widgetElement, options = {}) {
         error.code = WIDGET_ERROR_CODE.INVALID_WIDGET; throw error;
     }
     const settings = safeObject(options);
+    const wixHtmlComponentTransport = settings.transport === "wix-html-component";
+    const allowedOrigin = String(settings.allowedOrigin ?? "").trim().toLowerCase().replace(/\/$/, "");
+    const allowOpaqueOrigin = settings.allowOpaqueOrigin === true;
     const component = String(settings.component || "widget").trim();
     if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(component)) {
         const error = new TypeError("WIDGET_COMPONENT_INVALID");
@@ -174,10 +137,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
         error.code = "WIDGET_SECURE_RANDOM_UNAVAILABLE";
         throw error;
     }
-    instanceCounter += 1;
     const bridgeId = "wbridge-" + Array.from(bridgeBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-    const wixHtmlComponentTransport = settings.transport === "wix-html-component";
-    const originPolicy = resolveOriginPolicy(settings);
     const allowedTypes = new Set(
         Array.isArray(settings.allowedTypes) && settings.allowedTypes.length > 0
             ? settings.allowedTypes.map(safeType).filter(Boolean)
@@ -238,14 +198,14 @@ export function createWidgetBridge(widgetElement, options = {}) {
 
     function extractEvent(event) {
         if (!wixHtmlComponentTransport) {
-            const classified = classifyOrigin(event?.origin);
-            if (classified.opaque) {
-                if (!originPolicy.allowOpaqueOrigin) {
-                    reportError(WIDGET_ERROR_CODE.ORIGIN_OPAQUE_REJECTED, { origin: classified.value });
+            const origin = String(event?.origin ?? "").trim().toLowerCase();
+            if (!origin || origin === "null" || /^(blob:|data:|filesystem:)/.test(origin)) {
+                if (!allowOpaqueOrigin) {
+                    reportError(WIDGET_ERROR_CODE.ORIGIN_OPAQUE_REJECTED, { origin });
                     return null;
                 }
-            } else if (originPolicy.mode !== "off" && !isOriginAllowed(classified.value, originPolicy)) {
-                reportError(WIDGET_ERROR_CODE.ORIGIN_REJECTED, { origin: classified.value });
+            } else if (!allowedOrigin || origin !== allowedOrigin) {
+                reportError(WIDGET_ERROR_CODE.ORIGIN_REJECTED, { origin });
                 return null;
             }
         }
@@ -477,7 +437,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
     bridge = Object.freeze({
         type: "WIX_HTML_COMPONENT_BRIDGE", bridgeId, protocolVersion: PROTOCOL_VERSION,
         get peerBridgeId() { return peerBridgeId; },
-        widget: widgetElement, originPolicyMode: originPolicy.mode,
+        widget: widgetElement,
         allowedTypes: Object.freeze(Array.from(allowedTypes)),
         get destroyed() { return destroyed; },
         get handshakeCompleted() { return handshakeCompleted; },
