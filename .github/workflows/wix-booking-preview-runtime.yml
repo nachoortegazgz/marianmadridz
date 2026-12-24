@@ -61,7 +61,7 @@ defaults:
     shell: bash
 
 concurrency:
-  group: wix-booking-preview-runtime
+  group: wix-booking-test-site-live-qa
   cancel-in-progress: false
 
 jobs:
@@ -73,12 +73,12 @@ jobs:
     steps:
       - name: Record safe skip
         run: |
-          echo "## Wix Booking Preview Runtime" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Wix Booking Test Site Runtime" >> "$GITHUB_STEP_SUMMARY"
           echo "- Result: SKIPPED — both explicit approvals are required: all explicit LIVE CMS, Wix App, QA-window, external-effects, notification, fictitious-record and Payments TEST confirmations." >> "$GITHUB_STEP_SUMMARY"
           echo "- No Wix site or booking data was accessed." >> "$GITHUB_STEP_SUMMARY"
           echo "- No booking, notification, or payment action was performed." >> "$GITHUB_STEP_SUMMARY"
 
-  booking-preview-sandbox:
+  booking-test-site-live-qa:
     if: ${{ inputs.confirm_live_cms_qa_writes == true && inputs.confirm_notifications_guarded == true && inputs.confirm_wix_app_live_writes == true && inputs.confirm_qa_window_reserved == true && inputs.confirm_external_effects_guarded == true && inputs.confirm_fictitious_records == true && inputs.confirm_payments_test == true }}
     name: Wix Test Site — simple and dual QA booking
     runs-on: ubuntu-latest
@@ -119,7 +119,7 @@ jobs:
       - name: Install locked repository dependencies
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
 
-      - name: Initialize private QA member state path
+      - name: Initialize private Test Site QA member state path
         shell: bash
         run: |
           set -euo pipefail
@@ -169,7 +169,7 @@ jobs:
           export PLAYWRIGHT_MODULE_ROOT
           node scripts/wix-booking-preview-runtime-e2e.mjs
 
-      - name: Remove private QA member state
+      - name: Remove private Test Site QA member state
         if: always()
         run: rm -f "$WIX_BOOKING_STORAGE_STATE_PATH"
 
@@ -201,6 +201,6 @@ jobs:
           console.log("- QA bookings retained in LIVE CMS for reconciliation; cleanup is not automatic.");
           NODE
           else
-            echo "## Wix Booking Preview Runtime — Sandbox E2E" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Wix Booking Test Site Runtime — LIVE CMS QA E2E" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
           fi
