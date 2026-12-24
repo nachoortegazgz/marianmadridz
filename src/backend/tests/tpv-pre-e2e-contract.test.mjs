@@ -161,7 +161,7 @@ test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps 
     const insertStart = eventLog.indexOf("const doc = {", eventLog.indexOf("export async function registrarEventoEconomico"));
     const insertEnd = eventLog.indexOf("let cabecera;", insertStart);
     assert.match(eventLog.slice(insertStart, insertEnd), /projectionStatus: PROJECTION_STATUS\.OK/);
-    assert.match(eventLog, /CajaActual is the only applicable post-insert projection[\s\S]*?event-type projection is a no-op[\s\S]*?Keep its immutable status complete at insert/);
+    assert.match(eventLog, /CajaActual is the only applicable post-insert projection[\s\S]*?projection is a no-op[\s\S]*?Keep its immutable status complete at insert/);
     assert.match(eventLog, /return PROJECTION_STATUS\.OK/);
 });
 
