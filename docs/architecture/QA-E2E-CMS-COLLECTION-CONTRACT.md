@@ -1,6 +1,6 @@
 # Contrato de colección CMS para anotaciones E2E sintéticas
 
-**Estado:** colección NATIVE en Wix CMS; writer backend por roles Wix implementado en la rama #1637. En lectura consistente del 2026-12-22 aparecen 8 anotaciones heredadas que incumplen el contrato; no son evidencia E2E aceptable. La escritura Runtime y el Graph upload/read-back aún no están acreditados.  
+**Estado:** colección NATIVE en Wix CMS. El writer actualizado se propone en `fix/qa-cms-annotation-writer-native`: WebMethods `Permissions.Admin`, writer DAL dedicado y sin dependencia del mantenimiento CMS Draft. El 2026-12-24 se verificó un insert/read-back directo mediante Wix Data API (`CMS-DATA-API-ROUNDTRIP`, PASS); esto acredita la colección y el permiso API, no la invocación del WebMethod ni TPV Runtime. Graph upload/read-back sigue sin ejecutar.  
 **Destino:** colección NATIVE `QAE2ESimulaciones` del Site ID Marian Madrid.  
 **Propósito:** evidencia técnica sintética; no es una colección de negocio ni una proyección de reservas.
 
@@ -35,12 +35,12 @@ No almacenar bookingId, contactId, memberId, nombre, email, teléfono, direcció
 
 ## 4. Escritura y limpieza
 
-- `createQaE2eAnnotation` usa `Permissions.Anyone` solo como transporte y valida en backend `requireTpvStaffCollaboratorAccess`: MEMBER con rol Wix STAFF/PROPIETARIO o USER colaborador con identidad Bookings Staff permitida.
+- `createQaE2eAnnotation`, `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` usan `Permissions.Admin`. No añaden autorización paralela por roles TPV/Bookings; el control de invocación corresponde a Wix.
 - El acceso a la colección sigue cerrado en CMS: Read/Insert/Update/Remove = ADMIN; itemRead/itemInsert/itemUpdate/itemRemove = PRIVILEGED. No se conceden permisos públicos ni Site Member en la colección.
-- La inserción usa `adminDraftInsertItem` y un scope centralizado limitado a INSERT de `QAE2ESimulaciones` con autorización backend `WixTpvMemberRole`; el mismo scope no permite escribir en CajaActual, MovimientosCaja, ledgers ni otras colecciones.
-- `readQaE2eAnnotations` y `cleanupQaE2eAnnotations` requieren `requireTpvMarianManager` (propietario Wix/administrador). La lectura devuelve solo proyecciones allowlisted y omite filas no conformes; nunca devuelve registros CMS completos. La limpieza usa `adminDraftRemoveItem`, exige `testRunId` exacto, naturaleza sintética, entorno, marcador QA y versión `_updatedDate`; read-back final obligatorio.
+- La inserción usa `insertQaE2eAnnotation` del DAL, fijado exclusivamente a `QAE2ESimulaciones` y a metadatos `SYNTHETIC_TEST/WIX_LIVE_CMS`. No usa `adminDraftInsertItem`, no depende del modo Draft y no amplía la allowlist general de inserciones. La autorización del WebMethod es `Permissions.Admin`.
+- La lectura devuelve solo proyecciones allowlisted y omite filas no conformes; nunca devuelve registros CMS completos. La limpieza usa `removeQaE2eAnnotation`, fijado a la misma colección, con lectura fuerte, naturaleza/entorno sintéticos, control de versión `_updatedDate` y read-back de ausencia. No usa el scope CMS Draft.
 - Idempotencia por `_id` determinista derivado de `testRunId + scenarioId + status`; los estados son append-only. No hay update ni limpieza automática.
-- La ventana de mantenimiento CMS está habilitada solo en Draft; se debe cerrar antes de publicar. No se permite resetear registros de negocio ni ledgers mediante este writer.
+- `QAE2ESimulaciones` se retira de `CMS_DRAFT_OWN_COLLECTIONS` y de los scopes CMS Draft. No se altera la política Draft de otras colecciones ni las protecciones fiscales/contables/TPV.
 
 ## 5. Estado de ejecución
 
