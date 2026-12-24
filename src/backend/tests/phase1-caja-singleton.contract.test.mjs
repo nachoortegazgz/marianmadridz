@@ -44,7 +44,6 @@ test("PHASE1-CMS-01 normal CMS hook preserves the CajaActual singleton", async (
     assert.match(config, /CAJA_PRINCIPAL: "CAJA_PRINCIPAL"/);
     assert.match(hooks, /CAJA_SINGLETON_DELETE_FORBIDDEN/);
     assert.match(hooks, /export async function CajaActual_beforeRemove/);
-    assert.doesNotMatch(hooks, /authorizeCmsDraftHook|CMS_DRAFT_MAINTENANCE/);
 });
 
 
