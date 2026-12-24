@@ -1,6 +1,6 @@
 # MVP TPV — estado de aceptación
 
-**Corte:** 2026-12-24 · **main:** `17f28ce7552b3d28a79da04b409a4d646fb3d798` (PR #1735 documental); base de código previa: `fa137946e8984273ad4a0700acfb66bba5fb1fa8`.
+**Corte:** 2026-12-24 · **main:** `80bb409a33fbe9e9d08cb950d744f3ed269a211f` (PR #1740 documental); base funcional de código: `fa137946e8984273ad4a0700acfb66bba5fb1fa8`.
 **Entrega:** **NO-GO**. No existe evidencia de ejecución autenticada en Wix Runtime ni read-back asociado al SHA actual.
 
 ## Diez criterios simultáneos
