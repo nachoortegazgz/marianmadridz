@@ -19,6 +19,8 @@ test("Booking Preview read-only Runtime workflow runs on main updates or manuall
     assert.doesNotMatch(workflow, /^  schedule:/m);
     assert.match(workflow, /WIX_BOOKING_RUNTIME_MODE: read-only/);
     assert.match(workflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*preview_root_url.*test-site/);
+    assert.match(workflow, /WIX_BOOKING_SIMPLE_URL:.*simple_booking_url.*booking-calendar\\/corte-clásico\\?rc=test-site/);
+    assert.match(workflow, /WIX_BOOKING_DUAL_URL:.*dual_booking_url.*booking-calendar\\/balayage-signature-degradado-natural\\?rc=test-site/);
     assert.match(workflow, /preview_root_url:\n\s+description:.*\n\s+required: true\n\s+type: string\n\s+default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /permissions:\n  contents: read/);
     assert.match(workflow, /defaults:\n  run:\n    shell: bash/);
