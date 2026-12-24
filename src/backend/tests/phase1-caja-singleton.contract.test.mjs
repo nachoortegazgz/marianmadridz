@@ -37,7 +37,7 @@ test("PHASE1-TPV-02 retired caja tombstones and their dedicated flag are removed
     assert.doesNotMatch(cajas, /from\s+["']wix-data["']/);
 });
 
-test("PHASE1-CMS-01 Draft DAL explicitly rejects deletion of the CajaActual singleton", async () => {
+test("PHASE1-CMS-01 normal CMS hook preserves the CajaActual singleton", async () => {
     const [config, dal, hooks] = await Promise.all([
         source("internalConfig.js"), source("dataAccess.js"), source("data.js"),
     ]);
