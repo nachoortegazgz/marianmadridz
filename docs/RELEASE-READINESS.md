@@ -8,7 +8,7 @@
 
 ## Directiva vigente de entorno Wix — 2026-12-24
 
-El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, CMS propio exclusivamente LIVE (Sandbox eliminado) y Payments simulado en TEST. Esta directiva sustituye los procedimientos históricos que exigen Editor Preview/Sandbox. No convierte el entorno en aislado: las escrituras CMS y Wix Apps pueden afectar a datos LIVE compartidos. El workflow TPV aún selecciona Editor Preview y exige confirmación Sandbox; el runner TPV solo acepta `published|preview`. El runner de reservas se rotula Preview/Sandbox aunque valida `rc=test-site`. Por tanto, **los runners no están alineados con el entorno declarado y no deben despacharse en modo escritura** hasta corregir selector, guards, workflow e informes. Payments TEST, automatizaciones, notificaciones y read-back LIVE requieren evidencia Runtime. Release continúa **NO-GO**.
+El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, CMS propio exclusivamente LIVE (Sandbox eliminado) y Payments simulado en TEST. Esta directiva sustituye los procedimientos históricos que exigen Editor Preview/Sandbox. No convierte el entorno en aislado: las escrituras CMS y Wix Apps pueden afectar a datos LIVE compartidos. En esta rama/PR #1659, TPV selecciona explícitamente Test Site y permanece read-only; el runner de reservas usa Test Site con gates LIVE QA y bloquea solicitudes de pago. El baseline main no cambia hasta integrar la PR. No se despachó E2E write; CI/offline pendiente y Runtime NOT RUN. Payments TEST, automatizaciones, notificaciones y read-back LIVE requieren evidencia Runtime. Release continúa **NO-GO**.
 
 ## Gates de código y configuración
 
