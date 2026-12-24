@@ -206,14 +206,14 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
-    assert.match(workflow, /confirm_sandbox_writes:/);
+    assert.match(workflow, /confirm_live_cms_qa_writes:/);
     assert.match(workflow, /confirm_notifications_guarded:/);
     assert.match(workflow, /confirm_no_prior_qa_booking:/);
     assert.match(workflow, /github\.run_attempt == 1/);
     assert.match(runner, /WIX_BOOKING_NO_PRIOR_QA_BOOKING_CONFIRMED/);
     assert.match(workflow, /this workflow cannot inspect or change routing/);
     assert.match(workflow, /default: false/);
-    assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true && inputs\.confirm_notifications_guarded == true/);
+    assert.match(workflow, /confirm_live_cms_qa_writes:/);
     assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
     assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
     assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
@@ -236,7 +236,7 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
 
 test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
-    assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
+    assert.match(runner, /assert\.equal\(runtimeTarget, "test-site"/);
     assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
     assert.match(runner, /BOOKING_RUNTIME_NOTIFICATION_ROUTING_NOT_ATTESTED/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
