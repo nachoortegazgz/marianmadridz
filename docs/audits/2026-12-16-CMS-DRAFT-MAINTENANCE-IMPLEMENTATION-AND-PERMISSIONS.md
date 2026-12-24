@@ -1,3 +1,5 @@
+> **SUPERSEDIDO — 2026-12-24:** esta auditoría describe la implementación Draft histórica, eliminada en la rama `refactor/remove-cms-draft-maintenance-gates`. No representa el código vigente. El CMS usa los hooks y el DAL ordinarios; el aislamiento AEAT permanece.
+
 # Auditoría técnica — mantenimiento CMS Draft, permisos y flujos verificados
 
 **Fecha de corte:** 2026-12-16 · **Repositorio:** `nachoortegazgz/marianmadridz` · **Release:** **NO-GO**.
