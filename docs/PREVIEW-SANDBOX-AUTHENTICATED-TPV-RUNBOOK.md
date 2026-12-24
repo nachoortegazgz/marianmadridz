@@ -178,11 +178,11 @@ El nombre, email y teléfono deben pertenecer a un contacto ficticio autorizado 
 1. Confirma la URL del Test Site `?rc=test-site`. No busques ni habilites Sandbox: el propietario confirma que está eliminado. El modo `read-only` es el predeterminado.
 2. Sincroniza Wix Editor al SHA exacto de `main`; registra la revisión que muestra Wix.
 3. Ejecuta primero B3 `read-only`. Acepta solo artefacto con `result=PASS`, `tpvPageIdentity=WIX_TPV_WIDGET`, sesión autenticada, QA-001 `FORBIDDEN`, `requiresReconciliation=false`, allowlist read-only y `externalPaymentsInvoked=0`.
-4. B4 requiere B3 PASS, autorización explícita en `workflow_dispatch` y evidencia de que los writes están acotados a datos QA en CMS LIVE. El gate `confirm_cms_sandbox_enabled` es obsoleto y debe retirarse del workflow antes de ejecutar E2E write. La aceptación de escrituras Wix Apps LIVE debe ser explícita y separada.
+4. El workflow TPV de Test Site se fija a `read-only`; no habilita apertura de caja, ventas, pagos, devoluciones ni Ticket Z. El runner rechaza `e2e` para `WIX_TPV_TARGET=test-site`. Cualquier futuro TPV write requiere un diseño y autorización separados, no se activa cambiando inputs del workflow actual.
 5. B4 permanece BLOCKED mientras no exista evidencia de Payments TEST efectivo, contención de automatizaciones/notificaciones y allowlist de escrituras LIVE QA. El inventario Wix del 2026-12-22 mostró siete automatizaciones preinstaladas ACTIVE; no se modificaron. Si se autoriza después, B4 solo pasa con registros QA-, idempotencia, read-back CMS, conciliación de Wix App LIVE, Ticket Z y `cleanup.closed=true`; no se invoca PSP externo ni se notifican clientes.
 6. Si un artefacto falla, no repitas a ciegas: revisa `failedPhase`, operaciones, read-back y cleanup. Resuelve la sesión QA antes de otra ejecución.
 
-### Diagnóstico de navegación Preview
+### Diagnóstico histórico de navegación Editor Preview
 
 El runner busca primero controles semánticos accesibles (button/link) y solo después texto exacto. Si no encuentra el menú, el artefacto conserva título, URL saneada, frames y etiquetas de navegación/login permitidas; no vuelca el texto completo de la página ni cookies. El fallo sigue siendo FAIL: este diagnóstico no sustituye la identidad del widget ni el handshake autenticado.
 
