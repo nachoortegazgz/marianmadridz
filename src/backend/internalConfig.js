@@ -900,17 +900,17 @@ export const MOVEMENT_INPUT_FIELD_ALIASES = Object.freeze({
   // amount y totalAmount COEXISTEN como claves canonicas propias hasta cerrar
   // el ADR de la formula fiscal (amount = importe base; totalAmount = total
   // cobrado con impuestos). Ninguna es alias de la otra: no se promueven ni
-  // destruyen entre si. "importeTotal" sigue siendo alias historical de lectura.
+  // destruyen entre si. "importeTotal" solo se acepta como alias de entrada.
   // Clave canonica "amount" propia (no figuran en este mapa: es clave SSOT,
-  // no alias); solo sus literales historical se toleran en lectura historica.
+  // no alias); las claves historicas no se consultan en lectura.
   amount: ["importe", "baseImponible"],
   totalAmount: ["importeTotal"],
   numSerieFactura: ["invoiceNumber", "numTicketFactura"],
   fechaExpedicionFactura: ["invoiceIssueDate"],
   taxBase: ["baseImponibleOImporteNoSujeto", "taxableBaseOrNonSubjectAmount", "taxableAmount"],
   // MATRIZ v15 Bloque 2 (campos eliminados): cuotaTotal queda ERRADICADA del
-  // ledger; la cuota fiscal canónica es taxAmount. Los docs históricos con
-  // cuotaTotal se leen via este contrato de tolerancia (nunca se reescriben).
+  // ledger; la cuota fiscal canónica es taxAmount. `cuotaIva` solo se admite
+  // como alias de entrada de escritores internos.
   taxAmount: ["cuotaRepercutida", "cuotaIva"],
   tipoImpositivo: ["taxRate", "tasaIva"],
   tipoFactura: ["invoiceType", "claveRegistroFactura"],
@@ -935,10 +935,9 @@ export const MOVEMENT_INPUT_FIELD_ALIASES = Object.freeze({
   paymentMethod: ["medioPago"],
   // MATRIZ v15 Bloque 2 (campos eliminados): recordHash queda ERRADICADA como
   // clave fisica de MovimientosCaja; la huella canónica del dominio caja/
-  // fiscal es "hash". El alias NO se tolera en lectura: el hook promueve
-  // docs históricos a "hash" en su próximo update autorizado y los lectores
-  // usan readMovementHash (clave directa). Dominio contable: recordHash sigue
-  // siendo canónico (LIBRO_HISTORICAL_WRITE_FIELDS); por dominio, no duplicidad.
+  // fiscal es "hash". Los alias listados son nombres de entrada de escritores;
+  // `recordHash` se rechaza expresamente en MovimientosCaja. Dominio contable:
+  // recordHash sigue siendo canónico en LIBRO_HISTORICAL_WRITE_FIELDS.
   hash: ["currentRecordHash", "hashCadena", "huella"],
   operationNature: ["naturalezaOperacion"],
   recordSource: ["origen"],
@@ -961,7 +960,7 @@ export const MOVEMENT_ALIAS_TO_CANON = Object.freeze(
 //   - canon presente + alias igual  -> se elimina el alias (idempotente).
 //   - canon presente + alias distinto -> prevalece el valor canonico.
 //   - solo alias                     -> se promueve a la clave canonica.
-// Despues de esta funcion el objeto NO contiene ninguna clave historical del
+// Despues de esta funcion el objeto NO contiene aliases de entrada del
 // dominio MovimientosCaja. Devuelve el mismo objeto (mutacion controlada en
 // copias locales del caller).
 export function normalizeMovementKeys(item) {
