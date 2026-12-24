@@ -115,7 +115,7 @@ test("P0-FISCAL-TX-04 booking compatibility tombstone is absent and recovery que
   const recoveryStart = cajas.indexOf("export async function queueFiscalRecovery");
   const recoveryEnd = cajas.indexOf("export async function verifyFiscalHashChainIntegrity", recoveryStart);
   const recovery = cajas.slice(recoveryStart, recoveryEnd);
-  assert.match(recovery, /const transactionId = _safeTrim\\(recoveryData\\.transactionId\\)/);
+  assert.match(recovery, /const transactionId = _safeTrim\(recoveryData\.transactionId\)/);
   assert.match(recovery, /TRANSACTION_ID_REQUIRED/);
-  assert.match(recovery, /transactionId,\\s*bookingIds:/);
+  assert.match(recovery, /transactionId,\s*bookingIds:/);
 });
