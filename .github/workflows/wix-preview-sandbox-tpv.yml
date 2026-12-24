@@ -62,6 +62,11 @@ on:
         required: false
         type: boolean
         default: false
+      confirm_payments_test:
+        description: "Confirm Wix Payments/provider remains in TEST mode; TPV QA uses offline simulated tenders only."
+        required: false
+        type: boolean
+        default: false
       confirm_test_customer:
         description: "Confirm e2e uses only the configured QA test customer."
         required: false
@@ -101,6 +106,7 @@ jobs:
       WIX_TPV_AUTOMATIONS_GUARDED: ${{ inputs.confirm_automations_guarded && 'YES' || '' }}
       WIX_TPV_NO_CUSTOMER_NOTIFICATIONS: ${{ inputs.confirm_no_customer_notifications && 'YES' || '' }}
       WIX_TPV_FICTITIOUS_TRANSACTIONS: ${{ inputs.confirm_fictitious_transactions && 'YES' || '' }}
+      WIX_TPV_PAYMENTS_TEST_CONFIRMED: ${{ inputs.confirm_payments_test && 'YES' || '' }}
       WIX_TPV_TEST_CUSTOMER_CONFIRMED: ${{ inputs.confirm_test_customer && 'YES' || '' }}
       WIX_QA_CUSTOMER_NAME: ${{ secrets.WIX_QA_CUSTOMER_NAME }}
       WIX_QA_CUSTOMER_EMAIL: ${{ secrets.WIX_QA_CUSTOMER_EMAIL }}
@@ -242,7 +248,7 @@ jobs:
           console.log("- Wix App writes may affect published site: " + report.wixAppWritesMayAffectPublishedSite);
           console.log("- QA site / reserved window: " + report.qaSiteConfirmed + " / " + report.qaWindowReserved);
           console.log("- External effects / automations / customer notifications guarded: " + report.externalEffectsGuarded + " / " + report.automationsGuarded + " / " + report.noCustomerNotificationsConfirmed);
-          console.log("- Fictitious transactions confirmed: " + report.fictitiousTransactionsConfirmed);
+          console.log("- Fictitious transactions / Payments TEST confirmed: " + report.fictitiousTransactionsConfirmed + " / " + report.paymentsTestConfirmed);
           console.log("- Safe annotation: " + report.safeQaAnnotation?.markerFormat + "; writesEnabled=" + report.safeQaAnnotation?.writesEnabled);
           console.log("- QA-001 non-staff backend denial: executed=" + report.qa001.executed + "; passed=" + report.qa001.passed + "; outcome=" + report.qa001.outcome + "; FORBIDDEN=" + (report.qa001.forbidden === true) + "; requiresReconciliation=" + report.qa001.requiresReconciliation);
 
