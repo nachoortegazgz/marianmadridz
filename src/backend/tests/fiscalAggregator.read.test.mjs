@@ -1,9 +1,8 @@
 /*
 =============================================================================
 SUITE: fiscalAggregator.read (FASE1-P0 mandatory test)
-Purpose: verify _read* adapters return the CANONICAL AEAT value when present
-and canonical-only field handling, and that _getBusinessTaxId no
-longer touches the FORBIDDEN ConfiguracionFiscal collection.
+Purpose: verify canonical-only fiscal field readers and ensure _getBusinessTaxId
+no longer touches the FORBIDDEN ConfiguracionFiscal collection.
 Runs offline via tests/loader.mjs mocks. G10 ASCII strict.
 =============================================================================
 */
