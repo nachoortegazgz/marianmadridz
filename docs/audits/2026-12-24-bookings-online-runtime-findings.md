@@ -191,4 +191,4 @@ El 29-12-2026, en Europe/Madrid:
 - El cambio de código de esta PR cierra una vía insegura de presentación: servicios duales no mostrarán slots F1-only; si el backend devuelve solo F1, el cliente recibe `DUAL_AVAILABILITY_INCOMPLETE`. Los servicios simples no cambian.
 - Criterio de aceptación pendiente: ejecutar el WebMethod desde Preview/Runtime aislado y confirmar que devuelve parejas con `slotF2`; verificar que el widget presenta inicios con separación de 30 minutos; leer el SHA/versión sincronizada del Editor. No crear reservas reales ni activar notificaciones/pagos para esta prueba.
 
-**Estado:** configuración de catálogo y disponibilidad nativa comprobadas en lectura; parche de UI en PR; CI y Preview/Runtime todavía pendientes. No se modificó Wix ni producción.
+**Estado:** configuración de Balayage y disponibilidad nativa comprobadas en lectura; parche de UI en PR. CI SUCCESS sobre `068cd01dd0b0362d0fcb3bfeed890357711b5c19`: Backend offline 51558950012, Wix platform guards 51558949983 y Documentation quality 51558949989. Preview/Runtime, sincronización Editor y matriz completa de los 24 pares siguen pendientes. No se modificó Wix ni producción.
