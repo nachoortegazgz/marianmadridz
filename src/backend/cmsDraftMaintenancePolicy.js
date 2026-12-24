@@ -112,12 +112,7 @@ export async function withDraftServerMaintenanceScope({
   collectionName, operation, itemId = null, traceId, authorizedBy,
 } = {}, fn) {
   const managerScope = authorizedBy === "MarianManager";
-  const qaAnnotationInsertScope = authorizedBy === "WixTpvMemberRole" &&
-    collectionName === "QAE2ESimulaciones" && operation === "INSERT";
-  const qaAnnotationOwnerCleanupScope = authorizedBy === "WixTpvOwnerRole" &&
-    collectionName === "QAE2ESimulaciones" && operation === "REMOVE";
-  if (typeof fn !== "function" || !traceId ||
-      !(managerScope || qaAnnotationInsertScope || qaAnnotationOwnerCleanupScope)) {
+  if (typeof fn !== "function" || !traceId || !managerScope) {
     throw new Error("CMS_DRAFT_SERVER_SCOPE_DENIED");
   }
   if (getCmsMaintenanceMode() !== CMS_MAINTENANCE_MODE.DRAFT ||
