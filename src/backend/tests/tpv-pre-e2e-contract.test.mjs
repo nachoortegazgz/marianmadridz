@@ -170,6 +170,7 @@ test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps 
     const reconcileStart = eventLog.indexOf("export async function reconciliarProyecciones");
     const reconcileEnd = eventLog.indexOf("// EXPORTS", reconcileStart);
     const reconcile = eventLog.slice(reconcileStart, reconcileEnd);
+    // Native TPV ledger movements remain exclusively owned by tpvRepository.
     assert.match(reconcile, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
 });
 
