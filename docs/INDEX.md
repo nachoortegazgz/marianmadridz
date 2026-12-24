@@ -58,6 +58,7 @@
 - [Errores de validación Wix deployment (2026-12-24)](audits/2026-12-24-wix-deployment-undefined-globals.md) — globals ES2021 y referencias no definidas en reservas/TPV.
 - [Globals locales para Wix deployment lint (2026-12-24)](audits/2026-12-24-wix-deployment-file-scoped-globals.md) — corrección file-scoped para BigInt/globalThis tras reproducirse no-undef.
 - [Correlación MM_BOOK del widget de servicio (2026-12-24)](audits/2026-12-24-service-widget-message-correlation.md) — causa raíz, parche y límites de verificación de Runtime.
+- [Auditoría Runtime de reservas online (2026-12-24)](audits/2026-12-24-bookings-online-runtime-findings.md) — lectura Wix de Balayage F1/F2, disponibilidad nativa, parche fail-closed y aceptación pendiente.
 
 - [Auditoría limpieza QA 2026-12-23](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md).
 - [Reconciliación PR #1641 y CI (2026-12-23)](audits/2026-12-23-pr-1641-documentation-reconciliation.md) — Bookings Reader V2, protección de evidencias y corrección de tests; Runtime y Graph writer permanecen bloqueados.
