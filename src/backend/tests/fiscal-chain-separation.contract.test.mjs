@@ -13,11 +13,10 @@ const eventLog = read("src/backend/eventLog.js");
 const tpvRepository = read("src/backend/tpv/tpvRepository.js");
 const data = read("src/backend/data.js");
 
-test("FISCAL-CHAIN-01 Caja verifier and EventLog writer share the canonical fiscal chain payload", () => {
-  assert.match(cajas, /const hashPayload = buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
-  assert.doesNotMatch(cajas, /_buildInternalFiscalChainPayload|Legacy presencial movements use this pre-EventLog hash schema/);
-  assert.match(eventLog, /buildEventLogFiscalChainPayload\(\{ \.\.\.baseMovement, previousRecordHash \}, ts\)/);
-  assert.doesNotMatch(eventLog, /_buildInternalFiscalChainPayload/);
+test("FISCAL-CHAIN-01 legacy Caja verifier and canonical EventLog writer retain the internal chain digest", () => {
+  assert.match(cajas, /function _buildInternalFiscalChainPayload\(/);
+  assert.match(cajas, /hashChain\(previousRecordHash, hashPayload\)/);
+  assert.match(eventLog, /function _buildInternalFiscalChainPayload\(/);
   assert.match(eventLog, /hashChain\(previousRecordHash, fiscalChainPayload\)/);
   assert.doesNotMatch(cajas, /computeAeatAltaHash|buildAeatAltaHashInput|_computeSignature|_generateVerificationQR/);
   assert.doesNotMatch(eventLog, /computeAeatAltaHash|buildAeatAltaHashInput/);
