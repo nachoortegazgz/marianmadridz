@@ -106,7 +106,8 @@ test("TPV display attribution stays best-effort without staff-role authorization
     assert.match(controller, /openingCash: payload\.openingCash[\s\S]*?numeric\(payload\.openingCash, "OPENING_CASH", \{ allowEmpty: false \}\)/);
     assert.match(caja, /toMinorUnits\(input\.openingCash, "OPENING_CASH"\)/);
     assert.match(caja, /payload: makeTpvPayload\(\{[\s\S]*?traceId,[\s\S]*?replayed,[\s\S]*?sessionId,[\s\S]*?movementId: openingMovement\.item\._id,[\s\S]*?transactionId: openingMovement\.item\._id/);
-    assert.match(controller, /const lineas = payload\.lineItems\.map/);
+    assert.match(controller, /function normalizeSaleLines\(payload\)[\s\S]*?const cantidad = Number\(line\.cantidad\)/);
+    assert.match(controller, /const lineas = normalizeSaleLines\(payload\)/);
     assert.match(controller, /function normalizeSalePayments\(value\)/);
     assert.match(controller, /pagos: normalizeSalePayments\(payload\.payments\)/);
     assert.match(controller, /TPV_PAYMENT_METHOD_UNSUPPORTED/);

@@ -266,8 +266,8 @@ function _formatAEATDateTimeMadrid(date) {
     return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${madridOffset}`;
 }
 
-// This is the project's internal fiscal-ledger chain payload, not the AEAT v0.1.2
-// hash input. Preserve its exact output to avoid changing existing chain semantics.
+// Legacy presencial movements use this pre-EventLog hash schema. It differs from
+// buildEventLogFiscalChainPayload; retain it for historical chain verification.
 // The official pure AEAT builder remains isolated in backend/aeatHash.js.
 function _buildInternalFiscalChainPayload(movement, generatedAt) {
     const fields = [

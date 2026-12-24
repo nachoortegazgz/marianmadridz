@@ -105,9 +105,14 @@ test("POS DTOs map to operational WebMethods without trusting client prices or t
     assert.match(script, /call\("CUSTOMERS_SEARCH"/);
     const saleWriteBlock = controller.match(/case "SALE_REGISTER": \{([\s\S]*?)case "CASH_MOVEMENT":/)?.[1] || "";
     assert.match(saleWriteBlock, /return registrarVenta\(\{/);
-    assert.match(saleWriteBlock, /itemId,/);
-    assert.match(saleWriteBlock, /tipoLinea,/);
-    assert.match(saleWriteBlock, /const cantidad = Number\(line\.cantidad\)/);
+    const saleLineNormalizer = controller.slice(
+        controller.indexOf("function normalizeSaleLines(payload)"),
+        controller.indexOf("function normalizeRefundLineItems", controller.indexOf("function normalizeSaleLines(payload)"))
+    );
+    assert.match(saleLineNormalizer, /itemId,/);
+    assert.match(saleLineNormalizer, /tipoLinea,/);
+    assert.match(saleLineNormalizer, /const cantidad = Number\(line\.cantidad\)/);
+    assert.match(saleWriteBlock, /const lineas = normalizeSaleLines\(payload\)/);
     assert.match(saleWriteBlock, /idempotencyKey: saleUuidV4Key\(payload\.idempotencyKey\)/);
     assert.doesNotMatch(saleWriteBlock, /precioUnitario|descuentoImporte|impuestosImporte|subtotalNeto|impuestosTotal|totalVenta/);
     assert.match(controller, /case "SALE_VALIDATE":[\s\S]*?return validarVentaBorrador\(\{[\s\S]*?lineas,[\s\S]*?pagos: normalizeSalePayments\(payload\.payments\)/);

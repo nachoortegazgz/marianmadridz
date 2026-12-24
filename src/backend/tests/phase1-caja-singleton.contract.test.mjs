@@ -49,3 +49,20 @@ test("PHASE1-CMS-01 Draft DAL explicitly rejects deletion of the CajaActual sing
     assert.match(hooks, /authorizeCmsDraftHook\([\s\S]*?operation: "REMOVE"/);
     assert.match(hooks, /adminDraftUpdateItem|CajaActual_beforeUpdate/);
 });
+
+
+test("TPV opening-cash validation is recoverable and sale lines have one normalizer", async () => {
+    const controller = await source("../public/tpvPageController.js");
+    const start = controller.indexOf("const SIMPLE_VALIDATION_ERROR = Object.freeze({");
+    const end = controller.indexOf("const ERROR_CATALOG = Object.freeze({", start);
+    const simpleError = controller.slice(start, end);
+    const catalogEnd = controller.indexOf("function errorEnvelope(", end);
+    const catalog = controller.slice(end, catalogEnd);
+    assert.match(simpleError, /requiresReconciliation: false/);
+    assert.match(catalog, /TPV_INVALID_OPENING_CASH: SIMPLE_VALIDATION_ERROR/);
+    assert.match(controller, /function normalizeSaleLines\(payload\)/);
+    assert.equal((controller.match(/normalizeSaleLines\(payload\)/g) || []).length, 3);
+    assert.equal((controller.match(/const lineas = normalizeSaleLines\(payload\)/g) || []).length, 2);
+    assert.equal((controller.match(/payload\.lineItems\.map/g) || []).length, 0);
+    assert.equal((controller.match(/Array\.isArray\(payload\.lineItems\)/g) || []).length, 0);
+});

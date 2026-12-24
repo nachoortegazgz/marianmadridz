@@ -33,8 +33,10 @@ test("booking pages consume shared helpers and avoid duplicate slot validation",
 
 test("widget bridge prunes unused suffix-origin policy and retains the locked timeout contract", async () => {
     assert.equal(PROTOCOL_UI.FRONTEND_API_TIMEOUT_MS, 65000);
-    assert.equal(PROTOCOL_UI.CONTEXT_TIMEOUT_MS, 120000);
+    assert.equal(PROTOCOL_UI.CONTEXT_TIMEOUT_MS, 65000);
     const bridge = await read("../../src/public/widgetBridge.js");
+    const servicePage = await read("../../src/pages/Pagina de servicio 2.xnfr4.js");
+    assert.match(servicePage, /contextTimeoutMs: 65000/);
     for (const deadSymbol of ["DEFAULT_ALLOWED_ORIGIN_SUFFIXES", "classifyOrigin", "getOriginHost", "isOriginAllowed", "resolveOriginPolicy"]) {
         assert.ok(!bridge.includes(deadSymbol), deadSymbol);
     }
