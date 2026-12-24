@@ -154,15 +154,20 @@ test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps 
     const duplicateStart = eventLog.indexOf("if (existing?.items?.length === 1)");
     const duplicateEnd = eventLog.indexOf("if (existing?.items?.length > 1)", duplicateStart);
     const duplicate = eventLog.slice(duplicateStart, duplicateEnd);
-    assert.match(duplicate, /projectionStatus: PROJECTION_STATUS\.OK/);
-    assert.doesNotMatch(duplicate, /savedMovement\.projectionStatus/);
+    assert.match(duplicate, /_projectMovementAndMarkComplete\(savedMovement/);
+    assert.match(duplicate, /projectionStatus = cashProjection \? PROJECTION_STATUS\.OK : PROJECTION_STATUS\.PENDIENTE/);
     assert.match(duplicate, /cashProjectionStatus: cashProjection\?\.status/);
 
     const insertStart = eventLog.indexOf("const doc = {", eventLog.indexOf("export async function registrarEventoEconomico"));
     const insertEnd = eventLog.indexOf("let cabecera;", insertStart);
-    assert.match(eventLog.slice(insertStart, insertEnd), /projectionStatus: PROJECTION_STATUS\.OK/);
-    assert.match(eventLog, /CajaActual is the only applicable post-insert projection[\s\S]*?projection is a no-op[\s\S]*?Keep its immutable status complete at insert/);
-    assert.match(eventLog, /return PROJECTION_STATUS\.OK/);
+    assert.match(eventLog.slice(insertStart, insertEnd), /projectionStatus: PROJECTION_STATUS\.PENDIENTE/);
+    assert.match(eventLog, /_projectMovementAndMarkComplete\(cabecera, traceId/);
+    assert.match(eventLog, /if \(projection\?\.status !== "SUCCESS"\) throw new Error\("CAJA_PROJECTION_PENDING"\)/);
+    assert.match(eventLog, /const patch = deps\.bulkPatchItems \|\| dalBulkPatch/);
+    assert.match(eventLog, /const read = deps\.getItem \|\| dalGet/);
+    assert.match(eventLog, /await patch\(MOVIMIENTOS_CAJA_COL[\s\S]*?projectionStatus: \{ \$eq: PROJECTION_STATUS\.PENDIENTE \}/);
+    assert.match(eventLog, /\.eq\("projectionStatus", PROJECTION_STATUS\.PENDIENTE\)/);
+    assert.match(eventLog, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
 });
 
 test("EventLog lookup uses the manager guard before its DAL read", async () => {
@@ -172,7 +177,7 @@ test("EventLog lookup uses the manager guard before its DAL read", async () => {
     assert.match(lookup.block, /webMethod\(\s*Permissions\.Anyone/);
     assert.match(lookup.block, /await requireTpvMarianManager\(traceId\)/);
     assert.ok(lookup.block.indexOf("requireTpvMarianManager(traceId)") < lookup.block.indexOf("dalGet("));
-    assert.match(lookup.block, /cabecera: evento\.eventType === EVENT_TYPE\.CIERRE_Z[\s\S]*?projectionStatus: PROJECTION_STATUS\.OK/);
+    assert.match(lookup.block, /cabecera: evento/);
 });
 
 test("SESSION_OPEN reconciles once, bootstraps only an absent singleton and reuses logical idempotency keys", async () => {
