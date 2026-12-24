@@ -1,14 +1,14 @@
 # FAILURES
 
-## Corte verificado — 2026-12-24 · baseline funcional @ b88f468b30684533f8418e70622e3d083946ee2a (actualización documental #1733 integrada)
+## Corte verificado — 2026-12-24
 
-- PR #1731 y #1725 integradas; Backend offline, AEAT validator/gateway, Documentation quality y Wix platform guards: 4/4 SUCCESS.
-- La retirada CMS Draft y la limpieza de hooks huérfanos están integradas; las validaciones ordinarias y append-only permanecen.
-- AEAT permanece en TEST_EXTERNAL, sin aprobación de producción, escrituras fiscales ni comunicaciones externas. El exportador fiscal C3 falla cerrado antes de leer datos o llamar a Graph.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron no ejecuta exportaciones.
-- Wix Test Site Runtime E2E: NOT RUN. No hay fallo Runtime reproducido en este corte; CMS LIVE compartido, por lo que no se autoriza E2E de escritura.
-- Sincronización del código al Editor Wix: no verificada.
-
+- **Repo:** `main` @ `fa137946e8984273ad4a0700acfb66bba5fb1fa8`; PR #1725 y #1731 integradas; PR #1732 duplicada cerrada.
+- **Cambios de código recientes:** globals ES2021 declarados localmente en los cuatro módulos afectados; hooks huérfanos de catálogo retirados y cubiertos por test contractual.
+- **CI:** Documentation quality del HEAD actual PASS (run `51535324733`). Backend offline quality gates del HEAD actual sigue IN_PROGRESS (run `51535324754`); no hay PASS todavía para este SHA.
+- **Runtime Wix:** no ejecutado. GetSiteContext confirma el sitio Published, Editor clásico y Velo activo, pero no la sincronización del SHA al Editor ni la ejecución de los módulos.
+- **Seguridad de pruebas:** Test Site usa CMS LIVE compartido. El workflow TPV es read-only. No se ejecutaron escrituras de negocio, pagos, reservas ni notificaciones.
+- **Límites:** AEAT TEST_EXTERNAL; escrituras fiscales y comunicaciones externas desactivadas. Fichaje write desactivado. SharePoint sync deshabilitado.
+- **Conclusión:** no hay fallo Runtime nuevo reproducido; la aceptación Runtime sigue pendiente. RELEASE NO-GO.
 ## Reproduced Runtime failures
 None evidenced in this iteration. No Test Site execution was performed; static findings are not relabelled as Runtime failures.
 
