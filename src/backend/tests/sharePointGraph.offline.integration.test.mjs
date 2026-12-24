@@ -76,11 +76,14 @@ function installGraphMock({ readback = serialized, qaFolderMissing = false } = {
             return response(200, { value: [{ id: "folder-05", name: "05_Paquetes_Gestoria_Trimestral", folder: {} }] });
         }
         if (url.pathname === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/items/folder-05/children` && method === "GET") {
+            return response(200, { value: [{ id: "folder-year", name: "2026", folder: {} }] });
+        }
+        if (url.pathname === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/items/folder-year/children` && method === "GET") {
             folderListCalls += 1;
-            const existing = qaFolderMissing ? [] : [{ id: "folder-qa", name: "_QA_SINTETICO", folder: {} }];
+            const existing = qaFolderMissing ? [] : [{ id: "folder-quarter", name: "T4", folder: {} }];
             return response(200, { value: existing });
         }
-        if (url.pathname.includes(`/root:/05_Paquetes_Gestoria_Trimestral/_QA_SINTETICO/`) && url.pathname.includes(`/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/`) && method === "PUT") {
+        if (url.pathname.includes(`/root:/05_Paquetes_Gestoria_Trimestral/2026/T4/`) && url.pathname.includes(`/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/`) && method === "PUT") {
             assert.match(url.search, /%40microsoft\.graph\.conflictBehavior=fail/);
             assert.equal(init.body, serialized);
             return response(201, { id: "file-qa", webUrl: "https://sharepoint.example.test/file-qa" });
@@ -182,7 +185,7 @@ test("C3 transport trims whitespace from canonical site and drive secrets", asyn
     }
 });
 
-test("SharePoint C3 writer fails closed when the canonical nested QA folder is absent", async () => {
+test("SharePoint C3 writer fails closed when the canonical quarterly folder is absent", async () => {
     const calls = installGraphMock({ qaFolderMissing: true });
     await assert.rejects(uploadAndVerifySharePointPackage(artifact), { code: "C3_GRAPH_TARGET_FOLDER_NOT_PROVISIONED" });
     assert.equal(calls.some((call) => call.method === "PUT"), false);
