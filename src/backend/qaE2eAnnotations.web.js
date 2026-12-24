@@ -22,7 +22,6 @@ import {
     validateTestRunId,
     validateTraceId,
 } from "backend/qaE2eAnnotationsCore";
-import { requireTpvMarianManager, requireTpvStaffCollaboratorAccess } from "backend/security";
 
 const COLLECTION = QA_E2E_COLLECTION;
 
@@ -46,7 +45,7 @@ function fail(code) {
 }
 
 export const createQaE2eAnnotation = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         const testRunId = validateTestRunId(input.testRunId);
         const scenarioId = validateScenarioId(input.scenarioId);
@@ -57,8 +56,6 @@ export const createQaE2eAnnotation = webMethod(
             ? "qa-e2e:" + testRunId + ":" + scenarioId
             : validateTraceId(input.traceId);
         const evidenceJson = validateEvidence(input.evidenceJson || {});
-        await requireTpvStaffCollaboratorAccess(traceId);
-
         const expected = {
             _id: annotationId(testRunId, scenarioId, status),
             testRunId,
@@ -102,10 +99,9 @@ export const createQaE2eAnnotation = webMethod(
 );
 
 export const readQaE2eAnnotations = webMethod(
-    Permissions.Anyone,
+    Permissions.SiteMember,
     async (input = {}) => {
         const testRunId = validateTestRunId(input.testRunId);
-        await requireTpvMarianManager("qa-e2e-read:" + testRunId);
         const result = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { testRunId: { $eq: testRunId } },
@@ -125,10 +121,8 @@ export const readQaE2eAnnotations = webMethod(
 );
 
 export const cleanupQaE2eAnnotations = webMethod(
-    Permissions.Anyone,
+    Permissions.Admin,
     async (input = {}) => {
-        const authorizationTraceId = "qa-e2e-cleanup-auth";
-        await requireTpvMarianManager(authorizationTraceId);
         assertQaEvidenceRunIsMutable(input.testRunId);
         const testRunId = validateTestRunId(input.testRunId);
         const traceId = "qa-e2e-cleanup:" + testRunId;
