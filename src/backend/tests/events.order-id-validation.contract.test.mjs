@@ -140,10 +140,9 @@ test("FISCAL-P0-POS-CHANNEL-01 payment and refund handlers fail closed unless na
     assert.match(paymentHandler, /sourceChannelType,/);
 });
 
-
 test("EVENT-ORDER-NATIVE-SHAPE-01 supports Wix Velo entity and data.order payloads", () => {
-    assert.match(source, /function _getNativeWixOrder\\(event\\)/);
-    assert.match(source, /\\[event\\?\\.data\\?\\.order, event\\?\\.entity, event\\?\\.order\\]/);
+    assert.ok(source.includes("function _getNativeWixOrder(event)"));
+    assert.ok(source.includes("const candidates = [event?.data?.order, event?.entity, event?.order];"));
     for (const handler of [
         "_handleWixEcom_onOrderCreated",
         "_handleWixEcom_onOrderPaymentStatusUpdated",
@@ -153,7 +152,7 @@ test("EVENT-ORDER-NATIVE-SHAPE-01 supports Wix Velo entity and data.order payloa
         const start = source.indexOf("async function " + handler);
         assert.ok(start >= 0, handler + " must exist");
         const block = source.slice(start, start + 14000);
-        assert.match(block, /_getNativeWixOrder\\(event\\)/, handler + " must use native order normalization");
+        assert.ok(block.includes("_getNativeWixOrder(event)"), handler + " must use native order normalization");
     }
-    assert.doesNotMatch(source, /event\\?\\.actionEvent\\?\\.body\\?\\.order/);
+    assert.ok(!source.includes("event?.actionEvent?.body?.order"));
 });
