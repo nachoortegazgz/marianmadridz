@@ -4,7 +4,7 @@
 ## Corte GitHub y PR activas — 2026-12-24 06:12
 
 - **HEAD verificado:** `main@c9e16acabab76ac9db8603ff702a4d64a879bfbe` (merge de PR #1699).
-- **CI de ese SHA:** Wix platform guards SUCCESS (run `51518173970`); Backend quality gates IN_PROGRESS (run `51518173850`). PR #1699 tuvo Backend quality gates SUCCESS (run `51517696144`) y platform-guards SUCCESS (run `51517696136`) sobre su HEAD antes del merge. El CI de push a main sigue en curso.
+- **CI de ese SHA:** Backend quality gates SUCCESS (run `51518173850`) y Wix platform guards SUCCESS (run `51518173970`) sobre `main@c9e16acabab76ac9db8603ff702a4d64a879bfbe`. Esto acredita CI del SHA, no Runtime Wix, sincronización del Editor ni aceptación E2E.
 - **PR abiertas verificadas:** #1691, #1692 y #1696. PR #1699 está MERGED; #1690, #1693, #1694, #1695, #1698 y #1700 están cerradas sin merge.
 - **#1690 — recuperación de proyección EventLog/CajaActual:** CERRADA sin merge. HEAD `d01400791f3e4eb97c6cfd1ae2175cbd8eb65e9a`; Backend quality gates FAILURE y platform-guards SUCCESS. Su propuesta se continúa en #1693; no se integró #1690.
 - **#1693 — recuperación EventLog:** CERRADA sin merge tras Backend quality gates FAILURE. Su reemplazo es #1695.
@@ -14,7 +14,7 @@
 - **#1700 — EventLog + unificación de hash:** CERRADA sin merge tras revisión de integridad. Se señaló la eliminación del hash legacy PRESENCIAL y la ausencia de filtro `TPV_LEDGER_SOURCE`; #1699 conserva ambas protecciones y superó CI.
 - **#1691 — aviso de pagos TPV:** HEAD `3ff29364432db49fe5d8e920d4379fb2ffc183ff`; Backend quality gates SUCCESS. Cambio de texto para aclarar un medio por envío, devoluciones TPV solo en efectivo y confirmación externa del proveedor. No modifica la lógica transaccional.
 - **#1692 — SharePoint eCommerce/C3:** HEAD `16193d8433545d7af2bcf0b52efaf9601c199025`; Backend offline quality gates SUCCESS (run `51516474893`) y platform-guards SUCCESS (run `51516474855`). Se corrigieron fixture de carpeta trimestral y escape de salto de línea. Esto acredita CI offline del SHA, no Graph Runtime ni upload/read-back. Sync continúa deshabilitado; sin upload, avance de cursor, lock ni notificación.
-- **#1696 — consolidación documental y RBAC:** PR abierta. Base `main` avanzó a `c9e16acabab76ac9db8603ff702a4d64a879bfbe` por merge paralelo de #1699; esta PR aún necesita reconciliar su corte documental y completar checks sobre el HEAD final. No fusionada.
+- **#1696 — consolidación documental y RBAC:** PR abierta. Documenta `main@c9e16acabab76ac9db8603ff702a4d64a879bfbe` y la integración #1699; su rama se creó sobre el main anterior, sigue mergeable y requiere confirmar checks del HEAD final. No fusionada.
 - **Release:** NO-GO. No hay evidencia nueva de Wix Runtime, E2E, Payments TEST efectivo, Graph upload/read-back ni aceptación fiscal. No se modificó Wix, tenant, datos productivos, secretos ni automatizaciones en este corte.
 
 ### RBAC TPV — nombre canónico reconciliado
