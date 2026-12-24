@@ -370,3 +370,12 @@ test("TPV sale success reports and audits the verified cash, card or Bizum metho
         assert.match(writeContract, new RegExp(`"${method}"`));
     }
 });
+
+test("TPV movement export preserves missing numeric fields instead of coercing null to zero", async () => {
+    const exportModule = await source("tpv/tpvExport.web.js");
+    assert.match(exportModule, /function safeIntegerOrNull\(value\)[\s\S]*?value === null \|\| value === undefined/);
+    assert.match(exportModule, /typeof value === "string" && !value\.trim\(\)/);
+    assert.match(exportModule, /typeof value === "boolean"/);
+    assert.match(exportModule, /safeIntegerOrNull\(record\.amountMinor\) \?\?\s*safeIntegerOrNull\(record\.totalMinor\)/);
+    assert.match(exportModule, /sequenceNumber: safeIntegerOrNull\(record\.sequenceNumber\)/);
+});
