@@ -100,6 +100,22 @@ function normalizeSalePayments(value) {
     });
 }
 
+function normalizeSaleLines(payload) {
+    const lineItems = payload?.lineItems;
+    if (!Array.isArray(lineItems) || lineItems.length === 0) throw new Error("TPV_LINES_REQUIRED");
+    if (lineItems.length > 100) throw new Error("TPV_ARRAY_TOO_LARGE");
+    return lineItems.map((line) => {
+        if (!line || typeof line !== "object" || Array.isArray(line)) throw new Error("TPV_INVALID_LINE");
+        const tipoLinea = String(line.tipoLinea || "").trim().toUpperCase();
+        const itemId = optionalString(line.itemId, 160);
+        const varianteId = optionalString(line.varianteId, 160);
+        if (!["PRODUCTO", "SERVICIO"].includes(tipoLinea) || !itemId) throw new Error("TPV_CATALOG_LINE_REQUIRED");
+        const cantidad = Number(line.cantidad);
+        if (!Number.isSafeInteger(cantidad) || cantidad <= 0) throw new Error("TPV_INVALID_QUANTITY");
+        return { tipoLinea, itemId, ...(varianteId ? { varianteId } : {}), cantidad };
+    });
+}
+
 function normalizeRefundLineItems(value) {
     if (!Array.isArray(value) || value.length === 0 || value.length > 300) {
         throw new Error("TPV_REFUND_LINE_ITEMS_INVALID");
@@ -280,6 +296,7 @@ const ERROR_CATALOG = Object.freeze({
         requiresReconciliation: false,
     }),
     TPV_OPENING_CASH_AMOUNT_INVALID: SIMPLE_VALIDATION_ERROR,
+    TPV_INVALID_OPENING_CASH: SIMPLE_VALIDATION_ERROR,
     TPV_LAST_CLOSE_RECORD_MISSING: Object.freeze({
         message: "No se ha encontrado el Cierre Z que respalda el fondo de apertura.",
         solution: "No abras la caja. Comprueba el histórico de cierres y la proyección CajaActual mediante el traceId.",
@@ -1012,32 +1029,7 @@ async function dispatch(message) {
                 throw new Error("TPV_ARRAY_TOO_LARGE");
             }
 
-            const lineas = payload.lineItems.map((line) => {
-                if (!line || typeof line !== "object" || Array.isArray(line)) {
-                    throw new Error("TPV_INVALID_LINE");
-                }
-
-                const tipoLinea = String(line.tipoLinea || "").trim().toUpperCase();
-                const itemId = optionalString(line.itemId, 160);
-                const varianteId = optionalString(line.varianteId, 160);
-
-                if (!["PRODUCTO", "SERVICIO"].includes(tipoLinea) || !itemId) {
-                    throw new Error("TPV_CATALOG_LINE_REQUIRED");
-                }
-
-                const cantidad = Number(line.cantidad);
-
-                if (!Number.isSafeInteger(cantidad) || cantidad <= 0) {
-                    throw new Error("TPV_INVALID_QUANTITY");
-                }
-
-                return {
-                    tipoLinea,
-                    itemId,
-                    ...(varianteId ? { varianteId } : {}),
-                    cantidad,
-                };
-            });
+            const lineas = normalizeSaleLines(payload);
 
             return validarVentaBorrador({
                 lineas,
@@ -1060,32 +1052,7 @@ async function dispatch(message) {
                 throw new Error("TPV_SESSION_REQUIRED");
             }
 
-            const lineas = payload.lineItems.map((line) => {
-                if (!line || typeof line !== "object" || Array.isArray(line)) {
-                    throw new Error("TPV_INVALID_LINE");
-                }
-
-                const tipoLinea = String(line.tipoLinea || "").trim().toUpperCase();
-                const itemId = optionalString(line.itemId, 160);
-                const varianteId = optionalString(line.varianteId, 160);
-
-                if (!["PRODUCTO", "SERVICIO"].includes(tipoLinea) || !itemId) {
-                    throw new Error("TPV_CATALOG_LINE_REQUIRED");
-                }
-
-                const cantidad = Number(line.cantidad);
-
-                if (!Number.isSafeInteger(cantidad) || cantidad <= 0) {
-                    throw new Error("TPV_INVALID_QUANTITY");
-                }
-
-                return {
-                    tipoLinea,
-                    itemId,
-                    ...(varianteId ? { varianteId } : {}),
-                    cantidad,
-                };
-            });
+            const lineas = normalizeSaleLines(payload);
 
             return registrarVenta({
                 sessionId,
