@@ -1,4 +1,20 @@
-# Estado vigente — cierre C3 y CMS ordinario — 2026-12-24
+# Estado vigente — revalidación Wix y TPV MVP — 2026-12-24
+
+> **Este addendum es la lectura más reciente y prevalece sobre el corte inmediatamente inferior y sobre snapshots históricos.** GitHub main consultado: `7dcc8f4eca81d903a45d1791ada15caee1860bd3`. La rama documental `docs/tpv-mvp-release-gate-20261224` contiene la actualización de aceptación TPV; PR #1759 abierta, sin merge.
+
+- **GitHub:** main @ `7dcc8f4eca81d903a45d1791ada15caee1860bd3`. PR #1758 y #1759 abiertas en esta revalidación.
+- **CI main SHA 7dcc8f4:** Backend offline quality gates SUCCESS (run 51551500831); Documentation quality SUCCESS (run 51551500891). No inferir Wix Runtime ni publicación.
+- **Wix — lectura directa más reciente:** GetSiteContext para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, 2026-12-24, devuelve **Draft**, Premium, Editor clásico, Velo activo, EUR y Europe/Madrid. Esto prevalece sobre la observación anterior de Published. No se ha publicado ni sincronizado código en esta intervención.
+- **Dominio y publicación:** estado DNS/asignación del dominio no leído en esta revalidación. No inferir que el sitio es accesible en dominio público a partir de que exista un dominio personalizado en Site Context.
+- **TPV:** la autorización backend y los módulos TPV v3 están implementados en código; la aceptación de perfiles reales, UI/widget en Editor, sesión, ventas, ledger, concurrencia, Ticket X y Cierre Z en Runtime sigue NOT RUN.
+- **UI Wix:** `#htmlTPV.txt` requiere sincronización manual; la revisión instalada en Editor no está acreditada.
+- **CMS:** colecciones propias LIVE compartidas; `?rc=test-site` no aísla escrituras. No ejecutar escrituras TPV de QA contra ese destino.
+- **Caja/datos:** se conserva el último inventario read-only documentado en el corte anterior: CajaActual 0; MovimientosCaja 1 sintético `not-projected`; TransaccionesTPV 8 simuladas; QAE2ESimulaciones 11; ControlOperativo 63. No insertar manualmente, inicializar desde CMS ni abrir caja sin nueva lectura y conciliación.
+- **AEAT:** permanece `TEST_EXTERNAL`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `PRODUCTION_APPROVED=false`; no se modifican builders, ledger/outbox, signer, gateway ni remisiones. Aislamiento AEAT no equivale a conformidad fiscal.
+- **Jobs/compensaciones:** `jobs.config` declara 17 jobs; `runPendingCompensationsJob` está configurado cada hora y consulta compensaciones PENDING/RETRYING/PENDING_RECOVERY, excluyendo solo las que tienen una disposición QA append-only. No se ha comprobado su activación/ejecución Runtime actual. No invocar manualmente ni cambiar compensaciones o jobs; resolver issue #416 con lectura de origen y disposición explícita antes de cualquier prueba escritora.
+- **Release:** **NO-GO**. Site Context Draft, dominio no revalidado, sincronización Editor no comprobada y Runtime/E2E pendientes.
+
+---
 
 > Este corte prevalece sobre snapshots inferiores e históricos. Base comprobada: `main@915401796081cdbe79299c884ce9798bfc360505`.
 
