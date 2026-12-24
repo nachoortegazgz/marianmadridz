@@ -774,7 +774,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       <section class="panel">
         <h2>Pago presencial</h2>
 
-        <p id="paymentNotice" class="status">Un solo medio de pago por envío. Las devoluciones desde el TPV son solo en efectivo; los reembolsos de tarjeta o Bizum se gestionan manualmente fuera del TPV. Los pagos externos solo se registran después de confirmarlos en su proveedor.</p>
+        <p id="paymentNotice" class="status">Efectivo, tarjeta con datáfono externo o Bizum. Un solo medio de pago por envío. Las devoluciones desde el TPV son solo en efectivo; los reembolsos de tarjeta o Bizum se gestionan manualmente fuera del TPV. Los pagos externos solo se registran después de confirmarlos en su proveedor.</p>
         <div class="payment-methods" id="paymentMethods">
           <button class="btn active" data-method="EFECTIVO" disabled>Efectivo</button>
           <button class="btn" data-method="TARJETA" disabled>Tarjeta · datáfono externo</button>
