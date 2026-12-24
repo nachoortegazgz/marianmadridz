@@ -1,31 +1,115 @@
-# MVP TPV — estado de aceptación
+# MVP TPV — criterio de liberación y aceptación
 
-**Corte:** 2026-12-24 · **base de esta actualización:** `54862e268a6d77b3d8de28468ca62fea9b0b895a` (PR #1744 documental); base funcional de código: `d63053884cbd16fb2a843727118cdead751c2a9f`.
-**Entrega:** **NO-GO**. No existe evidencia de ejecución autenticada en Wix Runtime ni read-back asociado al SHA actual.
+**Corte:** 2026-12-24  
+**Base auditada:** `main@673b118e7ac855ed45a61a91df3a873060a7358b`  
+**Rama documental:** `docs/tpv-mvp-release-gate-mainline-20261224`  
+**Decisión:** **NO-GO para despliegue operativo**. El código TPV v3 y sus gates offline están implementados, pero no existe aceptación autenticada de Wix Runtime, read-back operativo ni confirmación de la revisión sincronizada en Wix Editor.
 
-## Diez criterios simultáneos
+Este documento sustituye la fotografía anterior de este archivo. La fuente del estado global sigue siendo [STATE-NOW](../STATE-NOW.md); el contrato funcional es [TPV-UNIFIED-FLOW](../TPV-UNIFIED-FLOW.md).
 
-| # | Criterio | Estado verificado | Evidencia / límite |
-|---:|---|---|---|
-| 1 | E2E read-only Wix Test Site PASS | NOT RUN | El workflow manual no se ha despachado; no hay artefacto Runtime. |
-| 2 | E2E write con `QA-` y read-back PASS | BLOCKED | Test Site comparte CMS LIVE; el workflow TPV disponible es read-only. |
-| 3 | Prefijo `QA-` obligatorio en backend | PARTIAL | `qaRecordMarker.js` está integrado y `registrarVentaCore` resuelve el marcador; obligatoriedad global y Runtime no acreditados. |
-| 4 | Permisos nativos por webMethod: Member pasa / no-Member falla | NOT MET AS WRITTEN | Los WebMethods TPV usan `Permissions.Anyone` como transporte y guards de rol en backend; no equivale a permisos nativos `SiteMember`/`Admin`. |
-| 5 | Idempotencia por `_id` único y concurrencia | PARTIAL | Venta usa idempotencyKey como `TransaccionesTPV._id`, lectura fuerte y replay fingerprint; no se ha acreditado `ProcessedEvents` ni concurrencia Runtime. |
-| 6 | `onMessage`/`postMessage` con origen validado | PARTIAL / PLATFORM LIMIT | El bridge valida source, nonce, bridgeId y correlación; Wix `HtmlComponent.onMessage` expone `event.data`, no un `event.origin` autenticable. |
-| 7 | Backend ≤500 líneas | NOT MET | `src/backend/tpv/tpvVentas.web.js` tiene 1.664 líneas por sí solo. No refactorizar antes de E2E de referencia. |
-| 8 | Un solo flag `WIX_TPV_E2E_MODE` | NOT VERIFIED | Falta inventario reproducible de referencias de código y workflows. |
-| 9 | Onboarding nuevo dev ≤30 min | NOT VERIFIED | No se ha ejecutado una prueba cronometrada. |
-| 10 | README ≤20 líneas por módulo | PARTIAL | README backend y TPV reducidos en esta rama; falta comprobar todos los módulos/servicios dentro del alcance. |
+## 1. Alcance MVP — comercial, separado de AEAT
 
-## Entorno y seguridad
+Incluido en el MVP TPV:
+- Apertura/cierre de sesión de caja, saldo inicial de referencia de 300 EUR, estado y movimientos.
+- Venta desde catálogo Wix validado en backend; importes e impuestos se recalculan desde fuentes Wix.
+- Cobros parciales secuenciales con un medio por operación: efectivo, tarjeta externa o Bizum externo.
+- Devolución exclusivamente en efectivo, con confirmación explícita de devolución física.
+- Ticket X y Cierre Z, desglose por medio, segundo recuento completo ante discrepancia y motivo obligatorio si persiste.
+- Ledger físico append-only, idempotencia, locks, auditoría, read-back y recuperación.
 
-- GetSiteContext actualizado el 2026-12-24 07:25 confirma MARIAN MADRID Draft, Editor clásico y Velo activo; no confirma qué código está publicado ni sincronizado con el Editor.
-- El destino QA declarado es `https://www.marianmadrid.es/?rc=test-site`; el CMS propio es LIVE compartido. `rc=test-site` no aísla escrituras.
-- El workflow autenticado TPV está fijado a `WIX_TPV_E2E_MODE=read-only`. No se han ejecutado ventas, reservas, pagos, escrituras de negocio ni notificaciones.
-- AEAT sigue en `TEST_EXTERNAL`; producción no aprobada, escrituras fiscales y comunicaciones externas desactivadas. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
-- SharePoint Sync permanece deshabilitado/fail-closed. No se ha ejecutado upload ni avance de cursores.
+Fuera del MVP:
+- Veri*Factu/SIF productivo, firma/QR fiscal productivo, remisión AEAT y cualquier writer fiscal productivo.
+- Captura/autorización bancaria desde el TPV: tarjeta y Bizum se realizan fuera de Wix; el TPV registra la confirmación y referencia del operador.
+- Reembolsos de tarjeta/Bizum, bonos, tarjetas regalo y medios no soportados por el contrato V1.
+- Fichajes, SharePoint writers, Power Automate writers, notificaciones nuevas y automatizaciones/jobs no autorizados.
 
-## Criterio de cierre
+No se debe eliminar ni alterar el código oficial AEAT/SIF como parte de este alcance. El aislamiento consiste en mantener sus writers deshabilitados y no hacerlos condición para completar la operación comercial del TPV.
 
-No declarar MVP ni GO hasta demostrar E2E read-only autenticado, autorización real con perfiles, persistencia/idempotencia y conciliación. Las escrituras QA requieren un entorno y efectos externos contenidos y autorización específica. No publicar ni activar pagos reales/AEAT.
+## 2. Aislamiento AEAT — verificado en código
+
+- `AEAT_TPV_FISCAL_WRITES_ENABLED = false`.
+- `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`; entorno fiscal `TEST_EXTERNAL`.
+- `appendAeatFiscalRecordForTpvSale()` devuelve `DEFERRED / AEAT_TPV_FISCAL_WRITES_DISABLED` antes de leer configuración fiscal, consumir secuencia o escribir ledger/outbox.
+- El resultado comercial de la venta no depende de que se emita o remita un registro AEAT.
+- No se permite cambiar estos valores, activar el gateway, firmar, generar QR productivo ni remitir registros durante el despliegue de este MVP.
+
+Prueba contractual existente: `src/backend/tests/aeatTpvEmission.contract.test.mjs`. Esta prueba es estática/contractual; no acredita una prueba Runtime del proveedor AEAT.
+
+## 3. Arquitectura y seguridad actuales
+
+- Página Velo: `src/pages/TPV.yl5th.js`.
+- Widget: `#htmlTPV.txt`.
+- Controlador: `src/public/tpvPageController.js`.
+- Caja/sesiones: `src/backend/tpv/tpvCaja.web.js`.
+- Ventas/pagos: `src/backend/tpv/tpvVentas.web.js`.
+- Devoluciones: `src/backend/tpv/tpvRefunds.web.js`.
+- Ticket X/Cierre Z: `src/backend/tpv/tpvCierres.web.js`.
+- Persistencia, locks y auditoría: `src/backend/tpv/tpvRepository.js`.
+- Contexto y autorización: `src/backend/tpv/tpvContext.js` y `src/backend/security.js`.
+
+Los WebMethods TPV usan `Permissions.Anyone` como frontera de transporte para contextos Wix USER/MEMBER; eso no concede autorización de negocio. El backend exige identidad Wix activa y rol autorizado consultado en servidor. STAFF puede operar caja ordinaria; solo PROPIETARIO/Admin puede ejecutar Cierre Z y operaciones manager-only. No confiar en flags, email, roles ni IDs enviados por el navegador. La visibilidad de página Wix es un control separado.
+
+El widget valida protocolo, nonce, bridgeId y correlación. Wix `HtmlComponent.onMessage` no proporciona un `event.origin` autenticable en el wrapper usado; no declarar validación estricta de origen en esa dirección del transporte.
+
+## 4. Pagos: límites que deben mostrarse al operador
+
+- Efectivo: el operador confirma recepción física; el exceso se devuelve como cambio y solo el importe aplicado se registra.
+- Tarjeta/Bizum: pago en datáfono/proveedor externo. Se exige referencia y confirmación explícita antes de registrar el parcial en Wix.
+- Wix `orderTransactions.addPayments` registra el pago offline en el pedido; no captura fondos ni valida por sí mismo el datáfono/Bizum.
+- Los parciales sucesivos se registran secuencialmente sobre la misma venta/pedido. No enviar varios medios en un único array.
+- Devoluciones de tarjeta/Bizum no están habilitadas en este MVP; no presentar una anotación manual como reembolso externo confirmado.
+
+## 5. Evidencia disponible en el corte
+
+### Código y CI
+
+- Base inspeccionada: `main@7dcc8f4eca81d903a45d1791ada15caee1860bd3`.
+- Backend offline quality gates: SUCCESS en la base auditada, run [51551500831](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51551500831). El merge de la corrección dual `673b118e7ac855ed45a61a91df3a873060a7358b` tiene backend quality gates en ejecución (run [51560502180](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51560502180)); no se declara PASS hasta que termine.
+- Documentation quality: SUCCESS en la base auditada, run [51551500891](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51551500891); el commit actual tiene validación documental SUCCESS (run [51560502143](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51560502143)).
+- La ejecución de backend incluye Layer 1, Layer 2, suite offline completa, tests P0 modificados, contratos SDK Wix y ESLint.
+- Estos runs acreditan únicamente las validaciones ejecutadas sobre el SHA indicado. No son Wix Runtime ni publicación.
+
+### Wix / tenant
+
+- GetSiteContext directo del 2026-12-24 devuelve **Draft**, Premium, Editor clásico y Velo activo. No confirma que el código de este SHA esté sincronizado en el Editor ni que el dominio resuelva públicamente.
+- `#htmlTPV.txt` requiere sincronización manual en Wix Editor; read-back de la versión instalada: NOT RUN.
+- Test Site `?rc=test-site` comparte CMS LIVE con el sitio Published; no es un entorno aislado para escrituras de negocio.
+- Último inventario read-only documentado: `CajaActual=0`; `MovimientosCaja=1` sintético no proyectado; `TransaccionesTPV=8` simuladas; `ControlOperativo=63`, con alertas y claims pendientes de conciliación. No abrir caja ni procesar ventas sobre esa fotografía sin nueva lectura y conciliación.
+- Runtime autenticado TPV, perfiles reales, permisos efectivos, concurrencia, read-back de venta/pago/ledger, Ticket X y Cierre Z: NOT RUN.
+
+## 6. Bloqueos de aceptación
+
+| Gate | Estado | Evidencia necesaria para PASS |
+|---|---|---|
+| Sincronización Wix Editor | NOT RUN | Confirmar que página, Velo y `#htmlTPV` corresponden al SHA aprobado. |
+| Dominio y navegación | NO VERIFICADO | Resolver dominio y abrir la ruta TPV desde el dominio público; no inferir accesibilidad ni publicación desde Site Context. |
+| Autorización USER/MEMBER | NOT RUN | Runtime con STAFF, PROPIETARIO/Admin, miembro sin rol y anónimo; denegación también en llamada directa. Issue [#1616](https://github.com/nachoortegazgz/marianmadridz/issues/1616). |
+| Estado y apertura de caja | BLOCKED | Nueva lectura tenant, resolver discrepancias/alertas y abrir solo por WebMethod canónico en entorno aislado autorizado. |
+| Concurrencia CajaActual | NOT RUN | Dos escritores concurrentes, fencing, recuperación y read-back sin pérdida ni duplicado. Issue [#525](https://github.com/nachoortegazgz/marianmadridz/issues/525). |
+| Venta y pago | NOT RUN | Venta sintética con marcador QA, confirmación externa simulada, pedido Wix, ledger y auditoría conciliados por IDs. |
+| Devolución | NOT RUN | Solo efectivo, confirmación física, idempotencia, pedido/refund y movimiento inverso leídos de vuelta. |
+| Ticket X / Cierre Z | NOT RUN | Perfil manager, conteo por método, segundo recuento completo, motivo, cierre único e histórico/read-back. |
+| Automatizaciones/efectos | BLOCKED | Inventario actual de automatizaciones y notificaciones; demostrar contención antes de cualquier trigger. |
+| Aislamiento AEAT | PASS limitado a código | Mantener gates cerrados y comprobar que la venta comercial no falla por writer fiscal diferido. No equivale a aceptación fiscal. |
+
+## 7. Secuencia mínima de aceptación previa al GO
+
+1. Revalidar la configuración Wix, dominio, página TPV, roles nativos y automatizaciones activas.
+2. Sincronizar los archivos Velo/HTML aprobados en Wix Editor y registrar versión/fecha/read-back.
+3. Ejecutar el workflow autenticado read-only; guardar identidad técnica, SHA, informe y trazas.
+4. Disponer de un entorno no productivo verdaderamente aislado para escrituras TPV. No usar el Test Site compartido como sandbox ni escribir en CMS LIVE para simular QA.
+5. En ese entorno, ejecutar una sola batería secuencial: abrir caja con 300 EUR; venta sintética de 1 EUR en efectivo; lectura del pedido, transacción, movimiento, CajaActual y auditoría; Ticket X; Cierre Z con doble recuento y read-back.
+6. Ejecutar perfiles negativos, replay/idempotencia, timeout incierto y concurrencia; conciliar todos los IDs.
+7. Confirmar que AEAT permanece diferida/deshabilitada, que no se emitieron comunicaciones, que no se capturaron fondos reales y que no se activaron jobs/writers externos.
+8. Obtener aceptación humana del resultado operativo y de cualquier efecto que requiera autorización.
+
+**No ejecutar** cobros reales, cargos/capturas, notificaciones, automatizaciones, escrituras CMS LIVE, remisiones AEAT ni publicación/despliegue como parte de esta aceptación sin su autorización específica.
+
+## 8. Veredicto
+
+**Código TPV v3:** implementado; CI offline PASS en el SHA indicado.  
+**Aislamiento AEAT:** implementado y cerrado por defecto; no equivale a conformidad fiscal.  
+**Wix Runtime / tenant / E2E:** NOT RUN o BLOCKED según la matriz.  
+**Despliegue operativo MVP:** **NO-GO** hasta superar los gates anteriores y confirmar el SHA sincronizado.
+
+El siguiente trabajo técnico autónomo es resolver únicamente defectos reproducibles de código/contrato en una rama y PR. Los gates que requieren Wix, un tenant aislado, identidad real o autorización humana no se pueden sustituir por mocks ni por CI.
