@@ -1,3 +1,18 @@
+# Reconciliación de estado — evidencia Runtime reservas — 2026-12-24
+
+> Addendum posterior al corte anterior. Referencia viva comprobada: `refs/heads/main` → `7dcc8f4eca81d903a45d1791ada15caee1860bd3`. El SHA `915401796081cdbe79299c884ce9798bfc360505` citado en el corte anterior es la base/merge-base, no el HEAD actual de `main`.
+
+- **GitHub:** PR de auditoría en preparación desde el HEAD actual. El informe está en `docs/audits/2026-12-24-bookings-online-runtime-findings.md`.
+- **Nueva evidencia de reservas:** el propietario comunica que completó y canceló una reserva real de prueba online el 2026-12-24, pago presencial/offline, sin cobro. Esto contradice el corte anterior que decía que no se habían ejecutado reservas; el dato histórico se conserva como corte anterior y no se presenta como estado actual.
+- **Alcance de la evidencia:** acredita solo el flujo simple F1 observado de creación y cancelación. No acredita F2, tratamiento dual completo, reprogramación, checkout online, read-back independiente ni sincronización del SHA GitHub al Wix Editor. Detalles y defectos observados están en la auditoría enlazada.
+- **Discrepancias prioritarias comunicadas:** calendario visible truncado al 31-12 pese a ventana de 15 días; slots cada 5 minutos pese a que el código versionado aplica 30 minutos; `nestedSlots` vacío en Balayage Signature; reprogramación desactivada para los 24 servicios duales; texto de depósito incoherente con cobros desactivados; horarios y nombres de staff por conciliar.
+- **Ruta dual inspeccionada estáticamente:** `Calendario de reservas 2` decide entre disponibilidad dual/simple con `currentService.allowCombine`; el backend vuelve a decidir si consulta F2 con `ServiciosCatalogo.allowCombine`. Hipótesis prioritaria: comprobar `allowCombine`, `linkedPhases` y duraciones LIVE frente a la booking policy nativa. No se ha leído CMS LIVE. El widget permite actualmente un DTO `slotF2=null`; endurecerlo requiere pruebas de contrato antes de cambiar código.
+- **Certeza:** los hallazgos de comportamiento se etiquetan `RUNTIME WIX — COMUNICADO POR PROPIETARIO; NO REPRODUCIDO INDEPENDIENTEMENTE`. El HEAD GitHub se consultó directamente; la sincronización de código y configuración efectiva del tenant no se han vuelto a leer en esta intervención.
+- **Seguridad:** no se crearon/cancelaron más reservas; no se modificaron Bookings, CMS LIVE, catálogo, horarios, políticas, pagos, notificaciones, permisos ni configuración Wix. La cita cancelada se conserva como evidencia y no se trata como clienta.
+- **Release:** permanece **NO-GO** hasta resolver los bloqueantes y acreditar los criterios Runtime/E2E aplicables.
+
+---
+
 # Estado vigente — cierre C3 y CMS ordinario — 2026-12-24
 
 > Este corte prevalece sobre snapshots inferiores e históricos. Base comprobada: `main@915401796081cdbe79299c884ce9798bfc360505`.
