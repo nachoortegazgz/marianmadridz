@@ -26,9 +26,10 @@ test("P0-FISCAL-01 active writers use domain validation; retired caja writer has
       name + " must not depend on global fiscal/synthetic writer switches");
   }
 
-  assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
-  assert.match(cajas, /requireStaffCollaboratorAccess\(traceId\)/);
-  assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
+  assert.doesNotMatch(cajas, /registerManualTransaction|registerBookingPayment|getMovimientoByBooking|requireStaffCollaboratorAccess|LEGACY_FISCAL_WRITES_DISABLED/);
+  assert.match(cajas, /export async function updateCajaActualFromMovement/);
+  assert.match(cajas, /export async function queueFiscalRecovery/);
+  assert.match(cajas, /export async function verifyFiscalHashChainIntegrity/);
   assert.doesNotMatch(cajas, /_registerManualTransactionInternal|validateFiscalConfig|_computeSignature|_generateVerificationQR|HISTORICO_CIERRES_Z_COL/);
   assert.doesNotMatch(cajas, /dalInsert\(MOVIMIENTOS_CAJA_COL/);
   assert.match(tpvCierres, /insertTpvEvent\(TPV_COLLECTIONS\.TICKET_Z/);
