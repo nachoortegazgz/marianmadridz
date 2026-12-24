@@ -105,19 +105,24 @@ function cursorFilter(field, after) {
     );
 }
 
+function safeIntegerOrNull(value) {
+    if (value === null || value === undefined ||
+        (typeof value === "string" && !value.trim()) ||
+        typeof value === "boolean") return null;
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
 function mapMovementExportRecord(record) {
     const sourceType = String(record?.cmsMovementType || "");
     if (!Object.prototype.hasOwnProperty.call(TPV_LEDGER_DISPLAY_TYPES, sourceType)) return null;
     if (sourceType === "TPV_SALE" && !["CONFIRMADA", "CONFIRMED"].includes(record.status)) return null;
-    const amountMinor = Number.isSafeInteger(Number(record.amountMinor))
-        ? Number(record.amountMinor)
-        : Number.isSafeInteger(Number(record.totalMinor))
-            ? Number(record.totalMinor)
-            : null;
+    const amountMinor = safeIntegerOrNull(record.amountMinor) ??
+        safeIntegerOrNull(record.totalMinor);
     return {
         movementId: record._id,
         transactionId: record.transactionId || null,
-        sequenceNumber: Number.isSafeInteger(Number(record.sequenceNumber)) ? Number(record.sequenceNumber) : null,
+        sequenceNumber: safeIntegerOrNull(record.sequenceNumber),
         hash: String(record.hash || ""),
         previousRecordHash: String(record.previousRecordHash || ""),
         recordTimestamp: record.recordTimestamp || null,
