@@ -1,11 +1,11 @@
-## Refactor CMS — código ordinario sin modo Draft — 2026-12-24
+# Estado actual — 2026-12-24 · main @ b88f468b30684533f8418e70622e3d083946ee2a
 
-- Retirados `CMS_DRAFT_MAINTENANCE_ENABLED`, `CMS_DRAFT_OWN_COLLECTIONS`, `cmsDraftMaintenancePolicy.js`, `cmsMaintenance.web.js`, los scopes durables y los métodos `adminDraft*`.
-- `data.js` vuelve a ejecutar las validaciones normales en todos los hooks; eliminados los bypass de mantenimiento que saltaban validación/append-only. Las excepciones append-only, singleton CajaActual, histórico Z y aislamiento AEAT permanecen.
-- `QAE2ESimulaciones` entra en la allowlist ordinaria de inserción; el writer usa `insertItem`. La limpieza usa una operación específica para anotaciones sintéticas con `testRunId`, marcador, naturaleza/entorno y read-back; no hay CRUD CMS genérico.
-- Se mantiene el aislamiento AEAT: solo `TEST_EXTERNAL`, sin aprobación de producción, sin writers/remisiones externas y sin cambios a `aeat*.js` ni `services/aeat_validator/`.
-- **Integración:** PR #1723 integrada en `9bebfe2c96cd2becb1efd0a42792e04b0883cad3`; CI exacto Backend quality gates, platform-guards y Markdown local links SUCCESS. PR #1726 integrada en `f42b5836652670f0e4204c33b852541d77ad6813`; los mismos tres checks SUCCESS sobre SHA `42de51a9a183025711300a7ba62331e2acab8546`. La ejecución Runtime Wix, el read-back E2E y la sincronización al Editor siguen NOT RUN; Release NO-GO.
-No se ejecutaron escrituras CMS ni se modificó configuración del tenant.
+- GitHub: 0 PR abiertas; #1731 y #1725 integradas. Backend offline, AEAT validator/gateway, documentación y Wix platform guards: 4/4 SUCCESS sobre este SHA.
+- Wix: MARIAN MADRID publicado; Editor clásico, Velo activo, EUR y Europe/Madrid. GetSiteContext no acredita sincronización del código ni ejecución Runtime.
+- AEAT aislada: TEST_EXTERNAL únicamente; producción no aprobada; escrituras TPV fiscales y comunicaciones externas desactivadas. C3 fiscal legacy rechaza preparación/entrega antes de leer ledger o llamar a Graph; sin cambios a `aeat*.js` ni `services/aeat_validator/`.
+- SharePoint incremental: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron fail-closed. No se ha ejecutado sync ni upload.
+- Wix Test Site: `https://www.marianmadrid.es/?rc=test-site`; CMS LIVE compartido. E2E Runtime NOT RUN; no se ha leído storage state ni ejecutado escritura de negocio.
+- No se ha publicado ni modificado el tenant Wix en esta intervención. Los bloques siguientes son historial y no sustituyen este corte.
 
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
