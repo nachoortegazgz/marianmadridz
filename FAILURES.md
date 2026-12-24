@@ -3,7 +3,7 @@
 ## Corte verificado — 2026-12-24 · main@bd344ca8a3b57e2cdf0476bcbbfee41f4cf12c8e
 
 - **GitHub:** PR #1764 integrada. No hay PR abiertas en el corte. CI post-merge exacto: Backend offline quality gates SUCCESS (51561775999) y Documentation quality SUCCESS (51561776120).
-- **Wix:** última lectura tenant registrada en #1212 (07:24 Europe/Madrid) devuelve Published. No se ha consultado Runtime/Editor en esta intervención; sincronización de SHA no verificada.
+- **Wix:** GetSiteContext consultado ahora devuelve MARIAN MADRID **Draft**, Editor clásico y Velo activo (actualizado 08:49). Esta lectura actual sustituye la observación Published histórica de #1212. No se verificó SHA sincronizado en Editor ni Runtime.
 - **CMS:** Test Site comparte las colecciones propias LIVE. Snapshot read-only #1640 (07:43): CajaActual 0; MovimientosCaja 1 sintético no proyectado; TransaccionesTPV 8 simuladas; HistoricoCierresZ 0; ControlOperativo 37 (33 webhook completados, 3 rate limit activos, 1 alerta abierta); QAE2ESimulaciones 11. No mutar ni reclasificar las evidencias.
 - **SharePoint:** sync general y QA annotations deshabilitados en código; no hubo Graph upload/read-back ni cursor advancement. No crear carpetas automáticamente.
 - **AEAT:** TEST_EXTERNAL; PRODUCTION_APPROVED=false; escrituras fiscales y comunicaciones externas deshabilitadas. Fichajes deshabilitados.
