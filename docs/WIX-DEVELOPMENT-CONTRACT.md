@@ -1,3 +1,5 @@
+> **Directriz vigente 2026-12-24 — CMS propio:** usar exclusivamente el DAL ordinario, validaciones y hooks de dominio. No implementar ni reintroducir mantenimiento Draft, CRUD administrativo paralelo, scopes temporales ni bypass de hooks. La autorización se apoya en permisos nativos Wix y en el contrato de cada colección. Las restricciones append-only, singleton y AEAT permanecen.
+
 # Contratos técnicos Wix — Marian Madrid
 
 **Tipo:** referencia de plataforma y reglas de integración. **Revisión:** 2026-12-21.
