@@ -1,6 +1,6 @@
 # Estado vigente — reservas online — 2026-12-24
 
-> **HEAD GitHub comprobado:** `main@3e0524e202b2a68c3a648391c25e7c9dc20c1ef9` (merge documental de PR #1760). **Baseline funcional:** `673b118e7ac855ed45a61a91df3a873060a7358b`, que integra la corrección de disponibilidad dual Bookings. En el HEAD documental actual, Backend quality gates y Markdown local links constan SUCCESS; esta evidencia CI no acredita Wix Runtime. Este bloque prevalece sobre snapshots inferiores e históricos.
+> **Baseline funcional verificada:** `673b118e7ac855ed45a61a91df3a873060a7358b` (corrección de disponibilidad dual Bookings, PR #1760). **Última base documental verificada antes de esta actualización:** `3e0524e202b2a68c3a648391c25e7c9dc20c1ef9`; la reconciliación de `STATE-NOW.md` se integró después mediante PR #1763 en `7173c22e5a58a56743254a15fea1bce81c0afac5`. Backend quality gates y Markdown local links pasaron en el SHA de PR #1763; CI no acredita Wix Runtime. Este bloque prevalece sobre snapshots inferiores e históricos.
 
 ## Wix y configuración efectiva leída
 
