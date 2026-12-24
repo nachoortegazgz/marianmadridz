@@ -102,3 +102,35 @@ test("EVENTLOG-FISCAL-CONFIG-01 maps only validated canonical SIF secret data", 
   assert.throws(() => eventLogTest.buildFiscalSystemConfig(null), /FISCAL_CONFIG_MISSING/);
   assert.throws(() => eventLogTest.buildFiscalSystemConfig({ source: "MAPA_STAFF" }), /FISCAL_CONFIG_MISSING/);
 });
+
+test("EventLog recovers a failed CajaActual projection and marks OK only after idempotent success", async () => {
+  const movement = { _id: "movement-recovery-1", projectionStatus: "PENDIENTE" };
+  const applied = new Set();
+  let balance = 0;
+  let failFirst = true;
+  const deps = {
+    updateCajaActualFromMovement: async (event) => {
+      if (failFirst) { failFirst = false; return { status: "PENDING_RECONCILIATION" }; }
+      if (applied.has(event._id)) return { status: "SUCCESS", idempotent: true };
+      balance += 12.34;
+      applied.add(event._id);
+      return { status: "SUCCESS", idempotent: false };
+    },
+    bulkPatchItems: async (_collection, ids, groups, options) => {
+      assert.deepEqual(ids, [movement._id]);
+      assert.equal(options.condition.filter.projectionStatus.$eq, "PENDIENTE");
+      movement.projectionStatus = groups[0][0].value;
+      return { updatedItemIds: ids };
+    },
+    getItem: async () => movement,
+  };
+  await assert.rejects(eventLogTest.projectMovementAndMarkComplete(movement, "trace-recovery", deps), /CAJA_PROJECTION_PENDING/);
+  assert.equal(movement.projectionStatus, "PENDIENTE");
+  assert.equal(balance, 0);
+  assert.deepEqual(await eventLogTest.reconcilePendingEvents([movement], "trace-recovery", deps), { processed: 1, failed: 0 });
+  assert.equal(movement.projectionStatus, "OK");
+  assert.equal(balance, 12.34);
+  await eventLogTest.projectMovementAndMarkComplete(movement, "trace-recovery", deps);
+  assert.equal(balance, 12.34);
+  assert.equal(applied.size, 1);
+});
