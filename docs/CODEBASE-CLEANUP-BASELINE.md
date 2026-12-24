@@ -1,6 +1,6 @@
 # Auditoría y baseline de limpieza de código — 2026-12-11
 
- > **Actualización 2026-12-24:** la retirada se completó: `registerManualTransaction`, `registerBookingPayment` y `getMovimientoByBooking` se eliminaron al no tener consumidores operativos en código/páginas/HTML del repositorio. Permanecen la proyección `CajaActual`, la cola de recuperación y el verificador de integridad; el writer fiscal canónico de pagos online sigue pendiente.
+> **Actualización 2026-12-24:** la retirada se completó: `registerManualTransaction`, `registerBookingPayment` y `getMovimientoByBooking` se eliminaron al no tener consumidores operativos en código/páginas/HTML del repositorio. Permanecen la proyección `CajaActual`, la cola de recuperación y el verificador de integridad; el writer fiscal canónico de pagos online sigue pendiente.
 
 ## Identidad del baseline
 
