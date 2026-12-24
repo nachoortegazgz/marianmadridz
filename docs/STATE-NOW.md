@@ -1,6 +1,6 @@
 # Estado actual — 2026-12-24
 
-- **Base de esta actualización:** `main` @ `54862e268a6d77b3d8de28468ca62fea9b0b895a` (PRs #1746/#1747 documentales). Base funcional: `d63053884cbd16fb2a843727118cdead751c2a9f`.
+- **Base de esta actualización:** `main` @ `3c0a9eb3353b20a574cb1bd545b8a5e8fcd9a81a` (PRs #1746/#1747 integradas). Base funcional: `d63053884cbd16fb2a843727118cdead751c2a9f`.
 - **CI:** Documentation quality PASS sobre `3c0a9eb` (run `51538683172`); Backend offline quality gates PASS sobre `3c0a9eb` (run `51538683196`). Wix platform guards PASS sobre el último código funcional (run `51536324955`).
 - **Código:** globals ES2021 por archivo integrados; hooks huérfanos de borrado de catálogo retirados y cubiertos por test contractual.
 - **Wix:** MARIAN MADRID está Draft, Editor clásico, Velo activo, EUR y Europe/Madrid según GetSiteContext actualizado el 2026-12-24 07:25. No acredita qué revisión de código está instalada ni qué código está publicado.
