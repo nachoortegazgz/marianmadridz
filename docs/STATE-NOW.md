@@ -5,7 +5,7 @@
 ## Estado de verificación del baseline
 
 - **Repositorio:** rama `main`; HEAD `673b118e7ac855ed45a61a91df3a873060a7358b`. Este SHA sustituye al baseline anterior `50e1e34e076aba52a391b6abdf489ea8a3cceede`.
-- **CI exacto de HEAD:** `platform-guards` SUCCESS; `Markdown local links` SUCCESS; `Backend quality gates` IN_PROGRESS en la última lectura. No declarar CI completo hasta que termine el último check.
+- **CI exacto de HEAD:** `Backend quality gates`, `platform-guards` y `Markdown local links` SUCCESS sobre `673b118e7ac855ed45a61a91df3a873060a7358b`. Estos checks son offline/estáticos; no acreditan Wix Runtime. La PR #1761 que actualiza este documento está abierta y sus checks se ejecutan sobre su propio SHA.
 - **PR abiertas observadas:** #1759 y #1761. #1759 parte de una base anterior (`7dcc8f4eca81d903a45d1791ada15caee1860bd3`) y GitHub devuelve `mergeable=false`; no debe fusionarse ni tratarse como validada contra HEAD actual. #1761 actualiza este baseline documental desde HEAD `673b118`; su CI está pendiente y no se considera integrada.
 - **Issues abiertas:** 28 en la consulta. Bloqueantes P0 relevantes incluyen #416 (compensaciones fiscales/CajaActual), #290 (claims atómicas de webhooks), #525 (serialización CajaActual), #441 (POS order webhook), #1204 (expiración/pago tardío Cart V2), #1210 (ciclo nativo F2), #1212 (entorno Bookings de prueba) y #520 (automatizaciones activas).
 - **Wix:** última lectura directa documentada en PR #1759: Site Context devuelve **Draft**, Editor clásico y Velo activo. No acredita sincronización GitHub→Editor ni versión publicada. La asignación DNS/dominio no se revalidó en esta intervención.
