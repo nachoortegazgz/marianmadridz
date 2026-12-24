@@ -69,11 +69,13 @@ test('READ-02 rejects historical taxable aliases without canonical taxBase', () 
 test('READ-03 tax amount uses only canonical taxAmount', () => {
   // SSOT Apartado 5: la clave fisica canonica es taxAmount; cuotaTotal es
   // alias de lectura para documentos historicos pre-migracion.
-  assert.strictEqual(T.readTaxAmount({ taxAmount: 21, cuotaTotal: 20, cuotaIva: 19 }), 21);\n  assert.throws(() => T.readTaxAmount({ cuotaIva: 19 }), (error) => error.code === 'FISCAL_LEDGER_NUMERIC_FIELD_INVALID');
+  assert.strictEqual(T.readTaxAmount({ taxAmount: 21, cuotaTotal: 20, cuotaIva: 19 }), 21);
+  assert.throws(() => T.readTaxAmount({ cuotaIva: 19 }), (error) => error.code === 'FISCAL_LEDGER_NUMERIC_FIELD_INVALID');
 });
 
 test('READ-04 tax rate uses only canonical tipoImpositivo', () => {
-  assert.strictEqual(T.readTaxRate({ tipoImpositivo: 0.21, taxRate: 0.1, tasaIva: 0.04 }), 0.21);\n  assert.throws(() => T.readTaxRate({ tasaIva: 0.04 }), (error) => error.code === 'FISCAL_LEDGER_NUMERIC_FIELD_INVALID');
+  assert.strictEqual(T.readTaxRate({ tipoImpositivo: 0.21, taxRate: 0.1, tasaIva: 0.04 }), 0.21);
+  assert.throws(() => T.readTaxRate({ tasaIva: 0.04 }), (error) => error.code === 'FISCAL_LEDGER_NUMERIC_FIELD_INVALID');
 });
 
 test('NUM-01 numeric fiscal fields reject missing or invalid values without masking them as zero', () => {
