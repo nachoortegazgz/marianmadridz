@@ -1,5 +1,8 @@
 # Canon de arquitectura
 
+> **Addendum propietario 2026-12-24 — prevalece sobre reglas previas de Test Site/Preview:** el propietario autoriza simulacros TPV realistas sobre el sitio Published usando exclusivamente el cliente QA configurado en secretos. CMS y Wix Apps son LIVE compartidos; no se presume aislamiento por URL. El runner exige acknowledgement explícito de escritura sintética en Published, reserva de ventana y confirmación de cliente QA. Solo pagos offline/manuales; cero pasarela/captura externa, notificaciones y automatizaciones no contenidas. AEAT/SIF permanece aislada y sin remisiones. Test Site continúa read-only. La evidencia se guarda en el informe local JSON/CI, no en `QAE2ESimulaciones`; el código específico de esa colección se retira y sus datos históricos quedan intactos.
+
+
 > **Addendum operativo vigente 2026-12-24:** no utilizar Wix CLI Preview ni fallback automatizado. El smoke público es anónimo y read-only. El workflow TPV autenticado se ejecuta manualmente contra Test Site `?rc=test-site` y queda fijado a read-only por PR #1655; no ofrece modo de escritura. CMS propio está exclusivamente LIVE y comparte datos con Published; Wix Apps también pueden producir efectos externos. El workflow de escritura de Bookings está deshabilitado fail-closed por PR #1663; no se reactiva hasta demostrar aislamiento/contención y Payments TEST efectivo. Runtime y read-back siguen siendo evidencia obligatoria.
 
 **Vigencia:** 2026-12-06 (arquitectura e invariantes). Las reglas operativas y de QA se centralizan en [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) y [QA-TESTING-POLICY](QA-TESTING-POLICY.md).  
