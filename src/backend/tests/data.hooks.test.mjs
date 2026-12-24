@@ -430,7 +430,7 @@ test('HOOK-CAJA-TPV-01 accepts physical TPV events without fiscal invoice fields
 });
 
 test('HOOK-CAJA-TPV-02 rejects legacy and environment-labelled TPV discriminators on new inserts', async () => {
-  for (const movementType of new Set(Object.values(IC.TPV_LEGACY_EVENT_MOVEMENT_TYPES))) {
+  for (const movementType of [\n    "SIMULATED_TPV_SALE", "SIMULATED_TPV_SALE_LINE", "SIMULATED_TPV_PAYMENT",\n    "SIMULATED_TPV_REFUND", "SIMULATED_TPV_CASH_MOVEMENT", "SIMULATED_TPV_TICKET_X",\n    "SIMULATED_TPV_TICKET_Z", "SIMULATED_TPV_AUDIT",\n  ]) {
     await assert.rejects(() => H.MovimientosCaja_beforeInsert({
       ...cajaBase(),
       recordSource: "TPV_LEDGER",
