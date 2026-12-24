@@ -58,8 +58,9 @@
 ## Integración externa vigente
 
 - `sharePointSync.js` no exporta `rawPayload`; dominios de negocio producen metadatos opacos, no datos de negocio.
-- `qaAnnotations` proyecta únicamente campos sintéticos allowlisted desde `QAE2ESimulaciones`.
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`; cron y writer manual permanecen cerrados hasta preflight Runtime/ACL y autorización.
+- El subsistema específico `QAE2ESimulaciones` (writer Velo, bridge TPV, proyección SharePoint y gates propios) está retirado; los registros históricos de esa colección no se borran ni se alteran.
+- La evidencia de cada simulacro TPV se conserva en el informe JSON local del runner y en CI; no se crea una segunda colección CMS ni se exporta una anotación QA separada.
+- Los simulacros E2E de escritura usan exclusivamente el cliente de prueba autorizado y el sitio Published LIVE con reconocimiento explícito del propietario; pagos externos, notificaciones y AEAT permanecen aislados.
 - Dry-run Graph verifica fuentes/ruta/hash sin upload, lock ni avance de cursor.
 - C3 fiscal y módulos AEAT permanecen separados.
 
