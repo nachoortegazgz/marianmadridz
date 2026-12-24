@@ -68,7 +68,7 @@ Hardening pendiente: nivel `Wix_AppendOnly_SinBorrado`, retirada de `write` de I
 
 ## 6. Wix — endpoint y secretos
 
-- `src/backend/http-functions.js::get_rawSourceReconcile` está implementado en main; falta cargar `MM_RAW_RECONCILE_API_TOKEN` y probar en Test Site.
+- No se localiza `src/backend/http-functions.js` ni `get_rawSourceReconcile` en la rama verificada el 2026-12-24. `MM_RAW_RECONCILE_API_TOKEN` no tiene consumidor backend y no debe provisionarse hasta implementar endpoint y pruebas.
 - Seis secretos `MM_GRAPH_*` están presentes por nombre.
 - `MM_FISCAL_ISSUER_CONFIG` pendiente. El esquema cerrado contiene 12 claves: `nifEmisor`, `razonSocial`, `domicilioFiscal`, `softwareName`, `softwareVersion`, `softwareId`, `installationNumber`, `verifactuOnlyUse`, `multiTaxpayerUse`, `multipleTaxpayersIndicator`, `fechaInicioVerifactu`, `series`.
 - `/confirmacion-reserva` solo se debe verificar/crear si se configura como retorno directo de Cart V2; no presumir redirección automática.
@@ -80,7 +80,6 @@ En `src/backend/internalConfig.js`:
 - `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true`
 - `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false`
 - `AEAT_TPV_FISCAL_WRITES_ENABLED = false`
-- `LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false`
 - `STAFF_CLOCKING_CONFIG.WRITES_ENABLED = false`
 - `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false`
 

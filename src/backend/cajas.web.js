@@ -1,15 +1,13 @@
 /*
 =============================================================================
 MODULE: backend/cajas.web.js
-VERSION: v5017-LEGACY-FISCAL-WRITER-RETIRED
+VERSION: v5018-CASH-PROJECTION-RECOVERY
 REPO: https://github.com/nachoortegazgz/marianmadridz.git
 RESPONSIBILITY: CajaActual projection, fiscal recovery queue and read-only
-                legacy chain integrity. No legacy fiscal movement writer.
+                fiscal hash-chain integrity. No fiscal movement writer.
 STANDARDS: G10 ASCII Strict. Cero suppressAuth. WIX_PAYMENTS es el metodo online canonico.
 =============================================================================
 */
-
-import { webMethod, Permissions } from "wix-web-module";
 
 import {
     query as dalQuery,
@@ -29,25 +27,16 @@ import {
     TIPO_FACTURA,
     CONTROL_TYPE,
     TPV_LEDGER_SOURCE,
-    AEAT_TPV_FISCAL_WRITES_ENABLED,
-    LEGACY_CAJAS_FISCAL_WRITES_ENABLED,
-    normalizeMovementKeys,
 } from "backend/internalConfig";
 
 import {
     readInvoiceNumber,
-    readInvoiceIssueDate,
     readMovementField,
-    readMovementHash,
-    readTotalAmount,
-    readInvoiceType,
 } from "backend/data";
 import { buildEventLogFiscalChainPayload } from "backend/fiscalHashPayload";
 
 
 import { hashSHA256, hashChain } from "backend/securityEngine";
-import { requireStaffCollaboratorAccess } from "backend/security";
-
 import {
     makeTraceId,
     _roundMoney,
@@ -327,49 +316,6 @@ function _buildInternalFiscalChainPayload(movement, generatedAt) {
     return fields.map(([key, value]) => `${key}=${value}`).join("&");
 }
 
-function _legacyFiscalWriterDisabled(traceId) {
-    // Defense in depth: legacy writes require their dedicated opt-in first,
-    // then the canonical AEAT fiscal-write gate. The implementation remains
-    // retired even if both flags are ever changed; these endpoints are tombstones.
-    const code = LEGACY_CAJAS_FISCAL_WRITES_ENABLED !== true
-        ? "LEGACY_FISCAL_WRITES_DISABLED"
-        : (AEAT_TPV_FISCAL_WRITES_ENABLED !== true
-            ? "AEAT_TPV_FISCAL_WRITES_DISABLED"
-            : "LEGACY_FISCAL_WRITER_RETIRED");
-    return {
-        status: "ERROR",
-        data: null,
-        error: {
-            code,
-            message: "El escritor fiscal legacy de cajas fue retirado; requiere migración al contrato fiscal canónico.",
-            traceId: traceId || null,
-        },
-        traceId: traceId || null,
-    };
-}
-
-export const registerManualTransaction = webMethod(
-    Permissions.SiteMember,
-    async (payload = {}) => {
-        const traceId = _safeTrim(payload?.traceId) || makeTraceId("manual-tx");
-        try {
-            await requireStaffCollaboratorAccess(traceId);
-        } catch (error) {
-            return {
-                status: "ERROR",
-                data: null,
-                error: {
-                    code: error?.code || "ACCESS_DENIED",
-                    message: error?.message || "Acceso denegado.",
-                    traceId: error?.traceId || traceId,
-                },
-                traceId,
-            };
-        }
-        return _legacyFiscalWriterDisabled(traceId);
-    }
-);
-
 // ============================================================================
 // UPDATE CAJA ACTUAL
 // ============================================================================
@@ -544,20 +490,6 @@ export async function updateCajaActualFromMovement(movement, traceId, sharedLock
     );
 }
 
-// ============================================================================
-// REGISTER BOOKING PAYMENT
-// ============================================================================
-
-/**
- * Compatibility tombstone. Online booking payments must migrate to the
- * canonical fiscal event writer before this API can be re-enabled.
- */
-export async function registerBookingPayment(...args) {
-    const meta = args[3] && typeof args[3] === "object" ? args[3] : {};
-    const traceId = _safeTrim(meta.traceId) || makeTraceId("bkg-pay");
-    return _legacyFiscalWriterDisabled(traceId);
-}
-
 export async function queueFiscalRecovery(recoveryData = {}) {
     const traceId = _safeTrim(recoveryData.traceId) || makeTraceId("fiscal-rec");
     const transactionId = _safeTrim(recoveryData.transactionId);
@@ -682,10 +614,9 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
                 }
 
                 // Rebuild the exact internal fiscal payload from canonical fields.
-                // The CMS hook may store physical field names (e.g. NIFEmisor);
-                // normalizeMovementKeys handles historical aliases and
-                // readMovementField resolves the physical SSOT fields.
-                const normalizedMovement = normalizeMovementKeys({ ...mov });
+                // The CMS hook stores declared physical fields (e.g. NIFEmisor).
+                // Readers resolve those fields directly; persisted aliases are not migrated on read.
+                const normalizedMovement = { ...mov };
                 for (const field of ["nifEmisor", "nifDestinatario", "irpfWithholdingAmount"]) {
                     const value = readMovementField(mov, field);
                     if (value !== undefined && value !== null) normalizedMovement[field] = value;
@@ -749,113 +680,3 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
         return { status: "ERROR", data: null, error: { code: "AUDIT_FAIL", message: "No se pudo completar la auditoria fiscal." } };
     }
 }
-
-// ============================================================================
-// getMovimientoByBooking
-// ============================================================================
-
-export const getMovimientoByBooking = webMethod(
-    Permissions.SiteMember,
-    async ({ bookingId } = {}) => {
-        const traceId = makeTraceId("mov-by-bkg");
-        const cleanId = _safeTrim(bookingId);
-
-        if (!cleanId) {
-            return {
-                status: "ERROR",
-                meta: { traceId },
-                data: null,
-                error: { code: "INVALID_PAYLOAD", message: "bookingId is required" },
-            };
-        }
-
-        try {
-            await requireStaffCollaboratorAccess(traceId);
-
-            const canonical = await dalQuery(MOVIMIENTOS_CAJA_COL)
-                .hasSome("linkedBookingIds", [cleanId])
-                .limit(5)
-                .find({ consistencyMode: "strong" });
-
-            let items = canonical.items || [];
-
-            if (items.length === 0) {
-                // Read-only compatibility for historical CSV/single-string rows.
-                const exact = await dalQuery(MOVIMIENTOS_CAJA_COL)
-                    .eq("linkedBookingIds", cleanId)
-                    .limit(5)
-                    .find({ consistencyMode: "strong" });
-                items = exact.items || [];
-            }
-
-            // The CMS field is ARRAY_STRING. hasSome handles canonical arrays;
-            // eq retains exact-match compatibility for historical scalar rows.
-            // Do not use contains(): Wix Data contains() is for String/Reference,
-            // not array fields, and substring matching could return false positives.
-
-            if (items.length === 0) {
-                return {
-                    status: "ERROR",
-                    meta: { traceId },
-                    data: null,
-                    error: { code: "MOVEMENT_NOT_FOUND", message: "No fiscal movement linked to booking" },
-                };
-            }
-
-            const readMovementTimestamp = (movement) => {
-                const rawTimestamp = movement?.recordTimestamp ?? movement?._createdDate;
-                if (rawTimestamp === undefined || rawTimestamp === null || rawTimestamp === "") {
-                    throw new Error("MOVEMENT_TIMESTAMP_MISSING");
-                }
-                const timestamp = rawTimestamp instanceof Date
-                    ? rawTimestamp
-                    : new Date(rawTimestamp);
-                if (Number.isNaN(timestamp.getTime())) {
-                    throw new Error("MOVEMENT_TIMESTAMP_INVALID");
-                }
-                return timestamp.getTime();
-            };
-            const mov = items.sort(
-                (a, b) => readMovementTimestamp(b) - readMovementTimestamp(a)
-            )[0];
-
-            return {
-                status: "SUCCESS",
-                meta: { traceId },
-                data: {
-                    _id: mov._id,
-                    numSerieFactura: readInvoiceNumber(mov),
-                    fechaExpedicionFactura: readInvoiceIssueDate(mov),
-                    totalAmount: readTotalAmount(mov),
-                    nifEmisor: readMovementField(mov, "nifEmisor") || null,
-                    // Internal ledger uses canonical "hash". The public receipt
-                    // DTO names the proof "recordHash" for its QR contract only.
-                    // previousRecordHash and digitalSignature stay private.
-                    recordHash: readMovementHash(mov) || null,
-                    verificationQR: mov.verificationQR || null,
-                    recordTimestamp: readMovementField(mov, "recordTimestamp") || null,
-                    operationDescription: readMovementField(mov, "operationDescription") || null,
-                    tipoFactura: readInvoiceType(mov) || null,
-                },
-                error: null,
-            };
-        } catch (err) {
-            log.error("getMovimientoByBooking failed", {
-                traceId,
-                bookingId: cleanId,
-                error: err?.message,
-            });
-            const accessDenied = err?.code === "FORBIDDEN" || err?.code === "UNAUTHORIZED";
-            return {
-                status: "ERROR",
-                meta: { traceId },
-                data: null,
-                error: {
-                    code: accessDenied ? err.code : "LEDGER_LOOKUP_FAILED",
-                    message: accessDenied ? err.message : "Ledger lookup failed",
-                    traceId,
-                },
-            };
-        }
-    }
-);

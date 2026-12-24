@@ -49,8 +49,9 @@ test("every export WebMethod requires SiteMember, connected staff identity and M
     const end = methods[index + 1]?.index ?? source.length;
     const method = source.slice(start, end);
     assert.match(method, /Permissions\.SiteMember/);
-    assert.match(method, /await requireMarianStaffManager\(traceId\)/);
+    assert.match(method, /await requireTpvMarianManager\(traceId\)/);
   }
-  assert.match(source, /await requireStaffCollaboratorAccess\(traceId\)/);
-  assert.match(source, /await requireMarianManager\(traceId\)/);
+  assert.doesNotMatch(source, /requireStaffCollaboratorAccess|requireMarianManager|requireMarianStaffManager/);
+  assert.match(source, /await requireTpvMarianManager\(traceId\)/);
+  assert.doesNotMatch(source, /requireStaffCollaboratorAccess|requireMarianManager|requireMarianStaffManager/);
 });

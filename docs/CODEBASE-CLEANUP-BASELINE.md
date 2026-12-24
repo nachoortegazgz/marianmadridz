@@ -1,6 +1,6 @@
 # Auditoría y baseline de limpieza de código — 2026-12-11
 
-> **Actualización 2026-12-15:** la fila histórica «Writers de caja/fiscal» queda superada. El writer fiscal legacy de `cajas.web.js` se retiró; solo se conservan wrappers fail-closed, la proyección `CajaActual`, la cola de compensaciones y el verificador histórico. La migración del consumidor de pagos de reservas sigue pendiente. Ver `docs/audits/2026-12-15-COMPLETED-TASK-AUDIT-AND-LEGACY-RETIREMENT.md`.
+> **Actualización 2026-12-24:** la retirada se completó: `registerManualTransaction`, `registerBookingPayment` y `getMovimientoByBooking` se eliminaron al no tener consumidores operativos en código/páginas/HTML del repositorio. `MovimientosCaja` lee solo claves canónicas y campos físicos declarados; se retiró el fallback histórico y se rechaza `recordHash`. `MOVEMENT_INPUT_FIELD_ALIASES` se conserva exclusivamente para normalizar entradas nuevas de `eventLog`/hooks. Permanecen la proyección `CajaActual`, la cola de recuperación y el verificador de integridad; el writer fiscal canónico de pagos online sigue pendiente.
 
 ## Identidad del baseline
 
@@ -24,7 +24,7 @@
 |---|---|---|
 | Frontera frontend/backend | `src/backend/tests/frontend.backend-import-boundary.contract.test.mjs` inspeccionado. Recorre `src/pages` y `src/public` y rechaza imports `backend/*` que no terminen en `.web` / `.web.js`. | Contrato existente. La ejecución de la PR se verificará en el SHA final. |
 | Métodos legacy de caja y Z | `src/backend/cajas.web.js` inspeccionado. | `getCashierState`, `registerZClosing`, `registerZClosingInternal` y `_registerZClosing` no están presentes. Tests existentes comprueban expresamente su ausencia. No se borró código adicional. |
-| Writers de caja/fiscal | `_updateCajaActual`, `registerBookingPayment` y la guarda `TPV_LEDGER_SOURCE` conservados. | No alterar: mantienen proyección, reservas y compatibilidad fiscal. |
+| Proyección y recuperación de caja | `updateCajaActualFromMovement`, `queueFiscalRecovery` y `verifyFiscalHashChainIntegrity` conservados; tombstones de writer/recibo eliminados por cero callers operativos. | No confundir la proyección con el ledger fiscal; la escritura fiscal canónica de pagos online sigue pendiente. |
 | Validadores TPV y generales | `validation.js` exporta `isValidNifOrEuVat`; `tpvVentas.web.js` ya importa el validador compartido. `tpvValidation.js` exporta `validateSaleDraft` y contiene validación de DTO de líneas, pagos y cantidades. | No hay duplicación demostrada de NIF/CIF entre ambos módulos. Las validaciones TPV son específicas; no se unifican por similitud superficial. Sin cambios de firmas. |
 | Aritmética monetaria | `tpvValidation.js` consume `toMinorUnits` desde `tpvUtils.js`; `validation.js` no duplica esa conversión. | Conservar el helper monetario TPV y los importes en céntimos. |
 | Cinco páginas plantilla | Los cinco archivos eran boilerplate `$w.onReady` sin handlers ni exports. | Se han reducido a la cabecera solicitada; los archivos permanecen en el empaquetado. El estado de publicación en Wix Editor no se verificó mediante API en esta auditoría. |

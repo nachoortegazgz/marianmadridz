@@ -24,14 +24,15 @@ test("PHASE1-TPV-01 authorization errors explain Staff/Direction access and neve
     assert.doesNotMatch(catalog, /solo acceso nativo configurado en Wix/i);
 });
 
-test("PHASE1-TPV-02 legacy fiscal compatibility endpoints remain fail-closed", async () => {
+test("PHASE1-TPV-02 retired caja tombstones and their dedicated flag are removed", async () => {
     const [config, cajas] = await Promise.all([source("internalConfig.js"), source("cajas.web.js")]);
-    assert.match(config, /export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;/);
     assert.match(config, /export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;/);
-    assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
-    assert.match(cajas, /export async function registerBookingPayment\(\.\.\.args\)/);
-    assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
-    assert.doesNotMatch(cajas, /_registerManualTransactionInternal|registerBookingPaymentInternal/);
+    assert.doesNotMatch(config, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED/);
+    for (const symbol of ["registerManualTransaction", "registerBookingPayment", "_legacyFiscalWriterDisabled", "getMovimientoByBooking"]) {
+        assert.doesNotMatch(cajas, new RegExp(symbol));
+    }
+    assert.match(cajas, /export async function queueFiscalRecovery/);
+    assert.match(cajas, /export async function updateCajaActualFromMovement/);
     assert.doesNotMatch(cajas, /suppressAuth\s*[:,=]/);
     assert.doesNotMatch(cajas, /from\s+["']wix-data["']/);
 });

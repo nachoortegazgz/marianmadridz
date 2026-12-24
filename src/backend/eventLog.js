@@ -60,7 +60,6 @@ import {
     THIRD_PARTY_TYPE,
     PROJECTION_STATUS,
     RECORD_TYPE,
-    MOVEMENT_HISTORICAL_READ_ALIASES,
     TPV_LEDGER_SOURCE,
     normalizeMovementKeys,
 } from "backend/internalConfig";

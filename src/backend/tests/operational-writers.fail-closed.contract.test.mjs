@@ -26,9 +26,10 @@ test("P0-FISCAL-01 active writers use domain validation; retired caja writer has
       name + " must not depend on global fiscal/synthetic writer switches");
   }
 
-  assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
-  assert.match(cajas, /requireStaffCollaboratorAccess\(traceId\)/);
-  assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
+  assert.doesNotMatch(cajas, /registerManualTransaction|registerBookingPayment|getMovimientoByBooking|requireStaffCollaboratorAccess|LEGACY_FISCAL_WRITES_DISABLED/);
+  assert.match(cajas, /export async function updateCajaActualFromMovement/);
+  assert.match(cajas, /export async function queueFiscalRecovery/);
+  assert.match(cajas, /export async function verifyFiscalHashChainIntegrity/);
   assert.doesNotMatch(cajas, /_registerManualTransactionInternal|validateFiscalConfig|_computeSignature|_generateVerificationQR|HISTORICO_CIERRES_Z_COL/);
   assert.doesNotMatch(cajas, /dalInsert\(MOVIMIENTOS_CAJA_COL/);
   assert.match(tpvCierres, /insertTpvEvent\(TPV_COLLECTIONS\.TICKET_Z/);
@@ -104,20 +105,14 @@ test("P0-CMS-02 fiscal issuer configuration uses Wix Secrets Manager while MapaS
   assert.doesNotMatch(fiscalAggregator, /MAPA_STAFF_COL|CONFIG_SISTEMA_FISCAL/);
   assert.match(fiscalAggregator, /_getBusinessTaxId/);
   assert.match(exportService, /prepareExternalRegistryPackage/);
-  assert.match(exportService, /requireMarianManager/);
+  assert.match(exportService, /requireTpvMarianManager/);
   assert.doesNotMatch(exportService, /gestorEmail|#gestor|record\.emailFiscal|record\.phoneFiscal/);
 });
 
 
-test("P0-FISCAL-TX-04 booking compatibility wrapper is retired and recovery queue validates identity", async () => {
+test("P0-FISCAL-TX-04 booking compatibility tombstone is absent and recovery queue validates identity", async () => {
   const cajas = await read("cajas.web.js");
-  const bookingStart = cajas.indexOf("export async function registerBookingPayment(");
-  const bookingEnd = cajas.indexOf("export async function queueFiscalRecovery", bookingStart);
-  assert.ok(bookingStart >= 0 && bookingEnd > bookingStart);
-  const booking = cajas.slice(bookingStart, bookingEnd);
-  assert.match(booking, /_legacyFiscalWriterDisabled\(traceId\)/);
-  assert.doesNotMatch(booking, /_registerManualTransactionInternal|dalInsert|_computeSignature|_generateVerificationQR/);
-
+  assert.doesNotMatch(cajas, /registerBookingPayment|_legacyFiscalWriterDisabled/);
   const recoveryStart = cajas.indexOf("export async function queueFiscalRecovery");
   const recoveryEnd = cajas.indexOf("export async function verifyFiscalHashChainIntegrity", recoveryStart);
   const recovery = cajas.slice(recoveryStart, recoveryEnd);

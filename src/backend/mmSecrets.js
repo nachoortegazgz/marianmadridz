@@ -13,7 +13,6 @@ CAMBIOS DE ALINEACION v5015-ALIGNED:
           referenciados por los consumidores v5015 existen:
             - SECRETS.FISCAL_KEY (securityEngine, horario.web)
             - SECRETS.FISCAL_ISSUER_CONFIG (secretAccess / emisores fiscales)
-            - SECRETS.FISCAL_SIGNER_ENDPOINT / _BEARER (siempre sujeto a gate)
           CERO-DEUDA ZC-07: AUTH_JWT_KEY, ADMIN_EMAILS y CAJERO_EMAILS
           eliminados del mapa SECRETS (consumidor null verificado).
 
@@ -23,13 +22,9 @@ CORRECTIONS (heredadas):
 */
 
 export const SECRETS = Object.freeze({
-    // Fiscal (obligatorio Veri*factu)
+    // Identidad/configuración fiscal; su presencia no habilita producción fiscal.
     FISCAL_KEY: "SECRET_FISCALKEY",
     FISCAL_ISSUER_CONFIG: "MM_FISCAL_ISSUER_CONFIG",
-
-    // Firma X.509 delegada en microservicio externo
-    FISCAL_SIGNER_ENDPOINT: "FISCAL_SIGNER_ENDPOINT",
-    FISCAL_SIGNER_BEARER: "FISCAL_SIGNER_BEARER",
 
     // Microsoft Graph app-only SharePoint delivery. Values live only in Wix Secrets Manager.
     GRAPH_TENANT_ID: "MM_GRAPH_TENANT_ID",
@@ -37,10 +32,6 @@ export const SECRETS = Object.freeze({
     GRAPH_CLIENT_SECRET: "MM_GRAPH_CLIENT_SECRET",
     GRAPH_SITE_ID: "MM_GRAPH_SITE_ID",
     GRAPH_DRIVE_ID: "MM_GRAPH_DRIVE_ID",
-    // Independent server-only key for short-lived local RAW synthetic capture windows.
-    RAW_SYNTHETIC_CAPTURE_WINDOW: "MM_RAW_SYNTHETIC_CAPTURE_WINDOW",
-    // PA-02 server-to-server read-only RAW reconciliation token.
-    RAW_RECONCILE_API_TOKEN: "MM_RAW_RECONCILE_API_TOKEN",
     // SharePoint paths derive from the verified library schema in sharePointGraph.js.
 
     // CERO-DEUDA ZC-07: eliminados AUTH_JWT_KEY (securityEngine ya no

@@ -981,7 +981,7 @@ test("Capa 3 preparation and SharePoint delivery are separate, manager-authorize
     assert.doesNotMatch(aggregator, /isRefund \? "R1"/);
     assert.match(service, /prepareExternalRegistryPackage = webMethod/);
     assert.match(service, /deliverExternalRegistryPackage = webMethod/);
-    assert.match(service, /await requireMarianManager\(traceId\)/);
+    assert.match(service, /await requireTpvMarianManager\(traceId\)/);
     assert.match(service, /prepareExternalRegistryPackageInternal/);
     assert.match(service, /deliverExternalRegistryPackageInternal/);
     assert.match(core, /getQuarterlyTaxSummaryInternal/);

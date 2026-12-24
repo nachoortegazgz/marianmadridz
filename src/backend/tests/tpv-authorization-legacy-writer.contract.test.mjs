@@ -29,23 +29,25 @@ test("TPV maps backend authorization denials without requesting cash reconciliat
     assert.doesNotMatch(catalog, /solo acceso nativo configurado en Wix/i);
 });
 
-test("retired caja writer is absent; compatibility wrappers cannot create fiscal movements", async () => {
+test("retired caja tombstones and dedicated flag are removed; active projections remain", async () => {
     const [config, cajas] = await Promise.all([
         source("internalConfig.js"),
         source("cajas.web.js"),
     ]);
 
     assert.match(config, /export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;/);
-    assert.match(config, /export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;/);
-    assert.match(cajas, /registerManualTransaction = webMethod\([\s\n]*Permissions\.SiteMember/);
-    assert.match(cajas, /requireStaffCollaboratorAccess\(traceId\)/);
-    assert.match(cajas, /LEGACY_FISCAL_WRITES_DISABLED/);
-    assert.match(cajas, /export async function registerBookingPayment\(\.\.\.args\)/);
-    for (const symbol of ["_registerManualTransactionInternal", "_computeSignature", "_generateVerificationQR", "_getLastMovement", "_assertPeriodNotClosed"]) {
+    assert.doesNotMatch(config, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED/);
+    for (const symbol of [
+        "registerManualTransaction",
+        "registerBookingPayment",
+        "_legacyFiscalWriterDisabled",
+        "getMovimientoByBooking",
+    ]) {
         assert.doesNotMatch(cajas, new RegExp(symbol));
     }
-    assert.match(cajas, /LEGACY_CAJAS_FISCAL_WRITES_ENABLED !== true/);
-    assert.match(cajas, /AEAT_TPV_FISCAL_WRITES_ENABLED !== true/);
-    assert.ok(cajas.indexOf("LEGACY_CAJAS_FISCAL_WRITES_ENABLED !== true") <
-        cajas.indexOf("AEAT_TPV_FISCAL_WRITES_ENABLED !== true"));
+    assert.doesNotMatch(cajas, /LEGACY_FISCAL_WRITES_DISABLED|requireStaffCollaboratorAccess/);
+    assert.doesNotMatch(cajas, /from ["']wix-web-module["']|suppressAuth\s*[:,=]|from ["']wix-data["']/);
+    assert.match(cajas, /export async function updateCajaActualFromMovement/);
+    assert.match(cajas, /export async function queueFiscalRecovery/);
+    assert.match(cajas, /export async function verifyFiscalHashChainIntegrity/);
 });

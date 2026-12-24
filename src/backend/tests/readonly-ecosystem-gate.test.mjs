@@ -33,7 +33,7 @@ test("C3-READONLY-04 web entry points remain manager-gated and internal-core rou
   const source = await readFile(new URL("../exports/exportService.web.js", import.meta.url), "utf8");
   assert.match(source, /prepareExternalRegistryPackage = webMethod\(\s*Permissions\.SiteMember/);
   assert.match(source, /deliverExternalRegistryPackage = webMethod\(\s*Permissions\.SiteMember/);
-  assert.match(source, /await requireMarianManager\(traceId\)/);
+  assert.match(source, /await requireTpvMarianManager\(traceId\)/);
   assert.match(source, /prepareExternalRegistryPackageInternal\(/);
   assert.match(source, /deliverExternalRegistryPackageInternal\(/);
 });

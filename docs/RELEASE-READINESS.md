@@ -19,11 +19,10 @@ El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, C
 | `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY` | `true` |
 | `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED` | `false` |
 | `AEAT_TPV_FISCAL_WRITES_ENABLED` | `false` |
-| `LEGACY_CAJAS_FISCAL_WRITES_ENABLED` | `false` |
 | `STAFF_CLOCKING_CONFIG.WRITES_ENABLED` | `false` |
 | `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED` | `false` |
 | RAW delivery | `GRAPH_QA_DELIVERY_ENABLED` y `EXPORT_TARGET_MODE="QA_SINTETICO"`; no equivalen a aprobación de producción |
-| Endpoint `get_rawSourceReconcile` | Implementado en main; secreto y prueba Test Site pendientes |
+| Endpoint `get_rawSourceReconcile` | NO VERIFICADO: `src/backend/http-functions.js` y el export no existen en la rama inspeccionada; no declarar ni provisionar token hasta implementar y probar |
 
 ## Evidencia física M365
 
@@ -39,7 +38,7 @@ El propietario confirma Test Site `https://www.marianmadrid.es/?rc=test-site`, C
 - Cinco HTML `#html*.txt` actualizados manualmente en Editor Draft.
 - 24/24 servicios duales verificados en `ServiciosCatalogo`.
 - Seis secretos `MM_GRAPH_*` presentes por nombre.
-- Pendiente cargar `MM_FISCAL_ISSUER_CONFIG` (12 claves) y `MM_RAW_RECONCILE_API_TOKEN`.
+- Pendiente cargar `MM_FISCAL_ISSUER_CONFIG` (12 claves). PA-02 sigue sin endpoint/token operativo verificable; no provisionar `MM_RAW_RECONCILE_API_TOKEN` sin código consumidor y pruebas.
 - Pendiente verificar `/confirmacion-reserva` si se configura como retorno directo Cart V2.
 - Pendiente ejecutar el workflow autenticado TPV read-only contra Test Site y verificar su disponibilidad; el sitio figura Draft y no se ha acreditado publicación previa. No tratar `?rc=test-site` como Sandbox aislado: Test Site comparte CMS con Published. E2E write permanece bloqueado; requiere entorno no productivo aislado o contención demostrada de efectos externos y proveedor de pagos TEST.
 

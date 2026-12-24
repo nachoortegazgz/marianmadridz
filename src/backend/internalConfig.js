@@ -85,17 +85,6 @@ export const TPV_EVENT_MOVEMENT_TYPES = Object.freeze({
   [TPV_COLLECTIONS.AUDITORIA]: "TPV_AUDIT",
 });
 
-export const TPV_LEGACY_EVENT_MOVEMENT_TYPES = Object.freeze({
-  [TPV_COLLECTIONS.VENTAS]: "SIMULATED_TPV_SALE",
-  [TPV_COLLECTIONS.VENTA_LINEAS]: "SIMULATED_TPV_SALE_LINE",
-  [TPV_COLLECTIONS.PAGOS]: "SIMULATED_TPV_PAYMENT",
-  [TPV_COLLECTIONS.REEMBOLSOS]: "SIMULATED_TPV_REFUND",
-  [TPV_COLLECTIONS.MOVIMIENTOS_CAJA]: "SIMULATED_TPV_CASH_MOVEMENT",
-  [TPV_COLLECTIONS.TICKET_X]: "SIMULATED_TPV_TICKET_X",
-  [TPV_COLLECTIONS.TICKET_Z]: "SIMULATED_TPV_TICKET_Z",
-  [TPV_COLLECTIONS.AUDITORIA]: "SIMULATED_TPV_AUDIT",
-});
-
 // Canonical Wix eCommerce catalog app IDs. These GUIDs are not webhook app IDs.
 export const WIX_CATALOG_APP_IDS = Object.freeze({
   BOOKINGS: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
@@ -260,9 +249,6 @@ export const FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true;
  * This gate does not disable commercial sale recording or cash-session logic.
  */
 export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
-
-/** Legacy caja fiscal writers are retired; keep their compatibility endpoints disabled. */
-export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;
 
 /** All outbound AEAT gateway/worker communication stays disconnected. */
 export const AEAT_EXTERNAL_COMMUNICATIONS_ENABLED = false;
@@ -899,36 +885,32 @@ export const BOOKING_FIELDS = Object.freeze({
 // usuario 2026-10-20): el contrato vivo de claves del ledger son las literales
 // canonicas AEAT/SSOT escritas directamente por los escritores
 // (numSerieFactura, fechaExpedicionFactura, totalAmount, recordHash, ...) y el
-// mapa unico MOVEMENT_HISTORICAL_READ_ALIASES de abajo. El antiguo espejo
+// mapa unico MOVEMENT_INPUT_FIELD_ALIASES de abajo. El antiguo espejo
 // MOVEMENT_FIELDS quedo ERRADICADO por codigo muerto (0 consumidores verificados
 // por grep; duplicaba literales ya presentes en los writers).
 
 // =============================================================================
-// SSOT-KEYFIELD-02 (Matriz MovimientosCaja, Apartado 2): mapa canon -> aliases
-// historical tolerados SOLO en lectura de documentos historicos pre-migracion.
-// Fuente unica de verdad para los helpers de lectura dual (data.js y
-// cajas.web.js comparten este contrato; cero duplicacion de listas).
-// JAMAS usar las claves alias en escrituras nuevas: normalizeMovementKeys,
-// invocada por MovimientosCaja_beforeInsert, rechaza las claves historical.
+// SSOT-KEYFIELD-02 (Matriz MovimientosCaja): aliases de entrada aceptados
+// por escritores internos (eventLog/POS) y promovidos al canon antes de
+// persistir. No se usan para leer documentos CMS existentes: los lectores
+// consumen exclusivamente claves canonicas y campos fisicos declarados.
 // =============================================================================
-// REVIEW-BY: 2027-01-31. Re-evaluar fallback de lectura tras medir
-// consumo de aliases historicos en MovimientosCaja; no usar en escrituras.
-export const MOVEMENT_HISTORICAL_READ_ALIASES = Object.freeze({
+export const MOVEMENT_INPUT_FIELD_ALIASES = Object.freeze({
   // MATRIZ v15 Bloque 1 apartado 5 (MovimientosCaja) + decision de usuario:
   // amount y totalAmount COEXISTEN como claves canonicas propias hasta cerrar
   // el ADR de la formula fiscal (amount = importe base; totalAmount = total
   // cobrado con impuestos). Ninguna es alias de la otra: no se promueven ni
-  // destruyen entre si. "importeTotal" sigue siendo alias historical de lectura.
+  // destruyen entre si. "importeTotal" solo se acepta como alias de entrada.
   // Clave canonica "amount" propia (no figuran en este mapa: es clave SSOT,
-  // no alias); solo sus literales historical se toleran en lectura historica.
+  // no alias); las claves historicas no se consultan en lectura.
   amount: ["importe", "baseImponible"],
   totalAmount: ["importeTotal"],
   numSerieFactura: ["invoiceNumber", "numTicketFactura"],
   fechaExpedicionFactura: ["invoiceIssueDate"],
   taxBase: ["baseImponibleOImporteNoSujeto", "taxableBaseOrNonSubjectAmount", "taxableAmount"],
   // MATRIZ v15 Bloque 2 (campos eliminados): cuotaTotal queda ERRADICADA del
-  // ledger; la cuota fiscal canónica es taxAmount. Los docs históricos con
-  // cuotaTotal se leen via este contrato de tolerancia (nunca se reescriben).
+  // ledger; la cuota fiscal canónica es taxAmount. `cuotaIva` solo se admite
+  // como alias de entrada de escritores internos.
   taxAmount: ["cuotaRepercutida", "cuotaIva"],
   tipoImpositivo: ["taxRate", "tasaIva"],
   tipoFactura: ["invoiceType", "claveRegistroFactura"],
@@ -953,24 +935,18 @@ export const MOVEMENT_HISTORICAL_READ_ALIASES = Object.freeze({
   paymentMethod: ["medioPago"],
   // MATRIZ v15 Bloque 2 (campos eliminados): recordHash queda ERRADICADA como
   // clave fisica de MovimientosCaja; la huella canónica del dominio caja/
-  // fiscal es "hash". El alias NO se tolera en lectura: el hook promueve
-  // docs históricos a "hash" en su próximo update autorizado y los lectores
-  // usan readMovementHash (clave directa). Dominio contable: recordHash sigue
-  // siendo canónico (LIBRO_HISTORICAL_WRITE_FIELDS); por dominio, no duplicidad.
+  // fiscal es "hash". Los alias listados son nombres de entrada de escritores;
+  // `recordHash` se rechaza expresamente en MovimientosCaja. Dominio contable:
+  // recordHash sigue siendo canónico en LIBRO_HISTORICAL_WRITE_FIELDS.
   hash: ["currentRecordHash", "hashCadena", "huella"],
   operationNature: ["naturalezaOperacion"],
   recordSource: ["origen"],
 });
 
-// Lista plana alias->canon derivada del mapa anterior (inversion). Unica
-// fuente para readMovementField y para la normalizacion destructiva del hook
-// MovimientosCaja_beforeInsert; agregar un alias al mapa basta para que
-// lectura dual, normalizacion y guardia de coherencia lo conozcan (cero
-// listas paralelas). Los escritores internos (POS/cajas) entregan claves de
-// dominio (invoiceNumber, taxRate, ...); el hook las PROMUEVE a su canon SSOT
-// antes de persistir: ningun alias sobrevive al ledger.
+// Lista plana alias->canon para normalizar entradas antes de persistir.
+// Los lectores no consultan este mapa ni toleran claves históricas en CMS.
 export const MOVEMENT_ALIAS_TO_CANON = Object.freeze(
-  Object.entries(MOVEMENT_HISTORICAL_READ_ALIASES).reduce((acc, [canon, aliases]) => {
+  Object.entries(MOVEMENT_INPUT_FIELD_ALIASES).reduce((acc, [canon, aliases]) => {
     for (const a of aliases) acc[a] = canon;
     return acc;
   }, {})
@@ -984,23 +960,11 @@ export const MOVEMENT_ALIAS_TO_CANON = Object.freeze(
 //   - canon presente + alias igual  -> se elimina el alias (idempotente).
 //   - canon presente + alias distinto -> prevalece el valor canonico.
 //   - solo alias                     -> se promueve a la clave canonica.
-// Despues de esta funcion el objeto NO contiene ninguna clave historical del
+// Despues de esta funcion el objeto NO contiene aliases de entrada del
 // dominio MovimientosCaja. Devuelve el mismo objeto (mutacion controlada en
 // copias locales del caller).
 export function normalizeMovementKeys(item) {
   if (!item || typeof item !== "object") return item;
-  // MATRIZ v15 (recordHash ERRADICADA del ledger): migracion explicita de
-  // docs historicos que aun entregan recordHash como huella de caja. Se
-  // promueve ANTES del mapa de aliases porque recordHash ya no figura en el
-  // contrato de lectura (erradicacion total, sin tolerancia pasiva).
-  if ("recordHash" in item) {
-    const historicalVal = item.recordHash;
-    delete item.recordHash;
-    if (historicalVal !== undefined && historicalVal !== null && historicalVal !== "" &&
-        (item.hash === undefined || item.hash === null || item.hash === "")) {
-      item.hash = historicalVal;
-    }
-  }
   for (const [alias, canonicalKey] of Object.entries(MOVEMENT_ALIAS_TO_CANON)) {
     if (!(alias in item)) continue;
     const aliasVal = item[alias];
