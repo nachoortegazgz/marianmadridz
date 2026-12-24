@@ -1,7 +1,7 @@
 import { Permissions, webMethod } from "wix-web-module";
 import {
-    adminDraftInsertItem,
-    adminDraftRemoveItem,
+    insertItem,
+    removeQaE2eAnnotation,
     CONSISTENCY,
     getItem,
     queryItems,
@@ -85,10 +85,7 @@ export const createQaE2eAnnotation = webMethod(
         }
 
         try {
-            const annotation = await adminDraftInsertItem(COLLECTION, expected, {
-                traceId,
-                authorizedBy: "WixTpvMemberRole",
-            });
+            const annotation = await insertItem(COLLECTION, expected);
             const safeAnnotation = projectQaE2eAnnotation(annotation);
             if (!safeAnnotation) fail("QA_E2E_ANNOTATION_PROJECTION_INVALID");
             return { status: "OK", idempotent: false, annotation: safeAnnotation };
@@ -151,11 +148,7 @@ export const cleanupQaE2eAnnotations = webMethod(
         }
         const removed = [];
         for (const item of targets) {
-            const resultItem = await adminDraftRemoveItem(COLLECTION, item._id, {
-                expectedUpdatedDate: item._updatedDate,
-                traceId,
-                authorizedBy: "WixTpvOwnerRole",
-            });
+            const resultItem = await removeQaE2eAnnotation(item._id, { testRunId, qaMarker: item.qaMarker });
             removed.push(resultItem._id);
         }
         const verify = await queryItems({
