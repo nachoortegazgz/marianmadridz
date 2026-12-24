@@ -223,3 +223,43 @@ test("claim requires a stable event identity and traceId fencing token", async (
         { code: "WEBHOOK_CLAIM_IDENTITY_INVALID" }
     );
 });
+
+
+test("release stores only a stable safe error code, never an arbitrary message", async () => {
+    const safeMessageEvent = await acquireWebhookEventClaim({
+        eventId: "synthetic-safe-error-code",
+        eventType: EVENT_TYPE,
+        traceId: "worker-safe-code",
+        now: BASE_TIME,
+    });
+    assert.equal(
+        await releaseWebhookEventClaim(
+            safeMessageEvent.claim,
+            { message: "SYNTHETIC_BOOKING_HANDLER_FAILED" },
+            BASE_TIME
+        ),
+        true
+    );
+
+    const unsafeMessageEvent = await acquireWebhookEventClaim({
+        eventId: "synthetic-unsafe-error-message",
+        eventType: EVENT_TYPE,
+        traceId: "worker-unsafe-message",
+        now: BASE_TIME,
+    });
+    assert.equal(
+        await releaseWebhookEventClaim(
+            unsafeMessageEvent.claim,
+            { message: "Failed for customer marian@example.com" },
+            BASE_TIME
+        ),
+        true
+    );
+
+    const rows = wixDataMock._store.get(BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) || [];
+    const safeRow = rows.find((row) => row.eventId === "synthetic-safe-error-code");
+    const unsafeRow = rows.find((row) => row.eventId === "synthetic-unsafe-error-message");
+    assert.equal(safeRow.payload.lastErrorCode, "SYNTHETIC_BOOKING_HANDLER_FAILED");
+    assert.equal(unsafeRow.payload.lastErrorCode, "HANDLER_FAILED");
+    assert.equal(JSON.stringify(rows).includes("marian@example.com"), false);
+});
