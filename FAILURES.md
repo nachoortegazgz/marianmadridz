@@ -8,7 +8,7 @@
 - **Wix:** GetSiteContext actualizado 2026-12-24 07:25 devuelve Draft, Editor clásico y Velo activo; no confirma sincronización del SHA al Editor ni la ejecución de los módulos.
 - **Deployment:** último log comunicado indica Status Success pero conserva diagnósticos. No se verificó un deployment posterior limpio.
 - **Runtime:** E2E autenticado no ejecutado. Test Site usa CMS LIVE compartido y el workflow TPV es read-only. No se leyeron storage states ni se hicieron escrituras de negocio.
-- **SharePoint:** sync deshabilitado. QA_Annotations fue declarado provisionado por el propietario, sin read-back independiente aquí; `2026/T4` no está verificada.
+- **SharePoint:** QA_Annotations 2026/12 y 2027/01 y la ruta 05_Paquetes_Gestoria_Trimestral/2026/T4 verificadas por read-back de carpetas en MarianMadrid_RegistroFiscal; T4 está vacía y 2026-T4 permanece intacta. Roles visibles owner/read/write no acreditan el principal app-only ni Sites.Selected. Sync deshabilitado; sin upload/checksum/read-back de artefacto ni avance de cursor.
 - **Límites:** AEAT TEST_EXTERNAL; escrituras fiscales/comunicaciones externas y fichaje desactivados.
 - **Conclusión:** no hay fallo Runtime nuevo reproducido; aceptación funcional Runtime pendiente. RELEASE NO-GO.
 ## Reproduced Runtime failures
