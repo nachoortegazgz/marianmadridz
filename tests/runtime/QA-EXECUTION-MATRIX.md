@@ -2,7 +2,7 @@
 
 ## Addendum pre-E2E — 2026-12-24 · prevalece sobre snapshots anteriores
 
-**HEAD main/funcional:** `e6cf9e85222be9e4bb1c7fc391f4006530941010`. PR #1714 y #1717 añaden corrección de correlación MM_BOOK y corrección de diagnósticos de deployment; #1704/#1707/#1708/#1712/#1713/#1716 son merges documentales-only. Las PR funcionales previas #1691/#1692/#1699/#1703 también están integradas; sus CI exactos constan en `docs/STATE-NOW.md`.
+**HEAD main/funcional:** `32e247623b6b329c421432bc932efef7f2954dc3`. PR #1714 y #1717 añaden corrección de correlación MM_BOOK y corrección de diagnósticos de deployment; #1704/#1707/#1708/#1712/#1713/#1716 son merges documentales-only. Las PR funcionales previas #1691/#1692/#1699/#1703 también están integradas; sus CI exactos constan en `docs/STATE-NOW.md`.
 
 - `RELEASE: NO-GO`; no publicar Wix ni ejecutar cobros reales.
 - AEAT permanece sellada en `TEST_EXTERNAL`; no tocar `aeat*.js` ni `services/aeat_validator/`.
@@ -172,7 +172,7 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 
 | Control | Estado | Evidencia/criterio de cierre |
 |---|---|---|
-| Código `#htmlTPV.txt` | Integrado en GitHub; Wix Editor no verificado | Comparar el contenido pegado con SHA-256 `E79D5F73FE3BAEA91A634672AE4D85FA8CE5250628ACD4E56639ECC29687C8C8`; no declarar sincronizado sin lectura/confirmación del editor. |
+| Código `#htmlTPV.txt` | Integrado en GitHub; Wix Editor no verificado | Comparar el contenido pegado con SHA-256 `ADEF267288687B92B568A1F7584C9D9CD0AA23E3D3320B20F9ECED9B23430E0C`; no declarar sincronizado sin lectura/confirmación del editor. |
 | PR #1691 | MERGED | Cambio UI TPV integrado; Runtime pendiente. |
 | PR #1692 | MERGED | Contrato SDK V2 y ruta C3 integrados; comprobar existencia real `2026/T4` y Graph ACL/upload/read-back por separado. |
 | PR #1699 | MERGED | Recuperación EventLog/CajaActual integrada; Runtime, concurrencia y reconciliación de tenant pendientes. |
@@ -242,3 +242,12 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 - `ControlOperativo=37`: 33 WEBHOOK_EVENT/COMPLETED, 3 RATE_LIMIT/ACTIVE, 1 ALERT/OPEN; 0 locks activos de los tipos TPV/SLOT/IDEMPOTENCY revisados.
 - `QAE2ESimulaciones=11`: 2 anotaciones nuevas, 9 evidencias protegidas heredadas. No se modificó ni eliminó ninguna fila.
 - Gate: no abrir caja ni crear movimientos manualmente. El singleton y la proyección deben resolverse por backend canónico; Runtime y read-back siguen pendientes.
+
+
+## Reconciliación posterior a PR #1720 y #1721 — 2026-12-24
+
+- **HEAD main/funcional:** `32e247623b6b329c421432bc932efef7f2954dc3`.
+- PR #1720 MERGED: snapshot tenant LIVE actualizado con `CajaActual=0`, `MovimientosCaja=1` QA sintético `not-projected`, `TransaccionesTPV=8` simuladas, `HistoricoCierresZ=0`, `ControlOperativo=37` (33 webhook completados, 3 rate limit activos, 1 alerta abierta) y `QAE2ESimulaciones=11`.
+- PR #1721 MERGED en `e98d4b9057a8b73201dda4e1c2cf27e667119b81`: primera apertura (`INITIAL_DECLARATION`) pre-rellena `300,00` editable; cierre Z heredado mantiene importe readonly y cierre legacy sin fondo sigue exigiendo declaración. Backend `initializeTpvCaja` solo crea singleton CERRADA a cero; no abre caja.
+- **SHA-256 actual de `#htmlTPV.txt`:** `ADEF267288687B92B568A1F7584C9D9CD0AA23E3D3320B20F9ECED9B23430E0C`. El hash anterior E79D... queda obsoleto tras PR #1721.
+- El archivo sigue sin sincronización/confirmación en Wix Editor; no se ha ejecutado `SESSION_OPEN`, no se ha inicializado `CajaActual` y no se ha escrito en LIVE.
