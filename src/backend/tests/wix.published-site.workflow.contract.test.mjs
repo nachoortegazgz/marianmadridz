@@ -208,6 +208,9 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.match(workflow, /confirm_sandbox_writes:/);
     assert.match(workflow, /confirm_notifications_guarded:/);
+    assert.match(workflow, /confirm_no_prior_qa_booking:/);
+    assert.match(workflow, /github\\.run_attempt == 1/);
+    assert.match(runner, /WIX_BOOKING_NO_PRIOR_QA_BOOKING_CONFIRMED/);
     assert.match(workflow, /this workflow cannot inspect or change routing/);
     assert.match(workflow, /default: false/);
     assert.match(workflow, /if: inputs\.confirm_sandbox_writes == true && inputs\.confirm_notifications_guarded == true/);
