@@ -209,5 +209,7 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
     // it is not an authorization guard for TPV v3.
     assert.match(security, /export async function isCajero\(/);
     assert.match(securityWeb, /isCajero/);
-    assert.match(caja, /requireStaffCollaboratorAccess/);
+    assert.doesNotMatch(caja, /requireStaffCollaboratorAccess|registerManualTransaction|getMovimientoByBooking/);
+    assert.match(caja, /export async function queueFiscalRecovery/);
+    assert.match(caja, /export async function verifyFiscalHashChainIntegrity/);
 });
