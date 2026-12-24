@@ -55,7 +55,7 @@
 La matriz anterior se conserva íntegra en [archive/REQUIREMENT-TRACEABILITY-2026-12-23-pre-consolidation.md](archive/REQUIREMENT-TRACEABILITY-2026-12-23-pre-consolidation.md). Las auditorías fechadas conservan su propio SHA y alcance; no gobiernan el estado actual.
 
 
-## 2. CMS ordinario y discrepancias históricas
+## 2. CMS ordinario y discrepancias historicas
 
 La implementación vigente no incluye mantenimiento Draft, scopes durables ni CRUD administrativo paralelo. Los documentos/auditorías Draft fechados se conservan únicamente como historial y no son contratos operativos. Las operaciones CMS se rigen por el DAL ordinario, validaciones, hooks, políticas de colección y permisos Wix. La aceptación Runtime de permisos y operaciones sigue pendiente.
 
