@@ -408,6 +408,7 @@ test('FLOW-CAJA-09 fiscal hash audit checks more than one page before returning 
       sequenceNumber,
       recordSource: 'LIVE',
       movementType: 'VENTA_ONLINE',
+      channelType: 'ONLINE',
       previousRecordHash,
       hash,
       numSerieFactura,
