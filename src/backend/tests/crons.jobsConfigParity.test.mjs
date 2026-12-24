@@ -870,15 +870,14 @@ test('CRON-FISCAL-ALERT-02 keeps fiscal alerts OPEN when the chain audit reprodu
     traceId: 'trace-original-fiscal-alert',
     payload: { eventType: 'FISCAL_CHAIN_CORRUPTED', data: { breaksCount: 6 } },
   }]);
-  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
-    _id: 'broken-live-movement',
-    sequenceNumber: 2,
-    recordSource: 'LIVE',
-    movementType: 'VENTA_ONLINE',
-    channelType: 'ONLINE',
-    hash: 'b'.repeat(64),
-    previousRecordHash: 'c'.repeat(64),
-  }]);
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [
+    await makeFiscalHashMovement({
+      _id: 'broken-live-movement',
+      sequenceNumber: 2,
+      previousRecordHash: 'c'.repeat(64),
+      hash: 'b'.repeat(64),
+    }),
+  ]);
 
   const result = await CR.systemHealthCheck();
   assert.equal(result.fiscalChain, 'INTEGRITY_COMPROMISED');
