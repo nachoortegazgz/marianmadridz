@@ -1,3 +1,4 @@
+/* global globalThis */
 /**
  * MODULE: public/widgetBridge.js
  * VERSION: v5014-LIVE-CALENDAR-ROUTE
