@@ -1,15 +1,16 @@
 # FAILURES
 
-## Corte verificado — 2026-12-24
+## Corte verificado — 2026-12-24 · main@491f2f469e58fb05a3b7a3c371ac39902cac7409
 
-- **Base de esta actualización:** `main` @ `3c0a9eb3353b20a574cb1bd545b8a5e8fcd9a81a`; PR #1747 documental. Base funcional: `d63053884cbd16fb2a843727118cdead751c2a9f`.
+- **Base de esta actualización:** `main` @ `491f2f469e58fb05a3b7a3c371ac39902cac7409`; PR #1751/#1752 integradas. CI exacto del HEAD PR #1752 y del merge SHA SUCCESS.
 - **CI:** Backend offline PASS (run `51538683196`) y Documentation quality PASS (run `51538683172`); Wix platform guards PASS sobre la última base funcional (run `51536324955`).
-- **Código:** globals ES2021 declarados localmente en cuatro módulos; hooks huérfanos de catálogo retirados y cubiertos por test contractual.
-- **Wix:** GetSiteContext actualizado 2026-12-24 07:25 devuelve Draft, Editor clásico y Velo activo; no confirma sincronización del SHA al Editor ni la ejecución de los módulos.
+- **Código:** CMS propio usa DAL ordinario sin mantenimiento Draft ni CRUD paralelo; tests y contratos activos alineados. Se conservan validaciones, hooks, append-only y singleton.
+- **Wix:** GetSiteContext actualizado 2026-12-24 confirma Published, Editor clásico y Velo activo; no confirma sincronización del SHA al Editor ni la ejecución de los módulos.
 - **Deployment:** último log comunicado indica Status Success pero conserva diagnósticos. No se verificó un deployment posterior limpio.
 - **Runtime:** E2E autenticado no ejecutado. Test Site usa CMS LIVE compartido y el workflow TPV es read-only. No se leyeron storage states ni se hicieron escrituras de negocio.
 - **SharePoint:** Graph read-back confirma `QA_Annotations/2026/12` y `/2027/01` (ambas vacías). `05_Paquetes_Gestoria_Trimestral/2026/T4` devuelve NOT FOUND; solo existe la ruta distinta `2026-T4`, con tres subcarpetas vacías. No se hicieron escrituras, uploads ni avances de cursor; sync deshabilitado.
 - **Límites:** AEAT TEST_EXTERNAL; escrituras fiscales/comunicaciones externas y fichaje desactivados.
+- **CMS Draft:** PR #1723/#1726/#1752 integradas; CI exacto SUCCESS. Runtime de anotaciones/permisos y sincronización Editor NOT RUN.
 - **Conclusión:** no hay fallo Runtime nuevo reproducido; aceptación funcional Runtime pendiente. RELEASE NO-GO.
 ## Reproduced Runtime failures
 None evidenced in this iteration. No Test Site execution was performed; static findings are not relabelled as Runtime failures.
