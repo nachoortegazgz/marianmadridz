@@ -1,13 +1,13 @@
-# Estado actual — 2026-12-24 · corte de repositorio
+# Estado actual — 2026-12-24 · main @ 17f28ce7552b3d28a79da04b409a4d646fb3d798
 
-- **Base de `main` antes de esta limpieza documental:** `fa137946e8984273ad4a0700acfb66bba5fb1fa8` (PR #1734 integrada). PR #1725 y #1731 integradas; PR #1732 duplicada cerrada. La PR #1735 contiene solo esta limpieza documental.
-- **Código funcional integrado:** declaraciones ES2021 por archivo (`BigInt`, `globalThis`) y retirada de los hooks huérfanos de borrado de catálogo. Los tests contractuales correspondientes están en `main`.
-- **CI de la base `fa13794`:** Documentation quality y Backend offline quality gates SUCCESS (runs `51535324733` y `51535324754`). Esta PR es documental; su CI se valida sobre el SHA de rama.
-- **Wix:** MARIAN MADRID está Published, Editor clásico, Velo activo, EUR y Europe/Madrid según GetSiteContext del 2026-12-24. Este contexto no acredita que el código de GitHub esté sincronizado con Wix.
-- **Runtime:** E2E autenticado Test Site/Preview NOT RUN en esta intervención. El workflow TPV disponible es manual y read-only; no hay ejecución/artifact Runtime asociado al HEAD actual. No se ha podido abrir el Test Site desde el navegador de esta sesión.
-- **Datos y efectos:** CMS propio LIVE compartido con Published; `?rc=test-site` no aísla escrituras. No se han ejecutado escrituras de negocio, reservas, pagos ni notificaciones.
-- **Release:** **NO-GO**. AEAT continúa en TEST_EXTERNAL, sin aprobación de producción, escrituras fiscales ni comunicaciones externas. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`. SharePoint Sync continúa deshabilitado/fail-closed.
-- **Límite de verificación:** no se publicó ni sincronizó código en Wix; no se leyó storage state ni se accedió a secretos.
+- **GitHub:** 0 PR abiertas antes de esta actualización. PR #1725, #1731, #1734 y #1735 integradas; #1732 duplicada cerrada. La baseline de código funcional incluye los fixes BigInt/globalThis, FIELD_TRACE_ID, fiscalRecipient y retirada de hooks huérfanos de catálogo.
+- **CI main @ 17f28ce:** Wix platform guards SUCCESS (51536324955), Documentation quality SUCCESS (51536324904), Backend offline quality gates SUCCESS (51536325004). La baseline de código b88f468 tuvo además AEAT validator/gateway SUCCESS: 4/4.
+- **Wix:** MARIAN MADRID Published, Editor clásico, Velo activo, EUR y Europe/Madrid según GetSiteContext. El contexto no acredita qué revisión de código está instalada.
+- **Deployment Wix comunicado a las 08:10:22:** deploymentId 6c367723-6d4e-4300-9a68-667f64f3b781, Status Success, Error count 5; el fragmento disponible incluye no-undef BigInt. El fix por fichero está integrado en GitHub; no se ha verificado sincronización al Editor ni un deployment posterior sin diagnósticos.
+- **Runtime:** E2E autenticado Test Site/Preview NOT RUN. CMS propio LIVE compartido; ?rc=test-site no aísla escrituras. No se leyó storage state ni se ejecutaron escrituras de negocio, reservas, pagos o notificaciones.
+- **SharePoint:** biblioteca canónica MarianMadrid_RegistroFiscal verificada. QA_Annotations/2026/12 y 2027/01 existen en 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos. 05_Paquetes_Gestoria_Trimestral/2026/T4 provisionada y read-back verificado vacía; 2026-T4 permanece intacta. Sync SHAREPOINT_SYNC_CONFIG.ENABLED=false; no se subieron artefactos ni avanzó cursor.
+- **Release:** **NO-GO**. AEAT continúa en TEST_EXTERNAL, sin aprobación de producción, escrituras fiscales ni comunicaciones externas. STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false.
+- **Límite:** no se publicó ni sincronizó código en Wix; no se accedió a secretos ni storage state.
 # Historial operativo anterior — 2026-12-24 (Europe/Madrid)
 
 ## Snapshot anterior — no prevalece sobre el corte superior
