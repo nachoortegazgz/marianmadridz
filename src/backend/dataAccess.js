@@ -351,6 +351,33 @@ export function insertItem(collection, item) {
     return elevatedInsert(collection, item);
 }
 
+/** Dedicated append-only writer for synthetic QA annotations; never enters the CMS Draft maintenance path. */
+export function insertQaE2eAnnotation(item) {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        typeof item._id !== "string" || !item._id.startsWith("QA_") ||
+        item.recordNature !== "SYNTHETIC_TEST" ||
+        item.environment !== "WIX_LIVE_CMS") {
+        throw dataAccessError("QA_E2E_ANNOTATION_INVALID");
+    }
+    return elevatedInsert("QAE2ESimulaciones", item);
+}
+
+export async function removeQaE2eAnnotation(id, expectedUpdatedDate) {
+    const normalizedId = String(id || "").trim();
+    if (!normalizedId) throw dataAccessError("QA_E2E_ANNOTATION_ID_REQUIRED");
+    const existing = await getItem("QAE2ESimulaciones", normalizedId, CONSISTENCY.STRONG);
+    if (!existing || existing.recordNature !== "SYNTHETIC_TEST" ||
+        existing.environment !== "WIX_LIVE_CMS") {
+        throw dataAccessError("QA_E2E_ANNOTATION_REMOVE_SCOPE_DENIED");
+    }
+    assertExpectedVersion(existing, expectedUpdatedDate);
+    await elevatedRemove("QAE2ESimulaciones", normalizedId, {});
+    if (await getItem("QAE2ESimulaciones", normalizedId, CONSISTENCY.STRONG)) {
+        throw dataAccessError("QA_E2E_ANNOTATION_REMOVE_READBACK_FAILED");
+    }
+    return { _id: normalizedId, deleted: true };
+}
+
 export async function updateItem(collection, item) {
     assertUpdateAllowed(collection, item);
     if (collection === "AeatFiscalOutbox") {
@@ -472,12 +499,6 @@ function assertDraftSyntheticRemovalSafe(collection, existing) {
         existing.testRunId.trim().length > 0;
     if (!isSyntheticEvidence) {
         throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_MARKER_REQUIRED");
-    }
-    if (collection === "QAE2ESimulaciones") {
-        if (typeof existing.qaMarker !== "string" || !existing.qaMarker.trim()) {
-            throw dataAccessError("CMS_DRAFT_SYNTHETIC_REMOVE_MARKER_REQUIRED");
-        }
-        return;
     }
     if (collection === BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) {
         if (existing.recordSource !== "qa" ||
