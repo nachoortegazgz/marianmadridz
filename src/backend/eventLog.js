@@ -40,7 +40,7 @@ FIXES APLICADOS v5009-FISCAL (heredados):
 */
 
 import { webMethod, Permissions } from "wix-web-module";
-import { requireStaffCollaboratorAccess, requireAdmin } from "backend/security";
+import { requireTpvMarianManager } from "backend/security";
 import { updateCajaActualFromMovement } from "backend/cajas.web";
 
 import {
@@ -365,16 +365,16 @@ function _buildFiscalPayloadSnapshot({
     return {
         idEmisorFactura: _safeTrim(input.nifEmisor),
         nombreRazonEmisor: _safeTrim(input.issuerLegalName),
-        nifDestinatario: _safeTrim(thirdParty?.taxId || input.nifDestinatario),
-        nombreRazonDestinatario: _safeTrim(thirdParty?.legalName || input.recipientLegalName),
-        domicilioDestinatario: _normalizeRecipientAddress(thirdParty?.address, input.recipientAddress),
+        nifDestinatario: _safeTrim(input.nifDestinatario),
+        nombreRazonDestinatario: _safeTrim(input.recipientLegalName || (input.nifDestinatario ? thirdParty?.legalName : null)),
+        domicilioDestinatario: _normalizeRecipientAddress(input.nifDestinatario ? thirdParty?.address : null, input.recipientAddress),
         emitidaPorTerceroODestinatario: _safeTrim(input.issuedByThirdPartyOrRecipient) || "E",
         nombreRazonTercero: _safeTrim(input.thirdPartyLegalName) || null,
         nifTerceroExpedidor: _safeTrim(input.issuerThirdPartyTaxId) || null,
         numSerieFactura: _safeTrim(input.numSerieFactura),
         fechaExpedicionFactura: _safeTrim(input.fechaExpedicionFactura),
         fechaOperacion: _safeTrim(input.fechaOperacion) || null,
-        tipoFactura: _safeTrim(input.tipoFactura) || TIPO_FACTURA.F1,
+        tipoFactura: _safeTrim(input.tipoFactura) || (!input.nifDestinatario && Math.abs(fiscalAmounts.totalAmount) <= 3000 ? TIPO_FACTURA.F2 : TIPO_FACTURA.F1),
         tipoRectificativa: _safeTrim(input.tipoRectificativa) || null,
         descripcionOperacion: _safeTrim(input.operationDescription),
         importeTotal: fiscalAmounts.totalAmount,
@@ -456,7 +456,7 @@ export async function registrarEventoEconomico(input) {
     input.movementType = _safeTrim(input.movementType).toUpperCase();
     input.paymentMethod = _safeTrim(input.paymentMethod).toUpperCase();
     input.channelType = _safeTrim(input.channelType).toUpperCase();
-    input.tipoFactura = _safeTrim(input.tipoFactura).toUpperCase() || TIPO_FACTURA.F1;
+    input.tipoFactura = _safeTrim(input.tipoFactura).toUpperCase();
     try {
         assertFiscalMovementInputEnums(input);
     } catch (error) {
@@ -507,6 +507,12 @@ export async function registrarEventoEconomico(input) {
         };
     }
 
+    if (!input.tipoFactura) {
+        input.tipoFactura = !input.nifDestinatario && Math.abs(fiscalAmounts.totalAmount) <= 3000
+            ? TIPO_FACTURA.F2
+            : TIPO_FACTURA.F1;
+    }
+
     // 2. Preflight de identidad del SIF antes de cualquier escritura auxiliar.
     // Si la configuracion fiscal falta o es invalida, no crear terceros huerfanos
     // en MapaStaff. La validacion de importes ya se completo arriba.
@@ -543,12 +549,12 @@ export async function registrarEventoEconomico(input) {
                         hash: readMovementHash(savedMovement),
                         sequenceNumber: savedMovement.sequenceNumber,
                         numSerieFactura: savedMovement.numSerieFactura,
-                        projectionStatus: cashProjection?.status === "SUCCESS" ? PROJECTION_STATUS.OK : PROJECTION_STATUS.ERROR,
+                        projectionStatus: savedMovement.projectionStatus || PROJECTION_STATUS.OK,
                         cashProjectionStatus: cashProjection?.status || "UNKNOWN",
                     },
                     error: cashProjection?.status === "SUCCESS" ? null : {
                         code: "CASH_OR_SECONDARY_PROJECTION_PENDING",
-                        message: "Evento fiscal ya persistido; la proyeccion requiere reconciliacion.",
+                        message: "Evento fiscal ya persistido; la proyeccion de CajaActual requiere reconciliacion.",
                     },
                     idempotent: true,
                 };
@@ -722,7 +728,7 @@ export async function registrarEventoEconomico(input) {
         // normalizeMovementKeys ANTES de construir el doc; aqui solo se leen
         // canones. Las demas claves (correctionReason, previousInvoiceNumber,
         // vatAccrualStatus...) son dominio del motor, no campos de coleccion.
-        tipoFactura: _safeTrim(input.tipoFactura) || TIPO_FACTURA.F1,
+        tipoFactura: _safeTrim(input.tipoFactura) || (!input.nifDestinatario && Math.abs(fiscalAmounts.totalAmount) <= 3000 ? TIPO_FACTURA.F2 : TIPO_FACTURA.F1),
         tipoRectificativa: _safeTrim(input.tipoRectificativa) || null,
         correctionReason: _safeTrim(input.correctionReason) || null,
         previousInvoiceId: _safeTrim(input.previousInvoiceId) || null,
@@ -733,9 +739,9 @@ export async function registrarEventoEconomico(input) {
 
         nifEmisor: _safeTrim(input.nifEmisor),
         issuerLegalName: _safeTrim(input.issuerLegalName),
-        nifDestinatario: _safeTrim(thirdParty?.taxId || input.nifDestinatario),
-        recipientLegalName: _safeTrim(thirdParty?.legalName || input.recipientLegalName),
-        recipientAddress: _normalizeRecipientAddress(thirdParty?.address, input.recipientAddress),
+        nifDestinatario: _safeTrim(input.nifDestinatario),
+        recipientLegalName: _safeTrim(input.recipientLegalName || (input.nifDestinatario ? thirdParty?.legalName : null)),
+        recipientAddress: _normalizeRecipientAddress(input.nifDestinatario ? thirdParty?.address : null, input.recipientAddress),
         isB2B: input.isB2B === true,
 
         issuedByThirdPartyOrRecipient: _safeTrim(input.issuedByThirdPartyOrRecipient) || "E",
@@ -807,7 +813,7 @@ export async function registrarEventoEconomico(input) {
         // inmutable (incluye el sistema informatico emisor); cero claves
         // duplicadas como computerSystem/fiscalPayload.
         payloadFiscal: fiscalPayload,
-        projectionStatus: PROJECTION_STATUS.PENDIENTE,
+        projectionStatus: PROJECTION_STATUS.OK,
         traceId,
         _createdDate: new Date(),
     };
@@ -890,47 +896,32 @@ export async function registrarEventoEconomico(input) {
         }
     }
 
-    // Update the operational cash-register projection as part of the online
-    // payment flow. A persisted fiscal movement with a pending cash projection
-    // must be reported as PARTIAL, never as a fully completed operation.
+    // CajaActual is the only applicable post-insert projection. The event-type
+    // projection is a no-op for accepted non-Z movements; Z is rejected before
+    // any write. Keep its immutable status complete at insert.
     const cashProjection = await updateCajaActualFromMovement(cabecera, traceId, ledgerLock);
-
-    // 9. Proyeccion secundaria - NUNCA propaga errores al caller
-    let projectionStatus = cashProjection?.status === "SUCCESS"
-        ? PROJECTION_STATUS.OK
-        : PROJECTION_STATUS.ERROR;
-    if (projectionStatus === PROJECTION_STATUS.ERROR) {
+    const cashProjectionSucceeded = cashProjection?.status === "SUCCESS";
+    if (!cashProjectionSucceeded) {
         log.error("CajaActual projection pending after fiscal ledger insert", {
             traceId,
             eventoId: cabecera._id,
             cashProjectionStatus: cashProjection?.status || "UNKNOWN",
         });
     }
-    try {
-        await _proyectarSegunTipoEvento(cabecera, traceId);
-    } catch (err) {
-        projectionStatus = PROJECTION_STATUS.ERROR;
-        log.error("Proyeccion secundaria fallo (no bloqueante)", {
-            traceId,
-            eventoId: cabecera._id,
-            eventType: cabecera.eventType,
-            message: err?.message,
-        });
-    }
 
     return {
-        status: projectionStatus === PROJECTION_STATUS.OK ? "SUCCESS" : "PARTIAL",
+        status: cashProjectionSucceeded ? "SUCCESS" : "PARTIAL",
         data: {
             cabeceraId: cabecera._id,
             hash: movementHash,
             sequenceNumber: seq.sequenceNumber,
             numSerieFactura: doc.numSerieFactura,
-            projectionStatus,
+            projectionStatus: PROJECTION_STATUS.OK,
             cashProjectionStatus: cashProjection?.status || "UNKNOWN",
         },
-        error: projectionStatus === PROJECTION_STATUS.OK
+        error: cashProjectionSucceeded
             ? null
-            : { code: "CASH_OR_SECONDARY_PROJECTION_PENDING", message: "Evento fiscal persistido; una o mas proyecciones requieren reconciliacion." },
+            : { code: "CASH_OR_SECONDARY_PROJECTION_PENDING", message: "Evento fiscal persistido; la proyeccion de CajaActual requiere reconciliacion." },
     };
     } finally {
         if (!retainLedgerLock) {
@@ -968,8 +959,7 @@ export const getEventoPorId = webMethod(
     async (eventoId) => {
         const traceId = makeTraceId("get-evento");
         try {
-            await requireStaffCollaboratorAccess(traceId);
-            await requireAdmin(traceId);
+            await requireTpvMarianManager(traceId);
             if (!_looksLikeGuid(eventoId)) {
                 return { status: "ERROR", data: null, error: { code: "INVALID_ID" } };
             }
