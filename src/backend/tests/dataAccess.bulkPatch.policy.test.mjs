@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { assertBulkPatchAllowed } from "backend/dataAccessPolicy";
-import { CONTROL_TYPE, OPERATIONAL_COLLECTIONS } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, CONTROL_TYPE, OPERATIONAL_COLLECTIONS, PROJECTION_STATUS } from "backend/internalConfig";
 
 const collection = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 
@@ -138,4 +138,18 @@ test("bulk patch policy allows idempotency transaction CAS and rejects unconditi
     ], {
         controlType: { $eq: CONTROL_TYPE.IDEMPOTENCY },
     }), { code: "BULK_PATCH_POLICY_CAS_CONDITION_INVALID" });
+});
+
+test("MovimientosCaja allows only the pending-to-OK projection metadata CAS patch", () => {
+    assert.doesNotThrow(() => assertBulkPatchAllowed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [
+        { fieldPath: "projectionStatus", action: "SET_FIELD", value: PROJECTION_STATUS.OK },
+    ], { _id: { $eq: "movement-1" }, projectionStatus: { $eq: PROJECTION_STATUS.PENDIENTE } }));
+    assert.throws(() => assertBulkPatchAllowed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [
+        { fieldPath: "totalAmount", action: "SET_FIELD", value: 0 },
+    ], { _id: { $eq: "movement-1" }, projectionStatus: { $eq: PROJECTION_STATUS.PENDIENTE } }),
+    { code: "BULK_PATCH_POLICY_COLLECTION_DENIED" });
+    assert.throws(() => assertBulkPatchAllowed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [
+        { fieldPath: "projectionStatus", action: "SET_FIELD", value: PROJECTION_STATUS.OK },
+    ], { _id: { $eq: "movement-1" }, projectionStatus: { $eq: PROJECTION_STATUS.ERROR } }),
+    { code: "BULK_PATCH_POLICY_COLLECTION_DENIED" });
 });
