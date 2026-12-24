@@ -159,3 +159,13 @@ No declarar GO ni publicar hasta demostrar los gates aplicables de seguridad, TP
 - [Contrato TPV](TPV-UNIFIED-FLOW.md) · [Aceptación por dominio](AI-DOMAIN-ACCEPTANCE.md) · [Trazabilidad](REQUIREMENT-TRACEABILITY.md)
 - [Arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md) · [Contrato QA CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md)
 - [Runbook Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md)
+
+
+
+## Alineación final Test Site / LIVE seguro — 2026-12-24
+
+- En esta rama/PR se hace explícito WIX_TPV_TARGET=test-site para https://www.marianmadrid.es/?rc=test-site. El workflow TPV sigue en read-only; el runner rechaza modo e2e para Test Site porque CMS y Wix Apps son LIVE compartidos. No abre caja ni registra ventas, pagos, devoluciones o Ticket Z.
+- La revisión de main HEAD 06e10fcac4e65176b460a9abf0f2cb3efc74c587 confirmó un bloqueo explícito del workflow de escrituras Bookings: fail-closed mientras el Test Site comparta CMS LIVE con Published y las automatizaciones puedan producir efectos externos. Se conserva íntegro ese bloqueo; no se habilitan escrituras mediante atestaciones.
+- Payments TEST declarado por el propietario no demuestra que Wix Bookings disponga de un entorno no productivo aislado. No se despachan reservas ni se asume que las notificaciones estén contenidas.
+- No se ejecutó Runtime ni se escribieron colecciones; no se tocaron Wix, SharePoint, Payments o AEAT. El estado histórico Draft/HTTP 404 del Test Site sigue pendiente de comprobación actual.
+- Validación de esta rama: CI pendiente; no declarar PASS. Release sigue NO-GO hasta Runtime autorizado, verificación de efectos externos, persistencia/read-back y conciliación.
