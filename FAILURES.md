@@ -2,7 +2,7 @@
 
 ## Corte verificado — 2026-12-24
 
-- **CI:** PR #1772 integrada en `86487b09bd89156f789f0665c65564882551b955`; Backend, Documentation y Wix platform guards SUCCESS; 0 PR abiertas.
+- **CI:** PR #1772 y #1773 integradas. PR #1772 Backend/Documentation/Wix platform guards SUCCESS; PR #1773 Backend y Documentation SUCCESS.
 - **Wix Test Site:** GetSiteContext Draft; 9 páginas estáticas y 2 dinámicas con `published=false`; List Published Site URLs devuelve `[]`. Booking QA run `51583804453` falla HTTP antes del submit; no hizo escrituras. Workflow de reserva ahora manual-only.
 - **Caja:** `CajaActual=0`; no existe singleton abierto/cerrado. `HistoricoCierresZ=0`. El movimiento único de 25 EUR es sintético QA y permanece `not-projected`; no se modificó.
 - **Reconciliación financiera:** 19 reservas nativas CANCELED/PAID carecen de proyección CitasF2 (la colección contiene 3 filas, ninguna coincide). Se crearon entre abril y noviembre; no inferir que sean pruebas ni que exista refund.

@@ -1,6 +1,6 @@
 # REALITY — corte verificado 2026-12-24
 
-- **GitHub:** `main` `86487b09bd89156f789f0665c65564882551b955`; PR #1768–#1772 integradas; PR abiertas 0. PR #1772 Backend, Documentation y Wix platform guards SUCCESS.
+- **GitHub:** PR #1768–#1773 integradas. PR #1773 Backend offline quality gates SUCCESS (run `51585862797`) y Documentation quality SUCCESS (`51585862861`); Wix platform guards de PR #1772 SUCCESS.
 - **Wix:** GetSiteContext MARIAN MADRID **Draft**, Editor clásico, Velo activo. List Static Pages: 9, todas `published=false`; Dynamic Pages: 2, `published=false`; List Published Site URLs: `[]`.
 - **Owner attestation:** colecciones de prueba seguras; modo test sin actividad real; Payments simulado. Autoriza QA sintético, no clasifica por sí sola el historial pagado/cancelado anterior.
 - **CMS:** `CajaActual=0`; `MovimientosCaja=1` (25 EUR, QA sintético, `not-projected`, AEAT aislada); `TransaccionesTPV=8` simuladas; `HistoricoCierresZ=0`; `CitasF2=3`.
