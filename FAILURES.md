@@ -1,9 +1,11 @@
 # FAILURES
 
-## Corte verificado — 2026-12-24 · baseline funcional @ b88f468b30684533f8418e70622e3d083946ee2a (actualización documental #1733 integrada)
+## Corte verificado — 2026-12-24 · baseline funcional @ b88f468b30684533f8418e70622e3d083946ee2a; main documental @ fa137946e8984273ad4a0700acfb66bba5fb1fa8
 
-- PR #1731 y #1725 integradas; Backend offline, AEAT validator/gateway, Documentation quality y Wix platform guards: 4/4 SUCCESS.
-- La retirada CMS Draft y la limpieza de hooks huérfanos están integradas; las validaciones ordinarias y append-only permanecen.
+- PR #1731 y #1725 integradas. Backend offline, AEAT validator/gateway, Documentation quality y Wix platform guards: 4/4 SUCCESS sobre la baseline funcional b88f468.
+- En main @ 1cf6f5a, Documentation quality SUCCESS (run 51535173357); Backend offline run 51535173364 CANCELLED. PR #1734 solo corrigió la etiqueta documental de baseline.
+- Deployment Wix comunicado: 6c367723-6d4e-4300-9a68-667f64f3b781, Status Success, Error count 5; el fragmento disponible muestra no-undef BigInt. La directiva `/* global BigInt */` y los ajustes relacionados están integrados en b88f468; falta sincronizar/verificar el código del Editor y repetir el deployment para confirmar cero diagnósticos.
+- Hooks `beforeRemove` huérfanos de catálogo retirados por #1731; validaciones ordinarias y append-only permanecen.
 - AEAT permanece en TEST_EXTERNAL, sin aprobación de producción, escrituras fiscales ni comunicaciones externas. El exportador fiscal C3 falla cerrado antes de leer datos o llamar a Graph.
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; el cron no ejecuta exportaciones.
 - Wix Test Site Runtime E2E: NOT RUN. No hay fallo Runtime reproducido en este corte; CMS LIVE compartido, por lo que no se autoriza E2E de escritura.
