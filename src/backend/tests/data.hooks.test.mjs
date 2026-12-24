@@ -469,6 +469,30 @@ test('HOOK-CMS-DATETIME-05 normalizes MovimientosCaja DateTime fields only', asy
   }), /DATETIME/);
 });
 
+test('HOOK-CAJA-03A allows only the pending-to-OK projection metadata transition', async () => {
+  const previous = {
+    _id: 'cash-projection-status-only',
+    movementType: 'VENTA',
+    recordSource: 'INTERNAL',
+    traceId: 'trace-projection',
+    sequenceNumber: 1,
+    projectionStatus: IC.PROJECTION_STATUS.PENDIENTE,
+    totalAmount: 35,
+  };
+  const promoted = { ...previous, projectionStatus: IC.PROJECTION_STATUS.OK };
+  assert.equal(await H.MovimientosCaja_beforeUpdate(promoted, { currentItem: previous }), promoted);
+  await assert.rejects(
+    () => H.MovimientosCaja_beforeUpdate({ ...promoted, totalAmount: 99 }, { currentItem: previous }),
+    (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
+  );
+  await assert.rejects(
+    () => H.MovimientosCaja_beforeUpdate({ ...previous, projectionStatus: IC.PROJECTION_STATUS.OK }, {
+      currentItem: { ...previous, projectionStatus: IC.PROJECTION_STATUS.ERROR },
+    }),
+    (error) => error?.code === "MOVIMIENTOS_CAJA_APPEND_ONLY" && error?.retryable === false
+  );
+});
+
 test('HOOK-CAJA-03 preserves append-only integrity for non-TPV synthetic cash movements', async () => {
   wixDataMock._reset();
   const row = { _id: 'cash-movement-real', movementType: 'VENTA', recordSource: 'INTERNAL', traceId: 'real-ledger', sequenceNumber: 1 };
