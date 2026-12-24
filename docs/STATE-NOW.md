@@ -1,5 +1,15 @@
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
+## Directiva de entorno Wix — 2026-12-24 (confirmación del propietario)
+
+- **Destino de pruebas:** Test Site de Wix, identificado por https://www.marianmadrid.es/?rc=test-site. No usar Editor Preview como destino de los E2E solicitados.
+- **CMS:** el propietario confirma que el modo Sandbox ha sido eliminado y que las colecciones CMS de este sitio existen/operan únicamente en LIVE. No crear ni esperar colecciones Sandbox, no pedir atestación del interruptor Sandbox y no usar el recuento histórico LIVE/SANDBOX del 2026-12-22 como estado actual.
+- **Pagos:** el propietario declara el sitio en modo TEST con Payments simulado. Esta declaración no equivale por sí sola a evidencia Runtime de que cada flujo/credencial/proveedor esté en test ni autoriza capturas reales.
+- **Seguridad:** “LIVE seguro” es la configuración/objetivo declarado por el propietario; antes de ejecutar escrituras se deben verificar las barreras reales: test mode de Payments, ausencia de captura/transferencia real, notificaciones y automatizaciones contenidas, datos QA identificados, idempotencia, read-back y conciliación. Las colecciones CMS se tratan como LIVE y compartidas; no se atribuye aislamiento a rc=test-site.
+- **E2E runners — incompatibilidad detectada:** el workflow TPV `wix-preview-sandbox-tpv.yml` sigue usando `WIX_TPV_TARGET=preview` y una URL `external_preview`, además exige `confirm_cms_sandbox_enabled`; `scripts/wix-published-site-tpv-e2e.mjs` solo acepta `published|preview`. El runner de reservas y su workflow se llaman Preview/Sandbox y exigen `WIX_BOOKING_TARGET=preview` + `WIX_BOOKING_E2E_MODE=sandbox-write`, aunque su validador exige `rc=test-site`. No despachar E2E write hasta alinear selector Test Site, modelo CMS LIVE, gates de pagos TEST y efectos externos. Evidencia: inspección estática de los archivos de workflow/runner en main `ce03e3871121941d4b02db92594187a6f4b9cc62`; no se ejecutaron.
+- **Evidencia y alcance:** confirmación del propietario recibida en conversación el 2026-12-24. No se ha realizado en esta intervención una mutación tenant ni una prueba Runtime de pago o escritura CMS. Mantener el release comercial/publicación NO-GO hasta completar gates y aceptación.
+
+
 ## Baseline e integración
 - Repositorio: `nachoortegazgz/marianmadridz`; rama objetivo `main`.
 - Último baseline integrado en main: `20333875745d114c23cd7c65ef601d1ea08b060a` (merge PR #1648; documentación). El último cambio de código es PR #1647 en `ce03e3871121941d4b02db92594187a6f4b9cc62`.
