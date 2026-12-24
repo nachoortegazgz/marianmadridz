@@ -1021,14 +1021,6 @@ async function dispatch(message) {
         case "CUSTOMERS_SEARCH":
             return buscarClientesTPV({ search: optionalString(payload.search, 100) || "" });
         case "SALE_VALIDATE": {
-            if (!Array.isArray(payload.lineItems) || payload.lineItems.length === 0) {
-                throw new Error("TPV_LINES_REQUIRED");
-            }
-
-            if (payload.lineItems.length > 100) {
-                throw new Error("TPV_ARRAY_TOO_LARGE");
-            }
-
             const lineas = normalizeSaleLines(payload);
 
             return validarVentaBorrador({
@@ -1038,21 +1030,13 @@ async function dispatch(message) {
             });
         }
         case "SALE_REGISTER": {
-            if (!Array.isArray(payload.lineItems) || payload.lineItems.length === 0) {
-                throw new Error("TPV_LINES_REQUIRED");
-            }
-
-            if (payload.lineItems.length > 100) {
-                throw new Error("TPV_ARRAY_TOO_LARGE");
-            }
+            const lineas = normalizeSaleLines(payload);
 
             const sessionId = optionalString(payload.sessionId, 160);
 
             if (!sessionId) {
                 throw new Error("TPV_SESSION_REQUIRED");
             }
-
-            const lineas = normalizeSaleLines(payload);
 
             return registrarVenta({
                 sessionId,
