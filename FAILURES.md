@@ -1,6 +1,6 @@
 # FAILURES
 
-## Corte verificado — 2026-12-24 · main @ b88f468b30684533f8418e70622e3d083946ee2a
+## Corte verificado — 2026-12-24 · baseline funcional @ b88f468b30684533f8418e70622e3d083946ee2a (actualización documental #1733 integrada)
 
 - PR #1731 y #1725 integradas; Backend offline, AEAT validator/gateway, Documentation quality y Wix platform guards: 4/4 SUCCESS.
 - La retirada CMS Draft y la limpieza de hooks huérfanos están integradas; las validaciones ordinarias y append-only permanecen.
