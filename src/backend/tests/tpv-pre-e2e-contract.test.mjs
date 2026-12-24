@@ -206,8 +206,7 @@ test("the legacy presencial hash serializer remains isolated from online EventLo
     assert.ok(start >= 0 && end > start);
     assert.match(branch, /const channelType = _safeTrim\(mov\?\.channelType\)\.toUpperCase\(\)/);
     assert.match(branch, /!\[CHANNEL_TYPE\.ONLINE, CHANNEL_TYPE\.PRESENCIAL\]\.includes\(channelType\)/);
-    assert.match(branch, /const isOnlineEventLogMovement = channelType === CHANNEL_TYPE\.ONLINE/);
-    assert.match(branch, /isOnlineEventLogMovement\s*\?\s*buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
-    assert.match(branch, /_buildInternalFiscalChainPayload\(normalizedMovement, generatedAt\)/);
-    assert.match(cajas, /Legacy presencial movements use this pre-EventLog hash schema/);
+    assert.match(branch, /const hashPayload = buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
+    assert.doesNotMatch(branch, /isOnlineEventLogMovement|_buildInternalFiscalChainPayload/);
+    assert.doesNotMatch(cajas, /Legacy presencial movements use this pre-EventLog hash schema/);
 });
