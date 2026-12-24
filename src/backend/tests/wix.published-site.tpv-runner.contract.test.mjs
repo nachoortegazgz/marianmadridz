@@ -71,6 +71,11 @@ test("Preview target rejects changed Wix identity, query, origin and unsafe URL 
 test("TPV runner keeps published and Preview targets explicit and separate", async () => {
     const source = await readFile(runnerUrl, "utf8");
     assert.ok(source.includes('process.env.WIX_TPV_TARGET || "published"'));
+    assert.ok(source.includes('["published", "preview", "test-site"]'));
+    assert.ok(source.includes("testSiteTarget"));
+    assert.ok(source.includes("WIX_TEST_SITE_READ_ONLY"));
+    assert.ok(source.includes("TPV_TEST_SITE_TARGET_IS_READ_ONLY"));
+    assert.ok(source.includes('!writeMode || editorPreviewTarget'));
     assert.ok(source.includes("TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY"));
     assert.ok(source.includes("WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY"));
     assert.ok(source.includes('tpvUrl.searchParams.set("rc", "test-site")'));
