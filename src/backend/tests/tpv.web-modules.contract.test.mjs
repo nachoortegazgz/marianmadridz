@@ -1506,25 +1506,28 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
 });
 
 
-test("TPV runtime E2E bridge persists QA run annotations through native Wix permissions", async () => {
-    const [controller, writer, runner] = await Promise.all([
+test("TPV E2E uses local evidence, designated test customer and proves AEAT writer is blocked", async () => {
+    const [controller, runner, config, aeatEmission, dataAccess] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
-        source("qaE2eAnnotations.web.js"),
         readFile(new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url), "utf8"),
+        source("internalConfig.js"),
+        source("aeatTpvEmission.js"),
+        source("dataAccess.js"),
     ]);
-    assert.ok(controller.includes('import { createQaE2eAnnotation } from "backend/qaE2eAnnotations.web"'));
-    assert.ok(controller.includes('"QA_ANNOTATION_CREATE"'));
-    assert.match(controller, /case "QA_ANNOTATION_CREATE":[\s\S]*?return createQaE2eAnnotation\(/);
-    assert.ok(writer.includes("Permissions.SiteMember"));
-    assert.ok(writer.includes("Permissions.Admin"));
-    assert.ok(!writer.includes("requireTpvStaffCollaboratorAccess"));
-    assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
-    assert.ok(runner.includes('invokeWidget(frame, "QA_ANNOTATION_CREATE"'));
-    assert.ok(runner.includes('persistQaAnnotation("STARTED"'));
-    assert.ok(runner.includes('persistQaAnnotation("PASS"'));
-    assert.ok(runner.includes('report.result === "BLOCKED" ? "BLOCKED" : "FAIL"'));
-    assert.ok(runner.includes('collection: "QAE2ESimulaciones"'));
+    assert.doesNotMatch(controller, /qaE2eAnnotations|QA_ANNOTATION_CREATE|QAE2ESimulaciones/);
+    assert.doesNotMatch(runner, /qaE2eAnnotations|QA_ANNOTATION_CREATE|QAE2ESimulaciones|persistQaAnnotation/);
+    assert.doesNotMatch(config, /QAE2ESimulaciones/);
+    assert.doesNotMatch(dataAccess, /removeQaE2eAnnotation|QAE2ESimulaciones|QA_E2E_CLEANUP/);
+    assert.match(runner, /WIX_QA_CUSTOMER_EMAIL/);
+    assert.match(runner, /WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED/);
+    assert.match(runner, /function assertAeatIsolated\(sale, name\)/);
+    assert.match(runner, /AEAT_TPV_FISCAL_WRITES_DISABLED/);
+    assert.match(runner, /aeatFiscalWriterBlocked/);
+    assert.match(aeatEmission, /if \(AEAT_TPV_FISCAL_WRITES_ENABLED !== true\) \{\s*return deferred\("AEAT_TPV_FISCAL_WRITES_DISABLED"/);
+    assert.match(config, /AEAT_TPV_FISCAL_WRITES_ENABLED = false/);
+    assert.match(config, /AEAT_EXTERNAL_COMMUNICATIONS_ENABLED = false/);
 });
+
 
 test("deployment lint recognizes the ES2021 globals used by exact arithmetic and secure widget crypto", async () => {
     const config = JSON.parse(await readFile(new URL("../../../.eslintrc.json", import.meta.url), "utf8"));
