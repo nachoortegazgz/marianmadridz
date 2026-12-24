@@ -172,13 +172,14 @@ test("TPV initial cashier bootstrap preserves traceId and customer picker anchor
 });
 
 test("administrative event, timeclock and fiscal-config methods enforce layered backend authorization", async () => {
-    const [eventLog, timeclock, fiscalSecrets, security, securityWeb, caja] = await Promise.all([
+    const [eventLog, timeclock, fiscalSecrets, security, securityWeb, caja, exportService] = await Promise.all([
         source("eventLog.js"),
         source("horario.web.js"),
         source("secretAccess.js"),
         source("security.js"),
         source("security.web.js"),
         source("cajas.web.js"),
+        source("exports/exportService.web.js"),
     ]);
 
     const eventLookup = eventLog.slice(
@@ -186,7 +187,7 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
         eventLog.indexOf("\n// SECCION 8", eventLog.indexOf("export const getEventoPorId = webMethod(")),
     );
     assert.match(eventLookup, /Permissions\.SiteMember/);
-    assert.match(eventLookup, /requireStaffCollaboratorAccess\(traceId\)[\s\S]*requireAdmin\(traceId\)/);
+    assert.match(eventLookup, /requireTpvMarianManager\(traceId\)/);
     assert.match(eventLookup, /LOOKUP_FAILED/);
     const economicWriter = eventLog.slice(
         eventLog.indexOf("export async function registrarEventoEconomico"),
@@ -212,4 +213,17 @@ test("administrative event, timeclock and fiscal-config methods enforce layered 
     assert.doesNotMatch(caja, /requireStaffCollaboratorAccess|registerManualTransaction|getMovimientoByBooking/);
     assert.match(caja, /export async function queueFiscalRecovery/);
     assert.match(caja, /export async function verifyFiscalHashChainIntegrity/);
+
+    for (const method of [
+        "prepareExternalRegistryPackage",
+        "getExternalIntegrationEvents",
+        "deliverExternalRegistryPackage",
+    ]) {
+        const methodStart = exportService.indexOf("export const " + method + " = webMethod(");
+        const methodEnd = exportService.indexOf("\n);", methodStart);
+        assert.ok(methodStart >= 0 && methodEnd > methodStart, method + " WebMethod exists");
+        const methodSource = exportService.slice(methodStart, methodEnd);
+        assert.match(methodSource, /Permissions\.Anyone/);
+        assert.match(methodSource, /requireTpvMarianManager\(traceId\)/);
+    }
 });
