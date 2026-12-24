@@ -201,7 +201,7 @@ test("booking widget probe errors fail even when readiness check could not be re
 const bookingRuntimeWorkflowUrl = new URL("../../../.github/workflows/wix-booking-preview-runtime.yml", import.meta.url);
 const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-runtime-e2e.mjs", import.meta.url);
 
-test("booking Runtime E2E is manual-only and requires explicit sandbox-write approval", async () => {
+test("booking Runtime E2E is manual-only and requires explicit LIVE CMS QA safety gates", async () => {
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.doesNotMatch(workflow, /^  push:/m);
@@ -214,9 +214,9 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.match(workflow, /this workflow cannot inspect or change routing/);
     assert.match(workflow, /default: false/);
     assert.match(workflow, /confirm_live_cms_qa_writes:/);
-    assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
-    assert.match(workflow, /WIX_BOOKING_TARGET: preview/);
-    assert.match(workflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
+    assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_GUARDED/);
+    assert.match(workflow, /WIX_BOOKING_TARGET: test-site/);
+    assert.match(workflow, /WIX_BOOKING_E2E_MODE: test-site-live-qa-write/);
     assert.match(workflow, /default: "https:\/\/www\.marianmadrid\.es\/\?rc=test-site"/);
     assert.match(workflow, /secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
     assert.match(workflow, /secrets\.WIX_BOOKING_STORAGE_STATE_JSON \|\| secrets\.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
@@ -234,13 +234,15 @@ test("booking Runtime E2E is manual-only and requires explicit sandbox-write app
     assert.doesNotMatch(workflow, /wix publish|--publish|WIX_RUNTIME_URL|WIX_TPV_E2E_ALLOW_WRITES/);
 });
 
-test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
+test("booking Runtime runner targets Test Site, discovers both service types and enforces LIVE QA gates", async () => {
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
     assert.match(runner, /assert\.equal\(runtimeTarget, "test-site"/);
-    assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
-    assert.match(runner, /BOOKING_RUNTIME_NOTIFICATION_ROUTING_NOT_ATTESTED/);
+    assert.match(runner, /assert\.equal\(executionMode, "test-site-live-qa-write"/);
+    assert.match(runner, /BOOKING_RUNTIME_GATE_REQUIRED_/);
+    assert.match(runner, /WIX_BOOKING_NOTIFICATIONS_GUARDED/);
+    assert.match(runner, /WIX_BOOKING_PAYMENTS_TEST_CONFIRMED/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
-    assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_PREVIEW_SANDBOX"/);
+    assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_WIX_TEST_SITE"/);
     assert.match(runner, /async function discoverBookingRoutes/);
     assert.match(runner, /SIMPLE_BOOKING_ROUTE_NOT_DISCOVERED/);
     assert.match(runner, /DUAL_BOOKING_ROUTE_NOT_DISCOVERED/);
@@ -254,11 +256,11 @@ test("booking Runtime runner is Preview-only, discovers both service types and e
     assert.match(runner, /BOOKING_TEST_EMAIL_SECRET_INVALID/);
     assert.match(runner, /BOOKING_TEST_PHONE_SECRET_INVALID/);
     assert.match(runner, /_QA_IDENTITY_MISMATCH/);
-    assert.match(runner, /paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE"/);
+    assert.match(runner, /paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; CHECKOUT_BLOCKED"/);
     assert.match(runner, /PAYMENT_FLOW_NOT_TESTED/);
-    assert.match(runner, /MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED/);
+    assert.match(runner, /OWNER_ATTESTED_GUARDED; RUNTIME_ROUTING_NOT_INDEPENDENTLY_VERIFIED/);
     assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
-    assert.match(runner, /cleanup: "RETAINED_IN_PREVIEW_SANDBOX_FOR_MANUAL_INSPECTION"/);
+    assert.match(runner, /cleanup: "RETAINED_QA_RECORDS_IN_LIVE_CMS_FOR_RECONCILIATION"/);
     assert.doesNotMatch(runner, /value="ONLINE"|channelType:\s*"ONLINE"|wix\.publish|GenUI/);
 });
 
