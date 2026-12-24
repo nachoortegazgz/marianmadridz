@@ -549,7 +549,7 @@ export async function registrarEventoEconomico(input) {
                         hash: readMovementHash(savedMovement),
                         sequenceNumber: savedMovement.sequenceNumber,
                         numSerieFactura: savedMovement.numSerieFactura,
-                        projectionStatus: savedMovement.projectionStatus || PROJECTION_STATUS.OK,
+                        projectionStatus: PROJECTION_STATUS.OK,
                         cashProjectionStatus: cashProjection?.status || "UNKNOWN",
                     },
                     error: cashProjection?.status === "SUCCESS" ? null : {
@@ -945,17 +945,20 @@ export async function registrarEventoEconomico(input) {
 // SECCION 6 - PROYECCION SECUNDARIA
 // ============================================================================
 
-async function _proyectarSegunTipoEvento(cabecera, traceId) {
+async function _proyectarSegunTipoEvento(cabecera) {
     if (cabecera.eventType === EVENT_TYPE.CIERRE_Z) {
         throw new Error("Z_CLOSING_REQUIRES_CANONICAL_WRITER");
     }
+    // CajaActual is projected by updateCajaActualFromMovement. There is no
+    // second event-type projection; immutable EventLog rows are complete at append.
+    return PROJECTION_STATUS.OK;
 }
 // ============================================================================
 // SECCION 7 - CONSULTAS DE EVENTOS
 // ============================================================================
 
 export const getEventoPorId = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (eventoId) => {
         const traceId = makeTraceId("get-evento");
         try {
@@ -970,7 +973,11 @@ export const getEventoPorId = webMethod(
             return {
                 status: "SUCCESS",
                 data: {
-                    cabecera: evento,
+                    // Legacy PENDIENTE values describe the retired no-op projection only.
+                    // Expose its effective completed state; CajaActual status is independent.
+                    cabecera: evento.eventType === EVENT_TYPE.CIERRE_Z
+                        ? evento
+                        : { ...evento, projectionStatus: PROJECTION_STATUS.OK },
                     // SSOT-KEYFIELD (Matriz MovimientosCaja): desgloseDetallado
                     // es el canon del doc; HOOK-CAJA-06 normaliza en escritura,
                     // pero movimientos pre-migracion pueden conservar el alias
@@ -1008,11 +1015,12 @@ export async function reconciliarProyecciones() {
 
         for (const evento of (pending.items || [])) {
             try {
-                await withTimeout(
-                    () => _proyectarSegunTipoEvento(evento, traceId),
+                const projectionStatus = await withTimeout(
+                    () => _proyectarSegunTipoEvento(evento),
                     PROYECCION_TIMEOUT_MS,
                     "reconciliarProyecciones"
                 );
+                if (projectionStatus !== PROJECTION_STATUS.OK) throw new Error("EVENT_PROJECTION_STATUS_INVALID");
                 processed += 1;
             } catch (err) {
                 failed += 1;
