@@ -122,35 +122,10 @@ function seedCajaPrincipal(openedAt = new Date(Date.now() - 60_000)) {
   }]);
 }
 
-// LH-18b: secrets fiscales validos (>=32 chars key, >=9 NIF) + invalidacion
-// de la cache interna de cajas.web para que el flujo offline vea los overrides.
-async function setupFiscalSecrets() {
+// HMAC secret used by the timeclock integrity tests.
+async function setupTimeclockSigningSecret() {
   const state = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: 'mock-secret' });
   state._map.SECRET_FISCALKEY = 'A'.repeat(40);
-  state._map.FISCAL_NIF_EMISOR = 'B12345674';
-  // LH-19 (FLOW-CAJA-01): el signer X.509 delegado es un microservicio externo;
-  // en offline offline se mockea su contrato HTTP (POST {hash,...} -> {signature}).
-  state._map.FISCAL_SIGNER_ENDPOINT = 'https://signer.mock.local/sign';
-  state._map.FISCAL_SIGNER_BEARER = 'mock-bearer-token';
-  if (!globalThis.__mmSignerFetchInstalled) {
-    globalThis.__mmSignerFetchInstalled = true;
-    globalThis.fetch = async (url, opts) => {
-      if (String(url).startsWith('https://signer.mock.local/')) {
-        const body = JSON.parse(opts?.body || '{}');
-        if (!body.hash) return { ok: false, status: 400, text: async () => 'missing hash' };
-        const signature = 'MOCKX509SIG:' + String(body.hash).slice(0, 16);
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({ signature }),
-          text: async () => JSON.stringify({ signature }),
-        };
-      }
-      throw new Error('OFFLINE_EXTERNAL_FETCH_BLOCKED');
-    };
-  }
-  const cajas = await import('backend/cajas.web.js');
-
 }
 
 async function freshImports() {
@@ -683,7 +658,7 @@ test('FLOW-HOR-06 bounded cross-month range aggregates multiple shifts and pause
   wixDataMock._reset();
   await seedStaff();
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
-  await setupFiscalSecrets();
+  await setupTimeclockSigningSecret();
   const { horario, engine } = await freshImports();
 
   const definitions = [
@@ -746,7 +721,7 @@ test('FLOW-HOR-07 signed but invalid event sequence is surfaced and cannot produ
   wixDataMock._reset();
   await seedStaff();
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
-  await setupFiscalSecrets();
+  await setupTimeclockSigningSecret();
   const { horario, engine } = await freshImports();
   const now = new Date();
   const dayKey = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
@@ -795,7 +770,7 @@ test('FLOW-HOR-08 counts completed pauses but excludes in-progress time for an o
   wixDataMock._reset();
   await seedStaff();
   setMember({ _id: GUID_MEMBER, contactId: GUID_CONTACT, loginEmail: 'marta@test.local' });
-  await setupFiscalSecrets();
+  await setupTimeclockSigningSecret();
   const { horario, engine } = await freshImports();
 
   const definitions = [
