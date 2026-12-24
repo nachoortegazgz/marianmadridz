@@ -45,6 +45,11 @@ function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
     }
     assert.equal(url.protocol, "https:", label + "_MUST_USE_HTTPS");
     assert.equal(url.hostname, "www.marianmadrid.es", label + "_HOST_NOT_ALLOWLISTED");
+    assert.equal(url.port, "", label + "_PORT_NOT_ALLOWED");
+    assert.equal(url.username, "", label + "_USERNAME_NOT_ALLOWED");
+    assert.equal(url.password, "", label + "_PASSWORD_NOT_ALLOWED");
+    assert.equal(url.hash, "", label + "_FRAGMENT_NOT_ALLOWED");
+    assert.equal(url.searchParams.getAll("rc").length, 1, label + "_TEST_SITE_MARKER_DUPLICATED");
     assert.equal(url.searchParams.get("rc"), "test-site", label + "_MUST_IDENTIFY_WIX_TEST_SITE");
     if (!allowRoot) {
         assert.ok(url.pathname !== "/" && url.pathname.length > 1, label + "_SERVICE_ROUTE_REQUIRED");
