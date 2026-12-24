@@ -162,6 +162,9 @@ test("EventLog defaults to F2 without recipient NIF through EUR 3,000 and keeps 
     const insertEnd = eventLog.indexOf("let cabecera;", insertStart);
     assert.match(eventLog.slice(insertStart, insertEnd), /projectionStatus: PROJECTION_STATUS\.PENDIENTE/);
     assert.match(eventLog, /_projectMovementAndMarkComplete\(cabecera, traceId/);
+    assert.match(eventLog, /if \(projection\?\.status !== "SUCCESS"\) throw new Error\("CAJA_PROJECTION_PENDING"\)/);
+    assert.match(eventLog, /const patch = deps\.bulkPatchItems \|\| dalBulkPatch/);
+    assert.match(eventLog, /const read = deps\.getItem \|\| dalGet/);
     assert.match(eventLog, /bulkPatchItems\(MOVIMIENTOS_CAJA_COL[\s\S]*?projectionStatus: \{ \$eq: PROJECTION_STATUS\.PENDIENTE \}/);
     assert.match(eventLog, /\.eq\("projectionStatus", PROJECTION_STATUS\.PENDIENTE\)/);
     assert.match(eventLog, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
