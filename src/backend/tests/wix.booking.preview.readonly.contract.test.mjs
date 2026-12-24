@@ -72,7 +72,9 @@ test("Bookings write workflow fails closed while only shared Test Site CMS LIVE 
     assert.match(sandboxWorkflow, /BOOKING_TEST_SITE_WRITE_BLOCKED_CMS_LIVE_SHARED/);
     assert.match(sandboxWorkflow, /shared CMS LIVE collections with Published/);
     assert.match(sandboxWorkflow, /Payments TEST is not runtime proof/);
-    assert.doesNotMatch(sandboxWorkflow, /WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE|secrets\\.|node scripts\\/wix-booking-preview-runtime-e2e\\.mjs/);
+    assert.doesNotMatch(sandboxWorkflow, /WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE/);
+    assert.ok(!sandboxWorkflow.includes("secrets."));
+    assert.ok(!sandboxWorkflow.includes("node scripts/wix-booking-preview-runtime-e2e.mjs"));
     assert.ok(sandboxWorkflow.indexOf("Block unsafe Wix Bookings writes") < sandboxWorkflow.indexOf("run:"));
     assert.match(sandboxRunner, /WIX_BOOKING_NOTIFICATIONS_ATTESTED/);
     assert.match(sandboxRunner, /WIX_BOOKING_TARGET/);
