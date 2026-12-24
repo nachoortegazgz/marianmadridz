@@ -1,3 +1,15 @@
+## Addendum propietario — simulacro TPV Published sin QAE2ESimulaciones (2026-12-24)
+
+- El código específico QAE2ESimulaciones queda retirado; no usar la colección como evidencia activa. La colección física y sus filas históricas permanecen intactas.
+- Destino de escritura: https://www.marianmadrid.es/tpv (Published LIVE). CMS y Wix Apps son compartidos; ?rc=test-site continúa read-only y no es aislamiento.
+- Workflow manual: .github/workflows/wix-published-site-tpv-synthetic-e2e.yml. Solo se habilita tras integrarlo en la rama por defecto y exige una confirmación humana que cubre ventana reservada, cliente de prueba, escrituras sintéticas LIVE, automatizaciones/notificaciones contenidas y efectos externos aislados. Requiere secretos WIX_TPV_STORAGE_STATE_JSON y WIX_QA_CUSTOMER_NAME/EMAIL/PHONE; no se imprimen ni se exponen.
+- Secuencia: abrir caja con referencia 300 EUR; ventas de efectivo, tarjeta y Bizum como pagos offline/manuales; pago parcial y replay idempotente; read-back de pedidos/pagos/ledger; devolución manual en efectivo registrada en Wix como refund externo de pago OFFLINE (Wix no mueve el efectivo ni llama a PSP); movimiento de caja; Ticket X; doble recuento Z; read-back final y conciliación.
+- AEAT: cada venta pagada debe devolver aeatStatus=DEFERRED y aeatResult.code=AEAT_TPV_FISCAL_WRITES_DISABLED; se exige en cuatro ventas. AEAT_TPV_FISCAL_WRITES_ENABLED=false y AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false. Sin XML/remisión, PSP, capturas ni notificaciones.
+- Evidencia JSON local/CI, sin PII. No borrar registros automáticamente ni cerrar sesiones que no haya creado el test.
+- Estado de esta rama: código preparado, CI pendiente; Runtime E2E NOT RUN. El workflow no se ha despachado. No declarar PASS sin informe, read-back y conciliación.
+
+---
+
 ## Refactor CMS — código ordinario sin modo Draft — 2026-12-24
 
 - Retirados `CMS_DRAFT_MAINTENANCE_ENABLED`, `CMS_DRAFT_OWN_COLLECTIONS`, `cmsDraftMaintenancePolicy.js`, `cmsMaintenance.web.js`, los scopes durables y los métodos `adminDraft*`.
