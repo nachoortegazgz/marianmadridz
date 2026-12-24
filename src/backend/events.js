@@ -172,8 +172,8 @@ function _readWixBackendEvent(event, expectedEventType) {
 }
 
 // Wix-managed eCommerce backend events expose the order as data.order or entity.
-// Keep this normalizer limited to native Velo event shapes; HTTP actionEvent
-// envelopes are a different trust boundary and are not accepted here.
+// Keep this normalizer limited to platform-delivered Velo event objects; external
+// HTTP webhook envelopes are a separate trust boundary and are not accepted here.
 function _getNativeWixOrder(event) {
     const candidates = [event?.data?.order, event?.entity, event?.order];
     return candidates.find((candidate) =>
@@ -2149,9 +2149,9 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
         const orderId = String(
             orderSource?._id ||
             orderSource?.id ||
+            event?.metadata?.entityId ||
             event?.entityId ||
             event?.data?.entityId ||
-            event?.actionEvent?.body?.orderId ||
             ""
         ).trim();
         let order = {
