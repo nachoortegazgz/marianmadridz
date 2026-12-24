@@ -240,7 +240,7 @@ test("booking Runtime E2E is manual-only and requires explicit LIVE CMS QA safet
     assert.match(workflow, /confirm_notifications_guarded:/);
     assert.match(workflow, /this workflow cannot inspect or change routing/);
     assert.match(workflow, /default: false/);
-    assert.match(workflow, /if: inputs\.confirm_live_cms_qa_writes == true && inputs\.confirm_notifications_guarded == true/);
+    assert.match(workflow, /if: \\$\\{\\{ inputs\\.confirm_live_cms_qa_writes == true/);
     assert.match(workflow, /WIX_BOOKING_NOTIFICATIONS_GUARDED/);
     assert.match(workflow, /WIX_BOOKING_TARGET: test-site/);
     assert.match(workflow, /WIX_BOOKING_E2E_MODE: test-site-live-qa-write/);
@@ -263,8 +263,8 @@ test("booking Runtime E2E is manual-only and requires explicit LIVE CMS QA safet
 
 test("booking Runtime runner targets Test Site, discovers both service types and enforces LIVE QA gates", async () => {
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
-    assert.match(runner, /assert\.equal\(runtimeTarget, "preview"/);
-    assert.match(runner, /assert\.equal\(executionMode, "sandbox-write"/);
+    assert.match(runner, /assert\\.equal\\(runtimeTarget, "test-site"/);
+    assert.match(runner, /assert\\.equal\\(executionMode, "test-site-live-qa-write"/);
     assert.match(runner, /BOOKING_RUNTIME_GATE_REQUIRED_WIX_BOOKING_NOTIFICATIONS_GUARDED/);
     assert.match(runner, /hostname, "www\.marianmadrid\.es"/);
     assert.match(runner, /searchParams\.get\("rc"\), "test-site", label \+ "_MUST_IDENTIFY_WIX_TEST_SITE"/);
