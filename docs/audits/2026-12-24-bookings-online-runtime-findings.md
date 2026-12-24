@@ -45,6 +45,16 @@ La reserva observada fue para **Balayage Signature**, 99 EUR, 40 minutos, martes
 - La reserva observada no acredita que F2 se haya creado. No afirmar que el tratamiento completo se reserva correctamente.
 - La configuración F2 oculta/no online-bookable es intencional; no debe corregirse habilitando la reserva directa de F2.
 
+#### Diagnóstico estático adicional de H4 (sin lectura del CMS LIVE)
+
+En el código versionado, `src/pages/Calendario de reservas 2.q39h6.js` selecciona `getCertifiedDualSlots()` únicamente cuando `serviceAllowsCombine(currentService)` es verdadero. En caso contrario llama a `getAvailableSlots()`. El backend `_getCertifiedDualSlotsInternal()` vuelve a decidir si consulta F2 a partir de `ServiciosCatalogo.allowCombine`; si es falso, devuelve slots simples F1. La asignación de una booking policy con nombre «Fases F1/F2 vinculadas» no sustituye este campo de configuración del catálogo.
+
+Por tanto, una causa concreta que debe comprobarse primero es que los 24 servicios tengan la política nativa asignada pero `ServiciosCatalogo.allowCombine` esté false/no normalizado, o que `linkedPhases`/duraciones no correspondan. No se afirma que esto ocurra: no se ha leído el registro LIVE.
+
+**Lectura de solo consulta necesaria para confirmar:** para Balayage Signature y los 24 servicios afectados, leer desde la fuente propietaria `ServiciosCatalogo` los campos `serviceId`, `allowCombine`, `linkedPhases`, `clientHidden`, `phase1Duration`, `exposureDuration`, `phase2Duration` y `totalDuration`; contrastarlos con la ficha F2 enlazada y con la asignación de policy nativa. Si `allowCombine=true`, correlacionar logs `[dual] disponibilidad F1/F2 consultada` y `[dual] no se pudieron formar pares F1+F2` para conocer los contadores de F1/F2, recursos comunes y descartes por gap exacto.
+
+**Riesgo estático adicional:** `_sanitizeSlotsForWidget()` permite serializar un elemento con `slotF2=null`; por sí solo no garantiza que un servicio marcado como dual llegue al widget con las dos fases. Antes de endurecerlo hay que verificar los contratos de servicios simples, recomendaciones y los resultados de `processDualBooking`, para evitar regresiones. Criterio final: si `currentService.allowCombine=true`, el widget debe exigir una pareja F1/F2 válida y no presentar F1 aislada como tratamiento dual.
+
 ### H5 — Reprogramación dual desactivada en el canal cliente
 
 - El propietario informa que la reprogramación está desactivada para los 24 servicios duales.
