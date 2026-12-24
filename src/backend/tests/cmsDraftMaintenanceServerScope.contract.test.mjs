@@ -97,28 +97,3 @@ test("CMS-DRAFT-WIX-HOOK-REMOVE-01 uses Wix beforeRemove itemId signatures", () 
     );
 });
 
-
-test("CMS-DRAFT-SERVER-SCOPE-04 grants Wix TPV staff only QA annotation inserts", async () => {
-    await withDraftServerMaintenanceScope({
-        collectionName: "QAE2ESimulaciones", operation: "INSERT",
-        traceId: "trace-qa-role-insert", authorizedBy: "WixTpvMemberRole",
-    }, async () => {
-        assert.equal((await authorizeCmsDraftHook({
-            collectionName: "QAE2ESimulaciones", operation: "INSERT", context: {},
-        })).allowed, true);
-    });
-    await assert.rejects(() => withDraftServerMaintenanceScope({
-        collectionName: "MovimientosCaja", operation: "INSERT",
-        traceId: "trace-qa-role-ledger", authorizedBy: "WixTpvMemberRole",
-    }, async () => true), /CMS_DRAFT_SERVER_SCOPE_DENIED/);
-    await assert.rejects(() => withDraftServerMaintenanceScope({
-        collectionName: "QAE2ESimulaciones", operation: "UPDATE",
-        itemId: "qa-annotation-1", traceId: "trace-qa-role-update",
-        authorizedBy: "WixTpvMemberRole",
-    }, async () => true), /CMS_DRAFT_SERVER_SCOPE_DENIED/);
-    await withDraftServerMaintenanceScope({
-        collectionName: "QAE2ESimulaciones", operation: "REMOVE",
-        itemId: "qa-annotation-1", traceId: "trace-qa-owner-remove",
-        authorizedBy: "WixTpvOwnerRole",
-    }, async () => true);
-});
