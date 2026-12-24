@@ -1,3 +1,48 @@
+# Corte de estado revalidado — 2026-12-24
+
+> Este corte prevalece sobre snapshots y handoffs anteriores del mismo documento. Baseline consultada directamente en GitHub: `main@61969a1250ca75e99cc85c4ccb246fbdf4769c38`.
+
+- **GitHub:** rama `main` en `61969a1250ca75e99cc85c4ccb246fbdf4769c38`; 0 PR abiertas; 28 issues abiertas. La consulta de workflows para este SHA devuelve Backend offline quality gates SUCCESS (run 51539269001) y Documentation quality SUCCESS (run 51539269035). No se obtuvo evidencia de Wix platform guards ni Runtime E2E para este SHA; no etiquetarlos PASS.
+- **Documentación:** los metadatos/primer bloque del documento anterior referían a `3c0a9eb3353b20a574cb1bd545b8a5e8fcd9a81a`, no al HEAD consultado. El histórico que sigue se conserva como evidencia fechada y no gobierna el estado actual.
+- **Wix:** GetSiteContext consultado en esta intervención confirma sitio Published, Wix Editor clásico, Velo activo, EUR y Europe/Madrid. Esto no demuestra qué revisión de código está sincronizada con el Editor ni valida el Runtime de páginas, widgets o WebMethods.
+- **Widget Servicio 2:** `#htmlWidgetCustomService.txt` en Git emite `messageId` y `requestId` iguales; la página de servicio carga el servicio y construye la ruta del calendario. La corrección de correlación está integrada. La navegación real hasta calendario, el handshake Runtime y la versión instalada en Wix siguen NOT RUN.
+- **Smoke web público read-only:** la portada y `/reserva-online` responden y exponen navegación/catálogo; `Leer más` de Balayage resuelve `/service-page/balayage-signature-degradado-natural` y un CTA de reserva resuelve `/booking-calendar/babylights-mechas-naturales`. La extracción HTML del servicio/calendario solo devolvió navegación y pie de página; no ejecuta ni verifica el widget JavaScript, disponibilidad ni interacción. Es evidencia de resolución de rutas, no PASS funcional.
+- **TPV/caja:** el código integrado incluye el lock común de CajaActual y el bootstrap canónico mediante `SESSION_OPEN`; no se debe insertar directamente en CMS ni inicializar mediante lectura. La evidencia tenant más reciente conservada en este documento (08:23 Europe/Madrid, 2026-12-24, lectura read-only) reportó `CajaActual=0`, `MovimientosCaja=1` sintético `not-projected`, `TransaccionesTPV=8` simuladas y `HistoricoCierresZ=0`. No se repitió esa consulta en este corte; se conserva como evidencia fechada, no como lectura actual. Apertura de referencia 300 EUR, concurrencia real, read-back, Ticket X y cierre Z siguen sin aceptación Runtime.
+- **Autorización TPV:** código de autorización server-side y permisos deben verificarse con perfiles reales. Issue #1616 permanece abierta; CI offline no acredita la asignación efectiva de roles ni el acceso Runtime.
+- **Reservas:** la integración F1/F2, checkout Cart V2, ciclo nativo de F2, expiración y pago tardío no tienen aceptación E2E. Wix Help Center consultado/documentado en #1212 indica que no se puede completar compra de prueba para servicios Wix Bookings. Test Site usa CMS LIVE compartido; no es aislamiento. No realizar pagos ni reservas de negocio como prueba.
+- **Automatizaciones:** no se ejecutó ni modificó ninguna en esta intervención. La última evidencia documentada indica 7 automatizaciones PREINSTALLED ACTIVE con potencial de email/notificación; revalidar inventario antes de cualquier QA que pueda disparar eventos. No sortear protecciones nativas Wix.
+- **Webhooks y compensaciones:** claims atómicos están implementados en código, pero el ciclo de eventos y recuperación requiere Runtime/read-back. Issues #290, #416 y #441 continúan abiertas. No reintentar compensaciones históricas ni fabricar ledger/movimientos.
+- **SharePoint:** `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no se ejecutó Graph upload/read-back, no se avanzaron cursores ni se cambiaron ACL. La sincronización documental no es requisito para operar TPV/reservas, pero la entrega C3 permanece deshabilitada hasta aprobación y validación.
+- **Fiscalidad:** AEAT/SIF/Veri*Factu fuera del MVP; mantener exclusivamente `TEST_EXTERNAL`. No cambiar builders oficiales, habilitar producción fiscal ni enviar remisiones.
+- **Release:** **NO-GO**. No se publicaron cambios Wix ni se modificaron datos, permisos, secretos, automatizaciones, pagos, reservas, SharePoint o configuración fiscal en esta intervención.
+
+## Revalidación tenant Wix LIVE — 2026-12-24 (lectura actual de esta intervención)
+
+Consulta Wix Data API REST con `consistentRead=true`, campos allowlisted, sin escrituras:
+
+- `CajaActual=0`; `HistoricoCierresZ=0`.
+- `MovimientosCaja=1`: registro sintético QA, 25 EUR, `projectionStatus=not-projected`, `estadoEnvioAEAT=aislado-no-enviado`.
+- `TransaccionesTPV=8`: todos `simulated`, `sourceType=qa`, `recordNature=qa-evidence`, mismo `sessionId=TPV-1797976047595`, `requiresReconciliation=false`.
+- `QAE2ESimulaciones=11`: 3 anotaciones sintéticas nuevas (dos PASS y una BLOCKED) y 8 evidencias QA heredadas protegidas. No se modificó ni eliminó ninguna.
+- `ControlOperativo=63`: 37 `WEBHOOK_EVENT/COMPLETED`, 1 `WEBHOOK_CLAIM/COMPLETED`, 2 `WEBHOOK_CLAIM/FAILED_RETRYABLE`, 20 `ALERT/OPEN` y 3 `RATE_LIMIT/ACTIVE`.
+- Las dos claims fallidas corresponden a `BOOKING_CANCELED` y `BOOKING_CREATED`, ambas con `attempts=1`, `version=2`, `lastErrorCode=HANDLER_FAILED`; no se reintentaron. Requieren diagnóstico con logs/lectura de origen antes de recuperación.
+- Las 20 alertas abiertas corresponden a 19 `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED` y una `ORDER_CREATED_RECONCILIATION_REQUIRED`. Son alertas operativas de conciliación, no órdenes para ejecutar reembolsos, movimientos o cambios automáticos. No se cerraron ni alteraron.
+
+**Impacto operativo:** no abrir caja ni procesar ventas/cierres hasta inicialización canónica autorizada y conciliación. Las alertas de reservas canceladas con estado pagado requieren revisión financiera por pedido; no inferir reembolso ni estado de F2. La claim `BOOKING_CREATED` fallida no debe reintentarse a ciegas; comprobar primero si el evento ya dejó efectos parciales. La claim `BOOKING_CANCELED` fallida requiere reconciliar Bookings nativo y CitasF2 antes de cualquier reentrega. No se invocaron cron, webhook, WebMethod de escritura ni operación de caja.
+
+## Bloqueantes de salida verificables
+
+1. Verificar/sincronizar en Wix Editor los cinco componentes HTML y código Velo del SHA aprobado; después probar navegación Servicio 2 → Calendario 2 en Runtime.
+2. Conseguir un entorno soportado que permita validar Bookings sin cobros reales; demostrar F1/F2, Cart V2, expiración y pagos tardíos sin usar el CMS LIVE compartido como sandbox.
+3. Ejecutar validación de autorización TPV por perfiles; abrir caja mediante el WebMethod canónico solo en entorno y con autorización de escritura seguros; verificar 300 EUR, read-back, concurrencia, arqueo X y cierre Z con segundo recuento.
+4. Auditar automatizaciones activas y efectos antes de cualquier prueba que dispare eventos; mantener intactas las automatizaciones protegidas por Wix.
+5. Ejecutar pruebas Runtime de webhooks/claims y recuperación; conciliar compensaciones sin modificar históricos a ciegas.
+6. Mantener SharePoint writers, jobs, notificaciones, cobros reales y producción fiscal cerrados hasta sus aprobaciones específicas.
+
+**Criterio GO:** todos los P0 aplicables superados con evidencia Runtime/tenant y read-back correlacionados, checks del SHA instalado, revisión humana de efectos sensibles y aceptación del propietario. Ninguna prueba offline o CI por sí sola cambia NO-GO.
+
+---
+
 # Estado actual — 2026-12-24
 
 - **Base de esta actualización:** `main` @ `3c0a9eb3353b20a574cb1bd545b8a5e8fcd9a81a` (PR #1747 documental). Base funcional: `d63053884cbd16fb2a843727118cdead751c2a9f`.
