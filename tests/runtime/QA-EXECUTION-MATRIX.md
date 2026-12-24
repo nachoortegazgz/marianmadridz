@@ -264,3 +264,12 @@ El flag, el scope durable y el writer genérico Draft se retiran en la rama `ref
 - `createQaE2eAnnotation` y `readQaE2eAnnotations`: `Permissions.SiteMember`.
 - `cleanupQaE2eAnnotations`: `Permissions.Admin`.
 - Eliminados `requireTpvStaffCollaboratorAccess` y `requireTpvMarianManager` de este writer. La autorización de invocación depende de Wix; la lógica conserva solo validación del esquema, alcance de anotación sintética y protección de evidencias.
+
+
+## Permisos QA nativos Wix — PR #1726 — 2026-12-24
+
+- `createQaE2eAnnotation` y `readQaE2eAnnotations`: `Permissions.SiteMember`.
+- `cleanupQaE2eAnnotations`: `Permissions.Admin`.
+- PR #1726 integrada en `f42b5836652670f0e4204c33b852541d77ad6813`; Backend quality gates, platform-guards y Markdown local links SUCCESS sobre SHA `42de51a9a183025711300a7ba62331e2acab8546`.
+- Eliminados los guards backend `requireTpvStaffCollaboratorAccess` y `requireTpvMarianManager` de este writer. Se conserva validación del esquema, alcance exacto de testRunId/qaMarker, protección de evidencias históricas y read-back de limpieza.
+- La autorización de invocación usa permisos nativos Wix: Site Member limita a miembros autenticados; Admin limita a propietarios y colaboradores del sitio. No se han ejecutado pruebas Runtime ni se han modificado los permisos de la colección.
