@@ -1,5 +1,17 @@
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
+## Anotaciones CMS — PR #1702 (2026-12-24)
+
+- **Baseline:** `main@c9e16acabab76ac9db8603ff702a4d64a879bfbe`. Rama aislada `fix/unblock-cms-qa-annotations`; PR [#1702](https://github.com/nachoortegazgz/marianmadridz/pull/1702), abierta y sin merge.
+- **Causa:** el writer `createQaE2eAnnotation` añadía un control duplicado de roles TPV/Bookings y dependía de `adminDraftInsertItem` + scope temporal de mantenimiento CMS, innecesarios para una anotación sintética ordinaria.
+- **Cambio propuesto:** create/read/cleanup usan `Permissions.Admin` nativo Wix; se elimina la comprobación de roles backend duplicada. La creación pasa por `insertItem` del DAL canónico, read-back fuerte e idempotencia. `QAE2ESimulaciones` es la única colección añadida a la allowlist de inserción.
+- **Integridad conservada:** validación UUID/marcador/escenario/estado/SHA/evidencia escalar, proyección sin PII, idempotencia y protección del lote heredado. Cleanup sigue siendo explícito, restringido a anotaciones sintéticas conformes y sujeto a read-back; no se abre borrado general CMS.
+- **AEAT:** sin cambios. `TEST_EXTERNAL` permanece como único entorno permitido; producción y comunicaciones AEAT siguen bloqueadas. Sin cambios en Veri*Factu, SIF, C3 ni sus writers.
+- **Pruebas:** contrato actualizado en código; CI del SHA final de PR pendiente de lectura. Runtime Wix, escritura CMS y read-back tenant: NOT RUN.
+- **Efectos:** no se modificaron permisos/ACL ni datos del tenant; no se publicó ni desplegó Wix; no se activó SharePoint ni automatizaciones.
+- **Siguiente paso:** comprobar CI sobre el SHA final de PR #1702 y, tras integración autorizada, probar create/read-back con una anotación marcada QA en Wix Runtime. No ejecutar cleanup sobre registros heredados.
+
+
 ## Directiva de entorno Wix — 2026-12-24 (confirmación del propietario)
 
 - **Destino de pruebas:** Test Site de Wix, identificado por https://www.marianmadrid.es/?rc=test-site. No usar Editor Preview como destino de los E2E solicitados.
