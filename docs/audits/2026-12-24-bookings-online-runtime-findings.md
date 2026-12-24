@@ -121,3 +121,43 @@ Estos elementos de código no prueban sincronización con Wix Editor, configurac
 - `docs/WIX-DEVELOPMENT-CONTRACT.md`, `docs/PROJECT-CANON.md`, `docs/E2E-RESERVAS-MATRIZ.md`.
 
 **Estado de este lote:** documentación de hallazgos propuesta; no se modificó Wix, CMS, reservas, pagos ni configuración productiva. No se ejecutaron pruebas Runtime adicionales.
+
+## Revalidación read-only de configuración Wix — 2026-12-24
+
+### Fuentes y método
+
+- Wix GetSiteContext del sitio Marian Madrid.
+- Wix Data API `POST /data/v2/items/query` sobre `ServiciosCatalogo`, con `consistentRead=true`, campos allowlisted y paginación offset; 95 registros devueltos.
+- Wix Bookings V2 Get Service para F1 y F2 de Balayage Signature, solicitando `STAFF_MEMBER_DETAILS` y `RESOURCE_DETAILS`.
+- Todas las operaciones fueron GET/consulta. No se modificaron CMS, Bookings, horarios, políticas, pagos ni permisos.
+
+### Resultado comprobado
+
+| Campo | Catálogo propio F1 | Bookings V2 F1 | Bookings V2 F2 |
+|---|---:|---:|---:|
+| Identidad | Balayage Signature | `35db5fcf-c076-4221-81bf-953481d51079` | `207cc0a6-514e-4f81-890f-f95fb847e541` |
+| Duración | 50 min (`phase1Duration`) | 40 min | 50 min |
+| Exposición | 40 min | — | — |
+| Fase 2 | 50 min (`phase2Duration`) | — | — |
+| Total catálogo | 130 min | — | — |
+| Online | `allowCombine=true` | Habilitado | Deshabilitado |
+| Visibilidad | `clientHidden=false` | Visible | Oculto |
+| Relación | `linkedPhases` apunta al ID nativo F2 | — | Coincide |
+| Staff | — | Los tres IDs configurados | Los mismos tres IDs |
+
+El servicio nativo F2 es `NO_FEE`, hidden y no reservable online, coherente con la invariancia F2 auxiliar. F1 usa precio fijo de 99 EUR. Ambos comparten la política «Política de Reservas — Fases F1/F2 vinculadas».
+
+La política consultada tiene: reserva anticipada máxima de 21.600 minutos (15 días), margen mínimo de 480 minutos (8 horas), cancelación de 1.440 minutos (24 horas), reprogramación deshabilitada y penalización de cancelación deshabilitada.
+
+### Hallazgo nuevo y corrección de hipótesis
+
+1. La hipótesis anterior de que `ServiciosCatalogo.allowCombine` estuviera false/no configurado no se cumple en Balayage Signature: el valor es boolean `true`, `linkedPhases` es válido y coincide con el servicio F2 nativo.
+2. Sí existe una desalineación: `ServiciosCatalogo.phase1Duration=50` frente a los 40 minutos de duración nativa F1. La duración F2 coincide (50 minutos) y la exposición está definida en 40 minutos.
+3. No se atribuye todavía a esa diferencia la ausencia de `nestedSlots`: el código actual calcula el inicio exacto de F2 como `F1.localEndDate + exposureDuration`. Debe comprobarse qué slots F2 devuelve Wix y por qué se descartan.
+4. GetSiteContext devuelve el sitio en estado **Draft**, lo que contradice la evidencia previa de Published. No se declara que el código de GitHub esté sincronizado con el sitio publicado ni que el Runtime observado corresponda al HEAD actual.
+
+### Decisión de seguridad
+
+No corregir automáticamente `phase1Duration` ni ningún servicio del catálogo: hay que comparar los 24 servicios duales y validar el contrato de duraciones antes de cambiar datos compartidos LIVE. No habilitar F2 online, no activar reprogramación nativa, no cambiar políticas, no realizar más reservas y no probar checkout con pagos reales.
+
+**Certeza:** configuración actual de tenant leída directamente; disponibilidad dual, persistencia de F2 y flujo E2E siguen NOT RUN. El siguiente paso es obtener la evidencia diagnóstica de slots F1/F2 y descartes en una ejecución controlada sin efectos de negocio.
