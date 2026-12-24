@@ -1090,10 +1090,6 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     "SESSION_RECONCILE", "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND",
     "TICKET_Z"
   ]));
-  const AUXILIARY_WRITE_OPERATIONS = Object.freeze(new Set([
-    "QA_ANNOTATION_CREATE"
-  ]));
-
   /* ---------- Estado local ---------- */
   const state = {
     session: null,
@@ -1455,7 +1451,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   }
   async function callRaw(type, payload, responseType) {
     // [ACC-4] Allowlist: solo tipos del contrato TPV.
-    if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type) && !AUXILIARY_WRITE_OPERATIONS.has(type)) {
+    if (!READ_OPERATIONS.has(type) && !WRITE_OPERATIONS.has(type)) {
       throw normalizeError({ code: "TPV_MESSAGE_TYPE_NOT_ALLOWED" });
     }
     return new Promise((resolve, reject) => {
