@@ -1,6 +1,6 @@
 import { webMethod, Permissions } from "wix-web-module";
 
-import { requireMarianManager, requireStaffCollaboratorAccess, rateLimiter } from "backend/security";
+import { requireTpvMarianManager, rateLimiter } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { _toPublicError } from "backend/responseUtils";
 import { listC3IntegrationEvents } from "backend/exports/integrationOutbox";
@@ -26,7 +26,7 @@ export const prepareExternalRegistryPackage = webMethod(
     async (period = {}) => {
         const traceId = makeTraceId("c3-export");
         try {
-            await requireMarianStaffManager(traceId);
+            await requireTpvMarianManager(traceId);
             const rate = await rateLimiter({
                 surface: "capa3.prepareExternalRegistryPackage",
                 key: "admin",
@@ -73,7 +73,7 @@ export const getExternalIntegrationEvents = webMethod(
     async (options = {}) => {
         const traceId = makeTraceId("c3-outbox-list");
         try {
-            await requireMarianStaffManager(traceId);
+            await requireTpvMarianManager(traceId);
             const rate = await rateLimiter({ surface: "capa3.getExternalIntegrationEvents", key: "admin" });
             if (!rate?.allowed) {
                 return errorResult("C3_OUTBOX_RATE_LIMITED", traceId, "No se pudo consultar la cola en este momento.");
@@ -96,7 +96,7 @@ export const deliverExternalRegistryPackage = webMethod(
     async (request = {}) => {
         const traceId = makeTraceId("c3-delivery");
         try {
-            await requireMarianStaffManager(traceId);
+            await requireTpvMarianManager(traceId);
             const rate = await rateLimiter({ surface: "capa3.deliverExternalRegistryPackage", key: "admin" });
             if (!rate?.allowed) {
                 return errorResult("C3_DELIVERY_RATE_LIMITED", traceId, "No se pudo enviar el paquete en este momento.");
@@ -125,16 +125,3 @@ export const deliverExternalRegistryPackage = webMethod(
         }
     }
 );
-
-
-async function requireMarianStaffManager(traceId) {
-    const staff = await requireStaffCollaboratorAccess(traceId);
-    if (!staff?.resourceId || !["ADMIN", "GESTION"].includes(staff.rolWebsite || staff.roleWebsite)) {
-        const error = new Error("C3_STAFF_ACCESS_DENIED");
-        error.code = "C3_STAFF_ACCESS_DENIED";
-        throw error;
-    }
-    await requireMarianManager(traceId);
-    return staff;
-}
-
