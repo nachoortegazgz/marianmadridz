@@ -82,6 +82,7 @@ const report = {
     dataEnvironment: "WIX_CMS_LIVE_QA; WIX_APP_COLLECTIONS_LIVE",
     executionMode,
     runId,
+    workflowRunAttempt: Number(process.env.GITHUB_RUN_ATTEMPT || "1"),
     discovery: {
         result: "NOT_STARTED",
         visitedPages: 0,
@@ -91,8 +92,8 @@ const report = {
     },
     cases: [],
     externalPaymentsObserved: false,
-    paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE",
-    noPriorQaBookingConfirmed: true,
+    paymentMode: "PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; CHECKOUT_BLOCKED",
+    operatorAttestedNoPriorQaBooking: true,
     testIdentityVerified: false,
     notificationRouting: "OWNER_ATTESTED_GUARDED; RUNTIME_ROUTING_NOT_INDEPENDENTLY_VERIFIED",
     participantNotificationsRequested: false,
