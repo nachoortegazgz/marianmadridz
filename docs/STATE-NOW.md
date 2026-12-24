@@ -1,12 +1,12 @@
-# Estado actual — 2026-12-24 · main @ b88f468b30684533f8418e70622e3d083946ee2a
+# Estado actual — 2026-12-24 · main @ 1cf6f5a3270f8812d272c67326675664de7b76f6 (actualización documental; baseline funcional @ b88f468b30684533f8418e70622e3d083946ee2a)
 
-- GitHub: 0 PR abiertas; #1731 y #1725 integradas. Backend offline, AEAT validator/gateway, documentación y Wix platform guards: 4/4 SUCCESS sobre este SHA.
+- GitHub: 0 PR abiertas. PR #1731 y #1725 integradas. La baseline funcional b88f468 tiene Backend offline, AEAT validator/gateway, Documentation quality y Wix platform guards: 4/4 SUCCESS. En el HEAD documental 1cf6f5a, Documentation quality SUCCESS (run 51535173357); Backend offline run 51535173364 CANCELLED por concurrencia, por lo que no se declara PASS de backend sobre el commit documental.
 - Wix: MARIAN MADRID publicado; Editor clásico, Velo activo, EUR y Europe/Madrid. GetSiteContext no acredita sincronización del código ni ejecución Runtime.
+- Despliegue Wix comunicado a las 08:10:22: deploymentId 6c367723-6d4e-4300-9a68-667f64f3b781, Status Success, Error count 5; el fragmento disponible incluye no-undef BigInt. La corrección por fichero está integrada en b88f468, pero no se ha verificado que ese código esté sincronizado en el Editor ni que un despliegue posterior elimine los diagnósticos.
 - AEAT aislada: TEST_EXTERNAL únicamente; producción no aprobada; escrituras TPV fiscales y comunicaciones externas desactivadas. C3 fiscal legacy rechaza preparación/entrega antes de leer ledger o llamar a Graph; sin cambios a `aeat*.js` ni `services/aeat_validator/`.
 - SharePoint incremental: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron fail-closed. No se ha ejecutado sync ni upload.
-- Wix Test Site: `https://www.marianmadrid.es/?rc=test-site`; CMS LIVE compartido. E2E Runtime NOT RUN; no se ha leído storage state ni ejecutado escritura de negocio.
+- Wix Test Site: https://www.marianmadrid.es/?rc=test-site; CMS LIVE compartido. E2E Runtime NOT RUN; no se ha leído storage state ni ejecutado escritura de negocio.
 - No se ha publicado ni modificado el tenant Wix en esta intervención. Los bloques siguientes son historial y no sustituyen este corte.
-
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
 ## Corte operativo actual — 2026-12-24 · `main` / HEAD funcional @ `e6cf9e85222be9e4bb1c7fc391f4006530941010`
