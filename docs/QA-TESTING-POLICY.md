@@ -3,6 +3,9 @@
 **Vigencia:** 2026-12-16 · **Autoridad:** instrucciones vigentes del propietario.  
 **Estado único:** [STATE-NOW](STATE-NOW.md) · **Runbook Preview:** [PREVIEW-SANDBOX-AUTHENTICATED-TPV](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
 
+
+> **Addendum vigente 2026-12-24 — Test Site / CMS LIVE / Payments TEST:** el propietario confirma que CMS Sandbox ha sido eliminado, que las colecciones propias existen únicamente en LIVE y que la URL de prueba es https://www.marianmadrid.es/?rc=test-site con Payments simulado en modo TEST. Esta directiva sustituye cualquier requisito previo de habilitar/atestiguar CMS Sandbox o ejecutar en Editor Preview para este flujo. Las escrituras CMS se consideran LIVE y compartidas con Published; se limitan a datos QA inequívocos, con idempotencia, read-back y conciliación. No se permite cargo/captura real ni notificación externa. La confirmación del propietario no demuestra por sí sola el estado efectivo del proveedor, las automatizaciones ni los guards Runtime. Los workflows actuales aún contienen gates/nombres Sandbox/Preview incompatibles y deben corregirse antes de despachar E2E write. Ver [auditoría de entorno 2026-12-24](audits/2026-12-24-wix-test-site-live-safe-mode.md).
+
 > **Addendum vigente 2026-12-16 — CMS Draft:** el marcador `QA-AAAAMMDD-XXXXXXX` y `testRunId` se exigen para clasificar/correlacionar registros nuevos; no son requisitos retroactivos para registros existentes que deban editarse o borrarse durante mantenimiento Draft autorizado. En Draft no se exige backup persistente ni snapshot CMS recuperable. La excepción se limita a colecciones propias allowlisted y guards backend; no se extiende a Wix Apps ni producción. En `PRODUCTION_LOCKED` prevalecen los bloqueos e inmutabilidad aplicables. Ver [auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
 
 ## 1. Clasificación y lógica única
