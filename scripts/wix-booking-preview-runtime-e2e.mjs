@@ -298,7 +298,7 @@ async function runCase(browser, testCase) {
 
     try {
         const response = await page.goto(testCase.url, { waitUntil: "domcontentloaded", timeout: 60000 });
-        assert.ok(response && response.status() < 400, testCase.name.toUpperCase() + "_PREVIEW_PAGE_HTTP_ERROR");
+        assert.ok(response && response.status() < 400, testCase.name.toUpperCase() + "_PREVIEW_PAGE_HTTP_ERROR status=" + (response ? response.status() : "NO_RESPONSE"));
         const finalUrl = new URL(page.url());
         assert.equal(finalUrl.protocol, "https:", testCase.name.toUpperCase() + "_FINAL_URL_NOT_HTTPS");
         assert.equal(finalUrl.hostname, "www.marianmadrid.es", testCase.name.toUpperCase() + "_FINAL_HOST_NOT_ALLOWLISTED");
