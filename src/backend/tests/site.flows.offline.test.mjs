@@ -126,6 +126,12 @@ function seedCajaPrincipal(openedAt = new Date(Date.now() - 60_000)) {
 async function setupTimeclockSigningSecret() {
   const state = globalThis.__mmSecretsState || (globalThis.__mmSecretsState = { _map: {}, _default: 'mock-secret' });
   state._map.SECRET_FISCALKEY = 'A'.repeat(40);
+  if (!globalThis.__mmOfflineFetchGuardInstalled) {
+    globalThis.fetch = async () => {
+      throw new Error('OFFLINE_EXTERNAL_FETCH_BLOCKED');
+    };
+    globalThis.__mmOfflineFetchGuardInstalled = true;
+  }
 }
 
 async function freshImports() {
