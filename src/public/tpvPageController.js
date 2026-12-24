@@ -164,6 +164,13 @@ const ERROR_CATALOG = Object.freeze({
         retryable: false,
         requiresReconciliation: true,
     }),
+    TPV_CASH_REGISTER_OPERATION_AND_LOCK_RELEASE_FAILED: Object.freeze({
+        message: "La operación de CajaActual falló y tampoco se pudo confirmar la liberación del bloqueo.",
+        solution: "Comprueba la causa original, CajaActual y el bloqueo asociado al traceId antes de reintentar.",
+        recoverable: false,
+        retryable: false,
+        requiresReconciliation: true,
+    }),
     TPV_VALUE_TOO_LONG: SIMPLE_VALIDATION_ERROR,
     TPV_INVALID_PAYMENT_METHOD: SIMPLE_VALIDATION_ERROR,
     TPV_SESSION_PREVIEW_REQUIRED: SIMPLE_VALIDATION_ERROR,
