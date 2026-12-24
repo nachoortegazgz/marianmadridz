@@ -161,3 +161,41 @@ Esta evidencia complementa la matriz; no cambia sus condiciones de entrada ni au
 **Gate de escritura:** CMS propio y Wix Apps permanecen en LIVE según instrucción del propietario. El sitio no tiene actividad comercial real según declaración del propietario, pero siguen sin demostrarse la contención de notificaciones nativas ni los efectos de automatizaciones APP_DEFINED. Las anotaciones sintéticas solo se escribirán en una colección QA dedicada y reseteable; F1/F2, TPV, pedidos, devoluciones, pagos y cierres requieren autorización operativa independiente. Mantener comunicaciones exteriores, pagos, Power Automate y AEAT bloqueados.
 
 **Resultado de esta revalidación:** PASS_READ_ONLY; RUNTIME_UI_NOT_RUN; AGENDA_WRITES_BLOCKED; CMS_QA_ANNOTATION_PENDING_DEDICATED_COLLECTION; RELEASE: NO-GO.
+
+
+---
+
+## Campaña Test Site y gates posteriores a PR #1691/#1692/#1699 — corte 2026-12-24
+
+**Destino:** https://www.marianmadrid.es/?rc=test-site  
+**Release:** NO-GO. Esta matriz no autoriza escrituras, publicación, pagos reales, notificaciones, automatizaciones, writers externos ni remisiones AEAT.
+
+| Control | Estado | Evidencia/criterio de cierre |
+|---|---|---|
+| Código `#htmlTPV.txt` | Integrado en GitHub; Wix Editor no verificado | Comparar el contenido pegado con SHA-256 `E79D5F73FE3BAEA91A634672AE4D85FA8CE5250628ACD4E56639ECC29687C8C8`; no declarar sincronizado sin lectura/confirmación del editor. |
+| PR #1691 | MERGED | Cambio UI TPV integrado; Runtime pendiente. |
+| PR #1692 | MERGED | Contrato SDK V2 y ruta C3 integrados; comprobar existencia real `2026/T4` y Graph ACL/upload/read-back por separado. |
+| PR #1699 | MERGED | Recuperación EventLog/CajaActual integrada; Runtime, concurrencia y reconciliación de tenant pendientes. |
+| PR #1686 | CLOSED, NOT MERGED | Sustituida por la implementación consolidada #1699; no contabilizar como integración. |
+| PR #1700 | CLOSED, NOT MERGED | No reutilizar su unificación de hash histórico ni su reconciliación sin aislamiento de ledger TPV. |
+| QA_Annotations 2026/12 y 2027/01 | Carpetas reportadas provisionadas | Los IDs de carpeta no prueban ACL, sync, upload, checksum/read-back ni E2E. |
+| `CajaActual` | Runtime pendiente | Bootstrap singleton, apertura referencia 300 EUR, CAS/concurrencia, segundo recuento y recuperación con lectura fuerte. |
+| Webhooks Wix | Runtime pendiente | Evento nativo → filtro → normalización → idempotencia → persistencia → proyección/read-back → conciliación. |
+| F1/F2 | Runtime pendiente | F1 visible/reservable; F2 oculta/no reservable; mismo recurso y gap exacto; cancelación/reprogramación dual. |
+| Roles TPV | Tenant/Runtime pendiente | Confirmar rol STAFF y PROPIETARIO efectivos; no duplicar autorización ni aceptar roles del navegador. |
+| SharePoint Graph | Bloqueado por gates | Sync general y QA sync permanecen deshabilitados; no ejecutar upload hasta autorización específica y verificación de ACL/ruta. |
+| Fiscal/AEAT | Fuera del MVP | Solo TEST_EXTERNAL; no tocar código oficial ni habilitar producción/remisiones. |
+
+### Invariantes de ejecución
+
+- CMS es LIVE compartido; `rc=test-site` no proporciona aislamiento de datos.
+- Payments TEST declarado por el propietario no sustituye la verificación por flujo/proveedor; no capturar ni cobrar.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `QA_ANNOTATIONS_SYNC_ENABLED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`, `QA_RECORD_MARKERS_ENABLED=false`.
+- No crear `InvoiceOutbox` ni `tpvInvoiceV1Adapter`; no usar `wix-data` directo ni `suppressAuth`.
+- Toda escritura QA debe ser identificada como `PRUEBA`, tener gate explícito, read-back y plan de reset; no crear bibliotecas paralelas.
+
+
+### Distinción de referencias GitHub en el corte documental
+- HEAD de `main` al preparar esta actualización: `331c9e8184da386336dfda7ebd6798c4a60598c5` (consolidación documental posterior).
+- Último HEAD funcional de referencia antes de esa consolidación documental: `f92a3b8eae8949a3084bc8275b8374ff55871527`.
+- No confundir un commit documental de `main` con un cambio funcional Wix. La revisión de runtime/tenant sigue dependiendo de evidencias independientes.

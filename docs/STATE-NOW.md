@@ -220,3 +220,47 @@ No declarar GO ni publicar hasta demostrar los gates aplicables de seguridad, TP
 - **P0 CajaActual — tenant:** la última consulta Wix read-only documentada el 2026-12-24 encontró `CajaActual=0`, un registro sintético de 25 EUR en `MovimientosCaja` con `projectionStatus=not-projected` y ocho transacciones simuladas en `TransaccionesTPV`. No se han vuelto a leer los datos en este corte; se conserva como evidencia fechada, no como lectura nueva. No se modificaron ni borraron registros.
 - **Aceptación pendiente:** ejecutar el flujo backend autorizado `SESSION_OPEN` con identidad STAFF válida, apertura de referencia de 300 EUR, segundo read-back de `CajaActual`, movimiento y auditoría correlacionados; probar replay e intentos concurrentes y conciliar el movimiento heredado sin proyectarlo automáticamente. No ejecutar en el Test Site compartido sin gates de efectos externos y autorización específica de escritura. Sin esa prueba, CajaActual continúa BLOCKED/NOT RUN en Runtime.
 - **Límite del lote:** no se publicó Wix, no se cambió tenant/configuración, permisos, pagos, automatizaciones, notificaciones, colecciones ni datos productivos; no se invocó `SESSION_OPEN`.
+
+
+---
+
+## Reconciliación documental posterior a PR #1691, #1692 y #1699 — 2026-12-24
+
+Este bloque prevalece sobre cualquier afirmación histórica anterior de este documento que lo contradiga. Corte de repositorio verificado: `main` en `f92a3b8eae8949a3084bc8275b8374ff55871527`.
+
+### Integración de código y evidencias
+
+- PR #1691: integrada; cambio de validación del modal TPV y aviso de devoluciones exclusivamente en efectivo desde TPV. SHA-256 de `#htmlTPV.txt` en la versión integrada: `E79D5F73FE3BAEA91A634672AE4D85FA8CE5250628ACD4E56639ECC29687C8C8`.
+- PR #1692: integrada; contrato SDK V2 de búsqueda de pedidos y ruta C3 trimestral canónica. La integración no acredita que exista la carpeta física `2026/T4` ni que se haya realizado upload/read-back.
+- PR #1699: integrada; recuperación idempotente de proyecciones EventLog→CajaActual y transición CAS de estado pendiente a OK. No sustituir por PR #1686, que se cerró sin merge, ni por PR #1700, que se cerró sin merge. Se conserva el aislamiento del ledger TPV y el esquema de hash histórico presencial; no unificar ni migrar hashes históricos.
+- Las carpetas QA_Annotations para `2026/12` (`01KPIOMP4PYMGK7Z4KMZHJLUXFS5WL4I2`) y `2027/01` (`01KPIOMP3PNSQRE5WWZRCJGO2K4XIR7KYP`) fueron reportadas como provisionadas. Esto no demuestra ACL efectiva, upload, checksum/read-back ni E2E.
+- Se rechazan expresamente `InvoiceOutbox` y `tpvInvoiceV1Adapter`; no forman parte del MVP ni deben recrearse.
+
+### Gates y límites que siguen vigentes
+
+- Release/publicación: **NO-GO**.
+- Veri*Factu/AEAT: aislado en `TEST_EXTERNAL`; producción fiscal y remisiones bloqueadas. No modificar `aeat*.js` ni `services/aeat_validator/`.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; `QA_ANNOTATIONS_SYNC_ENABLED=false`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`; `QA_RECORD_MARKERS_ENABLED=false`.
+- `CMS_DRAFT_MAINTENANCE_ENABLED=true`.
+- No ejecutar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers externos, uploads SharePoint ni escrituras CMS de QA sin los gates y autorización específicos.
+- No usar `wix-data` directo ni `suppressAuth`.
+- Test target declarado: `https://www.marianmadrid.es/?rc=test-site`. CMS opera en LIVE compartido; `rc=test-site` no aísla colecciones. Payments TEST es una declaración del propietario, no evidencia independiente de cada proveedor/flujo.
+- No se ha acreditado que la versión integrada de `#htmlTPV.txt` esté pegada en Wix Editor. El hash anterior solo identifica el archivo versionado; la sincronización con el editor y la aceptación Runtime permanecen pendientes.
+
+### Aceptación pendiente
+
+1. Reconciliar CajaActual y ledger con lecturas fuertes, bootstrap singleton, apertura de referencia 300 EUR, concurrencia y recuperación en Wix Runtime; CI offline no acredita tenant.
+2. Verificar el flujo de webhooks Wix nativos, filtros e idempotencia desde evento hasta proyección persistida.
+3. Ejecutar E2E autenticado read-only de TPV en Test Site cuando esté disponible; las escrituras de QA requieren autorización/gates explícitos y datos PRUEBA.
+4. Verificar F1/F2 en Runtime: creación auxiliar F2, mismo recurso, inicio exacto `F1.end + exposiciónDuracion`, cancelación y reprogramación dual.
+5. Validar roles efectivos del tenant y pegar/verificar `#htmlTPV.txt` en Wix Editor.
+6. Verificar ACL `Sites.Selected`, destino físico `2026/T4` y upload/read-back Graph únicamente tras autorización expresa. Las carpetas provisionadas no son prueba de estos pasos.
+
+**Alcance de evidencia:** esta actualización reconcilia el estado documental con los merges y límites comunicados/verificados en el corte indicado. No afirma pruebas Runtime, E2E, tenant, SharePoint ni publicación que no se hayan ejecutado.
+
+
+### Distinción de referencias GitHub en el corte documental
+- HEAD de `main` al preparar esta actualización: `331c9e8184da386336dfda7ebd6798c4a60598c5` (consolidación documental posterior).
+- Último HEAD funcional de referencia antes de esa consolidación documental: `f92a3b8eae8949a3084bc8275b8374ff55871527`.
+- No confundir un commit documental de `main` con un cambio funcional Wix. La revisión de runtime/tenant sigue dependiendo de evidencias independientes.
