@@ -1,6 +1,6 @@
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
-## Corte operativo actual — 2026-12-24 · `main` @ `f92a3b8eae8949a3084bc8275b8374ff55871527`
+## Corte operativo actual — 2026-12-24 · `main` @ `331c9e8184da386336dfda7ebd6798c4a60598c5` (código funcional @ `f92a3b8eae8949a3084bc8275b8374ff55871527`)
 
 Este bloque prevalece sobre snapshots y referencias anteriores de este documento.
 
@@ -10,7 +10,7 @@ Este bloque prevalece sobre snapshots y referencias anteriores de este documento
 - **PR 2 — UI TPV:** #1691 integrada en `09fbe37`. `openCash` exige fondo inicial cuando no se hereda de un cierre y concepto no vacío. La UI aclara devolución solo en efectivo desde TPV, tarjeta/Bizum manual fuera del TPV y un único medio por envío. **Acción Wix pendiente:** volver a pegar `#htmlTPV.txt` en el Editor.
 - **PR 3 — SharePoint Capa 3:** #1692 integrada en `f92a3b8`. Cursores separados para `MovimientosCaja` y `HistoricoCierresZ`; paginación intra-ejecución acotada por `TIME_BUDGET_MS`; `safeRev` saneado y limitado a 120 caracteres; destino de paquetes `05_Paquetes_Gestoria_Trimestral/AAAA/T{q}`. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece intacto.
 - **CI del HEAD exacto de cada PR:** #1703 Backend offline SUCCESS run [51518518979](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518518979), Wix platform guards SUCCESS [51518518942](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518518942); #1691 Backend offline SUCCESS [51517814237](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51517814237); #1692 Backend offline SUCCESS [51518652031](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518652031), Wix platform guards SUCCESS [51518651898](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518651898).
-- **Estado GitHub:** `main` @ `f92a3b8eae8949a3084bc8275b8374ff55871527`; 0 PRs abiertas en el corte.
+- **Estado GitHub:** `main` @ `331c9e8184da386336dfda7ebd6798c4a60598c5` tras PR #1704 (documentación-only, merge `331c9e8`); HEAD funcional sin cambios de código: `f92a3b8eae8949a3084bc8275b8374ff55871527`. 0 PRs abiertas en el corte.
 
 ### Límites y decisiones vigentes
 
@@ -20,7 +20,9 @@ Este bloque prevalece sobre snapshots y referencias anteriores de este documento
 - Cero `wix-data` directo y cero `suppressAuth`; las escrituras backend pasan por DAL/policies/hooks.
 - Cero secretos o PII en logs/commits.
 - No crear `InvoiceOutbox` ni `tpvInvoiceV1Adapter`. F2 simplificada se gestiona desde el ledger/ticket propio.
-- El CMS del sitio es LIVE compartido; `?rc=test-site` no aísla colecciones. No ejecutar escrituras E2E en este corte.
+- El CMS del sitio es LIVE compartido; `?rc=test-site` no aísla colecciones. No ejecutar escrituras E2E de negocio en este corte.
+- **Anotación CMS verificada por Wix Data API (no por WebMethod Runtime):** una fila sintética `QAE2ESimulaciones` fue insertada en el tenant y su GET por ID + consulta independiente por `testRunId` devolvieron exactamente 1. ID `QA_c41a5c2f8b164e319c2a202612240001_CMS-DATA-API-ROUNDTRIP_PASS`; `testRunId=c41a5c2f-8b16-4e31-9c2a-202612240001`; `status=PASS`; `recordNature=SYNTHETIC_TEST`; `environment=WIX_LIVE_CMS`; marcador `QA-20261224-0000001`; evidencia `recordCount=1,runtimeLayer=TENANT`. La colección queda con 11 elementos: 2 anotaciones sintéticas previas conformes, 8 filas heredadas/no conformes y esta fila nueva. No contiene PII. Este roundtrip no acredita el WebMethod Velo ni TPV E2E; no repetir escrituras CMS hasta validar Runtime/permisos/aislamiento. No borrar ni alterar filas heredadas.
+- PR #1705 no se integró: su propuesta de sustituir la autorización de roles por `Permissions.Admin` y retirar el gate Draft queda fuera de esta cola hasta tener prueba Runtime de los 5 perfiles. El WebMethod Velo no se considera validado.
 - `QA_Annotations/2026/12` y `QA_Annotations/2027/01`: el propietario confirma que están provisionadas en SharePoint. No se obtuvo read-back independiente de esas rutas en esta sesión; mantenerlo como confirmación del propietario, no como prueba de conector.
 - En la biblioteca `MarianMadrid_RegistroFiscal`, el preflight read-only encontró `05_Paquetes_Gestoria_Trimestral/2026-T4`, pero no `05_Paquetes_Gestoria_Trimestral/2026/T4`. No sustituir una ruta por otra. La carpeta `2026/T4` debe provisionarse en la biblioteca canónica antes de un upload de paquete. No se ejecutó ningún upload ni avance de cursor.
 
@@ -34,7 +36,7 @@ Destino: https://www.marianmadrid.es/?rc=test-site
 4. Concurrencia #525.
 5. `runSharePointSyncDryRun` read-only.
 
-**Runtime E2E:** NOT RUN en este corte. CI offline no acredita Wix Preview/Test Site. No se leyó storage state ni se ejecutaron escrituras CMS, reservas, pagos, uploads o notificaciones.
+**Runtime E2E:** NOT RUN en este corte. CI offline no acredita Wix Preview/Test Site. No se leyó storage state ni se ejecutaron escrituras E2E de negocio, reservas, pagos, uploads o notificaciones; la única escritura CMS fue la anotación sintética Data API descrita arriba.
 
 ---
 
