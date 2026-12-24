@@ -1,6 +1,6 @@
 # Trazabilidad canónica — requisito, código, pruebas y aceptación
 
-**Corte:** 2026-12-23 · **Base:** `main@4b4b6c3013cd3f357fde81d01c8fdfc2e43d165c`  
+**Corte:** 2026-12-24 · **Base funcional revisada:** `main@61969a1250ca75e99cc85c4ccb246fbdf4769c38`  
 **Fuente única del estado:** [STATE-NOW](STATE-NOW.md).
 
 ## 1. Reglas de lectura
@@ -25,7 +25,7 @@
 | F1/F2 catálogo Wix | F1 online; F2 oculta/no online; reschedule nativo deshabilitado y cancelación 24h preservada | configuración Wix leída/modificada en corte documentado | read-back 48/48 en auditoría PR #1637 | TENANT read-back documentado PASS; lifecycle Runtime NOT RUN |
 | TPV venta/pago | Un pedido/venta; parciales secuenciales; efectivo, tarjeta externa, Bizum; sin captura PSP | `tpvVentas.web.js`, `tpvNativeCommerce.js`, cores de preparación/resolución | suites Layer 1/2 y contratos TPV | CODE + CI PASS en head PR #1637; Runtime NOT RUN |
 | Caja/Cierre Z | Ledger append-only; CajaActual proyección; único writer Z; HistoricoCierresZ read-only; segundo recuento prevalece | `tpvCaja.web.js`, `tpvCierres.web.js`, `tpvCierresCore.js`, `tpvRepository.js` | `tpv.z-close-session.regression.test.mjs`, contratos ledger/caja | CODE + CI PASS. Tenant read-only 24-12: CajaActual=0; MovimientosCaja=1 QA not-projected; TransaccionesTPV=8 simulated QA; ControlOperativo sin lock TPV/FISCAL. Bootstrap/open 300 EUR, concurrencia/read-back/cierre Runtime NOT RUN |
-| CMS Draft | Allowlist y scope server-side durable; hooks por colección | `cmsMaintenance.web.js`, `cmsDraftMaintenancePolicy.js`, `dataAccess.js`, `data.js` | suites CMS Draft/hooks/scope | CODE localizado; lifecycle y permisos Runtime NOT ACCEPTED |
+| CMS propio ordinario | DAL único, validaciones y hooks de dominio; sin modo Draft ni CRUD administrativo paralelo | `dataAccess.js`, `dataAccessPolicy.js`, `data.js`; writer QA específico `qaE2eAnnotations.web.js` | contratos CMS ordinarios, singleton, append-only y anotaciones QA | CODE + CI; Runtime de permisos y operaciones específicas NOT RUN |
 | Graph minimización | No rawPayload ni datos de negocio; QA solo proyección allowlisted | `exports/sharePointSync.js`, `qaE2eAnnotationsCore.js`, config QA | `sharePointSync.test.mjs`, contratos Graph/QA | CODE + CI PASS; ruta/ACL/upload/read-back Runtime NOT RUN |
 | Sync general | Motor/cron existen; `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no activar | `exports/sharePointSync.js`, `crons.js`, config | `sharePointSync.test.mjs` | CODE parcial; worker/cron cerrados; Runtime NOT RUN |
 | AEAT/Veri*Factu | Fuera del MVP operativo; solo TEST_EXTERNAL; producción bloqueada | módulos fiscales separados | contratos fiscales y [snapshot](architecture/AEAT-CANONICAL-FISCAL-SNAPSHOT.md) | aislado; aceptación legal/fiscal fuera del MVP |
@@ -46,7 +46,7 @@
 4. Disponer de entorno Bookings no productivo válido y verificar lifecycle F1/F2, expiración y pago tardío.
 5. Validar TPV, caja, concurrencia, arqueo X, cierre Z e histórico con read-back.
 6. Validar Graph QA mediante ruta/ACL, upload/read-back/checksum y conciliación; sync general permanece apagado.
-7. Cerrar discrepancias CMS Draft y proyecciones CitasF2 sin alterar reservas nativas ni históricos por heurística.
+7. Verificar operaciones CMS ordinarias y proyecciones CitasF2 sin alterar reservas nativas ni históricos por heurística.
 8. Mantener AEAT/Veri*Factu aislado y producción fiscal bloqueada.
 9. Actualizar [STATE-NOW](STATE-NOW.md) solo con evidencia observada, SHA, entorno, identidad y resultado.
 
@@ -55,10 +55,6 @@
 La matriz anterior se conserva íntegra en [archive/REQUIREMENT-TRACEABILITY-2026-12-23-pre-consolidation.md](archive/REQUIREMENT-TRACEABILITY-2026-12-23-pre-consolidation.md). Las auditorías fechadas conservan su propio SHA y alcance; no gobiernan el estado actual.
 
 
-## 2. CMS Draft contrato real y discrepancias
+## 2. CMS ordinario y discrepancias históricas
 
-> **Ancla de compatibilidad para documentación histórica.** El estado vigente de CMS Draft, scopes, permisos y aceptación Runtime se mantiene en [STATE-NOW](STATE-NOW.md), en la fila CMS Draft de la matriz anterior y en el [contrato QA CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md). Los diagnósticos de auditorías anteriores se conservan en archive; no implican que la matriz CRUD se haya aceptado en Runtime.
-
-## 6. M365 RAW hallazgo de wiring y bloqueo de persistencia
-
-> **Ancla de compatibilidad para documentación histórica.** RawSourceOutbox y el circuito RAW anterior están retirados y no deben recrearse. El estado vigente del exportador Graph, minimización de datos, flags cerrados y QA annotations está en [STATE-NOW](STATE-NOW.md) y en la [arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md). La ausencia de upload/read-back Runtime sigue siendo un bloqueo de aceptación; no se reactiva ningún writer.
+La implementación vigente no incluye mantenimiento Draft, scopes durables ni CRUD administrativo paralelo. Los documentos/auditorías Draft fechados se conservan únicamente como historial y no son contratos operativos. Las operaciones CMS se rigen por el DAL ordinario, validaciones, hooks, políticas de colección y permisos Wix. La aceptación Runtime de permisos y operaciones sigue pendiente.
