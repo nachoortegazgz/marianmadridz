@@ -1,12 +1,11 @@
 # Estado vigente — reservas online — 2026-12-24
 
-> Baseline GitHub comprobada: `main@50e1e34e076aba52a391b6abdf489ea8a3cceede` (merge de PR #1758). Este bloque prevalece sobre snapshots inferiores e históricos.
+> Baseline GitHub comprobada: `main@673b118e7ac855ed45a61a91df3a873060a7358b` (merge de PR #1760). Este bloque prevalece sobre snapshots inferiores e históricos.
 
 ## Wix y configuración efectiva leída
 
 - **Sitio:** GetSiteContext devuelve **Draft**, Wix Editor clásico, Velo activo, EUR y Europe/Madrid. No prueba sincronización de GitHub con Editor ni la versión publicada que sirve el dominio.
-- **Catálogo:** se verificó por lectura consistente el registro de Balayage Signature y sus dos fichas Bookings V2. La matriz completa de los 24 servicios duales no queda certificada en esta intervención; el intento posterior de comparar todos los pares se bloqueó por error 428 de token Wix.
-- **Balayage F1/F2:** ambas fichas existen, F1 visible/online y F2 oculta/no online; duraciones catálogo/native alineadas y mismo conjunto de tres recursos. No extrapolar este resultado al resto de los 23 servicios duales sin completar la lectura.
+- **Catálogo dual:** lectura Wix de 48 fichas Bookings V2 completada: 24/24 F1 con allowCombine=true, visibles y online; 24/24 F2 existentes, ocultas, no online y sin cobro nativo; 24/24 duraciones catálogo/native alineadas; 24/24 pares con los mismos tres recursos y policy; 0 discrepancias en la matriz leída. Una consulta posterior de eventos WORKING_HOURS sí quedó bloqueada por error 428; esto no invalida la lectura de las 48 fichas ni acredita la causa del calendario sin disponibilidad.
 - **Balayage Signature:** `allowCombine=true`, F1 40 min, exposición 40 min, F2 50 min, total 130 min, 99 EUR. Bookings F1 40 min, visible/online; F2 50 min, oculta/no online y `NO_FEE`. `linkedPhases` coincide con el ID nativo F2. La antigua anotación de desalineación de 50/40 min queda corregida por la lectura consistente más reciente.
 - **Slot nativo de prueba:** 29-12-2026 F1 11:00–11:40 es bookable; F2 12:20–13:10 aparece no bookable solo por `bookOnlineDisabled=true`, con `tooEarlyToBook=false`, `tooLateToBook=false` y el mismo recurso ANDREA STAFF. El backend contempla esta excepción para F2 interna.
 - **Disponibilidad enero:** Wix nativo devuelve 65 franjas el 26-12 desde 08:30 y 125 el 31-12 desde 09:00; 0 franjas en 01-01, 08-01, 09-01 y 15-01. El corte de enero también existe en la disponibilidad nativa; no se puede resolver solo cambiando el widget. Causa exacta de agenda/horarios pendiente de lectura de eventos.
@@ -15,12 +14,11 @@
 - **Staff:** los nombres nativos son MARIAN MADRID, ANDREA STAFF y ALBA STAFF. El sufijo STAFF viene de los datos nativos Wix; no cambiar nombres sin aprobación/lectura de identidad.
 - **Agenda:** la lectura de eventos `WORKING_HOURS` devolvió error de token 428; no se obtuvo la definición de las agendas ni se reintentó sin corregir la precondición.
 
-## Código y PR en curso
+## Código integrado y aceptación pendiente
 
-- PR #1758 integrada en `50e1e34e076aba52a391b6abdf489ea8a3cceede`; PR #1757 cerrada por duplicidad.
-- Nueva rama: `fix/dual-booking-widget-requires-f2`; PR #1760 abierta y mergeable.
-- Parche en `src/pages/Calendario de reservas 2.q39h6.js`: para `currentService.allowCombine=true`, `_sanitizeSlotsForWidget()` descarta slots sin F2; si el backend devuelve solo F1, el widget recibe `DUAL_AVAILABILITY_INCOMPLETE` en lugar de mostrar una hora incompleta. Los servicios simples mantienen el comportamiento anterior.
-- Test contractual añadido en `src/backend/tests/calendar.dual-booking-response.contract.test.mjs`. CI SUCCESS sobre el HEAD PR `068cd01dd0b0362d0fcb3bfeed890357711b5c19`: Backend offline quality gates (run 51558950012; suite offline completa, tests P0 cambiados, SDK y ESLint SUCCESS), Wix platform guards (51558949983) y Documentation quality (51558949989). No se ha ejecutado Preview/Runtime.
+- PR #1758 integrada en `50e1e34e076aba52a391b6abdf489ea8a3cceede`; PR #1760 integrada en `673b118e7ac855ed45a61a91df3a873060a7358b`; PR #1757 cerrada por duplicidad.
+- Parche integrado en src/pages/Calendario de reservas 2.q39h6.js: para currentService.allowCombine=true, _sanitizeSlotsForWidget() descarta slots sin F2; si el backend devuelve solo F1, el widget recibe DUAL_AVAILABILITY_INCOMPLETE en lugar de mostrar una hora incompleta. Los servicios simples mantienen el comportamiento anterior.
+- Test contractual integrado en src/backend/tests/calendar.dual-booking-response.contract.test.mjs. CI SUCCESS sobre el HEAD PR a901ba36d10d46570376fc356ba9294e62c04056: Backend offline quality gates (run 51559267903), Wix platform guards (51559268104) y Documentation quality (51559267875). El merge SHA 673b118e7ac855ed45a61a91df3a873060a7358b tiene backend quality gates en curso (run 51560502180), platform guards SUCCESS (51560502308) y documentación SUCCESS (51560502143). No se ha ejecutado Preview/Runtime.
 - Informe ampliado: `docs/audits/2026-12-24-bookings-online-runtime-findings.md`.
 
 ## Seguridad y aceptación
@@ -28,7 +26,18 @@
 - No se crearon/cancelaron reservas adicionales.
 - No se modificaron CMS LIVE, Bookings, horarios, políticas, pagos, permisos, notificaciones ni publicación Wix.
 - No se habilitó F2 para reserva directa ni reprogramación nativa individual.
-- **Release: NO-GO.** Falta CI del SHA final, Preview/Runtime aislado del WebMethod y widget, verificación de versión sincronizada en Editor y decisión aprobada sobre horarios nativos de enero. No realizar E2E con escrituras sobre CMS LIVE compartido.
+- **Release: NO-GO.** Falta Preview/Runtime aislado del WebMethod y widget, verificación de versión sincronizada en Editor y decisión aprobada sobre horarios nativos de enero. La disponibilidad nativa no existe en las fechas de enero consultadas; no editar agendas sin autorización. No realizar E2E con escrituras sobre CMS LIVE compartido.
+
+
+## TPV MVP — estado de aceptación vigente
+
+- **Decisión:** NO-GO operativo. Código TPV v3 y gates offline están versionados; Wix Runtime autenticado, perfiles reales, persistencia/read-back, idempotencia/concurrencia, venta, devolución, Ticket X y Cierre Z no están validados en tenant.
+- **Alcance comercial:** efectivo, tarjeta externa y Bizum externo; parciales secuenciales; devoluciones solo efectivo; X/Z. Tarjeta/Bizum son confirmaciones externas, no capturas realizadas por Wix.
+- **Seguridad:** WebMethods Permissions.Anyone es transporte, no autorización de negocio; backend valida identidad y rol Wix. STAFF opera caja ordinaria; PROPIETARIO/Admin operaciones manager-only. No duplicar controles nativos ni confiar en datos del cliente.
+- **AEAT:** TEST_EXTERNAL, PRODUCTION_APPROVED=false, AEAT_TPV_FISCAL_WRITES_ENABLED=false; writer fiscal diferido/deshabilitado. No modificar código oficial AEAT/SIF, activar writers, firmar, generar QR productivo ni remitir.
+- **Datos tenant:** el último inventario documentado no se ha repetido tras el merge: CajaActual=0, MovimientosCaja=1 sintético no proyectado, TransaccionesTPV=8 simuladas y ControlOperativo=63 con alertas/claims pendientes. No abrir caja ni ejecutar escrituras contra CMS LIVE compartido sin nueva lectura y conciliación.
+- **UI:** #htmlTPV.txt y código Velo requieren confirmación de sincronización/read-back en Wix Editor; no se ha acreditado la revisión instalada.
+- **Criterio de liberación:** no declarar GO hasta disponer de entorno no productivo verdaderamente aislado, identidad de prueba, contención de notificaciones/jobs, batería Runtime/E2E y conciliación por IDs. Test Site ?rc=test-site comparte CMS LIVE y no sirve como sandbox de escrituras.
 
 ---
 
