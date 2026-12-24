@@ -1,0 +1,36 @@
+# Corrección de entorno Wix: Test Site con CMS LIVE y Payments TEST
+
+**Fecha de confirmación:** 2026-12-24  
+**Sitio:** Marian Madrid · Site ID 188bed94-177c-4bc9-a9f0-35080d874f3e  
+**URL objetivo:** https://www.marianmadrid.es/?rc=test-site  
+**Autoridad:** confirmación expresa del propietario.
+
+## Decisión vigente
+
+El entorno de pruebas objetivo es el **Wix Test Site** (rc=test-site), no Editor Preview. El propietario confirma que el modo CMS Sandbox ha sido eliminado y que las colecciones CMS propias existen únicamente en LIVE. También confirma que el sitio está en modo TEST con Payments simulado y que la operación LIVE está configurada como segura.
+
+Esta es una directiva del propietario y una definición del entorno objetivo. No debe confundirse con una verificación independiente del tenant ni con evidencia de que todos los flujos de pago, automatizaciones o notificaciones están contenidos.
+
+## Consecuencias técnicas
+
+1. No crear, esperar ni consultar colecciones CMS Sandbox como requisito de QA. No solicitar atestación del interruptor Sandbox ni ejecutar sincronizaciones Sandbox → Live.
+2. Tratar toda escritura CMS como escritura LIVE compartida con el sitio publicado, aunque la navegación se haga desde Test Site. La query rc=test-site no constituye aislamiento de datos.
+3. Mantener los registros de prueba inequívocamente marcados QA-/PRUEBA, con datos ficticios, idempotencia, read-back y conciliación. Preservar evidencias existentes; no hacer borrados heurísticos.
+4. Payments solo puede ejercitarse con credenciales y configuración TEST verificadas. No se permite captura, cargo, payout ni movimiento real. Si el modo TEST efectivo no se puede demostrar, bloquear el caso de pago.
+5. Las operaciones de Wix Apps (Bookings/Orders/Payments) y las automatizaciones pueden tener efectos LIVE. Antes de E2E con escritura hay que comprobar rutas de notificación, automatizaciones, integración del proveedor y alcance exacto de cada operación.
+6. Editor Preview no es sustituto del Test Site solicitado y su contexto Admin no demuestra RBAC real de Member/no-Staff.
+
+## Reconciliación documental requerida
+
+- STATE-NOW.md registra esta directiva como confirmación del propietario, sin elevarla a PASS Runtime.
+- PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md se sustituye como runbook operativo por el modelo Test Site / CMS LIVE / Payments TEST. Su nombre histórico se conserva para no romper enlaces; el título y contenido identifican el destino real.
+- RELEASE-READINESS.md conserva NO-GO hasta evidencias Runtime, read-back CMS LIVE, pagos TEST, contención de efectos externos y aceptación.
+- La auditoría 2026-12-22-wix-editor-preview-sandbox-live-isolation.md es histórica y no describe el estado actual tras la confirmación del propietario. No se reescribe para preservar la evidencia original.
+
+## Evidencia y límites de esta actualización
+
+- Confirmación del propietario recibida el 2026-12-24.
+- Wix Site Context consultado anteriormente: Editor clásico, Velo activo, estado Draft; no prueba por sí solo el target rc=test-site, el modo de pago ni la contención de efectos externos.
+- No se modificó configuración Wix, CMS, Payments, reservas, automatizaciones ni SharePoint.
+- No se ejecutó Runtime E2E ni se hicieron escrituras.
+- Estado de aceptación: **DIRECTIVA REGISTRADA; TENANT/TEST PAYMENTS/EFECTOS EXTERNOS PENDIENTES DE VERIFICACIÓN**.
