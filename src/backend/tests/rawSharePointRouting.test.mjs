@@ -44,7 +44,7 @@ test("keeps inventory raw events separate from inventory-derived documents", () 
 });
 
 test("routes all ten source domains only within the approved eight-root schema", () => {
-    assert.equal(getRawSourceRouteDomains().length, 11);
+    assert.equal(getRawSourceRouteDomains().length, 10);
     const expected = {
         bookings: RAW + "01_Reservas/2026/04",
         orders: RAW + "02_Pedidos/2026/04",
@@ -54,7 +54,6 @@ test("routes all ten source domains only within the approved eight-root schema",
         refunds: RAW + "06_Devoluciones_Reembolsos/2026/04",
         invoices: RAW + "07_Facturas/2026/04",
         documents: RAW + "08_Documentos/2026/04",
-        qaAnnotations: RAW + "08_Documentos/QA_Annotations/2026/04",
     };
     for (const [sourceDomain, expectedPath] of Object.entries(expected)) {
         assert.equal(resolveRawSourceMonthPath({
