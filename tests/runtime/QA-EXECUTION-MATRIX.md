@@ -1,8 +1,36 @@
 # Matriz de ejecución QA realista — Marian Madrid
 
-**Versión:** 2026-12-22  
+## Addendum pre-E2E — 2026-12-24 · prevalece sobre snapshots anteriores
+
+**HEAD `main`:** `f92a3b8eae8949a3084bc8275b8374ff55871527`. PR #1703 (EventLog/hash), #1691 (openCash/UI) y #1692 (SharePoint C3) están integradas; sus CI exactos constan en `docs/STATE-NOW.md`.
+
+- `RELEASE: NO-GO`; no publicar Wix ni ejecutar cobros reales.
+- AEAT permanece sellada en `TEST_EXTERNAL`; no tocar `aeat*.js` ni `services/aeat_validator/`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`; cero `wix-data` directo, cero `suppressAuth`, cero secretos/PII en logs o commits.
+- El CMS del Test Site es LIVE compartido con Published; `rc=test-site` no es aislamiento. No realizar escrituras E2E en este preflight.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false`. Cursores, uploads y notificaciones permanecen sin ejecutar.
+- El propietario confirma `QA_Annotations/2026/12` y `QA_Annotations/2027/01` provisionadas; no se obtuvo read-back independiente en este corte.
+- No crear `InvoiceOutbox` ni `tpvInvoiceV1Adapter`; F2 simplificada usa el ledger/ticket propio.
+- El destino de paquetes `MarianMadrid_RegistroFiscal/05_Paquetes_Gestoria_Trimestral/2026/T4` no está provisionado en la biblioteca canónica según el preflight read-only; existe la ruta distinta `2026-T4`. No reutilizarla. Provisionar `2026/T4` antes de cualquier upload.
+- Tras PR #1691, volver a pegar `#htmlTPV.txt` en Wix Editor. La validación está en GitHub; la versión del Editor no está acreditada.
+
+### Secuencia de campaña Runtime
+
+Destino exacto: https://www.marianmadrid.es/?rc=test-site
+
+1. `bridge-smoke`.
+2. Lecturas/auth con 5 perfiles y pruebas de aislamiento por `sessionId`.
+3. Anotaciones `QAE2ESimulaciones` y operaciones sintéticas controladas, solo tras confirmar permisos, identidad y ausencia de efectos externos.
+4. Concurrencia #525.
+5. `runSharePointSyncDryRun` (read-only).
+
+**Resultado actual:** CI offline PASS en los PR indicados; Wix Runtime E2E NOT RUN. No se deben etiquetar como PASS las pruebas Runtime, de escritura CMS, reservas, pagos ni SharePoint upload/read-back.
+
+---
+
+**Versión:** 2026-12-24  
 **Autoridad:** `docs/QA-TESTING-POLICY.md` y autorización expresa del propietario.  
-**Destino funcional único:** `https://www.marianmadrid.es` (sitio QA designado en el dominio público).  
+**Destino funcional único:** `https://www.marianmadrid.es/?rc=test-site` (Test Site del único sitio Marian Madrid).  
 **Objetivo:** validar integralmente los flujos funcionales del único sitio QA accesible por dominio público, sin clientes reales ni actividad comercial, y sin construir una segunda lógica de negocio.
 
 > Esta matriz es un plan de ejecución y aceptación, no evidencia de que los casos ya se hayan ejecutado. El runner E2E actual no cubre toda la matriz. Cada resultado debe llevar SHA, `testRunId`, IDs, trazas y nivel de evidencia.
