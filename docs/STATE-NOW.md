@@ -1,4 +1,20 @@
-# Corte de estado revalidado — 2026-12-24
+# Estado vigente — cierre CMS ordinario — 2026-12-24
+
+> Este corte prevalece sobre snapshots inferiores e históricos. Base comprobada: `main@491f2f469e58fb05a3b7a3c371ac39902cac7409`.
+
+- **GitHub:** `main` en `491f2f469e58fb05a3b7a3c371ac39902cac7409`; 0 PR abiertas y 28 issues abiertas. PR #1751 integra el estado operativo revalidado; PR #1752 limpia los contratos/tests residuales del mantenimiento CMS retirado.
+- **CI exacto PR #1752:** Backend quality gates, platform-guards y Markdown local links SUCCESS en head `b83234015fd479798d938ddb75ae3b18b4a9c653`. Tras merge, los tres checks también SUCCESS en `491f2f469e58fb05a3b7a3c371ac39902cac7409`.
+- **Wix:** GetSiteContext confirma Published, Editor clásico y Velo activo. No acredita qué revisión de código está sincronizada con Editor ni el comportamiento Runtime.
+- **CMS propio:** no hay modo de mantenimiento Draft, CRUD administrativo paralelo, scopes de mantenimiento ni bypass de hooks. Las operaciones usan DAL ordinario, validaciones y hooks de dominio. Los tests activos ya no conservan referencias/assertions a los mecanismos retirados. Las anotaciones QA usan writer específico allowlisted: SiteMember crea/lee y Admin limpia; validación sintética, protección histórica y read-back se conservan.
+- **Integridad:** se mantienen ledgers append-only, singleton CajaActual, histórico Z, validaciones de colección y reglas contables/laborales. No se debilitó ninguna regla de dominio para eliminar el modo Draft.
+- **AEAT:** permanece `TEST_EXTERNAL`; `PRODUCTION_APPROVED=false`, escrituras fiscales y comunicaciones externas deshabilitadas. No se modificaron `aeat*.js` ni `services/aeat_validator/`.
+- **Otros controles no relacionados con Draft:** fichajes de staff, SharePoint sync, QA annotations sync y generación automática de marcadores siguen deshabilitados según su configuración vigente. No se activaron writers, jobs, notificaciones ni efectos externos.
+- **Runtime / Editor:** WebMethod QA, permisos efectivos, read-back Runtime y sincronización de código al Editor NOT RUN. No se ejecutaron escrituras CMS, reservas, pagos ni notificaciones.
+- **Release:** **NO-GO**. La refactorización CMS queda integrada en GitHub/CI, pero no equivale a aceptación Runtime ni a publicación/sincronización Wix.
+
+---
+
+# Snapshot anterior — main@61969a1250ca75e99cc85c4ccb246fbdf4769c38
 
 > Este corte prevalece sobre snapshots y handoffs anteriores del mismo documento. Baseline consultada directamente en GitHub: `main@61969a1250ca75e99cc85c4ccb246fbdf4769c38`.
 
