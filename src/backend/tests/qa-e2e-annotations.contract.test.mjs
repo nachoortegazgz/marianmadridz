@@ -22,7 +22,7 @@ test("QA annotations use the Wix Admin boundary and a dedicated non-Draft CMS wr
     }
     assert.doesNotMatch(writer, /requireTpvStaffCollaboratorAccess|requireTpvMarianManager|adminDraftInsertItem/);
     assert.match(writer, /insertQaE2eAnnotation\(expected\)/);
-    assert.match(writer, /adminDraftRemoveItem\(COLLECTION/);
+    assert.match(writer, /removeQaE2eAnnotation\(item\._id, item\._updatedDate\)/);
     assert.match(writer, /CONSISTENCY\.STRONG/);
     assert.match(writer, /sameQaAnnotationIdentity\(readback, expected\)/);
     assert.match(writer, /QA_E2E_CLEANUP_SCOPE_MISMATCH/);
@@ -34,6 +34,9 @@ test("QA annotations use the Wix Admin boundary and a dedicated non-Draft CMS wr
     assert.match(access, /export function insertQaE2eAnnotation\(item\)/);
     assert.match(access, /elevatedInsert\("QAE2ESimulaciones", item\)/);
     assert.match(access, /QA_E2E_ANNOTATION_INVALID/);
+    assert.match(access, /export async function removeQaE2eAnnotation/);
+    assert.match(access, /QA_E2E_ANNOTATION_REMOVE_SCOPE_DENIED/);
+    assert.match(access, /QA_E2E_ANNOTATION_REMOVE_READBACK_FAILED/);
     assert.match(config, /"QAE2ESimulaciones"/);
     assert.match(syncConfig, /QA_ANNOTATIONS_SYNC_ENABLED = false/);
     assert.match(writer, /annotations: result\.items\.map\(projectQaE2eAnnotation\)\.filter\(Boolean\)/);
