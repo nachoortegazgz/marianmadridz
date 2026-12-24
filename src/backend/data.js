@@ -1541,12 +1541,7 @@ function _validateComplementosCatalogo(item) {
     }
     return item;
 }
-export async function ServiciosCatalogo_beforeRemove(itemId, context) {
-    return _draftOwnerMutation("ServiciosCatalogo", context, "REMOVE", itemId);
-}
-export async function ComplementosCatalogo_beforeRemove(itemId, context) {
-    return _draftOwnerMutation("ComplementosCatalogo", context, "REMOVE", itemId);
-}
+
 
 
 // =============================================================================
