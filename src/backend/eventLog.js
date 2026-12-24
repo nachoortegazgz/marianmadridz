@@ -259,6 +259,12 @@ function _buildGenerationTimestamp(date) {
 // It is not the official AEAT v0.1.2 hash input: it includes domain fields and
 // is consumed by securityEngine.hashChain(). Keep its output stable for
 // existing records. The official AEAT builder remains isolated in aeatHash.js.
+// Keep the internal ledger digest contract stable for existing records.
+// This wrapper intentionally delegates to the canonical EventLog payload builder.
+function _buildInternalFiscalChainPayload(movement, generatedAt) {
+    return buildEventLogFiscalChainPayload(movement, generatedAt);
+}
+
 // ============================================================================
 // SECCION 2 - LECTURA DEL HEAD FISCAL
 // ============================================================================
@@ -793,7 +799,7 @@ export async function registrarEventoEconomico(input) {
     };
 
     // 6. Internal fiscal-ledger chain payload + digest (not AEAT v0.1.2).
-    const fiscalChainPayload = buildEventLogFiscalChainPayload({ ...baseMovement, previousRecordHash }, ts);
+    const fiscalChainPayload = _buildInternalFiscalChainPayload({ ...baseMovement, previousRecordHash }, ts);
     const movementHash = await hashChain(previousRecordHash, fiscalChainPayload);
 
     // 7. Snapshot inmutable (ALN-09: sistemaInformatico resuelto)
