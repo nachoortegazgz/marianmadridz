@@ -621,8 +621,17 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
                     const value = readMovementField(mov, field);
                     if (value !== undefined && value !== null) normalizedMovement[field] = value;
                 }
-                const isOnlineEventLogMovement =
-                    _safeTrim(mov?.channelType).toUpperCase() === CHANNEL_TYPE.ONLINE;
+                const channelType = _safeTrim(mov?.channelType).toUpperCase();
+                if (![CHANNEL_TYPE.ONLINE, CHANNEL_TYPE.PRESENCIAL].includes(channelType)) {
+                    unverifiable.push({
+                        movementId,
+                        numSerieFactura: invoiceNumber,
+                        reason: "HASH_CHANNEL_TYPE_UNSUPPORTED",
+                    });
+                    expectedPreviousHash = hash;
+                    continue;
+                }
+                const isOnlineEventLogMovement = channelType === CHANNEL_TYPE.ONLINE;
                 const hashPayload = isOnlineEventLogMovement
                     ? buildEventLogFiscalChainPayload(normalizedMovement, generatedAt)
                     : _buildInternalFiscalChainPayload(normalizedMovement, generatedAt);

@@ -30,25 +30,13 @@ const JOBS_CONFIG_PATH = backendPath('jobs.config');
 async function makeFiscalHashMovement(overrides = {}) {
   const previousRecordHash = '0'.repeat(64);
   const recordTimestamp = new Date('2026-11-13T11:00:00.000Z');
-  const payload = [
-    ['IDEmisorFactura', ''],
-    ['NumSerieFactura', 'QA-INV-001'],
-    ['FechaExpedicionFactura', '13-11-2026'],
-    ['TipoFactura', 'F1'],
-    ['BaseImponibleOImporteNoSujeto', '10.00'],
-    ['CuotaRepercutida', '2.10'],
-    ['ImporteTotal', '12.10'],
-    ['Huella', previousRecordHash],
-    ['FechaHoraHusoGenRegistro', '2026-11-13T12:00:00+01:00'],
-  ].map(([key, value]) => `${key}=${value}`).join('&');
-  const hash = await hashChain(previousRecordHash, payload);
-  return {
+  const movement = {
     _id: 'verified-live-movement',
     sequenceNumber: 1,
     recordSource: 'LIVE',
     movementType: 'VENTA_ONLINE',
+    channelType: 'ONLINE',
     previousRecordHash,
-    hash,
     numSerieFactura: 'QA-INV-001',
     fechaExpedicionFactura: '2026-11-13',
     tipoFactura: 'F1',
@@ -58,6 +46,9 @@ async function makeFiscalHashMovement(overrides = {}) {
     recordTimestamp,
     ...overrides,
   };
+  const payload = buildEventLogFiscalChainPayload(movement, recordTimestamp);
+  const hash = overrides.hash || await hashChain(movement.previousRecordHash, payload);
+  return { ...movement, hash };
 }
 
 async function makeEventLogFiscalHashMovement(overrides = {}) {
@@ -879,13 +870,14 @@ test('CRON-FISCAL-ALERT-02 keeps fiscal alerts OPEN when the chain audit reprodu
     traceId: 'trace-original-fiscal-alert',
     payload: { eventType: 'FISCAL_CHAIN_CORRUPTED', data: { breaksCount: 6 } },
   }]);
-  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [{
-    _id: 'broken-live-movement',
-    sequenceNumber: 2,
-    recordSource: 'LIVE',
-    hash: 'b'.repeat(64),
-    previousRecordHash: 'c'.repeat(64),
-  }]);
+  wixDataMock._seed(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [
+    await makeFiscalHashMovement({
+      _id: 'broken-live-movement',
+      sequenceNumber: 2,
+      previousRecordHash: 'c'.repeat(64),
+      hash: 'b'.repeat(64),
+    }),
+  ]);
 
   const result = await CR.systemHealthCheck();
   assert.equal(result.fiscalChain, 'INTEGRITY_COMPROMISED');

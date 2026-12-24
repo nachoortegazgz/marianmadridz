@@ -281,20 +281,18 @@ export const abrirSesionCaja = webMethod(
             }
             // Reconcile the structurally unverified singleton only after operator
             // authorization and request validation, under the canonical projection lock.
-            let cajaBootstrapped = false;
             try {
+                // A successful reconciliation already verifies the canonical singleton by read-back.
+                // Bootstrap is needed only when the fixed CajaActual singleton is absent.
                 await reconcileUnverifiedCajaActual(traceId, { actorId: operator.actorId || operator.operatorId });
             } catch (error) {
                 const code = String(error?.code || error?.message || "");
                 if (code !== "TPV_CASH_REGISTER_NOT_PRESEEDED") throw error;
-                // An absent singleton has no legacy state to reconcile or audit.
-                // The initializer verifies the canonical bootstrap by read-back.
                 await initializeTpvCaja(traceId);
-                cajaBootstrapped = true;
             }
-            // Existing legacy/canonical singletons retain the reconciliation-first path.
-            if (!cajaBootstrapped) await initializeTpvCaja(traceId);
             return await withTpvSessionLock(sessionId, traceId, async () => {
+                // One logical key spans the session, opening movement and audit. insertTpvEvent
+                // derives collection-specific CMS _ids from these keys; _id is not the key.
                 const idempotencyKey = "SESSION_OPEN:" + dayKey;
                 const previousSession = await latestTpvSession();
                 if (previousSession?.status === OPERATIONAL_CASH_STATUS.OPEN &&

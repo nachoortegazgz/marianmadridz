@@ -174,7 +174,7 @@ async function getMovementExportPage(sessionId, exportRunId, cursor) {
 function mapAuditExportRecord(record, sessionId) {
     const recordSessionId = String(record.payload?.sessionId || record.sessionId || "").trim();
     const entityId = record.payload?.entityId || record.entityId || null;
-    if (recordSessionId !== sessionId && String(entityId || "") !== sessionId) return null;
+    if (recordSessionId ? recordSessionId !== sessionId : String(entityId || "") !== sessionId) return null;
     return {
         auditId: record._id,
         action: record.payload?.action || record.action || record.operationType || "UNKNOWN",

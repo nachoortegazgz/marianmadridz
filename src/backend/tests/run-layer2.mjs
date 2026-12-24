@@ -7,6 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
 const suites = [
   "tpv-authorization-legacy-writer.contract.test.mjs",
+  "tpv-pre-e2e-contract.test.mjs",
   "phase1-caja-singleton.contract.test.mjs",
   "frontend.editor-preflight.contract.test.mjs",
   "accountingLedger.writer.offline.test.mjs",
