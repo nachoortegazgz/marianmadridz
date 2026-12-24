@@ -45,7 +45,7 @@
 - PR #1690 quedó CERRADA sin merge tras Backend quality gates FAILURE; su propuesta continúa en #1693.
 - PR #1693 cerrada sin merge tras fallo CI. PR #1695 la reemplaza, pero elimina el verificador histórico presencial y usa el payload EventLog en todos los canales; bloqueada hasta preservar compatibilidad byte-a-byte con históricos o mantener la rama de verificación legacy. La implementación oficial AEAT/SIF debe permanecer intacta.
 - PR #1691 aclara el contrato de pagos en el aviso de interfaz; Backend quality gates SUCCESS.
-- PR #1692 corrige wrapper de búsqueda eCommerce y ruta trimestral de paquetes sintéticos SharePoint. Se corrigieron fixture y escape de test; HEAD `16193d8433545d7af2bcf0b52efaf9601c199025`, Backend quality gates IN_PROGRESS. Graph Runtime NOT RUN. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece como gate.
+- PR #1692 corrige wrapper de búsqueda eCommerce y ruta trimestral de paquetes sintéticos SharePoint. Se corrigieron fixture y escape de test; HEAD `16193d8433545d7af2bcf0b52efaf9601c199025`, Backend offline quality gates SUCCESS (run `51516474893`) y platform-guards SUCCESS (run `51516474855`). Graph Runtime NOT RUN. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece como gate.
 - No se ha ejecutado Runtime ni E2E nuevo para estos cambios. Una PR abierta y sus tests no constituyen implementación integrada ni aceptación.
 
 ## 4. Secuencia obligatoria de cierre
