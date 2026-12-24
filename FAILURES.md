@@ -1,5 +1,9 @@
 # FAILURES
 
+## Estado tras refactor CMS — 2026-12-24
+La ruta de mantenimiento CMS Draft, el flag, sus scopes durables y bypasses de hooks han sido retirados en `refactor/remove-cms-draft-maintenance-gates`. Los hooks ordinarios de esquema/append-only y el aislamiento AEAT se conservan. CI y Runtime de esta rama pendientes; no se ha sincronizado al tenant Wix.
+
+
 ## Reproduced Runtime failures
 None evidenced in this iteration. No Test Site execution was performed; static findings are not relabelled as Runtime failures.
 
