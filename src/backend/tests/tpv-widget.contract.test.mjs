@@ -742,13 +742,9 @@ test("TPV controller and HTML widget expose the same operation allowlist", async
         /const WRITE_OPERATIONS = Object\.freeze\(new Set\(\[([\s\S]*?)\]\)\);/,
         html
     );
-    const auxiliaryWriteTypes = captureTypes(
-        /const AUXILIARY_WRITE_OPERATIONS = Object\.freeze\(new Set\(\[([\s\S]*?)\]\)\);/,
-        html
-    );
-
-    assert.deepEqual([...readTypes, ...writeTypes, ...auxiliaryWriteTypes].sort(), controllerTypes);
-    assert.ok(auxiliaryWriteTypes.includes("QA_ANNOTATION_CREATE"));
+    assert.deepEqual([...readTypes, ...writeTypes].sort(), controllerTypes);
+    assert.doesNotMatch(controller, /QA_ANNOTATION_CREATE|QAE2ESimulaciones/);
+    assert.doesNotMatch(html, /AUXILIARY_WRITE_OPERATIONS|QA_ANNOTATION_CREATE|QAE2ESimulaciones/);
     const synchronizedMatch = html.match(/const STATE_SYNCHRONIZED_OPERATIONS = new Set\(\[([\s\S]*?)\]\);/);
     assert.ok(synchronizedMatch, "state synchronization allowlist must be present");
     assert.doesNotMatch(synchronizedMatch[1], /QA_ANNOTATION_CREATE/);
