@@ -806,6 +806,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
         let requestFingerprint = null;
         let customerContactId = null;
         let operatorResourceId = null;
+        let fiscalRecipient = null;
         try {
             const staffAccess = await requireTpvStaffCollaboratorAccess(traceId);
             const operatorId = "WIX_" + staffAccess.identityType + ":" + staffAccess.subjectId;
@@ -817,7 +818,7 @@ export async function registrarVentaCore(input = {}, deps = {}) {
             if (!UUID_V4.test(idempotencyKey)) throw new Error("TPV_IDEMPOTENCY_KEY_INVALID");
             if (!isValidTpvSessionId(sessionId)) throw new Error("TPV_SESSION_ID_INVALID");
 
-            const fiscalRecipient = input.fiscalRecipient == null ? null : (() => {
+            fiscalRecipient = input.fiscalRecipient == null ? null : (() => {
                 const taxId = String(input.fiscalRecipient.taxId || "").trim().toUpperCase();
                 const legalName = String(input.fiscalRecipient.legalName || "").trim();
                 if (!isValidNifOrEuVat(taxId) || !legalName || legalName.length > 120) {

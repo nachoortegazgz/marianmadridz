@@ -4,5 +4,12 @@
   ],
   "rules": {
     "@wix/cli/no-invalid-backend-import": "off"
+  },
+  "env": {
+    "es2021": true
+  },
+  "globals": {
+    "BigInt": "readonly",
+    "globalThis": "readonly"
   }
 }
