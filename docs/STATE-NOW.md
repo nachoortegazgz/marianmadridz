@@ -1,5 +1,43 @@
 # Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
 
+## Corte operativo actual — 2026-12-24 · `main` @ `f92a3b8eae8949a3084bc8275b8374ff55871527`
+
+Este bloque prevalece sobre snapshots y referencias anteriores de este documento.
+
+### Integración en GitHub
+
+- **PR 1 — EventLog/ledger:** #1699 se integró en `c9e16ac`; la corrección obligatoria del propietario se integró en #1703, `f04d5e3`. Estado final: `MovimientosCaja.projectionStatus` nace `PENDIENTE`, se promueve a `OK` solo después de proyectar CajaActual, y `reconciliarProyecciones` reintenta todos los pendientes. El DAL y el hook append-only limitan el cambio a metadatos PENDIENTE→OK. Todos los hashes de `MovimientosCaja` usan `buildEventLogFiscalChainPayload`; no queda serializador presencial duplicado ni filtro de `TPV_LEDGER_SOURCE` en el reconciliador.
+- **PR 2 — UI TPV:** #1691 integrada en `09fbe37`. `openCash` exige fondo inicial cuando no se hereda de un cierre y concepto no vacío. La UI aclara devolución solo en efectivo desde TPV, tarjeta/Bizum manual fuera del TPV y un único medio por envío. **Acción Wix pendiente:** volver a pegar `#htmlTPV.txt` en el Editor.
+- **PR 3 — SharePoint Capa 3:** #1692 integrada en `f92a3b8`. Cursores separados para `MovimientosCaja` y `HistoricoCierresZ`; paginación intra-ejecución acotada por `TIME_BUDGET_MS`; `safeRev` saneado y limitado a 120 caracteres; destino de paquetes `05_Paquetes_Gestoria_Trimestral/AAAA/T{q}`. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece intacto.
+- **CI del HEAD exacto de cada PR:** #1703 Backend offline SUCCESS run [51518518979](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518518979), Wix platform guards SUCCESS [51518518942](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518518942); #1691 Backend offline SUCCESS [51517814237](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51517814237); #1692 Backend offline SUCCESS [51518652031](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518652031), Wix platform guards SUCCESS [51518651898](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51518651898).
+- **Estado GitHub:** `main` @ `f92a3b8eae8949a3084bc8275b8374ff55871527`; 0 PRs abiertas en el corte.
+
+### Límites y decisiones vigentes
+
+- **Release:** `NO-GO`. No se publica Wix ni se habilitan cobros reales.
+- **AEAT:** sellada en `TEST_EXTERNAL`; no se modificaron `aeat*.js` ni `services/aeat_validator/`.
+- `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- Cero `wix-data` directo y cero `suppressAuth`; las escrituras backend pasan por DAL/policies/hooks.
+- Cero secretos o PII en logs/commits.
+- No crear `InvoiceOutbox` ni `tpvInvoiceV1Adapter`. F2 simplificada se gestiona desde el ledger/ticket propio.
+- El CMS del sitio es LIVE compartido; `?rc=test-site` no aísla colecciones. No ejecutar escrituras E2E en este corte.
+- `QA_Annotations/2026/12` y `QA_Annotations/2027/01`: el propietario confirma que están provisionadas en SharePoint. No se obtuvo read-back independiente de esas rutas en esta sesión; mantenerlo como confirmación del propietario, no como prueba de conector.
+- En la biblioteca `MarianMadrid_RegistroFiscal`, el preflight read-only encontró `05_Paquetes_Gestoria_Trimestral/2026-T4`, pero no `05_Paquetes_Gestoria_Trimestral/2026/T4`. No sustituir una ruta por otra. La carpeta `2026/T4` debe provisionarse en la biblioteca canónica antes de un upload de paquete. No se ejecutó ningún upload ni avance de cursor.
+
+### Campaña Runtime pendiente
+
+Destino: https://www.marianmadrid.es/?rc=test-site
+
+1. `bridge-smoke`.
+2. Lecturas y autorización con 5 perfiles; probar aislamiento por `sessionId`.
+3. Anotaciones `QAE2ESimulaciones` y operaciones sintéticas controladas, solo tras comprobar permisos/aislamiento y ausencia de efectos externos.
+4. Concurrencia #525.
+5. `runSharePointSyncDryRun` read-only.
+
+**Runtime E2E:** NOT RUN en este corte. CI offline no acredita Wix Preview/Test Site. No se leyó storage state ni se ejecutaron escrituras CMS, reservas, pagos, uploads o notificaciones.
+
+---
+
 ## Directiva de entorno Wix — 2026-12-24 (confirmación del propietario)
 
 - **Destino de pruebas:** Test Site de Wix, identificado por https://www.marianmadrid.es/?rc=test-site. No usar Editor Preview como destino de los E2E solicitados.
@@ -10,7 +48,7 @@
 - **Evidencia y alcance:** confirmación del propietario recibida en conversación el 2026-12-24. No se ha realizado en esta intervención una mutación tenant ni una prueba Runtime de pago o escritura CMS. Mantener el release comercial/publicación NO-GO hasta completar gates y aceptación.
 
 
-## TPV — eventos Wix nativos, bridge y QA Test Site (PR #1671)
+## Snapshot anterior — TPV eventos Wix nativos, bridge y QA Test Site (pre-corte actual)
 
 - **Estado de integración:** PR [#1671](https://github.com/nachoortegazgz/marianmadridz/pull/1671) abierta, no fusionada. Rama `fix/tpv-native-events-bridge-qa-readonly`; HEAD `7fd1707337a3bf1f993164806a2e4a93e01cce4b`.
 - **Causa corregida en contratos:** Layer 1 detectó una aserción antigua que exigía repetir en el listener HTML la comprobación de `bridgeId`, aunque `isValidMessage()` ya valida bridgeId, messageId/requestId y nonce. La prueba ahora verifica la frontera centralizada y mantiene origen/source y nonce. Layer 2 detectó un contrato workflow antiguo que exigía la sesión no-STAFF; se actualizó para aceptar su carácter opcional y estado `SKIPPED`.
@@ -22,7 +60,7 @@
 - **Siguiente paso verificable:** despachar manualmente el workflow read-only con `WIX_TPV_STORAGE_STATE_JSON` de una sesión STAFF autorizada. Después revisar logs y reporte anonimizado, identificar el error exacto de `CASHIER_STATE` y continuar el diagnóstico Runtime; no convertir CI offline en PASS Runtime.
 
 
-## Baseline e integración
+## Baseline histórico e integración anterior al corte 2026-12-24
 - Repositorio: `nachoortegazgz/marianmadridz`; rama objetivo `main`.
 - Último baseline de código/runner en main: `339e61a9b422064d74da5c0d28b55df3d9bf01c6` (PR #1668; target TPV Test Site explícito). Última consolidación documental: `17d2a53f5025de84b95c83cc362797c9944ed2b1` (PR #1669; snapshot tenant CajaActual). Último cambio de lógica TPV/Velo: PR #1647 en `ce03e3871121941d4b02db92594187a6f4b9cc62`; PR #1655 modifica workflow y contratos, no el widget ni el backend transaccional.
 - PR #1641: MERGED; Bookings Reader V2 para sincronización incremental, protección de evidencias QA y controles de mantenimiento sintético.
@@ -35,13 +73,13 @@
 - PR #1644, head `1c7909820bdd840466f5478d83d7df21e3ba34e4`: backend quality gates y Markdown local links SUCCESS.
 - La documentación oficial de Wix confirma `extendedBookings.queryExtendedBookings`, filtros `updatedDate` y `status`, respuesta `extendedBookings[].booking` y cursor `pagingMetadata.cursors.next`: [Wix Bookings Reader V2](https://dev.wix.com/docs/api-reference/business-solutions/bookings/bookings/bookings-reader-v2/query-extended-bookings?apiView=SDK).
 
-## Acceso TPV — autorización Wix (código integrado; tenant pendiente)
+## Acceso TPV — snapshot histórico de autorización Wix
 - El código integrado configura como ID STAFF `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` y compara exclusivamente ese dato de `currentMember.getRoles()`. El nombre del rol esperado es `STAFF MIEMBROS ROL`. **El propietario ha confirmado expresamente el UUID completo y su correspondencia con `STAFF MIEMBROS ROL`.** El valor coincide con el configurado en código. Esta confirmación satisface la fuente de autoridad del requisito; no equivale a una lectura independiente del tenant ni a una prueba Runtime de asignación efectiva.
 - La identidad de token `USER` identifica al usuario Wix, pero no concede autorización por sí sola. `currentMember.getRoles()` debe confirmar STAFF (ID exacto), PROPIETARIO o Admin; fallo de consulta o ausencia de rol permitido deniega acceso. Bookings Staff es atribución opcional, no autorización. USER sin rol `Admin` no obtiene operaciones manager-only.
 - `VISITOR`, `APP`, `UNKNOWN`, token inactivo y MEMBER sin el ID/rol de propietario siguen denegados.
 - CI offline de la autorización está PASS en el SHA integrado de PR #1646; la confirmación del ID por el propietario está registrada; la lectura independiente del tenant y el acceso Runtime por identidad siguen NOT RUN/BLOCKED.
 
-## Estado de aceptación y release
+## Estado de aceptación y release — snapshot anterior a PR #1699/#1703/#1691/#1692
 - PR #1647 integrada en `main`: commit `ce03e3871121941d4b02db92594187a6f4b9cc62`; CI backend y platform guards PASS en el head PR `17bac616664f82f81d8cfe77fd94511ede589557`. PR #1648 integrada en `main`: commit `20333875745d114c23cd7c65ef601d1ea08b060a`; backend y documentación PASS en el head PR `241ed89e1613e2ccfd142ebdb281fc1fa964d7ad`. PR #1655 integrada en `main`: commit `467251c630f9887aa442a3198abd70ecd1a5b494`; backend quality gates y Wix platform guards PASS en el head `136e1e32e1f431a64b920f8b4f3893d7b0f87e51`. PR #1668 integrada en `main`: commit `339e61a9b422064d74da5c0d28b55df3d9bf01c6`; backend quality gates, Wix platform guards y Documentation quality PASS en el head `f075d3696e648d3a1b054b8135de32ca9439eec3` (Layer 1, Layer 2, suite offline completa, P0 tests, SDK checks y ESLint). PR #1669 integrada en `main`: commit `17d2a53f5025de84b95c83cc362797c9944ed2b1`; Backend quality gates y Documentation quality PASS en el head `4fbc7d1ec7eeebad6632d22726b169a368684965`.
 - `#htmlTPV.txt` en `main` ya no contiene `contextEstablished`; conserva `applyNativeWixContext(context)`. La prueba contractual impide reintroducir la variable. Esto acredita GitHub/CI, no la versión pegada en Wix ni el handshake Runtime.
 - Wix Site Context consultado el 2026-12-24: Editor clásico, Velo activo, sitio en estado Draft. El estado Draft no demuestra si el sitio se publicó alguna vez. La documentación oficial Wix indica que los backend events del Test Site no se ejecutan hasta que la versión de producción se haya publicado al menos una vez ([About Test Sites](https://dev.wix.com/docs/develop-websites-sdk/test-your-site/work-with-test-sites/about-test-sites), [Test Site Considerations](https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/test-sites/test-site-considerations)). No se verificó esa precondición ni la disponibilidad de `?rc=test-site`; tampoco se ejecutó el workflow manual.
