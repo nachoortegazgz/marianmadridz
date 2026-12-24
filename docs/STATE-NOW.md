@@ -12,7 +12,7 @@
 - **#1698 — recuperación EventLog:** CERRADA sin merge; su último CI detectó que el reconciliador podía consultar movimientos TPV y dos anclas P0 obsoletas. Su corrección se trasladó a #1699.
 - **#1691 — aviso de pagos TPV:** HEAD `3ff29364432db49fe5d8e920d4379fb2ffc183ff`; Backend quality gates SUCCESS. Cambio de texto para aclarar un medio por envío, devoluciones TPV solo en efectivo y confirmación externa del proveedor. No modifica la lógica transaccional.
 - **#1692 — SharePoint eCommerce/C3:** HEAD `16193d8433545d7af2bcf0b52efaf9601c199025`; Backend offline quality gates SUCCESS (run `51516474893`) y platform-guards SUCCESS (run `51516474855`). Se corrigieron fixture de carpeta trimestral y escape de salto de línea. Esto acredita CI offline del SHA, no Graph Runtime ni upload/read-back. Sync continúa deshabilitado; sin upload, avance de cursor, lock ni notificación.
-- **#1696 — consolidación documental y RBAC:** HEAD `911c57a0131f60b1bc09d695e370717adec1fe98`; Documentation quality SUCCESS (run `51517744104`) y platform-guards SUCCESS (run `51517744222`); Backend offline quality gates IN_PROGRESS (run `51517744132`). No fusionada.
+- **#1696 — consolidación documental y RBAC:** HEAD `98a890b17065e8cbbeabf799a2f70a8eaafbc624`; Documentation quality SUCCESS (run `51517839787`) y platform-guards SUCCESS (run `51517839753`); Backend offline quality gates IN_PROGRESS (run `51517839831`). No fusionada.
 - **Release:** NO-GO. No hay evidencia nueva de Wix Runtime, E2E, Payments TEST efectivo, Graph upload/read-back ni aceptación fiscal. No se modificó Wix, tenant, datos productivos, secretos ni automatizaciones en este corte.
 
 ### RBAC TPV — nombre canónico reconciliado
