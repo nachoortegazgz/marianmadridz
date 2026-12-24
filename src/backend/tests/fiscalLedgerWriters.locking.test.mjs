@@ -152,8 +152,8 @@ test("FISCAL-CHAIN-11 TPV ledger movements bypass the legacy CajaActual projecti
   assert.equal(result.skipped, true);
   assert.equal(result.reason, "TPV_LEDGER_OWNED_BY_TPV_REPOSITORY");
   assert.match(events, /updateCajaActualFromMovement\(existingLedgerRes\.items\[0\], traceId\)/);
-  assert.match(eventLog, /updateCajaActualFromMovement\(savedMovement, traceId, ledgerLock\)/);
-  assert.match(eventLog, /updateCajaActualFromMovement\(cabecera, traceId, ledgerLock\)/);
+  assert.match(eventLog, /_projectMovementAndMarkComplete\(savedMovement, traceId, \{ sharedLock: ledgerLock \}\)/);
+  assert.match(eventLog, /_projectMovementAndMarkComplete\(cabecera, traceId, \{ sharedLock: ledgerLock \}\)/);
 });
 
 
