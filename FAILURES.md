@@ -1,17 +1,16 @@
 # FAILURES
 
-## Corte verificado — 2026-12-24 · main@491f2f469e58fb05a3b7a3c371ac39902cac7409
+## Corte verificado — 2026-12-24 · main@915401796081cdbe79299c884ce9798bfc360505
 
-- **Base de esta actualización:** `main` @ `491f2f469e58fb05a3b7a3c371ac39902cac7409`; PR #1751/#1752 integradas. CI exacto del HEAD PR #1752 y del merge SHA SUCCESS.
-- **CI:** Backend offline PASS (run `51538683196`) y Documentation quality PASS (run `51538683172`); Wix platform guards PASS sobre la última base funcional (run `51536324955`).
-- **Código:** CMS propio usa DAL ordinario sin mantenimiento Draft ni CRUD paralelo; tests y contratos activos alineados. Se conservan validaciones, hooks, append-only y singleton.
-- **Wix:** GetSiteContext actualizado 2026-12-24 confirma Published, Editor clásico y Velo activo; no confirma sincronización del SHA al Editor ni la ejecución de los módulos.
-- **Deployment:** último log comunicado indica Status Success pero conserva diagnósticos. No se verificó un deployment posterior limpio.
-- **Runtime:** E2E autenticado no ejecutado. Test Site usa CMS LIVE compartido y el workflow TPV es read-only. No se leyeron storage states ni se hicieron escrituras de negocio.
-- **SharePoint:** Graph read-back confirma `QA_Annotations/2026/12` y `/2027/01` (ambas vacías). `05_Paquetes_Gestoria_Trimestral/2026/T4` devuelve NOT FOUND; solo existe la ruta distinta `2026-T4`, con tres subcarpetas vacías. No se hicieron escrituras, uploads ni avances de cursor; sync deshabilitado.
-- **Límites:** AEAT TEST_EXTERNAL; escrituras fiscales/comunicaciones externas y fichaje desactivados.
-- **CMS Draft:** PR #1723/#1726/#1752 integradas; CI exacto SUCCESS. Runtime de anotaciones/permisos y sincronización Editor NOT RUN.
-- **Conclusión:** no hay fallo Runtime nuevo reproducido; aceptación funcional Runtime pendiente. RELEASE NO-GO.
+- **Base:** PR #1751, #1752, #1753 y #1754 integradas; 0 PR abiertas en el corte.
+- **CI:** `main@491f2f4` Backend offline, Wix platform guards y Documentation quality SUCCESS (51550458712, 51550458795, 51550458740). PR #1753 backend/platform SUCCESS (51550747681, 51550747779); PR #1754 backend/docs SUCCESS (51550811152, 51550811203). No se observó run push separado para el merge SHA 9154017.
+- **Código:** CMS propio usa DAL ordinario, validaciones y hooks; no hay mantenimiento Draft ni CRUD paralelo. PR #1753 añade cobertura de 412 con read-back SHA-256 y de carpeta RAW mensual no provisionada. Los writers siguen sin crear carpetas automáticamente.
+- **Wix:** GetSiteContext del 2026-12-24 confirma Published, Editor clásico y Velo activo. No confirma sincronización al Editor ni ejecución Runtime.
+- **Tenant:** CMS propio LIVE compartido; `?rc=test-site` no aísla escrituras. Lectura documentada: ControlOperativo 63, con 19 alertas de reserva cancelada pagada, 1 de reconciliación de pedido y 2 claims fallidas. No se reintentaron ni alteraron.
+- **SharePoint:** `05_Paquetes_Gestoria_Trimestral/2026/T4` devuelve NOT FOUND; `2026-T4` es una ruta distinta. Sin uploads ni avance de cursores; sync general deshabilitado.
+- **Límites:** AEAT TEST_EXTERNAL; producción, escrituras fiscales y comunicaciones externas desactivadas; fichajes desactivados.
+- **Runtime:** E2E autenticado no ejecutado; no hay fallo Runtime nuevo reproducido. RELEASE NO-GO por aceptación Runtime/tenant pendiente.
+
 ## Reproduced Runtime failures
 None evidenced in this iteration. No Test Site execution was performed; static findings are not relabelled as Runtime failures.
 
