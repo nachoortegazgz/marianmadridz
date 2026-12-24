@@ -1506,7 +1506,7 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
 });
 
 
-test("TPV runtime E2E bridge persists QA run annotations through the guarded Velo writer", async () => {
+test("TPV runtime E2E bridge persists QA run annotations through native Wix permissions", async () => {
     const [controller, writer, runner] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         source("qaE2eAnnotations.web.js"),
@@ -1515,7 +1515,9 @@ test("TPV runtime E2E bridge persists QA run annotations through the guarded Vel
     assert.ok(controller.includes('import { createQaE2eAnnotation } from "backend/qaE2eAnnotations.web"'));
     assert.ok(controller.includes('"QA_ANNOTATION_CREATE"'));
     assert.match(controller, /case "QA_ANNOTATION_CREATE":[\s\S]*?return createQaE2eAnnotation\(/);
-    assert.ok(writer.includes("await requireTpvStaffCollaboratorAccess(traceId)"));
+    assert.ok(writer.includes("Permissions.SiteMember"));
+    assert.ok(writer.includes("Permissions.Admin"));
+    assert.ok(!writer.includes("requireTpvStaffCollaboratorAccess"));
     assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
     assert.ok(runner.includes('invokeWidget(frame, "QA_ANNOTATION_CREATE"'));
     assert.ok(runner.includes('persistQaAnnotation("STARTED"'));
