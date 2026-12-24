@@ -1507,14 +1507,17 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
 
 
 test("TPV E2E uses local evidence, designated test customer and proves AEAT writer is blocked", async () => {
-    const [controller, runner, config, aeatEmission] = await Promise.all([
+    const [controller, runner, config, aeatEmission, dataAccess] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
         readFile(new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url), "utf8"),
         source("internalConfig.js"),
         source("aeatTpvEmission.js"),
+        source("dataAccess.js"),
     ]);
     assert.doesNotMatch(controller, /qaE2eAnnotations|QA_ANNOTATION_CREATE|QAE2ESimulaciones/);
     assert.doesNotMatch(runner, /qaE2eAnnotations|QA_ANNOTATION_CREATE|QAE2ESimulaciones|persistQaAnnotation/);
+    assert.doesNotMatch(config, /QAE2ESimulaciones/);
+    assert.doesNotMatch(dataAccess, /removeQaE2eAnnotation|QAE2ESimulaciones|QA_E2E_CLEANUP/);
     assert.match(runner, /WIX_QA_CUSTOMER_EMAIL/);
     assert.match(runner, /WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED/);
     assert.match(runner, /function assertAeatIsolated\(sale, name\)/);
