@@ -8,7 +8,7 @@
 - **Runtime:** E2E autenticado Test Site/Preview NOT RUN. El workflow TPV disponible es manual y read-only; no hay artefacto Runtime ni read-back asociado al SHA actual. No se leyó storage state.
 - **Datos:** CMS propio LIVE compartido; `?rc=test-site` no aísla escrituras. No se ejecutaron escrituras de negocio, reservas, pagos ni notificaciones.
 - **CMS QA:** consta una anotación sintética `QAE2ESimulaciones` insertada y leída por Wix Data API por ID y `testRunId`; esto no acredita WebMethod Velo ni TPV Runtime y no autoriza nuevas escrituras.
-- **SharePoint:** `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; no hubo sync, upload ni avance de cursor. El propietario comunicó QA_Annotations/2026/12 y /2027/01 provisionadas, pero no hay read-back independiente disponible en esta intervención. `05_Paquetes_Gestoria_Trimestral/2026/T4` no queda verificada; no afirmar su creación ni contenido.
+- **SharePoint:** biblioteca canónica MarianMadrid_RegistroFiscal verificada. QA_Annotations/2026/12 y /2027/01 existen según list_folder_items. `05_Paquetes_Gestoria_Trimestral/2026/T4` creada con copia Graph de carpetas fuente vacías y confirmada por get_drive_item (0 elementos); `2026-T4` intacta. list_item_permissions muestra roles owner/read/write, pero no acredita el principal app-only ni Sites.Selected. `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; sin upload, checksum/read-back de artefacto ni avance de cursor.
 - **Release:** **NO-GO**. AEAT continúa en TEST_EXTERNAL, sin aprobación de producción, escrituras fiscales ni comunicaciones externas. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
 - **Límite:** no se publicó ni sincronizó código en Wix; no se accedió a secretos ni storage state.
 # Historial operativo anterior — 2026-12-24 (Europe/Madrid)
