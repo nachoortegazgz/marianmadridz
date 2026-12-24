@@ -237,6 +237,15 @@ async function inspectServiceType(frame) {
     });
 }
 
+async function navigateWixPage(page, url, { timeout = 60000 } = {}) {
+    const response = await page.goto(url, {
+        waitUntil: "commit",
+        timeout,
+    });
+    await page.waitForLoadState("domcontentloaded", { timeout: 10000 }).catch(() => null);
+    return response;
+}
+
 async function discoverRoutes(browser) {
     if (simpleOverride && dualOverride) {
         report.discovery = {
@@ -270,10 +279,7 @@ async function discoverRoutes(browser) {
 
             let response;
             try {
-                response = await page.goto(currentUrl, {
-                    waitUntil: "domcontentloaded",
-                    timeout: 20000,
-                });
+                response = await navigateWixPage(page, currentUrl, { timeout: 20000 });
             } catch {
                 await inspectPreviewAuthentication(page, currentUrl, null, { recordDiagnostics: true });
                 continue;
@@ -398,10 +404,7 @@ async function runCase(browser, testCase) {
     });
 
     try {
-        const response = await page.goto(testCase.url, {
-            waitUntil: "domcontentloaded",
-            timeout: 60000,
-        });
+        const response = await navigateWixPage(page, testCase.url, { timeout: 60000 });
         await inspectPreviewAuthentication(page, testCase.url, response?.status());
         assert.ok(response && response.status() < 400,
             testCase.name.toUpperCase() + "_PREVIEW_PAGE_HTTP_ERROR");

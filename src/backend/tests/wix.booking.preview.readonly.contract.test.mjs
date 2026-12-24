@@ -41,6 +41,9 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
     assert.match(runner, /bookingSubmissionAttempted:\s*false/);
     assert.match(runner, /businessWritesInvoked:\s*false/);
     assert.match(runner, /bookingCreateRequestsObserved/);
+    assert.ok(runner.includes("async function navigateWixPage"));
+    assert.ok(runner.includes('waitUntil: "commit"'));
+    assert.ok(runner.includes('waitForLoadState("domcontentloaded", { timeout: 10000 }).catch(() => null)'));
     assert.match(runner, /bookingWebModuleSubmitMessagesBlocked/);
     assert.match(runner, /page\.addInitScript\(/);
     assert.match(runner, /window\.addEventListener\("message"/);
