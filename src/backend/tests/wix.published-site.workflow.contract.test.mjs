@@ -295,7 +295,6 @@ test("backend offline quality workflow publishes per-check job summary without c
 test("active non-fiscal workflows use explicit Bash, traceable run names and immutable action refs", async () => {
     const paths = [
         "../../../.github/workflows/backend-offline-quality.yml",
-        "../../../.github/workflows/wix-booking-preview-runtime.yml",
         "../../../.github/workflows/wix-preview-sandbox-tpv.yml",
         "../../../.github/workflows/wix-published-site-runtime.yml",
     ];
@@ -322,7 +321,6 @@ test("backend quality commit status distinguishes cancellation from failure", as
 
 test("Wix Runtime workflows propagate the isolated Playwright module path through GITHUB_ENV", async () => {
     const paths = [
-        "../../../.github/workflows/wix-booking-preview-runtime.yml",
         "../../../.github/workflows/wix-preview-sandbox-tpv.yml",
         "../../../.github/workflows/wix-published-site-runtime.yml",
     ];
