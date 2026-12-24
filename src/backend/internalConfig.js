@@ -85,17 +85,6 @@ export const TPV_EVENT_MOVEMENT_TYPES = Object.freeze({
   [TPV_COLLECTIONS.AUDITORIA]: "TPV_AUDIT",
 });
 
-export const TPV_LEGACY_EVENT_MOVEMENT_TYPES = Object.freeze({
-  [TPV_COLLECTIONS.VENTAS]: "SIMULATED_TPV_SALE",
-  [TPV_COLLECTIONS.VENTA_LINEAS]: "SIMULATED_TPV_SALE_LINE",
-  [TPV_COLLECTIONS.PAGOS]: "SIMULATED_TPV_PAYMENT",
-  [TPV_COLLECTIONS.REEMBOLSOS]: "SIMULATED_TPV_REFUND",
-  [TPV_COLLECTIONS.MOVIMIENTOS_CAJA]: "SIMULATED_TPV_CASH_MOVEMENT",
-  [TPV_COLLECTIONS.TICKET_X]: "SIMULATED_TPV_TICKET_X",
-  [TPV_COLLECTIONS.TICKET_Z]: "SIMULATED_TPV_TICKET_Z",
-  [TPV_COLLECTIONS.AUDITORIA]: "SIMULATED_TPV_AUDIT",
-});
-
 // Canonical Wix eCommerce catalog app IDs. These GUIDs are not webhook app IDs.
 export const WIX_CATALOG_APP_IDS = Object.freeze({
   BOOKINGS: "13d21c63-b5ec-5912-8397-c3a5ddb27a97",
@@ -260,9 +249,6 @@ export const FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true;
  * This gate does not disable commercial sale recording or cash-session logic.
  */
 export const AEAT_TPV_FISCAL_WRITES_ENABLED = false;
-
-/** Legacy caja fiscal writers are retired; keep their compatibility endpoints disabled. */
-export const LEGACY_CAJAS_FISCAL_WRITES_ENABLED = false;
 
 /** All outbound AEAT gateway/worker communication stays disconnected. */
 export const AEAT_EXTERNAL_COMMUNICATIONS_ENABLED = false;
