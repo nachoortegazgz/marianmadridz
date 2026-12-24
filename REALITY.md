@@ -7,6 +7,6 @@
 - La corrección por fichero de BigInt/globalThis, FIELD_TRACE_ID y ámbito fiscalRecipient está integrada en GitHub. No está verificado que esos archivos se hayan sincronizado al Editor ni que el deployment posterior quede sin errores.
 - Runtime E2E: NOT RUN. No se leyó storage state ni se ejecutaron escrituras de negocio, reservas, pagos, notificaciones o uploads.
 - Snapshot tenant read-only 07:36: CajaActual 0; MovimientosCaja 1 sintético no proyectado; TransaccionesTPV 8 simuladas; HistoricoCierresZ 0; ControlOperativo 37. No abrir caja ni reconciliar datos desde CMS.
-- SharePoint: sync deshabilitado; no se ha ejecutado upload/read-back. La ruta canónica 2026/T4 no tiene verificación positiva.
+- SharePoint: biblioteca canónica `MarianMadrid_RegistroFiscal` localizada por drive ID; `QA_Annotations/2026/12` y `QA_Annotations/2027/01` verificadas por lectura directa. La ruta de paquetes `05_Paquetes_Gestoria_Trimestral/2026/T4` no existe; sí existe la ruta distinta `2026-T4`. Sync deshabilitado; no se ha ejecutado upload/read-back.
 - AEAT permanece en TEST_EXTERNAL; escrituras fiscales y comunicaciones externas deshabilitadas.
 - Decisión: RELEASE NO-GO. No hay evidencia suficiente para declarar implantación funcional aceptada.
