@@ -29,9 +29,12 @@ test("P0-LEDGER-01 fiscal readers exclude the independent TPV movement chain", a
     const fiscalReaders = [
         section(cajas, "export async function verifyFiscalHashChainIntegrity"),
         section(eventLog, "async function _getLastCashEvent()", "// ============================================================================\n// SECCION 3"),
-        section(eventLog, "const pending = await dalQuery(MOVIMIENTOS_CAJA_COL)", "const reconciled = await _reconcilePendingEvents(pending.items || [], traceId)"),
         section(aggregator, "async function _fetchQuarterMovements(months, options = {})", "function _getFiscalFetchLimitError"),
     ];
+
+    const reconciliation = section(eventLog, "const pending = await dalQuery(MOVIMIENTOS_CAJA_COL)", "const reconciled = await _reconcilePendingEvents(pending.items || [], traceId)");
+    assert.match(reconciliation, /\.eq\("projectionStatus", PROJECTION_STATUS\.PENDIENTE\)/);
+    assert.doesNotMatch(reconciliation, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
 
     for (const reader of fiscalReaders) {
         assert.match(reader, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);

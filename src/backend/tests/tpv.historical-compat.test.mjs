@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("fiscal readers isolate the TPV ledger without synthetic or smoke classification", async () => {
+test("fiscal readers isolate TPV ledger while projection reconciliation retries all pending records", async () => {
     const [validation, eventLog, aggregator, config, repository] = await Promise.all([
         readFile(new URL("../validation.js", import.meta.url), "utf8"),
         readFile(new URL("../eventLog.js", import.meta.url), "utf8"),
@@ -27,7 +27,8 @@ test("fiscal readers isolate the TPV ledger without synthetic or smoke classific
     const reconciliationQuery = eventLog.slice(reconciliationStart, reconciliationEnd);
     assert.ok(reconciliationStart >= 0 && reconciliationEnd > reconciliationStart);
     assert.doesNotMatch(reconciliationQuery, /SMOKE_TEST/);
-    assert.match(reconciliationQuery, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
+    assert.doesNotMatch(reconciliationQuery, /\.ne\("recordSource", TPV_LEDGER_SOURCE\)/);
+    assert.match(reconciliationQuery, /\.eq\("projectionStatus", PROJECTION_STATUS\.PENDIENTE\)/);
     assert.match(reconciliationQuery, /\.gt\("sequenceNumber", 0\)/);
 
     // Keep neutral TPV origin and ledger integrity metadata; neither denotes

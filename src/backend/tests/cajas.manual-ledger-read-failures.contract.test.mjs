@@ -6,7 +6,7 @@ test("C0-CASH-RECOVERY-01 compensation insertion fails closed when read-back is 
     const source = await readFile(new URL("../cajas.web.js", import.meta.url), "utf8");
 
     const queueStart = source.indexOf("async function _queueCompensation(");
-    const queueEnd = source.indexOf("\nfunction _formatAEATDateTimeMadrid", queueStart);
+    const queueEnd = source.indexOf("// UPDATE CAJA ACTUAL", queueStart);
     assert.ok(queueStart >= 0 && queueEnd > queueStart);
     const queue = source.slice(queueStart, queueEnd);
     assert.match(queue, /COMPENSATION_RESULT_UNKNOWN/);
