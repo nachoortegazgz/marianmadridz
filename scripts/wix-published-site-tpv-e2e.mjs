@@ -167,7 +167,7 @@ const report = {
     wixAppLiveWritesAcknowledged,
     wixAppDataEnvironment: runtimeTarget === "preview" || runtimeTarget === "test-site" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE",
     wixAppCollectionsSandboxed: false,
-    wixAppWritesMayAffectPublishedSite: writeMode && runtimeTarget === "preview",
+    wixAppWritesMayAffectPublishedSite: writeMode && (runtimeTarget === "preview" || runtimeTarget === "test-site"),
     externalEffectsGuarded,
     automationsGuarded,
     noCustomerNotificationsConfirmed,
