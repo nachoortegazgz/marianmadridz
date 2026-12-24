@@ -63,3 +63,10 @@ Un test offline no acredita Runtime. El smoke público no acredita persistencia.
 - El workflow dedicado de Gitleaks/secret scanning fue eliminado mediante PR #1497, fusionada el 2026-12-19. Por tanto, este repositorio ya no dispone de ese control CI en el circuito actual. No describir ejecuciones históricas de Gitleaks como control vigente ni marcar secret scanning PASS para HEAD posteriores a su retirada.
 - El workflow de TPV Test Site es manual y read-only por defecto. El run observado 50434428940 terminó FAILURE; la descripción de PR #1495 registra que el sitio estaba Draft y la URL Test Site devolvía HTTP 404. El diagnóstico de navegación #1496 se integró, pero su descripción deja pendiente la ejecución manual autenticada para obtener el origen real del frame.
 - Los tests de contrato/offline de esos cambios no sustituyen el resultado autenticado de Wix Runtime. No habilitar modo write, pagos, reservas ni automatizaciones por el mero hecho de que CI offline pase.
+
+
+## Addendum — Test Site con CMS LIVE y pagos TEST (2026-12-24)
+
+Los runners manuales TPV y reservas se adaptan al Test Site https://www.marianmadrid.es/?rc=test-site; el CMS nativo permanece LIVE y las colecciones Wix Apps siguen compartidas con Published. El modo TPV por defecto es read-only. Los workflows de escritura requieren confirmaciones independientes y registros QA-/PRUEBA. El runner de reservas bloquea tráfico de checkout/proveedor de pagos y solo intenta reservas presenciales no pagadas.
+
+Las confirmaciones humanas no prueban el estado de Wix Automations, notificaciones, proveedor de pagos ni configuración efectiva del tenant. No despachar escrituras hasta verificar esos controles en Runtime. No ejecutar E2E write por el mero hecho de que los nuevos contratos estáticos compilen. En esta rama la CI y las pruebas offline están NOT RUN; no hay Runtime PASS ni read-back.
