@@ -1,14 +1,14 @@
 # FAILURES
 
-## Corte verificado — 2026-12-24
+## Corte verificado — 2026-12-24 · main @ 17f28ce7552b3d28a79da04b409a4d646fb3d798
 
-- **Base de `main` antes de esta limpieza documental:** `fa137946e8984273ad4a0700acfb66bba5fb1fa8`; PR #1725 y #1731 integradas; PR #1732 duplicada cerrada. La PR #1735 contiene solo cambios documentales.
-- **Cambios de código recientes:** globals ES2021 declarados localmente en los cuatro módulos afectados; hooks huérfanos de catálogo retirados y cubiertos por test contractual.
-- **CI de la base `fa13794`:** Documentation quality y Backend offline quality gates PASS (runs `51535324733` y `51535324754`).
-- **Runtime Wix:** no ejecutado. GetSiteContext confirma el sitio Published, Editor clásico y Velo activo, pero no la sincronización del SHA al Editor ni la ejecución de los módulos.
-- **Seguridad de pruebas:** Test Site usa CMS LIVE compartido. El workflow TPV es read-only. No se ejecutaron escrituras de negocio, pagos, reservas ni notificaciones.
-- **Límites:** AEAT TEST_EXTERNAL; escrituras fiscales y comunicaciones externas desactivadas. Fichaje write desactivado. SharePoint sync deshabilitado.
-- **Conclusión:** no hay fallo Runtime nuevo reproducido; la aceptación Runtime sigue pendiente. RELEASE NO-GO.
+- PR #1725, #1731, #1734 y #1735 integradas; #1732 duplicada cerrada.
+- **CI main:** Wix platform guards SUCCESS (51536324955), Documentation quality SUCCESS (51536324904), Backend offline quality gates SUCCESS (51536325004). La baseline funcional b88f468 tuvo además AEAT validator/gateway SUCCESS (4/4).
+- **Wix deployment:** 6c367723-6d4e-4300-9a68-667f64f3b781, Status Success, Error count 5; el fragmento recibido incluye no-undef BigInt. El fix por fichero de BigInt/globalThis y los fixes de FIELD_TRACE_ID/scope de fiscalRecipient están en main. No hay evidencia de sincronización al Editor ni de deployment posterior con cero errores.
+- **CMS / Runtime:** Test Site usa CMS LIVE compartido. E2E autenticado NOT RUN; no se leyó storage state ni se ejecutaron writers de negocio.
+- **SharePoint:** biblioteca canónica verificada; QA_Annotations 2026/12 y 2027/01 verificadas. Ruta 05_Paquetes_Gestoria_Trimestral/2026/T4 creada con carpetas vacías y read-back confirmado; ningún artefacto subido ni cursor avanzado. SHAREPOINT_SYNC_CONFIG.ENABLED=false.
+- **AEAT:** TEST_EXTERNAL; sin aprobación de producción, escrituras fiscales ni comunicaciones externas. Fichaje write desactivado.
+- **Conclusión:** no hay fallo Runtime nuevo reproducido; aceptación funcional Runtime pendiente. RELEASE NO-GO.
 ## Reproduced Runtime failures
 None evidenced in this iteration. No Test Site execution was performed; static findings are not relabelled as Runtime failures.
 
