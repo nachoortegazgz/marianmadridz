@@ -25,7 +25,8 @@
 
 ## CMS y QA
 
-- [Contrato anotaciones E2E CMS](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md).
+- [Retirada del subsistema QAE2ESimulaciones](architecture/QA-E2E-CMS-COLLECTION-CONTRACT.md) — contrato histórico, ya no activo.
+- [Auditoría retirada QAE2E y simulacro TPV Published](audits/2026-12-24-remove-qae2e-annotations-and-published-tpv-simulation.md).
 - [Auditoría TPV RBAC / QA / F1-F2 (2026-12-23)](audits/2026-12-23-TPV-ROLES-QA-ANNOTATIONS-DUAL-INTEGRITY.md) — evidencia fechada de PR #1637; Runtime pendiente.
 - [Auditoría anotaciones QA TPV Runtime (2026-12-23)](audits/2026-12-23-tpv-qa-annotation-runtime-bridge.md) — PR #1643, read-back CMS y bloqueos de aceptación.
 - [Auditoría CMS Draft](audits/2026-12-16-CMS-DRAFT-MAINTENANCE-IMPLEMENTATION-AND-PERMISSIONS.md).
