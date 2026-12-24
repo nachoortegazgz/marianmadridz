@@ -34,3 +34,16 @@ Esta es una directiva del propietario y una definición del entorno objetivo. No
 - No se modificó configuración Wix, CMS, Payments, reservas, automatizaciones ni SharePoint.
 - No se ejecutó Runtime E2E ni se hicieron escrituras.
 - Estado de aceptación: **DIRECTIVA REGISTRADA; TENANT/TEST PAYMENTS/EFECTOS EXTERNOS PENDIENTES DE VERIFICACIÓN**.
+
+
+## Implementación de runners en rama aislada — 2026-12-24
+
+Se creó fix/wix-test-site-live-qa-runners-20261224 desde la rama documental de PR #1649 y se adaptaron los siguientes componentes:
+
+- scripts/wix-published-site-tpv-e2e.mjs: target explícito test-site, validación por validateWixPreviewUrl para el host oficial y rc=test-site; escritura E2E solo en Test Site y con gates de CMS LIVE QA, Wix Apps LIVE, ventana reservada, efectos externos, automatizaciones, notificaciones, registros ficticios y Payments TEST.
+- .github/workflows/wix-preview-sandbox-tpv.yml: URL predeterminada exacta de Test Site, target test-site, input confirm_cms_live_qa_writes y confirmación confirm_payments_test; el modo predeterminado sigue siendo read-only.
+- scripts/wix-booking-preview-runtime-e2e.mjs: modo test-site-live-qa-write, gates explícitos para CMS LIVE, Wix Apps LIVE, ventana QA, efectos externos, notificaciones, registros ficticios y Payments TEST. El navegador aborta solicitudes de checkout/payment-intent/payment-session/Wix Payments.
+- .github/workflows/wix-booking-preview-runtime.yml: workflow manual que solo habilita la ejecución cuando todas las confirmaciones requeridas están presentes.
+- Se actualizaron contratos TPV, reservas y workflow para reflejar el nuevo modelo.
+
+Límites: los flags son atestaciones humanas, no lecturas verificadas de configuración tenant. El runner de reservas crea bookings reales en el plano Wix Apps LIVE si se despacha; por ello no se ejecutó. El bloqueo de tráfico de pago reduce riesgo de cobro, pero no evita por sí solo notificaciones/automatizaciones nativas. No se despachó ningún workflow, no hubo escrituras, pagos ni comunicaciones. CI, pruebas offline y Runtime siguen NOT RUN en esta rama. La evidencia histórica de sitio Draft/HTTP 404 permanece pendiente de nueva comprobación. No declarar PASS ni GO.
