@@ -16,7 +16,7 @@ function safeUrl(value) {
 }
 
 const runtimeTarget = String(process.env.WIX_TPV_TARGET || "published").trim();
-const baseURL = runtimeTarget === "preview"
+const baseURL = runtimeTarget === "preview" || runtimeTarget === "test-site"
     ? String(process.env.WIX_PREVIEW_URL || "").trim()
     : String(process.env.WIX_RUNTIME_URL || "").trim();
 const statePath = process.env.WIX_STORAGE_STATE_PATH;
@@ -34,6 +34,7 @@ const testCustomerConfirmed = process.env.WIX_TPV_TEST_CUSTOMER_CONFIRMED === "Y
 const automationsGuarded = process.env.WIX_TPV_AUTOMATIONS_GUARDED === "YES";
 const noCustomerNotificationsConfirmed = process.env.WIX_TPV_NO_CUSTOMER_NOTIFICATIONS === "YES";
 const fictitiousTransactionsConfirmed = process.env.WIX_TPV_FICTITIOUS_TRANSACTIONS === "YES";
+const paymentsTestConfirmed = process.env.WIX_TPV_PAYMENTS_TEST_CONFIRMED === "YES";
 
 function parseOpeningCash(value) {
     const normalized = String(value ?? "").trim().replace(",", ".");
@@ -56,7 +57,7 @@ const openingCashMinor = openingCash?.minor ?? null;
 const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
-const cmsSandboxEnabledConfirmed = process.env.WIX_TPV_CMS_SANDBOX_CONFIRMED === "YES";
+const cmsLiveQaWritesConfirmed = process.env.WIX_TPV_CMS_LIVE_QA_WRITES_CONFIRMED === "YES";
 const wixAppLiveWritesAcknowledged = process.env.WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
@@ -76,27 +77,29 @@ function createRecordMarker() {
 }
 
 assert.ok(baseURL && reportPath && moduleRoot, "Missing TPV E2E configuration");
-assert.ok(["published", "preview"].includes(runtimeTarget), "WIX_TPV_TARGET must be published or preview");
-const configuredRuntimeUrl = runtimeTarget === "preview"
+assert.ok(["published", "preview", "test-site"].includes(runtimeTarget), "WIX_TPV_TARGET must be published, preview or test-site");
+const configuredRuntimeUrl = runtimeTarget === "preview" || runtimeTarget === "test-site"
     ? validateWixPreviewUrl(baseURL)
     : validatePublishedSiteUrl(baseURL);
+const testSiteTarget = runtimeTarget === "test-site" && configuredRuntimeUrl.hostname === "www.marianmadrid.es" && configuredRuntimeUrl.searchParams.get("rc") === "test-site";
+assert.ok(runtimeTarget !== "test-site" || testSiteTarget, "WIX_TEST_SITE_TARGET_INVALID");
 const editorPreviewTarget = runtimeTarget === "preview" && isWixEditorPreviewUrl(configuredRuntimeUrl.href);
 assert.ok(["bridge-smoke", "read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only or e2e");
-assert.ok(!writeMode || runtimeTarget === "preview", "TPV_OPERATIONAL_WRITES_REQUIRE_WIX_EDITOR_PREVIEW");
-assert.ok(!writeMode || editorPreviewTarget, "TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY");
+assert.ok(!writeMode || testSiteTarget, "TPV_OPERATIONAL_WRITES_REQUIRE_EXPLICIT_WIX_TEST_SITE_TARGET");
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.match(String(commitSha || ""), /^[a-f0-9]{40}$/i, "E2E writes require an immutable GITHUB_SHA for QA evidence");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
-    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated QA Editor Preview");
-    assert.ok(cmsSandboxEnabledConfirmed, "E2E writes require explicit confirmation that CMS Sandbox is ON in Wix Advanced Settings");
+    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated Wix Test Site");
+    assert.ok(cmsLiveQaWritesConfirmed, "E2E writes require explicit confirmation that CMS writes are LIVE and QA-prefixed only");
     assert.ok(wixAppLiveWritesAcknowledged, "E2E writes require explicit acknowledgement that Wix App collections remain LIVE and may affect the published site");
     assert.ok(qaWindowReserved, "E2E writes require WIX_TPV_QA_WINDOW_RESERVED=YES after reserving the cashier for QA and preventing concurrent live operations");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
     assert.ok(automationsGuarded, "E2E writes require WIX_TPV_AUTOMATIONS_GUARDED=YES after auditing and disabling or scoping every relevant Wix Automation");
     assert.ok(noCustomerNotificationsConfirmed, "E2E writes require WIX_TPV_NO_CUSTOMER_NOTIFICATIONS=YES after verifying native Wix and app notifications are disabled or scoped to the QA identity; this flag does not disable notifications");
     assert.ok(fictitiousTransactionsConfirmed, "E2E writes require WIX_TPV_FICTITIOUS_TRANSACTIONS=YES");
+    assert.ok(paymentsTestConfirmed, "E2E writes require explicit confirmation that payment providers remain in TEST mode");
     if (executionMode === "e2e") {
         assert.ok(testCustomerName, "E2E writes require WIX_QA_CUSTOMER_NAME in private secrets");
         assert.ok(testCustomerEmail, "E2E writes require WIX_QA_CUSTOMER_EMAIL in private secrets");
@@ -144,41 +147,45 @@ let runtimeOrigin = null;
 
 const report = {
     result: "FAIL",
-    environment: runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "WIX_PUBLISHED_SITE",
-    qaEnvironmentClassification: runtimeTarget === "preview"
+    environment: runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "WIX_PUBLISHED_SITE",
+    qaEnvironmentClassification: runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview"
         ? "WIX_EDITOR_PREVIEW"
         : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
-    dataEnvironment: runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
-        : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
-    cmsDataPlane: runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
-        : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
+    dataEnvironment: runtimeTarget === "test-site"
+        ? (cmsLiveQaWritesConfirmed ? "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_OWNER_ATTESTED" : "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_NOT_ATTESTED")
+        : runtimeTarget === "preview"
+            ? "WIX_EDITOR_PREVIEW_CMS_LIVE_SHARED"
+            : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
+    cmsDataPlane: runtimeTarget === "test-site"
+        ? (cmsLiveQaWritesConfirmed ? "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_OWNER_ATTESTED" : "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_NOT_ATTESTED")
+        : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_CMS_LIVE_SHARED"
+            : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
     readOnly: !writeMode,
     qaSiteConfirmed,
-    cmsSandboxEnabledConfirmed,
-    cmsSandboxEnabledRuntimeVerified: false,
+    cmsLiveQaWritesConfirmed,
+    cmsLiveQaWritesRuntimeVerified: false,
     wixAppLiveWritesAcknowledged,
-    wixAppDataEnvironment: runtimeTarget === "preview" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE",
+    wixAppDataEnvironment: runtimeTarget === "preview" || runtimeTarget === "test-site" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE",
     wixAppCollectionsSandboxed: false,
-    wixAppWritesMayAffectPublishedSite: writeMode && runtimeTarget === "preview",
+    wixAppWritesMayAffectPublishedSite: writeMode && (runtimeTarget === "preview" || runtimeTarget === "test-site"),
     externalEffectsGuarded,
     automationsGuarded,
     noCustomerNotificationsConfirmed,
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
+    paymentsTestConfirmed,
     testCustomer: null,
     safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
     qaAnnotations: { collection: "QAE2ESimulaciones", marker: qaAnnotationMarker, testRunId, records: [] },
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
-        automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsLiveQaWritesConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
+        automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed && paymentsTestConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
     testRunId,
     commitSha,
-    runtimeTarget: runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE",
+    runtimeTarget: runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE",
     recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
     runtimeHttpStatus: null,
     tpvPageHttpStatus: null,
@@ -790,14 +797,14 @@ async function runQa001NonStaff(browserInstance) {
 }
 async function run() {
     const startUrl = configuredRuntimeUrl;
-    report.environment = runtimeTarget === "preview"
+    report.environment = runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview"
         ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW" : "WIX_TEST_SITE_READ_ONLY")
         : "WIX_PUBLISHED_SITE";
-    report.dataEnvironment = runtimeTarget === "preview"
-        ? (editorPreviewTarget
-            ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
-            : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
-        : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
+    report.dataEnvironment = runtimeTarget === "test-site"
+        ? (cmsLiveQaWritesConfirmed ? "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_OWNER_ATTESTED" : "WIX_TEST_SITE_CMS_LIVE_QA_WRITES_NOT_ATTESTED")
+        : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW_CMS_LIVE_SHARED"
+            : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
+    report.cmsDataPlane = report.dataEnvironment;
     report.siteHost = startUrl.hostname;
 
     browser = await chromium.launch({
