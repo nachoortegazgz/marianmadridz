@@ -177,8 +177,8 @@ test("FISCAL-CHAIN-13 EventLog keeps projection pending until CajaActual succeed
   assert.match(writer, /status: cashProjectionSucceeded \? "SUCCESS" : "PARTIAL"/);
 });
 
-test("FISCAL-CHAIN-14 hash audit uses the canonical EventLog chain serializer", async () => {
+test("FISCAL-CHAIN-14 hash audit retains the distinct legacy presencial chain serializer", async () => {
   const code = await source("cajas.web.js");
-  assert.match(code, /const hashPayload = buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
-  assert.doesNotMatch(code, /_buildInternalFiscalChainPayload|Legacy presencial movements use this pre-EventLog hash schema/);
+  assert.match(code, /Legacy presencial movements use this pre-EventLog hash schema/);
+  assert.match(code, /isOnlineEventLogMovement[\s\S]*?buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)[\s\S]*?: _buildInternalFiscalChainPayload\(normalizedMovement, generatedAt\)/);
 });
