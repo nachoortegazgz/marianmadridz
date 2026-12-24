@@ -229,9 +229,10 @@ Consultas Bookings Reader V2 por serviceId, desde 2026-01-01:
 - F1: 45 bookings; 44 CANCELED y 1 CONFIRMED.
 - F2: 11 bookings; los 11 CANCELED.
 - Al emparejar por mismo recurso y comprobar `F2.start = F1.end + 40 min`, 9/11 parejas cumplen exactamente.
-- Dos parejas históricas canceladas incumplen el intervalo:
+- Dos secuencias F1/F2 candidatas por fecha y recurso incumplen el intervalo, pero **no se pueden certificar como parejas enlazadas**: los cuatro bookings nativos llevan el tag `INDIVIDUAL`, no exponen `pairToken` ni `extendedFields` de correlación y no hay proyección CitasF2 para confirmarlo.
   1. 24-08-2026: F1 07:00–07:40 y F2 07:40–08:30; recurso nulo en ambas; separación 0 min.
   2. 06-10-2026: F1 09:00–09:40 y F2 09:55–10:45; mismo recurso MARIAN MADRID; separación 15 min.
+  Son anomalías temporales candidatas del histórico, no prueba de que el writer dual haya creado esas parejas.
 - No se ha intentado reparar, cancelar, recrear ni mover ninguna reserva. Son registros cancelados; el hallazgo exige trazabilidad histórica y no autoriza cambios nativos.
 - La reserva de prueba comunicada por el propietario para 29-12 a las 11:00 aparece ahora en Bookings Reader V2 como CANCELED, paymentStatus UNDEFINED, 11:00–11:40 con ANDREA STAFF. No aparece booking F2 en esa fecha/hora; no es una reserva activa ni se ha tocado.
 
