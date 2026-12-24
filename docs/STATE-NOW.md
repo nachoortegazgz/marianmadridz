@@ -1,4 +1,4 @@
-# Estado actual — 2026-12-24 · main @ b88f468b30684533f8418e70622e3d083946ee2a
+# Estado actual — 2026-12-24 · baseline funcional @ b88f468b30684533f8418e70622e3d083946ee2a (PR #1733 documental integrada en 1cf6f5a)
 
 - GitHub: 0 PR abiertas; #1731 y #1725 integradas. Backend offline, AEAT validator/gateway, documentación y Wix platform guards: 4/4 SUCCESS sobre este SHA.
 - Wix: MARIAN MADRID publicado; Editor clásico, Velo activo, EUR y Europe/Madrid. GetSiteContext no acredita sincronización del código ni ejecución Runtime.
