@@ -15,11 +15,10 @@ test("FISCAL-DATE-02 fiscal consumers share one formatter and eventLog has no de
     assert.equal(eventLog.includes("function _formatAEATDate("), false);
     assert.equal(eventLog.includes('import { formatAEATDate }'), false);
 
-    const cajas = await readFile(new URL("../cajas.web.js", import.meta.url), "utf8");
-    const payload = await readFile(new URL("../fiscalHashPayload.js", import.meta.url), "utf8");
-    assert.doesNotMatch(cajas, /function _formatAEATDate\s*\(|import \{ formatAEATDate \}/);
-    assert.match(cajas, /buildEventLogFiscalChainPayload\(normalizedMovement, generatedAt\)/);
-    assert.doesNotMatch(payload, /function _formatAEATDate\s*\(/);
-    assert.match(payload, /import \{ formatAEATDate \} from "backend\/fiscalDateUtils"/);
-    assert.match(payload, /formatAEATDate\(/);
+    for (const relativePath of ["../cajas.web.js", "../fiscalHashPayload.js"]) {
+        const source = await readFile(new URL(relativePath, import.meta.url), "utf8");
+        assert.doesNotMatch(source, /function _formatAEATDate\s*\(/);
+        assert.match(source, /import \{ formatAEATDate \} from "backend\/fiscalDateUtils"/);
+        assert.match(source, /formatAEATDate\(/);
+    }
 });
