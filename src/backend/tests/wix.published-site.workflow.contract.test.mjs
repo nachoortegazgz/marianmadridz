@@ -204,6 +204,7 @@ const bookingRuntimeRunnerUrl = new URL("../../../scripts/wix-booking-preview-ru
 test("booking QA write workflow is scoped to the owner-approved Test Site and never initiates payment", async () => {
     const workflow = await readFile(bookingRuntimeWorkflowUrl, "utf8");
     const runner = await readFile(bookingRuntimeRunnerUrl, "utf8");
+    const bookingWriterTest = await readFile(new URL("./qa.dual-booking.writer.offline.test.mjs", import.meta.url), "utf8");
     assert.match(workflow, /^  workflow_dispatch:/m);
     assert.match(workflow, /^  push:\n    branches: \[main\]/m);
     assert.match(workflow, /paths:[\s\S]*wix-booking-preview-runtime-e2e\.mjs/);
@@ -222,7 +223,8 @@ test("booking QA write workflow is scoped to the owner-approved Test Site and ne
     assert.match(runner, /PAYMENT_REQUEST_OBSERVED/);
     assert.match(runner, /message\.requiresPayment, false/);
     assert.match(runner, /message\.channelType, "PRESENCIAL"/);
-    assert.match(runner, /participantNotification\.notifyParticipants/);
+    assert.match(bookingWriterTest, /participantNotification\.notifyParticipants === false/);
+    assert.match(bookingWriterTest, /sendSmsReminder === false/);
     assert.doesNotMatch(runner, /checkout\.create|payments\.create|createPayment/);
 });
 test("booking Runtime runner is Preview-only, discovers both service types and enforces the secret-backed QA identity", async () => {
