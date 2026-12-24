@@ -10,7 +10,7 @@ VERSION: v5021-TPV-PHYSICAL-LEDGER-SEPARATED
 REPO: https://github.com/nachoortegazgz/marianmadridz.git
 RESPONSIBILITY: Validación de esquemas CMS con rutas físicas TPV separadas
                 de las validaciones fiscales de documentos.
-STANDARDS: G10 ASCII Strict. Cero suppressAuth. Historical fields are read-only; persisted fields are canonical.
+STANDARDS: G10 ASCII Strict. Cero suppressAuth. Readers accept canonical and declared physical CMS fields only.
 =============================================================================
 */
 
@@ -20,7 +20,6 @@ import {
     CATALOG_ENTRY_TYPE,
     CONTROL_TYPE,
     FISCAL_ROLE,
-    MOVEMENT_HISTORICAL_READ_ALIASES,
     normalizeMovementKeys,
     OPERATIONAL_COLLECTIONS,
     isValidGuid,
@@ -37,30 +36,6 @@ import { readNonNegativeMinutes, parseAllowCombine, parseFiniteNumber, roundMone
 
 const log = logger;
 
-// =============================================================================
-// HELPERS SSOT-KEYFIELD-02 (2026-10-20) — LECTURA CANONICA DE CAMPOS HISTORICOS
-// =============================================================================
-
-export function _readCanonical(item, canonicalKey, historicalKeys = []) {
-    if (!item || typeof item !== "object") return undefined;
-    const isPresent = (v) => v !== undefined && v !== null && v !== "";
-    const direct = item[canonicalKey];
-    if (isPresent(direct)) return direct;
-    for (const historicalKey of historicalKeys) {
-        const v = item[historicalKey];
-        if (isPresent(v)) {
-            log.warn("historical-field-read", {
-                collection: "MovimientosCaja",
-                canonicalKey,
-                historicalKey,
-                docId: item._id ?? null,
-            });
-            return v;
-        }
-    }
-    return undefined;
-}
-
 const MOVIMIENTOS_CAJA_PHYSICAL_FIELDS = Object.freeze({
     nifEmisor: "NIFEmisor",
     nifDestinatario: "NIFDestinatario",
@@ -69,13 +44,11 @@ const MOVIMIENTOS_CAJA_PHYSICAL_FIELDS = Object.freeze({
 });
 
 export function readMovementField(item, canonicalKey) {
-    const aliases = MOVEMENT_HISTORICAL_READ_ALIASES[canonicalKey] || [];
-    const value = _readCanonical(item, canonicalKey, aliases);
+    if (!item || typeof item !== "object") return null;
+    const value = item[canonicalKey];
     if (value !== undefined && value !== null && value !== "") return value;
     const physicalField = MOVIMIENTOS_CAJA_PHYSICAL_FIELDS[canonicalKey];
-    return physicalField && item && typeof item === "object"
-        ? item[physicalField] ?? null
-        : null;
+    return physicalField ? item[physicalField] ?? null : null;
 }
 
 function _normalizeMovimientosCajaPhysicalFields(item, toPhysical) {
@@ -148,12 +121,12 @@ function _readOptionalMovementNumber(item, field) {
 }
 
 export function readTotalAmount(item) {
-    // Canonical total with tax; historical aliases are resolved only by readMovementField.
+    // Canonical total with tax; historical aliases are not read.
     return _readRequiredMovementNumber(item, "totalAmount");
 }
 
 export function readBaseAmount(item) {
-    // Canonical taxable/non-taxable base; historical aliases are resolved only by readMovementField.
+    // Canonical taxable/non-taxable base; historical aliases are not read.
     return _readRequiredMovementNumber(item, "amount");
 }
 
@@ -441,6 +414,7 @@ export async function MovimientosCaja_beforeInsert(item, context) {
     // domain names before validation. The final persisted item is converted
     // back to the exact CMS field IDs at the end of this hook.
     _normalizeMovimientosCajaPhysicalFields(item, false);
+    if ("recordHash" in item) _schemaError("recordHash no permitido en MovimientosCaja; use hash");
 
     const recordSource = _safeTrim(item.recordSource);
     if (recordSource === TPV_LEDGER_SOURCE) {
@@ -461,9 +435,7 @@ export async function MovimientosCaja_beforeInsert(item, context) {
     if (!_safeTrim(item.schemaVersion)) {
         _schemaError("schemaVersion obligatorio (LEDGER_V5_FISCAL)");
     }
-    // Normalize the historical recordHash input before checking the
-    // canonical hash. This promotion is explicit and destructive: new stored
-    // MovimientosCaja records must contain hash, never recordHash.
+    // Normalize declared input aliases before checking the canonical hash.
     normalizeMovementKeys(item);
     const ledgerHash = readMovementHash(item);
     if (!ledgerHash) {
