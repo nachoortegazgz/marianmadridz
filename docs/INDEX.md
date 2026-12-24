@@ -55,6 +55,7 @@
 ## Auditorías y evidencias fechadas
 
 - [Corrección entorno Test Site / CMS LIVE / Payments TEST (2026-12-24)](audits/2026-12-24-wix-test-site-live-safe-mode.md) — directiva del propietario y límites de verificación.
+- [Correlación MM_BOOK del widget de servicio (2026-12-24)](audits/2026-12-24-service-widget-message-correlation.md) — causa raíz, parche y límites de verificación de Runtime.
 
 - [Auditoría limpieza QA 2026-12-23](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md).
 - [Reconciliación PR #1641 y CI (2026-12-23)](audits/2026-12-23-pr-1641-documentation-reconciliation.md) — Bookings Reader V2, protección de evidencias y corrección de tests; Runtime y Graph writer permanecen bloqueados.
