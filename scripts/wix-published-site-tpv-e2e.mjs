@@ -56,16 +56,12 @@ const openingCashMinor = openingCash?.minor ?? null;
 const authRequired = executionMode !== "bridge-smoke";
 const writeAuthorization = process.env.WIX_TPV_E2E_ALLOW_WRITES === "YES";
 const qaSiteConfirmed = process.env.WIX_TPV_QA_SITE_CONFIRMED === "YES";
-const cmsSandboxEnabledConfirmed = process.env.WIX_TPV_CMS_SANDBOX_CONFIRMED === "YES";
+const publishedSyntheticWritesAcknowledged = process.env.WIX_TPV_PUBLISHED_SYNTHETIC_WRITES_ACKNOWLEDGED === "YES";
 const wixAppLiveWritesAcknowledged = process.env.WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
 const testRunId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
-const qaAnnotationMarker = createQaRecordMarker({
-    idempotencyKey: testRunId + ":run-annotation",
-    occurredAt: new Date(),
-});
 let recordMarkerSequence = 0;
 function createRecordMarker() {
     recordMarkerSequence += 1;
@@ -84,15 +80,14 @@ const testSiteTarget = runtimeTarget === "test-site" && configuredRuntimeUrl.hos
 assert.ok(runtimeTarget !== "test-site" || testSiteTarget, "WIX_TEST_SITE_TARGET_INVALID");
 const editorPreviewTarget = runtimeTarget === "preview" && isWixEditorPreviewUrl(configuredRuntimeUrl.href);
 assert.ok(["bridge-smoke", "read-only", "e2e"].includes(executionMode), "WIX_TPV_E2E_MODE must be bridge-smoke, read-only or e2e");
-assert.ok(!writeMode || runtimeTarget === "preview", "TPV_TEST_SITE_TARGET_IS_READ_ONLY");
-assert.ok(!writeMode || editorPreviewTarget, "TPV_TEST_SITE_SHARED_CMS_IS_READ_ONLY_ONLY");
+assert.ok(!writeMode || runtimeTarget === "published", "TPV_E2E_WRITES_REQUIRE_PUBLISHED_QA_TARGET");
 assert.ok(!authRequired || statePath, "Authenticated published-site TPV E2E requires WIX_STORAGE_STATE_PATH");
 if (writeMode) {
     assert.ok(openingCash, "Operational write modes require an explicit WIX_TPV_OPENING_CASH amount");
     assert.match(String(commitSha || ""), /^[a-f0-9]{40}$/i, "E2E writes require an immutable GITHUB_SHA for QA evidence");
     assert.ok(writeAuthorization, "E2E writes require WIX_TPV_E2E_ALLOW_WRITES=YES");
-    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated QA Editor Preview");
-    assert.ok(cmsSandboxEnabledConfirmed, "E2E writes require explicit confirmation that CMS Sandbox is ON in Wix Advanced Settings");
+    assert.ok(qaSiteConfirmed, "E2E writes require WIX_TPV_QA_SITE_CONFIRMED=YES for the designated Marian Madrid QA site");
+    assert.ok(publishedSyntheticWritesAcknowledged, "E2E writes require explicit owner acknowledgement that the published site CMS and Wix Apps are shared LIVE data planes");
     assert.ok(wixAppLiveWritesAcknowledged, "E2E writes require explicit acknowledgement that Wix App collections remain LIVE and may affect the published site");
     assert.ok(qaWindowReserved, "E2E writes require WIX_TPV_QA_WINDOW_RESERVED=YES after reserving the cashier for QA and preventing concurrent live operations");
     assert.ok(externalEffectsGuarded, "E2E writes require WIX_TPV_EXTERNAL_EFFECTS_GUARDED=YES after guarding real charges, notifications and AEAT");
@@ -149,32 +144,29 @@ const report = {
     environment: runtimeTarget === "test-site" ? "WIX_TEST_SITE_READ_ONLY" : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "WIX_PUBLISHED_SITE",
     qaEnvironmentClassification: runtimeTarget === "test-site" ? "WIX_TEST_SITE_READ_ONLY" : runtimeTarget === "preview"
         ? "WIX_EDITOR_PREVIEW"
-        : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
+        : qaSiteConfirmed ? "OWNER_ACKNOWLEDGED_SYNTHETIC_QA_ON_PUBLISHED_SITE" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     dataEnvironment: runtimeTarget === "test-site" ? "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY" : runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
-        : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
+        ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW_SHARED_CMS" : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
+        : qaSiteConfirmed ? "PUBLISHED_CMS_SHARED_LIVE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED",
     cmsDataPlane: runtimeTarget === "test-site" ? "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY" : runtimeTarget === "preview"
-        ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
-        : qaSiteConfirmed ? "OWNER_CONFIRMED_SYNTHETIC_QA_ON_SITE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
+        ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW_SHARED_CMS" : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
+        : qaSiteConfirmed ? "OWNER_ACKNOWLEDGED_PUBLISHED_LIVE_CMS" : "SITE_CMS_NOT_OWNER_CONFIRMED",
     siteHost: null,
     executionMode,
     readOnly: !writeMode,
     qaSiteConfirmed,
-    cmsSandboxEnabledConfirmed,
-    cmsSandboxEnabledRuntimeVerified: false,
+    publishedSyntheticWritesAcknowledged,
     wixAppLiveWritesAcknowledged,
     wixAppDataEnvironment: runtimeTarget === "preview" || runtimeTarget === "test-site" ? "LIVE_SHARED_WITH_PUBLISHED_SITE" : "LIVE",
     wixAppCollectionsSandboxed: false,
-    wixAppWritesMayAffectPublishedSite: writeMode && runtimeTarget === "preview",
+    wixAppWritesMayAffectPublishedSite: writeMode,
     externalEffectsGuarded,
     automationsGuarded,
     noCustomerNotificationsConfirmed,
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
-    qaAnnotations: { collection: "QAE2ESimulaciones", marker: qaAnnotationMarker, testRunId, records: [] },
-    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
+    writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && publishedSyntheticWritesAcknowledged && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
@@ -197,6 +189,7 @@ const report = {
     businessWebMethodsInvoked: 0,
     paymentsInvoked: false,
     externalPaymentsInvoked: 0,
+    aeatIsolation: { verified: false, deferredSaleCount: 0, deferredCodes: [] },
     manualOfflinePaymentsInvoked: 0,
     concurrentIdempotency: { tested: false },
     manualCashRefundInvoked: false,
@@ -258,34 +251,6 @@ function assertSuccess(envelope, name) {
     return envelope.data ?? envelope;
 }
 
-async function persistQaAnnotation(status, evidenceJson) {
-    if (!writeMode) return null;
-    assert.ok(frame, "QA_ANNOTATION_RUNTIME_FRAME_UNAVAILABLE");
-    assert.match(String(commitSha || ""), /^[a-f0-9]{40}$/i, "QA_ANNOTATION_COMMIT_SHA_REQUIRED");
-    const envelope = await invokeWidget(frame, "QA_ANNOTATION_CREATE", {
-        testRunId,
-        scenarioId: "TPV-E2E-RUN",
-        qaMarker: qaAnnotationMarker,
-        status,
-        commitSha,
-        traceId: "qa-e2e:" + testRunId,
-        evidenceJson,
-    });
-    const result = assertSuccess(envelope, "QA_ANNOTATION_CREATE_" + status);
-    assert.equal(result.status, "OK", "QA_ANNOTATION_WRITER_DID_NOT_CONFIRM_PERSISTENCE");
-    assert.ok(result.annotation && result.annotation.qaMarker === qaAnnotationMarker,
-        "QA_ANNOTATION_READBACK_PROJECTION_MISSING");
-    report.qaAnnotations.records.push({
-        status,
-        marker: qaAnnotationMarker,
-        testRunId,
-        idempotent: result.idempotent === true,
-        createdAt: result.annotation.createdAt,
-    });
-    await persistReport();
-    return result;
-}
-
 function assertPending(envelope, name) {
     if (envelope?.status !== "PENDING" || envelope?.persisted !== true ||
         envelope?.orderPersisted !== true || !envelope?.orderId ||
@@ -297,6 +262,17 @@ function assertPending(envelope, name) {
         throw error;
     }
     return envelope;
+}
+
+function assertAeatIsolated(sale, name) {
+    assert.equal(sale?.aeatStatus, "DEFERRED", name + " must keep AEAT emission deferred");
+    assert.equal(sale?.aeatResult?.code, "AEAT_TPV_FISCAL_WRITES_DISABLED",
+        name + " must prove the fiscal writer gate blocked persistence");
+    report.aeatIsolation.deferredSaleCount += 1;
+    if (!report.aeatIsolation.deferredCodes.includes(sale.aeatResult.code)) {
+        report.aeatIsolation.deferredCodes.push(sale.aeatResult.code);
+    }
+    report.aeatIsolation.verified = true;
 }
 
 function assertPersistedPaymentOutcome(envelope, name, expectedStatus, expectedPendingMinor, expectedCount) {
@@ -796,10 +772,8 @@ async function run() {
         ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW" : "WIX_TEST_SITE_READ_ONLY")
         : "WIX_PUBLISHED_SITE";
     report.dataEnvironment = runtimeTarget === "test-site" ? "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY" : runtimeTarget === "preview"
-        ? (editorPreviewTarget
-            ? (cmsSandboxEnabledConfirmed ? "WIX_EDITOR_PREVIEW_SANDBOX_NATIVE_CMS_OWNER_ATTESTED" : "WIX_EDITOR_PREVIEW_NATIVE_CMS_SANDBOX_UNVERIFIED")
-            : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
-        : qaSiteConfirmed ? "PUBLISHED_SITE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
+        ? (editorPreviewTarget ? "WIX_EDITOR_PREVIEW_SHARED_CMS" : "WIX_TEST_SITE_SHARED_CMS_WITH_PUBLISHED_READ_ONLY")
+        : qaSiteConfirmed ? "PUBLISHED_CMS_SHARED_LIVE_SYNTHETIC_QA" : "PUBLISHED_SITE_QA_NOT_CONFIRMED";
     report.cmsDataPlane = report.dataEnvironment;
     report.siteHost = startUrl.hostname;
 
@@ -979,15 +953,6 @@ async function run() {
         expectedCash: state.expectedCash ?? null,
         projectionStatus: state.cajaActual?.projectionStatus || null,
     });
-    if (writeMode) {
-        await persistQaAnnotation("STARTED", {
-            runtimeLayer: "E2E",
-            cashSessionReadBack: true,
-            tpvSaleReadBack: false,
-            ledgerReadBack: false,
-            recordCount: 0,
-        });
-    }
     report.uiCapabilities = await frame.evaluate(() => {
         const ids = ["openCash", "cashIn", "cashOut", "saveSale", "ticketX", "ticketZ", "refund"];
         return Object.fromEntries(ids.map((id) => {
@@ -1366,6 +1331,7 @@ async function run() {
         externalPaymentConfirmed: true,
     });
     const completedPartialSale = assertSuccess(secondPartialEnvelope, "SALE_COLLECT_PAYMENT_BIZUM_FINAL");
+    assertAeatIsolated(completedPartialSale, "SALE_COLLECT_PAYMENT_BIZUM_FINAL");
     assert.equal(completedPartialSale.persisted, true);
     assert.equal(completedPartialSale.orderPersisted, true);
     assert.equal(completedPartialSale.paymentPersisted, true);
@@ -1430,6 +1396,7 @@ async function run() {
         }],
     });
     const cashSale = assertSuccess(cashSaleEnvelope, "SALE_REGISTER_CASH");
+    assertAeatIsolated(cashSale, "SALE_REGISTER_CASH");
     assert.equal(cashSale.orderPersisted, true);
     assert.equal(cashSale.paymentPersisted, true);
     assert.equal(cashSale.ledgerPersisted, true);
@@ -1611,6 +1578,7 @@ async function run() {
             }],
         });
         const sale = assertSuccess(envelope, "SALE_REGISTER_" + method);
+        assertAeatIsolated(sale, "SALE_REGISTER_" + method);
         assert.equal(sale.orderPersisted, true);
         assert.equal(sale.paymentPersisted, true);
         assert.equal(sale.ledgerPersisted, true);
@@ -1924,6 +1892,9 @@ async function run() {
             report.refund?.requiresReconciliation === false,
         refundIdempotentReplay: report.refund?.idempotentReplay === true,
         noExternalPaymentGatewayInvoked: report.externalPaymentsInvoked === 0,
+        aeatFiscalWriterBlocked: report.aeatIsolation.verified === true &&
+            report.aeatIsolation.deferredSaleCount === 4 &&
+            report.aeatIsolation.deferredCodes.every((code) => code === "AEAT_TPV_FISCAL_WRITES_DISABLED"),
         testCustomerResolved: report.testCustomer?.contactResolved === true,
         expectedCashMinor,
         ticketXVerified: true,
@@ -1937,15 +1908,6 @@ async function run() {
         sessionClosed: true,
         cleanupClosed: report.cleanup?.closed === true,
     };
-    if (writeMode) {
-        await persistQaAnnotation("PASS", {
-            runtimeLayer: "E2E",
-            cashSessionReadBack: true,
-            tpvSaleReadBack: true,
-            ledgerReadBack: true,
-            recordCount: Number(report.postChecks.movementCount || 0),
-        });
-    }
     await persistReport();
 }
 
@@ -1961,23 +1923,6 @@ try {
         message: String(error?.message || error).slice(0, 1000),
         response: redact(error?.response || null),
     };
-    if (writeMode && frame && runtimeOrigin) {
-        try {
-            const errorCode = String(error?.code || "TPV_E2E_FAILED")
-                .toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 80);
-            await persistQaAnnotation(report.result === "BLOCKED" ? "BLOCKED" : "FAIL", {
-                runtimeLayer: "E2E",
-                cashSessionReadBack: Boolean(report.initialCashState),
-                tpvSaleReadBack: Boolean(report.pendingSale || report.cashSale),
-                ledgerReadBack: Boolean(report.postChecks?.movementCount),
-                recordCount: report.operations.length,
-                errorCode: errorCode.length >= 2 ? errorCode : "TPV_E2E_FAILED",
-            });
-        } catch (annotationError) {
-            report.qaAnnotations.errorCode = String(annotationError?.code || annotationError?.message || "QA_ANNOTATION_PERSIST_FAILED")
-                .toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 80);
-        }
-    }
     await persistReport();
     process.stderr.write(JSON.stringify(report, null, 2) + "\n");
     throw error;
