@@ -43,9 +43,9 @@
 
 - PR #1671 (eventos Wix nativos/bridge) y #1672 (limpieza de código) están MERGED; PR #1674 (directivas Test Site/CMS LIVE) está MERGED y Documentation quality SUCCESS en su HEAD. El estado actual y sus límites se describen en [STATE-NOW](STATE-NOW.md).
 - PR #1690 quedó CERRADA sin merge tras Backend quality gates FAILURE; su propuesta continúa en #1693.
-- PR #1693 continúa la recuperación EventLog de #1690. Los tests conservan el verificador presencial histórico en `cajas.web.js`; revisar compatibilidad de registros y mantener intacta la implementación oficial AEAT/SIF antes de aceptar.
+- PR #1693 cerrada sin merge tras fallo CI. PR #1695 la reemplaza, pero elimina el verificador histórico presencial y usa el payload EventLog en todos los canales; bloqueada hasta preservar compatibilidad byte-a-byte con históricos o mantener la rama de verificación legacy. La implementación oficial AEAT/SIF debe permanecer intacta.
 - PR #1691 aclara el contrato de pagos en el aviso de interfaz; Backend quality gates SUCCESS.
-- PR #1692 corrige wrapper de búsqueda eCommerce y ruta trimestral de paquetes sintéticos SharePoint. El primer fallo backend se debió al mock obsoleto de `_QA_SINTETICO`; actualizado en HEAD `9806d9c6fcb102e6e7833e8cc8f068083cc619fa`, CI pendiente. Graph Runtime NOT RUN. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece como gate.
+- PR #1692 corrige wrapper de búsqueda eCommerce y ruta trimestral de paquetes sintéticos SharePoint. Se corrigieron fixture y escape de test; HEAD `16193d8433545d7af2bcf0b52efaf9601c199025`, Backend quality gates IN_PROGRESS. Graph Runtime NOT RUN. `SHAREPOINT_SYNC_CONFIG.ENABLED=false` permanece como gate.
 - No se ha ejecutado Runtime ni E2E nuevo para estos cambios. Una PR abierta y sus tests no constituyen implementación integrada ni aceptación.
 
 ## 4. Secuencia obligatoria de cierre
