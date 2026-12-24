@@ -1,5 +1,21 @@
 # Estado vigente — reservas online — 2026-12-24
 
+## Avance TPV — PR #1781 (propuesta abierta, no integrada)
+
+- Baseline de la rama objetivo: `main@f6e72035cb84c1749cfffb5b6f20184cb6015c33`.
+- Rama: `fix/tpv-audit-export-session-filter`; HEAD propuesto: `f8a9cc7b6a83348e9068b11ce3f6ca7600b7c709`.
+- Cambio: la exportación de auditoría filtra en CMS por `payload.sessionId` o `payload.entityId`, junto con `TPV_AUDIT_EVENT`, y conserva la paginación por `processedAt + _id`.
+- Prueba: contrato `tpv.native-reconciliation.contract.test.mjs` ampliado.
+- CI en el SHA propuesto: Backend offline quality gates SUCCESS (run `51685712498`); Wix platform guards SUCCESS (run `51685712574`). Runtime Wix, lectura del tenant y exportación E2E: NOT RUN.
+- Estado: PR #1781 abierta, no fusionada ni desplegada. El cambio no altera datos CMS ni writers.
+
+## Directiva vigente del propietario — anotaciones CMS de prueba
+
+- Las anotaciones sintéticas de QA en `QAE2ESimulaciones` pueden utilizarse mediante el WebMethod dedicado `createQaE2eAnnotation` y su contrato vigente. No aplicar el bloqueo genérico de “sin escrituras CMS” a este flujo.
+- Esta autorización se limita a anotaciones de prueba conformes, identificadas por `testRunId`, `qaMarker`, `SYNTHETIC_TEST` y el SHA ejecutado; no habilita CRUD general ni escrituras en colecciones de negocio.
+- No confundir `QA_RECORD_MARKERS_ENABLED` (prefijado de registros de negocio) con el writer dedicado de anotaciones E2E.
+
+
 > **Baseline funcional verificada:** `673b118e7ac855ed45a61a91df3a873060a7358b` (corrección de disponibilidad dual Bookings, PR #1760). **Última base documental verificada antes de esta actualización:** `3e0524e202b2a68c3a648391c25e7c9dc20c1ef9`; la reconciliación de `STATE-NOW.md` se integró después mediante PR #1763 en `7173c22e5a58a56743254a15fea1bce81c0afac5`. Backend quality gates y Markdown local links pasaron en el SHA de PR #1763; CI no acredita Wix Runtime. Este bloque prevalece sobre snapshots inferiores e históricos.
 
 ## Wix y configuración efectiva leída
