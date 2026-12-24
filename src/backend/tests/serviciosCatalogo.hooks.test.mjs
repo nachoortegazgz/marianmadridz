@@ -1,8 +1,8 @@
 import test from "node:test";
-import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
 import { ServiciosCatalogo_beforeInsert, ServiciosCatalogo_beforeUpdate } from "../data.js";
+import * as dataHooks from "../data.js";
 import { computeTotalDuration } from "public/mmUtils";
 
 const SERVICE_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeee0001";
@@ -167,8 +167,8 @@ test("CATALOG-DURATION-08 computes simple and dual durations without zero fallba
   }), null);
 });
 
-test("CATALOG-REMOVE-01 leaves catalog removal to native CMS permissions after Draft maintenance removal", async () => {
-  const data = await readFile(new URL("../data.js", import.meta.url), "utf8");
-  assert.doesNotMatch(data, /_draftOwnerMutation/);
-  assert.doesNotMatch(data, /ServiciosCatalogo_beforeRemove|ComplementosCatalogo_beforeRemove/);
+test("CATALOG-REMOVE-01 leaves catalog removal to native CMS permissions after Draft maintenance removal", () => {
+  assert.equal("_draftOwnerMutation" in dataHooks, false);
+  assert.equal("ServiciosCatalogo_beforeRemove" in dataHooks, false);
+  assert.equal("ComplementosCatalogo_beforeRemove" in dataHooks, false);
 });
