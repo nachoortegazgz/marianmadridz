@@ -21,7 +21,6 @@ import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerVariantesProducto, buscarClientesTPV } from "backend/tpv/tpvCatalogo.web";
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
-import { createQaE2eAnnotation } from "backend/qaE2eAnnotations.web";
 import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
 
 const REQUEST_TYPES = Object.freeze([
@@ -47,7 +46,6 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_LIST",
     "CASH_MOVEMENTS_EXPORT",
     "AUDIT_EXPORT",
-    "QA_ANNOTATION_CREATE",
 ]);
 const activeBridges = new WeakMap();
 const CONTROLLER_BUILD = "TPV_BRIDGE_SESSION_OPEN_BOOTSTRAP_2026-12-06";
@@ -973,19 +971,6 @@ async function dispatch(message) {
     const key = idempotencyKey(message, payload);
 
     switch (message.type) {
-        case "QA_ANNOTATION_CREATE": {
-            const evidenceJson = payload.evidenceJson && typeof payload.evidenceJson === "object" &&
-                !Array.isArray(payload.evidenceJson) ? payload.evidenceJson : {};
-            return createQaE2eAnnotation({
-                testRunId: optionalString(payload.testRunId, 36),
-                scenarioId: optionalString(payload.scenarioId, 80),
-                qaMarker: optionalString(payload.qaMarker, 32),
-                status: optionalString(payload.status, 12),
-                commitSha: optionalString(payload.commitSha, 40),
-                traceId: optionalString(payload.traceId, 128) || undefined,
-                evidenceJson,
-            });
-        }
         case "CASHIER_STATE":
             return obtenerEstadoCaja();
         case "SESSION_RECONCILE":
