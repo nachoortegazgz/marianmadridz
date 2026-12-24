@@ -229,7 +229,7 @@ function canonicalArtifact(sourceDomain, content = { atomic: true }) {
     };
 }
 
-function canonicalDeps({ domain = "bookings", conflict = false, readbackOverride = null, siteId = CANONICAL_SITE_ID } = {}) {
+function canonicalDeps({ domain = "bookings", conflict = false, missingFolder = false, readbackOverride = null, siteId = CANONICAL_SITE_ID } = {}) {
     const roots = {
         bookings: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/2026/12",
         cash: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/05_Caja_Movimientos/2026/12",
@@ -262,7 +262,7 @@ function canonicalDeps({ domain = "bookings", conflict = false, readbackOverride
             if (parentPath === undefined) return response(404, {});
             const nextIndex = parentPath ? parentPath.split("/").length : 0;
             const nextSegment = segments[nextIndex];
-            if (!nextSegment) return response(200, { value: [] });
+            if (!nextSegment || (missingFolder && nextIndex === segments.length - 1)) return response(200, { value: [] });
             const childPath = parentPath ? parentPath + "/" + nextSegment : nextSegment;
             let childId = [...folders.entries()].find((entry) => entry[1] === childPath)?.[0];
             if (!childId) {
@@ -304,22 +304,32 @@ test("canonical RAW artifacts upload and verify monthly paths for bookings, cash
     }
 });
 
-test("canonical RAW upload treats 409 as idempotent only after matching SHA-256 read-back", async () => {
-    const artifact = canonicalArtifact("bookings");
-    const serialized = JSON.stringify(artifact.content);
-    const mock = canonicalDeps({ conflict: true });
-    const result = await uploadAndVerifyCanonicalArtifact(artifact, {
-        ...mock.deps,
-        fetchFn: async (input, init = {}) => {
-            const url = new URL(typeof input === "string" ? input : input.url);
-            if (url.hostname === "graph.microsoft.com" && init.method === "PUT") return response(409, {});
-            if (url.pathname.endsWith("/items/raw-file-1/content")) return response(200, null, serialized);
-            if (url.pathname.includes("/root:/") && init.method === "GET") return response(200, { id: "raw-file-1" });
-            return mock.deps.fetchFn(input, init);
-        },
+test("canonical RAW upload treats 409 and 412 as idempotent only after matching SHA-256 read-back", async () => {
+    for (const status of [409, 412]) {
+        const artifact = canonicalArtifact("bookings");
+        const serialized = JSON.stringify(artifact.content);
+        const mock = canonicalDeps({ conflict: true });
+        const result = await uploadAndVerifyCanonicalArtifact(artifact, {
+            ...mock.deps,
+            fetchFn: async (input, init = {}) => {
+                const url = new URL(typeof input === "string" ? input : input.url);
+                if (url.hostname === "graph.microsoft.com" && init.method === "PUT") return response(status, {});
+                if (url.pathname.endsWith("/items/raw-file-1/content")) return response(200, null, serialized);
+                if (url.pathname.includes("/root:/") && init.method === "GET") return response(200, { id: "raw-file-1" });
+                return mock.deps.fetchFn(input, init);
+            },
+        });
+        assert.equal(result.alreadyExisted, true);
+        assert.equal(result.contentChecksum, createHash("sha256").update(serialized, "utf8").digest("hex"));
+    }
+});
+
+test("canonical RAW upload fails closed when the monthly folder is absent", async () => {
+    const mock = canonicalDeps({ missingFolder: true });
+    await assert.rejects(uploadAndVerifyCanonicalArtifact(canonicalArtifact("bookings"), mock.deps), {
+        code: "C3_GRAPH_TARGET_FOLDER_NOT_PROVISIONED",
     });
-    assert.equal(result.alreadyExisted, true);
-    assert.equal(result.contentChecksum, createHash("sha256").update(serialized, "utf8").digest("hex"));
+    assert.equal(mock.calls.some((call) => call.method === "PUT"), false);
 });
 
 test("canonical RAW upload fails closed on checksum mismatch, invalid filename, oversized content and noncanonical target", async () => {
