@@ -305,3 +305,17 @@ Este bloque prevalece sobre cualquier afirmación histórica anterior de este do
 - No se ha demostrado acceso anónimo ni se ha ejecutado ninguna escritura. Sí se ha demostrado que la capacidad está habilitada por configuración en un sitio Published y que el código no valida estado publicado.
 - **No cambiar el flag ni desactivar la anotación QA:** `CMS_DRAFT_MAINTENANCE_ENABLED=true` figura como directriz expresa del propietario. Issue #1403 permanece P0 para decidir/acotar si la capacidad genérica `cmsMaintenance.web.js` debe seguir disponible en Published o reducirse a anotaciones QA y sus lecturas/limpieza.
 - Hasta resolver #1403, no usar `cmsMaintenance.web.js` para mantenimiento de ledgers, reservas, caja, fichajes ni datos productivos. Limitar cualquier uso a anotaciones QA expresamente autorizadas, con trazabilidad. Release NO-GO.
+
+
+## Revalidación tenant Wix LIVE — 2026-12-24 07:36 Europe/Madrid
+
+Lecturas Wix Data API REST con `consistentRead=true`, solo lectura y campos allowlisted:
+- `CajaActual`: **0 registros**.
+- `MovimientosCaja`: 1 registro `qa-evidence`, `environment=synthetic`, `recordSource=qa`, `testRunId=TPV-1797976047595`, `projectionStatus=not-projected`, `estadoEnvioAEAT=aislado-no-enviado`. No es operación comercial ni se ha proyectado.
+- `TransaccionesTPV`: 8 registros, todos `status=simulated`, `sourceType=qa`, `recordNature=qa-evidence`, mismo `sessionId=TPV-1797976047595`, `requiresReconciliation=false`.
+- `HistoricoCierresZ`: 0 registros.
+- `ControlOperativo`: 37 registros: 33 `WEBHOOK_EVENT/COMPLETED`, 3 `RATE_LIMIT/ACTIVE` y 1 `ALERT/OPEN`; 0 locks activos de tipos SLOT_LOCK/IDEMPOTENCY/TPV_REFUND_LOCK/TPV_SESSION_LOCK/TPV_PHYSICAL_LEDGER_LOCK.
+- `QAE2ESimulaciones`: 11 anotaciones; 2 anotaciones nuevas `SYNTHETIC_TEST/WIX_LIVE_CMS` (`CMS-DATA-API-ROUNDTRIP=PASS`, `TPV-CMS-READONLY-AUDIT=PASS`, `TPV-RUNTIME-ACCEPTANCE=BLOCKED`) y 9 evidencias históricas protegidas del test-run `TPV-1797976047595`.
+- No se modificó ni eliminó ningún registro. Los campos leídos no incluyen datos personales ni importes.
+
+**Impacto:** caja principal no inicializada, sin cierre Z histórico y una única proyección de movimiento sintético sin proyectar. Los ocho registros TPV simulados no requieren reconciliación y no equivalen a ventas reales. No insertar manualmente ni abrir CajaActual desde CMS; resolver por WebMethod canónico con gate Runtime autorizado. CI offline no acredita el tenant.
