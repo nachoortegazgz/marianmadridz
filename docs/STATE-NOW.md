@@ -1,17 +1,18 @@
-# Estado actual — 2026-12-24 · baseline funcional @ b88f468b30684533f8418e70622e3d083946ee2a (PR #1733 documental integrada en 1cf6f5a)
+# Estado actual — 2026-12-24 · corte de repositorio
 
-- GitHub: 0 PR abiertas; #1731 y #1725 integradas. Backend offline, AEAT validator/gateway, documentación y Wix platform guards: 4/4 SUCCESS sobre este SHA.
-- Wix: MARIAN MADRID publicado; Editor clásico, Velo activo, EUR y Europe/Madrid. GetSiteContext no acredita sincronización del código ni ejecución Runtime.
-- AEAT aislada: TEST_EXTERNAL únicamente; producción no aprobada; escrituras TPV fiscales y comunicaciones externas desactivadas. C3 fiscal legacy rechaza preparación/entrega antes de leer ledger o llamar a Graph; sin cambios a `aeat*.js` ni `services/aeat_validator/`.
-- SharePoint incremental: `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; cron fail-closed. No se ha ejecutado sync ni upload.
-- Wix Test Site: `https://www.marianmadrid.es/?rc=test-site`; CMS LIVE compartido. E2E Runtime NOT RUN; no se ha leído storage state ni ejecutado escritura de negocio.
-- No se ha publicado ni modificado el tenant Wix en esta intervención. Los bloques siguientes son historial y no sustituyen este corte.
+- **Base de `main` antes de esta limpieza documental:** `fa137946e8984273ad4a0700acfb66bba5fb1fa8` (PR #1734 integrada). PR #1725 y #1731 integradas; PR #1732 duplicada cerrada. La PR #1735 contiene solo esta limpieza documental.
+- **Código funcional integrado:** declaraciones ES2021 por archivo (`BigInt`, `globalThis`) y retirada de los hooks huérfanos de borrado de catálogo. Los tests contractuales correspondientes están en `main`.
+- **CI de la base `fa13794`:** Documentation quality y Backend offline quality gates SUCCESS (runs `51535324733` y `51535324754`). Esta PR es documental; su CI se valida sobre el SHA de rama.
+- **Wix:** MARIAN MADRID está Published, Editor clásico, Velo activo, EUR y Europe/Madrid según GetSiteContext del 2026-12-24. Este contexto no acredita que el código de GitHub esté sincronizado con Wix.
+- **Runtime:** E2E autenticado Test Site/Preview NOT RUN en esta intervención. El workflow TPV disponible es manual y read-only; no hay ejecución/artifact Runtime asociado al HEAD actual. No se ha podido abrir el Test Site desde el navegador de esta sesión.
+- **Datos y efectos:** CMS propio LIVE compartido con Published; `?rc=test-site` no aísla escrituras. No se han ejecutado escrituras de negocio, reservas, pagos ni notificaciones.
+- **Release:** **NO-GO**. AEAT continúa en TEST_EXTERNAL, sin aprobación de producción, escrituras fiscales ni comunicaciones externas. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`. SharePoint Sync continúa deshabilitado/fail-closed.
+- **Límite de verificación:** no se publicó ni sincronizó código en Wix; no se leyó storage state ni se accedió a secretos.
+# Historial operativo anterior — 2026-12-24 (Europe/Madrid)
 
-# Estado vigente — corte verificado 2026-12-24 (Europe/Madrid)
+## Snapshot anterior — no prevalece sobre el corte superior
 
-## Corte operativo actual — 2026-12-24 · `main` / HEAD funcional @ `e6cf9e85222be9e4bb1c7fc391f4006530941010`
-
-Este bloque prevalece sobre snapshots y referencias anteriores de este documento.
+Este bloque es histórico; no prevalece sobre el corte operativo superior.
 
 ### Integración en GitHub
 

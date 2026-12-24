@@ -1,55 +1,31 @@
-# MVP TPV — alcance D
+# MVP TPV — estado de aceptación
 
-**Alcance aprobado:** ventas + caja + cierre Z.  
-**Estado de entrega:** **NO-GO**. No hay evidencia Runtime suficiente para declarar MVP operativo.  
-**Corte de evidencia:** 2026-12-18 · **main:** `0d538451bae7eb2a672b943bc1845a7810b3bce6`.
+**Corte:** 2026-12-24 · **base verificada antes de esta limpieza documental:** `fa137946e8984273ad4a0700acfb66bba5fb1fa8`.
+**Entrega:** **NO-GO**. No existe evidencia de ejecución autenticada en Wix Runtime ni read-back asociado al SHA actual.
 
-## Aceptación — 10 criterios simultáneos
+## Diez criterios simultáneos
 
-| # | Criterio | Estado | Evidencia / pendiente |
+| # | Criterio | Estado verificado | Evidencia / límite |
 |---:|---|---|---|
-| 1 | E2E read-only Wix Test/Preview PASS | NOT RUN | Sin URL Preview verificada ni sesión de navegador. |
-| 2 | E2E write con `QA-` y read-back CMS PASS | NOT RUN | Bloqueado hasta verificar almacenamiento y efectos externos. |
-| 3 | Prefijo `QA-` obligatorio en backend | CODE VERIFIED IN PR #1482; NOT IN MAIN | La PR incorpora generación/rechazo; falta integración y Runtime. |
-| 4 | Member autorizado / no autorizado rechazado | CODE VERIFIED; RUNTIME NOT RUN | TPV usa `Permissions.Anyone` como transporte y `requireTpvStaffCollaboratorAccess()` en backend; Cierre Z añade `requireTpvMarianManager()`. No equivale a permiso Wix nativo Member. |
-| 5 | Idempotencia y concurrencia verificadas | OFFLINE PARTIAL; RUNTIME NOT RUN | No existe `ProcessedEvents` en inventario; no crear colección paralela. Falta prueba concurrente y read-back. |
-| 6 | Puente con origen autenticado | LIMITACIÓN ABIERTA | Wix `HtmlComponent.onMessage` documenta `event.data`, no un origen autenticado. Nonce/bridgeId correlaciona sesión, no autentica origen web. |
-| 7 | Backend ≤500 líneas | NOT VERIFIED | No hay conteo reproducible del alcance MVP en CI. |
-| 8 | Un único flag `WIX_TPV_E2E_MODE` | NOT VERIFIED | Requiere inventario de referencias y comprobación en CI. |
-| 9 | Onboarding de nuevo dev ≤30 min | NOT VERIFIED | No se ha ejecutado prueba cronometrada. |
-| 10 | README ≤20 líneas por módulo | NOT VERIFIED | No existe conteo completo acreditado. |
+| 1 | E2E read-only Wix Test Site PASS | NOT RUN | El workflow manual no se ha despachado; no hay artefacto Runtime. |
+| 2 | E2E write con `QA-` y read-back PASS | BLOCKED | Test Site comparte CMS LIVE; el workflow TPV disponible es read-only. |
+| 3 | Prefijo `QA-` obligatorio en backend | PARTIAL | `qaRecordMarker.js` está integrado y `registrarVentaCore` resuelve el marcador; obligatoriedad global y Runtime no acreditados. |
+| 4 | Permisos nativos por webMethod: Member pasa / no-Member falla | NOT MET AS WRITTEN | Los WebMethods TPV usan `Permissions.Anyone` como transporte y guards de rol en backend; no equivale a permisos nativos `SiteMember`/`Admin`. |
+| 5 | Idempotencia por `_id` único y concurrencia | PARTIAL | Venta usa idempotencyKey como `TransaccionesTPV._id`, lectura fuerte y replay fingerprint; no se ha acreditado `ProcessedEvents` ni concurrencia Runtime. |
+| 6 | `onMessage`/`postMessage` con origen validado | PARTIAL / PLATFORM LIMIT | El bridge valida source, nonce, bridgeId y correlación; Wix `HtmlComponent.onMessage` expone `event.data`, no un `event.origin` autenticable. |
+| 7 | Backend ≤500 líneas | NOT MET | `src/backend/tpv/tpvVentas.web.js` tiene 1.664 líneas por sí solo. No refactorizar antes de E2E de referencia. |
+| 8 | Un solo flag `WIX_TPV_E2E_MODE` | NOT VERIFIED | Falta inventario reproducible de referencias de código y workflows. |
+| 9 | Onboarding nuevo dev ≤30 min | NOT VERIFIED | No se ha ejecutado una prueba cronometrada. |
+| 10 | README ≤20 líneas por módulo | PARTIAL | README backend y TPV reducidos en esta rama; falta comprobar todos los módulos/servicios dentro del alcance. |
 
-## Entorno Wix: distinción obligatoria
+## Entorno y seguridad
 
-- Site Context confirma sitio **Draft**, Editor clásico y Velo habilitado. No devuelve URL Preview ni acredita Sandbox por colección.
-- **Editor Preview** puede utilizar colecciones Sandbox opcionales cuando están habilitadas; la sesión Preview tiene rol Admin y no acredita permisos Member/no-Staff.
-- **Test Site** (`?rc=test-site`) comparte la base CMS con la revisión publicada. Sus escrituras afectan a ambas versiones; no es aislamiento CMS.
-- Algunas colecciones de Wix Apps solo tienen versión Live.
-- Wix Payments está instalado. La API devolvió 8 transacciones históricas, incluida una tarjeta aprobada; el estado actual de conexión del proveedor no está verificado.
-- No ejecutar E2E write hasta identificar el entorno exacto, comprobar almacenamiento por colección y verificar proveedor de pago y efectos externos.
+- GetSiteContext del 2026-12-24 confirma MARIAN MADRID Published, Editor clásico y Velo activo; no confirma que el SHA de GitHub esté sincronizado con Wix.
+- El destino QA declarado es `https://www.marianmadrid.es/?rc=test-site`; el CMS propio es LIVE compartido. `rc=test-site` no aísla escrituras.
+- El workflow autenticado TPV está fijado a `WIX_TPV_E2E_MODE=read-only`. No se han ejecutado ventas, reservas, pagos, escrituras de negocio ni notificaciones.
+- AEAT sigue en `TEST_EXTERNAL`; producción no aprobada, escrituras fiscales y comunicaciones externas desactivadas. `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`.
+- SharePoint Sync permanece deshabilitado/fail-closed. No se ha ejecutado upload ni avance de cursores.
 
-## Hallazgos CMS
+## Criterio de cierre
 
-- Inventario: 45 colecciones.
-- `CajaActual`: 1 registro (`PRUEBA`, `OPEN`).
-- `TransaccionesTPV`: 1 registro (`PRUEBA`, `SIMULATED`); su esquema no incluye `environment`, `fixtureId`, `testRunId` ni `commitSha`.
-- `MovimientosCaja`: 1 registro (`ENTRADA_SIMULADA`).
-- `AeatFiscalLedger`: 0 registros.
-- `AeatFiscalOutbox`: 0 registros.
-- No se encontró `ProcessedEvents`. No se creó almacenamiento paralelo.
-- No se modificaron datos, permisos, secretos, pagos ni configuración Wix.
-
-## Estado de integración
-
-- PR #1482: marcadores QA y runner de aceptación; CI offline PASS, pendiente Runtime y merge.
-- PR #1484: identidad criptográfica del puente; CI offline PASS, pendiente Runtime y merge.
-- PR #1483: runbook operador corregido y fusionado en main.
-- PR #1486: documentación de evidencia Wix y cierre; CI pendiente.
-- PR #1481: rama documental antigua con conflictos; revisar cambios no portados antes de cerrar.
-
-## Condición de cierre
-
-No declarar MVP ni GO hasta que los diez criterios estén acreditados con evidencia proporcional. La CI offline no sustituye E2E Wix. No publicar, no activar pagos reales, no habilitar AEAT ni fusionar código TPV sin aceptación Runtime y del propietario.
-
-**Informe:** [WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md](../WIX-TPV-RUNTIME-VERIFICATION-2026-12-18.md).  
-**Runbook:** [PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md](../PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md).
+No declarar MVP ni GO hasta demostrar E2E read-only autenticado, autorización real con perfiles, persistencia/idempotencia y conciliación. Las escrituras QA requieren un entorno y efectos externos contenidos y autorización específica. No publicar ni activar pagos reales/AEAT.
