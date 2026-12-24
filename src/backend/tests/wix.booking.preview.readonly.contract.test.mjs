@@ -70,7 +70,7 @@ test("Bookings QA write workflow uses owner-confirmed test mode, QA identity and
     const bookingWriterTest = readFileSync(join(root, "src/backend/tests/qa.dual-booking.writer.offline.test.mjs"), "utf8");
 
     assert.match(sandboxWorkflow, /^  workflow_dispatch:/m);
-    assert.match(sandboxWorkflow, /^  push:\n    branches: \[main\]/m);
+    assert.doesNotMatch(sandboxWorkflow, /^  push:/m);
     assert.match(sandboxWorkflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*rc=test-site/);
     assert.match(sandboxWorkflow, /WIX_BOOKING_SIMPLE_URL:.*booking-calendar\/corte-clásico\?rc=test-site/);
@@ -84,6 +84,7 @@ test("Bookings QA write workflow uses owner-confirmed test mode, QA identity and
     assert.match(sandboxWorkflow, /WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
     assert.match(sandboxWorkflow, /node scripts\/wix-booking-preview-runtime-e2e\.mjs/);
     assert.match(sandboxWorkflow, /node --no-warnings --loader \.\/src\/backend\/tests\/loader\.mjs --test src\/backend\/tests\/qa\.simple-booking\.writer\.offline\.test\.mjs/);
+    assert.match(sandboxRunner, /PREVIEW_PAGE_HTTP_ERROR status=/);
     assert.match(sandboxWorkflow, /Remove private QA member state/);
     assert.match(sandboxWorkflow, /External payment requests observed:/);
     assert.match(sandboxRunner, /createQaRecordMarker/);
