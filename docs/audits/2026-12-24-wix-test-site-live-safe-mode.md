@@ -42,3 +42,7 @@ Esta es una directiva del propietario y una definición del entorno objetivo. No
 La revisión de main HEAD 06e10fcac4e65176b460a9abf0f2cb3efc74c587 encontró una protección más reciente que prevalece sobre propuestas previas: el workflow de escritura Bookings está bloqueado fail-closed mientras el Test Site comparta CMS LIVE con Published y las automatizaciones puedan producir efectos externos. Esta rama no modifica ni elude ese bloqueo.
 
 El único cambio funcional de esta PR es hacer explícito WIX_TPV_TARGET=test-site en el runner/workflow TPV manteniendo read-only y rechazando E2E writes. Payments TEST declarado no equivale a aislamiento de Wix Bookings. No se despacharon workflows, no se crearon reservas ni se escribieron colecciones. Runtime y read-back siguen NOT RUN; el release continúa NO-GO.
+
+## CI offline — evidencia por SHA
+
+Sobre HEAD 144f149a94bb2b739cf3d5eb137f63618b123469 terminaron SUCCESS Backend offline quality gates (run 51480018354), Documentation quality (run 51480018309) y Wix platform guards (run 51480018365). Backend quality completó validación de sintaxis, Layer 1, Layer 2, suite offline completa, pruebas P0 modificadas, verificaciones SDK e ESLint. La actualización documental posterior genera un SHA nuevo; esos checks deben volver a confirmarse sobre el HEAD final de PR #1665. Runtime E2E sigue NOT RUN.
