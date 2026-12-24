@@ -11,14 +11,13 @@
 Referencia vigente: docs/architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md. Release NO-GO.
 
 
-# PA-02 — MM-Raw-Reconcile
+## Diseño histórico (no implementado; no activar)
 
-**Tipo:** Instant cloud flow · **Solución:** sí · **Estado:** OFF.  
-**Licencia 0 €:** `SHAREPOINT_OBSERVATION_ONLY` en Business Standard + Power Automate Free.
+**Estado:** RETIRADO / NOT IMPLEMENTED en el repositorio verificado el 2026-12-24. No hay `src/backend/http-functions.js`, export `get_rawSourceReconcile` ni clave de secreto con consumidor backend. Este contenido conserva únicamente la propuesta de contrato; no describe un endpoint operativo ni autoriza crear/provisionar el token.
 
 ## Estado de implementación Wix
 
-`src/backend/http-functions.js::get_rawSourceReconcile` está **IMPLEMENTADO EN main** (`6bf1a51c02f5b1d514218177544d2e7a7584455f`). Pendiente únicamente cargar `MM_RAW_RECONCILE_API_TOKEN` en Wix Secrets Manager y probar el endpoint autenticado en Test Site. La existencia del código no acredita que el secreto esté cargado ni que el Runtime esté sincronizado.
+No se ha encontrado implementación de `get_rawSourceReconcile` en la rama verificada. El endpoint, ruta y autenticación que siguen se conservan como especificación histórica pendiente de implementación y pruebas.
 
 - Ruta versionada: `/_functions/rawSourceReconcile/v1` o `/_functions/rawSourceReconcile?version=1`.
 - Autenticación: secreto Wix `MM_RAW_RECONCILE_API_TOKEN`, header `x-mm-reconcile-token` o `Authorization: Bearer ...`.
