@@ -27,7 +27,6 @@ import {
     TIPO_FACTURA,
     CONTROL_TYPE,
     TPV_LEDGER_SOURCE,
-    normalizeMovementKeys,
 } from "backend/internalConfig";
 
 import {
@@ -615,10 +614,9 @@ export async function verifyFiscalHashChainIntegrity(options = {}) {
                 }
 
                 // Rebuild the exact internal fiscal payload from canonical fields.
-                // The CMS hook may store physical field names (e.g. NIFEmisor);
-                // normalizeMovementKeys handles historical aliases and
-                // readMovementField resolves the physical SSOT fields.
-                const normalizedMovement = normalizeMovementKeys({ ...mov });
+                // The CMS hook stores declared physical fields (e.g. NIFEmisor).
+                // Readers resolve those fields directly; persisted aliases are not migrated on read.
+                const normalizedMovement = { ...mov };
                 for (const field of ["nifEmisor", "nifDestinatario", "irpfWithholdingAmount"]) {
                     const value = readMovementField(mov, field);
                     if (value !== undefined && value !== null) normalizedMovement[field] = value;
