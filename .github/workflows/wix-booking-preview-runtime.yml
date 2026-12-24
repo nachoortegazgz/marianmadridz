@@ -46,6 +46,9 @@ jobs:
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
       WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES
+      WIX_BOOKING_TEST_NAME: "QA Marian Madrid"
+      WIX_BOOKING_TEST_EMAIL: "qa-bookings@example.test"
+      WIX_BOOKING_TEST_PHONE: "+34000000000"
       WIX_BOOKING_E2E_REPORT: wix-booking-preview-runtime-report.json
       PLAYWRIGHT_CHANNEL: msedge
 
@@ -71,15 +74,9 @@ jobs:
       - name: Validate QA member state and identity secrets
         env:
           WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON || secrets.WIX_BOOKING_STORAGE_STATE_JSON }}
-          WIX_BOOKING_TEST_NAME: ${{ secrets.WIX_BOOKING_TEST_NAME }}
-          WIX_BOOKING_TEST_EMAIL: ${{ secrets.WIX_BOOKING_TEST_EMAIL }}
-          WIX_BOOKING_TEST_PHONE: ${{ secrets.WIX_BOOKING_TEST_PHONE }}
         run: |
           set -euo pipefail
           test -n "${WIX_BOOKING_STORAGE_STATE_JSON:-}" || { echo "BOOKING_QA_BLOCKED: member storage state secret missing." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
-          test -n "${WIX_BOOKING_TEST_NAME:-}" || { echo "BOOKING_QA_BLOCKED: test identity name secret missing." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
-          test -n "${WIX_BOOKING_TEST_EMAIL:-}" || { echo "BOOKING_QA_BLOCKED: test identity email secret missing." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
-          test -n "${WIX_BOOKING_TEST_PHONE:-}" || { echo "BOOKING_QA_BLOCKED: test identity phone secret missing." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
           mkdir -p "$(dirname "$WIX_BOOKING_STORAGE_STATE_PATH")"
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
@@ -122,10 +119,6 @@ jobs:
           NODE
 
       - name: Execute simple and dual bookings in Wix Test Site without payment
-        env:
-          WIX_BOOKING_TEST_NAME: ${{ secrets.WIX_BOOKING_TEST_NAME }}
-          WIX_BOOKING_TEST_EMAIL: ${{ secrets.WIX_BOOKING_TEST_EMAIL }}
-          WIX_BOOKING_TEST_PHONE: ${{ secrets.WIX_BOOKING_TEST_PHONE }}
         run: |
           set -euo pipefail
           test "$WIX_BOOKING_TARGET" = "preview"
