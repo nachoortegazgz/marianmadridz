@@ -361,33 +361,57 @@ const CMS_SOURCE_FIELDS = Object.freeze({
     ]
 });
 
-const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
-const RESTRICTED_SOURCE_FIELDS = Object.freeze({
-    HistoricoCierresZ: new Set(["memberId", "staffResourceId", "closedBy", "closingSignature", "approverUser"]),
-    LibroAsientosContablesDetalle: new Set([
-        "memberId", "staffResourceId", "NIFEmisor", "NIFDestinatario",
-        "recipientLegalName", "recipientAddress", "digitalSignature",
-        "operationDescription", "correctionReason", "bankReconciliationReference",
-        "issuerLegalName", "thirdPartyLegalName", "nonSubjectReason",
-        "createdByUserId", "confirmedByUserId", "authorizedByUserId",
-        "reviewedByUserId", "approvedByUserId", "pairToken",
-    ]),
-    MovimientosCaja: new Set([
-        "staffResourceId", "memberId", "approvedByUserId", "reviewedByUserId",
-        "authorizedByUserId", "confirmedByUserId", "createdByUserId",
-        "NIFEmisor", "NIFDestinatario", "digitalSignature",
-        "recipientLegalName", "recipientAddress", "pairToken",
-        "operationDescription", "correctionReason", "bankReconciliationReference",
-        "issuerLegalName", "thirdPartyLegalName", "nonSubjectReason",
-    ]),
-    RegistrosHorariosStaff: new Set([
-        "resourceId", "memberId", "employeeNumber", "staffName", "adjustedByUserId",
-        "registeredBy", "registeredByMemberId", "workplaceName", "adjustmentReason", "approvedByUserId",
-        "reviewedByUserId", "deviceId", "deviceIpAddress", "signature",
-    ]),
-    TransaccionesTPV: new Set(["operatorResourceId", "operatorId", "pairToken", "draftOrderReason"]),
+const CMS_ALLOWED_FIELDS = Object.freeze({
+    HistoricoCierresZ: [
+        "workDate", "closedAt", "timeZone", "auditedRecordsCount",
+        "totalOperations", "totalAdjustments", "totalRefunds",
+        "totalTaxAmount", "totalTaxBase", "totalOnline", "totalBizum",
+        "totalCard", "totalCash", "consolidatedTotalAmount",
+        "grossSalesTotal", "netTaxableAmount", "netTaxAmount",
+        "startSequence", "endSequence", "isIntegrityVerified",
+        "fiscalYear", "closingType", "stockQuantity", "stockValue",
+        "closingStatus", "recordNature", "recordDomain",
+    ],
+    LibroAsientosContablesDetalle: [
+        "recordNature", "recordTimestamp", "generationTimestamp",
+        "fechaOperacion", "confirmedAt", "closedAt", "fiscalPeriod",
+        "schemaVersion", "eventType", "movementType", "paymentMethod",
+        "channelType", "amount", "totalAmount", "accountingAmount",
+        "accountingSign", "taxBase", "taxAmount", "tipoImpositivo",
+        "sequenceNumber", "projectionStatus",
+    ],
+    MovimientosCaja: [
+        "recordNature", "workDate", "cashDenominationBreakdown",
+        "nextCashBalance", "previousCashBalance", "cashOperationType",
+        "cashMovementType", "closedAt", "confirmedAt", "generationTimestamp",
+        "amount", "taxAmount", "taxBase", "sequenceNumber",
+        "recordTimestamp", "schemaVersion", "movementType", "totalAmount",
+        "paymentMethod", "channelType", "fechaOperacion", "accountingAmount",
+        "projectionStatus", "environment",
+    ],
+    RegistrosHorariosStaff: [
+        "recordNature", "clockEventType", "recordType", "source",
+        "recordedAt", "recordedTime", "workDate", "dayKey", "monthKey",
+        "timeZone", "clockInAt", "clockOutAt", "workedMinutes",
+        "scheduledStartAt", "scheduledEndAt", "breakStartAt", "breakEndAt",
+        "breakMinutes", "overtimeMinutes", "absenceType",
+        "isManualAdjustment", "adjustedAt", "recordHash",
+        "previousRecordHash", "schemaVersion",
+    ],
+    TransaccionesTPV: [
+        "recordNature", "recordTimestamp", "subtotalNeto",
+        "subtotalNetoMinor", "impuestosTotal", "impuestosTotalMinor",
+        "totalVenta", "totalVentaMinor", "medioPago", "createdAt",
+        "status", "sourceType", "requiresReconciliation", "currency",
+    ],
 });
-const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico)/i;
+
+const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
+const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
+const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico|signature|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|ip.?address|operator.?id|recipient|third.?party|issuer|legal.?name|address|email|phone|mobile|pair.?token|created.?by|approved.?by|reviewed.?by|workplace.?name)/i;
+const RESTRICTED_NESTED_KEY = SENSITIVE_KEY;
+const isRestrictedKey = (key) => SENSITIVE_KEY.test(String(key));
+ = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico)/i;
 const RESTRICTED_NESTED_KEY = /(?:email|phone|mobile|address|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|ip.?address|operator.?id|pair.?token|signature|note|reason|description|comment|observation|bank.?reconciliation.?reference|first.?name|last.?name|full.?name|legal.?name|recipient|third.?party|issuer|company|vat.?id|postal.?code|street|workplace.?name|created.?by.?user.?id|approved.?by.?user.?id|reviewed.?by.?user.?id)/i;
 const isRestrictedKey = (key) => String(key).toLowerCase() !== "pairtoken" && SENSITIVE_KEY.test(key);
 
@@ -422,21 +446,21 @@ function validateNestedValue(value, path, depth = 0) {
  * remain separate from business payload and are never replaced by Graph IDs.
  */
 export function projectWixCmsSourceRecord(sourceCollection, record) {
-    const allowed = CMS_SOURCE_FIELDS[sourceCollection];
-    if (!allowed || !record || typeof record !== "object" || Array.isArray(record)) {
+    const schemaFields = CMS_SOURCE_FIELDS[sourceCollection];
+    const allowed = CMS_ALLOWED_FIELDS[sourceCollection];
+    if (!schemaFields || !allowed || !record || typeof record !== "object" || Array.isArray(record)) {
         fail("SHAREPOINT_SYNC_SOURCE_PROJECTION_UNAVAILABLE");
     }
+    const schemaSet = new Set(schemaFields);
     const allowedSet = new Set(allowed);
     const keys = Object.keys(record);
-    if (keys.some((key) => isRestrictedKey(key) && record[key] !== null && record[key] !== undefined)) {
-        fail("SHAREPOINT_SYNC_SOURCE_RESTRICTED_FIELD");
-    }
-    const restricted = RESTRICTED_SOURCE_FIELDS[sourceCollection] || new Set();
     const unknown = keys.filter((key) =>
         !SYSTEM_FIELDS.has(key) && key !== "__sharePointSourceCollection" &&
-        !allowedSet.has(key) && !restricted.has(key)
+        !schemaSet.has(key)
     );
+    if (unknown.some(isRestrictedKey)) fail("SHAREPOINT_SYNC_SOURCE_RESTRICTED_FIELD");
     if (unknown.length) fail("SHAREPOINT_SYNC_SOURCE_FIELD_UNMAPPED");
+    const restricted = new Set(schemaFields.filter((field) => !allowedSet.has(field)));
     const excludedFieldNames = [];
     for (const key of restricted) {
         if (Object.prototype.hasOwnProperty.call(record, key) &&
@@ -467,8 +491,6 @@ export function projectWixCmsSourceRecord(sourceCollection, record) {
 }
 
 export function getWixCmsSourceProjectionFields(sourceCollection) {
-    const fields = CMS_SOURCE_FIELDS[sourceCollection];
-    if (!Array.isArray(fields)) return [];
-    const restricted = RESTRICTED_SOURCE_FIELDS[sourceCollection] || new Set();
-    return fields.filter((field) => !restricted.has(field));
+    const fields = CMS_ALLOWED_FIELDS[sourceCollection];
+    return Array.isArray(fields) ? fields.slice() : [];
 }
