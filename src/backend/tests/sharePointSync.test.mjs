@@ -101,7 +101,7 @@ test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async 
     assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v4");
     assert.equal(deps._uploads[0].content.mappingVersion, "wix-cms-ssot/1");
     assert.equal(deps._uploads[0].content.sourceCollection, "TransaccionesTPV");
-    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
+    assert.equal(deps._uploads[0].content.sourceRecordId, "native-booking-01");
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
 });
 test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
@@ -369,7 +369,7 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
     }
 });
 
-test("C3 restricted native fields fail closed before upload or cursor advance", async () => {
+test("C3 native booking projection omits contact PII and records the privacy review", async () => {
     const deps = makeDeps({
         deps: {
             queryExtendedBookings: async () => ({
@@ -387,10 +387,15 @@ test("C3 restricted native fields fail closed before upload or cursor advance", 
         },
     });
     const result = await runSharePointSync({ domains: ["bookings"], deps });
-    assert.equal(result.status, "FAILED", JSON.stringify(result));
-    assert.equal(result.domains.bookings.status, "FAILED_CLOSED");
-    assert.equal(deps._uploads.length, 0);
-    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_bookings_native"), false);
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._uploads.length, 1);
+    const artifact = deps._uploads[0].content;
+    assert.equal(artifact.sourceRecordId, "restricted-booking");
+    assert.equal(artifact.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED_WITH_RESTRICTED_FIELDS_OMITTED");
+    assert.equal(Object.hasOwn(artifact.payload, "contactDetails"), false);
+    assert.equal(JSON.stringify(artifact.payload).includes("private@example.invalid"), false);
+    assert.ok(artifact.privacyReview.excludedFieldNames.includes("contactDetails"));
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "restricted-booking");
 });
 
 test("C3 derived CitasF2 projection is not exported as a second booking SSOT", async () => {
