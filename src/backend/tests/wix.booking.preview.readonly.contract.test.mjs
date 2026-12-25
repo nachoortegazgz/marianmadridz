@@ -154,7 +154,7 @@ test("Read-only booking route evidence never misclassifies rc=test-site as an is
 });
 
 test("Draft read-only battery keeps TPV on Editor Preview and skips public Bookings availability", () => {
-    assert.match(batteryWorkflow, /expected_site_state:[\\s\\S]*?type: choice[\\s\\S]*?default: draft/);
+    assert.match(batteryWorkflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: draft/);
     assert.match(batteryWorkflow, /WIX_BOOKING_EXPECTED_SITE_STATE:.*expected_site_state.*draft/);
     assert.equal((batteryWorkflow.match(/if: env\.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'/g) || []).length, 6);
     assert.match(batteryWorkflow, /SKIPPED_SITE_DRAFT — public Bookings probe intentionally not executed/);
@@ -163,7 +163,7 @@ test("Draft read-only battery keeps TPV on Editor Preview and skips public Booki
 });
 
 test("Authenticated Bookings Test-Site route skips all public probes while Wix is Draft", () => {
-    assert.match(authenticatedWorkflow, /expected_site_state:[\\s\\S]*?type: choice[\\s\\S]*?default: draft/);
+    assert.match(authenticatedWorkflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: draft/);
     assert.match(authenticatedWorkflow, /BOOKING_AUTH_RUNTIME=SKIPPED_SITE_DRAFT/);
     assert.equal((authenticatedWorkflow.match(/if: env\.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'/g) || []).length, 4);
     assert.match(authenticatedWorkflow, /SKIPPED_SITE_DRAFT — public Test-Site route probe intentionally not executed/);
