@@ -101,7 +101,7 @@ test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async 
     assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v4");
     assert.equal(deps._uploads[0].content.mappingVersion, "wix-cms-ssot/1");
     assert.equal(deps._uploads[0].content.sourceCollection, "TransaccionesTPV");
-    assert.equal(deps._uploads[0].content.sourceRecordId, "native-booking-01");
+    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
 });
 test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
@@ -329,8 +329,8 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
     for (const domain of ["orders", "payments", "refunds"]) {
         const orders = Array.from({ length: 30 }, (_, index) => ({
             _id: "order-" + String(index + 1).padStart(2, "0"),
-            createdDate: "2026-01-01T10:00:00.000Z",
-            updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+            _createdDate: "2026-01-01T10:00:00.000Z",
+            _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
             number: index + 1,
             status: "APPROVED",
             paymentStatus: "PAID",
@@ -352,7 +352,7 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
                 listTransactionsForSingleOrder: async (orderId) => ({
                     orderTransactions: {
                         payments: [{ _id: "payment-" + orderId, _createdDate: orders.find((row) => row._id === orderId)._updatedDate, _updatedDate: orders.find((row) => row._id === orderId)._updatedDate, status: "APPROVED", amount: { amount: "121.00" } }],
-                        refunds: [{ id: "refund-" + orderId, orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
+                        refunds: [{ _id: "refund-" + orderId, _createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
                     },
                 }),
             },
@@ -363,13 +363,18 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
         assert.equal(searchCalls.length, 2, domain);
         assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
         assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED", domain);
-        assert.equal(deps._uploads[0].content.sourceRecordId,
-            domain === "orders" ? "order-01" : domain === "payments" ? "payment-order-01" : "refund-order-01", domain);
-        assert.equal(deps._uploads[0].content.payload.orderId || deps._uploads[0].content.payload.id, "order-01", domain);
+        assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false, domain);
+        assert.equal(Object.hasOwn(deps._uploads[0].content.payload, "id"), false, domain);
+        assert.equal(Object.hasOwn(deps._uploads[0].content.payload, "orderId"), false, domain);
+        if (domain === "orders") {
+            assert.equal(deps._uploads[0].content.sourceRecordRef, createHash("sha256").update("WIX_ECOM_ORDER:order-01").digest("hex"));
+        } else {
+            assert.equal(deps._uploads[0].content.relatedOrderRecordRef, createHash("sha256").update("WIX_ECOM_ORDER:order-01").digest("hex"));
+        }
     }
 });
 
-test("C3 native booking projection omits contact PII and records the privacy review", async () => {
+test("C3 restricted native fields fail closed before upload or cursor advance", async () => {
     const deps = makeDeps({
         deps: {
             queryExtendedBookings: async () => ({
@@ -387,15 +392,10 @@ test("C3 native booking projection omits contact PII and records the privacy rev
         },
     });
     const result = await runSharePointSync({ domains: ["bookings"], deps });
-    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(deps._uploads.length, 1);
-    const artifact = deps._uploads[0].content;
-    assert.equal(artifact.sourceRecordId, "restricted-booking");
-    assert.equal(artifact.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED_WITH_RESTRICTED_FIELDS_OMITTED");
-    assert.equal(Object.hasOwn(artifact.payload, "contactDetails"), false);
-    assert.equal(JSON.stringify(artifact.payload).includes("private@example.invalid"), false);
-    assert.ok(artifact.privacyReview.excludedFieldNames.includes("contactDetails"));
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "restricted-booking");
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.bookings.status, "FAILED_CLOSED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_bookings_native"), false);
 });
 
 test("C3 derived CitasF2 projection is not exported as a second booking SSOT", async () => {
