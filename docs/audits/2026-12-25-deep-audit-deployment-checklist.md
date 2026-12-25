@@ -7,7 +7,7 @@
 - **Pasada 1 — Gobierno y baseline:** repositorio, rama/SHA, documentación obligatoria, PR, issues, workflows y checks.
 - **Pasada 2 — Integridad operativa:** Wix Runtime/tenant, reservas F1/F2, TPV/caja, CMS, AEAT/SIF, SharePoint/Graph y controles de despliegue.
 - Fuentes: GitHub en SHA identificado, documentación interna vigente, GetSiteContext, Wix Data API con lecturas consistentes y logs de Actions.
-- GitHub: se creó una rama aislada y una PR documental Draft #1794; no se modificó main, no se fusionó ni se desplegó. Wix, CMS, Bookings, TPV, AEAT, SharePoint y Power Automate permanecieron en solo lectura. No se crearon reservas, ventas, pagos, cierres ni anotaciones.
+- GitHub: se creó una rama aislada y una PR documental PR #1795; no se modificó main, no se fusionó ni se desplegó. Wix, CMS, Bookings, TPV, AEAT, SharePoint y Power Automate permanecieron en solo lectura. No se crearon reservas, ventas, pagos, cierres ni anotaciones.
 
 ## 2. Baseline observado
 
@@ -229,7 +229,7 @@ El workflow histórico de escritura `.github/workflows/wix-booking-preview-runti
 
 ### 8.3 Estado de PR y trazabilidad documental
 
-- PR [#1794](https://github.com/nachoortegazgz/marianmadridz/pull/1794): OPEN / DRAFT / unmerged; sólo cambia `docs/AI-CONTEXT.md`, `docs/INDEX.md`, `docs/STATE-NOW.md` y esta checklist. Su base registrada sigue siendo `ab083a875f28139534c406160e3e8316285f9dda`, por lo que queda pendiente actualizar/revisar contra el `main` actual antes de integrar.
+- PR [#1795](https://github.com/nachoortegazgz/marianmadridz/pull/1795): OPEN / ready for review; rama creada directamente desde `main@767feb1adfd8a1348aeccc2dd80643ad05f25079`, compare 4 ahead / 0 behind. Documentation quality SUCCESS; Backend offline quality gates pending al cierre de esta edición. PR #1794 se cerró sin merge como supersedida.
 - PR [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782): OPEN / DRAFT / unmerged; la evidencia CI disponible corresponde a su head `2212f2b3093904acab3800b93202f034711f4b12` (Backend quality gates y Wix platform guards SUCCESS). Su base declarada es anterior al HEAD actual. WebMethod/read-back en Runtime Wix continúa **NOT RUN**.
 - Los checks históricos de las PR no se extrapolan al SHA actual de `main`; no se declara CI completo ni aceptación Runtime por inferencia.
 
