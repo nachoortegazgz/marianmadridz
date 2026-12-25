@@ -1,3 +1,21 @@
+## Reconciliación posterior al merge #1822 — 2026-12-25 14:28 UTC
+
+Este corte posterior prevalece sobre snapshots anteriores de este documento.
+
+- HEAD de integración documental: `bf2f445ef401888b9bd155f00375bc8634ea0316` (merge squash de #1822).
+- PR #1822: CLOSED/MERGED; CI de su SHA exacto `4117e12947b7f58ec103bc261a254684e2142e83`: Documentation quality SUCCESS y Backend offline quality gates SUCCESS. El gate backend ejecutó Layer 1, Layer 2, suite completa, P0 tests, contratos Wix cart/transactions/TPV y ESLint, todos SUCCESS. npm audit y upload del informe fueron SKIPPED: no se consideran PASS.
+- PR abiertas: únicamente #1821, Draft, SharePoint/trazabilidad. #1810 y #1782 cerradas sin merge como supersedidas; #1822 integrada.
+- Push workflow del merge commit #1822: pendiente de conclusión en la última lectura; no atribuirle PASS hasta consultar el resultado.
+- #1821 conserva bloqueos no fiscales: ruta SharePoint Ejecuciones ausente, ACL/alcance del grupo Integrantes pendiente de aprobación, app-only preflight y read-back Wix/Graph no ejecutados, y 11 IDs que deben preservarse/clasificarse.
+- Reservas: último fallo conocido `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; F1/F2 sin aceptación Runtime. TPV: Runtime/RBAC, pagos, devoluciones, X/Z y conciliación sin aceptación Runtime.
+- Issue #210 sigue abierta; branch protection/required checks NOT VERIFIED (lectura API 403).
+- Wix Draft debe mantenerse; no publicar, desplegar, activar pagos/cobros, writers, automatizaciones, notificaciones ni procesos fiscales.
+- Fiscal: Veri*Factu fuera del MVP; producción AEAT permanece bloqueada.
+
+**Dictamen:** lote documental #B integrado; release global permanece NO-GO por defectos y gates operativos no fiscales, además del bloqueo fiscal separado.
+
+---
+
 ## Corte de auditoría vigente — 2026-12-25 14:34 Europe/Madrid
 
 Este bloque supersede los estados dinámicos anteriores de este documento. Baseline GitHub revalidado en vivo; Runtime/tenant solo se declaran donde existe evidencia.
