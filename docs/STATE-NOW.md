@@ -3,7 +3,7 @@
 > Esta sección registra una propuesta documental en PR; no sustituye el estado funcional ni acredita aceptación del producto.
 
 - PR [#1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799), rama `docs/agent-self-correction-protocol`.
-- Head observado al crear la PR: `f0aa3511bd2017fe89bd3321335ccd354aa459a4`. La PR contiene exclusivamente cambios documentales en `AGENTE.md`, `docs/AGENT-EXECUTION-ALGORITHM.md`, `docs/AI-CONTEXT.md`, `docs/INDEX.md` y el nuevo `docs/AGENT-SELF-CORRECTION-PROTOCOL.md`.
+- Head inicial al crear la PR: `f0aa3511bd2017fe89bd3321335ccd354aa459a4`; consultar la PR para el SHA vigente. La PR contiene exclusivamente cambios documentales en `AGENTE.md`, `docs/AGENT-EXECUTION-ALGORITHM.md`, `docs/AI-CONTEXT.md`, `docs/INDEX.md` y el nuevo `docs/AGENT-SELF-CORRECTION-PROTOCOL.md`.
 - `main` no se ha modificado. No se ha fusionado la PR ni se ha cambiado Wix, CMS, tenant, permisos, datos, pagos o configuración fiscal.
 - Checks sobre el SHA final y aceptación de la PR: pendientes de verificar. No considerar estas directrices integradas en `main` hasta que exista merge confirmado.
 - El nuevo protocolo obliga a medir aceptación por criterios y defectos, separar capas de evidencia, corregir causa raíz y repetir la prueba fallida; no convierte métricas de actividad en progreso funcional.
