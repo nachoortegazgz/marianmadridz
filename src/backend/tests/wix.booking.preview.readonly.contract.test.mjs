@@ -161,3 +161,11 @@ test("Draft read-only battery keeps TPV on Editor Preview and skips public Booki
     assert.match(batteryWorkflow, /WIX_TPV_TARGET: preview/);
     assert.match(batteryWorkflow, /Wix Editor Preview URL; native CMS data plane is LIVE/);
 });
+
+test("Authenticated Bookings Test-Site route skips all public probes while Wix is Draft", () => {
+    assert.match(authenticatedWorkflow, /expected_site_state:[\\s\\S]*?type: choice[\\s\\S]*?default: draft/);
+    assert.match(authenticatedWorkflow, /BOOKING_AUTH_RUNTIME=SKIPPED_SITE_DRAFT/);
+    assert.equal((authenticatedWorkflow.match(/if: env\.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'/g) || []).length, 4);
+    assert.match(authenticatedWorkflow, /SKIPPED_SITE_DRAFT — public Test-Site route probe intentionally not executed/);
+    assert.doesNotMatch(authenticatedWorkflow, /Wix Editor Preview Sandbox/);
+});
