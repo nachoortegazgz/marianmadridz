@@ -423,12 +423,12 @@ async function processEcom(deps, domain, window, state, cursor) {
             search: {
                 filter: {
                     $and: [
-                        { _updatedDate: { $gte: window.start } },
-                        { _updatedDate: { $lte: window.end } },
+                        { updatedDate: { $gte: window.start } },
+                        { updatedDate: { $lte: window.end } },
                         { status: { $in: ["APPROVED", "PENDING", "REJECTED", "CANCELED"] } },
                     ],
                 },
-                sort: [{ fieldName: "_updatedDate", order: "ASC" }],
+                sort: [{ fieldName: "updatedDate", order: "ASC" }],
                 cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
             },
         });
