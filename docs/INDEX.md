@@ -13,6 +13,7 @@
 
 - [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) · [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) · [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md).
 - [PROJECT-DIRECTIVES](PROJECT-DIRECTIVES.md) · [PROJECT-CANON](PROJECT-CANON.md).
+- [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — método humano–IA, plantillas de prompts, autonomía y evidencias.
 - [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md) · [QA-TESTING-POLICY](QA-TESTING-POLICY.md).
 - [RELEASE-READINESS](RELEASE-READINESS.md) — gates GO/NO-GO; el estado real siempre se lee en STATE-NOW.
 
@@ -46,7 +47,6 @@
 ## Runtime y despliegue
 
 - [Auditoría profunda y checklist de despliegue (2026-12-25)](audits/2026-12-25-deep-audit-deployment-checklist.md) — doble pasada, evidencia GitHub/Wix y gates actuales; decisión NO-GO.
-
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Reservas Test Site read-only — disponibilidad simple/dual](../tests/runtime/RUNTIME-TEST-PLAN.md) — ejecución condicionada a los gates del STATE-NOW.
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
@@ -61,7 +61,6 @@
 - [Globals locales para Wix deployment lint (2026-12-24)](audits/2026-12-24-wix-deployment-file-scoped-globals.md) — corrección file-scoped para BigInt/globalThis tras reproducirse no-undef.
 - [Correlación MM_BOOK del widget de servicio (2026-12-24)](audits/2026-12-24-service-widget-message-correlation.md) — causa raíz, parche y límites de verificación de Runtime.
 - [Auditoría Runtime de reservas online (2026-12-24)](audits/2026-12-24-bookings-online-runtime-findings.md) — lectura Wix de Balayage F1/F2, disponibilidad nativa, parche fail-closed y aceptación pendiente.
-
 - [Auditoría limpieza QA 2026-12-23](audits/2026-12-23-code-cleanup-and-qa-reconciliation.md).
 - [Reconciliación PR #1641 y CI (2026-12-23)](audits/2026-12-23-pr-1641-documentation-reconciliation.md) — Bookings Reader V2, protección de evidencias y corrección de tests; Runtime y Graph writer permanecen bloqueados.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define precedencia. Snapshots y auditorías fechadas conservan evidencia; no gobiernan el estado vigente.
