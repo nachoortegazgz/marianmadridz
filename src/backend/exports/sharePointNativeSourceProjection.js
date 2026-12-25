@@ -38,7 +38,7 @@ function projectPriceGroup(value, keys) {
 
 function projectBooking(record) {
     const result = pick(record, [
-        "id", "status", "paymentStatus", "selectedPaymentOption",
+        "status", "paymentStatus", "selectedPaymentOption",
         "createdDate", "revision", "startDate", "endDate", "updatedDate",
         "doubleBooked", "formId", "appId",
         "createdByAppId", "depositSelected", "bookedForSomeoneElse", "demo",
@@ -125,7 +125,7 @@ function projectLineItem(value) {
 
 function projectOrder(record) {
     const result = pick(record, [
-        "id", "number", "createdDate", "updatedDate", "paymentStatus",
+        "number", "paymentStatus",
         "fulfillmentStatus", "currency", "taxIncludedInPrices", "status",
         "purchasedDate", "imported", "demo",
     ]) || {};
@@ -155,7 +155,7 @@ function projectOrder(record) {
     if (location) result.businessLocation = location;
     return {
         payload: result,
-        sourceMetadata: pick(record, ["createdDate", "updatedDate"]) || {},
+        sourceMetadata: pick(record, ["_createdDate", "_updatedDate"]) || {},
         privacyReview: {
             status: excludedFieldNames.length ? "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL" : "MAPPED_NONPERSONAL_FIELDS_ONLY",
             excludedFieldNames,
@@ -166,9 +166,10 @@ function projectOrder(record) {
 
 function projectPayment(record) {
     const result = pick(record, [
-        "id", "orderId", "createdDate", "updatedDate", "status",
-        "refundDisabled", "supportReceiptGeneration",
+        "status", "refundDisabled", "supportReceiptGeneration",
     ]) || {};
+    const offlinePayment = record.regularPaymentDetails?.offlinePayment;
+    if (typeof offlinePayment === "boolean") result.offlinePayment = offlinePayment;
     const amount = price(record.amount);
     if (amount) result.amount = amount;
     const rounding = record.cashRounding;
@@ -192,7 +193,7 @@ function projectPayment(record) {
 }
 
 function projectRefund(record) {
-    const result = pick(record, ["id", "orderId", "createdDate"]) || {};
+    const result = {};
     const summary = projectPriceGroup(record.summary, [
         "requestedRefund", "pendingRefund", "refunded", "failedRefundAmount",
     ]);
@@ -215,7 +216,7 @@ function projectRefund(record) {
     }
     return {
         payload: result,
-        sourceMetadata: pick(record, ["createdDate"]) || {},
+        sourceMetadata: pick(record, ["_createdDate"]) || {},
         privacyReview: {
             status: "MAPPED_NONPERSONAL_FIELDS_ONLY",
             excludedFieldNames: [],
