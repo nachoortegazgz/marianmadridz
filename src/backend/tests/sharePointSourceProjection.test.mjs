@@ -141,7 +141,7 @@ test("SSOT projection fails closed when PII is nested in an opaque source object
     assert.throws(
         () => projectWixCmsSourceRecord("TransaccionesTPV", {
             _id: "tpv-nested-pii",
-            lineas: [{ sku: "SERVICE-1", recipientAddress: "Calle Mayor 1" }],
+            cashDenominationBreakdown: [{ denomination: "10", recipientAddress: "Calle Mayor 1" }],
         }),
         (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_PII_FIELD_REQUIRES_APPROVAL"
     );
