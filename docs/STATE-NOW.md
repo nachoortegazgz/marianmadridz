@@ -1,5 +1,23 @@
 # Estado vigente — reservas online — 2026-12-24
 
+## Avance TPV — PR #1781 (propuesta abierta, no integrada)
+
+- Baseline de la rama objetivo: `main@f6e72035cb84c1749cfffb5b6f20184cb6015c33`.
+- Rama: `fix/tpv-audit-export-session-filter`; cambio de código `f8a9cc7b6a83348e9068b11ce3f6ca7600b7c709`; documentación en HEAD de rama `5d7cccaead5298c6af310ea7ae7603867d667eb0` (esta actualización genera un nuevo SHA).
+- Cambio: la exportación de auditoría filtra en CMS por `payload.sessionId` o `payload.entityId`, junto con `TPV_AUDIT_EVENT`, y conserva la paginación por `processedAt + _id`.
+- Prueba: contrato `tpv.native-reconciliation.contract.test.mjs` ampliado.
+- CI del HEAD documental `5d7cccaead5298c6af310ea7ae7603867d667eb0`: Backend quality gates SUCCESS (run `51685963223`), Wix platform guards SUCCESS (run `51685963208`) y Markdown local links SUCCESS (run `51685963326`). Runtime Wix de la exportación: NOT RUN.
+- Lectura tenant Wix el 2026-12-25: `QAE2ESimulaciones` existe, revisión 2, permisos CMS Read/Insert/Update/Remove=ADMIN e itemRead/itemInsert/itemUpdate/itemRemove=PRIVILEGED. Query CMS consistente: 11 registros; 3 cumplen el esquema actual `SYNTHETIC_TEST/WIX_LIVE_CMS` y 8 pertenecen a la evidencia histórica protegida `TPV-1797976047595` con esquema antiguo. No se modificaron datos.
+- Verificación adicional Wix Data API read-only: WQL sobre la propiedad anidada `payload.eventType` de `ControlOperativo` devolvió 5/5 filas solicitadas; confirma que el filtro de propiedades anidadas en `payload` funciona en esa colección. Consulta específica `controlType=TPV_AUDIT_EVENT`: 0 filas; no hay muestra TPV para Runtime/E2E. No se modificó ningún dato.
+- Estado: PR #1781 abierta, no fusionada ni desplegada. Runtime Wix para exportación sigue pendiente.
+
+## Directiva vigente del propietario — anotaciones CMS de prueba
+
+- Las anotaciones sintéticas de QA en `QAE2ESimulaciones` pueden utilizarse mediante el WebMethod dedicado `createQaE2eAnnotation` y su contrato vigente. No aplicar el bloqueo genérico de “sin escrituras CMS” a este flujo.
+- Esta autorización se limita a anotaciones de prueba conformes, identificadas por `testRunId`, `qaMarker`, `SYNTHETIC_TEST` y el SHA ejecutado; no habilita CRUD general ni escrituras en colecciones de negocio.
+- No confundir `QA_RECORD_MARKERS_ENABLED` (prefijado de registros de negocio) con el writer dedicado de anotaciones E2E.
+
+
 > **Baseline funcional verificada:** `673b118e7ac855ed45a61a91df3a873060a7358b` (corrección de disponibilidad dual Bookings, PR #1760). **Última base documental verificada antes de esta actualización:** `3e0524e202b2a68c3a648391c25e7c9dc20c1ef9`; la reconciliación de `STATE-NOW.md` se integró después mediante PR #1763 en `7173c22e5a58a56743254a15fea1bce81c0afac5`. Backend quality gates y Markdown local links pasaron en el SHA de PR #1763; CI no acredita Wix Runtime. Este bloque prevalece sobre snapshots inferiores e históricos.
 
 ## Wix y configuración efectiva leída

@@ -105,19 +105,24 @@ function cursorFilter(field, after) {
     );
 }
 
+function safeIntegerOrNull(value) {
+    if (value === null || value === undefined ||
+        (typeof value === "string" && !value.trim()) ||
+        typeof value === "boolean") return null;
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
 function mapMovementExportRecord(record) {
     const sourceType = String(record?.cmsMovementType || "");
     if (!Object.prototype.hasOwnProperty.call(TPV_LEDGER_DISPLAY_TYPES, sourceType)) return null;
     if (sourceType === "TPV_SALE" && !["CONFIRMADA", "CONFIRMED"].includes(record.status)) return null;
-    const amountMinor = Number.isSafeInteger(Number(record.amountMinor))
-        ? Number(record.amountMinor)
-        : Number.isSafeInteger(Number(record.totalMinor))
-            ? Number(record.totalMinor)
-            : null;
+    const amountMinor = safeIntegerOrNull(record.amountMinor) ??
+        safeIntegerOrNull(record.totalMinor);
     return {
         movementId: record._id,
         transactionId: record.transactionId || null,
-        sequenceNumber: Number.isSafeInteger(Number(record.sequenceNumber)) ? Number(record.sequenceNumber) : null,
+        sequenceNumber: safeIntegerOrNull(record.sequenceNumber),
         hash: String(record.hash || ""),
         previousRecordHash: String(record.previousRecordHash || ""),
         recordTimestamp: record.recordTimestamp || null,
@@ -264,14 +269,20 @@ export const exportarAuditoriaTPV = webMethod(
             const sessionId = sessionIdFromInput(input);
             const exportRunId = exportRunIdFromInput(input);
             const cursor = decodeCursor(input.cursor, "AUDIT", sessionId, exportRunId, 0);
+            const auditTypeFilter = wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT);
+            const sessionFilter = wql.or(
+                wql.eq("payload.sessionId", sessionId),
+                wql.eq("payload.entityId", sessionId)
+            );
+            const auditFilter = cursor.after
+                ? wql.and(
+                    wql.and(auditTypeFilter, sessionFilter),
+                    cursorFilter("processedAt", cursor.after)
+                )
+                : wql.and(auditTypeFilter, sessionFilter);
             const page = await queryItems({
                 dataCollectionId: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
-                filter: cursor.after
-                    ? wql.and(
-                        wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT),
-                        cursorFilter("processedAt", cursor.after)
-                    )
-                    : wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT),
+                filter: auditFilter,
                 sort: ["processedAt ASC", "_id ASC"],
                 limit: ACTIVE_EXPORT_PAGE_SIZE,
                 consistency: CONSISTENCY.STRONG,
