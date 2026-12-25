@@ -53,20 +53,19 @@ test("SSOT projection preserves nulls, numeric types and arrays", () => {
     assert.equal(Object.hasOwn(result.payload, "lineas"), false);
 });
 
-test("SSOT projection rejects AEAT communication and fiscal payload fields", () => {
+test("SSOT projection excludes AEAT communication and fiscal payload fields pending approval", () => {
     for (const field of ["payloadAEAT", "payloadFiscal", "estadoEnvioAEAT", "fechaEnvioAEAT", "csvAEAT"]) {
-        assert.throws(
-            () => projectWixCmsSourceRecord("LibroAsientosContablesDetalle", { [field]: { status: "queued" } }),
-            (error) => error.code === "SHAREPOINT_SYNC_SOURCE_RESTRICTED_FIELD",
-            field,
-        );
+        const result = projectWixCmsSourceRecord("LibroAsientosContablesDetalle", { [field]: { status: "queued" } });
+        assert.equal(Object.hasOwn(result.payload, field), false, field);
+        assert.ok(result.privacyReview.excludedFieldNames.includes(field), field);
+        assert.equal(result.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL", field);
     }
 });
 
 test("SSOT projection rejects restricted nested payment and credential keys", () => {
     for (const field of ["paymentToken", "accessToken", "cardNumber", "cvv"]) {
         assert.throws(
-            () => projectWixCmsSourceRecord("TransaccionesTPV", {
+            () => projectWixCmsSourceRecord("MovimientosCaja", {
                 cashDenominationBreakdown: [{ denomination: "10", [field]: "restricted" }],
             }),
             (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD",
@@ -105,7 +104,8 @@ test("SSOT projection blocks all labor records until employee access ACL is appr
 
 test("CMS projections omit all known personal, fiscal, signature and correlation fields", () => {
     const cases = [
-        ["TransaccionesTPV", { totalVenta: 50, operatorId: "staff-1", pairToken: "secret-pair" }],
+        ["TransaccionesTPV", { totalVenta: 50, operatorId: "staff-1" }],
+        ["LibroAsientosContablesDetalle", { amount: 50, pairToken: "secret-pair", NIFDestinatario: "B12345678", recipientLegalName: "Private SL", digitalSignature: "sig", payloadAEAT: { status: "queued" } }],
         ["RegistrosHorariosStaff", { clockInAt: "2026-12-25T08:00:00.000Z", staffName: "Private", employeeNumber: "E-1", signature: "signed", deviceIpAddress: "192.0.2.1" }],
         ["MovimientosCaja", { amount: 50, NIFDestinatario: "B12345678", recipientLegalName: "Private SL", digitalSignature: "sig", payloadAEAT: { status: "queued" } }],
         ["HistoricoCierresZ", { totalCash: 50, snapshotJSON: { recipientLegalName: "Private SL" }, closingSignature: "sig", memberId: "member-1" }],
@@ -135,8 +135,8 @@ test("CMS nested PII and correlation keys fail closed case-insensitively", () =>
 
 test("SSOT projection fails closed when PII is nested in an opaque source object", () => {
     assert.throws(
-        () => projectWixCmsSourceRecord("TransaccionesTPV", {
-            _id: "tpv-nested-pii",
+        () => projectWixCmsSourceRecord("MovimientosCaja", {
+            _id: "cash-nested-pii",
             cashDenominationBreakdown: [{ denomination: "10", recipientAddress: "Calle Mayor 1" }],
         }),
         (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_PII_FIELD_REQUIRES_APPROVAL"
