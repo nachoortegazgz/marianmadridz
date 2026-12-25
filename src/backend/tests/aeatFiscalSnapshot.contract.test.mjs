@@ -25,7 +25,7 @@ test("FISCAL-SNAPSHOT-06 IRPF and surcharge are zero unless explicitly configure
 test("FISCAL-SNAPSHOT-07 20 EUR advance and 45 EUR settlement are separate and linked",()=>{const adv=make(source({type:"BOOKING_ADVANCE",sourceSystem:"WIX_BOOKINGS",bookingId:"BKG-1",lines:[line({grossAmountCents:2000})]}));assert.equal(adv.advanceApplication.issuedAdvanceCents,2000);const settle=make(source({type:"BOOKING_SETTLEMENT",bookingId:"BKG-1",lines:[line({grossAmountCents:6500,advanceAppliedCents:2000})]}),invoice,{originalInvoice:{id:"ADV-1",number:"ADV-0001",amountCents:2000,issued:true,type:"F2",issueDate:"10-12-2026",refundedToDateCents:0,appliedToDateCents:0,recipient:null,bookingId:"BKG-1"}});assert.equal(settle.invoice.totalGrossCents,4500);assert.equal(settle.invoice.totalAmountCents,4500);assert.equal(settle.advanceApplication.appliedCents,2000);});
 test("FISCAL-SNAPSHOT-08 unissued advance cannot be applied",()=>{assert.throws(()=>make(source({type:"BOOKING_SETTLEMENT",bookingId:"BKG-1",lines:[line({advanceAppliedCents:2000})]}),invoice,{originalInvoice:{issued:false}}),/ADVANCE_INVOICE_NOT_ISSUED/);});
 test("FISCAL-SNAPSHOT-09 F2 refund maps to R5 by differences",()=>{const s=make(source({type:"TPV_REFUND",lines:[line({grossAmountCents:2000})]}),invoice,{originalInvoice:{id:"F2-1",number:"F2-0001",issueDate:"09-12-2026",type:"F2",amountCents:6500,refundedToDateCents:0,issued:true,recipient:null}});assert.equal(s.invoice.type,"R5");assert.equal(s.invoice.totalAmountCents,-2000);assert.equal(s.rectification.type,"I");assert.equal(mapCanonicalFiscalSnapshotToAeat(s).invoice.type,"R5");});
-test("FISCAL-SNAPSHOT-10 F1 refund maps to R1 and preserves recipient",()=>{const s=make(source({type:"TPV_REFUND",lines:[line({grossAmountCents:2000})]}),invoice,{originalInvoice:{id:"F1-1",number:"F1-0001",issueDate:"09-12-2026",type:"F1",amountCents:6500,refundedToDateCents:0,issued:true,recipient}});assert.equal(s.invoice.type,"R1");assert.equal(s.recipient.taxId,recipient.taxId);});
+test("FISCAL-SNAPSHOT-10 F1 refund maps to its explicit legal rectification reason and preserves recipient",()=>{const s=make(source({type:"TPV_REFUND",rectificationReason:"R1",lines:[line({grossAmountCents:2000})]}),invoice,{originalInvoice:{id:"F1-1",number:"F1-0001",issueDate:"09-12-2026",type:"F1",amountCents:6500,refundedToDateCents:0,issued:true,recipient}});assert.equal(s.invoice.type,"R1");assert.equal(s.recipient.taxId,recipient.taxId);});
 test("FISCAL-SNAPSHOT-11 formal cancellation preserves original operation date for ConsultaLR",()=>{const s=make(source({type:"FORMAL_CANCELLATION",lines:undefined}),invoice,{formalCancellation:true,originalInvoice:{id:"F2-1",number:"F2-0001",issueDate:"09-12-2026",operationDate:"08-12-2026",type:"F2",amountCents:6500,refundedToDateCents:0,issued:true,recipient:null}});assert.equal(s.recordType,"RegistroAnulacion");assert.equal(s.canceledInvoice.operationDate,"08-12-2026");assert.equal(mapCanonicalFiscalSnapshotToAeat(s).recordType,"RegistroAnulacion");});
 test("FISCAL-SNAPSHOT-12 cash and QA operations are excluded",()=>{for(const type of ["CASH_OPENING","CASH_CHANGE","CASH_WITHDRAWAL","CASH_CLOSE_Z","QA_SIMULACRO"])assert.equal(make(source({type})).status,"EXCLUDED");assert.equal(make(source({id:"QA-20261211-00A1B2C"})).status,"EXCLUDED");});
 test("FISCAL-SNAPSHOT-13 browser source and missing tax metadata fail closed",()=>{assert.throws(()=>make(source({serverResolved:false})),/SERVER_SOURCE_REQUIRED/);assert.throws(()=>make(source({lines:[line({tax:undefined})]})),/OBJECT_REQUIRED/);assert.throws(()=>createCanonicalFiscalSnapshot({source:source(),issuer:{...issuer,source:"Browser"},sifConfig,invoice}),/ISSUER_SOURCE_INVALID/);});
@@ -83,4 +83,17 @@ test("FISCAL-SNAPSHOT-25 SIF start date must be a real ISO calendar date",()=>{
  for(const value of ["2027-02-29","2027-13-01","2027-04-31","2027-00-10"]){
   assert.throws(()=>make(source(),invoice,{sifConfig:{...sifConfig,fechaInicioVerifactu:value}}),/AEAT_SNAPSHOT_SIF_DATE_INVALID/);
  }
+});
+
+test("FISCAL-SNAPSHOT-27 F1 refund without an explicit legal rectification reason is rejected",()=>{
+ assert.throws(()=>make(source({type:"TPV_REFUND",lines:[line({grossAmountCents:2000})]}),invoice,{originalInvoice:{id:"F1-1",number:"F1-0001",issueDate:"09-12-2026",type:"F1",amountCents:6500,refundedToDateCents:0,issued:true,recipient}}),/RECTIFICATION_REASON_REQUIRED/);
+});
+test("FISCAL-SNAPSHOT-28 VAT, IRPF and surcharge amounts must match declared rates",()=>{
+ assert.throws(()=>make(source({lines:[line({taxableBaseCents:5000,taxQuotaCents:1500})]})),/VAT_RATE_AMOUNT_MISMATCH/);
+ assert.throws(()=>make(source({lines:[line({irpfRateBps:1500,irpfAmountCents:700})]})),/IRPF_RATE_AMOUNT_MISMATCH/);
+ assert.throws(()=>make(source({lines:[line({surchargeRateBps:500,surchargeAmountCents:300})]})),/SURCHARGE_RATE_AMOUNT_MISMATCH/);
+ const rounded=make(source({lines:[line({grossAmountCents:121,vatRateBps:2100,taxableBaseCents:100,taxQuotaCents:21})]}));
+ assert.equal(rounded.lines[0].taxQuotaCents,21);
+ const independentlyRounded=make(source({lines:[line({grossAmountCents:11100,vatRateBps:2100,taxableBaseCents:9174,taxQuotaCents:1926})]}));
+ assert.equal(independentlyRounded.lines[0].taxQuotaCents,1926);
 });
