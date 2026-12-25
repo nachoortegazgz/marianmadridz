@@ -8,7 +8,7 @@ const source = await readFile(
 );
 
 test("BOOKING-PREVIEW-DIAG-01 captures bounded iframe and frame diagnostics", () => {
-    assert.match(source, /async function collectBookingComponentDiagnostics\\(page, responseStatus\\)/);
+    assert.match(source, /async function collectBookingComponentDiagnostics\(page, responseStatus\)/);
     assert.match(source, /iframeElementCount/);
     assert.match(source, /frameCount:\s*page\.frames\(\)\.length/);
     for (const selector of ["#btnConfirm", "#heroServiceTitle", "#calendarGrid", "#slotsContainer"]) {
@@ -17,12 +17,11 @@ test("BOOKING-PREVIEW-DIAG-01 captures bounded iframe and frame diagnostics", ()
 });
 
 test("BOOKING-PREVIEW-DIAG-02 redacts contact data and keeps missing component as a failure", () => {
-    assert.match(source, /error\.diagnostics\s*=\s*await collectBookingComponentDiagnostics\\(page, responseStatus\\)/);
+    assert.match(source, /error\.diagnostics\s*=\s*await collectBookingComponentDiagnostics\(page, response\?\.status\(\)\)/);
     assert.match(source, /assert\.equal\(report\.bookingCreateRequestsObserved, 0/);
     assert.match(source, /assert\.equal\(report\.bookingSubmissionAttempted, false/);
     assert.match(source, /_BOOKING_HTML_COMPONENT_NOT_FOUND/);
 });
-
 
 test("BOOKING-PREVIEW-DIAG-03 diagnostics contain structural metadata only, never frame text or titles", () => {
     const start = source.indexOf("async function collectBookingComponentDiagnostics(page, responseStatus)");
@@ -31,6 +30,10 @@ test("BOOKING-PREVIEW-DIAG-03 diagnostics contain structural metadata only, neve
     const diagnostics = source.slice(start, end);
     assert.doesNotMatch(diagnostics, /innerText|bodyText|pageTitle|element\.title|frame\.url\(\)/);
     assert.match(diagnostics, /selectorCounts/);
-    assert.match(diagnostics, /iframeElementCount/);\n    assert.match(diagnostics, /htmlHostSelectorCounts/);\n    assert.match(diagnostics, /iframeHostnames/);\n    assert.match(diagnostics, /responseStatus/);\n    assert.match(diagnostics, /pageUrl/);
+    assert.match(diagnostics, /iframeElementCount/);
+    assert.match(diagnostics, /htmlHostSelectorCounts/);
+    assert.match(diagnostics, /iframeHostnames/);
+    assert.match(diagnostics, /responseStatus/);
+    assert.match(diagnostics, /pageUrl/);
     assert.doesNotMatch(diagnostics, /REDACTED_EMAIL|REDACTED_PHONE/);
 });
