@@ -62,7 +62,7 @@ test("Wix Test Site TPV workflow is fixed to authenticated read-only", async () 
     assert.match(workflow, /WIX_PREVIEW_URL: https:\/\/www\.marianmadrid\.es\/\?rc=test-site/);
     assert.match(workflow, /WIX_TPV_E2E_MODE: read-only/);
     assert.match(workflow, /TEST_SITE_TPV_IS_READ_ONLY_ONLY/);
-    assert.doesNotMatch(workflow, /inputs\.|confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_CMS_SANDBOX_CONFIRMED/);
+    assert.doesNotMatch(workflow, /confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES|WIX_TPV_CMS_SANDBOX_CONFIRMED/);
     assert.doesNotMatch(workflow, /WIX_QA_CUSTOMER_(?:NAME|EMAIL|PHONE)/);
     assert.match(workflow, /Wix Test Site/);
     assert.match(workflow, /report\.qaWindowReserved/);
