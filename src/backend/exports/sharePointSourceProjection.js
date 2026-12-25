@@ -384,7 +384,7 @@ const RESTRICTED_SOURCE_FIELDS = Object.freeze({
     TransaccionesTPV: new Set(["operatorResourceId", "operatorId", "pairToken"]),
 });
 const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico)/i;
-const isRestrictedKey = (key) => SENSITIVE_KEY.test(key);
+const isRestrictedKey = (key) => String(key).toLowerCase() !== "pairtoken" && SENSITIVE_KEY.test(key);
 
 function fail(code) {
     const error = new Error(code);
