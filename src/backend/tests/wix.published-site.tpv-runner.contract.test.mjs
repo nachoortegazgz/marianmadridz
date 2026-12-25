@@ -232,3 +232,12 @@ test("Test Site workflow treats the non-staff QA-001 identity as optional and ne
     assert.ok(workflow.includes("https://www.marianmadrid.es/?rc=test-site"));
     assert.doesNotMatch(workflow, /inputs\.|confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES/);
 });
+
+test("Authenticated TPV Test-Site route skips public probes while Wix is Draft", async () => {
+    const workflow = await readFile(workflowUrl, "utf8");
+    assert.match(workflow, /expected_site_state:[\\s\\S]*?type: choice[\\s\\S]*?default: draft/);
+    assert.match(workflow, /TPV_TEST_SITE_RUNTIME=SKIPPED_SITE_DRAFT/);
+    assert.equal((workflow.match(/if: env\.WIX_TPV_EXPECTED_SITE_STATE == 'published'/g) || []).length, 5);
+    assert.match(workflow, /SKIPPED_SITE_DRAFT — public Test-Site route probe intentionally not executed/);
+    assert.match(workflow, /Use wix-preview-readonly-battery.yml for authenticated TPV checks against Wix Editor external_preview/);
+});
