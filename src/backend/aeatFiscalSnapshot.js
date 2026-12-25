@@ -156,7 +156,7 @@ function aggregate(lines,sign){const groups=new Map();for(const l of lines){cons
 
 export function createCanonicalFiscalSnapshot(input={}){
  object(input,"input");keys(input,["source","issuer","sifConfig","invoice","originalInvoice","formalCancellation"],"input");
- const source=object(input.source,"source");keys(source,["type","id","sourceSystem","serverResolved","operationCategory","bookingId","lines","references","paymentReconciliation"],"source");
+ const source=object(input.source,"source");keys(source,["type","id","sourceSystem","serverResolved","operationCategory","bookingId","lines","references","paymentReconciliation","rectificationReason"],"source");
  const type=text(source.type,"source.type",40),id=text(source.id,"source.id",128);
  if(source.serverResolved!==true)fail("AEAT_SNAPSHOT_SERVER_SOURCE_REQUIRED");
  if(EXCLUDED_SOURCE_TYPES.has(type)||hasPruebaMarker(source)||hasPruebaMarker({reference:id}))return excluded(type,id,"NON_INVOICE_OPERATION_OR_QA");
