@@ -1,3 +1,50 @@
+# Revalidación operacional — 2026-12-26 00:45 Europe/Madrid
+
+Este addendum prevalece sobre snapshots anteriores. Consulta viva realizada sobre GitHub y Wix; no sustituye pruebas Runtime ni aceptación del propietario.
+
+## GitHub — baseline exacto
+- Repositorio: `nachoortegazgz/marianmadridz`; rama `main`; HEAD `9108199237230e7c2cafa89ee19ef38c483913c9`.
+- PR abiertas: 0 en la consulta `GET /pulls?state=open`.
+- CI push del SHA exacto `9108199237230e7c2cafa89ee19ef38c483913c9`: Documentation quality SUCCESS (run 51804381671) y Backend offline quality gates SUCCESS (run 51804381726).
+- En el job backend del SHA exacto: instalación de dependencias, auditoría npm, compatibilidad CommonJS VeriFactu, Layer 1, Layer 2, suite offline completa, tests P0 modificados, contratos Wix Cart V2 / Order Transactions / TPV SDK y ESLint: SUCCESS. El paso "Publish required commit status" quedó SKIPPED; no se interpreta como required check publicado.
+- Estado combinado de commit consultado: sin statuses publicados.
+- La protección de rama y required checks no se han verificado; issue #210 permanece abierta. No asumir bloqueo técnico de merges.
+- Issues abiertas consultadas: 29. Entre los bloqueos relevantes: #1792 (calendario simple y decisiones fiscales; producción fiscal fuera del MVP), #1212 (entorno soportado de checkout Bookings), #520 (siete automatizaciones preinstaladas activas protegidas), #416 (compensaciones/caja sin reconciliar), #525 (concurrencia Runtime de CajaActual), #290 (claims de webhooks y Runtime), #1616 (RBAC TPV Runtime), #173 (Graph/SharePoint), #1204/#1210 (ciclo de pago/F2 nativo).
+
+## Wix — lectura de contexto actual
+- GetSiteContext del Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: Marian Madrid continúa en **Draft**, Wix Editor clásico, Velo habilitado, EUR y Europe/Madrid.
+- Apps presentes: Wix Bookings, Members Area, Payments, Stores Catalog V3 e Invoices V1.
+- No se ha publicado ni desplegado. La sincronización entre GitHub y Wix Editor no está demostrada.
+- Reservas: último fallo Runtime documentado `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`. La evidencia histórica demuestra que el DOM servido no expuso el iframe esperado; no distingue aún entre montaje, configuración del Editor, ruta/caché o sincronización. No cambiar selectores para forzar PASS.
+- Checkout de Wix Bookings: la documentación oficial citada en issue #1212 indica que no se completa una compra de prueba para servicios Bookings; un método no manual puede generar cargos/comisiones. No probar checkout con pagos reales.
+- TPV: CI offline PASS; Runtime autenticado/RBAC, ventas, devoluciones, arqueo X, cierre Z, conciliación y read-back siguen sin aceptación.
+- Caja y ledgers: no ejecutar recuperación, cierre ni escrituras sobre CMS LIVE mientras #416 y la evidencia de tenant no se reconcilien.
+
+## Automatizaciones y M365
+- Issue #520 documenta siete automatizaciones PREINSTALLED ACTIVE con `disableStatusChange=true`. No desactivar ni eludir controles de Wix; no disparar sus triggers durante QA. Inventario y efectos históricos requieren nueva lectura si se va a preparar una campaña.
+- SharePoint: ruta `Ejecuciones/YYYY/MM`, aprobación de ACL/alcance, preflight app-only desde Wix y read-back siguen pendientes. Mantener `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false`; preservar los 11 IDs documentados sin reclasificar ni borrar.
+
+## Dictamen y gates
+- **CI sobre SHA actual: PASS.**
+- **Wix Draft: verificado.**
+- **Runtime reservas/TPV/RBAC: NOT ACCEPTED / NOT RUN en este corte.**
+- **SharePoint Graph/ACL/read-back: BLOCKED / NOT RUN.**
+- **Branch protection: NOT VERIFIED.**
+- **Publicación, cobros/capturas reales, notificaciones, automatizaciones, writers externos y remisiones AEAT: NO AUTORIZADOS.**
+- **Veri*Factu/producción fiscal: fuera del MVP; mantener TEST_EXTERNAL y producción bloqueada.**
+- **RELEASE: NO-GO.** No convertir CI verde ni una actualización documental en aceptación funcional.
+
+## Siguiente secuencia segura
+1. Resolver por evidencia de Wix Editor la causa del HTML Component `#html1`; conservar runner read-only y volver a ejecutar disponibilidad simple/dual sin submit.
+2. Mantener checkout Bookings bloqueado hasta obtener vía oficial de pruebas o rediseño aprobado que conserve Bookings nativo.
+3. Preparar matriz de identidades TPV y ejecutar solo pruebas de autorización/read-only; no invocar writers económicos en CMS LIVE.
+4. Conciliar #416, CajaActual y compensaciones únicamente mediante lectura y trazabilidad; no cerrar caja ni reintentar writers.
+5. Completar preflight SharePoint de solo lectura y aprobación explícita de destino/ACL antes de cualquier upload.
+6. Revalidar CI y tenant en cada SHA; mantener el sitio en Draft y no integrar ni publicar sin autorización específica.
+
+
+---
+
 # Revalidación final de main y protección de rama — 2026-12-25 15:04 Europe/Madrid
 
 Baseline inmediatamente anterior a esta actualización documental:
