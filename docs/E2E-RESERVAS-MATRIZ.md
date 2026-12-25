@@ -1,10 +1,10 @@
 # Matriz E2E de reservas — Test Site read-only / escrituras bloqueadas
 
-Estado actual: Wix Draft confirmado por GetSiteContext (2026-12-25). El workflow público de disponibilidad simple/dual es manual-only y usa `expected_site_state=draft` por defecto; en Draft debe terminar como `SKIPPED_SITE_DRAFT`, nunca como PASS. Workflows autenticados NO despachados. El workflow de escritura quedó deshabilitado fail-closed por PR #1663. CMS LIVE compartido; `rc=test-site` no aísla escrituras.
+Estado actual: Wix Draft confirmado por GetSiteContext (2026-12-25). Los probes públicos simple/dual usan `expected_site_state=draft` por defecto y deben terminar como `SKIPPED_SITE_DRAFT`, nunca como PASS. En la batería de Preview, el job TPV sí usa Wix Editor external_preview autenticado; el job Bookings usa dominio público `?rc=test-site` y se omite en Draft. Workflows autenticados NO despachados. El workflow de escritura quedó deshabilitado fail-closed por PR #1663. CMS LIVE compartido; `rc=test-site` no aísla escrituras.
 
 ## Secuencia obligatoria
 
-1. Confirmar el estado de publicación Wix. Si está Draft, no despachar crawling público: aceptar únicamente el estado de control `SKIPPED_SITE_DRAFT`. Si está Published, despachar `.github/workflows/wix-booking-preview-readonly-runtime.yml` con `expected_site_state=published`.
+1. Despachar `.github/workflows/wix-preview-readonly-battery.yml` con `expected_site_state=draft` mientras el sitio esté Draft: el job TPV prueba solo el Wix Editor external_preview autenticado; Bookings debe quedar `SKIPPED_SITE_DRAFT`. Si Wix está Published, seleccionar `expected_site_state=published` para habilitar el probe público read-only de Bookings.
 2. Descargar el artefacto `wix-booking-preview-readonly-<run_id>`.
 3. Revisar `wix-booking-preview-readonly-report.json`. Solo aceptar rutas que aparezcan en `cases[].route` con `cases[].result=PASS` y tipo esperado.
 4. Introducir las URLs completas obtenidas en las entradas `simple_booking_url` y `dual_booking_url` del workflow autenticado. Mantener `rc=test-site`; no reconstruir rutas a partir de slugs supuestos.
