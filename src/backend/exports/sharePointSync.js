@@ -246,6 +246,9 @@ async function buildArtifact(domain, record, occurredAt) {
         content.projectionStatus = "ALLOWLISTED_QA_ANNOTATION";
     } else if (sourceCollection) {
         const projection = projectWixCmsSourceRecord(sourceCollection, record);
+        if (projection.privacyReview.status === "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL") {
+            throw fail("SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+        }
         content.sourceCollection = sourceCollection;
         content.sourceMetadata = projection.sourceMetadata;
         content.payload = projection.payload;
@@ -255,6 +258,9 @@ async function buildArtifact(domain, record, occurredAt) {
             : "SOURCE_FIELDS_PROJECTED";
     } else if (nativeSource) {
         const projection = projectNativeWixSourceRecord(nativeSource, record);
+        if (projection.privacyReview.status === "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL") {
+            throw fail("SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+        }
         content.sourceSystem = projection.sourceSystem;
         content.sourceMetadata = projection.sourceMetadata;
         content.payload = projection.payload;
