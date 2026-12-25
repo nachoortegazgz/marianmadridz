@@ -56,7 +56,7 @@ Estados: PASS = evidencia ejecutada y vigente para el control; FAIL = fallo obse
 - [x] Seis documentos rectores obligatorios presentes.
 - [x] PR #1821 tiene base igual a main y 0 commits behind.
 - [x] Backend, Wix platform guards y Documentation quality: 3/3 SUCCESS sobre head #1821.
-- [ ] [ ] NOT VERIFIED — branch protection y required checks (issue #210; lectura API actual 403).
+- [ ] NOT VERIFIED — branch protection y required checks (issue #210; lectura API actual 403).
 - [ ] BLOCKED — merge #1821; requiere revisión completa y gates Runtime/privacidad/ACL.
 - [ ] PENDIENTE — cerrar o documentar formalmente las PR #1810/#1782 supersedidas, sin fusionarlas.
 
