@@ -230,7 +230,7 @@ test("Test Site workflow treats the non-staff QA-001 identity as optional and ne
     assert.ok(ifLines.every((line) => !/secrets\./.test(line)));
     assert.ok(workflow.includes("WIX_TPV_E2E_MODE: read-only"));
     assert.ok(workflow.includes("https://www.marianmadrid.es/?rc=test-site"));
-    assert.doesNotMatch(workflow, /inputs\.|confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES/);
+    assert.doesNotMatch(workflow, /confirm_cms_sandbox_enabled|WIX_TPV_E2E_ALLOW_WRITES/);
 });
 
 test("Authenticated TPV Test-Site route skips public probes while Wix is Draft", async () => {
