@@ -56,7 +56,7 @@ function projectBooking(record) {
                     "startDate", "endDate", "timezone", "allDay",
                     "durationUnitType", "durationUnitCount",
                 ]) || {};
-                const resource = pick(slot.resource, ["id", "type"]);
+                const resource = pick(slot.resource, ["type"]);
                 if (resource) projectedSlot.resource = resource;
                 if (Object.keys(projectedSlot).length) itemResult.slot = projectedSlot;
             }
@@ -68,9 +68,27 @@ function projectBooking(record) {
         }
         result.bookedEntity = entity;
     }
+    const excludedFieldNames = [];
+    if (record.contactDetails) excludedFieldNames.push("contactDetails");
+    if (record.externalUserId) excludedFieldNames.push("externalUserId");
+    if (record.createdBy) excludedFieldNames.push("createdBy");
+    if (record.bookedEntity?.item?.slot?.resource?.id) {
+        excludedFieldNames.push("bookedEntity.item.slot.resource.id");
+    }
+    if (record.bookedEntity?.item?.slot?.resource?.name) {
+        excludedFieldNames.push("bookedEntity.item.slot.resource.name");
+    }
+    if (record.bookedEntity?.item?.slot?.resource?.email) {
+        excludedFieldNames.push("bookedEntity.item.slot.resource.email");
+    }
     return {
         payload: result,
         sourceMetadata: pick(record, ["createdDate", "updatedDate", "revision"]) || {},
+        privacyReview: {
+            status: excludedFieldNames.length ? "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL" : "MAPPED_NONPERSONAL_FIELDS_ONLY",
+            excludedFieldNames,
+            policyVersion: "mmlast-data-minimization/1",
+        },
     };
 }
 
@@ -130,10 +148,11 @@ function projectOrder(record) {
         "fulfillmentStatus", "currency", "taxIncludedInPrices", "status",
         "purchasedDate", "imported", "demo", "tags",
     ]) || {};
-    const buyer = pick(record.buyerInfo, ["contactId"]);
-    if (buyer) result.buyerInfo = buyer;
-    const billing = projectBillingInfo(record.billingInfo);
-    if (billing) result.billingInfo = billing;
+    const excludedFieldNames = [];
+    if (record.buyerInfo?.contactId) excludedFieldNames.push("buyerInfo.contactId");
+    if (record.buyerInfo?.email) excludedFieldNames.push("buyerInfo.email");
+    if (record.billingInfo?.contactDetails) excludedFieldNames.push("billingInfo.contactDetails");
+    if (record.billingInfo?.address) excludedFieldNames.push("billingInfo.address");
     if (Array.isArray(record.lineItems)) result.lineItems = record.lineItems.map(projectLineItem);
     const summary = projectPriceGroup(record.priceSummary, [
         "subtotal", "shipping", "tax", "discount", "total", "totalAdditionalFees",
@@ -149,6 +168,11 @@ function projectOrder(record) {
     return {
         payload: result,
         sourceMetadata: pick(record, ["createdDate", "updatedDate"]) || {},
+        privacyReview: {
+            status: excludedFieldNames.length ? "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL" : "MAPPED_NONPERSONAL_FIELDS_ONLY",
+            excludedFieldNames,
+            policyVersion: "mmlast-data-minimization/1",
+        },
     };
 }
 
@@ -171,6 +195,11 @@ function projectPayment(record) {
     return {
         payload: result,
         sourceMetadata: pick(record, ["createdDate", "updatedDate"]) || {},
+        privacyReview: {
+            status: "MAPPED_NONPERSONAL_FIELDS_ONLY",
+            excludedFieldNames: [],
+            policyVersion: "mmlast-data-minimization/1",
+        },
     };
 }
 
@@ -199,6 +228,11 @@ function projectRefund(record) {
     return {
         payload: result,
         sourceMetadata: pick(record, ["createdDate"]) || {},
+        privacyReview: {
+            status: "MAPPED_NONPERSONAL_FIELDS_ONLY",
+            excludedFieldNames: [],
+            policyVersion: "mmlast-data-minimization/1",
+        },
     };
 }
 
