@@ -5,9 +5,9 @@
 ## 1. Baseline GitHub y CI
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama principal: `main`.
-- HEAD de main observado: `818630040240493dc2ce79f8a86f248d501a35ed` (merge #1807; incluye la consolidación documental #1805).
+- HEAD de main observado: `b896228ab3098c4e6dafb923d7604d5db16effa8` (merge #1808; incorpora el snapshot reconciliado tras #1805 y #1807).
 - HEAD funcional de referencia previo: `7d4ae228673f39851751e24cbdb775de96be02fb`. Los merges #1805/#1807 son documentales; no prueban cambios funcionales Wix.
-- CI exacta sobre `main@818630040240493dc2ce79f8a86f248d501a35ed`:
+- CI de referencia de `main@818630040240493dc2ce79f8a86f248d501a35ed` (head anterior al merge documental #1808):
   - Backend offline quality gates: **SUCCESS**, run [51757420049](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757420049); Layer 1, Layer 2, suite offline completa, P0, SDK y ESLint SUCCESS.
   - Documentation quality: **SUCCESS**, run [51757420015](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757420015).
   - Wix Published Site Test-Site Route — read-only availability: **FAILURE**, run [51757419968](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757419968). QA-010 falla con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`: HTTP 200, hosts `#html1/#html2/#htmlWidgetCustomService` = 0 e `iframeElementCount=0`; QA-011 dual NOT REACHED. No se intentó reservar ni se invocaron escrituras de negocio.
@@ -60,7 +60,7 @@ Release comercial permanece **NO-GO**. La publicación del sitio no implica acep
 
 - En `main`, la transición a `TrazabilidadEjecuciones` sigue sin integrarse; está propuesta en PR #1782.
 - Snapshot tenant anterior: `QAE2ESimulaciones` devolvió 404; `TrazabilidadEjecuciones` devolvió 11 registros (8 `LEGACY_UNVERIFIED`, 3 `SYNTHETIC_TEST`). No es lectura actual y no autoriza mutaciones.
-- PR [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) permanece OPEN / DRAFT; head `ac7a312f1dd71204b2acd246dd0c5bdcb9977ebe`, 26 archivos (629 adiciones / 544 eliminaciones). Modifica TPV UI/runner, DAL/policies, SharePoint y trazabilidad. Los checks offline de su head fueron SUCCESS, pero no existe evidencia Runtime del WebMethod ni read-back real. No integrar hasta revisar compatibilidad completa y completar prueba Runtime autorizada sin escrituras de negocio ni efectos externos.
+- PR [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) permanece OPEN / DRAFT; head `09d40af35c5a0895132abf87e8ffed1c97c6b0e6`, 26 archivos (629 adiciones / 544 eliminaciones originales, más correcciones de validación). Modifica TPV UI/runner, DAL/policies, SharePoint y trazabilidad. Wix platform guards y Backend offline quality gates SUCCESS en runs [51759311140](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51759311140) y [51759311154](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51759311154); no existe evidencia Runtime del WebMethod ni read-back real. No integrar hasta revisar compatibilidad completa y completar prueba Runtime autorizada sin escrituras de negocio ni efectos externos.
 
 ## 7. Fiscalidad y Microsoft 365
 
@@ -75,9 +75,11 @@ Release comercial permanece **NO-GO**. La publicación del sitio no implica acep
 |---|---|---|
 | [#1805](https://github.com/nachoortegazgz/marianmadridz/pull/1805) | MERGED | Consolidación documental; integrada antes de #1807. |
 | [#1807](https://github.com/nachoortegazgz/marianmadridz/pull/1807) | MERGED | Guía de prompting; merge commit `818630040240493dc2ce79f8a86f248d501a35ed`. |
+| [#1808](https://github.com/nachoortegazgz/marianmadridz/pull/1808) | MERGED | Reconciliación de `STATE-NOW.md`; merge commit `b896228ab3098c4e6dafb923d7604d5db16effa8`. |
+| [#1809](https://github.com/nachoortegazgz/marianmadridz/pull/1809) | OPEN en este corte | Actualización del snapshot tras #1808 y revisión de #1782; este documento registra su contenido. |
 | [#1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799) | CLOSED / SUPERSEDED | Protocolo autocorrector incorporado en #1805. |
 | [#1806](https://github.com/nachoortegazgz/marianmadridz/pull/1806) | CLOSED / SUPERSEDED | Contenido recreado y fusionado en #1807. |
-| [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) | OPEN / DRAFT | Única PR abierta identificada. Requiere revisión funcional y validación Runtime/read-back; no fusionar todavía. |
+| [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) | OPEN / DRAFT | PR funcional pendiente. Requiere validación Runtime/read-back; no fusionar todavía. |
 
 La autorización de revisión y fusión se aplicó a las PR documentales con checks completos. No se ha desplegado Wix ni se han ejecutado escrituras de negocio o efectos externos.
 
