@@ -15,12 +15,11 @@ El estado vigente, el SHA, las PR, los checks, los bloqueos y la decisión RELEA
 3. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): ciclo F0–F11.
 4. [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md): métricas de eficacia, autocorrección y cierre.
 5. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, autoridad, evidencia y cierre.
-4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, autoridad, evidencia y cierre.
-5. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): criterios por dominio y trazabilidad real.
-6. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
-7. Para TPV: [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV](../src/backend/tpv/README.md).
-8. Para M365: [arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md), [backlog técnico](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) y [registro de campos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json).
-9. Consultar contratos/runbooks específicos antes de ejecutar; abrir [AI-HISTORY](AI-HISTORY.md) solo para recuperar contexto histórico.
+6. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): criterios por dominio y trazabilidad real.
+7. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
+8. Para TPV: [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV](../src/backend/tpv/README.md).
+9. Para M365: [arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md), [backlog técnico](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) y [registro de campos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json).
+10. Consultar contratos/runbooks específicos antes de ejecutar; abrir [AI-HISTORY](AI-HISTORY.md) solo para recuperar contexto histórico.
 
 ## Autoridad y SSOT
 
