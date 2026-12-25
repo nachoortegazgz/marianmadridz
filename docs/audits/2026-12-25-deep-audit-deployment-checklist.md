@@ -294,3 +294,14 @@ Este addendum prevalece sobre las secciones que describen el workflow escritor c
 7. Mantener SharePoint Sync, pagos reales, notificaciones, automatizaciones y producción fiscal desactivados hasta autorización y gates explícitos.
 
 **Cierre:** esta actualización cierra la reconciliación documental posterior al merge. No cierra el producto ni autoriza despliegue: **RELEASE NO-GO**.
+
+
+## 10. Verificación final de CI y PR — 2026-12-25
+
+- Run Wix Published Site Test-Site Route — read-only availability [51713819500](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819500), SHA `91a9e9174b49a912874b463c64f8e0edfa17a34a`: **FAILURE**. El artefacto de ejecución informa QA-010 simple `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; `iframeElementCount=0`, un único frame principal y cero coincidencias para `#btnConfirm`, `#heroServiceTitle`, `#calendarGrid` y `#slotsContainer`. Las rutas simple/dual se detectaron por inputs explícitos, no por inspección UI. QA-011 dual quedó `NOT_REACHED`; `bookingSubmissionAttempted=false`, `bookingCreateRequestsObserved=0`, `businessWritesInvoked=false`. No es evidencia de una reserva creada ni de una prueba de ciclo completo.
+- La causa raíz exacta todavía no está aislada: hipótesis a discriminar en Editor/Preview/runtime son montaje del HTML component, código/widget no sincronizado o ruta/publicación/caché. No cambiar selectores para forzar PASS.
+- PR #1798: consolidación documental en 3 archivos. En su head inicial `2e0716e1273fb04a7448039ca730c6826519d56b`, Documentation quality SUCCESS (run 51714098653) y Backend offline quality gates SUCCESS (run 51714098730). Tras esta actualización de precisión deben repetirse en el head nuevo antes de integrar.
+- PR #1797: solapamiento documental con #1798; no integrar ambas. Cerrar #1797 como supersedida solo después de comprobar que #1798 contiene la actualización final.
+- PR #1782: OPEN/DRAFT; comparación contra main `91a9e917...` = 43 commits ahead / 10 behind; 26 archivos cambiados. Cambios incluyen `#htmlTPV.txt`, runner TPV, `dataAccess.js`, `dataAccessPolicy.js`, módulos de trazabilidad y sincronización SharePoint. Exige rebase, inspección de diff por archivo, pruebas y aceptación de dominio; no fusionar como simple cambio de colección.
+- Canonical docs check: `AGENTE.md`, `README.md`, `docs/INDEX.md`, `docs/AI-CONTEXT.md`, `docs/STATE-NOW.md`, `docs/AGENT-EXECUTION-ALGORITHM.md` existen en main. Los nombres `docs/ACCEPTANCE.md`, `docs/TRACEABILITY.md` y `docs/WIX-CONTRACT.md` no existen; no son contratos verificados con esos nombres.
+- **Dictamen:** consolidación documental puede integrarse con gates exactos; proyecto y despliegue siguen **RELEASE NO-GO** por Runtime de reservas, TPV/conciliación, fiscal y Microsoft 365 sin aceptación.
