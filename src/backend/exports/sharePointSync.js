@@ -271,6 +271,13 @@ async function buildArtifact(domain, record, occurredAt) {
     } else {
         content.projectionStatus = "METADATA_ONLY_PENDING_SOURCE_MAPPING";
     }
+    if (nativeSource === "WIX_ECOM_PAYMENT" || nativeSource === "WIX_ECOM_REFUND") {
+        const relatedOrderId = record?.orderId;
+        if (typeof relatedOrderId !== "string" || !relatedOrderId.trim()) {
+            throw fail("SHAREPOINT_SYNC_NATIVE_ORDER_LINK_MISSING");
+        }
+        content.relatedOrderRecordRef = await hashSHA256("WIX_ECOM_ORDER:" + relatedOrderId);
+    }
     return {
         sourceDomain: domain,
         occurredAt: iso(occurredAt),
@@ -416,11 +423,11 @@ async function processEcom(deps, domain, window, state, cursor) {
             search: {
                 filter: {
                     $and: [
-                        { updatedDate: { $gte: window.start } },
-                        { updatedDate: { $lte: window.end } },
+                        { _updatedDate: { $gte: window.start } },
+                        { _updatedDate: { $lte: window.end } },
                     ],
                 },
-                sort: [{ fieldName: "updatedDate", order: "ASC" }],
+                sort: [{ fieldName: "_updatedDate", order: "ASC" }],
                 cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
             },
         });
@@ -444,7 +451,7 @@ async function processEcom(deps, domain, window, state, cursor) {
                     const normalized = {
                         ...record,
                         _id: record.id || record._id,
-                        _updatedDate: record.updatedDate || record.createdDate || order.updatedDate || order._updatedDate,
+                        _updatedDate: record.updatedDate || record._updatedDate || record.createdDate || record._createdDate || order.updatedDate || order._updatedDate,
                         orderId,
                         __sharePointNativeSource: domain === "payments" ? "WIX_ECOM_PAYMENT" : "WIX_ECOM_REFUND",
                     };
