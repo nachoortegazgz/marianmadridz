@@ -275,8 +275,11 @@ function _rectificationXml(rectification, invoiceType, issuerTaxId, canonicalOri
     if (originalIssuerTaxId !== issuerTaxId) throw new TypeError("AEAT_RECORD_RECTIFICATION_ISSUER_MISMATCH");
     const originalIsSimplified = canonicalOriginalInvoice?.isSimplified;
     if ((["R1", "R2", "R3", "R4"].includes(invoiceType) &&
-            (originalType === "F1" ? originalIsSimplified !== false : originalType !== "F2" || originalIsSimplified !== false)) ||
-        (invoiceType === "R5" && (originalType !== "F2" || originalIsSimplified !== true))) {
+            !["F1", "F2"].includes(originalType)) ||
+        (invoiceType === "R5" && originalType !== "F2") ||
+        (canonicalOriginalInvoice &&
+            ((["R1", "R2", "R3", "R4"].includes(invoiceType) && originalType === "F2" && originalIsSimplified !== false) ||
+             (invoiceType === "R5" && originalIsSimplified !== true)))) {
         throw new TypeError("AEAT_RECORD_RECTIFICATION_ORIGINAL_TYPE_MISMATCH");
     }
     return _tag("TipoRectificativa", rectificationType) +
