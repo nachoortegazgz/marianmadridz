@@ -43,6 +43,13 @@ test("SSOT projection rejects sensitive nested keys instead of silently archivin
         }),
         (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_SENSITIVE_FIELD"
     );
+    assert.throws(
+        () => projectWixCmsSourceRecord("LibroAsientosContablesDetalle", {
+            _id: "ledger-1",
+            pairToken: "not-for-export",
+        }),
+        (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_SENSITIVE_FIELD"
+    );
 });
 
 test("SSOT projection fails closed for unmapped collections", () => {
