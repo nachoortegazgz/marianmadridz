@@ -16,6 +16,7 @@ import { QA_ANNOTATIONS_SYNC_ENABLED } from "backend/qaE2eAnnotationsConfig";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
 import { projectWixCmsSourceRecord } from "backend/exports/sharePointSourceProjection";
+import { projectNativeWixSourceRecord } from "backend/exports/sharePointNativeSourceProjection";
 
 const CONTROL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const LOCK_ID = "SHAREPOINT_SYNC_LOCK";
@@ -226,11 +227,12 @@ async function buildArtifact(domain, record, occurredAt) {
     const id = recordId(record);
     const revision = recordRevision(record);
     const sourceCollection = record?.__sharePointSourceCollection || null;
-    const sourceIdentity = sourceCollection || domain;
+    const nativeSource = record?.__sharePointNativeSource || null;
+    const sourceIdentity = sourceCollection || nativeSource || domain;
     const sourceRecordRef = await hashSHA256(sourceIdentity + ":" + id);
     const content = {
         schemaVersion: "mm-sp-sync/v4",
-        mappingVersion: "wix-cms-ssot/1",
+        mappingVersion: sourceCollection ? "wix-cms-ssot/1" : nativeSource ? "wix-native-ssot/1" : "qa-annotation/1",
         eventId: sourceIdentity + ":" + sourceRecordRef + ":v" + revision,
         sourceDomain: domain,
         occurredAt: iso(occurredAt),
@@ -250,9 +252,14 @@ async function buildArtifact(domain, record, occurredAt) {
         content.sourceMetadata = projection.sourceMetadata;
         content.payload = projection.payload;
         content.projectionStatus = "SOURCE_FIELDS_PROJECTED";
+    } else if (nativeSource) {
+        const projection = projectNativeWixSourceRecord(nativeSource, record);
+        content.sourceSystem = projection.sourceSystem;
+        content.sourceRecordId = projection.sourceRecordId;
+        content.sourceMetadata = projection.sourceMetadata;
+        content.payload = projection.payload;
+        content.projectionStatus = "NATIVE_SOURCE_FIELDS_PROJECTED";
     } else {
-        // Native Wix app domains remain trace-only until their SDK payload
-        // schemas and field-level privacy contracts are reviewed.
         content.projectionStatus = "METADATA_ONLY_PENDING_SOURCE_MAPPING";
     }
     return {
@@ -338,43 +345,10 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
         offset += rows.length;
     }
 }
-async function processBookings(deps, window, state, cursor) {
-    const read = deps.queryItems || queryItems;
-    const getBooking = deps.getBooking || getBookingElevated;
-    let offset = 0;
-    while (true) {
-        if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
-        const page = await read({
-            dataCollectionId: BUSINESS_COLLECTIONS.CITAS_F2,
-            filter: sourceFilter(window.start, window.end),
-            sort: [{ fieldName: "_updatedDate", order: "ASC" }, { fieldName: "_id", order: "ASC" }],
-            limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT,
-            offset,
-            consistency: CONSISTENCY.STRONG,
-        });
-        const rows = readPageResponse(page).map((record) => ({ record, id: recordId(record) })).sort(compareRecords);
-        let pageLast = null;
-        for (const entry of rows) {
-            const timestamp = iso(recordTime(entry.record));
-            if (timestamp < cursor.timestamp || (timestamp === cursor.timestamp && entry.id <= cursor.id)) continue;
-            const bookingId = String(entry.record.bookingId || entry.record._id);
-            const nativeBooking = await getBooking(bookingId);
-            const combined = { projection: entry.record, nativeBooking };
-            const record = { ...combined, _id: entry.id, _updatedDate: recordTime(entry.record), _revision: recordRevision(entry.record) };
-            const item = await processRecord(deps, "bookings", record, recordTime(entry.record), state);
-            if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
-            if (!pageLast || item.timestamp > pageLast.timestamp ||
-                (item.timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp: item.timestamp, id: item.id };
-            if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) {
-                cursor = await checkpointPage(deps, "bookings", cursor, pageLast, state);
-                return false;
-            }
-        }
-        cursor = await checkpointPage(deps, "bookings", cursor, pageLast, state);
-        if (!cursor) return false;
-        if (!page?.hasNext || rows.length === 0) return true;
-        offset += rows.length;
-    }
+// CitasF2 is a derived projection, not the booking SSOT. Native Bookings V2
+// is the authoritative source and is synchronized by processNativeBookings.
+async function processBookings(_deps, _window, _state, _cursor) {
+    return true;
 }
 async function processNativeBookings(deps, window, state, cursor) {
     const queryExtendedBookings = nativeBookingsQuery(deps);
@@ -406,7 +380,8 @@ async function processNativeBookings(deps, window, state, cursor) {
             const id = recordId(booking);
             if (timestamp < window.start || timestamp > window.end ||
                 timestamp < cursor.timestamp || (timestamp === cursor.timestamp && id <= cursor.id)) continue;
-            const item = await processRecord(deps, "bookings", booking, occurredAt, state);
+            const sourceBooking = { ...booking, __sharePointNativeSource: "WIX_BOOKINGS_V2" };
+            const item = await processRecord(deps, "bookings", sourceBooking, occurredAt, state);
             if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
             if (!pageLast || timestamp > pageLast.timestamp ||
                 (timestamp === pageLast.timestamp && item.id > pageLast.id)) pageLast = { timestamp, id: item.id };
@@ -443,7 +418,8 @@ async function processEcom(deps, domain, window, state, cursor) {
             const orderId = recordId(order);
             if (timestamp < cursor.timestamp || (timestamp === cursor.timestamp && orderId <= cursor.id)) continue;
             if (domain === "orders") {
-                const item = await processRecord(deps, domain, order, timestamp, state);
+                const sourceOrder = { ...order, __sharePointNativeSource: "WIX_ECOM_ORDER" };
+                const item = await processRecord(deps, domain, sourceOrder, timestamp, state);
                 if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
             } else {
                 const transactionResult = await transactions(orderId);
@@ -455,6 +431,7 @@ async function processEcom(deps, domain, window, state, cursor) {
                         _id: record.id || record._id,
                         _updatedDate: record.updatedDate || record.createdDate || order.updatedDate || order._updatedDate,
                         orderId,
+                        __sharePointNativeSource: domain === "payments" ? "WIX_ECOM_PAYMENT" : "WIX_ECOM_REFUND",
                     };
                     const occurredAt = recordTime(normalized);
                     if (!occurredAt) throw fail("SHAREPOINT_SYNC_TIMESTAMP_MISSING");
