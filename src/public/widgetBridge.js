@@ -409,6 +409,16 @@ export function createWidgetBridge(widgetElement, options = {}) {
                 reportError(normalized.code || WIDGET_ERROR_CODE.MESSAGE_REJECTED, {
                     receivedType: extracted.type ?? null,
                     receivedVersion: extracted.version ?? null,
+                    messageId: {
+                        present: extracted.messageId !== undefined && extracted.messageId !== null,
+                        valid: Boolean(safeMessageId(extracted.messageId)),
+                        length: typeof extracted.messageId === "string" ? extracted.messageId.length : null,
+                    },
+                    requestId: {
+                        present: extracted.requestId !== undefined && extracted.requestId !== null,
+                        valid: Boolean(safeMessageId(extracted.requestId)),
+                        length: typeof extracted.requestId === "string" ? extracted.requestId.length : null,
+                    },
                     allowedTypes: Array.from(allowedTypes),
                 });
                 return;
