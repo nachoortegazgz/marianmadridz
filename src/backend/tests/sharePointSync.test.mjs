@@ -142,8 +142,8 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     assert.deepEqual(Object.keys(called).sort(), ["search"]);
     assert.deepEqual(called.search.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
     assert.equal(called.search.cursorPaging.limit, 25);
-    assert.equal(typeof called.search.filter.updatedDate.$gte, "string");
-    assert.equal(typeof called.search.filter.updatedDate.$lte, "string");
+    assert.equal(typeof called.search.filter.$and[0].updatedDate.$gte, "string");
+    assert.equal(typeof called.search.filter.$and[1].updatedDate.$lte, "string");
 });
 
 
