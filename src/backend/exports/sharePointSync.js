@@ -251,14 +251,20 @@ async function buildArtifact(domain, record, occurredAt) {
         content.sourceRecordId = id;
         content.sourceMetadata = projection.sourceMetadata;
         content.payload = projection.payload;
-        content.projectionStatus = "SOURCE_FIELDS_PROJECTED";
+        content.privacyReview = projection.privacyReview;
+        content.projectionStatus = projection.privacyReview.status === "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL"
+            ? "SOURCE_FIELDS_PROJECTED_WITH_RESTRICTED_FIELDS_OMITTED"
+            : "SOURCE_FIELDS_PROJECTED";
     } else if (nativeSource) {
         const projection = projectNativeWixSourceRecord(nativeSource, record);
         content.sourceSystem = projection.sourceSystem;
         content.sourceRecordId = projection.sourceRecordId;
         content.sourceMetadata = projection.sourceMetadata;
         content.payload = projection.payload;
-        content.projectionStatus = "NATIVE_SOURCE_FIELDS_PROJECTED";
+        content.privacyReview = projection.privacyReview;
+        content.projectionStatus = projection.privacyReview.status === "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL"
+            ? "NATIVE_SOURCE_FIELDS_PROJECTED_WITH_RESTRICTED_FIELDS_OMITTED"
+            : "NATIVE_SOURCE_FIELDS_PROJECTED";
     } else {
         content.projectionStatus = "METADATA_ONLY_PENDING_SOURCE_MAPPING";
     }
