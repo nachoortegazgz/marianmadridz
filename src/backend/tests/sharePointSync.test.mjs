@@ -140,10 +140,10 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
     assert.deepEqual(Object.keys(called).sort(), ["search"]);
-    assert.deepEqual(called.search.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
+    assert.deepEqual(called.search.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
     assert.equal(called.search.cursorPaging.limit, 25);
-    assert.equal(typeof called.search.filter._updatedDate.$gte, "string");
-    assert.equal(typeof called.search.filter._updatedDate.$lte, "string");
+    assert.equal(typeof called.search.filter.updatedDate.$gte, "string");
+    assert.equal(typeof called.search.filter.updatedDate.$lte, "string");
 });
 
 
@@ -352,7 +352,7 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
                 listTransactionsForSingleOrder: async (orderId) => ({
                     orderTransactions: {
                         payments: [{ id: "payment-" + orderId, orderId, createdDate: orders.find((row) => row.id === orderId).updatedDate, status: "APPROVED", amount: { amount: "121.00" } }],
-                        refunds: [{ id: "refund-" + orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
+                        refunds: [{ id: "refund-" + orderId, createdDate: orders.find((row) => row.id === orderId).updatedDate }],
                     },
                 }),
             },
