@@ -13,7 +13,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Estado de release
 
-**RELEASE: NO-GO.** La publicación del sitio está verificada, pero el último workflow Wix read-only de disponibilidad falla en el montaje del HTML Component del calendario. La aceptación Runtime/E2E de reservas, TPV/caja, conciliación, roles, fiscal y SharePoint no está cerrada. Consulta [STATE-NOW](docs/STATE-NOW.md), [REALITY](REALITY.md) y [FAILURES](FAILURES.md).
+**RELEASE: NO-GO.** Wix Draft está registrado por GetSiteContext en la PR #1818 integrada; los crawlers públicos se omiten como `SKIPPED_SITE_DRAFT`, que no es un PASS funcional ni demuestra indisponibilidad HTTP. El último fallo conocido de reservas fue `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`. Runtime/E2E de reservas, TPV/caja, conciliación, roles y SharePoint siguen sin aceptación. Consulta [STATE-NOW](docs/STATE-NOW.md) y la [auditoría/checklist vigente](docs/audits/2026-12-25-deep-audit-deployment-checklist.md).
 
 ## Desarrollo local
 

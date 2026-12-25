@@ -1,3 +1,38 @@
+## Corte de auditoría vigente — 2026-12-25 14:34 Europe/Madrid
+
+Este bloque supersede los estados dinámicos anteriores de este documento. Baseline GitHub revalidado en vivo; Runtime/tenant solo se declaran donde existe evidencia.
+
+### GitHub / métricas
+- `main@d9d1fefca23dc6f980777685799a412ce74e6e77` (commit documental #1820).
+- Documentos rectores presentes: AGENTE.md, README.md, docs/INDEX.md, docs/AI-CONTEXT.md, docs/STATE-NOW.md y docs/AGENT-EXECUTION-ALGORITHM.md.
+- PR abiertas verificadas: 2. #1821 (integración SharePoint/trazabilidad, Draft) y #1822 (auditoría documental, abierta). #1810 y #1782 están cerradas sin merge como supersedidas por #1821; #1814/#1817 también cerradas sin merge; #1818 integrada.
+- Issues abiertas: 29; 9 títulos contienen P0 o P0/P1.
+- #1821 head `08d1482801b6cd500227960d832608cd52425dc9`, base main, 75 commits ahead / 0 behind; 31 archivos, +1.960 / -627.
+- CI del head #1821: Backend offline SUCCESS (run 51792412362; 189 suites / 1.584 PASS / 0 FAIL; Layer 1: 61/782 PASS; Layer 2: 44/418 PASS); Wix platform guards SUCCESS (51792412446); Documentation quality SUCCESS (51792412364). npm audit está SKIPPED en pull_request.
+- Issue #210 sigue abierta. La lectura de branch protection devolvió 403; protección/required checks NOT VERIFIED, no asumir que CI bloquea merge.
+
+### #1821 — decisión y bloqueos
+- Mantener Draft. Reemplaza #1810/#1782 como rama única de integración; no fusionar las ramas supersedidas.
+- Código revisado: colección TrazabilidadEjecuciones, validación e idempotencia/read-back fuerte; WebMethods con guards backend STAFF/manager; proyección CMS por allowlist, exclusión de campos restringidos y fail-closed antes de upload/cursor advance.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false`; no se habilitaron writers.
+- SharePoint: ruta física `08_Documentos/Ejecuciones/YYYY/MM` no existe; grupo Integrantes tiene lectura amplia pendiente de aprobación; no se ejecutó app-only preflight Wix ni Graph read-back.
+- Preservar/clasificar 11 IDs existentes: 8 LEGACY_UNVERIFIED + 3 SYNTHETIC_TEST. No resetear ni borrar.
+- Runtime Wix autenticado, roles, read-back y Graph siguen NOT RUN/BLOCKED.
+
+### Wix, reservas y TPV
+- Wix Draft según GetSiteContext registrado en PR #1818. Los workflows públicos Draft-aware omiten crawling y registran SKIPPED_SITE_DRAFT; eso no prueba indisponibilidad HTTP ni funcionamiento.
+- Reservas: último fallo conocido `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; QA-011 dual no alcanzado. No existe PASS Runtime posterior en esta revisión.
+- TPV Runtime/RBAC, pagos, devoluciones, movimientos, arqueo X, cierre Z, conciliación y hardware: NOT RUN.
+- Última lectura tenant consistente del 25-12 (no revalidada en esta pasada): CajaActual 0; MovimientosCaja 1 evidencia QA no proyectada; TransaccionesTPV 8 simuladas; HistoricoCierresZ 0; ControlOperativo 63.
+- Veri*Factu fuera del MVP; producción fiscal y remisiones AEAT bloqueadas.
+
+### Decisión
+**RELEASE NO-GO.** No publicar, activar pagos/capturas, notificaciones, automatizaciones, jobs, Graph upload, sync, writers externos, permisos/ACL ni AEAT. El 100% de workflows CI de #1821 no es porcentaje de release.
+
+Checklist, métricas y autoevaluación completos: [auditoría profunda y checklist de despliegue](audits/2026-12-25-deep-audit-deployment-checklist.md).
+
+---
+
 # Estado vigente del proyecto — corte 2026-12-25, tras merge #1807
 
 > Este documento sustituye los snapshots acumulados anteriores. Es una fotografía verificable del repositorio y de las evidencias disponibles en el corte indicado. Antes de ejecutar cualquier tarea, revalidar HEAD, PR, checks, issues y sistemas externos. No interpretar snapshots de tenant como lecturas actuales.
@@ -5,7 +40,7 @@
 
 ## Revalidación operativa — 2026-12-25, tras merge #1819 y revisión de PR abiertas
 
-Esta sección supersede estados dinámicos anteriores de main, PR abiertas, CI y publicación. La revisión de GitHub se realizó contra el HEAD observado de main y los SHAs exactos de las dos PR restantes.
+Esta sección supersede estados dinámicos anteriores de main, PR abiertas, CI y publicación. El HEAD actual de main se revalidó en GitHub como d9d1fefca23dc6f980777685799a412ce74e6e77; las PR abiertas se reconsultaron y son #1821 y #1822.
 
 ### Plataforma y rama principal
 - `main` observado: `f8b3af16a88ba9520e56dbf3df1197dcd34ae5cb` (merge documental #1819 posterior a #1818).
@@ -14,7 +49,7 @@ Esta sección supersede estados dinámicos anteriores de main, PR abiertas, CI y
 - `wix-preview-readonly-battery.yml` conserva TPV Editor `external_preview` autenticado/read-only y omite Bookings público en Draft. No se ha despachado desde esta revisión.
 
 ### Pull requests abiertas — auditoría 2026-12-25
-Solo quedan abiertas dos PR; ambas se han convertido a **Draft** después de confirmar bloqueos que impiden una integración segura.
+En la revalidación posterior quedan abiertas dos PR: #1821 (Draft) y #1822 (documentación, no Draft). #1810 y #1782 están cerradas sin merge como supersedidas.
 
 - [#1810 SharePoint](https://github.com/nachoortegazgz/marianmadridz/pull/1810): head `92244340ecd49318a1f71e84af697860bcb88d89`; comparación con main: 89 commits ahead / 3 behind; merge-base `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`. Backend offline quality SUCCESS run `51777496145`; platform guards SUCCESS run `51777496166`. No equivalen a CI sobre una integración actualizada. Bloqueo: allowlist contiene campos personales/fiscales (NIF, nombres legales, domicilio, firmas, IDs, IP y pairToken); las exclusiones son parciales y el payload de `HistoricoCierresZ` incluye snapshot/subestructuras fiscales. Falta mapping por finalidad, ACL/retención aprobados y pruebas negativas exhaustivas. La rama también importa `qaE2eAnnotationsConfig`, incompatible sin reconciliación con la sustitución realizada por #1782. `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece false; no Graph upload/read-back ni cron.
 - [#1782 Trazabilidad E2E](https://github.com/nachoortegazgz/marianmadridz/pull/1782): head `e7f82cf30645adbbe87b298c7c7e5a0dbaf3de1e`; comparación con main: 54 commits ahead / 3 behind; merge-base `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`. Backend offline quality SUCCESS run `51777445658`; platform guards SUCCESS run `51777445667`. La PR modifica widget TPV, bridge, controlador, WebMethods, DAL, política de borrado y rutas/proyección SharePoint. El código aplica guards de STAFF/manager, scope sintético exacto y read-back de borrado, pero falta demostrar WebMethods y permisos con identidades reales Wix Runtime; preservar los 11 IDs actuales (8 LEGACY_UNVERIFIED + 3 SYNTHETIC_TEST); y preflight Graph de ruta/ACL. También requiere reconciliar la dependencia `qaE2eAnnotationsConfig` de #1810 con `executionTracesConfig`.

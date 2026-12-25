@@ -1,3 +1,135 @@
+# Addendum de auditoría y métricas — 2026-12-25 14:34 Europe/Madrid
+
+> Este corte supersede los estados dinámicos anteriores de este documento. No sustituye evidencias históricas ni implica aceptación funcional. Baseline GitHub consultado en vivo; Runtime y tenant solo se consideran verificados donde se indica expresamente.
+
+## 1. Baseline verificable
+
+- Repositorio: `nachoortegazgz/marianmadridz`; rama principal `main`; HEAD **`d9d1fefca23dc6f980777685799a412ce74e6e77`** (commit documental #1820).
+- Documentación obligatoria presente en `main`: `AGENTE.md`, `README.md`, `docs/INDEX.md`, `docs/AI-CONTEXT.md`, `docs/STATE-NOW.md`, `docs/AGENT-EXECUTION-ALGORITHM.md`.
+- Pull requests abiertas observadas en la revalidación final: **2**. #1821 (integración SharePoint + trazabilidad, Draft) y #1822 (auditoría documental). #1810 y #1782 están cerradas sin merge como supersedidas por #1821.
+- Pull requests de la secuencia Draft-aware: #1814 y #1817 cerradas sin merge por supersesión; #1818 fusionada. El gate Draft-aware de los workflows públicos quedó integrado mediante #1818.
+- Issues abiertas observadas: **29**; **9** títulos contienen clasificación P0 o P0/P1. La consulta de issues no acredita resolución técnica ni prioridad contractual de todas ellas.
+- Protección de rama: issue #210 continúa abierta. La lectura actual del endpoint de protección fue denegada por la integración GitHub (HTTP 403); por tanto, protección y required checks están **NOT VERIFIED** en este corte. No inferir que los checks verdes bloquean técnicamente un merge.
+
+## 2. Integración #1821 — evidencia y revisión
+
+- PR: [#1821](https://github.com/nachoortegazgz/marianmadridz/pull/1821), Draft, abierta, mergeable; base `main@d9d1fefca23dc6f980777685799a412ce74e6e77`; head `08d1482801b6cd500227960d832608cd52425dc9`.
+- Comparación con main: **75 commits ahead / 0 behind**, merge-base igual a main. Diff: **31 archivos, +1.960 / -627 líneas**. Es una integración extensa; mergeable no significa revisada ni apta.
+- CI asociado al head exacto: **3/3 workflows SUCCESS**:
+  - Backend offline quality gates, run `51792412362`: **189 suites / 1.584 PASS / 0 FAIL**.
+  - Layer 1: **61 suites / 782 PASS / 0 FAIL**.
+  - Layer 2: **44 suites / 418 PASS / 0 FAIL**.
+  - Wix platform guards, run `51792412446`: SUCCESS.
+  - Documentation quality, run `51792412364`: SUCCESS.
+  - npm audit y publicación del informe de auditoría de dependencias aparecen **SKIPPED** en el evento pull_request; no contarlos como PASS.
+- Revisión estática focalizada:
+  - Trazabilidad: colección `TrazabilidadEjecuciones`, validaciones de schema/IDs/estados/evidence, identidad idempotente y read-back fuerte. WebMethods usan transporte `Permissions.Anyone` con guards backend STAFF para crear y manager para leer/limpiar. Esto es CODE + CI, no autorización Runtime demostrada.
+  - Proyección CMS: `CMS_ALLOWED_FIELDS` limita el payload; `RegistrosHorariosStaff` tiene allowlist vacío. Campos conocidos excluidos con valor no nulo generan `RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL`; el sincronizador lanza `SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED` antes de upload. Campos desconocidos sensibles y PII anidada fallan cerrados. Los tests verifican que el fallo no sube artefacto ni avanza cursor.
+  - Sincronización: `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false`. No se ha habilitado upload, cron, writer, ACL ni Graph.
+  - La revisión estática no acredita mapeo de finalidad/retención aprobado, ACL efectiva, secretos OAuth ni lectura app-only desde Wix.
+- Bloqueos externos reportados en el propio PR:
+  - La ruta física `08_Documentos/Ejecuciones/YYYY/MM` no existe en la biblioteca SharePoint inspeccionada.
+  - El grupo Integrantes dispone de lectura amplia; requiere aprobación por finalidad.
+  - No se ejecutó el WebMethod `runSharePointAppOnlyPreflight` en Wix Runtime ni read-back Graph.
+  - Deben preservarse/clasificarse los **11 IDs** existentes: 8 `LEGACY_UNVERIFIED` y 3 `SYNTHETIC_TEST`. No borrar, resetear ni reclasificar por heurística.
+- Decisión: mantener #1821 Draft. No fusionar hasta revisión de diff completo, gates humanos de datos/ACL, CI del head final, Runtime autenticado y preflight Graph read-only. No activar sincronización.
+
+## 3. Estado operativo por dominio
+
+| Dominio / control | Estado medido | Evidencia y limitación |
+|---|---|---|
+| Wix publicación | DRAFT según lectura GetSiteContext registrada por #1818 | No se ha publicado. El skip de crawling no prueba indisponibilidad HTTP externa. |
+| Smoke público | SKIPPED_SITE_DRAFT | No es PASS funcional ni verificación HTTP. |
+| Reservas simple | FAIL histórico | Último fallo conocido: `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; QA-011 dual no alcanzado. No hay Runtime PASS posterior. |
+| TPV Runtime / roles | NOT RUN | No hay ejecución autenticada de WebMethods, ventas, devoluciones, X/Z ni matriz STAFF/OWNER/Admin/member. |
+| TPV tenant | Última lectura consistente 25-12, no revalidada en esta pasada | CajaActual 0; MovimientosCaja 1 sintético no proyectado; TransaccionesTPV 8 simuladas; HistoricoCierresZ 0; ControlOperativo 63. |
+| SharePoint Graph | BLOCKED / NOT RUN | Ruta Ejecuciones ausente, ACL Integrantes por aprobar, app-only preflight y read-back pendientes. |
+| Fiscal / AEAT | BLOQUEADO para producción | Veri*Factu fuera del MVP; TEST_EXTERNAL únicamente. |
+| Release | **NO-GO** | No se acredita cierre E2E, tenant, aceptación ni sincronización Editor. |
+
+## 4. Checklist operativa actualizada
+
+Estados: PASS = evidencia ejecutada y vigente para el control; FAIL = fallo observado; BLOCKED = no ejecutar hasta resolver precondición; NOT RUN = no ejecutado; NOT VERIFIED = sin lectura suficiente.
+
+### A. Gobierno y CI
+- [x] HEAD main y SHA identificados.
+- [x] Seis documentos rectores obligatorios presentes.
+- [x] PR #1821 tiene base igual a main y 0 commits behind.
+- [x] Backend, Wix platform guards y Documentation quality: 3/3 SUCCESS sobre head #1821.
+- [ ] NOT VERIFIED — branch protection y required checks (issue #210; lectura API actual 403).
+- [ ] BLOCKED — merge #1821; requiere revisión completa y gates Runtime/privacidad/ACL.
+- [x] PASS — PR #1810 y #1782 cerradas sin merge como supersedidas; #1821 es la única rama de integración funcional.
+
+### B. Wix / publicación
+- [x] DRAFT registrado por GetSiteContext en #1818; no publicar.
+- [x] Workflows públicos Draft-aware integrados por #1818.
+- [x] Smoke público se omite explícitamente como SKIPPED_SITE_DRAFT.
+- [ ] NOT VERIFIED — indisponibilidad pública externa/HTTP.
+- [ ] BLOCKED — smoke público solo tras publicación autorizada y estado confirmado.
+- [ ] NOT RUN — TPV Editor external_preview read-only con sesión QA.
+
+### C. Reservas
+- [ ] FAIL — corregir montaje/identificación de HTML Component que causó `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`.
+- [ ] NOT RUN — disponibilidad simple Runtime tras corrección.
+- [ ] NOT RUN — F1/F2: mismo recurso, F2 = F1.end + exposiciónDuracion y F2 no reservable.
+- [ ] BLOCKED — lifecycle Cart V2, expiración, pago tardío, cancelación/compensación y read-back hasta disponer de entorno válido y contención de efectos externos.
+
+### D. TPV / caja
+- [ ] NOT RUN — RBAC Runtime MEMBER STAFF, MEMBER PROPIETARIO, Admin, miembro sin rol y anónimo.
+- [ ] BLOCKED — bootstrap/apertura CajaActual mediante WebMethod canónico; tenant snapshot anterior indica 0 registros.
+- [ ] NOT RUN — pagos secuenciales efectivo/tarjeta externa/Bizum, mixtos, devolución en efectivo y movimientos.
+- [ ] NOT RUN — arqueo X, segundo recuento y cierre Z por `tpvCierres.web.js`; histórico solo lectura.
+- [ ] NOT RUN — idempotencia, concurrencia, timeout incierto, recuperación y read-back.
+- [ ] BLOCKED — hardware y cobros reales; fuera del alcance sin autorización específica.
+
+### E. SharePoint / trazabilidad
+- [x] PASS CI — contratos offline de proyección, idempotencia y fail-closed en #1821.
+- [x] PASS código — sync y trace sync permanecen deshabilitados.
+- [ ] BLOCKED — aprobación de finalidad, retención y ACL para el grupo Integrantes.
+- [ ] BLOCKED — decidir/provisionar ruta Ejecuciones; no crear carpeta ni reutilizar QA_Annotations automáticamente.
+- [ ] NOT RUN — app-only preflight GET-only desde Wix Runtime, resolución de ruta y read-back.
+- [ ] BLOCKED — preservar y clasificar los 11 IDs antes de cualquier migración/limpieza.
+- [ ] BLOCKED — no habilitar uploads, cron ni writers externos.
+
+### F. Fiscal y salida
+- [x] PASS código — producción fiscal y remisiones AEAT permanecen bloqueadas.
+- [ ] NOT RUN — validación Runtime fiscal aplicable; no requerida para el MVP actual.
+- [ ] BLOCKED — publicación, pagos reales, notificaciones, automatizaciones y jobs.
+- [ ] RELEASE NO-GO — no cambiar hasta superar criterios P0/P1, Runtime, tenant, E2E, read-back, conciliación y aceptación humana.
+
+## 5. Métricas de avance reproducibles
+
+| Indicador | Valor en este corte | Interpretación |
+|---|---:|---|
+| Workflows CI de #1821 | 3/3 SUCCESS (100%) | Solo gates estáticos/offline/documentales. |
+| Suite offline | 189 suites; 1.584 PASS; 0 FAIL | No acredita Runtime Wix. |
+| Layer 1 | 61 suites; 782 PASS; 0 FAIL | Contratos/unitarias según suite configurada. |
+| Layer 2 | 44 suites; 418 PASS; 0 FAIL | Integración offline según suite configurada. |
+| PR abiertas | 2 | #1821 integración funcional Draft + #1822 auditoría documental. |
+| Issues abiertas | 29 | 9 títulos P0/P0-P1; no equivalen a 9 defectos nuevos. |
+| Runtime dominios críticos aceptados en esta revisión | 0/3 | Reservas, TPV y SharePoint no tienen PASS Runtime actual. |
+| Gates de release | NO-GO | El 100% CI no se traduce a porcentaje de release. |
+| Diff #1821 | 31 archivos; +1.960 / -627 | Revisión de alto impacto, no trivial. |
+
+**Regla de medición:** no calcular un porcentaje global mezclando CI, Runtime, tenant, aceptación y despliegue. Mantener denominadores por capa y por requisito. Los controles NOT RUN/BLOCKED no cuentan como PASS.
+
+## 6. Autoevaluación del agente
+
+- **Eficacia de la auditoría actual: 7/10.** Se revalidó HEAD, PR, issues, checks exactos, documentación y una muestra crítica del código. Se detectó el desfase del README, la sustitución de #1814/#1817 por #1818 y los bloqueos físicos de SharePoint. No se pudo leer branch protection por 403 ni ejecutar Runtime.
+- **Eficiencia del ciclo anterior (#1814): 3/10.** Se intentó corregir una PR sin revalidar primero si seguía siendo la rama vigente; la inserción inicial del test quedó mal formada y la PR terminó supersedida/cerrada sin merge. El commit correctivo de esa rama no es evidencia de cambio integrado. Esto generó actividad y commits sin progreso de release.
+- **Calidad de evidencia: 8/10.** Los resultados de CI se atan a SHA y se separan de Runtime; quedan lagunas de tenant y permisos.
+- **Cierre del trabajo en este corte: 6/10 hasta que esta documentación pase CI y se integre.** El checklist queda actualizado en esta rama, no en main todavía.
+
+### Medidas autocorrectoras obligatorias
+1. Antes de editar cualquier PR, ejecutar F0 y comprobar estado, head/base SHA, merge/supersesión y archivos actuales.
+2. Antes de commit, validar sintaxis y ejecutar el test focalizado; después ejecutar el gate completo.
+3. Tras cada push, volver a consultar checks del SHA exacto y no asumir que se han iniciado.
+4. No mantener PR paralelas supersedidas: etiquetar su estado y evitar nuevos commits hasta decidir reemplazo/cierre.
+5. Medir avance por criterios de aceptación cerrados, no por commits, líneas o número de tareas.
+6. No repetir acciones que no cambian la evidencia; documentar bloqueo y continuar trabajo independiente.
+
+---
+
 # Auditoría profunda y checklist de despliegue — 2026-12-25
 
 **Veredicto: RELEASE NO-GO.** Esta revisión es de solo lectura y no autoriza publicación, escrituras de negocio, notificaciones, cobros, activación de automatizaciones ni remisiones fiscales.
