@@ -17,6 +17,7 @@ const APPEND_ONLY_COLLECTIONS = Object.freeze([
     BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
     BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION,
     "AeatFiscalLedger",
+    "TrazabilidadEjecuciones",
 ]);
 
 function _appendOnlyError(collection, operation) {
@@ -160,6 +161,38 @@ export function assertInsertAllowed(collection, item) {
     if (collection === AEAT_LEDGER_COLLECTION) assertAeatFiscalLedgerRecord(item);
     if (collection === AEAT_OUTBOX_COLLECTION) assertAeatFiscalOutboxInsert(item);
     if (collection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV) _assertTpvFiscalOptionalFields(item);
+    if (collection === "TrazabilidadEjecuciones") {
+        const required = ["executionId", "executionType", "status", "recordNature", "environment", "traceId", "schemaVersion"];
+        if (required.some((field) => typeof item[field] !== "string" || !item[field].trim()) ||
+            !["SYNTHETIC_TEST", "OPERATIONAL_TRACE"].includes(item.recordNature) ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.executionId) ||
+            !/^[A-Z][A-Z0-9_]{2,39}$/.test(item.executionType) ||
+            !["STARTED", "PASS", "FAIL", "BLOCKED", "COMPLETED", "ERROR"].includes(item.status) ||
+            !["CI", "PREVIEW", "RUNTIME", "TENANT", "PRODUCTION", "WIX_TEST_SITE", "WIX_EDITOR_PREVIEW", "PUBLISHED_SITE", "WIX_LIVE_CMS"].includes(item.environment) ||
+            !/^[A-Za-z0-9._:-]{1,128}$/.test(item.traceId) ||
+            item.schemaVersion !== "1" ||
+            !(item.occurredAt instanceof Date) || !Number.isFinite(item.occurredAt.getTime()) ||
+            typeof item._id !== "string" || !item._id.trim() ||
+            (item.commitSha !== undefined && !/^[a-f0-9]{40}$/i.test(String(item.commitSha))) ||
+            (item.scenarioId !== undefined && !/^[A-Z0-9][A-Z0-9._-]{2,79}$/.test(String(item.scenarioId)))) {
+            throw _policyError("EXECUTION_TRACE_RECORD_INVALID");
+        }
+        const allowedEvidence = new Set([
+            "bookingCreated", "bookingConfirmed", "projectionReadBack", "libraryReadBack",
+            "notificationRequested", "slotReleased", "bookingPairReadBack", "pairIntegrityVerified",
+            "tpvSaleReadBack", "cashSessionReadBack", "ledgerReadBack", "graphReadBack",
+            "recordCount", "durationMs", "errorCode", "runtimeLayer",
+        ]);
+        if (item.evidenceJson !== undefined && (!_isRecord(item.evidenceJson) ||
+            Object.keys(item.evidenceJson).some((key) => !allowedEvidence.has(key)))) {
+            throw _policyError("EXECUTION_TRACE_EVIDENCE_INVALID");
+        }
+        if (item.sourceMarker !== undefined &&
+            (typeof item.sourceMarker !== "string" || !item.sourceMarker.trim() || item.sourceMarker.length > 64)) {
+            throw _policyError("EXECUTION_TRACE_SOURCE_MARKER_INVALID");
+        }
+    }
+
     if (collection === BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) {
         _assertControlRecord(
             item,
