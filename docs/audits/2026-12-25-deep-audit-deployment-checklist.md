@@ -6,7 +6,7 @@
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama principal `main`; HEAD **`d9d1fefca23dc6f980777685799a412ce74e6e77`** (commit documental #1820).
 - Documentación obligatoria presente en `main`: `AGENTE.md`, `README.md`, `docs/INDEX.md`, `docs/AI-CONTEXT.md`, `docs/STATE-NOW.md`, `docs/AGENT-EXECUTION-ALGORITHM.md`.
-- Pull requests abiertas observadas: **3**. #1821 (integración SharePoint + trazabilidad, Draft); #1810 y #1782 (ambas Draft y declaradas supersedidas por #1821; no fusionar por separado).
+- Pull requests abiertas observadas en la revalidación final: **2**. #1821 (integración SharePoint + trazabilidad, Draft) y #1822 (auditoría documental). #1810 y #1782 están cerradas sin merge como supersedidas por #1821.
 - Pull requests de la secuencia Draft-aware: #1814 y #1817 cerradas sin merge por supersesión; #1818 fusionada. El gate Draft-aware de los workflows públicos quedó integrado mediante #1818.
 - Issues abiertas observadas: **29**; **9** títulos contienen clasificación P0 o P0/P1. La consulta de issues no acredita resolución técnica ni prioridad contractual de todas ellas.
 - Protección de rama: issue #210 continúa abierta. La lectura actual del endpoint de protección fue denegada por la integración GitHub (HTTP 403); por tanto, protección y required checks están **NOT VERIFIED** en este corte. No inferir que los checks verdes bloquean técnicamente un merge.
@@ -58,7 +58,7 @@ Estados: PASS = evidencia ejecutada y vigente para el control; FAIL = fallo obse
 - [x] Backend, Wix platform guards y Documentation quality: 3/3 SUCCESS sobre head #1821.
 - [ ] NOT VERIFIED — branch protection y required checks (issue #210; lectura API actual 403).
 - [ ] BLOCKED — merge #1821; requiere revisión completa y gates Runtime/privacidad/ACL.
-- [ ] PENDIENTE — cerrar o documentar formalmente las PR #1810/#1782 supersedidas, sin fusionarlas.
+- [x] PASS — PR #1810 y #1782 cerradas sin merge como supersedidas; #1821 es la única rama de integración funcional.
 
 ### B. Wix / publicación
 - [x] DRAFT registrado por GetSiteContext en #1818; no publicar.
@@ -105,7 +105,7 @@ Estados: PASS = evidencia ejecutada y vigente para el control; FAIL = fallo obse
 | Suite offline | 189 suites; 1.584 PASS; 0 FAIL | No acredita Runtime Wix. |
 | Layer 1 | 61 suites; 782 PASS; 0 FAIL | Contratos/unitarias según suite configurada. |
 | Layer 2 | 44 suites; 418 PASS; 0 FAIL | Integración offline según suite configurada. |
-| PR abiertas | 3 | 1 integración activa + 2 ramas supersedidas Draft. |
+| PR abiertas | 2 | #1821 integración funcional Draft + #1822 auditoría documental. |
 | Issues abiertas | 29 | 9 títulos P0/P0-P1; no equivalen a 9 defectos nuevos. |
 | Runtime dominios críticos aceptados en esta revisión | 0/3 | Reservas, TPV y SharePoint no tienen PASS Runtime actual. |
 | Gates de release | NO-GO | El 100% CI no se traduce a porcentaje de release. |
