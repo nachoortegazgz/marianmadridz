@@ -1,5 +1,21 @@
 # Estado verificado de consolidación — 2026-12-25
 
+
+## Revalidación GitHub posterior a PR #1804 — 2026-12-25 08:20 CET
+
+> Addendum de precedencia. Basado en lecturas GitHub realizadas a las 08:20 CET; no equivale a una nueva lectura del tenant Wix ni de Microsoft 365.
+
+- **Baseline GitHub:** `main@35a2c1c03a96d55cad96d4c28724c0f14ce87fb5` (commit firmado y verificado, 2026-12-25 06:14:24 UTC). Es posterior a `91a9e9174b49a912874b463c64f8e0edfa17a34a` y a `7fa368783d4c1ae6890fea4e52b19f53d9eefefc`; el compare con el SHA histórico del dossier de 17/12 arroja 629 commits de avance y 0 de retroceso. Las cifras de PR, checks y árbol del dossier de 17/12 no son estado vigente.
+- **CI exacta de main@35a2c1c:** Backend offline quality gates SUCCESS ([run 51737859051](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859051)); Documentation quality SUCCESS ([run 51737859158](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859158)); Wix Published Site Test-Site Route — read-only availability FAILURE ([run 51737859029](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859029)). No presentar el conjunto como CI completamente verde.
+- **Runtime read-only exacto de main:** run 51737859029 recibió HTTP 200 en `/booking-calendar/corte-cl%C3%A1sico`, pero QA-010 falló con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`. Los hosts `#html1`, `#html2` y `#htmlWidgetCustomService` dieron 0; `iframeElementCount=0`; los selectores internos del calendario dieron 0. QA-011 dual no se alcanzó. `bookingSubmissionAttempted=false`, 0 requests de creación y `businessWritesInvoked=false`. La prueba no identifica por sí sola si la causa está en Editor, montaje o publicación del componente.
+- **PR abiertas observadas:** #1805 (`docs/filtered-project-continuity-dossier`, head `6ed322a2987a745f08744390456d81651e0a6833`, checks Documentation quality y Backend offline quality gates SUCCESS en runs 51745809959 y 51745809955); #1799 (protocolo de autocorrección, no integrada); #1782 (migración de trazabilidad, OPEN/DRAFT, no integrada). No asumir que una PR abierta está desplegada o aceptada Runtime.
+- **Issues prioritarias abiertas observadas:** #1792 (bloqueos fiscal/Bookings), #1640 (backlog release NO-GO), #525 (serialización/CAS de `CajaActual`), #1212 (entorno Wix no productivo para checkout) y #520 (contención de automatizaciones). #210 sigue abierto y documenta la protección de `main`.
+- **Protección de rama:** la API GitHub devuelve `protected=false` y `protection.enabled=false` para `main`. Es un riesgo de gobierno vigente; no se modificó configuración ni se habilitó protección en esta intervención.
+- **Tenant y datos:** no se hizo una nueva lectura autenticada de Wix CMS, Bookings, Members, Payments, Render o SharePoint en esta revalidación. Los recuentos y flags citados en `REALITY.md` y auditorías anteriores siguen siendo snapshots fechados, no valores actuales certificados.
+- **Decisión:** RELEASE **NO-GO**. No se ha demostrado el montaje Runtime del widget simple, disponibilidad dual, ciclo de caja TPV, autorización Runtime, conciliación financiera, Graph read-back ni aceptación fiscal productiva. Mantener writers/cobros/notificaciones/automatizaciones y remisiones AEAT desactivados según los gates canónicos; no ejecutar escrituras en CMS LIVE compartido.
+
+---
+
 > Corte de verificación posterior al resultado Runtime. Prevalece sobre snapshots inferiores.
 
 - `main` continúa en `91a9e9174b49a912874b463c64f8e0edfa17a34a`; PR #1798 es la propuesta documental actual, con checks Documentation quality y Backend offline quality gates SUCCESS en su head `2e0716e1273fb04a7448039ca730c6826519d56b` (runs 51714098653 y 51714098730). Aún no integrada.
