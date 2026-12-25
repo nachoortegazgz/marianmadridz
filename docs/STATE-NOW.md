@@ -2,31 +2,70 @@
 
 > Este documento sustituye los snapshots acumulados anteriores. Es una fotografía verificable del repositorio y de las evidencias disponibles en el corte indicado. Antes de ejecutar cualquier tarea, revalidar HEAD, PR, checks, issues y sistemas externos. No interpretar snapshots de tenant como lecturas actuales.
 
- 
-## Revalidación actual — 2026-12-25 10:15 Europe/Madrid
 
-Esta sección supersede cualquier estado dinámico anterior de SHA, checks, PR abiertas, publicación Wix y Runtime.
+## Revalidación operativa adicional — 2026-12-25, después de #1814/#1815
+
+Esta sección supersede los estados dinámicos anteriores de publicación Wix y PR/CI. Evidencia consultada directamente durante esta revalidación; no convierte pruebas omitidas en PASS.
+
+### Estado de plataforma y rama principal
+- `main` comparada con la rama de trabajo `cleanup/remove-proven-unused-staff-helper-20261225` confirma como base `146c2bd13e580a1ae132d09f69c5bbeb434a3a13`. La rama de limpieza está 2 commits ahead / 0 behind; no se modificó `main`.
+- Wix `GetSiteContext` para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e` devuelve **Draft**, Wix Editor clásico (`Editor`), Velo habilitado, actualizado el 2026-12-25 a las 09:32. Esta lectura directa prevalece sobre snapshots anteriores que indicaban Published. No se publicó el sitio.
+- No se ejecutó el smoke público ni un workflow de navegador contra el dominio. Draft no es prueba de indisponibilidad HTTP ni de funcionalidad Preview.
+
+### Pull requests y CI revalidados
+- [#1813](https://github.com/nachoortegazgz/marianmadridz/pull/1813): abierta, documental, 5 commits ahead / 0 behind respecto de `main`; solo modifica `docs/STATE-NOW.md`. Para el head `2e05888bcaf772ac87b59db043d11821bee767d0`, Backend offline quality gates SUCCESS (run `51774670393`) y Documentation quality SUCCESS (run `51774670434`). Estos resultados acreditan CI del SHA, no Runtime Wix.
+- [#1815](https://github.com/nachoortegazgz/marianmadridz/pull/1815): abierta, poda interna de `staff.js::isMarianResource` y auditoría multipasada. Compare confirma 2 commits ahead / 0 behind desde `146c2bd...`. El cambio elimina únicamente una función exportada sin consumidores encontrados; conserva WebMethods, eventos, contratos, tests y utilidades con consumidores o función de regresión. CI del SHA `1060c82f3a9f7ea0eae6feb3c68e1078246d14e4`: Backend offline quality gates SUCCESS (run `51776108650`), Documentation quality SUCCESS (run `51776108649`) y Wix platform guards SUCCESS (run `51776108684`). Pruebas locales adicionales no ejecutadas; Runtime no probado.
+- [#1814](https://github.com/nachoortegazgz/marianmadridz/pull/1814): abierta. El diff inspeccionado introduce `expected_site_state=draft` por defecto y omite instalación del navegador y crawling público en Draft, informando `SKIPPED_SITE_DRAFT`. La omisión no se etiqueta PASS. No se ha certificado aquí su head/CI exacto ni su relación con la rama de trabajo; no integrar hasta resolver identidad de rama/base y comprobar checks del SHA final.
+- [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810) y [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) siguen abiertas en Draft según la búsqueda de PRs. Sus gates funcionales/privacidad/Runtime siguen siendo independientes; no se consideran aceptadas.
+- La búsqueda actual devolvió estas cinco PR abiertas (#1813, #1814, #1815, #1810 y #1782). No se afirma que no existan otros issues o branches sin consultar sus listados completos.
+
+### Decisión operativa
+- **Sitio: DRAFT confirmado por GetSiteContext. TPV: RELEASE NO-GO.**
+- No se han ejecutado SESSION_OPEN, ventas/cobros, devoluciones, movimientos, arqueo X, cierre Z, escrituras CMS, pruebas autenticadas de roles, Graph upload, notificaciones, automatizaciones, jobs ni AEAT.
+- No se ha invocado el workflow #1814; su comportamiento en GitHub Actions queda pendiente de ejecución/verificación. No se ha ejecutado Wix Editor Preview ni E2E autenticado.
+- Próximo trabajo seguro: completar la matriz TPV en el harness offline y preparar la ejecución de Functional Testing/Preview con identidad de QA real cuando exista acceso interactivo a Wix Editor. No sustituir Runtime por escrituras directas a CMS ni por mocks.
+
+
+ 
+## Revalidación actual — 2026-12-25, tras merge #1812
+
+Esta sección supersede cualquier estado dinámico anterior de SHA, checks, PR abiertas, publicación Wix, Runtime y TPV. Los snapshots previos se conservan como histórico.
 
 ### GitHub / CI
-- Repositorio: `nachoortegazgz/marianmadridz`; `main@6bf05aad5027080c5f0721fc7983c6ef6c889646` (commit `docs(state): record latest main and trace review evidence`).
-- `main` continúa sin protección: GitHub API devolvió `protected=false`, sin required status checks. Issue [#210](https://github.com/nachoortegazgz/marianmadridz/issues/210) sigue abierta. No se modificó protección.
-- Checks del SHA exacto de main: Backend offline quality gates **SUCCESS**, run [51759715297](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51759715297); Documentation quality **SUCCESS**, run [51759715236](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51759715236).
-- Wix Published Site Test-Site Route — read-only **FAILURE**, run [51759715256](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51759715256). QA-010 falla `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`: HTTP 200, `#html1/#html2/#htmlWidgetCustomService=0`, `iframeElementCount=0`, un único frame principal y selectores internos del widget a cero. No se intentó reservar, no hubo requests de creación ni escrituras de negocio. QA-011 dual **NOT REACHED**.
-- Única PR abierta observada en el listado actual: [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810), Draft, head `e9b45e4869deddfdac5badca0a18bdc66f9a5641`. Backend quality gates **FAILURE**, run [51761235512](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51761235512): 20/21 pruebas pasan; falla `sharePointSync.test.mjs` porque el test espera `mm-sp-sync/v3` y el builder produce `mm-sp-sync/v4`. `platform-guards` **SUCCESS**, run [51761235381](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51761235381). La corrección del test no desbloquea el hallazgo de privacidad/mapping.
-- Revisión estática de #1810 detecta un bloqueo de privacidad/contrato previo a merge: el allowlist exporta campos personales/laborales y fiscales (entre otros `staffName`, `employeeNumber`, `memberId`, `deviceIpAddress`, `NIFDestinatario`, `recipientLegalName`, `recipientAddress`, `createdByUserId`) y sus tests afirman que NIF, nombre y domicilio se incluyen en el payload. Esto contradice la arquitectura rectora que prohíbe exportar perfiles completos/PII sin minimización y mapping/finalidad aprobados. No fusionar ni activar sincronización hasta aprobar campo a campo finalidad, base jurídica, retención, ACL y minimización. `SHAREPOINT_SYNC_CONFIG.ENABLED` sigue cerrado; no se ejecutó Graph upload ni read-back.
- 
+- Repositorio: `nachoortegazgz/marianmadridz`; `main@146c2bd13e580a1ae132d09f69c5bbeb434a3a13` (merge de PR #1812: accesibilidad de diálogo TPV).
+- PR #1812 está integrada. La corrección incorpora nombre/descripción accesibles, foco inicial, confinamiento Tab/Shift+Tab, Escape y restauración del foco; el Escape queda bloqueado mientras la confirmación está ocupada.
+- Checks del SHA exacto de main: Backend offline quality gates **SUCCESS**, run [51762182592](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51762182592): **187 suites / 1.560 tests PASS / 0 FAIL**, Layer 1, Layer 2, contratos Wix SDK TPV y ESLint SUCCESS. Wix platform guards **SUCCESS**, run [51762182590](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51762182590).
+- Wix Published Site Test-Site Route — read-only **FAILURE**, run [51762182600](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51762182600). QA-010 falla `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`: HTTP 200, hosts HTML `#html1/#html2/#htmlWidgetCustomService=0`, `iframeElementCount=0`; no se intentó reservar ni hubo escrituras. QA-011 dual **NOT REACHED**. Este fallo corresponde a Bookings, no constituye una prueba de TPV.
+- PR abiertas observadas: [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810) (SharePoint, Draft) y [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) (execution traces, Draft). #1782 está divergida respecto a main (53 commits ahead / 6 behind en la comparación observada); no integrar sin reconciliar base, diff y CI del SHA final.
+- No se ha modificado la protección de `main`, secretos, permisos ni configuración del sitio en este lote.
+
 ### Wix / Runtime
-- Lectura actual de GetSiteContext para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Published**, Wix Editor clásico, Velo habilitado, dominio `https://www.marianmadrid.es/`. Esto supersede referencias históricas que indicaban Draft.
-- La publicación del sitio no acredita que el código del repositorio esté sincronizado con Wix Editor ni que el componente HTML esté montado en la página publicada.
-- El fallo read-only de QA-010 confirma que la ruta pública inspeccionada no contiene los hosts/iframes esperados. La causa raíz de montaje/configuración en Wix Editor no está aislada. El contenido versionado de `#html1.txt` por sí solo no prueba la configuración del elemento HTML Component en Editor ni el contenido servido.
-- CMS propio sigue documentado como LIVE compartido; `?rc=test-site` no es aislamiento de escritura. No se realizaron nuevas lecturas de CMS, Bookings, Members, Payments ni SharePoint en esta revalidación.
+- Lectura directa más reciente de GetSiteContext del Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Draft**, Wix Editor clásico, Velo habilitado. Esta lectura prevalece sobre snapshots anteriores que indicaban Published; no se ha intentado publicar.
+- El propietario informa el 2026-12-25 que ha actualizado manualmente el código del componente TPV en Wix Editor. Se registra como cambio manual comunicado, no como read-back verificado: no se dispone del HTML efectivo guardado, hash/versionado del componente ni evidencia de Preview que lo vincule a `#htmlTPV.txt` en `main@146c2bd13e580a1ae132d09f69c5bbeb434a3a13`. La lectura GetSiteContext de esta sesión devuelve **Draft**, Editor clásico y Velo activo. No se ha ejecutado un test E2E TPV autenticado en Runtime en este lote.
+- CMS propio es LIVE compartido; `?rc=test-site` no aísla escrituras de CMS ni efectos de Wix Apps. El propietario autorizó el 2026-12-25 una ventana QA controlada con datos sintéticos, cliente de prueba seguro y pagos simulados, al confirmar que el sitio no tiene actividad comercial real. La autorización no habilita cobros reales, notificaciones, automatizaciones, AEAT ni escritores externos.
+
+### TPV — lectura tenant LIVE del 2026-12-25
+Consultas Wix Data API REST, `consistentRead=true`, solo lectura:
+- `CajaActual`: **0 registros**. No existe aún el singleton canónico de caja.
+- `MovimientosCaja`: **1 registro** inequívocamente QA/sintético (`recordNature=qa-evidence`, `environment=synthetic`, `recordSource=qa`, `projectionStatus=not-projected`, `estadoEnvioAEAT=aislado-no-enviado`). No es un movimiento comercial y no se ha proyectado.
+- `TransaccionesTPV`: **8 registros**, todos `status=simulated`, `sourceType=qa`, `recordNature=qa-evidence`, asociados al mismo `testRunId/sessionId=TPV-1797976047595`. No equivalen a ventas confirmadas.
+- `HistoricoCierresZ`: **0 registros**.
+- `ControlOperativo`: **63 registros** leídos de forma paginada; no se encontraron controles/locks `TPV_SESSION_LOCK`, `TPV_REFUND_LOCK` o `TPV_PHYSICAL_LEDGER_LOCK`.
+- El código vigente mantiene `initializeTpvCaja()` como bootstrap de singleton cerrado y a cero; no representa ni registra efectivo. `abrirSesionCaja` requiere declaración explícita de fondo inicial. La UI pre-rellena **300,00 EUR editable** solo para `INITIAL_DECLARATION` (PR #1721 integrada); el fondo no se escribe hasta una apertura explícita autorizada.
+- El lock fiscal compartido, fencing/TTL y read-back de CajaActual están implementados en código y cubiertos offline. La concurrencia real, read-back y recuperación Wix Runtime siguen pendientes (issue [#525](https://github.com/nachoortegazgz/marianmadridz/issues/525)).
+- La autorización MEMBER/USER server-side está en main y sus 10 pruebas offline pasan en el CI exacto. `docs/PROJECT-CANON.md` registra que el propietario confirmó el UUID STAFF `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` el 2026-12-24 y que `STAFF MIEMBROS ROL` es título descriptivo; el backend autoriza STAFF por ID, no por título. Sigue pendiente la lectura independiente de la asignación efectiva en tenant y la prueba Runtime de MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador y visitante; no cambiar el guard por una comparación de títulos (issue [#1616](https://github.com/nachoortegazgz/marianmadridz/issues/1616)).
+- El estado del tenant no permite aceptar apertura, venta, movimiento, devolución ni cierre Z: no hay singleton ni histórico Z. No inicializar CajaActual manualmente ni invocar SESSION_OPEN en LIVE compartido.
+- Relectura Wix CMS LIVE tras la autorización (25-12-2026): CajaActual 0; MovimientosCaja 1 evidencia QA sintética no proyectada; TransaccionesTPV 8 evidencias `simulated` del mismo testRun; HistoricoCierresZ 0; ControlOperativo 63. La lectura no detecta locks TPV activos. No se hicieron escrituras.
+- La herramienta Wix disponible permite consultar CMS REST, pero no invocar desde esta sesión los WebMethods Velo de TPV con una identidad Wix autenticada. No se ejecutaron SESSION_OPEN, SALE_REGISTER/SALE_COLLECT_PAYMENT, REFUND, CASH_MOVEMENT, TICKET_X ni TICKET_Z; no sustituirlos por escrituras directas a CMS, que eludirían guards, locks, idempotencia y read-back.
+- Brechas de alcance: la UI permite pagos parciales secuenciales (un parcial por operación), no varios medios en un único envío; devoluciones TPV solo para ventas originalmente pagadas con un único pago EFECTIVO; `TPV_RUNTIME_POLICY.HARDWARE_ENABLED=false` y no hay integración de cajón/periférico validada. El widget muestra `authenticatedOperatorId` y nombre cuando el backend los resuelve, pero falta verificación Runtime de login/roles. Accesibilidad modal de #1812 está cubierta por CI offline, no por una prueba de lector/teclado sobre el widget montado en Wix.
 
 ### Decisión de release y siguiente lote
-- **RELEASE: NO-GO.** No habilitar cobros, notificaciones, escritores fiscales, jobs ni sincronización Graph.
-- **P0 reservas:** inspección visual en Wix Editor de la página dinámica y del elemento HTML Component `#html1` (ID, visibilidad, contenido conectado y publicación); comparar Preview frente a URL publicada. Corregir el montaje, no los selectores del runner, y repetir solo el runner read-only.
-- **P0 privacidad M365:** corregir el mapping de #1810 para fallar cerrado ante campos personales/fiscales no aprobados; no incluir nombres, identificadores de miembro/empleado, IP, NIF, domicilios ni tokens de correlación en el payload general sin contrato específico aprobado.
-- **P0 gobierno GitHub:** resolver #210 mediante autorización explícita y comprobar por API `protected=true` + checks requeridos.
-- Mantener abiertos los gates de aceptación Runtime de TPV/caja, roles, concurrencia/CAS, conciliación y decisiones fiscales; los checks offline no los sustituyen.
+- **RELEASE TPV: NO-GO.** No habilitar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers fiscales/contables ni remisiones AEAT.
+- P0: obtener aislamiento de escritura demostrado o ventana QA controlada; validar identidades STAFF/PROPIETARIO/no autorizado en Wix Runtime; ejecutar apertura con fondo declarado y read-back; validar ventas y pagos secuenciales; devoluciones en efectivo; movimientos; Ticket X; segundo recuento y Cierre Z; histórico de solo lectura y conciliación.
+- Probar concurrencia, idempotencia, timeout incierto, lock expirado, liberación y recuperación mediante los WebMethods canónicos, nunca escribiendo directamente en CMS.
+- Mantener `HistoricoCierresZ` como histórico de solo lectura y `tpvCierres.web.js` como único responsable del cierre Z.
+- La corrección de accesibilidad #1812 está integrada y CI verde, pero requiere comprobación de teclado/lector de pantalla en el widget servido por Wix.
+- No cerrar #525 ni declarar TPV desplegable hasta obtener evidencia Runtime sobre el SHA efectivamente sincronizado, persistencia, lectura posterior, concurrencia y conciliación.
 
 ## 1. Baseline GitHub y CI
 
