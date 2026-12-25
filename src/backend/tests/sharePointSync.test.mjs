@@ -98,7 +98,11 @@ test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async 
     const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS");
     assert.equal(result.synced, 0);
-    assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v2");
+    assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v4");
+    assert.equal(deps._uploads[0].content.mappingVersion, "wix-cms-ssot/1");
+    assert.equal(deps._uploads[0].content.sourceCollection, "TransaccionesTPV");
+    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
+    assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
 });
 test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
     const deps = makeDeps({
@@ -136,10 +140,11 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
     assert.deepEqual(Object.keys(called).sort(), ["search"]);
-    assert.deepEqual(called.search.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
+    assert.deepEqual(called.search.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
     assert.equal(called.search.cursorPaging.limit, 25);
-    assert.equal(typeof called.search.filter._updatedDate.$gte, "string");
-    assert.equal(typeof called.search.filter._updatedDate.$lte, "string");
+    assert.equal(typeof called.search.filter.$and[0].updatedDate.$gte, "string");
+    assert.equal(typeof called.search.filter.$and[1].updatedDate.$lte, "string");
+    assert.deepEqual(called.search.filter.$and[2].status.$in, ["APPROVED", "PENDING", "REJECTED", "CANCELED"]);
 });
 
 
@@ -233,18 +238,18 @@ test("C3 CMS pagination processes more than 25 records in one execution", async 
 });
 
 test("C3 CMS mutation without integer revision creates a new safe filename and checksum", async () => {
-    const first = { _id: "staff:clock/in", _updatedDate: "2026-12-22T11:00:00.000Z", clockIn: "08:00" };
+    const first = { _id: "tpv:source/one", _updatedDate: "2026-12-22T11:00:00.000Z", totalVenta: 125 };
     const deps = makeDeps({ pages: { 0: [first] } });
-    const firstResult = await runSharePointSync({ domains: ["labor"], deps });
+    const firstResult = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(firstResult.status, "SUCCESS", JSON.stringify(firstResult));
     const firstArtifact = deps._uploads[0];
     deps.now = () => new Date(Date.now() + 1000);
 
     deps.queryItems = async () => ({
-        items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", clockIn: "08:05" }],
+        items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", totalVenta: 130 }],
         hasNext: false,
     });
-    const secondResult = await runSharePointSync({ domains: ["labor"], deps });
+    const secondResult = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(secondResult.status, "SUCCESS", JSON.stringify(secondResult));
     const secondArtifact = deps._uploads[1];
 
@@ -268,6 +273,14 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
             _updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
             revision: 3,
             status: "CONFIRMED",
+            paymentStatus: "PAID",
+            startDate: "2026-12-26T09:00:00.000Z",
+            endDate: "2026-12-26T10:00:00.000Z",
+            bookedEntity: { title: "Salon service", item: { slot: {
+                serviceId: "service-1", sessionId: "session-1",
+                startDate: "2026-12-26T09:00:00.000Z", endDate: "2026-12-26T10:00:00.000Z",
+                timezone: "Europe/Madrid", resource: { type: "STAFF" },
+            } } },
         },
     }));
     const calls = [];
@@ -290,18 +303,24 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(deps._uploads.length, 30);
     assert.equal(deps._uploads[0].content.sourceDomain, "bookings");
     assert.equal(deps._uploads[29].content.sourceDomain, "bookings");
+    assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED");
+    assert.equal(deps._uploads[29].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED");
+    assert.equal(deps._uploads[0].content.sourceSystem, "WIX_BOOKINGS_V2");
+    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
+    assert.equal(deps._uploads[0].content.payload.bookedEntity.item.slot.serviceId, "service-1");
+    assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED");
+    assert.equal(deps._uploads[0].content.payload.paymentStatus, "PAID");
+    assert.equal(Object.hasOwn(deps._uploads[0].content.payload, "contactDetails"), false);
+    assert.equal(JSON.stringify(deps._uploads[0].content).includes("private@example.invalid"), false);
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.match(deps._uploads[29].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.equal(Object.hasOwn(deps._uploads[0].content, "rawPayload"), false);
-    assert.equal(Object.hasOwn(deps._uploads[29].content, "rawPayload"), false);
-    assert.equal(JSON.stringify(deps._uploads[0].content).includes("native-booking-01"), false);
-    assert.equal(JSON.stringify(deps._uploads[29].content).includes("native-booking-30"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
     assert.equal(calls.length, 2);
-    assert.equal(calls[0].query.filter.updatedDate.$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
-    assert.deepEqual(calls[0].query.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
-    assert.deepEqual(calls[0].query.filter.status.$in, [
-        "PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED",
+    assert.equal(calls[0].query.filter.$and[0]["booking.updatedDate"].$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
+    assert.deepEqual(calls[0].query.sort, [{ fieldName: "booking.updatedDate", order: "ASC" }]);
+    assert.deepEqual(calls[0].query.filter.$and[2]["booking.status"].$in, [
+        "CREATED", "CONFIRMED", "CANCELED", "PENDING", "DECLINED", "WAITING_LIST",
     ]);
     assert.deepEqual(calls[1].query, { cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, cursor: "page-2" } });
     assert.deepEqual(calls[0].options, {});
@@ -311,7 +330,13 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
     for (const domain of ["orders", "payments", "refunds"]) {
         const orders = Array.from({ length: 30 }, (_, index) => ({
             _id: "order-" + String(index + 1).padStart(2, "0"),
+            _createdDate: "2026-01-01T10:00:00.000Z",
             _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+            number: index + 1,
+            status: "APPROVED",
+            paymentStatus: "PAID",
+            currency: "EUR",
+            priceSummary: { total: { amount: "121.00" } },
         }));
         const searchCalls = [];
         const deps = makeDeps({
@@ -327,8 +352,8 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
                 },
                 listTransactionsForSingleOrder: async (orderId) => ({
                     orderTransactions: {
-                        payments: [{ id: "payment-" + orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
-                        refunds: [{ id: "refund-" + orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
+                        payments: [{ _id: "payment-" + orderId, _createdDate: orders.find((row) => row._id === orderId)._updatedDate, _updatedDate: orders.find((row) => row._id === orderId)._updatedDate, status: "APPROVED", amount: { amount: "121.00" } }],
+                        refunds: [{ _id: "refund-" + orderId, _createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
                     },
                 }),
             },
@@ -338,31 +363,54 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
         assert.equal(deps._uploads.length, 30, domain);
         assert.equal(searchCalls.length, 2, domain);
         assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
+        assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED", domain);
+        assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false, domain);
+        assert.equal(Object.hasOwn(deps._uploads[0].content.payload, "id"), false, domain);
+        assert.equal(Object.hasOwn(deps._uploads[0].content.payload, "orderId"), false, domain);
+        if (domain === "orders") {
+            assert.equal(deps._uploads[0].content.sourceRecordRef, createHash("sha256").update("WIX_ECOM_ORDER:order-01").digest("hex"));
+        } else {
+            assert.equal(deps._uploads[0].content.relatedOrderRecordRef, createHash("sha256").update("WIX_ECOM_ORDER:order-01").digest("hex"));
+        }
     }
 });
 
-test("C3 CitasF2 bookings projection paginates beyond 25 within one run", async () => {
-    const records = Array.from({ length: 30 }, (_, index) => ({
-        _id: "projection-" + String(index + 1).padStart(2, "0"),
-        bookingId: "native-" + String(index + 1).padStart(2, "0"),
-        _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
-    }));
-    const queries = [];
+test("C3 restricted native fields fail closed before upload or cursor advance", async () => {
     const deps = makeDeps({
         deps: {
-            queryExtendedBookings: null,
-            queryItems: async (args) => {
-                queries.push(args);
-                const items = records.slice(args.offset, args.offset + args.limit);
-                return { items, hasNext: args.offset + items.length < records.length };
-            },
+            queryExtendedBookings: async () => ({
+                extendedBookings: [{
+                    booking: {
+                        id: "restricted-booking",
+                        createdDate: "2026-12-22T11:00:00.000Z",
+                        updatedDate: "2026-12-22T11:05:00.000Z",
+                        status: "CONFIRMED",
+                        contactDetails: { email: "private@example.invalid" },
+                    },
+                }],
+                pagingMetadata: { cursors: {} },
+            }),
+        },
+    });
+    const result = await runSharePointSync({ domains: ["bookings"], deps });
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.bookings.status, "FAILED_CLOSED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_bookings_native"), false);
+});
+
+test("C3 derived CitasF2 projection is not exported as a second booking SSOT", async () => {
+    let cmsReads = 0;
+    const deps = makeDeps({
+        deps: {
+            queryExtendedBookings: async () => ({ extendedBookings: [], pagingMetadata: {} }),
+            queryItems: async () => { cmsReads += 1; return { items: [], hasNext: false }; },
         },
     });
     const result = await runSharePointSync({ domains: ["bookings"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(deps._uploads.length, 30);
-    assert.equal(queries.length, 2);
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings").payload.id, "projection-30");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(cmsReads, 0);
 });
 
 test("C3 time-budget exit checkpoints verified records and resumes without loss", async () => {
@@ -392,19 +440,57 @@ test("C3 time-budget exit checkpoints verified records and resumes without loss"
 });
 
 
-test("SharePoint exports only opaque metadata for business domains; raw source payload is absent", async () => {
+test("C3 labor domain stays fail-closed until SharePoint employee ACL is approved", async () => {
     const deps = makeDeps({
-        pages: { 0: [{ _id: "booking-private-identifier", _updatedDate: "2026-12-22T11:00:00.000Z", email: "private@example.invalid", contactId: "private-contact" }] },
+        pages: { 0: [{
+            _id: "labor-restricted-source",
+            _updatedDate: "2026-12-22T11:00:00.000Z",
+            clockInAt: "2026-12-22T08:00:00.000Z",
+            workedMinutes: 480,
+        }] },
+    });
+    const result = await runSharePointSync({ domains: ["labor"], deps });
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.labor.status, "FAILED_CLOSED");
+    assert.equal(result.domains.labor.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_labor"), false);
+});
+
+test("C3 CMS privacy omissions fail closed before upload and cursor advance", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{
+            _id: "tpv-restricted-source",
+            _updatedDate: "2026-12-22T11:00:00.000Z",
+            totalVenta: 125,
+            operatorId: "staff-private-id",
+        }] },
     });
     const result = await runSharePointSync({ domains: ["tpv"], deps });
-    assert.equal(result.status, "SUCCESS");
-    const artifact = deps._uploads[0];
-    assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
-    assert.equal(Object.hasOwn(artifact.content, "email"), false);
-    assert.equal(Object.hasOwn(artifact.content, "contactId"), false);
-    assert.match(artifact.content.sourceRecordRef, /^[a-f0-9]{64}$/);
-    assert.equal(artifact.fileName.includes("booking-private-identifier"), false);
-    assert.equal(artifact.content.schemaVersion, "mm-sp-sync/v2");
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.tpv.status, "FAILED_CLOSED");
+    assert.equal(result.domains.tpv.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
+});
+
+test("SharePoint CMS source fails closed when an unapproved TPV line payload is present", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{
+            _id: "tpv-source-01",
+            _updatedDate: "2026-12-22T11:00:00.000Z",
+            totalVenta: 125.5,
+            totalVentaMinor: 12550,
+            medioPago: "CARD",
+            lineas: [{ sku: "SERVICE-1", quantity: 1 }],
+        }] },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "FAILED");
+    assert.equal(result.domains.tpv.status, "FAILED_CLOSED");
+    assert.equal(result.domains.tpv.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
 });
 
 test("SharePoint QA domain exports only canonical allowlisted synthetic annotation fields", async () => {
@@ -475,9 +561,9 @@ test("C3 CMS source revision is sanitized and bounded to 120 characters", async 
         _id: "cms-revision-bounded",
         _revision: revision,
         _updatedDate: "2026-12-22T11:00:00.000Z",
-        clockIn: "08:00",
+        totalVenta: 125,
     }] } });
-    const result = await runSharePointSync({ domains: ["labor"], deps });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     const artifact = deps._uploads[0];
     assert.equal(artifact.content.sourceRevision.length, 120);
