@@ -85,7 +85,7 @@ function projectBooking(record) {
     }
     return {
         payload: result,
-        sourceMetadata: pick(record, ["createdDate", "updatedDate", "revision"]) || {},
+        sourceMetadata: pick(record, ["createdDate", "updatedDate", "_createdDate", "_updatedDate", "revision", "_revision"]) || {},
         privacyReview: {
             status: excludedFieldNames.length ? "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL" : "MAPPED_NONPERSONAL_FIELDS_ONLY",
             excludedFieldNames,
