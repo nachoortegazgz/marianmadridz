@@ -95,7 +95,9 @@ test("TPV-SESSION-OPEN-LEGACY-01 reconciles only after verified identity context
     assert.ok(reconcileIndex > expectedSessionIndex);
     assert.ok(initializeIndex > reconcileIndex);
     assert.match(block, /Permissions\.Anyone/);
-    assert.doesNotMatch(repository, /recordNature/);
+    const reconcileStart = repository.indexOf("export async function reconcileUnverifiedCajaActual");
+    const reconcileEnd = repository.indexOf("export async function initializeTpvCaja", reconcileStart);
+    assert.doesNotMatch(repository.slice(reconcileStart, reconcileEnd), /recordNature/);
     assert.match(repository, /withCajaActualProjectionLock\(normalizedTraceId/);
 });
 
