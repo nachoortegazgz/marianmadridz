@@ -27,7 +27,7 @@ function createBrowserContext(browser) {
     return browser.newContext(storageState ? { storageState: JSON.parse(JSON.stringify(storageState)) } : {});
 }
 
-function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
+function validateTestSiteUrl(value, label, { allowRoot = false } = {}) {
     let url;
     try {
         url = new URL(value);
@@ -36,7 +36,7 @@ function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
     }
     assert.equal(url.protocol, "https:", label + "_MUST_USE_HTTPS");
     assert.equal(url.hostname, "www.marianmadrid.es", label + "_HOST_NOT_ALLOWLISTED");
-    assert.equal(url.searchParams.get("rc"), "test-site", label + "_MUST_IDENTIFY_PREVIEW_SANDBOX");
+    assert.equal(url.searchParams.get("rc"), "test-site", label + "_MUST_IDENTIFY_TEST_SITE_ROUTE");
     if (!allowRoot) {
         assert.ok(url.pathname !== "/" && url.pathname.length > 1, label + "_SERVICE_ROUTE_REQUIRED");
     }
@@ -44,12 +44,12 @@ function validatePreviewUrl(value, label, { allowRoot = false } = {}) {
     return url.toString();
 }
 
-const rootUrl = validatePreviewUrl(previewRootUrl, "WIX_BOOKING_PREVIEW_ROOT_URL", { allowRoot: true });
+const rootUrl = validateTestSiteUrl(previewRootUrl, "WIX_BOOKING_PREVIEW_ROOT_URL", { allowRoot: true });
 const simpleOverride = simpleUrlOverride
-    ? validatePreviewUrl(simpleUrlOverride, "WIX_BOOKING_SIMPLE_URL")
+    ? validateTestSiteUrl(simpleUrlOverride, "WIX_BOOKING_SIMPLE_URL")
     : null;
 const dualOverride = dualUrlOverride
-    ? validatePreviewUrl(dualUrlOverride, "WIX_BOOKING_DUAL_URL")
+    ? validateTestSiteUrl(dualUrlOverride, "WIX_BOOKING_DUAL_URL")
     : null;
 assert.ok(!simpleOverride || !dualOverride || simpleOverride !== dualOverride,
     "BOOKING_SIMPLE_AND_DUAL_URLS_MUST_DIFFER");
@@ -59,8 +59,8 @@ const { chromium } = require("playwright");
 
 const report = {
     result: "FAIL",
-    runtimeTarget: "WIX_EDITOR_PREVIEW_SANDBOX",
-    dataEnvironment: "WIX_PREVIEW_SANDBOX",
+    runtimeTarget: "WIX_PUBLISHED_SITE_READ_ONLY",
+    dataEnvironment: "WIX_LIVE_CMS_SHARED",
     executionMode: "read-only",
     authenticationMode: storageState ? "authenticated-qa-member" : "anonymous",
     runId,
