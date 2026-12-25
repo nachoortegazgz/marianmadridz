@@ -45,7 +45,7 @@ function projectBooking(record) {
     ]) || {};
     const bookedEntity = record.bookedEntity;
     if (bookedEntity && typeof bookedEntity === "object") {
-        const entity = pick(bookedEntity, ["title", "tags"]) || {};
+        const entity = pick(bookedEntity, ["title"]) || {};
         const item = bookedEntity.item;
         if (item && typeof item === "object") {
             const itemResult = {};
@@ -123,7 +123,7 @@ function projectOrder(record) {
     const result = pick(record, [
         "id", "number", "createdDate", "updatedDate", "paymentStatus",
         "fulfillmentStatus", "currency", "taxIncludedInPrices", "status",
-        "purchasedDate", "imported", "demo", "tags",
+        "purchasedDate", "imported", "demo",
     ]) || {};
     const excludedFieldNames = [];
     if (record.buyerInfo?.contactId) excludedFieldNames.push("buyerInfo.contactId");
