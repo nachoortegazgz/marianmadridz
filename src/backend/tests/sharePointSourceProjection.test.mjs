@@ -123,7 +123,7 @@ test("SSOT projection fails closed for unmapped collections and returns a defens
         (error) => error.code === "SHAREPOINT_SYNC_SOURCE_PROJECTION_UNAVAILABLE"
     );
     const fields = getWixCmsSourceProjectionFields("TransaccionesTPV");
-    assert.equal(fields.length, 19);
+    assert.equal(fields.length, 20);
     assert.equal(fields.includes("pairToken"), false);
     assert.equal(fields.includes("NIFDestinatario"), false);
     fields.push("unreviewedCustomerData");
