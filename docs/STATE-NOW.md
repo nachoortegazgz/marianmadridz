@@ -3,30 +3,30 @@
 > Este documento sustituye los snapshots acumulados anteriores. Es una fotografía verificable del repositorio y de las evidencias disponibles en el corte indicado. Antes de ejecutar cualquier tarea, revalidar HEAD, PR, checks, issues y sistemas externos. No interpretar snapshots de tenant como lecturas actuales.
 
 
-## Revalidación operativa adicional — 2026-12-25, después de #1814/#1815
+## Revalidación operativa — 2026-12-25, después de los merges #1815 y #1816
 
-Esta sección supersede los estados dinámicos anteriores de publicación Wix y PR/CI. Evidencia consultada directamente durante esta revalidación; no convierte pruebas omitidas en PASS.
+Esta sección supersede estados dinámicos anteriores de publicación Wix, PR abiertas y CI.
 
-### Estado de plataforma y rama principal
-- `main` comparada con la rama de trabajo `cleanup/remove-proven-unused-staff-helper-20261225` confirma como base `146c2bd13e580a1ae132d09f69c5bbeb434a3a13`. La rama de limpieza está 2 commits ahead / 0 behind; no se modificó `main`.
-- Wix `GetSiteContext` para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e` devuelve **Draft**, Wix Editor clásico (`Editor`), Velo habilitado, actualizado el 2026-12-25 a las 09:32. Esta lectura directa prevalece sobre snapshots anteriores que indicaban Published. No se publicó el sitio.
-- No se ejecutó el smoke público ni un workflow de navegador contra el dominio. Draft no es prueba de indisponibilidad HTTP ni de funcionalidad Preview.
+### Plataforma y rama principal
+- `main` actual en esta revalidación: `41d7e3ec95c572fce0b44446af99a1a07113936a` (merge documental #1816 sobre el merge de limpieza #1815).
+- Wix `GetSiteContext` para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Draft**, Wix Editor clásico, Velo habilitado; actualización indicada por Wix: 2026-12-25 09:32. No se publicó el sitio.
+- El smoke público read-only del SHA `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0` falló en run `51777302601` después de intentar validar el dominio público en estado Draft. El fallo no acredita un defecto funcional de Bookings ni TPV; el smoke se ejecutó en un estado de publicación incompatible.
+- Backend offline quality gates y Wix platform guards del SHA `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`: SUCCESS, runs `51777302649` y `51777302605`. Documentation quality: SUCCESS, run `51777302682`.
 
-### Pull requests y CI revalidados
-- [#1813](https://github.com/nachoortegazgz/marianmadridz/pull/1813): abierta, documental, 5 commits ahead / 0 behind respecto de `main`; solo modifica `docs/STATE-NOW.md`. Para el head `2e05888bcaf772ac87b59db043d11821bee767d0`, Backend offline quality gates SUCCESS (run `51774670393`) y Documentation quality SUCCESS (run `51774670434`). Estos resultados acreditan CI del SHA, no Runtime Wix.
-- [#1815](https://github.com/nachoortegazgz/marianmadridz/pull/1815): abierta, poda interna de `staff.js::isMarianResource` y auditoría multipasada. Compare confirma 2 commits ahead / 0 behind desde `146c2bd...`. El cambio elimina únicamente una función exportada sin consumidores encontrados; conserva WebMethods, eventos, contratos, tests y utilidades con consumidores o función de regresión. CI del SHA `1060c82f3a9f7ea0eae6feb3c68e1078246d14e4`: Backend offline quality gates SUCCESS (run `51776108650`), Documentation quality SUCCESS (run `51776108649`) y Wix platform guards SUCCESS (run `51776108684`). Pruebas locales adicionales no ejecutadas; Runtime no probado.
-- [#1814](https://github.com/nachoortegazgz/marianmadridz/pull/1814): abierta. El diff inspeccionado introduce `expected_site_state=draft` por defecto y omite instalación del navegador y crawling público en Draft, informando `SKIPPED_SITE_DRAFT`. La omisión no se etiqueta PASS. No se ha certificado aquí su head/CI exacto ni su relación con la rama de trabajo; no integrar hasta resolver identidad de rama/base y comprobar checks del SHA final.
-- [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810) y [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) siguen abiertas en Draft según la búsqueda de PRs. Sus gates funcionales/privacidad/Runtime siguen siendo independientes; no se consideran aceptadas.
-- La búsqueda actual devolvió estas cinco PR abiertas (#1813, #1814, #1815, #1810 y #1782). No se afirma que no existan otros issues o branches sin consultar sus listados completos.
+### Pull requests y CI
+- [#1815](https://github.com/nachoortegazgz/marianmadridz/pull/1815): **MERGED** como `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`. Poda exclusiva del helper interno `isMarianResource` sin consumidores; CI del SHA de rama: Backend `51776108650`, Documentation `51776108649`, Wix platform guards `51776108684`, los tres SUCCESS.
+- [#1816](https://github.com/nachoortegazgz/marianmadridz/pull/1816): **MERGED** como `41d7e3ec95c572fce0b44446af99a1a07113936a`. Documentación de estado y corrección de la evidencia CI de #1815. Backend offline y Documentation quality del SHA de PR `e236903a010c02e40414c3172f1ff237163c7698`: SUCCESS, runs `51777450578` y `51777450610`.
+- [#1813](https://github.com/nachoortegazgz/marianmadridz/pull/1813): CLOSED / SUPERSEDED por #1816; no se descartó su actualización documental.
+- [#1814](https://github.com/nachoortegazgz/marianmadridz/pull/1814): CLOSED / SUPERSEDED por la nueva rama de gate Draft basada en `main` actual.
+- [#1817](https://github.com/nachoortegazgz/marianmadridz/pull/1817): abierta al preparar esta revalidación, pero su rama quedó 1 commit detrás tras #1816. Se reemplaza por una rama limpia basada en el `main` actual para repetir CI sobre el SHA final.
+- [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810) y [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782): abiertas en Draft; mantienen sus gates independientes de privacidad, trazabilidad y Runtime.
 
-### Decisión operativa
-- **Sitio: DRAFT confirmado por GetSiteContext. TPV: RELEASE NO-GO.**
-- No se han ejecutado SESSION_OPEN, ventas/cobros, devoluciones, movimientos, arqueo X, cierre Z, escrituras CMS, pruebas autenticadas de roles, Graph upload, notificaciones, automatizaciones, jobs ni AEAT.
-- No se ha invocado el workflow #1814; su comportamiento en GitHub Actions queda pendiente de ejecución/verificación. No se ha ejecutado Wix Editor Preview ni E2E autenticado.
-- Próximo trabajo seguro: completar la matriz TPV en el harness offline y preparar la ejecución de Functional Testing/Preview con identidad de QA real cuando exista acceso interactivo a Wix Editor. No sustituir Runtime por escrituras directas a CMS ni por mocks.
+### TPV y límites de ejecución
+- **TPV RELEASE: NO-GO.** No se ejecutaron SESSION_OPEN, ventas/cobros, devoluciones, movimientos, arqueo X, cierre Z, escrituras CMS, pruebas autenticadas de roles, Graph upload, notificaciones, automatizaciones, jobs ni AEAT.
+- No se ha ejecutado Wix Editor Preview ni E2E autenticado. `?rc=test-site` no se considera sandbox de escrituras CMS.
+- La omisión de pruebas públicas por Draft debe registrarse como `SKIPPED_SITE_DRAFT`, nunca como PASS. La validación funcional del borrador requiere Wix Editor Preview autenticado y no está disponible desde las herramientas actuales.
+- Próximo gate seguro: workflow público manual con estado explícito; en Draft, omitir navegador/crawling y declarar `SKIPPED_SITE_DRAFT`; pruebas funcionales TPV solo en Preview autenticado con identidad QA y sin efectos comerciales.
 
-
- 
 ## Revalidación actual — 2026-12-25, tras merge #1812
 
 Esta sección supersede cualquier estado dinámico anterior de SHA, checks, PR abiertas, publicación Wix, Runtime y TPV. Los snapshots previos se conservan como histórico.
