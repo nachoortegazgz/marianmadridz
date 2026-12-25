@@ -1,20 +1,8 @@
-## Reconciliación de estado — 2026-12-25
+## Corte verificado — 2026-12-25
 
-La PR #1795 está fusionada en `main` mediante squash: `91a9e9174b49a912874b463c64f8e0edfa17a34a`. El workflow de escritura Bookings está deshabilitado fail-closed desde `1ad643d4ce454beec29d2b1b1efa18c78aa02fc2`; no accede a checkout, secretos, Playwright ni Wix. Esto no equivale a Runtime aceptado.
+El estado único está en [STATE-NOW](STATE-NOW.md). `main@91a9e9174b49a912874b463c64f8e0edfa17a34a`. PR #1798 propone consolidación documental y tiene Documentation quality y Backend offline quality gates SUCCESS en el SHA `2e0716e1273fb04a7448039ca730c6826519d56b`; pendiente de integración. PR #1797 es redundante y debe cerrarse tras integrar #1798.
 
-En el SHA de merge, Backend offline quality gates y Documentation quality finalizaron SUCCESS (runs 51713819442 y 51713819452). La inspección Wix publicada read-only (run 51713819500) seguía PENDING en la última lectura. Revalidar antes de declarar CI completo.
-
-PR #1782 sigue OPEN/DRAFT y no debe fusionarse hasta rebase, revisión del diff completo, gates sobre el SHA final y aceptación Runtime/read-back autorizada. Reservas F1/F2 y TPV siguen NOT ACCEPTED; la conciliación de alertas financieras está pendiente. AEAT producción y SharePoint writers siguen bloqueados. **RELEASE NO-GO**.
-
-Fuente única: [STATE-NOW](STATE-NOW.md). Checklist: [auditoría de despliegue](audits/2026-12-25-deep-audit-deployment-checklist.md).
-
----
-
-## Corte consolidado 2026-12-25
-
-El estado vigente, el SHA de referencia, los resultados CI y los bloqueos se mantienen exclusivamente en [STATE-NOW](STATE-NOW.md). La auditoría de doble pasada y su checklist están en [audits/2026-12-25-deep-audit-deployment-checklist.md](audits/2026-12-25-deep-audit-deployment-checklist.md).
-
-No inferir que el runner read-only acredita una reserva: en `main@767feb1adfd8a1348aeccc2dd80643ad05f25079`, backend y platform guards pasan, pero la inspección Runtime de disponibilidad simple/dual falla. El Test Site comparte CMS LIVE. El workflow de escritura Bookings sigue presente; no despacharlo. PR #1782 sigue Draft y su migración de trazabilidad no tiene WebMethod/read-back Runtime aceptado. La auditoría y documentación pueden cerrarse con bloqueos; el producto continúa RELEASE NO-GO.
+El workflow escritor Bookings está deshabilitado fail-closed por PR #1796. Runtime read-only #51713819500 terminó FAILURE: `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`, sin iframe HTML; disponibilidad dual no alcanzada y cero escrituras. PR #1782 sigue Draft, divergente 43 ahead / 10 behind y afecta 26 archivos. Reservas, TPV, AEAT y SharePoint sin aceptación completa. **RELEASE NO-GO**.
 
 # AI-CONTEXT — entrada compacta
 
