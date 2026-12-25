@@ -45,6 +45,8 @@
 
 ## Runtime y despliegue
 
+- [Auditoría profunda y checklist de despliegue (2026-12-25)](audits/2026-12-25-deep-audit-deployment-checklist.md) — doble pasada, evidencia GitHub/Wix y gates actuales; decisión NO-GO.
+
 - [Plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md) · [Matriz QA](../tests/runtime/QA-EXECUTION-MATRIX.md).
 - [Reservas Test Site read-only — disponibilidad simple/dual](../tests/runtime/RUNTIME-TEST-PLAN.md) — ejecución condicionada a los gates del STATE-NOW.
 - [Smoke público read-only](PUBLISHED-SITE-READONLY-SMOKE-RUNBOOK.md).
