@@ -70,6 +70,8 @@ function projectBooking(record) {
     }
     const excludedFieldNames = [];
     if (record.contactDetails) excludedFieldNames.push("contactDetails");
+    if (record.additionalFields) excludedFieldNames.push("additionalFields");
+    if (record.formSubmissions) excludedFieldNames.push("formSubmissions");
     if (record.externalUserId) excludedFieldNames.push("externalUserId");
     if (record.formSubmissionId) excludedFieldNames.push("formSubmissionId");
     if (record.bookedEntity?.tags) excludedFieldNames.push("bookedEntity.tags");
@@ -130,8 +132,7 @@ function projectOrder(record) {
         "purchasedDate", "imported", "demo",
     ]) || {};
     const excludedFieldNames = [];
-    if (record.buyerInfo?.contactId) excludedFieldNames.push("buyerInfo.contactId");
-    if (record.buyerInfo?.email) excludedFieldNames.push("buyerInfo.email");
+    if (record.buyerInfo) excludedFieldNames.push("buyerInfo");
     if (record.tags) excludedFieldNames.push("tags");
     if (record.buyerNote) excludedFieldNames.push("buyerNote");
     if (record.customFields) excludedFieldNames.push("customFields");
