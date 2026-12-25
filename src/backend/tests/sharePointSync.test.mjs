@@ -136,10 +136,11 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
     assert.deepEqual(Object.keys(called).sort(), ["search"]);
-    assert.deepEqual(called.search.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
+    assert.deepEqual(called.search.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
     assert.equal(called.search.cursorPaging.limit, 25);
-    assert.equal(typeof called.search.filter._updatedDate.$gte, "string");
-    assert.equal(typeof called.search.filter._updatedDate.$lte, "string");
+    assert.equal(typeof called.search.filter.$and[0].updatedDate.$gte, "string");
+    assert.equal(typeof called.search.filter.$and[1].updatedDate.$lte, "string");
+    assert.deepEqual(called.search.filter.$and[2].status.$in, ["APPROVED", "PENDING", "REJECTED", "CANCELED"]);
 });
 
 
@@ -233,18 +234,34 @@ test("C3 CMS pagination processes more than 25 records in one execution", async 
 });
 
 test("C3 CMS mutation without integer revision creates a new safe filename and checksum", async () => {
-    const first = { _id: "staff:clock/in", _updatedDate: "2026-12-22T11:00:00.000Z", clockIn: "08:00" };
+    const first = {
+        _id: "tpv:revision-check",
+        _updatedDate: "2026-12-22T11:00:00.000Z",
+        recordNature: "SYNTHETIC_TEST",
+        recordTimestamp: "2026-12-22T11:00:00.000Z",
+        subtotalNeto: 100,
+        subtotalNetoMinor: 10000,
+        impuestosTotal: 21,
+        impuestosTotalMinor: 2100,
+        totalVenta: 121,
+        totalVentaMinor: 12100,
+        medioPago: "CASH",
+        createdAt: "2026-12-22T11:00:00.000Z",
+        status: "COMPLETED",
+        sourceType: "TPV",
+        requiresReconciliation: false,
+        currency: "EUR",
+    };
     const deps = makeDeps({ pages: { 0: [first] } });
-    const firstResult = await runSharePointSync({ domains: ["labor"], deps });
+    const firstResult = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(firstResult.status, "SUCCESS", JSON.stringify(firstResult));
     const firstArtifact = deps._uploads[0];
-    deps.now = () => new Date(Date.now() + 1000);
 
     deps.queryItems = async () => ({
-        items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", clockIn: "08:05" }],
+        items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", totalVenta: 126, totalVentaMinor: 12600 }],
         hasNext: false,
     });
-    const secondResult = await runSharePointSync({ domains: ["labor"], deps });
+    const secondResult = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(secondResult.status, "SUCCESS", JSON.stringify(secondResult));
     const secondArtifact = deps._uploads[1];
 
@@ -298,10 +315,11 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(JSON.stringify(deps._uploads[29].content).includes("native-booking-30"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
     assert.equal(calls.length, 2);
-    assert.equal(calls[0].query.filter.updatedDate.$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
-    assert.deepEqual(calls[0].query.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
-    assert.deepEqual(calls[0].query.filter.status.$in, [
-        "PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED",
+    assert.equal(calls[0].query.filter.$and[0]["booking.updatedDate"].$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
+    assert.equal(calls[0].query.filter.$and[1]["booking.updatedDate"].$lte instanceof Date, true);
+    assert.deepEqual(calls[0].query.sort, [{ fieldName: "booking.updatedDate", order: "ASC" }]);
+    assert.deepEqual(calls[0].query.filter.$and[2]["booking.status"].$in, [
+        "CREATED", "CONFIRMED", "CANCELED", "PENDING", "DECLINED", "WAITING_LIST",
     ]);
     assert.deepEqual(calls[1].query, { cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, cursor: "page-2" } });
     assert.deepEqual(calls[0].options, {});
@@ -341,28 +359,22 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
     }
 });
 
-test("C3 CitasF2 bookings projection paginates beyond 25 within one run", async () => {
-    const records = Array.from({ length: 30 }, (_, index) => ({
-        _id: "projection-" + String(index + 1).padStart(2, "0"),
-        bookingId: "native-" + String(index + 1).padStart(2, "0"),
-        _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
-    }));
+test("C3 derived CitasF2 projection is not queried or exported as a second booking SSOT", async () => {
     const queries = [];
     const deps = makeDeps({
         deps: {
             queryExtendedBookings: null,
             queryItems: async (args) => {
                 queries.push(args);
-                const items = records.slice(args.offset, args.offset + args.limit);
-                return { items, hasNext: args.offset + items.length < records.length };
+                return { items: [], hasNext: false };
             },
         },
     });
     const result = await runSharePointSync({ domains: ["bookings"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(deps._uploads.length, 30);
-    assert.equal(queries.length, 2);
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings").payload.id, "projection-30");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(queries.length, 0, "derived CitasF2 must not be queried as a second booking SSOT");
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_bookings"), false);
 });
 
 test("C3 time-budget exit checkpoints verified records and resumes without loss", async () => {
