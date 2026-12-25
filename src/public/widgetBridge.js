@@ -246,10 +246,13 @@ export function createWidgetBridge(widgetElement, options = {}) {
         }
         const messageId = safeMessageId(source.messageId);
         const requestId = safeMessageId(source.requestId);
+        // Accept either valid correlation field from HtmlComponent transports,
+        // then canonicalize both fields so replies retain end-to-end correlation.
+        const correlationId = messageId || requestId;
         const requiresCorrelation = type !== MESSAGE_TYPES.READY;
-        if (requiresCorrelation && (!messageId || !requestId)) return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
+        if (requiresCorrelation && !correlationId) return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
         return {
-            message: Object.freeze({ type, payload: Object.freeze(payload), messageId, requestId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
+            message: Object.freeze({ type, payload: Object.freeze(payload), messageId: correlationId, requestId: correlationId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
             code: null
         };
     }
