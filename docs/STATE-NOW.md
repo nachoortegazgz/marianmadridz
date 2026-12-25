@@ -2,6 +2,30 @@
 
 > Este documento sustituye los snapshots acumulados anteriores. Es una fotografía verificable del repositorio y de las evidencias disponibles en el corte indicado. Antes de ejecutar cualquier tarea, revalidar HEAD, PR, checks, issues y sistemas externos. No interpretar snapshots de tenant como lecturas actuales.
 
+
+## Revalidación operativa adicional — 2026-12-25, después de #1814/#1815
+
+Esta sección supersede los estados dinámicos anteriores de publicación Wix y PR/CI. Evidencia consultada directamente durante esta revalidación; no convierte pruebas omitidas en PASS.
+
+### Estado de plataforma y rama principal
+- `main` comparada con la rama de trabajo `cleanup/remove-proven-unused-staff-helper-20261225` confirma como base `146c2bd13e580a1ae132d09f69c5bbeb434a3a13`. La rama de limpieza está 2 commits ahead / 0 behind; no se modificó `main`.
+- Wix `GetSiteContext` para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e` devuelve **Draft**, Wix Editor clásico (`Editor`), Velo habilitado, actualizado el 2026-12-25 a las 09:32. Esta lectura directa prevalece sobre snapshots anteriores que indicaban Published. No se publicó el sitio.
+- No se ejecutó el smoke público ni un workflow de navegador contra el dominio. Draft no es prueba de indisponibilidad HTTP ni de funcionalidad Preview.
+
+### Pull requests y CI revalidados
+- [#1813](https://github.com/nachoortegazgz/marianmadridz/pull/1813): abierta, documental, 5 commits ahead / 0 behind respecto de `main`; solo modifica `docs/STATE-NOW.md`. Para el head `2e05888bcaf772ac87b59db043d11821bee767d0`, Backend offline quality gates SUCCESS (run `51774670393`) y Documentation quality SUCCESS (run `51774670434`). Estos resultados acreditan CI del SHA, no Runtime Wix.
+- [#1815](https://github.com/nachoortegazgz/marianmadridz/pull/1815): abierta, poda interna de `staff.js::isMarianResource` y auditoría multipasada. Compare confirma 2 commits ahead / 0 behind desde `146c2bd...`. El cambio elimina únicamente una función exportada sin consumidores encontrados; conserva WebMethods, eventos, contratos, tests y utilidades con consumidores o función de regresión. CI del SHA `1060c82f3a9f7ea0eae6feb3c68e1078246d14e4`: Backend offline quality gates SUCCESS (run `51776108650`), Documentation quality SUCCESS (run `51776108649`) y Wix platform guards SUCCESS (run `51776108684`). Pruebas locales adicionales no ejecutadas; Runtime no probado.
+- [#1814](https://github.com/nachoortegazgz/marianmadridz/pull/1814): abierta. El diff inspeccionado introduce `expected_site_state=draft` por defecto y omite instalación del navegador y crawling público en Draft, informando `SKIPPED_SITE_DRAFT`. La omisión no se etiqueta PASS. No se ha certificado aquí su head/CI exacto ni su relación con la rama de trabajo; no integrar hasta resolver identidad de rama/base y comprobar checks del SHA final.
+- [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810) y [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) siguen abiertas en Draft según la búsqueda de PRs. Sus gates funcionales/privacidad/Runtime siguen siendo independientes; no se consideran aceptadas.
+- La búsqueda actual devolvió estas cinco PR abiertas (#1813, #1814, #1815, #1810 y #1782). No se afirma que no existan otros issues o branches sin consultar sus listados completos.
+
+### Decisión operativa
+- **Sitio: DRAFT confirmado por GetSiteContext. TPV: RELEASE NO-GO.**
+- No se han ejecutado SESSION_OPEN, ventas/cobros, devoluciones, movimientos, arqueo X, cierre Z, escrituras CMS, pruebas autenticadas de roles, Graph upload, notificaciones, automatizaciones, jobs ni AEAT.
+- No se ha invocado el workflow #1814; su comportamiento en GitHub Actions queda pendiente de ejecución/verificación. No se ha ejecutado Wix Editor Preview ni E2E autenticado.
+- Próximo trabajo seguro: completar la matriz TPV en el harness offline y preparar la ejecución de Functional Testing/Preview con identidad de QA real cuando exista acceso interactivo a Wix Editor. No sustituir Runtime por escrituras directas a CMS ni por mocks.
+
+
  
 ## Revalidación actual — 2026-12-25, tras merge #1812
 
