@@ -247,7 +247,21 @@ export function createWidgetBridge(widgetElement, options = {}) {
         const messageId = safeMessageId(source.messageId);
         const requestId = safeMessageId(source.requestId);
         const requiresCorrelation = type !== MESSAGE_TYPES.READY;
-        if (requiresCorrelation && (!messageId || !requestId)) return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
+        if (requiresCorrelation && (!messageId || !requestId)) {
+            // Report only shape metadata: never log correlation IDs or payload values.
+            return {
+                message: null,
+                code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID,
+                detail: {
+                    messageIdPresent: typeof source.messageId === "string" && source.messageId.length > 0,
+                    messageIdValid: Boolean(messageId),
+                    messageIdLength: typeof source.messageId === "string" ? source.messageId.length : null,
+                    requestIdPresent: typeof source.requestId === "string" && source.requestId.length > 0,
+                    requestIdValid: Boolean(requestId),
+                    requestIdLength: typeof source.requestId === "string" ? source.requestId.length : null
+                }
+            };
+        }
         return {
             message: Object.freeze({ type, payload: Object.freeze(payload), messageId, requestId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
             code: null
@@ -407,6 +421,9 @@ export function createWidgetBridge(widgetElement, options = {}) {
                     receivedType: extracted.type ?? null,
                     receivedVersion: extracted.version ?? null,
                     allowedTypes: Array.from(allowedTypes),
+                    ...(normalized.detail && typeof normalized.detail === "object"
+                        ? { validation: normalized.detail }
+                        : {})
                 });
                 return;
             }
