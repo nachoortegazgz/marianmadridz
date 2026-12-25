@@ -10,6 +10,7 @@ import {
     validateExecutionEvidence,
     validateExecutionId,
     validateExecutionStatus,
+    validateExecutionSourceMarker,
     validateExecutionTraceId,
     validateExecutionType,
     validateScenarioId,
@@ -32,6 +33,7 @@ export async function appendOperationalExecutionTrace(input = {}) {
     const status = validateExecutionStatus(input.status);
     const environment = validateExecutionEnvironment(input.environment || "PRODUCTION");
     const traceId = validateExecutionTraceId(input.traceId);
+    const sourceMarker = validateExecutionSourceMarker(input.sourceMarker);
     const evidenceJson = validateExecutionEvidence(input.evidenceJson || {});
     const commitSha = input.commitSha ? validateExecutionCommitSha(input.commitSha) : undefined;
     const occurredAt = input.occurredAt == null ? new Date() : new Date(input.occurredAt);
@@ -46,6 +48,7 @@ export async function appendOperationalExecutionTrace(input = {}) {
         recordNature: "OPERATIONAL_TRACE",
         environment,
         traceId,
+        sourceMarker,
         schemaVersion: EXECUTION_TRACE_SCHEMA_VERSION,
         occurredAt,
         evidenceJson,
