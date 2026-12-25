@@ -256,6 +256,7 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
     const firstResult = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(firstResult.status, "SUCCESS", JSON.stringify(firstResult));
     const firstArtifact = deps._uploads[0];
+    deps.now = () => new Date(Date.now() + 1000);
 
     deps.queryItems = async () => ({
         items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", totalVenta: 126, totalVentaMinor: 12600 }],
