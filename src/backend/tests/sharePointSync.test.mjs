@@ -249,7 +249,7 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
         items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", totalVenta: 130 }],
         hasNext: false,
     });
-    const secondResult = await runSharePointSync({ domains: ["labor"], deps });
+    const secondResult = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(secondResult.status, "SUCCESS", JSON.stringify(secondResult));
     const secondArtifact = deps._uploads[1];
 
@@ -445,7 +445,7 @@ test("C3 labor domain stays fail-closed until SharePoint employee ACL is approve
         pages: { 0: [{
             _id: "labor-restricted-source",
             _updatedDate: "2026-12-22T11:00:00.000Z",
-            totalVenta: 125,
+            clockInAt: "2026-12-22T08:00:00.000Z",
             workedMinutes: 480,
         }] },
     });
@@ -568,9 +568,9 @@ test("C3 CMS source revision is sanitized and bounded to 120 characters", async 
         _id: "cms-revision-bounded",
         _revision: revision,
         _updatedDate: "2026-12-22T11:00:00.000Z",
-        clockInAt: "2026-12-22T08:00:00.000Z",
+        totalVenta: 125,
     }] } });
-    const result = await runSharePointSync({ domains: ["labor"], deps });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     const artifact = deps._uploads[0];
     assert.equal(artifact.content.sourceRevision.length, 120);
