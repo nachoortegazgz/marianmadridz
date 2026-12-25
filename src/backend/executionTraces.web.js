@@ -88,8 +88,7 @@ export const readExecutionTraces = webMethod(
     Permissions.Anyone,
     async (input = {}) => {
         await requireTpvMarianManager();
-        const executionId = String(input.executionId || "").trim();
-        if (!/^[A-Za-z0-9._:-]{1,80}$/.test(executionId)) fail("EXECUTION_TRACE_LOOKUP_ID_INVALID");
+        const executionId = validateExecutionId(input.executionId);
         const result = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { executionId: { $eq: executionId } },
