@@ -140,10 +140,10 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
     assert.deepEqual(Object.keys(called).sort(), ["search"]);
-    assert.deepEqual(called.search.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
+    assert.deepEqual(called.search.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
     assert.equal(called.search.cursorPaging.limit, 25);
-    assert.equal(typeof called.search.filter.$and[0].updatedDate.$gte, "string");
-    assert.equal(typeof called.search.filter.$and[1].updatedDate.$lte, "string");
+    assert.equal(typeof called.search.filter.$and[0]._updatedDate.$gte, "string");
+    assert.equal(typeof called.search.filter.$and[1]._updatedDate.$lte, "string");
 });
 
 
@@ -217,7 +217,7 @@ test("C3 cash sources keep independent cursors across a later Z close", async ()
 test("C3 CMS pagination processes more than 25 records in one execution", async () => {
     const records = Array.from({ length: 30 }, (_, index) => ({
         _id: "tpv-" + String(index + 1).padStart(2, "0"),
-        _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+        __updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
     }));
     const queries = [];
     const deps = makeDeps({
@@ -268,7 +268,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     const nativeBookings = Array.from({ length: 30 }, (_, index) => ({
         booking: {
             _id: "native-booking-" + String(index + 1).padStart(2, "0"),
-            _createdDate: "2026-01-01T10:00:00.000Z",
+            __createdDate: "2026-01-01T10:00:00.000Z",
             _updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
             revision: 3,
             status: "CONFIRMED",
@@ -328,7 +328,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
 test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one run", async () => {
     for (const domain of ["orders", "payments", "refunds"]) {
         const orders = Array.from({ length: 30 }, (_, index) => ({
-            id: "order-" + String(index + 1).padStart(2, "0"),
+            _id: "order-" + String(index + 1).padStart(2, "0"),
             createdDate: "2026-01-01T10:00:00.000Z",
             updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
             number: index + 1,
@@ -351,8 +351,8 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
                 },
                 listTransactionsForSingleOrder: async (orderId) => ({
                     orderTransactions: {
-                        payments: [{ id: "payment-" + orderId, orderId, createdDate: orders.find((row) => row.id === orderId).updatedDate, status: "APPROVED", amount: { amount: "121.00" } }],
-                        refunds: [{ id: "refund-" + orderId, orderId, createdDate: orders.find((row) => row.id === orderId).updatedDate }],
+                        payments: [{ _id: "payment-" + orderId, _createdDate: orders.find((row) => row._id === orderId)._updatedDate, _updatedDate: orders.find((row) => row._id === orderId)._updatedDate, status: "APPROVED", amount: { amount: "121.00" } }],
+                        refunds: [{ id: "refund-" + orderId, orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
                     },
                 }),
             },
