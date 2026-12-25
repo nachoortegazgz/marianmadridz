@@ -85,7 +85,7 @@ test("SSOT projection rejects source fields absent from the reviewed schema map"
     );
 });
 
-test("SSOT projection omits staff identifiers while preserving labor time facts", () => {
+test("SSOT projection blocks all labor records until employee access ACL is approved", () => {
     const result = projectWixCmsSourceRecord("RegistrosHorariosStaff", {
         _id: "labor-1",
         resourceId: "staff-resource-1",
@@ -97,15 +97,11 @@ test("SSOT projection omits staff identifiers while preserving labor time facts"
         workedMinutes: 480,
         recordHash: "a".repeat(64),
     });
-    assert.equal(result.payload.clockInAt, "2026-12-25T08:00:00.000Z");
-    assert.equal(result.payload.workedMinutes, 480);
-    assert.equal(result.payload.recordHash, "a".repeat(64));
-    assert.deepEqual(result.privacyReview.excludedFieldNames, [
-        "resourceId", "memberId", "employeeNumber", "staffName", "deviceIpAddress",
-    ]);
+    assert.deepEqual(result.payload, {});
+    assert.ok(result.privacyReview.excludedFieldNames.includes("clockInAt"));
+    assert.ok(result.privacyReview.excludedFieldNames.includes("workedMinutes"));
     assert.equal(result.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL");
 });
-
 
 test("CMS projections omit all known personal, fiscal, signature and correlation fields", () => {
     const cases = [
