@@ -3,6 +3,15 @@ run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.he
 
 on:
   workflow_dispatch:
+    inputs:
+      expected_site_state:
+        description: "Published-site state. Draft skips the public Test-Site route probe."
+        required: true
+        type: choice
+        options:
+          - draft
+          - published
+        default: draft
 
 permissions:
   contents: read
@@ -22,6 +31,7 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_TPV_TARGET: test-site
+      WIX_TPV_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'draft' }}
       WIX_PREVIEW_URL: https://www.marianmadrid.es/?rc=test-site
       WIX_TPV_PAGE_PATH: /tpv
       WIX_TPV_E2E_MODE: read-only
@@ -43,7 +53,17 @@ jobs:
       - name: Install locked repository dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Validate expected publication state
+        run: |
+          set -euo pipefail
+          case "$WIX_TPV_EXPECTED_SITE_STATE" in
+            draft) echo "TPV_TEST_SITE_RUNTIME=SKIPPED_SITE_DRAFT" | tee -a "$GITHUB_STEP_SUMMARY" ;;
+            published) echo "TPV_TEST_SITE_RUNTIME=ENABLED_FOR_EXPLICIT_PUBLISHED_STATE" ;;
+            *) echo "WIX_TPV_EXPECTED_SITE_STATE_INVALID" >&2; exit 1 ;;
+          esac
+
       - name: Initialize private Test Site storage path
+        if: env.WIX_TPV_EXPECTED_SITE_STATE == 'published'
         shell: bash
         run: |
           set -euo pipefail
@@ -56,6 +76,7 @@ jobs:
           node --test src/backend/tests/wix.published-site.tpv-runner.contract.test.mjs
 
       - name: Validate and materialize private Test Site storage state
+        if: env.WIX_TPV_EXPECTED_SITE_STATE == 'published'
         shell: bash
         env:
           WIX_TPV_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_STORAGE_STATE_JSON }}
@@ -80,6 +101,7 @@ jobs:
           NODE
 
       - name: Optionally materialize non-staff MEMBER storage state for QA-001
+        if: env.WIX_TPV_EXPECTED_SITE_STATE == 'published'
         shell: bash
         env:
           WIX_TPV_NON_STAFF_STORAGE_STATE_JSON: ${{ secrets.WIX_TPV_NON_STAFF_STORAGE_STATE_JSON }}
@@ -105,6 +127,7 @@ jobs:
           '
           echo "WIX_TPV_NON_STAFF_STORAGE_STATE_PATH=$WIX_TPV_NON_STAFF_STORAGE_STATE_PATH" >> "$GITHUB_ENV"
       - name: Install isolated Playwright and Microsoft Edge
+        if: env.WIX_TPV_EXPECTED_SITE_STATE == 'published'
         timeout-minutes: 15
         run: |
           set -euo pipefail
@@ -115,6 +138,7 @@ jobs:
           echo "PLAYWRIGHT_MODULE_ROOT=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
 
       - name: Run authenticated read-only TPV checks against Wix Test Site
+        if: env.WIX_TPV_EXPECTED_SITE_STATE == 'published'
         run: |
           set -euo pipefail
           test "$WIX_TPV_TARGET" = "test-site"
@@ -125,7 +149,7 @@ jobs:
 
       - name: Remove private Test Site storage state
         if: always()
-        run: rm -f "$WIX_STORAGE_STATE_PATH" "${WIX_TPV_NON_STAFF_STORAGE_STATE_PATH:-$RUNNER_TEMP/mm-preview/non-staff-storage-state.json}"
+        run: rm -f "${WIX_STORAGE_STATE_PATH:-$RUNNER_TEMP/mm-preview/storage-state.json}" "${WIX_TPV_NON_STAFF_STORAGE_STATE_PATH:-$RUNNER_TEMP/mm-preview/non-staff-storage-state.json}"
 
       - name: Upload anonymized Test Site evidence
         if: always()
@@ -168,6 +192,10 @@ jobs:
           console.log("- QA-001 non-staff backend denial: executed=" + report.qa001.executed + "; passed=" + report.qa001.passed + "; outcome=" + report.qa001.outcome + "; FORBIDDEN=" + (report.qa001.forbidden === true) + "; requiresReconciliation=" + report.qa001.requiresReconciliation);
 
           NODE
+          elif [ "$WIX_TPV_EXPECTED_SITE_STATE" = "draft" ]; then
+            echo "## Wix Test Site — authenticated TPV QA" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Result: SKIPPED_SITE_DRAFT — public Test-Site route probe intentionally not executed." >> "$GITHUB_STEP_SUMMARY"
+            echo "- Use wix-preview-readonly-battery.yml for authenticated TPV checks against Wix Editor external_preview." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "## Wix Test Site — authenticated TPV QA" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
