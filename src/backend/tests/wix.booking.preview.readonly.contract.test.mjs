@@ -11,6 +11,7 @@ const runner = readFileSync(join(root, "scripts/wix-booking-preview-readonly-e2e
 const widgetBridge = readFileSync(join(root, "src/public/widgetBridge.js"), "utf8");
 const calendarPage = readFileSync(join(root, "src/pages/Calendario de reservas 2.q39h6.js"), "utf8");
 const authenticatedWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml"), "utf8");
+const batteryWorkflow = readFileSync(join(root, ".github/workflows/wix-preview-readonly-battery.yml"), "utf8");
 
 test("Booking availability Runtime workflow is manual-only and remains least-privilege", () => {
     assert.match(workflow, /^  workflow_dispatch:/m);
@@ -150,4 +151,13 @@ test("Read-only booking route evidence never misclassifies rc=test-site as an is
     assert.doesNotMatch(runner, /WIX_EDITOR_PREVIEW_SANDBOX|WIX_PREVIEW_SANDBOX/);
     assert.match(workflow, /Published-site URL; rc=test-site is a route marker, not CMS isolation/);
     assert.match(workflow, /Wix Published Site Test-Site Route/);
+});
+
+test("Draft read-only battery keeps TPV on Editor Preview and skips public Bookings availability", () => {
+    assert.match(batteryWorkflow, /expected_site_state:[\\s\\S]*?type: choice[\\s\\S]*?default: draft/);
+    assert.match(batteryWorkflow, /WIX_BOOKING_EXPECTED_SITE_STATE:.*expected_site_state.*draft/);
+    assert.equal((batteryWorkflow.match(/if: env\.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'/g) || []).length, 6);
+    assert.match(batteryWorkflow, /SKIPPED_SITE_DRAFT — public Bookings probe intentionally not executed/);
+    assert.match(batteryWorkflow, /WIX_TPV_TARGET: preview/);
+    assert.match(batteryWorkflow, /Wix Editor Preview URL; native CMS data plane is LIVE/);
 });
