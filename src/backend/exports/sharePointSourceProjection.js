@@ -377,13 +377,14 @@ const RESTRICTED_SOURCE_FIELDS = Object.freeze({
         "recipientLegalName", "recipientAddress", "pairToken",
     ]),
     RegistrosHorariosStaff: new Set([
-        "memberId", "employeeNumber", "staffName", "adjustedByUserId",
+        "resourceId", "memberId", "employeeNumber", "staffName", "adjustedByUserId",
         "registeredBy", "registeredByMemberId", "approvedByUserId",
         "reviewedByUserId", "deviceId", "deviceIpAddress", "signature",
     ]),
     TransaccionesTPV: new Set(["operatorResourceId", "operatorId", "pairToken"]),
 });
 const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico)/i;
+const RESTRICTED_NESTED_KEY = /(?:email|phone|mobile|address|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|operator.?id|pair.?token|signature|created.?by.?user.?id|approved.?by.?user.?id|reviewed.?by.?user.?id)/i;
 const isRestrictedKey = (key) => String(key).toLowerCase() !== "pairtoken" && SENSITIVE_KEY.test(key);
 
 function fail(code) {
@@ -402,6 +403,9 @@ function validateNestedValue(value, path, depth = 0) {
     for (const [key, nested] of Object.entries(value)) {
         if (isRestrictedKey(key) && nested !== null && nested !== undefined) {
             fail("SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD");
+        }
+        if (RESTRICTED_NESTED_KEY.test(key) && nested !== null && nested !== undefined) {
+            fail("SHAREPOINT_SYNC_PAYLOAD_PII_FIELD_REQUIRES_APPROVAL");
         }
         result[key] = validateNestedValue(nested, path + "." + key, depth + 1);
     }
