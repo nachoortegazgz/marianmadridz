@@ -389,15 +389,7 @@ const CMS_ALLOWED_FIELDS = Object.freeze({
         "paymentMethod", "channelType", "fechaOperacion", "accountingAmount",
         "projectionStatus", "environment",
     ],
-    RegistrosHorariosStaff: [
-        "recordNature", "clockEventType", "recordType", "source",
-        "recordedAt", "recordedTime", "workDate", "dayKey", "monthKey",
-        "timeZone", "clockInAt", "clockOutAt", "workedMinutes",
-        "scheduledStartAt", "scheduledEndAt", "breakStartAt", "breakEndAt",
-        "breakMinutes", "overtimeMinutes", "absenceType",
-        "isManualAdjustment", "adjustedAt", "recordHash",
-        "previousRecordHash", "schemaVersion",
-    ],
+    RegistrosHorariosStaff: [],
     TransaccionesTPV: [
         "recordNature", "recordTimestamp", "subtotalNeto",
         "subtotalNetoMinor", "impuestosTotal", "impuestosTotalMinor",
