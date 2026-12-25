@@ -26,7 +26,7 @@ Esta sección supersede estados dinámicos anteriores de publicación Wix, PR ab
 - **TPV RELEASE: NO-GO.** No se ejecutaron SESSION_OPEN, ventas/cobros, devoluciones, movimientos, arqueo X, cierre Z, escrituras CMS, pruebas autenticadas de roles, Graph upload, notificaciones, automatizaciones, jobs ni AEAT.
 - No se ha ejecutado Wix Editor Preview ni E2E autenticado. `?rc=test-site` no se considera sandbox de escrituras CMS.
 - La omisión de pruebas públicas por Draft debe registrarse como `SKIPPED_SITE_DRAFT`, nunca como PASS. La validación funcional del borrador requiere Wix Editor Preview autenticado y no está disponible desde las herramientas actuales.
-- Gate seguro en curso: hacer manual-only y draft-aware tanto el smoke público como el probe de disponibilidad Bookings; en Draft, omitir navegador/crawling y declarar `SKIPPED_SITE_DRAFT`. Pruebas funcionales Bookings/TPV requieren Preview autenticado y no se ejecutan desde estas herramientas.
+- Gate seguro en curso: hacer manual-only y draft-aware los probes públicos (smoke general, Bookings simple/dual y workflows autenticados legacy); en Draft, omitir navegador/crawling y declarar `SKIPPED_SITE_DRAFT`. La batería `.github/workflows/wix-preview-readonly-battery.yml` conserva el job TPV autenticado/read-only contra Wix Editor `external_preview` y omite el job Bookings público en Draft. No se ha despachado la batería desde esta sesión.
 
 ## Revalidación actual — 2026-12-25, tras merge #1812
 
