@@ -20,7 +20,7 @@ const DOMAIN_ROOTS = Object.freeze({
     inventory: "06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente",
     labor: "07_Laboral_RD8_2019/Registros_Horarios_Mensuales",
     documents: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos",
-    qaAnnotations: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/QA_Annotations",
+    executionTraces: "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones",
 });
 const ISO_TIMESTAMP_WITH_OFFSET = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})$/;
 
