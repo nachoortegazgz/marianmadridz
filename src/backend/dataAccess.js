@@ -30,6 +30,7 @@ import {
     assertUpdateAllowed,
     assertSaveAllowed,
     assertRemoveAllowed,
+    assertSyntheticExecutionTraceRemovalAllowed,
     assertBulkUpdateAllowed,
     assertBulkMutationDisabled,
     assertAeatFiscalOutboxUpdate,
@@ -428,6 +429,28 @@ export async function removeById(collection, idOrItem, options = {}) {
 
     assertRemoveAllowed(collection, id);
     throw dataAccessError("CMS_DELETE_PROHIBITED");
+}
+
+
+/**
+ * Controlled reset for synthetic Runtime trace records only.
+ * Generic removeById remains blocked by the append-only collection policy.
+ */
+export async function removeSyntheticExecutionTrace(id, scope = {}) {
+    const normalizedId = String(id || "").trim();
+    if (!normalizedId) throw dataAccessError("EXECUTION_TRACE_CLEANUP_ID_REQUIRED");
+    const existing = await getItem("TrazabilidadEjecuciones", normalizedId, CONSISTENCY.STRONG);
+    if (!existing) throw dataAccessError("EXECUTION_TRACE_CLEANUP_TARGET_NOT_FOUND");
+    assertSyntheticExecutionTraceRemovalAllowed(
+        "TrazabilidadEjecuciones",
+        normalizedId,
+        existing,
+        scope
+    );
+    await elevatedRemove("TrazabilidadEjecuciones", normalizedId, {});
+    const readback = await getItem("TrazabilidadEjecuciones", normalizedId, CONSISTENCY.STRONG);
+    if (readback !== null) throw dataAccessError("EXECUTION_TRACE_CLEANUP_READBACK_FAILED");
+    return { _id: normalizedId, deleted: true };
 }
 
 
