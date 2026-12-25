@@ -10,7 +10,6 @@ import {
     projectExecutionTrace,
     sameExecutionTraceIdentity,
     validateExecutionCommitSha,
-    validateExecutionEnvironment,
     validateExecutionEvidence,
     validateExecutionId,
     validateExecutionSourceMarker,
@@ -38,7 +37,7 @@ export const createExecutionTrace = webMethod(
         const sourceMarker = validateExecutionSourceMarker(input.sourceMarker);
         const status = validateExecutionStatus(input.status);
         const commitSha = validateExecutionCommitSha(input.commitSha);
-        const environment = validateExecutionEnvironment(input.environment || "RUNTIME");
+        const environment = "RUNTIME";
         const traceId = input.traceId == null || input.traceId === ""
             ? "execution:" + executionId + ":" + scenarioId
             : validateExecutionTraceId(input.traceId);
