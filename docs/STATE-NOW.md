@@ -10,7 +10,7 @@ Esta sección supersede estados dinámicos anteriores de publicación Wix, PR ab
 ### Plataforma y rama principal
 - `main` actual en esta revalidación: `41d7e3ec95c572fce0b44446af99a1a07113936a` (merge documental #1816 sobre el merge de limpieza #1815).
 - Wix `GetSiteContext` para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Draft**, Wix Editor clásico, Velo habilitado; actualización indicada por Wix: 2026-12-25 09:32. No se publicó el sitio.
-- El workflow de disponibilidad Bookings simple/dual (`wix-booking-preview-readonly-runtime.yml`) falló en run `51777302601` al inspeccionar la ruta pública `?rc=test-site` mientras Wix estaba Draft. `rc=test-site` no aísla CMS; el fallo no acredita por sí solo un defecto de negocio de Bookings. El workflow se disparaba en cada push a main, aunque el sitio estuviera retirado de publicación.
+- El workflow de disponibilidad Bookings simple/dual (`wix-booking-preview-readonly-runtime.yml`) falló en los runs `51777302601` y `51777621679` al inspeccionar la ruta pública `?rc=test-site` mientras Wix estaba Draft. `rc=test-site` no aísla CMS; los fallos no acreditan por sí solos un defecto de negocio de Bookings. El workflow se disparaba en cada push a main, aunque el sitio estuviera retirado de publicación.
 - Backend offline quality gates y Wix platform guards del SHA `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`: SUCCESS, runs `51777302649` y `51777302605`. Documentation quality: SUCCESS, run `51777302682`.
 
 ### Pull requests y CI
