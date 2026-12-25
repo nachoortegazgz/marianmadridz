@@ -143,7 +143,7 @@ function post(type,payload={},messageId=makeMessageId(type.toLowerCase())){
   if(!target){console.error("[calendario] SEC: origen del padre desconocido; envío cancelado",{type});return false}
   try{
     const messagePayload={...payload,nonce:state.nonce};
-    window.parent.postMessage({version:CONFIG.version,type,messageId,bridgeId:state.bridgeId,payload:messagePayload},target);
+    window.parent.postMessage({version:CONFIG.version,type,messageId,requestId:messageId,bridgeId:state.bridgeId,payload:messagePayload},target);
     return messageId
   }catch(e){console.error("[calendario] postMessage failed",e);return false}
 }
