@@ -24,3 +24,15 @@ test("BOOKING-PREVIEW-DIAG-02 redacts contact data and keeps missing component a
     assert.match(source, /assert\.equal\(report\.bookingSubmissionAttempted, false/);
     assert.match(source, /_BOOKING_HTML_COMPONENT_NOT_FOUND/);
 });
+
+
+test("BOOKING-PREVIEW-DIAG-03 diagnostics contain structural metadata only, never frame text or titles", () => {
+    const start = source.indexOf("async function collectBookingComponentDiagnostics(page)");
+    const end = source.indexOf("\nasync function findBookingFrame", start);
+    assert.ok(start >= 0 && end > start, "diagnostics function boundaries must exist");
+    const diagnostics = source.slice(start, end);
+    assert.doesNotMatch(diagnostics, /innerText|bodyText|pageTitle|element\.title|frame\.url\(\)/);
+    assert.match(diagnostics, /selectorCounts/);
+    assert.match(diagnostics, /iframeElementCount/);
+    assert.doesNotMatch(diagnostics, /REDACTED_EMAIL|REDACTED_PHONE/);
+});
