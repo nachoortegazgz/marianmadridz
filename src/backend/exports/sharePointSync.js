@@ -240,13 +240,18 @@ async function buildArtifact(domain, record, occurredAt) {
         const annotation = projectQaE2eAnnotation(record);
         if (!annotation) return null;
         content.annotation = annotation;
-    } else {
-        if (!sourceCollection) throw fail("SHAREPOINT_SYNC_NATIVE_SOURCE_MAPPING_REQUIRED");
+        content.projectionStatus = "ALLOWLISTED_QA_ANNOTATION";
+    } else if (sourceCollection) {
         const projection = projectWixCmsSourceRecord(sourceCollection, record);
         content.sourceCollection = sourceCollection;
         content.sourceRecordId = id;
         content.sourceMetadata = projection.sourceMetadata;
         content.payload = projection.payload;
+        content.projectionStatus = "SOURCE_FIELDS_PROJECTED";
+    } else {
+        // Native Wix app domains remain trace-only until their SDK payload
+        // schemas and field-level privacy contracts are reviewed.
+        content.projectionStatus = "METADATA_ONLY_PENDING_SOURCE_MAPPING";
     }
     return {
         sourceDomain: domain,
