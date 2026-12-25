@@ -133,7 +133,7 @@ Reglas autocorrectoras:
 7. Actualizar solo la fuente documental canónica y registrar el SHA/PR y evidencia. Evitar snapshots duplicados.
 8. No repetir una operación que ya se ha demostrado fallida sin cambiar hipótesis, condiciones o evidencia.
 
-El protocolo obligatorio y detallado es [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) y, cuando esté integrado, [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md).
+El protocolo obligatorio y detallado es [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). La propuesta ampliada de autocorrección está pendiente de integración en [PR #1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799); no se presupone que su archivo exista en esta rama.
 
 ## 9. Ruta de continuidad priorizada
 
