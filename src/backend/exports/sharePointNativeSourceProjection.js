@@ -97,8 +97,10 @@ function projectBooking(record) {
 function projectLineItem(value) {
     const result = pick(value, [
         "id", "quantity", "refundQuantity", "restockQuantity",
-        "paymentOption", "itemType", "priceUndetermined", "fixedQuantity",
+        "paymentOption", "priceUndetermined", "fixedQuantity",
     ]) || {};
+    const itemType = pick(value.itemType, ["preset"]);
+    if (itemType) result.itemType = itemType;
     const name = pick(value.productName, ["original", "translated"]);
     if (name) result.productName = name;
     const catalog = pick(value.catalogReference, ["catalogItemId", "appId"]);
