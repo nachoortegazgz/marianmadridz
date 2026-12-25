@@ -361,7 +361,7 @@ const CMS_SOURCE_FIELDS = Object.freeze({
     ]
 });
 
-const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner"]);
+const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
 const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key)/i;
 
 function fail(code) {
@@ -406,7 +406,7 @@ export function projectWixCmsSourceRecord(sourceCollection, record) {
         }
     }
     const sourceMetadata = {};
-    for (const key of ["_createdDate", "_updatedDate"]) {
+    for (const key of ["_createdDate", "_updatedDate", "_revision"]) {
         if (Object.prototype.hasOwnProperty.call(record, key)) sourceMetadata[key] = record[key];
     }
     return { payload, sourceMetadata };
