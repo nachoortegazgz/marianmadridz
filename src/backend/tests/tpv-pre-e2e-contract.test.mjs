@@ -114,15 +114,18 @@ test("TPV opening-cash error is simple validation and both sale operations share
     assert.match(normalizer, /TPV_LINES_REQUIRED/);
 });
 
-test("widget context timeouts remain aligned at 65 seconds", async () => {
+test("shared widget defaults stay conservative while service page extends its context window", async () => {
     const [bridge, servicePage] = await Promise.all([
         readFile(join(backendRoot, "..", "public", "widgetBridge.js"), "utf8"),
         readFile(join(backendRoot, "..", "pages", "Pagina de servicio 2.xnfr4.js"), "utf8"),
     ]);
     assert.match(bridge, /FRONTEND_API_TIMEOUT_MS: 65000/);
     assert.match(bridge, /CONTEXT_TIMEOUT_MS: 65000/);
-    assert.match(servicePage, /contextTimeoutMs: 65000/);
-    assert.doesNotMatch(bridge + servicePage, /CONTEXT_TIMEOUT_MS: 120000|contextTimeoutMs: 120000/);
+    assert.match(servicePage, /handshakeTimeoutMs: 60000/);
+    assert.match(servicePage, /contextTimeoutMs: 120000/);
+    assert.match(servicePage, /contextAttemptTimeoutMs: 45000/);
+    assert.match(servicePage, /allowSingleCorrelationId: true/);
+    assert.doesNotMatch(bridge, /CONTEXT_TIMEOUT_MS: 120000/);
 });
 
 test("TPV export reads are strictly scoped to the requested session", async () => {

@@ -76,8 +76,8 @@ const CONFIG={
   maxAddOns:5,
   maxHandshake:6,
   handshakeDelays:[500,1000,2000,4000,8000,8000],
-  bookingTimeoutMs:150000,
-  contextTimeoutMs:120000,
+  bookingTimeoutMs:210000,
+  contextTimeoutMs:180000,
   currency:"EUR",
   location:"Marian Madrid",
   allowedOriginSuffixes:["marianmadrid.es",".wixsite.com",".parastorage.com",".wix.com",".editorx.com"],
@@ -143,7 +143,7 @@ function post(type,payload={},messageId=makeMessageId(type.toLowerCase())){
   if(!target){console.error("[calendario] SEC: origen del padre desconocido; envío cancelado",{type});return false}
   try{
     const messagePayload={...payload,nonce:state.nonce};
-    window.parent.postMessage({version:CONFIG.version,type,messageId,bridgeId:state.bridgeId,payload:messagePayload},target);
+    window.parent.postMessage({version:CONFIG.version,type,messageId,requestId:messageId,bridgeId:state.bridgeId,payload:messagePayload},target);
     return messageId
   }catch(e){console.error("[calendario] postMessage failed",e);return false}
 }

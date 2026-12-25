@@ -655,9 +655,9 @@ test("BOOKING-LOCK-UNLOCK-01 compensation clears released lock keys before outer
   assert.match(sagaSource.slice(sagaSource.lastIndexOf("finally {")), /_bestEffortUnlockAll\(lockKeys/);
 });
 
-test("BOOKING-AVAILABILITY-01 bounds each availability attempt to twenty seconds", () => {
+test("BOOKING-AVAILABILITY-01 bounds each availability attempt to thirty seconds", () => {
   const calendarSource = readFileSync(new URL("../../pages/Calendario de reservas 2.q39h6.js", import.meta.url), "utf8");
-  assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS = 20000/);
+  assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS = 30000/);
 });
 
 

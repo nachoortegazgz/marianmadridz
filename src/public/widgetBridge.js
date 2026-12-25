@@ -118,6 +118,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
     }
     const settings = safeObject(options);
     const wixHtmlComponentTransport = settings.transport === "wix-html-component";
+    const allowSingleCorrelationId = settings.allowSingleCorrelationId === true;
     const allowedOrigin = String(settings.allowedOrigin ?? "").trim().toLowerCase().replace(/\/$/, "");
     const allowOpaqueOrigin = settings.allowOpaqueOrigin === true;
     const component = String(settings.component || "widget").trim();
@@ -247,9 +248,14 @@ export function createWidgetBridge(widgetElement, options = {}) {
         const messageId = safeMessageId(source.messageId);
         const requestId = safeMessageId(source.requestId);
         const requiresCorrelation = type !== MESSAGE_TYPES.READY;
-        if (requiresCorrelation && (!messageId || !requestId)) return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
+        const correlationId = messageId || requestId;
+        if (requiresCorrelation && (allowSingleCorrelationId ? !correlationId : (!messageId || !requestId))) {
+            return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
+        }
+        // The service widget may arrive with one transport correlation field;
+        // canonicalize it there only. All other components retain strict dual IDs.
         return {
-            message: Object.freeze({ type, payload: Object.freeze(payload), messageId, requestId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
+            message: Object.freeze({ type, payload: Object.freeze(payload), messageId: correlationId, requestId: allowSingleCorrelationId ? correlationId : requestId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
             code: null
         };
     }
@@ -405,8 +411,18 @@ export function createWidgetBridge(widgetElement, options = {}) {
             if (!normalized.message) {
                 reportError(normalized.code || WIDGET_ERROR_CODE.MESSAGE_REJECTED, {
                     receivedType: extracted.type ?? null,
-                    receivedVersion: extracted.version ?? null,
                     allowedTypes: Array.from(allowedTypes),
+                    receivedVersion: extracted.version ?? null,
+                    messageId: {
+                        present: extracted.messageId !== undefined && extracted.messageId !== null,
+                        valid: Boolean(safeMessageId(extracted.messageId)),
+                        length: typeof extracted.messageId === "string" ? extracted.messageId.length : null,
+                    },
+                    requestId: {
+                        present: extracted.requestId !== undefined && extracted.requestId !== null,
+                        valid: Boolean(safeMessageId(extracted.requestId)),
+                        length: typeof extracted.requestId === "string" ? extracted.requestId.length : null,
+                    },
                 });
                 return;
             }
