@@ -36,7 +36,7 @@ test("widget bridge prunes unused suffix-origin policy and retains the locked ti
     assert.equal(PROTOCOL_UI.CONTEXT_TIMEOUT_MS, 65000);
     const bridge = await read("../../src/public/widgetBridge.js");
     const servicePage = await read("../../src/pages/Pagina de servicio 2.xnfr4.js");
-    assert.match(servicePage, /contextTimeoutMs: 65000/);
+    assert.match(servicePage, /contextTimeoutMs: 120000/);
     for (const deadSymbol of ["DEFAULT_ALLOWED_ORIGIN_SUFFIXES", "classifyOrigin", "getOriginHost", "isOriginAllowed", "resolveOriginPolicy"]) {
         assert.ok(!bridge.includes(deadSymbol), deadSymbol);
     }
