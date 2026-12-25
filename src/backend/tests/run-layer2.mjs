@@ -18,6 +18,7 @@ const suites = [
   "sharePointGraph.contract.test.mjs",
   "sharePointSync.test.mjs",
   "executionTraceCore.test.mjs",
+  "execution-traces.contract.test.mjs",
   "legacyRawPipelineRetired.contract.test.mjs",
   "sharePointGraph.offline.integration.test.mjs",
   "rawSharePointRouting.test.mjs",
