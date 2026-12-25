@@ -91,4 +91,6 @@ test("FISCAL-SNAPSHOT-26 VAT, IRPF and surcharge amounts must match their declar
  assert.throws(()=>make(source({lines:[line({surchargeRateBps:500,surchargeAmountCents:300})]})),/SURCHARGE_RATE_AMOUNT_MISMATCH/);
  const rounded=make(source({lines:[line({grossAmountCents:121,vatRateBps:2100,taxableBaseCents:100,taxQuotaCents:21})]}));
  assert.equal(rounded.lines[0].taxQuotaCents,21);
+ const independentlyRounded=make(source({lines:[line({grossAmountCents:11100,vatRateBps:2100,taxableBaseCents:9174,taxQuotaCents:1926})]}));
+ assert.equal(independentlyRounded.lines[0].taxQuotaCents,1926);
 });
