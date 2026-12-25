@@ -225,10 +225,12 @@ function sourceFilter(start, end) {
 async function buildArtifact(domain, record, occurredAt) {
     const id = recordId(record);
     const revision = recordRevision(record);
-    const sourceRecordRef = await hashSHA256(domain + ":" + id);
+    const sourceCollection = record?.__sharePointSourceCollection || null;
+    const sourceIdentity = sourceCollection || domain;
+    const sourceRecordRef = await hashSHA256(sourceIdentity + ":" + id);
     const content = {
-        schemaVersion: "mm-sp-sync/v2",
-        eventId: domain + ":" + sourceRecordRef + ":v" + revision,
+        schemaVersion: "mm-sp-sync/v3",
+        eventId: sourceIdentity + ":" + sourceRecordRef + ":v" + revision,
         sourceDomain: domain,
         occurredAt: iso(occurredAt),
         sourceRecordRef,
@@ -239,7 +241,6 @@ async function buildArtifact(domain, record, occurredAt) {
         if (!annotation) return null;
         content.annotation = annotation;
     } else {
-        const sourceCollection = record?.__sharePointSourceCollection;
         if (!sourceCollection) throw fail("SHAREPOINT_SYNC_NATIVE_SOURCE_MAPPING_REQUIRED");
         const projection = projectWixCmsSourceRecord(sourceCollection, record);
         content.sourceCollection = sourceCollection;
@@ -251,7 +252,7 @@ async function buildArtifact(domain, record, occurredAt) {
         sourceDomain: domain,
         occurredAt: iso(occurredAt),
         timeZone: "Europe/Madrid",
-        fileName: fileNameFor(domain, sourceRecordRef, revision),
+        fileName: fileNameFor(sourceIdentity, sourceRecordRef, revision),
         content,
     };
 }
