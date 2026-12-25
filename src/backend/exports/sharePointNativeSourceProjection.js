@@ -46,25 +46,27 @@ function projectBooking(record) {
     const bookedEntity = record.bookedEntity;
     if (bookedEntity && typeof bookedEntity === "object") {
         const entity = pick(bookedEntity, ["title"]) || {};
-        const item = bookedEntity.item;
-        if (item && typeof item === "object") {
-            const itemResult = {};
-            const slot = item.slot;
-            if (slot && typeof slot === "object") {
-                const projectedSlot = pick(slot, [
-                    "sessionId", "serviceId", "scheduleId", "eventId",
-                    "startDate", "endDate", "timezone", "allDay",
-                    "durationUnitType", "durationUnitCount",
-                ]) || {};
-                const resource = pick(slot.resource, ["type"]);
-                if (resource) projectedSlot.resource = resource;
-                if (Object.keys(projectedSlot).length) itemResult.slot = projectedSlot;
+        const slot = bookedEntity.slot || bookedEntity.item?.slot;
+        if (slot && typeof slot === "object") {
+            const projectedSlot = pick(slot, [
+                "sessionId", "serviceId", "scheduleId", "eventId",
+                "startDate", "endDate", "timezone", "allDay",
+                "durationUnitType", "durationUnitCount",
+            ]) || {};
+            const resource = pick(slot.resource, ["type"]);
+            if (resource) projectedSlot.resource = resource;
+            if (bookedEntity.slot) {
+                if (Object.keys(projectedSlot).length) entity.slot = projectedSlot;
+            } else {
+                entity.item = { ...(entity.item || {}), slot: projectedSlot };
             }
-            const schedule = pick(item.schedule, [
-                "scheduleId", "serviceId", "timezone", "firstSessionStart", "lastSessionEnd",
-            ]);
-            if (schedule) itemResult.schedule = schedule;
-            if (Object.keys(itemResult).length) entity.item = itemResult;
+        }
+        const schedule = pick(bookedEntity.schedule || bookedEntity.item?.schedule, [
+            "scheduleId", "serviceId", "timezone", "firstSessionStart", "lastSessionEnd",
+        ]);
+        if (schedule) {
+            if (bookedEntity.item) entity.item = { ...(entity.item || {}), schedule };
+            else entity.schedule = schedule;
         }
         result.bookedEntity = entity;
     }
@@ -76,15 +78,10 @@ function projectBooking(record) {
     if (record.formSubmissionId) excludedFieldNames.push("formSubmissionId");
     if (record.bookedEntity?.tags) excludedFieldNames.push("bookedEntity.tags");
     if (record.createdBy) excludedFieldNames.push("createdBy");
-    if (record.bookedEntity?.item?.slot?.resource?.id) {
-        excludedFieldNames.push("bookedEntity.item.slot.resource.id");
-    }
-    if (record.bookedEntity?.item?.slot?.resource?.name) {
-        excludedFieldNames.push("bookedEntity.item.slot.resource.name");
-    }
-    if (record.bookedEntity?.item?.slot?.resource?.email) {
-        excludedFieldNames.push("bookedEntity.item.slot.resource.email");
-    }
+    const resource = record.bookedEntity?.slot?.resource || record.bookedEntity?.item?.slot?.resource;
+    if (resource?.id) excludedFieldNames.push("bookedEntity.slot.resource.id");
+    if (resource?.name) excludedFieldNames.push("bookedEntity.slot.resource.name");
+    if (resource?.email) excludedFieldNames.push("bookedEntity.slot.resource.email");
     return {
         payload: result,
         sourceMetadata: pick(record, ["createdDate", "updatedDate", "_createdDate", "_updatedDate", "revision", "_revision"]) || {},
