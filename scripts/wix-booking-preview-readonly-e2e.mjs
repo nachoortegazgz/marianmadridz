@@ -203,56 +203,25 @@ function internalPreviewUrl(href, currentUrl) {
 }
 
 async function collectBookingComponentDiagnostics(page) {
-    const iframeElements = await page.locator("iframe").evaluateAll((elements) =>
-        elements.map((element) => {
-            let source = "";
-            try {
-                const parsed = new URL(element.getAttribute("src") || "", location.href);
-                source = parsed.origin + parsed.pathname;
-            } catch {
-                source = "INVALID_OR_EMPTY_SRC";
-            }
-            return {
-                id: String(element.id || "").slice(0, 80),
-                title: String(element.title || "").slice(0, 120),
-                name: String(element.getAttribute("name") || "").slice(0, 80),
-                source,
-            };
-        }).slice(0, 30)
-    ).catch(() => []);
-
+    const iframeElementCount = await page.locator("iframe").count().catch(() => 0);
     const frames = await Promise.all(page.frames().slice(0, 30).map(async (frame) => {
         const selectors = ["#btnConfirm", "#heroServiceTitle", "#calendarGrid", "#slotsContainer"];
         const selectorCounts = {};
         for (const selector of selectors) {
             selectorCounts[selector] = await frame.locator(selector).count().catch(() => 0);
         }
-        const bodyText = await frame.locator("body").innerText({ timeout: 1000 }).catch(() => "");
-        const sanitizedText = String(bodyText)
-            .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
-            .replace(/\b(?:\+?\d[\d\s().-]{7,}\d)\b/g, "[REDACTED_PHONE]")
-            .replace(/[^ \x20-\x7E]/g, " ")
-            .replace(/\s+/g, " ")
-            .trim()
-            .slice(0, 500);
         return {
-            route: safeRoute(frame.url()),
             isMainFrame: frame === page.mainFrame(),
             selectorCounts,
-            bodyText: sanitizedText,
         };
     }));
 
     return {
-        pageRoute: safeRoute(page.url()),
-        pageTitle: await page.title().catch(() => ""),
-        iframeElementCount: iframeElements.length,
-        iframeElements,
+        iframeElementCount,
         frameCount: page.frames().length,
         frames,
     };
 }
-
 async function findBookingFrame(page, timeoutMs = 7000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
