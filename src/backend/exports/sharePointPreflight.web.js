@@ -101,22 +101,22 @@ export const runSharePointSyncDryRun = webMethod(
 );
 
 
-async function runQaAnnotationSharePointSync(dryRun) {
-    await requireTpvMarianManager("sharepoint-qa-annotations");
-    return runSharePointSync({ domains: ["qaAnnotations"], dryRun });
+async function runExecutionTraceSharePointSync(dryRun) {
+    await requireTpvMarianManager("sharepoint-execution-traces");
+    return runSharePointSync({ domains: ["executionTraces"], dryRun });
 }
 
-/** Owner-only, read-only check of the dedicated QA folder and artifact hashes. */
-export const preflightQaE2eAnnotationsToSharePoint = webMethod(
+/** Owner-only, read-only check of the execution trace folder and artifact hashes. */
+export const preflightExecutionTracesToSharePoint = webMethod(
     Permissions.Anyone,
-    async () => runQaAnnotationSharePointSync(true)
+    async () => runExecutionTraceSharePointSync(true)
 );
 
 /**
- * Manual owner-only writer for the PII-free QA annotation domain.
+ * Manual owner-only writer for the PII-free execution trace domain.
  * It cannot enable or run the business-domain sync or its cron.
  */
-export const syncQaE2eAnnotationsToSharePoint = webMethod(
+export const syncExecutionTracesToSharePoint = webMethod(
     Permissions.Anyone,
-    async () => runQaAnnotationSharePointSync(false)
+    async () => runExecutionTraceSharePointSync(false)
 );
