@@ -30,8 +30,10 @@ test("execution traces use the ordinary CMS DAL, Wix permissions and append-only
     assert.ok(internalConfig.includes('"TrazabilidadEjecuciones"'));
     assert.ok(policy.includes('"TrazabilidadEjecuciones"'));
     assert.ok(policy.includes("EXECUTION_TRACE_RECORD_INVALID"));
-    assert.ok(policy.includes("EXECUTION_TRACE_EVIDENCE_INVALID"));
-    assert.ok(policy.includes("EXECUTION_TRACE_SOURCE_MARKER_INVALID"));
+    assert.ok(policy.includes("validateExecutionEvidence(item.evidenceJson || {})"));
+    assert.ok(policy.includes("validateExecutionSourceMarker(item.sourceMarker)"));
+    assert.ok(policy.includes("validateScenarioId(item.scenarioId)"));
+    assert.ok(policy.includes("executionTraceId(executionId, scenarioId, status)"));
     assert.ok(policy.includes("const APPEND_ONLY_COLLECTIONS"));
     assert.equal(dal.includes("removeQaE2eAnnotation"), false);
     assert.equal(dal.includes("QAE2ESimulaciones"), false);
