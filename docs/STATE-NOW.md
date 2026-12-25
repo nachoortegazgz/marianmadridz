@@ -10,8 +10,8 @@
 - CI exacta sobre `main@818630040240493dc2ce79f8a86f248d501a35ed`:
   - Backend offline quality gates: **SUCCESS**, run [51757420049](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757420049); Layer 1, Layer 2, suite offline completa, P0, SDK y ESLint SUCCESS.
   - Documentation quality: **SUCCESS**, run [51757420015](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757420015).
-  - Wix Published Site Test-Site Route — read-only availability: **IN_PROGRESS** en la última consulta, run [51757419968](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757419968); la inspección de disponibilidad simple/dual no había finalizado.
-- Los gates offline/documentales están verdes; la validación Runtime read-only más reciente sigue pendiente. El fallo previo del run [51737859029](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859029) es evidencia histórica, no resultado de esta ejecución.
+  - Wix Published Site Test-Site Route — read-only availability: **FAILURE**, run [51757419968](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757419968). QA-010 falla con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`: HTTP 200, hosts `#html1/#html2/#htmlWidgetCustomService` = 0 e `iframeElementCount=0`; QA-011 dual NOT REACHED. No se intentó reservar ni se invocaron escrituras de negocio.
+- Los gates offline/documentales están verdes; la validación Runtime read-only más reciente sigue pendiente. El fallo anterior del run [51737859029](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859029) queda supersedido como evidencia más reciente por el run 51757419968; ambos reproducen el mismo código de error.
 - GitHub API indicó `protected=false` para `main` en la revalidación de las 08:20 CET. Riesgo de gobierno; issue [#210](https://github.com/nachoortegazgz/marianmadridz/issues/210) sigue abierta. No se modificó protección de rama.
 
 
@@ -26,7 +26,7 @@ Release comercial permanece **NO-GO**. La publicación del sitio no implica acep
 - Wix Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`.
 - Lectura Wix registrada en [REALITY.md](../REALITY.md): sitio **Published**, Editor clásico, Velo activo; URL primaria [marianmadrid.es](https://www.marianmadrid.es/), 9 páginas estáticas y 2 dinámicas publicadas.
 - La publicación del sitio está verificada; la sincronización del SHA Git con el código cargado en Wix Editor **NO está verificada**.
-- Último run read-only de main: [51737859029](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859029). La ruta simple responde HTTP 200, pero QA-010 falla con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`: hosts `#html1`, `#html2`, `#htmlWidgetCustomService` = 0; `iframeElementCount=0`; selectores internos del calendario = 0. QA-011 dual **NOT REACHED**. No hubo intento de reserva, requests de creación ni escrituras de negocio.
+- Último run read-only de main: [51757419968](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757419968). La ruta simple responde HTTP 200, pero QA-010 falla con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`: hosts `#html1`, `#html2`, `#htmlWidgetCustomService` = 0; `iframeElementCount=0`; selectores internos del calendario = 0. QA-011 dual **NOT REACHED**. No hubo intento de reserva, requests de creación ni escrituras de negocio.
 - Causa raíz exacta **no aislada**. No cambiar selectores para forzar PASS. La investigación debe comparar el host `#html1`, el contenido de `#html1.txt`, la configuración del Editor y el componente efectivamente servido/publicado.
 - El workflow read-only no acredita por sí mismo el estado de workflows escritores ni la contención de efectos externos. No ejecutar workflows de escritura como alternativa.
 
