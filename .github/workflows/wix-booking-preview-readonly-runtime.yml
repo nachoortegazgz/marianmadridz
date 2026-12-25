@@ -1,4 +1,4 @@
-name: Wix Booking Preview Runtime — read-only availability
+name: Wix Published Site Test-Site Route — read-only availability
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       preview_root_url:
-        description: "Exact Wix Editor Preview URL; must include rc=test-site"
+        description: "Published-site URL; rc=test-site is a route marker, not CMS isolation"
         required: true
         type: string
         default: "https://www.marianmadrid.es/?rc=test-site"
@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   booking-preview-readonly:
-    name: Wix Editor Preview Sandbox — simple and dual availability (read-only)
+    name: Wix published site test-site route — simple and dual availability (read-only)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -84,7 +84,7 @@ jobs:
           export PLAYWRIGHT_MODULE_ROOT="$RUNNER_TEMP/playwright/node_modules"
           node scripts/wix-booking-preview-readonly-e2e.mjs
 
-      - name: Upload anonymized Preview evidence
+      - name: Upload anonymized read-only route evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -100,7 +100,7 @@ jobs:
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
           const report = JSON.parse(await readFile("wix-booking-preview-readonly-report.json", "utf8"));
-          console.log("## Wix Booking Preview Runtime — read-only availability");
+          console.log("## Wix Published Site Test-Site Route — read-only availability");
           console.log("- Result: " + report.result);
           console.log("- Discovery: " + report.discovery.result);
           console.log("- Cases: " + report.cases.map((item) => item.name + "=" + item.result).join(", "));
@@ -111,6 +111,6 @@ jobs:
           console.log("- Scope: service/calendar/slot availability only; no customer form submission, booking creation, cancellation, payment or notification request.");
           NODE
           else
-            echo "## Wix Booking Preview Runtime — read-only availability" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Wix Published Site Test-Site Route — read-only availability" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
           fi
