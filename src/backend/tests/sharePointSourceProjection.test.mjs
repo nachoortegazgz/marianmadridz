@@ -126,7 +126,7 @@ test("CMS nested PII and correlation keys fail closed case-insensitively", () =>
             () => projectWixCmsSourceRecord("MovimientosCaja", {
                 cashDenominationBreakdown: [{ denomination: "10", [key]: "restricted" }],
             }),
-            (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_PII_FIELD_REQUIRES_APPROVAL" ||
+            (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD" ||
                 error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD",
             key,
         );
