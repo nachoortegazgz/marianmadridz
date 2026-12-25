@@ -1,3 +1,19 @@
+## Reconciliación posterior al merge #1822 — 2026-12-25 14:28 UTC
+
+Este corte prevalece sobre las métricas y snapshots anteriores cuando describan PR abiertas, SHA de main o estado de integración.
+
+- Merge commit: `bf2f445ef401888b9bd155f00375bc8634ea0316`; PR #1822 CLOSED/MERGED.
+- SHA de PR validado: `4117e12947b7f58ec103bc261a254684e2142e83`.
+- Checks PR: Documentation quality SUCCESS; Backend offline quality gates SUCCESS. Layer 1, Layer 2, suite completa, tests P0, contratos Wix cart/transactions/TPV y ESLint completados SUCCESS.
+- npm audit y carga del informe de auditoría fueron SKIPPED; no se cuentan como éxito ni como fallo.
+- Única PR abierta observada: #1821 (Draft, SharePoint/trazabilidad). #1810 y #1782 cerradas sin merge como supersedidas.
+- Push CI del merge commit estaba queued en la última consulta; pendiente de resultado.
+- No se ejecutó Wix Runtime/tenant/E2E, SharePoint app-only preflight/read-back, ni se cambió Wix Draft. No se activaron writers, cobros, notificaciones ni procesos AEAT.
+- Release global: NO-GO. La resolución del bloqueo AEAT no elimina los bloqueos técnicos/operativos de reservas, TPV y SharePoint.
+- La rama protegida/required checks no se pudieron verificar (403); issue #210 sigue abierta.
+
+---
+
 # Addendum de auditoría y métricas — 2026-12-25 14:34 Europe/Madrid
 
 > Este corte supersede los estados dinámicos anteriores de este documento. No sustituye evidencias históricas ni implica aceptación funcional. Baseline GitHub consultado en vivo; Runtime y tenant solo se consideran verificados donde se indica expresamente.
