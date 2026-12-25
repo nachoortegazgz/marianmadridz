@@ -644,9 +644,9 @@ $w.onReady(async () => {
                 requireBridgeId: true,
                 transport: "wix-html-component",
                 requireNonce: true,
-                handshakeTimeoutMs: 45000,
-                contextTimeoutMs: 65000,
-                contextAttemptTimeoutMs: 30000,
+                handshakeTimeoutMs: 60000,
+                contextTimeoutMs: 120000,
+                contextAttemptTimeoutMs: 45000,
 
                 onContextReady: async (readyMessage) => {
                     let lookupValue;
