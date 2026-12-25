@@ -381,12 +381,6 @@ export async function listStaff(traceId = null) {
     return _fetchAllStaff(traceId);
 }
 
-/**
- * Verifica si un resourceId pertenece a Marian (manager).
- */
-export function isMarianResource(resourceId) {
-    return _safeTrim(resourceId) === STAFF.IDS[0];
-}
 
 /**
  * Nombre visible de staff. Fallback a STAFF_DEFAULT_NAME (SSOT internalConfig).
