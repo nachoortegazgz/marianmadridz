@@ -370,12 +370,12 @@ async function processNativeBookings(deps, window, state, cursor) {
             : {
                 filter: {
                     $and: [
-                        { updatedDate: { $gte: window.start } },
-                        { updatedDate: { $lte: window.end } },
-                        { status: { $in: ["PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED"] } },
+                        { "booking.updatedDate": { $gte: window.start } },
+                        { "booking.updatedDate": { $lte: window.end } },
+                        { "booking.status": { $in: ["PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED"] } },
                     ],
                 },
-                sort: [{ fieldName: "updatedDate", order: "ASC" }],
+                sort: [{ fieldName: "booking.updatedDate", order: "ASC" }],
                 cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT },
             };
         const response = await queryExtendedBookings(query, {});
