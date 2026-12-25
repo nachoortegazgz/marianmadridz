@@ -1,76 +1,42 @@
-## Corte verificado — 2026-12-25
+# AI-CONTEXT — punto de entrada compacto
 
-El estado único está en [STATE-NOW](STATE-NOW.md). `main@91a9e9174b49a912874b463c64f8e0edfa17a34a`. PR #1798 propone consolidación documental y tiene Documentation quality y Backend offline quality gates SUCCESS en el SHA `2e0716e1273fb04a7448039ca730c6826519d56b`; pendiente de integración. PR #1797 es redundante y debe cerrarse tras integrar #1798.
+**Orden de inicio obligatorio:** [AGENTE](../AGENTE.md) → [STATE-NOW](STATE-NOW.md) → [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) → [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md) → contrato del dominio afectado.
 
-El workflow escritor Bookings está deshabilitado fail-closed por PR #1796. Runtime read-only #51713819500 terminó FAILURE: `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`, sin iframe HTML; disponibilidad dual no alcanzada y cero escrituras. PR #1782 sigue Draft, divergente 43 ahead / 10 behind y afecta 26 archivos. Reservas, TPV, AEAT y SharePoint sin aceptación completa. **RELEASE NO-GO**.
+- [STATE-NOW](STATE-NOW.md) es la única fuente del estado vivo. Revalidar rama, HEAD, PR, checks, issues y sistemas externos antes de actuar.
+- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) es el dossier transversal de continuidad: objetivo, arquitectura, sistemas propietarios, invariantes, preparación local y mapa de código. No sustituye estado ni contratos.
+- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) define medición de eficacia, autocorrección y cierre por evidencia.
+- [INDEX](INDEX.md) es el catálogo de contratos, runbooks, auditorías y mapas de código.
 
-# AI-CONTEXT — entrada compacta
+## Precedencia y SSOT
 
-**Fuente única de estado:** [STATE-NOW](STATE-NOW.md).  
-**Gobierno:** [AGENTE](../AGENTE.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md), [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md).  
-**Índice:** [INDEX](INDEX.md).
+1. Propietario: objetivos, requisitos, alcance, prioridades y autorizaciones.
+2. Documentación oficial del proveedor y normativa BOE/AEAT: contratos técnicos y legales.
+3. Contratos canónicos y ADR aprobados del repositorio.
+4. Código y tests del SHA inspeccionado: implementación versionada.
+5. Lecturas actuales de Wix/Microsoft/proveedores: configuración, permisos y datos efectivos.
+6. CI, Runtime, E2E y despliegue: cada nivel acredita solo lo ejecutado.
+7. Documentación histórica, handoffs y conversaciones: contexto, nunca prueba del estado actual.
 
-## Secuencia de lectura
+Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyecciones; GitHub, código versionado; SharePoint, custodia documental. GitHub no demuestra sincronización con Wix Editor.
 
-1. [AGENTE](../AGENTE.md): misión, autoridad, límites y autonomía.
-2. [STATE-NOW](STATE-NOW.md): estado, SHA, CI, bloqueos y plan vigente. Revalidar GitHub antes de actuar.
-3. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): ciclo F0–F11.
-4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, autoridad, evidencia y cierre.
-5. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): criterios por dominio y trazabilidad real.
-6. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
-7. Para TPV: [TPV-UNIFIED-FLOW](TPV-UNIFIED-FLOW.md), [TPV-DEVELOPMENT-GUIDE](TPV-DEVELOPMENT-GUIDE.md) y [README TPV](../src/backend/tpv/README.md).
-8. Para M365: [arquitectura Wix→M365](architecture/WIX-M365-EXTERNAL-REGISTRY-TECHNICAL-ARCHITECTURE-2026-12-22.md), [backlog técnico](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) y [registro de campos](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json).
-9. Consultar contratos/runbooks específicos antes de ejecutar; abrir [AI-HISTORY](AI-HISTORY.md) solo para recuperar contexto histórico.
+## Límites de entorno
 
-## Autoridad y SSOT
+- Wix Editor clásico + Velo + JavaScript SDK V2; no migrar a Wix Studio ni introducir APIs legacy.
+- Test Site `?rc=test-site` comparte CMS LIVE; no es sandbox de escrituras.
+- No activar pagos/capturas reales, notificaciones, automatizaciones, jobs, writers externos, uploads Graph ni remisiones AEAT sin gates y autorización específica.
+- Veri*Factu/producción fiscal fuera del MVP; mantener `TEST_EXTERNAL` y writers/comunicaciones deshabilitados.
+- No asumir transacciones multi-documento Wix Data; usar locks, idempotencia, correlación, read-back y conciliación conforme a contratos.
 
-- Propietario: objetivos, requisitos, prioridades, alcance y autorizaciones.
-- Documentación oficial del proveedor: contratos técnicos y comportamiento de su plataforma.
-- BOE/AEAT: obligaciones legales y especificaciones fiscales.
-- Wix Apps: autoridad de sus entidades y procesos nativos.
-- Wix CMS: autoridad de entidades y proyecciones propias.
-- GitHub rama + SHA: código versionado; no acredita publicación Wix.
-- Lecturas actuales de tenant: configuración y permisos efectivos observados.
-- CI, Runtime y E2E: evidencia limitada a la capa realmente ejecutada.
-- SharePoint: custodia documental/evidencial, no autoridad transaccional.
-- Fuentes secundarias o IA no fijan contratos ni normativa.
+## Mapa de lectura por dominio
 
-## Entorno Wix vigente — decisión del propietario 2026-12-24
+- Reservas: contratos de Bookings/F1-F2, [matriz E2E](E2E-RESERVAS-MATRIZ.md), [plan Runtime](../tests/runtime/RUNTIME-TEST-PLAN.md).
+- TPV: [flujo único](TPV-UNIFIED-FLOW.md), [guía](TPV-DEVELOPMENT-GUIDE.md), [mapa backend](../src/backend/tpv/README.md).
+- Wix/Velo: [contrato de desarrollo](WIX-DEVELOPMENT-CONTRACT.md), [mapa backend](../src/backend/README.md).
+- QA/CMS: [política QA](QA-TESTING-POLICY.md), contratos de colección y [matriz Runtime](../tests/runtime/QA-EXECUTION-MATRIX.md).
+- Fiscal: [snapshot AEAT](architecture/AEAT-CANONICAL-FISCAL-SNAPSHOT.md) y dossier Veri*Factu/QR; consultar BOE/AEAT antes de cambiar código.
+- M365: arquitecturas Wix→Graph/SharePoint y backlog de integración enlazados desde [INDEX](INDEX.md).
+- Aceptación: [RELEASE-READINESS](RELEASE-READINESS.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md).
 
-- Pruebas dirigidas al Test Site `https://www.marianmadrid.es/?rc=test-site`; no sustituir por Editor Preview.
-- Sandbox CMS eliminado. Las colecciones CMS son LIVE y compartidas; `rc=test-site` no aísla escrituras.
-- Payments declarado en TEST/simulado por el propietario; verificar Runtime y proveedor antes de cualquier operación y nunca inferir autorización de cobro real.
-- No ejecutar escrituras CMS, notificaciones, automatizaciones, jobs ni writers externos sin gates de seguridad, autorización expresa, marcador QA cuando corresponda, read-back y conciliación.
-- La disponibilidad efectiva del Test Site y la sincronización de código Wix no están acreditadas por la mera existencia de la URL o por el estado de GitHub; consultar `STATE-NOW`.
+## Disciplina
 
-## Invariantes
-
-- Una sola lógica de dominio para pruebas y operación; fixtures/adaptadores aíslan dependencias y efectos externos, no reglas.
-- Backend decide autorización, valida entradas y persiste; frontend/HTML no son frontera de seguridad.
-- Reservas nativas en Bookings V2; F1/F2 como unidad lógica indivisible con saga, locks, compensación y reconciliación.
-- TPV separa venta, pedido, pago, movimiento de caja, devolución, factura, asiento y cierre. Dinero en unidades menores enteras.
-- Ledgers, movimientos contabilizados, auditoría y cierres finalizados son append-only.
-- No asumir transacciones multi-documento Wix Data.
-- Wix→Graph→SharePoint es unidireccional; no recrear RawSourceOutbox. Power Automate solo alertas/conciliación.
-- No activar pagos reales, notificaciones, automatizaciones, jobs, writers externos ni remisiones AEAT sin gate y autorización expresa.
-
-## Integración TPV vigente
-
-- WebMethods TPV: `Permissions.Anyone` es transporte; el guard backend central exige MEMBER o USER con rol Wix permitido obtenido server-side. STAFF se compara solo por el ID Wix exacto configurado; para USER, `auth.getTokenInfo()` identifica al usuario pero no autoriza por sí solo: `currentMember.getRoles()` debe confirmar STAFF/PROPIETARIO/Admin. Bookings Staff para USER es atribución opcional, no autorización.
-- MEMBER usa `wix-members-backend.currentMember.getRoles()` en backend; STAFF se identifica solo por el ID configurado en código `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` (UUID confirmado expresamente por el propietario el 2026-12-24; la lectura independiente del tenant y Runtime siguen pendientes), PROPIETARIO por su rol existente y Admin por rol sistema. Si USER no obtiene roles verificables o carece de rol autorizado, se deniega. Excepción limitada a lectura de roles, no habilita otros módulos legacy.
-- STAFF no puede ejecutar operaciones manager-only; propietario/Admin sí.
-- No confiar en claims del navegador, email, CMS ni visibilidad de página para autorizar WebMethods.
-
-## Integración externa vigente
-
-- `sharePointSync.js` no exporta `rawPayload`; dominios de negocio producen metadatos opacos, no datos de negocio.
-- **Transición de trazabilidad pendiente:** el tenant ya no contiene `QAE2ESimulaciones` (404) y `TrazabilidadEjecuciones` contiene 11 registros. Sin embargo, main aún referencia `QAE2ESimulaciones` en `qaE2eAnnotationsCore.js`, `qaE2eAnnotations.web.js` y `sharePointSync.js`; PR #1782 es Draft y no está integrada. No invocar esos WebMethods ni activar qaAnnotations hasta integrar la migración y validar Runtime/read-back. Ver [auditoría y checklist 2026-12-25](audits/2026-12-25-deep-audit-deployment-checklist.md).
-- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`; cron y writer manual permanecen cerrados hasta preflight Runtime/ACL y autorización.
-- Dry-run Graph verifica fuentes/ruta/hash sin upload, lock ni avance de cursor.
-- C3 fiscal y módulos AEAT permanecen separados.
-
-## Evidencia
-
-Usar etiquetas precisas: VERIFICADO EN CÓDIGO, EJECUTADO OFFLINE/CI, VERIFICADO EN TENANT, EJECUTADO EN WIX RUNTIME, E2E/READ-BACK, DESPLEGADO, NOT RUN y BLOCKED. Nunca inferir un nivel superior de uno inferior.
-
-**No cargar por defecto:** snapshots, archivos archive, inventarios históricos, auditorías extensas ni handoffs antiguos. Consultarlos solo si la tarea necesita su evidencia.
+Aplicar siempre F0–F11. Definir PASS/FAIL antes de editar; medir criterios con numerador/denominador; ante fallo conservar evidencia, localizar causa raíz, corregir sin debilitar gates y repetir prueba original. Distinguir estático, offline, CI, Runtime, tenant, E2E, aceptación y despliegue. No repetir auditorías sin baseline nuevo ni presentar NOT RUN/BLOCKED como PASS.

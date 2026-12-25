@@ -4,6 +4,8 @@
 
 - [AGENTE](../AGENTE.md) — misión, autoridad, seguridad y ejecución.
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
+- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier único de continuidad, arquitectura, preparación local, mapas de código e invariantes; no sustituye estado ni contratos.
+- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) — medición de eficacia, autocorrección y cierre por evidencia.
 - [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**, SHA, CI, implementación, bloqueos y plan.
 - [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
@@ -54,6 +56,11 @@
 - [Checklist despliegue](DEPLOYMENT-PENDING-CHECKLIST.md) — referencia supersedida; no ejecutar sin reconciliar con STATE-NOW.
 - [Dossier técnico 2026-12-22](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — fotografía histórica, no estado actual.
 
+## Estado técnico y fallos reproducibles
+
+- [REALITY](../REALITY.md) — última lectura de publicación Wix, páginas y Runtime.
+- [FAILURES](../FAILURES.md) — fallos abiertos, correcciones aceptadas y reproducción mínima.
+
 ## Auditorías y evidencias fechadas
 
 - [Corrección entorno Test Site / CMS LIVE / Payments TEST (2026-12-24)](audits/2026-12-24-wix-test-site-live-safe-mode.md) — directiva del propietario y límites de verificación.
@@ -66,3 +73,9 @@
 - [Reconciliación PR #1641 y CI (2026-12-23)](audits/2026-12-23-pr-1641-documentation-reconciliation.md) — Bookings Reader V2, protección de evidencias y corrección de tests; Runtime y Graph writer permanecen bloqueados.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define precedencia. Snapshots y auditorías fechadas conservan evidencia; no gobiernan el estado vigente.
 - Los diseños RAW/Outbox y Power Automate writer están retirados; se conservan como historial y no son instrucciones ejecutables.
+
+## Continuidad histórica — solo consulta
+
+- [Auditoría global y dossier de continuidad (2026-12-01)](audits/2026-12-01-global-audit-and-handoff.md) — fotografía histórica; para continuidad actual usar [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) y [STATE-NOW](STATE-NOW.md).
+- [Dossier de continuidad histórico (2026-12-01)](archive/2026-12/DOSSIER-CONTINUACION-HISTORY-2026-12-01.md) — archivo histórico, no operativo.
+- [Dossier técnico y checklist de despliegue (2026-12-22)](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — snapshot histórico, no estado vigente.
