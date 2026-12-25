@@ -317,3 +317,46 @@ test("QA synthetic compensation disposition appends an event and leaves the orig
     assert.equal(disposition.payload.compensationId, original._id);
     assert.equal(disposition.payload.disposition, "EXCLUDE_FROM_AUTOMATIC_REPLAY");
 });
+
+test("TPV reconciliation and synthetic migration share the explicit ledger classifier", async () => {
+    const acceptedSyntheticRows = [
+        { _id: "SIM-SCHEMA", schemaVersion: "SIMULACRO-1" },
+        { _id: "SIM-TYPE", recordType: "SIMULATED" },
+        { _id: "SIM-MARKER", concept: "QA-20261225-ABCDEFG venta sintética" },
+    ];
+
+    for (const [index, row] of acceptedSyntheticRows.entries()) {
+        seedEmptyLedgers();
+        wixDataMock._seed(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA, [row]);
+
+        const result = await reconcileUnverifiedCajaActual("trace-synthetic-classifier-" + index, {
+            actorId: "MEMBER:qa-operator",
+        });
+
+        assert.equal(result.created, true);
+        assert.equal(result.snapshot.projectionStatus, "CANONICAL_BOOTSTRAP");
+        assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA).length, 1);
+    }
+
+    const untrustedMetadataRows = [
+        { _id: "META-RECORD-NATURE", recordNature: "PRUEBA" },
+        { _id: "META-SOURCE-TYPE", sourceType: "SANDBOX" },
+        { _id: "META-STATUS", status: "SIMULATED" },
+    ];
+
+    for (const [index, row] of untrustedMetadataRows.entries()) {
+        seedEmptyLedgers();
+        wixDataMock._seed(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV, [row]);
+
+        await assert.rejects(
+            () => reconcileUnverifiedCajaActual("trace-untrusted-classifier-" + index, {
+                actorId: "MEMBER:qa-operator",
+            }),
+            /TPV_CASH_REGISTER_RECONCILIATION_LEDGER_NOT_EMPTY/
+        );
+
+        assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.TRANSACCIONES_TPV).length, 1);
+        assert.equal(wixDataMock._store.get(BUSINESS_COLLECTIONS.CAJA_ACTUAL)[0].cashRegisterStatus, "OPEN");
+    }
+});
+
