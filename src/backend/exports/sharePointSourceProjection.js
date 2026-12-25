@@ -362,8 +362,29 @@ const CMS_SOURCE_FIELDS = Object.freeze({
 });
 
 const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
-const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|digital.?signature|sistema.?informatico)/i;
-const isRestrictedKey = (key) => String(key).toLowerCase() !== "pairtoken" && SENSITIVE_KEY.test(key);
+const RESTRICTED_SOURCE_FIELDS = Object.freeze({
+    HistoricoCierresZ: new Set(["memberId", "staffResourceId", "closedBy", "closingSignature", "approverUser"]),
+    LibroAsientosContablesDetalle: new Set([
+        "memberId", "staffResourceId", "NIFEmisor", "NIFDestinatario",
+        "recipientLegalName", "recipientAddress", "digitalSignature",
+        "createdByUserId", "confirmedByUserId", "authorizedByUserId",
+        "reviewedByUserId", "approvedByUserId", "pairToken",
+    ]),
+    MovimientosCaja: new Set([
+        "staffResourceId", "memberId", "approvedByUserId", "reviewedByUserId",
+        "authorizedByUserId", "confirmedByUserId", "createdByUserId",
+        "NIFEmisor", "NIFDestinatario", "digitalSignature",
+        "recipientLegalName", "recipientAddress", "pairToken",
+    ]),
+    RegistrosHorariosStaff: new Set([
+        "memberId", "employeeNumber", "staffName", "adjustedByUserId",
+        "registeredBy", "registeredByMemberId", "approvedByUserId",
+        "reviewedByUserId", "deviceId", "deviceIpAddress", "signature",
+    ]),
+    TransaccionesTPV: new Set(["operatorResourceId", "operatorId", "pairToken"]),
+});
+const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico)/i;
+const isRestrictedKey = (key) => SENSITIVE_KEY.test(key);
 
 function fail(code) {
     const error = new Error(code);
@@ -402,12 +423,19 @@ export function projectWixCmsSourceRecord(sourceCollection, record) {
     if (keys.some((key) => isRestrictedKey(key) && record[key] !== null && record[key] !== undefined)) {
         fail("SHAREPOINT_SYNC_SOURCE_RESTRICTED_FIELD");
     }
+    const restricted = RESTRICTED_SOURCE_FIELDS[sourceCollection] || new Set();
     const unknown = keys.filter((key) =>
-        !SYSTEM_FIELDS.has(key) && key !== "__sharePointSourceCollection" && !allowedSet.has(key)
+        !SYSTEM_FIELDS.has(key) && key !== "__sharePointSourceCollection" &&
+        !allowedSet.has(key) && !restricted.has(key)
     );
     if (unknown.length) fail("SHAREPOINT_SYNC_SOURCE_FIELD_UNMAPPED");
+    const excludedFieldNames = [];
     const payload = {};
     for (const key of allowed) {
+        if (restricted.has(key) && record[key] !== null && record[key] !== undefined) {
+            excludedFieldNames.push(key);
+            continue;
+        }
         if (Object.prototype.hasOwnProperty.call(record, key)) {
             payload[key] = validateNestedValue(record[key], key);
         }
@@ -416,7 +444,15 @@ export function projectWixCmsSourceRecord(sourceCollection, record) {
     for (const key of ["_createdDate", "_updatedDate", "_revision"]) {
         if (Object.prototype.hasOwnProperty.call(record, key)) sourceMetadata[key] = record[key];
     }
-    return { payload, sourceMetadata };
+    return {
+        payload,
+        sourceMetadata,
+        privacyReview: {
+            status: excludedFieldNames.length ? "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL" : "MAPPED_NONPERSONAL_FIELDS_ONLY",
+            excludedFieldNames,
+            policyVersion: "mmlast-data-minimization/1",
+        },
+    };
 }
 
 export function getWixCmsSourceProjectionFields(sourceCollection) {
