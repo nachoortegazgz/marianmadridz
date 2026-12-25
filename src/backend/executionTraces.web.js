@@ -86,7 +86,8 @@ export const createExecutionTrace = webMethod(
 export const readExecutionTraces = webMethod(
     Permissions.Admin,
     async (input = {}) => {
-        const executionId = validateExecutionId(input.executionId);
+        const executionId = String(input.executionId || "").trim();
+        if (!/^[A-Za-z0-9._:-]{1,80}$/.test(executionId)) fail("EXECUTION_TRACE_LOOKUP_ID_INVALID");
         const result = await queryItems({
             dataCollectionId: COLLECTION,
             filter: { executionId: { $eq: executionId } },
@@ -97,6 +98,7 @@ export const readExecutionTraces = webMethod(
         });
         if (result.hasNext) fail("EXECUTION_TRACE_READ_PAGE_LIMIT_EXCEEDED");
         const traces = result.items.map(projectExecutionTrace).filter(Boolean);
-        return { status: "OK", executionId, count: traces.length, traces };
+        const unverifiedCount = result.items.filter((item) => item?.recordNature === "LEGACY_UNVERIFIED").length;
+        return { status: "OK", executionId, count: traces.length, unverifiedCount, traces };
     }
 );
