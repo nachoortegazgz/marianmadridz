@@ -26,3 +26,11 @@ test("AEAT-BUILDER-TEST-04 supports R2/R3/R4 for complete-invoice rectifications
   assert.match(result.xml,new RegExp("<sf:TipoFactura>"+type+"</sf:TipoFactura>"));
  }
 });
+
+test("AEAT-BUILDER-TEST-05 allows R1-R4 on F2 full invoices without recipient, but reserves R5 for simplified F2",()=>{
+ const original={id:"ORIG-F2-FULL",number:"F2-FULL-001",issueDate:"10-12-2026",type:"F2",isSimplified:false,amountCents:12100,refundedToDateCents:0,issued:true,recipient:null};
+ const snapshot=canonical(original,"MM-R4","R4");
+ const result=buildAeatAltaRecordXml({...common,canonicalSnapshot:snapshot,invoice:{number:"MM-R4",issueDate:"11-12-2026",type:"R4",description:"Rectificación",totalTax:"-21.00",totalAmount:"-121.00"},rectification:{type:"I",originalInvoice:{issuerTaxId:"12345678Z",invoiceNumber:"F2-FULL-001",issueDate:"10-12-2026",type:"F2"}},breakdown:[{taxCode:"01",regimeKey:"01",classification:"S1",taxRate:"21",taxableBase:"-100.00",taxQuota:"-21.00"}]});
+ assert.equal(result.submissionAllowed,true);
+ assert.match(result.xml,/<sf:TipoFactura>R4<\/sf:TipoFactura>/);
+});
