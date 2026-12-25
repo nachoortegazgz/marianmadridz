@@ -6,7 +6,7 @@
 **Plataforma:** Wix Editor clásico + Velo + JavaScript SDK V2.  
 **Sitio:** https://www.marianmadrid.es/
 
-> **Precedencia obligatoria:** propietario y autorizaciones → documentación oficial vigente y normativa aplicable → contratos canónicos del repositorio → código del SHA inspeccionado → lecturas actuales de tenant → CI/Runtime/E2E según su alcance → documentación histórica. Este dossier resume contexto; no reemplaza `STATE-NOW.md`, contratos de dominio, políticas QA ni gates de release. Ante cualquier contradicción, prevalece la fuente de mayor autoridad y se corrige este documento.
+> **Precedencia obligatoria:** propietario y autorizaciones → documentación oficial vigente y normativa aplicable → contratos canónicos del repositorio → código del SHA inspeccionado → lecturas actuales de tenant → CI/Runtime/E2E según su alcance → documentación histórica. Este es el dossier transversal único de continuidad; no reemplaza `STATE-NOW.md`, contratos de dominio, políticas QA ni gates de release. Los handoffs y dossiers fechados anteriores se conservan como evidencia histórica, no como instrucciones vigentes. Ante cualquier contradicción, prevalece la fuente de mayor autoridad y se corrige este documento.
 
 ## 1. Propósito y alcance
 
@@ -79,7 +79,7 @@ Alcance funcional de referencia del MVP:
 - Idempotencia, correlación, control de concurrencia, read-back y conciliación.
 
 Reglas canónicas no negociables:
-- Roles Wix: STAFF se autoriza en backend mediante el ID exacto configurado `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` (el título visible del rol es descriptivo); PROPIETARIO usa el rol existente `ROL MIEMBROS PROPIETARIO`. No duplicar controles de autorización ni confiar en la visibilidad de página. La lectura independiente del tenant y las pruebas Runtime siguen pendientes.
+- Roles Wix autorizados: `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`. El código consultado documenta un identificador Wix configurado para STAFF (`a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc`); no inferir que el nombre visible, el ID y la asignación efectiva del tenant están validados entre sí hasta realizar read-back autorizado. La autorización se decide en backend, sin duplicar guards ni confiar en la visibilidad de página. La lectura independiente del tenant y las pruebas Runtime siguen pendientes.
 - `tpvCierres.web.js` es el único responsable del cierre Z.
 - `HistoricoCierresZ` es histórico de solo lectura.
 - Ante discrepancia de arqueo prevalece el segundo recuento conforme al contrato.
@@ -133,7 +133,7 @@ Reglas autocorrectoras:
 7. Actualizar solo la fuente documental canónica y registrar el SHA/PR y evidencia. Evitar snapshots duplicados.
 8. No repetir una operación que ya se ha demostrado fallida sin cambiar hipótesis, condiciones o evidencia.
 
-El protocolo obligatorio y detallado es [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). La propuesta ampliada de autocorrección está pendiente de integración en [PR #1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799); no se presupone que su archivo exista en esta rama.
+El ciclo obligatorio está en [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). La versión ampliada del protocolo está propuesta en [PR #1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799), aún no integrada en el corte de `STATE-NOW`; por ello, no se presenta su archivo como parte de `main`. Este dossier incorpora ya los controles mínimos: denominadores explícitos, separación de niveles de evidencia, repetición de la prueba fallida y prohibición de relajar gates.
 
 ## 9. Ruta de continuidad priorizada
 
