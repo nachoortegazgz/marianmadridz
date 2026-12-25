@@ -1,7 +1,8 @@
 import { Permissions, webMethod } from "wix-web-module";
+import { assertSyntheticExecutionTraceRemovalAllowed } from "backend/dataAccessPolicy";
 import { requireTpvStaffCollaboratorAccess, requireTpvMarianManager } from "backend/security";
 import {
-    insertItem, CONSISTENCY, getItem, queryItems,
+    insertItem, CONSISTENCY, getItem, queryItems, removeSyntheticExecutionTrace,
 } from "backend/dataAccess";
 import {
     EXECUTION_TRACE_COLLECTION,
@@ -101,5 +102,40 @@ export const readExecutionTraces = webMethod(
         const traces = result.items.map(projectExecutionTrace).filter(Boolean);
         const unverifiedCount = result.items.filter((item) => item?.recordNature === "LEGACY_UNVERIFIED").length;
         return { status: "OK", executionId, count: traces.length, unverifiedCount, traces };
+    }
+);
+
+
+/**
+ * Manager-only reset of one controlled synthetic Runtime execution.
+ * No operational or legacy record can pass the DAL scope checks.
+ */
+export const cleanupSyntheticExecutionTraces = webMethod(
+    Permissions.Anyone,
+    async (input = {}) => {
+        await requireTpvMarianManager();
+        const executionId = validateExecutionId(input.executionId);
+        const sourceMarker = validateExecutionSourceMarker(input.sourceMarker);
+        const result = await queryItems({
+            dataCollectionId: COLLECTION,
+            filter: { executionId: { $eq: executionId } },
+            sort: [{ fieldName: "scenarioId", order: "ASC" }],
+            limit: 100,
+            offset: 0,
+            consistency: CONSISTENCY.STRONG,
+        });
+        if (result.hasNext) fail("EXECUTION_TRACE_CLEANUP_PAGE_LIMIT_EXCEEDED");
+        for (const item of result.items) {
+            assertSyntheticExecutionTraceRemovalAllowed(COLLECTION, item._id, item, {
+                executionId,
+                sourceMarker,
+            });
+        }
+        const removed = [];
+        for (const item of result.items) {
+            const row = await removeSyntheticExecutionTrace(item._id, { executionId, sourceMarker });
+            removed.push(row._id);
+        }
+        return { status: "OK", executionId, deleted: removed.length, ids: removed };
     }
 );
