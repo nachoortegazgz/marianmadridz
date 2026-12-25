@@ -32,9 +32,18 @@ test("draft publication state skips every public-site browser probe by default",
     assert.match(workflow, /expected_site_state:[\\s\\S]*?type: choice[\\s\\S]*?default: draft/);
     assert.match(workflow, /WIX_EXPECTED_SITE_STATE: \\$\\{\\{ inputs\\.expected_site_state \\|\\| 'draft' \\}\\}/);
     assert.match(workflow, /PUBLIC_RUNTIME=SKIPPED_SITE_DRAFT/);
-    assert.match(workflow, /if: env\\.WIX_EXPECTED_SITE_STATE == 'published'/);
-    for (const step of ["Install isolated Playwright and Microsoft Edge", "Verify Microsoft Edge launch", "Run read-only smoke against the published website"]) {
-        const escaped = step.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\test("published-site runtime summary tolerates incomplete smoke reports", async () => {");
+    assert.match(workflow, /SKIPPED_SITE_DRAFT — public crawler intentionally not executed/);
+    assert.equal((workflow.match(/if: env\\.WIX_EXPECTED_SITE_STATE == 'published'/g) || []).length, 3);
+    for (const step of [
+        "Install isolated Playwright and Microsoft Edge",
+        "Verify Microsoft Edge launch",
+        "Run read-only smoke against the published website",
+    ]) {
+        assert.ok(workflow.includes("- name: " + step), "missing runtime step: " + step);
+    }
+});
+
+test("published-site runtime summary tolerates incomplete smoke reports", async () => {");
         assert.match(workflow, new RegExp("- name: " + escaped + "\\\\n        if: env\\.WIX_EXPECTED_SITE_STATE == 'published'"));
     }
     assert.match(workflow, /SKIPPED_SITE_DRAFT — public crawler intentionally not executed/);
