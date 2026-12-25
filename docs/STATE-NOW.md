@@ -1,4 +1,4 @@
-# Estado vigente del proyecto — corte 2026-12-25 08:31 Europe/Madrid
+# Estado vigente del proyecto — corte 2026-12-25 08:34 Europe/Madrid
 
 > Este documento sustituye los snapshots acumulados anteriores. Es una fotografía verificable del repositorio y de las evidencias disponibles en el corte indicado. Antes de ejecutar cualquier tarea, revalidar HEAD, PR, checks, issues y sistemas externos. No interpretar snapshots de tenant como lecturas actuales.
 
@@ -66,8 +66,8 @@
 
 | PR | Estado observado | Evidencia y decisión |
 |---|---|---|
-| [#1805](https://github.com/nachoortegazgz/marianmadridz/pull/1805) | OPEN | Dossier de continuidad. Base `35a2c1c`, head inicial `65ac2cc`, 11 commits ahead / 0 behind. Documentation quality y Backend offline quality gates SUCCESS en ese head. Los cambios de esta actualización generan otro SHA y requieren repetir checks. |
-| [#1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799) | OPEN | Protocolo autocorrector. CI SUCCESS en head `d6bb81d`, pero rama divergente: 9 ahead / 3 behind respecto de main. Su contenido se incorpora en esta PR #1805; no integrar ambas copias. |
+| [#1805](https://github.com/nachoortegazgz/marianmadridz/pull/1805) | OPEN | Dossier y handoff. Base `35a2c1c`, head actual `3a8bbc282802927d1da6c30e60d8843768b5529a`, 19 commits ahead / 0 behind. Backend PR run `51748346537` QUEUED; Documentation PR run `51748346558` QUEUED; push docs run `51748344240` IN_PROGRESS. No PASS del head final todavía. |
+| [#1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799) | OPEN | Protocolo autocorrector. CI SUCCESS en head `d6bb81d`, pero rama divergente: 9 ahead / 3 behind respecto de main. Su contenido completo se ha copiado a esta PR #1805; no integrar ambas copias. Cerrar como supersedida solo tras integrar y verificar #1805. |
 | [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) | OPEN / DRAFT | Trazabilidad operativa; 43 ahead / 14 behind, 26 archivos. Requiere rebase y auditoría de dominio, no merge automático. |
 
 No fusionar ni cerrar PR en esta intervención. Verificar los checks del SHA final y la revisión del diff antes de solicitar/iniciar integración.
