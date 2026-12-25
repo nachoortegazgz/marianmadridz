@@ -27,7 +27,7 @@ test("Bookings V2 projection preserves service, schedule and time facts but excl
         },
     });
     assert.equal(source.sourceSystem, "WIX_BOOKINGS_V2");
-    assert.equal(source.sourceRecordId, "booking-1");
+    assert.equal(Object.hasOwn(source, "sourceRecordId"), false);
     assert.equal(source.payload.bookedEntity.item.slot.serviceId, "service-1");
     assert.equal(Object.hasOwn(source.payload.bookedEntity.item.slot.resource, "id"), false);
     assert.equal(Object.hasOwn(source.payload, "contactDetails"), false);
@@ -73,7 +73,7 @@ test("eCommerce order projection preserves invoice-relevant billing, line totals
         balanceSummary: { paid: { amount: "121.00" }, refunded: { amount: "0.00" } },
     });
     assert.equal(source.sourceSystem, "WIX_ECOM_ORDER");
-    assert.equal(source.sourceRecordId, "order-1");
+    assert.equal(Object.hasOwn(source, "sourceRecordId"), false);
     assert.equal(Object.hasOwn(source.payload, "billingInfo"), false);
     assert.equal(Object.hasOwn(source.payload, "buyerInfo"), false);
     assert.equal(source.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL");
@@ -95,7 +95,7 @@ test("eCommerce payment and refund projections preserve amounts and item-level r
         status: "APPROVED", amount: { amount: "121.00" },
         chargeCorrelationId: "correlation-1",
     });
-    assert.equal(payment.sourceRecordId, "payment-1");
+    assert.equal(Object.hasOwn(payment, "sourceRecordId"), false);
     assert.equal(payment.payload.orderId, "order-1");
     assert.equal(payment.payload.amount.amount, "121.00");
     assert.equal(Object.hasOwn(payment.payload, "chargeCorrelationId"), false);
