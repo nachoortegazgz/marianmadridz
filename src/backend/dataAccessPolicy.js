@@ -373,6 +373,33 @@ export function assertRemoveAllowed(collection, id, expectedControlType, existin
     }
 }
 
+
+/**
+ * Narrow exception to the append-only collection: controlled synthetic Runtime
+ * traces can be reset by a manager using both executionId and sourceMarker.
+ * Operational and legacy rows remain immutable.
+ */
+export function assertSyntheticExecutionTraceRemovalAllowed(collection, id, existingItem, scope = {}) {
+    if (collection !== "TrazabilidadEjecuciones" || typeof id !== "string" || !id.trim() ||
+        !_isRecord(existingItem)) {
+        throw _policyError("EXECUTION_TRACE_CLEANUP_SCOPE_INVALID");
+    }
+    const executionId = validateExecutionId(scope.executionId);
+    const sourceMarker = validateExecutionSourceMarker(scope.sourceMarker);
+    if (existingItem._id !== id || existingItem.executionId !== executionId ||
+        existingItem.sourceMarker !== sourceMarker ||
+        existingItem.recordNature !== "SYNTHETIC_TEST" ||
+        existingItem.environment !== "RUNTIME") {
+        throw _policyError("EXECUTION_TRACE_CLEANUP_SCOPE_MISMATCH");
+    }
+    const scenarioId = validateScenarioId(existingItem.scenarioId);
+    const status = validateExecutionStatus(existingItem.status);
+    if (id !== executionTraceId(executionId, scenarioId, status)) {
+        throw _policyError("EXECUTION_TRACE_CLEANUP_ID_MISMATCH");
+    }
+    return true;
+}
+
 export function assertBulkUpdateAllowed() {
     // No bulk update consumer is approved. Keep this API fail-closed.
     throw _policyError("CMS_BULK_UPDATE_SCOPE_DENIED");
