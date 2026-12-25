@@ -172,6 +172,7 @@ function getPublicErrorMessage(code) {
 }
 
 const AVAILABILITY_ATTEMPT_TIMEOUT_MS = 30000;
+const CALENDAR_FRONTEND_API_TIMEOUT_MS = 90000;
 const RETRYABLE_READ_CODES = new Set([
     "TIMEOUT",
     "RATE_LIMITED",
@@ -1193,7 +1194,7 @@ async function handleAvailability(
                         ),
                         "getAvailableDays"
                     ),
-                    UI?.FRONTEND_API_TIMEOUT_MS || 65000,
+                    CALENDAR_FRONTEND_API_TIMEOUT_MS,
                     "getAvailableDays"
                 );
 
@@ -1253,7 +1254,7 @@ async function handleAvailability(
                                     loadRecommended,
                                     "getRecommendedSlots"
                                 ),
-                                UI?.FRONTEND_API_TIMEOUT_MS || 65000,
+                                CALENDAR_FRONTEND_API_TIMEOUT_MS,
                                 "getRecommendedSlots"
                             );
 
@@ -1315,7 +1316,7 @@ async function handleAvailability(
 
                 result = await withTimeout(
                     () => runAvailabilityWithRetry(loadSlots, "getAvailableSlots"),
-                    UI?.FRONTEND_API_TIMEOUT_MS || 65000,
+                    CALENDAR_FRONTEND_API_TIMEOUT_MS,
                     "getAvailableSlots"
                 );
             }
