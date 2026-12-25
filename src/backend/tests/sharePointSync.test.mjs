@@ -440,6 +440,23 @@ test("C3 time-budget exit checkpoints verified records and resumes without loss"
 });
 
 
+test("C3 labor domain stays fail-closed until SharePoint employee ACL is approved", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{
+            _id: "labor-restricted-source",
+            _updatedDate: "2026-12-22T11:00:00.000Z",
+            clockInAt: "2026-12-22T08:00:00.000Z",
+            workedMinutes: 480,
+        }] },
+    });
+    const result = await runSharePointSync({ domains: ["labor"], deps });
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.labor.status, "FAILED_CLOSED");
+    assert.equal(result.domains.labor.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_labor"), false);
+});
+
 test("C3 CMS privacy omissions fail closed before upload and cursor advance", async () => {
     const deps = makeDeps({
         pages: { 0: [{
