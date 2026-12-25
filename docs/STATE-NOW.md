@@ -1,3 +1,21 @@
+# Estado operativo posterior a consolidación — 2026-12-25
+
+> **Este bloque es la referencia más reciente y prevalece sobre los cortes históricos inferiores.** Reconciliado tras integrar PR #1796 y PR #1795.
+
+- **main:** `91a9e9174b49a912874b463c64f8e0edfa17a34a` (merge documental de PR #1795 sobre la mitigación de PR #1796).
+- **Wix:** sitio Published, Editor clásico, Velo habilitado, EUR y Europe/Madrid según GetSiteContext. La sincronización del SHA Git con el código servido por Wix Editor no está verificada.
+- **Workflow de escritura Bookings:** PR [#1796](https://github.com/nachoortegazgz/marianmadridz/pull/1796) integrada en `1ad643d4ce454beec29d2b1b1efa18c78aa02fc2`. El workflow queda fail-closed antes de checkout, secretos, Playwright y llamadas Wix. CI del head exacto de PR: Backend quality gates PASS (run 51713578433) y Wix platform guards PASS (run 51713578473). No se despachó.
+- **CI post-merge actual:** Documentation quality SUCCESS en `91a9e917...` (run 51713819452); Backend offline quality gates IN_PROGRESS (run 51713819442); Wix Published Site Test-Site Route — read-only availability PENDING (run 51713819500). Wix platform guards SUCCESS en el commit previo de seguridad `1ad643d...` (run 51713802983). No atribuir PASS a los checks aún pendientes.
+- **Runtime reservas:** el último Runtime read-only concluido en `767feb1...` falló con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; no alcanzó disponibilidad dual. El Test Site `rc=test-site` comparte CMS LIVE y no es sandbox de escrituras. No ejecutar escrituras.
+- **PR #1782:** OPEN/DRAFT, migración a `TrazabilidadEjecuciones`; head `2212f2b3093904acab3800b93202f034711f4b12`, comparación contra el main actual: 43 commits ahead / 10 behind. CI histórico PASS en su head, pero WebMethod/read-back Runtime NOT RUN. Requiere rebase y revisión integral antes de integrar.
+- **TPV/caja:** NO ACCEPTED en Runtime; inventario anterior de tenant indicaba CajaActual 0, HistoricoCierresZ 0 y alertas financieras pendientes. No se hicieron escrituras ni conciliaciones en esta intervención.
+- **AEAT/SIF:** TEST_EXTERNAL; `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, producción no aprobada. Issue #1792 mantiene abiertos los requisitos de procedencia F2 original, motivo R1–R5, modalidad S/I y conciliación de devoluciones.
+- **SharePoint/Graph:** sincronización deshabilitada; ACL, upload y read-back Graph NOT RUN. Power Automate se mantiene limitado a alertas/conciliación.
+- **Dictamen:** la mitigación del workflow escritor y la consolidación documental están integradas. Reservas, TPV, AEAT y SharePoint no tienen aceptación Runtime completa. **RELEASE NO-GO**.
+
+Detalle y checklist de despliegue: [auditoría profunda 2026-12-25](audits/2026-12-25-deep-audit-deployment-checklist.md).
+
+---
 # Estado consolidado — 2026-12-25 — prevalece sobre snapshots inferiores
 
 > Corte GitHub: `main@767feb1adfd8a1348aeccc2dd80643ad05f25079`. Este addendum reconcilia el estado de la auditoría con el HEAD observado después de la primera pasada. No representa aceptación funcional ni sincronización con Wix Editor.
