@@ -318,7 +318,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(calls.length, 2);
     assert.equal(calls[0].query.filter.$and[0]["booking.updatedDate"].$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
     assert.deepEqual(calls[0].query.sort, [{ fieldName: "booking.updatedDate", order: "ASC" }]);
-    assert.deepEqual(calls[0].query.filter["booking.status"].$in, [
+    assert.deepEqual(calls[0].query.filter.$and[2]["booking.status"].$in, [
         "PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED",
     ]);
     assert.deepEqual(calls[1].query, { cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, cursor: "page-2" } });
