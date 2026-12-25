@@ -248,12 +248,12 @@ export function createWidgetBridge(widgetElement, options = {}) {
         const messageId = safeMessageId(source.messageId);
         const requestId = safeMessageId(source.requestId);
         const requiresCorrelation = type !== MESSAGE_TYPES.READY;
-        if (requiresCorrelation && (!messageId || (!requestId && !allowSingleCorrelationId))) {
+        const correlationId = messageId || requestId;
+        if (requiresCorrelation && (allowSingleCorrelationId ? !correlationId : (!messageId || !requestId))) {
             return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
         }
         // The service widget may arrive with one transport correlation field;
         // canonicalize it there only. All other components retain strict dual IDs.
-        const correlationId = allowSingleCorrelationId ? (messageId || requestId) : messageId;
         return {
             message: Object.freeze({ type, payload: Object.freeze(payload), messageId: correlationId, requestId: allowSingleCorrelationId ? correlationId : requestId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
             code: null
