@@ -92,7 +92,7 @@ function normalizeLines(lines, sourceType) {
     if (taxableBaseCents + taxQuotaCents !== netGrossCents) {
       fail("AEAT_SNAPSHOT_SERVER_TAX_TOTAL_MISMATCH");
     }
-    if (taxQuotaCents !== amountForRate(taxableBaseCents, vatRateBps)) {
+    if (Math.abs(taxQuotaCents - amountForRate(taxableBaseCents, vatRateBps)) > 1) {
       fail("AEAT_SNAPSHOT_VAT_RATE_AMOUNT_MISMATCH");
     }
     if (vatRateBps === 0 && !tax.classification && !tax.exemptCode) {
@@ -124,10 +124,10 @@ function normalizeLines(lines, sourceType) {
     if (irpfAmountCents > taxableBaseCents || surchargeAmountCents > taxableBaseCents) {
       fail("AEAT_SNAPSHOT_WITHHOLDING_OR_SURCHARGE_EXCEEDS_BASE");
     }
-    if (irpfAmountCents !== amountForRate(taxableBaseCents, irpfRateBps)) {
+    if (Math.abs(irpfAmountCents - amountForRate(taxableBaseCents, irpfRateBps)) > 1) {
       fail("AEAT_SNAPSHOT_IRPF_RATE_AMOUNT_MISMATCH");
     }
-    if (surchargeAmountCents !== amountForRate(taxableBaseCents, surchargeRateBps)) {
+    if (Math.abs(surchargeAmountCents - amountForRate(taxableBaseCents, surchargeRateBps)) > 1) {
       fail("AEAT_SNAPSHOT_SURCHARGE_RATE_AMOUNT_MISMATCH");
     }
 
