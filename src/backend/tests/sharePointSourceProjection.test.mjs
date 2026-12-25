@@ -5,7 +5,38 @@ import {
     projectWixCmsSourceRecord,
 } from "../exports/sharePointSourceProjection.js";
 
-test("SSOT projection exposes only reviewed CMS fields and preserves nulls/types", () => {
+test("SSOT projection preserves source values and separates Wix identity metadata", () => {
+    const created = new Date("2026-12-25T10:00:00.000Z");
+    const updated = new Date("2026-12-25T10:01:00.000Z");
+    const result = projectWixCmsSourceRecord("LibroAsientosContablesDetalle", {
+        _id: "ledger-1",
+        _owner: "wix-owner-id",
+        _createdDate: created,
+        _updatedDate: updated,
+        _revision: 7,
+        NIFDestinatario: "B12345678",
+        recipientLegalName: "Proveedor SL",
+        recipientAddress: "Calle Mayor 1, Zaragoza",
+        amount: 121,
+        pairToken: "booking-pair-correlation",
+    });
+    assert.deepEqual(result.payload, {
+        NIFDestinatario: "B12345678",
+        recipientLegalName: "Proveedor SL",
+        recipientAddress: "Calle Mayor 1, Zaragoza",
+        amount: 121,
+        pairToken: "booking-pair-correlation",
+    });
+    assert.deepEqual(result.sourceMetadata, {
+        _createdDate: created,
+        _updatedDate: updated,
+        _revision: 7,
+    });
+    assert.equal(Object.hasOwn(result.payload, "_id"), false);
+    assert.equal(Object.hasOwn(result.payload, "_owner"), false);
+});
+
+test("SSOT projection preserves nulls, numeric types and arrays", () => {
     const result = projectWixCmsSourceRecord("TransaccionesTPV", {
         _id: "tpv-1",
         _createdDate: new Date("2026-12-25T10:00:00.000Z"),
@@ -20,12 +51,31 @@ test("SSOT projection exposes only reviewed CMS fields and preserves nulls/types
     assert.equal(result.payload.totalVentaMinor, 12550);
     assert.equal(result.payload.medioPago, null);
     assert.deepEqual(result.payload.lineas, [{ sku: "SERVICE-1", quantity: 1 }]);
-    assert.equal(result.sourceMetadata._createdDate.toISOString(), "2026-12-25T10:00:00.000Z");
-    assert.equal(result.sourceMetadata._updatedDate.toISOString(), "2026-12-25T10:01:00.000Z");
-    assert.equal(Object.hasOwn(result.payload, "_id"), false);
 });
 
-test("SSOT projection rejects a source field absent from the reviewed schema map", () => {
+test("SSOT projection rejects AEAT communication and fiscal payload fields", () => {
+    for (const field of ["payloadAEAT", "payloadFiscal", "estadoEnvioAEAT", "fechaEnvioAEAT", "csvAEAT"]) {
+        assert.throws(
+            () => projectWixCmsSourceRecord("LibroAsientosContablesDetalle", { [field]: { status: "queued" } }),
+            (error) => error.code === "SHAREPOINT_SYNC_SOURCE_RESTRICTED_FIELD",
+            field,
+        );
+    }
+});
+
+test("SSOT projection rejects restricted nested payment and credential keys", () => {
+    for (const field of ["paymentToken", "accessToken", "cardNumber", "cvv"]) {
+        assert.throws(
+            () => projectWixCmsSourceRecord("TransaccionesTPV", {
+                lineas: [{ sku: "SERVICE-1", [field]: "restricted" }],
+            }),
+            (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD",
+            field,
+        );
+    }
+});
+
+test("SSOT projection rejects source fields absent from the reviewed schema map", () => {
     assert.throws(
         () => projectWixCmsSourceRecord("TransaccionesTPV", {
             _id: "tpv-2",
@@ -35,28 +85,14 @@ test("SSOT projection rejects a source field absent from the reviewed schema map
     );
 });
 
-test("SSOT projection rejects sensitive nested keys instead of silently archiving them", () => {
-    assert.throws(
-        () => projectWixCmsSourceRecord("TransaccionesTPV", {
-            _id: "tpv-3",
-            lineas: [{ sku: "SERVICE-1", paymentToken: "secret" }],
-        }),
-        (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_SENSITIVE_FIELD"
-    );
-    assert.throws(
-        () => projectWixCmsSourceRecord("LibroAsientosContablesDetalle", {
-            _id: "ledger-1",
-            pairToken: "not-for-export",
-        }),
-        (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_SENSITIVE_FIELD"
-    );
-});
-
-test("SSOT projection fails closed for unmapped collections", () => {
+test("SSOT projection fails closed for unmapped collections and returns a defensive field map", () => {
     assert.throws(
         () => projectWixCmsSourceRecord("AeatFiscalLedger", { _id: "fiscal-1" }),
         (error) => error.code === "SHAREPOINT_SYNC_SOURCE_PROJECTION_UNAVAILABLE"
     );
-    assert.equal(getWixCmsSourceProjectionFields("TransaccionesTPV").length, 23);
+    const fields = getWixCmsSourceProjectionFields("TransaccionesTPV");
+    assert.equal(fields.length, 23);
+    fields.push("unreviewedCustomerData");
+    assert.equal(getWixCmsSourceProjectionFields("TransaccionesTPV").includes("unreviewedCustomerData"), false);
     assert.deepEqual(getWixCmsSourceProjectionFields("Unknown"), []);
 });
