@@ -24,6 +24,7 @@ for (const correlationField of ["messageId", "requestId"]) {
             transport: "wix-html-component",
             requireBridgeId: true,
             requireNonce: true,
+            allowSingleCorrelationId: true,
             onContextReady: async () => ({ status: "READY" }),
             onWidgetMessage: async (message) => received.push(message),
             onError: (error) => errors.push(error.code),
