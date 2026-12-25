@@ -15,6 +15,7 @@ import { QA_E2E_COLLECTION, projectQaE2eAnnotation } from "backend/qaE2eAnnotati
 import { QA_ANNOTATIONS_SYNC_ENABLED } from "backend/qaE2eAnnotationsConfig";
 import { resolveRawSourceMonthPath } from "backend/exports/rawSharePointRouting";
 import { verifyCanonicalRawSourceFolder } from "backend/exports/sharePointGraph";
+import { projectWixCmsSourceRecord } from "backend/exports/sharePointSourceProjection";
 
 const CONTROL = OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO;
 const LOCK_ID = "SHAREPOINT_SYNC_LOCK";
@@ -237,6 +238,14 @@ async function buildArtifact(domain, record, occurredAt) {
         const annotation = projectQaE2eAnnotation(record);
         if (!annotation) return null;
         content.annotation = annotation;
+    } else {
+        const sourceCollection = record?.__sharePointSourceCollection;
+        if (!sourceCollection) throw fail("SHAREPOINT_SYNC_NATIVE_SOURCE_MAPPING_REQUIRED");
+        const projection = projectWixCmsSourceRecord(sourceCollection, record);
+        content.sourceCollection = sourceCollection;
+        content.sourceRecordId = id;
+        content.sourceMetadata = projection.sourceMetadata;
+        content.payload = projection.payload;
     }
     return {
         sourceDomain: domain,
@@ -304,7 +313,8 @@ async function processCmsSource(deps, domain, collection, window, state, cursorK
             const timestamp = iso(recordTime(entry.record));
             if (timestamp < window.start || timestamp > window.end ||
                 timestamp < cursor.timestamp || (timestamp === cursor.timestamp && entry.id <= cursor.id)) continue;
-            const item = await processRecord(deps, domain, entry.record, timestamp, state);
+            const sourceRecord = { ...entry.record, __sharePointSourceCollection: collection };
+            const item = await processRecord(deps, domain, sourceRecord, timestamp, state);
             if (item.skipped) state.skipped = (state.skipped || 0) + 1;
             else if (!state.dryRun) state.synced += item.alreadyExisted ? 0 : 1;
             if (!pageLast || timestamp > pageLast.timestamp ||
