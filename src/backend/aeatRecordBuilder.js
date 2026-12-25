@@ -79,7 +79,7 @@ function _date(value, field) {
 
 function _isoDate(value, field) {
     const text = _text(value, field, 10);
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(text);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
     if (!match) throw new TypeError("AEAT_RECORD_SIF_START_DATE_INVALID");
     const [, yyyy, mm, dd] = match;
     const date = new Date(Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd)));
