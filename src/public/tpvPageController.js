@@ -21,7 +21,7 @@ import { obtenerResumenCaja, generarTicketX, generarCierreZ } from "backend/tpv/
 import { obtenerAuditoriaTPV as obtenerAuditoriaTPVLista } from "backend/tpv/tpvAuditoria.web";
 import { obtenerServicios, obtenerProductos, obtenerVariantesProducto, buscarClientesTPV } from "backend/tpv/tpvCatalogo.web";
 import { obtenerConfiguracionTPV } from "backend/tpv/tpvUtils.web";
-import { createQaE2eAnnotation } from "backend/qaE2eAnnotations.web";
+import { createExecutionTrace } from "backend/executionTraces.web";
 import { obtenerOpcionesDevolucionTPV, calcularDevolucionTPV, solicitarDevolucionTPV } from "backend/tpv/tpvRefunds.web";
 
 const REQUEST_TYPES = Object.freeze([
@@ -47,7 +47,7 @@ const REQUEST_TYPES = Object.freeze([
     "AUDIT_LIST",
     "CASH_MOVEMENTS_EXPORT",
     "AUDIT_EXPORT",
-    "QA_ANNOTATION_CREATE",
+    "EXECUTION_TRACE_CREATE",
 ]);
 const activeBridges = new WeakMap();
 const CONTROLLER_BUILD = "TPV_BRIDGE_SESSION_OPEN_BOOTSTRAP_2026-12-06";
@@ -973,15 +973,17 @@ async function dispatch(message) {
     const key = idempotencyKey(message, payload);
 
     switch (message.type) {
-        case "QA_ANNOTATION_CREATE": {
+        case "EXECUTION_TRACE_CREATE": {
             const evidenceJson = payload.evidenceJson && typeof payload.evidenceJson === "object" &&
                 !Array.isArray(payload.evidenceJson) ? payload.evidenceJson : {};
-            return createQaE2eAnnotation({
-                testRunId: optionalString(payload.testRunId, 36),
+            return createExecutionTrace({
+                executionId: optionalString(payload.executionId, 36),
+                executionType: optionalString(payload.executionType, 40) || "TPV_E2E",
                 scenarioId: optionalString(payload.scenarioId, 80),
-                qaMarker: optionalString(payload.qaMarker, 32),
+                sourceMarker: optionalString(payload.sourceMarker, 64),
                 status: optionalString(payload.status, 12),
                 commitSha: optionalString(payload.commitSha, 40),
+                environment: optionalString(payload.environment, 32) || "RUNTIME",
                 traceId: optionalString(payload.traceId, 128) || undefined,
                 evidenceJson,
             });
