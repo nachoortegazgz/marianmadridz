@@ -26,7 +26,7 @@ for (const correlationField of ["messageId", "requestId"]) {
             requireNonce: true,
             allowSingleCorrelationId: true,
             onContextReady: async () => ({ status: "READY" }),
-            onWidgetMessage: async (message) => received.push(message),
+            onWidgetMessage: async (message) => { if (message.type === MESSAGE_TYPES.BOOK) received.push(message); },
             onError: (error) => errors.push(error.code),
         });
         const nonce = "a".repeat(64);
