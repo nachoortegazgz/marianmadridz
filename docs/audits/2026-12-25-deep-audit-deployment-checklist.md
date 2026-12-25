@@ -7,7 +7,7 @@
 - **Pasada 1 — Gobierno y baseline:** repositorio, rama/SHA, documentación obligatoria, PR, issues, workflows y checks.
 - **Pasada 2 — Integridad operativa:** Wix Runtime/tenant, reservas F1/F2, TPV/caja, CMS, AEAT/SIF, SharePoint/Graph y controles de despliegue.
 - Fuentes: GitHub en SHA identificado, documentación interna vigente, GetSiteContext, Wix Data API con lecturas consistentes y logs de Actions.
-- No se ejecutaron mutaciones en GitHub, Wix, CMS, Bookings, TPV, AEAT, SharePoint ni Power Automate. No se crearon reservas, ventas, pagos, cierres ni anotaciones.
+- GitHub: se creó una rama aislada y una PR documental Draft #1794; no se modificó main, no se fusionó ni se desplegó. Wix, CMS, Bookings, TPV, AEAT, SharePoint y Power Automate permanecieron en solo lectura. No se crearon reservas, ventas, pagos, cierres ni anotaciones.
 
 ## 2. Baseline observado
 
