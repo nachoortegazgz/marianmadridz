@@ -1,0 +1,206 @@
+# Auditoría profunda y checklist de despliegue — 2026-12-25
+
+**Veredicto: RELEASE NO-GO.** Esta revisión es de solo lectura y no autoriza publicación, escrituras de negocio, notificaciones, cobros, activación de automatizaciones ni remisiones fiscales.
+
+## 1. Alcance y método de doble pasada
+
+- **Pasada 1 — Gobierno y baseline:** repositorio, rama/SHA, documentación obligatoria, PR, issues, workflows y checks.
+- **Pasada 2 — Integridad operativa:** Wix Runtime/tenant, reservas F1/F2, TPV/caja, CMS, AEAT/SIF, SharePoint/Graph y controles de despliegue.
+- Fuentes: GitHub en SHA identificado, documentación interna vigente, GetSiteContext, Wix Data API con lecturas consistentes y logs de Actions.
+- No se ejecutaron mutaciones en GitHub, Wix, CMS, Bookings, TPV, AEAT, SharePoint ni Power Automate. No se crearon reservas, ventas, pagos, cierres ni anotaciones.
+
+## 2. Baseline observado
+
+| Elemento | Evidencia |
+|---|---|
+| Repositorio | nachoortegazgz/marianmadridz |
+| Rama objetivo | main |
+| HEAD observado | ab083a875f28139534c406160e3e8316285f9dda |
+| PR abiertas | 1: #1782, Draft |
+| Issues abiertas | 29 en la consulta |
+| PR #1782 | head 2212f2b3093904acab3800b93202f034711f4b12; base f6e72035cb84c1749cfffb5b6f20184cb6015c33; CI PASS; Runtime WebMethod/read-back NOT RUN |
+| Sitio Wix | Published; Editor clásico; Velo activo; EUR; Europe/Madrid |
+| Sincronización GitHub → Editor Wix | NOT VERIFIED |
+
+Documentación obligatoria encontrada: AGENTE.md, README.md, docs/INDEX.md, docs/AI-CONTEXT.md, docs/STATE-NOW.md y docs/AGENT-EXECUTION-ALGORITHM.md. También existen docs/WIX-DEVELOPMENT-CONTRACT.md y docs/RELEASE-READINESS.md.
+
+**Defecto documental:** STATE-NOW conserva un baseline anterior y afirmaciones ya supersedidas sobre el CMS QA. La checklist antigua DEPLOYMENT-PENDING-CHECKLIST.md se declara expresamente supersedida y contiene procedimientos históricos que no deben ejecutarse. Esta auditoría pasa a ser la referencia de despliegue de este corte; STATE-NOW recibe un addendum de precedencia.
+
+## 3. CI y PR
+
+### main — SHA ab083a875f28139534c406160e3e8316285f9dda
+
+- Backend offline quality gates: SUCCESS, run 51710688823.
+- Wix platform guards: SUCCESS, run 51710688845.
+- AEAT XML validator and gateway tests: SUCCESS, run 51710688853.
+- Wix Booking Preview Runtime read-only: FAILURE, run 51710688862.
+- La suite de disponibilidad detectó las rutas simple y dual, pero el caso simple falló con SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND. Diagnóstico: iframeElementCount=0; frameCount=1. QA-011 dual no se alcanzó. Intentos de creación, requests de creación y escrituras de negocio: 0.
+
+### PR #1782 — Replace QA E2E CMS collection with operational execution traces
+
+- Estado: OPEN / DRAFT; no integrada.
+- Head SHA: 2212f2b3093904acab3800b93202f034711f4b12.
+- Base SHA declarada: f6e72035cb84c1749cfffb5b6f20184cb6015c33, anterior al HEAD actual de main.
+- Backend quality gates y Wix platform guards: SUCCESS en el head de la PR.
+- El nuevo WebMethod y su read-back en Runtime Wix: NOT RUN.
+- Antes de aceptar la PR, actualizar su base al main actual, revisar el diff completo y volver a ejecutar los checks sobre el SHA final. No fusionar por el mero hecho de que los checks históricos estén verdes.
+
+## 4. Hallazgos críticos de la segunda pasada
+
+### P0 — Workflow de escritura de Bookings no está fail-closed
+
+El archivo .github/workflows/wix-booking-preview-runtime.yml sigue exponiendo workflow_dispatch y contiene una ejecución real del runner de escritura. Configura WIX_BOOKING_E2E_MODE=sandbox-write y WIX_BOOKING_NOTIFICATIONS_ATTESTED=YES como valor fijo. No se encontró una guarda que lo convierta en bloqueo previo al checkout/runner.
+
+La URL usada contiene rc=test-site. La decisión del propietario y la documentación del proyecto establecen que Test Site comparte el CMS LIVE y no es un Sandbox aislado. La constante YES no demuestra contención real de notificaciones.
+
+**Resultado:** BLOCKER. No despachar este workflow. La documentación que lo describe como deshabilitado fail-closed contradice el archivo actual. Corregir el workflow mediante cambio revisado y autorizado antes de cualquier E2E de escritura.
+
+### P0 — Código main y colecciones CMS del tenant desalineados
+
+Lectura Wix Data API consistente:
+
+| Colección | Resultado |
+|---|---:|
+| QAE2ESimulaciones | HTTP 404; no existe |
+| TrazabilidadEjecuciones | 11 registros |
+| CajaActual | 0 registros |
+| MovimientosCaja | 1 registro |
+| TransaccionesTPV | 8 registros |
+| HistoricoCierresZ | 0 registros |
+| ControlOperativo | 63 registros |
+| AeatFiscalLedger | 0 registros |
+| AeatFiscalOutbox | 0 registros |
+
+Los 11 registros de TrazabilidadEjecuciones se leyeron con campos no personales:
+- 8 registros LEGACY_UNVERIFIED, executionId TPV-1797976047595.
+- 3 registros SYNTHETIC_TEST, asociados a dos ejecuciones recientes.
+- Estados observados: 8 passed, 1 BLOCKED y 2 PASS. Los estados de anotaciones no acreditan aceptación funcional de TPV.
+
+El código de main todavía declara QAE2ESimulaciones en qaE2eAnnotationsCore.js y lo consume desde qaE2eAnnotations.web.js y exports/sharePointSync.js. La PR #1782 contiene la migración a TrazabilidadEjecuciones, pero sigue en Draft y no integrada.
+
+**Resultado:** BLOCKER de compatibilidad tenant/código. No invocar los WebMethods antiguos ni habilitar la proyección qaAnnotations hasta integrar y validar la migración. Preservar los 11 IDs y no borrar ni reclasificar evidencias heredadas.
+
+### P0 — Clasificación incorrecta del entorno en el runner read-only
+
+scripts/wix-booking-preview-readonly-e2e.mjs valida expresamente rc=test-site, pero construye el informe con runtimeTarget=WIX_EDITOR_PREVIEW_SANDBOX y dataEnvironment=WIX_PREVIEW_SANDBOX. El workflow también se titula Editor Preview Sandbox mientras apunta a la URL Test Site.
+
+**Resultado:** el informe puede atribuir aislamiento Sandbox a una ejecución dirigida al Test Site compartido. Corregir la detección y etiquetar el entorno por evidencia observada, no por el nombre del workflow. El fallo actual no realizó escrituras.
+
+### P0 — Disponibilidad simple y dual no aceptada en Runtime
+
+El run 51710688862 no encontró el componente HTML de calendario: cero iframes y cero selectores internos. La ruta dual se detectó, pero su disponibilidad no llegó a probarse. No se demuestra que el HTML del Editor esté sincronizado con el artefacto GitHub ni que el DOM publicado/Preview monte el componente esperado.
+
+**Resultado:** FAIL para el smoke simple; dual NOT REACHED; ciclo F1/F2 y read-back NOT RUN. No cambiar selectores para forzar PASS. Inspeccionar montaje, ruta, configuración del Editor y artefacto servido.
+
+### P0 — Integridad de rectificaciones AEAT pendiente
+
+Issue #1792 registra bloqueos que impiden aceptar la fase fiscal:
+1. La naturaleza de la factura F2 original debe resolverse desde registros backend autoritativos, no desde un booleano sin procedencia.
+2. El motivo R1–R5 requiere evidencia y decisión trazable.
+3. La modalidad de rectificación S o I debe resolverse explícitamente; el snapshot actual fija I.
+4. Las devoluciones acumuladas deben conciliarse con el historial íntegro confirmado de TPV/Wix; no confiar en refundedToDateCents del llamador.
+
+Los tests AEAT offline y el validador XML están verdes, pero no resuelven esos cuatro defectos de procedencia/conciliación. Mantener TEST_EXTERNAL, AEAT_TPV_FISCAL_WRITES_ENABLED=false y PRODUCTION_APPROVED=false. No alterar XSD ni artefactos oficiales AEAT; producción fiscal y remisiones siguen bloqueadas.
+
+### P0 — TPV/caja sin aceptación de tenant
+
+Lecturas consistentes y proyección no personal:
+- CajaActual=0: singleton operativo no inicializado.
+- MovimientosCaja=1, projectionStatus=not-projected.
+- TransaccionesTPV=8, sourceType=qa, status=simulated y requiresReconciliation=false; no son ventas reales.
+- HistoricoCierresZ=0.
+- ControlOperativo=63: 20 alertas OPEN, 3 RATE_LIMIT ACTIVE, 2 registros FAILED_RETRYABLE y 38 COMPLETED.
+- 19 alertas corresponden a CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED.
+
+**Resultado:** no abrir caja ni insertar datos desde CMS. El bootstrap y la apertura deben ejecutarse por el WebMethod canónico con gate autorizado; fondo de referencia 300 EUR. No cerrar las 19 alertas ni realizar devoluciones/compensaciones sin conciliación y autorización. Cierre Z, segundo recuento prevalente, X, devoluciones en efectivo, venta mixta y RBAC Runtime siguen NOT RUN.
+
+### P1 — SharePoint/Graph
+
+SHAREPOINT_SYNC_CONFIG.ENABLED=false verificado en código. No se ejecutó upload, Graph read-back, ACL efectiva, conciliación de cursores ni avance de checkpoint. La custodia documental no sustituye la autoridad transaccional Wix. Mantener desactivado hasta preflight, autorización y evidencia de lectura posterior.
+
+## 5. Checklist actualizada para despliegue
+
+Estados: PASS = evidencia actual suficiente para este control; FAIL = defecto observado; BLOCKED = no ejecutar hasta cumplir precondiciones; NOT RUN = no ejecutado; NOT VERIFIED = sin evidencia actual.
+
+### A. Gobierno y baseline
+- [x] Repositorio, rama y SHA de referencia identificados.
+- [x] Documentos rectores obligatorios localizados.
+- [ ] FAIL — Reconciliar STATE-NOW y referencias documentales con el SHA y tenant actuales.
+- [ ] BLOCKED — Confirmar que el código que se pretende publicar es el SHA aprobado y que está sincronizado con Wix Editor.
+- [x] RELEASE permanece NO-GO.
+
+### B. Seguridad de workflows y efectos externos
+- [ ] FAIL — Retirar o convertir en fail-closed el workflow de escritura Bookings; no basta con que sea manual.
+- [ ] BLOCKED — Demostrar contención efectiva de notificaciones y automatizaciones, no una variable fija de attestation.
+- [ ] BLOCKED — Acreditar entorno no productivo realmente aislado antes de cualquier escritura E2E.
+- [x] PASS — No se despachó ningún workflow de escritura durante esta auditoría.
+- [x] PASS — Writers fiscales y sincronización SharePoint permanecen desactivados en el código inspeccionado.
+
+### C. CMS y trazabilidad
+- [x] PASS — QAE2ESimulaciones devuelve 404 y TrazabilidadEjecuciones devuelve 11 registros.
+- [x] PASS — Se conservan 8 registros LEGACY_UNVERIFIED y 3 SYNTHETIC_TEST, sin mutaciones.
+- [ ] FAIL — Integrar la migración de código a TrazabilidadEjecuciones; PR #1782 sigue Draft y su base es antigua.
+- [ ] BLOCKED — Validar WebMethod en Runtime y read-back fuerte sobre el tenant, sin alterar evidencias históricas.
+- [ ] BLOCKED — Reconciliar referencias documentales a QAE2ESimulaciones y la proyección SharePoint.
+
+### D. Reservas F1/F2
+- [ ] FAIL — Resolver SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND en la página/Editor real.
+- [ ] BLOCKED — Verificar disponibilidad simple en Runtime read-only.
+- [ ] BLOCKED — Verificar disponibilidad dual F1+F2: mismo recurso e inicio F2 = F1.end + exposiciónDuracion.
+- [ ] BLOCKED — Verificar que F2 sigue oculta y no reservable por clientes.
+- [ ] BLOCKED — Ejecutar ciclo de escritura únicamente con aislamiento y efectos externos demostrados y autorización específica.
+- [ ] BLOCKED — Read-back de F1/F2, expiración, cancelación/compensación, duplicados y ausencia de huérfanos.
+- [ ] FAIL — Corregir la clasificación del entorno en los informes del runner.
+
+### E. TPV, caja y conciliación
+- [ ] FAIL — Inicializar CajaActual mediante el WebMethod canónico y validar singleton, idempotencia y fondo inicial 300 EUR.
+- [ ] BLOCKED — Verificar RBAC Runtime para STAFF, PROPIETARIO, Admin, miembro sin rol y anónimo.
+- [ ] BLOCKED — Verificar pagos externos, efectivo, tarjeta, Bizum y pagos mixtos secuenciales sin capturas reales.
+- [ ] BLOCKED — Verificar devolución en efectivo, movimientos, Ticket X y cierre Z.
+- [ ] BLOCKED — Demostrar que el segundo recuento prevalece ante discrepancia.
+- [ ] FAIL — Conciliar las 19 alertas CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED y cualquier otro pendiente financiero.
+- [ ] BLOCKED — Verificar persistencia, lectura posterior, idempotencia, locks y conciliación de todos los flujos.
+
+### F. AEAT / SIF / Veri*Factu
+- [x] PASS — AEAT_TPV_FISCAL_WRITES_ENABLED=false.
+- [x] PASS — AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false.
+- [x] PASS — Ledger y Outbox AEAT sin registros en la lectura actual.
+- [ ] FAIL — Resolver procedencia de F2 original, motivo R1–R5, modalidad S/I y devoluciones acumuladas.
+- [ ] BLOCKED — Validación legal/técnica completa en TEST_EXTERNAL con evidencia autoritativa.
+- [ ] BLOCKED — Producción fiscal, firma, QR productivo y remisión AEAT: fuera del MVP y no autorizados.
+
+### G. SharePoint / Microsoft 365
+- [x] PASS — Sincronización deshabilitada.
+- [ ] NOT RUN — Lectura efectiva de ACL, identidad y rutas.
+- [ ] NOT RUN — Upload/read-back con hash, paginación, cursores y reintentos.
+- [ ] BLOCKED — Activación de writers, jobs o Power Automate sin autorización y gates explícitos.
+
+### H. Cierre de release
+- [ ] BLOCKED — Todos los P0 anteriores cerrados con evidencia.
+- [ ] BLOCKED — Checks CI verdes sobre los SHA finales de cada PR.
+- [ ] BLOCKED — Runtime Wix, tenant y E2E acreditados por separado.
+- [ ] BLOCKED — Read-back y conciliación completa de los dominios afectados.
+- [ ] BLOCKED — Revisión humana y autorización expresa de publicación/despliegue.
+
+**Decisión final: NO-GO.** Publicado en Wix no significa que el código Git actual esté desplegado. CI verde no acredita Runtime. No desplegar ni habilitar escrituras mientras exista cualquiera de los bloqueos P0.
+
+## 6. Próximas acciones priorizadas
+
+1. Contener el workflow de escritura Bookings y corregir la clasificación de entorno; mantenerlo sin dispatch.
+2. Actualizar/revisar PR #1782 sobre el main actual; completar Runtime y read-back antes de integrarla.
+3. Corregir el componente HTML simple en Wix Editor/Preview y repetir la lectura simple/dual sin escrituras.
+4. Resolver los cuatro bloqueos de rectificación AEAT con fuentes de datos backend y pruebas de rechazo.
+5. Conciliar las 19 alertas financieras y completar la validación TPV/caja por los WebMethods canónicos.
+6. Reconciliar documentación, permisos y evidencias M365; mantener SharePoint sync desactivado.
+
+## 7. Evidencias directas
+
+- Main commit: https://github.com/nachoortegazgz/marianmadridz/commit/ab083a875f28139534c406160e3e8316285f9dda
+- PR #1782: https://github.com/nachoortegazgz/marianmadridz/pull/1782
+- Issue #1792: https://github.com/nachoortegazgz/marianmadridz/issues/1792
+- Issue de release #1640: https://github.com/nachoortegazgz/marianmadridz/issues/1640
+- Backend quality gates: https://github.com/nachoortegazgz/marianmadridz/actions/runs/51710688823
+- Wix platform guards: https://github.com/nachoortegazgz/marianmadridz/actions/runs/51710688845
+- AEAT XML validator/gateway tests: https://github.com/nachoortegazgz/marianmadridz/actions/runs/51710688853
+- Booking Preview Runtime failure: https://github.com/nachoortegazgz/marianmadridz/actions/runs/51710688862
+
