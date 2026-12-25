@@ -316,7 +316,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(Object.hasOwn(deps._uploads[0].content, "rawPayload"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
     assert.equal(calls.length, 2);
-    assert.equal(calls[0].query.filter.updatedDate.$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
+    assert.equal(calls[0].query.filter.$and[0].updatedDate.$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
     assert.deepEqual(calls[0].query.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
     assert.deepEqual(calls[0].query.filter.status.$in, [
         "PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED",
