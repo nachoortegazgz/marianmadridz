@@ -86,6 +86,37 @@ test("SSOT projection rejects source fields absent from the reviewed schema map"
     );
 });
 
+test("SSOT projection omits staff identifiers while preserving labor time facts", () => {
+    const result = projectWixCmsSourceRecord("RegistrosHorariosStaff", {
+        _id: "labor-1",
+        resourceId: "staff-resource-1",
+        memberId: "member-1",
+        employeeNumber: "EMP-001",
+        staffName: "Private Staff",
+        deviceIpAddress: "192.0.2.10",
+        clockInAt: "2026-12-25T08:00:00.000Z",
+        workedMinutes: 480,
+        recordHash: "a".repeat(64),
+    });
+    assert.equal(result.payload.clockInAt, "2026-12-25T08:00:00.000Z");
+    assert.equal(result.payload.workedMinutes, 480);
+    assert.equal(result.payload.recordHash, "a".repeat(64));
+    assert.deepEqual(result.privacyReview.excludedFieldNames, [
+        "resourceId", "memberId", "employeeNumber", "staffName", "deviceIpAddress",
+    ]);
+    assert.equal(result.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL");
+});
+
+test("SSOT projection fails closed when PII is nested in an opaque source object", () => {
+    assert.throws(
+        () => projectWixCmsSourceRecord("TransaccionesTPV", {
+            _id: "tpv-nested-pii",
+            lineas: [{ sku: "SERVICE-1", recipientAddress: "Calle Mayor 1" }],
+        }),
+        (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_PII_FIELD_REQUIRES_APPROVAL"
+    );
+});
+
 test("SSOT projection fails closed for unmapped collections and returns a defensive field map", () => {
     assert.throws(
         () => projectWixCmsSourceRecord("AeatFiscalLedger", { _id: "fiscal-1" }),
