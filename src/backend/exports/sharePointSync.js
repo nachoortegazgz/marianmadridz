@@ -229,7 +229,8 @@ async function buildArtifact(domain, record, occurredAt) {
     const sourceIdentity = sourceCollection || domain;
     const sourceRecordRef = await hashSHA256(sourceIdentity + ":" + id);
     const content = {
-        schemaVersion: "mm-sp-sync/v3",
+        schemaVersion: "mm-sp-sync/v4",
+        mappingVersion: "wix-cms-ssot/1",
         eventId: sourceIdentity + ":" + sourceRecordRef + ":v" + revision,
         sourceDomain: domain,
         occurredAt: iso(occurredAt),
@@ -244,7 +245,6 @@ async function buildArtifact(domain, record, occurredAt) {
     } else if (sourceCollection) {
         const projection = projectWixCmsSourceRecord(sourceCollection, record);
         content.sourceCollection = sourceCollection;
-        content.sourceRecordId = id;
         content.sourceMetadata = projection.sourceMetadata;
         content.payload = projection.payload;
         content.projectionStatus = "SOURCE_FIELDS_PROJECTED";
