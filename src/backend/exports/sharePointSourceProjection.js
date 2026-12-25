@@ -395,6 +395,10 @@ export function projectWixCmsSourceRecord(sourceCollection, record) {
         fail("SHAREPOINT_SYNC_SOURCE_PROJECTION_UNAVAILABLE");
     }
     const allowedSet = new Set(allowed);
+    const sensitive = Object.keys(record).filter((key) =>
+        SENSITIVE_KEY.test(key) && record[key] !== null && record[key] !== undefined
+    );
+    if (sensitive.length) fail("SHAREPOINT_SYNC_PAYLOAD_SENSITIVE_FIELD");
     const unknown = Object.keys(record).filter((key) =>
         !SYSTEM_FIELDS.has(key) && key !== "__sharePointSourceCollection" && !allowedSet.has(key)
     );
