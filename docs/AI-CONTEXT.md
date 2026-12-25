@@ -1,8 +1,6 @@
-## Corte verificado — 2026-12-25
+## Estado del proyecto
 
-El estado único está en [STATE-NOW](STATE-NOW.md). `main@91a9e9174b49a912874b463c64f8e0edfa17a34a`. PR #1798 propone consolidación documental y tiene Documentation quality y Backend offline quality gates SUCCESS en el SHA `2e0716e1273fb04a7448039ca730c6826519d56b`; pendiente de integración. PR #1797 es redundante y debe cerrarse tras integrar #1798.
-
-El workflow escritor Bookings está deshabilitado fail-closed por PR #1796. Runtime read-only #51713819500 terminó FAILURE: `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`, sin iframe HTML; disponibilidad dual no alcanzada y cero escrituras. PR #1782 sigue Draft, divergente 43 ahead / 10 behind y afecta 26 archivos. Reservas, TPV, AEAT y SharePoint sin aceptación completa. **RELEASE NO-GO**.
+El estado vigente, el SHA, las PR, los checks, los bloqueos y la decisión RELEASE GO/NO-GO se consultan exclusivamente en [STATE-NOW](STATE-NOW.md). No reutilizar snapshots, cifras ni estados históricos como evidencia actual; revalidar GitHub y los proveedores antes de cada ejecución.
 
 # AI-CONTEXT — entrada compacta
 
