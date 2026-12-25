@@ -98,7 +98,10 @@ test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async 
     const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS");
     assert.equal(result.synced, 0);
-    assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v3");
+    assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v4");
+    assert.equal(deps._uploads[0].content.mappingVersion, "wix-cms-ssot/1");
+    assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
+    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
 });
 test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
     const deps = makeDeps({
