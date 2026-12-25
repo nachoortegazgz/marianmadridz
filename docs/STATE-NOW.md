@@ -1,17 +1,17 @@
-# Estado vigente del proyecto — corte 2026-12-25 08:36 Europe/Madrid
+# Estado vigente del proyecto — corte 2026-12-25, tras merge #1807
 
 > Este documento sustituye los snapshots acumulados anteriores. Es una fotografía verificable del repositorio y de las evidencias disponibles en el corte indicado. Antes de ejecutar cualquier tarea, revalidar HEAD, PR, checks, issues y sistemas externos. No interpretar snapshots de tenant como lecturas actuales.
 
 ## 1. Baseline GitHub y CI
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama principal: `main`.
-- HEAD documental observado: `35a2c1c03a96d55cad96d4c28724c0f14ce87fb5` (PR #1804, documentación de realidad Wix y fallos).
-- Último HEAD funcional de referencia: `7d4ae228673f39851751e24cbdb775de96be02fb`. El commit posterior `35a2c1c` es documental; no prueba cambios funcionales Wix.
-- CI exacta sobre `main@35a2c1c`:
-  - Backend offline quality gates: **SUCCESS**, run [51737859051](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859051).
-  - Documentation quality: **SUCCESS**, run [51737859158](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859158).
-  - Wix Published Site Test-Site Route — read-only availability: **FAILURE**, run [51737859029](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859029).
-- Por tanto, CI no está completamente verde: los gates offline/documentales pasan, pero el smoke Runtime read-only falla.
+- HEAD de main observado: `818630040240493dc2ce79f8a86f248d501a35ed` (merge #1807; incluye la consolidación documental #1805).
+- HEAD funcional de referencia previo: `7d4ae228673f39851751e24cbdb775de96be02fb`. Los merges #1805/#1807 son documentales; no prueban cambios funcionales Wix.
+- CI exacta sobre `main@818630040240493dc2ce79f8a86f248d501a35ed`:
+  - Backend offline quality gates: **SUCCESS**, run [51757420049](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757420049); Layer 1, Layer 2, suite offline completa, P0, SDK y ESLint SUCCESS.
+  - Documentation quality: **SUCCESS**, run [51757420015](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757420015).
+  - Wix Published Site Test-Site Route — read-only availability: **IN_PROGRESS** en la última consulta, run [51757419968](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51757419968); la inspección de disponibilidad simple/dual no había finalizado.
+- Los gates offline/documentales están verdes; la validación Runtime read-only más reciente sigue pendiente. El fallo previo del run [51737859029](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51737859029) es evidencia histórica, no resultado de esta ejecución.
 - GitHub API indicó `protected=false` para `main` en la revalidación de las 08:20 CET. Riesgo de gobierno; issue [#210](https://github.com/nachoortegazgz/marianmadridz/issues/210) sigue abierta. No se modificó protección de rama.
 
 
@@ -58,9 +58,9 @@ Release comercial permanece **NO-GO**. La publicación del sitio no implica acep
 
 ## 6. Trazabilidad QA / CMS
 
-- En `main`, la documentación/código de referencia todavía apunta a la colección `QAE2ESimulaciones`; la transición a `TrazabilidadEjecuciones` está propuesta en PR #1782 y no integrada.
+- En `main`, la transición a `TrazabilidadEjecuciones` sigue sin integrarse; está propuesta en PR #1782.
 - Snapshot tenant anterior: `QAE2ESimulaciones` devolvió 404; `TrazabilidadEjecuciones` devolvió 11 registros (8 `LEGACY_UNVERIFIED`, 3 `SYNTHETIC_TEST`). No es lectura actual y no autoriza mutaciones.
-- PR [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) cambia 26 archivos, con 43 commits exclusivos y 14 commits de divergencia frente a main en la comparación de este corte. Incluye TPV UI/runner, DAL/policies, SharePoint y trazabilidad; no es una migración mecánica. Requiere rebase, revisión completa, CI sobre SHA final y validación Runtime/read-back antes de cualquier integración.
+- PR [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) permanece OPEN / DRAFT; head `ac7a312f1dd71204b2acd246dd0c5bdcb9977ebe`, 26 archivos (629 adiciones / 544 eliminaciones). Modifica TPV UI/runner, DAL/policies, SharePoint y trazabilidad. Los checks offline de su head fueron SUCCESS, pero no existe evidencia Runtime del WebMethod ni read-back real. No integrar hasta revisar compatibilidad completa y completar prueba Runtime autorizada sin escrituras de negocio ni efectos externos.
 
 ## 7. Fiscalidad y Microsoft 365
 
@@ -69,17 +69,17 @@ Release comercial permanece **NO-GO**. La publicación del sitio no implica acep
 - SharePoint/Graph: sincronización deshabilitada; ACL, upload y read-back Graph no ejecutados en este corte. Wix/Graph es writer operativo aprobado por contrato; Power Automate se limita a alertas/conciliación. No activar writers/jobs.
 - Issues relevantes: [#173](https://github.com/nachoortegazgz/marianmadridz/issues/173), [#223](https://github.com/nachoortegazgz/marianmadridz/issues/223), [#415](https://github.com/nachoortegazgz/marianmadridz/issues/415), [#441](https://github.com/nachoortegazgz/marianmadridz/issues/441).
 
-## 8. Pull requests abiertas en el corte
-
-> Los SHA de las ramas y las conclusiones de CI cambian con cada push. Los siguientes datos describen el corte de esta revisión; para una decisión de integración, consultar el head y los checks actuales en GitHub.
+## 8. Pull requests y merges verificados
 
 | PR | Estado observado | Evidencia y decisión |
 |---|---|---|
-| [#1805](https://github.com/nachoortegazgz/marianmadridz/pull/1805) | OPEN | Dossier y handoff en rama `docs/filtered-project-continuity-dossier`, base `main@35a2c1c`. En el último compare: 20 commits ahead / 0 behind. Revalidar SHA y checks en GitHub antes de integrar; los resultados de commits previos no se extrapolan. No fusionada. |
-| [#1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799) | OPEN | Protocolo autocorrector. CI SUCCESS en head `d6bb81d`, pero rama divergente: 9 ahead / 3 behind respecto de main. Su contenido completo se ha copiado a esta PR #1805; no integrar ambas copias. Cerrar como supersedida solo tras integrar y verificar #1805. |
-| [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) | OPEN / DRAFT | Trazabilidad operativa; 43 ahead / 14 behind, 26 archivos. Requiere rebase y auditoría de dominio, no merge automático. |
+| [#1805](https://github.com/nachoortegazgz/marianmadridz/pull/1805) | MERGED | Consolidación documental; integrada antes de #1807. |
+| [#1807](https://github.com/nachoortegazgz/marianmadridz/pull/1807) | MERGED | Guía de prompting; merge commit `818630040240493dc2ce79f8a86f248d501a35ed`. |
+| [#1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799) | CLOSED / SUPERSEDED | Protocolo autocorrector incorporado en #1805. |
+| [#1806](https://github.com/nachoortegazgz/marianmadridz/pull/1806) | CLOSED / SUPERSEDED | Contenido recreado y fusionado en #1807. |
+| [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) | OPEN / DRAFT | Única PR abierta identificada. Requiere revisión funcional y validación Runtime/read-back; no fusionar todavía. |
 
-No fusionar ni cerrar PR en esta intervención. Verificar los checks del SHA final y la revisión del diff antes de solicitar/iniciar integración.
+La autorización de revisión y fusión se aplicó a las PR documentales con checks completos. No se ha desplegado Wix ni se han ejecutado escrituras de negocio o efectos externos.
 
 ## 9. Backlog prioritario derivado de evidencia
 
@@ -88,7 +88,7 @@ No fusionar ni cerrar PR en esta intervención. Verificar los checks del SHA fin
 3. **P0 — Caja y autorización:** resolver serialización/CAS de CajaActual y probar guards por identidad en entorno aislado; no inicializar ni escribir LIVE durante esta fase.
 4. **P0 — Fiscal:** cerrar decisiones y pruebas de issue #1792 manteniendo los writers y comunicaciones desactivados.
 5. **P1 — Entorno de prueba:** conseguir entorno Wix realmente no productivo y contención de automatizaciones/notificaciones antes de cualquier E2E con escrituras.
-6. **P1 — Trazabilidad:** revisar/rebasar PR #1782 contra main y demostrar WebMethod/read-back en Runtime antes de integrar.
+6. **P1 — Trazabilidad:** completar revisión de PR #1782, resolver compatibilidad de consumidores y demostrar WebMethod/read-back en Runtime autorizado antes de retirar Draft o integrar.
 7. **P1 — M365:** validar ACL, ruta y read-back Graph con aprobación específica; mantener sync OFF.
 8. **P1 — Gobierno GitHub:** resolver issue #210 y establecer protección/checks obligatorios de main mediante autorización del propietario.
 
