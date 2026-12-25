@@ -172,3 +172,16 @@ La autorización de revisión y fusión se aplicó a las PR documentales con che
 ## 11. Regla de actualización
 
 Actualizar este documento solo tras revalidar fuente y SHA. Registrar para cada afirmación: sistema propietario, fecha/hora, referencia exacta, entorno y nivel de evidencia. Mover snapshots antiguos a histórico o conservarlos en Git; nunca apilar addenda contradictorios. Las lecturas antiguas de tenant deben conservar su fecha y no presentarse como estado actual.
+
+
+## Consolidación SharePoint + trazabilidad — 2026-12-25
+
+- Base verificada: `main@d9d1fefca23dc6f980777685799a412ce74e6e77`.
+- Rama aislada de integración: `integration/marian-ssot-traces-20261225-main-v2`, creada desde el merge candidate actualizado de #1782 sobre la base actual; comparación con `main`: 61 commits ahead, 0 behind antes de esta actualización documental.
+- Integra el reemplazo de anotaciones QA por `TrazabilidadEjecuciones` (#1782) y las proyecciones minimizadas CMS / Wix nativo de #1810 en un único `sharePointSync.js`; conserva `executionTracesConfig` y no mantiene imports `qaE2eAnnotationsConfig`.
+- Añade `sharePointSourceProjection.js`, `sharePointNativeSourceProjection.js` y sus suites; el allowlist de `RegistrosHorariosStaff` sigue vacío. Los registros con campos no aprobados detienen la sincronización antes de upload y cursor advance.
+- Corrige tests obsoletos que esperaban exportar `lineas` TPV o metadatos personales sin mapping: ahora verifican fail-closed y ausencia de upload/cursor. El test de revisión se ejecuta con campos TPV aprobados.
+- Evidencia CI previa: #1810 backend run `51785965001` FAILURE por la expectativa antigua de exportación en `sharePointSync.test.mjs`; Wix platform guards run `51785965655` SUCCESS. Ese fallo se ha corregido en la rama de integración, pero todavía no hay CI ejecutado sobre su SHA final.
+- #1810 y #1782 permanecen Draft; no se han fusionado. Requiere CI completo en esta rama, revisión del diff combinado, validación Runtime de permisos/read-back con identidades Wix, preservación y clasificación de los 11 IDs existentes y Graph preflight read-only.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED` y `EXECUTION_TRACES_SYNC_ENABLED` permanecen false; sin uploads, resets, borrados, cron, Graph writes, cambios ACL, Wix deploy/publicación ni operaciones TPV/fiscales.
+- **TPV RELEASE: NO-GO.** Esta rama consolida código y tests offline; no demuestra Runtime Wix ni tenant.
