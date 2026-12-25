@@ -392,19 +392,21 @@ test("C3 time-budget exit checkpoints verified records and resumes without loss"
 });
 
 
-test("SharePoint exports only opaque metadata for business domains; raw source payload is absent", async () => {
+test("SharePoint CMS sync fails closed for unmapped personal source fields", async () => {
     const deps = makeDeps({
-        pages: { 0: [{ _id: "booking-private-identifier", _updatedDate: "2026-12-22T11:00:00.000Z", email: "private@example.invalid", contactId: "private-contact" }] },
+        pages: { 0: [{
+            _id: "booking-private-identifier",
+            _updatedDate: "2026-12-22T11:00:00.000Z",
+            email: "private@example.invalid",
+            contactId: "private-contact",
+        }] },
     });
     const result = await runSharePointSync({ domains: ["tpv"], deps });
-    assert.equal(result.status, "SUCCESS");
-    const artifact = deps._uploads[0];
-    assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
-    assert.equal(Object.hasOwn(artifact.content, "email"), false);
-    assert.equal(Object.hasOwn(artifact.content, "contactId"), false);
-    assert.match(artifact.content.sourceRecordRef, /^[a-f0-9]{64}$/);
-    assert.equal(artifact.fileName.includes("booking-private-identifier"), false);
-    assert.equal(artifact.content.schemaVersion, "mm-sp-sync/v2");
+    assert.equal(result.status, "FAILED");
+    assert.equal(result.domains.tpv.status, "FAILED_CLOSED");
+    assert.equal(result.domains.tpv.code, "SHAREPOINT_SYNC_SOURCE_RESTRICTED_FIELD");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
 });
 
 test("SharePoint execution trace domain exports only canonical allowlisted trace fields", async () => {
