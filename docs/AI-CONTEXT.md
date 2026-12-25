@@ -7,7 +7,7 @@ El workflow escritor Bookings está deshabilitado fail-closed por PR #1796. Runt
 # AI-CONTEXT — entrada compacta
 
 **Fuente única de estado:** [STATE-NOW](STATE-NOW.md).  
-**Gobierno:** [AGENTE](../AGENTE.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md), [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md).  
+**Gobierno:** [AGENTE](../AGENTE.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md), [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md), [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md).  
 **Índice:** [INDEX](INDEX.md).
 
 ## Secuencia de lectura
@@ -15,6 +15,8 @@ El workflow escritor Bookings está deshabilitado fail-closed por PR #1796. Runt
 1. [AGENTE](../AGENTE.md): misión, autoridad, límites y autonomía.
 2. [STATE-NOW](STATE-NOW.md): estado, SHA, CI, bloqueos y plan vigente. Revalidar GitHub antes de actuar.
 3. [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md): ciclo F0–F11.
+4. [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md): métricas de eficacia, autocorrección y cierre.
+5. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, autoridad, evidencia y cierre.
 4. [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md): SSOT, autoridad, evidencia y cierre.
 5. [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.md) y [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md): criterios por dominio y trazabilidad real.
 6. [WIX-DEVELOPMENT-CONTRACT](WIX-DEVELOPMENT-CONTRACT.md): antes de modificar Velo, SDK, CMS, Wix Apps, permisos o Preview.
