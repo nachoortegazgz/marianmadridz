@@ -3,30 +3,34 @@
 > Este documento sustituye los snapshots acumulados anteriores. Es una fotografía verificable del repositorio y de las evidencias disponibles en el corte indicado. Antes de ejecutar cualquier tarea, revalidar HEAD, PR, checks, issues y sistemas externos. No interpretar snapshots de tenant como lecturas actuales.
 
 
-## Revalidación operativa — 2026-12-25, después de los merges #1815 y #1816
+## Revalidación operativa — 2026-12-25, después del merge #1818
 
 Esta sección supersede estados dinámicos anteriores de publicación Wix, PR abiertas y CI.
 
 ### Plataforma y rama principal
-- `main` actual en esta revalidación: `41d7e3ec95c572fce0b44446af99a1a07113936a` (merge documental #1816 sobre el merge de limpieza #1815).
+- `main` tras integrar #1818: `2cfe8bd599190761ea5cbe1b8e6e89f2719bad89`.
 - Wix `GetSiteContext` para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Draft**, Wix Editor clásico, Velo habilitado; actualización indicada por Wix: 2026-12-25 09:32. No se publicó el sitio.
-- El workflow de disponibilidad Bookings simple/dual (`wix-booking-preview-readonly-runtime.yml`) falló en los runs `51777302601` y `51777621679` al inspeccionar la ruta pública `?rc=test-site` mientras Wix estaba Draft. `rc=test-site` no aísla CMS; los fallos no acreditan por sí solos un defecto de negocio de Bookings. El workflow se disparaba en cada push a main, aunque el sitio estuviera retirado de publicación.
-- Backend offline quality gates y Wix platform guards del SHA `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`: SUCCESS, runs `51777302649` y `51777302605`. Documentation quality: SUCCESS, run `51777302682`.
+- Los runs `51777302601` y `51777621679` fallaron en el workflow Bookings simple/dual porque navegaban al dominio público `?rc=test-site` mientras Wix estaba Draft. `rc=test-site` es marcador de ruta, no aislamiento CMS.
+- Tras integrar #1818, el push de `main` produjo solo los workflows de backend, documentación y guardas de plataforma (`51778933789`, `51778933750`, `51778933753`); no se disparó el workflow Bookings público. Esto verifica la retirada del trigger `push: main`; no demuestra el resultado de un dispatch manual.
 
 ### Pull requests y CI
 - [#1815](https://github.com/nachoortegazgz/marianmadridz/pull/1815): **MERGED** como `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`. Poda exclusiva del helper interno `isMarianResource` sin consumidores; CI del SHA de rama: Backend `51776108650`, Documentation `51776108649`, Wix platform guards `51776108684`, los tres SUCCESS.
-- [#1816](https://github.com/nachoortegazgz/marianmadridz/pull/1816): **MERGED** como `41d7e3ec95c572fce0b44446af99a1a07113936a`. Documentación de estado y corrección de la evidencia CI de #1815. Backend offline y Documentation quality del SHA de PR `e236903a010c02e40414c3172f1ff237163c7698`: SUCCESS, runs `51777450578` y `51777450610`.
-- [#1813](https://github.com/nachoortegazgz/marianmadridz/pull/1813): CLOSED / SUPERSEDED por #1816; no se descartó su actualización documental.
-- [#1814](https://github.com/nachoortegazgz/marianmadridz/pull/1814): CLOSED / SUPERSEDED por la nueva rama de gate Draft basada en `main` actual.
-- [#1817](https://github.com/nachoortegazgz/marianmadridz/pull/1817): CLOSED / SUPERSEDED por #1818; la rama limpia de sustitución se actualizó después para cubrir también el workflow Bookings.
-- [#1818](https://github.com/nachoortegazgz/marianmadridz/pull/1818): abierta; incorpora gates Draft para smoke público y disponibilidad Bookings, tests contractuales y reconciliación de estado. CI del SHA final pendiente.
+- [#1816](https://github.com/nachoortegazgz/marianmadridz/pull/1816): **MERGED** como `41d7e3ec95c572fce0b44446af99a1a07113936a`. Documentación de estado y corrección de evidencia CI; Backend `51777450578` y Documentation `51777450610`, SUCCESS.
+- [#1818](https://github.com/nachoortegazgz/marianmadridz/pull/1818): **MERGED** como `2cfe8bd599190761ea5cbe1b8e6e89f2719bad89`. Draft-aware para smoke público, Bookings simple/dual y workflows legacy autenticados; batería Preview conserva TPV Editor external_preview y omite Bookings público en Draft. CI del SHA exacto de PR `f1f92cc99657e9a67ffce52c031891e266124f70`: Backend `51778742099`, Wix platform guards `51778742105` y Documentation quality `51778742089`, los tres SUCCESS.
+- [#1813](https://github.com/nachoortegazgz/marianmadridz/pull/1813), [#1814](https://github.com/nachoortegazgz/marianmadridz/pull/1814) y [#1817](https://github.com/nachoortegazgz/marianmadridz/pull/1817): CLOSED / SUPERSEDED; contenido trasladado a las PR de sustitución.
 - [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810) y [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782): abiertas en Draft; mantienen sus gates independientes de privacidad, trazabilidad y Runtime.
+
+### Estado de los workflows con Wix Draft
+- `wix-published-site-runtime.yml`: manual-only; `expected_site_state=draft` por defecto. En Draft no instala navegador ni hace crawling; registra `SKIPPED_SITE_DRAFT`.
+- `wix-booking-preview-readonly-runtime.yml`: eliminado trigger `push: main`; manual-only, `expected_site_state=draft` por defecto. En Draft no instala navegador ni navega al dominio público.
+- `wix-booking-preview-authenticated-readonly-runtime.yml` y `wix-preview-sandbox-tpv.yml`: los destinos legacy `?rc=test-site` omiten secret materialization y browser en Draft.
+- `wix-preview-readonly-battery.yml`: con `expected_site_state=draft`, mantiene el job TPV autenticado/read-only contra Wix Editor `external_preview`; omite el job Bookings público. La batería no se ha despachado desde esta sesión.
+- `SKIPPED_SITE_DRAFT` es una omisión intencional, nunca un PASS de Runtime. `rc=test-site` no aísla CMS LIVE.
 
 ### TPV y límites de ejecución
 - **TPV RELEASE: NO-GO.** No se ejecutaron SESSION_OPEN, ventas/cobros, devoluciones, movimientos, arqueo X, cierre Z, escrituras CMS, pruebas autenticadas de roles, Graph upload, notificaciones, automatizaciones, jobs ni AEAT.
-- No se ha ejecutado Wix Editor Preview ni E2E autenticado. `?rc=test-site` no se considera sandbox de escrituras CMS.
-- La omisión de pruebas públicas por Draft debe registrarse como `SKIPPED_SITE_DRAFT`, nunca como PASS. La validación funcional del borrador requiere Wix Editor Preview autenticado y no está disponible desde las herramientas actuales.
-- Gate seguro en curso: hacer manual-only y draft-aware los probes públicos (smoke general, Bookings simple/dual y workflows autenticados legacy); en Draft, omitir navegador/crawling y declarar `SKIPPED_SITE_DRAFT`. La batería `.github/workflows/wix-preview-readonly-battery.yml` conserva el job TPV autenticado/read-only contra Wix Editor `external_preview` y omite el job Bookings público en Draft. No se ha despachado la batería desde esta sesión.
+- No se ha ejecutado Wix Editor Preview ni E2E autenticado. La batería externa está preparada para TPV read-only, pero requiere dispatch manual desde GitHub Actions y secreto QA válido.
+- No se ha habilitado hardware. No se ha publicado Wix. Writers fiscales y comunicaciones AEAT permanecen desactivados.
 
 ## Revalidación actual — 2026-12-25, tras merge #1812
 
