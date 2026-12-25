@@ -34,6 +34,6 @@ test("BOOKING-PREVIEW-DIAG-03 diagnostics contain structural metadata only, neve
     assert.match(diagnostics, /htmlHostSelectorCounts/);
     assert.match(diagnostics, /iframeHostnames/);
     assert.match(diagnostics, /responseStatus/);
-    assert.match(diagnostics, /pageUrl/);
+    assert.match(diagnostics, /pageUrl: safeRoute\(page\.url\(\)\)/);
     assert.doesNotMatch(diagnostics, /REDACTED_EMAIL|REDACTED_PHONE/);
 });
