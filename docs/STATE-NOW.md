@@ -1,9 +1,21 @@
+# Estado verificado de consolidación — 2026-12-25
+
+> Corte de verificación posterior al resultado Runtime. Prevalece sobre snapshots inferiores.
+
+- `main` continúa en `91a9e9174b49a912874b463c64f8e0edfa17a34a`; PR #1798 es la propuesta documental actual, con checks Documentation quality y Backend offline quality gates SUCCESS en su head `2e0716e1273fb04a7448039ca730c6826519d56b` (runs 51714098653 y 51714098730). Aún no integrada.
+- PR #1797 es redundante respecto de #1798; no integrar ambas. #1797 debe cerrarse como supersedida después de verificar #1798.
+- Run Wix read-only [51713819500](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819500), sobre `main@91a9e917...`: **FAILURE** QA-010 `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; `iframeElementCount=0`; `#btnConfirm`, `#heroServiceTitle`, `#calendarGrid`, `#slotsContainer` todos 0. QA-011 dual NOT REACHED. `bookingSubmissionAttempted=false`, `bookingCreateRequestsObserved=0`, `businessWritesInvoked=false`. Rutas se descubrieron por inputs explícitos; el fallo apunta a widget HTML no montado/servido en el DOM de la ruta simple, no demuestra causa raíz Editor/route/cache.
+- PR #1782 sigue OPEN/DRAFT; comparación contra main: 43 commits ahead / 10 behind, 26 archivos afectados, con cambios en TPV, data access/policy, trazabilidad y SharePoint. No rebase/merge automático.
+- `AGENTE.md`, `README.md`, `docs/INDEX.md`, `docs/AI-CONTEXT.md`, `docs/STATE-NOW.md` y `docs/AGENT-EXECUTION-ALGORITHM.md` existen en main. No existen `docs/ACCEPTANCE.md`, `docs/TRACEABILITY.md` ni `docs/WIX-CONTRACT.md` bajo esos nombres; no se crean alias ficticios.
+- Dictamen sin cambios: **RELEASE NO-GO**. No se validan reservas F1/F2, TPV, conciliación financiera, AEAT producción ni SharePoint Graph Runtime.
+
+---
 # Reconciliación posterior al merge — 2026-12-25
 
 > **Este addendum prevalece sobre todos los snapshots anteriores de este documento.** Baseline: `main@91a9e9174b49a912874b463c64f8e0edfa17a34a` al iniciar esta actualización; merge documental PR #1795: `91a9e9174b49a912874b463c64f8e0edfa17a34a`.
 
 - **Workflow escritor Bookings:** `.github/workflows/wix-booking-preview-runtime.yml` fue convertido en DISABLED fail-closed por el commit `1ad643d4ce454beec29d2b1b1efa18c78aa02fc2`. La ejecución manual termina antes de checkout, secretos, Playwright, APIs Wix o escrituras externas. Esto es un control de seguridad PASS estático/CI; no valida reservas Runtime.
-- **CI sobre el SHA de merge documental:** Backend offline quality gates SUCCESS (run [51713819442](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819442)); Documentation quality SUCCESS (run [51713819452](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819452)); Wix Published Site Test-Site Route — read-only availability estaba PENDING en la última lectura (run [51713819500](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819500)). No declarar CI completo ni Runtime PASS hasta consultar conclusión final de ese run.
+- **CI sobre el SHA de merge documental:** Backend offline quality gates SUCCESS (run [51713819442](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819442)); Documentation quality SUCCESS (run [51713819452](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819452)); Wix Published Site Test-Site Route — read-only availability **FAILURE** (run [51713819500](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819500), SHA exacto `91a9e917...`): QA-010 `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`, `iframeElementCount=0`; QA-011 dual NOT REACHED. El runner no intentó enviar reserva, observó 0 requests de creación y 0 escrituras de negocio.
 - **PR #1795:** MERGED mediante squash. Merge SHA `91a9e9174b49a912874b463c64f8e0edfa17a34a`. PR #1794 se cerró como supersedida, sin merge.
 - **PR #1782:** permanece OPEN/DRAFT, head `2212f2b3093904acab3800b93202f034711f4b12`; no integrada. Requiere rebase y revisión completa de cambios TPV, autorización, SharePoint y preservación de trazas históricas; Runtime WebMethod/read-back no ejecutado.
 - **Wix tenant:** último inventario citado en la auditoría anterior es una lectura histórica de solo lectura, no una reconsulta posterior al merge. No inferir estado actual ni efectuar escrituras. CMS Test Site comparte LIVE; no es sandbox de escrituras.
