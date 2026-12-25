@@ -87,6 +87,31 @@ test("eCommerce order projection preserves invoice-relevant billing, line totals
     assert.equal(JSON.stringify(source.payload).includes("Private note"), false);
 });
 
+test("Bookings V2 direct slot shape projects service facts and excludes staff identity", () => {
+    const source = projectNativeWixSourceRecord("WIX_BOOKINGS_V2", {
+        id: "booking-direct-slot",
+        status: "CONFIRMED",
+        bookedEntity: {
+            title: "Hair service",
+            slot: {
+                sessionId: "session-01",
+                serviceId: "service-01",
+                startDate: "2026-12-25T10:00:00.000Z",
+                endDate: "2026-12-25T11:00:00.000Z",
+                resource: { id: "staff-01", name: "Staff member", email: "staff@example.invalid", type: "STAFF" },
+            },
+            tags: ["INDIVIDUAL"],
+        },
+    });
+    assert.equal(source.payload.bookedEntity.slot.sessionId, "session-01");
+    assert.deepEqual(source.payload.bookedEntity.slot.resource, { type: "STAFF" });
+    assert.equal(JSON.stringify(source.payload).includes("staff@example.invalid"), false);
+    assert.ok(source.privacyReview.excludedFieldNames.includes("bookedEntity.slot.resource.id"));
+    assert.ok(source.privacyReview.excludedFieldNames.includes("bookedEntity.slot.resource.name"));
+    assert.ok(source.privacyReview.excludedFieldNames.includes("bookedEntity.slot.resource.email"));
+    assert.equal(source.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL");
+});
+
 test("Bookings V2 additional fields require privacy approval before export", () => {
     const source = projectNativeWixSourceRecord("WIX_BOOKINGS_V2", {
         id: "booking-with-additional-fields",
