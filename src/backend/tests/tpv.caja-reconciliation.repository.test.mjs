@@ -323,6 +323,7 @@ test("TPV reconciliation and synthetic migration share the explicit ledger class
         { _id: "SIM-SCHEMA", schemaVersion: "SIMULACRO-1" },
         { _id: "SIM-TYPE", recordType: "SIMULATED" },
         { _id: "SIM-MARKER", concept: "QA-20261225-ABCDEFG venta sintética" },
+        { _id: "SIM-LEGACY-SANDBOX", recordNature: "PRUEBA", sourceType: "SANDBOX", status: "SIMULATED" },
     ];
 
     for (const [index, row] of acceptedSyntheticRows.entries()) {
@@ -342,6 +343,9 @@ test("TPV reconciliation and synthetic migration share the explicit ledger class
         { _id: "META-RECORD-NATURE", recordNature: "PRUEBA" },
         { _id: "META-SOURCE-TYPE", sourceType: "SANDBOX" },
         { _id: "META-STATUS", status: "SIMULATED" },
+        { _id: "META-NATURE-STATUS", recordNature: "PRUEBA", status: "SIMULATED" },
+        { _id: "META-NATURE-SOURCE", recordNature: "PRUEBA", sourceType: "SANDBOX" },
+        { _id: "META-SOURCE-STATUS", sourceType: "SANDBOX", status: "SIMULATED" },
     ];
 
     for (const [index, row] of untrustedMetadataRows.entries()) {
