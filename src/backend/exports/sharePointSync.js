@@ -245,6 +245,8 @@ async function buildArtifact(domain, record, occurredAt) {
     } else if (sourceCollection) {
         const projection = projectWixCmsSourceRecord(sourceCollection, record);
         content.sourceCollection = sourceCollection;
+        // Exact Wix _id is the SSOT lineage key; SharePoint item IDs remain separate.
+        content.sourceRecordId = id;
         content.sourceMetadata = projection.sourceMetadata;
         content.payload = projection.payload;
         content.projectionStatus = "SOURCE_FIELDS_PROJECTED";
