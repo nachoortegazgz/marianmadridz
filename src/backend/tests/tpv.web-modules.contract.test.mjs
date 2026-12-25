@@ -1524,7 +1524,8 @@ test("TPV runtime E2E bridge persists execution traces in the permanent CMS coll
     assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
     assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
     assert.ok(writer.includes("sameExecutionTraceIdentity"));
-    assert.ok(!writer.includes("remove"));
+    assert.ok(writer.includes("removeSyntheticExecutionTrace("));
+    assert.doesNotMatch(writer, /removeById\(|elevatedRemove|items\.remove/);
     assert.ok(runner.includes('invokeWidget(frame, "EXECUTION_TRACE_CREATE"'));
     assert.ok(runner.includes('persistExecutionTrace("STARTED"'));
     assert.ok(runner.includes('persistExecutionTrace("PASS"'));
