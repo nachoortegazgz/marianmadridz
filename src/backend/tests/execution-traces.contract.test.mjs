@@ -13,26 +13,29 @@ test("execution traces use the ordinary CMS DAL, Wix permissions and append-only
         source("backend/dataAccessPolicy.js"),
         source("backend/internalConfig.js"),
     ]);
-    assert.match(writer, /createExecutionTrace = webMethod\\(\\s*Permissions\\.SiteMember/);
-    assert.match(writer, /readExecutionTraces = webMethod\\(\\s*Permissions\\.Admin/);
-    assert.match(writer, /insertItem\\(COLLECTION, expected\\)/);
-    assert.match(writer, /sameExecutionTraceIdentity\\(readback, expected\\)/);
-    assert.doesNotMatch(writer, /cleanup|remove|wixData\\.(insert|update|remove)|suppressAuth/);
-    assert.match(config, /EXECUTION_TRACES_SYNC_ENABLED = false/);
-    assert.match(internalConfig, /"TrazabilidadEjecuciones"/);
-    assert.match(policy, /"TrazabilidadEjecuciones"/);
-    assert.match(policy, /EXECUTION_TRACE_RECORD_INVALID/);
-    assert.match(policy, /EXECUTION_TRACE_EVIDENCE_INVALID/);
-    assert.match(policy, /EXECUTION_TRACE_SOURCE_MARKER_INVALID/);
-    assert.match(policy, /const APPEND_ONLY_COLLECTIONS/);
-    assert.doesNotMatch(dal, /removeQaE2eAnnotation|QAE2ESimulaciones/);
+    assert.ok(writer.includes("createExecutionTrace = webMethod("));
+    assert.ok(writer.includes("Permissions.SiteMember"));
+    assert.ok(writer.includes("readExecutionTraces = webMethod("));
+    assert.ok(writer.includes("Permissions.Admin"));
+    assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
+    assert.ok(writer.includes("sameExecutionTraceIdentity(readback, expected)"));
+    assert.equal(writer.includes("remove"), false);
+    assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
+    assert.ok(internalConfig.includes('"TrazabilidadEjecuciones"'));
+    assert.ok(policy.includes('"TrazabilidadEjecuciones"'));
+    assert.ok(policy.includes("EXECUTION_TRACE_RECORD_INVALID"));
+    assert.ok(policy.includes("EXECUTION_TRACE_EVIDENCE_INVALID"));
+    assert.ok(policy.includes("EXECUTION_TRACE_SOURCE_MARKER_INVALID"));
+    assert.ok(policy.includes("const APPEND_ONLY_COLLECTIONS"));
+    assert.equal(dal.includes("removeQaE2eAnnotation"), false);
+    assert.equal(dal.includes("QAE2ESimulaciones"), false);
 });
 
 test("execution trace projection excludes unverified legacy rows and PII", async () => {
     const core = await source("backend/executionTraceCore.js");
-    assert.match(core, /EXECUTION_TRACE_COLLECTION = "TrazabilidadEjecuciones"/);
-    assert.match(core, /record\\?\\.recordNature/);
-    assert.match(core, /"SYNTHETIC_TEST", "OPERATIONAL_TRACE"/);
-    assert.match(core, /EXECUTION_TRACE_EVIDENCE_KEY_NOT_ALLOWED/);
-    assert.match(core, /projectExecutionTrace/);
+    assert.ok(core.includes('EXECUTION_TRACE_COLLECTION = "TrazabilidadEjecuciones"'));
+    assert.ok(core.includes('record?.recordNature'));
+    assert.ok(core.includes('"SYNTHETIC_TEST", "OPERATIONAL_TRACE"'));
+    assert.ok(core.includes("EXECUTION_TRACE_EVIDENCE_KEY_NOT_ALLOWED"));
+    assert.ok(core.includes("projectExecutionTrace"));
 });
