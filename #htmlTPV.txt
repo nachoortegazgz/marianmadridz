@@ -832,7 +832,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
 
 <!-- Modal genérico -->
 <div id="modalBackdrop" class="modal-backdrop hidden">
-  <section class="modal" role="dialog" aria-modal="true">
+  <section id="modalDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody" tabindex="-1">
     <div class="head">
       <h2 id="modalTitle"></h2>
       <button id="modalClose" class="btn">Cerrar</button>
@@ -1400,16 +1400,63 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     return fragment;
   }
 
+  let modalReturnFocus = null;
+
+  function getModalFocusableElements() {
+    return Array.from($("modalDialog").querySelectorAll(
+      'a[href], area[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((element) =>
+      !element.hidden &&
+      element.getAttribute("aria-hidden") !== "true" &&
+      element.getClientRects().length > 0
+    );
+  }
+
+  function handleModalKeydown(event) {
+    if ($("modalBackdrop").classList.contains("hidden")) return;
+    if (event.key === "Escape") {
+      if ($("modalConfirm").disabled) return;
+      event.preventDefault();
+      closeModal();
+      return;
+    }
+    if (event.key !== "Tab") return;
+
+    const focusable = getModalFocusableElements();
+    const dialog = $("modalDialog");
+    if (focusable.length === 0) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  document.addEventListener("keydown", handleModalKeydown, true);
+
   function setModalBody(markup) {
     $("modalBody").replaceChildren(renderModalMarkup(markup));
   }
 
   function openModal(title, bodyMarkup, onConfirm) {
+    if ($("modalBackdrop").classList.contains("hidden")) {
+      modalReturnFocus = document.activeElement;
+    }
     $("modalTitle").textContent = title;
     setModalBody(bodyMarkup);
     $("modalConfirm").textContent = "Confirmar";
     $("modalCancel").classList.remove("hidden");
     $("modalBackdrop").classList.remove("hidden");
+    const focusable = getModalFocusableElements();
+    (focusable[0] || $("modalDialog")).focus();
     $("modalConfirm").onclick = async () => {
       const confirmButton = $("modalConfirm");
       if (confirmButton.disabled) return;
@@ -1429,6 +1476,11 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   function closeModal() {
     $("modalBackdrop").classList.add("hidden");
     $("modalBackdrop").classList.remove("customer-picker");
+    const returnFocus = modalReturnFocus;
+    modalReturnFocus = null;
+    if (returnFocus && returnFocus.isConnected && typeof returnFocus.focus === "function") {
+      returnFocus.focus();
+    }
   }
   $("modalClose").onclick = closeModal;
   $("modalCancel").onclick = closeModal;
