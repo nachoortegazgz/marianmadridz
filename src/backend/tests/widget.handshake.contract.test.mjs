@@ -269,6 +269,15 @@ test("service widget sends both required correlation identifiers with the same m
   assert.match(sender, /messageId,\s*requestId:\s*messageId/);
 });
 
+test("widget bridge reports safe correlation shape diagnostics without exposing identifier values", () => {
+  assert.match(bridge, /messageIdPresent:\s*typeof source\.messageId === "string"/);
+  assert.match(bridge, /messageIdValid:\s*Boolean\(messageId\)/);
+  assert.match(bridge, /requestIdPresent:\s*typeof source\.requestId === "string"/);
+  assert.match(bridge, /requestIdValid:\s*Boolean\(requestId\)/);
+  assert.match(bridge, /validation:\s*normalized\.detail/);
+  assert.doesNotMatch(bridge, /validation:\s*\{[^}]*messageId:\s*source\.messageId/);
+});
+
 test("service iframe session nonce is a 256-bit lowercase hexadecimal value and fails closed without crypto", () => {
   const serviceWidget = readFileSync(resolve(process.cwd(), "#htmlWidgetCustomService.txt"), "utf8");
   const start = serviceWidget.indexOf("function createSessionNonce() {");
