@@ -254,3 +254,15 @@ El workflow histórico de escritura `.github/workflows/wix-booking-preview-runti
 **Cierre de la intervención de auditoría: ACCEPTED WITH BLOCKERS.** Se completó la doble pasada, se conservaron los límites de solo lectura y se dejó evidencia trazable del SHA y de los workflows actuales. Esto cierra únicamente el trabajo de auditoría/documentación de esta intervención.
 
 **Aceptación del producto y autorización de despliegue: NOT ACCEPTED / NO-GO.** No se certifican reservas F1/F2, TPV, AEAT, SharePoint ni el sitio publicado como funcionalmente aceptados. No se fusiona PR, no se modifica `main`, no se despliega y no se habilitan efectos externos.
+
+
+## 9. Addendum posterior — integración de PR #1796 y consolidación documental (2026-12-25)
+
+- PR [#1796](https://github.com/nachoortegazgz/marianmadridz/pull/1796) integrada por squash en `1ad643d4ce454beec29d2b1b1efa18c78aa02fc2`.
+- El workflow `.github/workflows/wix-booking-preview-runtime.yml` queda fail-closed: conserva solo `workflow_dispatch`, no hace checkout, no lee secretos, no instala Playwright, no llama a Wix y termina con `BOOKINGS_WRITE_E2E_DISABLED`.
+- La PR #1796 incluyó actualización de tres contratos de pruebas. Backend offline quality gates PASS en el head exacto `fd382af8d2148e0d8b3f207b3c9e9f2375e0bd34` (run [51713578433](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713578433)); Wix platform guards PASS en el mismo SHA (run [51713578473](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713578473)).
+- PR [#1795](https://github.com/nachoortegazgz/marianmadridz/pull/1795) integrada por squash en `91a9e9174b49a912874b463c64f8e0edfa17a34a`; incorpora la auditoría de doble pasada, checklist y primera consolidación documental.
+- En `main@91a9e917...`: Documentation quality SUCCESS (run 51713819452); Backend offline quality gates IN_PROGRESS (run 51713819442); Wix Published Site Test-Site Route — read-only availability PENDING (run 51713819500). No se atribuye resultado a los dos últimos hasta que finalicen.
+- El workflow escritor no se despachó durante la corrección. No se crearon reservas ni se modificaron CMS, Bookings, pagos, notificaciones, permisos, AEAT o SharePoint.
+- La migración de anotaciones a `TrazabilidadEjecuciones` continúa en PR #1782 Draft; su head `2212f2b...` está 43 commits ahead / 10 behind del main actual y carece de WebMethod/read-back Runtime aceptado. No integrar por automatismo.
+- **Resultado:** riesgo de ejecución accidental del workflow escritor mitigado en `main`; la aceptación Runtime de reservas, TPV, AEAT y SharePoint continúa pendiente. **RELEASE NO-GO**.
