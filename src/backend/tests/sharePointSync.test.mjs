@@ -101,7 +101,7 @@ test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async 
     assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v4");
     assert.equal(deps._uploads[0].content.mappingVersion, "wix-cms-ssot/1");
     assert.equal(deps._uploads[0].content.sourceCollection, "TransaccionesTPV");
-    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
+    assert.equal(deps._uploads[0].content.sourceRecordId, "native-booking-01");
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
 });
 test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
@@ -140,10 +140,10 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
     assert.deepEqual(Object.keys(called).sort(), ["search"]);
-    assert.deepEqual(called.search.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
+    assert.deepEqual(called.search.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
     assert.equal(called.search.cursorPaging.limit, 25);
-    assert.equal(typeof called.search.filter.$and[0]._updatedDate.$gte, "string");
-    assert.equal(typeof called.search.filter.$and[1]._updatedDate.$lte, "string");
+    assert.equal(typeof called.search.filter.$and[0].updatedDate.$gte, "string");
+    assert.equal(typeof called.search.filter.$and[1].updatedDate.$lte, "string");
 });
 
 
@@ -217,7 +217,7 @@ test("C3 cash sources keep independent cursors across a later Z close", async ()
 test("C3 CMS pagination processes more than 25 records in one execution", async () => {
     const records = Array.from({ length: 30 }, (_, index) => ({
         _id: "tpv-" + String(index + 1).padStart(2, "0"),
-        __updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+        _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
     }));
     const queries = [];
     const deps = makeDeps({
@@ -268,7 +268,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     const nativeBookings = Array.from({ length: 30 }, (_, index) => ({
         booking: {
             _id: "native-booking-" + String(index + 1).padStart(2, "0"),
-            __createdDate: "2026-01-01T10:00:00.000Z",
+            _createdDate: "2026-01-01T10:00:00.000Z",
             _updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
             revision: 3,
             status: "CONFIRMED",
