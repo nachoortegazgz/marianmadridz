@@ -3,7 +3,7 @@
 **Estado:** contrato operativo activo.  
 **Ámbito:** todo trabajo de análisis, desarrollo, depuración, refactorización, limpieza, QA, integración y documentación de Marian Madrid.  
 **Autoridad:** subordinado a las instrucciones explícitas más recientes del propietario, a la ley y a los controles de seguridad. Los contratos de dominio concretan sus reglas.  
-**Documento rector complementario:** [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md).  
+**Documentos rectores complementarios:** [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) y [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md). El dossier de arranque está en [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md); el estado vivo, en [STATE-NOW](STATE-NOW.md).  
 **Estado observado:** consultar exclusivamente [STATE-NOW](STATE-NOW.md) y revalidar GitHub/proveedores antes de actuar.
 
 ## 1. Resultado exigible
