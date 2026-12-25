@@ -190,3 +190,17 @@ Actualizar este documento solo tras revalidar fuente y SHA. Registrar para cada 
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false`. No se han ejecutado uploads Graph, reset/borrados, cron, writers, cambios ACL, cobros, notificaciones, CMS transaccional ni procesos fiscales.
 - Gates pendientes antes de integrar/activar: revisión humana del diff, Runtime Wix autenticado con matriz STAFF / OWNER / Admin / Member, read-back de trazas, preservar y clasificar los 11 IDs existentes (8 `LEGACY_UNVERIFIED` + 3 `SYNTHETIC_TEST`), Graph preflight read-only de destino y ACL aprobados.
 - **TPV RELEASE: NO-GO.** CI offline verde no demuestra Runtime Wix, permisos efectivos del tenant, Graph ACL ni E2E real. Producción fiscal sigue bloqueada.
+
+
+## SharePoint Graph preflight físico y ACL — 2026-12-25
+
+- Cuenta de lectura usada: conexión Microsoft SharePoint / Admin Marian Madrid. Todas las llamadas siguientes fueron GET/listado; no se ejecutaron cambios.
+- Sitio resuelto por Graph: `https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento`, site ID `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Biblioteca confirmada: `MarianMadrid_RegistroFiscal`, drive ID `b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B`.
+- Carpeta física existente: `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos`. Contiene `2026/12`, `2027/01` y `QA_Annotations`.
+- **Bloqueo de ruta:** `rawSharePointRouting.js` define `executionTraces` en `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/YYYY/MM`. La carpeta intermedia `Ejecuciones` no existe en el inventario Graph; no se puede validar el destino mensual ni autorizar escrituras. No crearla ni reutilizar `QA_Annotations` sin decisión del propietario y aprobación de ACL.
+- La ruta existente `08_Documentos/2026/12` contiene 3 artefactos de pruebas anteriores; no equivale al destino `Ejecuciones/2026/12` y no se presume intercambiable.
+- ACL observada en `08_Auditoria_y_Trazabilidad`, `01_Fuentes_Atomicas_Raw/08_Documentos`, `2026/12` y `QA_Annotations`: grupo Propietarios con owner; grupo Integrantes con read; cuentas Admin Marian Madrid y Marian Madrid con write; entrada de link `existingAccess` / read. No apareció sharing link `anonymous` ni `organization` en las entradas listadas. El acceso de lectura del grupo Integrantes es amplio para un destino que alojará trazas; requiere aprobación explícita por finalidad antes de uso. La inspección de permisos no demuestra la ACL efectiva de cada usuario ni los permisos app-only de Entra.
+- Dos archivos de prueba de permisos presentes en la carpeta raíz de auditoría fueron inspeccionados solo por metadatos/ACL; las entradas de permisos coinciden con la carpeta. No se descargó ni alteró su contenido.
+- **Límite de evidencia:** esta es una lectura delegada de SharePoint. No se ejecutó `runSharePointAppOnlyPreflight` en Runtime Wix ni se validaron secretos, roles OAuth `Sites.Selected`/Graph, acceso de aplicación, lectura Graph app-only, destino mensual desde Wix ni read-back de upload. No se realizó upload.
+- Decisión: SharePoint execution trace delivery permanece bloqueada; `EXECUTION_TRACES_SYNC_ENABLED=false`. Los writers y cron continúan desactivados.
