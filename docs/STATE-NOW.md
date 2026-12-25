@@ -19,7 +19,7 @@
 
 **Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (referencia histórica de funcionalidad, no SHA actual ni evidencia Runtime). La topología confirmada es la misma colección física `MovimientosCaja`. No hay dos colecciones físicas ni una caja unificada. Sandbox/Live no se deben inferir a partir del nombre de la colección: comprobar el data plane real.
 
-La release comercial permanece **NO-GO**. La publicación del sitio no implica aceptación comercial ni autorización para cobros reales, escritores fiscales, sincronización externa o automatizaciones.
+Release comercial permanece **NO-GO**. La publicación del sitio no implica aceptación comercial ni autorización para cobros reales, escritores fiscales, sincronización externa o automatizaciones.
 
 ## 2. Estado Wix publicado y Runtime
 
