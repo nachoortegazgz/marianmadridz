@@ -29,10 +29,13 @@ test("Bookings V2 projection preserves service, schedule and time facts but excl
     assert.equal(source.sourceSystem, "WIX_BOOKINGS_V2");
     assert.equal(source.sourceRecordId, "booking-1");
     assert.equal(source.payload.bookedEntity.item.slot.serviceId, "service-1");
-    assert.equal(source.payload.bookedEntity.item.slot.resource.id, "staff-resource-1");
+    assert.equal(Object.hasOwn(source.payload.bookedEntity.item.slot.resource, "id"), false);
     assert.equal(Object.hasOwn(source.payload, "contactDetails"), false);
     assert.equal(JSON.stringify(source.payload).includes("private@example.invalid"), false);
     assert.equal(source.sourceMetadata.revision, "4");
+    assert.equal(source.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL");
+    assert.ok(source.privacyReview.excludedFieldNames.includes("contactDetails"));
+    assert.ok(source.privacyReview.excludedFieldNames.includes("bookedEntity.item.slot.resource.id"));
 });
 
 test("eCommerce order projection preserves invoice-relevant billing, line totals and tax facts", () => {
@@ -71,13 +74,16 @@ test("eCommerce order projection preserves invoice-relevant billing, line totals
     });
     assert.equal(source.sourceSystem, "WIX_ECOM_ORDER");
     assert.equal(source.sourceRecordId, "order-1");
-    assert.equal(source.payload.billingInfo.contactDetails.vatId.id, "B12345678");
+    assert.equal(Object.hasOwn(source.payload, "billingInfo"), false);
+    assert.equal(Object.hasOwn(source.payload, "buyerInfo"), false);
+    assert.equal(source.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL");
+    assert.ok(source.privacyReview.excludedFieldNames.includes("billingInfo.address"));
+    assert.ok(source.privacyReview.excludedFieldNames.includes("billingInfo.contactDetails"));
     assert.equal(source.payload.lineItems[0].totalPriceAfterTax.amount, "121.00");
     assert.equal(source.payload.lineItems[0].taxInfo.taxAmount.amount, "21.00");
     assert.equal(source.payload.priceSummary.total.amount, "121.00");
     assert.equal(source.payload.balanceSummary.paid.amount, "121.00");
-    assert.equal(Object.hasOwn(source.payload.buyerInfo, "email"), false);
-    assert.equal(Object.hasOwn(source.payload.billingInfo.contactDetails, "phone"), false);
+    assert.equal(JSON.stringify(source.payload).includes("private@example.invalid"), false);
     assert.equal(JSON.stringify(source.payload).includes("Private note"), false);
 });
 
