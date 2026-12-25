@@ -367,6 +367,8 @@ const RESTRICTED_SOURCE_FIELDS = Object.freeze({
     LibroAsientosContablesDetalle: new Set([
         "memberId", "staffResourceId", "NIFEmisor", "NIFDestinatario",
         "recipientLegalName", "recipientAddress", "digitalSignature",
+        "operationDescription", "correctionReason", "bankReconciliationReference",
+        "issuerLegalName", "thirdPartyLegalName", "nonSubjectReason",
         "createdByUserId", "confirmedByUserId", "authorizedByUserId",
         "reviewedByUserId", "approvedByUserId", "pairToken",
     ]),
@@ -375,16 +377,18 @@ const RESTRICTED_SOURCE_FIELDS = Object.freeze({
         "authorizedByUserId", "confirmedByUserId", "createdByUserId",
         "NIFEmisor", "NIFDestinatario", "digitalSignature",
         "recipientLegalName", "recipientAddress", "pairToken",
+        "operationDescription", "correctionReason", "bankReconciliationReference",
+        "issuerLegalName", "thirdPartyLegalName", "nonSubjectReason",
     ]),
     RegistrosHorariosStaff: new Set([
         "resourceId", "memberId", "employeeNumber", "staffName", "adjustedByUserId",
-        "registeredBy", "registeredByMemberId", "approvedByUserId",
+        "registeredBy", "registeredByMemberId", "workplaceName", "adjustmentReason", "approvedByUserId",
         "reviewedByUserId", "deviceId", "deviceIpAddress", "signature",
     ]),
-    TransaccionesTPV: new Set(["operatorResourceId", "operatorId", "pairToken"]),
+    TransaccionesTPV: new Set(["operatorResourceId", "operatorId", "pairToken", "draftOrderReason"]),
 });
 const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico)/i;
-const RESTRICTED_NESTED_KEY = /(?:email|phone|mobile|address|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|operator.?id|pair.?token|signature|created.?by.?user.?id|approved.?by.?user.?id|reviewed.?by.?user.?id)/i;
+const RESTRICTED_NESTED_KEY = /(?:email|phone|mobile|address|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|operator.?id|pair.?token|signature|note|reason|description|comment|observation|reference|created.?by.?user.?id|approved.?by.?user.?id|reviewed.?by.?user.?id)/i;
 const isRestrictedKey = (key) => String(key).toLowerCase() !== "pairtoken" && SENSITIVE_KEY.test(key);
 
 function fail(code) {
