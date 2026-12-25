@@ -1,3 +1,9 @@
+## Corte consolidado 2026-12-25
+
+El estado vigente, el SHA de referencia, los resultados CI y los bloqueos se mantienen exclusivamente en [STATE-NOW](STATE-NOW.md). La auditoría de doble pasada y su checklist están en [audits/2026-12-25-deep-audit-deployment-checklist.md](audits/2026-12-25-deep-audit-deployment-checklist.md).
+
+No inferir que el runner read-only acredita una reserva: en `main@767feb1adfd8a1348aeccc2dd80643ad05f25079`, backend y platform guards pasan, pero la inspección Runtime de disponibilidad simple/dual falla. El Test Site comparte CMS LIVE. El workflow de escritura Bookings sigue presente; no despacharlo. PR #1782 sigue Draft y su migración de trazabilidad no tiene WebMethod/read-back Runtime aceptado. La auditoría y documentación pueden cerrarse con bloqueos; el producto continúa RELEASE NO-GO.
+
 # AI-CONTEXT — entrada compacta
 
 **Fuente única de estado:** [STATE-NOW](STATE-NOW.md).  
@@ -58,7 +64,7 @@
 ## Integración externa vigente
 
 - `sharePointSync.js` no exporta `rawPayload`; dominios de negocio producen metadatos opacos, no datos de negocio.
-- `qaAnnotations` proyecta únicamente campos sintéticos allowlisted desde `QAE2ESimulaciones`.
+- **Transición de trazabilidad pendiente:** el tenant ya no contiene `QAE2ESimulaciones` (404) y `TrazabilidadEjecuciones` contiene 11 registros. Sin embargo, main aún referencia `QAE2ESimulaciones` en `qaE2eAnnotationsCore.js`, `qaE2eAnnotations.web.js` y `sharePointSync.js`; PR #1782 es Draft y no está integrada. No invocar esos WebMethods ni activar qaAnnotations hasta integrar la migración y validar Runtime/read-back. Ver [auditoría y checklist 2026-12-25](audits/2026-12-25-deep-audit-deployment-checklist.md).
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`; cron y writer manual permanecen cerrados hasta preflight Runtime/ACL y autorización.
 - Dry-run Graph verifica fuentes/ruta/hash sin upload, lock ni avance de cursor.
 - C3 fiscal y módulos AEAT permanecen separados.
