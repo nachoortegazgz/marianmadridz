@@ -644,6 +644,7 @@ $w.onReady(async () => {
                 requireBridgeId: true,
                 transport: "wix-html-component",
                 requireNonce: true,
+                allowSingleCorrelationId: true,
                 handshakeTimeoutMs: 60000,
                 contextTimeoutMs: 120000,
                 contextAttemptTimeoutMs: 45000,
