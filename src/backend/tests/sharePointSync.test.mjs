@@ -442,7 +442,7 @@ test("SharePoint execution trace domain exports only canonical allowlisted trace
     assert.equal(Object.hasOwn(artifact.content, "email"), false);
     assert.deepEqual(Object.keys(artifact.content.executionTrace).sort(), [
         "commitSha", "environment", "evidenceJson", "executionId", "executionType",
-        "occurredAt", "recordNature", "scenarioId", "schemaVersion", "status", "traceId",
+        "occurredAt", "recordNature", "scenarioId", "schemaVersion", "sourceMarker", "status", "traceId",
     ]);
     assert.deepEqual(artifact.content.executionTrace.evidenceJson, record.evidenceJson);
     assert.equal(JSON.stringify(artifact).includes("must-not-export"), false);
