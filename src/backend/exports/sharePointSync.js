@@ -379,7 +379,7 @@ async function processNativeBookings(deps, window, state, cursor) {
                     $and: [
                         { "booking.updatedDate": { $gte: window.start } },
                         { "booking.updatedDate": { $lte: window.end } },
-                        { "booking.status": { $in: ["PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED"] } },
+                        { "booking.status": { $in: ["CREATED", "CONFIRMED", "CANCELED", "PENDING", "DECLINED", "WAITING_LIST"] } },
                     ],
                 },
                 sort: [{ fieldName: "booking.updatedDate", order: "ASC" }],
