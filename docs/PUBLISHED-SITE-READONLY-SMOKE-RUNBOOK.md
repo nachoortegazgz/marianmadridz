@@ -9,7 +9,7 @@
 
 - El comando CLI `wix preview` y el antiguo controlador PTY no son gates vigentes. No ejecutar `wix preview` ni `wix publish` como prueba. Esto no significa que se hayan retirado todos los workflows manuales de Preview: TPV y reservas tienen workflows `workflow_dispatch` separados, con sus propios destinos, secretos y guardas. Su existencia no equivale a ejecución ni a GO.
 - Los pull requests ejecutan exclusivamente gates offline: instalación bloqueada, Layer 1, Layer 2, suite completa, verificadores SDK y ESLint. `npm audit` online se omite en eventos `pull_request`.
-- El smoke del sitio publicado no tiene trigger `pull_request`. Solo se ejecuta tras push a `main` o por despacho manual autorizado.
+- El smoke del sitio publicado no tiene triggers automáticos; se ejecuta solo por `workflow_dispatch`, con estado esperado explícito (`draft` por defecto).
 - El smoke es público y exclusivamente read-only. No utiliza sesión autenticada ni storage state.
 - Ningún resultado de este smoke acredita reservas, cobros, devoluciones, permisos de WebMethods, escritura CMS, conciliación o cierre Z.
 
