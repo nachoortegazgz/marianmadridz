@@ -1123,3 +1123,18 @@ test("TPV bridge validates context envelope once without duplicate handshake gat
     assert.ok(widget.includes("function isValidMessage(message)"));
     assert.ok(widget.includes("receivedNonce !== HANDSHAKE_NONCE"));
 });
+
+
+test("TPV modal has an accessible name and description, traps keyboard focus, supports Escape and restores focus", async () => {
+    const html = await source("#htmlTPV.txt");
+    assert.match(html, /<section id="modalDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody" tabindex="-1">/);
+    assert.match(html, /function getModalFocusableElements\(\)/);
+    assert.match(html, /function handleModalKeydown\(event\)/);
+    assert.match(html, /event\.key === "Escape"[\s\S]*?closeModal\(\)/);
+    assert.match(html, /event\.key !== "Tab"/);
+    assert.match(html, /event\.shiftKey[\s\S]*?last\.focus\(\)/);
+    assert.match(html, /!event\.shiftKey[\s\S]*?first\.focus\(\)/);
+    assert.match(html, /modalReturnFocus = document\.activeElement/);
+    assert.match(html, /returnFocus\.isConnected[\s\S]*?returnFocus\.focus\(\)/);
+    assert.match(html, /\(focusable\[0\] \|\| \$\("modalDialog"\)\)\.focus\(\)/);
+});
