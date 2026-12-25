@@ -1,6 +1,106 @@
+# Estado verificado de consolidación — 2026-12-25
+
+> Corte de verificación posterior al resultado Runtime. Prevalece sobre snapshots inferiores.
+
+- `main` continúa en `91a9e9174b49a912874b463c64f8e0edfa17a34a`; PR #1798 es la propuesta documental actual, con checks Documentation quality y Backend offline quality gates SUCCESS en su head `2e0716e1273fb04a7448039ca730c6826519d56b` (runs 51714098653 y 51714098730). Aún no integrada.
+- PR #1797 es redundante respecto de #1798; no integrar ambas. #1797 debe cerrarse como supersedida después de verificar #1798.
+- Run Wix read-only [51713819500](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819500), sobre `main@91a9e917...`: **FAILURE** QA-010 `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; `iframeElementCount=0`; `#btnConfirm`, `#heroServiceTitle`, `#calendarGrid`, `#slotsContainer` todos 0. QA-011 dual NOT REACHED. `bookingSubmissionAttempted=false`, `bookingCreateRequestsObserved=0`, `businessWritesInvoked=false`. Rutas se descubrieron por inputs explícitos; el fallo apunta a widget HTML no montado/servido en el DOM de la ruta simple, no demuestra causa raíz Editor/route/cache.
+- PR #1782 sigue OPEN/DRAFT; comparación contra main: 43 commits ahead / 10 behind, 26 archivos afectados, con cambios en TPV, data access/policy, trazabilidad y SharePoint. No rebase/merge automático.
+- `AGENTE.md`, `README.md`, `docs/INDEX.md`, `docs/AI-CONTEXT.md`, `docs/STATE-NOW.md` y `docs/AGENT-EXECUTION-ALGORITHM.md` existen en main. No existen `docs/ACCEPTANCE.md`, `docs/TRACEABILITY.md` ni `docs/WIX-CONTRACT.md` bajo esos nombres; no se crean alias ficticios.
+- Dictamen sin cambios: **RELEASE NO-GO**. No se validan reservas F1/F2, TPV, conciliación financiera, AEAT producción ni SharePoint Graph Runtime.
+
+---
+# Reconciliación posterior al merge — 2026-12-25
+
+> **Este addendum prevalece sobre todos los snapshots anteriores de este documento.** Baseline: `main@91a9e9174b49a912874b463c64f8e0edfa17a34a` al iniciar esta actualización; merge documental PR #1795: `91a9e9174b49a912874b463c64f8e0edfa17a34a`.
+
+- **Workflow escritor Bookings:** `.github/workflows/wix-booking-preview-runtime.yml` fue convertido en DISABLED fail-closed por el commit `1ad643d4ce454beec29d2b1b1efa18c78aa02fc2`. La ejecución manual termina antes de checkout, secretos, Playwright, APIs Wix o escrituras externas. Esto es un control de seguridad PASS estático/CI; no valida reservas Runtime.
+- **CI sobre el SHA de merge documental:** Backend offline quality gates SUCCESS (run [51713819442](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819442)); Documentation quality SUCCESS (run [51713819452](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819452)); Wix Published Site Test-Site Route — read-only availability **FAILURE** (run [51713819500](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819500), SHA exacto `91a9e917...`): QA-010 `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`, `iframeElementCount=0`; QA-011 dual NOT REACHED. El runner no intentó enviar reserva, observó 0 requests de creación y 0 escrituras de negocio.
+- **PR #1795:** MERGED mediante squash. Merge SHA `91a9e9174b49a912874b463c64f8e0edfa17a34a`. PR #1794 se cerró como supersedida, sin merge.
+- **PR #1782:** permanece OPEN/DRAFT, head `2212f2b3093904acab3800b93202f034711f4b12`; no integrada. Requiere rebase y revisión completa de cambios TPV, autorización, SharePoint y preservación de trazas históricas; Runtime WebMethod/read-back no ejecutado.
+- **Wix tenant:** último inventario citado en la auditoría anterior es una lectura histórica de solo lectura, no una reconsulta posterior al merge. No inferir estado actual ni efectuar escrituras. CMS Test Site comparte LIVE; no es sandbox de escrituras.
+- **Reservas:** disponibilidad simple/dual Runtime no aceptada; el runner read-only anterior falló inspección del componente HTML. No se ha ejecutado creación de reserva ni read-back F1/F2 en entorno aislado.
+- **TPV/caja:** no aceptado Runtime; CajaActual, cierres Z, devoluciones, RBAC y persistencia/read-back requieren pruebas aisladas. Las 19 alertas de canceladas/pagadas permanecen pendientes de conciliación manual con registros autoritativos; no cerrar ni compensar automáticamente.
+- **AEAT:** mantener `TEST_EXTERNAL`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `PRODUCTION_APPROVED=false` según último código/configuración leída. Issue #1792 mantiene cuatro decisiones pendientes (procedencia F2 original, motivo R1–R5, modalidad S/I y conciliación acumulada de devoluciones). No modificar artefactos oficiales ni activar producción.
+- **SharePoint:** sync deshabilitada; ACL, upload y read-back Graph no ejecutados. No activar writers/jobs.
+- **Dictamen:** auditoría/documentación integrada; producto NO ACEPTADO; **RELEASE NO-GO**. No publicar ni activar pagos, notificaciones, automatizaciones, writers externos o remisiones fiscales.
+
+Detalle: [checklist de auditoría y aceptación](audits/2026-12-25-deep-audit-deployment-checklist.md).
+
+---
+
+# Estado consolidado — 2026-12-25 — prevalece sobre snapshots inferiores
+
+> Corte GitHub: `main@767feb1adfd8a1348aeccc2dd80643ad05f25079`. Este addendum reconcilia el estado de la auditoría con el HEAD observado después de la primera pasada. No representa aceptación funcional ni sincronización con Wix Editor.
+
+- **CI del HEAD actual:** Backend offline quality gates SUCCESS (run [51712259174](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51712259174)); Wix platform guards SUCCESS (run [51712259095](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51712259095)); Wix Published Site Test-Site Route — read-only availability FAILURE en la inspección de disponibilidad simple/dual (run [51712259138](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51712259138)). El runner read-only bloquea creación de reservas; el fallo no demuestra un ciclo de reserva.
+- **Entorno:** el workflow read-only etiqueta correctamente Test Site como sitio publicado con CMS LIVE compartido; `rc=test-site` no aísla CMS. El workflow escritor histórico `.github/workflows/wix-booking-preview-runtime.yml` permanece en el repositorio y no se ha demostrado fail-closed. No despacharlo.
+- **PR #1782:** OPEN/DRAFT, migración de anotaciones QA a `TrazabilidadEjecuciones`; 43 commits ahead y 8 behind respecto del main observado en la comparación. Backend quality gates y platform guards SUCCESS en su head histórico, pero WebMethod/read-back Runtime NOT RUN. El diff también toca `#htmlTPV.txt`, políticas de acceso, runner TPV y SharePoint; no fusionar como un cambio puramente mecánico ni inferir aceptación TPV. Requiere rebase/revisión integral y Runtime autorizado.
+- **PR #1795:** documentación de auditoría; head `cdabb00433b5d3ef5f5019596d2c86e03bf411e3`; checks Documentation quality y Backend offline quality gates SUCCESS en ese head. La PR sigue Draft y no integrada al momento de este corte. Su base original es anterior al main actual; requiere reconciliar base antes de integrar.
+- **Tenant Wix (lecturas read-only de auditoría):** `QAE2ESimulaciones` 404; `TrazabilidadEjecuciones` 11 registros (8 LEGACY_UNVERIFIED, 3 SYNTHETIC_TEST), sin mutaciones. `CajaActual` 0; `MovimientosCaja` 1 not-projected; `TransaccionesTPV` 8 simuladas QA; `HistoricoCierresZ` 0; `ControlOperativo` 63, 20 alertas OPEN, incluidas 19 de revisión financiera de reservas canceladas y pagadas. Son lecturas fechadas de la auditoría, no una consulta nueva en este corte.
+- **AEAT:** writers fiscales desactivados y producción no aprobada; mantener TEST_EXTERNAL. Issue #1792 mantiene pendientes procedencia de F2 original, evidencia del motivo R1–R5, modalidad S/I y conciliación de devoluciones acumuladas.
+- **SharePoint:** sync deshabilitada; ACL, upload y read-back Graph NOT RUN.
+- **Dictamen:** auditoría/documentación ACCEPTED WITH BLOCKERS; producto y despliegue NOT ACCEPTED / RELEASE NO-GO. No hay autorización implícita para pagos, notificaciones, automatizaciones, writers externos, remisiones AEAT o escrituras de negocio.
+
+Referencia de detalle y checklist: [auditoría profunda y checklist de despliegue](audits/2026-12-25-deep-audit-deployment-checklist.md).
+
+---
+
+# Addendum de auditoría vigente — 2026-12-25
+
+> **Prevalece sobre las fotografías históricas inferiores de este documento.** Evidencia de doble pasada en main@ab083a875f28139534c406160e3e8316285f9dda y lecturas consistentes Wix del 2026-12-25. Ver [auditoría profunda y checklist de despliegue](audits/2026-12-25-deep-audit-deployment-checklist.md).
+
+- Sitio Wix: Published, Editor clásico, Velo activo. La sincronización del SHA Git con el código del Editor no está verificada.
+- main observado: ab083a875f28139534c406160e3e8316285f9dda. CI backend, platform guards y AEAT XML PASS; Booking Preview Runtime FAILURE en run 51710688862 por SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND; cero intentos de reserva y cero escrituras.
+- PRs abiertas en el cierre de auditoría: #1782 Draft (migración de trazabilidad; head 2212f2b3093904acab3800b93202f034711f4b12, base antigua f6e72035cb84c1749cfffb5b6f20184cb6015c33; Runtime WebMethod/read-back NOT RUN) y #1794 Draft (solo documentación de auditoría; checks CI de la PR NOT RUN).
+- Wix CMS: QAE2ESimulaciones devuelve 404; TrazabilidadEjecuciones existe con 11 registros: 8 LEGACY_UNVERIFIED y 3 SYNTHETIC_TEST. No se alteraron. main todavía contiene consumidores de QAE2ESimulaciones; la migración de PR #1782 no está integrada.
+- TPV tenant: CajaActual 0; MovimientosCaja 1 not-projected; TransaccionesTPV 8 simuladas QA; HistoricoCierresZ 0; ControlOperativo 63 con 20 alertas OPEN, incluidas 19 CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED. No hay aceptación Runtime de TPV/caja.
+- AEAT: AEAT_TPV_FISCAL_WRITES_ENABLED=false y PRODUCTION_APPROVED=false. Ledger/Outbox 0. Issue #1792 mantiene abiertos procedencia de F2 original, motivo R1–R5, modalidad S/I y conciliación acumulada de devoluciones.
+- Booking write workflow: .github/workflows/wix-booking-preview-runtime.yml continúa exponiendo workflow_dispatch y runner sandbox-write; la variable de notificaciones YES está fijada en el workflow. No ejecutar: rc=test-site comparte CMS LIVE y no demuestra aislamiento.
+- SharePoint sync permanece deshabilitado; Graph ACL/upload/read-back NOT RUN.
+- **RELEASE: NO-GO.** No publicar, fusionar ni activar escrituras, notificaciones, automatizaciones, writers externos o producción fiscal. El checklist actualizado y los gates están en la auditoría enlazada.
+
+---
+
 # Estado vigente — reservas online — 2026-12-24
 
+## Avance TPV — PR #1781 (propuesta abierta, no integrada)
+
+- Baseline de la rama objetivo: `main@f6e72035cb84c1749cfffb5b6f20184cb6015c33`.
+- Rama: `fix/tpv-audit-export-session-filter`; cambio de código `f8a9cc7b6a83348e9068b11ce3f6ca7600b7c709`; documentación en HEAD de rama `5d7cccaead5298c6af310ea7ae7603867d667eb0` (esta actualización genera un nuevo SHA).
+- Cambio: la exportación de auditoría filtra en CMS por `payload.sessionId` o `payload.entityId`, junto con `TPV_AUDIT_EVENT`, y conserva la paginación por `processedAt + _id`.
+- Prueba: contrato `tpv.native-reconciliation.contract.test.mjs` ampliado.
+- CI del HEAD documental `5d7cccaead5298c6af310ea7ae7603867d667eb0`: Backend quality gates SUCCESS (run `51685963223`), Wix platform guards SUCCESS (run `51685963208`) y Markdown local links SUCCESS (run `51685963326`). Runtime Wix de la exportación: NOT RUN.
+- Lectura tenant Wix el 2026-12-25: `QAE2ESimulaciones` existe, revisión 2, permisos CMS Read/Insert/Update/Remove=ADMIN e itemRead/itemInsert/itemUpdate/itemRemove=PRIVILEGED. Query CMS consistente: 11 registros; 3 cumplen el esquema actual `SYNTHETIC_TEST/WIX_LIVE_CMS` y 8 pertenecen a la evidencia histórica protegida `TPV-1797976047595` con esquema antiguo. No se modificaron datos.
+- Verificación adicional Wix Data API read-only: WQL sobre la propiedad anidada `payload.eventType` de `ControlOperativo` devolvió 5/5 filas solicitadas; confirma que el filtro de propiedades anidadas en `payload` funciona en esa colección. Consulta específica `controlType=TPV_AUDIT_EVENT`: 0 filas; no hay muestra TPV para Runtime/E2E. No se modificó ningún dato.
+- Estado: PR #1781 abierta, no fusionada ni desplegada. Runtime Wix para exportación sigue pendiente.
+
+## Directiva vigente del propietario — anotaciones CMS de prueba
+
+- Las anotaciones sintéticas de QA en `QAE2ESimulaciones` pueden utilizarse mediante el WebMethod dedicado `createQaE2eAnnotation` y su contrato vigente. No aplicar el bloqueo genérico de “sin escrituras CMS” a este flujo.
+- Esta autorización se limita a anotaciones de prueba conformes, identificadas por `testRunId`, `qaMarker`, `SYNTHETIC_TEST` y el SHA ejecutado; no habilita CRUD general ni escrituras en colecciones de negocio.
+- No confundir `QA_RECORD_MARKERS_ENABLED` (prefijado de registros de negocio) con el writer dedicado de anotaciones E2E.
+
+
 > **Baseline funcional verificada:** `673b118e7ac855ed45a61a91df3a873060a7358b` (corrección de disponibilidad dual Bookings, PR #1760). **Última base documental verificada antes de esta actualización:** `3e0524e202b2a68c3a648391c25e7c9dc20c1ef9`; la reconciliación de `STATE-NOW.md` se integró después mediante PR #1763 en `7173c22e5a58a56743254a15fea1bce81c0afac5`. Backend quality gates y Markdown local links pasaron en el SHA de PR #1763; CI no acredita Wix Runtime. Este bloque prevalece sobre snapshots inferiores e históricos.
+
+
+## Revalidación independiente de reservas — 2026-12-24 — `main@f6e72035cb84c1749cfffb5b6f20184cb6015c33`
+
+> Este bloque posterior prevalece sobre las lecturas históricas inferiores de este documento. Evidencia read-only de GitHub y Wix; no hubo escrituras.
+
+- GetSiteContext actual: sitio **Published**, Wix Editor clásico, Velo activo, EUR y Europe/Madrid. Publicado no significa que el HEAD Git esté sincronizado con el Editor.
+- `main` HEAD verificado: `f6e72035cb84c1749cfffb5b6f20184cb6015c33`; 0 PR abiertas.
+- CI exacto: Backend offline quality gates SUCCESS (run 51670259749); Wix platform guards SUCCESS (51670259757); Wix Booking Preview Runtime read-only FAILURE (run 51670259753). Playwright falla con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; QA-011 dual no se alcanza. El runner confirma 0 intentos de envío, 0 requests de creación y 0 escrituras de negocio. No acredita que el widget esté instalado/sincronizado en Editor.
+- Balayage F1: visible, online, 40 min, 99 EUR. F2: oculta, online deshabilitado, NO_FEE, 50 min. F1 11:00–11:40 y F2 12:20–13:10 del 29-12 comparten ANDREA STAFF y gap de 40 min; F2 no reservable por clientes es el estado esperado.
+- Disponibilidad nativa F1: 26-12=65 slots; 29-12=125; 31-12=125; 01-01, 08-01, 09-01 y 15-01=0. Nativo genera slots cada 5 min; el backend versionado filtra a 30 min, pero Runtime no se ha verificado.
+- Histórico dual Balayage: 45 F1 y 11 F2 desde 2026-01-01; 9 coincidencias temporales F1/F2 cumplen mismo recurso y gap de 40 min. Dos secuencias candidatas presentan gaps 0 y 15 min, pero los cuatro bookings nativos llevan tag INDIVIDUAL y no exponen pairToken; no se pueden certificar como parejas duales. No se alteraron.
+- La reserva de prueba del 29-12 a las 11:00 figura CANCELED / UNDEFINED, no activa; no hay F2 asociada en esa fecha.
+- CMS `CitasF2`: 3 items, todos SIMPLE; 0 DUAL_F1/DUAL_F2 y 0 coincidencias por bookingId con los 11 F2 nativos. `docs/ESQUEMA_CMS.md` declara 12 items: snapshot histórico desactualizado.
+- `ControlOperativo`: 63 items, 20 alertas; 19 reservas nativas CANCELED/PAID correlacionan exactamente con 19 alertas OPEN `CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED`. No se cerraron alertas ni se hicieron devoluciones/compensaciones.
+- **Estado reservas: NO-GO.** Pendiente conciliación financiera de 19 alertas, revisión de 2 parejas históricas, conciliación de proyecciones CitasF2, corrección del HtmlComponent en Preview/Editor y diagnóstico de disponibilidad nativa en enero. No ejecutar escrituras E2E en CMS LIVE compartido.
+
+Detalle, IDs técnicos y criterios: `docs/audits/2026-12-24-bookings-online-runtime-findings.md`.
 
 ## Wix y configuración efectiva leída
 

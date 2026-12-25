@@ -1,3 +1,9 @@
+## Corte verificado — 2026-12-25
+
+El estado único está en [STATE-NOW](STATE-NOW.md). `main@91a9e9174b49a912874b463c64f8e0edfa17a34a`. PR #1798 propone consolidación documental y tiene Documentation quality y Backend offline quality gates SUCCESS en el SHA `2e0716e1273fb04a7448039ca730c6826519d56b`; pendiente de integración. PR #1797 es redundante y debe cerrarse tras integrar #1798.
+
+El workflow escritor Bookings está deshabilitado fail-closed por PR #1796. Runtime read-only #51713819500 terminó FAILURE: `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`, sin iframe HTML; disponibilidad dual no alcanzada y cero escrituras. PR #1782 sigue Draft, divergente 43 ahead / 10 behind y afecta 26 archivos. Reservas, TPV, AEAT y SharePoint sin aceptación completa. **RELEASE NO-GO**.
+
 # AI-CONTEXT — entrada compacta
 
 **Fuente única de estado:** [STATE-NOW](STATE-NOW.md).  
@@ -58,7 +64,7 @@
 ## Integración externa vigente
 
 - `sharePointSync.js` no exporta `rawPayload`; dominios de negocio producen metadatos opacos, no datos de negocio.
-- `qaAnnotations` proyecta únicamente campos sintéticos allowlisted desde `QAE2ESimulaciones`.
+- **Transición de trazabilidad pendiente:** el tenant ya no contiene `QAE2ESimulaciones` (404) y `TrazabilidadEjecuciones` contiene 11 registros. Sin embargo, main aún referencia `QAE2ESimulaciones` en `qaE2eAnnotationsCore.js`, `qaE2eAnnotations.web.js` y `sharePointSync.js`; PR #1782 es Draft y no está integrada. No invocar esos WebMethods ni activar qaAnnotations hasta integrar la migración y validar Runtime/read-back. Ver [auditoría y checklist 2026-12-25](audits/2026-12-25-deep-audit-deployment-checklist.md).
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`; cron y writer manual permanecen cerrados hasta preflight Runtime/ACL y autorización.
 - Dry-run Graph verifica fuentes/ruta/hash sin upload, lock ni avance de cursor.
 - C3 fiscal y módulos AEAT permanecen separados.

@@ -112,6 +112,9 @@ test("read-only battery jobs are independent and booking QA writes require manua
     assert.doesNotMatch(battery, /run_bookings_after_tpv_failure/);
     assert.match(writeWorkflow, /workflow_dispatch:/);
     assert.doesNotMatch(writeWorkflow, /^\s+push:/m);
-    assert.match(writeWorkflow, /requires a published site revision/);
+    assert.match(writeWorkflow, /DISABLED fail-closed/);
+    assert.match(writeWorkflow, /BOOKINGS_WRITE_E2E_DISABLED/);
+    assert.match(writeWorkflow, /exit 1/);
+    assert.doesNotMatch(writeWorkflow, /actions\/checkout|secrets\.|playwright|wix-booking-preview-runtime-e2e/);
     assert.doesNotMatch(writeWorkflow, /^\s+pull_request:/m);
 });

@@ -13,7 +13,7 @@ test("widget postMessage uses an explicit parent origin and fails closed when un
   assert.doesNotMatch(calendar, /allowAnyOriginFallback/);
   assert.ok(calendar.includes("const target=parentOrigin;"));
   assert.ok(calendar.includes('if(!target)'));
-  assert.ok(calendar.includes('window.parent.postMessage({version:CONFIG.version,type,messageId,bridgeId:state.bridgeId,payload:messagePayload},target)'));
+  assert.ok(calendar.includes('window.parent.postMessage({version:CONFIG.version,type,messageId,requestId:messageId,bridgeId:state.bridgeId,payload:messagePayload},target)'));
   assert.match(calendar, /const messagePayload=\{\.\.\.payload,nonce:state\.nonce\}/);
   assert.match(calendar, /url\.protocol!=="https:"/);
   assert.doesNotMatch(calendar, /targetOrigin=["']\*["']/);

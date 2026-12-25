@@ -43,17 +43,17 @@ test("BOOK-FLOW-WIDGET-BRAND-01 both widgets share the approved image, typograph
   }
 });
 test("BOOK-FLOW-TIMING-01 module deadlines fit the configured widget watchdogs", () => {
-  assert.match(calendarWidgetSource, /contextTimeoutMs:120000/);
-  assert.match(calendarWidgetSource, /bookingTimeoutMs:150000/);
-  assert.match(serviceWidgetSource, /CONTEXT_TIMEOUT_MS:\s*155000/);
-  assert.match(serviceWidgetSource, /BOOK_NOTICE_TIMEOUT_MS:\s*60000/);
-  assert.match(calendarSource, /contextTimeoutMs:\s*110000/);
-  assert.match(calendarSource, /contextAttemptTimeoutMs:\s*30000/);
-  assert.match(serviceSource, /handshakeTimeoutMs:\s*45000/);
-  assert.match(serviceSource, /contextTimeoutMs:\s*65000/);
-  assert.match(serviceSource, /contextAttemptTimeoutMs:\s*30000/);
-  assert.match(calendarSource, /processDualBooking\(requestPayload\)[\s\S]{0,100}120000/);
-  assert.match(calendarWidgetSource, /bookingTimeoutMs:150000/);
+  assert.match(calendarWidgetSource, /contextTimeoutMs:180000/);
+  assert.match(calendarWidgetSource, /bookingTimeoutMs:210000/);
+  assert.match(serviceWidgetSource, /CONTEXT_TIMEOUT_MS:\s*180000/);
+  assert.match(serviceWidgetSource, /BOOK_NOTICE_TIMEOUT_MS:\s*90000/);
+  assert.match(calendarSource, /contextTimeoutMs:\s*150000/);
+  assert.match(calendarSource, /contextAttemptTimeoutMs:\s*45000/);
+  assert.match(serviceSource, /handshakeTimeoutMs:\s*60000/);
+  assert.match(serviceSource, /contextTimeoutMs:\s*120000/);
+  assert.match(serviceSource, /contextAttemptTimeoutMs:\s*45000/);
+  assert.match(calendarSource, /processDualBooking\(requestPayload\)[\s\S]{0,100}180000/);
+  assert.match(calendarWidgetSource, /bookingTimeoutMs:210000/);
 });
 
 test("BOOK-FLOW-IDEMPOTENCY-02 completed replay is checked before staff availability", () => {
@@ -246,7 +246,7 @@ test("BOOK-FLOW-SERVICE-01 installs the service-page bridge before asynchronous 
   assert.ok(bridgeIndex > readyIndex);
   assert.ok(lookupIndex > bridgeIndex, "URL lookup must run only after the bridge listener is installed");
   assert.ok(loadIndex > lookupIndex, "CMS service load must follow URL resolution");
-  assert.match(serviceSource, /contextTimeoutMs:\s*65000/);
+  assert.match(serviceSource, /contextTimeoutMs:\s*120000/);
 });
 
 test("BOOK-FLOW-TIMEOUT-02 dual booking side effect is passed to timeout as a factory", () => {
@@ -292,8 +292,8 @@ test("BOOK-FLOW-TIMEOUT-03 withTimeout invokes a factory asynchronously and time
 });
 
 test("BOOK-FLOW-TIMEOUT-04 widget watchdog follows the Velo watchdog and locks uncertain outcomes", () => {
-  assert.match(calendarWidgetSource, /bookingTimeoutMs:150000/);
-  assert.match(calendarSource, /120000,\s*"processDualBooking"/);
+  assert.match(calendarWidgetSource, /bookingTimeoutMs:210000/);
+  assert.match(calendarSource, /180000,\s*"processDualBooking"/);
   assert.match(calendarWidgetSource, /bookingUncertain:false/);
   assert.match(calendarWidgetSource, /!state\.bookingUncertain/);
   assert.match(calendarWidgetSource, /state\.bookingUncertain=true/);
@@ -316,11 +316,11 @@ test("BOOK-FLOW-TIMEOUT-05 uncertain Writer outcomes are returned with the non-r
 
 test("BOOK-FLOW-AVAIL-01 availability reads use three attempts while booking side effects are not blindly retried in the page", () => {
   assert.match(calendarSource, /runAvailabilityWithRetry/);
-  assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS\s*=\s*20000/);
+  assert.match(calendarSource, /AVAILABILITY_ATTEMPT_TIMEOUT_MS\s*=\s*30000/);
   assert.match(calendarSource, /_executeWithRetry\(async \(\) =>/);
   assert.match(calendarSource, /}, 2, 500, isRetryableReadError\)/);
-  assert.match(calendarSource, /contextTimeoutMs:\s*110000/);
-  assert.match(calendarSource, /contextAttemptTimeoutMs:\s*30000/);
+  assert.match(calendarSource, /contextTimeoutMs:\s*150000/);
+  assert.match(calendarSource, /contextAttemptTimeoutMs:\s*45000/);
   assert.match(calendarSource, /processDualBooking\(requestPayload\)/);
   assert.doesNotMatch(calendarSource.slice(calendarSource.indexOf("async function runAvailabilityWithRetry"), calendarSource.indexOf("function resultError")), /processDualBooking/);
   assert.match(bridgeSource, /PROTOCOL_UI\.CONTEXT_ATTEMPTS/);

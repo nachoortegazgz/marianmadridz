@@ -25,7 +25,7 @@ const HASH_PATTERN = /^[A-F0-9]{64}$/;
 const DATE_PATTERN = /^(\d{2})-(\d{2})-(\d{4})$/;
 const DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 const AMOUNT_PATTERN = /^-?\d{1,12}(?:\.\d{1,2})?$/;
-const INVOICE_TYPES = new Set(["F1", "F2", "R1", "R5"]);
+const INVOICE_TYPES = new Set(["F1", "F2", "R1", "R2", "R3", "R4", "R5"]);
 const ORIGINAL_INVOICE_TYPES = new Set(["F1", "F2"]);
 const RECTIFICATION_TYPES = new Set(["I", "S"]);
 const CLASSIFICATIONS = new Set(["S1", "S2", "N1", "N2"]);
@@ -73,6 +73,20 @@ function _date(value, field) {
         date.getUTCMonth() !== Number(mm) - 1 ||
         date.getUTCDate() !== Number(dd)) {
         throw new TypeError("AEAT_RECORD_DATE_INVALID:" + field);
+    }
+    return text;
+}
+
+function _isoDate(value, field) {
+    const text = _text(value, field, 10);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (!match) throw new TypeError("AEAT_RECORD_SIF_START_DATE_INVALID");
+    const [, yyyy, mm, dd] = match;
+    const date = new Date(Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd)));
+    if (date.getUTCFullYear() !== Number(yyyy) ||
+        date.getUTCMonth() !== Number(mm) - 1 ||
+        date.getUTCDate() !== Number(dd)) {
+        throw new TypeError("AEAT_RECORD_SIF_START_DATE_INVALID");
     }
     return text;
 }
@@ -140,9 +154,8 @@ function _systemXml(system) {
         "version", "installationNumber", "verifactuOnlyUse",
         "multiTaxpayerUse", "multipleTaxpayersIndicator", "fechaInicioVerifactu",
     ], "systemInfo");
-    if (system.fechaInicioVerifactu !== undefined &&
-        !/^\d{4}-\d{2}-\d{2}$/.test(_text(system.fechaInicioVerifactu, "systemInfo.fechaInicioVerifactu", 10))) {
-        throw new TypeError("AEAT_RECORD_SIF_START_DATE_INVALID");
+    if (system.fechaInicioVerifactu !== undefined) {
+        _isoDate(system.fechaInicioVerifactu, "systemInfo.fechaInicioVerifactu");
     }
     const id = _text(system.softwareId, "systemInfo.softwareId", 2);
     if (!/^[A-Z0-9]{2}$/.test(id)) {
@@ -247,8 +260,8 @@ function _breakdownXml(rows) {
     }).join("") + "</sf:Desglose>";
 }
 
-function _rectificationXml(rectification, invoiceType, issuerTaxId) {
-    if (!["R1", "R5"].includes(invoiceType)) {
+function _rectificationXml(rectification, invoiceType, issuerTaxId, canonicalOriginalInvoice) {
+    if (!["R1", "R2", "R3", "R4", "R5"].includes(invoiceType)) {
         if (rectification !== undefined && rectification !== null) throw new TypeError("AEAT_RECORD_RECTIFICATION_NOT_ALLOWED");
         return "";
     }
@@ -260,7 +273,13 @@ function _rectificationXml(rectification, invoiceType, issuerTaxId) {
     const originalType = _enum(original.type, ORIGINAL_INVOICE_TYPES, "rectification.originalInvoice.type");
     const originalIssuerTaxId = _nif(original.issuerTaxId, "rectification.originalInvoice.issuerTaxId");
     if (originalIssuerTaxId !== issuerTaxId) throw new TypeError("AEAT_RECORD_RECTIFICATION_ISSUER_MISMATCH");
-    if ((invoiceType === "R1" && originalType !== "F1") || (invoiceType === "R5" && originalType !== "F2")) {
+    const originalIsSimplified = canonicalOriginalInvoice?.isSimplified;
+    if ((["R1", "R2", "R3", "R4"].includes(invoiceType) &&
+            !["F1", "F2"].includes(originalType)) ||
+        (invoiceType === "R5" && originalType !== "F2") ||
+        (canonicalOriginalInvoice &&
+            ((["R1", "R2", "R3", "R4"].includes(invoiceType) && originalType === "F2" && originalIsSimplified !== false) ||
+             (invoiceType === "R5" && originalIsSimplified !== true)))) {
         throw new TypeError("AEAT_RECORD_RECTIFICATION_ORIGINAL_TYPE_MISMATCH");
     }
     return _tag("TipoRectificativa", rectificationType) +
@@ -317,7 +336,7 @@ function _assertTestExternalSnapshot(input, issuerTaxId, invoice, systemInfo, re
             snapshot.invoice.totalTaxCents !== Math.round(Number(invoice.totalTax) * 100)) {
             throw new TypeError("AEAT_RECORD_CANONICAL_INVOICE_MISMATCH");
         }
-        if (["F1", "R1"].includes(invoice.type) && !recipient) {
+        if ((invoice.type === "F1" || (["R1", "R2", "R3", "R4"].includes(invoice.type) && snapshot.originalInvoice?.type === "F1")) && !recipient) {
             throw new TypeError("AEAT_RECORD_TEST_EXTERNAL_RECIPIENT_REQUIRED");
         }
     } else if (reconciliation.amountCents !== 0) {
@@ -404,12 +423,14 @@ export function buildAeatAltaRecordXml(input = {}) {
         "</sf:IDFactura>" +
         _tag("NombreRazonEmisor", issuerName) +
         _tag("TipoFactura", invoiceType);
-    inner += _rectificationXml(input.rectification, invoiceType, issuerTaxId);
+    inner += _rectificationXml(input.rectification, invoiceType, issuerTaxId, input.canonicalSnapshot?.originalInvoice);
     if (invoice.operationDate !== undefined && invoice.operationDate !== null) {
         inner += _tag("FechaOperacion", _date(invoice.operationDate, "invoice.operationDate"));
     }
     inner += _tag("DescripcionOperacion", description);
-    if (invoiceType === "R1" && (input.recipient === undefined || input.recipient === null)) {
+    const originalInvoiceType = input.canonicalSnapshot?.originalInvoice?.type || input.rectification?.originalInvoice?.type;
+    const originalIsFullF2 = originalInvoiceType === "F2" && input.canonicalSnapshot?.originalInvoice?.isSimplified === false;
+    if (["R1", "R2", "R3", "R4"].includes(invoiceType) && !originalIsFullF2 && (input.recipient === undefined || input.recipient === null)) {
         throw new TypeError("AEAT_RECORD_RECTIFICATION_RECIPIENT_REQUIRED");
     }
     if (invoiceType === "R5" && input.recipient !== undefined && input.recipient !== null) {

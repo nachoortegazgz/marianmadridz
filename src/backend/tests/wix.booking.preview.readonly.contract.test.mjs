@@ -36,6 +36,15 @@ test("Booking Preview read-only Runtime workflow runs on main updates or manuall
     }
 });
 
+test("Booking component failure diagnostics distinguish missing host, missing iframe and HTTP status", () => {
+    assert.match(runner, /async function collectBookingComponentDiagnostics\(page, responseStatus\)/);
+    assert.match(runner, /htmlHostSelectorCounts/);
+    assert.match(runner, /pageUrl: safeRoute\(page\.url\(\)\)/);
+    assert.match(runner, /iframeHostnames/);
+    assert.match(runner, /responseStatus: Number\.isInteger\(responseStatus\) \? responseStatus : null/);
+    assert.match(runner, /collectBookingComponentDiagnostics\(page, response\?\.status\(\)\)/);
+});
+
 test("Booking Preview read-only runner never submits or mutates a booking", () => {
     assert.match(runner, /WIX_BOOKING_RUNTIME_MODE,\s*"read-only"/);
     assert.match(runner, /bookingSubmissionAttempted:\s*false/);
@@ -69,36 +78,17 @@ test("Booking Preview read-only runner never submits or mutates a booking", () =
         "the runner must receive only a protected file path, never a secret value through reportable code");
 });
 
-test("Bookings QA write workflow uses owner-confirmed test mode, QA identity and no-payment contract", () => {
-    const sandboxWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
-    const sandboxRunner = readFileSync(join(root, "scripts/wix-booking-preview-runtime-e2e.mjs"), "utf8");
-    const bookingWriterTest = readFileSync(join(root, "src/backend/tests/qa.dual-booking.writer.offline.test.mjs"), "utf8");
+test("Bookings QA write workflow is disabled fail-closed before checkout, secrets, or external effects", () => {
+    const blockedWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-runtime.yml"), "utf8");
 
-    assert.match(sandboxWorkflow, /^  workflow_dispatch:/m);
-    assert.doesNotMatch(sandboxWorkflow, /^  push:/m);
-    assert.match(sandboxWorkflow, /WIX_BOOKING_E2E_MODE: sandbox-write/);
-    assert.match(sandboxWorkflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*rc=test-site/);
-    assert.match(sandboxWorkflow, /WIX_BOOKING_SIMPLE_URL:.*booking-calendar\/corte-clásico\?rc=test-site/);
-    assert.match(sandboxWorkflow, /WIX_BOOKING_DUAL_URL:.*booking-calendar\/balayage-signature-degradado-natural\?rc=test-site/);
-    assert.match(sandboxRunner, /EXPLICIT_URL_OVERRIDE/);
-    assert.match(sandboxRunner, /EXPLICIT_ROUTES/);
-    assert.match(sandboxWorkflow, /WIX_BOOKING_NOTIFICATIONS_ATTESTED: YES/);
-    assert.match(sandboxWorkflow, /WIX_BOOKING_TEST_EMAIL: "qa-bookings@example\.test"/);
-    assert.match(sandboxWorkflow, /WIX_BOOKING_TEST_PHONE: "\+34000000000"/);
-    assert.doesNotMatch(sandboxWorkflow, /secrets\.WIX_BOOKING_TEST_/);
-    assert.match(sandboxWorkflow, /WIX_BOOKING_MEMBER_STORAGE_STATE_JSON/);
-    assert.match(sandboxWorkflow, /node scripts\/wix-booking-preview-runtime-e2e\.mjs/);
-    assert.match(sandboxWorkflow, /node --no-warnings --loader \.\/src\/backend\/tests\/loader\.mjs --test src\/backend\/tests\/qa\.simple-booking\.writer\.offline\.test\.mjs/);
-    assert.match(sandboxRunner, /PREVIEW_PAGE_HTTP_ERROR status=/);
-    assert.match(sandboxWorkflow, /Remove private QA member state/);
-    assert.match(sandboxWorkflow, /External payment requests observed:/);
-    assert.match(sandboxRunner, /createQaRecordMarker/);
-    assert.match(sandboxRunner, /PRESENCIAL_OFFLINE; PAYMENT_FLOW_NOT_TESTED; NO_REAL_CHARGE/);
-    assert.match(sandboxRunner, /PAYMENT_REQUEST_OBSERVED/);
-    assert.match(sandboxRunner, /message\.requiresPayment, false/);
-    assert.match(sandboxRunner, /message\.channelType, "PRESENCIAL"/);
-    assert.match(bookingWriterTest, /participantNotification\.notifyParticipants === false/);
-    assert.match(bookingWriterTest, /sendSmsReminder === false/);
+    assert.match(blockedWorkflow, /^  workflow_dispatch:/m);
+    assert.match(blockedWorkflow, /DISABLED fail-closed/);
+    assert.match(blockedWorkflow, /BLOCKED — Wix Bookings write E2E is disabled/);
+    assert.match(blockedWorkflow, /BOOKINGS_WRITE_E2E_DISABLED/);
+    assert.match(blockedWorkflow, /exit 1/);
+    assert.doesNotMatch(blockedWorkflow, /actions\/checkout|secrets\.|PLAYWRIGHT|WIX_BOOKING_E2E_MODE|WIX_BOOKING_STORAGE_STATE|wix-booking-preview-runtime-e2e/);
+    assert.match(blockedWorkflow, /No repository checkout was performed/);
+    assert.match(blockedWorkflow, /No booking, CMS, payment, notification, or other external write was attempted/);
 });
 
 test("Booking Preview read-only summary reports observed write boundaries", () => {
@@ -141,4 +131,14 @@ test("Authenticated Preview report classifies QA-011 and QA-012 without overstat
     assert.match(authenticatedWorkflow, /readFile\("marian-runtime-booking-readonly-report\.json", "utf8"\)/);
     assert.match(authenticatedWorkflow, /QA-011 dual availability:/);
     assert.match(authenticatedWorkflow, /QA-012 failure\/concurrency coverage:/);
+});
+
+
+test("Read-only booking route evidence never misclassifies rc=test-site as an isolated Preview sandbox", () => {
+    assert.match(runner, /validateTestSiteUrl/);
+    assert.match(runner, /runtimeTarget:\s*"WIX_PUBLISHED_SITE_READ_ONLY"/);
+    assert.match(runner, /dataEnvironment:\s*"WIX_LIVE_CMS_SHARED"/);
+    assert.doesNotMatch(runner, /WIX_EDITOR_PREVIEW_SANDBOX|WIX_PREVIEW_SANDBOX/);
+    assert.match(workflow, /Published-site URL; rc=test-site is a route marker, not CMS isolation/);
+    assert.match(workflow, /Wix Published Site Test-Site Route/);
 });
