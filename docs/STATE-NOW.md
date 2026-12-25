@@ -76,9 +76,10 @@ Release comercial permanece **NO-GO**. La publicación del sitio no implica acep
 | [#1805](https://github.com/nachoortegazgz/marianmadridz/pull/1805) | MERGED | Consolidación documental; integrada antes de #1807. |
 | [#1807](https://github.com/nachoortegazgz/marianmadridz/pull/1807) | MERGED | Guía de prompting; merge commit `818630040240493dc2ce79f8a86f248d501a35ed`. |
 | [#1808](https://github.com/nachoortegazgz/marianmadridz/pull/1808) | MERGED | Reconciliación de `STATE-NOW.md`; merge commit `b896228ab3098c4e6dafb923d7604d5db16effa8`. |
+| [#1809](https://github.com/nachoortegazgz/marianmadridz/pull/1809) | OPEN en este corte | Actualización del snapshot tras #1808 y revisión de #1782; este documento registra su contenido. |
 | [#1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799) | CLOSED / SUPERSEDED | Protocolo autocorrector incorporado en #1805. |
 | [#1806](https://github.com/nachoortegazgz/marianmadridz/pull/1806) | CLOSED / SUPERSEDED | Contenido recreado y fusionado en #1807. |
-| [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) | OPEN / DRAFT | Única PR abierta identificada. Requiere revisión funcional y validación Runtime/read-back; no fusionar todavía. |
+| [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782) | OPEN / DRAFT | PR funcional pendiente. Requiere validación Runtime/read-back; no fusionar todavía. |
 
 La autorización de revisión y fusión se aplicó a las PR documentales con checks completos. No se ha desplegado Wix ni se han ejecutado escrituras de negocio o efectos externos.
 
