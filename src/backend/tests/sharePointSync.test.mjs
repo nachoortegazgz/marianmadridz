@@ -483,9 +483,22 @@ test("C3 CMS source revision is sanitized and bounded to 120 characters", async 
         _id: "cms-revision-bounded",
         _revision: revision,
         _updatedDate: "2026-12-22T11:00:00.000Z",
-        clockIn: "08:00",
+        recordNature: "SYNTHETIC_TEST",
+        recordTimestamp: "2026-12-22T11:00:00.000Z",
+        subtotalNeto: 100,
+        subtotalNetoMinor: 10000,
+        impuestosTotal: 21,
+        impuestosTotalMinor: 2100,
+        totalVenta: 121,
+        totalVentaMinor: 12100,
+        medioPago: "CASH",
+        createdAt: "2026-12-22T11:00:00.000Z",
+        status: "COMPLETED",
+        sourceType: "TPV",
+        requiresReconciliation: false,
+        currency: "EUR",
     }] } });
-    const result = await runSharePointSync({ domains: ["labor"], deps });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     const artifact = deps._uploads[0];
     assert.equal(artifact.content.sourceRevision.length, 120);
