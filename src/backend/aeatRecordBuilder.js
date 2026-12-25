@@ -77,6 +77,20 @@ function _date(value, field) {
     return text;
 }
 
+function _isoDate(value, field) {
+    const text = _text(value, field, 10);
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(text);
+    if (!match) throw new TypeError("AEAT_RECORD_SIF_START_DATE_INVALID");
+    const [, yyyy, mm, dd] = match;
+    const date = new Date(Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd)));
+    if (date.getUTCFullYear() !== Number(yyyy) ||
+        date.getUTCMonth() !== Number(mm) - 1 ||
+        date.getUTCDate() !== Number(dd)) {
+        throw new TypeError("AEAT_RECORD_SIF_START_DATE_INVALID");
+    }
+    return text;
+}
+
 function _dateTime(value, field) {
     const text = _text(value, field, 40);
     const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-](\d{2}):(\d{2}))$/.exec(text);
@@ -140,9 +154,8 @@ function _systemXml(system) {
         "version", "installationNumber", "verifactuOnlyUse",
         "multiTaxpayerUse", "multipleTaxpayersIndicator", "fechaInicioVerifactu",
     ], "systemInfo");
-    if (system.fechaInicioVerifactu !== undefined &&
-        !/^\d{4}-\d{2}-\d{2}$/.test(_text(system.fechaInicioVerifactu, "systemInfo.fechaInicioVerifactu", 10))) {
-        throw new TypeError("AEAT_RECORD_SIF_START_DATE_INVALID");
+    if (system.fechaInicioVerifactu !== undefined) {
+        _isoDate(system.fechaInicioVerifactu, "systemInfo.fechaInicioVerifactu");
     }
     const id = _text(system.softwareId, "systemInfo.softwareId", 2);
     if (!/^[A-Z0-9]{2}$/.test(id)) {
