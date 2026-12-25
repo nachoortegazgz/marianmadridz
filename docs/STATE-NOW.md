@@ -1,3 +1,16 @@
+# Revalidación final de main y protección de rama — 2026-12-25 15:04 Europe/Madrid
+
+Baseline inmediatamente anterior a esta actualización documental:
+- `main` HEAD: `39ada455b2d073cf1162d8aa80b92413a9772abd`.
+- PR #1828 integrada; PR abiertas en la consulta final: 0.
+- CI push del SHA indicado: Documentation quality SUCCESS (run 51803999985); Backend offline quality gates SUCCESS (run 51803999986). `npm audit` y upload del informe: SUCCESS; CommonJS VeriFactu, Layer 1, Layer 2, suite offline completa, P0, Wix Cart/Transactions/TPV SDK y ESLint: SUCCESS. `Publish required commit status`: SKIPPED, el workflow y job concluyeron SUCCESS.
+- **Protección de `main`: NO CONFIGURADA.** GET de `/branches/main` devuelve `protected=false`, `protection.enabled=false`, enforcement de required checks `off` y lista de checks vacía. No se modificó la protección: requiere autorización específica y decisión de gobierno.
+- Hay numerosas ramas históricas en el repositorio. La conexión GitHub disponible permite leer y mover refs, pero no ofrece DELETE ref; no se han borrado ni sobrescrito ramas. Por tanto, repositorio sin PR abiertas, pero limpieza física de refs históricas pendiente.
+- Wix GetSiteContext: sitio Marian Madrid continúa en Draft. No se ha desplegado ni publicado.
+- RELEASE NO-GO: siguen pendientes Runtime Wix autenticado, RBAC, E2E reservas/TPV, Graph app-only preflight, destino/ACL/read-back SharePoint y aceptación. Sync SharePoint permanece deshabilitada; Veri*Factu/AEAT producción fuera del MVP.
+
+---
+
 # Cierre documental post-merge — 2026-12-25 15:02 Europe/Madrid
 
 Revalidación posterior a la integración de PR #1827. Este bloque corrige el SHA de main después del merge documental.
