@@ -421,7 +421,7 @@ test("SharePoint CMS source exports allowlisted Wix payload and keeps source ide
     assert.deepEqual(artifact.content.payload.lineas, [{ sku: "SERVICE-1", quantity: 1 }]);
     assert.match(artifact.content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.equal(artifact.fileName.includes("tpv-source-01"), false);
-    assert.equal(artifact.content.schemaVersion, "mm-sp-sync/v3");
+    assert.equal(artifact.content.schemaVersion, "mm-sp-sync/v4");
 });
 
 test("SharePoint QA domain exports only canonical allowlisted synthetic annotation fields", async () => {
