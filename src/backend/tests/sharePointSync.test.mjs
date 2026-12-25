@@ -352,7 +352,7 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
                 listTransactionsForSingleOrder: async (orderId) => ({
                     orderTransactions: {
                         payments: [{ id: "payment-" + orderId, orderId, createdDate: orders.find((row) => row.id === orderId).updatedDate, status: "APPROVED", amount: { amount: "121.00" } }],
-                        refunds: [{ id: "refund-" + orderId, createdDate: orders.find((row) => row.id === orderId).updatedDate }],
+                        refunds: [{ id: "refund-" + orderId, orderId, createdDate: orders.find((row) => row.id === orderId).updatedDate }],
                     },
                 }),
             },
@@ -363,8 +363,9 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
         assert.equal(searchCalls.length, 2, domain);
         assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
         assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED", domain);
-        assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false, domain);
-        assert.equal(deps._uploads[0].content.payload.id || deps._uploads[0].content.payload.orderId, "order-01", domain);
+        assert.equal(deps._uploads[0].content.sourceRecordId,
+            domain === "orders" ? "order-01" : domain === "payments" ? "payment-order-01" : "refund-order-01", domain);
+        assert.equal(deps._uploads[0].content.payload.orderId || deps._uploads[0].content.payload.id, "order-01", domain);
     }
 });
 
