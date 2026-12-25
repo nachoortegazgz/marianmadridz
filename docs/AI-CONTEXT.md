@@ -1,8 +1,6 @@
-## Corte verificado — 2026-12-25
+## Corte verificado — 2026-12-25 08:20 CET
 
-El estado único está en [STATE-NOW](STATE-NOW.md). `main@91a9e9174b49a912874b463c64f8e0edfa17a34a`. PR #1798 propone consolidación documental y tiene Documentation quality y Backend offline quality gates SUCCESS en el SHA `2e0716e1273fb04a7448039ca730c6826519d56b`; pendiente de integración. PR #1797 es redundante y debe cerrarse tras integrar #1798.
-
-El workflow escritor Bookings está deshabilitado fail-closed por PR #1796. Runtime read-only #51713819500 terminó FAILURE: `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`, sin iframe HTML; disponibilidad dual no alcanzada y cero escrituras. PR #1782 sigue Draft, divergente 43 ahead / 10 behind y afecta 26 archivos. Reservas, TPV, AEAT y SharePoint sin aceptación completa. **RELEASE NO-GO**.
+La revalidación GitHub más reciente sitúa `main` en `35a2c1c03a96d55cad96d4c28724c0f14ce87fb5`. Backend offline quality gates y Documentation quality pasan en ese SHA; el workflow Wix read-only falla con `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND` (HTTP 200, cero hosts/iframes, QA-011 dual no alcanzado y cero escrituras). PR #1805 y #1799 están abiertas; #1782 continúa OPEN/DRAFT. `main` aparece sin protección de rama en la API GitHub y el issue #210 sigue abierto. **RELEASE NO-GO**. El detalle y el alcance de cada evidencia están en [STATE-NOW](STATE-NOW.md); no se ha hecho una nueva lectura del tenant Wix/M365.
 
 # AI-CONTEXT — entrada compacta
 
