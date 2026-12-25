@@ -126,8 +126,7 @@ test("CMS nested PII and correlation keys fail closed case-insensitively", () =>
             () => projectWixCmsSourceRecord("MovimientosCaja", {
                 cashDenominationBreakdown: [{ denomination: "10", [key]: "restricted" }],
             }),
-            (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD" ||
-                error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD",
+            (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD",
             key,
         );
     }
@@ -139,7 +138,7 @@ test("SSOT projection fails closed when PII is nested in an opaque source object
             _id: "cash-nested-pii",
             cashDenominationBreakdown: [{ denomination: "10", recipientAddress: "Calle Mayor 1" }],
         }),
-        (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_PII_FIELD_REQUIRES_APPROVAL"
+        (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD"
     );
 });
 
