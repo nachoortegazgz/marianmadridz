@@ -388,7 +388,7 @@ const RESTRICTED_SOURCE_FIELDS = Object.freeze({
     TransaccionesTPV: new Set(["operatorResourceId", "operatorId", "pairToken", "draftOrderReason"]),
 });
 const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico)/i;
-const RESTRICTED_NESTED_KEY = /(?:email|phone|mobile|address|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|ip.?address|operator.?id|pair.?token|signature|note|reason|description|comment|observation|reference|first.?name|last.?name|full.?name|legal.?name|recipient|third.?party|issuer|company|vat.?id|postal.?code|street|workplace.?name|created.?by.?user.?id|approved.?by.?user.?id|reviewed.?by.?user.?id)/i;
+const RESTRICTED_NESTED_KEY = /(?:email|phone|mobile|address|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|ip.?address|operator.?id|pair.?token|signature|note|reason|description|comment|observation|bank.?reconciliation.?reference|first.?name|last.?name|full.?name|legal.?name|recipient|third.?party|issuer|company|vat.?id|postal.?code|street|workplace.?name|created.?by.?user.?id|approved.?by.?user.?id|reviewed.?by.?user.?id)/i;
 const isRestrictedKey = (key) => String(key).toLowerCase() !== "pairtoken" && SENSITIVE_KEY.test(key);
 
 function fail(code) {
