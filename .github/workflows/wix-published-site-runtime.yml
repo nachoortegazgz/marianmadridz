@@ -3,6 +3,15 @@ run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.he
 
 on:
   workflow_dispatch:
+    inputs:
+      expected_site_state:
+        description: "Current Wix publication state. Draft disables all public-site crawling."
+        required: true
+        type: choice
+        options:
+          - draft
+          - published
+        default: draft
 
 permissions:
   contents: read
@@ -22,6 +31,7 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_RUNTIME_URL: https://www.marianmadrid.es
+      WIX_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'draft' }}
       PLAYWRIGHT_CHANNEL: msedge
       WIX_TPV_TARGET: published
       WIX_TPV_E2E_MODE: read-only
@@ -57,7 +67,24 @@ jobs:
           test -z "${WIX_TPV_E2E_ALLOW_WRITES:-}"
           echo "PUBLISHED_RUNTIME_GATE=ANONYMOUS_READ_ONLY"
 
+      - name: Validate expected publication state
+        run: |
+          set -euo pipefail
+          case "$WIX_EXPECTED_SITE_STATE" in
+            draft)
+              echo "PUBLIC_RUNTIME=SKIPPED_SITE_DRAFT" | tee -a "$GITHUB_STEP_SUMMARY"
+              ;;
+            published)
+              echo "PUBLIC_RUNTIME=ENABLED_FOR_EXPLICIT_PUBLISHED_STATE"
+              ;;
+            *)
+              echo "WIX_EXPECTED_SITE_STATE_INVALID" >&2
+              exit 1
+              ;;
+          esac
+
       - name: Install isolated Playwright and Microsoft Edge
+        if: env.WIX_EXPECTED_SITE_STATE == 'published'
         timeout-minutes: 15
         run: |
           set -euo pipefail
@@ -69,6 +96,7 @@ jobs:
           echo "PLAYWRIGHT_MODULE_ROOT=$PLAYWRIGHT_MODULE_ROOT" >> "$GITHUB_ENV"
 
       - name: Verify Microsoft Edge launch
+        if: env.WIX_EXPECTED_SITE_STATE == 'published'
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
@@ -90,6 +118,7 @@ jobs:
           NODE
 
       - name: Run read-only smoke against the published website
+        if: env.WIX_EXPECTED_SITE_STATE == 'published'
         run: |
           set -euo pipefail
           test "$WIX_RUNTIME_URL" = "https://www.marianmadrid.es"
@@ -124,6 +153,10 @@ jobs:
           console.log("- Resource failures: " + (report.resourceFailures || []).length);
           console.log("- Business writes: none (read-only browser crawl)");
           NODE
+          elif [ "$WIX_EXPECTED_SITE_STATE" = "draft" ]; then
+            echo "## Marian Madrid Runtime" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Result: SKIPPED_SITE_DRAFT — public crawler intentionally not executed." >> "$GITHUB_STEP_SUMMARY"
+            echo "- Validate unpublished-site state via Wix publish-state evidence; validate functionality only in authenticated Wix Editor Preview." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "## Published Marian Madrid Runtime" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
