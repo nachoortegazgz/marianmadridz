@@ -142,6 +142,7 @@ export function projectExecutionTrace(record) {
             recordNature: record.recordNature,
             environment: validateExecutionEnvironment(record.environment),
             traceId: validateExecutionTraceId(record.traceId),
+            sourceMarker: validateExecutionSourceMarker(record.sourceMarker),
             schemaVersion: EXECUTION_TRACE_SCHEMA_VERSION,
             occurredAt: occurredAt.toISOString(),
             evidenceJson: validateExecutionEvidence(record.evidenceJson || {}),
