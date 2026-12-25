@@ -84,3 +84,11 @@ test("FISCAL-SNAPSHOT-25 SIF start date must be a real ISO calendar date",()=>{
   assert.throws(()=>make(source(),invoice,{sifConfig:{...sifConfig,fechaInicioVerifactu:value}}),/AEAT_SNAPSHOT_SIF_DATE_INVALID/);
  }
 });
+
+test("FISCAL-SNAPSHOT-26 VAT, IRPF and surcharge amounts must match their declared rates",()=>{
+ assert.throws(()=>make(source({lines:[line({taxableBaseCents:5000,taxQuotaCents:1500})]})),/VAT_RATE_AMOUNT_MISMATCH/);
+ assert.throws(()=>make(source({lines:[line({irpfRateBps:1500,irpfAmountCents:700})]})),/IRPF_RATE_AMOUNT_MISMATCH/);
+ assert.throws(()=>make(source({lines:[line({surchargeRateBps:500,surchargeAmountCents:300})]})),/SURCHARGE_RATE_AMOUNT_MISMATCH/);
+ const rounded=make(source({lines:[line({grossAmountCents:121,vatRateBps:2100,taxableBaseCents:100,taxQuotaCents:21})]}));
+ assert.equal(rounded.lines[0].taxQuotaCents,21);
+});
