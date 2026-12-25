@@ -250,7 +250,6 @@ export function projectNativeWixSourceRecord(source, record) {
     }
     return {
         sourceSystem: source,
-        sourceRecordId: String(record.id || record._id || ""),
         ...projected,
     };
 }
