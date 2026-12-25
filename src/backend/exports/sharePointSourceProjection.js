@@ -438,12 +438,15 @@ export function projectWixCmsSourceRecord(sourceCollection, record) {
     );
     if (unknown.length) fail("SHAREPOINT_SYNC_SOURCE_FIELD_UNMAPPED");
     const excludedFieldNames = [];
+    for (const key of restricted) {
+        if (Object.prototype.hasOwnProperty.call(record, key) &&
+            record[key] !== null && record[key] !== undefined) {
+            excludedFieldNames.push(key);
+        }
+    }
     const payload = {};
     for (const key of allowed) {
-        if (restricted.has(key) && record[key] !== null && record[key] !== undefined) {
-            excludedFieldNames.push(key);
-            continue;
-        }
+        if (restricted.has(key)) continue;
         if (Object.prototype.hasOwnProperty.call(record, key)) {
             payload[key] = validateNestedValue(record[key], key);
         }
