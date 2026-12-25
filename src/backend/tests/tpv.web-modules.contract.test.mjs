@@ -1506,24 +1506,30 @@ test("split TPV payments derive unique deterministic intent IDs from line positi
 });
 
 
-test("TPV runtime E2E bridge persists QA run annotations through native Wix permissions", async () => {
-    const [controller, writer, runner] = await Promise.all([
+test("TPV runtime E2E bridge persists execution traces in the permanent CMS collection", async () => {
+    const [controller, writer, runner, core, config] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
-        source("qaE2eAnnotations.web.js"),
+        source("executionTraces.web.js"),
         readFile(new URL("../../../scripts/wix-published-site-tpv-e2e.mjs", import.meta.url), "utf8"),
+        source("executionTraceCore.js"),
+        source("executionTracesConfig.js"),
     ]);
-    assert.ok(controller.includes('import { createQaE2eAnnotation } from "backend/qaE2eAnnotations.web"'));
-    assert.ok(controller.includes('"QA_ANNOTATION_CREATE"'));
-    assert.match(controller, /case "QA_ANNOTATION_CREATE":[\s\S]*?return createQaE2eAnnotation\(/);
+    assert.ok(controller.includes('import { createExecutionTrace } from "backend/executionTraces.web"'));
+    assert.ok(controller.includes('"EXECUTION_TRACE_CREATE"'));
+    assert.match(controller, /case "EXECUTION_TRACE_CREATE":[\\s\\S]*?return createExecutionTrace\\(/);
     assert.ok(writer.includes("Permissions.SiteMember"));
     assert.ok(writer.includes("Permissions.Admin"));
-    assert.ok(!writer.includes("requireTpvStaffCollaboratorAccess"));
+    assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
     assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
-    assert.ok(runner.includes('invokeWidget(frame, "QA_ANNOTATION_CREATE"'));
-    assert.ok(runner.includes('persistQaAnnotation("STARTED"'));
-    assert.ok(runner.includes('persistQaAnnotation("PASS"'));
+    assert.ok(writer.includes("sameExecutionTraceIdentity"));
+    assert.ok(!writer.includes("remove"));
+    assert.ok(runner.includes('invokeWidget(frame, "EXECUTION_TRACE_CREATE"'));
+    assert.ok(runner.includes('persistExecutionTrace("STARTED"'));
+    assert.ok(runner.includes('persistExecutionTrace("PASS"'));
     assert.ok(runner.includes('report.result === "BLOCKED" ? "BLOCKED" : "FAIL"'));
-    assert.ok(runner.includes('collection: "QAE2ESimulaciones"'));
+    assert.ok(runner.includes('collection: "TrazabilidadEjecuciones"'));
+    assert.ok(core.includes('EXECUTION_TRACE_COLLECTION = "TrazabilidadEjecuciones"'));
+    assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
 });
 
 test("deployment lint recognizes the ES2021 globals used by exact arithmetic and secure widget crypto", async () => {
