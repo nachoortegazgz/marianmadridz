@@ -4,6 +4,7 @@
 
 - [AGENTE](../AGENTE.md) — misión, autoridad, seguridad y ejecución.
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
+- [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier filtrado de continuidad, invariantes y lecciones; contexto no autoritativo, nunca sustituye STATE-NOW ni contratos.
 - [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**, SHA, CI, implementación, bloqueos y plan.
 - [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
