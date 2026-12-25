@@ -6,8 +6,9 @@ const root = new URL("../../", import.meta.url);
 async function source(path) { return readFile(new URL(path, root), "utf8"); }
 
 test("execution traces use the ordinary CMS DAL, Wix permissions and append-only policy", async () => {
-    const [writer, config, dal, policy, internalConfig] = await Promise.all([
+    const [writer, operationalWriter, config, dal, policy, internalConfig] = await Promise.all([
         source("backend/executionTraces.web.js"),
+        source("backend/executionTraceWriter.js"),
         source("backend/executionTracesConfig.js"),
         source("backend/dataAccess.js"),
         source("backend/dataAccessPolicy.js"),
@@ -19,6 +20,9 @@ test("execution traces use the ordinary CMS DAL, Wix permissions and append-only
     assert.ok(writer.includes("Permissions.Admin"));
     assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
     assert.ok(writer.includes("sameExecutionTraceIdentity(readback, expected)"));
+    assert.ok(operationalWriter.includes("appendOperationalExecutionTrace"));
+    assert.ok(operationalWriter.includes('recordNature: "OPERATIONAL_TRACE"'));
+    assert.equal(operationalWriter.includes("webMethod("), false);
     assert.equal(writer.includes("remove"), false);
     assert.ok(config.includes("EXECUTION_TRACES_SYNC_ENABLED = false"));
     assert.ok(internalConfig.includes('"TrazabilidadEjecuciones"'));
