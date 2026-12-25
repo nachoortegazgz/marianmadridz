@@ -10,7 +10,7 @@ Esta sección supersede estados dinámicos anteriores de publicación Wix, PR ab
 ### Plataforma y rama principal
 - `main` actual en esta revalidación: `41d7e3ec95c572fce0b44446af99a1a07113936a` (merge documental #1816 sobre el merge de limpieza #1815).
 - Wix `GetSiteContext` para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Draft**, Wix Editor clásico, Velo habilitado; actualización indicada por Wix: 2026-12-25 09:32. No se publicó el sitio.
-- El smoke público read-only del SHA `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0` falló en run `51777302601` después de intentar validar el dominio público en estado Draft. El fallo no acredita un defecto funcional de Bookings ni TPV; el smoke se ejecutó en un estado de publicación incompatible.
+- El workflow de disponibilidad Bookings simple/dual (`wix-booking-preview-readonly-runtime.yml`) falló en run `51777302601` al inspeccionar la ruta pública `?rc=test-site` mientras Wix estaba Draft. `rc=test-site` no aísla CMS; el fallo no acredita por sí solo un defecto de negocio de Bookings. El workflow se disparaba en cada push a main, aunque el sitio estuviera retirado de publicación.
 - Backend offline quality gates y Wix platform guards del SHA `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`: SUCCESS, runs `51777302649` y `51777302605`. Documentation quality: SUCCESS, run `51777302682`.
 
 ### Pull requests y CI
@@ -18,14 +18,15 @@ Esta sección supersede estados dinámicos anteriores de publicación Wix, PR ab
 - [#1816](https://github.com/nachoortegazgz/marianmadridz/pull/1816): **MERGED** como `41d7e3ec95c572fce0b44446af99a1a07113936a`. Documentación de estado y corrección de la evidencia CI de #1815. Backend offline y Documentation quality del SHA de PR `e236903a010c02e40414c3172f1ff237163c7698`: SUCCESS, runs `51777450578` y `51777450610`.
 - [#1813](https://github.com/nachoortegazgz/marianmadridz/pull/1813): CLOSED / SUPERSEDED por #1816; no se descartó su actualización documental.
 - [#1814](https://github.com/nachoortegazgz/marianmadridz/pull/1814): CLOSED / SUPERSEDED por la nueva rama de gate Draft basada en `main` actual.
-- [#1817](https://github.com/nachoortegazgz/marianmadridz/pull/1817): abierta al preparar esta revalidación, pero su rama quedó 1 commit detrás tras #1816. Se reemplaza por una rama limpia basada en el `main` actual para repetir CI sobre el SHA final.
+- [#1817](https://github.com/nachoortegazgz/marianmadridz/pull/1817): CLOSED / SUPERSEDED por #1818; la rama limpia de sustitución se actualizó después para cubrir también el workflow Bookings.
+- [#1818](https://github.com/nachoortegazgz/marianmadridz/pull/1818): abierta; incorpora gates Draft para smoke público y disponibilidad Bookings, tests contractuales y reconciliación de estado. CI del SHA final pendiente.
 - [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810) y [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782): abiertas en Draft; mantienen sus gates independientes de privacidad, trazabilidad y Runtime.
 
 ### TPV y límites de ejecución
 - **TPV RELEASE: NO-GO.** No se ejecutaron SESSION_OPEN, ventas/cobros, devoluciones, movimientos, arqueo X, cierre Z, escrituras CMS, pruebas autenticadas de roles, Graph upload, notificaciones, automatizaciones, jobs ni AEAT.
 - No se ha ejecutado Wix Editor Preview ni E2E autenticado. `?rc=test-site` no se considera sandbox de escrituras CMS.
 - La omisión de pruebas públicas por Draft debe registrarse como `SKIPPED_SITE_DRAFT`, nunca como PASS. La validación funcional del borrador requiere Wix Editor Preview autenticado y no está disponible desde las herramientas actuales.
-- Próximo gate seguro: workflow público manual con estado explícito; en Draft, omitir navegador/crawling y declarar `SKIPPED_SITE_DRAFT`; pruebas funcionales TPV solo en Preview autenticado con identidad QA y sin efectos comerciales.
+- Gate seguro en curso: hacer manual-only y draft-aware tanto el smoke público como el probe de disponibilidad Bookings; en Draft, omitir navegador/crawling y declarar `SKIPPED_SITE_DRAFT`. Pruebas funcionales Bookings/TPV requieren Preview autenticado y no se ejecutan desde estas herramientas.
 
 ## Revalidación actual — 2026-12-25, tras merge #1812
 
