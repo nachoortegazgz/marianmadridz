@@ -133,7 +133,7 @@ Reglas autocorrectoras:
 7. Actualizar solo la fuente documental canónica y registrar el SHA/PR y evidencia. Evitar snapshots duplicados.
 8. No repetir una operación que ya se ha demostrado fallida sin cambiar hipótesis, condiciones o evidencia.
 
-El ciclo obligatorio está en [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). La versión ampliada del protocolo está propuesta en [PR #1799](https://github.com/nachoortegazgz/marianmadridz/pull/1799), aún no integrada en el corte de `STATE-NOW`; por ello, no se presenta su archivo como parte de `main`. Este dossier incorpora ya los controles mínimos: denominadores explícitos, separación de niveles de evidencia, repetición de la prueba fallida y prohibición de relajar gates.
+El ciclo obligatorio está en [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). El protocolo versionado obligatorio está en [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md). Se integra aquí como documento operativo de referencia, sin duplicar sus reglas.
 
 ## 9. Ruta de continuidad priorizada
 
@@ -168,7 +168,33 @@ Por lote, registrar: ID/prioridad, objetivo, autoridad, baseline SHA, causa raí
 
 No fusionar PR, publicar, desplegar, modificar secretos/permisos/configuración sensible ni ejecutar escrituras/cobros reales sin autorización expresa y gates satisfechos. La autorización para desarrollar no equivale a autorización para producir efectos externos.
 
-## 11. Referencias canónicas
+## 11. Preparación de una sesión/proyecto nuevo
+
+### Arranque mínimo
+1. Clonar `nachoortegazgz/marianmadridz` y confirmar `git status`, rama y SHA; no empezar desde un ZIP o un dossier antiguo.
+2. Usar Node.js 24.22.1 y ejecutar `npm ci` para respetar `package-lock.json`.
+3. Inspeccionar `package.json` antes de ejecutar scripts. Comandos disponibles: `npm test`, `npm run lint`, `npm run test:layer1`, `npm run test:layer2`, `npm run verify:wix-ecom-cart-v2`, `npm run verify:wix-ecom-order-transactions` y `npm run verify:wix-tpv-native-sdk`.
+4. Leer `AGENTE.md`, `docs/STATE-NOW.md`, este dossier, `docs/AGENT-EXECUTION-ALGORITHM.md` y `docs/AGENT-SELF-CORRECTION-PROTOCOL.md`.
+5. Antes de cambiar Wix, revisar `docs/WIX-DEVELOPMENT-CONTRACT.md`, el paquete/versión instalada y documentación oficial del método concreto.
+6. Trabajar en rama aislada; no editar `main`. Crear PR pequeña, describir criterio PASS/FAIL, causa raíz, SHA, pruebas, límites y rollback.
+7. Para Runtime, verificar primero el entorno y los efectos externos. Test Site no aísla CMS LIVE. No ejecutar `wix publish` ni workflows de escritura sin autorización.
+
+### Mapa de código
+- `src/backend/`: WebMethods Velo, validación, autorización, DAL, eventos y jobs; ver `src/backend/README.md`.
+- `src/backend/booking/`: saga y lógica de reservas; verificar módulos y consumidores en el SHA actual antes de modificar.
+- `src/backend/tpv/`: dominio TPV, repositorio, ventas, cierres y SDK nativo; ver `src/backend/tpv/README.md`.
+- `src/public/`: controladores de páginas/widgets.
+- `#html1.txt`, `#htmlTPV.txt` y otros HTML components: artefactos versionados que deben compararse con Wix Editor; Git no demuestra sincronización.
+- `src/backend/tests/`, `tests/unit/`, `scripts/` y `.github/workflows/`: contratos, pruebas, verificadores y gates CI.
+
+### Reglas para no repetir trabajo
+- Reutilizar `STATE-NOW`, `REALITY.md`, `FAILURES.md`, PR/issues y evidencias exactas; comparar siempre contra el SHA previo.
+- No volver a auditar dominios no afectados si no existe cambio de SHA, tenant, requisito o evidencia.
+- No repetir un test fallido sin nueva hipótesis o cambio de condición; conservar el test original como criterio de aceptación.
+- No crear una colección, writer, ledger, permiso o documento de estado paralelo para evitar un bloqueo del contrato canónico.
+- Los snapshots de tenant se citan con fecha; nunca se presentan como lecturas actuales.
+
+## 12. Referencias canónicas
 
 - [Entrada IA](AI-ENTRYPOINT.md) · [Índice documental](INDEX.md).
 - [Estado vivo](STATE-NOW.md) · [Canon de arquitectura](PROJECT-CANON.md).
