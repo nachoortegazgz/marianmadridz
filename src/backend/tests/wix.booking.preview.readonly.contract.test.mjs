@@ -142,3 +142,13 @@ test("Authenticated Preview report classifies QA-011 and QA-012 without overstat
     assert.match(authenticatedWorkflow, /QA-011 dual availability:/);
     assert.match(authenticatedWorkflow, /QA-012 failure\/concurrency coverage:/);
 });
+
+
+test("Read-only booking route evidence never misclassifies rc=test-site as an isolated Preview sandbox", () => {
+    assert.match(runner, /validateTestSiteUrl/);
+    assert.match(runner, /runtimeTarget:\s*"WIX_PUBLISHED_SITE_READ_ONLY"/);
+    assert.match(runner, /dataEnvironment:\s*"WIX_LIVE_CMS_SHARED"/);
+    assert.doesNotMatch(runner, /WIX_EDITOR_PREVIEW_SANDBOX|WIX_PREVIEW_SANDBOX/);
+    assert.match(workflow, /Published-site URL; rc=test-site is a route marker, not CMS isolation/);
+    assert.match(workflow, /Wix Published Site Test-Site Route/);
+});
