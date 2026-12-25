@@ -4,7 +4,8 @@ La revalidación GitHub más reciente sitúa `main` en `35a2c1c03a96d55cad96d4c2
 
 # AI-CONTEXT — entrada compacta
 
-**Fuente única de estado:** [STATE-NOW](STATE-NOW.md).  
+**Fuente única de estado:** [STATE-NOW](STATE-NOW.md).
+**Dossier transversal único:** [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — contexto e invariantes; no es fuente de estado ni sustituye contratos.  
 **Gobierno:** [AGENTE](../AGENTE.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md), [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md).  
 **Índice:** [INDEX](INDEX.md).
 
