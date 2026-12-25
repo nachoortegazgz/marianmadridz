@@ -14,6 +14,8 @@ El ciclo es iterativo: **SINCRONIZAR → DEFINIR → PRIORIZAR → INVESTIGAR �
 
 ## 2. Algoritmo obligatorio
 
+**Control transversal obligatorio:** aplicar [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) en todas las fases. Antes de cerrar cada lote, medir criterios PASS sobre criterios abordados, defectos cerrados, pruebas ejecutadas y bloqueos residuales con sus denominadores. No usar métricas de actividad como progreso funcional. Ante FAIL, recuperar artefactos, localizar causa raíz, corregir sin debilitar controles y repetir la prueba original sobre el SHA corregido. La autoevaluación debe distinguir métricas objetivas de valoraciones subjetivas.
+
 ### F0 — Sincronizar la realidad del proyecto
 1. Consultar repositorio, rama, HEAD/SHA, estado de trabajo, PR, issues y checks actuales.
 2. Leer [AGENTE](../AGENTE.md), [AI-CONTEXT](AI-CONTEXT.md), [STATE-NOW](STATE-NOW.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) y el contrato del dominio afectado.
