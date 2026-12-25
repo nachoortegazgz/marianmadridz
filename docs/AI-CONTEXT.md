@@ -1,3 +1,9 @@
+## Corte consolidado 2026-12-25
+
+El estado vigente, el SHA de referencia, los resultados CI y los bloqueos se mantienen exclusivamente en [STATE-NOW](STATE-NOW.md). La auditoría de doble pasada y su checklist están en [audits/2026-12-25-deep-audit-deployment-checklist.md](audits/2026-12-25-deep-audit-deployment-checklist.md).
+
+No inferir que el runner read-only acredita una reserva: en `main@767feb1adfd8a1348aeccc2dd80643ad05f25079`, backend y platform guards pasan, pero la inspección Runtime de disponibilidad simple/dual falla. El Test Site comparte CMS LIVE. El workflow de escritura Bookings sigue presente; no despacharlo. PR #1782 sigue Draft y su migración de trazabilidad no tiene WebMethod/read-back Runtime aceptado. La auditoría y documentación pueden cerrarse con bloqueos; el producto continúa RELEASE NO-GO.
+
 # AI-CONTEXT — entrada compacta
 
 **Fuente única de estado:** [STATE-NOW](STATE-NOW.md).  
