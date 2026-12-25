@@ -17,6 +17,7 @@ function keys(v,a,f){for(const k of Object.keys(v))if(!a.includes(k))fail("AEAT_
 function text(v,f,m=200){if(typeof v!=="string"||!v.trim()||v.trim().length>m)fail("AEAT_SNAPSHOT_TEXT_INVALID:"+f);return v.trim();}
 function cents(v,f,{allowZero=true}={}){if(!Number.isSafeInteger(v)||v<0||(!allowZero&&v===0))fail("AEAT_SNAPSHOT_CENTS_INVALID:"+f);return v;}
 function rate(v,f,allowed=null){if(!Number.isSafeInteger(v)||v<0||v>10000||(allowed&&!allowed.has(v)))fail("AEAT_SNAPSHOT_RATE_INVALID:"+f);return v;}
+function amountForRate(baseCents,rateBps){return Number((BigInt(baseCents)*BigInt(rateBps)+5000n)/10000n);}
 function date(v,f){const s=text(v,f,10),m=/^(\d{2})-(\d{2})-(\d{4})$/.exec(s);if(!m)fail("AEAT_SNAPSHOT_DATE_INVALID:"+f);const[,d,mo,y]=m,p=new Date(Date.UTC(+y,+mo-1,+d));if(p.getUTCFullYear()!==+y||p.getUTCMonth()!==+mo-1||p.getUTCDate()!==+d)fail("AEAT_SNAPSHOT_DATE_INVALID:"+f);return s;}
 function money(v){const sign=v<0?"-":"",n=Math.abs(v);return sign+Math.floor(n/100)+"."+String(n%100).padStart(2,"0");}
 function freezeDeep(v){if(v&&typeof v==="object"&&!Object.isFrozen(v)){Object.freeze(v);for(const x of Object.values(v))freezeDeep(x);}return v;}
@@ -91,6 +92,9 @@ function normalizeLines(lines, sourceType) {
     if (taxableBaseCents + taxQuotaCents !== netGrossCents) {
       fail("AEAT_SNAPSHOT_SERVER_TAX_TOTAL_MISMATCH");
     }
+    if (taxQuotaCents !== amountForRate(taxableBaseCents, vatRateBps)) {
+      fail("AEAT_SNAPSHOT_VAT_RATE_AMOUNT_MISMATCH");
+    }
     if (vatRateBps === 0 && !tax.classification && !tax.exemptCode) {
       fail("AEAT_SNAPSHOT_ZERO_RATE_CLASSIFICATION_REQUIRED");
     }
@@ -119,6 +123,12 @@ function normalizeLines(lines, sourceType) {
     }
     if (irpfAmountCents > taxableBaseCents || surchargeAmountCents > taxableBaseCents) {
       fail("AEAT_SNAPSHOT_WITHHOLDING_OR_SURCHARGE_EXCEEDS_BASE");
+    }
+    if (irpfAmountCents !== amountForRate(taxableBaseCents, irpfRateBps)) {
+      fail("AEAT_SNAPSHOT_IRPF_RATE_AMOUNT_MISMATCH");
+    }
+    if (surchargeAmountCents !== amountForRate(taxableBaseCents, surchargeRateBps)) {
+      fail("AEAT_SNAPSHOT_SURCHARGE_RATE_AMOUNT_MISMATCH");
     }
 
     return {
