@@ -96,9 +96,10 @@ test("eCommerce payment and refund projections preserve amounts and item-level r
         chargeCorrelationId: "correlation-1",
     });
     assert.equal(Object.hasOwn(payment, "sourceRecordId"), false);
-    assert.equal(payment.payload.orderId, "order-1");
+    assert.equal(Object.hasOwn(payment.payload, "orderId"), false);
     assert.equal(payment.payload.amount.amount, "121.00");
     assert.equal(Object.hasOwn(payment.payload, "chargeCorrelationId"), false);
+    assert.equal(Object.hasOwn(payment.payload, "id"), false);
 
     const refund = projectNativeWixSourceRecord("WIX_ECOM_REFUND", {
         id: "refund-1", orderId: "order-1", createdDate: "2026-12-25T11:00:00.000Z",
