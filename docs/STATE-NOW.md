@@ -4,7 +4,7 @@
 
 - Sitio Wix: Published, Editor clásico, Velo activo. La sincronización del SHA Git con el código del Editor no está verificada.
 - main observado: ab083a875f28139534c406160e3e8316285f9dda. CI backend, platform guards y AEAT XML PASS; Booking Preview Runtime FAILURE en run 51710688862 por SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND; cero intentos de reserva y cero escrituras.
-- PRs abiertas en el cierre de auditoría: #1782 Draft (migración de trazabilidad; head 2212f2b3093904acab3800b93202f034711f4b12, base antigua f6e72035cb84c1749cfffb5b6f20184cb6015c33; Runtime WebMethod/read-back NOT RUN) y #1794 Draft (solo documentación de auditoría; head 2bb229278201f8829d585e5b972578bd9100cad1; checks CI de la PR NOT RUN).
+- PRs abiertas en el cierre de auditoría: #1782 Draft (migración de trazabilidad; head 2212f2b3093904acab3800b93202f034711f4b12, base antigua f6e72035cb84c1749cfffb5b6f20184cb6015c33; Runtime WebMethod/read-back NOT RUN) y #1794 Draft (solo documentación de auditoría; checks CI de la PR NOT RUN).
 - Wix CMS: QAE2ESimulaciones devuelve 404; TrazabilidadEjecuciones existe con 11 registros: 8 LEGACY_UNVERIFIED y 3 SYNTHETIC_TEST. No se alteraron. main todavía contiene consumidores de QAE2ESimulaciones; la migración de PR #1782 no está integrada.
 - TPV tenant: CajaActual 0; MovimientosCaja 1 not-projected; TransaccionesTPV 8 simuladas QA; HistoricoCierresZ 0; ControlOperativo 63 con 20 alertas OPEN, incluidas 19 CANCELED_PAID_BOOKING_FINANCIAL_REVIEW_REQUIRED. No hay aceptación Runtime de TPV/caja.
 - AEAT: AEAT_TPV_FISCAL_WRITES_ENABLED=false y PRODUCTION_APPROVED=false. Ledger/Outbox 0. Issue #1792 mantiene abiertos procedencia de F2 original, motivo R1–R5, modalidad S/I y conciliación acumulada de devoluciones.
