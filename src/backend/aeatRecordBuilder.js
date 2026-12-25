@@ -2,7 +2,7 @@
 =============================================================================
 MODULE: backend/aeatRecordBuilder.js
 RESPONSIBILITY: Strict, deterministic XML serialization for AEAT TikeV1.0
-RegistroAlta (F1/F2/R1/R5) and RegistroAnulacion records.
+RegistroAlta (F1/F2/R1-R5) and RegistroAnulacion records.
 SAFETY: This module is pure. It does not read Wix/CMS, persist, sign, send,
 or authorize production. PRUEBA_ONLY inputs are explicitly non-submittable.
 =============================================================================
@@ -330,7 +330,7 @@ function _assertTestExternalSnapshot(input, issuerTaxId, invoice, systemInfo, re
             snapshot.invoice.totalTaxCents !== Math.round(Number(invoice.totalTax) * 100)) {
             throw new TypeError("AEAT_RECORD_CANONICAL_INVOICE_MISMATCH");
         }
-        if (["F1", "R1"].includes(invoice.type) && !recipient) {
+        if (["F1", "R1", "R2", "R3", "R4"].includes(invoice.type) && !recipient) {
             throw new TypeError("AEAT_RECORD_TEST_EXTERNAL_RECIPIENT_REQUIRED");
         }
     } else if (reconciliation.amountCents !== 0) {
@@ -422,7 +422,7 @@ export function buildAeatAltaRecordXml(input = {}) {
         inner += _tag("FechaOperacion", _date(invoice.operationDate, "invoice.operationDate"));
     }
     inner += _tag("DescripcionOperacion", description);
-    if (invoiceType === "R1" && (input.recipient === undefined || input.recipient === null)) {
+    if (["R1", "R2", "R3", "R4"].includes(invoiceType) && (input.recipient === undefined || input.recipient === null)) {
         throw new TypeError("AEAT_RECORD_RECTIFICATION_RECIPIENT_REQUIRED");
     }
     if (invoiceType === "R5" && input.recipient !== undefined && input.recipient !== null) {
