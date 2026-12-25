@@ -2,11 +2,16 @@ name: Wix Published Site Test-Site Route — read-only availability
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
+      expected_site_state:
+        description: "Current Wix publication state. Draft disables all public-site crawling."
+        required: true
+        type: choice
+        options:
+          - draft
+          - published
+        default: draft
       preview_root_url:
         description: "Published-site URL; rc=test-site is a route marker, not CMS isolation"
         required: true
@@ -39,6 +44,7 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_BOOKING_RUNTIME_MODE: read-only
+      WIX_BOOKING_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'draft' }}
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url || 'https://www.marianmadrid.es/?rc=test-site' }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url || 'https://www.marianmadrid.es/booking-calendar/corte-clásico?rc=test-site' }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url || 'https://www.marianmadrid.es/booking-calendar/balayage-signature-degradado-natural?rc=test-site' }}
@@ -61,7 +67,24 @@ jobs:
       - name: Install locked repository dependencies
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
 
+      - name: Validate expected publication state
+        run: |
+          set -euo pipefail
+          case "$WIX_BOOKING_EXPECTED_SITE_STATE" in
+            draft)
+              echo "BOOKING_RUNTIME=SKIPPED_SITE_DRAFT" | tee -a "$GITHUB_STEP_SUMMARY"
+              ;;
+            published)
+              echo "BOOKING_RUNTIME=ENABLED_FOR_EXPLICIT_PUBLISHED_STATE"
+              ;;
+            *)
+              echo "WIX_BOOKING_EXPECTED_SITE_STATE_INVALID" >&2
+              exit 1
+              ;;
+          esac
+
       - name: Install isolated Playwright and Microsoft Edge
+        if: env.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'
         timeout-minutes: 15
         run: |
           set -euo pipefail
@@ -78,6 +101,7 @@ jobs:
           node --test src/backend/tests/wix.booking.preview.readonly.contract.test.mjs
 
       - name: Inspect simple and dual booking availability without submitting
+        if: env.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'
         run: |
           set -euo pipefail
           test "$WIX_BOOKING_RUNTIME_MODE" = "read-only"
@@ -110,6 +134,10 @@ jobs:
           console.log("- Business writes invoked: " + report.businessWritesInvoked);
           console.log("- Scope: service/calendar/slot availability only; no customer form submission, booking creation, cancellation, payment or notification request.");
           NODE
+          elif [ "$WIX_BOOKING_EXPECTED_SITE_STATE" = "draft" ]; then
+            echo "## Wix Booking Runtime" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Result: SKIPPED_SITE_DRAFT — public availability probe intentionally not executed." >> "$GITHUB_STEP_SUMMARY"
+            echo "- rc=test-site is a route marker, not CMS isolation. Functional validation requires authenticated Wix Editor Preview." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "## Wix Published Site Test-Site Route — read-only availability" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
