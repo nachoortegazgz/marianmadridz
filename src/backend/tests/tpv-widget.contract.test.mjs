@@ -1130,7 +1130,8 @@ test("TPV modal has an accessible name and description, traps keyboard focus, su
     assert.match(html, /<section id="modalDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody" tabindex="-1">/);
     assert.match(html, /function getModalFocusableElements\(\)/);
     assert.match(html, /function handleModalKeydown\(event\)/);
-    assert.match(html, /event\.key === "Escape"[\s\S]*?closeModal\(\)/);
+    assert.match(html, /event\.key === "Escape"[\s\S]*?if \(\$\("modalConfirm"\)\.disabled\) return;[\s\S]*?closeModal\(\)/);
+    assert.match(html, /document\.addEventListener\("keydown", handleModalKeydown, true\)/);
     assert.match(html, /event\.key !== "Tab"/);
     assert.match(html, /event\.shiftKey[\s\S]*?last\.focus\(\)/);
     assert.match(html, /!event\.shiftKey[\s\S]*?first\.focus\(\)/);
