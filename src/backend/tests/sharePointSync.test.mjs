@@ -407,20 +407,20 @@ test("SharePoint exports only opaque metadata for business domains; raw source p
     assert.equal(artifact.content.schemaVersion, "mm-sp-sync/v2");
 });
 
-test("SharePoint QA domain exports only canonical allowlisted synthetic annotation fields", async () => {
+test("SharePoint execution trace domain exports only canonical allowlisted trace fields", async () => {
     const record = {
-        _id: "QA_1234567890_ABCD_PASS",
+        _id: "TRACE_1234567890_DUAL_BOOKING_E2E_PASS",
         _updatedDate: "2026-12-22T11:00:00.000Z",
-        testRunId: "123e4567-e89b-42d3-a456-426614174000",
-        qaMarker: "QA-20261222-ABCDEFG",
+        executionId: "123e4567-e89b-42d3-a456-426614174000",
+        executionType: "BOOKING_E2E",
         scenarioId: "DUAL_BOOKING_E2E",
         status: "PASS",
         recordNature: "SYNTHETIC_TEST",
         environment: "WIX_LIVE_CMS",
         commitSha: "a".repeat(40),
-        traceId: "qa-e2e:123e4567-e89b-42d3-a456-426614174000:DUAL_BOOKING_E2E",
+        traceId: "execution:123e4567-e89b-42d3-a456-426614174000:DUAL_BOOKING_E2E",
         schemaVersion: "1",
-        createdAt: "2026-12-22T11:00:00.000Z",
+        occurredAt: "2026-12-22T11:00:00.000Z",
         evidenceJson: {
             bookingPairReadBack: true,
             pairIntegrityVerified: true,
@@ -428,45 +428,51 @@ test("SharePoint QA domain exports only canonical allowlisted synthetic annotati
             runtimeLayer: "E2E",
             recordCount: 2,
         },
+        sourceMarker: "QA-20261222-ABCDEFG",
         email: "must-not-export@example.invalid",
         rawPayload: { phone: "+34000000000" },
     };
     const deps = makeDeps({ pages: { 0: [record] } });
-    const result = await runSharePointSync({ domains: ["qaAnnotations"], deps });
+    const result = await runSharePointSync({ domains: ["executionTraces"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(result.synced, 1);
     const artifact = deps._uploads[0];
-    assert.equal(artifact.sourceDomain, "qaAnnotations");
+    assert.equal(artifact.sourceDomain, "executionTraces");
     assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
     assert.equal(Object.hasOwn(artifact.content, "email"), false);
-    assert.deepEqual(Object.keys(artifact.content.annotation).sort(), [
-        "commitSha", "createdAt", "environment", "evidenceJson", "qaMarker",
-        "recordNature", "scenarioId", "schemaVersion", "status", "testRunId", "traceId",
+    assert.deepEqual(Object.keys(artifact.content.executionTrace).sort(), [
+        "commitSha", "environment", "evidenceJson", "executionId", "executionType",
+        "occurredAt", "recordNature", "scenarioId", "schemaVersion", "sourceMarker", "status", "traceId",
     ]);
-    assert.deepEqual(artifact.content.annotation.evidenceJson, record.evidenceJson);
+    assert.deepEqual(artifact.content.executionTrace.evidenceJson, record.evidenceJson);
     assert.equal(JSON.stringify(artifact).includes("must-not-export"), false);
     assert.equal(JSON.stringify(artifact).includes("+34000000000"), false);
 });
 
-test("SharePoint QA domain skips noncanonical legacy annotations without exporting them", async () => {
+test("SharePoint execution trace domain skips legacy unverified records", async () => {
     const deps = makeDeps({
         pages: { 0: [{
-            _id: "legacy-qa-row",
+            _id: "legacy-trace-row",
             _updatedDate: "2026-12-22T11:00:00.000Z",
-            testRunId: "TPV-OLD",
+            executionId: "123e4567-e89b-42d3-a456-426614174000",
+            executionType: "TPV_E2E",
+            scenarioId: "TPV_LEGACY",
             status: "passed",
-            recordNature: "qa-evidence",
+            recordNature: "LEGACY_UNVERIFIED",
             environment: "synthetic",
             commitSha: "main",
+            traceId: "legacy-trace",
+            schemaVersion: "1",
+            occurredAt: "2026-12-22T11:00:00.000Z",
             evidenceJson: { description: "legacy free text" },
         }] },
     });
-    const result = await runSharePointSync({ domains: ["qaAnnotations"], deps });
+    const result = await runSharePointSync({ domains: ["executionTraces"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
     assert.equal(result.synced, 0);
-    assert.equal(result.domains.qaAnnotations.skipped, 1);
+    assert.equal(result.domains.executionTraces.skipped, 1);
     assert.equal(deps._uploads.length, 0);
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_qaAnnotations").payload.id, "legacy-qa-row");
+    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_executionTraces").payload.id, "legacy-trace-row");
 });
 
 test("C3 CMS source revision is sanitized and bounded to 120 characters", async () => {

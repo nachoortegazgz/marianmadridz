@@ -701,7 +701,7 @@ export const DATA_ACCESS_WRITE_POLICY = Object.freeze({
     BUSINESS_COLLECTIONS.LIBRO_ASIENTOS_CONTABLES_DETALLE,
     BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION,
     BUSINESS_COLLECTIONS.CAJA_ACTUAL,
-    "QAE2ESimulaciones",
+    "TrazabilidadEjecuciones",
     "AeatFiscalLedger",
     "AeatFiscalOutbox",
   ]),

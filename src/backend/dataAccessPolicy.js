@@ -9,6 +9,18 @@ import {
     RECORD_TYPE,
     PROJECTION_STATUS,
 } from "backend/internalConfig";
+import {
+    executionTraceId,
+    validateExecutionCommitSha,
+    validateExecutionEnvironment,
+    validateExecutionEvidence,
+    validateExecutionId,
+    validateExecutionSourceMarker,
+    validateExecutionStatus,
+    validateExecutionTraceId,
+    validateExecutionType,
+    validateScenarioId,
+} from "backend/executionTraceCore";
 
 const APPEND_ONLY_COLLECTIONS = Object.freeze([
     BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA,
@@ -17,6 +29,7 @@ const APPEND_ONLY_COLLECTIONS = Object.freeze([
     BUSINESS_COLLECTIONS.HISTORICO_CIERRES_Z,
     BUSINESS_COLLECTIONS.REGISTRO_INTEGRACION,
     "AeatFiscalLedger",
+    "TrazabilidadEjecuciones",
 ]);
 
 function _appendOnlyError(collection, operation) {
@@ -160,6 +173,34 @@ export function assertInsertAllowed(collection, item) {
     if (collection === AEAT_LEDGER_COLLECTION) assertAeatFiscalLedgerRecord(item);
     if (collection === AEAT_OUTBOX_COLLECTION) assertAeatFiscalOutboxInsert(item);
     if (collection === BUSINESS_COLLECTIONS.TRANSACCIONES_TPV) _assertTpvFiscalOptionalFields(item);
+    if (collection === "TrazabilidadEjecuciones") {
+        try {
+            const executionId = validateExecutionId(item.executionId);
+            const executionType = validateExecutionType(item.executionType);
+            const scenarioId = validateScenarioId(item.scenarioId);
+            const status = validateExecutionStatus(item.status);
+            validateExecutionEnvironment(item.environment);
+            validateExecutionTraceId(item.traceId);
+            validateExecutionSourceMarker(item.sourceMarker);
+            validateExecutionEvidence(item.evidenceJson || {});
+            if (item.recordNature !== "SYNTHETIC_TEST" && item.recordNature !== "OPERATIONAL_TRACE") {
+                throw _policyError("EXECUTION_TRACE_RECORD_NATURE_INVALID");
+            }
+            if (item.schemaVersion !== "1" ||
+                !(item.occurredAt instanceof Date) || !Number.isFinite(item.occurredAt.getTime()) ||
+                typeof item._id !== "string" ||
+                item._id !== executionTraceId(executionId, scenarioId, status) ||
+                item.executionId !== executionId || item.executionType !== executionType ||
+                item.scenarioId !== scenarioId || item.status !== status) {
+                throw _policyError("EXECUTION_TRACE_RECORD_INVALID");
+            }
+            if (item.commitSha !== undefined) validateExecutionCommitSha(item.commitSha);
+        } catch (error) {
+            if (error?.code) throw error;
+            throw _policyError("EXECUTION_TRACE_RECORD_INVALID");
+        }
+    }
+
     if (collection === BUSINESS_COLLECTIONS.CONTROL_OPERATIVO) {
         _assertControlRecord(
             item,
@@ -330,6 +371,33 @@ export function assertRemoveAllowed(collection, id, expectedControlType, existin
     if (APPEND_ONLY_COLLECTIONS.includes(collection)) {
         throw _appendOnlyError(collection, "REMOVE");
     }
+}
+
+
+/**
+ * Narrow exception to the append-only collection: controlled synthetic Runtime
+ * traces can be reset by a manager using both executionId and sourceMarker.
+ * Operational and legacy rows remain immutable.
+ */
+export function assertSyntheticExecutionTraceRemovalAllowed(collection, id, existingItem, scope = {}) {
+    if (collection !== "TrazabilidadEjecuciones" || typeof id !== "string" || !id.trim() ||
+        !_isRecord(existingItem)) {
+        throw _policyError("EXECUTION_TRACE_CLEANUP_SCOPE_INVALID");
+    }
+    const executionId = validateExecutionId(scope.executionId);
+    const sourceMarker = validateExecutionSourceMarker(scope.sourceMarker);
+    if (existingItem._id !== id || existingItem.executionId !== executionId ||
+        existingItem.sourceMarker !== sourceMarker ||
+        existingItem.recordNature !== "SYNTHETIC_TEST" ||
+        existingItem.environment !== "RUNTIME") {
+        throw _policyError("EXECUTION_TRACE_CLEANUP_SCOPE_MISMATCH");
+    }
+    const scenarioId = validateScenarioId(existingItem.scenarioId);
+    const status = validateExecutionStatus(existingItem.status);
+    if (id !== executionTraceId(executionId, scenarioId, status)) {
+        throw _policyError("EXECUTION_TRACE_CLEANUP_ID_MISMATCH");
+    }
+    return true;
 }
 
 export function assertBulkUpdateAllowed() {

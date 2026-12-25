@@ -60,17 +60,17 @@ const cmsSandboxEnabledConfirmed = process.env.WIX_TPV_CMS_SANDBOX_CONFIRMED ===
 const wixAppLiveWritesAcknowledged = process.env.WIX_TPV_WIX_APP_LIVE_WRITES_ACKNOWLEDGED === "YES";
 const externalEffectsGuarded = process.env.WIX_TPV_EXTERNAL_EFFECTS_GUARDED === "YES";
 const qaWindowReserved = process.env.WIX_TPV_QA_WINDOW_RESERVED === "YES";
-const testRunId = randomUUID();
+const executionId = randomUUID();
 const commitSha = process.env.GITHUB_SHA || null;
-const qaAnnotationMarker = createQaRecordMarker({
-    idempotencyKey: testRunId + ":run-annotation",
+const sourceMarker = createQaRecordMarker({
+    idempotencyKey: executionId + ":run-annotation",
     occurredAt: new Date(),
 });
 let recordMarkerSequence = 0;
 function createRecordMarker() {
     recordMarkerSequence += 1;
     return createQaRecordMarker({
-        idempotencyKey: testRunId + ":" + recordMarkerSequence,
+        idempotencyKey: executionId + ":" + recordMarkerSequence,
         occurredAt: new Date(),
     });
 }
@@ -172,13 +172,13 @@ const report = {
     qaWindowReserved,
     fictitiousTransactionsConfirmed,
     testCustomer: null,
-    safeQaAnnotation: { markerFormat: "QA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
-    qaAnnotations: { collection: "QAE2ESimulaciones", marker: qaAnnotationMarker, testRunId, records: [] },
+    safeExecutionTrace: { markerFormat: "QA-AAAAMMDD-XXXXXXX", writesEnabled: writeMode },
+    executionTraces: { collection: "TrazabilidadEjecuciones", marker: sourceMarker, executionId, records: [] },
     writeAuthorizationGate: writeMode && writeAuthorization && qaSiteConfirmed && cmsSandboxEnabledConfirmed && wixAppLiveWritesAcknowledged && qaWindowReserved && externalEffectsGuarded &&
         automationsGuarded && noCustomerNotificationsConfirmed && fictitiousTransactionsConfirmed &&
         (executionMode !== "e2e" || testCustomerConfirmed),
     openingCashMinor,
-    testRunId,
+    executionId,
     commitSha,
     runtimeTarget: runtimeTarget === "test-site" ? "WIX_TEST_SITE" : runtimeTarget === "preview" ? "WIX_EDITOR_PREVIEW" : "PUBLISHED_SITE",
     recordMarkerFormat: "QA-AAAAMMDD-XXXXXXX",
@@ -258,29 +258,30 @@ function assertSuccess(envelope, name) {
     return envelope.data ?? envelope;
 }
 
-async function persistQaAnnotation(status, evidenceJson) {
+async function persistExecutionTrace(status, evidenceJson) {
     if (!writeMode) return null;
-    assert.ok(frame, "QA_ANNOTATION_RUNTIME_FRAME_UNAVAILABLE");
-    assert.match(String(commitSha || ""), /^[a-f0-9]{40}$/i, "QA_ANNOTATION_COMMIT_SHA_REQUIRED");
-    const envelope = await invokeWidget(frame, "QA_ANNOTATION_CREATE", {
-        testRunId,
+    assert.ok(frame, "EXECUTION_TRACE_RUNTIME_FRAME_UNAVAILABLE");
+    assert.match(String(commitSha || ""), /^[a-f0-9]{40}$/i, "EXECUTION_TRACE_COMMIT_SHA_REQUIRED");
+    const envelope = await invokeWidget(frame, "EXECUTION_TRACE_CREATE", {
+        executionId,
         scenarioId: "TPV-E2E-RUN",
-        qaMarker: qaAnnotationMarker,
+        sourceMarker: sourceMarker,
         status,
         commitSha,
-        traceId: "qa-e2e:" + testRunId,
+        executionType: "TPV_E2E",
+        traceId: "execution-trace:" + executionId,
         evidenceJson,
     });
-    const result = assertSuccess(envelope, "QA_ANNOTATION_CREATE_" + status);
-    assert.equal(result.status, "OK", "QA_ANNOTATION_WRITER_DID_NOT_CONFIRM_PERSISTENCE");
-    assert.ok(result.annotation && result.annotation.qaMarker === qaAnnotationMarker,
-        "QA_ANNOTATION_READBACK_PROJECTION_MISSING");
-    report.qaAnnotations.records.push({
+    const result = assertSuccess(envelope, "EXECUTION_TRACE_CREATE_" + status);
+    assert.equal(result.status, "OK", "EXECUTION_TRACE_WRITER_DID_NOT_CONFIRM_PERSISTENCE");
+    assert.ok(result.trace && result.trace.sourceMarker === sourceMarker,
+        "EXECUTION_TRACE_READBACK_PROJECTION_MISSING");
+    report.executionTraces.records.push({
         status,
-        marker: qaAnnotationMarker,
-        testRunId,
+        marker: sourceMarker,
+        executionId,
         idempotent: result.idempotent === true,
-        createdAt: result.annotation.createdAt,
+        occurredAt: result.trace.occurredAt,
     });
     await persistReport();
     return result;
@@ -980,7 +981,7 @@ async function run() {
         projectionStatus: state.cajaActual?.projectionStatus || null,
     });
     if (writeMode) {
-        await persistQaAnnotation("STARTED", {
+        await persistExecutionTrace("STARTED", {
             runtimeLayer: "E2E",
             cashSessionReadBack: true,
             tpvSaleReadBack: false,
@@ -1133,7 +1134,7 @@ async function run() {
     await frame.locator("#openingCash").waitFor({ state: "visible", timeout: 15000 });
     await frame.locator("#openingCash").fill(openingCash.display);
     const openingMarker = createRecordMarker();
-    const openingReason = withPruebaPrefix("APERTURA CONTROLADA " + testRunId.slice(0, 8), openingMarker, "APERTURA CONTROLADA");
+    const openingReason = withPruebaPrefix("APERTURA CONTROLADA " + executionId.slice(0, 8), openingMarker, "APERTURA CONTROLADA");
     report.openingMarker = openingMarker;
     await frame.locator("#openingReason").fill(openingReason);
     await frame.locator("#modalConfirm").click();
@@ -1241,7 +1242,7 @@ async function run() {
 
     report.pendingSale = {
         recordMarker: pendingSaleMarker,
-        testRunId,
+        executionId,
         idempotencyKey: pendingSale.idempotencyKey,
         orderId: pendingSale.orderId,
         orderPersisted: pendingSale.orderPersisted,
@@ -1440,7 +1441,7 @@ async function run() {
     assert.ok(cashSale.ledgerMovementId, "TPV cash payment ledgerMovementId missing");
     report.cashSale = {
         recordMarker: cashSaleMarker,
-        testRunId,
+        executionId,
         idempotencyKey: cashSaleIdempotencyKey,
         orderId: cashSale.orderId,
         paymentId: cashSale.paymentId,
@@ -1632,7 +1633,7 @@ async function run() {
         assert.equal(readback.paymentSelection[0].confirmed, true);
         return {
             recordMarker,
-            testRunId,
+            executionId,
             idempotencyKey,
             orderId: sale.orderId,
             paymentId: sale.paymentId,
@@ -1938,7 +1939,7 @@ async function run() {
         cleanupClosed: report.cleanup?.closed === true,
     };
     if (writeMode) {
-        await persistQaAnnotation("PASS", {
+        await persistExecutionTrace("PASS", {
             runtimeLayer: "E2E",
             cashSessionReadBack: true,
             tpvSaleReadBack: true,
@@ -1965,7 +1966,7 @@ try {
         try {
             const errorCode = String(error?.code || "TPV_E2E_FAILED")
                 .toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 80);
-            await persistQaAnnotation(report.result === "BLOCKED" ? "BLOCKED" : "FAIL", {
+            await persistExecutionTrace(report.result === "BLOCKED" ? "BLOCKED" : "FAIL", {
                 runtimeLayer: "E2E",
                 cashSessionReadBack: Boolean(report.initialCashState),
                 tpvSaleReadBack: Boolean(report.pendingSale || report.cashSale),
@@ -1974,7 +1975,7 @@ try {
                 errorCode: errorCode.length >= 2 ? errorCode : "TPV_E2E_FAILED",
             });
         } catch (annotationError) {
-            report.qaAnnotations.errorCode = String(annotationError?.code || annotationError?.message || "QA_ANNOTATION_PERSIST_FAILED")
+            report.executionTraces.errorCode = String(annotationError?.code || annotationError?.message || "EXECUTION_TRACE_PERSIST_FAILED")
                 .toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 80);
         }
     }
