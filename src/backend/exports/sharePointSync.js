@@ -421,6 +421,8 @@ async function processEcom(deps, domain, window, state, cursor) {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
         const response = await search({
             search: {
+                // SearchOrders SDK results expose _updatedDate, but the official
+                // filterable/sortable field name is updatedDate.
                 filter: {
                     $and: [
                         { updatedDate: { $gte: window.start } },
