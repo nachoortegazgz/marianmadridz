@@ -407,13 +407,9 @@ const CMS_ALLOWED_FIELDS = Object.freeze({
 });
 
 const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
-const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
 const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico|signature|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|ip.?address|operator.?id|recipient|third.?party|issuer|legal.?name|address|email|phone|mobile|pair.?token|created.?by|approved.?by|reviewed.?by|workplace.?name)/i;
 const RESTRICTED_NESTED_KEY = SENSITIVE_KEY;
 const isRestrictedKey = (key) => SENSITIVE_KEY.test(String(key));
- = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico)/i;
-const RESTRICTED_NESTED_KEY = /(?:email|phone|mobile|address|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|ip.?address|operator.?id|pair.?token|signature|note|reason|description|comment|observation|bank.?reconciliation.?reference|first.?name|last.?name|full.?name|legal.?name|recipient|third.?party|issuer|company|vat.?id|postal.?code|street|workplace.?name|created.?by.?user.?id|approved.?by.?user.?id|reviewed.?by.?user.?id)/i;
-const isRestrictedKey = (key) => String(key).toLowerCase() !== "pairtoken" && SENSITIVE_KEY.test(key);
 
 function fail(code) {
     const error = new Error(code);
