@@ -1,3 +1,15 @@
+## Reconciliación de estado — 2026-12-25
+
+La PR #1795 está fusionada en `main` mediante squash: `91a9e9174b49a912874b463c64f8e0edfa17a34a`. El workflow de escritura Bookings está deshabilitado fail-closed desde `1ad643d4ce454beec29d2b1b1efa18c78aa02fc2`; no accede a checkout, secretos, Playwright ni Wix. Esto no equivale a Runtime aceptado.
+
+En el SHA de merge, Backend offline quality gates y Documentation quality finalizaron SUCCESS (runs 51713819442 y 51713819452). La inspección Wix publicada read-only (run 51713819500) seguía PENDING en la última lectura. Revalidar antes de declarar CI completo.
+
+PR #1782 sigue OPEN/DRAFT y no debe fusionarse hasta rebase, revisión del diff completo, gates sobre el SHA final y aceptación Runtime/read-back autorizada. Reservas F1/F2 y TPV siguen NOT ACCEPTED; la conciliación de alertas financieras está pendiente. AEAT producción y SharePoint writers siguen bloqueados. **RELEASE NO-GO**.
+
+Fuente única: [STATE-NOW](STATE-NOW.md). Checklist: [auditoría de despliegue](audits/2026-12-25-deep-audit-deployment-checklist.md).
+
+---
+
 ## Corte consolidado 2026-12-25
 
 El estado vigente, el SHA de referencia, los resultados CI y los bloqueos se mantienen exclusivamente en [STATE-NOW](STATE-NOW.md). La auditoría de doble pasada y su checklist están en [audits/2026-12-25-deep-audit-deployment-checklist.md](audits/2026-12-25-deep-audit-deployment-checklist.md).
