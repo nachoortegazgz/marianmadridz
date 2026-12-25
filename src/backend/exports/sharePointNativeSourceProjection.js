@@ -78,10 +78,12 @@ function projectBooking(record) {
     if (record.formSubmissionId) excludedFieldNames.push("formSubmissionId");
     if (record.bookedEntity?.tags) excludedFieldNames.push("bookedEntity.tags");
     if (record.createdBy) excludedFieldNames.push("createdBy");
+    const directSlot = Boolean(record.bookedEntity?.slot?.resource);
     const resource = record.bookedEntity?.slot?.resource || record.bookedEntity?.item?.slot?.resource;
-    if (resource?.id) excludedFieldNames.push("bookedEntity.slot.resource.id");
-    if (resource?.name) excludedFieldNames.push("bookedEntity.slot.resource.name");
-    if (resource?.email) excludedFieldNames.push("bookedEntity.slot.resource.email");
+    const resourcePath = directSlot ? "bookedEntity.slot.resource" : "bookedEntity.item.slot.resource";
+    if (resource?.id) excludedFieldNames.push(resourcePath + ".id");
+    if (resource?.name) excludedFieldNames.push(resourcePath + ".name");
+    if (resource?.email) excludedFieldNames.push(resourcePath + ".email");
     return {
         payload: result,
         sourceMetadata: pick(record, ["createdDate", "updatedDate", "_createdDate", "_updatedDate", "revision", "_revision"]) || {},
