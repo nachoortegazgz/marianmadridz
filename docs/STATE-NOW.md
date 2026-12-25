@@ -1,3 +1,39 @@
+# Estado GitHub y reconciliación de trazabilidad — 2026-12-25 15:00 Europe/Madrid
+
+Este bloque es la revalidación más reciente de GitHub y prevalece sobre el baseline histórico del Lote C que sigue debajo. No sustituye una nueva lectura de Wix Runtime, SharePoint tenant ni aceptación E2E.
+
+## GitHub — estado verificado
+- Rama objetivo: `main`.
+- Último commit integrado: `74de6f03231849ffda3c5d558aaad4c7af7c31a7` (squash de PR #1826).
+- PR #1826: CLOSED/MERGED; head probado `f00fbf360f5d864b499973224aa4ade64ec8c910`; 30 archivos; 0 commits behind frente a su base `3656a5a1228029d9bdc151d53226e75e8b2523c0`.
+- PR #1821: CLOSED, no merged; supersedida por #1826. No reutilizar su rama ni su snapshot documental.
+- Búsqueda viva tras el cierre: 0 PR abiertas.
+- Wix platform guards: SUCCESS (run 51802859030).
+- Backend offline quality gates: SUCCESS (run 51802859042) sobre el SHA exacto de PR #1826. Suite offline completa, P0 modificados, verificaciones Wix Cart/Transactions/TPV SDK y ESLint: SUCCESS.
+- En el workflow pull_request, `npm audit` y la carga del informe quedaron SKIPPED. No hay run push asociado al merge SHA en la consulta realizada; no declarar post-merge CI ni auditoría npm como PASS.
+- No se verificó branch protection; el antecedente de API 403 sigue sin resolver.
+
+## Cambios integrados por PR #1826
+- Proyecciones SharePoint CMS y Wix nativo con allowlist y cierre seguro ante campos no mapeados/restringidos.
+- Nuevo dominio de trazabilidad `TrazabilidadEjecuciones`, validación de esquema, proyección minimizada, writer/read-back e idempotencia.
+- La colección de trazas se trata como append-only; la limpieza está acotada a registros sintéticos Runtime con identidad y marcador coincidentes, bajo rol gestor.
+- `EXECUTION_TRACES_SYNC_ENABLED=false` y `SHAREPOINT_SYNC_CONFIG.ENABLED=false`; los métodos de sincronización no quedan habilitados por el merge.
+- No se realizaron CMS writes, Graph uploads, cambios de ACL/secretos/carpetas, despliegues Wix, pagos, notificaciones, automatizaciones ni remisiones AEAT.
+- Los 11 registros históricos referidos (8 `LEGACY_UNVERIFIED` + 3 `SYNTHETIC_TEST`) se preservan; no se ejecutó reset ni borrado.
+
+## Estado de aceptación
+- Código integrado en GitHub: PASS.
+- CI offline y guards de plataforma sobre el SHA de PR: PASS.
+- CI post-merge sobre `74de6f03231849ffda3c5d558aaad4c7af7c31a7`: NOT VERIFIED.
+- Runtime Wix autenticado, RBAC real, persistencia CMS/read-back y E2E TPV/reservas: NOT RUN / BLOCKED según los gates descritos en el baseline histórico inferior.
+- SharePoint app-only preflight GET-only, destino físico `Ejecuciones/YYYY/MM`, ACL efectiva, read-back y conciliación: NOT RUN / BLOCKED. No crear carpetas ni reutilizar `QA_Annotations` sin aprobación.
+- Publicación/despliegue Wix: no ejecutado.
+- Veri*Factu/producción fiscal: fuera del MVP; producción fiscal continúa bloqueada.
+
+**Decisión: RELEASE NO-GO.** El merge cierra la integración de código y elimina la PR obsoleta; no cierra los gates Runtime, tenant, SharePoint, TPV, reservas ni fiscales.
+
+---
+
 # Revalidación operativa — Lote C — 2026-12-25 15:45 Europe/Madrid
 
 Este bloque es la referencia vigente de este hito y prevalece sobre snapshots anteriores. Evidencia consultada en GitHub Actions, Wix GetSiteContext y Microsoft Graph en modo lectura.
