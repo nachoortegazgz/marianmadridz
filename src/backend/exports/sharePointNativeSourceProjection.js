@@ -40,7 +40,7 @@ function projectBooking(record) {
     const result = pick(record, [
         "id", "status", "paymentStatus", "selectedPaymentOption",
         "createdDate", "revision", "startDate", "endDate", "updatedDate",
-        "doubleBooked", "formSubmissionId", "formId", "appId",
+        "doubleBooked", "formId", "appId",
         "createdByAppId", "depositSelected", "bookedForSomeoneElse", "demo",
     ]) || {};
     const bookedEntity = record.bookedEntity;
