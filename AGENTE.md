@@ -33,6 +33,10 @@ GitHub no demuestra despliegue Wix. Wix Apps gobierna sus dominios nativos; CMS 
 - CI offline no acredita Runtime, persistencia E2E, conciliación, cumplimiento fiscal ni GO comercial.
 - No eliminar código/datos/documentos hasta demostrar que no tienen consumidores ni valor probatorio.
 
+## Autocorrección y eficacia obligatorias
+
+Aplicar siempre el [Protocolo de autocorrección y eficacia](docs/AGENT-SELF-CORRECTION-PROTOCOL.md). Medir progreso por criterios de aceptación superados, defectos realmente cerrados y riesgos reducidos; nunca por volumen de actividad, líneas, commits o workflows. Ante una desviación, recuperar evidencia, corregir causa raíz, repetir la prueba fallida y registrar la prevención. No declarar éxito por tareas auxiliares si persiste un bloqueo funcional.
+
 ## Ejecución
 1. Leer [AI-CONTEXT](docs/AI-CONTEXT.md) y [STATE-NOW](docs/STATE-NOW.md); abrir [AI-HISTORY](docs/AI-HISTORY.md) solo si la tarea necesita recuperar contexto histórico.
 2. Aplicar el [algoritmo obligatorio de ejecución](docs/AGENT-EXECUTION-ALGORITHM.md) en todas las tareas y el [contrato operativo y de gobierno IA](docs/AI-OPERATING-CONTRACT.md): jerarquía SSOT, fuentes consultivas, autonomía, evidencia y cierre. Consultar el [contrato técnico Wix](docs/WIX-DEVELOPMENT-CONTRACT.md) antes de modificar integraciones Wix.
