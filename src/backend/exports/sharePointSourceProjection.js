@@ -465,5 +465,7 @@ export function projectWixCmsSourceRecord(sourceCollection, record) {
 
 export function getWixCmsSourceProjectionFields(sourceCollection) {
     const fields = CMS_SOURCE_FIELDS[sourceCollection];
-    return Array.isArray(fields) ? [...fields] : [];
+    if (!Array.isArray(fields)) return [];
+    const restricted = RESTRICTED_SOURCE_FIELDS[sourceCollection] || new Set();
+    return fields.filter((field) => !restricted.has(field));
 }
