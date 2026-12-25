@@ -98,7 +98,7 @@ test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async 
     const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS");
     assert.equal(result.synced, 0);
-    assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v2");
+    assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v3");
 });
 test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
     const deps = makeDeps({
@@ -233,7 +233,7 @@ test("C3 CMS pagination processes more than 25 records in one execution", async 
 });
 
 test("C3 CMS mutation without integer revision creates a new safe filename and checksum", async () => {
-    const first = { _id: "staff:clock/in", _updatedDate: "2026-12-22T11:00:00.000Z", clockIn: "08:00" };
+    const first = { _id: "staff:clock/in", _updatedDate: "2026-12-22T11:00:00.000Z", clockInAt: "2026-12-22T08:00:00.000Z" };
     const deps = makeDeps({ pages: { 0: [first] } });
     const firstResult = await runSharePointSync({ domains: ["labor"], deps });
     assert.equal(firstResult.status, "SUCCESS", JSON.stringify(firstResult));
@@ -241,7 +241,7 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
     deps.now = () => new Date(Date.now() + 1000);
 
     deps.queryItems = async () => ({
-        items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", clockIn: "08:05" }],
+        items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", clockInAt: "2026-12-22T08:05:00.000Z" }],
         hasNext: false,
     });
     const secondResult = await runSharePointSync({ domains: ["labor"], deps });
@@ -290,6 +290,8 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(deps._uploads.length, 30);
     assert.equal(deps._uploads[0].content.sourceDomain, "bookings");
     assert.equal(deps._uploads[29].content.sourceDomain, "bookings");
+    assert.equal(deps._uploads[0].content.projectionStatus, "METADATA_ONLY_PENDING_SOURCE_MAPPING");
+    assert.equal(deps._uploads[29].content.projectionStatus, "METADATA_ONLY_PENDING_SOURCE_MAPPING");
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.match(deps._uploads[29].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.equal(Object.hasOwn(deps._uploads[0].content, "rawPayload"), false);
@@ -392,19 +394,30 @@ test("C3 time-budget exit checkpoints verified records and resumes without loss"
 });
 
 
-test("SharePoint exports only opaque metadata for business domains; raw source payload is absent", async () => {
+test("SharePoint CMS source exports allowlisted Wix payload and keeps source identity separate", async () => {
     const deps = makeDeps({
-        pages: { 0: [{ _id: "booking-private-identifier", _updatedDate: "2026-12-22T11:00:00.000Z", email: "private@example.invalid", contactId: "private-contact" }] },
+        pages: { 0: [{
+            _id: "tpv-source-01",
+            _updatedDate: "2026-12-22T11:00:00.000Z",
+            totalVenta: 125.5,
+            totalVentaMinor: 12550,
+            medioPago: "CARD",
+            lineas: [{ sku: "SERVICE-1", quantity: 1 }],
+        }] },
     });
     const result = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(result.status, "SUCCESS");
     const artifact = deps._uploads[0];
     assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
-    assert.equal(Object.hasOwn(artifact.content, "email"), false);
-    assert.equal(Object.hasOwn(artifact.content, "contactId"), false);
+    assert.equal(artifact.content.sourceCollection, "TransaccionesTPV");
+    assert.equal(artifact.content.sourceRecordId, "tpv-source-01");
+    assert.equal(artifact.content.projectionStatus, "SOURCE_FIELDS_PROJECTED");
+    assert.equal(artifact.content.payload.totalVenta, 125.5);
+    assert.equal(artifact.content.payload.totalVentaMinor, 12550);
+    assert.deepEqual(artifact.content.payload.lineas, [{ sku: "SERVICE-1", quantity: 1 }]);
     assert.match(artifact.content.sourceRecordRef, /^[a-f0-9]{64}$/);
-    assert.equal(artifact.fileName.includes("booking-private-identifier"), false);
-    assert.equal(artifact.content.schemaVersion, "mm-sp-sync/v2");
+    assert.equal(artifact.fileName.includes("tpv-source-01"), false);
+    assert.equal(artifact.content.schemaVersion, "mm-sp-sync/v3");
 });
 
 test("SharePoint QA domain exports only canonical allowlisted synthetic annotation fields", async () => {
@@ -475,7 +488,7 @@ test("C3 CMS source revision is sanitized and bounded to 120 characters", async 
         _id: "cms-revision-bounded",
         _revision: revision,
         _updatedDate: "2026-12-22T11:00:00.000Z",
-        clockIn: "08:00",
+        clockInAt: "2026-12-22T08:00:00.000Z",
     }] } });
     const result = await runSharePointSync({ domains: ["labor"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
