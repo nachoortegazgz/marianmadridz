@@ -36,6 +36,14 @@ test("Booking Preview read-only Runtime workflow runs on main updates or manuall
     }
 });
 
+test("Booking component failure diagnostics distinguish missing host, missing iframe and HTTP status", () => {
+    assert.match(runner, /async function collectBookingComponentDiagnostics\(page, responseStatus\)/);
+    assert.match(runner, /htmlHostSelectorCounts/);
+    assert.match(runner, /iframeHostnames/);
+    assert.match(runner, /responseStatus: Number\.isInteger\(responseStatus\) \? responseStatus : null/);
+    assert.match(runner, /collectBookingComponentDiagnostics\(page, response\?\.status\(\)\)/);
+});
+
 test("Booking Preview read-only runner never submits or mutates a booking", () => {
     assert.match(runner, /WIX_BOOKING_RUNTIME_MODE,\s*"read-only"/);
     assert.match(runner, /bookingSubmissionAttempted:\s*false/);

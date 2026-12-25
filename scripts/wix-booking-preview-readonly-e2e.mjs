@@ -202,7 +202,15 @@ function internalPreviewUrl(href, currentUrl) {
     }
 }
 
-async function collectBookingComponentDiagnostics(page) {
+async function collectBookingComponentDiagnostics(page, responseStatus) {
+    const htmlHostSelectorCounts = {};
+    for (const selector of ["#html1", "#html2", "#htmlWidgetCustomService"]) {
+        htmlHostSelectorCounts[selector] = await page.locator(selector).count().catch(() => 0);
+    }
+    const iframeHostnames = await page.locator("iframe").evaluateAll((frames) => frames.map((frame) => {
+        try { return new URL(frame.getAttribute("src") || "", location.href).hostname; }
+        catch { return "INVALID"; }
+    })).catch(() => []);
     const iframeElementCount = await page.locator("iframe").count().catch(() => 0);
     const frames = await Promise.all(page.frames().slice(0, 30).map(async (frame) => {
         const selectors = ["#btnConfirm", "#heroServiceTitle", "#calendarGrid", "#slotsContainer"];
@@ -217,7 +225,12 @@ async function collectBookingComponentDiagnostics(page) {
     }));
 
     return {
+        responseStatus: Number.isInteger(responseStatus) ? responseStatus : null,
+        pageUrl: safeRoute(page.url()),
+        pageTitle: String(await page.title().catch(() => "")).replace(/[^\x20-\x7E]/g, " ").slice(0, 120),
+        htmlHostSelectorCounts,
         iframeElementCount,
+        iframeHostnames,
         frameCount: page.frames().length,
         frames,
     };
@@ -447,7 +460,7 @@ async function runCase(browser, testCase) {
         if (!frame) {
             const error = new Error(testCase.name.toUpperCase() + "_BOOKING_HTML_COMPONENT_NOT_FOUND");
             error.code = testCase.name.toUpperCase() + "_BOOKING_HTML_COMPONENT_NOT_FOUND";
-            error.diagnostics = await collectBookingComponentDiagnostics(page);
+            error.diagnostics = await collectBookingComponentDiagnostics(page, response?.status());
             throw error;
         }
 
