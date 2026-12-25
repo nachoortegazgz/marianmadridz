@@ -368,6 +368,30 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
     }
 });
 
+test("C3 restricted native fields fail closed before upload or cursor advance", async () => {
+    const deps = makeDeps({
+        deps: {
+            queryExtendedBookings: async () => ({
+                extendedBookings: [{
+                    booking: {
+                        id: "restricted-booking",
+                        createdDate: "2026-12-22T11:00:00.000Z",
+                        updatedDate: "2026-12-22T11:05:00.000Z",
+                        status: "CONFIRMED",
+                        contactDetails: { email: "private@example.invalid" },
+                    },
+                }],
+                pagingMetadata: { cursors: {} },
+            }),
+        },
+    });
+    const result = await runSharePointSync({ domains: ["bookings"], deps });
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.bookings.status, "FAILED_CLOSED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_bookings_native"), false);
+});
+
 test("C3 derived CitasF2 projection is not exported as a second booking SSOT", async () => {
     let cmsReads = 0;
     const deps = makeDeps({
