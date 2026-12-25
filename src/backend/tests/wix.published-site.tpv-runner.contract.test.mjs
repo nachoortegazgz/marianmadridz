@@ -235,7 +235,7 @@ test("Test Site workflow treats the non-staff QA-001 identity as optional and ne
 
 test("Authenticated TPV Test-Site route skips public probes while Wix is Draft", async () => {
     const workflow = await readFile(workflowUrl, "utf8");
-    assert.match(workflow, /expected_site_state:[\\s\\S]*?type: choice[\\s\\S]*?default: draft/);
+    assert.match(workflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: draft/);
     assert.match(workflow, /TPV_TEST_SITE_RUNTIME=SKIPPED_SITE_DRAFT/);
     assert.equal((workflow.match(/if: env\.WIX_TPV_EXPECTED_SITE_STATE == 'published'/g) || []).length, 5);
     assert.match(workflow, /SKIPPED_SITE_DRAFT — public Test-Site route probe intentionally not executed/);
