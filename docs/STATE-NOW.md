@@ -2,6 +2,32 @@
 
 > Este documento sustituye los snapshots acumulados anteriores. Es una fotografía verificable del repositorio y de las evidencias disponibles en el corte indicado. Antes de ejecutar cualquier tarea, revalidar HEAD, PR, checks, issues y sistemas externos. No interpretar snapshots de tenant como lecturas actuales.
 
+ 
+## Revalidación actual — 2026-12-25 10:15 Europe/Madrid
+
+Esta sección supersede cualquier estado dinámico anterior de SHA, checks, PR abiertas, publicación Wix y Runtime.
+
+### GitHub / CI
+- Repositorio: `nachoortegazgz/marianmadridz`; `main@6bf05aad5027080c5f0721fc7983c6ef6c889646` (commit `docs(state): record latest main and trace review evidence`).
+- `main` continúa sin protección: GitHub API devolvió `protected=false`, sin required status checks. Issue [#210](https://github.com/nachoortegazgz/marianmadridz/issues/210) sigue abierta. No se modificó protección.
+- Checks del SHA exacto de main: Backend offline quality gates **SUCCESS**, run [51759715297](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51759715297); Documentation quality **SUCCESS**, run [51759715236](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51759715236).
+- Wix Published Site Test-Site Route — read-only **FAILURE**, run [51759715256](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51759715256). QA-010 falla `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`: HTTP 200, `#html1/#html2/#htmlWidgetCustomService=0`, `iframeElementCount=0`, un único frame principal y selectores internos del widget a cero. No se intentó reservar, no hubo requests de creación ni escrituras de negocio. QA-011 dual **NOT REACHED**.
+- Única PR abierta observada en el listado actual: [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810), Draft, head `e9b45e4869deddfdac5badca0a18bdc66f9a5641`. Backend quality gates **FAILURE**, run [51761235512](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51761235512): 20/21 pruebas pasan; falla `sharePointSync.test.mjs` porque el test espera `mm-sp-sync/v3` y el builder produce `mm-sp-sync/v4`. `platform-guards` **SUCCESS**, run [51761235381](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51761235381). La corrección del test no desbloquea el hallazgo de privacidad/mapping.
+- Revisión estática de #1810 detecta un bloqueo de privacidad/contrato previo a merge: el allowlist exporta campos personales/laborales y fiscales (entre otros `staffName`, `employeeNumber`, `memberId`, `deviceIpAddress`, `NIFDestinatario`, `recipientLegalName`, `recipientAddress`, `createdByUserId`) y sus tests afirman que NIF, nombre y domicilio se incluyen en el payload. Esto contradice la arquitectura rectora que prohíbe exportar perfiles completos/PII sin minimización y mapping/finalidad aprobados. No fusionar ni activar sincronización hasta aprobar campo a campo finalidad, base jurídica, retención, ACL y minimización. `SHAREPOINT_SYNC_CONFIG.ENABLED` sigue cerrado; no se ejecutó Graph upload ni read-back.
+ 
+### Wix / Runtime
+- Lectura actual de GetSiteContext para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Published**, Wix Editor clásico, Velo habilitado, dominio `https://www.marianmadrid.es/`. Esto supersede referencias históricas que indicaban Draft.
+- La publicación del sitio no acredita que el código del repositorio esté sincronizado con Wix Editor ni que el componente HTML esté montado en la página publicada.
+- El fallo read-only de QA-010 confirma que la ruta pública inspeccionada no contiene los hosts/iframes esperados. La causa raíz de montaje/configuración en Wix Editor no está aislada. El contenido versionado de `#html1.txt` por sí solo no prueba la configuración del elemento HTML Component en Editor ni el contenido servido.
+- CMS propio sigue documentado como LIVE compartido; `?rc=test-site` no es aislamiento de escritura. No se realizaron nuevas lecturas de CMS, Bookings, Members, Payments ni SharePoint en esta revalidación.
+
+### Decisión de release y siguiente lote
+- **RELEASE: NO-GO.** No habilitar cobros, notificaciones, escritores fiscales, jobs ni sincronización Graph.
+- **P0 reservas:** inspección visual en Wix Editor de la página dinámica y del elemento HTML Component `#html1` (ID, visibilidad, contenido conectado y publicación); comparar Preview frente a URL publicada. Corregir el montaje, no los selectores del runner, y repetir solo el runner read-only.
+- **P0 privacidad M365:** corregir el mapping de #1810 para fallar cerrado ante campos personales/fiscales no aprobados; no incluir nombres, identificadores de miembro/empleado, IP, NIF, domicilios ni tokens de correlación en el payload general sin contrato específico aprobado.
+- **P0 gobierno GitHub:** resolver #210 mediante autorización explícita y comprobar por API `protected=true` + checks requeridos.
+- Mantener abiertos los gates de aceptación Runtime de TPV/caja, roles, concurrencia/CAS, conciliación y decisiones fiscales; los checks offline no los sustituyen.
+
 ## 1. Baseline GitHub y CI
 
 - Repositorio: `nachoortegazgz/marianmadridz`; rama principal: `main`.
