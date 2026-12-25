@@ -400,7 +400,6 @@ const CMS_ALLOWED_FIELDS = Object.freeze({
 
 const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
 const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|sistema.?informatico|signature|nif|tax.?id|employee.?number|staff.?name|member.?id|resource.?id|device.?id|device.?ip|ip.?address|operator.?id|recipient|third.?party|issuer|legal.?name|address|email|phone|mobile|pair.?token|created.?by|approved.?by|reviewed.?by|workplace.?name)/i;
-const RESTRICTED_NESTED_KEY = SENSITIVE_KEY;
 const isRestrictedKey = (key) => SENSITIVE_KEY.test(String(key));
 
 function fail(code) {
@@ -419,9 +418,6 @@ function validateNestedValue(value, path, depth = 0) {
     for (const [key, nested] of Object.entries(value)) {
         if (isRestrictedKey(key) && nested !== null && nested !== undefined) {
             fail("SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD");
-        }
-        if (RESTRICTED_NESTED_KEY.test(key) && nested !== null && nested !== undefined) {
-            fail("SHAREPOINT_SYNC_PAYLOAD_PII_FIELD_REQUIRES_APPROVAL");
         }
         result[key] = validateNestedValue(nested, path + "." + key, depth + 1);
     }
