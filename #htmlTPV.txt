@@ -1091,7 +1091,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     "TICKET_Z"
   ]));
   const AUXILIARY_WRITE_OPERATIONS = Object.freeze(new Set([
-    "QA_ANNOTATION_CREATE"
+    "EXECUTION_TRACE_CREATE"
   ]));
 
   /* ---------- Estado local ---------- */
