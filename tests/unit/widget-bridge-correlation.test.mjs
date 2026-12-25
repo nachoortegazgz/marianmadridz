@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { webcrypto } from "node:crypto";
+
+globalThis.crypto ||= webcrypto;
+
+const source = await readFile(new URL("../../src/public/widgetBridge.js", import.meta.url), "utf8");
+const bridgeModule = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+const { createWidgetBridge, MESSAGE_TYPES } = bridgeModule;
+
+for (const correlationField of ["messageId", "requestId"]) {
+    test(`widget bridge accepts a valid READY correlation via ${correlationField} alone`, async () => {
+        let receive;
+        const outbound = [];
+        const errors = [];
+        const widget = {
+            onMessage(handler) { receive = handler; return () => {}; },
+            postMessage(message) { outbound.push(message); },
+        };
+        const bridge = createWidgetBridge(widget, {
+            component: "correlationTest",
+            transport: "wix-html-component",
+            requireNonce: true,
+            onContextReady: async () => ({ status: "READY" }),
+            onError: (error) => errors.push(error.code),
+        });
+        const correlationId = "service-test-1";
+        const nonce = "a".repeat(64);
+        receive({
+            data: {
+                type: MESSAGE_TYPES.READY,
+                version: 1,
+                payload: { nonce },
+                [correlationField]: correlationId,
+            },
+        });
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(errors.length, 0);
+        assert.equal(outbound.length, 1);
+        assert.equal(outbound[0].type, MESSAGE_TYPES.CONTEXT);
+        assert.equal(outbound[0].messageId, correlationId);
+        assert.equal(outbound[0].requestId, correlationId);
+        bridge.destroy();
+    });
+}
