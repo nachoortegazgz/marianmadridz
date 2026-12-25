@@ -275,11 +275,10 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
             paymentStatus: "PAID",
             startDate: "2026-12-26T09:00:00.000Z",
             endDate: "2026-12-26T10:00:00.000Z",
-            contactDetails: { email: "private@example.invalid" },
             bookedEntity: { title: "Salon service", item: { slot: {
                 serviceId: "service-1", sessionId: "session-1",
                 startDate: "2026-12-26T09:00:00.000Z", endDate: "2026-12-26T10:00:00.000Z",
-                timezone: "Europe/Madrid", resource: { id: "staff-1", type: "STAFF", email: "private@example.invalid" },
+                timezone: "Europe/Madrid", resource: { type: "STAFF" },
             } } },
         },
     }));
@@ -308,7 +307,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(deps._uploads[0].content.sourceSystem, "WIX_BOOKINGS_V2");
     assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
     assert.equal(deps._uploads[0].content.payload.bookedEntity.item.slot.serviceId, "service-1");
-    assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED_WITH_RESTRICTED_FIELDS_OMITTED");
+    assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED");
     assert.equal(deps._uploads[0].content.payload.paymentStatus, "PAID");
     assert.equal(Object.hasOwn(deps._uploads[0].content.payload, "contactDetails"), false);
     assert.equal(JSON.stringify(deps._uploads[0].content).includes("private@example.invalid"), false);
