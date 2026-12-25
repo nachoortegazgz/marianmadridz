@@ -428,7 +428,9 @@ export function buildAeatAltaRecordXml(input = {}) {
         inner += _tag("FechaOperacion", _date(invoice.operationDate, "invoice.operationDate"));
     }
     inner += _tag("DescripcionOperacion", description);
-    if (["R1", "R2", "R3", "R4"].includes(invoiceType) && (input.canonicalSnapshot?.originalInvoice?.type || input.rectification?.originalInvoice?.type) === "F1" && (input.recipient === undefined || input.recipient === null)) {
+    const originalInvoiceType = input.canonicalSnapshot?.originalInvoice?.type || input.rectification?.originalInvoice?.type;
+    const originalIsFullF2 = originalInvoiceType === "F2" && input.canonicalSnapshot?.originalInvoice?.isSimplified === false;
+    if (["R1", "R2", "R3", "R4"].includes(invoiceType) && !originalIsFullF2 && (input.recipient === undefined || input.recipient === null)) {
         throw new TypeError("AEAT_RECORD_RECTIFICATION_RECIPIENT_REQUIRED");
     }
     if (invoiceType === "R5" && input.recipient !== undefined && input.recipient !== null) {
