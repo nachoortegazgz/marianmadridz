@@ -89,10 +89,10 @@ function projectBillingInfo(value) {
     if (address) result.address = address;
     const details = value.contactDetails;
     if (details && typeof details === "object") {
-        const contact = pick(details, ["firstName", "lastName", "company"]);
+        const contact = pick(details, ["firstName", "lastName", "company"]) || {};
         const vatId = pick(details.vatId, ["id", "type"]);
         if (vatId) contact.vatId = vatId;
-        if (contact && Object.keys(contact).length) result.contactDetails = contact;
+        if (Object.keys(contact).length) result.contactDetails = contact;
     }
     return Object.keys(result).length ? result : undefined;
 }
