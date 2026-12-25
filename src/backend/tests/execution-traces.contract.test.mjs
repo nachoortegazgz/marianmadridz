@@ -15,12 +15,14 @@ test("execution traces use the ordinary CMS DAL, Wix permissions and append-only
         source("backend/internalConfig.js"),
     ]);
     assert.ok(writer.includes("createExecutionTrace = webMethod("));
-    assert.ok(writer.includes("Permissions.SiteMember"));
+    assert.ok(writer.includes("Permissions.Anyone"));
+    assert.ok(writer.includes("requireTpvStaffCollaboratorAccess()"));
     assert.ok(writer.includes("readExecutionTraces = webMethod("));
-    assert.ok(writer.includes("Permissions.Admin"));
+    assert.ok(writer.includes("requireTpvMarianManager()"));
     assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
     assert.ok(writer.includes("sameExecutionTraceIdentity(readback, expected)"));
     assert.ok(operationalWriter.includes("appendOperationalExecutionTrace"));
+    assert.ok(operationalWriter.includes("validateExecutionSourceMarker(input.sourceMarker)"));
     assert.ok(operationalWriter.includes('recordNature: "OPERATIONAL_TRACE"'));
     assert.equal(operationalWriter.includes("webMethod("), false);
     assert.equal(writer.includes("remove"), false);
