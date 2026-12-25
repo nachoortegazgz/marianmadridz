@@ -440,6 +440,23 @@ test("C3 time-budget exit checkpoints verified records and resumes without loss"
 });
 
 
+test("C3 CMS privacy omissions fail closed before upload and cursor advance", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{
+            _id: "tpv-restricted-source",
+            _updatedDate: "2026-12-22T11:00:00.000Z",
+            totalVenta: 125,
+            operatorId: "staff-private-id",
+        }] },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "FAILED", JSON.stringify(result));
+    assert.equal(result.domains.tpv.status, "FAILED_CLOSED");
+    assert.equal(result.domains.tpv.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
+});
+
 test("SharePoint CMS source exports allowlisted Wix payload and keeps source identity separate", async () => {
     const deps = makeDeps({
         pages: { 0: [{
