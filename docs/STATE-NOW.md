@@ -14,6 +14,13 @@
 - Por tanto, CI no está completamente verde: los gates offline/documentales pasan, pero el smoke Runtime read-only falla.
 - GitHub API indicó `protected=false` para `main` en la revalidación de las 08:20 CET. Riesgo de gobierno; issue [#210](https://github.com/nachoortegazgz/marianmadridz/issues/210) sigue abierta. No se modificó protección de rama.
 
+
+## Baselines históricos y topología de datos — no confundir con estado actual
+
+**Baseline funcional previo a barreras de seguridad verificado:** `b4c6b495c49b4bcf462686b06608d0c91e8d7220` (referencia histórica de funcionalidad, no SHA actual ni evidencia Runtime). La topología confirmada es la misma colección física `MovimientosCaja`. No hay dos colecciones físicas ni una caja unificada. Sandbox/Live no se deben inferir a partir del nombre de la colección: comprobar el data plane real.
+
+La release comercial permanece **NO-GO**. La publicación del sitio no implica aceptación comercial ni autorización para cobros reales, escritores fiscales, sincronización externa o automatizaciones.
+
 ## 2. Estado Wix publicado y Runtime
 
 - Wix Site ID: `188bed94-177c-4bc9-a9f0-35080d874f3e`.
