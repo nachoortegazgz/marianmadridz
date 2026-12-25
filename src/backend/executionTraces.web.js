@@ -1,4 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
+import { requireTpvStaffCollaboratorAccess, requireTpvMarianManager } from "backend/security";
 import {
     insertItem, CONSISTENCY, getItem, queryItems,
 } from "backend/dataAccess";
@@ -28,8 +29,9 @@ function fail(code) {
 }
 
 export const createExecutionTrace = webMethod(
-    Permissions.SiteMember,
+    Permissions.Anyone,
     async (input = {}) => {
+        await requireTpvStaffCollaboratorAccess();
         const executionId = validateExecutionId(input.executionId);
         const executionType = validateExecutionType(input.executionType || "TPV_E2E");
         const scenarioId = validateScenarioId(input.scenarioId);
@@ -84,8 +86,9 @@ export const createExecutionTrace = webMethod(
 );
 
 export const readExecutionTraces = webMethod(
-    Permissions.Admin,
+    Permissions.Anyone,
     async (input = {}) => {
+        await requireTpvMarianManager();
         const executionId = String(input.executionId || "").trim();
         if (!/^[A-Za-z0-9._:-]{1,80}$/.test(executionId)) fail("EXECUTION_TRACE_LOOKUP_ID_INVALID");
         const result = await queryItems({
