@@ -16,9 +16,9 @@ Esta sección supersede cualquier estado dinámico anterior de SHA, checks, PR a
 - No se ha modificado la protección de `main`, secretos, permisos ni configuración del sitio en este lote.
 
 ### Wix / Runtime
-- GetSiteContext del Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Published**, Wix Editor clásico, Velo habilitado, dominio `https://www.marianmadrid.es/`.
+- Lectura directa más reciente de GetSiteContext del Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Draft**, Wix Editor clásico, Velo habilitado. Esta lectura prevalece sobre snapshots anteriores que indicaban Published; no se ha intentado publicar.
 - La publicación no acredita sincronización del SHA Git con Wix Editor ni montaje del componente TPV. No se ha ejecutado un test E2E TPV autenticado en Runtime en este lote.
-- CMS propio sigue siendo LIVE compartido; `?rc=test-site` no aísla escrituras de CMS ni efectos de Wix Apps. No ejecutar pruebas de escritura TPV en ese destino sin aislamiento o ventana QA controlada.
+- CMS propio es LIVE compartido; `?rc=test-site` no aísla escrituras de CMS ni efectos de Wix Apps. El propietario autorizó el 2026-12-25 una ventana QA controlada con datos sintéticos, cliente de prueba seguro y pagos simulados, al confirmar que el sitio no tiene actividad comercial real. La autorización no habilita cobros reales, notificaciones, automatizaciones, AEAT ni escritores externos.
 
 ### TPV — lectura tenant LIVE del 2026-12-25
 Consultas Wix Data API REST, `consistentRead=true`, solo lectura:
@@ -31,6 +31,9 @@ Consultas Wix Data API REST, `consistentRead=true`, solo lectura:
 - El lock fiscal compartido, fencing/TTL y read-back de CajaActual están implementados en código y cubiertos offline. La concurrencia real, read-back y recuperación Wix Runtime siguen pendientes (issue [#525](https://github.com/nachoortegazgz/marianmadridz/issues/525)).
 - La autorización MEMBER/USER server-side está en main y sus 10 pruebas offline pasan en el CI exacto. `docs/PROJECT-CANON.md` registra que el propietario confirmó el UUID STAFF `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` el 2026-12-24 y que `STAFF MIEMBROS ROL` es título descriptivo; el backend autoriza STAFF por ID, no por título. Sigue pendiente la lectura independiente de la asignación efectiva en tenant y la prueba Runtime de MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador y visitante; no cambiar el guard por una comparación de títulos (issue [#1616](https://github.com/nachoortegazgz/marianmadridz/issues/1616)).
 - El estado del tenant no permite aceptar apertura, venta, movimiento, devolución ni cierre Z: no hay singleton ni histórico Z. No inicializar CajaActual manualmente ni invocar SESSION_OPEN en LIVE compartido.
+- Relectura Wix CMS LIVE tras la autorización (25-12-2026): CajaActual 0; MovimientosCaja 1 evidencia QA sintética no proyectada; TransaccionesTPV 8 evidencias `simulated` del mismo testRun; HistoricoCierresZ 0; ControlOperativo 63. La lectura no detecta locks TPV activos. No se hicieron escrituras.
+- La herramienta Wix disponible permite consultar CMS REST, pero no invocar desde esta sesión los WebMethods Velo de TPV con una identidad Wix autenticada. No se ejecutaron SESSION_OPEN, SALE_REGISTER/SALE_COLLECT_PAYMENT, REFUND, CASH_MOVEMENT, TICKET_X ni TICKET_Z; no sustituirlos por escrituras directas a CMS, que eludirían guards, locks, idempotencia y read-back.
+- Brechas de alcance: la UI permite pagos parciales secuenciales (un parcial por operación), no varios medios en un único envío; devoluciones TPV solo para ventas originalmente pagadas con un único pago EFECTIVO; `TPV_RUNTIME_POLICY.HARDWARE_ENABLED=false` y no hay integración de cajón/periférico validada. El widget muestra `authenticatedOperatorId` y nombre cuando el backend los resuelve, pero falta verificación Runtime de login/roles. Accesibilidad modal de #1812 está cubierta por CI offline, no por una prueba de lector/teclado sobre el widget montado en Wix.
 
 ### Decisión de release y siguiente lote
 - **RELEASE TPV: NO-GO.** No habilitar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers fiscales/contables ni remisiones AEAT.
