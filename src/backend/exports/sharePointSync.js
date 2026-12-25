@@ -425,6 +425,7 @@ async function processEcom(deps, domain, window, state, cursor) {
                     $and: [
                         { _updatedDate: { $gte: window.start } },
                         { _updatedDate: { $lte: window.end } },
+                        { status: { $in: ["APPROVED", "PENDING", "REJECTED", "CANCELED"] } },
                     ],
                 },
                 sort: [{ fieldName: "_updatedDate", order: "ASC" }],
