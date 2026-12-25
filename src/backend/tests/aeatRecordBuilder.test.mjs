@@ -12,6 +12,6 @@ test("AEAT-BUILDER-TEST-02 TEST_EXTERNAL supports R5/F2 and R1/F1 rectifications
 
 
 test("AEAT-BUILDER-TEST-03 rejects impossible SIF start calendar dates",()=>{
- const s=canonical(),invoice={number:"MM-INVALID-DATE",issueDate:"11-12-2026",description:"Servicio",fullInvoiceRequested:false,recipient:null},breakdown=[{taxCode:"01",regimeKey:"01",classification:"S1",taxRate:"21.00",taxableBase:"100.00",taxQuota:"21.00"}];
+ const s=canonical(),invoice={number:"MM-INVALID-DATE",issueDate:"11-12-2026",type:"F2",description:"Servicio",totalTax:"21.00",totalAmount:"121.00"},breakdown=[{taxCode:"01",regimeKey:"01",classification:"S1",taxRate:"21",taxableBase:"100.00",taxQuota:"21.00"}];
  assert.throws(()=>buildAeatAltaRecordXml({...common,systemInfo:{...systemInfo,fechaInicioVerifactu:"2027-02-29"},canonicalSnapshot:s,invoice,breakdown}),/AEAT_RECORD_SIF_START_DATE_INVALID/);
 });
