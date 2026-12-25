@@ -10,10 +10,11 @@ const bridgeModule = await import(`data:text/javascript;base64,${Buffer.from(sou
 const { createWidgetBridge, MESSAGE_TYPES } = bridgeModule;
 
 for (const correlationField of ["messageId", "requestId"]) {
-    test(`widget bridge accepts a valid READY correlation via ${correlationField} alone`, async () => {
+    test(`widget bridge accepts a non-READY message with ${correlationField} alone`, async () => {
         let receive;
         const outbound = [];
         const errors = [];
+        const received = [];
         const widget = {
             onMessage(handler) { receive = handler; return () => {}; },
             postMessage(message) { outbound.push(message); },
@@ -21,26 +22,40 @@ for (const correlationField of ["messageId", "requestId"]) {
         const bridge = createWidgetBridge(widget, {
             component: "correlationTest",
             transport: "wix-html-component",
+            requireBridgeId: true,
             requireNonce: true,
             onContextReady: async () => ({ status: "READY" }),
+            onWidgetMessage: async (message) => received.push(message),
             onError: (error) => errors.push(error.code),
         });
-        const correlationId = "service-test-1";
         const nonce = "a".repeat(64);
         receive({
             data: {
                 type: MESSAGE_TYPES.READY,
                 version: 1,
                 payload: { nonce },
+            },
+        });
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(outbound.length, 1);
+        assert.equal(outbound[0].type, MESSAGE_TYPES.CONTEXT);
+
+        const correlationId = "service-test-1";
+        receive({
+            data: {
+                type: MESSAGE_TYPES.BOOK,
+                version: 1,
+                payload: { nonce },
+                bridgeId: bridge.bridgeId,
                 [correlationField]: correlationId,
             },
         });
         await new Promise((resolve) => setImmediate(resolve));
-        assert.equal(errors.length, 0);
-        assert.equal(outbound.length, 1);
-        assert.equal(outbound[0].type, MESSAGE_TYPES.CONTEXT);
-        assert.equal(outbound[0].messageId, correlationId);
-        assert.equal(outbound[0].requestId, correlationId);
+        assert.deepEqual(errors, []);
+        assert.equal(received.length, 1);
+        assert.equal(received[0].type, MESSAGE_TYPES.BOOK);
+        assert.equal(received[0].messageId, correlationId);
+        assert.equal(received[0].requestId, correlationId);
         bridge.destroy();
     });
 }
