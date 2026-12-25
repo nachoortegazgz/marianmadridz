@@ -18,6 +18,8 @@ test("execution traces use the ordinary CMS DAL, Wix permissions and append-only
     assert.ok(writer.includes("Permissions.Anyone"));
     assert.ok(writer.includes("requireTpvStaffCollaboratorAccess()"));
     assert.ok(writer.includes("readExecutionTraces = webMethod("));
+    assert.ok(writer.includes("cleanupSyntheticExecutionTraces = webMethod("));
+    assert.ok(writer.includes("requireTpvMarianManager()"));
     assert.ok(writer.includes("requireTpvMarianManager()"));
     assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
     assert.ok(writer.includes("sameExecutionTraceIdentity(readback, expected)"));
@@ -35,6 +37,10 @@ test("execution traces use the ordinary CMS DAL, Wix permissions and append-only
     assert.ok(policy.includes("validateScenarioId(item.scenarioId)"));
     assert.ok(policy.includes("executionTraceId(executionId, scenarioId, status)"));
     assert.ok(policy.includes("const APPEND_ONLY_COLLECTIONS"));
+    assert.ok(dal.includes("removeSyntheticExecutionTrace"));
+    assert.ok(policy.includes("assertSyntheticExecutionTraceRemovalAllowed"));
+    assert.ok(policy.includes('existingItem.recordNature !== "SYNTHETIC_TEST"'));
+    assert.ok(policy.includes('existingItem.environment !== "RUNTIME"'));
     assert.equal(dal.includes("removeQaE2eAnnotation"), false);
     assert.equal(dal.includes("QAE2ESimulaciones"), false);
 });
