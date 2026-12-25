@@ -1,3 +1,22 @@
+# Reconciliación posterior al merge — 2026-12-25
+
+> **Este addendum prevalece sobre todos los snapshots anteriores de este documento.** Baseline: `main@91a9e9174b49a912874b463c64f8e0edfa17a34a` al iniciar esta actualización; merge documental PR #1795: `91a9e9174b49a912874b463c64f8e0edfa17a34a`.
+
+- **Workflow escritor Bookings:** `.github/workflows/wix-booking-preview-runtime.yml` fue convertido en DISABLED fail-closed por el commit `1ad643d4ce454beec29d2b1b1efa18c78aa02fc2`. La ejecución manual termina antes de checkout, secretos, Playwright, APIs Wix o escrituras externas. Esto es un control de seguridad PASS estático/CI; no valida reservas Runtime.
+- **CI sobre el SHA de merge documental:** Backend offline quality gates SUCCESS (run [51713819442](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819442)); Documentation quality SUCCESS (run [51713819452](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819452)); Wix Published Site Test-Site Route — read-only availability estaba PENDING en la última lectura (run [51713819500](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819500)). No declarar CI completo ni Runtime PASS hasta consultar conclusión final de ese run.
+- **PR #1795:** MERGED mediante squash. Merge SHA `91a9e9174b49a912874b463c64f8e0edfa17a34a`. PR #1794 se cerró como supersedida, sin merge.
+- **PR #1782:** permanece OPEN/DRAFT, head `2212f2b3093904acab3800b93202f034711f4b12`; no integrada. Requiere rebase y revisión completa de cambios TPV, autorización, SharePoint y preservación de trazas históricas; Runtime WebMethod/read-back no ejecutado.
+- **Wix tenant:** último inventario citado en la auditoría anterior es una lectura histórica de solo lectura, no una reconsulta posterior al merge. No inferir estado actual ni efectuar escrituras. CMS Test Site comparte LIVE; no es sandbox de escrituras.
+- **Reservas:** disponibilidad simple/dual Runtime no aceptada; el runner read-only anterior falló inspección del componente HTML. No se ha ejecutado creación de reserva ni read-back F1/F2 en entorno aislado.
+- **TPV/caja:** no aceptado Runtime; CajaActual, cierres Z, devoluciones, RBAC y persistencia/read-back requieren pruebas aisladas. Las 19 alertas de canceladas/pagadas permanecen pendientes de conciliación manual con registros autoritativos; no cerrar ni compensar automáticamente.
+- **AEAT:** mantener `TEST_EXTERNAL`; `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `PRODUCTION_APPROVED=false` según último código/configuración leída. Issue #1792 mantiene cuatro decisiones pendientes (procedencia F2 original, motivo R1–R5, modalidad S/I y conciliación acumulada de devoluciones). No modificar artefactos oficiales ni activar producción.
+- **SharePoint:** sync deshabilitada; ACL, upload y read-back Graph no ejecutados. No activar writers/jobs.
+- **Dictamen:** auditoría/documentación integrada; producto NO ACEPTADO; **RELEASE NO-GO**. No publicar ni activar pagos, notificaciones, automatizaciones, writers externos o remisiones fiscales.
+
+Detalle: [checklist de auditoría y aceptación](audits/2026-12-25-deep-audit-deployment-checklist.md).
+
+---
+
 # Estado consolidado — 2026-12-25 — prevalece sobre snapshots inferiores
 
 > Corte GitHub: `main@767feb1adfd8a1348aeccc2dd80643ad05f25079`. Este addendum reconcilia el estado de la auditoría con el HEAD observado después de la primera pasada. No representa aceptación funcional ni sincronización con Wix Editor.
