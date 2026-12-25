@@ -1,3 +1,18 @@
+# Cierre documental post-merge — 2026-12-25 15:02 Europe/Madrid
+
+Revalidación posterior a la integración de PR #1827. Este bloque corrige el SHA de main después del merge documental.
+
+- `main` HEAD: `dea47b49117d79c488067db24edd620918e25db5` (merge squash de PR #1827).
+- PR #1827: CLOSED/MERGED; head probado `3d9543b63678ec06c7186c9f4f8b69769c11ae3b`; cambió solo `docs/STATE-NOW.md`.
+- CI del head #1827: Documentation quality SUCCESS (run 51803548122); Backend offline quality gates SUCCESS (run 51803548156). Layer 1, Layer 2, suite offline completa, P0 modificados, SDK Wix y ESLint SUCCESS. `npm audit` y upload del informe SKIPPED en workflow pull_request.
+- No se ha observado CI post-merge para `dea47b49117d79c488067db24edd620918e25db5`; no declararlo PASS.
+- Consulta final de PRs abiertas: 0. PR #1821 cerrada supersedida; #1826 y #1827 fusionadas.
+- El inventario de ramas del repositorio contiene numerosas ramas históricas y no se ha ejecutado su eliminación. La conexión GitHub disponible no expone una operación DELETE ref; no se han movido ni sobrescrito ramas ajenas.
+- Sitio Wix: GetSiteContext confirma Draft; no se ha desplegado ni publicado.
+- RELEASE permanece NO-GO por gates Runtime Wix/TPV/reservas, tenant/SharePoint Graph/ACL y aceptación E2E; Veri*Factu/AEAT producción permanece fuera del MVP.
+
+---
+
 # Estado GitHub y reconciliación de trazabilidad — 2026-12-25 15:00 Europe/Madrid
 
 Este bloque es la revalidación más reciente de GitHub y prevalece sobre el baseline histórico del Lote C que sigue debajo. No sustituye una nueva lectura de Wix Runtime, SharePoint tenant ni aceptación E2E.
