@@ -11,13 +11,16 @@ const runner = readFileSync(join(root, "scripts/wix-booking-preview-readonly-e2e
 const widgetBridge = readFileSync(join(root, "src/public/widgetBridge.js"), "utf8");
 const calendarPage = readFileSync(join(root, "src/pages/Calendario de reservas 2.q39h6.js"), "utf8");
 const authenticatedWorkflow = readFileSync(join(root, ".github/workflows/wix-booking-preview-authenticated-readonly-runtime.yml"), "utf8");
+const batteryWorkflow = readFileSync(join(root, ".github/workflows/wix-preview-readonly-battery.yml"), "utf8");
 
-test("Booking Preview read-only Runtime workflow runs on main updates or manually and remains least-privilege", () => {
+test("Booking availability Runtime workflow is manual-only and remains least-privilege", () => {
     assert.match(workflow, /^  workflow_dispatch:/m);
-    assert.match(workflow, /^  push:\n    branches:\n      - main$/m);
+    assert.doesNotMatch(workflow, /^  push:/m);
     assert.doesNotMatch(workflow, /^  pull_request:/m);
     assert.doesNotMatch(workflow, /^  schedule:/m);
     assert.match(workflow, /WIX_BOOKING_RUNTIME_MODE: read-only/);
+    assert.match(workflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: draft/);
+    assert.match(workflow, /WIX_BOOKING_EXPECTED_SITE_STATE:.*expected_site_state.*draft/);
     assert.match(workflow, /WIX_BOOKING_PREVIEW_ROOT_URL:.*preview_root_url.*test-site/);
     assert.match(workflow, /WIX_BOOKING_SIMPLE_URL:.*simple_booking_url.*booking-calendar\/corte-clásico\?rc=test-site/);
     assert.match(workflow, /WIX_BOOKING_DUAL_URL:.*dual_booking_url.*booking-calendar\/balayage-signature-degradado-natural\?rc=test-site/);
@@ -34,6 +37,13 @@ test("Booking Preview read-only Runtime workflow runs on main updates or manuall
     for (const action of actions) {
         assert.match(action, /@[0-9a-f]{40}$/, "external action must be pinned to a full commit SHA: " + action);
     }
+});
+
+test("Draft state skips browser installation and public booking availability navigation", () => {
+    assert.match(workflow, /BOOKING_RUNTIME=SKIPPED_SITE_DRAFT/);
+    assert.match(workflow, /SKIPPED_SITE_DRAFT — public availability probe intentionally not executed/);
+    assert.equal((workflow.match(/if: env\.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'/g) || []).length, 2);
+    assert.match(workflow, /rc=test-site is a route marker, not CMS isolation/);
 });
 
 test("Booking component failure diagnostics distinguish missing host, missing iframe and HTTP status", () => {
@@ -141,4 +151,21 @@ test("Read-only booking route evidence never misclassifies rc=test-site as an is
     assert.doesNotMatch(runner, /WIX_EDITOR_PREVIEW_SANDBOX|WIX_PREVIEW_SANDBOX/);
     assert.match(workflow, /Published-site URL; rc=test-site is a route marker, not CMS isolation/);
     assert.match(workflow, /Wix Published Site Test-Site Route/);
+});
+
+test("Draft read-only battery keeps TPV on Editor Preview and skips public Bookings availability", () => {
+    assert.match(batteryWorkflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: draft/);
+    assert.match(batteryWorkflow, /WIX_BOOKING_EXPECTED_SITE_STATE:.*expected_site_state.*draft/);
+    assert.equal((batteryWorkflow.match(/if: env\.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'/g) || []).length, 6);
+    assert.match(batteryWorkflow, /SKIPPED_SITE_DRAFT — public Bookings probe intentionally not executed/);
+    assert.match(batteryWorkflow, /WIX_TPV_TARGET: preview/);
+    assert.match(batteryWorkflow, /Wix Editor Preview URL; native CMS data plane is LIVE/);
+});
+
+test("Authenticated Bookings Test-Site route skips all public probes while Wix is Draft", () => {
+    assert.match(authenticatedWorkflow, /expected_site_state:[\s\S]*?type: choice[\s\S]*?default: draft/);
+    assert.match(authenticatedWorkflow, /BOOKING_AUTH_RUNTIME=SKIPPED_SITE_DRAFT/);
+    assert.equal((authenticatedWorkflow.match(/if: env\.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'/g) || []).length, 4);
+    assert.match(authenticatedWorkflow, /SKIPPED_SITE_DRAFT — public Test-Site route probe intentionally not executed/);
+    assert.doesNotMatch(authenticatedWorkflow, /Wix Editor Preview Sandbox/);
 });

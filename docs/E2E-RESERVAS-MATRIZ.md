@@ -1,10 +1,10 @@
 # Matriz E2E de reservas — Test Site read-only / escrituras bloqueadas
 
-Estado: disponibilidad read-only configurada para Test Site; workflows autenticados NO despachados. El workflow de escritura quedó deshabilitado fail-closed por PR #1663. CMS LIVE compartido; no existe aislamiento por `rc=test-site`.
+Estado actual: Wix Draft confirmado por GetSiteContext (2026-12-25). Los probes públicos simple/dual usan `expected_site_state=draft` por defecto y deben terminar como `SKIPPED_SITE_DRAFT`, nunca como PASS. En la batería de Preview, el job TPV sí usa Wix Editor external_preview autenticado; el job Bookings usa dominio público `?rc=test-site` y se omite en Draft. Workflows autenticados NO despachados. El workflow de escritura quedó deshabilitado fail-closed por PR #1663. CMS LIVE compartido; `rc=test-site` no aísla escrituras.
 
 ## Secuencia obligatoria
 
-1. Ejecutar `.github/workflows/wix-booking-preview-readonly-runtime.yml` mediante `workflow_dispatch`.
+1. Despachar `.github/workflows/wix-preview-readonly-battery.yml` con `expected_site_state=draft` mientras el sitio esté Draft: el job TPV prueba solo el Wix Editor external_preview autenticado; Bookings debe quedar `SKIPPED_SITE_DRAFT`. Si Wix está Published, seleccionar `expected_site_state=published` para habilitar el probe público read-only de Bookings.
 2. Descargar el artefacto `wix-booking-preview-readonly-<run_id>`.
 3. Revisar `wix-booking-preview-readonly-report.json`. Solo aceptar rutas que aparezcan en `cases[].route` con `cases[].result=PASS` y tipo esperado.
 4. Introducir las URLs completas obtenidas en las entradas `simple_booking_url` y `dual_booking_url` del workflow autenticado. Mantener `rc=test-site`; no reconstruir rutas a partir de slugs supuestos.

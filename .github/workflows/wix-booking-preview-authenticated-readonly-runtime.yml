@@ -1,11 +1,19 @@
-name: Wix Booking Preview Runtime — authenticated read-only availability
+name: Wix Booking Published Test-Site Route — authenticated read-only availability
 run-name: "${{ github.workflow }} — ${{ github.event_name }} — ${{ github.head_ref || github.ref_name }}"
 
 on:
   workflow_dispatch:
     inputs:
+      expected_site_state:
+        description: "Published-site state. Draft skips the public Test-Site route probe."
+        required: true
+        type: choice
+        options:
+          - draft
+          - published
+        default: draft
       preview_root_url:
-        description: "Exact Wix Editor Preview URL; must include rc=test-site"
+        description: "Published-site URL; rc=test-site is a route marker, not Editor Preview or CMS isolation"
         required: true
         type: string
         default: "https://www.marianmadrid.es/?rc=test-site"
@@ -31,11 +39,12 @@ concurrency:
 
 jobs:
   booking-preview-authenticated-readonly:
-    name: Wix Editor Preview Sandbox — authenticated simple and dual availability (read-only)
+    name: Wix Published Test-Site Route — authenticated simple and dual availability (read-only)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       WIX_BOOKING_RUNTIME_MODE: read-only
+      WIX_BOOKING_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'draft' }}
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.preview_root_url || 'https://www.marianmadrid.es/?rc=test-site' }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
@@ -58,13 +67,24 @@ jobs:
       - name: Install locked repository dependencies
         run: npm ci --ignore-scripts --include=dev --no-audit --no-fund
 
+      - name: Validate expected publication state
+        run: |
+          set -euo pipefail
+          case "$WIX_BOOKING_EXPECTED_SITE_STATE" in
+            draft) echo "BOOKING_AUTH_RUNTIME=SKIPPED_SITE_DRAFT" | tee -a "$GITHUB_STEP_SUMMARY" ;;
+            published) echo "BOOKING_AUTH_RUNTIME=ENABLED_FOR_EXPLICIT_PUBLISHED_STATE" ;;
+            *) echo "WIX_BOOKING_EXPECTED_SITE_STATE_INVALID" >&2; exit 1 ;;
+          esac
+
       - name: Initialize private QA member state path
+        if: env.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'
         shell: bash
         run: |
           set -euo pipefail
           echo "WIX_BOOKING_STORAGE_STATE_PATH=$RUNNER_TEMP/mm-booking-preview-readonly/storage-state.json" >> "$GITHUB_ENV"
 
       - name: Validate and materialize private QA member state
+        if: env.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'
         shell: bash
         env:
           WIX_BOOKING_STORAGE_STATE_JSON: ${{ secrets.WIX_BOOKING_STORAGE_STATE_JSON || secrets.WIX_BOOKING_MEMBER_STORAGE_STATE_JSON }}
@@ -86,6 +106,7 @@ jobs:
           NODE
 
       - name: Install isolated Playwright and Microsoft Edge
+        if: env.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'
         timeout-minutes: 15
         run: |
           set -euo pipefail
@@ -102,6 +123,7 @@ jobs:
           node --test src/backend/tests/wix.booking.preview.readonly.contract.test.mjs
 
       - name: Inspect simple and dual availability as QA member without submitting
+        if: env.WIX_BOOKING_EXPECTED_SITE_STATE == 'published'
         run: |
           set -euo pipefail
           test "$WIX_BOOKING_RUNTIME_MODE" = "read-only"
@@ -111,7 +133,7 @@ jobs:
 
       - name: Remove private QA member state
         if: always()
-        run: rm -f "$WIX_BOOKING_STORAGE_STATE_PATH"
+        run: rm -f "${WIX_BOOKING_STORAGE_STATE_PATH:-$RUNNER_TEMP/mm-booking-preview-readonly/storage-state.json}"
 
       - name: Upload anonymized Preview evidence
         if: always()
@@ -129,7 +151,7 @@ jobs:
             node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
           import { readFile } from "node:fs/promises";
           const report = JSON.parse(await readFile("marian-runtime-booking-readonly-report.json", "utf8"));
-          console.log("## Wix Booking Preview — authenticated read-only");
+          console.log("## Wix Booking Test-Site Route — authenticated read-only");
           console.log("- Result: " + report.result);
           console.log("- Authentication: " + report.authenticationMode);
           console.log("- Route discovery: " + report.discovery.result);
@@ -142,7 +164,11 @@ jobs:
           console.log("- Business writes invoked: " + report.businessWritesInvoked);
           console.log("- Scope: availability reads only; no booking create/cancel, payment or notification.");
           NODE
+          elif [ "$WIX_BOOKING_EXPECTED_SITE_STATE" = "draft" ]; then
+            echo "## Wix Booking Test-Site Route — authenticated read-only" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Result: SKIPPED_SITE_DRAFT — public Test-Site route probe intentionally not executed." >> "$GITHUB_STEP_SUMMARY"
+            echo "- Use the Preview battery for TPV Editor Preview; this workflow targets the public rc=test-site route." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "## Wix Booking Preview — authenticated read-only" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Wix Booking Test-Site Route — authenticated read-only" >> "$GITHUB_STEP_SUMMARY"
             echo "- Result: NOT_REACHED — inspect the failed workflow step." >> "$GITHUB_STEP_SUMMARY"
           fi

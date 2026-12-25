@@ -9,7 +9,7 @@
 
 - El comando CLI `wix preview` y el antiguo controlador PTY no son gates vigentes. No ejecutar `wix preview` ni `wix publish` como prueba. Esto no significa que se hayan retirado todos los workflows manuales de Preview: TPV y reservas tienen workflows `workflow_dispatch` separados, con sus propios destinos, secretos y guardas. Su existencia no equivale a ejecución ni a GO.
 - Los pull requests ejecutan exclusivamente gates offline: instalación bloqueada, Layer 1, Layer 2, suite completa, verificadores SDK y ESLint. `npm audit` online se omite en eventos `pull_request`.
-- El smoke del sitio publicado no tiene trigger `pull_request`. Solo se ejecuta tras push a `main` o por despacho manual autorizado.
+- El smoke del sitio publicado no tiene triggers automáticos; se ejecuta solo por `workflow_dispatch`, con estado esperado explícito (`draft` por defecto).
 - El smoke es público y exclusivamente read-only. No utiliza sesión autenticada ni storage state.
 - Ningún resultado de este smoke acredita reservas, cobros, devoluciones, permisos de WebMethods, escritura CMS, conciliación o cierre Z.
 
@@ -63,3 +63,14 @@ Este smoke valida disponibilidad y renderizado de rutas públicas, navegación i
 - SharePoint, AEAT/Veri*Factu, hardware o arqueo X/Z.
 
 Para TPV autenticado existe el runner `scripts/wix-published-site-tpv-e2e.mjs`, con modo `read-only` por defecto y modos de escritura protegidos por flags explícitos. Su procedimiento está en [PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK](PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md). No existe workflow automático ni trigger PR para ese runner; no se ha ejecutado en Runtime. Los restantes ámbitos requieren tests offline específicos y pruebas operativas separadas con controles y read-back. El smoke público no sustituye esos gates.
+
+## 6. Estado de publicación: DRAFT
+
+- El workflow `wix-published-site-runtime.yml` usa `expected_site_state=draft` por defecto.
+- En `draft`, el workflow no instala navegador ni solicita el dominio público; termina como `SKIPPED_SITE_DRAFT`. No es un PASS funcional ni una prueba de indisponibilidad HTTP.
+- Para un smoke público futuro, el operador debe seleccionar explícitamente `expected_site_state=published` después de confirmar que Wix vuelve a publicar el sitio.
+- La validación funcional mientras está en borrador debe ejecutarse desde el Wix Editor Preview autenticado, usando sus URLs canónicas y credenciales de QA autorizadas. No se debe sustituir la URL de Preview por el dominio público ni añadir `rc=test-site` como supuesto aislamiento.
+- El workflow de reservas `wix-booking-preview-readonly-runtime.yml` usa `www.marianmadrid.es/?rc=test-site`; por tanto, no es un test de Editor Draft Preview y queda bloqueado mientras el dominio público esté sin publicar.
+- El flujo TPV de Preview con `WIX_TPV_TARGET=preview` y URL `external_preview/document/...` sigue siendo el destino correcto para comprobaciones TPV autenticadas de solo lectura, sujeto a secret de sesión y acceso real.
+
+**Criterio:** nunca marcar PASS de Runtime porque un test se haya omitido. Separar `SKIPPED_SITE_DRAFT`, pruebas offline, Wix Editor Preview y smoke de sitio publicado.
