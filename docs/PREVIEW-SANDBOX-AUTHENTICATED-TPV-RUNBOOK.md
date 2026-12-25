@@ -113,7 +113,23 @@ node .\scripts\playwright-auth.mjs login --profile tpv-staff --url $TestUrl --mo
 node .\scripts\playwright-auth.mjs login --profile tpv-nonstaff --url $TestUrl --module-root $env:PLAYWRIGHT_MODULE_ROOT --auth-dir $authDir
 ```
 
-Verifica en Wix, fuera del runner, las identidades: perfil Staff conectado a Bookings Staff con rol ADMIN; perfil QA-001 es Member activo y no tiene Bookings Staff conectado. El runner no puede distinguir por sí solo un Member no-staff de una sesión anónima.
+Verifica en Wix Dashboard, sin modificar roles, las identidades y sus roles efectivos. La autorización TPV se basa en identidad Wix activa y consulta server-side de roles; el título visible no sustituye al ID de rol configurado en código. Bookings Staff es atribución opcional, nunca autorización. No uses la asignación a Bookings Staff ni el rol ADMIN de Bookings como sustituto de `ROL MIEMBROS STAFF` / `ROL MIEMBROS PROPIETARIO`.
+
+El runner actual con dos perfiles solo permite un smoke de identidad autorizada/no autorizada. No acredita por sí solo toda la matriz RBAC ni distingue un Member no-staff de una sesión anónima. La aceptación completa de #1616 requiere sesiones independientes y llamadas directas a WebMethods protegidos; registrar perfil lógico/rol probado, resultado y traceId sin PII ni cookies.
+
+### Matriz de autorización que debe acreditarse en Runtime
+
+| Identidad Wix | Rol efectivo | Operaciones ordinarias TPV | Operaciones manager-only |
+|---|---|---|---|
+| Visitante/anónimo | Ninguno | DENY | DENY |
+| MEMBER | `ROL MIEMBROS STAFF` | ALLOW | DENY |
+| MEMBER | `ROL MIEMBROS PROPIETARIO` | ALLOW | ALLOW (solo lectura en esta batería) |
+| MEMBER | Sin rol TPV autorizado | DENY | DENY |
+| USER colaborador | `ROL MIEMBROS STAFF` | ALLOW | DENY |
+| USER colaborador | `ROL MIEMBROS PROPIETARIO` o Admin Wix | ALLOW | ALLOW (solo lectura en esta batería) |
+| USER colaborador | Token activo sin rol TPV autorizado, aunque tenga Bookings Staff asociado | DENY | DENY |
+
+**Límite de esta fase:** no se ejecutan cierres, migraciones, apertura de caja, ventas, cobros, devoluciones ni movimientos. Un ALLOW en esta matriz solo puede acreditarse con una llamada directa al WebMethod y evidencia Runtime asociada al SHA instalado; la visibilidad de página, el login correcto o una sesión Preview con Admin no son prueba suficiente. Si el entorno Preview no permite distinguir los perfiles o ejecutar la llamada directa, registrar BLOCKED/NOT RUN, nunca PASS.
 
 ## 4. Validar y subir storage states a GitHub Actions
 
