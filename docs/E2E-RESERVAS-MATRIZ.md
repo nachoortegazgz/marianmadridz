@@ -1,10 +1,10 @@
 # Matriz E2E de reservas — Test Site read-only / escrituras bloqueadas
 
-Estado: disponibilidad read-only configurada para Test Site; workflows autenticados NO despachados. El workflow de escritura quedó deshabilitado fail-closed por PR #1663. CMS LIVE compartido; no existe aislamiento por `rc=test-site`.
+Estado actual: Wix Draft confirmado por GetSiteContext (2026-12-25). El workflow público de disponibilidad simple/dual es manual-only y usa `expected_site_state=draft` por defecto; en Draft debe terminar como `SKIPPED_SITE_DRAFT`, nunca como PASS. Workflows autenticados NO despachados. El workflow de escritura quedó deshabilitado fail-closed por PR #1663. CMS LIVE compartido; `rc=test-site` no aísla escrituras.
 
 ## Secuencia obligatoria
 
-1. Ejecutar `.github/workflows/wix-booking-preview-readonly-runtime.yml` mediante `workflow_dispatch`.
+1. Confirmar el estado de publicación Wix. Si está Draft, no despachar crawling público: aceptar únicamente el estado de control `SKIPPED_SITE_DRAFT`. Si está Published, despachar `.github/workflows/wix-booking-preview-readonly-runtime.yml` con `expected_site_state=published`.
 2. Descargar el artefacto `wix-booking-preview-readonly-<run_id>`.
 3. Revisar `wix-booking-preview-readonly-report.json`. Solo aceptar rutas que aparezcan en `cases[].route` con `cases[].result=PASS` y tipo esperado.
 4. Introducir las URLs completas obtenidas en las entradas `simple_booking_url` y `dual_booking_url` del workflow autenticado. Mantener `rc=test-site`; no reconstruir rutas a partir de slugs supuestos.
