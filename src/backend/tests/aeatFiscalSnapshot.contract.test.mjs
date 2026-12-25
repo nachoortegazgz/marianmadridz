@@ -97,3 +97,12 @@ test("FISCAL-SNAPSHOT-28 VAT, IRPF and surcharge amounts must match declared rat
  const independentlyRounded=make(source({lines:[line({grossAmountCents:11100,vatRateBps:2100,taxableBaseCents:9174,taxQuotaCents:1926})]}));
  assert.equal(independentlyRounded.lines[0].taxQuotaCents,1926);
 });
+
+test("FISCAL-SNAPSHOT-29 F2 rectification requires explicit simplified-versus-unidentified-full-invoice nature",()=>{
+ const original={id:"F2-NATURE",number:"F2-0002",issueDate:"09-12-2026",type:"F2",amountCents:6500,refundedToDateCents:0,issued:true,recipient:null};
+ assert.throws(()=>make(source({type:"TPV_REFUND",lines:[line({grossAmountCents:2000})]}),invoice,{originalInvoice:original}),/ORIGINAL_F2_NATURE_REQUIRED/);
+ const fullInvoice=make(source({type:"TPV_REFUND",rectificationReason:"R4",lines:[line({grossAmountCents:2000})]}),invoice,{originalInvoice:{...original,isSimplified:false}});
+ assert.equal(fullInvoice.invoice.type,"R4");
+ const simplified=make(source({type:"TPV_REFUND",lines:[line({grossAmountCents:2000})]}),invoice,{originalInvoice:{...original,isSimplified:true}});
+ assert.equal(simplified.invoice.type,"R5");
+});
