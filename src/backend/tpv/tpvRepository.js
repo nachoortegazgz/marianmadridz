@@ -538,6 +538,21 @@ export async function migrateSyntheticLegacyCajaActual(traceId, {
     });
 }
 
+function _isSyntheticLedgerRow(item) {
+    const schemaVersion = String(item?.schemaVersion || "").trim().toUpperCase();
+    const recordType = String(item?.recordType || "").trim().toUpperCase();
+    const recordNature = String(item?.recordNature || "").trim().toUpperCase();
+    const sourceType = String(item?.sourceType || "").trim().toUpperCase();
+    const status = String(item?.status || "").trim().toUpperCase();
+    const legacySandboxSimulation = recordNature === "PRUEBA" &&
+        sourceType === "SANDBOX" &&
+        status === "SIMULATED";
+    return hasPruebaMarker(item) ||
+        schemaVersion.startsWith("SIMULACRO") ||
+        ["SIMULACRO", "SIMULATED", "SYNTHETIC"].includes(recordType) ||
+        legacySandboxSimulation;
+}
+
 async function _hasNonSyntheticLedgerRows(collection) {
     let page = await queryItems({
         dataCollectionId: collection,
@@ -546,13 +561,7 @@ async function _hasNonSyntheticLedgerRows(collection) {
         consistency: CONSISTENCY.STRONG,
     });
     while (page) {
-        if (page.items.some((item) => {
-            const schemaVersion = String(item?.schemaVersion || "").trim().toUpperCase();
-            const recordType = String(item?.recordType || "").trim().toUpperCase();
-            return !hasPruebaMarker(item) &&
-                !schemaVersion.startsWith("SIMULACRO") &&
-                !["SIMULACRO", "SIMULATED", "SYNTHETIC"].includes(recordType);
-        })) return true;
+        if (page.items.some((item) => !_isSyntheticLedgerRow(item))) return true;
         page = page.hasNext ? await page.next() : null;
     }
     return false;
@@ -757,9 +766,7 @@ async function _hasUnmarkedLedgerRows(collection) {
         consistency: CONSISTENCY.STRONG,
     });
     while (page) {
-        if (page.items.some((item) =>
-            !hasPruebaMarker(item)
-        )) return true;
+        if (page.items.some((item) => !_isSyntheticLedgerRow(item))) return true;
         page = page.hasNext ? await page.next() : null;
     }
     return false;
