@@ -983,7 +983,6 @@ async function dispatch(message) {
                 sourceMarker: optionalString(payload.sourceMarker, 64),
                 status: optionalString(payload.status, 12),
                 commitSha: optionalString(payload.commitSha, 40),
-                environment: optionalString(payload.environment, 32) || "RUNTIME",
                 traceId: optionalString(payload.traceId, 128) || undefined,
                 evidenceJson,
             });
