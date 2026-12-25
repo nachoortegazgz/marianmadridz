@@ -362,7 +362,7 @@ const CMS_SOURCE_FIELDS = Object.freeze({
 });
 
 const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
-const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key)/i;
+const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|digital.?signature|sistema.?informatico)/i;
 
 function fail(code) {
     const error = new Error(code);
@@ -378,7 +378,9 @@ function validateNestedValue(value, path, depth = 0) {
     }
     const result = {};
     for (const [key, nested] of Object.entries(value)) {
-        if (SENSITIVE_KEY.test(key)) fail("SHAREPOINT_SYNC_PAYLOAD_SENSITIVE_FIELD");
+        if (SENSITIVE_KEY.test(key) && nested !== null && nested !== undefined) {
+            fail("SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD");
+        }
         result[key] = validateNestedValue(nested, path + "." + key, depth + 1);
     }
     return result;
@@ -395,7 +397,11 @@ export function projectWixCmsSourceRecord(sourceCollection, record) {
         fail("SHAREPOINT_SYNC_SOURCE_PROJECTION_UNAVAILABLE");
     }
     const allowedSet = new Set(allowed);
-    const unknown = Object.keys(record).filter((key) =>
+    const keys = Object.keys(record);
+    if (keys.some((key) => SENSITIVE_KEY.test(key) && record[key] !== null && record[key] !== undefined)) {
+        fail("SHAREPOINT_SYNC_SOURCE_RESTRICTED_FIELD");
+    }
+    const unknown = keys.filter((key) =>
         !SYSTEM_FIELDS.has(key) && key !== "__sharePointSourceCollection" && !allowedSet.has(key)
     );
     if (unknown.length) fail("SHAREPOINT_SYNC_SOURCE_FIELD_UNMAPPED");
