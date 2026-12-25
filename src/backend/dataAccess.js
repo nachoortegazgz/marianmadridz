@@ -30,6 +30,7 @@ import {
     assertUpdateAllowed,
     assertSaveAllowed,
     assertRemoveAllowed,
+    assertSyntheticExecutionTraceRemovalAllowed,
     assertBulkUpdateAllowed,
     assertBulkMutationDisabled,
     assertAeatFiscalOutboxUpdate,
@@ -431,30 +432,27 @@ export async function removeById(collection, idOrItem, options = {}) {
 }
 
 
-export async function removeQaE2eAnnotation(id, { testRunId, qaMarker } = {}) {
+/**
+ * Controlled reset for synthetic Runtime trace records only.
+ * Generic removeById remains blocked by the append-only collection policy.
+ */
+export async function removeSyntheticExecutionTrace(id, scope = {}) {
     const normalizedId = String(id || "").trim();
-    const normalizedRunId = String(testRunId || "").trim();
-    const normalizedMarker = String(qaMarker || "").trim();
-    if (!normalizedId || !normalizedRunId || !normalizedMarker) {
-        throw dataAccessError("QA_E2E_CLEANUP_SCOPE_REQUIRED");
-    }
-    if (normalizedRunId === "TPV-1797976047595") {
-        throw dataAccessError("QA_E2E_CLEANUP_EVIDENCE_PROTECTED");
-    }
-    const collection = "QAE2ESimulaciones";
-    const existing = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
-    if (!existing) throw dataAccessError("QA_E2E_CLEANUP_TARGET_NOT_FOUND");
-    if (existing.testRunId !== normalizedRunId ||
-        existing.qaMarker !== normalizedMarker ||
-        existing.recordNature !== "SYNTHETIC_TEST" ||
-        existing.environment !== "WIX_LIVE_CMS") {
-        throw dataAccessError("QA_E2E_CLEANUP_SCOPE_MISMATCH");
-    }
-    await elevatedRemove(collection, normalizedId, {});
-    const readback = await getItem(collection, normalizedId, CONSISTENCY.STRONG);
-    if (readback !== null) throw dataAccessError("QA_E2E_CLEANUP_READBACK_FAILED");
+    if (!normalizedId) throw dataAccessError("EXECUTION_TRACE_CLEANUP_ID_REQUIRED");
+    const existing = await getItem("TrazabilidadEjecuciones", normalizedId, CONSISTENCY.STRONG);
+    if (!existing) throw dataAccessError("EXECUTION_TRACE_CLEANUP_TARGET_NOT_FOUND");
+    assertSyntheticExecutionTraceRemovalAllowed(
+        "TrazabilidadEjecuciones",
+        normalizedId,
+        existing,
+        scope
+    );
+    await elevatedRemove("TrazabilidadEjecuciones", normalizedId, {});
+    const readback = await getItem("TrazabilidadEjecuciones", normalizedId, CONSISTENCY.STRONG);
+    if (readback !== null) throw dataAccessError("EXECUTION_TRACE_CLEANUP_READBACK_FAILED");
     return { _id: normalizedId, deleted: true };
 }
+
 
 export function bulkInsert() {
     assertBulkMutationDisabled("BULK_INSERT");
