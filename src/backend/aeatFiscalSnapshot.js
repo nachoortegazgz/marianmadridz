@@ -17,6 +17,7 @@ function keys(v,a,f){for(const k of Object.keys(v))if(!a.includes(k))fail("AEAT_
 function text(v,f,m=200){if(typeof v!=="string"||!v.trim()||v.trim().length>m)fail("AEAT_SNAPSHOT_TEXT_INVALID:"+f);return v.trim();}
 function cents(v,f,{allowZero=true}={}){if(!Number.isSafeInteger(v)||v<0||(!allowZero&&v===0))fail("AEAT_SNAPSHOT_CENTS_INVALID:"+f);return v;}
 function rate(v,f,allowed=null){if(!Number.isSafeInteger(v)||v<0||v>10000||(allowed&&!allowed.has(v)))fail("AEAT_SNAPSHOT_RATE_INVALID:"+f);return v;}
+function amountForRate(baseCents,rateBps){return Number((BigInt(baseCents)*BigInt(rateBps)+5000n)/10000n);}
 function date(v,f){const s=text(v,f,10),m=/^(\d{2})-(\d{2})-(\d{4})$/.exec(s);if(!m)fail("AEAT_SNAPSHOT_DATE_INVALID:"+f);const[,d,mo,y]=m,p=new Date(Date.UTC(+y,+mo-1,+d));if(p.getUTCFullYear()!==+y||p.getUTCMonth()!==+mo-1||p.getUTCDate()!==+d)fail("AEAT_SNAPSHOT_DATE_INVALID:"+f);return s;}
 function money(v){const sign=v<0?"-":"",n=Math.abs(v);return sign+Math.floor(n/100)+"."+String(n%100).padStart(2,"0");}
 function freezeDeep(v){if(v&&typeof v==="object"&&!Object.isFrozen(v)){Object.freeze(v);for(const x of Object.values(v))freezeDeep(x);}return v;}
@@ -91,6 +92,9 @@ function normalizeLines(lines, sourceType) {
     if (taxableBaseCents + taxQuotaCents !== netGrossCents) {
       fail("AEAT_SNAPSHOT_SERVER_TAX_TOTAL_MISMATCH");
     }
+    if (Math.abs(taxQuotaCents - amountForRate(taxableBaseCents, vatRateBps)) > 1) {
+      fail("AEAT_SNAPSHOT_VAT_RATE_AMOUNT_MISMATCH");
+    }
     if (vatRateBps === 0 && !tax.classification && !tax.exemptCode) {
       fail("AEAT_SNAPSHOT_ZERO_RATE_CLASSIFICATION_REQUIRED");
     }
@@ -120,6 +124,12 @@ function normalizeLines(lines, sourceType) {
     if (irpfAmountCents > taxableBaseCents || surchargeAmountCents > taxableBaseCents) {
       fail("AEAT_SNAPSHOT_WITHHOLDING_OR_SURCHARGE_EXCEEDS_BASE");
     }
+    if (Math.abs(irpfAmountCents - amountForRate(taxableBaseCents, irpfRateBps)) > 1) {
+      fail("AEAT_SNAPSHOT_IRPF_RATE_AMOUNT_MISMATCH");
+    }
+    if (Math.abs(surchargeAmountCents - amountForRate(taxableBaseCents, surchargeRateBps)) > 1) {
+      fail("AEAT_SNAPSHOT_SURCHARGE_RATE_AMOUNT_MISMATCH");
+    }
 
     return {
       lineId,
@@ -140,7 +150,7 @@ function normalizeLines(lines, sourceType) {
   });
 }
 function sum(lines,field){return lines.reduce((t,l)=>t+l[field],0);}
-function normalizeOriginal(v){object(v,"originalInvoice");keys(v,["id","number","issueDate","operationDate","type","amountCents","refundedToDateCents","issued","recipient"],"originalInvoice");if(v.issued!==true)fail("AEAT_SNAPSHOT_ORIGINAL_INVOICE_NOT_ISSUED");const type=text(v.type,"originalInvoice.type",2);if(!["F1","F2"].includes(type))fail("AEAT_SNAPSHOT_ORIGINAL_INVOICE_TYPE_INVALID");const recipient=normalizeRecipient(v.recipient,"originalInvoice.recipient");if(type==="F1"&&!recipient)fail("AEAT_SNAPSHOT_ORIGINAL_F1_RECIPIENT_REQUIRED");if(type==="F2"&&recipient)fail("AEAT_SNAPSHOT_ORIGINAL_F2_RECIPIENT_NOT_ALLOWED");return{id:text(v.id,"originalInvoice.id",128),number:text(v.number,"originalInvoice.number",60),issueDate:date(v.issueDate,"originalInvoice.issueDate"),operationDate:v.operationDate==null?null:date(v.operationDate,"originalInvoice.operationDate"),type,amountCents:cents(v.amountCents,"originalInvoice.amountCents",{allowZero:false}),refundedToDateCents:cents(v.refundedToDateCents,"originalInvoice.refundedToDateCents"),recipient};}
+function normalizeOriginal(v){object(v,"originalInvoice");keys(v,["id","number","issueDate","operationDate","type","amountCents","refundedToDateCents","issued","recipient","isSimplified"],"originalInvoice");if(v.issued!==true)fail("AEAT_SNAPSHOT_ORIGINAL_INVOICE_NOT_ISSUED");const type=text(v.type,"originalInvoice.type",2);if(!["F1","F2"].includes(type))fail("AEAT_SNAPSHOT_ORIGINAL_INVOICE_TYPE_INVALID");const recipient=normalizeRecipient(v.recipient,"originalInvoice.recipient");if(type==="F1"&&!recipient)fail("AEAT_SNAPSHOT_ORIGINAL_F1_RECIPIENT_REQUIRED");if(type==="F2"&&recipient)fail("AEAT_SNAPSHOT_ORIGINAL_F2_RECIPIENT_NOT_ALLOWED");if(type==="F2"&&v.isSimplified!==undefined&&typeof v.isSimplified!=="boolean")fail("AEAT_SNAPSHOT_ORIGINAL_F2_NATURE_INVALID");return{id:text(v.id,"originalInvoice.id",128),number:text(v.number,"originalInvoice.number",60),issueDate:date(v.issueDate,"originalInvoice.issueDate"),operationDate:v.operationDate==null?null:date(v.operationDate,"originalInvoice.operationDate"),type,isSimplified:type==="F2"?(v.isSimplified??null):false,amountCents:cents(v.amountCents,"originalInvoice.amountCents",{allowZero:false}),refundedToDateCents:cents(v.refundedToDateCents,"originalInvoice.refundedToDateCents"),recipient};}
 function excluded(type,id,reason){return freezeDeep({status:"EXCLUDED",snapshotVersion:AEAT_FISCAL_SNAPSHOT_VERSION,sourceType:type,sourceId:id,reason});}
 function aggregate(lines,sign){const groups=new Map();for(const l of lines){const key=JSON.stringify([l.tax.taxCode,l.tax.regimeKey,l.tax.classification,l.tax.exemptCode,l.vatRateBps,l.surchargeRateBps]);const row=groups.get(key)||{taxCode:l.tax.taxCode,regimeKey:l.tax.regimeKey,classification:l.tax.classification,exemptCode:l.tax.exemptCode,vatRateBps:l.vatRateBps,taxableBaseCents:0,taxQuotaCents:0,surchargeRateBps:l.surchargeRateBps,surchargeAmountCents:0};row.taxableBaseCents+=l.taxableBaseCents*sign;row.taxQuotaCents+=l.taxQuotaCents*sign;row.surchargeAmountCents+=l.surchargeAmountCents*sign;groups.set(key,row);}return[...groups.values()].sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));}
 
@@ -158,7 +168,7 @@ export function createCanonicalFiscalSnapshot(input={}){
  const inv=object(input.invoice,"invoice");keys(inv,["number","issueDate","operationDate","description","fullInvoiceRequested","recipient"],"invoice");if(typeof inv.fullInvoiceRequested!=="boolean")fail("AEAT_SNAPSHOT_FULL_INVOICE_REQUEST_FLAG_REQUIRED");
  const number=text(inv.number,"invoice.number",60),issueDate=date(inv.issueDate,"invoice.issueDate"),operationDate=inv.operationDate==null?null:date(inv.operationDate,"invoice.operationDate"),description=text(inv.description,"invoice.description",500);
  const lines=normalizeLines(source.lines,type);let original=null,invoiceType,rectification=null,sign=1,recipient=null;
- if(type==="TPV_REFUND"||type==="ECOM_REFUND"){original=normalizeOriginal(input.originalInvoice);const refund=sum(lines,"netGrossCents")+sum(lines,"surchargeAmountCents")-sum(lines,"irpfAmountCents");if(original.refundedToDateCents+refund>original.amountCents)fail("AEAT_SNAPSHOT_REFUND_EXCEEDS_ORIGINAL");invoiceType=original.type==="F2"?"R5":"R1";rectification={type:"I",originalInvoice:{issuerTaxId:issuer.taxId,invoiceNumber:original.number,issueDate:original.issueDate,type:original.type}};recipient=original.recipient;sign=-1;}
+ if(type==="TPV_REFUND"||type==="ECOM_REFUND"){original=normalizeOriginal(input.originalInvoice);const refund=sum(lines,"netGrossCents")+sum(lines,"surchargeAmountCents")-sum(lines,"irpfAmountCents");if(original.refundedToDateCents+refund>original.amountCents)fail("AEAT_SNAPSHOT_REFUND_EXCEEDS_ORIGINAL");if(original.type==="F2"&&original.isSimplified===null)fail("AEAT_SNAPSHOT_ORIGINAL_F2_NATURE_REQUIRED");invoiceType=original.type==="F2"&&original.isSimplified?"R5":source.rectificationReason;if(!["R1","R2","R3","R4","R5"].includes(invoiceType)||(invoiceType==="R5"&&(original.type!=="F2"||!original.isSimplified))||(["R1","R2","R3","R4"].includes(invoiceType)&&original.type!=="F1"&&original.type!=="F2"))fail("AEAT_SNAPSHOT_RECTIFICATION_REASON_REQUIRED");rectification={type:"I",originalInvoice:{issuerTaxId:issuer.taxId,invoiceNumber:original.number,issueDate:original.issueDate,type:original.type}};recipient=original.recipient;sign=-1;}
  else{
   if(type==="BOOKING_ADVANCE"||type==="BOOKING_SETTLEMENT")text(source.bookingId,"source.bookingId",128);
   if(type==="BOOKING_SETTLEMENT"){const prior=object(input.originalInvoice,"priorAdvanceInvoice");keys(prior,["id","number","amountCents","issued","type","issueDate","refundedToDateCents","appliedToDateCents","recipient","bookingId"],"priorAdvanceInvoice");if(prior.issued!==true)fail("AEAT_SNAPSHOT_ADVANCE_INVOICE_NOT_ISSUED");if(text(prior.bookingId,"priorAdvanceInvoice.bookingId",128)!==source.bookingId)fail("AEAT_SNAPSHOT_ADVANCE_BOOKING_MISMATCH");const priorAmount=cents(prior.amountCents,"priorAdvanceInvoice.amountCents",{allowZero:false}),priorRefunded=cents(prior.refundedToDateCents,"priorAdvanceInvoice.refundedToDateCents"),priorApplied=cents(prior.appliedToDateCents,"priorAdvanceInvoice.appliedToDateCents");if(!["F1","F2"].includes(prior.type))fail("AEAT_SNAPSHOT_ADVANCE_INVOICE_TYPE_INVALID");const applied=sum(lines,"advanceAppliedCents");if(applied<=0||priorApplied+applied>priorAmount-priorRefunded)fail("AEAT_SNAPSHOT_ADVANCE_APPLICATION_INVALID");original={id:text(prior.id,"priorAdvanceInvoice.id",128),number:text(prior.number,"priorAdvanceInvoice.number",60),amountCents:priorAmount,appliedToDateCents:priorApplied,issueDate:date(prior.issueDate,"priorAdvanceInvoice.issueDate"),type:prior.type};}
