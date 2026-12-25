@@ -101,7 +101,7 @@ recordNature:TEXT, recordTimestamp:DATETIME, singletonKey:TEXT, closedAt:DATETIM
 ~~~
 
 ### CitasF2 — CITAS_F2
-Revisión 60 · 29 campos · 12 items · permisos CMS ADMIN para read/insert/update/remove.
+29 campos según definición versionada; 3 items observados en Wix Data API el 2026-12-24 (consistentRead=true); revisión física de esquema y permisos efectivos no reconsultados. El snapshot anterior de 12 items queda supersedido.
 
 ~~~text
 slotStart:DATETIME!, timeZone:TEXT, cancellationReason:TEXT, privacyNoticePurpose:TEXT, privacyNoticeAcceptedAt:DATETIME, privacyNoticeVersion:TEXT, totalAmount:NUMBER!, slotEnd:DATETIME!, bookingId:TEXT!, traceId:TEXT!, bookingType:TEXT!, bookingStatus:TEXT!, paymentStatus:TEXT!, serviceId:TEXT!, resourceId:TEXT!, pairToken:TEXT, dateYmd:TEXT!, scheduleId:TEXT, contactDetails:OBJECT, cashMovementId:TEXT, revision:NUMBER, _id:TEXT, meta:OBJECT, _createdDate:DATETIME, _updatedDate:DATETIME, _owner:TEXT, orderId:TEXT, thirdPartyId:TEXT, catalogId:TEXT
