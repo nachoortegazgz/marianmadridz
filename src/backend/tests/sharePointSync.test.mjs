@@ -474,7 +474,7 @@ test("C3 CMS privacy omissions fail closed before upload and cursor advance", as
     assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
 });
 
-test("SharePoint CMS source exports allowlisted Wix payload and keeps source identity separate", async () => {
+test("SharePoint CMS source fails closed when an unapproved TPV line payload is present", async () => {
     const deps = makeDeps({
         pages: { 0: [{
             _id: "tpv-source-01",
@@ -486,18 +486,11 @@ test("SharePoint CMS source exports allowlisted Wix payload and keeps source ide
         }] },
     });
     const result = await runSharePointSync({ domains: ["tpv"], deps });
-    assert.equal(result.status, "SUCCESS");
-    const artifact = deps._uploads[0];
-    assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
-    assert.equal(artifact.content.sourceCollection, "TransaccionesTPV");
-    assert.equal(Object.hasOwn(artifact.content, "sourceRecordId"), false);
-    assert.equal(artifact.content.projectionStatus, "SOURCE_FIELDS_PROJECTED");
-    assert.equal(artifact.content.payload.totalVenta, 125.5);
-    assert.equal(artifact.content.payload.totalVentaMinor, 12550);
-    assert.deepEqual(artifact.content.payload.lineas, [{ sku: "SERVICE-1", quantity: 1 }]);
-    assert.match(artifact.content.sourceRecordRef, /^[a-f0-9]{64}$/);
-    assert.equal(artifact.fileName.includes("tpv-source-01"), false);
-    assert.equal(artifact.content.schemaVersion, "mm-sp-sync/v4");
+    assert.equal(result.status, "FAILED");
+    assert.equal(result.domains.tpv.status, "FAILED_CLOSED");
+    assert.equal(result.domains.tpv.code, "SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(deps._rows.has("SHAREPOINT_SYNC_CURSOR_tpv"), false);
 });
 
 test("SharePoint QA domain exports only canonical allowlisted synthetic annotation fields", async () => {
