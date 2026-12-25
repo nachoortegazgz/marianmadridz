@@ -25,7 +25,7 @@ const HASH_PATTERN = /^[A-F0-9]{64}$/;
 const DATE_PATTERN = /^(\d{2})-(\d{2})-(\d{4})$/;
 const DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 const AMOUNT_PATTERN = /^-?\d{1,12}(?:\.\d{1,2})?$/;
-const INVOICE_TYPES = new Set(["F1", "F2", "R1", "R5"]);
+const INVOICE_TYPES = new Set(["F1", "F2", "R1", "R2", "R3", "R4", "R5"]);
 const ORIGINAL_INVOICE_TYPES = new Set(["F1", "F2"]);
 const RECTIFICATION_TYPES = new Set(["I", "S"]);
 const CLASSIFICATIONS = new Set(["S1", "S2", "N1", "N2"]);
@@ -261,7 +261,7 @@ function _breakdownXml(rows) {
 }
 
 function _rectificationXml(rectification, invoiceType, issuerTaxId) {
-    if (!["R1", "R5"].includes(invoiceType)) {
+    if (!["R1", "R2", "R3", "R4", "R5"].includes(invoiceType)) {
         if (rectification !== undefined && rectification !== null) throw new TypeError("AEAT_RECORD_RECTIFICATION_NOT_ALLOWED");
         return "";
     }
@@ -273,7 +273,7 @@ function _rectificationXml(rectification, invoiceType, issuerTaxId) {
     const originalType = _enum(original.type, ORIGINAL_INVOICE_TYPES, "rectification.originalInvoice.type");
     const originalIssuerTaxId = _nif(original.issuerTaxId, "rectification.originalInvoice.issuerTaxId");
     if (originalIssuerTaxId !== issuerTaxId) throw new TypeError("AEAT_RECORD_RECTIFICATION_ISSUER_MISMATCH");
-    if ((invoiceType === "R1" && originalType !== "F1") || (invoiceType === "R5" && originalType !== "F2")) {
+    if ((["R1", "R2", "R3", "R4"].includes(invoiceType) && originalType !== "F1") || (invoiceType === "R5" && originalType !== "F2")) {
         throw new TypeError("AEAT_RECORD_RECTIFICATION_ORIGINAL_TYPE_MISMATCH");
     }
     return _tag("TipoRectificativa", rectificationType) +
