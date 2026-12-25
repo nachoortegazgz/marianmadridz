@@ -363,6 +363,7 @@ const CMS_SOURCE_FIELDS = Object.freeze({
 
 const SYSTEM_FIELDS = new Set(["_id", "_createdDate", "_updatedDate", "_owner", "_revision"]);
 const SENSITIVE_KEY = /(?:password|secret|token|authorization|access.?key|client.?secret|pan|cvv|card.?number|iban|bank.?account|private.?key|payload.?aeat|payload.?fiscal|verifactu|estado.?envio.?aeat|fecha.?envio.?aeat|csv.?aeat|verification.?qr|digital.?signature|sistema.?informatico)/i;
+const isRestrictedKey = (key) => String(key).toLowerCase() !== "pairtoken" && SENSITIVE_KEY.test(key);
 
 function fail(code) {
     const error = new Error(code);
@@ -378,7 +379,7 @@ function validateNestedValue(value, path, depth = 0) {
     }
     const result = {};
     for (const [key, nested] of Object.entries(value)) {
-        if (SENSITIVE_KEY.test(key) && nested !== null && nested !== undefined) {
+        if (isRestrictedKey(key) && nested !== null && nested !== undefined) {
             fail("SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD");
         }
         result[key] = validateNestedValue(nested, path + "." + key, depth + 1);
@@ -398,7 +399,7 @@ export function projectWixCmsSourceRecord(sourceCollection, record) {
     }
     const allowedSet = new Set(allowed);
     const keys = Object.keys(record);
-    if (keys.some((key) => SENSITIVE_KEY.test(key) && record[key] !== null && record[key] !== undefined)) {
+    if (keys.some((key) => isRestrictedKey(key) && record[key] !== null && record[key] !== undefined)) {
         fail("SHAREPOINT_SYNC_SOURCE_RESTRICTED_FIELD");
     }
     const unknown = keys.filter((key) =>
