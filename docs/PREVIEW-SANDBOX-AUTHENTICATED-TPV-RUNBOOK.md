@@ -1,12 +1,13 @@
 # TPV — Runbook operador Wix Test Site / CMS LIVE / Payments TEST
 
-**Estado:** destino operativo declarado por el propietario el 2026-12-24: Test Site https://www.marianmadrid.es/?rc=test-site; CMS propio en LIVE (Sandbox eliminado); Wix Payments en modo TEST simulado. Esta declaración fija el destino, pero no sustituye la verificación Runtime de los controles de pago, automatizaciones, notificaciones y persistencia. No se debe tratar rc=test-site como un almacén CMS aislado: las colecciones LIVE son compartidas con el sitio publicado.  
+**Estado:** Wix está en Draft (GetSiteContext, 2026-12-25). CMS propio en LIVE compartido; `rc=test-site` es un marcador de ruta, no aislamiento. El workflow legacy Test Site se omite por defecto con `SKIPPED_SITE_DRAFT`. Para TPV autenticado read-only mientras el sitio está en Draft, el destino canónico es el job TPV de `.github/workflows/wix-preview-readonly-battery.yml`, que usa Wix Editor `external_preview`; no ejecuta escrituras de negocio. La declaración de Payments TEST simulado no sustituye la verificación Runtime de controles de pago, automatizaciones, notificaciones y persistencia.  
 **Runner TPV:** scripts/wix-published-site-tpv-e2e.mjs.  
 **Estado vivo y criterios:** [STATE-NOW](STATE-NOW.md) · [RELEASE-READINESS](RELEASE-READINESS.md).
 
 ## 0. Entorno y límites de seguridad (obligatorio)
 
-- **Test Site:** el destino de QA es la revisión de prueba de Wix identificada por ?rc=test-site. No sustituir por Editor Preview ni por la URL external_preview salvo que el propietario cambie expresamente el destino.
+- **Test Site público:** `?rc=test-site` es solo un marcador de ruta y comparte CMS LIVE. En Draft no se navega ese destino; los workflows legacy lo omiten por defecto. No tratarlo como sandbox ni como Wix Editor Preview.
+- **Wix Editor Preview:** el workflow `wix-preview-readonly-battery.yml` ofrece un job TPV autenticado/read-only con URL `external_preview/document/...`. Mantiene CMS LIVE y no habilita escrituras; es el destino de lectura disponible mientras el sitio está en Draft.
 - **CMS LIVE:** el propietario confirma que Sandbox ha sido eliminado. Todas las colecciones CMS propias deben tratarse como LIVE; cualquier escritura puede ser visible/compartida con el sitio publicado. No pedir confirmación de Sandbox, no sincronizar Sandbox → Live y no declarar aislamiento por la URL de Test Site.
 - **Payments TEST:** el propietario declara Payments simulado. Antes de ejecutar un caso que llegue a pago, verificar en el tenant y en el runner que el proveedor está en modo test y que no existe captura, cargo, payout o movimiento real. Si no puede demostrarse, el caso de pago queda BLOCKED; no se prueba con credenciales live.
 - **Escrituras CMS QA:** usar únicamente registros marcados QA-/PRUEBA, identificados de forma explícita y con datos ficticios autorizados. Preservar evidencias; no borrar registros para “limpiar” salvo que exista una política de cleanup aprobada y el registro sea inequívocamente de prueba. Hacer read-back y conciliación después de cada escritura.
