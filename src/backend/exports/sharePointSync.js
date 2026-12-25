@@ -243,7 +243,7 @@ async function buildArtifact(domain, record, occurredAt) {
         const executionTrace = projectExecutionTrace(record);
         if (!executionTrace) return null;
         content.executionTrace = executionTrace;
-    } } else if (sourceCollection) {
+    } else if (sourceCollection) {
         const projection = projectWixCmsSourceRecord(sourceCollection, record);
         if (projection.privacyReview.status === "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL") {
             throw fail("SHAREPOINT_SYNC_PRIVACY_REVIEW_REQUIRED");
