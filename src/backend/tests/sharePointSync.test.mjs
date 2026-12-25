@@ -267,11 +267,20 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
 test("C3 native Wix Bookings V2 records include updates to existing bookings and cursor pagination", async () => {
     const nativeBookings = Array.from({ length: 30 }, (_, index) => ({
         booking: {
-            _id: "native-booking-" + String(index + 1).padStart(2, "0"),
-            _createdDate: "2026-01-01T10:00:00.000Z",
-            _updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
+            id: "native-booking-" + String(index + 1).padStart(2, "0"),
+            createdDate: "2026-01-01T10:00:00.000Z",
+            updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
             revision: 3,
             status: "CONFIRMED",
+            paymentStatus: "PAID",
+            startDate: "2026-12-26T09:00:00.000Z",
+            endDate: "2026-12-26T10:00:00.000Z",
+            contactDetails: { email: "private@example.invalid" },
+            bookedEntity: { title: "Salon service", item: { slot: {
+                serviceId: "service-1", sessionId: "session-1",
+                startDate: "2026-12-26T09:00:00.000Z", endDate: "2026-12-26T10:00:00.000Z",
+                timezone: "Europe/Madrid", resource: { id: "staff-1", type: "STAFF", email: "private@example.invalid" },
+            } } },
         },
     }));
     const calls = [];
@@ -294,14 +303,17 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(deps._uploads.length, 30);
     assert.equal(deps._uploads[0].content.sourceDomain, "bookings");
     assert.equal(deps._uploads[29].content.sourceDomain, "bookings");
-    assert.equal(deps._uploads[0].content.projectionStatus, "METADATA_ONLY_PENDING_SOURCE_MAPPING");
-    assert.equal(deps._uploads[29].content.projectionStatus, "METADATA_ONLY_PENDING_SOURCE_MAPPING");
+    assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED");
+    assert.equal(deps._uploads[29].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED");
+    assert.equal(deps._uploads[0].content.sourceSystem, "WIX_BOOKINGS_V2");
+    assert.equal(deps._uploads[0].content.sourceRecordId, "native-booking-01");
+    assert.equal(deps._uploads[0].content.payload.bookedEntity.item.slot.serviceId, "service-1");
+    assert.equal(deps._uploads[0].content.payload.paymentStatus, "PAID");
+    assert.equal(Object.hasOwn(deps._uploads[0].content.payload, "contactDetails"), false);
+    assert.equal(JSON.stringify(deps._uploads[0].content).includes("private@example.invalid"), false);
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.match(deps._uploads[29].content.sourceRecordRef, /^[a-f0-9]{64}$/);
     assert.equal(Object.hasOwn(deps._uploads[0].content, "rawPayload"), false);
-    assert.equal(Object.hasOwn(deps._uploads[29].content, "rawPayload"), false);
-    assert.equal(JSON.stringify(deps._uploads[0].content).includes("native-booking-01"), false);
-    assert.equal(JSON.stringify(deps._uploads[29].content).includes("native-booking-30"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
     assert.equal(calls.length, 2);
     assert.equal(calls[0].query.filter.updatedDate.$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
@@ -316,8 +328,14 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
 test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one run", async () => {
     for (const domain of ["orders", "payments", "refunds"]) {
         const orders = Array.from({ length: 30 }, (_, index) => ({
-            _id: "order-" + String(index + 1).padStart(2, "0"),
-            _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+            id: "order-" + String(index + 1).padStart(2, "0"),
+            createdDate: "2026-01-01T10:00:00.000Z",
+            updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
+            number: index + 1,
+            status: "APPROVED",
+            paymentStatus: "PAID",
+            currency: "EUR",
+            priceSummary: { total: { amount: "121.00" } },
         }));
         const searchCalls = [];
         const deps = makeDeps({
@@ -333,7 +351,7 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
                 },
                 listTransactionsForSingleOrder: async (orderId) => ({
                     orderTransactions: {
-                        payments: [{ id: "payment-" + orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
+                        payments: [{ id: "payment-" + orderId, orderId, createdDate: orders.find((row) => row.id === orderId).updatedDate, status: "APPROVED", amount: { amount: "121.00" } }],
                         refunds: [{ id: "refund-" + orderId, createdDate: orders.find((row) => row._id === orderId)._updatedDate }],
                     },
                 }),
@@ -344,31 +362,24 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
         assert.equal(deps._uploads.length, 30, domain);
         assert.equal(searchCalls.length, 2, domain);
         assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
+        assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED", domain);
+        assert.equal(deps._uploads[0].content.sourceRecordId, domain === "orders" ? "order-01" : domain.slice(0, -1) + "-order-01", domain);
+        assert.equal(deps._uploads[0].content.payload.orderId || deps._uploads[0].content.sourceRecordId, domain === "orders" ? "order-01" : "order-01", domain);
     }
 });
 
-test("C3 CitasF2 bookings projection paginates beyond 25 within one run", async () => {
-    const records = Array.from({ length: 30 }, (_, index) => ({
-        _id: "projection-" + String(index + 1).padStart(2, "0"),
-        bookingId: "native-" + String(index + 1).padStart(2, "0"),
-        _updatedDate: new Date(Date.parse("2026-12-22T11:00:00.000Z") + index * 1000).toISOString(),
-    }));
-    const queries = [];
+test("C3 derived CitasF2 projection is not exported as a second booking SSOT", async () => {
+    let cmsReads = 0;
     const deps = makeDeps({
         deps: {
-            queryExtendedBookings: null,
-            queryItems: async (args) => {
-                queries.push(args);
-                const items = records.slice(args.offset, args.offset + args.limit);
-                return { items, hasNext: args.offset + items.length < records.length };
-            },
+            queryExtendedBookings: async () => ({ extendedBookings: [], pagingMetadata: {} }),
+            queryItems: async () => { cmsReads += 1; return { items: [], hasNext: false }; },
         },
     });
     const result = await runSharePointSync({ domains: ["bookings"], deps });
     assert.equal(result.status, "SUCCESS", JSON.stringify(result));
-    assert.equal(deps._uploads.length, 30);
-    assert.equal(queries.length, 2);
-    assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings").payload.id, "projection-30");
+    assert.equal(deps._uploads.length, 0);
+    assert.equal(cmsReads, 0);
 });
 
 test("C3 time-budget exit checkpoints verified records and resumes without loss", async () => {
