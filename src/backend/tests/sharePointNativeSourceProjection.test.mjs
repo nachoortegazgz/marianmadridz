@@ -87,6 +87,25 @@ test("eCommerce order projection preserves invoice-relevant billing, line totals
     assert.equal(JSON.stringify(source.payload).includes("Private note"), false);
 });
 
+test("Bookings V2 additional fields require privacy approval before export", () => {
+    const source = projectNativeWixSourceRecord("WIX_BOOKINGS_V2", {
+        id: "booking-with-additional-fields",
+        status: "CONFIRMED",
+        additionalFields: [{ label: "Customer note", value: "private details" }],
+    });
+    assert.equal(source.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL");
+    assert.ok(source.privacyReview.excludedFieldNames.includes("additionalFields"));
+});
+
+test("eCommerce buyer identity of any shape requires privacy approval", () => {
+    const source = projectNativeWixSourceRecord("WIX_ECOM_ORDER", {
+        id: "order-with-member-id",
+        buyerInfo: { memberId: "member-1" },
+    });
+    assert.equal(source.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL");
+    assert.ok(source.privacyReview.excludedFieldNames.includes("buyerInfo"));
+});
+
 test("eCommerce payment and refund projections preserve amounts and item-level refund facts", () => {
     const payment = projectNativeWixSourceRecord("WIX_ECOM_PAYMENT", {
         id: "payment-1", orderId: "order-1",
