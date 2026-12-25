@@ -45,13 +45,12 @@ test("SSOT projection preserves nulls, numeric types and arrays", () => {
         totalVenta: 125.5,
         totalVentaMinor: 12550,
         medioPago: null,
-        lineas: [{ sku: "SERVICE-1", quantity: 1 }],
         __sharePointSourceCollection: "TransaccionesTPV",
     });
     assert.equal(result.payload.totalVenta, 125.5);
     assert.equal(result.payload.totalVentaMinor, 12550);
     assert.equal(result.payload.medioPago, null);
-    assert.deepEqual(result.payload.lineas, [{ sku: "SERVICE-1", quantity: 1 }]);
+    assert.equal(Object.hasOwn(result.payload, "lineas"), false);
 });
 
 test("SSOT projection rejects AEAT communication and fiscal payload fields", () => {
@@ -68,7 +67,7 @@ test("SSOT projection rejects restricted nested payment and credential keys", ()
     for (const field of ["paymentToken", "accessToken", "cardNumber", "cvv"]) {
         assert.throws(
             () => projectWixCmsSourceRecord("TransaccionesTPV", {
-                lineas: [{ sku: "SERVICE-1", [field]: "restricted" }],
+                cashDenominationBreakdown: [{ denomination: "10", [field]: "restricted" }],
             }),
             (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD",
             field,
@@ -107,6 +106,37 @@ test("SSOT projection omits staff identifiers while preserving labor time facts"
     assert.equal(result.privacyReview.status, "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL");
 });
 
+
+test("CMS projections omit all known personal, fiscal, signature and correlation fields", () => {
+    const cases = [
+        ["TransaccionesTPV", { totalVenta: 50, operatorId: "staff-1", pairToken: "secret-pair" }],
+        ["RegistrosHorariosStaff", { clockInAt: "2026-12-25T08:00:00.000Z", staffName: "Private", employeeNumber: "E-1", signature: "signed", deviceIpAddress: "192.0.2.1" }],
+        ["MovimientosCaja", { amount: 50, NIFDestinatario: "B12345678", recipientLegalName: "Private SL", digitalSignature: "sig", payloadAEAT: { status: "queued" } }],
+        ["HistoricoCierresZ", { totalCash: 50, snapshotJSON: { recipientLegalName: "Private SL" }, closingSignature: "sig", memberId: "member-1" }],
+    ];
+    for (const [collection, record] of cases) {
+        const result = projectWixCmsSourceRecord(collection, record);
+        assert.equal(JSON.stringify(result.payload).includes("Private"), false, collection);
+        assert.equal(JSON.stringify(result.payload).includes("B12345678"), false, collection);
+        assert.equal(JSON.stringify(result.payload).includes("sig"), false, collection);
+        assert.equal(JSON.stringify(result.payload).includes("queued"), false, collection);
+        assert.ok(result.privacyReview.excludedFieldNames.length > 0, collection);
+    }
+});
+
+test("CMS nested PII and correlation keys fail closed case-insensitively", () => {
+    for (const key of ["recipientAddress", "NIFDestinatario", "pairToken", "signature", "staffName", "deviceIpAddress", "EMAIL"]) {
+        assert.throws(
+            () => projectWixCmsSourceRecord("MovimientosCaja", {
+                cashDenominationBreakdown: [{ denomination: "10", [key]: "restricted" }],
+            }),
+            (error) => error.code === "SHAREPOINT_SYNC_PAYLOAD_PII_FIELD_REQUIRES_APPROVAL" ||
+                error.code === "SHAREPOINT_SYNC_PAYLOAD_RESTRICTED_FIELD",
+            key,
+        );
+    }
+});
+
 test("SSOT projection fails closed when PII is nested in an opaque source object", () => {
     assert.throws(
         () => projectWixCmsSourceRecord("TransaccionesTPV", {
@@ -123,8 +153,9 @@ test("SSOT projection fails closed for unmapped collections and returns a defens
         (error) => error.code === "SHAREPOINT_SYNC_SOURCE_PROJECTION_UNAVAILABLE"
     );
     const fields = getWixCmsSourceProjectionFields("TransaccionesTPV");
-    assert.equal(fields.length, 20);
+    assert.equal(fields.length, 14);
     assert.equal(fields.includes("pairToken"), false);
+    assert.equal(fields.includes("lineas"), false);
     assert.equal(fields.includes("NIFDestinatario"), false);
     fields.push("unreviewedCustomerData");
     assert.equal(getWixCmsSourceProjectionFields("TransaccionesTPV").includes("unreviewedCustomerData"), false);
