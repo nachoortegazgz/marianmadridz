@@ -171,7 +171,7 @@ function getPublicErrorMessage(code) {
         : PUBLIC_ERROR_MESSAGE;
 }
 
-const AVAILABILITY_ATTEMPT_TIMEOUT_MS = 20000;
+const AVAILABILITY_ATTEMPT_TIMEOUT_MS = 30000;
 const RETRYABLE_READ_CODES = new Set([
     "TIMEOUT",
     "RATE_LIMITED",
@@ -1526,7 +1526,7 @@ async function handleBooking(
 
         const result = await withTimeout(
             () => processDualBooking(requestPayload),
-            120000,
+            180000,
             "processDualBooking"
         );
 
@@ -1746,9 +1746,9 @@ $w.onReady(() => {
             transport: "wix-html-component",
             usePeerBridgeId: true,
             requireNonce: true,
-            handshakeTimeoutMs: 30000,
-            contextTimeoutMs: 110000,
-            contextAttemptTimeoutMs: 30000,
+            handshakeTimeoutMs: 45000,
+            contextTimeoutMs: 150000,
+            contextAttemptTimeoutMs: 45000,
 
             onContextReady: async (readyMessage) => {
                 const params = await parseUrlParams();
