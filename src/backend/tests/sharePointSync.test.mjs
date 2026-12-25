@@ -267,9 +267,9 @@ test("C3 CMS mutation without integer revision creates a new safe filename and c
 test("C3 native Wix Bookings V2 records include updates to existing bookings and cursor pagination", async () => {
     const nativeBookings = Array.from({ length: 30 }, (_, index) => ({
         booking: {
-            id: "native-booking-" + String(index + 1).padStart(2, "0"),
-            createdDate: "2026-01-01T10:00:00.000Z",
-            updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
+            _id: "native-booking-" + String(index + 1).padStart(2, "0"),
+            _createdDate: "2026-01-01T10:00:00.000Z",
+            _updatedDate: new Date(Date.parse("2026-12-22T11:10:00.000Z") + index * 1000).toISOString(),
             revision: 3,
             status: "CONFIRMED",
             paymentStatus: "PAID",
@@ -316,7 +316,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(Object.hasOwn(deps._uploads[0].content, "rawPayload"), false);
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_bookings_native").payload.id, "native-booking-30");
     assert.equal(calls.length, 2);
-    assert.equal(calls[0].query.filter.$and[0].updatedDate.$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
+    assert.equal(calls[0].query.filter.$and[0]["booking.updatedDate"].$gte, "1969-12-31T23:45:00.000Z"); // 15-minute overlap window
     assert.deepEqual(calls[0].query.sort, [{ fieldName: "booking.updatedDate", order: "ASC" }]);
     assert.deepEqual(calls[0].query.filter["booking.status"].$in, [
         "PENDING_CHECKOUT", "CONFIRMED", "CANCELED", "PENDING", "PENDING_APPROVAL", "DECLINED",
