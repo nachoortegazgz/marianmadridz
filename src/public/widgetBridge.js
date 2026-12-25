@@ -24,7 +24,7 @@ export const PROTOCOL_URLS = Object.freeze({
     PRIVACY_POLICY: "/politica-privacidad-texto"
 });
 export const PROTOCOL_UI = Object.freeze({
-    FRONTEND_API_TIMEOUT_MS: 90000,
+    FRONTEND_API_TIMEOUT_MS: 65000,
     HANDSHAKE_TIMEOUT_MS: 45000,
     CONTEXT_TIMEOUT_MS: 120000,
     CONTEXT_ATTEMPT_TIMEOUT_MS: 45000,
@@ -118,6 +118,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
     }
     const settings = safeObject(options);
     const wixHtmlComponentTransport = settings.transport === "wix-html-component";
+    const allowSingleCorrelationId = settings.allowSingleCorrelationId === true;
     const allowedOrigin = String(settings.allowedOrigin ?? "").trim().toLowerCase().replace(/\/$/, "");
     const allowOpaqueOrigin = settings.allowOpaqueOrigin === true;
     const component = String(settings.component || "widget").trim();
@@ -246,13 +247,15 @@ export function createWidgetBridge(widgetElement, options = {}) {
         }
         const messageId = safeMessageId(source.messageId);
         const requestId = safeMessageId(source.requestId);
-        // Accept either valid correlation field from HtmlComponent transports,
-        // then canonicalize both fields so replies retain end-to-end correlation.
-        const correlationId = messageId || requestId;
         const requiresCorrelation = type !== MESSAGE_TYPES.READY;
-        if (requiresCorrelation && !correlationId) return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
+        if (requiresCorrelation && (!messageId || (!requestId && !allowSingleCorrelationId))) {
+            return { message: null, code: WIDGET_ERROR_CODE.MESSAGE_ID_INVALID };
+        }
+        // The service widget may arrive with one transport correlation field;
+        // canonicalize it there only. All other components retain strict dual IDs.
+        const correlationId = allowSingleCorrelationId ? (messageId || requestId) : messageId;
         return {
-            message: Object.freeze({ type, payload: Object.freeze(payload), messageId: correlationId, requestId: correlationId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
+            message: Object.freeze({ type, payload: Object.freeze(payload), messageId: correlationId, requestId: allowSingleCorrelationId ? correlationId : requestId, version: PROTOCOL_VERSION, bridgeId: sourceBridgeId || bridgeId }),
             code: null
         };
     }
@@ -408,6 +411,7 @@ export function createWidgetBridge(widgetElement, options = {}) {
             if (!normalized.message) {
                 reportError(normalized.code || WIDGET_ERROR_CODE.MESSAGE_REJECTED, {
                     receivedType: extracted.type ?? null,
+                    allowedTypes: Array.from(allowedTypes),
                     receivedVersion: extracted.version ?? null,
                     messageId: {
                         present: extracted.messageId !== undefined && extracted.messageId !== null,
@@ -419,7 +423,6 @@ export function createWidgetBridge(widgetElement, options = {}) {
                         valid: Boolean(safeMessageId(extracted.requestId)),
                         length: typeof extracted.requestId === "string" ? extracted.requestId.length : null,
                     },
-                    allowedTypes: Array.from(allowedTypes),
                 });
                 return;
             }
