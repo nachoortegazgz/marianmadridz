@@ -78,7 +78,7 @@ test("SSOT projection rejects source fields absent from the reviewed schema map"
     assert.throws(
         () => projectWixCmsSourceRecord("TransaccionesTPV", {
             _id: "tpv-2",
-            customerEmail: "not-exported@example.invalid",
+            unreviewedOpaqueField: "not-exported",
         }),
         (error) => error.code === "SHAREPOINT_SYNC_SOURCE_FIELD_UNMAPPED"
     );
