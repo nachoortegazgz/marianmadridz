@@ -3,34 +3,35 @@
 > Este documento sustituye los snapshots acumulados anteriores. Es una fotografía verificable del repositorio y de las evidencias disponibles en el corte indicado. Antes de ejecutar cualquier tarea, revalidar HEAD, PR, checks, issues y sistemas externos. No interpretar snapshots de tenant como lecturas actuales.
 
 
-## Revalidación operativa — 2026-12-25, después del merge #1818
+## Revalidación operativa — 2026-12-25, tras merge #1819 y revisión de PR abiertas
 
-Esta sección supersede estados dinámicos anteriores de publicación Wix, PR abiertas y CI.
+Esta sección supersede estados dinámicos anteriores de main, PR abiertas, CI y publicación. La revisión de GitHub se realizó contra el HEAD observado de main y los SHAs exactos de las dos PR restantes.
 
 ### Plataforma y rama principal
-- `main` tras integrar #1818: `2cfe8bd599190761ea5cbe1b8e6e89f2719bad89`.
-- Wix `GetSiteContext` para Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Draft**, Wix Editor clásico, Velo habilitado; actualización indicada por Wix: 2026-12-25 09:32. No se publicó el sitio.
-- Los runs `51777302601` y `51777621679` fallaron en el workflow Bookings simple/dual porque navegaban al dominio público `?rc=test-site` mientras Wix estaba Draft. `rc=test-site` es marcador de ruta, no aislamiento CMS.
-- Tras integrar #1818, el push de `main` produjo solo los workflows de backend, documentación y guardas de plataforma (`51778933789`, `51778933750`, `51778933753`); no se disparó el workflow Bookings público. Esto verifica la retirada del trigger `push: main`; no demuestra el resultado de un dispatch manual.
+- `main` observado: `f8b3af16a88ba9520e56dbf3df1197dcd34ae5cb` (merge documental #1819 posterior a #1818).
+- Wix `GetSiteContext` registrado en la revalidación previa: **Draft**, Wix Editor clásico, Velo habilitado. No se ha publicado ni modificado el sitio en esta revisión.
+- Workflows de smoke público y Bookings son manuales y Draft-aware; Bookings ya no se ejecuta en cada push a main. `SKIPPED_SITE_DRAFT` representa omisión intencional, no PASS de Runtime.
+- `wix-preview-readonly-battery.yml` conserva TPV Editor `external_preview` autenticado/read-only y omite Bookings público en Draft. No se ha despachado desde esta revisión.
 
-### Pull requests y CI
-- [#1815](https://github.com/nachoortegazgz/marianmadridz/pull/1815): **MERGED** como `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`. Poda exclusiva del helper interno `isMarianResource` sin consumidores; CI del SHA de rama: Backend `51776108650`, Documentation `51776108649`, Wix platform guards `51776108684`, los tres SUCCESS.
-- [#1816](https://github.com/nachoortegazgz/marianmadridz/pull/1816): **MERGED** como `41d7e3ec95c572fce0b44446af99a1a07113936a`. Documentación de estado y corrección de evidencia CI; Backend `51777450578` y Documentation `51777450610`, SUCCESS.
-- [#1818](https://github.com/nachoortegazgz/marianmadridz/pull/1818): **MERGED** como `2cfe8bd599190761ea5cbe1b8e6e89f2719bad89`. Draft-aware para smoke público, Bookings simple/dual y workflows legacy autenticados; batería Preview conserva TPV Editor external_preview y omite Bookings público en Draft. CI del SHA exacto de PR `f1f92cc99657e9a67ffce52c031891e266124f70`: Backend `51778742099`, Wix platform guards `51778742105` y Documentation quality `51778742089`, los tres SUCCESS.
-- [#1813](https://github.com/nachoortegazgz/marianmadridz/pull/1813), [#1814](https://github.com/nachoortegazgz/marianmadridz/pull/1814) y [#1817](https://github.com/nachoortegazgz/marianmadridz/pull/1817): CLOSED / SUPERSEDED; contenido trasladado a las PR de sustitución.
-- [#1810](https://github.com/nachoortegazgz/marianmadridz/pull/1810) y [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782): abiertas en Draft; mantienen sus gates independientes de privacidad, trazabilidad y Runtime.
+### Pull requests abiertas — auditoría 2026-12-25
+Solo quedan abiertas dos PR; ambas se han convertido a **Draft** después de confirmar bloqueos que impiden una integración segura.
 
-### Estado de los workflows con Wix Draft
-- `wix-published-site-runtime.yml`: manual-only; `expected_site_state=draft` por defecto. En Draft no instala navegador ni hace crawling; registra `SKIPPED_SITE_DRAFT`.
-- `wix-booking-preview-readonly-runtime.yml`: eliminado trigger `push: main`; manual-only, `expected_site_state=draft` por defecto. En Draft no instala navegador ni navega al dominio público.
-- `wix-booking-preview-authenticated-readonly-runtime.yml` y `wix-preview-sandbox-tpv.yml`: los destinos legacy `?rc=test-site` omiten secret materialization y browser en Draft.
-- `wix-preview-readonly-battery.yml`: con `expected_site_state=draft`, mantiene el job TPV autenticado/read-only contra Wix Editor `external_preview`; omite el job Bookings público. La batería no se ha despachado desde esta sesión.
-- `SKIPPED_SITE_DRAFT` es una omisión intencional, nunca un PASS de Runtime. `rc=test-site` no aísla CMS LIVE.
+- [#1810 SharePoint](https://github.com/nachoortegazgz/marianmadridz/pull/1810): head `92244340ecd49318a1f71e84af697860bcb88d89`; comparación con main: 89 commits ahead / 3 behind; merge-base `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`. Backend offline quality SUCCESS run `51777496145`; platform guards SUCCESS run `51777496166`. No equivalen a CI sobre una integración actualizada. Bloqueo: allowlist contiene campos personales/fiscales (NIF, nombres legales, domicilio, firmas, IDs, IP y pairToken); las exclusiones son parciales y el payload de `HistoricoCierresZ` incluye snapshot/subestructuras fiscales. Falta mapping por finalidad, ACL/retención aprobados y pruebas negativas exhaustivas. La rama también importa `qaE2eAnnotationsConfig`, incompatible sin reconciliación con la sustitución realizada por #1782. `SHAREPOINT_SYNC_CONFIG.ENABLED` permanece false; no Graph upload/read-back ni cron.
+- [#1782 Trazabilidad E2E](https://github.com/nachoortegazgz/marianmadridz/pull/1782): head `e7f82cf30645adbbe87b298c7c7e5a0dbaf3de1e`; comparación con main: 54 commits ahead / 3 behind; merge-base `ab9c0bf4cbb125b5e1743b1b5703c635dff577d0`. Backend offline quality SUCCESS run `51777445658`; platform guards SUCCESS run `51777445667`. La PR modifica widget TPV, bridge, controlador, WebMethods, DAL, política de borrado y rutas/proyección SharePoint. El código aplica guards de STAFF/manager, scope sintético exacto y read-back de borrado, pero falta demostrar WebMethods y permisos con identidades reales Wix Runtime; preservar los 11 IDs actuales (8 LEGACY_UNVERIFIED + 3 SYNTHETIC_TEST); y preflight Graph de ruta/ACL. También requiere reconciliar la dependencia `qaE2eAnnotationsConfig` de #1810 con `executionTracesConfig`.
+- Ambas ramas divergen del main actual y sus checks disponibles son anteriores a integrar los 3 commits de main. No fusionar por `mergeable=true` ni por CI offline aislado. Se convirtieron a Draft y sus cuerpos se sustituyeron por criterios concretos de reapertura.
 
-### TPV y límites de ejecución
-- **TPV RELEASE: NO-GO.** No se ejecutaron SESSION_OPEN, ventas/cobros, devoluciones, movimientos, arqueo X, cierre Z, escrituras CMS, pruebas autenticadas de roles, Graph upload, notificaciones, automatizaciones, jobs ni AEAT.
-- No se ha ejecutado Wix Editor Preview ni E2E autenticado. La batería externa está preparada para TPV read-only, pero requiere dispatch manual desde GitHub Actions y secreto QA válido.
+### Estado TPV / seguridad
+- **TPV RELEASE: NO-GO.** No se ejecutaron SESSION_OPEN, ventas/cobros, devoluciones, movimientos, arqueo X, cierre Z, pruebas autenticadas Runtime, escrituras CMS, reset/borrados, Graph upload, notificaciones, automatizaciones, jobs ni AEAT.
+- No se ha ejecutado Wix Editor Preview ni E2E autenticado. La batería Preview requiere dispatch manual y credencial QA válida.
 - No se ha habilitado hardware. No se ha publicado Wix. Writers fiscales y comunicaciones AEAT permanecen desactivados.
+- Los gates de Runtime/tenant no se sustituyen por pruebas offline. No escribir directamente a CMS para simular operaciones canónicas.
+
+### Siguiente secuencia autorizada
+1. Resolver el diseño de datos SharePoint con allowlist operacional minimizada y contrato por finalidad/ACL/retención; separar cualquier payload fiscal/laboral nominal hasta aprobación expresa.
+2. Coordinar #1810/#1782 en una rama de integración única para evitar imports/configuración incompatibles; conservar colección e histórico sin pérdida.
+3. Ejecutar validaciones Runtime de trazabilidad y autorización solo cuando haya mecanismo de identidad Wix y ventana de prueba controlada; verificar read-back de 11 IDs y Graph preflight read-only.
+4. Actualizar CI sobre SHA final y reabrir las PR solo cuando los gates previos estén demostrados.
+5. Mantener Draft y TPV RELEASE NO-GO hasta aceptación.
 
 ## Revalidación actual — 2026-12-25, tras merge #1812
 
