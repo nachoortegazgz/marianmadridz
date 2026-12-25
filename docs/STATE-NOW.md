@@ -17,7 +17,7 @@ Esta sección supersede cualquier estado dinámico anterior de SHA, checks, PR a
 
 ### Wix / Runtime
 - Lectura directa más reciente de GetSiteContext del Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Draft**, Wix Editor clásico, Velo habilitado. Esta lectura prevalece sobre snapshots anteriores que indicaban Published; no se ha intentado publicar.
-- La publicación no acredita sincronización del SHA Git con Wix Editor ni montaje del componente TPV. No se ha ejecutado un test E2E TPV autenticado en Runtime en este lote.
+- El propietario informa el 2026-12-25 que ha actualizado manualmente el código del componente TPV en Wix Editor. Se registra como cambio manual comunicado, no como read-back verificado: no se dispone del HTML efectivo guardado, hash/versionado del componente ni evidencia de Preview que lo vincule a `#htmlTPV.txt` en `main@146c2bd13e580a1ae132d09f69c5bbeb434a3a13`. La lectura GetSiteContext de esta sesión devuelve **Draft**, Editor clásico y Velo activo. No se ha ejecutado un test E2E TPV autenticado en Runtime en este lote.
 - CMS propio es LIVE compartido; `?rc=test-site` no aísla escrituras de CMS ni efectos de Wix Apps. El propietario autorizó el 2026-12-25 una ventana QA controlada con datos sintéticos, cliente de prueba seguro y pagos simulados, al confirmar que el sitio no tiene actividad comercial real. La autorización no habilita cobros reales, notificaciones, automatizaciones, AEAT ni escritores externos.
 
 ### TPV — lectura tenant LIVE del 2026-12-25
