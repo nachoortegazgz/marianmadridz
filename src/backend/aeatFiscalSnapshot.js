@@ -29,6 +29,7 @@ function normalizeIssuer(v){
  if(!/^[A-Z0-9]{9}$/.test(taxId))fail("AEAT_SNAPSHOT_ISSUER_TAX_ID_SHAPE_INVALID");
  return{taxId,legalName:text(v.legalName,"issuer.legalName",120),domicilioFiscal:text(v.domicilioFiscal,"issuer.domicilioFiscal",300)};
 }
+function isoDate(v,f){const s=text(v,f,10),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(!m)fail("AEAT_SNAPSHOT_SIF_DATE_INVALID");const[,y,mo,d]=m,p=new Date(Date.UTC(+y,+mo-1,+d));if(p.getUTCFullYear()!==+y||p.getUTCMonth()!==+mo-1||p.getUTCDate()!==+d)fail("AEAT_SNAPSHOT_SIF_DATE_INVALID");return s;}
 function normalizeSystemInfo(v){
  object(v,"sifConfig");
  keys(v,["source","taxId","legalName","sistemaInformaticoNombre","idSistemaInformatico","verifactuVersion","numeroInstalacion","tipoUsoPosibleSoloVerifactu","tipoUsoPosibleMultiOT","indicadorMultiplesOT","fechaInicioVerifactu"],"sifConfig");
@@ -37,8 +38,7 @@ function normalizeSystemInfo(v){
  if(!/^[A-Z0-9]{2}$/.test(id))fail("AEAT_SNAPSHOT_SIF_ID_INVALID");
  const producerTaxId=text(v.taxId,"sifConfig.taxId",20).toUpperCase();
  if(!/^[A-Z0-9]{9}$/.test(producerTaxId))fail("AEAT_SNAPSHOT_SIF_PRODUCER_TAX_ID_SHAPE_INVALID");
- const fechaInicioVerifactu=text(v.fechaInicioVerifactu,"sifConfig.fechaInicioVerifactu",10);
- if(!/^\d{4}-\d{2}-\d{2}$/.test(fechaInicioVerifactu))fail("AEAT_SNAPSHOT_SIF_DATE_INVALID");
+ const fechaInicioVerifactu=isoDate(v.fechaInicioVerifactu,"sifConfig.fechaInicioVerifactu");
  return{producerTaxId,producerLegalName:text(v.legalName,"sifConfig.legalName",120),softwareName:text(v.sistemaInformaticoNombre,"sifConfig.sistemaInformaticoNombre",30),softwareId:id,version:text(v.verifactuVersion,"sifConfig.verifactuVersion",50),installationNumber:text(v.numeroInstalacion,"sifConfig.numeroInstalacion",100),verifactuOnlyUse:flag(v.tipoUsoPosibleSoloVerifactu,"tipoUsoPosibleSoloVerifactu"),multiTaxpayerUse:flag(v.tipoUsoPosibleMultiOT,"tipoUsoPosibleMultiOT"),multipleTaxpayersIndicator:flag(v.indicadorMultiplesOT,"indicadorMultiplesOT"),fechaInicioVerifactu};
 }
 function normalizeRecipient(v,f="recipient"){if(v==null)return null;object(v,f);keys(v,["taxId","legalName","validated","isBusiness"],f);if(v.validated!==true)fail("AEAT_SNAPSHOT_RECIPIENT_NOT_VALIDATED");const id=text(v.taxId,f+".taxId",20).toUpperCase();if(!/^[A-Z0-9]{9}$/.test(id))fail("AEAT_SNAPSHOT_RECIPIENT_TAX_ID_SHAPE_INVALID");if(v.isBusiness!==undefined&&typeof v.isBusiness!=="boolean")fail("AEAT_SNAPSHOT_RECIPIENT_KIND_INVALID");const out={taxId:id,legalName:text(v.legalName,f+".legalName",120),validated:true};if(v.isBusiness!==undefined)out.isBusiness=v.isBusiness;return out;}
