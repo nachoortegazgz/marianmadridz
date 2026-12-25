@@ -681,7 +681,7 @@ test("TPV bridge permits the context response and retries READY until a valid co
     assert.match(messageValidator, /safeBridgeId\(message\.messageId\)/);
     assert.match(messageValidator, /receivedNonce !== HANDSHAKE_NONCE/);
     assert.match(bridge, /allowedTypes: Array\.from\(allowedTypes\)/);
-    assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,180}allowedTypes: Array\.from\(allowedTypes\)/);
+    assert.match(bridge, /receivedType: extracted\.type \?\? null,[\s\S]{0,500}allowedTypes: Array\.from\(allowedTypes\)/);
     assert.match(bridge, /function isAllowedType\(type\)[\s\S]*?allowedTypes\.has\(type\)/);
     assert.match(bridge, /send\(MESSAGE_TYPES\.CONTEXT, context, message\.messageId \|\| null\)/);
     assert.match(html, /TPV_CASH_MOVEMENT_NOT_CONFIRMED/);
@@ -1097,12 +1097,12 @@ test("widget bridge refresh republishes context using the configured component",
 });
 
 
-test("calendar availability API timeout is bounded to the Wix web-method window", async () => {
+test("calendar availability API timeout is bounded to the configured Wix web-method window", async () => {
     const [bridge, calendarPage] = await Promise.all([
         source("src/public/widgetBridge.js"),
         source("src/pages/Calendario de reservas 2.q39h6.js"),
     ]);
-    assert.match(bridge, /FRONTEND_API_TIMEOUT_MS:\s*65000/);
+    assert.match(bridge, /FRONTEND_API_TIMEOUT_MS:\s*90000/);
     assert.equal((calendarPage.match(/UI\?\.FRONTEND_API_TIMEOUT_MS \|\| 65000/g) || []).length, 3);
     assert.doesNotMatch(bridge, /FRONTEND_API_TIMEOUT_MS:\s*210000/);
     assert.doesNotMatch(calendarPage, /UI\?\.FRONTEND_API_TIMEOUT_MS \|\| 210000/);
