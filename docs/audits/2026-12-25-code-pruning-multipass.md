@@ -68,8 +68,8 @@ Se elimina un helper exportado sin consumidores internos: `staff.js::isMarianRes
 
 - Lectura de árbol Git y archivos fuente en GitHub: realizada.
 - Búsqueda de referencias de `isMarianResource`: cero consumidores en resultados del repositorio.
-- Pruebas locales/offline: no ejecutadas en esta sesión; no se declaran PASS.
-- CI del SHA de rama: pendiente de ejecutar/verificar mediante PR.
+- Pruebas locales/offline adicionales en esta sesión: no ejecutadas.
+- CI del SHA exacto `1060c82f3a9f7ea0eae6feb3c68e1078246d14e4`: Backend offline quality gates SUCCESS (run `51776108650`), Documentation quality SUCCESS (run `51776108649`) y Wix platform guards SUCCESS (run `51776108684`). La CI acredita el SHA revisado; no acredita Runtime Wix.
 - Wix Preview/Runtime, tenant, Editor, HTML instalado y E2E: no ejecutados.
 
 ## Veredicto
