@@ -101,7 +101,7 @@ test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async 
     assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v4");
     assert.equal(deps._uploads[0].content.mappingVersion, "wix-cms-ssot/1");
     assert.equal(deps._uploads[0].content.sourceCollection, "TransaccionesTPV");
-    assert.equal(deps._uploads[0].content.sourceRecordId, "late");
+    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
 });
 test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
@@ -306,7 +306,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED");
     assert.equal(deps._uploads[29].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED");
     assert.equal(deps._uploads[0].content.sourceSystem, "WIX_BOOKINGS_V2");
-    assert.equal(deps._uploads[0].content.sourceRecordId, "native-booking-01");
+    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
     assert.equal(deps._uploads[0].content.payload.bookedEntity.item.slot.serviceId, "service-1");
     assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED_WITH_RESTRICTED_FIELDS_OMITTED");
     assert.equal(deps._uploads[0].content.payload.paymentStatus, "PAID");
@@ -364,8 +364,8 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
         assert.equal(searchCalls.length, 2, domain);
         assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
         assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED", domain);
-        assert.equal(deps._uploads[0].content.sourceRecordId, domain === "orders" ? "order-01" : domain.slice(0, -1) + "-order-01", domain);
-        assert.equal(deps._uploads[0].content.payload.orderId || deps._uploads[0].content.sourceRecordId, domain === "orders" ? "order-01" : "order-01", domain);
+        assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false, domain);
+        assert.equal(deps._uploads[0].content.payload.id || deps._uploads[0].content.payload.orderId, "order-01", domain);
     }
 });
 
@@ -426,7 +426,7 @@ test("SharePoint CMS source exports allowlisted Wix payload and keeps source ide
     const artifact = deps._uploads[0];
     assert.equal(Object.hasOwn(artifact.content, "rawPayload"), false);
     assert.equal(artifact.content.sourceCollection, "TransaccionesTPV");
-    assert.equal(artifact.content.sourceRecordId, "tpv-source-01");
+    assert.equal(Object.hasOwn(artifact.content, "sourceRecordId"), false);
     assert.equal(artifact.content.projectionStatus, "SOURCE_FIELDS_PROJECTED");
     assert.equal(artifact.content.payload.totalVenta, 125.5);
     assert.equal(artifact.content.payload.totalVentaMinor, 12550);
