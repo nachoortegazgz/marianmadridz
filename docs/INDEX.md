@@ -67,3 +67,9 @@
 - [Reconciliación PR #1641 y CI (2026-12-23)](audits/2026-12-23-pr-1641-documentation-reconciliation.md) — Bookings Reader V2, protección de evidencias y corrección de tests; Runtime y Graph writer permanecen bloqueados.
 - [ARCHIVE-MANIFEST](ARCHIVE-MANIFEST.md) define precedencia. Snapshots y auditorías fechadas conservan evidencia; no gobiernan el estado vigente.
 - Los diseños RAW/Outbox y Power Automate writer están retirados; se conservan como historial y no son instrucciones ejecutables.
+
+## Continuidad histórica — solo consulta
+
+- [Auditoría global y dossier de continuidad (2026-12-01)](audits/2026-12-01-global-audit-and-handoff.md) — fotografía histórica; para continuidad actual usar [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) y [STATE-NOW](STATE-NOW.md).
+- [Dossier de continuidad histórico (2026-12-01)](archive/2026-12/DOSSIER-CONTINUACION-HISTORY-2026-12-01.md) — archivo histórico, no operativo.
+- [Dossier técnico y checklist de despliegue (2026-12-22)](DOSSIER-ESTADO-TECNICO-Y-CHECKLIST-DESPLIEGUE-2026-12-22.md) — snapshot histórico, no estado vigente.
