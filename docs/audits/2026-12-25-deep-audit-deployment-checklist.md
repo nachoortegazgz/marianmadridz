@@ -204,3 +204,53 @@ Estados: PASS = evidencia actual suficiente para este control; FAIL = defecto ob
 - AEAT XML validator/gateway tests: https://github.com/nachoortegazgz/marianmadridz/actions/runs/51710688853
 - Booking Preview Runtime failure: https://github.com/nachoortegazgz/marianmadridz/actions/runs/51710688862
 
+
+
+## 8. Addendum de aceptación y cierre de auditoría — segunda verificación (2026-12-25)
+
+Esta sección complementa el baseline histórico de la auditoría. No reescribe los resultados obtenidos en el SHA anterior: registra la evidencia posterior observada en el HEAD actual de `main`.
+
+### 8.1 Identidad y CI del HEAD actual
+
+- `main` observado: `767feb1adfd8a1348aeccc2dd80643ad05f25079`.
+- Commit: `fix(qa): stop labeling rc=test-site as isolated Wix Preview (#1793)`.
+- Backend offline quality gates: **SUCCESS**, run [51712259174](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51712259174).
+- Wix platform guards: **SUCCESS**, run [51712259095](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51712259095).
+- Wix Published Site Test-Site Route — read-only availability: **FAILURE**, run [51712259138](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51712259138).
+- Job fallido: `Wix published site test-site route — simple and dual availability (read-only)`; falló el paso `Inspect simple and dual booking availability without submitting`. Validación del runner/contrato y publicación del resumen: SUCCESS.
+- El artefacto de evidencia fue generado: `wix-booking-preview-readonly-51712259138`, ID `17819198255`, SHA-256 `6a6d93250cdf313cb8d4d0544fd52f99e2bf57ef03486d78e4b27248374796f4`. No se interpreta el artefacto como PASS funcional.
+- Status API combinado del SHA `767feb1...`: sin status contexts; los resultados anteriores proceden de ejecuciones Actions asociadas al commit y no de un status combinado verde.
+
+### 8.2 Clasificación del entorno y seguridad
+
+El nuevo runner read-only de `main` etiqueta el destino como sitio Wix publicado/Test Site con CMS LIVE compartido (`WIX_PUBLISHED_SITE_READ_ONLY` / `WIX_LIVE_CMS_SHARED`), y bloquea intentos de creación de reservas. Esto corrige la clasificación engañosa Preview/Sandbox del runner read-only anterior. No demuestra aislamiento del CMS ni valida la configuración nativa de notificaciones.
+
+El workflow histórico de escritura `.github/workflows/wix-booking-preview-runtime.yml` permanece en el repositorio. La presencia del nuevo workflow read-only no acredita que el workflow escritor esté deshabilitado o sea fail-closed. No se despachó ningún workflow de escritura durante esta verificación.
+
+### 8.3 Estado de PR y trazabilidad documental
+
+- PR [#1794](https://github.com/nachoortegazgz/marianmadridz/pull/1794): OPEN / DRAFT / unmerged; sólo cambia `docs/AI-CONTEXT.md`, `docs/INDEX.md`, `docs/STATE-NOW.md` y esta checklist. Su base registrada sigue siendo `ab083a875f28139534c406160e3e8316285f9dda`, por lo que queda pendiente actualizar/revisar contra el `main` actual antes de integrar.
+- PR [#1782](https://github.com/nachoortegazgz/marianmadridz/pull/1782): OPEN / DRAFT / unmerged; la evidencia CI disponible corresponde a su head `2212f2b3093904acab3800b93202f034711f4b12` (Backend quality gates y Wix platform guards SUCCESS). Su base declarada es anterior al HEAD actual. WebMethod/read-back en Runtime Wix continúa **NOT RUN**.
+- Los checks históricos de las PR no se extrapolan al SHA actual de `main`; no se declara CI completo ni aceptación Runtime por inferencia.
+
+### 8.4 Criterios de aceptación para cerrar esta intervención
+
+| Criterio | Resultado | Evidencia / alcance |
+|---|---|---|
+| Doble pasada documentada | PASS | Secciones 1–7 y este addendum. |
+| Baseline actual de GitHub reconciliado | PASS | `main@767feb1...`, PR #1782/#1794 y ejecuciones Actions consultadas. |
+| Backend offline y platform guards en HEAD actual | PASS | Runs 51712259174 y 51712259095. |
+| Disponibilidad simple/dual Runtime read-only | FAIL | Run 51712259138, paso de inspección fallido. |
+| Ausencia de escrituras E2E en la ejecución read-only | PASS limitado | Workflow configurado read-only; no acredita el resto del Runtime. |
+| Workflow de escritura Bookings fail-closed | BLOCKED | El workflow escritor permanece; no se ejecutó. |
+| Migración CMS de PR #1782 integrada y validada en Runtime | BLOCKED | PR Draft y WebMethod/read-back NOT RUN. |
+| TPV/caja, cierres Z, devoluciones y conciliación financiera | NOT ACCEPTED | Evidencia de tenant anterior: CajaActual 0, HistoricoCierresZ 0 y alertas pendientes; no se hicieron escrituras. |
+| AEAT producción / remisión fiscal | BLOCKED | Fuera del MVP; producción no aprobada y writers deshabilitados. |
+| SharePoint writer / Graph read-back | NOT RUN | Sin activación ni escrituras. |
+| Release / despliegue | NO-GO | Fallo Runtime y gates de seguridad/aceptación pendientes. |
+
+### 8.5 Dictamen de cierre
+
+**Cierre de la intervención de auditoría: ACCEPTED WITH BLOCKERS.** Se completó la doble pasada, se conservaron los límites de solo lectura y se dejó evidencia trazable del SHA y de los workflows actuales. Esto cierra únicamente el trabajo de auditoría/documentación de esta intervención.
+
+**Aceptación del producto y autorización de despliegue: NOT ACCEPTED / NO-GO.** No se certifican reservas F1/F2, TPV, AEAT, SharePoint ni el sitio publicado como funcionalmente aceptados. No se fusiona PR, no se modifica `main`, no se despliega y no se habilitan efectos externos.
