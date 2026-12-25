@@ -1415,6 +1415,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
   function handleModalKeydown(event) {
     if ($("modalBackdrop").classList.contains("hidden")) return;
     if (event.key === "Escape") {
+      if ($("modalConfirm").disabled) return;
       event.preventDefault();
       closeModal();
       return;
@@ -1439,7 +1440,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
     }
   }
 
-  $("modalDialog").addEventListener("keydown", handleModalKeydown);
+  document.addEventListener("keydown", handleModalKeydown, true);
 
   function setModalBody(markup) {
     $("modalBody").replaceChildren(renderModalMarkup(markup));
