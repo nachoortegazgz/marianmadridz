@@ -71,6 +71,8 @@ function projectBooking(record) {
     const excludedFieldNames = [];
     if (record.contactDetails) excludedFieldNames.push("contactDetails");
     if (record.externalUserId) excludedFieldNames.push("externalUserId");
+    if (record.formSubmissionId) excludedFieldNames.push("formSubmissionId");
+    if (record.bookedEntity?.tags) excludedFieldNames.push("bookedEntity.tags");
     if (record.createdBy) excludedFieldNames.push("createdBy");
     if (record.bookedEntity?.item?.slot?.resource?.id) {
         excludedFieldNames.push("bookedEntity.item.slot.resource.id");
@@ -128,6 +130,13 @@ function projectOrder(record) {
     const excludedFieldNames = [];
     if (record.buyerInfo?.contactId) excludedFieldNames.push("buyerInfo.contactId");
     if (record.buyerInfo?.email) excludedFieldNames.push("buyerInfo.email");
+    if (record.tags) excludedFieldNames.push("tags");
+    if (record.buyerNote) excludedFieldNames.push("buyerNote");
+    if (record.customFields) excludedFieldNames.push("customFields");
+    if (record.shippingInfo) excludedFieldNames.push("shippingInfo");
+    if (record.recipientInfo) excludedFieldNames.push("recipientInfo");
+    if (record.activities) excludedFieldNames.push("activities");
+    if (record.createdBy) excludedFieldNames.push("createdBy");
     if (record.billingInfo?.contactDetails) excludedFieldNames.push("billingInfo.contactDetails");
     if (record.billingInfo?.address) excludedFieldNames.push("billingInfo.address");
     if (Array.isArray(record.lineItems)) result.lineItems = record.lineItems.map(projectLineItem);
