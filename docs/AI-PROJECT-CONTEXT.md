@@ -79,7 +79,7 @@ Alcance funcional de referencia del MVP:
 - Idempotencia, correlación, control de concurrencia, read-back y conciliación.
 
 Reglas canónicas no negociables:
-- Roles Wix: `ROL MIEMBROS STAFF` y `ROL MIEMBROS PROPIETARIO`; no duplicar controles de autorización. La autorización efectiva se aplica en backend según el contrato TPV.
+- Roles Wix: STAFF se autoriza en backend mediante el ID exacto configurado `a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc` (el título visible del rol es descriptivo); PROPIETARIO usa el rol existente `ROL MIEMBROS PROPIETARIO`. No duplicar controles de autorización ni confiar en la visibilidad de página. La lectura independiente del tenant y las pruebas Runtime siguen pendientes.
 - `tpvCierres.web.js` es el único responsable del cierre Z.
 - `HistoricoCierresZ` es histórico de solo lectura.
 - Ante discrepancia de arqueo prevalece el segundo recuento conforme al contrato.
