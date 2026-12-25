@@ -101,7 +101,7 @@ test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async 
     assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v4");
     assert.equal(deps._uploads[0].content.mappingVersion, "wix-cms-ssot/1");
     assert.equal(deps._uploads[0].content.sourceCollection, "TransaccionesTPV");
-    assert.equal(deps._uploads[0].content.sourceRecordId, "native-booking-01");
+    assert.equal(deps._uploads[0].content.sourceRecordId, "late");
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
 });
 test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
@@ -140,10 +140,10 @@ test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapp
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
     assert.deepEqual(Object.keys(called).sort(), ["search"]);
-    assert.deepEqual(called.search.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
+    assert.deepEqual(called.search.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
     assert.equal(called.search.cursorPaging.limit, 25);
-    assert.equal(typeof called.search.filter.$and[0]._updatedDate.$gte, "string");
-    assert.equal(typeof called.search.filter.$and[1]._updatedDate.$lte, "string");
+    assert.equal(typeof called.search.filter.$and[0].updatedDate.$gte, "string");
+    assert.equal(typeof called.search.filter.$and[1].updatedDate.$lte, "string");
     assert.deepEqual(called.search.filter.$and[2].status.$in, ["APPROVED", "PENDING", "REJECTED", "CANCELED"]);
 });
 
