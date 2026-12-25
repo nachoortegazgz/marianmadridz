@@ -308,6 +308,7 @@ test("C3 native Wix Bookings V2 records include updates to existing bookings and
     assert.equal(deps._uploads[0].content.sourceSystem, "WIX_BOOKINGS_V2");
     assert.equal(deps._uploads[0].content.sourceRecordId, "native-booking-01");
     assert.equal(deps._uploads[0].content.payload.bookedEntity.item.slot.serviceId, "service-1");
+    assert.equal(deps._uploads[0].content.projectionStatus, "NATIVE_SOURCE_FIELDS_PROJECTED_WITH_RESTRICTED_FIELDS_OMITTED");
     assert.equal(deps._uploads[0].content.payload.paymentStatus, "PAID");
     assert.equal(Object.hasOwn(deps._uploads[0].content.payload, "contactDetails"), false);
     assert.equal(JSON.stringify(deps._uploads[0].content).includes("private@example.invalid"), false);
