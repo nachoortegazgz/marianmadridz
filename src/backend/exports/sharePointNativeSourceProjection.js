@@ -92,29 +92,6 @@ function projectBooking(record) {
     };
 }
 
-function projectAddress(value) {
-    return pick(value, [
-        "country", "subdivision", "city", "postalCode",
-        "streetAddress", "addressLine", "addressLine2",
-        "countryFullname", "subdivisionFullname",
-    ]);
-}
-
-function projectBillingInfo(value) {
-    if (!value || typeof value !== "object") return undefined;
-    const result = {};
-    const address = projectAddress(value.address);
-    if (address) result.address = address;
-    const details = value.contactDetails;
-    if (details && typeof details === "object") {
-        const contact = pick(details, ["firstName", "lastName", "company"]) || {};
-        const vatId = pick(details.vatId, ["id", "type"]);
-        if (vatId) contact.vatId = vatId;
-        if (Object.keys(contact).length) result.contactDetails = contact;
-    }
-    return Object.keys(result).length ? result : undefined;
-}
-
 function projectLineItem(value) {
     const result = pick(value, [
         "id", "quantity", "refundQuantity", "restockQuantity",
