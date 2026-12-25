@@ -227,7 +227,6 @@ async function collectBookingComponentDiagnostics(page, responseStatus) {
     return {
         responseStatus: Number.isInteger(responseStatus) ? responseStatus : null,
         pageUrl: safeRoute(page.url()),
-        pageTitle: String(await page.title().catch(() => "")).replace(/[^\x20-\x7E]/g, " ").slice(0, 120),
         htmlHostSelectorCounts,
         iframeElementCount,
         iframeHostnames,
