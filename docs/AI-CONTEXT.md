@@ -1,8 +1,8 @@
-## Corte consolidado 2026-12-25
+## Corte operativo posterior a consolidación — 2026-12-25
 
-El estado vigente, el SHA de referencia, los resultados CI y los bloqueos se mantienen exclusivamente en [STATE-NOW](STATE-NOW.md). La auditoría de doble pasada y su checklist están en [audits/2026-12-25-deep-audit-deployment-checklist.md](audits/2026-12-25-deep-audit-deployment-checklist.md).
+El estado vigente está en [STATE-NOW](STATE-NOW.md). La rama `main` está en `91a9e9174b49a912874b463c64f8e0edfa17a34a`. PR #1796 integró el bloqueo fail-closed del workflow escritor Bookings; no hace checkout, no lee secretos y no llama a Wix. PR #1795 integró la auditoría y checklist documental.
 
-No inferir que el runner read-only acredita una reserva: en `main@767feb1adfd8a1348aeccc2dd80643ad05f25079`, backend y platform guards pasan, pero la inspección Runtime de disponibilidad simple/dual falla. El Test Site comparte CMS LIVE. El workflow de escritura Bookings sigue presente; no despacharlo. PR #1782 sigue Draft y su migración de trazabilidad no tiene WebMethod/read-back Runtime aceptado. La auditoría y documentación pueden cerrarse con bloqueos; el producto continúa RELEASE NO-GO.
+El sitio Wix está publicado, pero la sincronización del código Git con Editor/Runtime no está verificada. El último Runtime read-only de reservas falló en el componente HTML simple y no alcanzó la prueba dual. El Test Site comparte CMS LIVE. PR #1782 sigue Draft, divergente 43 ahead / 10 behind y sin WebMethod/read-back Runtime aceptado. TPV, AEAT y SharePoint siguen sin aceptación completa. **RELEASE NO-GO**.
 
 # AI-CONTEXT — entrada compacta
 
