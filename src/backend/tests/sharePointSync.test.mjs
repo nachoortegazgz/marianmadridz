@@ -238,15 +238,15 @@ test("C3 CMS pagination processes more than 25 records in one execution", async 
 });
 
 test("C3 CMS mutation without integer revision creates a new safe filename and checksum", async () => {
-    const first = { _id: "staff:clock/in", _updatedDate: "2026-12-22T11:00:00.000Z", clockInAt: "2026-12-22T08:00:00.000Z" };
+    const first = { _id: "tpv:source/one", _updatedDate: "2026-12-22T11:00:00.000Z", totalVenta: 125 };
     const deps = makeDeps({ pages: { 0: [first] } });
-    const firstResult = await runSharePointSync({ domains: ["labor"], deps });
+    const firstResult = await runSharePointSync({ domains: ["tpv"], deps });
     assert.equal(firstResult.status, "SUCCESS", JSON.stringify(firstResult));
     const firstArtifact = deps._uploads[0];
     deps.now = () => new Date(Date.now() + 1000);
 
     deps.queryItems = async () => ({
-        items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", clockInAt: "2026-12-22T08:05:00.000Z" }],
+        items: [{ ...first, _updatedDate: "2026-12-22T11:05:00.000Z", totalVenta: 130 }],
         hasNext: false,
     });
     const secondResult = await runSharePointSync({ domains: ["labor"], deps });
@@ -445,7 +445,7 @@ test("C3 labor domain stays fail-closed until SharePoint employee ACL is approve
         pages: { 0: [{
             _id: "labor-restricted-source",
             _updatedDate: "2026-12-22T11:00:00.000Z",
-            clockInAt: "2026-12-22T08:00:00.000Z",
+            totalVenta: 125,
             workedMinutes: 480,
         }] },
     });
