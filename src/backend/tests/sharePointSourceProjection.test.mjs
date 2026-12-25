@@ -20,17 +20,18 @@ test("SSOT projection preserves source values and separates Wix identity metadat
         amount: 121,
         pairToken: "booking-pair-correlation",
     });
-    assert.deepEqual(result.payload, {
-        NIFDestinatario: "B12345678",
-        recipientLegalName: "Proveedor SL",
-        recipientAddress: "Calle Mayor 1, Zaragoza",
-        amount: 121,
-        pairToken: "booking-pair-correlation",
-    });
+    assert.deepEqual(result.payload, { amount: 121 });
     assert.deepEqual(result.sourceMetadata, {
         _createdDate: created,
         _updatedDate: updated,
         _revision: 7,
+    });
+    assert.deepEqual(result.privacyReview, {
+        status: "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL",
+        excludedFieldNames: [
+            "NIFDestinatario", "recipientLegalName", "recipientAddress", "pairToken",
+        ],
+        policyVersion: "mmlast-data-minimization/1",
     });
     assert.equal(Object.hasOwn(result.payload, "_id"), false);
     assert.equal(Object.hasOwn(result.payload, "_owner"), false);
