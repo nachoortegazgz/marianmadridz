@@ -183,7 +183,7 @@ function projectPayment(record) {
     }
     return {
         payload: result,
-        sourceMetadata: pick(record, ["createdDate", "updatedDate"]) || {},
+        sourceMetadata: pick(record, ["createdDate", "updatedDate", "_createdDate", "_updatedDate"]) || {},
         privacyReview: {
             status: "MAPPED_NONPERSONAL_FIELDS_ONLY",
             excludedFieldNames: [],
