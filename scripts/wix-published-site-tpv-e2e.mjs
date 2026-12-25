@@ -269,7 +269,6 @@ async function persistExecutionTrace(status, evidenceJson) {
         status,
         commitSha,
         executionType: "TPV_E2E",
-        environment: report.runtimeTarget,
         traceId: "execution-trace:" + executionId,
         evidenceJson,
     });
