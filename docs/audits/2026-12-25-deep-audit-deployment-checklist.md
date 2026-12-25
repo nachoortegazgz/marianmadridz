@@ -254,3 +254,54 @@ El workflow histórico de escritura `.github/workflows/wix-booking-preview-runti
 **Cierre de la intervención de auditoría: ACCEPTED WITH BLOCKERS.** Se completó la doble pasada, se conservaron los límites de solo lectura y se dejó evidencia trazable del SHA y de los workflows actuales. Esto cierra únicamente el trabajo de auditoría/documentación de esta intervención.
 
 **Aceptación del producto y autorización de despliegue: NOT ACCEPTED / NO-GO.** No se certifican reservas F1/F2, TPV, AEAT, SharePoint ni el sitio publicado como funcionalmente aceptados. No se fusiona PR, no se modifica `main`, no se despliega y no se habilitan efectos externos.
+
+
+## 9. Addendum posterior al merge documental — 2026-12-25
+
+Este addendum prevalece sobre las secciones que describen el workflow escritor como activo. La evidencia posterior está identificada por SHA y no altera los resultados históricos de la doble pasada.
+
+- Baseline al iniciar la reconciliación: `main@91a9e9174b49a912874b463c64f8e0edfa17a34a`.
+- PR #1795: MERGED, squash SHA `91a9e9174b49a912874b463c64f8e0edfa17a34a`.
+- Workflow `.github/workflows/wix-booking-preview-runtime.yml`: **PASS — deshabilitado fail-closed** por `1ad643d4ce454beec29d2b1b1efa18c78aa02fc2`. El job termina antes de checkout, secretos, Playwright, Wix API o escrituras. No despachar ni reactivar hasta probar entorno aislado y gates explícitos.
+- CI asociado al SHA de merge: Backend offline quality gates **SUCCESS**, run [51713819442](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819442); Documentation quality **SUCCESS**, run [51713819452](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819452); Wix Published Site Test-Site Route — read-only availability **PENDING en última consulta**, run [51713819500](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819500). El resultado de este último run debe reconsultarse; no se presume PASS.
+- PR #1782 permanece OPEN/DRAFT y no integrada. Requiere rebase y revisión de seguridad/integridad de su diff, gates en SHA final y WebMethod/read-back Runtime en entorno autorizado.
+- La auditoría tenant Wix previa es histórica; no hubo nueva lectura tenant en esta actualización ni mutaciones. El Test Site sigue sin ser un entorno aislado de escrituras.
+
+### Estado de aceptación actualizado
+
+| Control | Estado | Evidencia |
+|---|---|---|
+| Documentación de auditoría integrada | PASS | PR #1795, merge SHA 91a9e917… |
+| Workflow escritor Bookings fail-closed | PASS estático/CI | Commit 1ad643d4…; tests contractuales actualizados |
+| Backend offline quality gates | PASS | Run 51713819442 |
+| Documentation quality | PASS | Run 51713819452 |
+| Wix published read-only availability | PENDING en última lectura | Run 51713819500 |
+| Reservas F1/F2 Runtime y read-back | NOT ACCEPTED | No existe prueba aislada aprobada |
+| TPV/caja Runtime y conciliación | NOT ACCEPTED | Sin validación integral; alertas financieras pendientes |
+| PR #1782 migración de trazabilidad | BLOCKED | OPEN/DRAFT; Runtime/read-back NOT RUN |
+| AEAT producción | BLOCKED / fuera del MVP | TEST_EXTERNAL; writers apagados; issue #1792 abierta |
+| SharePoint Graph writer/read-back | NOT RUN | Sync deshabilitada |
+| Release | **NO-GO** | Gates funcionales, Runtime y conciliación sin cerrar |
+
+### Próximas acciones obligatorias
+
+1. Reconsultar run 51713819500 y registrar su conclusión real.
+2. Rebase y auditoría de PR #1782; no fusionar sin pruebas y aceptación de cada dominio afectado.
+3. Corregir el montaje del componente HTML de calendario en Wix Editor/Preview; validar disponibilidad simple y dual read-only y sincronización del SHA.
+4. Conseguir entorno no productivo verdaderamente aislado antes de pruebas con escrituras de Bookings o TPV.
+5. Conciliar las alertas de reservas canceladas/pagadas con fuente transaccional Wix; no automatizar devoluciones.
+6. Resolver los cuatro bloqueos de issue #1792 antes de cualquier cambio fiscal.
+7. Mantener SharePoint Sync, pagos reales, notificaciones, automatizaciones y producción fiscal desactivados hasta autorización y gates explícitos.
+
+**Cierre:** esta actualización cierra la reconciliación documental posterior al merge. No cierra el producto ni autoriza despliegue: **RELEASE NO-GO**.
+
+
+## 10. Verificación final de CI y PR — 2026-12-25
+
+- Run Wix Published Site Test-Site Route — read-only availability [51713819500](https://github.com/nachoortegazgz/marianmadridz/actions/runs/51713819500), SHA `91a9e9174b49a912874b463c64f8e0edfa17a34a`: **FAILURE**. El artefacto de ejecución informa QA-010 simple `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; `iframeElementCount=0`, un único frame principal y cero coincidencias para `#btnConfirm`, `#heroServiceTitle`, `#calendarGrid` y `#slotsContainer`. Las rutas simple/dual se detectaron por inputs explícitos, no por inspección UI. QA-011 dual quedó `NOT_REACHED`; `bookingSubmissionAttempted=false`, `bookingCreateRequestsObserved=0`, `businessWritesInvoked=false`. No es evidencia de una reserva creada ni de una prueba de ciclo completo.
+- La causa raíz exacta todavía no está aislada: hipótesis a discriminar en Editor/Preview/runtime son montaje del HTML component, código/widget no sincronizado o ruta/publicación/caché. No cambiar selectores para forzar PASS.
+- PR #1798: consolidación documental en 3 archivos. En su head inicial `2e0716e1273fb04a7448039ca730c6826519d56b`, Documentation quality SUCCESS (run 51714098653) y Backend offline quality gates SUCCESS (run 51714098730). Tras esta actualización de precisión deben repetirse en el head nuevo antes de integrar.
+- PR #1797: solapamiento documental con #1798; no integrar ambas. Cerrar #1797 como supersedida solo después de comprobar que #1798 contiene la actualización final.
+- PR #1782: OPEN/DRAFT; comparación contra main `91a9e917...` = 43 commits ahead / 10 behind; 26 archivos cambiados. Cambios incluyen `#htmlTPV.txt`, runner TPV, `dataAccess.js`, `dataAccessPolicy.js`, módulos de trazabilidad y sincronización SharePoint. Exige rebase, inspección de diff por archivo, pruebas y aceptación de dominio; no fusionar como simple cambio de colección.
+- Canonical docs check: `AGENTE.md`, `README.md`, `docs/INDEX.md`, `docs/AI-CONTEXT.md`, `docs/STATE-NOW.md`, `docs/AGENT-EXECUTION-ALGORITHM.md` existen en main. Los nombres `docs/ACCEPTANCE.md`, `docs/TRACEABILITY.md` y `docs/WIX-CONTRACT.md` no existen; no son contratos verificados con esos nombres.
+- **Dictamen:** consolidación documental puede integrarse con gates exactos; proyecto y despliegue siguen **RELEASE NO-GO** por Runtime de reservas, TPV/conciliación, fiscal y Microsoft 365 sin aceptación.
