@@ -35,14 +35,15 @@ GitHub no demuestra despliegue Wix. Wix Apps gobierna sus dominios nativos; CMS 
 
 ## Ejecución
 1. Leer [AI-CONTEXT](docs/AI-CONTEXT.md) y [STATE-NOW](docs/STATE-NOW.md); abrir [AI-HISTORY](docs/AI-HISTORY.md) solo si la tarea necesita recuperar contexto histórico.
-2. Aplicar el [algoritmo obligatorio de ejecución](docs/AGENT-EXECUTION-ALGORITHM.md) en todas las tareas y el [contrato operativo y de gobierno IA](docs/AI-OPERATING-CONTRACT.md): jerarquía SSOT, fuentes consultivas, autonomía, evidencia y cierre. Consultar el [contrato técnico Wix](docs/WIX-DEVELOPMENT-CONTRACT.md) antes de modificar integraciones Wix.
-3. Consultar GitHub vivo: rama/HEAD, PR, checks e issues. No confiar en handoffs antiguos.
-4. Acotar un resultado verificable; inspeccionar productores, consumidores, persistencia, contratos y tests.
-5. Diagnosticar archivo/símbolo, causa raíz y certeza. Contrastar fuentes oficiales cuando afecte contratos o ley.
-6. Aplicar el parche mínimo completo; no dejar pseudocódigo ni comentarios de sustitución.
-7. Ejecutar test focalizado y gates pertinentes; no inventar comandos: inspeccionar scripts/workflows.
-8. Revisar diff, regresiones, seguridad, referencias y documentación.
-9. Registrar evidencia, pendientes y siguiente prioridad. Usar rama/PR acotada.
+2. Leer el [dossier único de continuidad](docs/AI-PROJECT-CONTEXT.md) y aplicar el [protocolo autocorrector](docs/AGENT-SELF-CORRECTION-PROTOCOL.md).
+3. Aplicar el [algoritmo obligatorio de ejecución](docs/AGENT-EXECUTION-ALGORITHM.md) en todas las tareas y el [contrato operativo y de gobierno IA](docs/AI-OPERATING-CONTRACT.md): jerarquía SSOT, fuentes consultivas, autonomía, evidencia y cierre. Consultar el [contrato técnico Wix](docs/WIX-DEVELOPMENT-CONTRACT.md) antes de modificar integraciones Wix.
+4. Consultar GitHub vivo: rama/HEAD, PR, checks e issues. No confiar en handoffs antiguos.
+5. Acotar un resultado verificable; inspeccionar productores, consumidores, persistencia, contratos y tests.
+6. Diagnosticar archivo/símbolo, causa raíz y certeza. Contrastar fuentes oficiales cuando afecte contratos o ley.
+7. Aplicar el parche mínimo completo; no dejar pseudocódigo ni comentarios de sustitución.
+8. Ejecutar test focalizado y gates pertinentes; no inventar comandos: inspeccionar scripts/workflows.
+9. Revisar diff, regresiones, seguridad, referencias y documentación.
+10. Registrar evidencia, pendientes y siguiente prioridad. Usar rama/PR acotada.
 
 Prioridad: integridad económica/fiscal, seguridad, pérdida de datos, idempotencia y bloqueos E2E; después mantenibilidad y estilo. Paralelizar solo lecturas independientes; serializar escrituras concurrentes.
 
