@@ -1,3 +1,38 @@
+# Revalidación operativa — Lote C — 2026-12-25 15:00 Europe/Madrid
+
+Este bloque es la referencia vigente de este hito y prevalece sobre snapshots anteriores. Evidencia consultada en GitHub, Wix GetSiteContext y Microsoft Graph en modo lectura.
+
+## Baseline y CI
+- `main@b768198cb9909fc2707a23633fe4fdf5de7e6a7d`; PR #1823 CLOSED/MERGED con ese merge SHA. PR #1822 también integrada.
+- Push CI del merge SHA: Backend offline quality gates SUCCESS (run 51800096841); Documentation quality SUCCESS (run 51800096811).
+- Backend: instalación y dependencias críticas SUCCESS; npm audit y upload de informe SUCCESS; compatibilidad CommonJS VeriFactu SUCCESS; Layer 1, Layer 2, suite offline completa, P0 tests, Wix Cart SDK, Transactions SDK, TPV SDK y ESLint SUCCESS. El paso "Publish required commit status" quedó SKIPPED; el workflow global concluyó SUCCESS.
+- PR abiertas: únicamente #1821, Draft. Head `08d1482801b6cd500227960d832608cd52425dc9`, base anterior `d9d1fefca23dc6f980777685799a412ce74e6e77`; comparación viva con main: 75 ahead / 2 behind, 31 archivos (+1.960/-627). CI 3/3 SUCCESS corresponde a ese head, no a una rama actualizada sobre main.
+- Issue #210 sigue abierta. No se pudo verificar/configurar branch protection mediante la conexión disponible; no afirmar que los checks bloquean merges.
+
+## Wix
+- GetSiteContext actual: Site ID `188bed94-177c-4bc9-a9f0-35080d874f3e`, estado Draft, Wix Editor clásico, Velo enabled, moneda EUR y zona Europe/Madrid.
+- No se publicó ni desplegó. La sincronización del código Git con el Editor Wix no está demostrada.
+- Reservas: último fallo conocido `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`; F1/F2 Runtime no aceptadas.
+- TPV: Runtime/RBAC, pagos, devoluciones, arqueo X, cierre Z, conciliación y read-back siguen NOT RUN.
+
+## SharePoint — preflight delegado GET-only
+- Sitio Graph resuelto: `MarianMadridCumplimiento`; biblioteca `MarianMadrid_RegistroFiscal`.
+- Lectura actual de `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos`: aparecen `2026`, `2027` y `QA_Annotations`; no aparece la carpeta `Ejecuciones`. La ruta de entrega configurada `08_Documentos/Ejecuciones/YYYY/MM` sigue sin existir. No se creó ninguna carpeta ni se reutilizó QA_Annotations.
+- ACL actual de `08_Documentos`: grupo Propietarios owner; grupo Integrantes read; cuentas Admin Marian Madrid y Marian Madrid write. El acceso read de Integrantes es amplio y sigue pendiente de aprobación por finalidad. No se ha demostrado ACL efectiva por usuario ni permiso app-only.
+- No se ejecutó el WebMethod Wix `runSharePointAppOnlyPreflight`, no hubo upload, read-back Graph ni avance de cursores. Se preserva el estado `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false`.
+- Mantener preservados y sin reclasificar los 11 IDs documentados: 8 `LEGACY_UNVERIFIED` y 3 `SYNTHETIC_TEST`.
+
+## Decisión y criterios
+- PASS de este hito: revalidación de baseline, CI del merge SHA, Wix Draft y preflight físico/ACL SharePoint en lectura.
+- BLOCKED: integración #1821 actualizada sobre main y CI del SHA reconciliado; decisión de destino/ACL SharePoint; app-only preflight Wix; Runtime STAFF/OWNER/Admin/Member; read-back de trazas.
+- FAIL histórico no resuelto: montaje HTML de reservas simple.
+- NOT RUN: pruebas Runtime de TPV y reservas; no extrapolar CI offline.
+- **RELEASE NO-GO.** No activar sync, Graph upload, cron, writers, pagos/capturas reales, notificaciones, automatizaciones, jobs, despliegue Wix ni producción AEAT.
+
+## Próxima acción
+Actualizar/reconciliar #1821 con main y repetir CI sobre el SHA final. Solo después de revisión de diff y gates de privacidad/ACL se podrá decidir integración; Runtime Wix y Graph app-only siguen siendo gates separados.
+
+
 ## Reconciliación posterior al merge #1822 — 2026-12-25 14:28 UTC
 
 Este corte posterior prevalece sobre snapshots anteriores de este documento.
