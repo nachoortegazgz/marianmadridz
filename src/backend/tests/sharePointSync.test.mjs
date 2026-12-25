@@ -100,8 +100,9 @@ test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async 
     assert.equal(result.synced, 0);
     assert.equal(deps._uploads[0].content.schemaVersion, "mm-sp-sync/v4");
     assert.equal(deps._uploads[0].content.mappingVersion, "wix-cms-ssot/1");
+    assert.equal(deps._uploads[0].content.sourceCollection, "TransaccionesTPV");
+    assert.equal(deps._uploads[0].content.sourceRecordId, "late");
     assert.match(deps._uploads[0].content.sourceRecordRef, /^[a-f0-9]{64}$/);
-    assert.equal(Object.hasOwn(deps._uploads[0].content, "sourceRecordId"), false);
 });
 test("F1-T5 cursor CAS conflict does not advance watermark", async () => {
     const deps = makeDeps({
