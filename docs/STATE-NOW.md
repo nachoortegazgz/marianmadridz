@@ -369,3 +369,42 @@ La autorización de revisión y fusión se aplicó a las PR documentales con che
 ## 11. Regla de actualización
 
 Actualizar este documento solo tras revalidar fuente y SHA. Registrar para cada afirmación: sistema propietario, fecha/hora, referencia exacta, entorno y nivel de evidencia. Mover snapshots antiguos a histórico o conservarlos en Git; nunca apilar addenda contradictorios. Las lecturas antiguas de tenant deben conservar su fecha y no presentarse como estado actual.
+
+---
+
+# TPV — actualización de continuidad y siguiente fase — 2026-12-26
+
+Esta actualización documenta el avance del lote TPV en PR #1831 y separa los resultados CI de la aceptación Wix Runtime. No sustituye una lectura nueva del tenant ni autoriza escrituras.
+
+## Repositorio y cambios TPV
+- Baseline de `main`: `858fc13ec391362269283a303823150c316af547` (consulta GitHub de 2026-12-26).
+- PR #1831: `refactor(tpv): align authorization contract and module map`; rama `refactor/tpv-contract-clarity-20261226`; head auditado `a270ab2a42527ec3efe51be835653a4b82a337fd` antes de este addendum.
+- Cambios de PR: corrección de comentarios contractuales en `src/backend/security.js` y mapa de responsabilidades/autoridad en `src/backend/tpv/README.md`. No altera lógica, roles, permisos, CMS ni configuración Wix.
+- CI de PR #1831 en el SHA anterior al addendum: Wix platform guards SUCCESS; Documentation quality SUCCESS; Backend offline quality gates SUCCESS. El SHA final tras este addendum requiere sus propios checks; no hereda automáticamente el PASS.
+
+## TPV — estado por nivel de evidencia
+- [Verificado en código] El TPV v3 separa orquestación de ventas, persistencia/ledger, sesión y proyección de caja, cierre X/Z, devoluciones y adaptador de comercio Wix. `tpvCierres.web.js` conserva la responsabilidad única del cierre Z; `HistoricoCierresZ` es histórico, no writer.
+- [Verificado en código] La autorización se aplica en backend; los WebMethods `Permissions.Anyone` son transporte, no permiso de negocio. La resolución de roles debe comprobarse en Runtime con identidades reales.
+- [Ejecutado en CI] Los tres workflows de PR #1831 finalizaron SUCCESS en `a270ab2a42527ec3efe51be835653a4b82a337fd`. Esto valida el código/documentación de ese SHA, no la versión instalada en Wix.
+- [Wix Runtime] Autenticación por rol, concurrencia de dos escritores, persistencia/read-back, venta, devolución, arqueo X y cierre Z: NOT ACCEPTED / NOT RUN en este corte.
+- [Tenant] La última evidencia detallada de #416/#525 citada en issues es del 2026-12-24 y no debe presentarse como lectura actual. Ese corte observó `CajaActual=0`, `HistoricoCierresZ=0`, un movimiento QA sin proyectar y ocho transacciones simuladas; no se ejecutó writer.
+
+## Bloqueos abiertos y decisión segura
+- #416: no reconstruir saldo ni compensaciones a partir de snapshots antiguos. Requiere nueva lectura consistente, clasificación inequívoca de cada registro y trazabilidad fuente antes de cualquier reconciliación.
+- #525: el lock/CAS y sus pruebas offline no acreditan concurrencia Wix Runtime, recuperación tras timeout ni read-back de `CajaActual`.
+- #1616: falta ejecutar matriz de identidad/roles en Wix Runtime; la visibilidad de página y Preview bajo Admin no sustituyen llamadas directas a WebMethods con cada identidad.
+- El runbook `PREVIEW-SANDBOX-AUTHENTICATED-TPV-RUNBOOK.md` define actualmente una batería Preview autenticada read-only mientras el sitio está Draft. No habilita writers económicos.
+
+## Siguiente fase — aceptación Runtime por etapas
+1. Revalidar Site Context, estado Draft, URL de Preview y SHA guardado en Wix Editor; no sincronizar ni publicar desde la PR.
+2. Ejecutar únicamente el workflow Preview read-only existente, si las credenciales de sesión ya están configuradas y el workflow está disponible. Conservar informe, run ID, SHA, identidad y traceId; no subir ni rotar secretos desde esta fase.
+3. Completar pruebas directas de RBAC con identidades controladas (anónimo, MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol y USER colaborador con/sin rol autorizado). No ejecutar operaciones manager-only salvo que la identidad/entorno estén expresamente habilitados y el caso sea read-only.
+4. Revalidar por lectura consistente las colecciones TPV y conciliar únicamente registros QA inequívocos; no abrir caja, registrar venta/refund/movimiento, emitir X/Z ni ejecutar compensaciones.
+5. Mantener #525 y #416 abiertos hasta disponer de pruebas Runtime autorizadas y read-back correlacionado. Las pruebas de escritura requieren un gate específico, comprobación de efectos externos y procedimiento de reset aprobado; CMS LIVE compartido no es sandbox.
+
+## Dictamen
+- Desarrollo documental/contractual TPV: propuesto en PR #1831.
+- CI del head anterior: PASS; CI del nuevo SHA: pendiente.
+- Aceptación Runtime/RBAC/concurrencia/conciliación: pendiente.
+- Producción, cobros reales, notificaciones, automatizaciones, writers fiscales/externos y publicación: NO AUTORIZADOS.
+- RELEASE: NO-GO.
