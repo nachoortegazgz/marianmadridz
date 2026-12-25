@@ -1518,8 +1518,9 @@ test("TPV runtime E2E bridge persists execution traces in the permanent CMS coll
     assert.ok(controller.includes('"EXECUTION_TRACE_CREATE"'));
     assert.ok(controller.includes('case "EXECUTION_TRACE_CREATE":'));
     assert.ok(controller.includes("return createExecutionTrace("));
-    assert.ok(writer.includes("Permissions.SiteMember"));
-    assert.ok(writer.includes("Permissions.Admin"));
+    assert.ok(writer.includes("Permissions.Anyone"));
+    assert.ok(writer.includes("requireTpvStaffCollaboratorAccess()"));
+    assert.ok(writer.includes("requireTpvMarianManager()"));
     assert.ok(writer.includes("insertItem(COLLECTION, expected)"));
     assert.ok(writer.includes("getItem(COLLECTION, expected._id, CONSISTENCY.STRONG)"));
     assert.ok(writer.includes("sameExecutionTraceIdentity"));
