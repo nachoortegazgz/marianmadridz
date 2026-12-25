@@ -29,7 +29,7 @@ test("SSOT projection preserves source values and separates Wix identity metadat
     assert.deepEqual(result.privacyReview, {
         status: "RESTRICTED_FIELDS_OMITTED_PENDING_APPROVAL",
         excludedFieldNames: [
-            "NIFDestinatario", "recipientLegalName", "recipientAddress", "pairToken",
+            "pairToken", "NIFDestinatario", "recipientLegalName", "recipientAddress",
         ],
         policyVersion: "mmlast-data-minimization/1",
     });
