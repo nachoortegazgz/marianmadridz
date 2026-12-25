@@ -77,3 +77,10 @@ test("FISCAL-SNAPSHOT-23 amount above threshold becomes F1 with a validated reci
 test("FISCAL-SNAPSHOT-24 snapshot trusts server tax amounts and rejects base/quota mismatches",()=>{
  assert.throws(()=>make(source({lines:[line({taxableBaseCents:5000,taxQuotaCents:1000})]})),/SERVER_TAX_TOTAL_MISMATCH/);
 });
+
+
+test("FISCAL-SNAPSHOT-25 SIF start date must be a real ISO calendar date",()=>{
+ for(const value of ["2027-02-29","2027-13-01","2027-04-31","2027-00-10"]){
+  assert.throws(()=>make(source(),invoice,{sifConfig:{...sifConfig,fechaInicioVerifactu:value}}),/AEAT_SNAPSHOT_SIF_DATE_INVALID/);
+ }
+});
