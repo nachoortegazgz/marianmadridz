@@ -49,7 +49,7 @@ Documentación obligatoria encontrada: AGENTE.md, README.md, docs/INDEX.md, docs
 
 ### P0 — Workflow de escritura de Bookings no está fail-closed
 
-El archivo .github/workflows/wix-booking-preview-runtime.yml sigue exponiendo workflow_dispatch y contiene una ejecución real del runner de escritura. Configura WIX_BOOKING_E2E_MODE=sandbox-write y WIX_BOOKING_NOTIFICATIONS_ATTESTED=YES como valor fijo. No se encontró una guarda que lo convierta en bloqueo previo al checkout/runner.
+El archivo .github/workflows/wix-booking-preview-runtime.yml sigue exponiendo workflow_dispatch y contiene una ejecución real del runner de escritura. Solo contiene condiciones if: always() para limpieza/evidencia; no hay una condición de bloqueo del job. Configura WIX_BOOKING_TARGET=preview, WIX_BOOKING_E2E_MODE=sandbox-write y WIX_BOOKING_NOTIFICATIONS_ATTESTED=YES como valor fijo. No se encontró una guarda que lo convierta en bloqueo previo al checkout/runner. El runner declara notificationRouting=MANUAL_ATTESTATION; NATIVE_WIX_BOOKINGS_SETTINGS_NOT_VERIFIED: la configuración nativa de notificaciones no se lee ni se demuestra como contenida.
 
 La URL usada contiene rc=test-site. La decisión del propietario y la documentación del proyecto establecen que Test Site comparte el CMS LIVE y no es un Sandbox aislado. La constante YES no demuestra contención real de notificaciones.
 
@@ -82,7 +82,7 @@ El código de main todavía declara QAE2ESimulaciones en qaE2eAnnotationsCore.js
 
 ### P0 — Clasificación incorrecta del entorno en el runner read-only
 
-scripts/wix-booking-preview-readonly-e2e.mjs valida expresamente rc=test-site, pero construye el informe con runtimeTarget=WIX_EDITOR_PREVIEW_SANDBOX y dataEnvironment=WIX_PREVIEW_SANDBOX. El workflow también se titula Editor Preview Sandbox mientras apunta a la URL Test Site.
+scripts/wix-booking-preview-readonly-e2e.mjs valida expresamente rc=test-site, pero construye el informe con runtimeTarget=WIX_EDITOR_PREVIEW_SANDBOX y dataEnvironment=WIX_PREVIEW_SANDBOX. El workflow también se titula Editor Preview Sandbox mientras apunta a la URL Test Site. El runner de escritura repite la ambigüedad: valida rc=test-site, pero WIX_BOOKING_TARGET=preview y reporta Preview/Sandbox-write.
 
 **Resultado:** el informe puede atribuir aislamiento Sandbox a una ejecución dirigida al Test Site compartido. Corregir la detección y etiquetar el entorno por evidencia observada, no por el nombre del workflow. El fallo actual no realizó escrituras.
 
