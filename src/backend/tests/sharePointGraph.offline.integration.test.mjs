@@ -53,7 +53,6 @@ function response(status, body, textValue) {
 
 function installGraphMock({ readback = serialized, qaFolderMissing = false } = {}) {
     const calls = [];
-    let folderListCalls = 0;
     globalThis.__mmGraphFetchInstalled = true;
     globalThis.fetch = async (input, init = {}) => {
         const url = new URL(typeof input === "string" ? input : input.url);
