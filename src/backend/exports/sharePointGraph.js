@@ -165,7 +165,7 @@ function targetFolderPath(manifest) {
     if (manifest.dataClassification !== "SYNTHETIC_TEST") {
         throw fail("C3_GRAPH_PRODUCTION_DELIVERY_DISABLED");
     }
-    return "05_Paquetes_Gestoria_Trimestral/" + String(year) + "/T" + String(quarter);
+    return "05_Paquetes_Gestoria_Trimestral/" + String(year) + "-T" + String(quarter);
 }
 
 async function listFolderChildren(driveId, parentId, token, requestFn = graphRequest) {
