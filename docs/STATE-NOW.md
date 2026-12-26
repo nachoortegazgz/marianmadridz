@@ -404,7 +404,7 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 
 ## Dictamen
 - Desarrollo documental/contractual TPV: propuesto en PR #1831.
-- CI del head anterior: PASS; CI del nuevo SHA: pendiente.
+- CI del SHA final `5882115aa65e1bf5512f0406b8fddb9d9f6828b7`: PASS en los tres workflows.
 - Aceptación Runtime/RBAC/concurrencia/conciliación: pendiente.
 - Producción, cobros reales, notificaciones, automatizaciones, writers fiscales/externos y publicación: NO AUTORIZADOS.
 - RELEASE: NO-GO.
