@@ -39,6 +39,7 @@
 - [Backlog Wix → Graph](architecture/EXTERNAL-REGISTRY-PENDING-TASKS-2026-12-22.md) — tareas técnicas; estado reconciliado con STATE-NOW.
 - [Registro de campos Wix → Excel](architecture/WIX-M365-FIELD-TO-EXCEL-REGISTER-2026-12-22.json) — inventario, no mapping aprobado ni libro fiscal.
 - [Arquitectura SharePoint](architecture/SHAREPOINT-REAL-ARCHITECTURE.md).
+- [Auditoría SharePoint rutas canónicas y ACL (2026-12-26)](audits/2026-12-26-sharepoint-canonical-route-preflight.md) — evidencia Graph delegada, discrepancia `AAAA-Tn` y gates app-only pendientes.
 
 ## Fiscalidad
 
