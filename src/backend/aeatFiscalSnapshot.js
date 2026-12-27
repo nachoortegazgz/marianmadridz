@@ -1,3 +1,4 @@
+/* global BigInt */
 import { hasPruebaMarker } from "./qaRecordMarker.js";
 
 export const AEAT_FISCAL_SNAPSHOT_VERSION = "1.0.0";
