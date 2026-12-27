@@ -38,7 +38,6 @@ import {
     CONTROL_TYPE,
     CONCURRENCY,
     SDK_CONFIG,
-    isProductionDate,
     BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED,
     BOOKING_STATUS,
     BOOKING_TYPE,
@@ -563,8 +562,7 @@ async function _createBookingElevated(booking, options, phase) {
     // phase and must never create a second customer notification.
     const notificationsEnabled =
         BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true &&
-        phase === "F1" &&
-        isProductionDate();
+        phase === "F1";
     safeOptions.participantNotification = {
         ...notificationOptions,
         notifyParticipants: notificationsEnabled,
