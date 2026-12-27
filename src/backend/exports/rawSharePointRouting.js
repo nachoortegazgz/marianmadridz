@@ -1,9 +1,9 @@
 /**
  * Deterministic raw-source SharePoint path resolver.
  * Month derives from source occurrence time, never worker clock/exportedAt.
- * This module performs no I/O. The Graph writer may create missing year/month
+ * This module performs no I/O. The external transport may create missing year/month
  * segments only after this resolver returns an allowlisted path and the canonical
- * site/drive identity has been verified; ACL and writer gates remain independent.
+ * destination identity has been verified; ACL and writer gates remain independent.
  *
  * The approved logical layout has exactly eight first-level folders. Raw operational
  * envelopes live in a dedicated subtree below 08_Auditoria_y_Trazabilidad; labor
