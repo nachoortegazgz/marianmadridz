@@ -422,3 +422,32 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - Aceptación Runtime/RBAC/concurrencia/conciliación: pendiente.
 - Producción, cobros reales, notificaciones, automatizaciones, writers fiscales/externos y publicación: NO AUTORIZADOS.
 - RELEASE: NO-GO.
+
+
+---
+
+# Continuidad operativa — 2026-12-28 00:45 Europe/Madrid
+
+## GitHub
+- Baseline de esta actualización: `main` en `833dbfe5424173dfa51f94f8a528469fc3417eba`, squash merge de PR #1831.
+- PR #1831 quedó MERGED. Su alcance fue contractual/documental: comentarios de autorización en `src/backend/security.js` y mapa de módulos/autoridad en `src/backend/tpv/README.md`; no cambió guards, roles, permisos ni lógica TPV.
+- PR #1832 conserva la matriz de aceptación RBAC para sesiones independientes y llamadas directas a WebMethods. Se está rebasando sobre el nuevo main para excluir los cambios ya integrados por #1831.
+- RELEASE permanece NO-GO. No se publica ni se activa ningún writer.
+
+## Runtime — evidencia asociada al SHA 855e1dc8593b63fd55e4bea94948c96c6e187f1c
+- Run 52182473648, `wix-booking-preview-authenticated-readonly-runtime.yml`: workflow completed SUCCESS; los pasos de materialización de sesión y lectura de disponibilidad quedaron SKIPPED por estado Draft. No hay casos QA- ejecutados ni PASS Runtime.
+- Run 52182490683, `wix-preview-sandbox-tpv.yml`: workflow completed SUCCESS; los pasos de storage state y ejecución autenticada quedaron SKIPPED por estado Draft. No acredita RBAC ni lectura TPV autenticada.
+- Run 52182482078, `wix-preview-readonly-battery.yml`: FAILURE en el job TPV, paso de validación de destino. Diagnóstico literal: `PREVIEW_RUNTIME_BLOCKED: TPV must use the canonical Wix Editor external_preview host and document route.` Se pasó `https://www.marianmadrid.es/tpv?rc=test-site` como destino TPV, pero el workflow requiere la URL `external_preview/document/...` del Wix Editor. El job Bookings quedó SKIPPED por Draft. La validación falló antes de comprobar el secreto o abrir Playwright; no es evidencia de secreto ausente ni de fallo de selector.
+- La corrección es de parámetros de despacho, no de código: mantener `expected_site_state=draft`, proporcionar la URL canónica `tpv_preview_url` external_preview y mantener `booking_preview_root_url=https://www.marianmadrid.es/?rc=test-site`. No usar el Test Site público como URL del job TPV Editor Preview.
+- Ninguno de estos runs ejecutó reservas, ventas, pagos, escrituras CMS, devoluciones ni cierres.
+
+## SharePoint
+- [REPORTADO POR OPERADOR EN PS 5.1] Provisionadas y verificadas por read-back las carpetas `05_Paquetes_Gestoria_Trimestral/2027-T1..T4`, particiones `2027/02..12` y `executionTraces/2026/12` + `executionTraces/2027/01..12` en `MarianMadrid_RegistroFiscal`. No se ha realizado verificación independiente desde este agente.
+- No volver a provisionar carpetas desde este procedimiento. Sincronización global y anotaciones siguen OFF.
+
+## Invariantes y siguiente acción
+- `QA_RECORD_MARKERS_ENABLED=false`, `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, `QA_ANNOTATIONS_SYNC_ENABLED=false`, `STAFF_CLOCKING_CONFIG.WRITES_ENABLED=false`, `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`.
+- AEAT permanece `TEST_EXTERNAL`, sin writers ni comunicaciones.
+- Próximo paso Runtime: reejecutar la batería read-only con los parámetros correctos de Editor Preview y capturar artefactos asociados al SHA exacto. Después, matriz RBAC directa por identidades; no ejecutar escrituras TPV ni reservas mientras CMS LIVE compartido y los efectos externos no estén contenidos.
+- Para cualquier simulacro con escritura, exigir gate separado, Payments TEST verificado, marcador QA explícito, read-back y conciliación; mantener `AeatFiscalLedger=0` y `AeatFiscalOutbox=0`.
+- RELEASE: NO-GO.
