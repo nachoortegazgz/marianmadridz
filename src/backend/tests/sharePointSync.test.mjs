@@ -63,11 +63,7 @@ function makeDeps(overrides = {}) {
         },
         notifyOperationalAlert: async () => ({ created: true }),
         getBooking: async (id) => ({ bookingId: id }),
-        searchOrders: async (args) => {
-            assert.deepEqual(Object.keys(args).sort(), ["search"]);
-            assert.equal(args.search.cursorPaging.limit, SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT);
-            return { orders: [], metadata: { cursors: {} } };
-        },
+        searchOrders: async () => ({ orders: [], metadata: { cursors: {} } }),
         listTransactionsForSingleOrder: async () => ({ orderTransactions: { payments: [], refunds: [] } }),
         _rows: rows, _uploads: uploads, _queries: queries,
         _advance: (ms) => { clock += ms; },
@@ -130,17 +126,17 @@ test("F1-T5 time budget stops without committing cursor", async () => {
     assert.equal(result.status, "PARTIAL");
     assert.equal(result.domains.tpv.status, "TIME_BUDGET_EXHAUSTED");
 });
-test("F1-T5 eCommerce SDK call uses CursorSearch argument, not REST search wrapper", async () => {
+test("F1-T5 eCommerce SDK call passes CursorSearch directly with documented _updatedDate fields", async () => {
     const deps = makeDeps();
     let called;
     deps.searchOrders = async (argument) => { called = argument; return { orders: [], metadata: { cursors: {} } }; };
     await runSharePointSync({ domains: ["orders"], deps });
-    assert.deepEqual(Object.keys(called).sort(), ["search"]);
-    assert.deepEqual(called.search.sort, [{ fieldName: "updatedDate", order: "ASC" }]);
-    assert.equal(called.search.cursorPaging.limit, 25);
-    assert.equal(typeof called.search.filter.$and[0].updatedDate.$gte, "string");
-    assert.equal(typeof called.search.filter.$and[1].updatedDate.$lte, "string");
-    assert.deepEqual(called.search.filter.$and[2].status.$in, ["APPROVED", "PENDING", "REJECTED", "CANCELED"]);
+    assert.deepEqual(Object.keys(called).sort(), ["cursorPaging", "filter", "sort"]);
+    assert.deepEqual(called.sort, [{ fieldName: "_updatedDate", order: "ASC" }]);
+    assert.equal(called.cursorPaging.limit, 25);
+    assert.equal(typeof called.filter.$and[0]._updatedDate.$gte, "string");
+    assert.equal(typeof called.filter.$and[1]._updatedDate.$lte, "string");
+    assert.deepEqual(called.filter.$and[2].status.$in, ["APPROVED", "PENDING", "REJECTED", "CANCELED"]);
 });
 
 
@@ -337,7 +333,7 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
             deps: {
                 searchOrders: async (args) => {
                     searchCalls.push(args);
-                    const offset = args.search.cursorPaging.cursor === "page-2" ? 25 : 0;
+                    const offset = args.cursorPaging.cursor === "page-2" ? 25 : 0;
                     const pageOrders = orders.slice(offset, offset + 25);
                     return {
                         orders: pageOrders,
@@ -356,6 +352,8 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
         assert.equal(result.status, "SUCCESS", domain + ": " + JSON.stringify(result));
         assert.equal(deps._uploads.length, 30, domain);
         assert.equal(searchCalls.length, 2, domain);
+        assert.ok(deps._uploads.every((artifact) => !Object.hasOwn(artifact.content, "sourceRecordId")), domain + " must not export raw sourceRecordId");
+        assert.ok(deps._uploads.every((artifact) => !JSON.stringify(artifact.content).includes("order-")), domain + " must not expose raw order identifiers");
         assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
     }
 });
