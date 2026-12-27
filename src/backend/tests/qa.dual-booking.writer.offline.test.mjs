@@ -252,10 +252,10 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(bodyF2.selectedPaymentOption, 'OFFLINE');
   assert.equal(Object.hasOwn(bodyF1, 'internalBusinessNote'), false, 'F1 must not request the separately permissioned internal note');
   assert.equal(Object.hasOwn(bodyF2, 'internalBusinessNote'), false, 'F2 must not request the separately permissioned internal note');
-  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, IC.BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true && IC.isProductionDate(),
-    'F1 follows the centralized production cutover policy');
-  assert.equal(writerCalls[0].options.sendSmsReminder, IC.BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true && IC.isProductionDate(),
-    'F1 native SMS reminders follow the centralized production cutover policy');
+  assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, IC.BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true,
+    'F1 notifications follow the explicit feature flag and phase');
+  assert.equal(writerCalls[0].options.sendSmsReminder, IC.BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true,
+    'F1 native SMS reminders follow the explicit feature flag and phase');
   assert.equal(writerCalls[1].options.participantNotification.notifyParticipants, false,
     'F2 creation must suppress customer notifications');
   assert.equal(writerCalls[1].options.sendSmsReminder, false,
