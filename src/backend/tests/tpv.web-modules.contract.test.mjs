@@ -914,6 +914,7 @@ test("booking and TPV writers propagate the explicit marker and preserve operati
         source("tpv/tpvVentas.web.js"),
         source("tpv/tpvRepository.js"),
         source("qaRecordMarker.js"),
+        source("aeatFiscalSnapshot.js"),
     ]);
     assert.match(booking, /withPruebaPrefix\([\s\S]*?recordMarker/);
     assert.match(sales, /concepto: withPruebaPrefix\(line\.concepto, venta\?\.recordMarker/);
@@ -1552,7 +1553,7 @@ test("TPV fiscal recipient remains in scope for post-error idempotent recovery",
 
 
 test("Wix deployment files declare ES2021 globals locally for the Velo no-undef pass", async () => {
-    const [money, widget, ubl, marker] = await Promise.all([
+    const [money, widget, ubl, marker, fiscalSnapshot] = await Promise.all([
         readFile(new URL("../../public/mmUtils.js", import.meta.url), "utf8"),
         readFile(new URL("../../public/widgetBridge.js", import.meta.url), "utf8"),
         source("fiscal/ublEn16931Builder.js"),
@@ -1562,4 +1563,5 @@ test("Wix deployment files declare ES2021 globals locally for the Velo no-undef 
     assert.match(widget, /^\/\* global globalThis \*\//);
     assert.match(ubl, /^\/\* global BigInt \*\//);
     assert.match(marker, /^\/\* global BigInt \*\//);
+    assert.match(fiscalSnapshot, /^\/\* global BigInt \*\//);
 });

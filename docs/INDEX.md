@@ -68,6 +68,7 @@
 - [Corrección entorno Test Site / CMS LIVE / Payments TEST (2026-12-24)](audits/2026-12-24-wix-test-site-live-safe-mode.md) — directiva del propietario y límites de verificación.
 - [Errores de validación Wix deployment (2026-12-24)](audits/2026-12-24-wix-deployment-undefined-globals.md) — globals ES2021 y referencias no definidas en reservas/TPV.
 - [Globals locales para Wix deployment lint (2026-12-24)](audits/2026-12-24-wix-deployment-file-scoped-globals.md) — corrección file-scoped para BigInt/globalThis tras reproducirse no-undef.
+- [BigInt en snapshot fiscal AEAT (2026-12-28)](audits/2026-12-28-wix-aeat-snapshot-bigint.md) — corrección file-scoped y evidencia de PR #1839; validación Wix pendiente.
 - [Correlación MM_BOOK del widget de servicio (2026-12-24)](audits/2026-12-24-service-widget-message-correlation.md) — causa raíz, parche y límites de verificación de Runtime.
 - [Auditoría Runtime de reservas online (2026-12-24)](audits/2026-12-24-bookings-online-runtime-findings.md) — lectura Wix de Balayage F1/F2, disponibilidad nativa, parche fail-closed y aceptación pendiente.
 
