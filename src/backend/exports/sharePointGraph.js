@@ -217,6 +217,68 @@ async function resolveExistingFolder(driveId, folderPath, token, requestFn = gra
     return parentId;
 }
 
+/**
+ * Create only missing segments of a resolver-approved monthly path in the pinned
+ * canonical drive. A 409 race is reconciled by listing the parent again; an
+ * existing non-folder item or an unresolved create failure stops the delivery.
+ */
+async function ensureMonthlyFolderPath(driveId, folderPath, token, requestFn = graphRequest, folderCache = null) {
+    const segments = String(folderPath || "").split("/").filter(Boolean);
+    if (!segments.length || segments.some((part) => part === "." || part === ".." || part.includes("\\") || part.includes(":"))) {
+        throw fail("C3_GRAPH_FOLDER_PATH_INVALID");
+    }
+    const cacheKey = String(driveId) + ":" + segments.join("/");
+    const cached = folderCache instanceof Map ? folderCache.get(cacheKey) : null;
+    if (cached?.expiresAt > Date.now() && typeof cached.folderId === "string") {
+        return { folderId: cached.folderId, createdFolders: [] };
+    }
+    if (folderCache instanceof Map) folderCache.delete(cacheKey);
+
+    const root = await requestFn(
+        `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/root?$select=id`,
+        token,
+        { method: "GET" },
+        "C3_GRAPH_DRIVE_ROOT_READ_FAILED"
+    );
+    if (!root.body?.id) throw fail("C3_GRAPH_DRIVE_ROOT_ID_MISSING");
+    let parentId = String(root.body.id);
+    const createdFolders = [];
+    for (const segment of segments) {
+        let children = await listFolderChildren(driveId, parentId, token, requestFn);
+        let existing = children.find((item) => item?.name === segment);
+        if (!existing) {
+            const childrenUrl = `${GRAPH_ROOT}/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentId)}/children`;
+            try {
+                const created = await requestFn(childrenUrl, token, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        name: segment,
+                        folder: {},
+                        "@microsoft.graph.conflictBehavior": "fail",
+                    }),
+                }, "C3_GRAPH_FOLDER_CREATE_FAILED");
+                existing = created.body;
+                if (existing?.id && existing?.folder) createdFolders.push(segment);
+            } catch (error) {
+                // A concurrent writer may have created the same folder after our listing.
+                children = await listFolderChildren(driveId, parentId, token, requestFn);
+                existing = children.find((item) => item?.name === segment);
+                if (!existing) throw error;
+            }
+        }
+        if (!existing?.folder || !existing?.id) throw fail("C3_GRAPH_TARGET_FOLDER_TYPE_INVALID");
+        parentId = String(existing.id);
+    }
+    if (folderCache instanceof Map) {
+        folderCache.set(cacheKey, {
+            folderId: parentId,
+            expiresAt: Date.now() + GRAPH_FOLDER_CACHE_TTL_MS,
+        });
+    }
+    return { folderId: parentId, createdFolders };
+}
+
 /** Read-only Graph preflight for an existing canonical monthly RAW folder. */
 export async function verifyCanonicalRawSourceFolder({ sourceDomain, occurredAt, timeZone } = {}) {
     if (timeZone !== "Europe/Madrid") throw fail("C3_GRAPH_TIME_ZONE_INVALID");
@@ -451,12 +513,12 @@ export async function uploadAndVerifyCanonicalArtifact(artifact, deps = {}) {
     };
 
     const folderRequest = (url, _accessToken, options, errorCode) => request(url, options, errorCode);
-    await resolveExistingFolder(driveId, folderPath, token, folderRequest);
+    const folderResult = await ensureMonthlyFolderPath(driveId, folderPath, token, folderRequest);
     const relativePath = folderPath + "/" + fileName;
     const encodedPath = encodePath(relativePath);
     const itemUrl = GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) + "/root:/" + encodedPath;
     const uploadUrl = itemUrl + ":/content?%40microsoft.graph.conflictBehavior=fail";
-    return _putAndVerifyGraphFile({
+    const verified = await _putAndVerifyGraphFile({
         fetchFn,
         token,
         itemUrl,
@@ -478,5 +540,6 @@ export async function uploadAndVerifyCanonicalArtifact(artifact, deps = {}) {
         buildReadbackUrl: (item) => GRAPH_ROOT + "/drives/" + encodeURIComponent(driveId) +
             "/items/" + encodeURIComponent(item.id) + "/content",
     });
+    return { ...verified, folderPath, createdFolders: folderResult.createdFolders };
 }
 
