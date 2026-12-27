@@ -8,8 +8,8 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 1. Lee [AGENTE](AGENTE.md), [STATE-NOW](docs/STATE-NOW.md) y el [dossier único de continuidad](docs/AI-PROJECT-CONTEXT.md).
 2. Revalida el SHA de `main`, PR/issues y checks. El dossier no sustituye la lectura viva.
-3. Lee el [algoritmo F0–F11](docs/AGENT-EXECUTION-ALGORITHM.md) y el [protocolo autocorrector](docs/AGENT-SELF-CORRECTION-PROTOCOL.md).
-4. Abre el contrato y runbook del dominio antes de tocar código o sistemas externos.
+3. Lee el [algoritmo maestro F0–F12](docs/AGENT-EXECUTION-ALGORITHM.md) y el [protocolo autocorrector](docs/AGENT-SELF-CORRECTION-PROTOCOL.md).
+4. El algoritmo F0–F12 es el único procedimiento. Recupera contexto progresivamente, compara alternativas antes de editar y abre el contrato/runbook del dominio antes de tocar código o sistemas externos.
 
 ## Estado de release
 

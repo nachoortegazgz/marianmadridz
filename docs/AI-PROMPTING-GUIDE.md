@@ -17,7 +17,7 @@ El objetivo de un prompt técnico no es obtener código rápidamente, sino dirig
 
 **Regla principal:** pedir resultados verificables, no actividad. «Revisa el TPV» es una intención; «traza la apertura de caja desde la identidad hasta el ledger y read-back, reproduce el fallo y corrige su causa raíz en rama» es una tarea ejecutable.
 
-Esta guía no sustituye el algoritmo F0–F11. Lo convierte en instrucciones prácticas para formular y ejecutar encargos.
+Esta guía no sustituye el algoritmo F0–F12. Lo convierte en instrucciones prácticas para formular y ejecutar encargos. El algoritmo es la única fuente del procedimiento; esta guía contiene plantillas y reglas de interacción humano–IA.
 
 ## 2. Cómo formular un encargo eficaz
 
@@ -62,7 +62,7 @@ No ejecutes efectos externos o productivos sin autorización
 específica y gates explícitos.
 
 PROCEDIMIENTO
-Aplica F0–F11. Traza entrada, validación, autorización,
+Aplica F0–F12. Traza entrada, validación, autorización,
 productores, consumidores, persistencia, errores,
 reintentos, idempotencia y lectura posterior.
 Determina causa raíz antes de editar. Elige el parche mínimo
@@ -170,7 +170,45 @@ Para cambios pequeños y de bajo riesgo se pueden combinar diagnóstico, impleme
 
 Antes de añadir una abstracción, comprobar si ya existe un componente que pueda corregirse o reutilizarse. El cambio mínimo no es necesariamente el de menos líneas: es el de menor complejidad que satisface íntegramente el contrato.
 
-## 5. Reglas de prompting específicas de Marian Madrid
+## 5. Investigación, comparación y economía del prompt
+
+El prompt debe delegar el método al algoritmo canónico, no volver a escribirlo. Repetir instrucciones extensas en cada encargo aumenta el riesgo de contradicción y consume contexto sin aportar control nuevo.
+
+Reglas prácticas:
+1. Dar un objetivo, resultado observable, alcance y exclusiones; referenciar los contratos por ruta.
+2. Pedir sincronización de SHA/PR/checks y recuperación progresiva del contexto, no una lectura indiscriminada del repositorio.
+3. Exigir investigación de fuentes primarias y trazado de productores/consumidores antes de editar.
+4. Pedir comparación de hasta tres alternativas viables y selección justificada. No fabricar opciones si la solución canónica es evidente.
+5. Elegir por cumplimiento, seguridad, fiabilidad, simplicidad, compatibilidad y coste total de ciclo; no por menor número de tokens o líneas.
+6. Separar hechos, hipótesis y evidencia. Solicitar una pregunta solo cuando falte una decisión imprescindible del propietario.
+7. Definir criterios de aceptación y evidencia antes de autorizar implementación.
+8. Exigir un cierre compacto: cambios, SHA/PR, pruebas reales, capas no ejecutadas, bloqueos y siguiente acción. El detalle se conserva en PR/documentación canónica.
+
+**Prompt corto recomendado para tareas delimitadas:**
+
+```text
+Ejecuta [objetivo observable] en Marian Madrid conforme a AGENTE.md
+y docs/AGENT-EXECUTION-ALGORITHM.md (F0–F12).
+
+Sincroniza primero el SHA, rama, PR y checks. Recupera contexto bajo
+demanda y consulta el contrato del dominio. Investiga el flujo completo
+y las fuentes oficiales que correspondan; distingue hechos e hipótesis.
+Compara las alternativas viables (máximo tres) y elige la que cumpla
+mejor el contrato con menor coste total y riesgo residual.
+
+Implementa en rama aislada solo si está dentro del alcance autorizado.
+No modifiques main ni ejecutes efectos externos sin gate/autorización.
+Prueba por capas, revisa diff y regresiones, y demuestra read-back/E2E
+cuando el criterio lo exija. No debilites tests ni conviertas NOT RUN
+en PASS.
+
+Entrega causa raíz/certeza, decisión y motivo, archivos/diff, SHA/PR,
+comandos y resultados, capas no verificadas, bloqueos y siguiente paso.
+```
+
+Para tareas críticas, ampliar la plantilla base con identidades, permisos, datos, concurrencia, idempotencia, efectos externos, rollback y matriz de aceptación. No volver a copiar el algoritmo entero en el prompt.
+
+## 6. Reglas de prompting específicas de Marian Madrid
 
 Estas reglas son restricciones del proyecto, no sugerencias intercambiables:
 
@@ -186,7 +224,7 @@ Estas reglas son restricciones del proyecto, no sugerencias intercambiables:
 - No activar cobros/capturas reales, notificaciones, automatizaciones, jobs, writers externos, remisiones AEAT, publicaciones, cambios de permisos o escrituras productivas sin autorización específica y gates explícitos.
 - Las pruebas controladas deben utilizar datos identificados como `PRUEBA`, compartir la lógica de dominio y poder resetearse conforme al contrato. No deducir que un registro es de prueba por fecha o heurísticas.
 
-## 6. Evidencia y lenguaje de aceptación
+## 7. Evidencia y lenguaje de aceptación
 
 Usa etiquetas precisas y no intercambiables:
 
@@ -205,7 +243,7 @@ Usa etiquetas precisas y no intercambiables:
 
 Un resultado PASS debe incluir: criterio, evidencia, SHA o identificador de ejecución, entorno, comando/operación y alcance. «CI verde» no demuestra Runtime; «Runtime ejecutado» no demuestra read-back; una lectura de tenant no demuestra que la aplicación esté desplegada; una PR abierta no es una integración.
 
-## 7. Dirección humana y autonomía del agente
+## 8. Dirección humana y autonomía del agente
 
 El propietario define objetivos, requisitos, prioridad, alcance, aceptación de negocio y autorizaciones. El agente investiga, compara alternativas, implementa, prueba, documenta y presenta evidencia.
 
@@ -215,7 +253,7 @@ El propietario define objetivos, requisitos, prioridad, alcance, aceptación de 
 
 Una autorización genérica para desarrollar no autoriza automáticamente efectos externos. Si una acción está bloqueada, documenta causa y alternativa segura y continúa las tareas independientes.
 
-## 8. Herramientas y coordinación
+## 9. Herramientas y coordinación
 
 - **ChatGPT:** dirección, análisis crítico, especificación, revisión de decisiones y formación.
 - **OpenCode/agente de código:** ejecución técnica sobre el repositorio y pruebas, siguiendo los contratos.
@@ -226,7 +264,7 @@ Una autorización genérica para desarrollar no autoriza automáticamente efecto
 
 No permitir que dos agentes escriban simultáneamente los mismos archivos o contratos. Si se delegan tareas, asignar rutas y entregables separados, fijar SHA base y exigir integración/revisión del conjunto.
 
-## 9. Criterios de calidad del prompt y autocorrección
+## 10. Criterios de calidad del prompt y autocorrección
 
 Antes de ejecutar, el agente debe comprobar:
 
@@ -243,7 +281,7 @@ Si alguna respuesta es negativa, corregir el encargo con información verificabl
 
 Al finalizar, comparar resultado y objetivo. Si el trabajo no produjo el resultado esperado, registrar qué instrucción/contexto/prueba falló, ajustar el siguiente lote y no repetir el mismo procedimiento sin una hipótesis nueva.
 
-## 10. Cómo mantener esta guía
+## 11. Cómo mantener esta guía
 
 - Esta guía contiene método reusable, no estado actual, SHA operativo, inventario de PR ni diagnóstico vivo.
 - El estado vigente se consulta exclusivamente en [STATE-NOW](STATE-NOW.md); la entrada documental está en [AI-CONTEXT](AI-CONTEXT.md).
@@ -252,12 +290,12 @@ Al finalizar, comparar resultado y objetivo. Si el trabajo no produjo el resulta
 - Si una regla queda superada, actualizar esta guía y enlazar la fuente vigente; no acumular instrucciones incompatibles.
 - No declarar que una recomendación procede de métricas comparativas de modelos salvo que exista un experimento reproducible. Las lecciones de esta guía son principios operativos y aprendizajes cualitativos, no estadísticas de rendimiento.
 
-## 11. Referencias internas
+## 12. Referencias internas
 
 - [AGENTE](../AGENTE.md)
 - [AI-CONTEXT](AI-CONTEXT.md)
 - [STATE-NOW](STATE-NOW.md)
-- [Algoritmo F0–F11](AGENT-EXECUTION-ALGORITHM.md)
+- [Algoritmo F0–F12](AGENT-EXECUTION-ALGORITHM.md)
 - [Contrato operativo IA](AI-OPERATING-CONTRACT.md)
 - [Contrato técnico Wix](WIX-DEVELOPMENT-CONTRACT.md)
 - [Índice documental](INDEX.md)

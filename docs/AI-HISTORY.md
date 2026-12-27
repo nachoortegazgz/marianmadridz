@@ -139,3 +139,16 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - La compactación propuesta de STATE-NOW no se aplica sobre la copia actual de main: se preserva el estado íntegro y se archiva una copia exacta previa, evitando perder addenda posteriores a la base antigua de #1622.
 - Se abre PR documental nueva desde el HEAD actual para incorporar únicamente auditoría, índice, historial, baseline y reconciliación de estado, sin duplicar el workflow ni sobrescribir información posterior.
 - No se modifican código funcional, Wix Runtime/tenant, CMS, pagos, reservas, automatizaciones, secretos, permisos, AEAT ni SharePoint.
+
+
+## 2026-12-27 — consolidación del algoritmo maestro y gobierno de prompts
+
+- Baseline consultada: `main` en `9108199237230e7c2cafa89ee19ef38c483913c9`. Rama de trabajo: `docs/consolidate-ai-execution-system-20261227`.
+- Se sustituye la secuencia operativa resumida F0–F11 por un algoritmo canónico F0–F12: sincronización/contexto progresivo; especificación; prioridad; investigación y trazado; comparación/selección; planificación; implementación; pruebas; revisión; PR; E2E/read-back; documentación; repriorización.
+- Se establece que la matriz ponderada es una heurística, no una medición empírica; el ahorro de tokens no puede reducir seguridad, pruebas ni aceptación. La función objetivo considera contexto, investigación, implementación, verificación, retrabajo y riesgo residual.
+- Se alinean el contrato operativo, protocolo autocorrector, guía de prompts, AI-CONTEXT, dossier de continuidad, AGENTE, README e INDEX. El algoritmo es la única fuente procedimental; los demás documentos conservan gobierno, métricas, plantillas, contexto o navegación sin duplicar fases.
+- No se modifica STATE-NOW, código funcional, configuración Wix, CMS, tenant, SharePoint, permisos, secretos, pagos, automatizaciones ni despliegue. Esta anotación registra la actividad documental, no una declaración de CI ni aceptación.
+- PR #1837 abierta: https://github.com/nachoortegazgz/marianmadridz/pull/1837. Head al abrir la PR: `4f707d93941c8cece79eaaf6ffa530d65bc90360`; 10 archivos modificados, 10 commits sobre la baseline. Tras esta anotación el SHA cambiará y los checks deberán validarse sobre el HEAD final.
+- Revisión estructural inicial: fases F0–F12 presentes; referencias operativas F0–F11 retiradas de los documentos activos actualizados. Se detectaron y corrigieron descripciones duplicadas en INDEX y redundancia de instrucciones en AGENTE.
+- Checks, verificación automatizada de enlaces y revisión final del diff: pendientes; no declarar PASS hasta observar resultados terminales del SHA final.
+- Revisión adicional de no redundancia: la prioridad P0–P4 queda definida solo en F2 del algoritmo; AI-OPERATING-CONTRACT y AGENT-SELF-CORRECTION-PROTOCOL la referencian en lugar de repetirla. AGENTE remite a F2 y conserva únicamente la regla de paralelismo/serialización.

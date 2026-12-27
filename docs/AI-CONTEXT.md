@@ -39,4 +39,4 @@ Wix Apps gobierna sus dominios nativos; Wix CMS, entidades propias y proyeccione
 
 ## Disciplina
 
-Aplicar siempre F0–F11. Definir PASS/FAIL antes de editar; medir criterios con numerador/denominador; ante fallo conservar evidencia, localizar causa raíz, corregir sin debilitar gates y repetir prueba original. Distinguir estático, offline, CI, Runtime, tenant, E2E, aceptación y despliegue. No repetir auditorías sin baseline nuevo ni presentar NOT RUN/BLOCKED como PASS.
+Aplicar siempre el algoritmo canónico F0–F12 de [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). Recuperar contexto progresivamente y no duplicar instrucciones; investigar y comparar alternativas antes de editar. Definir PASS/FAIL antes de editar; medir criterios con numerador/denominador; ante fallo conservar evidencia, localizar causa raíz, corregir sin debilitar gates y repetir prueba original. Distinguir estático, offline, CI, Runtime, tenant, E2E, aceptación y despliegue. No repetir auditorías sin baseline nuevo ni presentar NOT RUN/BLOCKED como PASS.
