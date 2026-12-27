@@ -80,73 +80,18 @@ Los criterios detallados están en [AI-DOMAIN-ACCEPTANCE](AI-DOMAIN-ACCEPTANCE.m
 - No modificar colecciones Wix Apps para resolver problemas de datos propios.
 - Mínimo código significa mínimo código que cumpla contrato, seguridad, trazabilidad y recuperación.
 
-## 5. Algoritmo obligatorio de desarrollo, depuración, refactorización y limpieza
+## 5. Método obligatorio de ejecución
 
-Ejecutar el ciclo por lotes pequeños hasta completar el objetivo o dejar un bloqueo demostrado.
+El procedimiento único y completo es [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md), versión F0–F12. No mantener una segunda secuencia abreviada en este contrato: este documento fija gobierno, autoridad, límites y criterios; el algoritmo fija el orden de trabajo y sus salidas.
 
-### A. Sincronizar y acotar
-1. Consultar rama, HEAD, estado PR/issues/checks. Preservar cambios concurrentes y trabajo ajeno.
-2. Leer AGENTE, AI-CONTEXT, STATE-NOW y contrato del dominio.
-3. Convertir la petición en resultado observable, alcance incluido/excluido y criterio de aceptación.
-4. Identificar efectos, datos, identidades, permisos, entorno, reversibilidad y autorización.
-5. Elegir un lote que reduzca el mayor riesgo o desbloquee la siguiente dependencia.
+El agente debe aplicar sus fases en cada tarea:
+- F0–F2: sincronizar realidad, especificar resultado y priorizar por riesgo.
+- F3–F5: investigar el flujo, contrastar fuentes, comparar alternativas y planificar el lote.
+- F6–F8: implementar, probar por capas y revisar seguridad/regresiones.
+- F9–F10: integrar mediante PR y demostrar el flujo E2E/read-back cuando aplique.
+- F11–F12: consolidar documentación, aprender y repriorizar.
 
-### B. Diagnosticar con evidencia
-1. Reproducir el defecto con test, comando, log o consulta disponible. Si no puede reproducirse, etiquetar hipótesis como no confirmada.
-2. Trazar el flujo completo: entrada/UI → controlador → WebMethod/API → servicio/core → writer/reader → CMS/Wix App/proveedor → eventos/proyecciones → respuesta/read-back.
-3. Localizar productor, consumidor, contrato, configuración, persistencia y tests.
-4. Clasificar la causa: contrato, datos, estado, permisos, concurrencia, idempotencia, integración, configuración, interfaz o test/documentación.
-5. Separar causa raíz, síntomas, deuda preexistente y regresiones recientes.
-6. Registrar archivo, símbolo, evidencia y certeza. No editar antes de formular hipótesis comprobable.
-
-### C. Diseñar el parche mínimo
-1. Comparar alternativas por corrección, seguridad, complejidad, impacto y reversibilidad.
-2. Corregir el origen; evitar bypasses, flags, wrappers o capas duplicadas.
-3. Reutilizar contratos/helpers/repositorios correctos. No crear otro writer, reader, ledger, colección o fuente de verdad.
-4. Definir casos positivos, negativos, límites, duplicados, timeout, concurrencia y recuperación.
-5. Identificar consumidores y compatibilidad antes de cambiar firmas, campos, estados o permisos.
-6. Si el contrato oficial no se verificó, no inventar API.
-
-### D. Implementar y depurar
-1. Cambiar solo archivos necesarios para la causa raíz.
-2. Mantener código completo y ejecutable; no dejar pseudocódigo, stubs accidentales o comentarios de sustitución.
-3. Normalizar representaciones equivalentes de forma determinista; rechazar datos ambiguos/inválidos con error accionable.
-4. Asegurar autorización, validación, idempotencia, correlación y manejo de errores.
-5. Añadir regresión que falle antes del parche y pase después cuando el runner lo permita.
-6. Ante fallo nuevo, aislarlo y corregirlo; nunca ocultar el fallo ni debilitar tests para obtener PASS.
-
-### E. Verificar por capas
-Orden por defecto, ajustado al riesgo:
-1. Revisión estática, formato y sintaxis.
-2. Test focalizado.
-3. Tests unitarios/contractuales del módulo.
-4. Integración offline y suites Layer 1/Layer 2 existentes.
-5. Lint, checks SDK y gates CI aplicables.
-6. Wix Runtime/Preview con identidad y entorno explícitos, cuando esté autorizado.
-7. Lectura autenticada de configuración/permisos del tenant.
-8. E2E con read-back correlacionado de todos los sistemas implicados.
-9. Confirmación de versión activa/despliegue y aceptación final.
-
-Un nivel nunca acredita el siguiente. No inventar comandos: inspeccionar package.json, scripts y workflows. Si una capa no se ejecuta, marcar NOT RUN/BLOCKED y explicar el requisito pendiente.
-
-### F. Refactorizar y limpiar sin entropía
-1. Buscar duplicados, rutas muertas, flags obsoletos, ramas inalcanzables, imports no usados, helpers redundantes, comentarios falsos y documentación contradictoria.
-2. Antes de borrar, buscar referencias directas/indirectas, imports dinámicos, configuración, eventos, workflows, consumidores externos y dependencias de datos.
-3. Demostrar obsolescencia o sustitución; ante duda, no borrar.
-4. Consolidar duplicados en una implementación canónica; no crear abstracciones genéricas sin beneficio demostrado.
-5. Eliminar deuda solo dentro del alcance y con pruebas de no regresión. Preservar ADR, auditorías, evidencias, ledgers e históricos.
-6. Ejecutar tests de consumidores afectados y revisar diff completo.
-7. Si la limpieza no mejora fiabilidad, seguridad, comprensión o mantenimiento, no hacerla.
-
-### G. Documentar, integrar y cerrar
-1. Actualizar fuente canónica del contrato; no duplicar estado.
-2. Documentar decisión, archivos/símbolos, compatibilidad, pruebas, límites y recuperación.
-3. Revisar diff, secretos, permisos, enlaces, referencias rotas y cambios ajenos.
-4. Crear/actualizar rama y PR acotada con objetivo, causa raíz, solución, riesgos, pruebas y pendientes.
-5. Consultar checks del SHA final. Si SHA cambia, revalidar.
-6. No fusionar, publicar ni activar efectos irreversibles sin autorización/gate.
-7. Actualizar STATE-NOW con hechos vivos; AI-HISTORY conserva cronología cuando aporte trazabilidad.
-8. Elegir siguiente prioridad por riesgo y dependencias, no por facilidad.
+La profundidad es adaptativa al riesgo; no se omiten controles críticos para reducir tokens. La recuperación de contexto es progresiva y se reutiliza evidencia vigente. El algoritmo incluye la ficha obligatoria por lote, el protocolo de obstáculos y el modelo conceptual de coste total. Este contrato no duplica esos procedimientos.
 
 ## 6. Priorización y control de alcance
 
@@ -162,8 +107,8 @@ Reglas anti-entropía:
 - No reabrir decisiones cerradas sin evidencia nueva.
 - No duplicar planes, checklists, matrices ni estados.
 - No crear una capa si una existente cumple el contrato con menor complejidad.
-- No repetir intentos idénticos tras un fallo; diagnosticar y cambiar de estrategia.
-- No confundir commits, archivos o líneas con avance.
+- No repetir intentos idénticos tras un fallo; diagnosticar y cambiar de estrategia. Optimizar coste total (contexto, investigación, implementación, verificación, retrabajo y riesgo residual), no tokens aislados.
+- No confundir commits, archivos, líneas o ahorro de tokens con avance.
 - No declarar progreso por actividad: medir resultados y dependencias desbloqueadas.
 - Serializar escrituras que compitan por archivos, ramas o recursos.
 - Si el propietario corrige el objetivo, detener la línea anterior y realinear documentos/tareas.
