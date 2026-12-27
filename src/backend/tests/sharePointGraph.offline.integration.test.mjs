@@ -270,9 +270,10 @@ function canonicalDeps({ domain = "bookings", conflict = false, missingFolder = 
             if (parentPath === undefined) return response(404, {});
             const nextIndex = parentPath ? parentPath.split("/").length : 0;
             const nextSegment = segments[nextIndex];
-            if (!nextSegment || (missingFolder && nextIndex === segments.length - 1)) return response(200, { value: [] });
+            if (!nextSegment) return response(200, { value: [] });
             const childPath = parentPath ? parentPath + "/" + nextSegment : nextSegment;
             let childId = [...folders.entries()].find((entry) => entry[1] === childPath)?.[0];
+            if (!childId && missingFolder && nextIndex === segments.length - 1) return response(200, { value: [] });
             if (!childId) {
                 childId = "raw-folder-" + (++folderSequence);
                 folders.set(childId, childPath);
