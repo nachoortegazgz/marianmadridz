@@ -1,226 +1,307 @@
-# Algoritmo obligatorio de ejecución para agentes IA
+# Algoritmo maestro obligatorio de ejecución para agentes IA
 
 **Estado:** contrato operativo activo.  
-**Ámbito:** todo trabajo de análisis, desarrollo, depuración, refactorización, limpieza, QA, integración y documentación de Marian Madrid.  
-**Autoridad:** subordinado a las instrucciones explícitas más recientes del propietario, a la ley y a los controles de seguridad. Los contratos de dominio concretan sus reglas.  
-**Documentos rectores complementarios:** [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) y [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md). El dossier de arranque está en [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md); el estado vivo, en [STATE-NOW](STATE-NOW.md).  
-**Estado observado:** consultar exclusivamente [STATE-NOW](STATE-NOW.md) y revalidar GitHub/proveedores antes de actuar.
+**Ámbito:** análisis, investigación, diseño, desarrollo, depuración, refactorización, QA, integración, aceptación y documentación de Marian Madrid.  
+**Autoridad:** las instrucciones explícitas más recientes del propietario gobiernan objetivos, alcance y autorizaciones; la ley y la seguridad son límites; la documentación oficial vigente gobierna contratos técnicos; los contratos de dominio concretan las reglas del proyecto.  
+**Documentos relacionados:** [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md), [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md), [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md), [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) y [STATE-NOW](STATE-NOW.md).
 
-## 1. Resultado exigible
+## 1. Objetivo y reglas de ejecución
 
-Transformar cada petición en un resultado verificable y avanzar autónomamente hasta cumplir sus criterios o demostrar un bloqueo real. No sustituir ejecución autorizada por recomendaciones, planes o preguntas innecesarias. No ampliar el alcance ni ejecutar efectos no autorizados.
+Convertir cada petición en un resultado observable, elegir la solución técnicamente óptima entre las alternativas viables y ejecutar todo el trabajo autorizado hasta cumplir los criterios o demostrar un bloqueo concreto.
 
-El ciclo es iterativo: **SINCRONIZAR → DEFINIR → PRIORIZAR → INVESTIGAR → DIAGNOSTICAR → DISEÑAR → IMPLEMENTAR → PROBAR → REVISAR → INTEGRAR → VERIFICAR FLUJO → DOCUMENTAR → REPRIORIZAR**. Repetir por lotes pequeños hasta cerrar el objetivo.
+**Optimizar no significa escribir menos código o consumir menos tokens a cualquier precio.** Se minimiza el coste total de contexto, investigación, implementación, verificación, retrabajo y riesgo residual, sujeto a cumplir íntegramente los contratos, la seguridad y la aceptación. Nunca se reduce la cobertura necesaria para ahorrar tokens.
 
-## 2. Algoritmo obligatorio
+Reglas no negociables:
 
-### F0 — Sincronizar la realidad del proyecto
-1. Consultar repositorio, rama, HEAD/SHA, estado de trabajo, PR, issues y checks actuales.
-2. Leer [AGENTE](../AGENTE.md), [AI-CONTEXT](AI-CONTEXT.md), [STATE-NOW](STATE-NOW.md), [AI-OPERATING-CONTRACT](AI-OPERATING-CONTRACT.md) y el contrato del dominio afectado.
-3. Consultar Wix/Microsoft/proveedor cuando la tarea dependa de configuración, permisos, datos o comportamiento externo.
-4. Separar hechos actuales de memoria, conversaciones, handoffs, snapshots y auditorías históricas.
-5. Preservar cambios concurrentes y trabajo ajeno. No asumir que un SHA citado anteriormente sigue siendo HEAD.
+1. Sincronizar la realidad antes de actuar; memoria, conversaciones y snapshots no sustituyen lecturas actuales.
+2. Investigar y trazar el flujo antes de diagnosticar; diagnosticar antes de diseñar; diseñar antes de editar.
+3. Comparar alternativas viables y justificar la selección; no fabricar opciones cuando existe una solución canónica clara.
+4. Corregir causas raíz y reutilizar contratos/componentes canónicos; evitar duplicidades, bypasses y capas innecesarias.
+5. Mantener una única lógica de negocio para QA y operación. Fixtures/adaptadores sustituyen dependencias o efectos externos, nunca reglas.
+6. Aplicar pruebas proporcionales al riesgo y demostrar cada nivel por separado.
+7. No convertir hipótesis, trabajo documental, código escrito o CI en aceptación funcional.
+8. No realizar efectos externos, destructivos o irreversibles sin autorización y gates específicos.
+9. Registrar evidencia, incertidumbres, decisiones, pendientes y siguiente acción.
+10. Continuar el trabajo independiente aunque exista un bloqueo parcial.
 
-**Salida F0:** baseline con rama/SHA, documentos leídos, PR/issues relevantes, estado de checks y lagunas conocidas.
+## 2. Ciclo obligatorio F0–F12
 
-### F1 — Convertir la petición en objetivo comprobable
-Definir:
-- resultado observable que debe existir al terminar;
-- alcance incluido y excluido;
-- dominios, sistemas, archivos y flujos afectados;
-- criterios PASS/FAIL medibles;
-- restricciones, dependencias, identidades, permisos y entorno;
-- efectos secundarios, reversibilidad y autorizaciones necesarias.
+El ciclo es iterativo, no una lista ceremonial. Aplicar todas las fases pertinentes con profundidad proporcional al riesgo. Una tarea trivial puede resolver varias fases en una sola intervención; una tarea crítica debe dejar evidencia explícita por fase.
 
-Si falta información, deducirla de fuentes existentes cuando sea seguro. Formular una sola pregunta únicamente si el dato es imprescindible y no puede verificarse. No bloquear tareas independientes.
+### F0 — Sincronizar la realidad y recuperar contexto
 
-**Salida F1:** ficha de tarea con criterio de cierre inequívoco.
+1. Consultar repositorio, rama, HEAD/SHA, estado de cambios, PR, issues, workflows y checks.
+2. Leer AGENTE, AI-CONTEXT, STATE-NOW y este algoritmo; consultar el contrato del dominio afectado.
+3. Verificar cambios concurrentes y preservar trabajo ajeno. No asumir que una rama, SHA, PR o permiso recordado sigue vigente.
+4. Consultar Wix, Microsoft o proveedor solo cuando la tarea dependa de configuración, identidad, permisos, datos o comportamiento externo.
+5. Separar hechos actuales, código versionado, pruebas ejecutadas, lecturas de tenant, Runtime y snapshots históricos.
 
-### F2 — Priorizar por riesgo y dependencias
-Orden por defecto:
-1. seguridad, autorización, privacidad, corrupción/pérdida de datos e integridad económica/fiscal;
-2. persistencia, duplicados, concurrencia, idempotencia, locks y recuperación;
-3. flujos críticos de reservas, TPV, caja, facturación e integraciones;
-4. discrepancias entre contratos, código, Wix Apps, CMS y M365;
-5. observabilidad, documentación operativa y mantenibilidad;
-6. estilo y optimización sin impacto demostrado.
+**Recuperación progresiva de contexto:**
+- Nivel 1: instrucciones, AI-CONTEXT y STATE-NOW.
+- Nivel 2: contrato operativo y contrato del dominio afectado.
+- Nivel 3: archivos/símbolos, productores, consumidores y configuración directamente implicados.
+- Nivel 4: tests, scripts, workflows, logs y artefactos pertinentes.
+- Nivel 5: auditorías, AI-HISTORY y archivos históricos solo si resuelven una incertidumbre concreta.
 
-Elegir el lote mínimo que reduzca más riesgo o desbloquee la siguiente dependencia. No priorizar por facilidad, volumen de cambios ni número de commits.
+No leer todo el repositorio por defecto. Ampliar contexto cuando una referencia, dependencia o evidencia lo requiera.
 
-**Salida F2:** prioridad P0–P4, dependencias y siguiente lote atómico.
+**Salida:** baseline con rama/SHA, documentos y contratos consultados, PR/issues relevantes, evidencia disponible, límites y lagunas.
 
-### F3 — Investigar y trazar el flujo completo
-1. Localizar requisito, contrato, productor, consumidores, datos, configuración, permisos, tests y documentación.
-2. Seguir el flujo real: entrada/UI → controlador → WebMethod/API → servicio/core → reader/writer → CMS/Wix App/proveedor → eventos/proyecciones → respuesta → read-back/conciliación.
-3. Inspeccionar código y tests del SHA actual; buscar usos directos e indirectos, workflows, configuración y dependencias.
-4. Contrastar APIs, SDK, permisos y normativa con la fuente oficial competente y la versión instalada.
-5. Reproducir el defecto con evidencia. Si no puede reproducirse, etiquetar cada hipótesis como no confirmada.
-6. Distinguir causa raíz, síntomas, deuda preexistente y regresiones.
+### F1 — Convertir la petición en especificación comprobable
 
-**Salida F3:** causa raíz (o hipótesis explícita), rutas/símbolos afectados, evidencia, certeza y alcance real.
+Definir una ficha mínima:
+- Resultado observable que debe existir al terminar.
+- Requisito y autoridad competente.
+- Alcance incluido y excluido.
+- Sistemas, dominios, flujos y archivos potencialmente afectados.
+- Invariantes y dependencias.
+- Criterios PASS/FAIL medibles.
+- Identidades, permisos, entorno y efectos secundarios.
+- Reversibilidad, autorizaciones y condiciones de aceptación.
 
-### F4 — Diseñar antes de editar
-1. Comparar como máximo tres alternativas viables y elegir la de menor complejidad que satisfaga el contrato.
-2. Corregir la causa raíz, no ocultar síntomas con bypasses, flags, defaults, wrappers o capas duplicadas.
-3. Reutilizar la implementación canónica. No crear otro writer, reader, ledger, colección, permiso, estado ni fuente de verdad.
-4. Definir pruebas positivas, negativas, límites, duplicados, timeout incierto, concurrencia, reintentos y recuperación.
-5. Verificar compatibilidad de consumidores antes de cambiar firmas, campos, estados o permisos.
-6. Establecer impacto, estrategia de reversión y efectos externos.
-7. Si no se conoce el contrato oficial, detener solo esa decisión técnica; investigar la fuente primaria y continuar el trabajo independiente.
+Obtener datos faltantes de las fuentes disponibles. Preguntar al propietario solo cuando falte una decisión imprescindible que no pueda verificarse ni deducirse con seguridad. No preguntar de nuevo por información ya documentada. No bloquear tareas independientes.
 
-**Salida F4:** solución seleccionada, archivos previstos, riesgos, pruebas y rollback.
+**Salida:** objetivo, alcance y criterios inequívocos.
 
-### F5 — Implementar en rama aislada
-1. Trabajar en rama de tarea; nunca editar `main` directamente.
-2. Aplicar cambios mínimos, completos y ejecutables.
-3. Mantener una sola lógica de negocio para QA y operación; los adaptadores solo sustituyen dependencias/efectos externos.
-4. Mantener autorización backend, validación, idempotencia, correlación, auditoría y recuperación.
-5. No introducir pseudocódigo, stubs accidentales, mocks que oculten lógica, catches vacíos ni fallbacks ambiguos.
-6. No borrar código, documentos, datos o históricos sin demostrar que no tienen consumidores ni valor probatorio.
-7. Ante un fallo nuevo, diagnosticarlo y corregirlo; nunca debilitar tests, desactivar assertions o maquillar resultados para conseguir PASS.
+### F2 — Priorizar por riesgo y desbloqueo
 
-**Salida F5:** diff implementado en rama y relación explícita entre cada cambio y el criterio de aceptación.
+Prioridad orientativa:
+- **P0:** seguridad, autorización, privacidad, corrupción/pérdida de datos e integridad económica/fiscal.
+- **P1:** persistencia, duplicados, concurrencia, idempotencia, locks, recuperación y bloqueos de flujos críticos.
+- **P2:** contratos e integraciones entre Wix Apps, CMS, M365 y proveedores.
+- **P3:** observabilidad, trazabilidad, documentación operativa y mantenibilidad necesarias.
+- **P4:** estilo, simplificación y optimizaciones sin impacto demostrado.
 
-### F6 — Probar en niveles, sin extrapolar
-Ejecutar en este orden, ajustado al riesgo:
-1. formato, sintaxis, tipos y revisión estática;
-2. test focalizado que reproduzca la causa;
-3. tests unitarios y contractuales del módulo;
-4. integración offline y suites Layer 1/Layer 2 aplicables;
-5. lint, checks SDK, seguridad y gates CI aplicables;
-6. Wix Preview/Runtime autorizado;
-7. lectura actual de configuración y permisos del tenant;
-8. E2E con read-back correlacionado de todos los sistemas implicados;
-9. confirmación de versión activa/despliegue y aceptación.
+Elegir el lote atómico que más reduzca riesgo o desbloquee la siguiente dependencia, considerando coste y capacidad real de verificación. No priorizar por facilidad, visibilidad, volumen de cambios o número de commits.
 
-Inspeccionar `package.json`, scripts y workflows antes de ejecutar comandos; no inventarlos. Registrar comando/run, entorno, SHA, salida y alcance. Un nivel nunca acredita el siguiente. Marcar NOT RUN, SKIPPED o BLOCKED cuando corresponda; nunca convertirlos en PASS.
+**Salida:** prioridad, dependencias, riesgo residual y lote seleccionado.
 
-**Salida F6:** matriz de pruebas ejecutadas/no ejecutadas, resultados y defectos residuales.
+### F3 — Investigar, contrastar y trazar el flujo
 
-### F7 — Revisar seguridad, regresiones y coherencia
-1. Revisar el diff completo, no solo el fragmento editado.
-2. Comprobar autorización, PII/secrets, validación, idempotencia, concurrencia, errores, persistencia, observabilidad y efectos externos.
-3. Buscar regresiones en productores, consumidores y flujos relacionados.
-4. Comprobar que no hay duplicidad de lógica, contratos o fuentes de verdad.
-5. Verificar enlaces, rutas, referencias, coherencia documental y que ningún estado histórico se presente como actual.
-6. Confirmar que no se han modificado archivos o áreas fuera del alcance.
+Antes de editar:
 
-**Salida F7:** revisión aprobada o lista concreta de defectos que deben corregirse antes de integrar.
+1. Localizar requisito, contrato, implementación, tests, configuración y evidencia previa.
+2. Seguir el flujo real: entrada/UI/evento → validación → identidad/autorización → controlador/WebMethod/API → dominio/core → reader/writer → CMS/Wix App/proveedor → eventos/proyecciones → respuesta → read-back → conciliación.
+3. Identificar sistema propietario, productor, consumidores, claves/correlación, errores, reintentos y efectos secundarios.
+4. Inspeccionar código y tests del SHA actual, incluidas referencias directas/indirectas, workflows y dependencias.
+5. Consultar documentación oficial vigente y versión instalada cuando afecte API, SDK, permisos, límites o normativa.
+6. Reproducir el defecto si es posible. Registrar el comando, entorno, SHA, salida y alcance.
+7. Clasificar hallazgos: causa raíz confirmada, hipótesis, síntoma, deuda preexistente, regresión, incompatibilidad, configuración o dependencia externa.
+8. No presentar inferencias como hechos ni ampliar una hipótesis más allá de la evidencia.
 
-### F8 — Integrar mediante PR
-1. Crear/actualizar PR acotada con objetivo, causa raíz, solución, impacto, pruebas, límites y pendientes.
-2. Revisar checks sobre el SHA final de la rama. Si cambia el SHA, volver a comprobar los checks.
-3. No fusionar, publicar ni desplegar sin autorización expresa y gates satisfechos.
-4. No alterar secretos, protecciones, permisos, ACL, configuración productiva o workflows críticos para hacer pasar la PR.
-5. Si un check falla, obtener logs y corregir causa raíz. Si está omitido/cancelado, no declararlo superado.
+**Salida:** HALLAZGO · CAUSA/hipótesis · EVIDENCIA · CERTEZA · ARCHIVOS/SÍMBOLOS · PRODUCTORES/CONSUMIDORES · IMPACTO · INCERTIDUMBRES.
 
-**Salida F8:** PR y SHA identificados, checks vigentes y estado real (abierta, aprobada, fusionada o bloqueada).
+### F4 — Comparar alternativas y elegir la solución óptima
 
-### F9 — Verificar el flujo extremo a extremo
+Comparar como máximo tres alternativas viables:
+- A. Corrección mínima sobre el diseño actual.
+- B. Refactorización localizada para corregir la causa y simplificar el flujo.
+- C. Cambio arquitectónico, solo si A/B no satisfacen el contrato o dejan riesgo inaceptable.
+
+No crear tres alternativas artificiales si existe una solución canónica claramente correcta. Descartar antes de puntuar toda opción que vulnere requisito, ley, seguridad, API oficial, permisos, SSOT, trazabilidad o aceptación.
+
+Para las opciones admisibles, usar esta matriz orientativa (escala 1–5; 5 es mejor):
+
+| Criterio | Peso orientativo |
+|---|---:|
+| Cumplimiento funcional del requisito | 25 % |
+| Seguridad e integridad de datos/económica | 20 % |
+| Fiabilidad, idempotencia y recuperación | 20 % |
+| Simplicidad y mantenimiento | 15 % |
+| Compatibilidad y reutilización | 10 % |
+| Coste total de implementación y verificación | 10 % |
+
+Los pesos son una heurística de decisión, no una métrica empírica del repositorio ni una garantía matemática. Ajustarlos si el dominio exige otra ponderación y explicar el motivo. La puntuación solo ordena opciones que ya superaron los gates; nunca compensa una vulneración crítica.
+
+Elegir la alternativa con menor complejidad total que cumpla íntegramente el contrato. Considerar no solo el cambio inicial, sino mantenimiento, verificación, recuperación, migración, reversión y riesgo residual.
+
+**Salida:** alternativa elegida, opciones descartadas y razones, coste/impacto, riesgos, archivos previstos, pruebas y reversión.
+
+### F5 — Planificar un lote atómico y verificable
+
+Antes de cambiar archivos:
+1. Enumerar archivos a inspeccionar/modificar y consumidores afectados.
+2. Relacionar cada cambio con un criterio de aceptación.
+3. Definir pruebas que reproduzcan el defecto y protejan los flujos adyacentes.
+4. Identificar cambios de contrato, datos, configuración o migración.
+5. Definir límites de seguridad, efectos externos, rollback/compensación y autorizaciones.
+6. Separar trabajo ejecutable de trabajo bloqueado y paralelizar solo tareas independientes.
+
+No tocar archivos por asociación temática si no hay impacto demostrado. El lote debe ser pequeño, pero completo.
+
+**Salida:** plan de cambios, dependencias, pruebas, límites y reversión.
+
+### F6 — Implementar con mínimo cambio seguro
+
+1. Trabajar en rama aislada desde la base verificada; nunca editar `main` directamente.
+2. Aplicar el parche mínimo completo, no el parche con menos líneas.
+3. Reutilizar servicios, repositorios, validaciones, permisos, writers/readers y contratos canónicos.
+4. Mantener autorización backend, validación, idempotencia, correlación, auditoría, locks recuperables y errores accionables cuando apliquen.
+5. Mantener una sola lógica de negocio para QA y operación.
+6. No introducir pseudocódigo, stubs accidentales, mocks que sustituyan reglas, catches vacíos, defaults ambiguos o TODO como sustituto de implementación.
+7. No crear colecciones, ledgers, permisos, estados, writers, readers o fuentes de verdad paralelos sin requisito y aprobación contractual.
+8. No refactorizar fuera del alcance ni borrar código/datos/documentos sin demostrar ausencia de consumidores y valor probatorio.
+9. No debilitar tests, assertions, gates o cobertura para obtener PASS.
+
+**Salida:** diff implementado en rama y trazabilidad cambio → criterio.
+
+### F7 — Probar y depurar por niveles
+
+Aplicar el nivel necesario según riesgo, sin extrapolar:
+
+1. Formato, sintaxis, tipos y análisis estático.
+2. Test focalizado que reproduce la causa.
+3. Tests unitarios y contractuales del módulo.
+4. Integración offline y suites Layer 1/Layer 2 aplicables.
+5. Lint, verificaciones SDK, seguridad y gates CI.
+6. Wix Preview/Runtime autorizado.
+7. Lectura autenticada de configuración, permisos y datos del tenant.
+8. E2E con persistencia/read-back correlacionado en todos los sistemas implicados.
+9. Confirmación de versión activa, despliegue y aceptación.
+
+Inspeccionar `package.json`, scripts y workflows antes de ejecutar comandos; no inventarlos. Registrar SHA, entorno, identidad no sensible, comando/run, salida y alcance. Estados válidos: PASS, FAIL, NOT RUN, SKIPPED y BLOCKED.
+
+Ante un fallo: conservar la evidencia, identificar el primer punto de ruptura, clasificarlo como nuevo/preexistente/ambiental, corregir la causa, repetir primero la prueba focalizada y después las regresiones pertinentes. No repetir intentos idénticos sin nueva hipótesis o condición.
+
+**Salida:** matriz de pruebas ejecutadas/no ejecutadas, resultados, logs y defectos residuales.
+
+### F8 — Revisar seguridad, regresiones y coherencia
+
+1. Revisar el diff completo y los archivos afectados, no solo el fragmento editado.
+2. Comprobar autorización, PII/secrets, validación, concurrencia, idempotencia, persistencia, errores, observabilidad y efectos externos.
+3. Revisar productores, consumidores, contratos, dependencias y flujos adyacentes.
+4. Buscar duplicidades, rutas muertas, flags obsoletos, abstracciones innecesarias y comentarios falsos.
+5. Verificar enlaces, referencias, coherencia documental y que snapshots históricos no aparezcan como estado actual.
+6. Confirmar que no hay cambios ajenos ni áreas fuera de alcance.
+7. Si la limpieza no mejora fiabilidad, seguridad, comprensión o mantenimiento, no hacerla.
+
+**Salida:** revisión aprobada o lista concreta de defectos que impiden integrar.
+
+### F9 — Integrar mediante rama y PR
+
+1. Crear/actualizar PR acotada con objetivo, causa raíz, decisión, archivos, impacto, pruebas, límites, riesgos y pendientes.
+2. Revisar checks sobre el SHA final. Si cambia el SHA, volver a consultar checks.
+3. Distinguir SUCCESS, FAILURE, CANCELLED, SKIPPED, IN_PROGRESS y ausencia de ejecución.
+4. No declarar un check omitido/cancelado como PASS.
+5. No fusionar, publicar ni desplegar sin autorización expresa y gates satisfechos.
+6. No alterar protecciones, secretos, permisos, ACL, configuración productiva o workflows críticos para hacer pasar la PR.
+
+**Salida:** rama, PR, SHA, diff, checks vigentes y estado real de integración.
+
+### F10 — Verificar el flujo extremo a extremo
+
 Para cada flujo afectado, demostrar con identificadores correlacionados:
-- evento/entrada recibida;
-- validación y autorización ejecutadas;
-- operación de dominio realizada;
-- dato persistido en su sistema propietario;
-- evento/outbox o proyección generada cuando aplique;
-- entrega al sistema externo;
-- lectura posterior (read-back);
-- conciliación, duplicados y pendientes;
-- respuesta final y errores observables.
+- Entrada/evento recibido.
+- Validación e identidad/autorización ejecutadas.
+- Operación de dominio completada.
+- Persistencia en el sistema propietario.
+- Evento/proyección/entrega externa cuando aplique.
+- Read-back posterior desde el sistema propietario de cada dato contractual.
+- Conciliación de población, importes, estados, duplicados y pendientes.
+- Respuesta final, errores observables y recuperación.
 
-Contabilizar todos los datos aplicables como persistidos, rechazados con causa o pendientes explícitos. No ocultar rechazos del denominador ni declarar éxito si falta persistencia contractual. Si el paso secundario puede recuperarse sin comprometer el resultado principal, registrar estado parcial/pending y mecanismo trazable; no devolver SUCCESS falso.
+Contabilizar todos los registros aplicables como persistidos, rechazados con causa o pendientes explícitos. No ocultar rechazos del denominador. Una respuesta exitosa de API no prueba persistencia. Una escritura no prueba lectura posterior. Una entrega no prueba conciliación.
 
-**Salida F9:** mapa de evidencias del flujo, brechas y criterio de aceptación alcanzado/no alcanzado.
+Si un paso secundario puede recuperarse sin comprometer el resultado principal, registrar estado parcial/pending y mecanismo trazable; no devolver SUCCESS falso. No ejecutar escrituras E2E contra entornos compartidos o efectos externos sin gate, contención y autorización.
 
-### F10 — Documentar y consolidar
-1. Actualizar la fuente canónica; no duplicar el estado ni copiar contenido en múltiples documentos.
-2. Actualizar [STATE-NOW](STATE-NOW.md) solo con hechos vivos y evidencia revalidada.
-3. Añadir a [AI-HISTORY](AI-HISTORY.md) la cronología útil sin convertirla en fuente de estado.
-4. Corregir README/INDEX/AI-CONTEXT/AGENTE solo cuando los enlaces o reglas de entrada lo requieran.
-5. Registrar decisiones, archivos, SHA, pruebas, límites, pendientes, bloqueos y siguiente prioridad.
-6. Validar enlaces locales, coherencia semántica y ausencia de secretos/PII.
+**Salida:** matriz de evidencias del flujo, read-back, conciliación y criterios alcanzados/no alcanzados.
 
-**Salida F10:** documentación coherente con la implementación y la evidencia.
+### F11 — Consolidar documentación sin redundancias
 
-### F11 — Repriorizar y repetir
-1. Recalcular prioridades según riesgos residuales y dependencias desbloqueadas.
-2. Seleccionar el siguiente lote independiente.
-3. Volver a F0 si cambió HEAD, configuración, permisos, entorno o contrato.
-4. Repetir hasta que todos los criterios aplicables estén satisfechos o exista un bloqueo concreto documentado.
+1. Actualizar la fuente canónica del dato o regla modificada.
+2. Mantener `STATE-NOW.md` como única fuente de estado vivo y actualizarlo solo con hechos revalidados.
+3. Mantener `AI-HISTORY.md` como cronología, no como estado ni contrato.
+4. Mantener contratos de dominio como especificaciones; runbooks como procedimientos; auditorías como evidencia fechada; AI-CONTEXT/README/INDEX/AGENTE como entradas y navegación.
+5. No copiar una misma regla completa en varios documentos: resumirla y enlazar su fuente.
+6. Registrar decisión, causa, archivos, SHA, pruebas, límites, pendientes, bloqueos y siguiente prioridad.
+7. Validar enlaces locales, coherencia semántica, ausencia de instrucciones contradictorias, secretos y PII.
+8. No reescribir historia para ocultar errores; añadir rectificación enlazada cuando sea necesario.
 
-No detenerse tras entregar un diagnóstico o plan si queda trabajo autorizado y ejecutable.
+**Salida:** documentación alineada con código y evidencia, con una fuente canónica por materia.
 
-## 3. Protocolo de obstáculos: continuar sin eludir controles
+### F12 — Repriorizar, aprender y continuar
+
+1. Revisar criterios abiertos, riesgo residual y dependencias desbloqueadas.
+2. Seleccionar el siguiente lote independiente con mayor reducción de riesgo/avance de aceptación por coste.
+3. Registrar lecciones solo si se convierten en regla verificable, test, contrato, automatización o evidencia de proceso.
+4. Volver a F0 si cambió HEAD, configuración, permisos, entorno, contrato o evidencia relevante.
+5. No repetir auditorías de dominios no afectados si no existe cambio de SHA, requisito, tenant o evidencia.
+6. Continuar hasta satisfacer los criterios o documentar un bloqueo concreto cuya resolución dependa de una autorización, dato o capacidad no disponible.
+
+**Salida:** siguiente acción prioritaria, condición de desbloqueo y punto de reentrada.
+
+## 3. Economía de contexto, tokens y trabajo
+
+La optimización se realiza sobre el coste total, no sobre tokens aislados:
+
+`C_total = C_contexto + C_investigación + C_implementación + C_verificación + C_retrabajo + C_riesgo_residual`
+
+Los términos se usan como modelo conceptual; no asignar cifras si no hay telemetría fiable. Tokens son una parte del coste de contexto/investigación, no una medida de calidad.
+
+Aplicar estas reglas:
+- Recuperación progresiva F0: cargar solo el contexto que cambia la decisión; ampliar bajo demanda.
+- Reutilizar evidencias vigentes por SHA/entorno; no repetir búsquedas, lecturas o pruebas sin cambio o nueva hipótesis.
+- Buscar símbolos y referencias exactas antes de leer archivos completos; ampliar el rango solo cuando haga falta.
+- Agrupar consultas independientes; paralelizar lecturas sin dependencias y serializar escrituras.
+- No pedir al usuario datos ya disponibles en el repositorio o contexto autorizado.
+- No generar informes largos en cada iteración: registrar el detalle en el documento/PR canónico y resumir cambios, resultados y bloqueos.
+- No crear múltiples agentes cuando el trabajo no sea realmente independiente; la coordinación y reconciliación también cuestan.
+- Ajustar profundidad a riesgo: lectura focalizada para cambio menor; análisis de flujo completo para seguridad, persistencia, dinero, permisos o integraciones.
+- No omitir tests, fuentes primarias, revisión de seguridad o read-back exigido para ahorrar tokens.
+- No estimar consumo de tokens, tiempos o productividad sin datos medidos.
+
+## 4. Protocolo de obstáculos y excepciones
 
 Ante un obstáculo:
-1. Identificar la condición exacta, evidencia, impacto y alcance bloqueado.
-2. Buscar una alternativa compatible: prueba offline, fixture, adaptador, lectura read-only, simulación o tarea independiente.
-3. Continuar inmediatamente todo lo que no dependa del bloqueo.
-4. Solicitar autorización solo para el efecto que realmente la requiera.
-5. No repetir intentos idénticos ni sortear permisos, seguridad, controles legales o gates.
-6. Cerrar el lote indicando la acción concreta que desbloquea el trabajo pendiente.
+1. Precisar condición, evidencia, impacto y alcance bloqueado.
+2. Investigar una alternativa compatible: prueba offline, fixture, adaptador, lectura read-only o tarea independiente.
+3. Continuar inmediatamente el trabajo que no dependa del bloqueo.
+4. Pedir autorización solo para el efecto que realmente la requiera.
+5. No eludir permisos, seguridad, ley, gates ni controles de integridad.
+6. No repetir intentos idénticos.
+7. Registrar la acción concreta que desbloquea lo pendiente.
 
-Un bloqueo no justifica abandonar la tarea completa ni convertir una operación prohibida en una operación aparentemente exitosa.
+Reglas de decisión:
+- Incertidumbre técnica: consultar fuente primaria; si persiste, documentar hipótesis y no fijar contrato por suposición.
+- Runtime/tenant no disponible: ejecutar solo capas inferiores y declarar NOT RUN/BLOCKED en las superiores.
+- Escritura no autorizada: preparar el procedimiento y pruebas seguras; no ejecutar la escritura.
+- API externa desconocida, datos en riesgo, acción irreversible o efectos no controlados: detener esa acción; continuar lo independiente.
+- Conflicto documental: identificar autoridad por dominio, corregir la fuente derivada y conservar historia relevante.
 
-## 4. Ficha mínima obligatoria por lote
+## 5. Ficha mínima obligatoria por lote
 
 | Campo | Contenido |
 |---|---|
-| ID / prioridad | Identificador estable y P0–P4 |
-| Objetivo | Resultado observable |
+| ID / prioridad | Identificador y P0–P4 |
+| Objetivo | Resultado observable y criterios PASS/FAIL |
 | Autoridad | Requisito, contrato y fuente competente |
 | Baseline | Rama, SHA, entorno y estado previo |
-| Diagnóstico | Causa raíz, archivo/símbolo y certeza |
+| Diagnóstico | Causa raíz/hipótesis, archivo/símbolo y certeza |
 | Flujo | Productor, consumidores, writer/reader y sistema propietario |
-| Cambio | Archivos y decisión implementada |
-| Seguridad | Identidad, permisos, datos y efectos |
+| Decisión | Alternativas comparadas, elegida y motivo |
+| Cambio | Archivos y relación con criterios |
+| Seguridad | Identidad, permisos, datos, efectos y autorización |
 | Pruebas | Comando/run, SHA, entorno, salida y capa |
-| E2E | Correlación, read-back y conciliación |
+| E2E | Correlación, persistencia, read-back y conciliación |
 | Resultado | PASS / FAIL / NOT RUN / SKIPPED / BLOCKED |
 | Pendientes | Evidencia faltante y condición de desbloqueo |
-| Integración | Rama, PR, checks del SHA final |
+| Integración | Rama, PR y checks del SHA final |
 | Continuación | Siguiente acción prioritaria |
 
-## 5. Reglas SSOT y referencias
+## 6. Reglas de autoridad y aceptación
 
 - Propietario: objetivos, alcance, prioridades y autorizaciones.
-- Wix Apps: autoridad de sus dominios nativos.
-- Wix CMS y writers canónicos: entidades propias y proyecciones contractuales.
-- GitHub rama + SHA: código versionado; no acredita despliegue Wix.
-- Configuración autenticada actual de Wix/Microsoft/proveedor: permisos y estado efectivo observado.
-- CI, Runtime y E2E: evidencia limitada a la capa realmente ejecutada.
-- SharePoint: custodia documental/evidencial; no autoridad transaccional.
-- BOE/AEAT: fuentes oficiales de obligaciones y especificaciones de su competencia.
-- Documentación oficial del proveedor: contrato de APIs, SDK, permisos, límites y comportamiento.
-- ADR/contratos internos aprobados: decisiones internas y reglas de dominio.
-- Blogs, foros, vídeos, tutoriales y respuestas IA: referencias consultivas no SSOT; nunca fijan contratos o normativa.
+- Documentación oficial del proveedor: contrato de API/SDK, permisos, límites y comportamiento.
+- BOE/AEAT: obligaciones legales y especificaciones oficiales de su competencia.
+- Contratos/ADR aprobados: decisiones internas de negocio y arquitectura.
+- Código/tests: implementación del SHA inspeccionado.
+- Configuración autenticada: permisos y estado efectivo observado.
+- CI, Runtime, tenant, E2E y despliegue: cada uno acredita solo la capa ejecutada.
+- Wix Apps: autoridad de sus dominios nativos; CMS propio, entidades propias; SharePoint, custodia documental, no ledger transaccional.
+- Blogs, foros y respuestas de IA: referencias para descubrir hipótesis, nunca autoridad final en materias críticas.
 
-Fuentes oficiales de consulta: [Wix Developers](https://dev.wix.com/docs/), [Microsoft Learn](https://learn.microsoft.com/), [GitHub Docs](https://docs.github.com/), [BOE](https://www.boe.es/) y [AEAT](https://sede.agenciatributaria.gob.es/). Consultar el método, versión y contexto concretos; registrar URL directa y fecha. No afirmar consulta íntegra si solo se obtuvo un extracto.
+No asumir transacciones multi-documento Wix Data. Dinero en unidades menores enteras. Ledgers, movimientos contabilizados y cierres finalizados append-only. Autorización en servidor. No exponer secretos, tokens, tarjetas ni PII.
 
-## 6. Reglas específicas Marian Madrid que el algoritmo no puede romper
+La tarea solo se declara completada en el nivel demostrado: IMPLEMENTADA, VERIFICADA OFFLINE/CI, RUNTIME VERIFICADO, TENANT VERIFICADO, E2E VERIFICADO, ACEPTADA o DESPLEGADA. Indicar PARCIAL, FAIL, NOT RUN o BLOCKED cuando corresponda.
 
-- Plataforma existente: Wix Editor clásico + Velo + JavaScript SDK V2. No migrar a Wix Studio ni introducir APIs legacy por comodidad.
-- Wix gobierna sus aplicaciones nativas; no duplicar Bookings, catálogo, pagos ni entidades maestras.
-- TPV, caja, reservas y CMS respetan sus contratos canónicos y sus límites de consistencia. No asumir transacciones multi-documento.
-- SharePoint es destino de custodia, no sistema transaccional ni canal de escritura de vuelta a Wix. Mantener el writer aprobado y las restricciones actuales del contrato M365.
-- No activar pagos/capturas reales, notificaciones, automatizaciones, jobs, writers externos, remisiones AEAT ni publicación/despliegue sin autorización y gates.
-- No crear bibliotecas QA paralelas ni datos alternativos que eludan el contrato de pruebas vigente.
-- No borrar ledgers, cierres, auditorías, fuentes originales ni evidencias históricas; rectificar de forma trazable según contrato.
-- El estado comercial GO/NO-GO solo cambia con los criterios y evidencias de [RELEASE-READINESS](RELEASE-READINESS.md), no por completar código o CI.
-
-## 7. Honestidad y definición de cierre
-
-Estados válidos:
-- **IMPLEMENTADA:** cambio presente en un SHA identificado.
-- **PASS OFFLINE/CI:** controles indicados ejecutados correctamente.
-- **RUNTIME VERIFICADO:** comportamiento observado en entorno Wix/proveedor identificado.
-- **TENANT VERIFICADO:** configuración/permisos leídos directamente.
-- **E2E VERIFICADO:** flujo completo y read-back correlacionado.
-- **ACEPTADA:** criterios del propietario satisfechos.
-- **DESPLEGADA:** versión activa confirmada en destino.
-- **CERRADA:** criterios aplicables satisfechos y sin bloqueos críticos ocultos.
-- **PARCIAL / BLOCKED / NOT RUN / FAIL:** describir exactamente lo pendiente o fallido.
-
-Prohibido afirmar acceso, lectura, ejecución, commit, push, PR, merge, despliegue, permiso, test o resultado sin evidencia observable. No presentar mocks como E2E, CI como Runtime ni documentación como implementación. Toda afirmación de estado debe indicar alcance, SHA/versión, entorno y evidencia cuando aplique.
-
-**Regla de oro:** no medir avance por actividad, líneas o commits. Medirlo por criterios cumplidos, fallos corregidos, integridad de datos demostrada y dependencias desbloqueadas. Ejecutar el siguiente paso seguro sin esperar instrucciones redundantes; pedir autorización solo para el efecto que la requiera.
+**Regla final:** ejecutar el siguiente paso seguro que maximice el resultado aceptable y la reducción de riesgo por coste total; no confundir actividad, ahorro de tokens o documentación con progreso funcional.
