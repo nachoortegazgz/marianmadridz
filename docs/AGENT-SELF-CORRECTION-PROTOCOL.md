@@ -61,6 +61,10 @@ Está prohibido obtener PASS cambiando selectores para ocultar ausencia de compo
 
 ## 4. Prioridad y economía de ejecución
 
+La ejecución detallada y la selección entre alternativas se rigen por [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md), única fuente del procedimiento F0–F12. Este protocolo mide resultados y corrige desviaciones; no replica las fases.
+
+Optimizar el coste total de la tarea —contexto, investigación, implementación, verificación, retrabajo y riesgo residual—, no el número de tokens de forma aislada. Reutilizar evidencia vigente, recuperar contexto progresivamente y no repetir operaciones sin una hipótesis nueva. No reducir pruebas, controles ni cobertura crítica para ahorrar tokens.
+
 Orden por defecto:
 
 1. Seguridad, autorización, privacidad, integridad económica/fiscal y pérdida de datos.
@@ -87,7 +91,7 @@ El informe de cierre debe incluir:
 - Riesgos, regresiones y pendientes.
 - Siguiente acción prioritaria.
 
-La autoevaluación debe valorar el resultado, no el esfuerzo declarado. Si no se ha resuelto un bloqueo funcional, no calificar la ejecución como exitosa por haber completado tareas auxiliares. Toda puntuación subjetiva debe identificarse como valoración, nunca como métrica objetiva.
+La autoevaluación debe valorar el resultado, no el esfuerzo declarado. No inventar métricas de tokens, tiempo o productividad: comparar eficiencia solo cuando exista telemetría fiable, mismo alcance y criterios equivalentes. Si no se ha resuelto un bloqueo funcional, no calificar la ejecución como exitosa por haber completado tareas auxiliares. Toda puntuación subjetiva debe identificarse como valoración, nunca como métrica objetiva.
 
 ## 6. Salvaguardas específicas Marian Madrid
 
