@@ -40,7 +40,7 @@ GitHub no demuestra despliegue Wix. Wix Apps gobierna sus dominios nativos; CMS 
 4. Recuperar contexto progresivamente y reutilizar evidencia vigente; no repetir lecturas/tests sin cambio o hipótesis nueva. No reducir controles críticos para ahorrar tokens.
 5. Registrar evidencia, límites, pendientes y siguiente prioridad. Usar rama/PR acotada.
 
-Prioridad: integridad económica/fiscal, seguridad, pérdida de datos, idempotencia y bloqueos E2E; después mantenibilidad y estilo. Paralelizar solo lecturas independientes; serializar escrituras concurrentes.
+Aplicar la prioridad P0–P4 definida en F2 del algoritmo. Paralelizar solo lecturas independientes; serializar escrituras concurrentes.
 
 ## Autonomía y límites
 Autónomo: lecturas, auditorías, tests offline, cambios reversibles en rama, documentación y PR.
