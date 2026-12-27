@@ -64,9 +64,9 @@ test("C3 SharePoint routing places synthetic packages under the canonical quarte
 test("canonical monthly transport creates missing year/month folders in the pinned library", () => {
     assert.match(graphSource, /async function ensureMonthlyFolderPath/);
     const canonicalTransport = graphSource.slice(graphSource.indexOf("export async function uploadAndVerifyCanonicalArtifact"));
-    assert.match(canonicalTransport, /ensureMonthlyFolderPath\\(driveId, folderPath, token, folderRequest\\)/);
-    assert.match(canonicalTransport, /createdFolders: folderResult\\.createdFolders/);
-    assert.match(graphSource, /resolveExistingFolder\\(driveId, normalizedFolderPath, token\\)/);
+    assert.match(canonicalTransport, /ensureMonthlyFolderPath\(driveId, folderPath, token, folderRequest\)/);
+    assert.match(canonicalTransport, /createdFolders: folderResult\.createdFolders/);
+    assert.match(graphSource, /resolveExistingFolder\(driveId, normalizedFolderPath, token\)/);
     assert.doesNotMatch(graphSource, /_QA_SINTETICO|09_Eventos_Operativos_Raw/);
 });
 
