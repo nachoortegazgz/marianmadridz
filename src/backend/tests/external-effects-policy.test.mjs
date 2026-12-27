@@ -1,16 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { isProductionDate } from "backend/internalConfig";
-
-test("EXTERNAL-EFFECTS-01 cutover uses Europe/Madrid local date", () => {
-  assert.equal(isProductionDate(new Date("2026-12-31T22:59:59.999Z")), false);
-  assert.equal(isProductionDate(new Date("2026-12-31T23:00:00.000Z")), true);
-  assert.equal(isProductionDate(new Date("2027-01-01T12:00:00.000Z")), true);
-  assert.equal(isProductionDate(new Date("invalid")), false);
-});
-
-test("BOOKING-NOTIFICATIONS-01 only F1 enables notifications after cutover", async () => {
+test("BOOKING-NOTIFICATIONS-01 notification policy has no calendar dependency", async () => {
   const source = await readFile(new URL("../booking/bookingSaga.js", import.meta.url), "utf8");
   const start = source.indexOf("async function _createBookingElevated(");
   const end = source.indexOf("// =============================================================================", start + 40);
@@ -20,7 +11,8 @@ test("BOOKING-NOTIFICATIONS-01 only F1 enables notifications after cutover", asy
   assert.match(config, /export const BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false;/);
   assert.match(writer, /BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true/);
   assert.match(writer, /phase === "F1"/);
-  assert.match(writer, /isProductionDate\(\)/);
+  assert.doesNotMatch(config, /PRODUCTION_CUTOVER_DATE|isProductionDate/);
+  assert.doesNotMatch(writer, /isProductionDate|PRODUCTION_CUTOVER_DATE/);
   assert.match(writer, /notifyParticipants: notificationsEnabled/);
   assert.match(writer, /safeOptions\.sendSmsReminder = notificationsEnabled/);
   assert.match(source, /bookingBodyF1,[\s\S]{0,80}"F1"/);
