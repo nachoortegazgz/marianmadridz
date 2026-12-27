@@ -254,6 +254,16 @@ function canonicalDeps({ domain = "bookings", conflict = false, missingFolder = 
         }
         const prefix = "/v1.0/drives/" + encodeURIComponent(CANONICAL_DRIVE_ID);
         if (url.pathname === prefix + "/root" && method === "GET") return response(200, { id: "root-raw" });
+        if (url.pathname.startsWith(prefix + "/items/") && url.pathname.endsWith("/children") && method === "POST") {
+            const parentId = decodeURIComponent(url.pathname.slice((prefix + "/items/").length, -"/children".length));
+            const parentPath = folders.get(parentId);
+            if (parentPath === undefined) return response(404, {});
+            const payload = JSON.parse(init.body);
+            const childPath = parentPath ? parentPath + "/" + payload.name : payload.name;
+            const childId = "raw-folder-" + (++folderSequence);
+            folders.set(childId, childPath);
+            return response(201, { id: childId, name: payload.name, folder: {} });
+        }
         if (url.pathname.startsWith(prefix + "/items/") && url.pathname.endsWith("/children") && method === "GET") {
             const parentId = decodeURIComponent(url.pathname.slice((prefix + "/items/").length, -"/children".length));
             const parentPath = folders.get(parentId);
@@ -322,12 +332,19 @@ test("canonical RAW upload treats 409 and 412 as idempotent only after matching 
     }
 });
 
-test("canonical RAW upload fails closed when the monthly folder is absent", async () => {
+test("canonical RAW upload creates a missing monthly folder once and then reuses it", async () => {
     const mock = canonicalDeps({ missingFolder: true });
-    await assert.rejects(uploadAndVerifyCanonicalArtifact(canonicalArtifact("bookings"), mock.deps), {
-        code: "C3_GRAPH_TARGET_FOLDER_NOT_PROVISIONED",
-    });
-    assert.equal(mock.calls.some((call) => call.method === "PUT"), false);
+    const artifact = canonicalArtifact("bookings");
+    const first = await uploadAndVerifyCanonicalArtifact(artifact, mock.deps);
+    const second = await uploadAndVerifyCanonicalArtifact(artifact, mock.deps);
+    assert.equal(first.alreadyExisted, false);
+    assert.equal(first.folderPath, "08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas/2026/12");
+    assert.deepEqual(first.createdFolders, ["12"]);
+    assert.deepEqual(second.createdFolders, []);
+    assert.equal(mock.calls.filter((call) => call.method === "POST").length, 1);
+    assert.equal(mock.calls.filter((call) => call.method === "PUT").length, 2);
+    const createCall = mock.calls.find((call) => call.method === "POST");
+    assert.ok(createCall);
 });
 
 test("canonical RAW upload fails closed on checksum mismatch, invalid filename, oversized content and noncanonical target", async () => {
