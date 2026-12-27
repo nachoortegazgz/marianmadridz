@@ -159,7 +159,7 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
   assert.deepEqual(result.data.bookingIds, [BOOKING_ID]);
   assert.equal(result.data.requiresPayment, false);
   assert.equal(writerCalls.length, 1, 'simple booking must call Bookings Writer V2 exactly once');
-  const notificationsEnabled = IC.BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true && IC.isProductionDate();
+  const notificationsEnabled = IC.BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true;
   assert.equal(writerCalls[0].options.participantNotification.notifyParticipants, notificationsEnabled);
   assert.equal(writerCalls[0].options.sendSmsReminder, notificationsEnabled);
   assert.equal(confirmationCalls.length, 1, 'in-person booking must confirm exactly once');
