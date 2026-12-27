@@ -66,6 +66,21 @@ function iso(value) {
     if (!Number.isFinite(date.getTime())) throw fail("SHAREPOINT_SYNC_TIMESTAMP_INVALID");
     return date.toISOString();
 }
+function documentReferenceTime(domain, record, fallback) {
+    const candidates = {
+        bookings: [record?.startDate, record?.bookedEntity?.slot?.startDate, record?.createdDate, record?._createdDate, record?.updatedDate, record?._updatedDate],
+        orders: [record?.purchasedDate, record?.createdDate, record?._createdDate, record?.updatedDate, record?._updatedDate],
+        payments: [record?.createdDate, record?._createdDate, record?.occurredAt, record?.updatedDate, record?._updatedDate],
+        refunds: [record?.createdDate, record?._createdDate, record?.occurredAt, record?.updatedDate, record?._updatedDate],
+        tpv: [record?.fechaExpedicionFactura, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
+        cash: [record?.workDate, record?.closedAt, record?.fechaOperacion, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
+        invoices: [record?.fechaExpedicionFactura, record?.fechaOperacion, record?.recordTimestamp, record?.generationTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate],
+        labor: [record?.workDate, record?.recordedAt, record?.recordedTime, record?._createdDate, record?._updatedDate],
+        executionTraces: [record?.occurredAt, record?._createdDate, record?._updatedDate],
+    }[domain] || [record?.occurredAt, record?.recordTimestamp, record?.createdAt, record?._createdDate, record?._updatedDate];
+    const reference = candidates.find((value) => value !== undefined && value !== null && value !== "");
+    return reference === undefined ? fallback : reference;
+}
 function recordTime(record) {
     return record?._updatedDate || record?.updatedDate || record?._createdDate ||
         record?.createdDate || record?.createdAt || record?.occurredAt || record?.recordTimestamp || record?.slotStart;
@@ -224,6 +239,7 @@ function sourceFilter(start, end) {
     return wql.and(wql.gte("_updatedDate", start), wql.lte("_updatedDate", end));
 }
 async function buildArtifact(domain, record, occurredAt) {
+    const referenceAt = documentReferenceTime(domain, record, occurredAt);
     const id = recordId(record);
     const revision = recordRevision(record);
     const sourceCollection = record?.__sharePointSourceCollection || null;
@@ -235,7 +251,7 @@ async function buildArtifact(domain, record, occurredAt) {
         mappingVersion: sourceCollection ? "wix-cms-ssot/1" : nativeSource ? "wix-native-ssot/1" : "execution-trace/1",
         eventId: sourceIdentity + ":" + sourceRecordRef + ":v" + revision,
         sourceDomain: domain,
-        occurredAt: iso(occurredAt),
+        occurredAt: iso(referenceAt),
         sourceRecordRef,
         sourceRevision: revision,
     };
@@ -279,7 +295,7 @@ async function buildArtifact(domain, record, occurredAt) {
     }
     return {
         sourceDomain: domain,
-        occurredAt: iso(occurredAt),
+        occurredAt: iso(referenceAt),
         timeZone: "Europe/Madrid",
         fileName: fileNameFor(sourceIdentity, sourceRecordRef, revision),
         content,
