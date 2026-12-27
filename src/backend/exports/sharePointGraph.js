@@ -428,7 +428,7 @@ export async function uploadAndVerifySharePointPackage(artifact) {
     });
 }
 
-/** Upload an immutable RAW artifact to its canonical, pre-provisioned monthly folder. */
+/** Upload an immutable RAW artifact, provisioning its canonical year/month folder when needed. */
 export async function uploadAndVerifyCanonicalArtifact(artifact, deps = {}) {
     const sourceDomain = artifact?.sourceDomain;
     const occurredAt = artifact?.occurredAt;
