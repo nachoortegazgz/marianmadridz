@@ -61,16 +61,13 @@ Está prohibido obtener PASS cambiando selectores para ocultar ausencia de compo
 
 ## 4. Prioridad y economía de ejecución
 
-Orden por defecto:
+La ejecución detallada y la selección entre alternativas se rigen por [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md), única fuente del procedimiento F0–F12. Este protocolo mide resultados y corrige desviaciones; no replica las fases.
 
-1. Seguridad, autorización, privacidad, integridad económica/fiscal y pérdida de datos.
-2. Defectos que bloquean flujos críticos y persistencia.
-3. Integridad, idempotencia, concurrencia, recuperación y conciliación.
-4. Evidencia Runtime/tenant/E2E que desbloquee aceptación.
-5. Coherencia documental y observabilidad necesarias para operar.
-6. Mantenibilidad y mejoras no críticas.
+Optimizar el coste total de la tarea —contexto, investigación, implementación, verificación, retrabajo y riesgo residual—, no el número de tokens de forma aislada. Reutilizar evidencia vigente, recuperar contexto progresivamente y no repetir operaciones sin una hipótesis nueva. No reducir pruebas, controles ni cobertura crítica para ahorrar tokens.
 
-Elegir el lote atómico que más reduzca riesgo o desbloquee criterios de aceptación. No elegir tareas por ser más fáciles, visibles o rápidas. Limitar alternativas a tres y justificar la seleccionada. Reutilizar resultados vigentes y no repetir intentos idénticos.
+La clasificación P0–P4, la comparación de alternativas y la selección del lote se rigen por F2–F5 de [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). Este protocolo no replica esa jerarquía: mide el resultado y corrige desviaciones.
+
+Elegir el lote atómico que más reduzca riesgo o desbloquee criterios de aceptación. No elegir tareas por ser más fáciles, visibles o rápidas. Reutilizar resultados vigentes y no repetir intentos idénticos.
 
 ## 5. Cierre obligatorio de cada lote
 
@@ -87,7 +84,7 @@ El informe de cierre debe incluir:
 - Riesgos, regresiones y pendientes.
 - Siguiente acción prioritaria.
 
-La autoevaluación debe valorar el resultado, no el esfuerzo declarado. Si no se ha resuelto un bloqueo funcional, no calificar la ejecución como exitosa por haber completado tareas auxiliares. Toda puntuación subjetiva debe identificarse como valoración, nunca como métrica objetiva.
+La autoevaluación debe valorar el resultado, no el esfuerzo declarado. No inventar métricas de tokens, tiempo o productividad: comparar eficiencia solo cuando exista telemetría fiable, mismo alcance y criterios equivalentes. Si no se ha resuelto un bloqueo funcional, no calificar la ejecución como exitosa por haber completado tareas auxiliares. Toda puntuación subjetiva debe identificarse como valoración, nunca como métrica objetiva.
 
 ## 6. Salvaguardas específicas Marian Madrid
 

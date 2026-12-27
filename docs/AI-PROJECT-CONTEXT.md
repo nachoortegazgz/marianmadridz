@@ -133,7 +133,7 @@ Reglas autocorrectoras:
 7. Actualizar solo la fuente documental canónica y registrar el SHA/PR y evidencia. Evitar snapshots duplicados.
 8. No repetir una operación que ya se ha demostrado fallida sin cambiar hipótesis, condiciones o evidencia.
 
-El ciclo obligatorio está en [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). El protocolo versionado obligatorio está en [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md). Se integra aquí como documento operativo de referencia, sin duplicar sus reglas.
+El procedimiento obligatorio F0–F12 y su modelo de coste total están en [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md); este dossier conserva contexto e invariantes, no duplica el procedimiento. El protocolo versionado obligatorio está en [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md). Se integra aquí como documento operativo de referencia, sin duplicar sus reglas.
 
 ## 9. Ruta de continuidad priorizada
 
@@ -159,7 +159,7 @@ La prioridad se recalcula en cada sesión con el estado vivo; no es una declarac
 ## 10. Protocolo de sesión y cierre
 
 Antes de cualquier modificación:
-1. Aplicar el ciclo F0–F11 de [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md).
+1. Aplicar el ciclo F0–F12 de [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md).
 2. Leer el estado vivo y los contratos del dominio afectado.
 3. Consultar documentación oficial vigente cuando se modifiquen APIs, SDK, permisos o normativa.
 4. Trabajar en rama aislada y no editar `main` directamente.
@@ -198,7 +198,7 @@ No fusionar PR, publicar, desplegar, modificar secretos/permisos/configuración 
 
 - [Entrada IA](AI-ENTRYPOINT.md) · [Índice documental](INDEX.md).
 - [Estado vivo](STATE-NOW.md) · [Canon de arquitectura](PROJECT-CANON.md).
-- [Algoritmo F0–F11](AGENT-EXECUTION-ALGORITHM.md) · [Contrato operativo](AI-OPERATING-CONTRACT.md).
+- [Algoritmo F0–F12](AGENT-EXECUTION-ALGORITHM.md) · [Contrato operativo](AI-OPERATING-CONTRACT.md).
 - [Trazabilidad de requisitos](REQUIREMENT-TRACEABILITY.md) · [Aceptación por dominio](AI-DOMAIN-ACCEPTANCE.md).
 - [Contrato Wix](WIX-DEVELOPMENT-CONTRACT.md) · [Política QA](QA-TESTING-POLICY.md).
 - [Flujo TPV](TPV-UNIFIED-FLOW.md) · [Guía TPV](TPV-DEVELOPMENT-GUIDE.md).
