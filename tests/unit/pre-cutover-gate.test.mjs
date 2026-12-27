@@ -6,14 +6,14 @@ test("pre-cutover gate blocks future cutover dates", () => {
   assert.deepEqual(evaluatePreCutoverGate({
         cutoverDate: "2027-01-01",
     today: "2026-12-22",
-  }), { pass: false, failures: ["PRODUCTION_CUTOVER_DATE_NOT_REACHED"] });
+  }), { pass: false, failures: ["RELEASE_CUTOVER_DATE_NOT_REACHED"] });
 });
 
 test("pre-cutover gate rejects impossible calendar dates", () => {
   assert.deepEqual(evaluatePreCutoverGate({
         cutoverDate: "2026-02-31",
     today: "2026-12-22",
-  }), { pass: false, failures: ["PRODUCTION_CUTOVER_DATE_INVALID"] });
+  }), { pass: false, failures: ["RELEASE_CUTOVER_DATE_INVALID"] });
 });
 
 test("pre-cutover gate rejects invalid current date input", () => {
