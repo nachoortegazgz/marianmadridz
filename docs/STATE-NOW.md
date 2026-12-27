@@ -1,3 +1,17 @@
+# Actualización SharePoint — 2026-12-26 11:34 Europe/Madrid
+
+Esta actualización prevalece sobre la descripción anterior de bloqueos SharePoint; no sustituye preflight app-only desde Wix ni aceptación E2E.
+
+- Lectura viva de Graph delegada: sitio `MarianMadridCumplimiento`, biblioteca canónica `MarianMadrid_RegistroFiscal`, ocho raíces físicas confirmadas al enumerar usando el Drive ID exacto. Consultar el sitio sin Drive ID resuelve la biblioteca distinta `Documentos`; no usar esa ruta por defecto.
+- `05_Paquetes_Gestoria_Trimestral/2026-T4` existe y contiene tres subcarpetas. La ruta `2026/T4` codificada en `sharePointGraph.js` era incorrecta; la PR `fix/sharepoint-quarterly-canonical-route-20261226` corrige el resolver, su test offline y la matriz QA.
+- Rutas mensuales `2026/12` confirmadas por lectura delegada en los dominios consultados. La ruta `08_Documentos/Ejecuciones/2026/12` no existe; no crearla automáticamente ni redirigirla a `QA_Annotations`. Queda pendiente provisionamiento explícito y ACL de la ruta de trazas.
+- ACL delegada de `08_Auditoria_y_Trazabilidad`: Propietarios owner, Integrantes read, Marian y Admin write. No se modificó. Esta lista de permisos no acredita ni descarta el grant app-only de Wix.
+- No se pudo invocar `runSharePointAppOnlyPreflight` ni `runSharePointSyncDryRun` desde la conexión disponible. Secrets Manager, token app-only, Sites.Selected efectivo, upload/read-back desde Wix y hash E2E no se han revalidado en este corte.
+- `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `EXECUTION_TRACES_SYNC_ENABLED=false` se mantienen; no se ejecutó upload, writer, cron, cursor ni Power Automate. Se preservan los 11 IDs históricos/sintéticos.
+- RELEASE NO-GO. Siguiente paso: CI sobre el SHA de la PR; después sincronización aprobada con Wix Draft y preflight app-only read-only. Upload sintético requiere gate separado y read-back/hash; exportación de negocio permanece bloqueada por mapping/privacidad/finalidad.
+
+---
+
 # Revalidación operacional — 2026-12-26 00:45 Europe/Madrid
 
 Este addendum prevalece sobre snapshots anteriores. Consulta viva realizada sobre GitHub y Wix; no sustituye pruebas Runtime ni aceptación del propietario.

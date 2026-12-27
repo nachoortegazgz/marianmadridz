@@ -53,7 +53,6 @@ function response(status, body, textValue) {
 
 function installGraphMock({ readback = serialized, qaFolderMissing = false } = {}) {
     const calls = [];
-    let folderListCalls = 0;
     globalThis.__mmGraphFetchInstalled = true;
     globalThis.fetch = async (input, init = {}) => {
         const url = new URL(typeof input === "string" ? input : input.url);
@@ -76,14 +75,10 @@ function installGraphMock({ readback = serialized, qaFolderMissing = false } = {
             return response(200, { value: [{ id: "folder-05", name: "05_Paquetes_Gestoria_Trimestral", folder: {} }] });
         }
         if (url.pathname === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/items/folder-05/children` && method === "GET") {
-            return response(200, { value: [{ id: "folder-year", name: "2026", folder: {} }] });
-        }
-        if (url.pathname === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/items/folder-year/children` && method === "GET") {
-            folderListCalls += 1;
-            const existing = qaFolderMissing ? [] : [{ id: "folder-quarter", name: "T4", folder: {} }];
+            const existing = qaFolderMissing ? [] : [{ id: "folder-quarter", name: "2026-T4", folder: {} }];
             return response(200, { value: existing });
         }
-        if (url.pathname.includes(`/root:/05_Paquetes_Gestoria_Trimestral/2026/T4/`) && url.pathname.includes(`/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/`) && method === "PUT") {
+        if (url.pathname.includes(`/root:/05_Paquetes_Gestoria_Trimestral/2026-T4/`) && url.pathname.includes(`/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/`) && method === "PUT") {
             assert.match(url.search, /%40microsoft\.graph\.conflictBehavior=fail/);
             assert.equal(init.body, serialized);
             return response(201, { id: "file-qa", webUrl: "https://sharepoint.example.test/file-qa" });
@@ -166,7 +161,10 @@ test("SharePoint upload resolves the provisioned quarterly folder, uploads once 
     assert.equal(calls.filter((call) => call.host === "login.microsoftonline.com" && call.method === "POST").length, 1);
     assert.equal(calls.some((call) => call.host === "graph.microsoft.com" && call.method === "POST"), false);
     assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/file-qa/content")));
-    assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/folder-year/children")));
+    assert.ok(calls.some((call) => call.method === "GET" && call.path.endsWith("/items/folder-05/children")));
+    const uploadCall = calls.find((call) => call.method === "PUT");
+    assert.ok(uploadCall?.path.includes("/root:/05_Paquetes_Gestoria_Trimestral/2026-T4/"));
+    assert.equal(uploadCall?.path.includes("/2026/T4/"), false);
     assert.ok(calls.some((call) => call.method === "GET" && call.path === `/v1.0/drives/${encodeURIComponent(CANONICAL_DRIVE_ID)}/root`));
     assert.equal(calls.some((call) => call.path.startsWith("/v1.0/sites/")), false);
 });

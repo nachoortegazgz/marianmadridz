@@ -19,7 +19,7 @@
 - `SHAREPOINT_SYNC_CONFIG.ENABLED=false` y `QA_ANNOTATIONS_SYNC_ENABLED=false`. Cursores, uploads y notificaciones permanecen sin ejecutar.
 - El propietario confirma `QA_Annotations/2026/12` y `QA_Annotations/2027/01` provisionadas; no se obtuvo read-back independiente en este corte.
 - No crear `InvoiceOutbox` ni `tpvInvoiceV1Adapter`; F2 simplificada usa el ledger/ticket propio.
-- El destino de paquetes `MarianMadrid_RegistroFiscal/05_Paquetes_Gestoria_Trimestral/2026/T4` no está provisionado en la biblioteca canónica según el preflight read-only; existe la ruta distinta `2026-T4`. No reutilizarla. Provisionar `2026/T4` antes de cualquier upload.
+- La lectura Graph actual con el Drive ID canónico confirma `05_Paquetes_Gestoria_Trimestral/2026-T4` y sus tres subcarpetas (`Acuse_Envio_AEAT`, `Mayor_Contable`, `Resumen_IVA_IRPF`). La ruta `2026/T4` era un supuesto incorrecto del código/runbook y queda retirada; el writer debe resolver la carpeta existente `AAAA-Tn` sin crear ni mover carpetas.
 - Tras PR #1691, volver a pegar `#htmlTPV.txt` en Wix Editor. La validación está en GitHub; la versión del Editor no está acreditada.
 
 ### Secuencia de campaña Runtime
