@@ -139,3 +139,13 @@ Registro cronológico compacto. **Solo consulta histórica**: no usar cifras, es
 - La compactación propuesta de STATE-NOW no se aplica sobre la copia actual de main: se preserva el estado íntegro y se archiva una copia exacta previa, evitando perder addenda posteriores a la base antigua de #1622.
 - Se abre PR documental nueva desde el HEAD actual para incorporar únicamente auditoría, índice, historial, baseline y reconciliación de estado, sin duplicar el workflow ni sobrescribir información posterior.
 - No se modifican código funcional, Wix Runtime/tenant, CMS, pagos, reservas, automatizaciones, secretos, permisos, AEAT ni SharePoint.
+
+
+## 2026-12-27 — consolidación del algoritmo maestro y gobierno de prompts
+
+- Baseline consultada: `main` en `9108199237230e7c2cafa89ee19ef38c483913c9`. Rama de trabajo: `docs/consolidate-ai-execution-system-20261227`.
+- Se sustituye la secuencia operativa resumida F0–F11 por un algoritmo canónico F0–F12: sincronización/contexto progresivo; especificación; prioridad; investigación y trazado; comparación/selección; planificación; implementación; pruebas; revisión; PR; E2E/read-back; documentación; repriorización.
+- Se establece que la matriz ponderada es una heurística, no una medición empírica; el ahorro de tokens no puede reducir seguridad, pruebas ni aceptación. La función objetivo considera contexto, investigación, implementación, verificación, retrabajo y riesgo residual.
+- Se alinean el contrato operativo, protocolo autocorrector, guía de prompts, AI-CONTEXT, dossier de continuidad, AGENTE, README e INDEX. El algoritmo es la única fuente procedimental; los demás documentos conservan gobierno, métricas, plantillas, contexto o navegación sin duplicar fases.
+- No se modifica STATE-NOW, código funcional, configuración Wix, CMS, tenant, SharePoint, permisos, secretos, pagos, automatizaciones ni despliegue. Esta anotación registra la actividad documental, no una declaración de CI ni aceptación.
+- Rama/PR y SHA final, checks, enlaces y revisión documental: pendientes de validación tras completar los cambios.
