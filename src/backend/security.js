@@ -2,12 +2,15 @@
 MODULE: backend/security.js
 RESPONSIBILITY: legacy site-role helpers, TPV identity attribution and
 distributed GCRA rate limiting backed by atomic Wix Data conditional patches.
-TPV WebMethods use Permissions.Anyone only as transport; server authorization
-uses requireTpvStaffCollaboratorAccess(): MEMBER requires the configured Wix
-STAFF role ID or owner role; USER is a verified Wix site collaborator and gets
-ordinary TPV access without a Bookings Staff mapping. Manager-only operations
-still require the Wix Admin or owner role via requireTpvMarianManager(). Legacy non-TPV staff
-methods retain requireStaffCollaboratorAccess() and requireMarianManager().
+TPV WebMethods use Permissions.Anyone only as transport; every protected
+operation enforces requireTpvStaffCollaboratorAccess() server-side. MEMBER and
+USER identities must pass the active Wix identity check and the server-side
+currentMember.getRoles() lookup: STAFF is recognized by the configured Wix role
+ID, PROPIETARIO by its approved role, and system Admin by its Wix role. A USER
+token alone never grants access; Bookings Staff mapping is attribution only.
+Manager-only operations additionally require the Wix Admin or owner role via
+requireTpvMarianManager(). Legacy non-TPV staff methods retain
+requireStaffCollaboratorAccess() and requireMarianManager().
 getTpvIdentityContext() resolves active USER/MEMBER tokens for attribution and
 is not an authorization substitute.
 RATE LIMITING: persistent per-requester state in ControlOperativo (RATE_LIMIT);
@@ -741,11 +744,11 @@ export async function getTpvIdentityContext(traceId = null) {
  * TPV-only authorization context. This is intentionally separate from the
  * legacy member-only staff guard used by non-TPV WebMethods.
  *
- * MEMBER: token subjectId must equal current memberId and Wix must return the
- * configured STAFF role ID or the existing owner role.
- * USER: the active server-verified Wix USER identity is a site collaborator;
- * it receives ordinary TPV access without a Bookings Staff mapping. The Wix
- * Admin role is still required for manager-only operations.
+ * MEMBER and USER: the active Wix identity must pass server-side role lookup.
+ * STAFF is matched by its configured role ID; PROPIETARIO and system Admin
+ * are accepted according to the shared role contract. A USER token alone is
+ * never authorization. Bookings Staff mapping is optional attribution only.
+ * Manager-only operations additionally require PROPIETARIO or Admin.
  */
 export async function getTpvStaffCollaboratorAccessContext(traceId = null) {
     const identity = await getTpvIdentityContext(traceId);
