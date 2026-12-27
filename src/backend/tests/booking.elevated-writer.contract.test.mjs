@@ -59,7 +59,7 @@ test("Bookings V2 create writer disables participant notifications and SMS remin
     assert.match(config, /export const BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED = false;/);
     assert.match(writer, /BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED === true/);
     assert.match(writer, /phase === "F1"/);
-    assert.match(writer, /isProductionDate\(\)/);
+    assert.doesNotMatch(writer, /isProductionDate|PRODUCTION_CUTOVER_DATE/);
     assert.match(writer, /notifyParticipants: notificationsEnabled/);
     assert.match(writer, /safeOptions\.sendSmsReminder = notificationsEnabled/);
     assert.match(writer, /: \{\};/);
