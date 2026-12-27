@@ -65,16 +65,9 @@ La ejecución detallada y la selección entre alternativas se rigen por [AGENT-E
 
 Optimizar el coste total de la tarea —contexto, investigación, implementación, verificación, retrabajo y riesgo residual—, no el número de tokens de forma aislada. Reutilizar evidencia vigente, recuperar contexto progresivamente y no repetir operaciones sin una hipótesis nueva. No reducir pruebas, controles ni cobertura crítica para ahorrar tokens.
 
-Orden por defecto:
+La clasificación P0–P4, la comparación de alternativas y la selección del lote se rigen por F2–F5 de [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). Este protocolo no replica esa jerarquía: mide el resultado y corrige desviaciones.
 
-1. Seguridad, autorización, privacidad, integridad económica/fiscal y pérdida de datos.
-2. Defectos que bloquean flujos críticos y persistencia.
-3. Integridad, idempotencia, concurrencia, recuperación y conciliación.
-4. Evidencia Runtime/tenant/E2E que desbloquee aceptación.
-5. Coherencia documental y observabilidad necesarias para operar.
-6. Mantenibilidad y mejoras no críticas.
-
-Elegir el lote atómico que más reduzca riesgo o desbloquee criterios de aceptación. No elegir tareas por ser más fáciles, visibles o rápidas. Limitar alternativas a tres y justificar la seleccionada. Reutilizar resultados vigentes y no repetir intentos idénticos.
+Elegir el lote atómico que más reduzca riesgo o desbloquee criterios de aceptación. No elegir tareas por ser más fáciles, visibles o rápidas. Reutilizar resultados vigentes y no repetir intentos idénticos.
 
 ## 5. Cierre obligatorio de cada lote
 
