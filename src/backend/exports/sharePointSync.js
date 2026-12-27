@@ -418,20 +418,18 @@ async function processEcom(deps, domain, window, state, cursor) {
     let pageCursor = null;
     do {
         if (state.elapsed() >= SHAREPOINT_SYNC_CONFIG.TIME_BUDGET_MS) return false;
+        // The official @wix/ecom SDK accepts CursorSearch directly. Its
+        // searchable/sortable order timestamp is _updatedDate (not updatedDate).
         const response = await search({
-            search: {
-                // SearchOrders SDK results expose _updatedDate, but the official
-                // filterable/sortable field name is updatedDate.
-                filter: {
-                    $and: [
-                        { updatedDate: { $gte: window.start } },
-                        { updatedDate: { $lte: window.end } },
-                        { status: { $in: ["APPROVED", "PENDING", "REJECTED", "CANCELED"] } },
-                    ],
-                },
-                sort: [{ fieldName: "updatedDate", order: "ASC" }],
-                cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
+            filter: {
+                $and: [
+                    { _updatedDate: { $gte: window.start } },
+                    { _updatedDate: { $lte: window.end } },
+                    { status: { $in: ["APPROVED", "PENDING", "REJECTED", "CANCELED"] } },
+                ],
             },
+            sort: [{ fieldName: "_updatedDate", order: "ASC" }],
+            cursorPaging: { limit: SHAREPOINT_SYNC_CONFIG.BATCH_LIMIT, ...(pageCursor ? { cursor: pageCursor } : {}) },
         });
         const rows = Array.isArray(response?.orders) ? response.orders : [];
         let pageLast = null;
