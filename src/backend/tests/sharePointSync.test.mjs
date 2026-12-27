@@ -333,7 +333,7 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
             deps: {
                 searchOrders: async (args) => {
                     searchCalls.push(args);
-                    const offset = args.search.cursorPaging.cursor === "page-2" ? 25 : 0;
+                    const offset = args.cursorPaging.cursor === "page-2" ? 25 : 0;
                     const pageOrders = orders.slice(offset, offset + 25);
                     return {
                         orders: pageOrders,
@@ -352,6 +352,8 @@ test("C3 eCommerce orders, payments and refunds paginate beyond 25 within one ru
         assert.equal(result.status, "SUCCESS", domain + ": " + JSON.stringify(result));
         assert.equal(deps._uploads.length, 30, domain);
         assert.equal(searchCalls.length, 2, domain);
+        assert.ok(deps._uploads.every((artifact) => !Object.hasOwn(artifact.content, "sourceRecordId")), domain + " must not export raw sourceRecordId");
+        assert.ok(deps._uploads.every((artifact) => !JSON.stringify(artifact.content).includes("order-")), domain + " must not expose raw order identifiers");
         assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_" + domain).payload.id, "order-30", domain);
     }
 });
