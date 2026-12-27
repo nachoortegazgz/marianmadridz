@@ -377,6 +377,6 @@ test("both SharePoint upload entrypoints use one shared PUT and read-back verifi
     assert.notEqual(helperStart, -1, "shared verifier must exist");
     assert.ok(packageStart > helperStart && canonicalStart > packageStart, "public upload entrypoints retain their order");
     assert.match(source.slice(packageStart, canonicalStart), /return _putAndVerifyGraphFile\(/);
-    assert.match(source.slice(canonicalStart), /return _putAndVerifyGraphFile\(/);
+    assert.match(source.slice(canonicalStart), /const verified = await _putAndVerifyGraphFile\(/);
     assert.equal((source.match(/async function _putAndVerifyGraphFile\(/g) || []).length, 1);
 });
