@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 function isCalendarDate(value) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
@@ -28,16 +28,16 @@ async function main() {
   const dateArg = args.find((arg) => arg.startsWith("--cutover-date="));
   const unknown = args.filter((arg) => arg !== "--strict-live" && arg !== dateArg);
   if (unknown.length || (!strictLive && dateArg)) {
-    process.stderr.write("Usage: node scripts/ops/pre-cutover-gate.mjs [--strict-live --cutover-date=YYYY-MM-DD]\\n");
+    process.stderr.write("Usage: node scripts/ops/pre-cutover-gate.mjs [--strict-live --cutover-date=YYYY-MM-DD]\n");
     process.exitCode = 2;
     return;
   }
   if (!strictLive) {
-    process.stdout.write("RELEASE_CUTOVER_DATE=UNSET\\nRELEASE_CUTOVER_STATUS_ONLY\\n");
+    process.stdout.write("RELEASE_CUTOVER_DATE=UNSET\nRELEASE_CUTOVER_STATUS_ONLY\n");
     return;
   }
   if (!dateArg) {
-    process.stderr.write("STRICT_LIVE_BLOCKED: RELEASE_CUTOVER_DATE_REQUIRED\\n");
+    process.stderr.write("STRICT_LIVE_BLOCKED: RELEASE_CUTOVER_DATE_REQUIRED\n");
     process.exitCode = 1;
     return;
   }
@@ -51,18 +51,18 @@ async function main() {
   const today = parts.filter((part) => part.type !== "literal")
     .map((part) => part.value).join("-");
   const result = evaluatePreCutoverGate({ cutoverDate, today });
-  process.stdout.write("RELEASE_CUTOVER_DATE=" + cutoverDate + "\\nTODAY_EUROPE_MADRID=" + today + "\\n");
+  process.stdout.write("RELEASE_CUTOVER_DATE=" + cutoverDate + "\nTODAY_EUROPE_MADRID=" + today + "\n");
   if (!result.pass) {
-    process.stderr.write("STRICT_LIVE_BLOCKED: " + result.failures.join(",") + "\\n");
+    process.stderr.write("STRICT_LIVE_BLOCKED: " + result.failures.join(",") + "\n");
     process.exitCode = 1;
     return;
   }
-  process.stdout.write("STRICT_LIVE_PASS\\n");
+  process.stdout.write("STRICT_LIVE_PASS\n");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
-    process.stderr.write(String(error?.message || error) + "\\n");
+    process.stderr.write(String(error?.message || error) + "\n");
     process.exitCode = 2;
   });
 }
