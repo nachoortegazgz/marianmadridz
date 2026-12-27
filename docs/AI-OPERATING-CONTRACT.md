@@ -95,19 +95,15 @@ La profundidad es adaptativa al riesgo; no se omiten controles críticos para re
 
 ## 6. Priorización y control de alcance
 
-1. Seguridad, autorización, exposición de datos, corrupción/pérdida e integridad económica/fiscal.
-2. Persistencia, duplicados, concurrencia, locks, idempotencia y recuperación.
-3. Flujos E2E críticos de reservas, TPV, caja, facturación e integraciones.
-4. Contratos y discrepancias entre código, Wix Apps, CMS y M365.
-5. Observabilidad, documentación operativa y mantenibilidad.
-6. Estilo y optimización sin impacto demostrado.
+La clasificación P0–P4 y el orden de selección de lotes se definen en F2 de [AGENT-EXECUTION-ALGORITHM](AGENT-EXECUTION-ALGORITHM.md). Este contrato no mantiene una segunda lista de prioridades: fija las reglas de gobierno que deben respetarse al aplicarla.
 
 Reglas anti-entropía:
 - No ampliar alcance para aprovechar una intervención.
 - No reabrir decisiones cerradas sin evidencia nueva.
 - No duplicar planes, checklists, matrices ni estados.
 - No crear una capa si una existente cumple el contrato con menor complejidad.
-- No repetir intentos idénticos tras un fallo; diagnosticar y cambiar de estrategia. Optimizar coste total (contexto, investigación, implementación, verificación, retrabajo y riesgo residual), no tokens aislados.
+- No repetir intentos idénticos tras un fallo; diagnosticar y cambiar de estrategia.
+- Optimizar coste total (contexto, investigación, implementación, verificación, retrabajo y riesgo residual), no tokens aislados.
 - No confundir commits, archivos, líneas o ahorro de tokens con avance.
 - No declarar progreso por actividad: medir resultados y dependencias desbloqueadas.
 - Serializar escrituras que compitan por archivos, ramas o recursos.
