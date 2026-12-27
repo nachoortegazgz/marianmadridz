@@ -89,6 +89,21 @@ test("F1-T5 CMS pagination is bounded to 25 and uses strong reads", async () => 
     assert.ok(deps._queries.every((query) => query.limit === 25 && query.consistency.consistentRead === true));
     assert.equal(deps._uploads.length, 2);
 });
+test("monthly SharePoint route uses the SSOT document date rather than its later update timestamp", async () => {
+    const deps = makeDeps({
+        pages: { 0: [{
+            _id: "tpv-document-date",
+            _updatedDate: "2026-12-22T11:00:00.000Z",
+            recordTimestamp: "2027-01-02T09:30:00+01:00",
+        }] },
+    });
+    const result = await runSharePointSync({ domains: ["tpv"], deps });
+    assert.equal(result.status, "SUCCESS", JSON.stringify(result));
+    assert.equal(deps._uploads.length, 1);
+    assert.equal(deps._uploads[0].occurredAt, "2027-01-02T08:30:00.000Z");
+    assert.equal(deps._uploads[0].content.occurredAt, "2027-01-02T08:30:00.000Z");
+});
+
 test("F1-T5 replay is create-only idempotent and reports alreadyExisted", async () => {
     const deps = makeDeps({ alreadyExisted: true, pages: { 0: [{ _id: "late", _updatedDate: "2026-12-22T11:00:00.000Z" }] } });
     const result = await runSharePointSync({ domains: ["tpv"], deps });

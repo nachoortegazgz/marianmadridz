@@ -1,9 +1,9 @@
 /**
- * Proposal-only deterministic raw-source SharePoint path resolver.
+ * Deterministic raw-source SharePoint path resolver.
  * Month derives from source occurrence time, never worker clock/exportedAt.
- * IMPORTANT: returned paths are logical candidates, not proof of physical folders
- * or ACL approval. This module performs no I/O and is not a writer authorization.
- * Do not provision folders on first event; require the physical-map/ACL gate first.
+ * This module performs no I/O. The external transport may create missing year/month
+ * segments only after this resolver returns an allowlisted path and the canonical
+ * destination identity has been verified; ACL and writer gates remain independent.
  *
  * The approved logical layout has exactly eight first-level folders. Raw operational
  * envelopes live in a dedicated subtree below 08_Auditoria_y_Trazabilidad; labor

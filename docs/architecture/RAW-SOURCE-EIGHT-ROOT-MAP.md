@@ -1,6 +1,6 @@
 # Mapa físico de ocho raíces para custodia raw
 
-> **MAPA HISTÓRICO DE RUTAS — 2026-12-23:** conserva la topología de ocho raíces de la propuesta RAW. No autoriza captura, exportación de datos de negocio, creación de carpetas ni escritura. El resolver puro de rutas puede conservar referencias compatibles; cualquier uso operativo debe reconciliarse con la arquitectura Wix→M365 y la ruta QA allowlisted actual. Ver [STATE-NOW](../STATE-NOW.md).
+> **Mapa vigente de rutas mensuales — 2026-12-27:** las ocho raíces siguen siendo las únicas raíces de primer nivel. El writer Graph canónico puede crear bajo demanda los segmentos de año/mes que falten, únicamente en el drive `MarianMadrid_RegistroFiscal` fijado en configuración, para una ruta producida por el resolver allowlisted. Esto no activa el sync, no habilita escrituras de negocio ni modifica el aislamiento AEAT.
 
 
 > **Estado vigente — 2026-12-18, base 6bf1a51c02f5b1d514218177544d2e7a7584455f.** `sharePointGraph.js::isAllowedRawFolderPath` valida directamente las diez rutas canónicas descritas en esta página. El router RAW no antepone una carpeta QA ni utiliza un árbol sintético. Las particiones `2026/12` existen y están vacías; las diez particiones `2027/01` quedan pendientes de aprovisionamiento y read-back. No inferir que el árbol mensual está completo por la existencia de las raíces.
@@ -28,7 +28,7 @@ Biblioteca: `MarianMadrid_RegistroFiscal`, sitio `MarianMadridCumplimiento`. Deb
 7. `07_Laboral_RD8_2019`
 8. `08_Auditoria_y_Trazabilidad`
 
-No añadir una novena raíz. Las diez rutas mensuales oficiales se componen de ocho rutas RAW operativas bajo 08, una de Inventario bajo 06 y una de Laboral bajo 07. El router calcula rutas; el transporte valida la allowlist y no debe crear carpetas por el mero hecho de recibir un evento.
+No añadir una novena raíz. Las diez rutas mensuales oficiales se componen de ocho rutas RAW operativas bajo 08, una de Inventario bajo 06 y una de Laboral bajo 07. El router calcula rutas usando la fecha de ocurrencia del documento/registro en `Europe/Madrid`; el transporte valida la identidad del sitio y drive canónicos y crea, solo al procesar un artefacto autorizado, los segmentos de año/mes que falten. La creación usa conflicto `fail`; si otro proceso crea la misma carpeta simultáneamente, el writer vuelve a leerla y solo continúa si confirma una carpeta real con el nombre exacto. No crea carpetas vacías por calendario ni árboles QA.
 
 ## Preservación RAW
 
@@ -52,3 +52,13 @@ No se han creado particiones por el conector. El operador comunica que `2027/01`
 NoCrawl es un ajuste de rastreo/indexación, no una barrera de seguridad frente a Copilot. La protección de acceso recae en las ACL/permisos efectivos. El valor actual de NoCrawl y la herencia ACL no fueron leídos de nuevo en esta sesión.
 
 Power Automate admin inventory: cero flujos. No documentar PA-01..PA-05 como desplegados u OFF hasta creación en la solución real y read-back. **RELEASE: NO-GO**.
+
+
+## Provisionamiento mensual automático (implementación 2026-12-27)
+
+- La fecha de referencia es `occurredAt` del artefacto, derivada del documento o registro SSOT. No se usa la fecha del worker, `_updatedDate` ni la fecha de exportación para decidir el mes cuando existe una fecha de ocurrencia propia.
+- El año y mes se calculan en `Europe/Madrid` y se escriben como `AAAA/MM`.
+- Al llegar el primer artefacto de un periodo, el writer crea en la biblioteca canónica los segmentos que falten de la ruta allowlisted; los siguientes artefactos reutilizan la carpeta existente.
+- La creación es idempotente y tolera carreras mediante lectura posterior del nombre exacto tras conflicto. El archivo conserva `conflictBehavior=fail` y read-back SHA-256.
+- El dry-run/preflight continúa siendo de solo lectura y no crea carpetas. El writer y el cron general permanecen desactivados por configuración hasta completar la aceptación Runtime.
+- El paquete trimestral conserva su ruta `05_Paquetes_Gestoria_Trimestral/AAAA-Tn`; no se convierte en un archivo mensual ni se alteran las rutas AEAT.
