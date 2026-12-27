@@ -431,7 +431,7 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 ## GitHub
 - Baseline de esta actualización: `main` en `833dbfe5424173dfa51f94f8a528469fc3417eba`, squash merge de PR #1831.
 - PR #1831 quedó MERGED. Su alcance fue contractual/documental: comentarios de autorización en `src/backend/security.js` y mapa de módulos/autoridad en `src/backend/tpv/README.md`; no cambió guards, roles, permisos ni lógica TPV.
-- PR #1832 conserva la matriz de aceptación RBAC para sesiones independientes y llamadas directas a WebMethods. Se está rebasando sobre el nuevo main para excluir los cambios ya integrados por #1831.
+- PR #1832 conserva la matriz de aceptación RBAC para sesiones independientes y llamadas directas a WebMethods. Fue rebasada sobre el nuevo main y squash-merged como `9fb200381d46a94900022b7a9a3c64f765b0e6b1`.
 - RELEASE permanece NO-GO. No se publica ni se activa ningún writer.
 
 ## Runtime — evidencia asociada al SHA 855e1dc8593b63fd55e4bea94948c96c6e187f1c
@@ -451,3 +451,14 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - Próximo paso Runtime: reejecutar la batería read-only con los parámetros correctos de Editor Preview y capturar artefactos asociados al SHA exacto. Después, matriz RBAC directa por identidades; no ejecutar escrituras TPV ni reservas mientras CMS LIVE compartido y los efectos externos no estén contenidos.
 - Para cualquier simulacro con escritura, exigir gate separado, Payments TEST verificado, marcador QA explícito, read-back y conciliación; mantener `AeatFiscalLedger=0` y `AeatFiscalOutbox=0`.
 - RELEASE: NO-GO.
+
+
+## Cierre de PR y Runtime — 2026-12-28 00:55 Europe/Madrid
+
+- [Verificado en GitHub] PR #1831 MERGED mediante squash en `833dbfe5424173dfa51f94f8a528469fc3417eba`. Checks PR: Backend offline `51933891084`, Documentation `51933891088`, Wix platform guards `51933891050`, todos SUCCESS. Checks push main: `52189399848`, `52189399860`, `52189399886`, todos SUCCESS.
+- [Verificado en GitHub] PR #1832 rebasada desde el SHA anterior y MERGED mediante squash en `9fb200381d46a94900022b7a9a3c64f765b0e6b1`. Checks PR: Backend offline `52189497654` y Documentation `52189497772`, SUCCESS. Push main: Backend offline `52189684580` y Documentation `52189684582`, SUCCESS.
+- [Verificado en GitHub] La única PR abierta detectada tras el cierre de #1831/#1832 es #1837, de documentación F0–F12; queda fuera del lote TPV/Runtime y no se integra en esta actualización.
+- [EJECUTADO EN RUNTIME — workflow, no pruebas de negocio] Runs `52182473648` y `52182490683` finalizaron SUCCESS, pero sus pasos de sesión y lectura se omitieron por Wix Draft. No son PASS de pruebas Runtime.
+- [EJECUTADO EN CI / Runtime bloqueado] Run `52182482078` falló en el preflight TPV porque recibió el Test Site público como URL del job Editor Preview. Diagnóstico literal: `PREVIEW_RUNTIME_BLOCKED: TPV must use the canonical Wix Editor external_preview host and document route.` El workflow requiere el URL canónico `external_preview/document/...`; no se alcanzó Playwright ni la validación del secreto.
+- [Pendiente operador] Relanzar `wix-preview-readonly-battery.yml` con `expected_site_state=draft`, `tpv_preview_url` igual al URL completo Wix Editor `external_preview/document/...` y `booking_preview_root_url=https://www.marianmadrid.es/?rc=test-site`. No usar el Test Site público como `tpv_preview_url`.
+- RELEASE: NO-GO. Sin escrituras de negocio, sin publicación y AEAT aislada.
