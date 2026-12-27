@@ -5,8 +5,8 @@
 - [AGENTE](../AGENTE.md) — misión, autoridad, seguridad y ejecución.
 - [AI-CONTEXT](AI-CONTEXT.md) — secuencia compacta de lectura y mapa SSOT.
 - [AI-PROJECT-CONTEXT](AI-PROJECT-CONTEXT.md) — dossier único de continuidad, arquitectura, preparación local, mapas de código e invariantes; no sustituye estado ni contratos.
-- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) — medición de resultados y autocorrección — medición de eficacia, autocorrección y cierre por evidencia.
-- [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — plantillas y colaboración humano–IA — método humano–IA, plantillas de prompts, autonomía y evidencias.
+- [AGENT-SELF-CORRECTION-PROTOCOL](AGENT-SELF-CORRECTION-PROTOCOL.md) — medición de eficacia, autocorrección y cierre por evidencia.
+- [AI-PROMPTING-GUIDE](AI-PROMPTING-GUIDE.md) — método humano–IA, plantillas de prompts, autonomía y evidencias.
 - [STATE-NOW](STATE-NOW.md) — **única fuente del estado vigente**, SHA, CI, implementación, bloqueos y plan.
 - [REQUIREMENT-TRACEABILITY](REQUIREMENT-TRACEABILITY.md) — requisito → decisión → código → pruebas → aceptación.
 - [DOCUMENTATION-POLICY](DOCUMENTATION-POLICY.md) — jerarquía, evidencia, archivo y mantenimiento.
