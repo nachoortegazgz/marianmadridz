@@ -236,7 +236,7 @@ test("TPV USER owner role is authorized for staff and manager operations", async
         const context = await getTpvStaffCollaboratorAccessContext("tpv-user-owner");
         assert.equal(context.authenticated, true);
         assert.equal(context.authorized, true);
-        assert.equal(context.memberRole, "ROL MIEMBROS PROPIETARIO");
+        assert.equal(context.memberRole, "ADMIN");
         assert.equal(context.staffMemberId, null);
         assert.equal(await requireTpvMarianManager("tpv-user-owner-manager"), true);
     } finally {
