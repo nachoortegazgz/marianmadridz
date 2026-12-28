@@ -655,6 +655,15 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
 @media (max-width:640px) { .developer-panel { padding:13px; } .developer-checks { grid-template-columns:1fr; } }
 
 </style>
+
+  <!-- Responsive device adaptation: constrain media and form controls without overriding widget layout or action sizing. -->
+  <style id="device-responsive-overrides">
+    img, video, iframe, svg { max-width: 100%; }
+    input, select, textarea { max-width: 100%; }
+    @media (max-width: 480px) {
+      input, select, textarea { font-size: 16px; }
+    }
+  </style>
 </head>
 <body>
 <div class="shell" id="tpvApp">
