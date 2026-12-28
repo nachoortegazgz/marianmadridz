@@ -1,3 +1,5 @@
+> **Reconciliación de negocio — 2026-12-28:** el plan de dos bóvedas y la biblioteca objetivo `02_Documentacion_Gestoria` quedan descritos en [Dossier consolidado de Capa Externa](CAPA-EXTERNA-DOSSIER-CONSOLIDADO-2026-12-28.md). Esta decisión de diseño no acredita la creación de la segunda biblioteca ni sustituye el destino actual `MarianMadrid_RegistroFiscal`. El Drive ID completo conocido corresponde únicamente a esa biblioteca existente. Mantener `SHAREPOINT_SYNC_CONFIG.ENABLED=false`, sin RawSourceOutbox, sin writer Power Automate y sin cambios de ACL hasta completar reconciliación y autorización de Fase 2.
+
 # Arquitectura técnica rectora — registro externo Wix → Microsoft 365
 
 **Versión:** 1.0.0 · **Fecha:** 2026-12-22  
