@@ -1,28 +1,51 @@
-# Estado vigente — auditoría y cierre de PRs (2026-12-28 07:38 Europe/Madrid)
+# Estado vigente — auditoría y cierre TPV (2026-12-28 07:40 Europe/Madrid)
 
-**HEAD verificado de `main`:** `788b80af99a05cc57414e48bad6c7c37b16345de`.  
-**PRs integradas:** #1868 (exportaciones CSV + Graph canary), #1877 (este registro documental), #1878 (conciliación de depósito online como pago previo al saldo TPV).  
-**CI PR #1868, SHA de rama `89ab8de90b96c45c45531eae7785c00b80aec431`:** Backend offline quality gates SUCCESS; Wix platform guards SUCCESS; Documentation quality SUCCESS; SharePoint PowerShell syntax SUCCESS.  
-**CI PR #1877, SHA `e5b74ece84b5273884ba8fd978050b94c3781dad`:** Backend offline quality gates SUCCESS; Documentation quality SUCCESS.  
-**CI PR #1878, SHA de rama `e9fde323daa89f80d43f794f859141f3a35733a0`:** Backend offline quality gates SUCCESS; Wix platform guards SUCCESS.  
-**CI post-merge sobre `788b80af99a05cc57414e48bad6c7c37b16345de`:** no se recibió ejecución de workflows de push. Los checks anteriores pertenecen a los SHA de las ramas PR, no al SHA de merge.  
-**PR abiertas verificadas:** 0 por detalle de las PR conocidas; la búsqueda indexada devolvió #1878, pero su detalle API confirma MERGED. **Issues abiertas:** 29.  
-**RELEASE: NO-GO.** Las integraciones GitHub no equivalen a aceptación Runtime/tenant ni cierran los bloqueos P0.
+**HEAD de código validado en `main`:** `788b80af99a05cc57414e48bad6c7c37b16345de`.  
+**PRs integradas:** #1852 (autorización USER conectado), #1853 (eliminación de actualización manual), #1868 (CSV de gerencia + Graph canary), #1877 (estado), #1878 (adaptador de pagos previos).  
+**PR abierta al corte:** #1879, exclusivamente documental para este cierre. Tras su merge, objetivo PR abiertas: 0. **Issues abiertas:** 29.  
+**RELEASE: NO-GO.** CI verde no acredita aceptación Runtime, tenant ni E2E publicado.
 
-## Cambios integrados
+## TPV — Micro-PR A y B
 
-- **PR #1868:** CSV del libro registro de facturas expedidas y cierres Z. El CSV Z consume campos persistidos reales: ventas brutas, descuentos, IVA, devoluciones, ventas netas, cobros, recuento por medio de pago y diferencia. El canario SharePoint usa Microsoft Graph `createUploadSession`, `Content-Range`, carga binaria y read-back SHA-256. El script no se ejecutó contra tenant en esta intervención.
-- **Autorización TPV:** se mantiene `requireTpvMarianManager` como guard manager/propietario, sin duplicar la comprobación de acceso de personal.
-- **PR #1878:** el adaptador TPV reconoce depósitos online regulares aprobados (`offlinePayment=false`) como pagos previos válidos al conciliar el saldo presencial sobre el mismo pedido. Reutiliza `summarizeTpvNativeOrderPayments` y valida tipo, estado, importe y recuento. Es una base de adaptador: todavía no incorpora pantalla/WebMethod de liquidación de reservas ni aceptación Runtime/E2E.
-- No se modificó el código oficial AEAT/Veri*Factu ni se habilitó producción fiscal.
+- **#1852:** para identidad Wix `USER`, `currentMember.getRoles()` es best-effort; si falla o no devuelve rol, se resuelve Bookings Staff por `wixUserId` exacto. Solo ficha `CONNECTED` y rol permitido autoriza; se conserva `ADMIN` para `requireTpvMarianManager`. Los roles MEMBER STAFF/PROPIETARIO mantienen su ruta y el acceso no autorizado falla cerrado.
+- **#1853:** eliminado el botón `Actualizar caja`, el cableado UI `reconcileCash`/`SESSION_RECONCILE` y el listener manual. El refresco de `CASHIER_STATE` se conserva automáticamente al conectar y antes/después de operaciones sincronizadas.
+- `retryCashState` solo queda como recuperación cuando la sincronización está en estado stale/error. `reconciliarCajaLegacy` permanece en backend por compatibilidad y contrato, sin consumidor en HTML/controlador.
+- `renderSession` actualiza `updateControlAvailability`; `SESSION_OPEN` usa read-after-write y, al liberar `busy`, se habilitan las operaciones dependientes de sesión abierta.
+- **SHA-256 de `#htmlTPV.txt`:** `1fcc26ce637a86af93304512eae157cb735fa49b736675997ee2e520b995f820` (183756 bytes; Git blob `222254cff1a4815914d2924559e0fad8daea9155`). El literal del botón y los requests UI de reconciliación no aparecen en el archivo.
+- **#1878:** el adaptador acepta depósitos online regulares aprobados (`offlinePayment=false`) como pagos previos al registrar un pago TPV offline. Valida tipo, estado, importe y recuento. Es una base de adaptador: aún no incorpora pantalla/WebMethod de liquidación de reservas ni E2E.
 
-## Pendientes que mantienen NO-GO
+## CI — evidencia
 
-- P0: automatizaciones Wix ACTIVE antes de QA E2E (#520); serialización/CAS de CajaActual (#525); Cart V2 y lifecycle F2 (#1204, #1210, #1212); webhooks y reconciliación fiscal (#290, #416, #441, #415); backlog de release (#1640).
-- P1: validación real de permisos TPV en Wix Runtime (#1616), ciclo de vida F2/cancelaciones (#523), validación ACL + upload/read-back Graph de SharePoint (#173), y demás issues abiertas.
-- #209 permanece FUERA DEL MVP; Veri*Factu/AEAT continúa aislado y bloqueado para producción.
-- No se han ejecutado Runtime Wix, Preview autenticado, E2E tenant, escrituras SharePoint, cobros, notificaciones ni remisiones AEAT en esta intervención.
-- La revisión de conversaciones se limita a los hilos y resúmenes compartidos disponibles en el contexto del proyecto; GitHub y documentación canónica gobiernan el estado verificable.
+- **#1852**, PR head `5348a021f6cd882d3c163c32a70389eb2456d68a`: Wix `52209568482` y Backend `52209568492` SUCCESS; push main `52209729868` y `52209729895` SUCCESS.
+- **#1853**, PR head `fef0876b10cbc0d4869b14cecba5b3d7922e28a7`: Wix `52210016414` y Backend `52210016382` SUCCESS; push main `52210216644` y `52210216634` SUCCESS.
+- **#1868**, PR head `89ab8de90b96c45c45531eae7785c00b80aec431`: SharePoint syntax `52248471975`, Backend `52248471979`, Wix `52248471910`, Documentation `52248471945` SUCCESS. Post-merge main @ `14f571869f16294df1a7bc2f06aa10dee007aa24`: Documentation `52248680776`, Backend `52248680921`, Wix `52248680736` SUCCESS.
+- **#1877**, PR head `e5b74ece84b5273884ba8fd978050b94c3781dad`: Backend y Documentation SUCCESS; post-merge main @ `d8a50b853bd97af782477d0962f33b9ddb160a66`, Backend `52248984102` SUCCESS.
+- **#1878**, PR head `e9fde323daa89f80d43f794f859141f3a35733a0`: Backend `52249088046` y Wix `52249088121` SUCCESS. Post-merge main @ `788b80af99a05cc57414e48bad6c7c37b16345de`: Backend `52249450819` y Wix `52249450828` SUCCESS.
+- **#1879:** CI de documentación/backend se ejecuta sobre el SHA final de esta PR; no atribuir checks de otro SHA.
+
+## Matriz de verificación TPV
+
+| Área | Código / CI | Runtime Wix |
+|---|---|---|
+| USER CONNECTED + ADMIN, incluso con error/roles vacíos | PASS en tests de autorización y manager guard | Pendiente |
+| MEMBER STAFF/PROPIETARIO y MEMBER sin rol | PASS en tests de roles y rechazo | Pendiente |
+| Anónimo | Guard fail-closed devuelve UNAUTHORIZED | Pendiente |
+| Bridge, allowlist marianmadrid.es y Editor Wix | Código inspeccionado; `editor.wix.com` cubierto por sufijo `.wix.com` | Pendiente |
+| CASHIER_STATE, fecha `Europe/Madrid`, sesión y preview | Flujo y proyección inspeccionados; bootstrap + refresco automático | Pendiente |
+| Ausencia de botón y habilitación tras apertura | PASS estático y CI contractual | Pendiente |
+| Bookings Services, Stores V3 y Contacts | Adaptadores/contratos offline | Lectura real pendiente |
+| eCommerce orders/transactions/refunds | Adaptadores/contratos offline | Sin cobros ni devoluciones reales |
+| Apertura, venta, pago mixto, movimientos, refund, X/Z y read-back CMS | Flujos/contratos offline | E2E completo pendiente |
+| AeatFiscalLedger / AeatFiscalOutbox | No se modificaron módulos `aeat*.js` ni `services/aeat_*` | Conteos tenant no revalidados en este cierre |
+
+## Bloqueos y límites
+
+- No se ejecutaron escrituras de negocio en Wix, pagos/capturas reales, notificaciones, publicación, remisiones AEAT ni `Apply` del canary Graph. El script canary tiene validación CI, no read-back tenant.
+- El Test Site comparte CMS LIVE; no se usa como sandbox para apertura/venta/devolución/cierre. Runtime de escritura exige entorno aislado y gate específico.
+- Siguen abiertos P0/P1, entre otros: #520 (automatizaciones Wix), #525 (CAS de CajaActual), #1616 (RBAC TPV Runtime), #416 (conciliación), #173 (ACL/read-back Graph), #1204/#1210/#1212 (Cart V2/F2) y #1640 (backlog release).
+- #209 permanece FUERA DEL MVP. Veri*Factu/AEAT aislado y bloqueado en producción.
+- **Dictamen:** Micro-PR A y B integradas; botón eliminado y sincronización automática verificada en código/CI. Matriz Runtime y aceptación comercial no completadas. RELEASE NO-GO.
+
 
 ---
 
