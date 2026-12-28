@@ -536,6 +536,17 @@ test("SharePoint execution trace domain skips legacy unverified records", async 
     assert.equal(deps._rows.get("SHAREPOINT_SYNC_CURSOR_executionTraces").payload.id, "legacy-trace-row");
 });
 
+test("execution trace SharePoint writer stays fail-closed until app-only Runtime acceptance", async () => {
+    const deps = makeDeps({ executionTracesSyncEnabled: false });
+    const result = await runSharePointSync({ domains: ["executionTraces"], dryRun: false, deps });
+    assert.deepEqual(result, {
+        status: "SKIPPED",
+        reason: "EXECUTION_TRACES_SYNC_DISABLED",
+        synced: 0,
+    });
+    assert.equal(deps._uploads.length, 0);
+});
+
 test("C3 CMS source revision is sanitized and bounded to 120 characters", async () => {
     const revision = "revision/".repeat(40);
     const deps = makeDeps({ pages: { 0: [{
