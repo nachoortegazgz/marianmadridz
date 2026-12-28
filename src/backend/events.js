@@ -1130,6 +1130,119 @@ async function _markCitasPartiallyPaidByBookingIds(
     };
 }
 
+/**
+ * Resolves the authoritative tender composition for a fully paid WEB order.
+ * Only approved regular payments with a complete, supported method and exact
+ * amount reconciliation can proceed to the online fiscal writer.
+ *
+ * Offline TPV tenders are routed to manual review because the current fiscal
+ * writer accepts one paymentMethod per movement and cannot represent a mixed
+ * Wix Order without losing the actual tender split.
+ */
+async function _readPaidOrderTenderComposition(orderId, totalMinor) {
+    const response = await withTimeout(
+        listTransactionsForSingleOrderElevated(orderId),
+        API_TIMEOUT_MS,
+        "readPaidOrderTenderComposition"
+    );
+    const transactions = response?.orderTransactions || response?.data?.orderTransactions || response;
+    if (_safeTrim(transactions?.orderId) !== orderId) {
+        return { ok: false, reasonCode: "ORDER_PAYMENT_TRANSACTION_ORDER_ID_MISMATCH", paymentCount: 0 };
+    }
+    const payments = Array.isArray(transactions?.payments) ? transactions.payments : [];
+    if (!payments.length) {
+        return { ok: false, reasonCode: "ORDER_PAYMENT_TRANSACTIONS_MISSING", paymentCount: 0 };
+    }
+
+    let paidAmountMinor = 0;
+    let approvedCount = 0;
+    let offlinePaymentCount = 0;
+    const tenderTotals = Object.create(null);
+
+    for (const payment of payments) {
+        const status = _safeTrim(payment?.status || payment?.regularPaymentDetails?.status).toUpperCase();
+        if (["DECLINED", "CANCELED", "VOIDED"].includes(status)) continue;
+        if (status !== "APPROVED") {
+            return { ok: false, reasonCode: "ORDER_PAYMENT_TRANSACTION_NOT_FINAL", paymentCount: payments.length };
+        }
+
+        const details = payment?.regularPaymentDetails;
+        if (!details || typeof details.offlinePayment !== "boolean") {
+            return { ok: false, reasonCode: "ORDER_PAYMENT_METHOD_UNSUPPORTED", paymentCount: payments.length };
+        }
+
+        const methodName = details?.paymentMethodName || {};
+        const userDefinedName = methodName?.userDefinedName || {};
+        const predefined = _safeTrim(userDefinedName?.predefined || methodName?.predefined).toUpperCase();
+        const custom = _safeTrim(userDefinedName?.custom).toUpperCase();
+        let tender = "";
+
+        if (details.offlinePayment === true) {
+            offlinePaymentCount += 1;
+            if (predefined === "CASH") tender = PAYMENT_METHOD.EFECTIVO;
+            else if (custom === "TARJETA · TPV EXTERNO".toUpperCase()) tender = PAYMENT_METHOD.TARJETA;
+            else if (custom === "BIZUM · EXTERNO".toUpperCase()) tender = PAYMENT_METHOD.BIZUM;
+            if (!tender) {
+                return { ok: false, reasonCode: "ORDER_OFFLINE_PAYMENT_METHOD_UNSUPPORTED", paymentCount: payments.length };
+            }
+        } else {
+            const gatewayTransactionId = _safeTrim(details?.gatewayTransactionId || "");
+            if (!gatewayTransactionId) {
+                return { ok: false, reasonCode: "ORDER_ONLINE_PAYMENT_GATEWAY_REFERENCE_MISSING", paymentCount: payments.length };
+            }
+            tender = PAYMENT_METHOD.WIX_PAYMENTS;
+        }
+
+        const amountValue = payment?.cashRounding?.unroundedAmount ??
+            payment?.amount?.amount ??
+            payment?.amount;
+        const amountMinor = toMinorUnitsExact(amountValue, 2, true);
+        if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+            return { ok: false, reasonCode: "ORDER_PAYMENT_AMOUNT_INVALID", paymentCount: payments.length };
+        }
+
+        paidAmountMinor += amountMinor;
+        if (!Number.isSafeInteger(paidAmountMinor) || paidAmountMinor > totalMinor) {
+            return { ok: false, reasonCode: "ORDER_PAYMENT_TOTAL_EXCEEDS_ORDER", paymentCount: payments.length };
+        }
+        tenderTotals[tender] = (tenderTotals[tender] || 0) + amountMinor;
+        approvedCount += 1;
+    }
+
+    if (approvedCount === 0 || paidAmountMinor !== totalMinor) {
+        return {
+            ok: false,
+            reasonCode: "ORDER_PAYMENT_TOTAL_RECONCILIATION_REQUIRED",
+            paymentCount: payments.length,
+            approvedCount,
+            paidAmountMinor,
+            expectedAmountMinor: totalMinor,
+        };
+    }
+
+    const tenders = Object.keys(tenderTotals);
+    if (offlinePaymentCount > 0 || tenders.length !== 1 || tenders[0] !== PAYMENT_METHOD.WIX_PAYMENTS) {
+        return {
+            ok: false,
+            reasonCode: offlinePaymentCount > 0 ? "ORDER_OFFLINE_OR_MIXED_TENDER_REQUIRES_REVIEW" : "ORDER_TENDER_REQUIRES_REVIEW",
+            paymentCount: payments.length,
+            approvedCount,
+            paidAmountMinor,
+            tenderTotals,
+            offlinePaymentCount,
+        };
+    }
+
+    return {
+        ok: true,
+        paymentCount: payments.length,
+        approvedCount,
+        paidAmountMinor,
+        tenderTotals,
+        paymentMethod: PAYMENT_METHOD.WIX_PAYMENTS,
+    };
+}
+
 async function _readApprovedOrderPaymentTotals(orderId, totalMinor, traceId) {
     const response = await withTimeout(
         listTransactionsForSingleOrderElevated(orderId),
@@ -2263,6 +2376,78 @@ async function _routeNonWebOrderToManualReview({ order, orderId, channelType, ev
 }
 
 // ============================================================================
+async function _routePaidOrderTenderToManualReview({
+    orderId,
+    eventId,
+    eventType,
+    traceId,
+    bookingIds,
+    bookingLineAmounts,
+    composition,
+    existingLedger,
+}) {
+    const tenderTotals = composition?.tenderTotals || {};
+    const alert = await notifyOperationalAlert({
+        alertType: "ECOM_ORDER_TENDER_FISCAL_REVIEW_REQUIRED",
+        severity: "CRITICAL",
+        message: "Paid Wix order tender composition is not eligible for the single-method online fiscal writer; automatic fiscal movement was blocked.",
+        data: {
+            orderId,
+            reasonCode: composition?.reasonCode || "ORDER_TENDER_REQUIRES_REVIEW",
+            paymentCount: Number(composition?.paymentCount || 0),
+            approvedCount: Number(composition?.approvedCount || 0),
+            paidAmountMinor: Number.isSafeInteger(composition?.paidAmountMinor) ? composition.paidAmountMinor : null,
+            expectedAmountMinor: Number.isSafeInteger(composition?.expectedAmountMinor) ? composition.expectedAmountMinor : null,
+            offlinePaymentCount: Number(composition?.offlinePaymentCount || 0),
+            tenderTotalsMinor: tenderTotals,
+            existingLedgerId: _safeTrim(existingLedger?._id) || null,
+            existingLedgerMethod: _safeTrim(existingLedger?.paymentMethod).toUpperCase() || null,
+            existingLedgerAmount: Number.isFinite(Number(existingLedger?.totalAmount ?? existingLedger?.accountingAmount))
+                ? Number(existingLedger.totalAmount ?? existingLedger.accountingAmount)
+                : null,
+            automaticFiscalWrite: false,
+        },
+        traceId,
+        entityId: orderId,
+        source: "backend/events.js",
+        dedupeKey: `ECOM_ORDER_TENDER_REVIEW_${orderId}`,
+    });
+    if (alert?.failed) throw new Error("ECOM_ORDER_TENDER_REVIEW_ALERT_PERSISTENCE_FAILED");
+
+    if (bookingIds.length) {
+        await _executeWithRetry(async () => {
+            const sync = await _markCitasPaidByBookingIds(
+                bookingIds,
+                orderId,
+                traceId,
+                "MANUAL_REVIEW_REQUIRED",
+                bookingLineAmounts
+            );
+            if (sync.failedCount > 0 || sync.updatedCount !== sync.totalIds) {
+                throw new Error("ORDER_TENDER_REVIEW_BOOKING_PROJECTION_INCOMPLETE");
+            }
+        }, WEBHOOK_RETRIES, WEBHOOK_RETRY_DELAY_MS);
+    }
+
+    if (eventId) {
+        await markEventAsProcessed(eventId, eventType, traceId, {
+            orderId,
+            fiscalStatus: "MANUAL_REVIEW_REQUIRED",
+            automaticFiscalWrite: false,
+            tenderReviewReason: composition?.reasonCode || "ORDER_TENDER_REQUIRES_REVIEW",
+            existingLedgerDetected: Boolean(existingLedger),
+        });
+    }
+
+    return {
+        status: "OK",
+        orderId,
+        fiscalStatus: "MANUAL_REVIEW_REQUIRED",
+        automaticFiscalWrite: false,
+        tenderReviewRequired: true,
+    };
+}
+
 // WEBHOOK: ORDER PAYMENT STATUS UPDATED
 // ============================================================================
 
@@ -2482,6 +2667,30 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
             API_TIMEOUT_MS,
             "checkExistingLedgerPreflight"
         );
+
+        if (existingLedgerRes?.items?.length > 1) {
+            throw new Error("ORDER_FISCAL_LEDGER_NOT_UNIQUE");
+        }
+
+        if (finalLedgerAmount > 0) {
+            const totalMinor = toMinorUnitsExact(finalLedgerAmount, 2, true);
+            if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
+                throw new Error("ORDER_PAID_TOTAL_MINOR_INVALID");
+            }
+            const composition = await _readPaidOrderTenderComposition(orderId, totalMinor);
+            if (!composition.ok) {
+                return await _routePaidOrderTenderToManualReview({
+                    orderId,
+                    eventId,
+                    eventType: "ORDER_PAYMENT_STATUS_UPDATED",
+                    traceId,
+                    bookingIds,
+                    bookingLineAmounts,
+                    composition,
+                    existingLedger: existingLedgerRes?.items?.[0] || null,
+                });
+            }
+        }
 
         if (existingLedgerRes?.items?.length > 0) {
             // Recover a possible interruption after fiscal movement insertion.

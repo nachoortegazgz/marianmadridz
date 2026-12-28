@@ -8,7 +8,10 @@ let activeOrder = null;
 let activeOrderTransactions = { orderId: "", payments: [], refunds: [] };
 mocks.sdk["@wix/ecom::orderTransactions"] = {
   listTransactionsForSingleOrder: async (orderId) => ({
-    orderTransactions: { ...activeOrderTransactions, orderId },
+    orderTransactions: {
+      ...activeOrderTransactions,
+      orderId: activeOrderTransactions.orderId || orderId,
+    },
   }),
 };
 // The production handler resolves channelInfo from the authoritative native order
@@ -695,7 +698,20 @@ test("EVENT-PAYMENT-09 official Wix eCommerce paid event appends WIX_PAYMENTS le
   };
 
   activeOrder = event.data.order;
-  activeOrderTransactions = { orderId, payments: [], refunds: [] };
+  activeOrderTransactions = {
+    orderId,
+    payments: [{
+      id: "approved-online-full-payment",
+      status: "APPROVED",
+      amount: { amount: "45.50" },
+      regularPaymentDetails: {
+        offlinePayment: false,
+        gatewayTransactionId: "gateway-online-payment-001",
+        paymentMethodName: { siteLanguageName: "Credit/Debit Cards" },
+      },
+    }],
+    refunds: [],
+  };
   nativeBookingStatuses.set(F2_BOOKING_ID, "CREATED");
   const result = await events.wixEcom_onOrderPaymentStatusUpdated(event);
   assert.equal(result.status, "OK");
@@ -835,7 +851,20 @@ test("EVENT-REFUND-01 defers incomplete refunds, records successful terminal amo
       },
     }],
   };
-  activeOrderTransactions = { orderId, payments: [], refunds: [] };
+  activeOrderTransactions = {
+    orderId,
+    payments: [{
+      id: "approved-online-refund-origin",
+      status: "APPROVED",
+      amount: { amount: "45.50" },
+      regularPaymentDetails: {
+        offlinePayment: false,
+        gatewayTransactionId: "gateway-refund-origin-001",
+        paymentMethodName: { siteLanguageName: "Credit/Debit Cards" },
+      },
+    }],
+    refunds: [],
+  };
   nativeBookingStatuses.set(F2_BOOKING_ID, "CREATED");
   nativeBookingStatuses.set(BOOKING_ID, "CREATED");
   nativeCancellationCalls.length = 0;
@@ -1266,6 +1295,152 @@ test("EVENT-ORDER-NATIVE-STOCK-10 order-created marks mixed Wix catalog orders w
   assert.equal(marker.payload?.metadata?.inventoryAction, "NO_CUSTOM_STOCK_WRITE");
 });
 
+
+test("EVENT-PAYMENT-13 offline cash tender is never attributed to WIX_PAYMENTS", async () => {
+  wixDataMock._reset();
+  const orderId = "12121212-1212-4121-8121-121212121212";
+  const order = {
+    _id: orderId,
+    paymentStatus: "PAID",
+    channelInfo: { type: "WEB" },
+    currency: "EUR",
+    priceSummary: { total: { amount: "45.50" }, totalPrice: { amount: "45.50" } },
+    lineItems: [{
+      catalogReference: { appId: IC.WIX_CATALOG_APP_IDS.STORES, catalogItemId: "23232323-2323-4232-8232-232323232323" },
+      quantity: 1,
+      totalPriceAfterTax: { amount: "45.50" },
+    }],
+  };
+  activeOrder = order;
+  activeOrderTransactions = {
+    orderId,
+    payments: [{
+      id: "offline-cash-payment",
+      status: "APPROVED",
+      amount: { amount: "45.50" },
+      regularPaymentDetails: {
+        offlinePayment: true,
+        paymentMethodName: { userDefinedName: { predefined: "CASH" } },
+      },
+    }],
+    refunds: [],
+  };
+
+  const result = await events.wixEcom_onOrderPaymentStatusUpdated({
+    metadata: { id: "evt-offline-cash-tender-013" },
+    data: { order, previousPaymentStatus: "PARTIALLY_PAID" },
+  });
+
+  assert.equal(result.fiscalStatus, "MANUAL_REVIEW_REQUIRED");
+  assert.equal(result.automaticFiscalWrite, false);
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
+  const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
+  assert.ok(controls.some(row => row.eventType === "ECOM_ORDER_TENDER_FISCAL_REVIEW_REQUIRED"));
+  assert.ok(controls.some(row => row.eventId === "evt-offline-cash-tender-013"));
+});
+
+test("EVENT-PAYMENT-14 mixed online deposit and offline Bizum balance require review without a WIX_PAYMENTS total", async () => {
+  wixDataMock._reset();
+  wixDataMock._seed("CitasF2", [seedCita()]);
+  const orderId = "34343434-3434-4434-8434-343434343434";
+  const order = {
+    _id: orderId,
+    paymentStatus: "PAID",
+    channelInfo: { type: "WEB" },
+    currency: "EUR",
+    priceSummary: { total: { amount: "45.50" }, totalPrice: { amount: "45.50" } },
+    lineItems: [{
+      catalogReference: { appId: IC.WIX_CATALOG_APP_IDS.BOOKINGS, catalogItemId: BOOKING_ID },
+      quantity: 1,
+      totalPriceAfterTax: { amount: "45.50" },
+    }],
+  };
+  activeOrder = order;
+  activeOrderTransactions = {
+    orderId,
+    payments: [
+      {
+        id: "online-deposit",
+        status: "APPROVED",
+        amount: { amount: "13.65" },
+        regularPaymentDetails: {
+          offlinePayment: false,
+          gatewayTransactionId: "gateway-online-deposit-014",
+          paymentMethodName: { siteLanguageName: "Credit/Debit Cards" },
+        },
+      },
+      {
+        id: "offline-bizum-balance",
+        status: "APPROVED",
+        amount: { amount: "31.85" },
+        regularPaymentDetails: {
+          offlinePayment: true,
+          paymentMethodName: { userDefinedName: { custom: "Bizum · externo" } },
+        },
+      },
+    ],
+    refunds: [],
+  };
+
+  const result = await events.wixEcom_onOrderPaymentStatusUpdated({
+    metadata: { id: "evt-mixed-bizum-tender-014" },
+    data: { order, previousPaymentStatus: "PARTIALLY_PAID" },
+  });
+
+  assert.equal(result.fiscalStatus, "MANUAL_REVIEW_REQUIRED");
+  assert.equal(result.automaticFiscalWrite, false);
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
+  const cita = (wixDataMock._store.get("CitasF2") || []).find(row => row.bookingId === BOOKING_ID);
+  assert.equal(cita.paymentStatus, IC.PAYMENT_STATUS.PAID);
+  assert.equal(cita.meta.fiscalLedgerStatus, "MANUAL_REVIEW_REQUIRED");
+  const controls = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
+  assert.ok(controls.some(row => row.eventType === "ECOM_ORDER_TENDER_FISCAL_REVIEW_REQUIRED"));
+  const marker = controls.find(row =>
+    row.controlType === "WEBHOOK_EVENT" &&
+    row.eventId === "evt-mixed-bizum-tender-014"
+  );
+  assert.equal(marker.payload?.metadata?.automaticFiscalWrite, false);
+});
+
+test("EVENT-PAYMENT-15 transaction snapshot order identity mismatch fails closed", async () => {
+  wixDataMock._reset();
+  const orderId = "45454545-4545-4454-8454-454545454545";
+  const order = {
+    _id: orderId,
+    paymentStatus: "PAID",
+    channelInfo: { type: "WEB" },
+    currency: "EUR",
+    priceSummary: { total: { amount: "20.00" }, totalPrice: { amount: "20.00" } },
+    lineItems: [{
+      catalogReference: { appId: IC.WIX_CATALOG_APP_IDS.STORES, catalogItemId: "56565656-5656-4565-8565-565656565656" },
+      quantity: 1,
+      totalPriceAfterTax: { amount: "20.00" },
+    }],
+  };
+  activeOrder = order;
+  activeOrderTransactions = {
+    orderId: "67676767-6767-4676-8676-676767676767",
+    payments: [{
+      id: "foreign-order-payment",
+      status: "APPROVED",
+      amount: { amount: "20.00" },
+      regularPaymentDetails: {
+        offlinePayment: false,
+        gatewayTransactionId: "gateway-foreign-order-015",
+      },
+    }],
+    refunds: [],
+  };
+
+  const result = await events.wixEcom_onOrderPaymentStatusUpdated({
+    metadata: { id: "evt-transaction-order-mismatch-015" },
+    data: { order, previousPaymentStatus: "PARTIALLY_PAID" },
+  });
+
+  assert.equal(result.fiscalStatus, "MANUAL_REVIEW_REQUIRED");
+  assert.equal(result.automaticFiscalWrite, false);
+  assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
+});
 
 test("EVENT-PAYMENT-10 a failed strong ledger preflight read fails closed and never appends a second movement", async () => {
   wixDataMock._reset();
