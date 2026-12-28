@@ -1,32 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { FISCAL_EXTERNAL_INTEGRATION_READ_ONLY } from "backend/internalConfig";
 import {
-  prepareExternalRegistryPackageInternal,
-  deliverExternalRegistryPackageInternal,
-} from "backend/exports/exportCore";
+  AEAT_ENVIRONMENT_CONFIG,
+  AEAT_TPV_FISCAL_WRITES_ENABLED,
+  AEAT_EXTERNAL_COMMUNICATIONS_ENABLED,
+} from "backend/internalConfig";
 
-test("C3-READONLY-01 fiscal registry export remains independently read-only", () => {
-  assert.equal(FISCAL_EXTERNAL_INTEGRATION_READ_ONLY, true);
+test("C3-READONLY-01 SharePoint registry export is not blocked by a global external read-only latch", async () => {
+  const [config, core] = await Promise.all([
+    readFile(new URL("../internalConfig.js", import.meta.url), "utf8"),
+    readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8"),
+  ]);
+  assert.doesNotMatch(config, /FISCAL_EXTERNAL_INTEGRATION_READ_ONLY/);
+  assert.doesNotMatch(core, /FISCAL_EXTERNAL_INTEGRATION_READ_ONLY|C3_READ_ONLY_MODE/);
+  assert.match(core, /appendC3PreparedEvent/);
+  assert.match(core, /uploadAndVerifySharePointPackage/);
+  assert.match(core, /appendC3VerifiedEvent/);
 });
 
-test("C3-READONLY-02 preparation fails closed before reading fiscal data or writing Wix outbox", async () => {
-  await assert.rejects(
-    () => prepareExternalRegistryPackageInternal({
-      year: 2026, quarter: 4, traceId: "readonly-test",
-    }),
-    (error) => error?.code === "C3_READ_ONLY_MODE",
-  );
+test("C3-READONLY-02 AEAT remains independently isolated", () => {
+  assert.equal(AEAT_TPV_FISCAL_WRITES_ENABLED, false);
+  assert.equal(AEAT_EXTERNAL_COMMUNICATIONS_ENABLED, false);
+  assert.equal(AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED, false);
+  assert.deepEqual(AEAT_ENVIRONMENT_CONFIG.ALLOWED_ENVIRONMENTS, ["TEST_EXTERNAL"]);
 });
 
-test("C3-READONLY-03 delivery fails closed before Graph/SharePoint access", async () => {
-  await assert.rejects(
-    () => deliverExternalRegistryPackageInternal({
-      artifactId: "a".repeat(64), traceId: "readonly-test",
-    }),
-    (error) => error?.code === "C3_READ_ONLY_MODE",
-  );
+test("C3-READONLY-03 export preparation and delivery retain their domain validation", async () => {
+  const core = await readFile(new URL("../exports/exportCore.js", import.meta.url), "utf8");
+  assert.match(core, /C3_OUTBOX_TRACE_ID_REQUIRED/);
+  assert.match(core, /C3_EXPORT_PERIOD_INVALID/);
+  assert.match(core, /C3_EXPORT_SOURCE_DATA_INCOMPLETE/);
+  assert.match(core, /C3_DELIVERY_ARTIFACT_ID_INVALID/);
+  assert.match(core, /C3_DELIVERY_PREPARATION_NOT_FOUND/);
+  assert.match(core, /C3_DELIVERY_SOURCE_CHANGED/);
 });
 
 test("C3-READONLY-04 web entry points remain manager-gated and internal-core routed", async () => {
