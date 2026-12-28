@@ -26,7 +26,7 @@ try {
     Connect-MgGraph -TenantId $TenantId -Scopes $GraphScopes -NoWelcome | Out-Null
     $connected = $true
     $context = Get-MgContext
-    if (-not $context -or $context.TenantId -ne $TenantId -or $context.Account -ne $ExpectedAccount -or $context.Scopes -notcontains 'Files.ReadWrite') {
+    if (-not $context -or $context.TenantId -ne $TenantId -or $context.Account -ne $ExpectedAccount -or $context.Scopes -notcontains 'Sites.Selected') {
         throw 'Microsoft Graph tenant/account did not match the explicitly expected identity.'
     }
     $tempJson = [System.IO.Path]::GetTempFileName()
