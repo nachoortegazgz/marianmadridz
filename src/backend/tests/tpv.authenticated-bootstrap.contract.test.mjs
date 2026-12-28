@@ -157,6 +157,16 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
 
+test("TPV access denial is data-free and never requests transaction reconciliation", async () => {
+    const securityWeb = await source("security.web.js");
+    const start = securityWeb.indexOf("function _handleSecurityError(");
+    const end = securityWeb.indexOf("\n}", start);
+    const handler = securityWeb.slice(start, end);
+    assert.match(handler, /data: null/);
+    assert.match(handler, /requiresReconciliation: false/);
+    assert.match(handler, /error: \{[\s\S]*?requiresReconciliation: false/);
+});
+
 test("TPV initial cashier bootstrap preserves traceId and customer picker anchors to the selector", async () => {
     const [controller, widget] = await Promise.all([
         readFile(new URL("../public/tpvPageController.js", backendRoot), "utf8"),
