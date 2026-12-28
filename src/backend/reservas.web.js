@@ -909,14 +909,47 @@ export function _toPublicService(service) {
         : [];
     const addOnOptions = Array.isArray(service.addOnOptions)
         ? service.addOnOptions
-            .filter((item) => item && typeof item === "object" && !Array.isArray(item))
-            .map((item) => ({
-                addonId: _looksLikeGuid(item.addonId) ? _safeTrim(item.addonId) : "",
-                name: text(item.name),
-                price: finiteNonNegative(item.price),
-                currency: _safeTrim(item.currency || service.currency).toUpperCase() || null,
-            }))
-            .filter((item) => item.addonId && item.name)
+            .filter((item) => item && typeof item === "object" && !Array.isArray(item) && item.serviceSetupMismatch !== true)
+            .map((item) => {
+                const addonId = _safeTrim(item.addonId || item.addOnId);
+                const groupId = _safeTrim(item.groupId || item.addOnGroupId);
+                const name = text(item.name || item.nameTranslated || item.title);
+                const rawPrice = item.price && typeof item.price === "object" ? item.price.value : item.price;
+                const price = Number(rawPrice);
+                const currency = _safeTrim(item.currency || item.price?.currency || service.currency).toUpperCase();
+                const chargeUnit = text(item.chargeUnit || "ONCE").toUpperCase();
+                const rawDuration = item.durationInMinutes ?? item.addOnInfo?.durationInMinutes;
+                const rawMaxQuantity = item.maxQuantity ?? item.addOnInfo?.maxQuantity;
+                const duration = rawDuration === undefined || rawDuration === null || rawDuration === "" ? null : Number(rawDuration);
+                const maxQuantity = rawMaxQuantity === undefined || rawMaxQuantity === null || rawMaxQuantity === "" ? null : Number(rawMaxQuantity);
+                const groupLimitRaw = item.groupMaxNumberOfAddOns ?? item.maxNumberOfAddOns;
+                const groupMaxNumberOfAddOns = groupLimitRaw === undefined || groupLimitRaw === null || groupLimitRaw === ""
+                    ? null
+                    : Number(groupLimitRaw);
+                const validDuration = duration !== null && Number.isSafeInteger(duration) && duration > 0 && duration <= 1440;
+                const validQuantity = maxQuantity !== null && Number.isSafeInteger(maxQuantity) && maxQuantity > 0 && maxQuantity <= 1000;
+                const validGroupLimit = groupMaxNumberOfAddOns === null ||
+                    (Number.isSafeInteger(groupMaxNumberOfAddOns) && groupMaxNumberOfAddOns >= 0 && groupMaxNumberOfAddOns <= 7);
+                return {
+                    addonId,
+                    groupId,
+                    groupName: text(item.groupName || item.groupNameTranslated),
+                    groupPrompt: text(item.groupPrompt || item.prompt || item.promptTranslated),
+                    groupMaxNumberOfAddOns,
+                    name,
+                    price,
+                    currency,
+                    chargeUnit,
+                    durationInMinutes: validDuration ? duration : null,
+                    maxQuantity: validQuantity ? maxQuantity : null,
+                    _valid: _looksLikeGuid(addonId) && _looksLikeGuid(groupId) && Boolean(name) &&
+                        Number.isFinite(price) && price >= 0 && /^[A-Z]{3}$/.test(currency) &&
+                        chargeUnit === "ONCE" && validGroupLimit &&
+                        (validDuration !== validQuantity),
+                };
+            })
+            .filter((item) => item._valid)
+            .map(({ _valid, ...item }) => item)
         : [];
     const pricingPlanId = _looksLikeGuid(service.pricingPlanId)
         ? _safeTrim(service.pricingPlanId)

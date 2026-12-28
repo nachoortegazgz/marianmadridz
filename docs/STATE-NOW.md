@@ -1233,3 +1233,12 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 - La rama `fix/security-web-public-error-import-20261228` añade el import explícito y un contrato de regresión en `security.staff-guard.contract.test.mjs`.
 - PR #1951 pendiente de CI e integración; no se declara corrección integrada hasta verificar el SHA final.
 - No se ha modificado la política de autorización, roles, permisos Wix ni el comportamiento de éxito.
+
+
+## 2026-12-28 — Capa reservas: contrato público de complementos
+
+- Auditoría estática detectó que `_toPublicService` eliminaba del DTO público los metadatos de Add-On Groups requeridos por `#html1` (`groupId`, prompt/límite, unidad, duración y cantidad). El widget descartaba opciones sin `groupId`; por tanto, el flujo de complementos no funcionaba aunque el catálogo tuviera grupos.
+- PR #1971 (`fix/bookings-addon-public-dto-20261228`): amplía el allowlist con validación estricta y regresiones backend/widget. Mantiene solo `chargeUnit=ONCE`; no introduce prorrateos no verificados.
+- Read-only Wix Bookings Services V2: 94 servicios, ninguno con `addOnGroups` ni `addOnDetails`. La interfaz debe mostrar el estado vacío «Este servicio no tiene complementos configurados» mientras el propietario no configure grupos reales.
+- No se crearon ni editaron servicios, grupos, complementos, precios, políticas o reservas. CI y Runtime pendientes sobre el SHA de esta PR.
+- El release de reservas continúa **NO-GO** por el bloqueo independiente del checkout Bookings de prueba y la validación Runtime F1/F2.

@@ -361,6 +361,15 @@ test("booking preferences do not promise preferred-professional assignment", () 
   assert.match(calendarHtml, /resourceId:null/);
 });
 
+test("calendar consumes the public add-on group DTO and renders native selection constraints", () => {
+  assert.match(calendarHtml, /groupId=text\(x\?\.groupId\)/);
+  assert.match(calendarHtml, /if\(!id\|\|!normalizeResourceId\(groupId\)\|\|x\?\.serviceSetupMismatch===true\)return null/);
+  assert.match(calendarHtml, /groupPrompt:text\(x\.groupPrompt\|\|x\.prompt\)/);
+  assert.match(calendarHtml, /groupMaxNumberOfAddOns:x\.groupMaxNumberOfAddOns/);
+  assert.match(calendarHtml, /Puedes elegir hasta/);
+  assert.match(calendarHtml, /addOnSelections:selectedAddOnSelections\(\)/);
+});
+
 test("selected add-ons are sent to both day and slot availability requests", () => {
   assert.match(calendarHtml, /action:"days",[\s\S]*?addOnIds:selectedAddOnIds\(\),addOnSelections:selectedAddOnSelections\(\)/);
   assert.match(calendarHtml, /action:"slots",[\s\S]*?addOnIds:selectedAddOnIds\(\),addOnSelections:selectedAddOnSelections\(\)/);

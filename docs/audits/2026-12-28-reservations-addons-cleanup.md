@@ -47,3 +47,14 @@
 - F2 no se ofrece como servicio seleccionable al cliente.
 - No se modifican pagos reales, notificaciones, jobs, writers externos, AEAT ni Veri*Factu.
 - No se eliminan los marcadores PRUEBA ni los tests offline que ejercitan el código productivo; se retira únicamente el endpoint/harness de concurrencia QA aislado.
+
+
+## Hallazgo adicional — pérdida del DTO público de complementos (2026-12-28)
+
+- La lectura estática de `_toPublicService` encontró que el allowlist de `addOnOptions` eliminaba `groupId`, nombre/prompt del grupo, límite de selección, `chargeUnit`, `durationInMinutes` y `maxQuantity`.
+- El widget `#html1` exige `groupId` para aceptar una opción y construir el grupo visual. Por tanto, aunque Wix devolviera grupos nativos, el DTO público los dejaba inutilizables y el widget terminaba sin opciones visibles. La prueba anterior `RES-DTO-01` solo comprobaba el DTO reducido y no detectaba la pérdida del contrato.
+- La corrección propuesta en PR de seguimiento conserva únicamente los campos públicos necesarios, valida GUIDs, precio, moneda, unidad `ONCE`, límites y el modelo excluyente duración/cantidad; descarta opciones sin grupo o con `serviceSetupMismatch`.
+- Se añaden regresiones para opciones por cantidad y duración y para la integración del widget. El resumen y el cálculo de importe siguen fail-closed con `ONCE`; no se implementa un prorrateo no acreditado para `PER_HOUR/PER_DAY`.
+- Lectura Wix REST V2 del catálogo publicado: 94 servicios, 94 en total; 0 con referencias `addOnGroups` y 0 con `addOnDetails`. Por ello, incluso corregido el DTO, hoy no hay grupos nativos configurados que mostrar. No se crearon add-ons ni se modificó el catálogo.
+- Pendiente: CI de la PR, lectura posterior del DTO en Wix Runtime y prueba visual con un grupo real autorizado, más checkout Bookings de prueba soportado. El checkout real de Bookings no queda acreditado por las pruebas offline.
+
