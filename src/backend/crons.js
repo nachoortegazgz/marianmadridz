@@ -700,13 +700,28 @@ export async function reconcileCompletedBookingCompensations() {
             1,
             Math.min(Number(SDK_CONFIG.JOBS.FISCAL_RECOVERY_BATCH_SIZE) || 50, 100)
         );
-        const response = await dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
-            .eq("controlType", CONTROL_TYPE.COMPENSATION)
-            .eq("status", "COMPLETED")
-            .ascending("_updatedDate")
-            .limit(batchSize)
-            .find({ consistencyMode: "strong" });
-        const rows = Array.isArray(response?.items) ? response.items : [];
+        const completedStatuses = ["COMPLETED", COMPENSATION_STATUS.EXECUTED];
+        const queryResults = await Promise.all(completedStatuses.map((status) =>
+            dalQuery(OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO)
+                .eq("controlType", CONTROL_TYPE.COMPENSATION)
+                .eq("status", status)
+                .ascending("_updatedDate")
+                .limit(batchSize)
+                .find({ consistencyMode: "strong" })
+        ));
+        const seenIds = new Set();
+        const rows = queryResults
+            .flatMap((queryResult) => queryResult?.items || [])
+            .filter((item) => {
+                if (!item?._id || seenIds.has(item._id)) return false;
+                seenIds.add(item._id);
+                return true;
+            })
+            .sort((left, right) =>
+                new Date(left?._updatedDate || 0).getTime() -
+                new Date(right?._updatedDate || 0).getTime()
+            )
+            .slice(0, batchSize);
         result.scanned = rows.length;
 
         for (const comp of rows) {
@@ -715,7 +730,7 @@ export async function reconcileCompletedBookingCompensations() {
             const bookingId = _safeTrim(payload.bookingId || comp?.bookingId);
             if (
                 kind !== "CANCEL_BOOKING" ||
-                payload.compensationStatus !== "COMPLETED" ||
+                !["COMPLETED", COMPENSATION_STATUS.EXECUTED].includes(payload.compensationStatus) ||
                 payload.transactionReconciledAt
             ) {
                 result.skipped++;
