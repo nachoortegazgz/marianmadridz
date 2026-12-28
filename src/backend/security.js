@@ -614,6 +614,7 @@ export async function getStaffCollaboratorAccessContext(traceId = null) {
         staff &&
         ALLOWED_STAFF_ROLES.includes(_readStaffRole(staff))
     );
+    const roleWebsite = authorized ? _readStaffRole(staff) : null;
     return Object.freeze({
         authenticated,
         authorized,
@@ -622,7 +623,9 @@ export async function getStaffCollaboratorAccessContext(traceId = null) {
         resourceId: authorized ? staff.resourceId : null,
         staffMemberId: authorized ? staff.staffMemberId : null,
         displayName: authorized ? staff.displayName : null,
-        roleWebsite: authorized ? _readStaffRole(staff) : null,
+        roleWebsite,
+        isAdmin: roleWebsite === ROL_WEBSITE.ADMIN,
+        isCajero: LEGACY_CASHIER_ROLES.includes(roleWebsite),
     });
 }
 
