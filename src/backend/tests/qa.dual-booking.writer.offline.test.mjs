@@ -400,6 +400,58 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only the 30% F1 deposit through Cart V2 
   assert.notEqual(citaF2.paymentStatus, IC.CITAS_PAYMENT_STATUS.PAID);
 });
 
+test('QA-DUAL-ONLINE-DEPOSIT-GUARD-01 rejects full-price checkout when 30 percent deposit is required', async () => {
+  seedCatalog();
+  const f1CatalogRow = (wixDataMock._store.get('ServiciosCatalogo') || [])
+    .find((row) => String(row.serviceId) === F1_SERVICE_ID);
+  f1CatalogRow.price = 185;
+  const cartId = '88888888-8888-4888-8888-888888888888';
+  mocks.sdk['@wix/ecom::cartV2'] = {
+    createCart: async () => ({
+      _id: cartId,
+      customerInfo: {
+        memberId: '33333333-3333-4333-8333-333333333333',
+        contactId: '44444444-4444-4444-8444-444444444444',
+        openAccess: false,
+      },
+    }),
+    calculateCart: async (requestedCartId) => ({
+      cart: {
+        _id: requestedCartId,
+        lineItems: [{
+          source: {
+            catalogReference: {
+              appId: IC.WIX_CATALOG_APP_IDS.BOOKINGS,
+              catalogItemId: BOOKING_F1_ID,
+            },
+          },
+          status: 'IN_STOCK',
+        }],
+        businessInfo: { currencyCode: 'EUR' },
+      },
+      summary: {
+        priceSummary: { total: { amount: '185.00' } },
+        violations: [],
+      },
+    }),
+    getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.example.test/full-price' }),
+    deleteCart: async (requestedCartId) => {
+      cartCalls.push({ method: 'deleteCart', cartId: requestedCartId });
+      return { deleted: true };
+    },
+  };
+
+  const payload = bookingPayload('trace-qa-dual-online-full-price-blocked');
+  payload.channelType = IC.CHANNEL_TYPE.ONLINE;
+  const result = await executeBookingSaga(payload);
+
+  assert.equal(result.status, 'ERROR', JSON.stringify(result));
+  assert.equal(result.error?.code, 'CHECKOUT_FAILED');
+  assert.match(result.error?.message || '', /30% deposit/i);
+  assert.equal(cartCalls.some((call) => call.method === 'deleteCart' && call.cartId === cartId), true);
+  assert.equal(cancellationCalls.length, 2, 'both F1 and internal F2 must be compensated after a wrong checkout amount');
+});
+
 test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 booking', async () => {
   seedCatalog();
   slotsState.failAt = 2;
