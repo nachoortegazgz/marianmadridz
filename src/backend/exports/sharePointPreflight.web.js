@@ -43,13 +43,22 @@ export const runSharePointAppOnlyPreflight = webMethod(
         const configured =
             result?.data?.secrets?.allPresent === true &&
             result?.data?.target?.canonicalMatch !== false;
-        const reachable = result?.data?.graph?.root?.accessible === true;
+        const claims = result?.data?.oauth?.claims;
+        const identityValid =
+            claims?.clientIdMatches === true &&
+            Array.isArray(claims?.roles) &&
+            claims.roles.length === 1 &&
+            claims.roles[0] === "Sites.Selected" &&
+            Array.isArray(claims?.scopes) &&
+            claims.scopes.length === 0;
+        const reachable = identityValid && result?.data?.graph?.root?.accessible === true;
         const diagnostic = {
             ok: result?.status === "OK",
             status: result?.status || "UNKNOWN",
             errorCode: result?.error?.code || null,
             checkedAt,
             configured,
+            identityValid,
             reachable,
         };
         const logContext = {
@@ -60,6 +69,7 @@ export const runSharePointAppOnlyPreflight = webMethod(
                 : null,
             checkedAt,
             hasConfiguration: configured,
+            identityValid,
         };
 
         if (result?.status === "OK") {

@@ -17,6 +17,8 @@ $ErrorActionPreference = 'Stop'
 $GraphRoot = 'https://graph.microsoft.com/v1.0'
 $DriveId = 'b!dIya11sJsEe4_897cWBHS5DcI72mu1dGo4ANuNFj8bogFQTlcV36RpVTyyx0-q8B'
 $AllowedRoots = @(
+    # Eleven static route prefixes: 8 RAW routes + closures + execution traces + inventory.
+    # Labor is appended per requested year below. These are domain paths, not library roots.
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/01_Reservas',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/02_Pedidos',
     '08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/03_Pagos_Transacciones',

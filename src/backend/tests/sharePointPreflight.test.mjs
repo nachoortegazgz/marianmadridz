@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runSharePointPreflight, REQUIRED_GRAPH_SECRETS, CANONICAL_SITE_ID, CANONICAL_DRIVE_ID } from "backend/exports/sharePointPreflightCore";
+import { runSharePointPreflight, REQUIRED_GRAPH_SECRETS, CANONICAL_SITE_ID, CANONICAL_DRIVE_ID, CANONICAL_CLIENT_ID } from "backend/exports/sharePointPreflightCore";
 
 const CLIENT_SECRET_NAME = ["MM_GRAPH_CLIENT_", "SECRET"].join("");
 
 const config = Object.freeze({
     MM_GRAPH_TENANT_ID: "tenant-id",
-    MM_GRAPH_CLIENT_ID: "client-id",
+    MM_GRAPH_CLIENT_ID: CANONICAL_CLIENT_ID,
     [CLIENT_SECRET_NAME]: "synthetic-fixture-value",
     MM_GRAPH_SITE_ID: CANONICAL_SITE_ID,
     MM_GRAPH_DRIVE_ID: CANONICAL_DRIVE_ID,
@@ -37,7 +37,7 @@ function configuredSecrets(overrides = {}) {
     };
 }
 
-function oauthToken(claims = { roles: ["Sites.Selected"] }) {
+function oauthToken(claims = { roles: ["Sites.Selected"], appid: CANONICAL_CLIENT_ID, azp: CANONICAL_CLIENT_ID }) {
     return response(200, {
         token_type: "Bearer",
         access_token: jwt(claims),
@@ -101,6 +101,7 @@ test("preflight blocks when JWT role claims cannot be decoded", async () => {
         roles: [],
         scopes: [],
         sitesSelectedPresent: false,
+        clientIdMatches: false,
         delegatedScopePresent: false,
         aud: null,
         appid: null,
@@ -111,9 +112,9 @@ test("preflight blocks when JWT role claims cannot be decoded", async () => {
 
 test("preflight blocks delegated tokens and app tokens without least-privilege Sites.Selected", async (t) => {
     const cases = [
-        { name: "delegated scopes", claims: { scp: "Sites.Read.All" }, code: "OAUTH_TOKEN_IS_DELEGATED_NOT_APP_ONLY" },
-        { name: "broad application role", claims: { roles: ["Sites.Read.All"] }, code: "GRAPH_APP_ROLE_MISSING_SITES_SELECTED" },
-        { name: "Sites.Selected plus broad role", claims: { roles: ["Sites.Selected", "Sites.Read.All"] }, code: "GRAPH_APP_ROLES_OVERPRIVILEGED" },
+        { name: "delegated scopes", claims: { scp: "Sites.Read.All", appid: CANONICAL_CLIENT_ID, azp: CANONICAL_CLIENT_ID }, code: "OAUTH_TOKEN_IS_DELEGATED_NOT_APP_ONLY" },
+        { name: "broad application role", claims: { roles: ["Sites.Read.All"], appid: CANONICAL_CLIENT_ID, azp: CANONICAL_CLIENT_ID }, code: "GRAPH_APP_ROLE_MISSING_SITES_SELECTED" },
+        { name: "Sites.Selected plus broad role", claims: { roles: ["Sites.Selected", "Sites.Read.All"], appid: CANONICAL_CLIENT_ID, azp: CANONICAL_CLIENT_ID }, code: "GRAPH_APP_ROLES_OVERPRIVILEGED" },
     ];
     for (const item of cases) {
         await t.test(item.name, async () => {
@@ -138,8 +139,8 @@ test("preflight succeeds with app-only token and direct canonical drive root eve
     const tokenClaims = {
         roles: ["Sites.Selected"],
         aud: "https://graph.microsoft.com",
-        appid: "client-id",
-        azp: "client-id",
+        appid: CANONICAL_CLIENT_ID,
+        azp: CANONICAL_CLIENT_ID,
     };
     const result = await runSharePointPreflight({
         getSecret: configuredSecrets(),
@@ -159,6 +160,7 @@ test("preflight succeeds with app-only token and direct canonical drive root eve
     assert.equal(result.data.oauth.claims.aud, tokenClaims.aud);
     assert.equal(result.data.oauth.claims.appid, tokenClaims.appid);
     assert.equal(result.data.oauth.claims.azp, tokenClaims.azp);
+    assert.equal(result.data.oauth.claims.clientIdMatches, true);
     assert.equal(result.data.graph.root.accessible, true);
     assert.equal(result.data.graph.siteDriveEnumeration.diagnosticCode, "SITE_DRIVE_ENUMERATION_FORBIDDEN");
     assert.equal(result.data.graph.writesPerformed, 0);
@@ -175,4 +177,29 @@ test("preflight rejects non-canonical SharePoint target without making network c
     assert.equal(result.status, "BLOCKED");
     assert.equal(result.error.code, "GRAPH_TARGET_NOT_CANONICAL");
     assert.equal(calls, 0);
+});
+
+
+test("preflight rejects non-canonical configured or token client IDs before Graph access", async (t) => {
+    const scenarios = [
+        { name: "configured client ID", overrides: { MM_GRAPH_CLIENT_ID: "other-client-id" }, claims: { roles: ["Sites.Selected"], appid: CANONICAL_CLIENT_ID } },
+        { name: "token appid", overrides: {}, claims: { roles: ["Sites.Selected"], appid: "other-client-id", azp: "other-client-id" } },
+        { name: "non-exact role casing", overrides: {}, claims: { roles: ["sites.selected"], appid: CANONICAL_CLIENT_ID } },
+    ];
+    for (const scenario of scenarios) {
+        await t.test(scenario.name, async () => {
+            let graphCalls = 0;
+            const result = await runSharePointPreflight({
+                getSecret: configuredSecrets(scenario.overrides),
+                fetchFn: async (url) => {
+                    if (url.includes("/oauth2/v2.0/token")) return oauthToken(scenario.claims);
+                    graphCalls += 1;
+                    return response(200, { id: "drive-root-item" });
+                },
+            });
+            assert.equal(result.status, "BLOCKED");
+            assert.equal(graphCalls, 0);
+            assert.ok(["GRAPH_CLIENT_ID_NOT_CANONICAL", "GRAPH_TOKEN_CLIENT_ID_MISMATCH", "GRAPH_APP_ROLE_MISSING_SITES_SELECTED"].includes(result.error.code));
+        });
+    }
 });
