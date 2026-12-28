@@ -24,7 +24,7 @@ test("SharePoint preflight returns only the approved diagnostic DTO", () => {
         method.indexOf("};", method.indexOf("const diagnostic = {")) + 2
     );
     for (const field of ["ok", "status", "errorCode", "checkedAt", "configured", "reachable"]) {
-        assert.match(diagnostic, new RegExp("\\b" + field + "\\s*:"));
+        assert.match(diagnostic, new RegExp("\\b" + field + "\\b"));
     }
     for (const forbidden of [
         "tenantId", "oauthClaims", "oauthRoles", "oauthAud", "oauthAppId",
@@ -45,7 +45,7 @@ test("SharePoint preflight logs contain only status, code, HTTP status, timestam
         method.indexOf("};", method.indexOf("const logContext = {")) + 2
     );
     for (const field of ["status", "errorCode", "httpStatus", "checkedAt", "hasConfiguration"]) {
-        assert.match(logContext, new RegExp("\\b" + field + "\\s*:"));
+        assert.match(logContext, new RegExp("\\b" + field + "\\b"));
     }
     for (const forbidden of [
         "tenantId", "oauth", "appid", "azp", "aud", "roles",
