@@ -1,13 +1,14 @@
-# Corte de consolidación GitHub — 2026-12-28 21:16 Europe/Madrid
+# Corte de consolidación GitHub — 2026-12-28 (revalidado antes de integrar la restauración)
 
-- HEAD observado antes de este addendum: `3158c10912a22e2d4abc7c25fafbbdb9a42408c4`; PR #2084 integrada.
-- PR abiertas: 0. Issues abiertas: 32. La ausencia de PR abiertas no significa cierre del proyecto.
-- Wix platform guards SUCCESS en HEAD (run 52377238889). Backend offline quality gates sobre ese HEAD estaba IN_PROGRESS en la consulta (run 52377238726); no declarar CI completa hasta leer su conclusión.
-- La lectura administrativa de branch protection para `main` devolvió HTTP 403 a la integración. Issue #210 permanece abierta; no afirmar que required checks o reglas de protección estén activas.
-- PR #2084 elimina el latch redundante de trazas. El writer de trazas se describe como manual y manager-only, fuera del cron y de los dominios por defecto. Esto no acredita Runtime ni Graph upload/read-back; conservar los gates independientes y validar el call graph antes de cualquier uso.
-- La auditoría completa de PR, issues, CI y bloqueos queda en [cierre GitHub 2026-12-28](audits/2026-12-28-github-project-closeout.md).
-- **Decisión: RELEASE NO-GO; proyecto no cerrado.** No cerrar issues de aceptación técnica sin evidencia Runtime/tenant/fiscal. No publicar Wix ni activar escritores, Power Automate, automatizaciones, cobros o notificaciones para satisfacer este corte.
-
+- HEAD vigente de `main`: `f9be93fb9e0bd7c13d1571808f9165ae94eb110a`.
+- PR abierta: #2088 (restaura el gate fail-closed del writer manual `executionTraces` y alinea estado/auditoría). PR #2085, #2086, #2087 y #2089 cerradas sin merge por sustitución/obsolescencia.
+- Issues abiertas: 32. No se cierran en bloque sin aceptación demostrada.
+- CI post-merge de `main@f9be93f`: Backend offline quality gates SUCCESS (run 52377451028); Documentation quality SUCCESS (run 52377451032).
+- PR #2088 head `10f18ee9e7c094d6aae8931e18f558f449688b8b`: Markdown local links SUCCESS, Wix platform guards SUCCESS y Backend quality gates IN_PROGRESS al corte. No fusionar hasta SUCCESS y base actualizada.
+- `main` informa `protected=false`; la lectura de rules/protection devolvió HTTP 403. Issue #210 sigue abierta; no se han configurado required checks.
+- Wix GetSiteContext confirma Published, Editor clásico y Velo enabled. No acredita que el HEAD esté sincronizado ni aceptación Runtime.
+- **Riesgo temporal:** PR #2084 eliminó el latch del writer manual de trazas. En `main` el WebMethod conserva RBAC manager-only, pero el bloqueo de autorización explícita se restaura en PR #2088. No desplegar ni invocar el writer hasta integrar la restauración y superar los gates app-only/ACL/Runtime/read-back.
+- **Decisión: RELEASE NO-GO; proyecto no cerrado.** No publicar Wix ni activar escritores, Power Automate, automatizaciones, cobros, notificaciones o remisiones AEAT para satisfacer este corte.
 ---
 
 # Baseline operativo vigente — 2026-12-28 (revalidado)
