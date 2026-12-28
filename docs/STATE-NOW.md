@@ -581,3 +581,18 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - [EJECUTADO EN CI / Runtime bloqueado] Run `52182482078` falló en el preflight TPV porque recibió el Test Site público como URL del job Editor Preview. Diagnóstico literal: `PREVIEW_RUNTIME_BLOCKED: TPV must use the canonical Wix Editor external_preview host and document route.` El workflow requiere el URL canónico `external_preview/document/...`; no se alcanzó Playwright ni la validación del secreto.
 - [Pendiente operador] Relanzar `wix-preview-readonly-battery.yml` con `expected_site_state=draft`, `tpv_preview_url` igual al URL completo Wix Editor `external_preview/document/...` y `booking_preview_root_url=https://www.marianmadrid.es/?rc=test-site`. No usar el Test Site público como `tpv_preview_url`.
 - RELEASE: NO-GO. Sin escrituras de negocio, sin publicación y AEAT aislada.
+
+## Continuidad — compensación sintética F1/F2 (2026-12-28 02:16 Europe/Madrid)
+
+- [Wix Runtime / tenant] Incidencia ff02de8a68a3c0ed: F1 029b64eb-a850-40d1-97fe-a5d1db92a7e5 fue cancelada selectivamente con revisión actual 1; Writer devolvió CANCELED y revisión 2. Reader V2 posterior confirmó el estado. Sin notificación al participante ni reembolso.
+- [Wix Runtime / tenant] Consulta Reader V2 exacta para F2 (servicio, recurso, intervalo UTC, contacto y creación posterior a la transacción) devolvió cero bookings.
+- [Wix CMS / read-back] Proyección CitasF2 de F1 se actualizó por webhook a CANCELED. La cola CANCEL_BOOKING _id=475fed2c-d511-4574-af71-7a92e6b88a8a sigue PENDING (attempts 0); transacción ff02de8a68a3c0ed sigue FAILED_RETRYABLE con F2 INTENT. No se ha ejecutado cron ni escrito CMS manualmente.
+- [Wix Runtime / tenant] F2 está hidden=true y onlineBooking.enabled=false; Wix Availability expone el slot pero bookable=false por bookOnlineDisabled=true. El Writer F2 devuelve SLOT_NOT_AVAILABLE. La configuración es la causa más probable, pendiente de prueba aislada; no se ha cambiado.
+- [Wix Runtime / tenant] El booking F1 se creó con selectedPaymentOption=OFFLINE y channelType=PRESENCIAL. No hay evidencia de checkout/order/payment. Reserva desde web no equivale a pago online.
+- No modificar onlineBooking, políticas Wix ni registros CMS hasta tener un test aislado y autorización específica. Sin cobros reales, sin AEAT, sin despliegue ni publicación.
+- Siguiente prioridad: verificar si el cron selectivo consume la compensación ya satisfecha y deja la transacción reconciliada; después resolver en Preview/entorno aislado la compatibilidad F2 oculta/Writer V2. RELEASE permanece NO-GO.
+### Divergencia de revisión Wix frente a main
+- [GitHub main] bookingSaga.js SHA 932e3aa233acdbc953e07e044d142c3e40155a5c ya contiene el parser SLOT_NOT_AVAILABLE→NOT_CREATED; bookingCore.js SHA d716fbb8f37b358c450f7806b1784236f5827d54 usa Reader V2 para recuperar reservas.
+- [Wix Runtime] Revisión publicada 16870 dejó F2 en INTENT y registró el TypeError __type en la compensación. [Inferencia] Es compatible con Runtime sin sincronizar con las correcciones integradas en main; el SHA de Wix no se ha leído y no se afirma igualdad ni divergencia definitiva.
+- [Contrato Wix] Create Booking V2 no expone internalPhase. El único bypass documentado de disponibilidad es skipAvailabilityValidation=true, prohibido por el contrato interno; no se utiliza.
+- jobs.config programa runPendingCompensationsJob a minuto 30 de cada hora (Europe/Madrid), pero la activación Runtime no está comprobada. No ejecutar manualmente: el job incluye recuperaciones económicas ajenas a esta reserva.
