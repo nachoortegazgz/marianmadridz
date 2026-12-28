@@ -1,3 +1,38 @@
+# Estado vigente — corte verificado 2026-12-28 05:29 Europe/Madrid
+
+**Baseline GitHub:** `main` @ `da2ec120d9eab1a47396fbfe8d53aea38c4b3b0c` (`fix(tpv): remove manual cash reconciliation UI`).  
+**CI sobre ese SHA:** Wix platform guards #955 (run ID `52210216644`) y Backend offline quality gates #10983 (run ID `52210216634`), ambos `SUCCESS`. Documentation quality del SHA documental nuevo queda pendiente de ejecución en PR #1850.  
+**Issues abiertas:** 29, recuento exacto de `GET /issues?state=open` excluyendo la PR #1850 de la colección de Issues.  
+**PR abiertas:** #1850 durante esta actualización; el objetivo es integrarla solo tras los tres workflows SUCCESS.
+
+## Wix — estado vivo
+
+- `GetSiteContext` (2026-12-28 05:29): sitio **Published**, Wix Editor clásico, Velo enabled, Premium, EUR y Europe/Madrid.
+- `List Static Pages`: respuesta `published=true`, 9 páginas estáticas; la API documenta que no incluye las páginas que administra Wix Bookings.
+- Páginas de Bookings `Calendario de reservas 2` y `Pagina de servicio 2`: constan como activas en la configuración operativa comunicada para este corte; la consulta de páginas estáticas no las enumera por ser páginas gestionadas por la app.
+- Consulta viva de Bookings Services V2: el servicio F2 `F2-Decoloración Total` devuelve `hidden=true` y `onlineBooking.enabled=true`. La propiedad `hidden=true` mantiene F2 oculto/no ofrecido como servicio cliente; no interpretar `onlineBooking.enabled` aislado como autorización para reservar F2 directamente.
+- No se ha sincronizado ni publicado código desde GitHub. `Published` describe el sitio, no la revisión de código cargada.
+
+## Frontera MVP y exclusiones
+
+- Pago presencial por defecto para servicios de importe `<= 100 EUR`.
+- Para importes `> 100 EUR`: fianza online del **30 %**; saldo restante presencial.
+- AEAT/Veri*Factu, SharePoint/M365 y Control Horario quedan diferidos a **Fase 2**; sus flags permanecen `false`.
+- AEAT sellado: `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true`. Producción fiscal y remisiones bloqueadas.
+- `RELEASE: NO-GO`. La publicación del sitio y CI offline no constituyen aceptación Runtime/E2E.
+- Sin cambios en `src/`, secretos, PII, permisos, writers, automatizaciones, pagos reales, notificaciones ni remisiones fiscales.
+
+## CI — alcance de evidencia
+
+- Wix platform guards #955, run ID `52210216644`: `SUCCESS` en el SHA de `main` indicado arriba.
+- Backend offline quality gates #10983, run ID `52210216634`: `SUCCESS` en el mismo SHA.
+- Ambos resultados son evidencia de CI en el commit base; no sustituyen los checks requeridos de PR #1850 ni validación Wix Runtime.
+- El dossier de abajo conserva snapshots anteriores; esta cabecera prevalece ante cualquier contradicción.
+
+---
+
+# Registros históricos y snapshots anteriores — referencia, no baseline vigente
+
 # Addendum vigente — compensación dual y reconciliación de fase F2 (2026-12-28)
 
 Este addendum registra la integración de PR #1847. La evidencia de tenant descrita debajo es de solo lectura y corresponde al estado anterior a ejecutar el nuevo job.

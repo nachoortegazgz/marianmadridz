@@ -13,7 +13,7 @@ Plataforma: Wix Editor clásico · Velo · JavaScript SDK V2.
 
 ## Estado de release
 
-**RELEASE: NO-GO.** Wix Draft está registrado por GetSiteContext en la PR #1818 integrada; los crawlers públicos se omiten como `SKIPPED_SITE_DRAFT`, que no es un PASS funcional ni demuestra indisponibilidad HTTP. El último fallo conocido de reservas fue `SIMPLE_BOOKING_HTML_COMPONENT_NOT_FOUND`. Runtime/E2E de reservas, TPV/caja, conciliación, roles y SharePoint siguen sin aceptación. Consulta [STATE-NOW](docs/STATE-NOW.md) y la [auditoría/checklist vigente](docs/audits/2026-12-25-deep-audit-deployment-checklist.md).
+**RELEASE: NO-GO.** GetSiteContext devuelve Wix Published (Editor clásico, Velo enabled); esto no acredita que el HEAD de GitHub esté sincronizado en Wix. Las páginas de Bookings `Calendario de reservas 2` y `Pagina de servicio 2` constan activas en la configuración operativa; F2 mantiene `hidden=true` y `onlineBooking.enabled=true`, por lo que permanece oculto y no debe ofrecerse como reserva directa. Frontera MVP: pago presencial por defecto hasta 100 EUR inclusive; fianza online del 30 % para importes superiores. AEAT/Veri*Factu, SharePoint/M365 y Control Horario quedan diferidos a Fase 2. Consulta [STATE-NOW](docs/STATE-NOW.md) y el [dossier consolidado actual](docs/DOSSIER-ESTADO-ACTUAL-REPOSITORIO-2026-12-28.md).
 
 ## Desarrollo local
 

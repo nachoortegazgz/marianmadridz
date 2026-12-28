@@ -53,4 +53,6 @@ PR #1847 (MERGED mediante squash en `876fa211709e1152a0d56bdabb5bbe083da865e1`):
 - Esta intervención no ha escrito en Wix CMS, no ha ejecutado cron manual, no ha cancelado reservas, no ha creado reservas, no ha enviado notificaciones ni ha ejecutado pagos.
 - La corrección está integrada en GitHub, pero no desplegada ni sincronizada en Wix Runtime. CI PASS en SHA PR `d76ea93e84e94c552ea4d062281c848cff59187f`: Backend offline quality gates #10965, Wix platform guards #944 y Documentation quality #4203.
 - Las cinco transacciones existentes no se declaran reparadas hasta ejecutar el job con el SHA integrado y hacer read-back de las cinco fases F1/F2 y del estado terminal de cada transacción.
-- AEAT/Veri*Factu: sin cambios en esta PR; permanece aislado.\n- El nuevo job está declarado en `jobs.config`, pero no se ha sincronizado ni activado en Wix.\n- RELEASE: NO-GO hasta sincronización Wix autorizada, ejecución controlada del job y verificación Runtime.
+- AEAT/Veri*Factu: sin cambios en esta PR; permanece aislado.
+- El nuevo job está declarado en `jobs.config`, pero no se ha sincronizado ni activado en Wix.
+- RELEASE: NO-GO hasta sincronización Wix autorizada, ejecución controlada del job y verificación Runtime.
