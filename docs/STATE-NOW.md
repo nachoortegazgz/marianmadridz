@@ -1,8 +1,8 @@
 # Estado vigente — auditoría TPV y capa externa (2026-12-28 08:09 Europe/Madrid)
 
-**HEAD funcional de `main` antes de esta actualización documental:** `0f88929ef0c7871c54a4b9bcfd9ca4c1a1edd21c`.  
-**PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo), #1887 (separación del dominio de cierres Z y ruta Graph `03_Cierres_Z_Diarios`), #1888 (provisión de particiones mensuales Z).  
-**PRs abiertas al corte:** #1884 (liquidación de saldo de reservas) y #1885 (bloqueo de cierre Z con pagos de reserva pendientes), ambas fuera del alcance Capa Externa de este hilo; #1889 es esta actualización documental. #1880 está cerrada sin merge. **Issues abiertas:** 29; 10 con prioridad P0 (incluida #1640 etiquetada `priority:P0`).  
+**HEAD funcional de `main` antes de esta actualización documental:** `6301aee85eb025f8614897ec17deaa6290206d1f`.  
+**PRs integradas en este ciclo:** #1868 (CSV de gerencia + Graph canary), #1879 (estado documental), #1881 (CSV mensual de cierres Z), #1882 (cleanup Graph exacto), #1883 (adaptador de pago parcial Bookings/F2, hilo paralelo), #1887 (separación del dominio de cierres Z y ruta Graph `03_Cierres_Z_Diarios`), #1888 (provisión de particiones mensuales Z), #1884 (liquidación de saldo de reservas, hilo paralelo).  
+**PRs abiertas al corte:** #1885 (bloqueo de cierre Z con pagos de reserva pendientes, hilo paralelo) y #1890 (esta actualización documental). #1880 está cerrada sin merge. **Issues abiertas:** 29; 9 con prioridad P0 (8 etiquetas `P0` y #1640 etiquetada `priority:P0`; #415 tiene título histórico P0 pero etiqueta actual P2).  
 **RELEASE: NO-GO.** CI verde no acredita aceptación Runtime, tenant ni E2E publicado.
 
 ## Capa externa — estado y límites verificados
@@ -35,6 +35,7 @@
 - **#1881**, PR head `4870da6a8c0ef93506b110a5c610a3cd5e10eea6`: Backend `52250382482` y Wix `52250382560` SUCCESS; merge `f9c8d6768c23d43bc12a20281ea9bfa6e6742f76`. Post-merge main: Backend `52250590973` y Wix `52250591032` SUCCESS.
 - **#1882**, PR head `81ea2a05e71161e0522dc72060b3725cf4b34663`: Backend `52252238379`, Wix `52252238438`, PowerShell `52252238551` y Documentation `52252238529` SUCCESS; merge `c636392bbe1b6bc07d41fab87b032e19527e4c37`. Post-merge main: Backend `52252427167`, Wix `52252427023` y Documentation `52252427087` SUCCESS.
 - **#1887**, PR head `419ae4010440f51aaff7757fed9926e467cc291e`: Backend `52252910846` y Wix `52252910860` SUCCESS. Merge `b77ef1a311ab48336fc910e788da285f42ae5b4e`; post-merge main: Backend `52253134400` y Wix `52253134359` SUCCESS.
+- **#1884**, PR head `5af7faded83bd2b9a24d38d8f5bee71d393da1c1`: Backend `52253815077` y Wix `52253815041` SUCCESS. Merge `6301aee85eb025f8614897ec17deaa6290206d1f` (hilo paralelo de pagos de reservas; no se modificó desde este hilo).
 - **#1888**, PR head `d5c81f1096236b5d5f79cff06708d1eb7411f219`: Backend `52253743435`, Wix `52253743368`, PowerShell `52253743399` y Documentation `52253743471` SUCCESS; merge `0f88929ef0c7871c54a4b9bcfd9ca4c1a1edd21c`. Post-merge main: Documentation `52254005099` y Wix `52254005401` SUCCESS; Backend `52254005103` estaba en ejecución al corte.
 
 ## Matriz de verificación TPV
