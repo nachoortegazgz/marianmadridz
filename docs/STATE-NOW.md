@@ -4,14 +4,15 @@
 
 ## F0 — baseline GitHub y CI
 
-- `main` actual: `bbacd968530f215211377a87f5a6c64ec21bc7b9`.
+- `main` actual: `951604c721bf31ffb09e20515bb563a5094171e5` (PR #1898, actualización documental de gobierno, sobre el merge #1892).
 - PR #1892 está MERGED en ese SHA. Su cambio de `data.js` refuerza el guard append-only de `MovimientosCaja` comparando el conjunto de claves de ambos registros; también alinea la declaración de crons. No reintroducir `RawSourceOutbox`.
-- CI post-merge sobre el SHA exacto de `main`: Backend offline quality gates SUCCESS (run `52259059358`), Wix platform guards SUCCESS (run `52259059334`) y Documentation quality SUCCESS (run `52259059382`).
+- Sobre el SHA `bbacd968530f215211377a87f5a6c64ec21bc7b9` (merge #1892): Backend offline quality gates SUCCESS (run `52259059358`), Wix platform guards SUCCESS (run `52259059334`) y Documentation quality SUCCESS (run `52259059382`).
+- Sobre el `main` actual `951604c721bf31ffb09e20515bb563a5094171e5` (PR #1898): Documentation quality SUCCESS (run `52259686774`); Backend offline quality gates IN_PROGRESS (run `52259686899`) al redactar esta sección. El workflow de Wix platform guards no se lanzó para este cambio exclusivamente documental.
 - El CI acredita solo el commit y las capas ejecutadas; no acredita sincronización del código en Wix ni Runtime.
-- PR #1899 (canales de pago Bookings + watchdog dual 55 s + contratos) abierta en rama `fix/bookings-payment-channels-watchdog-20261228-v2`, head `bbf845ee83bcf682e442d5aa2db5109cd739a3b5`. Wix platform guards SUCCESS; Backend offline quality gates IN_PROGRESS al redactar este addendum. No integrar hasta CI completo y diff revisado.
+- PR #1901 (canales de pago Bookings + watchdog dual 55 s + contratos) abierta en rama `fix/bookings-payment-channels-watchdog-20261228-v3`, head `9ad6025cd863f1f9a9f104d4a1cf9b7dc6d839e6`, creada sobre el `main` actual y 0 commits behind. CI pendiente al redactar esta actualización. PR #1899 es una iteración anterior, 1 commit behind, y queda supersedida por #1901; PR #1895 es la versión inicial con contratos desactualizados.
 - PR #1895 falló la suite completa: Layer 1 (61 suites/806 tests) y Layer 2 (44 suites/425 tests) pasaron; `npm test` falló porque dos aserciones antiguas exigían 180000 ms para `processDualBooking` mientras el cambio aplicaba 55000 ms. PR #1899 corrige ambos contratos sobre el HEAD actual de `main`.
 - PR #1896 (normalización de fechas hash AEAT) tiene CI Backend y Wix guards SUCCESS, pero pertenece al ámbito fiscal diferido y no es requisito del MVP comercial. Mantener sin integrar hasta revisión de la fase fiscal.
-- PR #1897 de documentación está basada en un main anterior (`7bff2569...`), divergida 1 commit respecto al main actual. No integrar sin reconciliar el HEAD.
+- PR #1897 de documentación está basada en un main anterior (`7bff2569...`), divergida 2 commits respecto al main actual. No integrar sin reconciliar el HEAD.
 
 ## Wix tenant — lectura actual
 
