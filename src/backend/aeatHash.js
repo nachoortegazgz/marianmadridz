@@ -33,14 +33,14 @@ function _normalizeAeatDate(value, fieldName) {
     let year;
     let month;
     let day;
-    let match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(raw);
+    let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
 
     if (match) {
         year = Number(match[1]);
         month = Number(match[2]);
         day = Number(match[3]);
     } else {
-        match = /^(\\d{2})-(\\d{2})-(\\d{4})$/.exec(raw);
+        match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(raw);
         if (!match) throw new TypeError("AEAT_HASH_DATE_INVALID:" + fieldName);
         day = Number(match[1]);
         month = Number(match[2]);
@@ -62,7 +62,7 @@ function _normalizeAeatDate(value, fieldName) {
         String(year).padStart(4, "0");
 }
 
-_normalizeAmount(value, fieldName) {
+function _normalizeAmount(value, fieldName) {
     if (value === null || value === undefined || value === "") {
         throw new TypeError("AEAT_HASH_FIELD_REQUIRED:" + fieldName);
     }
