@@ -167,7 +167,8 @@ test("TPV initial cashier bootstrap preserves traceId and customer picker anchor
     assert.match(controller, /cashierState: cashierStateResult/);
     assert.match(widget, /cashier\?\.traceId \|\| cashier\?\.error\?\.traceId/);
     assert.match(widget, /renderCashSyncError\(state\.cashStateSyncError\)/);
-    assert.match(widget, /\$\("cashSyncBanner"\)\.hidden = false/);
+    assert.match(widget, /\$\("cashSyncBanner"\)\.hidden = !state\.access\?\.authorized/);
+    assert.doesNotMatch(widget, /perfil activo de Bookings Staff autorizado/);
     assert.match(widget, /\$\("retryCashState"\)\.onclick/);
     assert.match(widget, /const selectorRect = \$\("selectClient"\)\.getBoundingClientRect\(\)/);
     assert.match(widget, /--customer-picker-top/);
