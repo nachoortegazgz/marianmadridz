@@ -739,6 +739,18 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
     paymentStatus: 'NOT_PAID',
     lineItems: [{ customLineItem: true, catalogReference: { appId: storesAppId } }],
   };
+  const orderAlertId = `ALERT_ORDER_CREATED_RECONCILIATION_${mixedOrder.id}`;
+  wixDataMock._seed(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO, [{
+    _id: orderAlertId,
+    dedupeKey: orderAlertId,
+    controlType: IC.CONTROL_TYPE.ALERT,
+    eventType: 'ORDER_CREATED_RECONCILIATION_REQUIRED',
+    status: IC.CONTROL_STATUS.OPEN,
+    payload: {
+      eventType: 'ORDER_CREATED_RECONCILIATION_REQUIRED',
+      data: { orderId: mixedOrder.id },
+    },
+  }]);
   const searches = [];
   mocks.sdk['@wix/ecom::orders'] = {
     searchOrders: async (search) => {
@@ -763,6 +775,7 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
   assert.equal(result.ordersRead, 5);
   assert.equal(result.reconciled, 3);
   assert.equal(result.reviewRequired, 2);
+  assert.equal(result.alertsResolved, 1);
   assert.equal(result.failed, 0);
   assert.ok(searches.length >= 4, 'default orders and explicit PENDING/REJECTED searches must run');
 
@@ -776,7 +789,11 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
     row.eventType === 'ORDER_CREATED_RECONCILIATION_REQUIRED'
   );
   assert.equal(markers.length, 3);
-  assert.equal(alerts.length, 2);
+  assert.equal(alerts.length, 3);
+  const resolvedOrderAlert = alerts.find(row => row._id === orderAlertId);
+  assert.equal(resolvedOrderAlert?.status, IC.CONTROL_STATUS.RESOLVED);
+  assert.equal(resolvedOrderAlert?.payload?.resolution?.markerId, `ORDER_CREATED_RECONCILED_${mixedOrder.id}`);
+  assert.equal(alerts.filter(row => row.status === IC.CONTROL_STATUS.OPEN).length, 2);
   assert.ok(markers.every(row => row.traceId && row.eventId && row.orderId));
   assert.ok(markers.every(row => row.eventType === "ORDER_CREATED_RECONCILED"));
   assert.ok(markers.every(row => Number.isFinite(new Date(row.processedAt).getTime())));
@@ -788,12 +805,20 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
     'custom items with a partial catalog reference must remain under manual review');
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
 
+  const alertForReplay = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
+    .find(row => row._id === orderAlertId);
+  alertForReplay.status = IC.CONTROL_STATUS.OPEN;
+  delete alertForReplay.payload.resolvedAt;
+  delete alertForReplay.payload.resolution;
+
   const replay = await CR.reconcileUnmarkedOrderCreatedEvents();
   assert.equal(replay.reconciled, 0);
+  assert.equal(replay.alertsResolved, 1);
   assert.equal(replay.skipped, 3);
   const rowsAfterReplay = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
   assert.equal(rowsAfterReplay.filter(row => row.payload?.eventType === 'ORDER_CREATED_RECONCILED').length, 3);
-  assert.equal(rowsAfterReplay.filter(row => row.eventType === 'ORDER_CREATED_RECONCILIATION_REQUIRED').length, 2);
+  assert.equal(rowsAfterReplay.filter(row => row.eventType === 'ORDER_CREATED_RECONCILIATION_REQUIRED').length, 3);
+  assert.equal(rowsAfterReplay.find(row => row._id === orderAlertId)?.status, IC.CONTROL_STATUS.RESOLVED);
 
   delete mocks.sdk['@wix/ecom::orders'];
 });
