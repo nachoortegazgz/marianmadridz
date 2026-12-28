@@ -592,7 +592,7 @@ test("booking calendar discloses the native online deposit and remaining in-pers
   assert.match(calendarHtml, /id="sumBalance"/);
 
   const summaryStart = calendarHtml.indexOf("function updateSummary()");
-  const summaryEnd = calendarHtml.indexOf("\nfunction applyPaymentOptions", summaryStart);
+  const summaryEnd = calendarHtml.indexOf("\nfunction clearSlots", summaryStart);
   assert.ok(summaryStart >= 0 && summaryEnd > summaryStart);
   const summary = calendarHtml.slice(summaryStart, summaryEnd);
   assert.match(summary, /onlineDepositAmountMinor/);
