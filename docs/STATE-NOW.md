@@ -1,5 +1,13 @@
 # Corte de consolidación GitHub — 2026-12-28 (post-merge)
 
+# Estado de código actualizado — 2026-12-28
+
+- Código `main` verificado antes de este addendum: `ba8146de9dc15b397bf8ab0d8dfb0afb1d2a064e`.
+- `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY` y `C3_READ_ONLY_MODE` retirados; C3 SharePoint acepta `BUSINESS_ARCHIVE` solo desde movimientos `recordSource=INTERNAL` con secuencia, timestamp, hash, previousHash, schemaVersion, traceId, transactionId y fiscalPeriod válidos. Filas QA/simuladas se excluyen; filas ambiguas bloquean el paquete.
+- Los paquetes C3 conservan `ACCOUNTING_REVIEW_DRAFT` / `INTERNAL_DRAFT_ONLY`; AEAT sigue aislada por sus flags propios. No se ha ejecutado upload Graph real ni Runtime.
+- `accountingLedger.js` y sus suites exclusivas se retiraron en PR #2098 por ausencia de callers; `LibroAsientosContablesDetalle` y sus hooks CMS se conservan, sin posting PGC automático.
+- `MovimientosCaja` read-only Wix: 1 fila actual, marcada `qa-evidence` / `qa` / `synthetic`; no hay fila de negocio confirmada en esa lectura.
+
 - HEAD de código verificado en el corte post-merge: `1cf909fc000bcbaabcedd142e106c5a5c6aec321`; la actualización documental final se integró después mediante PR #2091.
 - PR abiertas: 0. Issues abiertas: 32; se mantienen abiertas cuando requieren evidencia de Runtime, tenant, seguridad, pagos o aceptación fiscal.
 - PR #2088 integrada mediante merge commit `1cf909fc000bcbaabcedd142e106c5a5c6aec321`: restaurado `EXECUTION_TRACES_SYNC_ENABLED=false` y el guard fail-closed para cualquier llamada cuyo conjunto de dominios incluya `executionTraces`, también en llamadas mixtas.
@@ -241,7 +249,7 @@ No se modificaron secretos, Entra, ACL, Wix Editor, flags, cron, CMS, Bookings, 
 - Bookings V2, reservas duales F1/F2, checkout, persistencia y read-back siguen sujetos a validación Runtime autorizada.
 - La página TPV, permisos efectivos y descarga CSV necesitan comprobación en Wix Editor/Runtime.
 - Issues #1616, #173 y #210 permanecen abiertas por sus gates específicos. No se cierran por CI offline.
-- Se conserva `RELEASE: NO-GO`, `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`.
+- Se conserva `RELEASE: NO-GO`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`. El gate C3 global se retiró; el archivo SharePoint acepta solo movimientos `INTERNAL` íntegros como `BUSINESS_ARCHIVE/INTERNAL_DRAFT_ONLY`.
 
 # Reconciliación vigente de Capa Externa — 2026-12-28
 
@@ -303,7 +311,7 @@ Detalle: [auditoría física SharePoint, TPV y cierre](audits/2026-12-28-sharepo
 - La lectura de `GET /branches/main/protection` devolvió 403 `Resource not accessible by integration`; no se puede certificar si branch protection está activa o ausente. No hay acción de escritura de rulesets disponible. Issue #210 abierto.
 - PR #2009 se cerró sin merge por quedar basada en el main anterior; su contenido se reaplicó sobre el main vigente en PR #2011.
 - `RawSourceOutbox` y el dispatcher duplicado siguen retirados. Wix CMS es SSOT.
-- Se preservan `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false` y `RELEASE: NO-GO`.
+- Se preservan `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false` y `RELEASE: NO-GO`. La exportación C3 a SharePoint está habilitada en código como archivo interno, independiente de AEAT.
 - Sin publicación Wix, Runtime, escrituras CMS/SharePoint, pagos, reservas, writers económicos/fiscales, automatizaciones, notificaciones ni purgas en esta intervención.
 
 ---
@@ -937,8 +945,8 @@ Fusionar automáticamente PRs cuando el SHA final esté probado, todos los check
 
 - Pago presencial por defecto para servicios de importe `<= 100 EUR`.
 - Para importes `> 100 EUR`: fianza online del **30 %**; saldo restante presencial.
-- AEAT/Veri*Factu, SharePoint/M365 y Control Horario quedan diferidos a **Fase 2**; sus flags permanecen `false`.
-- AEAT sellado: `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true`. Producción fiscal y remisiones bloqueadas.
+- AEAT/Veri*Factu y Control Horario quedan diferidos; C3 SharePoint está habilitado en código para archivo interno. Graph app-only, ACL efectiva y upload/read-back Runtime siguen pendientes.
+- AEAT sellado mediante `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`. C3 SharePoint no remite a AEAT y mantiene `INTERNAL_DRAFT_ONLY`.
 - `RELEASE: NO-GO`. La publicación del sitio y CI offline no constituyen aceptación Runtime/E2E.
 - Sin cambios en `src/`, secretos, PII, permisos, writers, automatizaciones, pagos reales, notificaciones ni remisiones fiscales.
 
@@ -1582,7 +1590,7 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 7. CAS: locks distribuidos y operaciones condicionales existentes; configuración fiscal TTL 600000 ms, espera 3000 ms. La concurrencia real de todos los escritores y CajaActual singleton/read-back siguen sin probarse en Runtime.
 8. RBAC: `security.js` usa identidad Bookings Staff conectada; email y MapaStaff no son autoridades de identidad. MapaStaff permanece para otros dominios; no eliminar globalmente.
 9. Graph App-Only: preflight en código valida rol único `Sites.Selected`, scopes vacíos y sonda GET. No hay ejecución tenant actual que acredite grant y lectura.
-10. Fiscalidad: `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `PRODUCTION_APPROVED=false`. `softwareId=QA` y digest aportado no se han certificado; producción fiscal bloqueada.
+10. Fiscalidad: `AEAT_TPV_FISCAL_WRITES_ENABLED=false`, `AEAT_EXTERNAL_COMMUNICATIONS_ENABLED=false`, `PRODUCTION_APPROVED=false`; solo `TEST_EXTERNAL`. `softwareId=QA` y digest aportado no se han certificado. C3 SharePoint archiva solo fuentes `INTERNAL` verificadas como borrador interno.
 
 ### Estado de release
 - Main merge SHA: `7183d0f00f4c54448e633d0eb0989c18cb54986c`.
@@ -1742,7 +1750,7 @@ La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen per
 
 ## Banderas de seguridad
 
-- `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true` se conserva.
+- El gate global `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY` fue retirado en PR #2100; la separación AEAT permanece en los flags AEAT específicos.
 - `AEAT_TPV_FISCAL_WRITES_ENABLED = false` se conserva.
 - `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED = false` se conserva; el único entorno permitido continúa siendo `TEST_EXTERNAL`.
 - `CMS_DRAFT_MAINTENANCE_ENABLED` no existe en el código vigente. El mantenimiento Draft anterior fue retirado; no recrear el interruptor ni habilitar un bypass de hooks como parte del cutover.
