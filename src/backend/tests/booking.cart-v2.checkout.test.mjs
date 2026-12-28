@@ -51,6 +51,23 @@ function setCartV2Mock(namespace) {
 
 const core = await import('../booking/bookingCore.js');
 
+function createCheckout(bookingId, traceId, memberIdentity, expectedDepositAmountMinor, expectedAmountOrLifecycle = 4850, lifecycleCallbacks = {}) {
+  const expectedBookingAmountMinor = typeof expectedAmountOrLifecycle === 'number'
+    ? expectedAmountOrLifecycle
+    : 4850;
+  const lifecycle = expectedAmountOrLifecycle && typeof expectedAmountOrLifecycle === 'object'
+    ? expectedAmountOrLifecycle
+    : lifecycleCallbacks;
+  return core.createBookingCartCheckout(
+    bookingId,
+    traceId,
+    memberIdentity,
+    expectedDepositAmountMinor,
+    expectedBookingAmountMinor,
+    lifecycle
+  );
+}
+
 function validBookingLineItems(bookingId = BOOKING_ID, status = 'IN_STOCK') {
   return [{
     source: {
@@ -80,7 +97,14 @@ test('CARTV2-01 creates a member-owned WEB cart from the Bookings booking ID and
         },
         summary: {
           violations: [],
-          priceSummary: { total: { amount: '48.50' } },
+          priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
           paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
         },
       };
@@ -91,7 +115,7 @@ test('CARTV2-01 creates a member-owned WEB cart from the Bookings booking ID and
     },
   });
 
-  const result = await core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-1', MEMBER_IDENTITY, 1455);
+  const result = await createCheckout(BOOKING_ID, 'trace-cart-1', MEMBER_IDENTITY, 1455);
 
   assert.deepEqual(result, {
     cartId: CART_ID,
@@ -131,7 +155,14 @@ test('CARTV2-02 refuses to return a checkout URL when cart calculation has viola
       cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
       summary: {
         violations: [{ code: 'BOOKING_ITEM_UNAVAILABLE' }],
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
           paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
@@ -142,7 +173,7 @@ test('CARTV2-02 refuses to return a checkout URL when cart calculation has viola
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-2', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-2', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
@@ -157,7 +188,14 @@ test('CARTV2-02B refuses full-price payNow when only the 30 percent deposit is e
       cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
       summary: {
         violations: [],
-        priceSummary: { total: { amount: '115.00' } },
+        priceSummary: {
+            subtotal: { amount: '115.00' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '115.00' },
+          },
         paymentSummary: { payNow: { amount: '115.00' }, payLater: { amount: '0.00' } },
       },
     }),
@@ -169,7 +207,7 @@ test('CARTV2-02B refuses full-price payNow when only the 30 percent deposit is e
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-deposit-mismatch', MEMBER_IDENTITY, 3450),
+    createCheckout(BOOKING_ID, 'trace-cart-deposit-mismatch', MEMBER_IDENTITY, 3450, 11500),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
@@ -183,14 +221,21 @@ test('CARTV2-02C accepts full booking total when Wix paymentSummary charges only
       cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
       summary: {
         violations: [],
-        priceSummary: { total: { amount: '115.00' } },
+        priceSummary: {
+            subtotal: { amount: '115.00' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '115.00' },
+          },
         paymentSummary: { payNow: { amount: '34.50' }, payLater: { amount: '80.50' } },
       },
     }),
     getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.wix.com/cart/abc123' }),
   });
 
-  const result = await core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-deposit-valid', MEMBER_IDENTITY, 3450);
+  const result = await createCheckout(BOOKING_ID, 'trace-cart-deposit-valid', MEMBER_IDENTITY, 3450, 11500);
   assert.equal(result.totalAmount, '115.00');
   assert.equal(result.checkoutUrl, 'https://checkout.wix.com/cart/abc123');
 });
@@ -211,7 +256,14 @@ test('CARTV2-02D rejects inconsistent or missing paymentSummary amounts', async 
           cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
           summary: {
             violations: [],
-            priceSummary: { total: { amount: '115.00' } },
+            priceSummary: {
+            subtotal: { amount: '115.00' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '115.00' },
+          },
             paymentSummary: item.paymentSummary,
           },
         }),
@@ -221,8 +273,131 @@ test('CARTV2-02D rejects inconsistent or missing paymentSummary amounts', async 
         },
       });
       await assert.rejects(
-        core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-deposit-invalid-' + item.label, MEMBER_IDENTITY, 3450),
+        createCheckout(BOOKING_ID, 'trace-cart-deposit-invalid-' + item.label, MEMBER_IDENTITY, 3450, 11500),
         (error) => error && error.code === 'CHECKOUT_FAILED'
+      );
+      assert.equal(checkoutUrlCalls, 0);
+    });
+  }
+});
+
+test('CARTV2-02E rejects a Cart V2 subtotal that differs from the native service plus add-ons amount', async () => {
+  let checkoutUrlCalls = 0;
+  let deleteCalls = 0;
+  setCartV2Mock({
+    createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+    calculateCart: async () => ({
+      cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
+      summary: {
+        violations: [],
+        priceSummary: {
+          subtotal: { amount: '45.50' },
+          discount: { amount: '0.00' },
+          delivery: { amount: '0.00' },
+          additionalFees: { amount: '0.00' },
+          tax: { amount: '3.00' },
+          total: { amount: '48.50' },
+        },
+        paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
+      },
+    }),
+    getCheckoutUrl: async () => {
+      checkoutUrlCalls += 1;
+      return { checkoutUrl: 'https://checkout.wix.com/cart/should-not-be-called' };
+    },
+    deleteCart: async () => { deleteCalls += 1; return {}; },
+  });
+
+  await assert.rejects(
+    createCheckout(BOOKING_ID, 'trace-cart-amount-mismatch', MEMBER_IDENTITY, 1455, 4850),
+    (error) => error && error.code === 'CHECKOUT_AMOUNT_MISMATCH'
+  );
+  assert.equal(checkoutUrlCalls, 0);
+  assert.equal(deleteCalls, 1);
+});
+
+test('CARTV2-02F allows tax when the native service/add-on subtotal matches exactly', async () => {
+  setCartV2Mock({
+    createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+    calculateCart: async () => ({
+      cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
+      summary: {
+        violations: [],
+        priceSummary: {
+          subtotal: { amount: '48.50' },
+          discount: { amount: '0.00' },
+          delivery: { amount: '0.00' },
+          additionalFees: { amount: '0.00' },
+          tax: { amount: '10.19' },
+          total: { amount: '58.69' },
+        },
+        paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '44.14' } },
+      },
+    }),
+    getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.wix.com/cart/abc123' }),
+  });
+
+  const result = await createCheckout(BOOKING_ID, 'trace-cart-tax-valid', MEMBER_IDENTITY, 1455, 4850);
+  assert.equal(result.totalAmount, '58.69');
+});
+
+test('CARTV2-02G rejects cart-level discounts, coupons and extra fees', async (t) => {
+  const cases = [
+    {
+      label: 'discount',
+      priceSummary: {
+        subtotal: { amount: '48.50' }, discount: { amount: '5.00' },
+        delivery: { amount: '0.00' }, additionalFees: { amount: '0.00' },
+        tax: { amount: '0.00' }, total: { amount: '43.50' },
+      },
+      cart: {},
+    },
+    {
+      label: 'coupon',
+      priceSummary: {
+        subtotal: { amount: '48.50' }, discount: { amount: '0.00' },
+        delivery: { amount: '0.00' }, additionalFees: { amount: '0.00' },
+        tax: { amount: '0.00' }, total: { amount: '48.50' },
+      },
+      cart: { coupons: [{ code: 'PRUEBA' }] },
+    },
+    {
+      label: 'additional fee',
+      priceSummary: {
+        subtotal: { amount: '48.50' }, discount: { amount: '0.00' },
+        delivery: { amount: '0.00' }, additionalFees: { amount: '1.00' },
+        tax: { amount: '0.00' }, total: { amount: '49.50' },
+      },
+      cart: {},
+    },
+  ];
+
+  for (const item of cases) {
+    await t.test(item.label, async () => {
+      let checkoutUrlCalls = 0;
+      setCartV2Mock({
+        createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+        calculateCart: async () => ({
+          cart: {
+            _id: CART_ID,
+            businessInfo: { currencyCode: 'EUR' },
+            lineItems: validBookingLineItems(),
+            ...item.cart,
+          },
+          summary: {
+            violations: [],
+            priceSummary: item.priceSummary,
+            paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '28.95' } },
+          },
+        }),
+        getCheckoutUrl: async () => {
+          checkoutUrlCalls += 1;
+          return { checkoutUrl: 'https://checkout.wix.com/cart/should-not-be-called' };
+        },
+      });
+      await assert.rejects(
+        createCheckout(BOOKING_ID, 'trace-cart-price-policy-' + item.label, MEMBER_IDENTITY, 1455, 4850),
+        (error) => error && error.code === 'CHECKOUT_AMOUNT_MISMATCH'
       );
       assert.equal(checkoutUrlCalls, 0);
     });
@@ -239,7 +414,7 @@ test('CARTV2-03 rejects an invalid booking ID before creating a cart', async () 
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout('not-a-guid', 'trace-cart-3', MEMBER_IDENTITY, 1455),
+    createCheckout('not-a-guid', 'trace-cart-3', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(createCartCalls, 0);
@@ -252,7 +427,14 @@ test('CARTV2-04 rejects incomplete or mismatched calculation responses', async (
       cart: { _id: '33333333-3333-4333-8333-333333333333', businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
       summary: {
         violations: [],
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
           paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
@@ -260,7 +442,7 @@ test('CARTV2-04 rejects incomplete or mismatched calculation responses', async (
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-4', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-4', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
 });
@@ -275,7 +457,14 @@ test('CARTV2-05 accepts a valid calculation when optional violations are omitted
         lineItems: validBookingLineItems(),
       },
       summary: {
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
           paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
@@ -284,7 +473,7 @@ test('CARTV2-05 accepts a valid calculation when optional violations are omitted
     }),
   });
 
-  const result = await core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-5', MEMBER_IDENTITY, 1455);
+  const result = await createCheckout(BOOKING_ID, 'trace-cart-5', MEMBER_IDENTITY, 1455);
   assert.equal(result.cartId, CART_ID);
   assert.equal(result.checkoutUrl, 'https://checkout.wix.com/cart/abc123');
 });
@@ -296,7 +485,14 @@ test('CARTV2-06 rejects malformed violations instead of treating them as absent'
       cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
       summary: {
         violations: { code: 'INVALID_SHAPE' },
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
           paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
@@ -304,7 +500,7 @@ test('CARTV2-06 rejects malformed violations instead of treating them as absent'
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-6', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-6', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
 });
@@ -325,7 +521,14 @@ test('CARTV2-07 rejects invalid totals and currency before checkout URL retrieva
           cart: { _id: CART_ID, businessInfo: { currencyCode: item.currency }, lineItems: validBookingLineItems() },
           summary: {
             violations: [],
-            priceSummary: { total: { amount: item.total } },
+            priceSummary: {
+              subtotal: { amount: item.total },
+              discount: { amount: '0.00' },
+              delivery: { amount: '0.00' },
+              additionalFees: { amount: '0.00' },
+              tax: { amount: '0.00' },
+              total: { amount: item.total },
+            },
           },
         }),
         getCheckoutUrl: async () => {
@@ -335,7 +538,7 @@ test('CARTV2-07 rejects invalid totals and currency before checkout URL retrieva
       });
 
       await assert.rejects(
-        core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-7-' + index, MEMBER_IDENTITY, 1455),
+        createCheckout(BOOKING_ID, 'trace-cart-7-' + index, MEMBER_IDENTITY, 1455),
         (error) => error && error.code === 'CHECKOUT_FAILED'
       );
       assert.equal(checkoutUrlCalls, 0);
@@ -350,7 +553,14 @@ test('CARTV2-08 rejects a non-HTTPS checkout URL', async () => {
       cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
       summary: {
         violations: [],
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
           paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
@@ -358,7 +568,7 @@ test('CARTV2-08 rejects a non-HTTPS checkout URL', async () => {
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-8', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-8', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
 });
@@ -375,7 +585,14 @@ test('CARTV2-09 rejects an empty calculated cart before returning checkout URL',
       },
       summary: {
         violations: [],
-        priceSummary: { total: { amount: '0.00' } },
+        priceSummary: {
+            subtotal: { amount: '0.00' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '0.00' },
+          },
       },
     }),
     getCheckoutUrl: async () => {
@@ -385,7 +602,7 @@ test('CARTV2-09 rejects an empty calculated cart before returning checkout URL',
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-9', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-9', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
@@ -403,7 +620,14 @@ test('CARTV2-10 rejects a calculated cart containing a different booking ID', as
       },
       summary: {
         violations: [],
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
           paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
@@ -414,7 +638,7 @@ test('CARTV2-10 rejects a calculated cart containing a different booking ID', as
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-10', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-10', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
@@ -432,7 +656,14 @@ test('CARTV2-11 rejects an unavailable Bookings line item', async () => {
       },
       summary: {
         violations: [],
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
           paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
@@ -443,7 +674,7 @@ test('CARTV2-11 rejects an unavailable Bookings line item', async () => {
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-11', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-11', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
@@ -468,7 +699,7 @@ test('CARTV2-12 refuses an open-access cart and deletes it before any checkout c
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-12', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-12', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(calculateCalls, 0);
@@ -496,7 +727,7 @@ test('CARTV2-13 rejects a cart owned by a different member and deletes the orpha
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-13', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-13', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(deleteCalls, 1);
@@ -511,7 +742,7 @@ test('CARTV2-14 requires member and contact identity before creating any cart', 
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-14', {}, 1455),
+    createCheckout(BOOKING_ID, 'trace-cart-14', {}, 1455),
     (error) => error && error.code === 'AUTH_REQUIRED'
   );
   assert.equal(createCalls, 0);
@@ -542,12 +773,22 @@ test('CARTV2-15B refuses missing or invalid expected deposit amounts before crea
         createCart: async () => { createCalls += 1; return { _id: CART_ID, customerInfo: OWNED_CART }; },
       });
       await assert.rejects(
-        core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-invalid-deposit-' + label, MEMBER_IDENTITY, amount),
+        createCheckout(BOOKING_ID, 'trace-cart-invalid-deposit-' + label, MEMBER_IDENTITY, amount),
         (error) => error && error.code === 'CHECKOUT_FAILED'
       );
       assert.equal(createCalls, 0);
     });
   }
+});
+
+test('CARTV2-15A requires the saga price snapshot and passes the full expected amount', async () => {
+  const sagaSource = await readFile(
+    new URL('../booking/bookingSaga.js', import.meta.url),
+    'utf8'
+  );
+  assert.match(sagaSource, /amountSnapshot\.amountReconciliationRequired === true/);
+  assert.match(sagaSource, /Math\.round\(amountSnapshot\.totalAmount \* 100\)/);
+  assert.match(sagaSource, /expectedOnlineBookingAmountMinor,/);
 });
 
 test('CARTV2-16 persists the exact Cart V2 ID only in the F1 CitasF2 projection', async () => {
@@ -576,14 +817,21 @@ test('CARTV2-17 persists cart lifecycle callbacks before and after checkout URL 
       cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
       summary: {
         violations: [],
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
         paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
     getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.wix.com/cart/abc123' }),
   });
 
-  await core.createBookingCartCheckout(
+  await createCheckout(
     BOOKING_ID,
     'trace-cart-lifecycle-ready',
     MEMBER_IDENTITY,
@@ -610,7 +858,14 @@ test('CARTV2-18 records CLEANUP_REQUIRED when Wix cart deletion fails', async ()
       cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
       summary: {
         violations: [{ code: 'BOOKING_ITEM_UNAVAILABLE' }],
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
         paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
@@ -622,7 +877,7 @@ test('CARTV2-18 records CLEANUP_REQUIRED when Wix cart deletion fails', async ()
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(
+    createCheckout(
       BOOKING_ID,
       'trace-cart-cleanup-required',
       MEMBER_IDENTITY,
@@ -653,7 +908,7 @@ test('CARTV2-19 refuses a canceled or paid native booking before creating a cart
   setNativeBookingMock(defaultNativeBooking({ status: 'CANCELED' }));
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-native-preflight', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-native-preflight', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(createCartCalls, 0, 'native booking must be eligible before a cart is created');
@@ -670,7 +925,14 @@ test('CARTV2-20 revalidates native booking after checkout URL and deletes cart i
       cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
       summary: {
         violations: [],
-        priceSummary: { total: { amount: '48.50' } },
+        priceSummary: {
+            subtotal: { amount: '48.50' },
+            discount: { amount: '0.00' },
+            delivery: { amount: '0.00' },
+            additionalFees: { amount: '0.00' },
+            tax: { amount: '0.00' },
+            total: { amount: '48.50' },
+          },
         paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
@@ -689,7 +951,7 @@ test('CARTV2-20 revalidates native booking after checkout URL and deletes cart i
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-native-changed', MEMBER_IDENTITY, 1455),
+    createCheckout(BOOKING_ID, 'trace-native-changed', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(reads, 2, 'booking is read before cart creation and before returning checkout');
