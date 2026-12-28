@@ -1,5 +1,5 @@
 import { Permissions, webMethod } from "wix-web-module";
-import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess } from "backend/security";
+import { enforceTpvRateLimit, getTpvIdentityContext, requireTpvStaffCollaboratorAccess, isTpvMarianManagerContext } from "backend/security";
 import { makeTraceId } from "public/mmUtils";
 import { normalizeTpvError } from "backend/tpv/tpvError";
 
@@ -8,7 +8,7 @@ export const obtenerConfiguracionTPV = webMethod(
     async () => {
         const traceId = makeTraceId("tpv-config");
         try {
-            await requireTpvStaffCollaboratorAccess(traceId);
+            const accessContext = await requireTpvStaffCollaboratorAccess(traceId);
             const operator = await getTpvIdentityContext(traceId);
             await enforceTpvRateLimit(operator.operatorId, traceId, "TPV_READ");
             return {
@@ -16,6 +16,7 @@ export const obtenerConfiguracionTPV = webMethod(
                 data: {
                     currency: "EUR",
                     timeZone: "Europe/Madrid",
+                    isMarianManager: isTpvMarianManagerContext(accessContext),
                 },
                 error: null,
                 traceId,
