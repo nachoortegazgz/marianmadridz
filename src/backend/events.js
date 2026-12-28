@@ -1070,7 +1070,10 @@ async function _markCitasPartiallyPaidByBookingIds(
                     }
 
                     if (isFreeDualF2) {
-                        if (currentPaymentStatus === PAYMENT_STATUS.PAID) return null;
+                        if (currentPaymentStatus === PAYMENT_STATUS.PAID) {
+                            if (existingOrderId === orderId) return null;
+                            throw new Error("BOOKING_PARTIAL_PAYMENT_PAID_ORDER_CONFLICT");
+                        }
                         if (currentPaymentStatus === PAYMENT_STATUS.EXEMPT && existingOrderId === orderId) return null;
                         return {
                             ...cita,
@@ -1081,7 +1084,10 @@ async function _markCitasPartiallyPaidByBookingIds(
 
                     // Webhook delivery may be out of order. Never downgrade a
                     // booking already verified as fully paid for this order.
-                    if (currentPaymentStatus === PAYMENT_STATUS.PAID && existingOrderId === orderId) return null;
+                    if (currentPaymentStatus === PAYMENT_STATUS.PAID) {
+                        if (existingOrderId === orderId) return null;
+                        throw new Error("BOOKING_PARTIAL_PAYMENT_PAID_ORDER_CONFLICT");
+                    }
                     if (currentPaymentStatus === PAYMENT_STATUS.EXEMPT) {
                         throw new Error("BOOKING_PARTIAL_PAYMENT_UNEXPECTED_EXEMPT_STATE");
                     }
@@ -2363,7 +2369,13 @@ async function _handleWixEcom_onOrderPaymentStatusUpdated(eventPayload) {
                 partialLineItems.length > 0 &&
                 partialLineItems.every((item) => item?.catalogReference?.appId === WIX_CATALOG_APP_IDS.BOOKINGS);
 
+            if (partialBookingIds.length > 0 && !bookingOnlyOrder) {
+                throw new Error("BOOKING_PARTIAL_PAYMENT_MIXED_ORDER_UNSUPPORTED");
+            }
             if (bookingOnlyOrder) {
+                if (_safeTrim(order.status).toUpperCase() !== "APPROVED") {
+                    throw new Error("BOOKING_PARTIAL_PAYMENT_ORDER_NOT_APPROVED");
+                }
                 if (_safeTrim(order.currency).toUpperCase() !== SDK_CONFIG.CURRENCY_CODE) {
                     throw new Error("BOOKING_PARTIAL_PAYMENT_CURRENCY_MISMATCH");
                 }
