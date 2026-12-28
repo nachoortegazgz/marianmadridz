@@ -1,3 +1,34 @@
+# Estado operativo actualizado — cierre de correcciones (2026-12-28)
+
+> Este addendum es el corte vigente de esta intervención y prevalece sobre snapshots anteriores de este archivo. No acredita despliegue Wix ni aceptación Runtime.
+
+**HEAD de main verificado al iniciar este addendum:** `b2e5df71a89b57fdc6e04f56d070b31a1b4d9bde`.
+
+## Integración y limpieza verificadas
+
+- **PR #2016 — MERGED** en `495840bb18da7bf35514161703f1d74e0ec7bd75`: añade `expiresAt` a alertas operativas terminales para que la política existente de retención pueda seleccionarlas. Backend quality gates y Wix platform guards SUCCESS (runs `52322972452` y `52322972332`).
+- **PR #2017 — MERGED** en `5cc82acbad81274b21121635174fc8e01cf12f66`: valida actualizaciones parciales de `CitasF2` sobre el registro persistido; expone el importe de depósito validado en el DTO público; conecta exportación CSV Z por sesión y mes en ZONA MARIAN. Backend offline quality gates y Wix platform guards SUCCESS (runs `52323607995` y `52323607987`).
+- **PR #2015 — MERGED** en `abf109b0acb3a485fec0c48e97e9098b1493dc7e`: incorpora dossier consolidado de Capa Externa, actualiza arquitectura, índice y estado. Sus decisiones no equivalen a ejecución en tenant; sincronización SharePoint continúa deshabilitada.
+- **PR #2018 — MERGED** en `b2e5df71a89b57fdc6e04f56d070b31a1b4d9bde`: elimina el esquema CMS duplicado y supersedido de la raíz; conserva `docs/ESQUEMA_CMS.md` como fuente canónica. Documentation quality y Backend offline quality gates SUCCESS (runs `52323874717` y `52323874866`).
+- **PR #2014 — CLOSED, NOT MERGED**: GitHub confirmó conflictos contra main. Su evidencia relevante ya está representada en `docs/audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md`, que permanece como auditoría histórica con su corte y límites explícitos. No se forzó una resolución de conflictos ni se sobrescribió el estado vigente.
+
+## Resultado de verificación
+
+- El cambio de retención y las correcciones de contrato de reservas/TPV están integrados y superaron sus workflows offline indicados.
+- La eliminación del esquema duplicado está integrada; el esquema canónico permanece.
+- El dossier externo y el índice documental están integrados.
+- No se ejecutó Wix Runtime/E2E, no se publicó ni sincronizó el sitio, y no se validó la descarga CSV en navegador Wix.
+- No se modificaron permisos/roles del tenant, ACL de SharePoint, datos productivos, cobros, notificaciones, automatizaciones, writers externos ni procesos AEAT.
+
+## Bloqueos y release
+
+- El GUID efectivo del rol OWNER debe obtenerse del tenant Wix antes de cambiar la comprobación basada en título.
+- La conciliación Graph/SharePoint requiere evidencia de destino, ACL efectiva y upload/read-back desde Wix; no se activa sincronización mientras tanto.
+- Bookings V2, reservas duales F1/F2, checkout, persistencia y read-back siguen sujetos a validación Runtime autorizada.
+- La página TPV, permisos efectivos y descarga CSV necesitan comprobación en Wix Editor/Runtime.
+- Issues #1616, #173 y #210 permanecen abiertas por sus gates específicos. No se cierran por CI offline.
+- Se conserva `RELEASE: NO-GO`, `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`.
+
 # Reconciliación vigente de Capa Externa — 2026-12-28
 
 **Baseline GitHub:** `main@8908a08ae02ce070b55d425f8226ee9d0f0f1393` (lectura directa de `branches/main`).  
