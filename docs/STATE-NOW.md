@@ -1,3 +1,19 @@
+# Addendum de cierre de intervención — 2026-12-28 12:45 Europe/Madrid
+
+**PR #1990 MERGED** en `b7771c938ae9011e0d55acc1641df06fd1037e86` (squash). El PR actualizó la trazabilidad de Bookings/Add-On DTO, limpieza QA y los límites Runtime. Checks exactos del head `cb3a5b56f298a2967a1f8b29f7c7e561604fc380`: Backend offline quality gates SUCCESS (run `52288013052`) y Documentation quality SUCCESS (run `52288013011`). En el merge SHA, Documentation quality post-merge SUCCESS (run `52288267418`); Backend offline quality gates post-merge run `52288267494` se encontraba IN_PROGRESS en el último sondeo de esta intervención y no se declara PASS.
+
+## Comprobación actual de SharePoint y E2E
+
+- Sitio confirmado por Graph: `MarianMadridCumplimiento`; biblioteca canónica `MarianMadrid_RegistroFiscal` y Drive ID coincide con la arquitectura versionada.
+- La carpeta `08_Auditoria_y_Trazabilidad` existe. Su ACL delegada observada devuelve Propietarios=owner, Integrantes=read y las dos identidades humanas conectadas=write. No aparece un principal de aplicación en los permisos de esa carpeta. Esta lectura delegada no demuestra ni descarta por sí sola el grant app-only `Sites.Selected` a nivel de sitio.
+- Wix GetSiteContext confirma Published, Editor clásico y Velo habilitado; no ofrece invocación de WebMethods Velo. No se verificó la instalación del SHA Git en Wix Editor ni el secreto `WIX_TPV_STORAGE_STATE_JSON`.
+- **E2E de escritura SharePoint: BLOCKED / NOT RUN.** No se subió ni borró ningún archivo, no se escribieron anotaciones `PRUEBA`, no se ejecutó el writer app-only Wix ni se hizo read-back binario/hash desde Wix. La conexión Graph delegada no sustituye al writer operativo ni corrige la ACL P0.
+- No se ejecutaron escrituras TPV/Bookings, pagos, cierres, devoluciones, notificaciones, automatizaciones, jobs ni remisiones AEAT.
+
+**Decisión:** conservar `RELEASE: NO-GO`. Siguiente gate: autorización específica de cualquier ajuste ACL, verificación del grant app-only desde Wix, sincronización autorizada del SHA al Editor/Preview, lectura autenticada y frontera de escritura no productiva con reset demostrado; después ejecutar una única anotación `PRUEBA` mediante el writer canónico y verificar read-back/checksum. No usar bibliotecas o colecciones QA paralelas.
+
+---
+
 # Addendum — estado final tras PR #1971, #1972, #1978 y #1985 (2026-12-28)
 
 **Main actual:** `35962e0c104598ced74794c7d8c4df29a05535db`; último SHA de código `a9f969a4f0109f1894d9b54c4b0ecea28aacf028`. PR #1971 (Add-On DTO), #1972 (ControlOperativo CAS/read-back), #1978 (precedencia RBAC), #1985 (retirada de E2E SharePoint sintético), #1979 (evidencia CI) y #1987 (auditoría documental) integradas.
