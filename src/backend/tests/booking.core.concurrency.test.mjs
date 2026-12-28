@@ -1127,4 +1127,15 @@ test('BCORE-TX-18 only fully compensated phases can reopen the same idempotency 
   assert.equal(row.payload.status, 'IN_PROGRESS');
   assert.equal(row.payload.attempts, 2);
   assert.equal(row.payload.ownerTraceId, 'tr-compensated-retry');
+
+  const noCreateToken = 'pt-no-create';
+  await BC._initTransaction(noCreateToken, 'hash-no-create', 'tr-no-create-init', SVC, 'owner-1', {
+    phases: {
+      F1: { status: 'NOT_CREATED', writerErrorCode: 'SLOT_NOT_AVAILABLE' },
+      F2: { status: 'NOT_CREATED', writerErrorCode: 'SLOT_NOT_AVAILABLE' },
+    },
+  });
+  const noCreateCompleted = await BC._markTransactionCompensatedIfSafe(noCreateToken, 'tr-no-create');
+  assert.equal(noCreateCompleted.ok, true);
+  assert.equal(noCreateCompleted.transactionCompensated, true);
 });
