@@ -48,7 +48,10 @@ try {
     $uploadSession = Invoke-MgGraphRequest -Method POST -Uri $sessionUri -Body $sessionBody -ContentType 'application/json' -OutputType PSObject
     if (-not $uploadSession.uploadUrl) { throw 'Graph did not return an upload URL.' }
 
-    Invoke-RestMethod -Method PUT -Uri $uploadSession.uploadUrl -InFile $tempJson -ContentType 'application/json' | Out-Null
+    $payloadBytes = (Get-Item -LiteralPath $tempJson).Length
+    if ($payloadBytes -le 0) { throw 'Canary payload is empty.' }
+    $contentRange = 'bytes 0-' + ($payloadBytes - 1) + '/' + $payloadBytes
+    Invoke-RestMethod -Method PUT -Uri $uploadSession.uploadUrl -InFile $tempJson -ContentType 'application/octet-stream' -Headers @{ 'Content-Range' = $contentRange } | Out-Null
     $itemPath = "$ParentPath/$fileName"
     $itemPathEncoded = (($itemPath -split '/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
     $itemUri = "$GraphRoot/drives/$DriveId/root:/$itemPathEncoded"
