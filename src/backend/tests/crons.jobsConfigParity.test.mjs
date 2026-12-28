@@ -804,13 +804,20 @@ test('CRON-ORDER-CREATED-01 reconciles Bookings, Stores and mixed catalog orders
     'custom items with a partial catalog reference must remain under manual review');
   assert.equal((wixDataMock._store.get(IC.BUSINESS_COLLECTIONS.MOVIMIENTOS_CAJA) || []).length, 0);
 
+  const alertForReplay = (wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [])
+    .find(row => row._id === orderAlertId);
+  alertForReplay.status = IC.CONTROL_STATUS.OPEN;
+  delete alertForReplay.payload.resolvedAt;
+  delete alertForReplay.payload.resolution;
+
   const replay = await CR.reconcileUnmarkedOrderCreatedEvents();
   assert.equal(replay.reconciled, 0);
-  assert.equal(replay.alertsResolved, 0);
+  assert.equal(replay.alertsResolved, 1);
   assert.equal(replay.skipped, 3);
   const rowsAfterReplay = wixDataMock._store.get(IC.OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO) || [];
   assert.equal(rowsAfterReplay.filter(row => row.payload?.eventType === 'ORDER_CREATED_RECONCILED').length, 3);
-  assert.equal(rowsAfterReplay.filter(row => row.eventType === 'ORDER_CREATED_RECONCILIATION_REQUIRED').length, 2);
+  assert.equal(rowsAfterReplay.filter(row => row.eventType === 'ORDER_CREATED_RECONCILIATION_REQUIRED').length, 3);
+  assert.equal(rowsAfterReplay.find(row => row._id === orderAlertId)?.status, IC.CONTROL_STATUS.RESOLVED);
 
   delete mocks.sdk['@wix/ecom::orders'];
 });
