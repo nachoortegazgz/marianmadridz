@@ -96,7 +96,7 @@ mocks.sdk['@wix/bookings::services'] = {
     const nativePrice = Number.isFinite(Number(catalogRow?.price)) ? Number(catalogRow.price) : 50;
     const online = catalogRow?.onlinePayment === true;
     const inPerson = catalogRow?.inPersonPayment === true;
-    const requiresDeposit = nativePrice > 100 && online && !inPerson;
+    const requiresDeposit = nativePrice > 100 && online && inPerson;
     return {
       _id: serviceId,
       name: "QA Corte Simple",
@@ -112,7 +112,6 @@ mocks.sdk['@wix/bookings::services'] = {
           price: { value: String(nativePrice), currency: "EUR" },
           ...(requiresDeposit ? {
             deposit: { value: (Math.round(nativePrice * 30) / 100).toFixed(2), currency: "EUR" },
-            depositDetails: { percentage: "30" },
             fullUpfrontPaymentAllowed: false,
           } : {}),
         },
@@ -260,7 +259,7 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
     clientHidden: false,
     addOnOptions: [],
     onlinePayment: true,
-    inPersonPayment: false,
+    inPersonPayment: true,
   }]);
 
   const cartId = '99999999-9999-4999-8999-999999999999';
@@ -293,7 +292,7 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
           businessInfo: { currencyCode: 'EUR' },
         },
         summary: {
-          priceSummary: { total: { amount: '115.00' } },
+          priceSummary: { total: { amount: '34.50' } },
           violations: [],
         },
       };
