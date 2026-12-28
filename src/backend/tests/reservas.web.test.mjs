@@ -594,6 +594,19 @@ test('RES-MAP-09 malformed native add-on group fails closed', async () => {
   );
 });
 
+test('RES-MAP-09B hourly and daily add-on charging is excluded from the fixed-price MVP', async () => {
+  resetState();
+  const row = baseServiceRow({
+    addOnOptions: [
+      { addonId: guid(), name: 'Extra por hora', price: 12, maxQuantity: 2, chargeUnit: 'PER_HOUR' },
+      { addonId: guid(), name: 'Extra por día', price: 25, maxQuantity: 1, chargeUnit: 'PER_DAY' },
+    ],
+  });
+  seedService(row);
+  const mapped = await RW._mapServiceImport2ToUX(row);
+  assert.deepStrictEqual(mapped.addOnOptions, []);
+});
+
 test('RES-MAP-10 RES-22: mainMedia tolerant to string URL and Image object', async () => {
   resetState();
   await invalidateStaffCache();
