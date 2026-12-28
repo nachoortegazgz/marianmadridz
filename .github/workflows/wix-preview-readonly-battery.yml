@@ -11,7 +11,7 @@ on:
         options:
           - draft
           - published
-        default: draft
+        default: published
       tpv_preview_url:
         description: "Exact Wix Editor Preview URL; native CMS data plane is LIVE. This job is read-only."
         required: true
@@ -149,7 +149,7 @@ jobs:
     timeout-minutes: 30
     env:
       WIX_BOOKING_RUNTIME_MODE: read-only
-      WIX_BOOKING_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'draft' }}
+      WIX_BOOKING_EXPECTED_SITE_STATE: ${{ inputs.expected_site_state || 'published' }}
       WIX_BOOKING_PREVIEW_ROOT_URL: ${{ inputs.booking_preview_root_url }}
       WIX_BOOKING_SIMPLE_URL: ${{ inputs.simple_booking_url }}
       WIX_BOOKING_DUAL_URL: ${{ inputs.dual_booking_url }}
