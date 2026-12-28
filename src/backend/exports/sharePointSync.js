@@ -545,12 +545,18 @@ async function processEcom(deps, domain, window, state, cursor) {
                 if (!Array.isArray(orderTransactions?.payments) || !Array.isArray(orderTransactions?.refunds)) {
                     throw fail("SHAREPOINT_SYNC_ECOM_TRANSACTIONS_RESPONSE_INVALID");
                 }
+                if (orderTransactions.orderId && String(orderTransactions.orderId) !== orderId) {
+                    throw fail("SHAREPOINT_SYNC_ECOM_TRANSACTION_ORDER_MISMATCH");
+                }
                 const records = domain === "payments" ? orderTransactions.payments : orderTransactions.refunds;
                 for (const record of records) {
+                    if (record?.orderId && String(record.orderId) !== orderId) {
+                        throw fail("SHAREPOINT_SYNC_ECOM_TRANSACTION_ORDER_MISMATCH");
+                    }
                     const normalized = {
                         ...record,
                         _id: record.id || record._id,
-                        _updatedDate: record.updatedDate || record._updatedDate || record.createdDate || record._createdDate || order.updatedDate || order._updatedDate,
+                        _updatedDate: record.updatedDate || record._updatedDate || record.createdDate || record._createdDate,
                         orderId,
                         __sharePointNativeSource: domain === "payments" ? "WIX_ECOM_PAYMENT" : "WIX_ECOM_REFUND",
                     };
