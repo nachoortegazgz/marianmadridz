@@ -1883,6 +1883,11 @@ export async function _reconcileBookingCompensationByBookingId(bookingId, traceI
         return { ok: false, reason: matches.length ? "BOOKING_TRANSACTION_AMBIGUOUS" : "BOOKING_TRANSACTION_NOT_FOUND", matches: matches.length };
     }
     if (!match) match = matches[0];
+    const matchedTransaction = _readTransaction(await _getTransactionById(match.pairToken));
+    const matchedPhase = matchedTransaction?.writerIntent?.phases?.[match.phase];
+    if (_safeTrim(matchedPhase?.bookingId) !== id) {
+        return { ok: false, reason: "BOOKING_TRANSACTION_PHASE_IDENTITY_MISMATCH" };
+    }
     const intent = await updateBookingWriterIntent(
         match.pairToken,
         match.phase,
