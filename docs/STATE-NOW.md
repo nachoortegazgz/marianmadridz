@@ -591,3 +591,8 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - [Wix Runtime / tenant] El booking F1 se creó con selectedPaymentOption=OFFLINE y channelType=PRESENCIAL. No hay evidencia de checkout/order/payment. Reserva desde web no equivale a pago online.
 - No modificar onlineBooking, políticas Wix ni registros CMS hasta tener un test aislado y autorización específica. Sin cobros reales, sin AEAT, sin despliegue ni publicación.
 - Siguiente prioridad: verificar si el cron selectivo consume la compensación ya satisfecha y deja la transacción reconciliada; después resolver en Preview/entorno aislado la compatibilidad F2 oculta/Writer V2. RELEASE permanece NO-GO.
+### Divergencia de revisión Wix frente a main
+- [GitHub main] bookingSaga.js SHA 932e3aa233acdbc953e07e044d142c3e40155a5c ya contiene el parser SLOT_NOT_AVAILABLE→NOT_CREATED; bookingCore.js SHA d716fbb8f37b358c450f7806b1784236f5827d54 usa Reader V2 para recuperar reservas.
+- [Wix Runtime] Revisión publicada 16870 dejó F2 en INTENT y registró el TypeError __type en la compensación. [Inferencia] Es compatible con Runtime sin sincronizar con las correcciones integradas en main; el SHA de Wix no se ha leído y no se afirma igualdad ni divergencia definitiva.
+- [Contrato Wix] Create Booking V2 no expone internalPhase. El único bypass documentado de disponibilidad es skipAvailabilityValidation=true, prohibido por el contrato interno; no se utiliza.
+- jobs.config programa runPendingCompensationsJob a minuto 30 de cada hora (Europe/Madrid), pero la activación Runtime no está comprobada. No ejecutar manualmente: el job incluye recuperaciones económicas ajenas a esta reserva.
