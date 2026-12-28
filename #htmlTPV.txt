@@ -1761,7 +1761,7 @@ button, .btn, .ticket-line .qty button { touch-action: manipulation; }
       raw.slice(16, 20) + "-" + raw.slice(20);
   }
 
-  function syncBookingBalanceControls(isOpen = state.session?.operationalStatus === "ABIERTA") {
+  function syncBookingBalanceControls(isOpen = (state.session?.operationalStatus || state.session?.status) === "ABIERTA") {
     const refresh = $("refreshBookingBalances");
     if (refresh) refresh.disabled = state.busy;
     $("bookingBalancesList")?.querySelectorAll("[data-settle-booking]").forEach((button) => {
