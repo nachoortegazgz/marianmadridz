@@ -18,7 +18,7 @@
 
 ## Correcciones en la rama
 - Adaptador de catálogo basado en `services.listAddOnGroupsByServiceId`, con validación de estructura, moneda, grupos y opciones.
-- DTO de complemento enriquecido con `groupId`, nombre/prompt de grupo, límite, precio, moneda, durationInMinutes y maxQuantity.
+- DTO de complemento enriquecido con `groupId`, nombre/prompt de grupo, límite, precio, moneda, `durationInMinutes` o `maxQuantity` (exclusivos), con límites de Wix validados.
 - Widget agrupado por grupo, con prompt, límite de selección y selector de cantidad cuando corresponde.
 - Transporte de `addOnSelections` (addOnId + groupId + quantity opcional) en disponibilidad y reserva; la lista de IDs se conserva para el parámetro nativo de disponibilidad.
 - Validación fail-closed en Velo, disponibilidad y Saga: catálogo, pertenencia al grupo, cantidad, límite por grupo y límite técnico global.

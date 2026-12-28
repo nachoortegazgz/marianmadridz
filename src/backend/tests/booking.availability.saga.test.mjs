@@ -159,6 +159,9 @@ test('BUTIL-ADDON-01 normalizeCatalogAddOn canonical projection + fail-closed', 
   assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: '', price: 15, maxQuantity: 1 }), null);
   assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'X', price: -1, maxQuantity: 1 }), null);
   assert.equal(BU.normalizeCatalogAddOn({ id: 'not-guid', name: 'X', price: 1, maxQuantity: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Missing type', price: 1 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Both types', price: 1, maxQuantity: 1, durationInMinutes: 10 }), null);
+  assert.equal(BU.normalizeCatalogAddOn({ id: GUID_1, name: 'Quantity overflow', price: 1, maxQuantity: 1001 }), null);
 });
 
 test('BUTIL-ADDON-02 resolveAddOnIds filters foreign ids, dedupes, caps limit', () => {
