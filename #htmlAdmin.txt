@@ -682,7 +682,7 @@
       });
       btnExportZMonth.addEventListener('click', () => {
         const value = String(zExportMonth.value || '').trim();
-        const match = /^(\\d{4})-(\\d{2})$/.exec(value);
+        const match = /^(\d{4})-(\d{2})$/.exec(value);
         if (!match) { err('Selecciona un mes válido para exportar.'); return; }
         setLoading(btnExportZMonth, true);
         send(MESSAGE_TYPES.Z_EXPORT_MONTH, { year: Number(match[1]), month: Number(match[2]) });
