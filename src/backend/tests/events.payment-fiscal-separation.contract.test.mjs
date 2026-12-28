@@ -47,6 +47,46 @@ test("BOOKING-PAYMENT-02 verified Wix PAID projection is persisted before fiscal
     assert.match(payment, /queueFiscalRecovery\(/);
 });
 
+test("BOOKING-PAYMENT-08 partial Wix deposit projects the original order and balance without fiscal writes", () => {
+    const partialProjection = section(
+        events,
+        "async function _markCitasPartiallyPaidByBookingIds(",
+        "/**\n * Repairs only the CitasF2 payment projection"
+    );
+    assert.match(partialProjection, /PAYMENT_STATUS\.PARTIALLY_PAID/);
+    assert.match(partialProjection, /PAYMENT_STATUS\.EXEMPT/);
+    assert.match(partialProjection, /amountPaidMinor: paidAmountMinor/);
+    assert.match(partialProjection, /balanceDueMinor/);
+    assert.match(partialProjection, /BOOKING_PARTIAL_PAYMENT_PAID_ORDER_CONFLICT/);
+    assert.match(partialProjection, /BOOKING_PARTIAL_PAYMENT_ORDER_CONFLICT/);
+    assert.match(partialProjection, /BOOKING_PARTIAL_PAYMENT_TERMINAL_STATE_CONFLICT/);
+
+    const payment = section(
+        events,
+        "async function _handleWixEcom_onOrderPaymentStatusUpdated",
+        "// WIX ECOMMERCE TRANSACTION PROCESSORS"
+    );
+    const partialStart = payment.indexOf('if (paymentStatus === "PARTIALLY_PAID")');
+    const partialEnd = payment.indexOf("if (isRefundedStatus)", partialStart);
+    const paidGuard = payment.indexOf("if (!isPaidStatus) return");
+    assert.ok(partialStart >= 0 && partialEnd > partialStart);
+    assert.ok(paidGuard > partialEnd, "partial booking projection must run before the legacy non-paid early return");
+    const partialBranch = payment.slice(partialStart, partialEnd);
+    assert.match(partialBranch, /_readApprovedOrderPaymentTotals\(orderId, totalMinor, traceId\)/);
+    assert.match(partialBranch, /_markCitasPartiallyPaidByBookingIds\(/);
+    assert.match(partialBranch, /PARTIAL_PAYMENT_STATE_UPDATE_INCOMPLETE/);
+    assert.doesNotMatch(partialBranch, /registrarEventoEconomico|queueFiscalRecovery|resolveOrderFiscalTaxData/);
+
+    const paymentReader = section(
+        events,
+        "async function _readApprovedOrderPaymentTotals(",
+        "async function _markCitasPartiallyPaidByBookingIds("
+    );
+    assert.match(paymentReader, /status !== "APPROVED"/);
+    assert.match(paymentReader, /typeof details\.offlinePayment !== "boolean"/);
+    assert.match(paymentReader, /DECLINED.*CANCELED.*VOIDED/);
+});
+
 test("BOOKING-PAYMENT-07 paid Cart V2 confirms only the linked F2 with notifications disabled", () => {
     const confirmation = section(
         events,
