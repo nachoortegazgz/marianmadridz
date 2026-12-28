@@ -3,14 +3,15 @@
 **Main verificado:** `2ef44ce7f07d180385c12996e6ca52f2a0155ef6`. El código de PR #1927 está integrado en merge commit `43201c678c457b5a72a66e9d432f61cd065e2e51`; el commit `2ef44ce` posterior solo actualiza documentación/estado SDK.
 
 **CI y evidencia:**
+- Main `2ef44ce`: Backend offline quality gates SUCCESS (run `52269127818`): Layer 1 = 62 suites / 819 tests; Layer 2 = 44 suites / 425 tests; total = 197 suites / 1.660 tests; 0 fallos.
+- Wix platform guards SUCCESS (run `52269029498`) y Documentation quality SUCCESS (run `52269127753`).
 - PR #1927 — backend offline quality gates SUCCESS (run `52268607413`) y Wix platform guards SUCCESS (run `52268607594`) sobre el head probado de la PR.
-- Main `2ef44ce`: Documentation quality SUCCESS (run `52269127753`); Wix platform guards del merge de código SUCCESS (run `52269029498`). Backend offline post-merge run `52269127818` en ejecución al redactar este addendum; no se declara resultado hasta completarse.
-- CI previo post-merge sobre main@de12d79: 197 suites, 1.660 tests PASS, 0 FAIL.
 
 **Cambios integrados:**
 - PR #1924: redacción de diagnósticos de `#htmlWidgetCustomService.txt`; no registra DTO de servicio, payloads ni errores crudos. Pendiente copiar manualmente el HTML a Wix Editor clásico y validar Runtime.
 - PR #1926 y #1928: serialización segura de errores públicos en las fronteras WebMethod revisadas; B0-02/B0-02b cerrados en código, Runtime/tenant pendiente.
 - PR #1927: marcador sintético canónico nuevo `PRUEBA-AAAAMMDD-XXXXXXX`; compatibilidad de lectura con marcadores históricos `QA-`; generación automática permanece deshabilitada. No se ejecutaron escrituras TPV.
+- PR #1932: registra deuda de versiones Wix SDK en issue #1931 (P2); no modifica paquetes ni lockfile.
 - B0-03 cerrado por alcance: `ZONA MARIAN` conserva `Permissions.SiteMember`; no se amplía a `Anyone` ni colaboradores USER sin requisito y autorización server-side equivalentes.
 
 **B0-17 / issue #1918 — P1 abierto:** la rama PAID de `events.js` asigna `WIX_PAYMENTS` sin conciliar pagos offline EFECTIVO/TARJETA/BIZUM; el `paymentIntentId` se genera en cada render y no se conserva tras refresh/recarga. El repo importa `@wix/ecom`; su Add Payments SDK no está marcado como Developer Preview ni deprecated. La API Velo homónima `wix-ecom-backend` sí es Preview, pero no es la importación usada. Add Payments no cobra fondos y recalcula `paymentStatus` asíncronamente.
