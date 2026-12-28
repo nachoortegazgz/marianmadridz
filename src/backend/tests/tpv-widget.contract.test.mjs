@@ -451,6 +451,15 @@ test("TPV widget gates manager-only controls using server-resolved access contex
     assert.match(html, /state\.access\?\.authorized === true/);
     assert.match(html, /state\.access\?\.isManager === true/);
     assert.match(html, /element\.hidden = !hasAccess \|\| \(managerOnly && !isManager\)/);
+    assert.match(html, /\.cash-sync-banner\[hidden\], \.session-bar\[hidden\], \.grid\[hidden\] \{ display: none !important; \}/);
+    assert.match(html, /if \(mainGrid\) mainGrid\.hidden = !hasAccess/);
+    assert.match(html, /refresh\.hidden = !hasAccess/);
+    assert.doesNotMatch(html, /perfil activo de Bookings Staff autorizado/);
+    assert.match(html, /exportZCurrent/);
+    assert.match(html, /exportZMonthly/);
+    assert.match(html, /exportZCurrent"\)\.onclick[\s\S]*?Z_CLOSURES_EXPORT/);
+    assert.match(html, /exportZMonthly"\)\.onclick[\s\S]*?Z_MONTHLY_EXPORT/);
+    assert.match(html, /zExportMonthGroup\.hidden = !isManager/);
     assert.doesNotMatch(html, /id="refund"[^>]*disabled/);
     assert.match(html, /\$\("refund"\)\.onclick = \(\) => \{/);
     assert.match(html, /Devolución en efectivo/);
