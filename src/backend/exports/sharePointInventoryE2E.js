@@ -68,7 +68,8 @@ export async function runSharePointInventoryE2E({
         rows[0]?._updatedDate,
         rows[0]?.createdDate,
         rows[0]?._createdDate,
-    ].map((value) => new Date(value)).find((date) => Number.isFinite(date.getTime()));
+    ].map((value) => value ? new Date(value) : null)
+        .find((date) => date && Number.isFinite(date.getTime()));
     // Route the synthetic marker into the same source month as a real inventory
     // item, without exporting any fields from that item.
     const occurredAt = sourceDate ? sourceDate.toISOString() : runTimestamp;
