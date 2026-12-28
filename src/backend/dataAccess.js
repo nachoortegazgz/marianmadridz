@@ -11,7 +11,7 @@ STANDARDS: G10 ASCII Strict. Sin suppressAuth. Acceso CMS centralizado
 import { items } from "@wix/data";
 import { logger } from "backend/logger";
 import { auth } from "@wix/essentials";
-import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE, SINGLETONS } from "backend/internalConfig";
+import { BUSINESS_COLLECTIONS, OPERATIONAL_COLLECTIONS, CONTROL_TYPE, SINGLETONS, TPV_RUNTIME_POLICY } from "backend/internalConfig";
 import {
     assertControlOperativo,
     assertCanonicalControlFields,
@@ -361,6 +361,44 @@ export async function updateItem(collection, item) {
         return elevatedUpdate(collection, next);
     }
     return elevatedUpdate(collection, item);
+}
+
+/**
+ * Replaces the exact legacy CajaActual singleton only if its observed state
+ * is still current. Wix Data evaluates the condition as part of update(),
+ * preserving the beforeUpdate/afterUpdate hook path.
+ */
+export async function updateCajaActualIfUnchanged(item, expected) {
+    const expectedUpdatedAt = expected?._updatedDate instanceof Date
+        ? expected._updatedDate
+        : new Date(expected?._updatedDate);
+    if (
+        !item || typeof item !== "object" || Array.isArray(item) ||
+        !expected || typeof expected !== "object" || Array.isArray(expected) ||
+        expected._id !== SINGLETONS.CAJA_ACTUAL_ITEM_ID ||
+        expected.singletonKey !== SINGLETONS.CAJA_PRINCIPAL ||
+        item._id !== expected._id ||
+        item.singletonKey !== expected.singletonKey ||
+        expected.cashRegisterStatus !== "OPEN" ||
+        expected.snapshotSource !== "ONLINE" ||
+        expected.lastOperationType !== "INITIAL_STATE" ||
+        !Number.isFinite(expectedUpdatedAt.getTime()) ||
+        item.cashRegisterStatus !== "CERRADA" ||
+        item.snapshotSource !== TPV_RUNTIME_POLICY.CASH_REGISTER_SOURCE
+    ) {
+        throw dataAccessError("TPV_CASH_REGISTER_CAS_INPUT_INVALID");
+    }
+
+    assertUpdateAllowed(BUSINESS_COLLECTIONS.CAJA_ACTUAL, item);
+    const condition = items.filter()
+        .eq("_id", expected._id)
+        .eq("singletonKey", expected.singletonKey)
+        .eq("_updatedDate", expectedUpdatedAt)
+        .eq("cashRegisterStatus", "OPEN")
+        .eq("snapshotSource", "ONLINE")
+        .eq("lastOperationType", "INITIAL_STATE");
+
+    return elevatedUpdate(BUSINESS_COLLECTIONS.CAJA_ACTUAL, item, { condition });
 }
 
 export function saveItem(collection, item) {
