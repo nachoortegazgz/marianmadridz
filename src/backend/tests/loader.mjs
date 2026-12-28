@@ -585,7 +585,7 @@ const _currentServicesRootMock = (name) => {
   return null;
 };
 const _servicesRoot = {};
-for (const _name of ['getService']) {
+for (const _name of ['getService', 'listAddOnGroupsByServiceId']) {
   Object.defineProperty(_servicesRoot, _name, {
     value: async (...args) => {
       const method = _currentServicesRootMock(_name);
