@@ -101,6 +101,7 @@ test("preflight blocks when JWT role claims cannot be decoded", async () => {
         roles: [],
         scopes: [],
         sitesSelectedPresent: false,
+        clientIdMatches: false,
         delegatedScopePresent: false,
         aud: null,
         appid: null,
