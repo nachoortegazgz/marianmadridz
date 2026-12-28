@@ -225,6 +225,8 @@ test("admin widget actions are explicitly allowlisted and match implemented page
   for (const type of [
     "CASHIER_STATE",
     "Z_CLOSING",
+    "Z_EXPORT_SESSION",
+    "Z_EXPORT_MONTH",
     "FISCAL_SUMMARY",
     "FISCAL_BOOK",
     "EXTERNAL_PREPARE",
