@@ -242,16 +242,16 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard uses exact Wix member role without 
     staff.invalidateStaffCache();
   }
 });
-test('SECURITY-TPV-COLLABORATOR-02 authenticated USER collaborator gets ordinary access without Bookings authorization', async () => {
+test('SECURITY-TPV-COLLABORATOR-02 USER collaborator requires exact connected Bookings identity and explicit role', async () => {
   const security = await import('../security.js');
   const { STAFF } = await import('../internalConfig.js');
   const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const contactId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  const resourceId = STAFF.IDS[0];
+  const resourceId = STAFF.IDS[1];
 
   staff.invalidateStaffCache();
   mocks.members._current = null;
-  mocks.memberRoles._roles = [{ _id: 'a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc', title: 'STAFF MIEMBROS ROL' }];
+  mocks.memberRoles._roles = [];
   mocks.memberRoles._error = null;
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
   mocks.sdk['bookings::staffMembers'] = {
@@ -281,7 +281,7 @@ test('SECURITY-TPV-COLLABORATOR-02 authenticated USER collaborator gets ordinary
     assert.equal(access.authorized, true);
     assert.equal(access.identityType, 'USER');
     assert.equal(access.wixUserId, userId);
-    assert.equal(access.roleWebsite, 'WIX_COLLABORATOR');
+    assert.equal(access.roleWebsite, 'ESTILISTA');
     await security.requireTpvStaffCollaboratorAccess('guard-user-staff');
     await assert.rejects(security.requireTpvMarianManager('guard-user-manager'), { code: 'ACCESS_DENIED' });
   } finally {
@@ -339,7 +339,7 @@ test('SECURITY-TPV-COLLABORATOR-04 USER collaborator attribution does not grant 
   const userId = '17171717-1717-4171-8171-171717171717';
   const resourceId = STAFF.IDS[1];
   mocks.members._current = null;
-  mocks.memberRoles._roles = [{ _id: 'a4fc42f3-1013-4ad6-bdda-8e66ce1b62dc', title: 'STAFF MIEMBROS ROL' }];
+  mocks.memberRoles._roles = [];
   mocks.memberRoles._error = null;
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
   staff.invalidateStaffCache();
@@ -365,7 +365,7 @@ test('SECURITY-TPV-COLLABORATOR-04 USER collaborator attribution does not grant 
   try {
     const access = await security.requireTpvStaffCollaboratorAccess('user-stylist-access');
     assert.equal(access.identityType, 'USER');
-    assert.equal(access.roleWebsite, 'WIX_COLLABORATOR');
+    assert.equal(access.roleWebsite, 'ESTILISTA');
     await assert.rejects(
       security.requireTpvMarianManager('user-stylist-manager'),
       { code: 'ACCESS_DENIED' }
@@ -380,7 +380,7 @@ test('SECURITY-TPV-COLLABORATOR-04 USER collaborator attribution does not grant 
   }
 });
 
-test('SECURITY-TPV-COLLABORATOR-05 USER collaborator remains authorized when optional Bookings attribution is absent', async () => {
+test('SECURITY-TPV-COLLABORATOR-05 mismatched Bookings identity cannot authorize a USER token', async () => {
   const security = await import('../security.js');
   const userId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   mocks.members._current = null;
@@ -404,10 +404,10 @@ test('SECURITY-TPV-COLLABORATOR-05 USER collaborator remains authorized when opt
     }),
   };
   try {
-    const access = await security.requireTpvStaffCollaboratorAccess('guard-user-without-bookings-row');
-    assert.equal(access.authorized, true);
-    assert.equal(access.roleWebsite, 'WIX_COLLABORATOR');
-    assert.equal(access.staffMemberId, null);
+    await assert.rejects(
+      security.requireTpvStaffCollaboratorAccess('guard-user-without-bookings-row'),
+      (error) => error.code === 'FORBIDDEN' && error.traceId === 'guard-user-without-bookings-row'
+    );
     await assert.rejects(security.requireTpvMarianManager('guard-user-manager-forbidden'), { code: 'ACCESS_DENIED' });
   } finally {
     mocks.members._current = null;
