@@ -792,6 +792,39 @@ test("C3 native readers fail closed on missing readers and malformed response en
             code: "SHAREPOINT_SYNC_ECOM_TRANSACTIONS_READER_UNAVAILABLE",
             cursor: "SHAREPOINT_SYNC_CURSOR_payments",
         },
+        {
+            domain: "payments",
+            deps: {
+                searchOrders: async () => ({ orders: [{ _id: "order-1", _updatedDate: timestamp }], metadata: { cursors: {} } }),
+                listTransactionsForSingleOrder: async () => ({
+                    orderTransactions: { orderId: "order-2", payments: [], refunds: [] },
+                }),
+            },
+            code: "SHAREPOINT_SYNC_ECOM_TRANSACTION_ORDER_MISMATCH",
+            cursor: "SHAREPOINT_SYNC_CURSOR_payments",
+        },
+        {
+            domain: "payments",
+            deps: {
+                searchOrders: async () => ({ orders: [{ _id: "order-1", _updatedDate: timestamp }], metadata: { cursors: {} } }),
+                listTransactionsForSingleOrder: async () => ({
+                    orderTransactions: { orderId: "order-1", payments: [{ id: "payment-1" }], refunds: [] },
+                }),
+            },
+            code: "SHAREPOINT_SYNC_TIMESTAMP_MISSING",
+            cursor: "SHAREPOINT_SYNC_CURSOR_payments",
+        },
+        {
+            domain: "payments",
+            deps: {
+                searchOrders: async () => ({ orders: [{ _id: "order-1", _updatedDate: timestamp }], metadata: { cursors: {} } }),
+                listTransactionsForSingleOrder: async () => ({
+                    orderTransactions: { orderId: "order-1", payments: [{ id: "payment-1", orderId: "order-2", createdDate: timestamp }], refunds: [] },
+                }),
+            },
+            code: "SHAREPOINT_SYNC_ECOM_TRANSACTION_ORDER_MISMATCH",
+            cursor: "SHAREPOINT_SYNC_CURSOR_payments",
+        },
     ];
 
     for (const scenario of cases) {
