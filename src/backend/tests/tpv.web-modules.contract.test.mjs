@@ -1,5 +1,5 @@
 import test from "node:test";
-import { buildQuarterlyRegistryPackage, classifyExportRows, C3_EXPORT_PRODUCTION_SCHEMA_VERSION } from "../exports/exportContract.js";
+import { buildQuarterlyRegistryPackage, classifyExportRows, C3_EXPORT_SCHEMA_VERSION } from "../exports/exportContract.js";
 import { ensureQaRecordMarker, withPruebaPrefix } from "../qaRecordMarker.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -813,10 +813,13 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
         rows: [{ ...rows[0], fechaExpedicion: "2028-10-01" }],
     });
     assert.equal(futurePeriod.manifest.dataClassification, "SYNTHETIC_TEST");
+    const businessArchive = buildQuarterlyRegistryPackage({ ...input, rows: [{ ...rows[0], concepto: "Servicio profesional" }] });
+    assert.equal(businessArchive.manifest.dataClassification, "BUSINESS_ARCHIVE");
+    assert.equal(businessArchive.manifest.legalUseStatus, "INTERNAL_DRAFT_ONLY");
     assert.throws(() => buildQuarterlyRegistryPackage({
         ...input,
-        rows: [{ ...rows[0], concepto: "unmarked operation" }],
-    }), /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
+        rows: [rows[0], { ...rows[0], concepto: "unmarked operation" }],
+    }), /C3_EXPORT_MIXED_RECORD_CLASSIFICATION/);
     assert.equal(first.manifest.artifactPurpose, "ACCOUNTING_REVIEW_DRAFT");
     assert.equal(first.manifest.legalUseStatus, "INTERNAL_DRAFT_ONLY");
     assert.equal(first.manifest.reconciliationStatus, "SOURCE_RECONCILIATION_REQUIRED");
@@ -841,14 +844,13 @@ test("Capa 3 quarterly export is deterministic, minimized and source-gated", () 
 
 
 
-test("C3 production schema classification is approval-gated and rejects synthetic markers", () => {
+test("C3 archive classification is independent of AEAT approval and rejects mixed records", () => {
     const realRow = { concepto: "Servicio profesional sin marcador" };
     const syntheticRow = { concepto: "PRUEBA-20261214-00A1B2C operación" };
-    assert.equal(classifyExportRows([syntheticRow], false), "SYNTHETIC_TEST");
-    assert.throws(() => classifyExportRows([realRow], false), /C3_EXPORT_RECORD_CLASSIFICATION_INCOMPLETE/);
-    assert.equal(classifyExportRows([realRow], true), "PRODUCTION_FISCAL");
-    assert.throws(() => classifyExportRows([syntheticRow], true), /C3_EXPORT_PRODUCTION_MARKER_FORBIDDEN/);
-    assert.equal(C3_EXPORT_PRODUCTION_SCHEMA_VERSION, "2.0.0");
+    assert.equal(classifyExportRows([syntheticRow]), "SYNTHETIC_TEST");
+    assert.equal(classifyExportRows([realRow]), "BUSINESS_ARCHIVE");
+    assert.throws(() => classifyExportRows([syntheticRow, realRow]), /C3_EXPORT_MIXED_RECORD_CLASSIFICATION/);
+    assert.equal(C3_EXPORT_SCHEMA_VERSION, "1.1.0");
 });
 
 test("new TPV writes accept only QA markers and reject historical PRUEBA markers", () => {
