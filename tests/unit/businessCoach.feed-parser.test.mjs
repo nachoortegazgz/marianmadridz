@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseRssFeed } from "../../src/backend/businessCoachCore.js";
+import { aggregateConfirmedTpvSales, parseRssFeed } from "../../src/backend/businessCoachCore.js";
 
 const source = {
     id: "test-source",
@@ -37,4 +37,70 @@ test("parseRssFeed rejects unsafe protocols and hosts", () => {
 test("parseRssFeed rejects oversized or malformed source inputs", () => {
     assert.throws(() => parseRssFeed("x".repeat(1000001), source), /PAYLOAD_INVALID/);
     assert.throws(() => parseRssFeed("<rss/>", null), /SOURCE_CONFIG_INVALID/);
+});
+
+test("aggregateConfirmedTpvSales includes only fully paid, ledger-backed, reconciled non-QA sales", () => {
+    const result = aggregateConfirmedTpvSales([
+        {
+            _id: "sale-current",
+            createdAt: "2026-12-15T12:00:00.000Z",
+            status: "CONFIRMADA",
+            orderPaymentStatus: "PAID",
+            requiresReconciliation: false,
+            totalVentaMinor: 5000,
+            paymentSelection: [{ confirmed: true, ledgerMovementId: "ledger-current", amountMinor: 5000 }],
+        },
+        {
+            _id: "sale-previous",
+            createdAt: "2026-11-15T12:00:00.000Z",
+            status: "CONFIRMADA",
+            orderPaymentStatus: "PAID",
+            requiresReconciliation: false,
+            totalVentaMinor: 3000,
+            paymentSelection: [{ confirmed: true, ledgerMovementId: "ledger-previous", amountMinor: 3000 }],
+        },
+        {
+            _id: "sale-qa",
+            createdAt: "2026-12-16T12:00:00.000Z",
+            recordMarker: "PRUEBA-20261216-ABCDEFG",
+            status: "CONFIRMADA",
+            orderPaymentStatus: "PAID",
+            requiresReconciliation: false,
+            totalVentaMinor: 7000,
+            paymentSelection: [{ confirmed: true, ledgerMovementId: "ledger-qa", amountMinor: 7000 }],
+        },
+        {
+            _id: "sale-pending",
+            createdAt: "2026-12-17T12:00:00.000Z",
+            status: "PENDING_PAYMENT",
+            orderPaymentStatus: "PARTIALLY_PAID",
+            requiresReconciliation: true,
+            totalVentaMinor: 9000,
+            paymentSelection: [{ confirmed: true, ledgerMovementId: "ledger-pending", amountMinor: 1000 }],
+        },
+    ], {
+        previousStart: "2026-11-01T00:00:00.000Z",
+        currentStart: "2026-12-01T00:00:00.000Z",
+        periodEnd: "2027-01-01T00:00:00.000Z",
+    });
+    assert.equal(result.current.grossSalesMinor, 5000);
+    assert.equal(result.current.ticketCount, 1);
+    assert.equal(result.current.averageTicketMinor, 5000);
+    assert.equal(result.previous.grossSalesMinor, 3000);
+    assert.equal(result.changePercent, 66.7);
+    assert.equal(result.includedCount, 2);
+    assert.equal(result.excluded.qa, 1);
+    assert.equal(result.excluded.unsettled, 1);
+});
+
+test("aggregateConfirmedTpvSales returns no fabricated growth when prior sales are zero", () => {
+    const result = aggregateConfirmedTpvSales([], {
+        previousStart: "2026-11-01T00:00:00.000Z",
+        currentStart: "2026-12-01T00:00:00.000Z",
+        periodEnd: "2027-01-01T00:00:00.000Z",
+    });
+    assert.equal(result.current.grossSalesMinor, 0);
+    assert.equal(result.current.ticketCount, 0);
+    assert.equal(result.current.averageTicketMinor, null);
+    assert.equal(result.changePercent, null);
 });
