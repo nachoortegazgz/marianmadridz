@@ -1,6 +1,6 @@
 # Suplemento de cierre — merges finales y correcciones de navegación/reintento (2026-12-28)
 
-**Main actual:** `8908a08ae02ce070b55d425f8226ee9d0f0f1393` (firma verificada). Este suplemento supersede el estado de PRs descrito en las secciones históricas de este informe.
+**Base main de este corte:** `8908a08ae02ce070b55d425f8226ee9d0f0f1393` (firma verificada). Este suplemento supersede el estado de PRs descrito en las secciones históricas de este informe.
 
 ## PRs integradas después del primer corte
 
