@@ -403,6 +403,9 @@ export async function removeById(collection, idOrItem, options = {}) {
         throw dataAccessError("CMS_DELETE_PROHIBITED");
     }
 
+    if (existing.expiresAt == null || existing.expiresAt === "") {
+        throw dataAccessError("CMS_RETIREMENT_EXPIRY_REQUIRED");
+    }
     const expiresAt = existing.expiresAt instanceof Date
         ? existing.expiresAt
         : new Date(existing.expiresAt);
@@ -433,7 +436,9 @@ export async function removeById(collection, idOrItem, options = {}) {
     }
 
     const readback = await getItem(collection, id, CONSISTENCY.STRONG);
-    const readbackExpiry = readback ? new Date(readback.expiresAt) : null;
+    const readbackExpiry = readback && readback.expiresAt != null && readback.expiresAt !== ""
+        ? new Date(readback.expiresAt)
+        : null;
     if (!readback ||
         readback.controlType !== expectedType ||
         !readbackExpiry ||
