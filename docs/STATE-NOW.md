@@ -1,3 +1,36 @@
+# Estado operativo actualizado — consolidación final (2026-12-28)
+
+> Corte posterior a PR #2023. Este bloque prevalece sobre addenda anteriores; los checks se atribuyen exclusivamente a los SHA y runs indicados.
+
+**HEAD de main verificado:** `7c78ae494bb208c686d8f0ca5e27b9a22fa1f148`.
+
+## PRs integradas y limpieza de deuda
+
+- **#2016 MERGED** `495840bb18da7bf35514161703f1d74e0ec7bd75`: expiración de alertas terminales. Backend quality gates y Wix platform guards SUCCESS (runs `52322972452`, `52322972332`).
+- **#2017 MERGED** `5cc82acbad81274b21121635174fc8e01cf12f66`: validación de updates CitasF2, depósito público validado y exportaciones Z CSV en ZONA MARIAN. Backend offline quality gates y Wix platform guards SUCCESS (runs `52323607995`, `52323607987`).
+- **#2015 MERGED** `abf109b0acb3a485fec0c48e97e9098b1493dc7e`: dossier de Capa Externa, arquitectura e índice.
+- **#2018 MERGED** `b2e5df71a89b57fdc6e04f56d070b31a1b4d9bde`: retirado `ESQUEMA_CMS.md` duplicado de raíz; `docs/ESQUEMA_CMS.md` permanece canónico. Documentation quality y backend gates SUCCESS (runs `52323874717`, `52323874866`).
+- **#2021 MERGED** `b5f55a5c284d14f2b4185ca59379df3e5dc02aaa`: elimina la segunda copia literal de la allowlist legacy de roles; `LEGACY_CASHIER_ROLES` reutiliza el array congelado `ALLOWED_STAFF_ROLES`. Backend offline quality gates y Wix platform guards SUCCESS (runs `52324265104`, `52324265197`).
+- **#2023 MERGED** `7c78ae494bb208c686d8f0ca5e27b9a22fa1f148`: limpieza consolidada de DAL y tombstones M365. Retira `bulkInsert`, `bulkUpdate`, `bulkRemove`, guards y wrapper elevado sin consumidores productivos; conserva `bulkPatchItems`. Retira dos workflows M365 no-op, script `SCRIPT_RETIRED` y tests exclusivos. Post-merge: Documentation quality, Wix platform guards y SharePoint PowerShell syntax SUCCESS (runs `52325015195`, `52325015153`, `52325015292`); Backend offline quality gates run `52325015206` estaba en ejecución al redactar este corte.
+- **#2020 MERGED** `310b559de7062a1ad97c84603a6b8aaee4c0bbe6`: addendum anterior de cierre e índice.
+- **#2014 CLOSED, NOT MERGED** por conflictos; la auditoría equivalente está en `docs/audits/2026-12-28-sharepoint-partitions-and-chat-closeout.md`.
+- **#2019 y #2022 CLOSED, NOT MERGED**: sus cambios se consolidaron en #2023.
+
+## Verificación de código
+
+- En main se verificó ausencia de `bulkInsert`, `bulkUpdate` y `bulkRemove` en `dataAccess.js`; `bulkPatchItems` permanece.
+- Se verificó la ausencia de `assertBulkUpdateAllowed`, `assertBulkRemoveAllowed` y `assertBulkMutationDisabled` en `dataAccessPolicy.js`.
+- Los workflows y script M365 retirados ya no existen en main; no se modificaron `sharePointGraph.js`, la biblioteca canónica ni permisos/ACL.
+- La fuente CMS canónica `docs/ESQUEMA_CMS.md` permanece y el duplicado raíz no existe.
+
+## Límites vigentes
+
+- Backend/CI offline no acredita Wix Runtime, publicación, checkout, permisos efectivos, persistencia/read-back ni E2E.
+- No se ejecutaron cobros reales, reservas reales, notificaciones, automatizaciones, writers externos, escrituras SharePoint ni remisiones AEAT.
+- No se ha obtenido el GUID efectivo del rol OWNER desde el tenant Wix.
+- La conciliación Graph/SharePoint, permisos app-only/ACL y upload/read-back desde Wix siguen pendientes.
+- Se conserva `RELEASE: NO-GO`, `FISCAL_EXTERNAL_INTEGRATION_READ_ONLY=true`, `AEAT_TPV_FISCAL_WRITES_ENABLED=false` y `AEAT_ENVIRONMENT_CONFIG.PRODUCTION_APPROVED=false`.
+
 # Estado operativo actualizado — cierre de correcciones (2026-12-28)
 
 > Este addendum es el corte vigente de esta intervención y prevalece sobre snapshots anteriores de este archivo. No acredita despliegue Wix ni aceptación Runtime.
