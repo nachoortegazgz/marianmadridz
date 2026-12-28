@@ -1,3 +1,96 @@
+# Addendum de estado vigente — revalidación tenant Wix y release (2026-12-28)
+
+**Precedencia:** esta sección supersede cualquier snapshot anterior de esta misma fecha cuando describa HEAD, estado del sitio, datos CMS, automatizaciones, compensaciones o PR/CI. Las secciones inferiores se conservan como historial.
+
+## F0 — baseline GitHub y CI
+
+- `main` actual: `6173c3f5320f3f7bbe4a8ae1dbfe335b6514128b` (PR #1901 integrada sobre el main `951604c721bf31ffb09e20515bb563a5094171e5`).
+- PR #1892 está integrada en el historial de `main` mediante merge commit `bbacd968530f215211377a87f5a6c64ec21bc7b9`. Su cambio de `data.js` refuerza el guard append-only de `MovimientosCaja` comparando el conjunto de claves de ambos registros; también alinea la declaración de crons. No reintroducir `RawSourceOutbox`.
+- Sobre el SHA `bbacd968530f215211377a87f5a6c64ec21bc7b9` (merge #1892): Backend offline quality gates SUCCESS (run `52259059358`), Wix platform guards SUCCESS (run `52259059334`) y Documentation quality SUCCESS (run `52259059382`).
+- Sobre `main@951604c721bf31ffb09e20515bb563a5094171e5` (PR #1898): Documentation quality SUCCESS (run `52259686774`) y Backend offline quality gates SUCCESS (run `52259686899`). El workflow de Wix platform guards no se lanzó para ese cambio exclusivamente documental.
+- El CI acredita solo el commit y las capas ejecutadas; no acredita sincronización del código en Wix ni Runtime.
+- PR #1901 (canales de pago Bookings + watchdog dual 55 s + contratos) MERGED en `6173c3f5320f3f7bbe4a8ae1dbfe335b6514128b`. Pre-merge CI sobre head `9ad6025cd863f1f9a9f104d4a1cf9b7dc6d839e6`: Backend offline quality gates SUCCESS (run `52259922961`), Wix platform guards SUCCESS (run `52259922953`); Layer 1 61 suites/806 tests, Layer 2 44 suites/425 tests y suite completa 196 suites/1646 tests, sin fallos; SDK guards y ESLint SUCCESS. Post-merge en `main@6173c3f5320f3f7bbe4a8ae1dbfe335b6514128b`: Wix platform guards SUCCESS (run `52260196055`) y Backend offline quality gates SUCCESS (run `52260196229`, Layer 1 806/806, Layer 2 425/425, suite completa 1646/1646). PR #1895 y #1899 quedaron cerradas como iteraciones supersedidas.
+- PR #1895 falló la suite completa porque dos contratos antiguos exigían 180000 ms para `processDualBooking` mientras el cambio aplicaba 55000 ms. PR #1901 actualizó ambos contratos, pasó la suite completa y quedó integrada; PR #1895 y #1899 se cerraron como supersedidas.
+- Issue #1902 creado P2 tras smoke público read-only: el crawler extrae un bloque Members Area con textos genéricos/branding `Bobby Fitness Studio` y nombre de app vacío; el catálogo promete confirmación/recordatorio mientras las notificaciones de participantes siguen deshabilitadas. Requiere inspección visual en Wix Editor; no se modificó el sitio.
+
+- PR #1896 (normalización de fechas hash AEAT) tiene CI Backend y Wix guards SUCCESS, pero pertenece al ámbito fiscal diferido y no es requisito del MVP comercial. Mantener sin integrar hasta revisión de la fase fiscal.
+- PR #1897 de documentación y PR #1900 de estado están basadas en main anteriores; no integrar sus ramas antiguas. La evidencia actual de esta sección debe conservarse al reconciliar los documentos.
+
+## Wix tenant — lectura actual
+
+GetSiteContext confirma:
+- Sitio Marian Madrid `188bed94-177c-4bc9-a9f0-35080d874f3e`: **Published**, Wix Editor clásico, Velo habilitado, EUR y Europe/Madrid.
+- Esto no demuestra que el código de `main` esté sincronizado con Wix ni que el Test Site aísle CMS o Wix Apps.
+
+### CMS LIVE — consultas read-only (2026-12-28)
+
+| Colección | Resultado | Interpretación |
+|---|---:|---|
+| `CajaActual` | 0 | No hay singleton de caja inicializado. No abrir caja ni crear singleton manualmente. |
+| `MovimientosCaja` | 1 | Registro explícito `qa-evidence/synthetic`, `recordSource=qa`, `projectionStatus=not-projected`, `estadoEnvioAEAT=aislado-no-enviado`. No es movimiento comercial ni debe proyectarse por heurística. |
+| `HistoricoCierresZ` | 0 | No hay cierres Z persistidos en esta colección. |
+| `TransaccionesTPV` | 8 | Los ocho registros están marcados `simulated/qa/qa-evidence` y `requiresReconciliation=false`; no son ventas reales. |
+| `CitasF2` | 14 | 9 `CONFIRMED`, 5 `CANCELED`; los 14 `paymentStatus=NOT_PAID`. Solo 1 fila presenta `recordNature=SYNTHETIC_TEST`; las otras 13 no tienen marcador explícito en los campos consultados y no se clasifican como QA. |
+| `ControlOperativo` | 150 | 5 compensaciones `CANCEL_BOOKING`; las cinco tienen estado exterior/interior `COMPLETED`, `bookingStatusAfterRepair=CANCELED` y `transactionReconciliationStatus=COMPENSATED`. No hay compensaciones fiscales pendientes en la lectura actual. |
+
+No se insertó, actualizó ni borró ningún registro. No se ejecutó ningún WebMethod escritor, apertura/cierre de caja, refund, asiento ni proyección. La evidencia antigua de `CajaActual` y de compensaciones `FISCAL_LEDGER/PENDING_RECOVERY` está supersedida por esta lectura actual; la caja vacía sigue siendo un bloqueo operativo.
+
+### Wix Automations V2 — lectura actual
+
+- 162 automatizaciones en 2 páginas: 152 INACTIVE y 10 ACTIVE.
+- Las 10 activas son PREINSTALLED. Los triggers incluyen guardado de tarjeta, tareas/notificaciones, Aria, confirmación/reset de miembros, suscripción, nuevo visitante, conversación y formulario.
+- Siete conservan `disableStatusChange=true` o `readonly=true`; tres no presentan esos bloqueos.
+- No se modificó ni disparó ninguna automatización. No ejecutar casos que puedan enviar email, SMS, push o notificaciones; el inventario no demuestra ausencia de efectos de otras apps.
+
+### SharePoint canónico — lectura GET-only (2026-12-28)
+
+Las dos identidades delegadas conectadas (Primary/Admin y Marian) resuelven el mismo sitio y el mismo Drive:
+- Sitio `/sites/MarianMadridCumplimiento`; Site ID `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Bibliotecas separadas: `Documentos` y `MarianMadrid_RegistroFiscal`. La biblioteca canónica conserva su Drive ID fijado en `sharePointGraph.js`.
+- Ambas identidades enumeran las ocho raíces funcionales 01–08.
+- La raíz de la biblioteca canónica contiene además `2026/T4` (T4 sin hijos), fuera de las ocho raíces. No mover ni borrar sin reconciliación exacta.
+- `08_Auditoria_y_Trazabilidad` contiene 17 elementos inmediatos, incluidos probes de permisos, snapshots Runtime, artefactos SIM/E2E y anotaciones QA.
+- `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` contiene las ocho carpetas de dominio 01–08 y un archivo `QA-RAW-ALTERNATIVE-20261218.json`; no se observa `_QA_SINTETICO` en ese nivel.
+- `QA-SHAREPOINT-ROUTING-20261228.json` clasifica la anotación como `QA_SYNTHETIC`, referencia PR #1887 integrada y documenta separación de cursores para `HistoricoCierresZ` y `MovimientosCaja`; el mismo artefacto declara Runtime E2E y app-only Graph preflight NOT_EXECUTED.
+- `QA-SHAREPOINT-WRITE-20261227.json` declara `delegated_connector_upload`, no Wix app-only Graph. Es evidencia de anotación delegada, no del writer operativo.
+
+- Power Platform `marianmadrid (default)` está en estado `Succeeded` y la identidad Primary tiene `isAdmin=true`. La enumeración actual de flujos `FLUJO CIERRE Z DIARIO` y `FLUJO REGISTRO CONTA` quedó bloqueada por límite de plan de FlowStudio MCP; su estado efectivo no está verificado en esta intervención. No asumir OFF a partir de snapshots históricos, no disparar ni activar flujos.
+
+**ACL P0 (lectura Graph GET-only):**
+- La raíz exacta de la biblioteca canónica `MarianMadrid_RegistroFiscal` devuelve `Visitantes=read`, `Integrantes=write`, `Admin Marian Madrid=write`, `Marian Madrid=write`, `Propietarios=owner`.
+- `06_Inventario_y_Stock` y `06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw` devuelven el mismo conjunto.
+- `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` devuelve `Integrantes=read`, Admin y Marian write, Owners owner; no se observó Visitors en la respuesta.
+- El subárbol RAW bajo 06 expone fuentes a Visitantes y permite edición a Integrantes; bloquea cualquier writer o ingestión RAW. No se modificaron ACLs; requieren autorización explícita y read-back posterior. Ver issue #173.
+
+Dictamen: sitio, bibliotecas y estructura PASS_READ_ONLY para ambas identidades. No se descargaron RAW de clientes ni se modificó ningún elemento. Capa 3 sigue NO-GO para writer operativo hasta probar app-only Graph con mínimo privilegio y escritura/read-back desde Wix backend. No crear bibliotecas QA paralelas, no activar Power Automate, no modificar ACLs y no usar el conector delegado como writer de negocio. Los artefactos QA y la carpeta `2026/T4` quedan preservados hasta reconciliación y autorización de reset.
+
+## P0 — bloqueos y decisiones
+
+- **#416 compensaciones/caja:** las cinco compensaciones actuales están completadas; issue permanece abierto por `CajaActual=0`, ausencia de cierres Z y movimiento QA sin proyectar. No recrear ni abrir caja.
+- **#525 CAS CajaActual:** implementación y CI offline integrados; falta concurrencia Runtime y read-back. Sin singleton y entorno aislado no se puede ejecutar con seguridad.
+- **#520 automatizaciones:** inventario actual de 10 ACTIVE preinstaladas; no disparar efectos externos ni cambiar estados.
+- **#1212 entorno Bookings:** el artículo oficial Wix “Previewing the Checkout Process” (actualizado 2026-11-17) indica que no es posible completar una compra de prueba para servicios Wix Bookings; los test orders aplican a Stores/Restaurants. No se ha habilitado un checkout Bookings sandbox.
+- **#1210 ciclo nativo F2** y **#1204 expiración/late payment:** siguen sin prueba Runtime no productiva; no marcar F2 como PAID ni cancelar ante estado ambiguo.
+- **#1616 autorización TPV por roles:** implementación offline documentada; falta matriz Runtime con identidades MEMBER STAFF, MEMBER PROPIETARIO, MEMBER sin rol, USER colaborador y visitante.
+- **#173 SharePoint QA annotations:** código/contratos documentados; falta prueba Runtime de identidad, ACL, upload/read-back y reset exacto de la anotación sintética.
+
+### Smoke público read-only
+
+- La home `https://www.marianmadrid.es/` y el catálogo `/reserva-online` responden con contenido público indexable. La extracción textual de la home muestra un bloque Members Area con `Members`, `Invite`, `Bobby Fitness Studio` y `Download the “” app`; requiere inspección visual real antes de considerarlo defecto definitivo.
+- El catálogo promete confirmación y recordatorio, mientras el contrato del repositorio mantiene `BOOKING_PARTICIPANT_NOTIFICATIONS_ENABLED=false`. Se registró como P2 en issue #1902 para alinear contenido y comportamiento real, sin activar notificaciones.
+- La ruta de calendario de reservas devuelve solo el marco/footer en la extracción web; esto no acredita que el widget dinámico funcione ni que falle. Requiere navegador real y entorno no productivo compatible.
+- No se hicieron clics de compra, reservas, formularios ni acciones de escritura.
+
+## Dictamen de release
+
+**RELEASE: NO-GO.** El MVP no puede aceptarse como operativo mientras falten: sincronización verificable del código con Wix, entorno no productivo compatible con Bookings checkout, aceptación nativa F1/F2, pruebas de roles TPV, read-back/concurrencia de caja, conciliación de datos heredados y E2E seguro.
+
+Gates preservados:
+- No pagos/capturas reales, notificaciones, automatizaciones, jobs ni writers externos durante QA.
+- No escrituras CMS LIVE para simular una prueba; `?rc=test-site` no aísla las colecciones CMS propias.
+- Veri*Factu/AEAT sigue fuera del MVP: `TEST_EXTERNAL` únicamente; producción y remisiones bloqueadas.
+- SharePoint continúa como custodia documental; Wix/Graph es writer operativo y Power Automate se limita a alertas/conciliación. No crear bibliotecas QA paralelas.
+
 # Estado vigente — auditoría TPV y capa externa (2026-12-28 08:43 Europe/Madrid)
 
 ## Addendum — auditoría Capa 0 transversal (28-12-2026)
