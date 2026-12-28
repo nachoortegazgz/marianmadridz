@@ -221,7 +221,7 @@ body {
   color: #842b24;
   font-size: 15.667px;
 }
-.cash-sync-banner[hidden] { display: none; }
+.cash-sync-banner[hidden], .session-bar[hidden], .grid[hidden] { display: none !important; }
 .cash-sync-banner .btn { min-height: 40px; padding: 8px 12px; }
 /* Selector de cliente: el único modal que adapta su scroll al viewport del iframe. */
 .modal-backdrop.customer-picker {
@@ -808,7 +808,7 @@ input[type="checkbox"], input[type="radio"] {
   
 
   <!-- Barra de sesión -->
-  <div class="bar session-bar">
+  <div class="bar session-bar" hidden>
     <span>Sesión: <strong id="sessionLabel">—</strong></span>
     <span id="operatorLabel" class="status">Operador: —</span>
     <span id="cashTime" class="status">Hora: —</span>
@@ -817,7 +817,7 @@ input[type="checkbox"], input[type="radio"] {
   </div>
 
   <!-- Contenido principal -->
-  <div class="grid">
+  <div class="grid" hidden>
 
     <!-- Columna izquierda: catálogo y operaciones -->
     <div style="display:flex;flex-direction:column;gap:14px;">
@@ -863,6 +863,12 @@ input[type="checkbox"], input[type="radio"] {
           <button type="button" id="audit" class="btn">Historial</button>
           <button type="button" id="exportMovements" class="btn">Exportar movimientos</button>
           <button type="button" id="exportAudit" class="btn">Exportar auditoría</button>
+          <button type="button" id="exportZCurrent" class="btn">Exportar cierres Z de sesión</button>
+          <label id="zExportMonthGroup" class="field">
+            <span>Mes de cierres Z</span>
+            <input id="zExportMonth" type="month" aria-label="Mes de cierres Z" />
+          </label>
+          <button type="button" id="exportZMonthly" class="btn">Exportar cierres Z del mes</button>
           <button type="button" id="printLast" class="btn" title="Reimprime el último comprobante de venta o devolución de esta sesión de navegador">Reimprimir último comprobante</button>
         </div>
       </section>
@@ -1245,7 +1251,7 @@ input[type="checkbox"], input[type="radio"] {
     "CUSTOMERS_SEARCH", "SALE_VALIDATE", "SALE_READBACK", "BOOKING_BALANCES_LIST",
     "REFUND_OPTIONS", "REFUND_CALCULATE",
     "SESSION_SUMMARY", "AUDIT_LIST", "TICKET_X",
-    "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT"
+    "CASH_MOVEMENTS_EXPORT", "AUDIT_EXPORT", "Z_CLOSURES_EXPORT", "Z_MONTHLY_EXPORT"
   ]));
   const WRITE_OPERATIONS = Object.freeze(new Set([
     "SESSION_OPEN", "SALE_REGISTER", "SALE_COLLECT_PAYMENT", "SALE_CANCEL_PENDING", "CASH_MOVEMENT", "REFUND", "BOOKING_BALANCE_SETTLE",
@@ -1280,15 +1286,15 @@ input[type="checkbox"], input[type="radio"] {
 
   const TPV_CONTROL_IDS = Object.freeze([
     "cashIn", "cashOut", "refund", "ticketX", "ticketZ", "cashSummary",
-    "audit", "exportMovements", "exportAudit",
+    "audit", "exportMovements", "exportAudit", "exportZCurrent", "exportZMonthly",
     "tabServicios", "tabProductos", "selectClient", "printLast",
   ]);
   const SESSION_REQUIRED_CONTROLS = new Set([
     "saveSale", "cashIn", "cashOut", "refund", "ticketX", "ticketZ",
-    "cashSummary", "audit", "exportMovements", "exportAudit", "printLast",
+    "cashSummary", "audit", "exportMovements", "exportAudit", "exportZCurrent", "printLast",
   ]);
   const MANAGER_ONLY_CONTROLS = new Set([
-    "refund", "ticketZ", "audit", "exportMovements", "exportAudit",
+    "refund", "ticketZ", "audit", "exportMovements", "exportAudit", "exportZCurrent", "exportZMonthly",
   ]);
 
   /* ---------- Toast ---------- */
@@ -1438,9 +1444,9 @@ input[type="checkbox"], input[type="radio"] {
     $("cashStatus").className = "dot error";
     $("cashLabel").textContent = accessDenied ? "ACCESO NO AUTORIZADO" : "ERROR DE CONSULTA DE CAJA";
     $("cashSyncMessage").textContent = accessDenied
-      ? "Wix ha rechazado el acceso. Verifica la sesión de miembro, el acceso nativo a la página y la vinculación de esa misma cuenta con un perfil activo de Bookings Staff autorizado. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones."
+      ? "Wix ha rechazado el acceso. Verifica que la cuenta tenga una identidad Wix activa y un rol TPV autorizado. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones."
       : "Caja no consultada. Código: " + safeCode + " · traceId: " + safeTraceId + ". No se habilitan cobros ni operaciones de sesión.";
-    $("cashSyncBanner").hidden = false;
+    $("cashSyncBanner").hidden = !state.access?.authorized;
   }
 
   function clearCashSyncError() {
@@ -1665,6 +1671,8 @@ input[type="checkbox"], input[type="radio"] {
     TICKET_Z: 55000,
     CASH_MOVEMENTS_EXPORT: 45000,
     AUDIT_EXPORT: 45000,
+    Z_CLOSURES_EXPORT: 45000,
+    Z_MONTHLY_EXPORT: 45000,
   });
   function operationTimeoutMs(type) {
     return OPERATION_TIMEOUTS_MS[type] || 30000;
@@ -1845,6 +1853,10 @@ input[type="checkbox"], input[type="radio"] {
     const canOpenSession = state.session?.canOpenSession === true;
     const hasAccess = state.access?.authorized === true;
     const isManager = hasAccess && state.access?.isManager === true;
+    const sessionBar = $("tpvApp")?.querySelector(".session-bar");
+    const mainGrid = $("tpvApp")?.querySelector(".grid");
+    if (sessionBar) sessionBar.hidden = !hasAccess;
+    if (mainGrid) mainGrid.hidden = !hasAccess;
     $("openCash").hidden = !hasAccess;
     $("openCash").disabled = !hasAccess || state.busy || isOpen || !canOpenSession;
     TPV_CONTROL_IDS.forEach((id) => {
@@ -1861,6 +1873,22 @@ input[type="checkbox"], input[type="radio"] {
       !isOpen || !state.session?.sessionId || state.items.length === 0 ||
       state.quoteLoading === true || state.saleQuote?.saleReady !== true;
     $("retryCashState").disabled = !hasAccess || state.busy;
+    const zExportMonth = $("zExportMonth");
+    if (zExportMonth && !zExportMonth.value) {
+      const now = new Date();
+      zExportMonth.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    }
+    if (zExportMonth) zExportMonth.disabled = !isManager || state.busy;
+    const zExportMonthGroup = $("zExportMonthGroup");
+    if (zExportMonthGroup) zExportMonthGroup.hidden = !isManager;
+    const exportZCurrent = $("exportZCurrent");
+    if (exportZCurrent) {
+      exportZCurrent.disabled = !isManager || state.busy || !state.session?.sessionId;
+    }
+    const exportZMonthly = $("exportZMonthly");
+    if (exportZMonthly) {
+      exportZMonthly.disabled = !isManager || state.busy || !/^\\d{4}-\\d{2}$/.test(zExportMonth?.value || "");
+    }
     const printTicketZ = $("printTicketZ");
     if (printTicketZ) {
       printTicketZ.hidden = !isManager;
@@ -1957,10 +1985,16 @@ input[type="checkbox"], input[type="radio"] {
   }
 
   function syncBookingBalanceControls(isOpen = (state.session?.operationalStatus || state.session?.status) === "ABIERTA") {
+    const hasAccess = state.access?.authorized === true;
     const refresh = $("refreshBookingBalances");
-    if (refresh) refresh.disabled = state.busy;
+    if (refresh) {
+      refresh.hidden = !hasAccess;
+      refresh.disabled = !hasAccess || state.busy;
+    }
+    const search = $("bookingBalancesSearch");
+    if (search) search.disabled = !hasAccess;
     $("bookingBalancesList")?.querySelectorAll("[data-settle-booking]").forEach((button) => {
-      button.disabled = state.busy || !isOpen || !state.session?.sessionId;
+      button.disabled = !hasAccess || state.busy || !isOpen || !state.session?.sessionId;
     });
   }
 
@@ -3759,6 +3793,31 @@ input[type="checkbox"], input[type="radio"] {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function downloadCsvContent(csv, filename) {
+    if (typeof csv !== "string" || !csv) throw new Error("La exportación Z no contiene CSV.");
+    const safeFilename = String(filename || "cierres-z.csv").replace(/[^A-Za-z0-9._-]/g, "-");
+    const content = csv.charCodeAt(0) === 0xFEFF ? csv : "\ufeff" + csv;
+    const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = safeFilename;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function exportZCsv(operationType, payload) {
+    const result = await call(operationType, payload, operationType + "_RES");
+    if (!result || typeof result.csv !== "string" || typeof result.filename !== "string") {
+      throw new Error("La exportación Z no devolvió un archivo completo.");
+    }
+    downloadCsvContent(result.csv, result.filename);
+    toast("Exportación Z generada: " + Number(result.count || 0) + " cierres.");
+  }
+
   async function exportData(operationType, filename, columns) {
     const sessionId = state.session?.sessionId;
     if (!sessionId) throw new Error("No hay una sesión de caja seleccionada.");
@@ -3813,6 +3872,30 @@ input[type="checkbox"], input[type="radio"] {
     ["auditId", "action", "operatorId", "sessionId", "entityType", "entityId", "createdAt", "source", "traceId", "format", "filters", "details"]
   )).catch((e) => error(e));
 
+
+  $("exportZCurrent").onclick = () => runOperation(async () => {
+    const sessionId = state.session?.sessionId;
+    if (!sessionId) throw new Error("No hay una sesión de caja seleccionada.");
+    await exportZCsv("Z_CLOSURES_EXPORT", { sessionId });
+  }).catch((e) => error(e));
+
+  $("exportZMonthly").onclick = () => runOperation(async () => {
+    const monthInput = $("zExportMonth");
+    if (!monthInput.value) {
+      const now = new Date();
+      monthInput.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    }
+    const match = /^(\d{4})-(\d{2})$/.exec(String(monthInput.value));
+    if (!match) throw new Error("Selecciona un mes válido para exportar cierres Z.");
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    if (year < 2000 || year > 2100 || month < 1 || month > 12) {
+      throw new Error("El periodo de exportación Z no es válido.");
+    }
+    await exportZCsv("Z_MONTHLY_EXPORT", { year, month });
+  }).catch((e) => error(e));
+
+  $("zExportMonth").onchange = updateControlAvailability;
 
   function saleReceiptHtml(sale) {
     const dateValue = sale.lastPayment?.createdDate || sale.createdAt || sale._createdDate;
