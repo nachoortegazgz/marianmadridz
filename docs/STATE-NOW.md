@@ -1,11 +1,11 @@
-# Estado vigente — auditoría TPV y capa externa (2026-12-28 08:24 Europe/Madrid)
+# Estado vigente — auditoría TPV y capa externa (2026-12-28 08:43 Europe/Madrid)
 
 ## Addendum — auditoría Capa 0 transversal (28-12-2026)
 
 **HEAD de `main` al inicio de la auditoría:** `b4156f0cf317fd5d920e6e582e0a592bb45b4d74`.  
 **HEAD de `main` al crear la PR #1892:** `7183d0f00f4c54448e633d0eb0989c18cb54986c`.  
 **HEAD posterior de `main` incorporado a la rama de PR:** `e65a720845bcab1a2cffe9e8d115f155330f554a` mediante el merge commit de la rama `43e812a194e26d80429dbaa638796dfd8cf47ce4`.  
-**SHA de implementación y pruebas verificado:** `486932a6644ce70f13672557ab494f7be7928ce2` · PR #1892 ABIERTA, no integrada.
+**PR #1892:** MERGED el 2026-12-28 08:42:47 UTC por squash. SHA integrado en `main`: `bbacd968530f215211377a87f5a6c64ec21bc7b9`. SHA final de PR probado: `519c2a68be397e9eaa3b8dba5255eff915619c64`.
 
 ### Dictamen de los cuatro hallazgos
 
@@ -16,10 +16,14 @@
 
 ### CI y límites de evidencia
 
-- Sobre SHA exacto `486932a6644ce70f13672557ab494f7be7928ce2`: **Backend offline quality gates SUCCESS** (Layer 1, Layer 2, suite completa, pruebas P0, verificadores SDK y ESLint) y **Wix platform guards SUCCESS**.
-- La primera ejecución Backend falló porque `tpv-pre-e2e-contract.test.mjs` exigía el patrón antiguo `Object.keys(next)`. Se actualizó el contrato para comprobar la comparación bidireccional; la segunda ejecución pasó.
+- Sobre SHA final `519c2a68be397e9eaa3b8dba5255eff915619c64`: **Backend offline quality gates SUCCESS** — Layer 1: 61 suites / 805 PASS / 0 FAIL; Layer 2: 44 suites / 425 PASS / 0 FAIL; suite completa: 196 suites / 1.645 PASS / 0 FAIL; pruebas P0, Wix Cart SDK, Transactions SDK, TPV SDK y ESLint SUCCESS. **Wix platform guards SUCCESS** y **Documentation quality SUCCESS**. Runs: [Backend 52258813107](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52258813107), [platform guards 52258813195](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52258813195), [documentation 52258813150](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52258813150).
+- La primera ejecución Backend falló porque `tpv-pre-e2e-contract.test.mjs` exigía el patrón antiguo `Object.keys(next)`. Se actualizó el contrato para comprobar la comparación bidireccional; las ejecuciones posteriores del SHA final pasaron.
 - **Runtime Wix, tenant, CMS LIVE y E2E: NOT RUN.** CI offline no acredita comportamiento Runtime ni persistencia real.
-- Sin cambios en `main`; sin merge, publicación, despliegue, escrituras CMS, activación de jobs/writers, pagos, notificaciones ni remisiones AEAT. RELEASE continúa NO-GO.
+- Post-merge: `main` confirmado en `bbacd968530f215211377a87f5a6c64ec21bc7b9`; CI post-merge iniciado (Backend, Wix platform guards y Documentation quality en cola/en ejecución al corte). **Runtime Wix, tenant, CMS LIVE y E2E: NOT RUN.** No se ha publicado ni desplegado Wix, ni se han ejecutado escrituras CMS, activación de jobs/writers, pagos, notificaciones o remisiones AEAT. RELEASE continúa NO-GO.
+
+### Regla permanente de integración — instrucción del propietario 2026-12-28
+
+Fusionar automáticamente PRs cuando el SHA final esté probado, todos los checks requeridos estén SUCCESS, la rama esté actualizada con el `main` vigente y GitHub indique `mergeable_state=clean`. No solicitar validación humana adicional para merge. Si `main` avanza, reconciliar y repetir CI sobre el SHA resultante. Verificar el merge SHA y `main` después. Esta autorización cubre exclusivamente integración Git; publicación/despliegue Wix, permisos, datos productivos y efectos externos conservan sus gates y autorizaciones independientes.
 
 
 
