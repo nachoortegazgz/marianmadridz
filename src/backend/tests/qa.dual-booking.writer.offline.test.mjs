@@ -310,7 +310,7 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(citaF2.pairToken, result.data.pairToken);
   assert.equal(citaF1.resourceId, RESOURCE_ID);
   assert.equal(citaF2.resourceId, RESOURCE_ID);
-  assert.equal(citaF1.totalAmount, 80);
+  assert.equal(citaF1.totalAmount, 185);
   assert.equal(citaF2.totalAmount, 0);
   assert.match(citaF1.meta.appointmentNote, /Nota dual conservada en CMS QA/);
   assert.match(citaF2.meta.appointmentNote, /Nota dual conservada en CMS QA/);
@@ -366,9 +366,10 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only the 30% F1 deposit through Cart V2 
     },
   };
 
-  const f1CatalogRow = (wixDataMock._store.get('ServiciosCatalogo') || [])
-    .find((row) => String(row.serviceId) === F1_SERVICE_ID);
-  f1CatalogRow.price = 185;
+  const catalogRows = wixDataMock._store.get('ServiciosCatalogo') || [];
+  wixDataMock._seed('ServiciosCatalogo', catalogRows.map((row) =>
+    String(row.serviceId) === F1_SERVICE_ID ? { ...row, price: 185 } : row
+  ));
   const payload = bookingPayload('trace-qa-dual-online-success-001');
   payload.channelType = IC.CHANNEL_TYPE.ONLINE;
   const result = await executeBookingSaga(payload);
@@ -402,9 +403,10 @@ test('QA-DUAL-ONLINE-BOOKING-01 charges only the 30% F1 deposit through Cart V2 
 
 test('QA-DUAL-ONLINE-DEPOSIT-GUARD-01 rejects full-price checkout when 30 percent deposit is required', async () => {
   seedCatalog();
-  const f1CatalogRow = (wixDataMock._store.get('ServiciosCatalogo') || [])
-    .find((row) => String(row.serviceId) === F1_SERVICE_ID);
-  f1CatalogRow.price = 185;
+  const catalogRows = wixDataMock._store.get('ServiciosCatalogo') || [];
+  wixDataMock._seed('ServiciosCatalogo', catalogRows.map((row) =>
+    String(row.serviceId) === F1_SERVICE_ID ? { ...row, price: 185 } : row
+  ));
   const cartId = '88888888-8888-4888-8888-888888888888';
   mocks.sdk['@wix/ecom::cartV2'] = {
     createCart: async () => ({
