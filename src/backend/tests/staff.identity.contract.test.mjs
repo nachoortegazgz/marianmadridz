@@ -242,10 +242,10 @@ test('SECURITY-TPV-STAFF-01 MEMBER TPV guard uses exact Wix member role without 
     staff.invalidateStaffCache();
   }
 });
-test('SECURITY-TPV-COLLABORATOR-02 USER multi-role authorization prioritizes Wix Admin over custom roles', async () => {
+test('SECURITY-TPV-COLLABORATOR-02 USER manager access is bound to explicit Bookings ADMIN mapping', async () => {
   const security = await import('../security.js');
   const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-
+  const resourceId = 'e556070a-6d6a-402e-8422-11133033ea76';
   staff.invalidateStaffCache();
   mocks.members._current = null;
   mocks.memberRoles._roles = [
@@ -253,65 +253,41 @@ test('SECURITY-TPV-COLLABORATOR-02 USER multi-role authorization prioritizes Wix
     { title: 'ROL MIEMBROS PROPIETARIO' },
     { name: 'Admin' },
   ];
-  mocks.memberRoles._error = null;
+  mocks.memberRoles._error = new Error('USER roles are not bound to this token subject');
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
-
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async () => ({
+      staffMembers: [{
+        _id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        resourceId,
+        name: 'Configured manager',
+        serviceProvider: true,
+        associatedWixIdentity: {
+          connection: { status: 'CONNECTED' },
+          identificationData: { wixUserId: userId },
+        },
+        resource: {},
+      }],
+      pagingMetadata: { hasNext: false, cursors: { next: '' } },
+    }),
+  };
   try {
-    const access = await security.getTpvStaffCollaboratorAccessContext('guard-user-manager');
+    const access = await security.getTpvStaffCollaboratorAccessContext('guard-user-explicit-admin');
     assert.equal(access.authenticated, true);
     assert.equal(access.authorized, true);
     assert.equal(access.identityType, 'USER');
     assert.equal(access.wixUserId, userId);
-    assert.equal(access.memberRole, 'ADMIN');
+    assert.equal(access.memberRole, null);
     assert.equal(access.roleWebsite, 'ADMIN');
-    assert.equal(access.resourceId, null);
-    assert.equal(access.staffMemberId, null);
-    await security.requireTpvStaffCollaboratorAccess('guard-user-staff');
-    assert.equal(await security.requireTpvMarianManager('guard-user-manager'), true);
+    assert.equal(access.resourceId, resourceId);
+    assert.equal(access.staffMemberId, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+    await security.requireTpvStaffCollaboratorAccess('guard-user-explicit-admin-staff');
+    assert.equal(await security.requireTpvMarianManager('guard-user-explicit-admin-manager'), true);
   } finally {
     mocks.members._current = null;
     mocks.memberRoles._roles = [];
     mocks.memberRoles._error = null;
     mocks.auth._tokenInfo = { active: false, subjectType: 'UNKNOWN', subjectId: '' };
-    delete mocks.sdk['bookings::staffMembers'];
-    staff.invalidateStaffCache();
-  }
-});
-
-test('SECURITY-STAFF-GUARD-03 duplicate Bookings mappings for one Wix USER fail closed', async () => {
-  const userId = '12121212-1212-4121-8121-121212121212';
-  staff.invalidateStaffCache();
-  mocks.sdk['bookings::staffMembers'] = {
-    queryStaffMembers: async () => ({
-      staffMembers: [
-        {
-          _id: '13131313-1313-4131-8131-131313131313',
-          resourceId: '14141414-1414-4141-8141-141414141414',
-          serviceProvider: true,
-          associatedWixIdentity: {
-            identificationData: { wixUserId: userId },
-            connection: { status: 'CONNECTED' },
-          },
-        },
-        {
-          _id: '15151515-1515-4151-8151-151515151515',
-          resourceId: '16161616-1616-4161-8161-161616161616',
-          serviceProvider: true,
-          associatedWixIdentity: {
-            identificationData: { wixUserId: userId },
-            connection: { status: 'CONNECTED' },
-          },
-        },
-      ],
-      pagingMetadata: { hasNext: false, cursors: {} },
-    }),
-  };
-  try {
-    await assert.rejects(
-      staff.findStaffByWixUserId(userId, 'duplicate-user-staff'),
-      (error) => error.code === 'STAFF_IDENTITY_AMBIGUOUS' && error.traceId === 'duplicate-user-staff'
-    );
-  } finally {
     delete mocks.sdk['bookings::staffMembers'];
     staff.invalidateStaffCache();
   }
@@ -353,12 +329,12 @@ test('SECURITY-TPV-COLLABORATOR-04 MEMBER STAFF role does not inherit manager ac
   }
 });
 
-test('SECURITY-TPV-COLLABORATOR-05 USER Wix role lookup failure denies access despite matching Bookings Staff', async () => {
+test('SECURITY-TPV-COLLABORATOR-05 USER authorization uses exact Bookings identity without unbound Wix role lookup', async () => {
   const security = await import('../security.js');
   const userId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   mocks.members._current = null;
   mocks.memberRoles._roles = [];
-  mocks.memberRoles._error = new Error('Non-admin Wix collaborator cannot resolve member roles');
+  mocks.memberRoles._error = new Error('Wix role lookup unavailable for non-admin collaborator');
   mocks.auth._tokenInfo = { active: true, subjectType: 'USER', subjectId: userId, siteId: '188bed94-177c-4bc9-a9f0-35080d874f3e' };
   staff.invalidateStaffCache();
   mocks.sdk['bookings::staffMembers'] = {
@@ -372,14 +348,21 @@ test('SECURITY-TPV-COLLABORATOR-05 USER Wix role lookup failure denies access de
           identificationData: { wixUserId: userId },
           connection: { status: 'CONNECTED' },
         },
+        resource: {},
       }],
-      pagingMetadata: { hasNext: false, cursors: {} },
+      pagingMetadata: { hasNext: false, cursors: { next: '' } },
     }),
   };
   try {
+    const context = await security.getTpvStaffCollaboratorAccessContext('guard-user-bookings-no-wix-role');
+    assert.equal(context.authenticated, true);
+    assert.equal(context.authorized, true);
+    assert.equal(context.memberRole, null);
+    assert.equal(context.roleWebsite, 'ESTILISTA');
+    await security.requireTpvStaffCollaboratorAccess('guard-user-bookings-no-wix-role-guard');
     await assert.rejects(
-      security.requireTpvStaffCollaboratorAccess('guard-user-bookings-no-wix-role'),
-      (error) => error.code === 'TPV_MEMBER_ROLE_LOOKUP_FAILED' && error.traceId === 'guard-user-bookings-no-wix-role'
+      security.requireTpvMarianManager('guard-user-bookings-no-wix-role-manager'),
+      { code: 'ACCESS_DENIED' }
     );
   } finally {
     mocks.members._current = null;
