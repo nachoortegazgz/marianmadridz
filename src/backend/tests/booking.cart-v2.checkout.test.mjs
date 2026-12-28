@@ -37,8 +37,7 @@ function setNativeBookingMock(bookingOrFactory) {
       : bookingOrFactory;
     return { extendedBookings: [{ booking }] };
   };
-  mocks.sdk['@wix/bookings::extendedBookings::queryExtendedBookings'] = queryExtendedBookings;
-  mocks.sdk['extendedBookings::queryExtendedBookings'] = queryExtendedBookings;
+  mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBookings', queryExtendedBookings);
 }
 
 function setCartV2Mock(namespace) {
