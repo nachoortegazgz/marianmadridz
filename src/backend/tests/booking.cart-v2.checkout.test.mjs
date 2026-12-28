@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const { mocks } = await import('./loader.mjs');
-const core = await import('../booking/bookingCore.js');
 
 const BOOKING_ID = '11111111-1111-4111-8111-111111111111';
 const CART_ID = '22222222-2222-4222-8222-222222222222';
@@ -13,12 +12,44 @@ const CONTACT_ID = '44444444-4444-4444-8444-444444444444';
 const MEMBER_IDENTITY = { memberId: MEMBER_ID, contactId: CONTACT_ID };
 const OWNED_CART = { memberId: MEMBER_ID, contactId: CONTACT_ID, openAccess: false };
 
+function defaultNativeBooking(overrides = {}) {
+  const start = Date.now() + 24 * 60 * 60 * 1000;
+  return {
+    id: BOOKING_ID,
+    status: 'CREATED',
+    paymentStatus: 'NOT_PAID',
+    selectedPaymentOption: 'ONLINE',
+    revision: '1',
+    startDate: new Date(start).toISOString(),
+    endDate: new Date(start + 60 * 60 * 1000).toISOString(),
+    bookedEntity: { slot: { serviceId: '55555555-5555-4555-8555-555555555555' } },
+    contactDetails: { contactId: CONTACT_ID },
+    bookedForSomeoneElse: false,
+    ...overrides,
+  };
+}
+
+let nativeBookingFactory = () => defaultNativeBooking();
+
+mocks.webMethods.register('@wix/bookings', 'extendedBookings::queryExtendedBookings',
+  async () => ({ extendedBookings: [{ booking: await nativeBookingFactory() }] })
+);
+
+function setNativeBookingMock(bookingOrFactory) {
+  nativeBookingFactory = typeof bookingOrFactory === 'function'
+    ? bookingOrFactory
+    : () => bookingOrFactory;
+}
+
 function setCartV2Mock(namespace) {
+  setNativeBookingMock(defaultNativeBooking());
   mocks.sdk['@wix/ecom::cartV2'] = {
     deleteCart: async () => ({}),
     ...namespace,
   };
 }
+
+const core = await import('../booking/bookingCore.js');
 
 function validBookingLineItems(bookingId = BOOKING_ID, status = 'IN_STOCK') {
   return [{
@@ -608,4 +639,60 @@ test('CARTV2-18 records CLEANUP_REQUIRED when Wix cart deletion fails', async ()
   assert.equal(events[1].cartId, CART_ID);
   assert.equal(events[1].cleanupErrorCode, 'WIX_TIMEOUT');
   assert.ok(events[1].cleanupAttemptedAt);
+});
+
+
+test('CARTV2-19 refuses a canceled or paid native booking before creating a cart', async () => {
+  let createCartCalls = 0;
+  setCartV2Mock({
+    createCart: async () => {
+      createCartCalls += 1;
+      return { _id: CART_ID, customerInfo: OWNED_CART };
+    },
+  });
+  setNativeBookingMock(defaultNativeBooking({ status: 'CANCELED' }));
+
+  await assert.rejects(
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-native-preflight', MEMBER_IDENTITY, 1455),
+    (error) => error && error.code === 'CHECKOUT_FAILED'
+  );
+  assert.equal(createCartCalls, 0, 'native booking must be eligible before a cart is created');
+});
+
+test('CARTV2-20 revalidates native booking after checkout URL and deletes cart if booking changed', async () => {
+  let reads = 0;
+  let deleteCartCalls = 0;
+  let checkoutUrlCalls = 0;
+  const initial = defaultNativeBooking();
+  setCartV2Mock({
+    createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+    calculateCart: async () => ({
+      cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
+      summary: {
+        violations: [],
+        priceSummary: { total: { amount: '48.50' } },
+        paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
+      },
+    }),
+    getCheckoutUrl: async () => {
+      checkoutUrlCalls += 1;
+      return { checkoutUrl: 'https://checkout.wix.com/cart/abc123' };
+    },
+    deleteCart: async () => {
+      deleteCartCalls += 1;
+      return {};
+    },
+  });
+  setNativeBookingMock(() => {
+    reads += 1;
+    return reads === 1 ? initial : { ...initial, status: 'CANCELED', revision: '2' };
+  });
+
+  await assert.rejects(
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-native-changed', MEMBER_IDENTITY, 1455),
+    (error) => error && error.code === 'CHECKOUT_FAILED'
+  );
+  assert.equal(reads, 2, 'booking is read before cart creation and before returning checkout');
+  assert.equal(checkoutUrlCalls, 1);
+  assert.equal(deleteCartCalls, 1, 'cart is deleted after native booking changes');
 });
