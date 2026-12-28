@@ -18,6 +18,13 @@ test("STAFF-ACCESS-01 shares Bookings connected identity and structured guard", 
   assert.doesNotMatch(security, /export async function requireCajero/);
   const wrapper = securityWeb.slice(securityWeb.indexOf("export const checkStaffCollaboratorAccess"));
   assert.match(wrapper, /getStaffCollaboratorAccessContext\(traceId\)/);
+  assert.match(security, /isAdmin: roleWebsite === ROL_WEBSITE\.ADMIN/);
+  assert.match(security, /isCajero: LEGACY_CASHIER_ROLES\.includes\(roleWebsite\)/);
+  assert.match(wrapper, /access\.isAdmin === true/);
+  assert.match(wrapper, /access\.isCajero === true/);
+  assert.match(wrapper, /_isMarianManagerIdentity\(access, traceId\)/);
+  assert.doesNotMatch(wrapper, /members\.getCurrentMember\(\)/);
+  assert.doesNotMatch(wrapper, /isAdmin\(traceId\)|isCajero\(traceId\)/);
   assert.doesNotMatch(wrapper, /requireStaffCollaboratorAccess\(traceId\)/);
 });
 
