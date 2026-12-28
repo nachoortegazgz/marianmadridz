@@ -1,3 +1,11 @@
+# Revalidación física — 2026-12-28
+
+Las diez rutas PA-01 (ocho dominios RAW, Inventario y Laboral) tienen las particiones físicas `2026/12` y `2027/01` presentes en la biblioteca canónica. La subrama RAW `08_Documentos/Ejecuciones` también fue inspeccionada y tiene ambos periodos, pero no pertenece a la allowlist PA-01. La ruta `03_Cierres_Z_Diarios` sigue fuera de estas diez rutas PA-01 y tiene particiones incompletas.
+
+No se ejecutaron scripts locales ni se activó/creó ningún flow. El read-back de carpetas no demuestra que PA-01 esté importado, guardado o activado en Power Automate.
+
+---
+
 # PA-01 — MM-Raw-Ingest-Monitor
 
 **Tipo:** Automated cloud flow.  
@@ -65,8 +73,8 @@ RelativePath: obtener desde la propiedad de carpeta del trigger; quitar solo el 
 
 Allowlist de diez patrones: ocho rutas 08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/{01_Reservas,02_Pedidos,03_Pagos_Transacciones,04_TPV,05_Caja_Movimientos,06_Devoluciones_Reembolsos,07_Facturas,08_Documentos}/{2026/12|2027/01}; inventario 06_Inventario_y_Stock/03_Fuentes_Atomicas_Raw/Movimientos_Fuente/{2026/12|2027/01}; laboral 07_Laboral_RD8_2019/{2026/12/Registros_Horarios_Mensuales/12|2027/01/Registros_Horarios_Mensuales/01}. RelativePath representa carpeta padre del archivo.
 
-2026/12 existe 10/10; 2027/01 existe 0/10. Una ruta sintácticamente válida no demuestra carpeta física. No crear carpetas. Sin occurredAt fiable del writer, asignar PATH_PERIOD_UNVERIFIED; SharePointCreatedAt no sustituye el timestamp fuente.
+Read-back físico 2026-12-28: `2026/12` existe 10/10 y `2027/01` existe 10/10 en las diez rutas de la allowlist (ocho RAW, Inventario y Laboral). La comprobación de carpetas no acredita que PA-01 esté desplegado ni activo. Una ruta sintácticamente válida no demuestra carpeta física; mantener read-back y estado OFF. Sin occurredAt fiable del writer, asignar PATH_PERIOD_UNVERIFIED; SharePointCreatedAt no sustituye el timestamp fuente.
 
 Idempotencia: ObservationKey = DriveId + ':' + ItemId. Get items por igualdad exacta, Top 1; si existe, DUPLICATE y no crear. Verificar DriveId y elemento archivo. Crear exclusivamente en MM_IntegrationEvents. Ruta rechazada: metadatos mínimos, Domain=rejected, RouteStatus=REJECTED, ErrorCode=ROUTE_NOT_ALLOWED; rechazo esperado no genera dead-letter salvo que falle su registro.
 
-Pruebas contractuales: diez rutas positivas sintácticas; ambas rutas laborales; 2027/01 físico ausente; periodo 2025/13; segmentos sobrantes; _QA_SINTETICO; otro Drive; biblioteca incorrecta; carpeta; path traversal; duplicado. Ninguna acción modifica archivo.
+Pruebas contractuales: diez rutas positivas sintácticas; ambas rutas laborales; 2027/01 físico presente; el monitor no debe inferir ausencia a partir de snapshots históricos; periodo 2025/13; segmentos sobrantes; _QA_SINTETICO; otro Drive; biblioteca incorrecta; carpeta; path traversal; duplicado. Ninguna acción modifica archivo.
