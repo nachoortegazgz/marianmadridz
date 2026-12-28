@@ -11,6 +11,7 @@ import { makeTraceId } from "public/mmUtils";
 import {
     getStaffCollaboratorAccessContext,
     isMarianManagerIdentity,
+    requireAdminPortalAccess,
 } from "backend/security";
 import { findMarianStaff } from "backend/staff";
 import {
@@ -92,6 +93,29 @@ export const checkStaffCollaboratorAccess = webMethod(
             }, { traceId });
         } catch (error) {
             return _handleSecurityError(error, "SEC_STAFF_FAIL", traceId);
+        }
+    }
+);
+
+
+/**
+ * Private administration-page gate. Permissions.Anyone is transport only;
+ * the backend admits only Marian's exact MEMBER identity or the allowlisted
+ * developer USER identity for this Wix site.
+ */
+export const checkAdminPortalAccess = webMethod(
+    Permissions.Anyone,
+    async () => {
+        const traceId = makeTraceId("admin-portal-access");
+        try {
+            const access = await requireAdminPortalAccess(traceId);
+            return successResponse({
+                authorized: access.authorized === true,
+                role: access.role,
+                roleLabel: access.roleLabel,
+            }, { traceId });
+        } catch (error) {
+            return _handleSecurityError(error, "ADMIN_PORTAL_ACCESS_FAILED", traceId);
         }
     }
 );
