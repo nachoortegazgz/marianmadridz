@@ -199,15 +199,31 @@ test("SharePoint upload fails closed when downloaded bytes do not match the prep
 });
 
 
-test("SharePoint upload rejects production classifications before requesting Graph credentials", async () => {
-    const productionArtifact = {
+test("SharePoint upload rejects unsupported classifications before requesting Graph credentials", async () => {
+    const unsupportedArtifact = {
         ...artifact,
-        manifest: { ...artifact.manifest, dataClassification: "PRODUCTION_CANDIDATE" },
+        manifest: { ...artifact.manifest, dataClassification: "PRODUCTION_FISCAL" },
     };
     await assert.rejects(
-        uploadAndVerifySharePointPackage(productionArtifact),
-        { code: "C3_GRAPH_PRODUCTION_DELIVERY_DISABLED" },
+        uploadAndVerifySharePointPackage(unsupportedArtifact),
+        { code: "C3_GRAPH_DATA_CLASSIFICATION_UNSUPPORTED" },
     );
+});
+
+test("SharePoint upload accepts a real business archive without enabling AEAT production", async () => {
+    const calls = installGraphMock();
+    const businessArtifact = {
+        ...artifact,
+        manifest: {
+            ...artifact.manifest,
+            dataClassification: "BUSINESS_ARCHIVE",
+            artifactPurpose: "ACCOUNTING_REVIEW_DRAFT",
+            legalUseStatus: "INTERNAL_DRAFT_ONLY",
+        },
+    };
+    const result = await uploadAndVerifySharePointPackage(businessArtifact);
+    assert.equal(result.itemId, "file-qa");
+    assert.ok(calls.some((call) => call.method === "PUT"));
 });
 
 test("C3 synthetic transport does not require the removed QA delivery secret", async () => {
