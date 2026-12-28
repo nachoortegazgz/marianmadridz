@@ -1,0 +1,43 @@
+# Auditoría de reservas online y complementos nativos — 2026-12-28
+
+## Alcance y baseline
+- Repositorio: `nachoortegazgz/marianmadridz`.
+- Baseline inicial del análisis: `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
+- Reconciliación de la rama con main: `e9074bd07c64ec20484d2efe9c440bdf4e745483` (incluye el fencing de transacciones de PR #1933).
+- Rama aislada: `fix/bookings-addons-and-qa-runtime-cleanup-20261228-r2`.
+- Alcance: capa de reservas online, selección de complementos Wix Bookings V2 y eliminación de un probe de concurrencia exclusivo de QA.
+- Sin publicación Wix, cambios de catálogo, pagos reales, notificaciones ni remisiones fiscales.
+
+## Hallazgos confirmados
+1. El catálogo publicado consultado devolvió 94 servicios. En todos los servicios consultados, `addOnGroups` y `addOnDetails` estaban vacíos. Por tanto, actualmente el cliente no tiene complementos nativos configurados que pueda seleccionar. No se debe fabricar contenido comercial para ocultar esta ausencia.
+2. El código leía los complementos como una lista plana de `addOnDetails`, perdiendo grupo, prompt, límite por grupo, cantidad y duración.
+3. La selección se limitaba artificialmente a cinco opciones globales, sin reflejar el contrato de Wix (hasta 3 grupos por servicio y 7 opciones por grupo).
+4. El payload Writer V2 construido por el helper usaba `{ addOnId }`; la forma nativa de `BookedAddOn` requiere `id` y `groupId`, y admite `quantity` para add-ons de cantidad.
+5. El precio auxiliar sumaba cada complemento una vez, sin aplicar quantity en los add-ons de cantidad.
+6. El resolver de disponibilidad descartaba IDs ajenos al catálogo silenciosamente. Esto podía mostrar disponibilidad del servicio base aunque la selección enviada fuese inválida.
+7. Se identificó un endpoint `webhookClaimConcurrencyProbe` de uso exclusivo QA, su test offline y su harness Runtime; no forma parte del flujo productivo de reservas.
+
+## Correcciones en la rama
+- Adaptador de catálogo basado en `services.listAddOnGroupsByServiceId`, con validación de estructura, moneda, grupos y opciones.
+- DTO de complemento enriquecido con `groupId`, nombre/prompt de grupo, límite, precio, moneda, `durationInMinutes` o `maxQuantity` (exclusivos), con límites de Wix validados.
+- Widget agrupado por grupo, con prompt, límite de selección y selector de cantidad cuando corresponde.
+- Transporte de `addOnSelections` (addOnId + groupId + quantity opcional) en disponibilidad y reserva; la lista de IDs se conserva para el parámetro nativo de disponibilidad.
+- Validación fail-closed en Velo, disponibilidad y Saga: catálogo, pertenencia al grupo, cantidad, límite por grupo y límite técnico global.
+- Writer V2 normalizado a `{ id, groupId, quantity? }`.
+- Cálculo de importe según el modelo Wix: precio unitario × cantidad; los add-ons de duración se cobran una vez y amplían la duración de la reserva.
+- Límite global del cliente alineado a 21, sin truncado a cinco.
+- El resumen de reserva muestra grupo, cantidad y precio calculado.
+- Retirada prevista del probe QA y sus pruebas/harness exclusivos. Se conserva el marcador explícito `PRUEBA`, porque clasifica datos de ensayo y no impide la reserva.
+
+## Límites y aceptación pendiente
+- No hay grupos nativos configurados en el catálogo Wix publicado; por ello no es posible demostrar la selección real de complementos en Runtime con los datos actuales.
+- Debe verificarse en Preview/Test Site, con un servicio autorizado que tenga Add-On Groups reales: selección, límite de grupo, cantidad, duración adicional, F1.end y desplazamiento F2, importe del carrito, payNow/payLater y lectura posterior de la reserva.
+- El efecto de los complementos sobre el depósito online no se declara probado; la validación del checkout existente debe confirmarse con un grupo real y una reserva de prueba controlada. Wix modela los complementos como opciones de cantidad o duración; no se presupone una tarifa por hora/día que no figure en el contrato nativo.
+- El CI debe ejecutarse sobre el SHA final de la PR reconciliada; E2E Runtime y read-back siguen pendientes.
+- No se cambia configuración comercial ni se crea ningún grupo/add-on sin definición y aprobación del propietario.
+
+## Invariantes preservados
+- F1 visible, reservable y pagada; F2 auxiliar backend, mismo recurso e inicio F1.end + exposiciónDuracion.
+- F2 no se ofrece como servicio seleccionable al cliente.
+- No se modifican pagos reales, notificaciones, jobs, writers externos, AEAT ni Veri*Factu.
+- No se eliminan los marcadores PRUEBA ni los tests offline que ejercitan el código productivo; se retira únicamente el endpoint/harness de concurrencia QA aislado.
