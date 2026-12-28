@@ -108,6 +108,7 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const directGuardIndexes = [
                 block.indexOf("await requireTpvStaffCollaboratorAccess(traceId)"),
                 block.indexOf("await requireTpvMarianManager(traceId)"),
+                block.indexOf("await requireTpvZCloseManagerAccess(traceId)"),
                 block.indexOf("await resolveTpvContext(traceId)"),
             ].filter((value) => value >= 0);
             const guardIndex = directGuardIndexes.length ? Math.min(...directGuardIndexes) : -1;
