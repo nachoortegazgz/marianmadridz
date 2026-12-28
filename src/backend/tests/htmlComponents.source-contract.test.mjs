@@ -421,8 +421,8 @@ test("TPV HTML component scripts parse as JavaScript", () => {
 
 test("TPV cash state is synchronized automatically and exposes no manual reconciliation button", () => {
   assert.doesNotMatch(tpvHtml, /id="reconcileCash"|SESSION_RECONCILE|Regularizar caja inicial|Actualizar caja/);
-  assert.match(tpvHtml, /function refreshCashState\\(/);
-  assert.match(tpvHtml, /refreshCashState\\(\\)/);
+  assert.match(tpvHtml, /function refreshCashState\(/);
+  assert.match(tpvHtml, /refreshCashState\(\)/);
   assert.match(tpvHtml, /const STATE_SYNCHRONIZED_OPERATIONS/);
   assert.match(tpvHtml, /"SESSION_OPEN"/);
 });

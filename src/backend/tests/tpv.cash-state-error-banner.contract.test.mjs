@@ -19,7 +19,7 @@ test("TPV cash bootstrap failures expose a safe code, traceId and retry action",
 
 test("TPV cash state is synchronized automatically without a manual reconciliation control", () => {
     assert.doesNotMatch(html, /reconcileCash|SESSION_RECONCILE|Regularizar caja inicial|Actualizar caja/);
-    assert.match(html, /function refreshCashState\\(/);
-    assert.match(html, /refreshCashState\\(\\)/);
+    assert.match(html, /function refreshCashState\(/);
+    assert.match(html, /refreshCashState\(\)/);
     assert.match(html, /STATE_SYNCHRONIZED_OPERATIONS/);
 });
