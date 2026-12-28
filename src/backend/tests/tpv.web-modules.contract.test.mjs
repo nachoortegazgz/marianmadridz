@@ -892,6 +892,8 @@ test("TPV business writers preserve explicit QA markers and keep automatic gener
         assert.ok(body.includes("recordMarker: getSaleRecordMarker(record)"), auditWriter + " propagates explicit QA marker");
     }
     assert.ok(repository.includes("resolveQaRecordMarker("));
+    assert.ok(repository.includes("isPruebaRecordMarker(markerCandidate)"));
+    assert.ok(marker.includes("export function isPruebaRecordMarker("));
     assert.ok(repository.includes("enabled: QA_RECORD_MARKERS_ENABLED"));
     assert.ok(repository.includes("if (recordMarker) record.recordMarker = recordMarker;"));
     assert.ok(repository.includes("else delete record.recordMarker;"));
