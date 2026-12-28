@@ -362,7 +362,7 @@ function _resolveAvailabilityLocation(service) {
     }
     return {
         _id: locationId,
-        locationType: "BUSINESS",
+        locationType: "OWNER_BUSINESS",
     };
 }
 

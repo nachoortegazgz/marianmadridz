@@ -2306,7 +2306,7 @@ test('RES-RECHECK-01 getAvailabilityTimeSlot uses the official positional SDK si
   assert.strictEqual(end, '2026-10-20T13:00:00');
   assert.strictEqual(timeZone, 'Europe/Madrid');
   assert.strictEqual(location._id, row.locationId);
-  assert.strictEqual(location.locationType, 'BUSINESS');
+  assert.strictEqual(location.locationType, 'OWNER_BUSINESS');
   assert.deepStrictEqual(options, {
     includeResourceTypeIds: [STAFF_TYPE],
     resourceTypes: [{ resourceTypeId: STAFF_TYPE, resourceIds: [staffResourceId] }],
