@@ -441,16 +441,4 @@ export function assertSyntheticExecutionTraceRemovalAllowed(collection, id, exis
     }
     return true;
 }
-
-export function assertBulkUpdateAllowed() {
-    // No bulk update consumer is approved. Keep this API fail-closed.
-    throw _policyError("CMS_BULK_UPDATE_SCOPE_DENIED");
-}
-
-export function assertBulkRemoveAllowed() {
-    throw _policyError("CMS_BULK_DELETE_PROHIBITED");
-}
-
-export function assertBulkMutationDisabled(operation) {
-    throw _policyError(`CMS_${operation}_DISABLED_NO_APPROVED_CONSUMERS`);
-}
+\n
