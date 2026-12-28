@@ -19,6 +19,7 @@ const F2_END = '2026-11-10T10:40:00';
 const writerCalls = [];
 const confirmationCalls = [];
 const cancellationCalls = [];
+const cartCalls = [];
 let failGetBookingForId = null;
 const slotsState = { calls: [], failAt: null, failureError: null };
 
@@ -309,6 +310,83 @@ test('QA-DUAL-BOOKING-01 creates two independent Bookings V2 appointments and tw
   assert.equal(citaF1.bookingStatus, IC.CITAS_BOOKING_STATUS.CONFIRMED);
   assert.equal(citaF2.bookingStatus, IC.CITAS_BOOKING_STATUS.CONFIRMED);
   assert.equal(cancellationCalls.length, 0);
+});
+
+test('QA-DUAL-ONLINE-BOOKING-01 charges only F1 through Cart V2 and creates internal F2 without manual confirmation', async () => {
+  seedCatalog();
+  const cartId = '99999999-9999-4999-8999-999999999999';
+  mocks.sdk['@wix/ecom::cartV2'] = {
+    createCart: async (payload) => {
+      cartCalls.push({ method: 'createCart', payload });
+      return {
+        _id: cartId,
+        customerInfo: {
+          memberId: '33333333-3333-4333-8333-333333333333',
+          contactId: '44444444-4444-4444-8444-444444444444',
+          openAccess: false,
+        },
+      };
+    },
+    calculateCart: async (requestedCartId, options) => {
+      cartCalls.push({ method: 'calculateCart', cartId: requestedCartId, options });
+      return {
+        cart: {
+          _id: requestedCartId,
+          lineItems: [{
+            source: {
+              catalogReference: {
+                appId: IC.WIX_CATALOG_APP_IDS.BOOKINGS,
+                catalogItemId: BOOKING_F1_ID,
+              },
+            },
+            status: 'IN_STOCK',
+          }],
+          businessInfo: { currencyCode: 'EUR' },
+        },
+        summary: {
+          priceSummary: { total: { amount: '80.00' } },
+          violations: [],
+        },
+      };
+    },
+    getCheckoutUrl: async (requestedCartId) => {
+      cartCalls.push({ method: 'getCheckoutUrl', cartId: requestedCartId });
+      return { checkoutUrl: 'https://checkout.example.test/' + requestedCartId };
+    },
+    deleteCart: async (requestedCartId) => {
+      cartCalls.push({ method: 'deleteCart', cartId: requestedCartId });
+      return { deleted: true };
+    },
+  };
+
+  const payload = bookingPayload('trace-qa-dual-online-success-001');
+  payload.channelType = IC.CHANNEL_TYPE.ONLINE;
+  const result = await executeBookingSaga(payload);
+
+  assert.equal(result.status, 'SUCCESS', JSON.stringify(result));
+  assert.equal(result.data.isDual, true);
+  assert.equal(result.data.requiresPayment, true);
+  assert.deepEqual(result.data.bookingIds, [BOOKING_F1_ID, BOOKING_F2_ID]);
+  assert.match(result.data.checkoutUrl, /^https:\/\/checkout\.example\.test\//);
+  assert.equal(writerCalls.length, 2);
+  assert.equal(writerCalls[0].booking.selectedPaymentOption, 'ONLINE');
+  assert.equal(writerCalls[1].booking.selectedPaymentOption, 'OFFLINE',
+    'F2 is internal and must not create a second payable item');
+  assert.equal(confirmationCalls.length, 0,
+    'Cart V2 owns the online payment/status transition; the saga must not manually confirm either phase');
+  assert.deepEqual(cartCalls.map((call) => call.method), ['createCart', 'calculateCart', 'getCheckoutUrl']);
+  assert.equal(cartCalls[0].payload.catalogItems.length, 1);
+  assert.equal(cartCalls[0].payload.catalogItems[0].catalogReference.catalogItemId, BOOKING_F1_ID,
+    'the only checkout item must be the customer-visible F1 booking');
+  const citas = wixDataMock._store.get('CitasF2') || [];
+  const citaF1 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F1);
+  const citaF2 = citas.find((item) => item.bookingType === IC.BOOKING_TYPE.DUAL_F2);
+  assert.ok(citaF1 && citaF2);
+  assert.equal(citaF1.totalAmount, 80);
+  assert.equal(citaF2.totalAmount, 0);
+  assert.equal(citaF1.pairToken, citaF2.pairToken);
+  assert.notEqual(citaF1.paymentStatus, IC.CITAS_PAYMENT_STATUS.PAID);
+  assert.notEqual(citaF2.paymentStatus, IC.CITAS_PAYMENT_STATUS.PAID);
 });
 
 test('QA-DUAL-BOOKING-02 F2 Writer failure compensates the already-created F1 booking', async () => {
