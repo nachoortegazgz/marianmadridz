@@ -50,6 +50,7 @@ test('CARTV2-01 creates a member-owned WEB cart from the Bookings booking ID and
         summary: {
           violations: [],
           priceSummary: { total: { amount: '48.50' } },
+          paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
         },
       };
     },
@@ -59,7 +60,7 @@ test('CARTV2-01 creates a member-owned WEB cart from the Bookings booking ID and
     },
   });
 
-  const result = await core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-1', MEMBER_IDENTITY, 4850);
+  const result = await core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-1', MEMBER_IDENTITY, 1455);
 
   assert.deepEqual(result, {
     cartId: CART_ID,
@@ -100,6 +101,7 @@ test('CARTV2-02 refuses to return a checkout URL when cart calculation has viola
       summary: {
         violations: [{ code: 'BOOKING_ITEM_UNAVAILABLE' }],
         priceSummary: { total: { amount: '48.50' } },
+          paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
     getCheckoutUrl: async () => {
@@ -109,20 +111,24 @@ test('CARTV2-02 refuses to return a checkout URL when cart calculation has viola
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-2', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-2', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
 });
 
-test('CARTV2-02B refuses a full-price Cart V2 total when only the 30 percent deposit is expected', async () => {
+test('CARTV2-02B refuses full-price payNow when only the 30 percent deposit is expected', async () => {
   let checkoutUrlCalls = 0;
   let deleteCalls = 0;
   setCartV2Mock({
     createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
     calculateCart: async () => ({
       cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
-      summary: { violations: [], priceSummary: { total: { amount: '115.00' } } },
+      summary: {
+        violations: [],
+        priceSummary: { total: { amount: '115.00' } },
+        paymentSummary: { payNow: { amount: '115.00' }, payLater: { amount: '0.00' } },
+      },
     }),
     getCheckoutUrl: async () => {
       checkoutUrlCalls += 1;
@@ -139,6 +145,59 @@ test('CARTV2-02B refuses a full-price Cart V2 total when only the 30 percent dep
   assert.equal(deleteCalls, 1);
 });
 
+test('CARTV2-02C accepts full booking total when Wix paymentSummary charges only the 30 percent deposit', async () => {
+  setCartV2Mock({
+    createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+    calculateCart: async () => ({
+      cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
+      summary: {
+        violations: [],
+        priceSummary: { total: { amount: '115.00' } },
+        paymentSummary: { payNow: { amount: '34.50' }, payLater: { amount: '80.50' } },
+      },
+    }),
+    getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.wix.com/cart/abc123' }),
+  });
+
+  const result = await core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-deposit-valid', MEMBER_IDENTITY, 3450);
+  assert.equal(result.totalAmount, '115.00');
+  assert.equal(result.checkoutUrl, 'https://checkout.wix.com/cart/abc123');
+});
+
+test('CARTV2-02D rejects inconsistent or missing paymentSummary amounts', async (t) => {
+  const cases = [
+    { label: 'missing payNow', paymentSummary: { payLater: { amount: '80.50' } } },
+    { label: 'wrong deposit', paymentSummary: { payNow: { amount: '115.00' }, payLater: { amount: '0.00' } } },
+    { label: 'unreconciled remainder', paymentSummary: { payNow: { amount: '34.50' }, payLater: { amount: '79.50' } } },
+  ];
+
+  for (const item of cases) {
+    await t.test(item.label, async () => {
+      let checkoutUrlCalls = 0;
+      setCartV2Mock({
+        createCart: async () => ({ _id: CART_ID, customerInfo: OWNED_CART }),
+        calculateCart: async () => ({
+          cart: { _id: CART_ID, businessInfo: { currencyCode: 'EUR' }, lineItems: validBookingLineItems() },
+          summary: {
+            violations: [],
+            priceSummary: { total: { amount: '115.00' } },
+            paymentSummary: item.paymentSummary,
+          },
+        }),
+        getCheckoutUrl: async () => {
+          checkoutUrlCalls += 1;
+          return { checkoutUrl: 'https://checkout.wix.com/cart/should-not-be-called' };
+        },
+      });
+      await assert.rejects(
+        core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-deposit-invalid-' + item.label, MEMBER_IDENTITY, 3450),
+        (error) => error && error.code === 'CHECKOUT_FAILED'
+      );
+      assert.equal(checkoutUrlCalls, 0);
+    });
+  }
+});
+
 test('CARTV2-03 rejects an invalid booking ID before creating a cart', async () => {
   let createCartCalls = 0;
   setCartV2Mock({
@@ -149,7 +208,7 @@ test('CARTV2-03 rejects an invalid booking ID before creating a cart', async () 
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout('not-a-guid', 'trace-cart-3', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout('not-a-guid', 'trace-cart-3', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(createCartCalls, 0);
@@ -163,13 +222,14 @@ test('CARTV2-04 rejects incomplete or mismatched calculation responses', async (
       summary: {
         violations: [],
         priceSummary: { total: { amount: '48.50' } },
+          paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
     getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.wix.com/cart/abc123' }),
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-4', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-4', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
 });
@@ -185,6 +245,7 @@ test('CARTV2-05 accepts a valid calculation when optional violations are omitted
       },
       summary: {
         priceSummary: { total: { amount: '48.50' } },
+          paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
     getCheckoutUrl: async () => ({
@@ -192,7 +253,7 @@ test('CARTV2-05 accepts a valid calculation when optional violations are omitted
     }),
   });
 
-  const result = await core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-5', MEMBER_IDENTITY, 4850);
+  const result = await core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-5', MEMBER_IDENTITY, 1455);
   assert.equal(result.cartId, CART_ID);
   assert.equal(result.checkoutUrl, 'https://checkout.wix.com/cart/abc123');
 });
@@ -205,13 +266,14 @@ test('CARTV2-06 rejects malformed violations instead of treating them as absent'
       summary: {
         violations: { code: 'INVALID_SHAPE' },
         priceSummary: { total: { amount: '48.50' } },
+          paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
     getCheckoutUrl: async () => ({ checkoutUrl: 'https://checkout.wix.com/cart/abc123' }),
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-6', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-6', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
 });
@@ -242,7 +304,7 @@ test('CARTV2-07 rejects invalid totals and currency before checkout URL retrieva
       });
 
       await assert.rejects(
-        core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-7-' + index, MEMBER_IDENTITY, 4850),
+        core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-7-' + index, MEMBER_IDENTITY, 1455),
         (error) => error && error.code === 'CHECKOUT_FAILED'
       );
       assert.equal(checkoutUrlCalls, 0);
@@ -258,13 +320,14 @@ test('CARTV2-08 rejects a non-HTTPS checkout URL', async () => {
       summary: {
         violations: [],
         priceSummary: { total: { amount: '48.50' } },
+          paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
     getCheckoutUrl: async () => ({ checkoutUrl: 'http://checkout.wix.com/cart/abc123' }),
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-8', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-8', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
 });
@@ -291,7 +354,7 @@ test('CARTV2-09 rejects an empty calculated cart before returning checkout URL',
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-9', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-9', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
@@ -310,6 +373,7 @@ test('CARTV2-10 rejects a calculated cart containing a different booking ID', as
       summary: {
         violations: [],
         priceSummary: { total: { amount: '48.50' } },
+          paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
     getCheckoutUrl: async () => {
@@ -319,7 +383,7 @@ test('CARTV2-10 rejects a calculated cart containing a different booking ID', as
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-10', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-10', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
@@ -338,6 +402,7 @@ test('CARTV2-11 rejects an unavailable Bookings line item', async () => {
       summary: {
         violations: [],
         priceSummary: { total: { amount: '48.50' } },
+          paymentSummary: { payNow: { amount: '14.55' }, payLater: { amount: '33.95' } },
       },
     }),
     getCheckoutUrl: async () => {
@@ -347,7 +412,7 @@ test('CARTV2-11 rejects an unavailable Bookings line item', async () => {
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-11', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-11', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(checkoutUrlCalls, 0);
@@ -372,7 +437,7 @@ test('CARTV2-12 refuses an open-access cart and deletes it before any checkout c
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-12', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-12', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(calculateCalls, 0);
@@ -400,7 +465,7 @@ test('CARTV2-13 rejects a cart owned by a different member and deletes the orpha
   });
 
   await assert.rejects(
-    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-13', MEMBER_IDENTITY, 4850),
+    core.createBookingCartCheckout(BOOKING_ID, 'trace-cart-13', MEMBER_IDENTITY, 1455),
     (error) => error && error.code === 'CHECKOUT_FAILED'
   );
   assert.equal(deleteCalls, 1);
