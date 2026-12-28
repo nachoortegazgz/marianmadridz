@@ -2,7 +2,7 @@
 
 ## SHA y CI
 
-- HEAD de la rama `fix/booking-compensation-repair-required-20261228`: `e89cbd3e6ea28f38d549c888f7bb64844150d924`.
+- SHA de código probado: `e89cbd3e6ea28f38d549c888f7bb64844150d924`; HEAD documental validado: `f1b735d2a58721e48b5bbe4fcf7e7bb1fbc31282`.
 - PR #1840 abierta, no integrada.
 - Wix platform guards: SUCCESS (run 928).
 - Documentation quality: SUCCESS (run 4184).
@@ -19,6 +19,7 @@
 
 - Wix sigue `Published`; no se ha desplegado el SHA anterior ni modificado el sitio.
 - Booking `9fd6a4d4-1ea3-4aca-887c-5b4fd77df62a`: estado nativo `CREATED`, revision 1, payment `UNDEFINED`; compensación `RETRYING` attempts 1, revision null; transacción F1 `COMPENSATION_PENDING` y F2 `INTENT`. Última relectura consistente sin cambios desde 00:31.
+- Reader V2 consultó F2 con los filtros oficiales por serviceId, start/end exactos, recurso, contactId y createdDate desde `2026-12-28T00:23:07.956Z`: cero reservas coincidentes. Unido al rechazo explícito `SLOT_NOT_AVAILABLE` y `resultUncertain:false`, evidencia fuerte de que F2 no se creó. La transacción sigue sin modificarse; la compensación F1 continúa pendiente.
 - `runPendingCompensationsJob` figura programado en `jobs.config` cada hora en el minuto 30, máximo 3 intentos; no se ha ejecutado manualmente. El estado de la configuración cron cargada en Runtime no se ha verificado.
 - Escrituras Runtime siguen bloqueadas: `?rc=test-site` comparte CMS LIVE y el aislamiento de notificaciones no está acreditado. El booking afectado no tiene marcador `PRUEBA`; no cancelar ni reintentar como si fuera QA.
 - No hay merge, deploy, publish, cancelación, booking write, cobro ni notificación ejecutados.
