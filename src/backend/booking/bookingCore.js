@@ -669,17 +669,37 @@ export async function _resolveScheduleIdForResource(resourceId, sourceSlot) {
 // =============================================================================
 // BLOQUE 7 - BODY CREATEBOOKING (Writer V2)
 // =============================================================================
-export function _buildBookedAddOns(addOnIds) {
-    if (!Array.isArray(addOnIds) || addOnIds.length === 0) return [];
-    const seen = new Set();
-    const out = [];
-    for (let i = 0; i < addOnIds.length; i += 1) {
-        const raw = _safeTrim(addOnIds[i]);
-        if (!_looksLikeGuid(raw)) continue;
-        const key = _normalizeGuidForComparison(raw);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push({ addOnId: raw });
+export function _buildBookedAddOns(addOnSelections, catalogAddOns = []) {
+    if (!Array.isArray(addOnSelections) || addOnSelections.length === 0) return [];
+    const catalog = Array.isArray(catalogAddOns) ? catalogAddOns : [];
+    const seen = new Set(), out = [];
+    for (const rawSelection of addOnSelections) {
+        const selection = typeof rawSelection === "string" ? { addOnId: _safeTrim(rawSelection) } : (rawSelection && typeof rawSelection === "object" ? rawSelection : {});
+        const addOnId = _safeTrim(selection.addOnId || selection.addonId || selection.id);
+        const groupId = _safeTrim(selection.groupId);
+        const key = _normalizeGuidForComparison(addOnId) + ":" + _normalizeGuidForComparison(groupId);
+        if (!_looksLikeGuid(addOnId) || !_looksLikeGuid(groupId) || seen.has(key)) {
+            const error = new Error("BOOKING_ADDON_SELECTION_INVALID"); error.code = "BOOKING_ADDON_SELECTION_INVALID"; throw error;
+        }
+        const option = catalog.find((item) =>
+            _safeTrim(item?.addOnId || item?.addonId || item?.id) === addOnId && _safeTrim(item?.groupId) === groupId
+        );
+        if (!option || option.serviceSetupMismatch === true) {
+            const error = new Error("BOOKING_ADDON_NOT_IN_SERVICE_GROUP"); error.code = "BOOKING_ADDON_NOT_IN_SERVICE_GROUP"; throw error;
+        }
+        const item = { id: addOnId, groupId };
+        const duration = Number(option.durationInMinutes || option.addOnInfo?.durationInMinutes);
+        const maxQuantity = Number(option.maxQuantity || option.addOnInfo?.maxQuantity);
+        if (!(Number.isSafeInteger(duration) && duration > 0)) {
+            const quantity = Number(selection.quantity === undefined ? 1 : selection.quantity);
+            if (!Number.isSafeInteger(quantity) || quantity < 1 || (Number.isSafeInteger(maxQuantity) && maxQuantity > 0 && quantity > maxQuantity)) {
+                const error = new Error("BOOKING_ADDON_QUANTITY_INVALID"); error.code = "BOOKING_ADDON_QUANTITY_INVALID"; throw error;
+            }
+            item.quantity = quantity;
+        } else if (selection.quantity !== undefined && Number(selection.quantity) !== 1) {
+            const error = new Error("BOOKING_ADDON_DURATION_QUANTITY_INVALID"); error.code = "BOOKING_ADDON_DURATION_QUANTITY_INVALID"; throw error;
+        }
+        seen.add(key); out.push(item);
     }
     return out;
 }
