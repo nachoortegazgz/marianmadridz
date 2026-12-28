@@ -135,8 +135,8 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
             const closeMethod = moduleSource.slice(closeStart, closeEnd);
             const staffIndex = closeMethod.indexOf("resolveTpvContext(traceId)");
             const managerIndex = closeMethod.indexOf("requireTpvMarianManager(traceId)");
-            assert.ok(staffIndex >= 0 && managerIndex > staffIndex,
-                "Z close must pass connected staff authorization before manager authorization");
+            assert.ok(staffIndex >= 0 && managerIndex === -1,
+                "Z close must use the shared connected-staff guard without a manager-only restriction");
         }
     }
 
@@ -147,10 +147,8 @@ test("all active TPV WebMethods admit USER and MEMBER transport and enforce staf
 
 
     const widget = await readFile(new URL("%23htmlTPV.txt", repoRoot), "utf8");
-    assert.match(widget, /ROL MIEMBROS PROPIETARIO/);
-    assert.match(widget, /ROL MIEMBROS STAFF/);
-    assert.match(widget, /USER/);
-    assert.match(widget, /MEMBER/);
+    assert.match(widget, /Cierre Z está disponible para todos los operadores TPV autorizados/);
+    assert.match(widget, /La configuración nativa de acceso de página debe verificarse en Wix Preview\/Runtime/);
     assert.doesNotMatch(widget, /Permissions\.SiteMember/);
     assert.doesNotMatch(widget, /ACC-2.*Banner de acceso/);
 });
