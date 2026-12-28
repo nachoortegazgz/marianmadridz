@@ -42,6 +42,20 @@ No se insertó, actualizó ni borró ningún registro. No se ejecutó ningún We
 - Siete conservan `disableStatusChange=true` o `readonly=true`; tres no presentan esos bloqueos.
 - No se modificó ni disparó ninguna automatización. No ejecutar casos que puedan enviar email, SMS, push o notificaciones; el inventario no demuestra ausencia de efectos de otras apps.
 
+### SharePoint canónico — lectura GET-only (2026-12-28)
+
+Las dos identidades delegadas conectadas (Primary/Admin y Marian) resuelven el mismo sitio y el mismo Drive:
+- Sitio `/sites/MarianMadridCumplimiento`; Site ID `marianmadrid.sharepoint.com,d79a8c74-095b-47b0-b8ff-cf7b7160474b,bd23dc90-bba6-4657-a380-0db8d163f1ba`.
+- Bibliotecas separadas: `Documentos` y `MarianMadrid_RegistroFiscal`. La biblioteca canónica conserva su Drive ID fijado en `sharePointGraph.js`.
+- Ambas identidades enumeran las ocho raíces funcionales 01–08.
+- La raíz de la biblioteca canónica contiene además `2026/T4` (T4 sin hijos), fuera de las ocho raíces. No mover ni borrar sin reconciliación exacta.
+- `08_Auditoria_y_Trazabilidad` contiene 17 elementos inmediatos, incluidos probes de permisos, snapshots Runtime, artefactos SIM/E2E y anotaciones QA.
+- `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw` contiene las ocho carpetas de dominio 01–08 y un archivo `QA-RAW-ALTERNATIVE-20261218.json`; no se observa `_QA_SINTETICO` en ese nivel.
+- `QA-SHAREPOINT-ROUTING-20261228.json` clasifica la anotación como `QA_SYNTHETIC`, referencia PR #1887 integrada y documenta separación de cursores para `HistoricoCierresZ` y `MovimientosCaja`; el mismo artefacto declara Runtime E2E y app-only Graph preflight NOT_EXECUTED.
+- `QA-SHAREPOINT-WRITE-20261227.json` declara `delegated_connector_upload`, no Wix app-only Graph. Es evidencia de anotación delegada, no del writer operativo.
+
+Dictamen: sitio, bibliotecas y estructura PASS_READ_ONLY para ambas identidades. No se descargaron RAW de clientes ni se modificó ningún elemento. Capa 3 sigue NO-GO para writer operativo hasta probar app-only Graph con mínimo privilegio y escritura/read-back desde Wix backend. No crear bibliotecas QA paralelas, no activar Power Automate, no modificar ACLs y no usar el conector delegado como writer de negocio. Los artefactos QA y la carpeta `2026/T4` quedan preservados hasta reconciliación y autorización de reset.
+
 ## P0 — bloqueos y decisiones
 
 - **#416 compensaciones/caja:** las cinco compensaciones actuales están completadas; issue permanece abierto por `CajaActual=0`, ausencia de cierres Z y movimiento QA sin proyectar. No recrear ni abrir caja.
