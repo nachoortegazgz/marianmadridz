@@ -293,6 +293,47 @@ test('SECURITY-TPV-COLLABORATOR-02 USER manager access is bound to explicit Book
   }
 });
 
+test('SECURITY-STAFF-GUARD-03 duplicate Bookings mappings for one Wix USER fail closed', async () => {
+  const userId = '12121212-1212-4121-8121-121212121212';
+  staff.invalidateStaffCache();
+  mocks.sdk['bookings::staffMembers'] = {
+    queryStaffMembers: async () => ({
+      staffMembers: [
+        {
+          _id: '13131313-1313-4131-8131-131313131313',
+          resourceId: '14141414-1414-4141-8141-141414141414',
+          serviceProvider: true,
+          associatedWixIdentity: {
+            identificationData: { wixUserId: userId },
+            connection: { status: 'CONNECTED' },
+          },
+          resource: {},
+        },
+        {
+          _id: '15151515-1515-4151-8151-151515151515',
+          resourceId: '16161616-1616-4161-8161-161616161616',
+          serviceProvider: true,
+          associatedWixIdentity: {
+            identificationData: { wixUserId: userId },
+            connection: { status: 'CONNECTED' },
+          },
+          resource: {},
+        },
+      ],
+      pagingMetadata: { hasNext: false, cursors: { next: '' } },
+    }),
+  };
+  try {
+    await assert.rejects(
+      staff.findStaffByWixUserId(userId, 'duplicate-user-staff'),
+      (error) => error.code === 'STAFF_IDENTITY_AMBIGUOUS' && error.traceId === 'duplicate-user-staff'
+    );
+  } finally {
+    delete mocks.sdk['bookings::staffMembers'];
+    staff.invalidateStaffCache();
+  }
+});
+
 test('SECURITY-TPV-COLLABORATOR-04 MEMBER STAFF role does not inherit manager access from Bookings attribution', async () => {
   const security = await import('../security.js');
   const memberId = '17171717-1717-4171-8171-171717171717';
