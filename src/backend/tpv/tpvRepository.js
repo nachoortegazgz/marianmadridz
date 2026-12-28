@@ -2304,11 +2304,73 @@ export async function getCommittedTpvSales(sessionId) {
         .map(normalizeCommercialSale);
 }
 
+async function queryTpvBookingBalanceAuditEvents(sessionId, eventType) {
+    const records = [];
+    let page = await queryItems({
+        dataCollectionId: OPERATIONAL_COLLECTIONS.CONTROL_OPERATIVO,
+        filter: wql.and(
+            wql.eq("controlType", CONTROL_TYPE.TPV_AUDIT_EVENT),
+            wql.eq("eventType", eventType),
+            wql.eq("payload.sessionId", sessionId)
+        ),
+        limit: 100,
+        consistency: CONSISTENCY.STRONG,
+    });
+    records.push(...(Array.isArray(page.items) ? page.items : []));
+    let pages = 1;
+    while (page.hasNext === true) {
+        if (typeof page.next !== "function" || pages >= 10) {
+            throw new Error("TPV_BOOKING_BALANCE_AUDIT_QUERY_INCOMPLETE");
+        }
+        page = await page.next();
+        records.push(...(Array.isArray(page.items) ? page.items : []));
+        pages += 1;
+    }
+    return records;
+}
+
+async function getPendingTpvBookingBalanceIntents(sessionId) {
+    const [intents, results] = await Promise.all([
+        queryTpvBookingBalanceAuditEvents(sessionId, "TPV_BOOKING_BALANCE_INTENT"),
+        queryTpvBookingBalanceAuditEvents(sessionId, "TPV_BOOKING_BALANCE_RESULT"),
+    ]);
+    const completed = new Set(results.map((item) => {
+        const payload = item?.payload || {};
+        return String(payload.orderId || "") + ":" + String(payload.paymentIntentId || "");
+    }));
+    return intents
+        .filter((item) => {
+            const payload = item?.payload || {};
+            const key = String(payload.orderId || "") + ":" + String(payload.paymentIntentId || "");
+            return payload.orderId && payload.paymentIntentId && !completed.has(key);
+        })
+        .map((item) => {
+            const payload = item.payload || {};
+            return {
+                _id: item._id,
+                saleId: String(payload.bookingId || ""),
+                bookingId: String(payload.bookingId || ""),
+                orderId: String(payload.orderId || ""),
+                sessionId,
+                amountMinor: Number(payload.amountMinor) || 0,
+                totalMinor: Number(payload.amountMinor) || 0,
+                status: "PENDING_PAYMENT",
+                requiresReconciliation: true,
+                sourceType: "BOOKING_BALANCE",
+                operationDescription: "Cobro del saldo de reserva pendiente de conciliación",
+            };
+        });
+}
+
 export async function getPendingTpvSales(sessionId) {
-    const records = await queryCommercialTpvSales(sessionId);
-    return records
+    const [records, pendingBookingBalances] = await Promise.all([
+        queryCommercialTpvSales(sessionId),
+        getPendingTpvBookingBalanceIntents(sessionId),
+    ]);
+    const pendingSales = records
         .filter((item) => item.status === "PENDING_PAYMENT" || item.requiresReconciliation === true)
         .map(normalizeCommercialSale);
+    return pendingSales.concat(pendingBookingBalances);
 }
 
 export async function getTpvPayments(sessionId) {
