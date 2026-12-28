@@ -1070,3 +1070,29 @@ Archivo `TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json` creado y read-back ver
 No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X ni cierre Z en Runtime. La colección QA independiente no existe; no crearla. Devolución en efectivo y liquidación de reservas quedan excluidas del simulacro por sus efectos semánticos/transaccionales. El runbook `docs/TPV-MANUAL-SIMULATION-RUNBOOK.md` define secuencia, aceptación y exclusiones. Siguiente: CI de PR; tras PASS, autorización separada para sincronizar/publicar Wix y ejecutar campaña manual con marcador y read-back/conciliación.
 
 **Release:** NO-GO. CI, Wix Runtime, persistencia de campaña y conciliación E2E aún no verificados.
+
+
+## Actualización posterior a PR #1911 — 2026-12-28 09:16 Europe/Madrid
+
+### Integración Git y CI post-merge
+
+- [VERIFICADO EN GitHub] PR [#1911](https://github.com/nachoortegazgz/marianmadridz/pull/1911) está **MERGED**. Head revisado: `59c404d4929eded8d91050e10711def36eb9dbd5`; merge commit: `7fe4e86147f38d41759eda227f56762bd2fa1f7f`.
+- [VERIFICADO EN GitHub] Rama `main` avanzó después al SHA `4d8de67b7483e2fc858d7e3203963a29bb04ec22`; incorpora la integración y la actualización documental posterior.
+- [EJECUTADO EN CI — SHA main exacto] Backend offline quality gates (push main) run [52264327498](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52264327498): SUCCESS.
+- [EJECUTADO EN CI — SHA main exacto] Documentation quality run [52264327641](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52264327641): SUCCESS.
+- No se detectaron PR abiertas en el repositorio en la consulta posterior a la integración.
+
+### Estado de la campaña TPV manual LIVE
+
+- La PR #1911 integra el cambio de marcadores explícitos y anotación del widget. El flag `QA_RECORD_MARKERS_ENABLED=false` sigue siendo el contrato: no generar etiquetas QA automáticamente en operaciones ordinarias.
+- El archivo de campaña ya preparado en la biblioteca real SharePoint mantiene estado **PREPARED_CI_PASS_RUNTIME_NOT_EXECUTED**. No cambiarlo a ejecutado: no hay evidencia de invocación de WebMethods TPV en Runtime ni read-back transaccional posterior.
+- La referencia de este documento y del runbook que indicaba que la PR estaba pendiente de crear/mergear queda supersedida por esta actualización. El runbook debe leerse con este estado posterior al merge.
+
+### Bloqueo y siguiente acción segura
+
+- [NO AUTORIZADO EN ESTE corte] Sincronizar cambios GitHub con Wix Editor o publicar el sitio. El merge Git no equivale a despliegue Wix. Se requiere autorización expresa separada para ese efecto.
+- [NOT RUN] Runtime TPV: lectura inicial de sesión/caja; apertura; ventas sintéticas; pagos offline; movimientos; ticket X; primer y segundo conteo Z; read-back de cada escritura; reconstrucción/conciliación de ledger y CajaActual.
+- [BLOQUEADO POR CONTRATO] No probar devolución en efectivo mientras el backend exija confirmar una entrega física real y ejecutar el reembolso nativo Wix. No liquidar reservas reales.
+- Mantener bloqueados pagos reales/PSP, AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, jobs y writers externos. No modificar ni borrar registros históricos.
+
+**Estado TPV:** PR #1911 integrada y CI post-merge PASS; Wix Runtime y E2E manual NO EJECUTADOS. **RELEASE: NO-GO.**
