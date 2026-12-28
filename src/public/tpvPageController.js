@@ -6,6 +6,7 @@
  * HTML Component contract: MM_READY/MM_CONTEXT and request/response pairs.
  */
 import { createWidgetBridge, MESSAGE_TYPES, PROTOCOL_UI, PROTOCOL_VERSION } from "public/widgetBridge";
+import { getTpvAccessContext } from "backend/security.web";
 import { toMinorUnitsExact } from "public/mmUtils";
 import { obtenerEstadoCaja, abrirSesionCaja } from "backend/tpv/tpvCaja.web";
 import {
@@ -1231,12 +1232,14 @@ export function initializeTpvPage(widget) {
                 cashierStateResult,
                 servicesResult,
                 productsResult,
+                accessResult,
             ] = await Promise.all([
                 readContextSource(obtenerConfiguracionTPV, "TPV_CONFIGURATION_UNAVAILABLE"),
                 // Bootstrap reads are independent: a catalog outage must not suppress a valid member/session context.
                 readContextSource(obtenerEstadoCaja, "TPV_CASHIER_STATE_UNAVAILABLE"),
                 readContextSource(() => obtenerServicios({ limit: 100, offset: 0 }), "TPV_SERVICES_READ_FAILED"),
                 readContextSource(() => obtenerProductos({ limit: 100 }), "TPV_PRODUCTS_READ_FAILED"),
+                readContextSource(getTpvAccessContext, "TPV_ACCESS_CONTEXT_UNAVAILABLE"),
             ]);
             const config = envelope(configResult);
             // Wix native page permissions control who can open the TPV page.
@@ -1261,6 +1264,7 @@ export function initializeTpvPage(widget) {
                         cashierState: cashierStateResult,
                         services: servicesResult,
                         products: productsResult,
+                        access: accessResult,
                     },
                 },
                 error: null,
