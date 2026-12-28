@@ -18,6 +18,7 @@ test("Graph canary cleanup validates exact drive, item, path and PRUEBA marker b
   assert.match(script, /If-Match.*item\.eTag/);
   assert.match(script, /CanaryDeleted = \$true/);
   assert.match(script, /GraphScopes = @\('Files\.ReadWrite'\)/);
+  assert.match(script, /finally \{[\s\S]*?if \(\$connected\)[\s\S]*?Disconnect-MgGraph/);
   assert.doesNotMatch(script, /Sites\.ReadWrite\.All|Sites\.Manage\.All|Method POST|root:\/\*/);
 });
 
@@ -27,5 +28,9 @@ test("canary upload retains its exact item ID before any read-back that may fail
   const retain = script.indexOf("$canaryId = [string]$uploadedItem.id", upload);
   const readBack = script.indexOf("Invoke-MgGraphRequest -Method GET -Uri \"$GraphRoot/drives/$DriveId/items/$canaryId\"", upload);
   assert.ok(upload >= 0 && retain > upload && readBack > retain);
+  assert.match(script, /ExpectedAccount/);
+  assert.match(script, /context\.TenantId -ne \$TenantId/);
+  assert.match(script, /context\.Account -ne \$ExpectedAccount/);
+  assert.match(script, /Method DELETE[\s\S]*?Method GET[\s\S]*?404\|itemNotFound/);
   assert.match(script, /finally \{[\s\S]*?if \(\$null -ne \$canaryId\)[\s\S]*?Method DELETE/);
 });
