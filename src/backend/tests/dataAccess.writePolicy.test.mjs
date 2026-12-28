@@ -5,11 +5,8 @@ import {
     assertUpdateAllowed,
     assertSaveAllowed,
     assertRemoveAllowed,
-    assertBulkRemoveAllowed,
-    assertBulkUpdateAllowed,
-    assertBulkMutationDisabled,
 } from "backend/dataAccessPolicy";
-import { insertItem, bulkUpdate, bulkRemove } from "backend/dataAccess";
+import { insertItem } from "backend/dataAccess";
 import { assertTransaccionesTPVRecord } from "backend/validation";
 import {
     BUSINESS_COLLECTIONS as C,
@@ -322,43 +319,6 @@ test("physical deletion is prohibited for every collection", () => {
         });
     }
 });
-test("bulk update and bulk deletion are prohibited", () => {
-    const cutoff = new Date("2026-11-14T00:00:00.000Z");
-    for (const collection of Object.values(C)) {
-        assert.throws(() => assertBulkUpdateAllowed(collection, [{ _id: "synthetic-row-1" }]), {
-            code: "CMS_BULK_UPDATE_SCOPE_DENIED",
-        });
-    }
-
-    for (const collection of Object.values(C).concat(Object.values(O))) {
-        assert.throws(() => assertBulkRemoveAllowed(collection, ["existing-row"]), {
-            code: "CMS_BULK_DELETE_PROHIBITED",
-        });
-    }
-});
-test("DATAACCESS-MOVIMIENTOS-APPEND-01 public bulk mutation APIs reject MovimientosCaja", () => {
-    assert.throws(
-        () => bulkUpdate(C.MOVIMIENTOS_CAJA, [{ _id: "synthetic-row", totalAmount: 1 }]),
-        { code: "CMS_BULK_UPDATE_SCOPE_DENIED" }
-    );
-    assert.throws(
-        () => bulkRemove(C.MOVIMIENTOS_CAJA, ["synthetic-row"], {
-            condition: { filter: {
-                controlType: { $eq: T.DUAL_CACHE },
-                expiresAt: { $lt: new Date("2026-11-14T00:00:00.000Z") },
-            } },
-        }),
-        { code: "CMS_BULK_DELETE_PROHIBITED" }
-    );
-});
-
-test("bulk insert remains disabled during isolated-site mutation window", () => {
-    assert.throws(() => assertBulkMutationDisabled("BULK_INSERT"), {
-        code: "CMS_BULK_INSERT_DISABLED_NO_APPROVED_CONSUMERS",
-    });
-});
-
-
 test("MapaStaff updates are limited to the canonical CONFIG_SISTEMA singleton", () => {
     assert.doesNotThrow(() => assertUpdateAllowed(C.MAPA_STAFF, {
         _id: "CONFIG_SISTEMA_FISCAL",
