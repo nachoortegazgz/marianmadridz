@@ -91,6 +91,10 @@ mocks.sdk['@wix/bookings::services'] = {
       .find((row) => String(row.serviceId) === String(serviceId));
     const duration = Number(catalogRow?.phase1Duration);
     const nativeDuration = Number.isInteger(duration) && duration > 0 ? duration : 60;
+    const nativePrice = Number.isFinite(Number(catalogRow?.price)) ? Number(catalogRow.price) : 50;
+    const online = catalogRow?.onlinePayment === true;
+    const inPerson = catalogRow?.inPersonPayment === true;
+    const requiresDeposit = nativePrice > 100 && online && !inPerson;
     return {
       _id: serviceId,
       name: "QA Corte Simple",
@@ -100,7 +104,18 @@ mocks.sdk['@wix/bookings::services'] = {
           sessionDurations: [nativeDuration],
         },
       },
-      payment: { rateType: "FIXED", fixed: { price: { value: "50", currency: "EUR" } }, options: { online: true, inPerson: true } },
+      payment: {
+        rateType: "FIXED",
+        fixed: {
+          price: { value: String(nativePrice), currency: "EUR" },
+          ...(requiresDeposit ? {
+            deposit: { value: (Math.round(nativePrice * 30) / 100).toFixed(2), currency: "EUR" },
+            depositDetails: { percentage: "30" },
+            fullUpfrontPaymentAllowed: false,
+          } : {}),
+        },
+        options: { online, inPerson, ...(requiresDeposit ? { deposit: true, pricingPlan: false } : {}) },
+      },
       onlineBooking: { enabled: true },
     };
   },
@@ -132,7 +147,7 @@ test('QA-SIMPLE-BOOKING-01 resolves real catalogue and staff mocks, creates one 
     linkedPhases: null,
     clientHidden: false,
     addOnOptions: [],
-    onlinePayment: true,
+    onlinePayment: false,
     inPersonPayment: true,
   }]);
 
@@ -230,7 +245,7 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
     serviceId: SERVICE_ID,
     slug: 'qa-corte-online',
     title: 'QA Corte Online',
-    price: 50,
+    price: 115,
     currency: 'EUR',
     location: 'QA Salon',
     locationId: LOCATION_ID,
@@ -243,7 +258,7 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
     clientHidden: false,
     addOnOptions: [],
     onlinePayment: true,
-    inPersonPayment: true,
+    inPersonPayment: false,
   }]);
 
   const cartId = '99999999-9999-4999-8999-999999999999';
@@ -276,7 +291,7 @@ test('QA-ONLINE-BOOKING-01 creates Cart V2 checkout and never manually confirms 
           businessInfo: { currencyCode: 'EUR' },
         },
         summary: {
-          priceSummary: { total: { amount: '50.00' } },
+          priceSummary: { total: { amount: '115.00' } },
           violations: [],
         },
       };
