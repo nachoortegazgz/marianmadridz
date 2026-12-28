@@ -31,6 +31,8 @@ test("canary upload retains its exact item ID before any read-back that may fail
   assert.match(script, /ExpectedAccount/);
   assert.match(script, /context\.TenantId -ne \$TenantId/);
   assert.match(script, /context\.Account -ne \$ExpectedAccount/);
+  assert.match(script, /item\.eTag/);
+  assert.match(script, /If-Match/);
   assert.match(script, /Method DELETE[\s\S]*?Method GET[\s\S]*?404\|itemNotFound/);
   assert.match(script, /finally \{[\s\S]*?if \(\$null -ne \$canaryId\)[\s\S]*?Method DELETE/);
 });
