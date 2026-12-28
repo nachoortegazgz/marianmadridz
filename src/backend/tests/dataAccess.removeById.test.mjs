@@ -60,13 +60,23 @@ test("retirement verifies persisted state with a strong read-back", async () => 
     wixDataMock._afterBulkPatch = async ({ collection, ids }) => {
         const row = wixDataMock._store.get(collection).find((item) => item._id === ids[0]);
         row.status = "ACTIVE";
-        row.expiresAt = new Date(Date.now() + 60000);
+        row.expiresAt = null;
     };
 
     await assert.rejects(
         removeById(COLLECTION, "control-target", { expectedControlType: CONTROL_TYPE.DUAL_CACHE }),
         { code: "CMS_RETIREMENT_READBACK_FAILED" }
     );
+});
+
+test("retirement rejects a null expiry before issuing the conditional patch", async () => {
+    seedControl(CONTROL_TYPE.DUAL_CACHE);
+    wixDataMock._store.get(COLLECTION)[0].expiresAt = null;
+    await assert.rejects(
+        removeById(COLLECTION, "control-target", { expectedControlType: CONTROL_TYPE.DUAL_CACHE }),
+        { code: "CMS_RETIREMENT_EXPIRY_REQUIRED" }
+    );
+    assert.equal(wixDataMock._store.get(COLLECTION)[0].status, "ACTIVE");
 });
 
 
