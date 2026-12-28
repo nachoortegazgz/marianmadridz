@@ -250,9 +250,6 @@ export const SDK_CONFIG = Object.freeze({
 
 });
 
-/** Fiscal registry exports remain read-only pending their separate AEAT/SIF approval. */
-export const FISCAL_EXTERNAL_INTEGRATION_READ_ONLY = true;
-
 /**
  * TPV fiscal ledger/outbox writes stay disabled until AEAT contracts, CMS
  * collection readiness and isolated TEST_EXTERNAL write evidence are approved.
