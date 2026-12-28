@@ -1,14 +1,47 @@
-# Addendum — B0-02 y permisos Web Module (2026-12-28)
+# Addendum — Capa 0: estado tras PR #1926 y #1928 (2026-12-28)
 
-**Código base:** 4e2a034867fa90416ef20b6cc758ebf5624c7129. La implementación está preparada en rama aislada fix/capa0-safe-public-errors-20261228, último SHA de esta iteración b9649a3ed3312209df600f8cfe3a31bb446f0054. CI y merge pendientes; no declarar cerrado hasta validarlos.
+**Main verificado:** merge commit `de12d79945998252103274f29424b89748b4bad0` (PR #1928). Post-merge workflows sobre este SHA: Backend offline quality gates SUCCESS; Wix platform guards SUCCESS; Documentation quality SUCCESS. Backend: Layer 1 819 PASS / 0 FAIL; Layer 2 425 PASS / 0 FAIL; suite consolidada 1.660 PASS / 0 FAIL.
 
-- B0-02: responseUtils centraliza serialización pública segura; ActionableError conserva userMessage; los errores Wix/proveedor no reconocidos reciben fallback estable. bookingCore, citasManager, security.web, horario.web y reservas.web usan el serializador común. exportService.web y fiscalAggregator.web ya lo utilizaban. Tests unitarios y contractuales añadidos.
-- B0-03: resuelto por alcance. ZONA MARIAN requiere roles de miembro del sitio; se mantiene Permissions.SiteMember. La documentación Velo distingue SiteMember (miembros autenticados) de Admin (propietario y colaboradores). No se amplía a Anyone ni a colaboradores USER.
-- Wix Editor clásico: wix-web-module y .web.js son la superficie Velo documentada; .jsw está deprecated. No migrar automáticamente a @wix/web-methods, que es otra superficie del SDK.
-- El cambio solo altera envelopes de error y documentación; no cambia permisos, roles, APIs de reserva/pago, CMS, datos ni configuración Wix.
-- Runtime/tenant/E2E siguen pendientes; la sanitización offline no demuestra el mensaje observado por el usuario en el sitio publicado.
+## Cambios integrados
+- **PR #1926 — B0-02:** serializador común `responseUtils._toPublicError` para errores públicos; no expone mensajes/códigos de proveedor no reconocidos; conserva `ActionableError.userMessage`. Consumidores migrados: `bookingCore`, `citasManager.web`, `security.web`, `horario.web` y `reservas.web`. `exportService.web` y `fiscalAggregator.web` ya utilizaban la frontera segura.
+- **PR #1928 — B0-02b:** corregida una segunda ruta en `reservas.web` que reenviaba `svcRes.error.message`; ahora usa `_toPublicError`, código/mensaje estable `SERVICE_CONFIG_MISSING` y contrato de regresión. Se preserva el comportamiento de dominio `SERVICE_NOT_FOUND` frente a configuración ausente.
+- **B0-03:** cerrado por alcance. `ZONA MARIAN` permanece en `Permissions.SiteMember`; se conservan guards de negocio en servidor. No se amplía a `Anyone` ni a colaboradores USER.
+- PR #1926 y #1928 están fusionadas; PRs intermedias #1917, #1920, #1922 y #1925 se cerraron como iteraciones supersedidas, no como entregas integradas.
 
-Fuente oficial Velo: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
+## Auditoría de obsolescencia
+- Búsqueda en código activo: cero archivos `.jsw`; cero imports de `wix-data` en módulos de aplicación. Las apariciones encontradas corresponden a documentación histórica, comentarios de hooks Velo o harness de pruebas.
+- `src/backend/dataAccess.js` continúa como frontera CMS mediante `@wix/data`; los dominios Bookings/eCommerce/Stores usan sus SDK de dominio. No se introduce un DAL universal para APIs nativas.
+- `wix-web-module` + `.web.js` es la superficie Velo documentada para Wix Editor clásico. No migrar mecánicamente a `@wix/web-methods`, que es una superficie distinta del SDK.
+- No se eliminaron módulos de aplicación sin evidencia de que fueran código muerto. Los helpers internos de ledger/booking conservan contratos de error para consumidores backend; cada WebMethod debe sanitizar en su frontera pública.
+
+## Deuda de versiones SDK detectada (no modificada)
+El manifiesto fija versiones anteriores a las publicadas por el publisher oficial Wix consultadas el 28-12-2026:
+
+| Paquete | package.json | Publicación Wix consultada |
+|---|---:|---:|
+| `@wix/sdk` | 1.21.17 | 1.21.20 |
+| `@wix/data` | 1.0.527 | 1.0.557 |
+| `@wix/bookings` | 1.0.1704 | 1.0.1893 |
+| `@wix/ecom` | 1.0.2539 | 1.0.2801 |
+| `@wix/stores` | 1.0.997 | 1.0.1044 |
+
+No se actualizaron versiones ni `package-lock.json`: las diferencias requieren lote aislado, revisión de changelogs/contratos de API, instalación reproducible, suite completa y validación de compatibilidad con Wix Editor clásico. La versión más nueva no demuestra por sí sola compatibilidad del tenant. Deuda registrada en issue #1931 (P2).
+
+Fuentes de publicación:
+- https://www.npmjs.com/package/@wix/sdk
+- https://www.npmjs.com/package/@wix/data
+- https://www.npmjs.com/package/@wix/bookings
+- https://www.npmjs.com/package/@wix/ecom
+- https://www.npmjs.com/package/@wix/stores
+- https://www.npmjs.com/~wix-org-headless
+
+## Límites y próximos bloqueos
+- CI acredita validación estática/offline, no Wix Runtime, permisos efectivos, CMS read-after-write, hooks, concurrencia real ni E2E publicado.
+- Issue #291 permanece abierto: la condición de `dataAccess.removeById` y su carrera read/delete aún requieren Runtime Wix autorizado.
+- Permanecen abiertos los issues P0/P1 de identidad CMS, escritores financieros/laborales, claims de webhooks, caja y conciliación; no se cierran sin evidencia específica.
+- No se ha publicado ni desplegado Wix. No se modificaron ACL/permisos, automatizaciones, jobs, writers externos, pagos reales, datos productivos ni remisiones AEAT.
+
+Fuente Velo Editor clásico: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/backend-code/web-modules/about-web-modules
 
 ---
 
@@ -1053,39 +1086,40 @@ Esta actualización documenta el avance del lote TPV en PR #1831 y separa los re
 - Esta evidencia actualiza el corte anterior que indicaba que los workflows post-merge aún no habían aparecido. Es CI sobre el SHA exacto de main; no demuestra Runtime Wix, sincronización en Editor, permisos efectivos, pagos, reservas ni E2E.
 
 
-## Addendum TPV manual LIVE — 2026-12-28
+## Addendum TPV — revisión de integración y autorización (2026-12-28)
 
-**Baseline main verificada para esta rama:** `07ebaa75b7a4cdcf17fb1bc2133d50d6f243a662`. **Rama aislada:** `fix/tpv-marker-opt-in-20261228-v2`. PR nueva pendiente de crear; no integrada ni desplegada.
+**Baseline main verificada para esta corrección:** `de12d79945998252103274f29424b89748b4bad0`. **Rama aislada:** `fix/tpv-prueba-marker-canonical-20261228-v3`. PR #1927 en revisión; no integrada ni desplegada.
 
-### Autorización y límites
+### Alcance autorizado y límites
 
-El propietario autoriza simulacros manuales TPV con escrituras sintéticas anotadas en las colecciones LIVE existentes, usando los WebMethods y lógica de producción. Pagos exclusivamente offline/simulados, sin PSP ni movimiento real de fondos. Se mantienen bloqueados AEAT/SIF/Veri*Factu, notificaciones, automatizaciones, writers externos y liquidación de reservas reales. No se autoriza sincronizar/publicar Wix en esta intervención.
+El propietario ordenó preparar anotaciones en colecciones LIVE y biblioteca real, eliminar lógica paralela QA y utilizar código operativo para simulacros realistas, con AEAT bloqueado y pagos simulados. No especificó qué escrituras operativas TPV autoriza (apertura/cierre de caja, ventas, pagos, movimientos, Ticket X/Z o devoluciones); esta instrucción no se interpreta como autorización para ejecutar ese lote. La petición sí autoriza preparar anotaciones, pero el registro/campo concreto y el writer aprobado deben determinarse sin alterar estado transaccional. No se han ejecutado escrituras TPV. No se autoriza sincronizar/publicar Wix ni modificar ACL.
 
-### Baseline Wix CMS LIVE — lectura consistente, sin escrituras
+### Baseline Wix CMS LIVE — lectura previa, sin escrituras
 
-- `TransaccionesTPV`: 8; los cinco más recientes consultados tenían `status=simulated`, `sessionId=TPV-1797976047595` y no mostraban marcador. No modificar.
-- `MovimientosCaja`: 1 registro descriptivo `Simulacro TPV · venta en efectivo`, sin marcador en los campos consultados. No modificar.
-- `CajaActual`: 0 registros; singleton aún no inicializado.
-- `ControlOperativo`: 150; filtro `controlType=TPV_AUDIT_EVENT`: 0.
+- `TransaccionesTPV`: 8; los cinco más recientes consultados tenían `status=simulated` y no mostraban marcador. No modificar.
+- `MovimientosCaja`: 1 registro descriptivo de simulacro sin marcador en los campos consultados. No modificar.
+- `CajaActual`: 0 registros.
+- `ControlOperativo`: 150; filtro `TPV_AUDIT_EVENT`: 0.
 - `HistoricoCierresZ`: 0; histórico read-only.
-- `QAE2ESimulaciones`: Wix `WDE0025`; la colección no existe. No recrearla.
+- `QAE2ESimulaciones`: `WDE0025`; la colección no existe. No recrearla.
 
-GetSiteContext confirma sitio Published, Wix Classic Editor y Velo habilitado; no demuestra que la rama esté sincronizada en Wix Runtime.
+Estos conteos son la lectura documentada del corte de 2026-12-28, no una lectura nueva posterior a los merges. GetSiteContext Published no demuestra que el SHA de GitHub esté cargado en Wix.
 
-### Hallazgo P0 y corrección en rama
+### Corrección de marcadores y estado técnico
 
-En `tpvRepository.js`, `insertTpvEvent` y `appendTpvAudit` generaban automáticamente marcadores QA para todos los eventos físicos/auditorías TPV aunque `QA_RECORD_MARKERS_ENABLED=false`. Riesgo: clasificar operativa real como QA. Esta rama corrige ambos writers para conservar solo marcadores QA válidos explícitos; el flag automático sigue false. También incorpora en `#htmlTPV.txt` un campo opcional de referencia de auditoría, lo propaga a ventas y cierre Z, prefija motivos de apertura/movimientos/devolución y distingue confirmaciones de pago offline simulado de cobros reales. No crea una colección ni una lógica comercial alternativa.
+PR #1911 integró la eliminación de generación automática de marcadores TPV. Esta PR fija `PRUEBA-AAAAMMDD-XXXXXXX` como formato canónico de nuevas escrituras, mantiene `QA-` para lectura histórica y rechaza `QA-` en nuevas operaciones. `QA_RECORD_MARKERS_ENABLED=false` permanece. El flujo de pagos mixtos sigue siendo secuencial (un cobro por petición); no se cambia a un batch atómico.
 
-### Evidencia SharePoint
+### SharePoint P0
 
-Archivo `TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json` creado y read-back verificado en la biblioteca real `MarianMadrid_RegistroFiscal`, ruta `08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12`. Registra campaña `MM-TPV-MANUAL-SIM-20261228-01`, marcador `QA-20261228-CCNFMRC`, baseline LIVE y estado PREPARED; no afirma operaciones ejecutadas. [Abrir evidencia SharePoint](https://marianmadrid.sharepoint.com/sites/MarianMadridCumplimiento/MarianMadrid_RegistroFiscal/08_Auditoria_y_Trazabilidad/01_Fuentes_Atomicas_Raw/08_Documentos/Ejecuciones/2026/12/TPV-SIMULACRO-20261228-QA-20261228-CCNFMRC.json).
+La raíz de `MarianMadrid_RegistroFiscal` y el subárbol RAW bajo 06 exponen permisos incompatibles con la custodia requerida (Visitantes=read e Integrantes=write). No modificar ACL sin autorización; no subir nuevas evidencias ni habilitar writers hasta corrección y read-back. El artefacto histórico PREPARED se preserva; el read-back delegado no demuestra el writer app-only Wix.
 
-### Estado de ejecución y siguiente acción
+### Riesgos P1 y exclusiones
 
-No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X ni cierre Z en Runtime. La colección QA independiente no existe; no crearla. Devolución en efectivo y liquidación de reservas quedan excluidas del simulacro por sus efectos semánticos/transaccionales. El runbook `docs/TPV-MANUAL-SIMULATION-RUNBOOK.md` define secuencia, aceptación y exclusiones. Siguiente: CI de PR; tras PASS, autorización separada para sincronizar/publicar Wix y ejecutar campaña manual con marcador y read-back/conciliación.
+- Issue #1918: tender offline de reservas puede quedar clasificado como `WIX_PAYMENTS`; se requiere mapear pagos por transacción y fail-closed ante tender mixto/no identificable.
+- La afirmación Developer Preview de `orderTransactions.addPayments` aplica al módulo Velo `wix-ecom-backend`, no a la dependencia `@wix/ecom` usada en este repositorio. La referencia SDK oficial no lo marca como preview. La API solo añade registros, no cobra fondos, y el estado del pedido se recalcula asíncronamente.
+- No se ejecutan cobros reales, devoluciones de tarjeta, notificaciones, automatizaciones, jobs, writers externos ni remisiones AEAT. No se sincroniza/publica Wix.
 
-**Release:** NO-GO. CI, Wix Runtime, persistencia de campaña y conciliación E2E aún no verificados.
-
+**Release: NO-GO.** Runtime Wix autenticado, persistencia/read-back TPV, conciliación E2E y writer app-only siguen pendientes.
 
 ## Actualización posterior a PR #1911 — 2026-12-28 09:16 Europe/Madrid
 
@@ -1112,12 +1146,35 @@ No se ejecutó apertura, venta, pago offline, movimiento, devolución, ticket X 
 
 **Estado TPV:** PR #1911 integrada y CI post-merge PASS; Wix Runtime y E2E manual NO EJECUTADOS. **RELEASE: NO-GO.**
 
-## 2026-12-28 — Reservas online: grupos nativos de complementos y limpieza QA
-- Baseline de `main` al iniciar el lote: `a4d4e79ae3bd20e85ade521960a6bdd40294b680`.
-- Rama de trabajo: `fix/bookings-addons-and-qa-runtime-cleanup-20261228-r2`.
-- Implementación en curso: normalización de Wix Bookings Add-On Groups, validación grupo/cantidad, transmisión `addOnSelections` desde widget y Velo, precio por cantidad/unidad y payload Writer V2 `{ id, groupId, quantity? }`.
-- Eliminada la restricción global artificial de cinco; límite técnico compartido actualizado a 21 (3 grupos × 7 opciones), con límites reales de grupo aplicados por servidor.
-- La lectura del catálogo Wix publicada consultó 94 servicios; todos devolvieron `addOnGroups=[]` y `addOnDetails=[]`. No se alteró configuración comercial ni se inventaron servicios, precios o duraciones.
-- Se está retirando el endpoint/probe de concurrencia webhook creado exclusivamente para QA. Se conserva `qaRecordMarker` porque etiqueta explícitamente datos `PRUEBA` y no bloquea reservas.
-- Estado de validación a esta anotación: CI y pruebas todavía pendientes. No declarar reservas online GO ni add-ons Runtime verificados hasta completar CI y probar con un servicio Wix que tenga grupos reales configurados.
-- Sin cambios en `main`, publicación Wix, pagos reales, notificaciones, AEAT ni configuración del catálogo.
+
+## Addendum de marcador sintético — 2026-12-28
+
+- Nuevas escrituras sintéticas: `PRUEBA-AAAAMMDD-XXXXXXX`; las nuevas escrituras rechazan el prefijo legado `QA-`.
+- Los marcadores `QA-` históricos siguen reconocibles para lectura y conciliación. No se clasifican registros por fecha, estado, importe o entorno.
+- El widget TPV acepta `PRUEBA-` como entrada nueva; `QA_RECORD_MARKERS_ENABLED=false` sigue desactivando la generación automática.
+- La raíz de SharePoint `MarianMadrid_RegistroFiscal` y el subárbol RAW 06 presentan ACL P0. No modificar ACL ni habilitar writers sin autorización y read-back.
+
+
+## Actualización — auditoría P0 Booking/SharePoint (2026-12-28)
+
+- PR [#1930](https://github.com/nachoortegazgz/marianmadridz/pull/1930) integrada en `eb6cd1afa986268af8fb16ae2fb0816447f2bc9e`: preflight SharePoint limitado a DTO allowlisted y logs minimizados. Backend quality gates y platform guards SUCCESS en el SHA de PR.
+- PR [#1933](https://github.com/nachoortegazgz/marianmadridz/pull/1933) integrada en `e9074bd07c64ec20484d2efe9c440bdf4e745483`: fencing de transacciones Booking por `ownerLeaseId`, propietario de ejecución, trace, expiración y CAS; cron reclama un lease nuevo antes de completar. Backend quality gates y platform guards SUCCESS en el SHA de PR.
+- La PR #1927 también se integró en `43201c678c457b5a72a66e9d432f61cd065e2e51` tras los checks requeridos SUCCESS.
+- [EJECUTADO EN CI — SHA main exacto] Tras ambos merges, Backend offline quality gates (push main) run [52270120204](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270120204): SUCCESS; Wix platform guards [52270120195](https://github.com/nachoortegazgz/marianmadridz/actions/runs/52270120195): SUCCESS. SHA: `e9074bd07c64ec20484d2efe9c440bdf4e745483`.
+- No se ejecutó Wix Preview/Runtime ni se sincronizó/publicó Wix. Los resultados CI acreditan exclusivamente los tests/guards ejecutados sobre los SHA indicados.
+- Estado de los hallazgos 2 y 8: no reproducidos/falsos positivos según inspección de helpers y contrato de caja; no aplicar parches que conviertan timeouts en NOT_CREATED ni dupliquen devoluciones.
+- Permanecen abiertos: reconciliación CAS TPV (#12), E2E de recuperación de pedidos/pagos/reembolsos (#9–#11) y campaña Runtime (#14). El cambio ESLint (#13) sigue diferido por incompatibilidad previa del plugin Wix.
+- **Release: NO-GO** hasta completar Runtime autenticado, read-back, conciliación y aceptación. Fiscal producción, cobros reales, notificaciones y writers externos siguen bloqueados.
+- Detalle y matriz de 14 hallazgos: [auditoría de correcciones P0](audits/2026-12-28-auditoria-correcciones-p0-bookings-sharepoint.md).
+
+## 2026-12-28 — Reservas: grupos nativos de complementos y retirada de probe QA
+
+- Rama de trabajo: `fix/bookings-addons-and-qa-runtime-cleanup-20261228-r2`; cambios todavía no integrados.
+- Baseline de integración: `e9074bd07c64ec20484d2efe9c440bdf4e745483` (main, tras PR #1933).
+- Wix Bookings V2: el adaptador usa `services.listAddOnGroupsByServiceId` y la respuesta `addOnGroupsDetails`; el Writer V2 recibe `bookedAddOns` con `id`, `groupId` y `quantity` cuando procede.
+- La consulta del catálogo publicado encontró 94 servicios sin `addOnGroups` ni `addOnDetails`. Por tanto, actualmente no hay complementos nativos configurados que el cliente pueda elegir. No se han creado ni alterado servicios, grupos, add-ons, precios ni duraciones.
+- La rama incorpora DTO agrupado, selección por grupo, validación de pertenencia/cantidad/límites, cálculo auxiliar de importe y transporte de selecciones hasta F1.
+- Retirada el probe de concurrencia webhook exclusivo de QA y sus pruebas/harness; se conserva el marcador explícito `PRUEBA` y sus controles productivos.
+- CI del SHA final de esta rama y revisión del diff pendientes. Runtime Wix/Preview, reserva con grupo real, checkout, depósito, persistencia y read-back no ejecutados.
+- No se ha publicado Wix ni cambiado permisos, datos productivos, cobros reales, notificaciones, automatizaciones, jobs, writers externos ni AEAT.
+- Release de reservas: **NO-GO** hasta completar CI, prueba autorizada con un servicio que tenga grupos nativos reales y read-back/conciliación.
