@@ -10,7 +10,7 @@
 
 ## 1. Clasificación y lógica única
 
-- Los datos creados para pruebas son sintéticos y se identifican con el marcador QA explícito. Los registros de actividad profesional real no se clasifican como QA por defecto; la fecha, dominio, importe, entorno o estado nunca bastan para clasificarlos.
+- Los datos creados para pruebas son sintéticos y se identifican con el marcador PRUEBA explícito. Los registros de actividad profesional real no se clasifican como QA por defecto; la fecha, dominio, importe, entorno o estado nunca bastan para clasificarlos.
 - La fecha nunca clasifica datos. No usar año, fecha de operación, timestamp, dominio, Published, entorno ni flags del cliente para decidir si un registro es QA o real.
 - Los nuevos registros sintéticos usan exclusivamente `PRUEBA-AAAAMMDD-XXXXXXX`, generado/validado por `qaRecordMarker.js`. Los marcadores históricos `QA-` siguen siendo válidos para lectura y conciliación; no generar marcadores automáticamente. La fecha aporta trazabilidad, nunca clasifica.
 - Pruebas y operativa comparten la misma lógica de dominio. No crear ramas que alteren validaciones, permisos, estados, persistencia, idempotencia o auditoría.
